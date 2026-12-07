@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#08111f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>한음의 크리스마스 트리 — 밤비즈 함께 꾸미기</title>
+<style>
+  :root{
+    --ink:#0b1526;
+    --paper:#fbf3e2;
+    --paper-2:#f2e4c8;
+    --gold:#e8c27a;
+    --gold-hi:#ffe0a3;
+    --green:#1e4a37;
+    --green-hi:#2b6a4d;
+    --red:#c8403a;
+    --snow:#eaf3ff;
+    --deep:#08111f;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
+    --ui: 'Jua', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', sans-serif;
+    --hand: 'Gaegu', 'Nanum Pen', 'Pretendard', system-ui, sans-serif;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#08111f; }
+  body{
+    font-family:var(--ui); color:#f3f7ff;
+    -webkit-user-select:none; user-select:none;
+    overscroll-behavior:none; touch-action:none;
+  }
+  input, textarea{ -webkit-user-select:text; user-select:text; }
+  #scene{ position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; outline:none; }
+
+  /* ---------------- HUD ---------------- */
+  .hud{ position:fixed; inset:0; z-index:5; pointer-events:none; opacity:0; transition:opacity .6s ease .15s; }
+  .hud.on{ opacity:1; }
+  .hud > *{ pointer-events:none; }
+  .hud button, .hud .stick, .hud .pill{ pointer-events:auto; }
+
+  .topbar{
+    position:absolute; top:calc(var(--safe-t) + 10px); left:10px; right:10px;
+    display:flex; align-items:flex-start; justify-content:space-between; gap:8px;
+  }
+  .brand{
+    display:flex; align-items:center; gap:6px;
+    padding:7px 12px 8px; border-radius:999px;
+    background:linear-gradient(180deg, rgba(20,36,44,.78), rgba(10,20,34,.66));
+    border:1px solid rgba(190,224,210,.22);
+    box-shadow:0 6px 18px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.1);
+    font-size:12.5px; color:#eaf6ef; white-space:nowrap; letter-spacing:.01em;
+  }
+  .brand .tree{ font-size:14px; }
+  .topright{ display:flex; align-items:center; gap:6px; }
+  .pill{
+    display:flex; align-items:center; gap:4px;
+    padding:7px 10px 8px; border-radius:999px; border:1px solid rgba(190,224,210,.22);
+    background:linear-gradient(180deg, rgba(20,36,44,.78), rgba(10,20,34,.66));
+    box-shadow:0 6px 18px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.1);
+    font-size:12px; color:#dbe9ff; white-space:nowrap; transition:transform .12s ease;
+  }
+  .pill:active{ transform:scale(.95); }
+  .pill b{ font-size:14px; font-weight:400; color:#fff; font-variant-numeric:tabular-nums; }
+  .pill.offline{ opacity:.72; }
+  .iconbtn{
+    width:36px; height:36px; border-radius:50%; border:1px solid rgba(190,224,210,.24);
+    background:linear-gradient(180deg, rgba(28,48,52,.86), rgba(10,20,34,.78));
+    color:#eaf2ff; font-size:16px; line-height:1; display:grid; place-items:center;
+    box-shadow:0 6px 16px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.12);
+    transition:transform .12s ease, background .2s;
+  }
+  .iconbtn:active{ transform:scale(.93); }
+  .iconbtn.off{ color:#8fa2c4; }
+
+  .hint{
+    position:absolute; left:50%; transform:translateX(-50%);
+    top:calc(var(--safe-t) + 58px);
+    font-size:11.5px; color:#d5e4f7; letter-spacing:.02em;
+    padding:6px 13px; border-radius:999px;
+    background:rgba(8,16,30,.5); border:1px solid rgba(190,224,210,.16);
+    white-space:nowrap; opacity:0; transition:opacity .5s ease;
+  }
+  .hint.show{ opacity:1; }
+
+  /* ---------------- 조이스틱 ---------------- */
+  .stick{
+    position:absolute; left:16px; bottom:calc(var(--safe-b) + 22px);
+    width:118px; height:118px; border-radius:50%;
+    background:radial-gradient(circle at 50% 42%, rgba(210,240,225,.2), rgba(120,180,150,.1) 58%, rgba(8,16,32,.3) 100%);
+    border:1.5px solid rgba(220,242,230,.32);
+    box-shadow:inset 0 0 26px rgba(220,255,240,.12), 0 10px 26px rgba(0,0,0,.32);
+    touch-action:none;
+  }
+  .stick .ring{ position:absolute; inset:9px; border-radius:50%; border:1px dashed rgba(220,242,230,.2); }
+  .knob{
+    position:absolute; left:50%; top:50%; width:54px; height:54px; margin:-27px 0 0 -27px;
+    border-radius:50%;
+    background:radial-gradient(circle at 38% 32%, #ffffff, #e2eee2 58%, #b3cbbd 100%);
+    box-shadow:0 6px 14px rgba(0,0,0,.36), inset 0 -3px 8px rgba(110,150,130,.5), inset 0 2px 4px rgba(255,255,255,.9);
+    will-change:transform;
+  }
+  .knob::after{
+    content:''; position:absolute; left:50%; top:50%; width:15px; height:15px; margin:-7.5px 0 0 -7.5px;
+    border-radius:50%; background:rgba(140,180,155,.35); box-shadow:inset 0 1px 2px rgba(80,120,100,.5);
+  }
+
+  /* ---------------- 액션 ---------------- */
+  .actions{
+    position:absolute; right:12px; bottom:calc(var(--safe-b) + 18px);
+    display:flex; flex-direction:column; align-items:flex-end; gap:8px;
+  }
+  .ctx{
+    display:none; align-items:center; gap:7px;
+    padding:8px 14px 9px 10px; border-radius:999px;
+    background:linear-gradient(180deg, #2c6b4e, #1c4632 70%, #143325);
+    border:1px solid #4e8a68; color:#e9fff1;
+    box-shadow:0 8px 20px rgba(0,0,0,.42), inset 0 1px 0 rgba(210,255,225,.3), inset 0 -2px 4px rgba(0,0,0,.3);
+    font-family:var(--ui); font-size:13.5px; line-height:1;
+    transition:transform .12s ease; white-space:nowrap;
+  }
+  .ctx .emo{ font-size:17px; }
+  .ctx:active{ transform:scale(.95); }
+  .ctx.show{ display:flex; animation:popIn .2s cubic-bezier(.2,1.4,.5,1); }
+  @keyframes popIn{ from{ transform:translateY(8px) scale(.92); opacity:0 } to{ transform:none; opacity:1 } }
+
+  .treebtn{
+    display:flex; align-items:center; gap:7px;
+    padding:10px 16px 11px 12px; border-radius:999px;
+    background:linear-gradient(180deg,#cf9b52,#a8742f 60%,#875a22);
+    border:1px solid #eccb8f; color:#3a2410;
+    font-family:var(--ui); font-size:14.5px; line-height:1;
+    box-shadow:0 10px 22px rgba(0,0,0,.42), 0 0 0 4px rgba(255,214,140,.1), inset 0 1px 0 rgba(255,240,205,.7);
+    transition:transform .12s ease;
+  }
+  .treebtn:active{ transform:scale(.95); }
+  .treebtn .emo{ font-size:18px; }
+
+  .act-main{ display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .snowbtn{
+    width:76px; height:76px; border-radius:50%; border:2px solid rgba(255,255,255,.55);
+    background:radial-gradient(circle at 34% 26%, #ffffff 0%, #e8f3ff 38%, #b9d6f6 72%, #7fa6d4 100%);
+    color:#22405f; font-size:30px; line-height:1; display:grid; place-items:center;
+    box-shadow:0 10px 24px rgba(4,12,28,.5), 0 0 0 6px rgba(180,215,255,.1), inset 0 -4px 10px rgba(90,130,180,.45), inset 0 3px 6px rgba(255,255,255,.95);
+    transition:transform .12s ease;
+  }
+  .snowbtn:active{ transform:scale(.92); }
+  .snowbtn.cool{ filter:grayscale(.35) brightness(.85); }
+  .act-main .cap{ font-size:10.5px; color:#dbe9ff; text-shadow:0 1px 4px rgba(0,0,0,.6); }
+  .actions.roasting .snowbtn, .actions.riding .snowbtn{ opacity:.3; pointer-events:none; }
+
+  /* ---------------- 마시멜로 게이지 ---------------- */
+  .roast{
+    position:absolute; left:50%; transform:translateX(-50%) translateY(-6px);
+    top:calc(var(--safe-t) + 54px);
+    width:210px; padding:9px 12px 10px; border-radius:14px;
+    background:rgba(16,12,9,.74); border:1px solid rgba(255,205,150,.28);
+    box-shadow:0 8px 20px rgba(0,0,0,.35);
+    opacity:0; transition:opacity .25s ease, transform .25s ease; pointer-events:none;
+  }
+  .roast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .roast-track{ height:8px; border-radius:6px; background:rgba(255,255,255,.14); overflow:hidden; }
+  #roast-fill{ height:100%; width:0%; border-radius:6px; background:linear-gradient(90deg,#fff6e6,#ffce85 55%,#c47a3c 82%,#2b1a10); transition:width .1s linear; }
+  .roast .stage{ margin-top:6px; font-size:12.5px; color:#ffe3bd; text-align:center; }
+
+  /* ---------------- 토스트 ---------------- */
+  .toast{
+    position:absolute; left:50%; bottom:calc(var(--safe-b) + 180px);
+    transform:translateX(-50%) translateY(10px);
+    max-width:78vw; padding:10px 16px 11px; border-radius:14px;
+    background:linear-gradient(180deg, rgba(20,42,34,.94), rgba(9,20,18,.94));
+    border:1px solid rgba(160,230,190,.34);
+    box-shadow:0 10px 26px rgba(0,0,0,.42);
+    color:#e6ffef; font-size:13px; line-height:1.4; text-align:center;
+    opacity:0; transition:opacity .25s ease, transform .25s ease; pointer-events:none;
+    white-space:pre-line;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  .floaters{ position:absolute; inset:0; overflow:hidden; }
+  .floater{
+    position:absolute; font-size:19px; color:#ffe6a8; font-family:var(--ui);
+    text-shadow:0 2px 8px rgba(0,0,0,.65), 0 0 14px rgba(255,190,90,.55);
+    transform:translate(-50%,-50%); animation:floatUp .95s ease-out forwards; pointer-events:none;
+    white-space:nowrap;
+  }
+  @keyframes floatUp{
+    0%{ opacity:0; transform:translate(-50%,-50%) scale(.6) }
+    25%{ opacity:1; transform:translate(-50%,-72%) scale(1.12) }
+    100%{ opacity:0; transform:translate(-50%,-190%) scale(1) }
+  }
+
+  /* ---------------- 시트 공통 ---------------- */
+  .sheet{
+    position:fixed; inset:0; z-index:30; display:none;
+    align-items:flex-end; justify-content:center;
+    background:rgba(3,8,14,.6);
+  }
+  .sheet.open{ display:flex; animation:fadeIn .22s ease; }
+  @keyframes fadeIn{ from{opacity:0} to{opacity:1} }
+
+  .card{
+    position:relative; width:100%; max-width:560px; max-height:94dvh;
+    display:flex; flex-direction:column;
+    border-radius:22px 22px 0 0;
+    background:linear-gradient(180deg,#122a22,#0a1a17 70%,#08130f);
+    border-top:2px solid rgba(232,194,122,.5);
+    box-shadow:0 -22px 60px rgba(0,0,0,.66), inset 0 2px 0 rgba(255,236,196,.12);
+    animation:sheetUp .28s cubic-bezier(.2,.9,.3,1);
+  }
+  @keyframes sheetUp{ from{ transform:translateY(30px); opacity:.6 } to{ transform:none; opacity:1 } }
+
+  .sheet-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; padding:16px 16px 8px; }
+  .sheet-head h2{
+    margin:0; font-size:22px; font-weight:400; color:#fff4dd; letter-spacing:.01em;
+    text-shadow:0 0 18px rgba(255,210,130,.18);
+  }
+  .sheet-head p{ margin:3px 0 0; font-size:11.5px; color:#a9c6b6; letter-spacing:.02em; }
+  .xbtn{
+    flex:0 0 auto; width:32px; height:32px; border-radius:50%;
+    border:1px solid rgba(232,209,164,.28); background:rgba(8,20,16,.55);
+    color:#f3e6cb; font-size:13px; display:grid; place-items:center; font-family:var(--ui);
+  }
+  .xbtn:active{ transform:scale(.94); }
+
+  /* ---------------- 꾸미기 ---------------- */
+  .deco-scroll{ flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; padding:0 16px 6px; }
+  .deco-top{ display:flex; gap:12px; align-items:stretch; }
+  .preview-box{
+    flex:0 0 116px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    padding:8px 6px 6px; border-radius:16px;
+    background:
+      radial-gradient(60% 55% at 50% 42%, rgba(255,214,140,.22), rgba(255,214,140,0) 70%),
+      linear-gradient(180deg, rgba(20,48,38,.9), rgba(8,22,18,.9));
+    border:1px solid rgba(232,194,122,.3);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08), inset 0 -10px 20px rgba(0,0,0,.35);
+  }
+  #orn-preview{ display:grid; place-items:center; filter:drop-shadow(0 6px 12px rgba(0,0,0,.45)); }
+  .preview-cap{ font-size:10px; color:#d8c9a8; letter-spacing:.02em; text-align:center; line-height:1.3; }
+  .pick-box{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:4px; }
+  .pick-label{ font-size:10.5px; color:#93b3a4; letter-spacing:.07em; margin-top:3px; }
+  .pick-row{ display:grid; grid-template-columns:repeat(3, 1fr); gap:5px; }
+  #color-row, #pattern-row{ display:flex; flex-wrap:wrap; gap:6px; }
+  .shape-pick{
+    display:flex; flex-direction:column; align-items:center; gap:1px;
+    padding:4px 2px 3px; border-radius:10px; border:1px solid rgba(232,194,122,.18);
+    background:rgba(10,28,22,.7); color:#c8dccf; font-size:9.5px; font-family:var(--ui);
+    transition:border-color .15s, background .15s, transform .12s;
+  }
+  .shape-pick svg{ display:block; }
+  .shape-pick.on{ border-color:var(--gold); background:rgba(232,194,122,.16); color:#fff2d7; box-shadow:0 0 0 1px rgba(232,194,122,.35); }
+  .shape-pick:active{ transform:scale(.95); }
+  .swatch{
+    width:28px; height:28px; border-radius:50%; border:2px solid rgba(255,255,255,.22);
+    background:radial-gradient(circle at 34% 30%, rgba(255,255,255,.85), var(--sw) 58%, rgba(0,0,0,.35) 100%);
+    box-shadow:0 3px 8px rgba(0,0,0,.35); transition:transform .12s, border-color .15s;
+  }
+  .swatch.on{ border-color:#fff6df; box-shadow:0 0 0 3px rgba(232,194,122,.5), 0 3px 8px rgba(0,0,0,.4); transform:scale(1.06); }
+  .chip-pick{
+    padding:6px 10px 7px; border-radius:999px;
+    border:1px solid rgba(232,194,122,.22); background:rgba(10,28,22,.7);
+    color:#cfe0d4; font-size:11.5px; font-family:var(--ui);
+  }
+  .chip-pick.on{ border-color:var(--gold); background:rgba(232,194,122,.18); color:#fff3da; }
+  .chip-pick:active{ transform:scale(.95); }
+
+  .memo-paper{
+    position:relative; margin-top:12px; padding:10px 12px 8px;
+    border-radius:8px 8px 6px 6px;
+    background:linear-gradient(180deg,#fdf6e6,#f2e5c9);
+    box-shadow:0 8px 18px rgba(0,0,0,.34), inset 0 1px 0 #fffaf0;
+    transform:rotate(-0.4deg);
+  }
+  .memo-paper::before{ /* 테이프 */
+    content:''; position:absolute; left:50%; top:-8px; width:74px; height:16px; margin-left:-37px;
+    background:linear-gradient(180deg, rgba(255,246,220,.94), rgba(232,214,180,.86));
+    border-left:1px dashed rgba(160,130,90,.3); border-right:1px dashed rgba(160,130,90,.3);
+    transform:rotate(-1.5deg); box-shadow:0 1px 3px rgba(0,0,0,.2);
+  }
+  .memo-top{ display:flex; align-items:center; justify-content:space-between; font-size:10px; color:#a58a5e; letter-spacing:.08em; }
+  .memo-paper input, .memo-paper textarea{
+    width:100%; border:none; background:transparent; outline:none;
+    font-family:var(--hand); color:#3d2c1a; letter-spacing:.01em;
+    border-bottom:1px dashed rgba(170,140,100,.35);
+  }
+  .memo-paper input{ font-size:17px; padding:4px 2px 5px; margin-bottom:2px; }
+  .memo-paper textarea{ font-size:17px; line-height:1.38; padding:6px 2px; resize:none; border-bottom:none;
+    background-image:repeating-linear-gradient(transparent, transparent 27px, rgba(170,140,100,.18) 27px, rgba(170,140,100,.18) 28px);
+    background-position:0 6px;
+  }
+  .memo-paper input::placeholder, .memo-paper textarea::placeholder{ color:#b7a184; }
+  .memo-foot{ display:flex; justify-content:flex-end; font-size:10px; color:#a58a5e; }
+
+  .deco-foot{ display:flex; align-items:center; gap:10px; padding:8px 16px calc(var(--safe-b) + 14px); border-top:1px solid rgba(232,194,122,.14); }
+  .status{ flex:1 1 auto; font-size:11px; color:#a8c4b3; line-height:1.3; }
+  .status.err{ color:#ffb2a2; }
+  .btn-primary{
+    flex:0 0 auto; padding:13px 20px 14px; border-radius:14px; border:1px solid #eccb8f;
+    background:linear-gradient(180deg,#d6a45a,#a8742f 62%,#875a22);
+    color:#3a2410; font-family:var(--ui); font-size:15.5px; letter-spacing:.01em;
+    box-shadow:0 8px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,244,214,.7), inset 0 -2px 4px rgba(0,0,0,.25);
+    transition:transform .12s;
+  }
+  .btn-primary:active{ transform:scale(.96); }
+  .btn-primary[disabled]{ filter:grayscale(.4) brightness(.85); }
+
+  /* ---------------- 메모 목록 ---------------- */
+  .list-card{
+    width:100%; max-width:560px; max-height:88dvh;
+    display:flex; flex-direction:column;
+    padding:16px 14px calc(var(--safe-b) + 14px);
+    border-radius:22px 22px 0 0;
+    background:
+      repeating-linear-gradient(92deg, rgba(255,236,205,.04) 0 2px, rgba(0,0,0,0) 2px 26px),
+      repeating-linear-gradient(90deg, #1c4334 0 6px, #235040 6px 66px, #163729 66px 72px),
+      #1c4334;
+    border-top:4px solid #d3a865;
+    box-shadow:0 -22px 60px rgba(0,0,0,.62), inset 0 2px 0 rgba(255,228,190,.2);
+    animation:sheetUp .28s cubic-bezier(.2,.9,.3,1);
+  }
+  .list-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .list-head h2{ margin:0; font-size:24px; font-weight:400; color:#fff1cf; }
+  .list-head p{ margin:3px 0 0; font-size:11.5px; color:#b7d3c2; }
+  .list-body{
+    flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y;
+    display:flex; flex-direction:column; gap:8px; padding:12px 2px 6px; min-height:100px;
+  }
+  .list-empty{ text-align:center; color:#cfe4d6; font-family:var(--hand); font-size:16px; line-height:1.6; padding:26px 10px; }
+  .memo-card{
+    display:flex; gap:10px; align-items:flex-start; text-align:left; width:100%;
+    padding:10px 11px 11px; border-radius:10px; border:none;
+    background:linear-gradient(180deg,#fdf6e6,#f2e5c9);
+    box-shadow:0 5px 12px rgba(0,0,0,.32), inset 0 1px 0 #fffaf0;
+    color:#3d2c1a; font-family:var(--ui);
+  }
+  .memo-card:active{ transform:scale(.99); }
+  .mc-orn{ flex:0 0 auto; display:grid; place-items:center; filter:drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+  .mc-body{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .mc-top{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .mc-top b{ font-size:12.5px; color:#8a5a34; font-weight:400; }
+  .mc-top i{ font-style:normal; font-size:10px; color:#a3907a; }
+  .mc-msg{ font-family:var(--hand); font-size:15.5px; line-height:1.35; word-break:break-word; }
+
+  /* ---------------- 메모 팝업 ---------------- */
+  .memo-pop{
+    position:fixed; inset:0; z-index:50; display:none; place-items:center; padding:24px;
+  }
+  .memo-pop.open{ display:grid; animation:fadeIn .2s ease; }
+  .memo-note{
+    position:relative; width:min(320px, 88vw);
+    padding:18px 18px 16px; border-radius:6px;
+    background:linear-gradient(180deg,#fdf7e8,#f4e7cb);
+    box-shadow:0 24px 50px rgba(0,0,0,.6), inset 0 1px 0 #fffaf0;
+    transform:rotate(-1.1deg);
+    color:#3d2c1a; text-align:center;
+    animation:noteIn .26s cubic-bezier(.2,1.3,.4,1);
+  }
+  @keyframes noteIn{ from{ transform:scale(.9) rotate(-3deg); opacity:0 } }
+  .memo-note::before{
+    content:''; position:absolute; left:50%; top:-10px; width:84px; height:18px; margin-left:-42px;
+    background:linear-gradient(180deg, rgba(255,246,220,.95), rgba(232,214,180,.85));
+    box-shadow:0 1px 3px rgba(0,0,0,.2); transform:rotate(1deg);
+  }
+  .memo-orn{ display:grid; place-items:center; margin:2px 0 6px; filter:drop-shadow(0 4px 8px rgba(0,0,0,.22)); }
+  .memo-who{ display:flex; align-items:baseline; justify-content:center; gap:8px; margin-bottom:7px; }
+  .memo-who b{ font-size:14px; color:#8a5a34; font-weight:400; }
+  .memo-who span{ font-size:10.5px; color:#a3907a; }
+  .memo-msg{ font-family:var(--hand); font-size:18px; line-height:1.4; word-break:break-word; white-space:pre-wrap; }
+  .memo-tag{ margin-top:10px; font-size:9.5px; letter-spacing:.08em; color:#b09a79; }
+  .memo-del{ display:flex; gap:6px; align-items:center; margin-top:12px; padding-top:10px; border-top:1px dashed rgba(170,140,100,.4); }
+  .memo-del input{
+    flex:1 1 auto; min-width:0; font-family:var(--hand); font-size:15px; color:#3d2c1a;
+    background:#fbf4e4; border:1px solid #c9a97c; border-radius:8px; padding:7px 9px; outline:none;
+  }
+  .memo-del button{
+    flex:0 0 auto; padding:8px 12px 9px; border-radius:9px; border:1px solid #b8834f;
+    background:linear-gradient(180deg,#c78f5e,#8a5a34); color:#fff6e4; font-family:var(--ui); font-size:12.5px;
+  }
+  .memo-del button:active{ transform:scale(.96); }
+  .memo-delmsg{ min-height:13px; margin-top:5px; font-size:10px; color:#a3805a; }
+  .memo-delmsg.err{ color:#c0553f; }
+  .memo-pin{ display:flex; align-items:center; gap:6px; margin-top:6px; padding-top:6px; border-top:1px dashed rgba(170,140,100,.35); }
+  .memo-pin span{ font-size:10px; color:#9a7d55; white-space:nowrap; }
+  .memo-pin input{
+    flex:1 1 auto; min-width:0; border:none; background:transparent; outline:none;
+    font-family:var(--hand); font-size:15px; color:#3d2c1a; padding:2px 0;
+  }
+  .memo-pin input::placeholder{ color:#b7a184; font-size:12.5px; }
+
+  /* ---------------- 내 밤비 ---------------- */
+  .who-card{
+    width:100%; max-width:520px; max-height:90dvh; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+    padding:16px 16px calc(var(--safe-b) + 16px);
+    border-radius:22px 22px 0 0;
+    background:linear-gradient(180deg,#14291f,#0a1712);
+    border-top:2px solid rgba(232,194,122,.45);
+    box-shadow:0 -22px 60px rgba(0,0,0,.64);
+    animation:sheetUp .28s cubic-bezier(.2,.9,.3,1);
+  }
+  .who-preview{
+    display:flex; align-items:center; gap:12px; padding:10px 12px; margin-bottom:10px;
+    border-radius:16px; border:1px solid rgba(232,194,122,.2);
+    background:radial-gradient(70% 90% at 15% 20%, rgba(255,214,140,.14), transparent 70%), rgba(8,22,17,.6);
+  }
+  .who-art{ flex:0 0 auto; display:grid; place-items:center; }
+  .who-meta{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .who-meta b{ font-size:15px; color:#fff1d6; font-weight:400; }
+  .who-meta span{ font-size:10.5px; color:#a9c6b6; }
+  .mini-btn{
+    flex:0 0 auto; padding:9px 12px 10px; border-radius:12px;
+    border:1px solid rgba(232,194,122,.4); background:rgba(232,194,122,.12);
+    color:#ffe9bf; font-size:11.5px; font-family:var(--ui);
+  }
+  .mini-btn:active{ transform:scale(.95); }
+  .row-picks{ display:flex; flex-wrap:wrap; gap:7px; margin:2px 0 8px; }
+  .who-nick-row{ display:flex; gap:8px; align-items:center; margin-top:2px; }
+  .who-nick-row input{
+    flex:1 1 auto; min-width:0; font-family:var(--hand); font-size:17px; color:#3d2c1a;
+    background:linear-gradient(180deg,#fdf7e9,#f4e8cf);
+    border:1px solid #c9a97c; border-radius:10px; padding:9px 11px; outline:none;
+  }
+  .who-list{ display:flex; flex-direction:column; gap:5px; margin:4px 0 12px; }
+  .who-row{
+    display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:10px;
+    background:rgba(255,255,255,.045); border:1px solid rgba(232,194,122,.1);
+    font-size:12px; color:#d7e8dc;
+  }
+  .who-row.me{ background:rgba(232,194,122,.12); border-color:rgba(232,194,122,.35); }
+  .who-row b{ font-weight:400; }
+  .who-row i{ font-style:normal; font-size:9.5px; color:#0d1f18; background:var(--gold); padding:1px 5px; border-radius:999px; }
+  .who-row .dot{ width:7px; height:7px; border-radius:50%; background:var(--sw); box-shadow:0 0 8px var(--sw); }
+  .who-note{ font-size:10.5px; color:#8fa89a; line-height:1.5; margin:-4px 0 6px; }
+  #who-count{ font-style:normal; color:#ffe2a8; }
+
+  /* ---------------- 시작 화면 ---------------- */
+  .intro{
+    position:fixed; inset:0; z-index:40; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; padding:calc(var(--safe-t) + 14px) 18px calc(var(--safe-b) + 16px);
+    text-align:center; touch-action:manipulation; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    background:
+      radial-gradient(120% 75% at 50% 6%, rgba(34,70,56,.86) 0%, rgba(10,26,22,.94) 44%, rgba(4,9,12,.985) 100%);
+    transition:opacity .8s ease, visibility .8s ease;
+  }
+  .intro.hide{ opacity:0; visibility:hidden; pointer-events:none; }
+  .scene-art{ width:min(54vw, 214px); height:auto; display:block; margin-bottom:0; filter:drop-shadow(0 18px 30px rgba(0,0,0,.5)); }
+  .intro h1{
+    margin:0 0 6px; font-size:clamp(27px, 8vw, 38px); font-weight:400; letter-spacing:-0.01em;
+    color:#fff6e6; text-shadow:0 0 34px rgba(255,205,120,.28), 0 3px 0 rgba(0,0,0,.35);
+  }
+  .intro .sub{ margin:0 0 16px; font-size:12.5px; line-height:1.65; color:#b8cfc1; letter-spacing:.02em; }
+  .intro .sub em{ font-style:normal; color:#ffd9a0; }
+  .intro-nick{
+    display:flex; align-items:center; gap:8px; margin-bottom:8px;
+    padding:5px 8px 5px 13px; border-radius:14px;
+    background:rgba(12,30,24,.7); border:1px solid rgba(200,230,210,.18);
+    font-size:11px; color:#a9c6b6;
+  }
+  .intro-pick-head{
+    display:flex; align-items:center; gap:8px; margin:2px 0 6px;
+    font-size:11px; color:#9fb9aa; letter-spacing:.06em;
+  }
+  .intro-shuffle{ padding:5px 10px 6px; font-size:10.5px; }
+  .char-row{
+    display:flex; gap:7px; padding:3px 2px 8px; max-width:100%;
+    overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;
+    touch-action:pan-x; scrollbar-width:none;
+  }
+  .char-row::-webkit-scrollbar{ display:none; }
+  .char-card{
+    flex:0 0 auto; width:74px; padding:4px 2px 5px;
+    display:flex; flex-direction:column; align-items:center; gap:1px;
+    border-radius:14px; border:1px solid rgba(200,230,210,.16);
+    background:rgba(10,26,21,.66); color:#c9ddcf;
+    font-family:var(--ui); font-size:10px; line-height:1.2;
+    transition:border-color .15s, background .15s, transform .12s;
+  }
+  .char-card.on{
+    border-color:var(--gold); background:rgba(232,194,122,.16); color:#fff3d9;
+    box-shadow:0 0 0 2px rgba(232,194,122,.32), 0 6px 16px rgba(0,0,0,.35);
+    transform:translateY(-2px);
+  }
+  .char-card:active{ transform:scale(.96); }
+  .char-card svg{ display:block; }
+  .intro-nick input{
+    width:132px; border:none; background:transparent; outline:none; text-align:center;
+    font-family:var(--hand); font-size:17px; color:#fff3da;
+  }
+  .enter{
+    display:inline-flex; align-items:center; gap:9px;
+    padding:15px 28px 16px; border-radius:16px; border:1px solid #eccb8f;
+    background:linear-gradient(180deg,#d6a45a,#a8742f 62%,#875a22);
+    color:#3a2410; font-family:var(--ui); font-size:17px; letter-spacing:.02em;
+    touch-action:manipulation; cursor:pointer;
+    box-shadow:0 12px 26px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,244,214,.7), inset 0 -3px 6px rgba(0,0,0,.28);
+    transition:transform .12s ease;
+  }
+  .enter:active{ transform:scale(.96); }
+  .chips{ display:flex; flex-direction:column; gap:6px; margin-top:16px; }
+  .chip{
+    display:flex; align-items:center; gap:7px; font-size:11.5px; color:#c3dccd;
+    padding:6px 13px; border-radius:999px;
+    background:rgba(12,30,24,.6); border:1px solid rgba(190,224,206,.16);
+  }
+  .chip span{ font-size:13px; }
+  .intro .foot{ margin-top:14px; font-size:10.5px; color:#7f9a8c; letter-spacing:.06em; }
+
+  /* ---------------- 실패 ---------------- */
+  .fail{
+    position:fixed; inset:0; z-index:60; display:none; place-items:center; padding:28px;
+    background:rgba(4,10,16,.94); text-align:center; color:#dce8fb; font-size:14px; line-height:1.7;
+  }
+  .fail.show{ display:grid; }
+  .fail b{ display:block; font-size:18px; font-weight:400; margin-bottom:6px; color:#fff; }
+
+  /* ---------------- 넓은 화면 ---------------- */
+  @media (min-width: 720px){
+    .sheet{ align-items:center; }
+    .card{ border-radius:22px; margin-bottom:20px; max-height:88dvh; }
+    .list-card{ border-radius:22px; margin-bottom:20px; }
+    .who-card{ border-radius:22px; margin-bottom:20px; }
+    .stick{ left:26px; bottom:calc(var(--safe-b) + 30px); width:128px; height:128px; }
+    .actions{ right:26px; bottom:calc(var(--safe-b) + 26px); }
+    .snowbtn{ width:84px; height:84px; font-size:33px; }
+    .deco-top{ gap:16px; }
+    .preview-box{ flex-basis:150px; }
+  }
+  @media (max-height: 640px){
+    .scene-art{ width:min(52vw, 200px); }
+    .intro h1{ font-size:24px; }
+    .chips{ display:none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud" class="hud">
+  <div class="topbar">
+    <div class="brand"><span class="tree">🎄</span> 한음의 트리</div>
+    <div class="topright">
+      <button id="online-pill" class="pill" aria-label="함께 꾸미는 밤비"><span>🦌</span><b id="online-count">1</b><span class="p-label">명</span></button>
+      <button id="orn-pill" class="pill" aria-label="달린 메모 보기"><span>🎁</span><b id="orn-count">0</b></button>
+      <button id="btn-sound" class="iconbtn" aria-label="소리 켜기/끄기">🔊</button>
+    </div>
+  </div>
+
+  <div id="hint" class="hint">드래그로 둘러보기 · 조이스틱으로 걷기</div>
+
+  <div id="stick" class="stick"><div class="ring"></div><div id="knob" class="knob"></div></div>
+
+  <div id="actions" class="actions">
+    <button class="ctx" id="ctx-fire"><span class="emo">🍡</span><span class="lbl">마시멜로 굽기</span></button>
+    <button class="ctx" id="ctx-sled"><span class="emo">🛷</span><span class="lbl">썰매 타기</span></button>
+    <button class="ctx" id="ctx-sign"><span class="emo">📜</span><span class="lbl">메모 목록</span></button>
+    <button class="ctx" id="ctx-music"><span class="emo">🎵</span><span class="lbl">축음기 켜기</span></button>
+    <button id="btn-tree" class="treebtn"><span class="emo">🎄</span>트리 꾸미기</button>
+    <div class="act-main">
+      <button id="btn-snow" class="snowbtn" aria-label="눈덩이 던지기">❄️</button>
+      <span class="cap">눈덩이</span>
+    </div>
+  </div>
+
+  <div id="roast" class="roast">
+    <div class="roast-track"><div id="roast-fill"></div></div>
+    <div class="stage" id="roast-stage">지글지글…</div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <div id="floaters" class="floaters"></div>
+</div>
+
+<!-- 오너먼트 꾸미기 -->
+<div id="deco" class="sheet" role="dialog" aria-modal="true" aria-label="오너먼트 꾸미기">
+  <div class="card">
+    <div class="sheet-head">
+      <div>
+        <h2>오너먼트 달기</h2>
+        <p id="deco-count-line">지금 트리에 0개의 오너먼트가 달려 있어요</p>
+      </div>
+      <button id="deco-close" class="xbtn" aria-label="닫기">✕</button>
+    </div>
+    <div class="deco-scroll">
+      <div class="deco-top">
+        <div class="preview-box">
+          <div id="orn-preview"></div>
+          <div class="preview-cap" id="preview-cap">방울볼 · 레드 · 단색</div>
+        </div>
+        <div class="pick-box">
+          <div class="pick-label">모양</div>
+          <div class="pick-row" id="shape-row"></div>
+          <div class="pick-label">색</div>
+          <div class="pick-row" id="color-row"></div>
+          <div class="pick-label">패턴</div>
+          <div class="pick-row" id="pattern-row"></div>
+        </div>
+      </div>
+      <div class="memo-paper">
+        <div class="memo-top"><span>메모장</span><span class="cnt" id="deco-nick-count">0/12</span></div>
+        <input id="deco-nick" maxlength="12" autocomplete="nickname" placeholder="닉네임 (밤비 이름)">
+        <textarea id="deco-msg" maxlength="90" rows="3" enterkeyhint="done" placeholder="트리에 남길 메모를 적어 주세요"></textarea>
+        <div class="memo-foot"><span class="cnt" id="deco-msg-count">0/90</span></div>
+        <div class="memo-pin">
+          <span>🔒 비밀번호</span>
+          <input id="deco-pin" type="text" maxlength="16" autocomplete="off" placeholder="삭제할 때 필요해요 (4자 이상)">
+        </div>
+      </div>
+    </div>
+    <div class="deco-foot">
+      <div class="status" id="deco-status"></div>
+      <button id="deco-submit" class="btn-primary">🎄 트리에 달기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 메모 목록 -->
+<div id="list" class="sheet" role="dialog" aria-modal="true" aria-label="트리에 달린 메모">
+  <div class="list-card">
+    <div class="list-head">
+      <div>
+        <h2>트리 메모</h2>
+        <p id="list-sub">아직 달린 메모가 없어요</p>
+      </div>
+      <button id="list-close" class="xbtn" aria-label="닫기">✕</button>
+    </div>
+    <div id="list-body" class="list-body"></div>
+  </div>
+</div>
+
+<!-- 메모 팝업 -->
+<div id="memo" class="memo-pop" role="dialog" aria-modal="true" aria-label="오너먼트 메모">
+  <div class="memo-note" id="memo-body"></div>
+</div>
+
+<!-- 내 밤비 -->
+<div id="who" class="sheet" role="dialog" aria-modal="true" aria-label="내 밤비 꾸미기">
+  <div class="who-card">
+    <div class="sheet-head" style="padding:0 0 8px">
+      <div>
+        <h2 style="font-size:20px">내 밤비</h2>
+        <p>털·목도리·액세서리를 고르면 다른 밤비에게도 그대로 보여요</p>
+      </div>
+      <button id="who-close" class="xbtn" aria-label="닫기">✕</button>
+    </div>
+    <div id="who-body"></div>
+    <div class="who-nick-row">
+      <input id="who-nick" maxlength="12" placeholder="닉네임">
+      <button id="who-save" class="btn-primary" style="padding:11px 16px 12px;font-size:14px">저장</button>
+    </div>
+    <div class="who-note">닉네임은 트리에 다는 메모와 위쪽 🦌 목록에 함께 보여요.</div>
+  </div>
+</div>
+
+<!-- 시작 화면 -->
+<div id="intro" class="intro">
+  <svg class="scene-art" viewBox="0 0 320 210" aria-hidden="true">
+    <defs>
+      <radialGradient id="gHalo" cx="50%" cy="50%" r="52%">
+        <stop offset="0%" stop-color="#ffe2a4" stop-opacity=".55"/>
+        <stop offset="55%" stop-color="#ffc46a" stop-opacity=".16"/>
+        <stop offset="100%" stop-color="#ffc46a" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="gTree" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#2c6b4d"/>
+        <stop offset="100%" stop-color="#153b2b"/>
+      </linearGradient>
+      <linearGradient id="gSnow" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f4f9ff"/>
+        <stop offset="100%" stop-color="#c2d6ee"/>
+      </linearGradient>
+      <linearGradient id="gFur" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#cf9a63"/>
+        <stop offset="100%" stop-color="#a9713f"/>
+      </linearGradient>
+    </defs>
+    <circle cx="160" cy="74" r="92" fill="url(#gHalo)"/>
+    <!-- 눈 내리는 밤 -->
+    <g fill="#ffffff" opacity=".8">
+      <circle cx="30" cy="40" r="1.6"/><circle cx="68" cy="22" r="1.2"/><circle cx="118" cy="30" r="1.4"/>
+      <circle cx="262" cy="34" r="1.5"/><circle cx="296" cy="66" r="1.2"/><circle cx="240" cy="14" r="1.1"/>
+      <circle cx="22" cy="96" r="1.3"/><circle cx="300" cy="112" r="1.4"/><circle cx="86" cy="62" r="1"/>
+    </g>
+    <!-- 트리 -->
+    <g>
+      <polygon points="160,24 191,84 129,84" fill="url(#gTree)"/>
+      <polygon points="160,54 203,124 117,124" fill="url(#gTree)"/>
+      <polygon points="160,88 217,166 103,166" fill="url(#gTree)"/>
+      <g fill="#eef7ff" opacity=".85">
+        <polygon points="133,84 160,50 187,84 160,78"/>
+        <polygon points="121,124 160,86 199,124 160,116"/>
+      </g>
+      <rect x="152" y="164" width="16" height="18" rx="2" fill="#6b4426"/>
+      <!-- 별 -->
+      <g transform="translate(160,22)">
+        <path d="M0 -13 L3.4 -4.2 L12.5 -4.2 L5.2 1.6 L7.8 10.6 L0 5 L-7.8 10.6 L-5.2 1.6 L-12.5 -4.2 L-3.4 -4.2 Z" fill="#ffe1a0"/>
+        <circle cx="0" cy="0" r="16" fill="#ffe1a0" opacity=".22"/>
+      </g>
+      <!-- 오너먼트 -->
+      <circle cx="139" cy="99" r="4" fill="#d93a34"/>
+      <circle cx="182" cy="110" r="4.4" fill="#e9b64b"/>
+      <circle cx="150" cy="140" r="5" fill="#7fc8ea"/>
+      <circle cx="188" cy="149" r="4.2" fill="#f18fba"/>
+      <circle cx="128" cy="155" r="4.4" fill="#7fd8b6"/>
+      <circle cx="170" cy="132" r="3.4" fill="#d3dcec"/>
+      <g fill="#fff8e2">
+        <circle cx="160" cy="112" r="1.5"/><circle cx="145" cy="126" r="1.4"/>
+        <circle cx="178" cy="126" r="1.4"/><circle cx="137" cy="146" r="1.4"/>
+        <circle cx="196" cy="138" r="1.4"/>
+      </g>
+    </g>
+    <!-- 눈언덕 -->
+    <path d="M-6 178 C40 158 86 166 128 174 C170 182 214 168 252 172 C282 175 306 180 326 176 L326 212 L-6 212 Z" fill="url(#gSnow)"/>
+    <!-- 밤비 -->
+    <g transform="translate(160 176)">
+      <!-- 목도리 -->
+      <ellipse cx="0" cy="2" rx="23" ry="8" fill="#c84a3e"/>
+      <path d="M8 4 l6 16 -8 2 -5 -15 z" fill="#c84a3e"/>
+      <!-- 몸 -->
+      <ellipse cx="0" cy="16" rx="24" ry="15" fill="url(#gFur)"/>
+      <ellipse cx="0" cy="18" rx="15" ry="10" fill="#f7e5cb" opacity=".9"/>
+      <!-- 다리 -->
+      <rect x="-15" y="26" width="6" height="14" rx="3" fill="#9a6539"/>
+      <rect x="-4" y="27" width="6" height="13" rx="3" fill="#9a6539"/>
+      <rect x="7" y="26" width="6" height="14" rx="3" fill="#9a6539"/>
+      <rect x="17" y="27" width="6" height="13" rx="3" fill="#9a6539"/>
+      <!-- 머리 -->
+      <g transform="translate(0 -16)">
+        <!-- 뿔 -->
+        <path d="M-9 -18 l-3 -10 M-9 -22 l-7 -3 M9 -18 l3 -10 M9 -22 l7 -3" stroke="#e2d2b2" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+        <!-- 귀 -->
+        <ellipse cx="-19" cy="-6" rx="7" ry="13" fill="url(#gFur)" transform="rotate(-22 -19 -6)"/>
+        <ellipse cx="19" cy="-6" rx="7" ry="13" fill="url(#gFur)" transform="rotate(22 19 -6)"/>
+        <ellipse cx="-19" cy="-6" rx="3.4" ry="8" fill="#f0b3b3" transform="rotate(-22 -19 -6)"/>
+        <ellipse cx="19" cy="-6" rx="3.4" ry="8" fill="#f0b3b3" transform="rotate(22 19 -6)"/>
+        <!-- 얼굴 -->
+        <ellipse cx="0" cy="0" rx="20" ry="18" fill="url(#gFur)"/>
+        <ellipse cx="0" cy="9" rx="12" ry="8.5" fill="#f7e5cb"/>
+        <!-- 점 -->
+        <circle cx="0" cy="-12" r="2.4" fill="#fff8ea" opacity=".95"/>
+        <circle cx="-7" cy="-14" r="1.9" fill="#fff8ea" opacity=".9"/>
+        <circle cx="7" cy="-14" r="1.9" fill="#fff8ea" opacity=".9"/>
+        <!-- 눈 -->
+        <ellipse cx="-8" cy="-2" rx="4.6" ry="5.2" fill="#2b1e15"/>
+        <ellipse cx="8" cy="-2" rx="4.6" ry="5.2" fill="#2b1e15"/>
+        <circle cx="-9.4" cy="-4" r="1.5" fill="#ffffff"/>
+        <circle cx="6.6" cy="-4" r="1.5" fill="#ffffff"/>
+        <!-- 코 -->
+        <ellipse cx="0" cy="7" rx="3.2" ry="2.4" fill="#2b1e15"/>
+        <path d="M0 9.5 v3" stroke="#2b1e15" stroke-width="1.6" stroke-linecap="round"/>
+        <!-- 볼 -->
+        <ellipse cx="-14" cy="5" rx="4" ry="2.6" fill="#f0b3b3" opacity=".75"/>
+        <ellipse cx="14" cy="5" rx="4" ry="2.6" fill="#f0b3b3" opacity=".75"/>
+      </g>
+      <!-- 꼬리 -->
+      <circle cx="-24" cy="12" r="6" fill="#f7e5cb"/>
+    </g>
+    <!-- 눈송이 앞쪽 -->
+    <g fill="#ffffff" opacity=".95">
+      <circle cx="52" cy="130" r="2"/><circle cx="270" cy="150" r="2.2"/><circle cx="96" cy="178" r="1.6"/>
+      <circle cx="232" cy="188" r="1.8"/><circle cx="200" cy="60" r="1.6"/>
+    </g>
+  </svg>
+  <h1>한음의 크리스마스 트리</h1>
+  <p class="sub">밤비즈가 <em>함께 꾸미는</em> 겨울 광장.<br>오너먼트에 메모를 달아 두고, 같이 트리를 반짝여요.</p>
+  <div class="intro-nick"><span>이름</span><input id="intro-nick" maxlength="12" placeholder="밤비 #0000"></div>
+  <div class="intro-pick-head">
+    <span>내 캐릭터 고르기</span>
+    <button type="button" id="char-shuffle" class="mini-btn intro-shuffle">🎲 섞기</button>
+  </div>
+  <div class="char-row" id="char-row"></div>
+  <button id="intro-start" class="enter"><span>🎄</span> 광장으로 들어가기</button>
+  <div class="chips">
+    <div class="chip"><span>🎁</span> 가운데 트리를 눌러 오너먼트 달기 · 🦌 같이 접속한 밤비가 실시간으로 보여요</div>
+  </div>
+  <div class="foot">밤비즈 · 한음 크리스마스 3D 월드</div>
+</div>
+
+<div id="fail" class="fail">
+  <div>
+    <b>3D 화면을 열지 못했어요</b>
+    <span id="fail-msg">3D 엔진 파일을 불러오지 못했습니다.<br>잠시 뒤 다시 열어 주세요.</span>
+  </div>
+</div>
+
+<script>
+  window.__wcShowFail = function (msg) {
+    var el = document.getElementById('fail');
+    var msgEl = document.getElementById('fail-msg');
+    if (msgEl && msg) msgEl.textContent = String(msg);
+    if (el) el.classList.add('show');
+  };
+  window.addEventListener('error', function (e) {
+    var m = (e && (e.message || (e.error && e.error.message))) || '';
+    if (m) window.__wcShowFail('오류: ' + m);
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason;
+    var m = (r && (r.message || String(r))) || '';
+    if (m) window.__wcShowFail('모듈 오류: ' + m);
+  });
+  (function () {
+    var btn = document.getElementById('intro-start');
+    if (!btn) return;
+    function tryEnter(ev) {
+      if (ev && ev.cancelable && ev.type === 'touchend') ev.preventDefault();
+      if (typeof window.__wcEnter === 'function') {
+        window.__wcEnter();
+      } else {
+        window.__wcPendingEnter = true;
+        btn.textContent = '⏳ 불러오는 중...';
+        setTimeout(function () {
+          if (typeof window.__wcEnter === 'function') {
+            window.__wcEnter();
+          } else if (window.__wcPendingEnter) {
+            window.__wcShowFail('3D 화면을 초기화하지 못했어요. 새로고침해 주세요.');
+          }
+        }, 2500);
+      }
+    }
+    btn.addEventListener('click', tryEnter);
+    btn.addEventListener('touchend', tryEnter, { passive: false });
+  })();
+</script>
+<script type="module" src="./main.js" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+</body>
+</html>
