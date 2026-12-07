@@ -59,9 +59,9 @@
     font-size:12.5px; color:#eaf6ef; white-space:nowrap; letter-spacing:.01em;
   }
   .brand .tree{ font-size:14px; }
-  .topright{ display:flex; align-items:center; gap:6px; }
+  .topright{ display:flex; align-items:center; gap:6px; flex:0 0 auto; }
   .pill{
-    display:flex; align-items:center; gap:4px;
+    display:flex; align-items:center; gap:4px; flex:0 0 auto;
     padding:7px 10px 8px; border-radius:999px; border:1px solid rgba(190,224,210,.22);
     background:linear-gradient(180deg, rgba(20,36,44,.78), rgba(10,20,34,.66));
     box-shadow:0 6px 18px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.1);
@@ -70,9 +70,24 @@
   .pill:active{ transform:scale(.95); }
   .pill b{ font-size:14px; font-weight:400; color:#fff; font-variant-numeric:tabular-nums; }
   .pill.offline{ opacity:.72; }
+  .snowpill{ border-color:rgba(140,200,250,.4); }
   .snowpill .p-label{ font-size:10px; opacity:.72; margin-left:-1px; }
   .snowpill.full{ border-color:rgba(180,230,255,.75); box-shadow:0 0 0 1px rgba(180,230,255,.4), 0 6px 18px rgba(0,0,0,.3), 0 0 16px rgba(150,215,255,.45); }
   .snowpill.full b{ color:#e8f8ff; }
+
+  /* 좁은 화면 — 눈송이 수가 절대 밀리지 않게 */
+  @media (max-width: 430px){
+    .topbar{ left:8px; right:8px; gap:6px; }
+    .brand{ padding:6px 9px 7px; font-size:11.5px; }
+    .topright{ gap:4px; }
+    .pill{ padding:6px 8px 7px; gap:3px; font-size:11px; }
+    .pill b{ font-size:13px; }
+    .iconbtn{ width:33px; height:33px; font-size:15px; }
+  }
+  @media (max-width: 375px){
+    .brand .btxt{ display:none; }
+    .brand{ padding:6px 8px 7px; }
+  }
   .iconbtn{
     width:36px; height:36px; border-radius:50%; border:1px solid rgba(190,224,210,.24);
     background:linear-gradient(180deg, rgba(28,48,52,.86), rgba(10,20,34,.78));
@@ -146,27 +161,51 @@
   .treebtn:active{ transform:scale(.95); }
   .treebtn .emo{ font-size:18px; }
 
-  .snowmanbtn{
+  /* 썰매 탈 때만 트리 꾸미기 바로 위에 나타나는 내리기 버튼 */
+  .dismountbtn{
     display:none; align-items:center; gap:7px;
-    padding:10px 16px 11px 12px; border-radius:999px;
-    background:linear-gradient(180deg,#eef8ff,#c8e4ff 55%,#9dc4ee);
-    border:1px solid #ffffff; color:#1d3a58;
-    font-family:var(--ui); font-size:14px; line-height:1;
-    box-shadow:0 10px 22px rgba(0,0,0,.42), 0 0 0 4px rgba(180,220,255,.18), inset 0 1px 0 rgba(255,255,255,.9);
-    transition:transform .12s ease; white-space:nowrap;
+    padding:12px 19px 13px 14px; border-radius:999px;
+    background:linear-gradient(180deg,#f3897d,#d9584e 58%,#a9382f);
+    border:1px solid #ffd2cb; color:#fff7f5;
+    font-family:var(--ui); font-size:15.5px; line-height:1;
+    box-shadow:0 10px 24px rgba(0,0,0,.46), 0 0 0 4px rgba(255,150,138,.22), inset 0 1px 0 rgba(255,255,255,.45);
+    transition:transform .12s ease; white-space:nowrap; z-index:3; pointer-events:auto;
   }
-  .snowmanbtn.show{ display:flex; animation:snowPop .3s cubic-bezier(.2,1.5,.4,1), snowGlow 2.1s ease-in-out .3s infinite; }
+  .actions.riding .dismountbtn{ display:flex; animation:popIn .2s cubic-bezier(.2,1.4,.5,1); }
+  .dismountbtn:active{ transform:scale(.94); }
+  .dismountbtn .emo{ font-size:19px; }
+
+  .snowmanbtn{
+    display:flex; align-items:center; gap:7px;
+    padding:9px 14px 10px 11px; border-radius:999px;
+    background:linear-gradient(180deg, rgba(238,248,255,.72), rgba(200,228,255,.6) 55%, rgba(157,196,238,.6));
+    border:1px solid rgba(255,255,255,.7); color:#1d3a58;
+    font-family:var(--ui); font-size:14px; line-height:1;
+    box-shadow:0 10px 22px rgba(0,0,0,.42), 0 0 0 4px rgba(180,220,255,.14), inset 0 1px 0 rgba(255,255,255,.9);
+    transition:transform .12s ease, background .25s, color .25s, box-shadow .25s, opacity .25s;
+    white-space:nowrap; opacity:.74;
+  }
+  .snowmanbtn.dim{ opacity:.74; }
+  .snowmanbtn.ready{
+    opacity:1;
+    background:linear-gradient(180deg,#ffeeb6,#f7cf66 55%,#dfa432);
+    border-color:#fff6d8; color:#3d280c;
+    box-shadow:0 10px 24px rgba(0,0,0,.42), 0 0 0 4px rgba(255,214,140,.26), inset 0 1px 0 rgba(255,252,235,.95), 0 0 26px rgba(255,196,90,.55);
+    animation:snowGlowGold 2.1s ease-in-out infinite;
+  }
   .snowmanbtn:active{ transform:scale(.95); }
   .snowmanbtn .emo{ font-size:18px; }
-  .snowmanbtn b{ font-size:10.5px; font-weight:400; opacity:.72; margin-left:-2px; }
+  .snowmanbtn .cnt{ font-size:11px; opacity:.8; font-variant-numeric:tabular-nums; }
+  .snowmanbtn.ready .cnt{ opacity:1; font-weight:600; }
   @keyframes snowPop{ from{ transform:translateY(10px) scale(.85); opacity:0 } to{ transform:none; opacity:1 } }
-  @keyframes snowGlow{
-    0%,100%{ box-shadow:0 10px 22px rgba(0,0,0,.42), 0 0 0 4px rgba(180,220,255,.16), inset 0 1px 0 rgba(255,255,255,.9); }
-    50%{ box-shadow:0 10px 22px rgba(0,0,0,.42), 0 0 0 7px rgba(190,228,255,.3), inset 0 1px 0 rgba(255,255,255,.9), 0 0 22px rgba(170,215,255,.7); }
+  @keyframes snowGlowGold{
+    0%,100%{ box-shadow:0 10px 22px rgba(0,0,0,.42), 0 0 0 4px rgba(255,214,140,.2), inset 0 1px 0 rgba(255,252,235,.95); }
+    50%{ box-shadow:0 10px 22px rgba(0,0,0,.42), 0 0 0 7px rgba(255,214,140,.34), inset 0 1px 0 rgba(255,252,235,.95), 0 0 26px rgba(255,190,80,.7); }
   }
 
   .act-main{ display:flex; flex-direction:column; align-items:center; gap:3px; }
   .snowbtn{
+    position:relative;
     width:76px; height:76px; border-radius:50%; border:2px solid rgba(255,255,255,.55);
     background:radial-gradient(circle at 34% 26%, #ffffff 0%, #e8f3ff 38%, #b9d6f6 72%, #7fa6d4 100%);
     color:#22405f; font-size:30px; line-height:1; display:grid; place-items:center;
@@ -175,6 +214,18 @@
   }
   .snowbtn:active{ transform:scale(.92); }
   .snowbtn.cool{ filter:grayscale(.35) brightness(.85); }
+  .snowbtn .badge{
+    position:absolute; right:-3px; top:-3px; min-width:25px; height:25px; padding:0 6px;
+    display:grid; place-items:center; border-radius:999px;
+    background:linear-gradient(180deg,#a6e0ff,#4f9ee0); color:#06263d;
+    font-family:var(--ui); font-size:13px; line-height:1; font-variant-numeric:tabular-nums;
+    border:1.5px solid rgba(255,255,255,.92);
+    box-shadow:0 3px 9px rgba(0,0,0,.38);
+    pointer-events:none;
+  }
+  .snowbtn .badge.empty{ background:linear-gradient(180deg,#c6d5e4,#8496ab); color:#1a2733; }
+  .snowbtn .badge.pop{ animation:badgePop .34s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes badgePop{ 0%{ transform:scale(1) } 35%{ transform:scale(1.5) } 100%{ transform:scale(1) } }
   .act-main .cap{ font-size:10.5px; color:#dbe9ff; text-shadow:0 1px 4px rgba(0,0,0,.6); }
   .actions.roasting .snowbtn, .actions.riding .snowbtn{ opacity:.3; pointer-events:none; }
 
@@ -191,6 +242,12 @@
   .roast-track{ height:8px; border-radius:6px; background:rgba(255,255,255,.14); overflow:hidden; }
   #roast-fill{ height:100%; width:0%; border-radius:6px; background:linear-gradient(90deg,#fff6e6,#ffce85 55%,#c47a3c 82%,#2b1a10); transition:width .1s linear; }
   .roast .stage{ margin-top:6px; font-size:12.5px; color:#ffe3bd; text-align:center; }
+  .roast.ready{ border-color:rgba(255,214,140,.85); box-shadow:0 0 0 1px rgba(255,214,140,.35), 0 10px 26px rgba(0,0,0,.4), 0 0 24px rgba(255,186,90,.5); }
+  .roast.ready .stage{ color:#ffd694; font-weight:600; }
+  .roast.tapable{ pointer-events:auto; cursor:pointer; animation:roastPulse 1.6s ease-in-out infinite; }
+  @keyframes roastPulse{ 0%,100%{ transform:translateX(-50%) translateY(0) scale(1); } 50%{ transform:translateX(-50%) translateY(0) scale(1.035); } }
+  .ctx.ready{ background:linear-gradient(180deg,#e6b45c,#c48a33 70%,#a06f24); border-color:#ffe6b0; color:#3a2410; animation:ctxReady 1.5s ease-in-out infinite; }
+  @keyframes ctxReady{ 0%,100%{ box-shadow:0 8px 20px rgba(0,0,0,.42), 0 0 0 3px rgba(255,214,140,.16), inset 0 1px 0 rgba(255,244,214,.6); } 50%{ box-shadow:0 8px 20px rgba(0,0,0,.42), 0 0 0 6px rgba(255,206,120,.34), inset 0 1px 0 rgba(255,244,214,.6), 0 0 20px rgba(255,190,90,.6); } }
 
   /* ---------------- 토스트 ---------------- */
   .toast{
@@ -565,7 +622,7 @@
 
 <div id="hud" class="hud">
   <div class="topbar">
-    <div class="brand"><span class="tree">🎄</span> 한음의 트리</div>
+    <div class="brand"><span class="tree">🎄</span> <span class="btxt">한음의 트리</span></div>
     <div class="topright">
       <button id="online-pill" class="pill" aria-label="함께 꾸미는 밤비"><span>🦌</span><b id="online-count">1</b><span class="p-label">명</span></button>
       <button id="snow-pill" class="pill snowpill" aria-label="모은 눈송이"><span>❄️</span><b id="snow-count">5</b><span class="p-label">/30</span></button>
@@ -583,10 +640,11 @@
     <button class="ctx" id="ctx-sled"><span class="emo">🛷</span><span class="lbl">썰매 타기</span></button>
     <button class="ctx" id="ctx-sign"><span class="emo">📜</span><span class="lbl">메모 목록</span></button>
     <button class="ctx" id="ctx-music"><span class="emo">🎵</span><span class="lbl">축음기 켜기</span></button>
+    <button id="dismount-btn" class="dismountbtn" aria-label="썰매에서 내리기"><span class="emo">🛷</span>내리기</button>
     <button id="btn-tree" class="treebtn"><span class="emo">🎄</span>트리 꾸미기</button>
-    <button id="btn-snowman" class="snowmanbtn" aria-label="눈송이 30개로 눈사람 만들기"><span class="emo">⛄</span>눈사람 만들기 <b>30</b></button>
+    <button id="btn-snowman" class="snowmanbtn dim" aria-label="눈송이 30개로 눈사람 만들기"><span class="emo">⛄</span>눈사람 <b id="snowman-count" class="cnt">5/30</b></button>
     <div class="act-main">
-      <button id="btn-snow" class="snowbtn" aria-label="눈덩이 던지기">❄️</button>
+      <button id="btn-snow" class="snowbtn" aria-label="눈덩이 던지기">❄️<b id="snow-badge" class="badge">5</b></button>
       <span class="cap">눈덩이</span>
     </div>
   </div>
@@ -739,6 +797,6 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208c" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208d" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 </body>
 </html>

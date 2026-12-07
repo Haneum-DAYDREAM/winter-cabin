@@ -448,6 +448,52 @@ function buildOrnamentMesh(shape, hex, pattern) {
 const ORN_SCALE = 1.42;      // 트리에 달렸을 때의 기본 크기
 export const ORNAMENT_SCALE = ORN_SCALE;
 
+/* 오너먼트 위에 작게 띄우는 이름표 — 같은 이름은 텍스처를 한 번만 만든다 */
+const _ornLabelCache = new Map();
+function ornamentLabelTexture(text) {
+  const name = String(text || '').trim().slice(0, 12);
+  if (_ornLabelCache.has(name)) return _ornLabelCache.get(name);
+  const c = makeCanvas(280, 84);
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 280, 84);
+  const label = name || '밤비';
+  g.font = '600 34px "Jua", "Apple SD Gothic Neo", system-ui, sans-serif';
+  const tw = Math.ceil(g.measureText(label).width);
+  const w = Math.min(262, tw + 34);
+  const h = 54;
+  const x = (280 - w) / 2;
+  const y = (84 - h) / 2;
+  g.fillStyle = 'rgba(8,14,26,.72)';
+  g.beginPath();
+  g.roundRect(x, y, w, h, h / 2);
+  g.fill();
+  g.strokeStyle = 'rgba(255,222,158,.62)';
+  g.lineWidth = 2.4;
+  g.stroke();
+  g.fillStyle = '#fff4d8';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(label, 140, y + h / 2 + 1, w - 16);
+  const t = tex(c);
+  _ornLabelCache.set(name, t);
+  return t;
+}
+
+/* 투명 히트박스용 공유 머티리얼 (렌더되지 않고 레이캐스트에만 걸린다) */
+const _ornHitMat = new THREE.MeshBasicMaterial({ visible: false });
+
+function ornamentLabelSprite(nick) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: ornamentLabelTexture(nick),
+    transparent: true, depthWrite: false, opacity: 0.96,
+  }));
+  sp.scale.set(1.16, 0.348, 1);
+  sp.position.y = 0.62;
+  sp.renderOrder = 6;
+  sp.userData.ornLabel = true;
+  return sp;
+}
+
 export function createOrnament(data, glowTex) {
   const group = new THREE.Group();
   const colorHex = ORNAMENT_COLORS[data.color] || data.color || '#d93a34';
@@ -489,6 +535,19 @@ export function createOrnament(data, glowTex) {
     created_at: data.created_at || new Date().toISOString(),
     slot: typeof data.slot_index === 'number' ? data.slot_index : 0,
   };
+
+  /* 쓴 사람 이름을 오너먼트 바로 위에 아담하게 */
+  const nameTag = ornamentLabelSprite(data.nickname);
+  group.add(nameTag);
+  group.userData.nameTag = nameTag;
+
+  /* 손가락으로도 잘 눌리도록 넉넉한 투명 히트박스 */
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.62, 8, 6), _ornHitMat);
+  hit.position.y = 0.0;
+  hit.visible = false;
+  hit.userData.ornament = group.userData.ornament;
+  group.add(hit);
+  group.userData.hit = hit;
   group.userData.phase = Math.random() * Math.PI * 2;
   group.scale.setScalar(ORN_SCALE);
   return group;
@@ -764,14 +823,18 @@ export function buildWorld(scene, renderer) {
     { base: 12.50, h: 2.1, r: 1.30 },
     { base: 13.50, h: 1.9, r: 0.75 },
   ];
+  /* 밑동 넓은 가지 — 아래쪽 외곽 반지름 계산에도 포함한다 */
+  const SKIRT = { base: 0.05, h: 1.5, r: 5.6 };
   function treeRadiusAtHeight(y) {
-    let r = 0.5;
-    for (const t of TIERS) {
+    let r = 0;
+    const scan = (t) => {
       if (y >= t.base && y <= t.base + t.h) {
         r = Math.max(r, t.r * (1 - (y - t.base) / t.h));
       }
-    }
-    return r;
+    };
+    TIERS.forEach(scan);
+    scan(SKIRT);
+    return Math.max(0.5, r);
   }
 
   const treeGroup = new THREE.Group();
@@ -967,13 +1030,14 @@ export function buildWorld(scene, renderer) {
 
   /* ------------------------------- 오너먼트 슬롯 */
   const SLOT_COUNT = 64;
+  const SLOT_OUT = 0.9;      // 가지 겉면에서 이만큼 바깥에 매단다 (원뿔에 파묻히지 않게)
   const slots = [];
   for (let i = 0; i < SLOT_COUNT; i++) {
     const t = (i + 0.5) / SLOT_COUNT;
     // 층별로 고르게 퍼지도록 높이를 비선형으로
     const y = 1.75 + Math.pow(t, 1.02) * 11.9;
     const a = i * 2.399963 + 0.55;
-    const r = treeRadiusAtHeight(y) + 0.4;
+    const r = treeRadiusAtHeight(y) + SLOT_OUT;
     slots.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
   }
 
@@ -1008,13 +1072,39 @@ export function buildWorld(scene, renderer) {
     g.userData.baseZ = g.rotation.z;
     g.userData.baseRotY = g.rotation.y;
     ornamentLayer.add(g);
+
+    /* 가지에 거는 쇠고리/끈 — 오너먼트 위에서 안쪽(가지 겉면)으로 살짝 기운다 */
+    const inw = 0.9;
+    const dW = new THREE.Vector3(-Math.cos(a) * inw, -0.22, -Math.sin(a) * inw).normalize();
+    const invY = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -g.rotation.y, 0));
+    const dL = dW.clone().applyQuaternion(invY);
+    const hookStart = new THREE.Vector3(0, 0.46, 0);
+    const hookLen = 1.02;
+    const twine = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.017, 0.017, hookLen, 6),
+      new THREE.MeshStandardMaterial({ color: 0xd9c193, roughness: 0.72, metalness: 0.15 })
+    );
+    twine.position.copy(hookStart).addScaledVector(dL, hookLen * 0.5);
+    twine.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dL);
+    twine.castShadow = false;
+    g.add(twine);
+    const hookRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.055, 0.014, 6, 12, Math.PI * 1.4),
+      new THREE.MeshStandardMaterial({ color: 0xe2c896, roughness: 0.5, metalness: 0.35 })
+    );
+    hookRing.position.copy(hookStart).addScaledVector(dL, hookLen);
+    hookRing.castShadow = false;
+    g.add(hookRing);
+
     const rec = {
       group: g, slotIndex: idx,
       slotX: p.x, slotY: p.y, slotZ: p.z,
       data: g.userData.ornament,
+      hit: g.userData.hit,
       phase: g.userData.phase,
       born: animate ? performance.now() : 0,
     };
+    if (g.userData.hit) g.userData.hit.userData.ornamentRec = rec;
     world.tree.ornaments.push(rec);
     g.traverse((o) => { if (o.isMesh) world.tree.meshes.push(o); });
     if (animate) {
@@ -1204,18 +1294,81 @@ export function buildWorld(scene, renderer) {
       g.add(btn);
     }
 
-    // 나뭇가지 팔 + 잔가지
+    // 나뭇가지 팔 + 잔가지 — 몸통에 붙어 바깥으로 뻗고, 잔가지는 팔 끝에 이어 붙인다
     const armMat = new THREE.MeshStandardMaterial({ color: 0x6b4527, roughness: 0.9 });
+    const upY = new THREE.Vector3(0, 1, 0);
     for (const sx of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.034 * s, 0.024 * s, 0.82 * s, 5), armMat);
-      arm.position.set(sx * 0.62 * s, 1.34 * s, 0);
-      arm.rotation.z = sx * 1.0;
-      arm.rotation.x = 0.12;
+      const anchor = new THREE.Vector3(sx * 0.42 * s, 1.26 * s, 0);
+      const aAng = 1.12;
+      const dir = new THREE.Vector3(sx * Math.sin(aAng), Math.cos(aAng), 0);
+      const armLen = 0.72 * s;
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.036 * s, 0.023 * s, armLen, 6), armMat);
+      arm.position.copy(anchor).addScaledVector(dir, armLen * 0.5);
+      arm.quaternion.setFromUnitVectors(upY, dir);
       g.add(arm);
-      const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.02 * s, 0.014 * s, 0.3 * s, 4), armMat);
-      twig.position.set(sx * 0.94 * s, 1.52 * s, 0.02 * s);
-      twig.rotation.z = sx * 0.35;
+
+      const tip = anchor.clone().addScaledVector(dir, armLen * 0.94);
+      const twigDir = new THREE.Vector3(sx * Math.cos(0.5), Math.sin(0.5), 0.18).normalize();
+      const twigLen = 0.3 * s;
+      const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.021 * s, 0.013 * s, twigLen, 5), armMat);
+      twig.position.copy(tip).addScaledVector(twigDir, twigLen * 0.45);
+      twig.quaternion.setFromUnitVectors(upY, twigDir);
       g.add(twig);
+
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.048 * s, 8, 6), snow);
+      knob.position.copy(tip);
+      g.add(knob);
+    }
+
+    // 내 캐릭터를 닮은 눈 귀 · 뿔
+    const sp = opt.species || 'deer';
+    const earSnow = snow;
+    const innerPink = new THREE.MeshStandardMaterial({ color: 0xf3a9bd, roughness: 0.82, metalness: 0 });
+    if (sp === 'deer') {
+      for (const sx of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.115 * s, 10, 8), earSnow);
+        ear.scale.set(0.62, 1.3, 0.42);
+        ear.position.set(sx * 0.235 * s, 2.03 * s, -0.01 * s);
+        ear.rotation.z = sx * 0.52;
+        g.add(ear);
+        const antler = new THREE.Mesh(new THREE.CylinderGeometry(0.023 * s, 0.032 * s, 0.4 * s, 5), armMat);
+        antler.position.set(sx * 0.12 * s, 2.04 * s, -0.02 * s);
+        antler.rotation.z = sx * 0.26;
+        g.add(antler);
+        const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.013 * s, 0.021 * s, 0.19 * s, 5), armMat);
+        fork.position.set(sx * 0.2 * s, 2.16 * s, -0.02 * s);
+        fork.rotation.z = sx * 0.92;
+        g.add(fork);
+      }
+    } else if (sp === 'cat') {
+      for (const sx of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.135 * s, 0.34 * s, 4), earSnow);
+        ear.position.set(sx * 0.17 * s, 2.04 * s, 0);
+        ear.rotation.z = -sx * 0.2;
+        g.add(ear);
+        const inner = new THREE.Mesh(new THREE.ConeGeometry(0.072 * s, 0.2 * s, 4), innerPink);
+        inner.position.set(sx * 0.17 * s, 2.03 * s, 0.05 * s);
+        inner.rotation.z = -sx * 0.2;
+        g.add(inner);
+      }
+    } else if (sp === 'dog') {
+      for (const sx of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.12 * s, 10, 8), earSnow);
+        ear.scale.set(0.55, 1.55, 0.42);
+        ear.position.set(sx * 0.255 * s, 1.94 * s, 0);
+        ear.rotation.z = sx * 0.18;
+        g.add(ear);
+      }
+    } else {
+      for (const sx of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14 * s, 12, 10), earSnow);
+        ear.scale.set(1, 1, 0.3);
+        ear.position.set(sx * 0.245 * s, 2.0 * s, -0.02 * s);
+        g.add(ear);
+        const inner = new THREE.Mesh(new THREE.CircleGeometry(0.085 * s, 12), innerPink);
+        inner.position.set(sx * 0.245 * s, 2.0 * s, 0.032 * s);
+        g.add(inner);
+      }
     }
 
     // 내 목도리 색
@@ -1239,14 +1392,22 @@ export function buildWorld(scene, renderer) {
     drift.position.y = -0.03;
     g.add(drift);
 
-    world.snowmen.push({
+    const rec = {
       group: g, scale: s, baseY: y, homeRot: g.rotation.y,
       center: new THREE.Vector3(x, y + 1.15 * s, z),
       head: new THREE.Vector3(x, y + 1.9 * s, z),
       hitT: 0, cooldown: 0, phase: Math.random() * Math.PI * 2,
-      pop: 0, mine: !!opt.mine,
-    });
+      pop: 0, mine: !!opt.mine, species: sp,
+    };
+    world.snowmen.push(rec);
     return g;
+  };
+
+  /* 눈사람 치우기 — 살짝 녹아내린 뒤 사라진다 */
+  world.meltSnowman = (rec) => {
+    if (!rec || rec.melting != null) return false;
+    rec.melting = 0;
+    return true;
   };
 
   {
@@ -1769,65 +1930,74 @@ export function buildWorld(scene, renderer) {
     };
   }
 
-  /* ---------------------------------------------------- 썰매 */
+  /* ---------------------------------------------------- 썰매 (언덕 곳곳에 3대) */
   {
-    const sx = -21.5, sz = 7.0;
-    const sy = groundHeight(sx, sz);
-    const sled = new THREE.Group();
-    sled.position.set(sx, sy + 0.12, sz);
-    scene.add(sled);
+    world.sleds = [];
+    const makeSled = (sx, sz, flagHex) => {
+      const sy = groundHeight(sx, sz);
+      const sled = new THREE.Group();
+      sled.position.set(sx, sy + 0.12, sz);
+      scene.add(sled);
 
-    const runnerMat = new THREE.MeshStandardMaterial({ color: 0x9d3232, roughness: 0.6 });
-    const slatMat = new THREE.MeshStandardMaterial({ color: 0x8a5a34, roughness: 0.85 });
-    for (const px of [-0.38, 0.38]) {
-      const run = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 1.9), runnerMat);
-      run.position.set(px, 0.05, 0);
-      sled.add(run);
-      const tip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.28, 0.1), runnerMat);
-      tip.position.set(px, 0.16, 0.95);
-      tip.rotation.x = -0.6;
-      sled.add(tip);
-      for (const pz of [-0.6, 0.4]) {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.2, 0.07), runnerMat);
-        leg.position.set(px, 0.18, pz);
-        sled.add(leg);
+      const runnerMat = new THREE.MeshStandardMaterial({ color: 0x9d3232, roughness: 0.6 });
+      const slatMat = new THREE.MeshStandardMaterial({ color: 0x8a5a34, roughness: 0.85 });
+      for (const px of [-0.38, 0.38]) {
+        const run = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 1.9), runnerMat);
+        run.position.set(px, 0.05, 0);
+        sled.add(run);
+        const tip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.28, 0.1), runnerMat);
+        tip.position.set(px, 0.16, 0.95);
+        tip.rotation.x = -0.6;
+        sled.add(tip);
+        for (const pz of [-0.6, 0.4]) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.2, 0.07), runnerMat);
+          leg.position.set(px, 0.18, pz);
+          sled.add(leg);
+        }
       }
-    }
-    for (let i = 0; i < 5; i++) {
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 0.16), slatMat);
-      slat.position.set(0, 0.3, -0.72 + i * 0.38);
-      slat.castShadow = true;
-      sled.add(slat);
-    }
-    const snowTop = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.05, 0.5), matSnowFlat);
-    snowTop.position.set(0, 0.35, -0.4);
-    sled.add(snowTop);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.1, 5), matLog);
-    pole.position.set(-0.36, 0.85, -0.82);
-    sled.add(pole);
-    const flag = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.02), new THREE.MeshStandardMaterial({ color: 0xc2453c, roughness: 0.8, side: THREE.DoubleSide }));
-    flag.position.set(-0.18, 1.3, -0.82);
-    sled.add(flag);
-    sled.scale.setScalar(1.18);
-    const rope = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.022, 5, 10), new THREE.MeshStandardMaterial({ color: 0xd9c39a, roughness: 1 }));
-    rope.position.set(0, 0.2, 0.98);
-    rope.rotation.x = Math.PI / 2;
-    sled.add(rope);
+      for (let i = 0; i < 5; i++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 0.16), slatMat);
+        slat.position.set(0, 0.3, -0.72 + i * 0.38);
+        slat.castShadow = true;
+        sled.add(slat);
+      }
+      const snowTop = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.05, 0.5), matSnowFlat);
+      snowTop.position.set(0, 0.35, -0.4);
+      sled.add(snowTop);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.1, 5), matLog);
+      pole.position.set(-0.36, 0.85, -0.82);
+      sled.add(pole);
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.02), new THREE.MeshStandardMaterial({ color: flagHex, roughness: 0.8, side: THREE.DoubleSide }));
+      flag.position.set(-0.18, 1.3, -0.82);
+      sled.add(flag);
+      sled.scale.setScalar(1.18);
+      const rope = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.022, 5, 10), new THREE.MeshStandardMaterial({ color: 0xd9c39a, roughness: 1 }));
+      rope.position.set(0, 0.2, 0.98);
+      rope.rotation.x = Math.PI / 2;
+      sled.add(rope);
 
-    const gx = groundHeight(sx + 1, sz) - groundHeight(sx - 1, sz);
-    const gz = groundHeight(sx, sz + 1) - groundHeight(sx, sz - 1);
-    sled.rotation.y = Math.atan2(-gx, -gz);
-    const fx = Math.sin(sled.rotation.y), fz = Math.cos(sled.rotation.y);
-    const slopeF = (groundHeight(sx + fx * 1.1, sz + fz * 1.1) - groundHeight(sx - fx * 1.1, sz - fz * 1.1)) / 2.2;
-    sled.rotation.x = -Math.atan(slopeF) * 0.85;
-    sled.position.y = sy + 0.16;
+      const gx = groundHeight(sx + 1, sz) - groundHeight(sx - 1, sz);
+      const gz = groundHeight(sx, sz + 1) - groundHeight(sx, sz - 1);
+      sled.rotation.y = Math.atan2(-gx, -gz);
+      const fx = Math.sin(sled.rotation.y), fz = Math.cos(sled.rotation.y);
+      const slopeF = (groundHeight(sx + fx * 1.1, sz + fz * 1.1) - groundHeight(sx - fx * 1.1, sz - fz * 1.1)) / 2.2;
+      sled.rotation.x = -Math.atan(slopeF) * 0.85;
+      sled.position.y = sy + 0.16;
 
-    world.sled = {
-      group: sled, home: new THREE.Vector3(sx, sy + 0.16, sz),
-      homeRot: sled.rotation.y, pos: new THREE.Vector3(sx, sy + 0.16, sz),
-      radius: 3.2, riding: false, spawnT: 0,
+      const rec = {
+        group: sled, home: new THREE.Vector3(sx, sy + 0.16, sz),
+        homeRot: sled.rotation.y, pos: new THREE.Vector3(sx, sy + 0.16, sz),
+        radius: 3.2, riding: false, spawnT: 0,
+      };
+      world.sleds.push(rec);
+      return rec;
     };
-    world.interactives.sled = { group: sled, pos: sled.position.clone(), radius: 3.6, label: '썰매 타기' };
+
+    const sledA = makeSled(-21.5, 7.0, 0xc2453c);   // 언덕 위 출발점 (기존)
+    makeSled(-26.0, 13.5, 0x3f7fb8);                // 언덕 중턱 다른 편
+    makeSled(-24.0, -3.0, 0x4f9a5c);                // 언덕 반대쪽 사면
+    world.sled = sledA;                              // 기존 참조 호환
+    world.interactives.sled = { group: sledA.group, pos: sledA.home.clone(), radius: 3.6, label: '썰매 타기' };
   }
 
   /* ---------------------------------------------------- 축음기 */
@@ -1997,6 +2167,7 @@ export function buildWorld(scene, renderer) {
       if (segDist(x, z) < 8) continue;                          // 썰매 길
       if (Math.hypot(x + 9.4, z + 10.6) < 4.5) continue;        // 축음기
       if (Math.hypot(x + 21.5, z - 7) < 8) continue;            // 썰매
+      if ((world.sleds || []).some((s) => Math.hypot(x - s.home.x, z - s.home.z) < 7)) continue;  // 썰매 자리
       if (snowmanData.some((s) => Math.hypot(x - s.x, z - s.z) < 5)) continue;
       if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 5)) continue;
       trees.push({ x, z, s: 0.72 + R() * 0.8, rot: R() * Math.PI * 2 });
@@ -2146,9 +2317,11 @@ export function buildWorld(scene, renderer) {
     }
     if (world.treeLight) world.treeLight.intensity = 44 + Math.sin(t * 1.7) * 5;
     // 오너먼트 흔들림
+    const showTags = cameraPos ? cameraPos.distanceTo(world.tree.pos) < 26 : true;
     world.tree.ornaments.forEach((o) => {
       const g = o.group;
       const ph = o.phase;
+      if (g.userData.nameTag) g.userData.nameTag.visible = showTags;
       g.rotation.z = Math.sin(t * 1.15 + ph) * 0.09 + (g.userData.baseZ || 0);
       if (o.anim) {
         o.anim.t = Math.min(1, o.anim.t + dt * 1.5);
@@ -2224,6 +2397,15 @@ export function buildWorld(scene, renderer) {
     });
     // 눈사람
     world.snowmen.forEach((s) => {
+      if (s.melting != null) {
+        s.melting = Math.min(1, s.melting + dt * 1.9);
+        const k = Math.max(0.001, 1 - s.melting);
+        s.group.scale.setScalar(k);
+        s.group.position.y = s.baseY - s.melting * 0.45;
+        s.group.rotation.z = Math.sin(s.melting * 15) * 0.12 * k;
+        if (s.melting >= 1) { scene.remove(s.group); s.dead = true; }
+        return;
+      }
       if (s.pop != null && s.pop < 1) {
         s.pop = Math.min(1, s.pop + dt * 2.6);
         const e = 1 - Math.pow(1 - s.pop, 3);
@@ -2240,6 +2422,7 @@ export function buildWorld(scene, renderer) {
         s.group.rotation.y = s.homeRot + Math.sin(t * 0.7 + s.phase) * 0.05;
       }
     });
+    if (world.snowmen.some((s) => s.dead)) world.snowmen = world.snowmen.filter((s) => !s.dead);
     // 축음기
     if (musicPlaying) world.gramophone.disc.rotation.y += dt * 4.2;
     // 오로라

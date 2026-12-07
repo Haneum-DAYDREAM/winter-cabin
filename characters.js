@@ -48,6 +48,36 @@ export const PRESETS = [
   { species: 'mouse', fur: 3, scarf: 4, hat: 2, label: '쥐양이' },
 ];
 
+/* 마시멜로 김이·노릇 빛용 부드러운 원형 텍스처 */
+const _puffTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 1, 32, 32, 31);
+  gr.addColorStop(0, 'rgba(255,255,255,.95)');
+  gr.addColorStop(0.42, 'rgba(255,247,236,.42)');
+  gr.addColorStop(1, 'rgba(255,240,220,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const _warmTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 1, 32, 32, 31);
+  gr.addColorStop(0, 'rgba(255,228,160,.85)');
+  gr.addColorStop(0.35, 'rgba(255,186,92,.42)');
+  gr.addColorStop(1, 'rgba(255,150,50,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
 const _shadowTex = (() => {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -557,16 +587,86 @@ export function buildPet(style) {
   const snowInHand = ball(0.085, soft(0xfbfeff, 0.6), 0, -0.02, 0.06, hand, 10);
   snowInHand.visible = false;
 
+  /* ---- 마시멜로 꼬치 ----
+     손아귀에 쥔 나무 자루 + 통통한 캡슐 마시멜로 + 김이/노릇 빛.
+     꼬치 방향(손 로컬): 위쪽으로 33도쯤 앞으로 뻗는다. */
   const skewer = new THREE.Group();
   hand.add(skewer);
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.88, 6), soft(0x9a7049, 0.9));
-  stick.position.set(0, 0.32, 0.1);
-  stick.rotation.x = -0.5;
+  const UP_Y = new THREE.Vector3(0, 1, 0);
+  const UP_Z = new THREE.Vector3(0, 0, 1);
+  /* 굽는 자세(팔을 앞으로 -1.5rad)에서 꼬치가 몸 앞·위쪽(모닥불 쪽)을 향하도록
+     손 좌표계로 되돌려 방향을 잡는다. 그냥 손 로컬 +y 로 두면 팔을 들 때
+     마시멜로가 등 뒤로 넘어가 버린다. */
+  const roastArmQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.5, 0, 0.32, 'XYZ'));
+  const skewDir = new THREE.Vector3(0, 0.36, 0.93).normalize().applyQuaternion(roastArmQ.clone().invert());
+  const skewBase = new THREE.Vector3(0, -0.02, 0.015);
+
+  const stickMat = new THREE.MeshStandardMaterial({ color: 0xbf9160, roughness: 0.84, metalness: 0 });
+  const stickLen = 1.3;
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.024, stickLen, 7), stickMat);
+  stick.position.copy(skewBase).addScaledVector(skewDir, stickLen * 0.5);
+  stick.quaternion.setFromUnitVectors(UP_Y, skewDir);
   skewer.add(stick);
-  const marsh = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 12), soft(0xfff4e2, 0.85));
-  marsh.position.set(0, 0.64, 0.32);
-  marsh.rotation.x = Math.PI / 2 - 0.5;
+  // 손아귀를 감싸는 자루 손잡이
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.033, 0.13, 8), stickMat);
+  grip.position.copy(skewBase).addScaledVector(skewDir, 0.055);
+  grip.quaternion.copy(stick.quaternion);
+  skewer.add(grip);
+
+  const marshMat = new THREE.MeshStandardMaterial({
+    color: 0xfff6e8, roughness: 0.86, metalness: 0,
+    emissive: 0xff8c2a, emissiveIntensity: 0,
+  });
+  const MARSH_R = 0.162;
+  const marsh = new THREE.Mesh(new THREE.CapsuleGeometry(MARSH_R, 0.096, 8, 20), marshMat);
+  marsh.position.copy(skewBase).addScaledVector(skewDir, 1.03);
+  marsh.quaternion.copy(stick.quaternion);
+  marsh.scale.set(1, 1, 0.94);
   skewer.add(marsh);
+  // 마시멜로 허리 홈 (한 줄)
+  const seam = new THREE.Mesh(
+    new THREE.TorusGeometry(MARSH_R * 0.99, 0.011, 6, 22),
+    new THREE.MeshStandardMaterial({ color: 0xf2e1c4, roughness: 0.9, metalness: 0 })
+  );
+  seam.position.copy(marsh.position);
+  seam.quaternion.setFromUnitVectors(UP_Z, skewDir);
+  skewer.add(seam);
+
+  // 다 구워졌을 때 은은하게 빛나는 김/노릇 빛
+  const marshGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: _warmTex, color: 0xffd08a, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  marshGlow.position.copy(marsh.position);
+  marshGlow.scale.set(0.8, 0.8, 1);
+  skewer.add(marshGlow);
+
+  // 피어오르는 김
+  const steam = new THREE.Group();
+  steam.position.copy(marsh.position);
+  steam.quaternion.copy(roastArmQ.clone().invert());   // 김이 위로 피어오르게
+  skewer.add(steam);
+  const steamSprites = [];
+  for (let i = 0; i < 4; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: _puffTex, color: 0xffffff, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    sp.userData.baseX = (i % 2 === 0 ? 1 : -1) * (0.03 + i * 0.012);
+    sp.userData.baseY = 0.1 + i * 0.02;
+    sp.position.set(sp.userData.baseX, sp.userData.baseY, 0.02);
+    sp.scale.set(0.16, 0.16, 1);
+    sp.visible = false;
+    steam.add(sp);
+    steamSprites.push(sp);
+  }
+
+  /* 냠냠 — 꼬치에서 입으로 옮겨 가는 마시멜로 (평소엔 숨김) */
+  const eatMarsh = new THREE.Mesh(new THREE.CapsuleGeometry(MARSH_R, 0.096, 8, 20), marshMat.clone());
+  eatMarsh.rotation.set(-0.85, 0, 0.18);
+  eatMarsh.visible = false;
+  rig.add(eatMarsh);
+
   skewer.visible = false;
 
   root.scale.setScalar(SPECIES_SCALE[species] || 0.82);
@@ -574,6 +674,7 @@ export function buildPet(style) {
   return {
     root, rig, body, head, ears, legs, arms, tail, tailKind, spots,
     antlers: null, hatGroup: null, scarf, snowInHand, skewer, marsh, hand,
+    marshMat, seam, marshGlow, steam, steamSprites, eatMarsh, skewDir,
     style: st, species,
   };
 }
@@ -585,11 +686,18 @@ export function animateDeer(deer, dt, t, opts) {
   const riding = !!opts.riding;
   const roasting = !!opts.roasting;
   const throwing = opts.throwing || 0;
+  const roastT = opts.roastT || 0;          // 0~1 (굽는 진행도)
+  const golden = !!opts.golden;             // 노릇노릇 다 구워짐
+  const eating = opts.eating || 0;          // 0~1 (냠냠 타임라인)
   if (!deer._phase) deer._phase = 0;
   deer._phase += dt * (3.2 + speed * 1.6) * (moving ? 1 : 0.35);
   const ph = deer._phase;
   const sw = moving ? Math.sin(ph) : 0;
   const sw2 = moving ? Math.sin(ph + Math.PI) : 0;
+  const smooth = (a, b, x) => {
+    const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return k * k * (3 - 2 * k);
+  };
 
   // 아장아장 두 발 걷기
   if (riding) {
@@ -608,14 +716,25 @@ export function animateDeer(deer, dt, t, opts) {
   deer.arms.L.rotation.z = -0.22;
   deer.arms.R.rotation.z = 0.22;
 
-  if (roasting) {
+  if (eating > 0) {
+    /* 냠냠 — 팔을 입 쪽으로 올리고, 마시멜로를 입으로 가져가 오물오물 */
+    const k = eating > 1 ? 1 : eating;
+    const raise = smooth(0, 0.3, k);
+    deer.arms.R.rotation.x = -1.5 * (1 - raise) + -0.66 * raise;
+    deer.arms.R.rotation.z = 0.32 * (1 - raise) + 0.66 * raise;
+    const chew = k > 0.3 && k < 0.86 ? Math.sin((k - 0.3) * 46) : 0;
+    deer._eatChew = chew;
+    deer._eatRaise = raise;
+  } else if (roasting) {
     deer.arms.R.rotation.x = -1.5 + Math.sin(t * 1.7) * 0.06;
     deer.arms.R.rotation.z = 0.32;
-    deer.skewer.rotation.x = 0.05;
+    deer.skewer.rotation.x = 0.05 + Math.sin(t * 1.3) * 0.02;
   } else if (throwing > 0) {
     const k = 1 - throwing / 0.34;
     deer.arms.R.rotation.x = -2.1 + k * 2.5;
     deer.arms.R.rotation.z = 0.4;
+  } else if (deer.skewer) {
+    deer.skewer.rotation.x = 0;
   }
 
   const bob = moving ? Math.abs(Math.sin(ph)) * 0.065 : Math.sin(t * 1.9 + (deer.style ? deer.style.fur : 0)) * 0.014;
@@ -625,6 +744,72 @@ export function animateDeer(deer, dt, t, opts) {
   deer.head.rotation.z = Math.sin(t * 1.15 + 0.4) * 0.045;
   deer.head.rotation.x = roasting ? 0.18 : Math.sin(t * 1.4) * 0.03;
   deer.head.rotation.y = moving ? Math.sin(ph * 0.5) * 0.06 : 0;
+
+  /* 냠냠 — 고개를 살짝 들고 오물오물 (보브 위에 덮어쓴다) */
+  if (eating > 0) {
+    const raise = deer._eatRaise || 0;
+    deer.head.rotation.x = 0.18 * (1 - raise) - 0.2 * raise + (deer._eatChew || 0) * 0.05;
+    deer.rig.position.y = bob + Math.abs(deer._eatChew || 0) * 0.02;
+  }
+
+  /* ---- 손에 든 마시멜로: 김 · 노릇 빛 · 냠냠 ---- */
+  const heat = roasting ? Math.max(0, Math.min(1, (roastT - 0.22) / 0.34)) : 0;
+  if (deer.steamSprites) {
+    for (let i = 0; i < deer.steamSprites.length; i++) {
+      const sp = deer.steamSprites[i];
+      const cycle = (t * 0.5 + i * 0.27) % 1;
+      sp.position.y = sp.userData.baseY + cycle * 0.4;
+      sp.position.x = sp.userData.baseX + Math.sin((t * 1.1 + i * 0.9) * 1.6) * 0.04;
+      const sc = 0.15 + cycle * 0.34;
+      sp.scale.set(sc, sc, 1);
+      sp.material.opacity = heat * Math.sin(cycle * Math.PI) * (0.52 - i * 0.07);
+      sp.visible = sp.material.opacity > 0.012;
+    }
+  }
+  if (deer.marshGlow) {
+    const pulse = 0.5 + Math.sin(t * 5.4) * 0.5;
+    deer.marshGlow.material.opacity = golden ? 0.26 + pulse * 0.42 : heat * 0.1;
+    const gs = golden ? 0.92 + pulse * 0.2 : 0.72;
+    deer.marshGlow.scale.set(gs, gs, 1);
+    deer.marshGlow.visible = golden || heat > 0.05;
+  }
+  if (deer.marshMat) {
+    deer.marshMat.emissiveIntensity = golden ? 0.16 + Math.sin(t * 5.4) * 0.08 : 0;
+  }
+
+  if (deer.eatMarsh) {
+    if (eating > 0) {
+      const k = eating > 1 ? 1 : eating;
+      if (!deer._eatFrom) {
+        deer.root.updateMatrixWorld(true);
+        const wp = new THREE.Vector3();
+        deer.marsh.getWorldPosition(wp);
+        deer._eatFrom = deer.rig.worldToLocal(wp.clone());
+        if (deer.eatMarsh.material && deer.marshMat) {
+          deer.eatMarsh.material.color.copy(deer.marshMat.color);
+          deer.eatMarsh.material.emissive.copy(deer.marshMat.emissive);
+          deer.eatMarsh.material.emissiveIntensity = deer.marshMat.emissiveIntensity;
+        }
+      }
+      const toMouth = smooth(0.02, 0.34, k);
+      const mouth = new THREE.Vector3(0, 1.16, 0.54);
+      const p = deer._eatFrom.clone().lerp(mouth, toMouth);
+      p.y += Math.sin(toMouth * Math.PI) * 0.13;
+      const chew = k > 0.34 && k < 0.86 ? Math.sin((k - 0.34) * 46) : 0;
+      p.z += chew * 0.014;
+      p.y += chew * 0.014;
+      deer.eatMarsh.position.copy(p);
+      const shrink = 1 - smooth(0.86, 0.99, k);
+      const sq = 1 + 0.06 * chew;
+      deer.eatMarsh.scale.set(sq * shrink, (1 - 0.09 * Math.abs(chew)) * shrink, sq * shrink);
+      deer.eatMarsh.visible = k < 0.99;
+      if (deer.marsh) deer.marsh.visible = false;
+    } else {
+      deer.eatMarsh.visible = false;
+      deer._eatFrom = null;
+      if (deer.marsh) deer.marsh.visible = true;
+    }
+  }
 
   const kind = deer.tailKind || 'deer';
   if (kind === 'cat') {

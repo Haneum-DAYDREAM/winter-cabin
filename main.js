@@ -6,12 +6,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208c';
+} from './world.js?v=20261208d';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208c';
+} from './characters.js?v=20261208d';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -327,27 +327,54 @@ const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 function handleTap(x, y) {
   ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
+
+  /* 1) 손에 든 마시멜로를 직접 톡 — 다 구웠으면 냠냠 */
+  if (roast.active) {
+    const mp = new THREE.Vector3();
+    deer.marsh.getWorldPosition(mp);
+    const sp = mp.clone().project(camera);
+    const mx = (sp.x * 0.5 + 0.5) * window.innerWidth;
+    const my = (-sp.y * 0.5 + 0.5) * window.innerHeight;
+    const nearMarsh = sp.z < 1 && Math.hypot(mx - x, my - y) < 54;
+    const hitMarsh = raycaster.intersectObject(deer.marsh, false).length > 0;
+    if (nearMarsh || hitMarsh) {
+      if (roast.ready) eatMarshmallow();
+      else toast('아직 하얘요! 조금만 더 구워 볼까요? 🍡', 2000);
+      return;
+    }
+  }
+
+  /* 2) 내가 만든 눈사람을 톡 — 치우기 */
+  const sm = pickSnowmanAt(x, y);
+  if (sm) {
+    if (sm.mine) {
+      meltMySnowman(sm);
+    } else if (sm.mine === false) {
+      toast('다른 밤비가 만든 눈사람이에요 ⛄');
+    } else {
+      toast('이 눈사람은 구경만 할 수 있어요 ⛄');
+    }
+    return;
+  }
+
+  /* 3) 트리 위 오너먼트 — 넉넉한 히트박스 + 화면 거리 판정으로 먼저 잡는다 */
+  const rec = pickOrnamentAt(x, y);
+  if (rec) {
+    if (dist2(player.pos, world.tree.pos) < 20) {
+      world.highlightOrnament(rec.data.id, { dur: 1.5, rings: 2, sparks: 5 });
+      openMemo(rec.data);
+    } else {
+      toast('트리 가까이 가서 오너먼트를 눌러 보세요 🎄');
+    }
+    return;
+  }
+
   const targets = [world.tree.group];
   if (world.interactives.sign) targets.push(world.interactives.sign.board);
   if (world.gramophone) targets.push(world.gramophone.group);
   const hits = raycaster.intersectObjects(targets, true);
   if (!hits.length) return;
   const hit = hits[0].object;
-
-  // 오너먼트인지 확인
-  let o = hit, rec = null;
-  while (o) {
-    if (o.userData && o.userData.ornament) { rec = o.userData.ornament; break; }
-    o = o.parent;
-  }
-  if (rec) {
-    if (dist2(player.pos, world.tree.pos) < 20) {
-      world.highlightOrnament(rec.id, { dur: 1.5, rings: 2, sparks: 5 });
-      openMemo(rec);
-    }
-    else toast('트리 가까이 가서 오너먼트를 눌러 보세요 🎄');
-    return;
-  }
 
   const sign = world.interactives.sign;
   const isSign = hit === sign.board || (sign.board && sign.board.children && sign.board.children.includes(hit));
@@ -362,6 +389,61 @@ function handleTap(x, y) {
   }
   if (dist2(player.pos, world.tree.pos) < 19) openDeco();
   else toast('가운데 트리 쪽으로 조금 더 가까이 가 볼까요? 🎄');
+}
+
+function pickSnowmanAt(x, y) {
+  const list = world.snowmen || [];
+  if (!list.length) return null;
+  const v = new THREE.Vector3();
+  let best = null;
+  let bestD = 62;
+  for (const s of list) {
+    if (s.melting != null) continue;
+    s.group.getWorldPosition(v);
+    v.y += 1.15 * s.scale;
+    const sp = v.clone().project(camera);
+    if (sp.z > 1) continue;
+    const sx = (sp.x * 0.5 + 0.5) * window.innerWidth;
+    const sy = (-sp.y * 0.5 + 0.5) * window.innerHeight;
+    const d = Math.hypot(sx - x, sy - y);
+    if (d < bestD) { bestD = d; best = s; }
+  }
+  return best;
+}
+
+/* 눈사람이 눈보라와 함께 사르르 - 내 화면과 다른 밤비 화면에서도 */
+function meltMySnowman(s) {
+  if (!s || s.melting != null) return;
+  const c = s.center.clone();
+  burst(c, 26, 3.4, 2.2);
+  spawnGoldFx(c, 5);
+  world.meltSnowman(s);
+  broadcast('snowman-gone', { x: +s.center.x.toFixed(2), z: +s.center.z.toFixed(2) });
+  toast('⛄ 눈사람을 사르르 치웠어요', 2200);
+}
+
+/* 화면에서 손가락이 닿은 오너먼트를 넉넉하게 찾는다 */
+function pickOrnamentAt(x, y) {
+  const recs = world.tree.ornaments;
+  if (!recs.length) return null;
+  const hitMeshes = recs.map((r) => r.hit).filter(Boolean);
+  if (hitMeshes.length) {
+    const hh = raycaster.intersectObjects(hitMeshes, false);
+    if (hh.length && hh[0].object.userData.ornamentRec) return hh[0].object.userData.ornamentRec;
+  }
+  const v = new THREE.Vector3();
+  let best = null;
+  let bestD = 46;
+  for (const r of recs) {
+    r.group.getWorldPosition(v);
+    v.project(camera);
+    if (v.z > 1) continue;
+    const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+    const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+    const d = Math.hypot(sx - x, sy - y);
+    if (d < bestD) { bestD = d; best = r; }
+  }
+  return best;
 }
 
 /* ------------------------------------------------------------------ 토스트 */
@@ -519,7 +601,10 @@ const SNOW_MAX = 30;
 let snowCount = 5;
 const snowPillEl = $('snow-pill');
 const snowCountEl = $('snow-count');
+const snowBadgeEl = $('snow-badge');
 const btnSnowman = $('btn-snowman');
+const snowmanCntEl = $('snowman-count');
+const btnDismount = $('dismount-btn');
 if (snowCountEl) snowCountEl.textContent = String(snowCount);
 
 const snowflakeTex = (() => {
@@ -635,28 +720,50 @@ function addSnow(n, at) {
     burst(at, 6, 1.3, 1.6);
     floatText('+1 ❄️', at);
   }
-  paintSnow();
+  if (n > 0) playPickSfx();
+  paintSnow(true);
   if (n > 0 && before < SNOW_MAX && snowCount >= SNOW_MAX) {
-    toast('❄️ 눈송이 30개를 모았어요! 눈사람을 만들어 보세요 ⛄', 3200);
+    toast('❄️ 눈송이 30개를 모았어요! 눈사람 버튼을 눌러 보세요 ⛄', 3200);
   }
 }
 
 let snowBtnOn = false;
+let snowmanOn = false;
+let snowmanLabel = '';
+/* 눈사람 버튼 — 늘 보이고, 모인 눈송이 수만큼 진행률을 보여 준다 */
 function refreshSnowmanBtn() {
-  const on = snowCount >= SNOW_MAX && !state.riding && !roast.active && !state.intro;
-  if (on === snowBtnOn) return;
-  snowBtnOn = on;
-  if (btnSnowman) btnSnowman.classList.toggle('show', on);
+  if (!btnSnowman) return;
+  const ready = snowCount >= SNOW_MAX;
+  const txt = ready ? '만들기!' : `${snowCount}/${SNOW_MAX}`;
+  if (txt !== snowmanLabel) {
+    snowmanLabel = txt;
+    if (snowmanCntEl) snowmanCntEl.textContent = txt;
+  }
+  if (ready !== snowmanOn) {
+    snowmanOn = ready;
+    btnSnowman.classList.toggle('ready', ready);
+    btnSnowman.classList.toggle('dim', !ready);
+  }
 }
 
-function paintSnow() {
+function paintSnow(bump = false) {
   if (snowCountEl) snowCountEl.textContent = String(snowCount);
+  if (snowBadgeEl) {
+    snowBadgeEl.textContent = String(snowCount);
+    snowBadgeEl.classList.toggle('empty', snowCount < 1);
+    if (bump) {
+      snowBadgeEl.classList.remove('pop');
+      void snowBadgeEl.offsetWidth;
+      snowBadgeEl.classList.add('pop');
+    }
+  }
+  if (btnSnow) btnSnow.classList.toggle('empty', snowCount < 1);
   if (snowPillEl) snowPillEl.classList.toggle('full', snowCount >= SNOW_MAX);
   refreshSnowmanBtn();
 }
 
-function makePlayerSnowman(x, z, rot, scarf, nick, mine) {
-  const g = world.addSnowman({ x, z, rot, scarf, mine });
+function makePlayerSnowman(x, z, rot, scarf, nick, mine, species) {
+  const g = world.addSnowman({ x, z, rot, scarf, mine, species: species || 'deer' });
   if (!g) return null;
   const label = makeLabel(String(nick || '밤비').slice(0, 12));
   label.scale.set(2.2, 0.58, 1);
@@ -671,7 +778,7 @@ function buildMySnowman() {
   if (state.intro) return;
   if (state.riding || roast.active) return;
   if (snowCount < SNOW_MAX) {
-    toast(`눈송이 ${SNOW_MAX}개를 모으면 눈사람을 만들 수 있어요 ❄️ (${snowCount}/${SNOW_MAX})`, 2600);
+    toast(`눈밭을 걸어 눈송이 30개를 모으면 내 눈사람을 만들 수 있어요! (현재 ${snowCount}/${SNOW_MAX})`, 3000);
     return;
   }
   const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
@@ -681,55 +788,126 @@ function buildMySnowman() {
   const scarf = SCARF_COLORS[myStyleState.scarf];
   snowCount -= SNOW_MAX;
   paintSnow();
-  makePlayerSnowman(x, z, rot, scarf, myNick, true);
-  broadcast('snowman', { x, z, rot, scarf, nick: myNick });
+  makePlayerSnowman(x, z, rot, scarf, myNick, true, myStyleState.species);
+  broadcast('snowman', { x, z, rot, scarf, nick: myNick, species: myStyleState.species });
+  playPopSfx();
   toast('⛄ 눈사람이 뿅! 내 눈사람이 생겼어요', 2800);
 }
 
 /* ------------------------------------------------------------------ 마시멜로 */
-const roast = { active: false, t: 0, limit: 16 };
-const C_WHITE = new THREE.Color(0xfff4e2);
-const C_GOLD = new THREE.Color(0xe6b071);
-const C_BROWN = new THREE.Color(0xac6427);
-const C_DARK = new THREE.Color(0x5c3418);
-const C_BURNT = new THREE.Color(0x201511);
+const GOLD_AT = 6.2;        // 노릇노릇 — 이때부터 손에 든 마시멜로를 눌러 먹을 수 있어요
+const SLIGHT_BURN_AT = 10.2;
+const roast = { active: false, t: 0, limit: 16, ready: false };
+const eat = { active: false, t: 0, dur: 1.5 };
+const C_WHITE = new THREE.Color(0xfff6e8);
+const C_GOLD = new THREE.Color(0xf0bf7e);
+const C_BROWN = new THREE.Color(0xc07a3a);
+const C_DARK = new THREE.Color(0x6b3d1c);
+const C_BURNT = new THREE.Color(0x241812);
+
+function resetMarshColor() {
+  if (deer.marshMat) {
+    deer.marshMat.color.copy(C_WHITE);
+    deer.marshMat.emissiveIntensity = 0;
+  } else if (deer.marsh) {
+    deer.marsh.material.color.copy(C_WHITE);
+  }
+  if (deer.marsh) deer.marsh.visible = true;
+}
 
 function startRoast() {
-  if (roast.active || state.riding) return;
+  if (roast.active || eat.active || state.riding) return;
   if (dist2(player.pos, world.firePos) > 5.4) return;
   roast.active = true;
   roast.t = 0;
+  roast.ready = false;
   state.mode = 'roast';
+  resetMarshColor();
   deer.skewer.visible = true;
   deer.snowInHand.visible = false;
   player.targetYaw = Math.atan2(world.firePos.x - player.pos.x, world.firePos.z - player.pos.z);
   roastEl.classList.add('show');
+  roastEl.classList.remove('ready', 'tapable');
   hintEl.classList.remove('show');
   actionsEl.classList.add('roasting');
-  ctxFire.querySelector('.lbl').textContent = '다 구웠어요';
-  toast('모닥불 앞에서 마시멜로를 굽기 시작했어요 🔥', 2400);
+  ctxFire.querySelector('.lbl').textContent = '그만 굽기';
+  ctxFire.classList.remove('ready');
+  toast('모닥불 앞에서 마시멜로 꼬치를 손에 들고 구워요 🔥🍡', 2600);
 }
 
 function finishRoast(auto = false) {
   if (!roast.active) return;
   const t = roast.t;
   roast.active = false;
+  roast.ready = false;
   state.mode = 'walk';
   deer.skewer.visible = false;
-  roastEl.classList.remove('show');
+  roastEl.classList.remove('show', 'ready', 'tapable');
   actionsEl.classList.remove('roasting');
   ctxFire.querySelector('.lbl').textContent = '마시멜로 굽기';
+  ctxFire.classList.remove('ready');
 
   let msg, pts = 0;
   if (t < 2.6) { msg = '아직 하얗고 딱딱해요… 조금만 더!'; }
-  else if (t < 6.2) { msg = '촉촉하게 데워졌어요 🙂'; pts = 4; }
-  else if (t < 10.2) { msg = '노릇노릇, 완벽하게 구웠어요! 🍡'; pts = 10; }
+  else if (t < GOLD_AT) { msg = '촉촉하게 데워졌어요 🙂'; pts = 4; }
+  else if (t < SLIGHT_BURN_AT) { msg = '노릇노릇, 완벽하게 구웠어요! 🍡'; pts = 10; }
   else if (t < 13.6) { msg = '살짝 탔지만 바삭해요'; pts = 3; }
   else { msg = '숯덩이가 됐어요… 🥲'; }
   if (auto && pts === 0) msg = '마시멜로가 새까맣게 탔어요…';
   if (pts) { state.score += pts; }
   toast(msg, 3000);
-  deer.marsh.material.color.copy(C_WHITE);
+  resetMarshColor();
+}
+
+/* 다 구운 마시멜로를 냠냠 — 클릭/탭에서 부른다 */
+function eatMarshmallow() {
+  if (!roast.active || eat.active) return false;
+  if (!roast.ready) {
+    toast('아직 하얘요! 노릇해질 때까지 조금만 더 구워요 🍡', 2000);
+    return false;
+  }
+  const t = roast.t;
+  const pos = new THREE.Vector3();
+  deer.root.updateMatrixWorld(true);
+  deer.marsh.getWorldPosition(pos);
+  deer._eatFrom = null;   // animateDeer가 이번 프레임에 직접 계산
+
+  let pts, msg;
+  if (t < SLIGHT_BURN_AT) { pts = 12; msg = '노릇한 마시멜로 냠냠! 🍡💕'; }
+  else if (t < 13.6) { pts = 7; msg = '바삭한 마시멜로 냠냠! 🍡✨'; }
+  else { pts = 3; msg = '살짝 탄 마시멜로도 냠냠 🍡'; }
+  state.score += pts;
+
+  roast.active = false;
+  roast.ready = false;
+  state.mode = 'walk';
+  eat.active = true;
+  eat.t = 0;
+  deer.skewer.visible = false;   // 꼬치는 먹는 동안 사라지고, 입으로 마시멜로가 날아간다
+  roastEl.classList.remove('show', 'ready', 'tapable');
+  actionsEl.classList.remove('roasting');
+  ctxFire.querySelector('.lbl').textContent = '마시멜로 굽기';
+  ctxFire.classList.remove('ready');
+
+  spawnHearts(pos, 11);
+  spawnGoldFx(pos, 8);
+  floatText('냠!', pos.clone().add(new THREE.Vector3(0, 0.35, 0)));
+  playEatSfx();
+  toast(msg, 2800);
+  return true;
+}
+
+function updateEat(dt) {
+  if (!eat.active) return;
+  eat.t += dt;
+  if (eat.t >= eat.dur) {
+    eat.active = false;
+    eat.t = 0;
+    roast.t = 0;
+    deer._eatFrom = null;
+    if (deer.eatMarsh) deer.eatMarsh.visible = false;
+    resetMarshColor();
+  }
 }
 
 function updateRoast(dt) {
@@ -738,16 +916,30 @@ function updateRoast(dt) {
   const t = roast.t;
   const k = Math.min(t / roast.limit, 1);
   roastFill.style.width = (k * 100).toFixed(1) + '%';
+
+  const ready = t >= GOLD_AT;
+  if (ready !== roast.ready) {
+    roast.ready = ready;
+    roastEl.classList.toggle('ready', ready);
+    roastEl.classList.toggle('tapable', ready);
+    ctxFire.classList.toggle('ready', ready);
+    ctxFire.querySelector('.lbl').textContent = ready ? '냠냠 먹기' : '그만 굽기';
+    if (ready) {
+      playGoldenSfx();
+      toast('노릇노릇 다 구웠어요! 마시멜로를 눌러서 냠냠 🍡', 2800);
+    }
+  }
+
   if (t < 2.6) roastStage.textContent = '하얀 마시멜로 · 지글지글';
-  else if (t < 6.2) roastStage.textContent = '말랑말랑 · 조금 더!';
-  else if (t < 10.2) roastStage.textContent = '노릇노릇 · 지금이 완벽해!';
+  else if (t < GOLD_AT) roastStage.textContent = '말랑말랑 · 조금 더!';
+  else if (t < SLIGHT_BURN_AT) roastStage.textContent = '노릇노릇! 눌러서 냠냠 🍡';
   else if (t < 13.6) roastStage.textContent = '살짝 탄 향 · 서둘러요';
   else roastStage.textContent = '까맣게 타고 있어요…!';
 
-  const mat = deer.marsh.material.color;
+  const mat = deer.marshMat ? deer.marshMat.color : deer.marsh.material.color;
   if (t < 6.2) mat.lerpColors(C_WHITE, C_GOLD, clamp(t / 6.2, 0, 1));
-  else if (t < 10.2) mat.lerpColors(C_GOLD, C_BROWN, (t - 6.2) / 4);
-  else if (t < 13.6) mat.lerpColors(C_BROWN, C_DARK, (t - 10.2) / 3.4);
+  else if (t < SLIGHT_BURN_AT) mat.lerpColors(C_GOLD, C_BROWN, (t - 6.2) / 4);
+  else if (t < 13.6) mat.lerpColors(C_BROWN, C_DARK, (t - SLIGHT_BURN_AT) / 3.4);
   else mat.lerpColors(C_DARK, C_BURNT, clamp((t - 13.6) / 2.4, 0, 1));
 
   if (t >= roast.limit) finishRoast(true);
@@ -756,31 +948,45 @@ function updateRoast(dt) {
 /* ------------------------------------------------------------------ 썰매 */
 const ride = {
   active: false, speed: 0, dir: new THREE.Vector3(), yaw: 0,
-  time: 0, spray: 0, turn: 0, flatT: 0,
+  time: 0, spray: 0, turn: 0, flatT: 0, sled: null,
 };
 let sledReturnTimer = 0;
 const RIDE_R = 45;
 
+/* 가까이 있는 썰매 찾기 (3대 중 아무거나) */
+function nearestSled(maxD = 4.2) {
+  const list = world.sleds || (world.sled ? [world.sled] : []);
+  let best = null, bestD = maxD;
+  for (const s of list) {
+    if (!s.group.visible || s.riding) continue;
+    const d = dist2(player.pos, s.group.position);
+    if (d < bestD) { bestD = d; best = s; }
+  }
+  return best;
+}
+
 function startSled() {
   if (ride.active || roast.active) return;
-  if (!world.sled.group.visible) return;
-  if (dist2(player.pos, world.sled.pos) > 4.2) return;
+  const s = nearestSled(4.2);
+  if (!s) return;
 
   ride.active = true;
+  ride.sled = s;
+  s.riding = true;
   state.riding = true;
   state.mode = 'ride';
-  ride.speed = 2.4;
+  ride.speed = 1.4;
   ride.time = 0;
   ride.turn = 0;
   ride.flatT = 0;
-  ride.yaw = world.sled.homeRot;
+  ride.yaw = s.homeRot;
   ride.dir.set(Math.sin(ride.yaw), 0, Math.cos(ride.yaw)).normalize();
-  player.pos.copy(world.sled.group.position);
-  player.pos.y = world.sled.group.position.y;
+  player.pos.copy(s.group.position);
+  player.pos.y = s.group.position.y;
   player.yaw = Math.atan2(ride.dir.x, ride.dir.z);
   player.targetYaw = player.yaw;
-  world.sled.group.position.copy(player.pos);
-  world.sled.group.rotation.y = player.yaw;
+  s.group.position.copy(player.pos);
+  s.group.rotation.y = player.yaw;
   actionsEl.classList.add('riding');
   hideContexts();
   toast('썰매 출발! 조이스틱 좌우(또는 A/D·←/→)로 방향을 꺾어요 🛷', 3200);
@@ -796,14 +1002,18 @@ function endSled() {
   deer.root.rotation.z = 0;
   player.pos.y = groundHeight(player.pos.x, player.pos.z);
   player.targetYaw = player.yaw;
-  const g = world.sled.group;
+  const s = ride.sled || world.sled;
+  ride.sled = null;
+  if (!s) return;
+  s.riding = false;
+  const g = s.group;
   g.visible = false;
   clearTimeout(sledReturnTimer);
   sledReturnTimer = setTimeout(() => {
-    g.position.copy(world.sled.home);
-    g.rotation.set(0, world.sled.homeRot, 0);
+    g.position.copy(s.home);
+    g.rotation.set(0, s.homeRot, 0);
     g.visible = true;
-    burst(world.sled.home.clone().add(new THREE.Vector3(0, 0.4, 0)), 18, 2.2, 1.6);
+    burst(s.home.clone().add(new THREE.Vector3(0, 0.4, 0)), 18, 2.2, 1.6);
     toast('썰매가 다시 언덕 위로 올라갔어요', 2200);
   }, 2400);
   toast('썰매 한 번, 시원했어요! ❄️', 2600);
@@ -827,15 +1037,14 @@ function updateRide(dt) {
   const gz = (groundHeight(x, z + eps) - groundHeight(x, z - eps)) / (2 * eps);
   const slope = Math.hypot(gx, gz);
 
-  // 손을 놓으면 언덕 아래쪽으로 부드럽게 흘러간다
+  // 손을 놓으면 언덕 아래쪽으로 아주 약하게만 흘러간다 (조작이 묻히지 않게)
   if (Math.abs(ride.turn) < 0.12 && slope > 0.03) {
     const downYaw = Math.atan2(-gx, -gz);
-    ride.yaw = angleLerp(ride.yaw, downYaw, 1 - Math.exp(-1.5 * dt));
+    ride.yaw = angleLerp(ride.yaw, downYaw, 1 - Math.exp(-0.5 * dt));
   }
 
-  // 조향 — 빠를수록 조금 둔하게
-  const speedK = 1 - 0.42 * clamp((ride.speed - 3) / 12, 0, 1);
-  ride.yaw += ride.turn * 1.95 * speedK * dt;
+  // 조향 — 속도와 상관없이 즉각적이고 안정적으로 (약 2.4 rad/s)
+  ride.yaw += ride.turn * 2.4 * dt;
 
   // 광장 경계 — 밖으로 향할 때만 안쪽으로 부드럽게 돌린다
   let hx = Math.sin(ride.yaw), hz = Math.cos(ride.yaw);
@@ -867,8 +1076,13 @@ function updateRide(dt) {
 
   const slopeAlong = gx * hx + gz * hz;   // +면 오르막
 
-  ride.speed += (-slopeAlong * 34 + 3.0 - ride.speed * 0.9) * dt;
-  ride.speed = clamp(ride.speed, 1.7, 15.5);
+  /* 출발 직후 1초는 천천히 — 조이스틱으로 방향을 잡을 틈을 준다 */
+  /* 출발 직후 1초는 천천히 — 조이스틱으로 방향을 잡을 틈을 준다 */
+  const warm = clamp(ride.time / 1.1, 0, 1);
+  const easeW = warm * warm * (3 - 2 * warm);
+  const push = 0.5 + 2.6 * easeW;
+  ride.speed += (-slopeAlong * 16 * (0.3 + 0.7 * easeW) + push - ride.speed * 0.95) * dt;
+  ride.speed = clamp(ride.speed, 1.2, 8.0);
 
   player.pos.x += hx * ride.speed * dt;
   player.pos.z += hz * ride.speed * dt;
@@ -897,7 +1111,7 @@ function updateRide(dt) {
   deer.root.rotation.y = player.yaw;
   deer.root.rotation.z = -ride.turn * 0.2 + Math.sin(ride.time * 9) * 0.05;
 
-  const sledG = world.sled.group;
+  const sledG = ride.sled ? ride.sled.group : world.sled.group;
   sledG.visible = true;
   sledG.position.set(player.pos.x, player.pos.y - 0.16, player.pos.z);
   sledG.rotation.y = player.yaw;
@@ -925,7 +1139,7 @@ function updateRide(dt) {
   view.dist = lerp(view.dist, 10.5, 1 - Math.exp(-1.6 * dt));
 
   if (slope < 0.03 && ride.speed < 4.8) ride.flatT += dt; else ride.flatT = 0;
-  if (ride.time > 1.6 && (ride.flatT > 3.0 || ride.time > 42)) endSled();
+  if (ride.time > 1.0 && (ride.flatT > 1.0 || ride.time > 42)) endSled();
 }
 
 function angleLerp(a, b, t) {
@@ -1531,7 +1745,8 @@ function fmtDate(iso) {
 
 function openMemo(data) {
   clearTimeout(memoOpenTimer);
-  const d = data || {};
+  // 레코드({ data })를 넘겨도, 데이터를 넘겨도 모두 받는다
+  const d = data && data.data ? data.data : (data || {});
   memoBody.innerHTML = `
     <div class="memo-orn">${ornamentSVG(d.shape, d.color, d.pattern, { size: 96 })}</div>
     <div class="memo-who">
@@ -1917,8 +2132,13 @@ function handleRt(msg) {
       spawnRemoteSnowball(p);
     } else if (ev === 'snowman') {
       if (typeof p.x === 'number' && typeof p.z === 'number') {
-        makePlayerSnowman(p.x, p.z, Number(p.rot) || 0, p.scarf, p.nick);
+        makePlayerSnowman(p.x, p.z, Number(p.rot) || 0, p.scarf, p.nick, false, p.species);
         toast(`⛄ ${String(p.nick || '어떤 밤비').slice(0, 12)}님이 눈사람을 만들었어요`, 2600);
+      }
+    } else if (ev === 'snowman-gone') {
+      if (typeof p.x === 'number' && typeof p.z === 'number') {
+        const target = world.snowmen.find((sm) => Math.hypot(sm.center.x - p.x, sm.center.z - p.z) < 1.2);
+        if (target) world.meltSnowman(target);
       }
     } else if (ev === 'ornament' && p.ornament) {
       const item = parseRow(p.ornament);
@@ -2180,9 +2400,9 @@ function hideContexts() {
 
 function contextAction() {
   if (state.riding) { endSled(); return; }
-  if (roast.active) { finishRoast(false); return; }
+  if (roast.active) { if (roast.ready) eatMarshmallow(); else finishRoast(false); return; }
   if (dist2(player.pos, world.firePos) < 5.4) { startRoast(); return; }
-  if (world.sled.group.visible && dist2(player.pos, world.sled.pos) < 4.2) { startSled(); return; }
+  if (nearestSled(4.2)) { startSled(); return; }
   if (dist2(player.pos, world.interactives.sign.pos) < 4.2) { openList(); return; }
   if (dist2(player.pos, world.gramophone.pos) < 3.4) { toggleMusic(); return; }
 }
@@ -2191,15 +2411,19 @@ function updateContextUI() {
   refreshSnowmanBtn();
   if (state.intro) { hideContexts(); return; }
   const nearFire = dist2(player.pos, world.firePos) < 5.4;
-  const nearSled = world.sled.group.visible && dist2(player.pos, world.sled.pos) < 4.2;
+  const nearSled = !!nearestSled(4.2);
   const nearSign = dist2(player.pos, world.interactives.sign.pos) < 4.2;
   const nearMusic = dist2(player.pos, world.gramophone.pos) < 3.4;
   const free = !state.riding && !roast.active;
 
-  if (roast.active) ctxFire.classList.add('show');
-  else if (nearFire && free) {
+  if (roast.active) {
+    ctxFire.classList.add('show');
+    ctxFire.querySelector('.lbl').textContent = roast.ready ? '냠냠 먹기' : '그만 굽기';
+    ctxFire.classList.toggle('ready', roast.ready);
+  } else if (nearFire && free) {
     ctxFire.classList.add('show');
     ctxFire.querySelector('.lbl').textContent = '마시멜로 굽기';
+    ctxFire.classList.remove('ready');
   } else hideContext(ctxFire);
 
   if (nearSled && free) ctxSled.classList.add('show'); else hideContext(ctxSled);
@@ -2212,14 +2436,28 @@ function updateContextUI() {
 
 ctxFire.addEventListener('click', (e) => {
   e.stopPropagation();
-  if (roast.active) finishRoast(false);
-  else startRoast();
+  if (eat.active) return;
+  if (roast.active) {
+    if (roast.ready) eatMarshmallow();
+    else finishRoast(false);
+  } else startRoast();
+});
+roastEl.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (roast.active && roast.ready) eatMarshmallow();
 });
 ctxSled.addEventListener('click', (e) => { e.stopPropagation(); startSled(); });
 ctxSign.addEventListener('click', (e) => { e.stopPropagation(); openList(); });
 btnSnow.addEventListener('click', (e) => { e.stopPropagation(); throwSnowball(); });
 if (btnSnowman) {
   btnSnowman.addEventListener('click', (e) => { e.stopPropagation(); buildMySnowman(); });
+}
+if (btnDismount) {
+  btnDismount.addEventListener('click', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (ride.active) endSled();
+  });
 }
 
 /* ------------------------------------------------------------------ 이동 */
@@ -2243,7 +2481,7 @@ function updatePlayer(dt, t) {
 
   let mag = Math.hypot(ix, iy);
   if (mag > 1) { ix /= mag; iy /= mag; mag = 1; }
-  if (state.mode === 'roast') { ix = 0; iy = 0; mag = 0; }
+  if (state.mode === 'roast' || eat.active) { ix = 0; iy = 0; mag = 0; }
 
   /* 같은 방향으로 꾹 누르고 걸으면 약 1.8초 뒤부터 최대 1.7배로 빨라진다 */
   if (mag > 0.25) {
@@ -2273,6 +2511,12 @@ function updatePlayer(dt, t) {
     player.speed = lerp(player.speed, 4.3 * mag * boost, 1 - Math.exp(-10 * dt));
     player.pos.x += mx * player.speed * dt;
     player.pos.z += mz * player.speed * dt;
+    // 발걸음 소리 — 걷는 속도에 맞춰 사각사각
+    player.stepAcc = (player.stepAcc || 0) + dt * player.speed * 0.62;
+    if (player.stepAcc >= 1) {
+      player.stepAcc = 0;
+      playStepSfx(clamp(player.speed / 4.3, 0.55, 1.5));
+    }
     // 걸은 거리만큼 눈송이가 하나씩 모인다
     player.walkDist += player.speed * dt;
     if (player.walkDist > 20) {
@@ -2287,6 +2531,7 @@ function updatePlayer(dt, t) {
     }
   } else {
     player.speed = lerp(player.speed, 0, 1 - Math.exp(-12 * dt));
+    player.stepAcc = 0;
   }
 
   player.yaw = angleLerp(player.yaw, player.targetYaw, 1 - Math.exp(-12 * dt));
@@ -2299,6 +2544,9 @@ function updatePlayer(dt, t) {
   animateDeer(deer, dt, t, {
     moving: player.moving, speed: player.speed,
     roasting: roast.active, throwing: state.throwT,
+    roastT: roast.active ? roast.t / roast.limit : 0,
+    golden: roast.active && roast.ready,
+    eating: eat.active ? eat.t / eat.dur : 0,
   });
 
   if (player.moving && Math.random() < dt * 5) {
@@ -2456,6 +2704,51 @@ function updateGoldFx(dt) {
   }
 }
 
+/* 하트 파티클 — 마시멜로 냠냠 */
+const heartTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.translate(32, 34);
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  g.moveTo(0, 19);
+  g.bezierCurveTo(-27, 1, -23, -24, -9, -24);
+  g.bezierCurveTo(-3.5, -24, 0, -17, 0, -12);
+  g.bezierCurveTo(0, -17, 3.5, -24, 9, -24);
+  g.bezierCurveTo(23, -24, 27, 1, 0, 19);
+  g.closePath();
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
+function spawnHearts(pos, n = 10) {
+  for (let i = 0; i < n; i++) {
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: heartTex,
+      color: i % 3 === 0 ? 0xffd7e6 : i % 3 === 1 ? 0xff9ec4 : 0xfff0d2,
+      transparent: true, opacity: 0, depthWrite: false,
+    }));
+    spr.position.set(
+      pos.x + (Math.random() - 0.5) * 0.42,
+      pos.y + (Math.random() - 0.5) * 0.3,
+      pos.z + (Math.random() - 0.5) * 0.42
+    );
+    const a = Math.random() * Math.PI * 2;
+    const sp = 0.5 + Math.random() * 1.1;
+    const s0 = 0.16 + Math.random() * 0.14;
+    spr.scale.set(s0, s0, 1);
+    scene.add(spr);
+    goldFx.push({
+      spr, t: 0, s0, spin: (Math.random() - 0.5) * 4,
+      vel: new THREE.Vector3(Math.cos(a) * sp, 1.1 + Math.random() * 1.5, Math.sin(a) * sp),
+      life: 1.0 + Math.random() * 0.7,
+    });
+  }
+}
+
 const focus = {
   active: false, t: 0, w: 0,
   inT: 0.55, hold: 1.0, outT: 0.75, total: 2.3,
@@ -2476,9 +2769,19 @@ function focusOrnament(rec, opts = {}) {
   const out = new THREE.Vector3(rec.slotX, 0, rec.slotZ);
   if (out.lengthSq() < 1e-4) out.set(0, 0, 1);
   out.normalize();
-  const dist = clamp(5.3 + rec.slotY * 0.12, 5.3, 7.0);
+  const dist = clamp(9.5 + rec.slotY * 0.16, 9.5, 11.5);
   const cam = p.clone().addScaledVector(out, dist);
-  cam.y = p.y + 0.5;
+  cam.y = p.y + 1.4;
+  /* 카메라가 트리 원뿔 안으로 파고들지 않게 — 트리 중심에서 충분히 바깥 */
+  const ax = cam.x - world.tree.pos.x;
+  const az = cam.z - world.tree.pos.z;
+  const hr = Math.hypot(ax, az);
+  const minOut = 10.5;
+  if (hr < minOut) {
+    const k = minOut / (hr || 1);
+    cam.x = world.tree.pos.x + ax * k;
+    cam.z = world.tree.pos.z + az * k;
+  }
   const gy = groundHeight(cam.x, cam.z) + 1.1;
   if (cam.y < gy) cam.y = gy;
 
@@ -2498,6 +2801,7 @@ function focusOrnament(rec, opts = {}) {
     dur: focus.total + 0.4, delay, rings: opts.rings, sparks: opts.sparks,
   });
   spawnGoldFx(ornamentWorldPos(rec), opts.lift ? 10 : 16);
+  playOrnChime();
   return rec;
 }
 
@@ -2528,9 +2832,23 @@ const lookTmp = new THREE.Vector3();
 
 function updateCamera(dt) {
   updateFocus(dt);
+
+  /* 마시멜로를 구울 때는 옆에서 — 손에 든 꼬치와 모닥불이 함께 보이게 */
+  if ((roast.active || eat.active) && !state.intro && manualCamT <= 0) {
+    /* 얼굴과 손에 든 꼬치가 보이도록 캐릭터 앞 3/4 옆에서 */
+    const a1 = player.yaw + 1.3;
+    const a2 = player.yaw - 1.3;
+    const goal = Math.abs(angDiff(view.yaw, a1)) <= Math.abs(angDiff(view.yaw, a2)) ? a1 : a2;
+    view.yaw = angleLerp(view.yaw, goal, 1 - Math.exp(-2.2 * dt));
+    view.pitch = lerp(view.pitch, 0.14, 1 - Math.exp(-2.2 * dt));
+    view.dist = lerp(view.dist, 5.6, 1 - Math.exp(-2.2 * dt));
+  }
+
   const targetPos = state.intro
     ? new THREE.Vector3(0, 5.0, -4)
-    : player.pos.clone().add(new THREE.Vector3(0, 1.15, 0));
+    : ((roast.active || eat.active)
+      ? player.pos.clone().lerp(world.firePos, 0.34).add(new THREE.Vector3(0, 1.0, 0))
+      : player.pos.clone().add(new THREE.Vector3(0, 1.15, 0)));
 
   if (state.intro) {
     view.target.lerp(targetPos, 1 - Math.exp(-2.2 * dt));
@@ -2636,6 +2954,7 @@ renderer.setAnimationLoop(() => {
   updatePlayer(dt, elapsed);
   updateRide(dt);
   updateRoast(dt);
+  updateEat(dt);
   updateSnowballs(dt);
   updateFlakes(dt);
   updateParticles(dt);
@@ -2685,6 +3004,170 @@ function playCharPickSfx(species) {
   } catch {}
 }
 
+function sfxReady() {
+  try {
+    if (!musicOn) return null;   // 상단 소리 끔(🔇)이면 효과음도 울리지 않는다
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!sfxCtx) sfxCtx = new AC();
+    if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
+    return sfxCtx;
+  } catch (e) { return null; }
+}
+
+let _noiseBuf = null;
+function noiseBuffer(ctx) {
+  if (_noiseBuf) return _noiseBuf;
+  const len = Math.floor(ctx.sampleRate * 0.2);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  _noiseBuf = buf;
+  return buf;
+}
+
+/* 눈밭 발걸음 — 사각사각/뽀드득, 아주 작게 */
+function playStepSfx(k = 1) {
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer(ctx);
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 1400 + Math.random() * 1100;
+  bp.Q.value = 0.85;
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 720;
+  const g = ctx.createGain();
+  const vol = 0.026 * k * (0.8 + Math.random() * 0.4);
+  const dur = 0.07 + Math.random() * 0.03;
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(vol, now + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0004, now + dur);
+  src.connect(bp);
+  bp.connect(hp);
+  hp.connect(g);
+  g.connect(ctx.destination);
+  src.start(now);
+  src.stop(now + dur + 0.03);
+}
+
+/* 영롱한 오너먼트 차임 — 도-미-솔-높은도 */
+function playOrnChime() {
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime + 0.02;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+    const t0 = now + i * 0.075;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = i === 3 ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(f, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(i === 3 ? 0.05 : 0.038, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.62);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.66);
+  });
+}
+
+/* 눈송이 톡! */
+function playPickSfx() {
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(1568, now);
+  osc.frequency.exponentialRampToValueAtTime(2350, now + 0.07);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.045, now + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0004, now + 0.16);
+  osc.connect(g);
+  g.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.18);
+}
+
+/* 뿅! — 눈사람을 세울 때 */
+function playPopSfx() {
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(420, now);
+  osc.frequency.exponentialRampToValueAtTime(1180, now + 0.12);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.085, now + 0.014);
+  g.gain.exponentialRampToValueAtTime(0.0005, now + 0.26);
+  osc.connect(g);
+  g.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.28);
+}
+
+/* 냠냠 — 짧고 귀여운 세 번 오물오물 */
+function playEatSfx() {
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [0, 0.17, 0.34].forEach((off, i) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    const f = 340 - i * 46;
+    osc.frequency.setValueAtTime(f, now + off);
+    osc.frequency.exponentialRampToValueAtTime(f * 0.52, now + off + 0.13);
+    g.gain.setValueAtTime(0.0001, now + off);
+    g.gain.linearRampToValueAtTime(0.13, now + off + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + off + 0.15);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now + off);
+    osc.stop(now + off + 0.17);
+  });
+  const spark = ctx.createOscillator();
+  const sg = ctx.createGain();
+  spark.type = 'sine';
+  spark.frequency.setValueAtTime(1318.5, now + 0.42);
+  spark.frequency.exponentialRampToValueAtTime(1975.5, now + 0.55);
+  sg.gain.setValueAtTime(0.0001, now + 0.42);
+  sg.gain.linearRampToValueAtTime(0.06, now + 0.45);
+  sg.gain.exponentialRampToValueAtTime(0.0008, now + 0.68);
+  spark.connect(sg);
+  sg.connect(ctx.destination);
+  spark.start(now + 0.42);
+  spark.stop(now + 0.7);
+}
+
+/* 노릇노릇 다 구워졌을 때 — 반짝 두 음 */
+function playGoldenSfx() {
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [0, 0.11].forEach((off, i) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    const f = i === 0 ? 1046.5 : 1568;
+    osc.frequency.setValueAtTime(f, now + off);
+    g.gain.setValueAtTime(0.0001, now + off);
+    g.gain.linearRampToValueAtTime(0.07, now + off + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0006, now + off + 0.32);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now + off);
+    osc.stop(now + off + 0.34);
+  });
+}
+
 function paintCharRow() {
   if (!charRow) return;
   charRow.innerHTML = '';
@@ -2731,6 +3214,13 @@ window.__WT = {
     snapCamera();
   },
   throwSnowball, startRoast, finishRoast, startSled, endSled, openDeco, closeDeco, openList, openMemo, openWho,
+  eatMarshmallow, eat, pickOrnamentAt,
+  screenOf(obj) {
+    const v = new THREE.Vector3();
+    obj.getWorldPosition(v);
+    v.project(camera);
+    return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight, z: v.z };
+  },
   toggleMusic, snapCamera, focusOrnament, cancelFocus, ornamentWorldPos,
   setNick(n) { myNick = String(n).slice(0, 12); if (whoNick) whoNick.value = myNick; setMyNickLabel(); rtHello(); },
   getNick: () => myNick,
@@ -2740,6 +3230,7 @@ window.__WT = {
   setSnow(n) { snowCount = clamp(Number(n) || 0, 0, SNOW_MAX); paintSnow(); },
   buildSnowman: buildMySnowman,
   makePlayerSnowman,
+  meltMySnowman, pickSnowmanAt,
   spawnRemoteSnowball,
   snowballs,
   flakes,
@@ -2751,6 +3242,7 @@ window.__WT = {
       updatePlayer(dt, elapsed);
       updateRide(dt);
       updateRoast(dt);
+      updateEat(dt);
       updateSnowballs(dt);
       updateFlakes(dt);
       updateParticles(dt);
