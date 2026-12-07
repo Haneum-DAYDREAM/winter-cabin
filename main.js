@@ -380,7 +380,7 @@ function handleTap(x, y) {
   }
 
   const targets = [world.tree.group];
-  if (world.interactives.sign) targets.push(world.interactives.sign.board);
+  if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
   const hits = raycaster.intersectObjects(targets, true);
   if (!hits.length) {
@@ -391,10 +391,9 @@ function handleTap(x, y) {
   const hit = hits[0].object;
 
   const sign = world.interactives.sign;
-  const isSign = hit === sign.board || (sign.board && sign.board.children && sign.board.children.includes(hit));
+  const isSign = sign && (hit === sign.group || (sign.group && (() => { let p = hit; while (p) { if (p === sign.group) return true; p = p.parent; } return false; })()));
   if (isSign) {
-    if (dist2(player.pos, sign.pos) < 7) openList();
-    else toast('나무판에 조금 더 가까이 가 볼까요?');
+    openList();
     return;
   }
   if (world.gramophone && hit === world.gramophone.group) {
