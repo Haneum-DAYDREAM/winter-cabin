@@ -6,12 +6,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208h';
+} from './world.js?v=20261208i';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208h';
+} from './characters.js?v=20261208i';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -2626,8 +2626,6 @@ function rtConnect() {
     rtJoined = false;
     clearInterval(rtHbTimer);
     clearInterval(rtPosTimer);
-    roster.clear();
-    clearOthers();
     paintOnline();
     scheduleRtRetry();
   };
@@ -2815,9 +2813,9 @@ function syncPresence(payload) {
   const now = performance.now();
   for (const id of [...others.keys()]) {
     if (seen.has(id)) continue;
-    /* presence 목록이 잠깐 비어도, 방금까지 위치를 보낸 밤비는 지우지 않는다 (5초) */
+    /* presence 목록이 잠깐 비어도, 최근 위치를 보낸 밤비는 지우지 않는다 (20초) */
     const a = others.get(id);
-    if (a && now - (a.last || 0) < 5000) continue;
+    if (a && now - (a.last || 0) < 20000) continue;
     removeAvatar(id);
   }
   paintOnline();
@@ -2976,15 +2974,15 @@ function handlePos(p) {
   a.act = p.act || 'idle';
 }
 
-/* 오래된 아바타 정리 */
+/* 오래된 아바타 정리 — roster에 없는 채로 60초 이상 위치 갱신이 없을 때만 제거 */
 setInterval(() => {
   const now = performance.now();
   let changed = false;
   for (const [id, a] of others) {
-    if (now - a.last > 12000) { removeAvatar(id); roster.delete(id); changed = true; }
+    if (!roster.has(id) && now - a.last > 60000) { removeAvatar(id); changed = true; }
   }
   if (changed) paintOnline();
-}, 4000);
+}, 5000);
 
 /* ------------------------------------------------------------------ 상황 버튼 */
 function hideContext(id) { if (id) id.classList.remove('show'); }
