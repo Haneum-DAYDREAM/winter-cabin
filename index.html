@@ -69,6 +69,9 @@
   .pill:active{ transform:scale(.95); }
   .pill b{ font-size:14px; font-weight:400; color:#fff; font-variant-numeric:tabular-nums; }
   .pill.offline{ opacity:.72; }
+  .snowpill .p-label{ font-size:10px; opacity:.72; margin-left:-1px; }
+  .snowpill.full{ border-color:rgba(180,230,255,.75); box-shadow:0 0 0 1px rgba(180,230,255,.4), 0 6px 18px rgba(0,0,0,.3), 0 0 16px rgba(150,215,255,.45); }
+  .snowpill.full b{ color:#e8f8ff; }
   .iconbtn{
     width:36px; height:36px; border-radius:50%; border:1px solid rgba(190,224,210,.24);
     background:linear-gradient(180deg, rgba(28,48,52,.86), rgba(10,20,34,.78));
@@ -141,6 +144,25 @@
   }
   .treebtn:active{ transform:scale(.95); }
   .treebtn .emo{ font-size:18px; }
+
+  .snowmanbtn{
+    display:none; align-items:center; gap:7px;
+    padding:10px 16px 11px 12px; border-radius:999px;
+    background:linear-gradient(180deg,#eef8ff,#c8e4ff 55%,#9dc4ee);
+    border:1px solid #ffffff; color:#1d3a58;
+    font-family:var(--ui); font-size:14px; line-height:1;
+    box-shadow:0 10px 22px rgba(0,0,0,.42), 0 0 0 4px rgba(180,220,255,.18), inset 0 1px 0 rgba(255,255,255,.9);
+    transition:transform .12s ease; white-space:nowrap;
+  }
+  .snowmanbtn.show{ display:flex; animation:snowPop .3s cubic-bezier(.2,1.5,.4,1), snowGlow 2.1s ease-in-out .3s infinite; }
+  .snowmanbtn:active{ transform:scale(.95); }
+  .snowmanbtn .emo{ font-size:18px; }
+  .snowmanbtn b{ font-size:10.5px; font-weight:400; opacity:.72; margin-left:-2px; }
+  @keyframes snowPop{ from{ transform:translateY(10px) scale(.85); opacity:0 } to{ transform:none; opacity:1 } }
+  @keyframes snowGlow{
+    0%,100%{ box-shadow:0 10px 22px rgba(0,0,0,.42), 0 0 0 4px rgba(180,220,255,.16), inset 0 1px 0 rgba(255,255,255,.9); }
+    50%{ box-shadow:0 10px 22px rgba(0,0,0,.42), 0 0 0 7px rgba(190,228,255,.3), inset 0 1px 0 rgba(255,255,255,.9), 0 0 22px rgba(170,215,255,.7); }
+  }
 
   .act-main{ display:flex; flex-direction:column; align-items:center; gap:3px; }
   .snowbtn{
@@ -241,7 +263,12 @@
     border:1px solid rgba(232,194,122,.3);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.08), inset 0 -10px 20px rgba(0,0,0,.35);
   }
-  #orn-preview{ display:grid; place-items:center; filter:drop-shadow(0 6px 12px rgba(0,0,0,.45)); }
+  #orn-preview{
+    display:block; width:100%; height:132px; border-radius:10px;
+    filter:drop-shadow(0 6px 12px rgba(0,0,0,.45));
+    touch-action:none;
+  }
+  .shape-thumb{ display:block; width:36px; height:36px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
   .preview-cap{ font-size:10px; color:#d8c9a8; letter-spacing:.02em; text-align:center; line-height:1.3; }
   .pick-box{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:4px; }
   .pick-label{ font-size:10.5px; color:#93b3a4; letter-spacing:.07em; margin-top:3px; }
@@ -540,6 +567,7 @@
     <div class="brand"><span class="tree">🎄</span> 한음의 트리</div>
     <div class="topright">
       <button id="online-pill" class="pill" aria-label="함께 꾸미는 밤비"><span>🦌</span><b id="online-count">1</b><span class="p-label">명</span></button>
+      <button id="snow-pill" class="pill snowpill" aria-label="모은 눈송이"><span>❄️</span><b id="snow-count">5</b><span class="p-label">/30</span></button>
       <button id="orn-pill" class="pill" aria-label="달린 메모 보기"><span>🎁</span><b id="orn-count">0</b></button>
       <button id="btn-sound" class="iconbtn" aria-label="소리 켜기/끄기">🔊</button>
     </div>
@@ -555,6 +583,7 @@
     <button class="ctx" id="ctx-sign"><span class="emo">📜</span><span class="lbl">메모 목록</span></button>
     <button class="ctx" id="ctx-music"><span class="emo">🎵</span><span class="lbl">축음기 켜기</span></button>
     <button id="btn-tree" class="treebtn"><span class="emo">🎄</span>트리 꾸미기</button>
+    <button id="btn-snowman" class="snowmanbtn" aria-label="눈송이 30개로 눈사람 만들기"><span class="emo">⛄</span>눈사람 만들기 <b>30</b></button>
     <div class="act-main">
       <button id="btn-snow" class="snowbtn" aria-label="눈덩이 던지기">❄️</button>
       <span class="cap">눈덩이</span>
@@ -583,7 +612,7 @@
     <div class="deco-scroll">
       <div class="deco-top">
         <div class="preview-box">
-          <div id="orn-preview"></div>
+          <canvas id="orn-preview" width="240" height="220" aria-label="오너먼트 3D 미리보기"></canvas>
           <div class="preview-cap" id="preview-cap">방울볼 · 레드 · 단색</div>
         </div>
         <div class="pick-box">
@@ -658,7 +687,6 @@
   <div class="intro-nick"><span>이름</span><input id="intro-nick" maxlength="12" placeholder="닉네임 입력"></div>
   <div class="intro-pick-head">
     <span>내 캐릭터 고르기</span>
-    <button type="button" id="char-shuffle" class="mini-btn intro-shuffle">🎲 섞기</button>
   </div>
   <div class="char-row" id="char-row"></div>
   <button id="intro-start" class="enter"><span>🎄</span> 광장으로 들어가기</button>

@@ -3,7 +3,7 @@
  */
 import * as THREE from './three.module.min.js';
 import {
-  buildWorld, groundHeight, clamp, lerp, createOrnament,
+  buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
 } from './world.js';
@@ -22,7 +22,6 @@ const introEl = $('intro');
 const introBtn = $('intro-start');
 const introNick = $('intro-nick');
 const charRow = $('char-row');
-const charShuffle = $('char-shuffle');
 const toastEl = $('toast');
 const floatersEl = $('floaters');
 const stickEl = $('stick');
@@ -131,6 +130,7 @@ const myStyle = (() => {
 
 const deer = buildPet(myStyle);
 if (!SKIP.has('pet')) scene.add(deer.root);
+let myLabel = null;   // 내 캐릭터 머리 위 닉네임 (다른 밤비와 같은 라벨)
 stopAt(2);
 
 /* ------------------------------------------------------------------ 상태 */
@@ -141,6 +141,9 @@ const player = {
   speed: 0,
   moving: false,
   baseY: 0,
+  holdT: 0,
+  holdDir: null,
+  walkDist: 0,
 };
 player.baseY = groundHeight(player.pos.x, player.pos.z);
 player.pos.y = player.baseY;
@@ -164,6 +167,8 @@ const view = {
   dist: 12.5,
   target: new THREE.Vector3(0, 3.5, -4),
 };
+/* 사용자가 화면을 직접 돌린 직후 잠깐은 카메라가 마음대로 따라가지 않는다 */
+let manualCamT = 0;
 camera.position.set(0, 9, 30);
 camera.lookAt(view.target);
 
@@ -246,6 +251,7 @@ canvas.addEventListener('pointermove', (e) => {
     view.yaw -= dx * 0.0062;
     view.pitch = clamp(view.pitch + dy * 0.0042, 0.02, 1.2);
     dragMoved += Math.abs(dx) + Math.abs(dy);
+    if (dragMoved > 8) manualCamT = 1.4;
   } else if (pointers.size === 2 && pinchStart > 0) {
     const [a, b] = [...pointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -271,21 +277,40 @@ canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('wheel', (e) => {
   if (state.intro) return;
   view.dist = clamp(view.dist + e.deltaY * 0.006, 5, 26);
+  manualCamT = 1.2;
   e.preventDefault();
 }, { passive: false });
 
+/* 글자를 적는 중이거나 모달이 열려 있으면 게임 키를 가로채지 않는다 (스페이스·화살표 포함) */
+function isTypingTarget(el) {
+  if (!el || !el.tagName) return false;
+  const tag = el.tagName.toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
+}
+function anySheetOpen() {
+  return [decoSheet, listSheet, memoPop, whoSheet].some((el) => el && el.classList.contains('open'));
+}
+/* 화면에 보이는 입력 칸에 커서가 있을 때 (닫힌 모달의 input 은 offsetParent 가 null) */
+function typingNow(e) {
+  if (isTypingTarget(e.target)) return true;
+  const a = document.activeElement;
+  return !!a && isTypingTarget(a) && a.offsetParent !== null;
+}
+
 window.addEventListener('keydown', (e) => {
-  if (state.intro) return;
   const k = e.key.toLowerCase();
+  if (k === 'escape') {
+    if (!state.intro) closeTopSheet();
+    return;
+  }
+  if (state.intro) return;
+  if (typingNow(e) || anySheetOpen()) return;
   if (k === 'w' || k === 'arrowup') keys.up = true;
   else if (k === 's' || k === 'arrowdown') keys.down = true;
   else if (k === 'a' || k === 'arrowleft') keys.left = true;
   else if (k === 'd' || k === 'arrowright') keys.right = true;
   else if (k === ' ' || k === 'spacebar') { throwSnowball(); e.preventDefault(); }
   else if (k === 'e') { contextAction(); }
-  else if (k === 'escape') {
-    closeTopSheet();
-  }
 });
 window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
@@ -316,7 +341,10 @@ function handleTap(x, y) {
     o = o.parent;
   }
   if (rec) {
-    if (dist2(player.pos, world.tree.pos) < 20) openMemo(rec);
+    if (dist2(player.pos, world.tree.pos) < 20) {
+      world.highlightOrnament(rec.id, { dur: 1.5, rings: 2, sparks: 5 });
+      openMemo(rec);
+    }
     else toast('트리 가까이 가서 오너먼트를 눌러 보세요 🎄');
     return;
   }
@@ -369,8 +397,13 @@ const throwDir = new THREE.Vector3();
 function throwSnowball() {
   if (state.intro || state.riding || roast.active) return;
   if (state.throwCooldown > 0) return;
+  if (snowCount < 1) {
+    toast('눈송이가 없어요 — 눈밭을 걸으며 ❄️ 를 모아 보세요!', 2600);
+    return;
+  }
   state.throwCooldown = 0.34;
   state.throwT = 0.34;
+  addSnow(-1);
 
   camera.getWorldDirection(throwDir);
   throwDir.y = clamp(throwDir.y, -0.08, 0.42);
@@ -383,17 +416,38 @@ function throwSnowball() {
   start.y += 0.95;
   start.addScaledVector(throwDir, 0.5);
 
+  const vel = throwDir.clone().multiplyScalar(17.5);
   const mesh = new THREE.Mesh(snowballGeo, snowballMat);
   mesh.position.copy(start);
   mesh.castShadow = true;
   scene.add(mesh);
-  snowballs.push({ mesh, vel: throwDir.clone().multiplyScalar(17.5), life: 3.2 });
-  if (snowballs.length > 14) {
+  snowballs.push({ mesh, vel, life: 3.2 });
+  broadcast('snowball', {
+    x: +start.x.toFixed(2), y: +start.y.toFixed(2), z: +start.z.toFixed(2),
+    vx: +vel.x.toFixed(2), vy: +vel.y.toFixed(2), vz: +vel.z.toFixed(2),
+  });
+  if (snowballs.length > 16) {
     const old = snowballs.shift();
     scene.remove(old.mesh);
   }
   deer.snowInHand.visible = true;
   setTimeout(() => { if (!roast.active) deer.snowInHand.visible = false; }, 120);
+}
+
+/* 다른 밤비가 던진 눈뭉치 */
+function spawnRemoteSnowball(p) {
+  if (typeof p.x !== 'number' || typeof p.y !== 'number' || typeof p.z !== 'number') return;
+  const mesh = new THREE.Mesh(snowballGeo, snowballMat);
+  mesh.position.set(p.x, p.y, p.z);
+  scene.add(mesh);
+  snowballs.push({
+    mesh, life: 3.2, remote: true,
+    vel: new THREE.Vector3(Number(p.vx) || 0, Number(p.vy) || 0, Number(p.vz) || 0),
+  });
+  if (snowballs.length > 22) {
+    const old = snowballs.shift();
+    scene.remove(old.mesh);
+  }
 }
 
 /* ------------------------------------------------------------------ 파티클 */
@@ -458,6 +512,178 @@ function updateParticles(dt) {
     }
   }
   if (any) pGeo.attributes.position.needsUpdate = true;
+}
+
+/* ------------------------------------------------------------------ 눈송이 모으기 · 눈사람 */
+const SNOW_MAX = 30;
+let snowCount = 5;
+const snowPillEl = $('snow-pill');
+const snowCountEl = $('snow-count');
+const btnSnowman = $('btn-snowman');
+if (snowCountEl) snowCountEl.textContent = String(snowCount);
+
+const snowflakeTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 96;
+  const g = c.getContext('2d');
+  g.translate(48, 48);
+  g.lineCap = 'round';
+  g.strokeStyle = 'rgba(255,255,255,.96)';
+  for (let i = 0; i < 6; i++) {
+    g.save();
+    g.rotate((i / 6) * Math.PI * 2);
+    g.lineWidth = 5;
+    g.beginPath(); g.moveTo(0, -3); g.lineTo(0, -34); g.stroke();
+    g.lineWidth = 3.4;
+    g.beginPath(); g.moveTo(0, -19); g.lineTo(-9, -28); g.stroke();
+    g.beginPath(); g.moveTo(0, -19); g.lineTo(9, -28); g.stroke();
+    g.beginPath(); g.moveTo(0, -30); g.lineTo(-6, -36); g.stroke();
+    g.beginPath(); g.moveTo(0, -30); g.lineTo(6, -36); g.stroke();
+    g.restore();
+  }
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, 16);
+  gr.addColorStop(0, 'rgba(225,246,255,.95)');
+  gr.addColorStop(1, 'rgba(200,236,255,0)');
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(0, 0, 16, 0, 7); g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const snowHaloTex = flakeTexture();
+
+const flakes = [];
+const FLAKE_COUNT = 22;
+
+function flakeSpot() {
+  for (let n = 0; n < 26; n++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 6 + Math.random() * 23;
+    const x = Math.cos(a) * r, z = -4 + Math.sin(a) * r;
+    if (Math.hypot(x + 16.5, z + 17) < 8.5) continue;   // 오두막
+    if (Math.hypot(x - 10.6, z - 1.6) < 3.2) continue;   // 모닥불
+    if (Math.hypot(x + 21.5, z - 7) < 3.4) continue;    // 썰매
+    return new THREE.Vector3(x, groundHeight(x, z), z);
+  }
+  return new THREE.Vector3(6, groundHeight(6, 8), 8);
+}
+
+function placeFlake(f) {
+  const p = flakeSpot();
+  f.baseY = p.y + 0.82;
+  f.grp.position.set(p.x, f.baseY, p.z);
+  f.grp.visible = true;
+  f.alive = true;
+  f.t = Math.random() * 3;
+  f.phase = Math.random() * Math.PI * 2;
+}
+
+function buildFlakes() {
+  for (let i = 0; i < FLAKE_COUNT; i++) {
+    const grp = new THREE.Group();
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: snowHaloTex, color: 0xa9d8ff, transparent: true, opacity: 0.3,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    halo.scale.set(1.55, 1.55, 1);
+    grp.add(halo);
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: snowflakeTex, color: 0xe6f6ff, transparent: true, opacity: 0.96,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    spr.scale.set(0.52, 0.52, 1);
+    grp.add(spr);
+    scene.add(grp);
+    const f = { grp, spr, halo, alive: false, t: 0, phase: 0, baseY: 0, wait: 0 };
+    placeFlake(f);
+    flakes.push(f);
+  }
+}
+
+function updateFlakes(dt) {
+  for (const f of flakes) {
+    if (!f.alive) {
+      f.wait -= dt;
+      if (f.wait <= 0) placeFlake(f);
+      continue;
+    }
+    f.t += dt;
+    f.grp.position.y = f.baseY + Math.sin(f.t * 1.8 + f.phase) * 0.13;
+    f.spr.material.rotation = f.t * 0.5 + f.phase;
+    const sc = 0.5 + Math.sin(f.t * 3.1 + f.phase) * 0.045;
+    f.spr.scale.set(sc, sc, 1);
+    f.halo.material.opacity = 0.2 + Math.max(0, Math.sin(f.t * 2.4 + f.phase)) * 0.24;
+    if (!state.intro && !state.riding) {
+      const dx = f.grp.position.x - player.pos.x;
+      const dz = f.grp.position.z - player.pos.z;
+      if (dx * dx + dz * dz < 1.45) collectFlake(f);
+    }
+  }
+}
+
+function collectFlake(f) {
+  f.alive = false;
+  f.grp.visible = false;
+  f.wait = 4.5 + Math.random() * 4.5;
+  addSnow(1, f.grp.position.clone());
+}
+
+function addSnow(n, at) {
+  const before = snowCount;
+  snowCount = clamp(snowCount + n, 0, SNOW_MAX);
+  if (at && n > 0) {
+    burst(at, 6, 1.3, 1.6);
+    floatText('+1 ❄️', at);
+  }
+  paintSnow();
+  if (n > 0 && before < SNOW_MAX && snowCount >= SNOW_MAX) {
+    toast('❄️ 눈송이 30개를 모았어요! 눈사람을 만들어 보세요 ⛄', 3200);
+  }
+}
+
+let snowBtnOn = false;
+function refreshSnowmanBtn() {
+  const on = snowCount >= SNOW_MAX && !state.riding && !roast.active && !state.intro;
+  if (on === snowBtnOn) return;
+  snowBtnOn = on;
+  if (btnSnowman) btnSnowman.classList.toggle('show', on);
+}
+
+function paintSnow() {
+  if (snowCountEl) snowCountEl.textContent = String(snowCount);
+  if (snowPillEl) snowPillEl.classList.toggle('full', snowCount >= SNOW_MAX);
+  refreshSnowmanBtn();
+}
+
+function makePlayerSnowman(x, z, rot, scarf, nick, mine) {
+  const g = world.addSnowman({ x, z, rot, scarf, mine });
+  if (!g) return null;
+  const label = makeLabel(String(nick || '밤비').slice(0, 12));
+  label.scale.set(2.2, 0.58, 1);
+  label.position.y = 2.72;
+  g.add(label);
+  const at = new THREE.Vector3(x, groundHeight(x, z) + 1.1, z);
+  burst(at, 24, 3.0, 2.4);
+  return g;
+}
+
+function buildMySnowman() {
+  if (state.intro) return;
+  if (state.riding || roast.active) return;
+  if (snowCount < SNOW_MAX) {
+    toast(`눈송이 ${SNOW_MAX}개를 모으면 눈사람을 만들 수 있어요 ❄️ (${snowCount}/${SNOW_MAX})`, 2600);
+    return;
+  }
+  const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+  const x = player.pos.x + fx * 2.1;
+  const z = player.pos.z + fz * 2.1;
+  const rot = player.yaw + Math.PI;
+  const scarf = SCARF_COLORS[myStyleState.scarf];
+  snowCount -= SNOW_MAX;
+  paintSnow();
+  makePlayerSnowman(x, z, rot, scarf, myNick, true);
+  broadcast('snowman', { x, z, rot, scarf, nick: myNick });
+  toast('⛄ 눈사람이 뿅! 내 눈사람이 생겼어요', 2800);
 }
 
 /* ------------------------------------------------------------------ 마시멜로 */
@@ -528,8 +754,12 @@ function updateRoast(dt) {
 }
 
 /* ------------------------------------------------------------------ 썰매 */
-const ride = { active: false, speed: 0, dir: new THREE.Vector3(), time: 0, spray: 0 };
+const ride = {
+  active: false, speed: 0, dir: new THREE.Vector3(), yaw: 0,
+  time: 0, spray: 0, turn: 0, flatT: 0,
+};
 let sledReturnTimer = 0;
+const RIDE_R = 45;
 
 function startSled() {
   if (ride.active || roast.active) return;
@@ -541,7 +771,10 @@ function startSled() {
   state.mode = 'ride';
   ride.speed = 2.4;
   ride.time = 0;
-  ride.dir.set(Math.sin(world.sled.homeRot), 0, Math.cos(world.sled.homeRot)).normalize();
+  ride.turn = 0;
+  ride.flatT = 0;
+  ride.yaw = world.sled.homeRot;
+  ride.dir.set(Math.sin(ride.yaw), 0, Math.cos(ride.yaw)).normalize();
   player.pos.copy(world.sled.group.position);
   player.pos.y = world.sled.group.position.y;
   player.yaw = Math.atan2(ride.dir.x, ride.dir.z);
@@ -550,7 +783,7 @@ function startSled() {
   world.sled.group.rotation.y = player.yaw;
   actionsEl.classList.add('riding');
   hideContexts();
-  toast('썰매 출발! 발을 꼭 붙잡아요 🛷', 2400);
+  toast('썰매 출발! 조이스틱 좌우(또는 A/D·←/→)로 방향을 꺾어요 🛷', 3200);
 }
 
 function endSled() {
@@ -558,7 +791,9 @@ function endSled() {
   ride.active = false;
   state.riding = false;
   state.mode = 'walk';
+  ride.turn = 0;
   actionsEl.classList.remove('riding');
+  deer.root.rotation.z = 0;
   player.pos.y = groundHeight(player.pos.x, player.pos.z);
   player.targetYaw = player.yaw;
   const g = world.sled.group;
@@ -566,7 +801,7 @@ function endSled() {
   clearTimeout(sledReturnTimer);
   sledReturnTimer = setTimeout(() => {
     g.position.copy(world.sled.home);
-    g.rotation.y = world.sled.homeRot;
+    g.rotation.set(0, world.sled.homeRot, 0);
     g.visible = true;
     burst(world.sled.home.clone().add(new THREE.Vector3(0, 0.4, 0)), 18, 2.2, 1.6);
     toast('썰매가 다시 언덕 위로 올라갔어요', 2200);
@@ -577,57 +812,132 @@ function endSled() {
 function updateRide(dt) {
   if (!ride.active) return;
   ride.time += dt;
+
+  /* 좌우 조향 입력 — 조이스틱 · A/D · ←/→ */
+  let steer = 0;
+  if (stick.id !== null || Math.abs(stick.x) > 0.01) steer += stick.x;
+  if (keys.left) steer -= 1;
+  if (keys.right) steer += 1;
+  steer = clamp(steer, -1, 1);
+  ride.turn = lerp(ride.turn, steer, 1 - Math.exp(-10 * dt));
+
   const eps = 0.8;
   const x = player.pos.x, z = player.pos.z;
   const gx = (groundHeight(x + eps, z) - groundHeight(x - eps, z)) / (2 * eps);
   const gz = (groundHeight(x, z + eps) - groundHeight(x, z - eps)) / (2 * eps);
   const slope = Math.hypot(gx, gz);
 
-  if (slope > 0.02) {
-    const down = new THREE.Vector3(-gx / slope, 0, -gz / slope);
-    ride.dir.lerp(down, 1 - Math.exp(-3.0 * dt)).normalize();
+  // 손을 놓으면 언덕 아래쪽으로 부드럽게 흘러간다
+  if (Math.abs(ride.turn) < 0.12 && slope > 0.03) {
+    const downYaw = Math.atan2(-gx, -gz);
+    ride.yaw = angleLerp(ride.yaw, downYaw, 1 - Math.exp(-1.5 * dt));
   }
-  ride.speed += (slope * 46 - ride.speed * 1.05) * dt;
-  ride.speed = clamp(ride.speed, 1.6, 15.5);
 
-  player.pos.x += ride.dir.x * ride.speed * dt;
-  player.pos.z += ride.dir.z * ride.speed * dt;
+  // 조향 — 빠를수록 조금 둔하게
+  const speedK = 1 - 0.42 * clamp((ride.speed - 3) / 12, 0, 1);
+  ride.yaw += ride.turn * 1.95 * speedK * dt;
+
+  // 광장 경계 — 밖으로 향할 때만 안쪽으로 부드럽게 돌린다
+  let hx = Math.sin(ride.yaw), hz = Math.cos(ride.yaw);
+  const cx = player.pos.x, cz = player.pos.z + 4;
+  const rad0 = Math.hypot(cx, cz);
+  if (rad0 > RIDE_R - 3) {
+    const nx = cx / (rad0 || 1), nz = cz / (rad0 || 1);
+    const outward = hx * nx + hz * nz;
+    if (outward > 0.05) {
+      const inYaw = Math.atan2(-nx, -nz);
+      const push = clamp((rad0 - (RIDE_R - 3)) / 3.5, 0, 1) * clamp(outward, 0, 1);
+      ride.yaw = angleLerp(ride.yaw, inYaw, 1 - Math.exp(-(0.8 + 3.4 * push) * dt));
+      hx = Math.sin(ride.yaw); hz = Math.cos(ride.yaw);
+    }
+  }
+  // 트리·오두막 같은 큰 장애물 — 그쪽으로 달릴 때만 피한다
+  const dTree = Math.hypot(player.pos.x, player.pos.z + 4);
+  if (dTree < 4.6 && (-hx * player.pos.x - hz * (player.pos.z + 4)) / (dTree || 1) > 0.1) {
+    const away = Math.atan2(player.pos.x, player.pos.z + 4);
+    ride.yaw = angleLerp(ride.yaw, away, 1 - Math.exp(-4.5 * dt));
+    hx = Math.sin(ride.yaw); hz = Math.cos(ride.yaw);
+  }
+  const dCabin = Math.hypot(player.pos.x + 16.5, player.pos.z + 17);
+  if (dCabin < 7.6 && (-hx * player.pos.x - hz * (player.pos.z + 4)) / (dCabin || 1) > 0.1) {
+    const away = Math.atan2(player.pos.x + 16.5, player.pos.z + 17);
+    ride.yaw = angleLerp(ride.yaw, away, 1 - Math.exp(-4.5 * dt));
+    hx = Math.sin(ride.yaw); hz = Math.cos(ride.yaw);
+  }
+
+  const slopeAlong = gx * hx + gz * hz;   // +면 오르막
+
+  ride.speed += (-slopeAlong * 34 + 3.0 - ride.speed * 0.9) * dt;
+  ride.speed = clamp(ride.speed, 1.7, 15.5);
+
+  player.pos.x += hx * ride.speed * dt;
+  player.pos.z += hz * ride.speed * dt;
+
+  // 안전장치 — 경계/트리 밖으로 밀려나지 않게
+  const rx = player.pos.x, rz = player.pos.z + 4;
+  const rr = Math.hypot(rx, rz);
+  if (rr > RIDE_R) {
+    const kk = RIDE_R / rr;
+    player.pos.x = rx * kk;
+    player.pos.z = rz * kk - 4;
+  }
+  const dTreeNow = Math.hypot(player.pos.x, player.pos.z + 4);
+  if (dTreeNow < 3.8) {
+    const kk = 3.8 / Math.max(dTreeNow, 1e-3);
+    player.pos.x *= kk;
+    player.pos.z = (player.pos.z + 4) * kk - 4;
+  }
+
   player.pos.y = groundHeight(player.pos.x, player.pos.z) + 0.28;
+  player.yaw = Math.atan2(hx, hz);
+  player.targetYaw = player.yaw;
+  ride.dir.set(hx, 0, hz);
 
-  player.yaw = Math.atan2(ride.dir.x, ride.dir.z);
   deer.root.position.copy(player.pos);
   deer.root.rotation.y = player.yaw;
-  deer.root.rotation.z = Math.sin(ride.time * 9) * 0.05;
+  deer.root.rotation.z = -ride.turn * 0.2 + Math.sin(ride.time * 9) * 0.05;
 
   const sledG = world.sled.group;
   sledG.visible = true;
   sledG.position.set(player.pos.x, player.pos.y - 0.16, player.pos.z);
   sledG.rotation.y = player.yaw;
-  sledG.rotation.z = Math.sin(ride.time * 9) * 0.05;
+  sledG.rotation.z = -ride.turn * 0.24 + Math.sin(ride.time * 9) * 0.05;
+  sledG.rotation.x = -Math.atan(slopeAlong) * 0.6;
 
+  // 눈보라 — 속도가 붙거나 크게 꺾을 때 발자국처럼 튄다
   ride.spray -= dt;
-  if (ride.speed > 4 && ride.spray <= 0) {
+  if ((ride.speed > 4 || Math.abs(ride.turn) > 0.55) && ride.spray <= 0) {
     ride.spray = 0.045;
     const p = player.pos.clone();
     p.y -= 0.15;
-    p.x -= ride.dir.x * 0.9;
-    p.z -= ride.dir.z * 0.9;
+    const rxv = Math.cos(player.yaw), rzv = -Math.sin(player.yaw);
+    p.x += rxv * ride.turn * 0.9 - hx * 0.9;
+    p.z += rzv * ride.turn * 0.9 - hz * 0.9;
     burst(p, 3, 1.4, 1.6);
   }
 
-  const wantYaw = Math.atan2(-ride.dir.x, -ride.dir.z);
-  view.yaw = angleLerp(view.yaw, wantYaw, 1 - Math.exp(-2.6 * dt));
+  // 카메라 — 드래그 중·직후가 아니면 썰매 뒤를 부드럽게 따라간다
+  if (manualCamT > 0) manualCamT = Math.max(0, manualCamT - dt);
+  if (pointers.size === 0 && manualCamT <= 0) {
+    view.yaw = angleLerp(view.yaw, Math.atan2(-hx, -hz), 1 - Math.exp(-3.2 * dt));
+  }
   view.pitch = lerp(view.pitch, 0.34, 1 - Math.exp(-2 * dt));
   view.dist = lerp(view.dist, 10.5, 1 - Math.exp(-1.6 * dt));
 
-  if (ride.time > 1.4 && ((slope < 0.035 && ride.speed < 4.2) || ride.time > 24)) endSled();
-  if (Math.hypot(player.pos.x, player.pos.z + 4) > 48) endSled();
+  if (slope < 0.03 && ride.speed < 4.8) ride.flatT += dt; else ride.flatT = 0;
+  if (ride.time > 1.6 && (ride.flatT > 3.0 || ride.time > 42)) endSled();
 }
 
 function angleLerp(a, b, t) {
   let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
   if (d < -Math.PI) d += Math.PI * 2;
   return a + d * t;
+}
+
+function angDiff(a, b) {
+  let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
 }
 
 /* ------------------------------------------------------------------ 음악 */
@@ -993,8 +1303,157 @@ function paintPicks() {
   [...shapeRow.children].forEach((b) => b.classList.toggle('on', b.dataset.shape === pick.shape));
   [...colorRow.children].forEach((b) => b.classList.toggle('on', b.dataset.color === pick.color));
   [...patternRow.children].forEach((b) => b.classList.toggle('on', b.dataset.pattern === pick.pattern));
-  decoPreview.innerHTML = ornamentSVG(pick.shape, pick.color, pick.pattern, { size: 116 });
+  if (!setPreviewOrnament(pick.shape, pick.color, pick.pattern)) {
+    // 3D 를 못 쓰는 환경에서는 기존 그림으로
+    if (decoPreview && decoPreview.tagName !== 'CANVAS') {
+      decoPreview.innerHTML = ornamentSVG(pick.shape, pick.color, pick.pattern, { size: 116 });
+    }
+  }
   decoCaption.textContent = `${ORNAMENT_SHAPE_LABEL[pick.shape]} · ${ORNAMENT_COLOR_LABEL[pick.color]} · ${ORNAMENT_PATTERN_LABEL[pick.pattern]}`;
+}
+
+/* ------------------------------------------------------------------ 꾸미기 3D 미리보기 */
+/* 모달이 열려 있을 때만 작은 WebGL 캔버스에 실제 오너먼트를 돌려 보여 준다 */
+let preview = null;          // null = 아직 안 만듦, false = 3D 불가
+let shapeThumbsDone = false;
+
+function initPreview() {
+  if (preview !== null) return preview;
+  const cv = decoPreview;
+  if (!cv || cv.tagName !== 'CANVAS') { preview = false; return preview; }
+  try {
+    const r = new THREE.WebGLRenderer({
+      canvas: cv, alpha: true, antialias: true,
+      preserveDrawingBuffer: true, powerPreference: 'default',
+    });
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.2;
+    r.setClearAlpha(0);
+    const s = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
+    cam.position.set(0, 0.1, 2.95);
+    cam.lookAt(0, 0.02, 0);
+    s.add(new THREE.AmbientLight(0xa8c4ea, 1.35));
+    const key = new THREE.DirectionalLight(0xfff3dd, 3.1);
+    key.position.set(1.7, 2.6, 2.4); s.add(key);
+    const rim = new THREE.DirectionalLight(0x9fd4ff, 2.0);
+    rim.position.set(-2.0, 0.9, -1.6); s.add(rim);
+    const warm = new THREE.PointLight(0xffc06a, 11, 8, 2);
+    warm.position.set(-1.2, 0.2, 1.5); s.add(warm);
+    const spark = new THREE.PointLight(0xfff0c0, 7, 6, 2);
+    spark.position.set(0.6, 1.5, 0.7); s.add(spark);
+    const pivot = new THREE.Group();
+    s.add(pivot);
+    preview = { r, s, cam, pivot, mesh: null, t: 0, cw: 0, ch: 0 };
+  } catch (e) {
+    preview = false;
+  }
+  return preview;
+}
+
+function disposePreviewMesh(g) {
+  if (!g) return;
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.geometry) o.geometry.dispose();
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) if (m && m.dispose) m.dispose();
+  });
+}
+
+function setPreviewOrnament(shape, color, pattern) {
+  const p = initPreview();
+  if (!p) return false;
+  const cur = p.mesh && p.mesh.userData.preview;
+  if (cur && cur.shape === shape && cur.color === color && cur.pattern === pattern) return true;
+  if (p.mesh) { p.pivot.remove(p.mesh); disposePreviewMesh(p.mesh); p.mesh = null; }
+  const g = createOrnamentPreview(shape, color, pattern);
+  g.position.y = -0.34;
+  p.pivot.add(g);
+  p.mesh = g;
+  return true;
+}
+
+function updatePreview(dt) {
+  const p = preview;
+  if (!p) { if (decoSheet.classList.contains('open')) initPreview(); return; }
+  const cv = p.r.domElement;
+  const cw = cv.clientWidth, ch = cv.clientHeight;
+  if (cw && ch && (cw !== p.cw || ch !== p.ch)) {
+    p.cw = cw; p.ch = ch;
+    p.r.setSize(cw, ch, false);
+    p.cam.aspect = cw / Math.max(1, ch);
+    p.cam.updateProjectionMatrix();
+  }
+  if (!p.mesh) return;
+  p.t += dt;
+  p.pivot.rotation.y += dt * 0.85;
+  p.mesh.position.y = -0.34 + Math.sin(p.t * 1.4) * 0.035;
+  p.mesh.rotation.z = Math.sin(p.t * 0.9) * 0.05;
+  p.r.render(p.s, p.cam);
+}
+
+/* 모양 단추 아이콘도 실제 3D 렌더로 바꿔 준다 (한 번만) */
+function paintShapeThumbs3D() {
+  const p = initPreview();
+  if (!p) return false;
+  const ratio = p.r.getPixelRatio();
+  const aspect = p.cam.aspect;
+  const keep = p.mesh;
+  if (keep) p.pivot.remove(keep);       // 미리보기 오너먼트는 잠시 빼기
+  p.r.setPixelRatio(1);
+  p.r.setSize(96, 96, false);
+  p.cam.aspect = 1;
+  p.cam.position.set(0, 0.05, 3.55);
+  p.cam.lookAt(0, -0.05, 0);
+  p.cam.updateProjectionMatrix();
+  const urls = [];
+  for (const s of ORNAMENT_SHAPES) {
+    const g = createOrnamentPreview(s, 'silver', 'plain');
+    // 모양이 잘 보이도록 아이콘은 은은한 백색 유리 재질로
+    g.traverse((o) => {
+      if (!o.isMesh || !o.material || !o.material.emissive) return;
+      const m = o.material;
+      m.map = null;
+      m.color.setHex(0xdde9f6);
+      m.emissive.setHex(0x8eb2d8);
+      m.emissiveIntensity = 0.5;
+      m.metalness = 0.26;
+      m.roughness = 0.3;
+      m.needsUpdate = true;
+    });
+    g.position.y = -0.36;
+    p.pivot.add(g);
+    p.pivot.rotation.y = 0.5;
+    p.r.render(p.s, p.cam);
+    urls.push(p.r.domElement.toDataURL('image/png'));
+    p.pivot.remove(g);
+    disposePreviewMesh(g);
+  }
+  if (keep) p.pivot.add(keep);
+  p.r.setPixelRatio(ratio);
+  p.cw = 0; p.ch = 0;                 // 다음 프레임에 원래 크기로 복귀
+  p.cam.aspect = aspect;
+  p.cam.position.set(0, 0.1, 2.95);
+  p.cam.lookAt(0, 0.02, 0);
+  p.cam.updateProjectionMatrix();
+  p.pivot.rotation.y = 0;
+
+  [...shapeRow.children].forEach((b) => {
+    const idx = ORNAMENT_SHAPES.indexOf(b.dataset.shape);
+    if (idx < 0 || !urls[idx]) return;
+    const img = document.createElement('img');
+    img.className = 'shape-thumb';
+    img.src = urls[idx];
+    img.alt = ORNAMENT_SHAPE_LABEL[b.dataset.shape] || '';
+    img.width = 36; img.height = 36;
+    img.draggable = false;
+    const old = b.querySelector('svg');
+    if (old) old.replaceWith(img); else b.prepend(img);
+  });
+  return true;
 }
 
 function openDeco() {
@@ -1009,6 +1468,7 @@ function openDeco() {
   decoStatus.classList.remove('err');
   paintPicks();
   paintCounts();
+  if (!shapeThumbsDone) shapeThumbsDone = paintShapeThumbs3D();
   setTimeout(() => { try { decoNick.focus({ preventScroll: true }); } catch (e) {} }, 250);
 }
 
@@ -1031,22 +1491,26 @@ decoSubmit.addEventListener('click', async () => {
   if (pin.length < 4) { decoStatus.textContent = '비밀번호를 4자 이상 정해 주세요 (삭제할 때 써요)'; decoStatus.classList.add('err'); decoPin.focus(); return; }
   myNick = nick.slice(0, 12);
   try { localStorage.setItem('wt_nick', myNick); } catch (e) {}
+  setMyNickLabel();
   submitting = true;
   decoSubmit.disabled = true;
   decoStatus.textContent = remoteOK ? '트리에 다는 중…' : '이 기기에 다는 중…';
   try {
     const saved = await saveOrnament({ nickname: myNick, message: msg.slice(0, 90), shape: pick.shape, color: pick.color, pattern: pick.pattern, pin });
-    addToTree(saved, true);
+    const rec = addToTree(saved, true);
     broadcast('ornament', saved);
-    const rec = world.tree.ornaments[world.tree.ornaments.length - 1];
-    if (rec) {
-      burst(new THREE.Vector3(rec.slotX, rec.slotY, rec.slotZ).add(world.tree.pos), 26, 2.6, 1.8);
-      toast(remoteOK ? '오너먼트를 트리에 달았어요 🎄' : '이 기기의 트리에 달았어요 🎄', 2600);
-    }
     if (decoPin) decoPin.value = '';
     closeDeco();
     if (whoNick) whoNick.value = myNick;
     rtHello();
+    if (rec) {
+      // 모달이 닫힌 뒤, 방금 단 오너먼트 자리로 카메라를 비춰 준다
+      setTimeout(() => {
+        focusOrnament(rec, { hold: 1.15, delay: 0.5 });
+        burst(ornamentWorldPos(rec), 14, 2.0, 1.4);
+        toast(remoteOK ? '오너먼트를 트리에 달았어요 🎄' : '이 기기의 트리에 달았어요 🎄', 2600);
+      }, 170);
+    }
   } catch (err) {
     decoStatus.textContent = '달지 못했어요. 잠시 뒤 다시 시도해 주세요';
     decoStatus.classList.add('err');
@@ -1066,6 +1530,7 @@ function fmtDate(iso) {
 }
 
 function openMemo(data) {
+  clearTimeout(memoOpenTimer);
   const d = data || {};
   memoBody.innerHTML = `
     <div class="memo-orn">${ornamentSVG(d.shape, d.color, d.pattern, { size: 96 })}</div>
@@ -1139,9 +1604,21 @@ function paintList() {
         <span class="mc-top"><b>${escapeHtml(it.nickname)}</b><i>${fmtDate(it.created_at)}</i></span>
         <span class="mc-msg">${escapeHtml(it.message)}</span>
       </span>`;
-    card.addEventListener('click', () => openMemo(it));
+    card.addEventListener('click', () => openMemoFromList(it));
     listBody.appendChild(card);
   }
+}
+
+/* 목록에서 고른 오너먼트 — 트리에서 그 자리를 비춰 주고 메모를 연다 */
+let memoOpenTimer = 0;
+function openMemoFromList(it) {
+  const rec = world.tree.ornaments.find((o) => String(o.data.id) === String(it.id));
+  if (listSheet.classList.contains('open')) closeList();
+  if (!rec) { openMemo(it); return; }
+  cancelFocus();
+  focusOrnament(rec, { hold: 1.35, lift: 1.0, rings: 3, sparks: 10 });
+  clearTimeout(memoOpenTimer);
+  memoOpenTimer = setTimeout(() => openMemo(it), 900);
 }
 
 listClose.addEventListener('click', closeList);
@@ -1304,6 +1781,7 @@ function applyMyStyle() {
   // 기존 deer 객체를 새로 교체
   Object.assign(deer, nd);
   deer.root = nd.root;
+  setMyNickLabel();
   try { localStorage.setItem('wt_style', JSON.stringify(myStyleState)); } catch (e) {}
   paintOnline();
   rtHello();
@@ -1317,6 +1795,7 @@ whoSave.addEventListener('click', () => {
     myNick = n;
     try { localStorage.setItem('wt_nick', n); } catch (e) {}
   }
+  setMyNickLabel();
   rtHello();
   paintWhoList();
   closeWho();
@@ -1434,6 +1913,13 @@ function handleRt(msg) {
       handlePos(p);
     } else if (ev === 'remove' && p.id != null) {
       removeFromTree(p.id);
+    } else if (ev === 'snowball') {
+      spawnRemoteSnowball(p);
+    } else if (ev === 'snowman') {
+      if (typeof p.x === 'number' && typeof p.z === 'number') {
+        makePlayerSnowman(p.x, p.z, Number(p.rot) || 0, p.scarf, p.nick);
+        toast(`⛄ ${String(p.nick || '어떤 밤비').slice(0, 12)}님이 눈사람을 만들었어요`, 2600);
+      }
     } else if (ev === 'ornament' && p.ornament) {
       const item = parseRow(p.ornament);
       if (addToTree(item, true)) {
@@ -1558,6 +2044,19 @@ function paintOnline() {
   paintWhoList();
 }
 
+/* ---- 닉네임 라벨 (나 · 다른 밤비 공통) ---- */
+function setMyNickLabel() {
+  if (!deer || !deer.root) return;
+  if (myLabel) {
+    if (myLabel.parent) myLabel.parent.remove(myLabel);
+    try { myLabel.material.map.dispose(); myLabel.material.dispose(); } catch (e) {}
+  }
+  myLabel = makeLabel(myNick);
+  myLabel.position.y = 2.35;
+  myLabel.visible = state.started;
+  deer.root.add(myLabel);
+}
+
 /* ---- 다른 밤비 아바타 ---- */
 function makeLabel(text) {
   const c = document.createElement('canvas');
@@ -1596,7 +2095,7 @@ function ensureAvatar(id, nick, style) {
       a.nick = nick;
       a.root.remove(a.label);
       a.label = makeLabel(nick);
-      a.label.position.y = 2.15;
+      a.label.position.y = 2.35;
       a.root.add(a.label);
     }
     if (key !== a.styleKey) {
@@ -1610,7 +2109,7 @@ function ensureAvatar(id, nick, style) {
       a.styleKey = key;
       a.style = style;
       a.label = makeLabel(a.nick);
-      a.label.position.y = 2.15;
+      a.label.position.y = 2.35;
       a.root.add(a.label);
     }
     return a;
@@ -1624,7 +2123,7 @@ function ensureAvatar(id, nick, style) {
   );
   scene.add(root);
   const label = makeLabel(nick);
-  label.position.y = 2.15;
+  label.position.y = 2.35;
   root.add(label);
   a = {
     id, nick: nick || '밤비', style, styleKey: key,
@@ -1680,6 +2179,7 @@ function hideContexts() {
 }
 
 function contextAction() {
+  if (state.riding) { endSled(); return; }
   if (roast.active) { finishRoast(false); return; }
   if (dist2(player.pos, world.firePos) < 5.4) { startRoast(); return; }
   if (world.sled.group.visible && dist2(player.pos, world.sled.pos) < 4.2) { startSled(); return; }
@@ -1688,6 +2188,7 @@ function contextAction() {
 }
 
 function updateContextUI() {
+  refreshSnowmanBtn();
   if (state.intro) { hideContexts(); return; }
   const nearFire = dist2(player.pos, world.firePos) < 5.4;
   const nearSled = world.sled.group.visible && dist2(player.pos, world.sled.pos) < 4.2;
@@ -1717,6 +2218,9 @@ ctxFire.addEventListener('click', (e) => {
 ctxSled.addEventListener('click', (e) => { e.stopPropagation(); startSled(); });
 ctxSign.addEventListener('click', (e) => { e.stopPropagation(); openList(); });
 btnSnow.addEventListener('click', (e) => { e.stopPropagation(); throwSnowball(); });
+if (btnSnowman) {
+  btnSnowman.addEventListener('click', (e) => { e.stopPropagation(); buildMySnowman(); });
+}
 
 /* ------------------------------------------------------------------ 이동 */
 function updatePlayer(dt, t) {
@@ -1741,6 +2245,21 @@ function updatePlayer(dt, t) {
   if (mag > 1) { ix /= mag; iy /= mag; mag = 1; }
   if (state.mode === 'roast') { ix = 0; iy = 0; mag = 0; }
 
+  /* 같은 방향으로 꾹 누르고 걸으면 약 1.8초 뒤부터 최대 1.7배로 빨라진다 */
+  if (mag > 0.25) {
+    const inAng = Math.atan2(ix, iy);
+    if (player.holdDir == null || Math.abs(angDiff(player.holdDir, inAng)) > 0.9) {
+      player.holdDir = inAng;
+      player.holdT = 0;
+    } else if (player.holdT < 4) {
+      player.holdT += dt;
+    }
+  } else {
+    player.holdT = 0;
+    player.holdDir = null;
+  }
+  const boost = 1 + 0.7 * clamp((player.holdT - 1.8) / 0.9, 0, 1);
+
   const fx = -Math.sin(view.yaw), fz = -Math.cos(view.yaw);
   const rx = Math.cos(view.yaw), rz = -Math.sin(view.yaw);
 
@@ -1751,9 +2270,15 @@ function updatePlayer(dt, t) {
   if (player.moving) {
     mx /= ml; mz /= ml;
     player.targetYaw = Math.atan2(mx, mz);
-    player.speed = lerp(player.speed, 4.3 * mag, 1 - Math.exp(-10 * dt));
+    player.speed = lerp(player.speed, 4.3 * mag * boost, 1 - Math.exp(-10 * dt));
     player.pos.x += mx * player.speed * dt;
     player.pos.z += mz * player.speed * dt;
+    // 걸은 거리만큼 눈송이가 하나씩 모인다
+    player.walkDist += player.speed * dt;
+    if (player.walkDist > 20) {
+      player.walkDist = 0;
+      addSnow(1, player.pos.clone().add(new THREE.Vector3(0, 0.35, 0)));
+    }
     const rad = Math.hypot(player.pos.x, player.pos.z + 4);
     if (rad > 46) {
       const k = 46 / rad;
@@ -1765,6 +2290,20 @@ function updatePlayer(dt, t) {
   }
 
   player.yaw = angleLerp(player.yaw, player.targetYaw, 1 - Math.exp(-12 * dt));
+
+  /* 카메라가 캐릭터 뒤를 따라 회전 — 조이스틱으로 꺾으면 그쪽 화면이 보인다 */
+  if (manualCamT > 0) manualCamT = Math.max(0, manualCamT - dt);
+  if (player.moving && pointers.size === 0 && manualCamT <= 0) {
+    const behindYaw = player.yaw + Math.PI;
+    let diff = ((behindYaw - view.yaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    // 카메라 쪽으로 걸어오면(뒤·앞이 뒤집히는 순간)는 돌리지 않는다
+    if (Math.abs(diff) < 2.35) {
+      const k = 1 - Math.exp(-(1.2 + 1.3 * Math.min(1, player.speed / 4.3)) * dt);
+      view.yaw = angleLerp(view.yaw, behindYaw, k);
+    }
+  }
+
   player.baseY = groundHeight(player.pos.x, player.pos.z);
   player.pos.y = player.baseY;
   deer.root.position.copy(player.pos);
@@ -1798,6 +2337,7 @@ function updateSnowballs(dt) {
     let hitSomething = false;
 
     for (const s of world.snowmen) {
+      if (b.remote) break;
       if (s.cooldown > 0) continue;
       const headHit = pos.distanceTo(s.head) < 0.55 * s.scale;
       const bodyHit = pos.distanceTo(s.center) < 1.0 * s.scale;
@@ -1849,8 +2389,158 @@ function updateOthers(dt, t) {
   });
 }
 
+/* ------------------------------------------------------------------ 오너먼트 스포트라이트 */
+/* 방금 단 오너먼트(또는 목록에서 고른 메모)가 트리 어디에 달렸는지 카메라로 비춰 준다 */
+const goldTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.28, 'rgba(255,238,190,.8)');
+  gr.addColorStop(1, 'rgba(255,214,130,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = 'rgba(255,250,228,.92)';
+  g.lineWidth = 2.6;
+  g.beginPath();
+  g.moveTo(32, 5); g.lineTo(32, 59); g.moveTo(5, 32); g.lineTo(59, 32);
+  g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
+const goldFx = [];
+function spawnGoldFx(pos, n = 14) {
+  for (let i = 0; i < n; i++) {
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: goldTex, color: i % 3 === 0 ? 0xfff3cf : 0xffd479,
+      transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    spr.position.set(
+      pos.x + (Math.random() - 0.5) * 0.5,
+      pos.y + (Math.random() - 0.5) * 0.5,
+      pos.z + (Math.random() - 0.5) * 0.5
+    );
+    const a = Math.random() * Math.PI * 2;
+    const sp = 0.8 + Math.random() * 1.7;
+    const s0 = 0.2 + Math.random() * 0.26;
+    spr.scale.set(s0, s0, 1);
+    scene.add(spr);
+    goldFx.push({
+      spr, t: 0, s0, spin: (Math.random() - 0.5) * 6,
+      vel: new THREE.Vector3(Math.cos(a) * sp, 0.5 + Math.random() * 1.7, Math.sin(a) * sp),
+      life: 0.9 + Math.random() * 0.7,
+    });
+  }
+  // 가운데 금빛 플래시
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: goldTex, color: 0xfff0c6, transparent: true, opacity: 0.9,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  flash.position.copy(pos);
+  flash.scale.set(0.6, 0.6, 1);
+  scene.add(flash);
+  goldFx.push({ spr: flash, t: 0, life: 0.5, s0: 0.6, s1: 3.6, spin: 0, flash: true, vel: new THREE.Vector3(0, 0.2, 0) });
+}
+
+function updateGoldFx(dt) {
+  for (let i = goldFx.length - 1; i >= 0; i--) {
+    const f = goldFx[i];
+    f.t += dt;
+    const k = f.t / f.life;
+    f.spr.position.addScaledVector(f.vel, dt);
+    f.vel.multiplyScalar(Math.exp(-1.6 * dt));
+    f.spr.material.rotation += f.spin * dt;
+    if (f.flash) {
+      const s = f.s0 + (f.s1 - f.s0) * Math.min(1, k * 1.35);
+      f.spr.scale.set(s, s, 1);
+      f.spr.material.opacity = Math.max(0, 0.9 * (1 - k));
+    } else {
+      const s = f.s0 * (1 - k * 0.55);
+      f.spr.scale.set(s, s, 1);
+      f.spr.material.opacity = Math.max(0, Math.sin(Math.min(1, k * 1.08) * Math.PI) * 0.95);
+    }
+    if (k >= 1) {
+      scene.remove(f.spr);
+      f.spr.material.dispose();
+      goldFx.splice(i, 1);
+    }
+  }
+}
+
+const focus = {
+  active: false, t: 0, w: 0,
+  inT: 0.55, hold: 1.0, outT: 0.75, total: 2.3,
+  cam: new THREE.Vector3(), look: new THREE.Vector3(), rec: null,
+};
+
+function ornamentWorldPos(rec) {
+  return new THREE.Vector3(rec.slotX, rec.slotY, rec.slotZ).add(world.tree.pos);
+}
+
+/**
+ * 오너먼트 쪽으로 카메라를 비추고 금빛으로 강조한다.
+ * opts = { hold, inT, outT, delay, lift, rings, sparks }
+ */
+function focusOrnament(rec, opts = {}) {
+  if (!rec) return null;
+  const p = ornamentWorldPos(rec);
+  const out = new THREE.Vector3(rec.slotX, 0, rec.slotZ);
+  if (out.lengthSq() < 1e-4) out.set(0, 0, 1);
+  out.normalize();
+  const dist = clamp(5.3 + rec.slotY * 0.12, 5.3, 7.0);
+  const cam = p.clone().addScaledVector(out, dist);
+  cam.y = p.y + 0.5;
+  const gy = groundHeight(cam.x, cam.z) + 1.1;
+  if (cam.y < gy) cam.y = gy;
+
+  focus.active = true;
+  focus.t = 0;
+  focus.inT = opts.inT != null ? opts.inT : 0.55;
+  focus.hold = opts.hold != null ? opts.hold : 1.0;
+  focus.outT = opts.outT != null ? opts.outT : 0.75;
+  focus.total = focus.inT + focus.hold + focus.outT;
+  focus.cam.copy(cam);
+  focus.look.copy(p);
+  if (opts.lift) focus.look.y -= opts.lift;
+  focus.rec = rec;
+
+  const delay = opts.delay || 0;
+  world.highlightOrnament(rec.data.id, {
+    dur: focus.total + 0.4, delay, rings: opts.rings, sparks: opts.sparks,
+  });
+  spawnGoldFx(ornamentWorldPos(rec), opts.lift ? 10 : 16);
+  return rec;
+}
+
+function cancelFocus() {
+  if (!focus.active) return;
+  focus.active = false;
+  focus.rec = null;
+}
+
+function updateFocus(dt) {
+  if (!focus.active) {
+    if (focus.w > 0) focus.w = Math.max(0, focus.w - dt * 3.6);
+    return;
+  }
+  focus.t += dt;
+  const t = focus.t;
+  let w;
+  if (t < focus.inT) w = t / focus.inT;
+  else if (t < focus.inT + focus.hold) w = 1;
+  else w = 1 - (t - focus.inT - focus.hold) / focus.outT;
+  w = clamp(w, 0, 1);
+  focus.w = w * w * (3 - 2 * w);
+  if (t >= focus.total) { focus.active = false; focus.rec = null; }
+}
+
 /* ------------------------------------------------------------------ 카메라 */
+const lookTmp = new THREE.Vector3();
+
 function updateCamera(dt) {
+  updateFocus(dt);
   const targetPos = state.intro
     ? new THREE.Vector3(0, 5.0, -4)
     : player.pos.clone().add(new THREE.Vector3(0, 1.15, 0));
@@ -1879,6 +2569,13 @@ function updateCamera(dt) {
   const k = state.started ? 1 - Math.exp(-6.5 * dt) : 1 - Math.exp(-2.4 * dt);
   camera.position.lerp(desired, k);
   camera.lookAt(view.target);
+
+  // 오너먼트 스포트라이트 — 이번 프레임에만 카메라를 겹쳐 비춘다
+  if (focus.w > 0.003) {
+    camera.position.lerp(focus.cam, focus.w);
+    lookTmp.copy(view.target).lerp(focus.look, focus.w);
+    camera.lookAt(lookTmp);
+  }
 }
 
 function snapCamera() {
@@ -1932,6 +2629,7 @@ function startTree() {
   setTimeout(() => hintEl.classList.add('show'), 700);
   setTimeout(() => hintEl.classList.remove('show'), 11000);
   setTimeout(() => toast('가운데 트리를 눌러 오너먼트를 달아 보세요 🎄', 3200), 1500);
+  setTimeout(() => toast('눈밭의 ❄️ 를 밟아 모으면 눈사람을 만들 수 있어요 ⛄', 3400), 5200);
   rtConnect();
 }
 window.__wcEnter = startTree;
@@ -1952,11 +2650,14 @@ renderer.setAnimationLoop(() => {
   updateRide(dt);
   updateRoast(dt);
   updateSnowballs(dt);
+  updateFlakes(dt);
   updateParticles(dt);
+  updateGoldFx(dt);
   updateOthers(dt, elapsed);
   updateContextUI();
   updateCamera(dt);
   world.update(dt, elapsed, player.pos, camera.position);
+  if (decoSheet.classList.contains('open')) updatePreview(dt);
 
   uiTick += dt;
   if (uiTick > 0.3) {
@@ -1988,18 +2689,13 @@ function paintCharRow() {
     charRow.appendChild(b);
   }
 }
-if (charShuffle) {
-  charShuffle.addEventListener('click', () => {
-    const sp = SPECIES[Math.floor(Math.random() * SPECIES.length)];
-    introStyle = randomStyle(sp);
-    paintCharRow();
-  });
-}
 
 stopAt(3);
 buildPickers();
 paintPicks();
 paintCounts();
+paintSnow();
+buildFlakes();
 paintCharRow();
 if (!SKIP.has('orn')) loadOrnaments();
 stopAt(4);
@@ -2024,12 +2720,37 @@ window.__WT = {
     hideContexts();
     snapCamera();
   },
-  throwSnowball, startRoast, finishRoast, startSled, openDeco, closeDeco, openList, openMemo, openWho,
-  toggleMusic, snapCamera,
-  setNick(n) { myNick = String(n).slice(0, 12); if (whoNick) whoNick.value = myNick; rtHello(); },
+  throwSnowball, startRoast, finishRoast, startSled, endSled, openDeco, closeDeco, openList, openMemo, openWho,
+  toggleMusic, snapCamera, focusOrnament, cancelFocus, ornamentWorldPos,
+  setNick(n) { myNick = String(n).slice(0, 12); if (whoNick) whoNick.value = myNick; setMyNickLabel(); rtHello(); },
   getNick: () => myNick,
   getStyle: () => ({ ...myStyleState }),
   setStyle(s) { myStyleState = normalizeStyle(s); applyMyStyle(); paintCharRow(); },
+  getSnow: () => snowCount,
+  setSnow(n) { snowCount = clamp(Number(n) || 0, 0, SNOW_MAX); paintSnow(); },
+  buildSnowman: buildMySnowman,
+  makePlayerSnowman,
+  spawnRemoteSnowball,
+  snowballs,
+  flakes,
+  focus: () => ({ active: focus.active, w: focus.w }),
+  // 검증용: 렌더 없이 고정 dt 로 게임 로직만 여러 프레임 돌린다
+  debugStep(n = 1, dt = 1 / 60) {
+    for (let i = 0; i < n; i++) {
+      elapsed += dt;
+      updatePlayer(dt, elapsed);
+      updateRide(dt);
+      updateRoast(dt);
+      updateSnowballs(dt);
+      updateFlakes(dt);
+      updateParticles(dt);
+      updateGoldFx(dt);
+      updateOthers(dt, elapsed);
+      updateContextUI();
+      updateCamera(dt);
+      world.update(dt, elapsed, player.pos, camera.position);
+    }
+  },
   ready: true,
   isRealtime: () => rtJoined,
   rt: () => ({ joined: rtJoined, others: others.size, roster: roster.size }),

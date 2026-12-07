@@ -181,6 +181,35 @@ function glowTexture() {
   return tex(c);
 }
 
+function ringTexture() {
+  const c = makeCanvas(160, 160), g = c.getContext('2d');
+  g.strokeStyle = 'rgba(255,255,255,.28)';
+  g.lineWidth = 20;
+  g.beginPath(); g.arc(80, 80, 58, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.85)';
+  g.lineWidth = 8;
+  g.beginPath(); g.arc(80, 80, 58, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.55)';
+  g.lineWidth = 3;
+  g.beginPath(); g.arc(80, 80, 44, 0, Math.PI * 2); g.stroke();
+  return tex(c);
+}
+
+function sparkTexture() {
+  const c = makeCanvas(64, 64), g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.3, 'rgba(255,240,205,.85)');
+  gr.addColorStop(1, 'rgba(255,225,170,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = 'rgba(255,252,235,.95)';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(32, 3); g.lineTo(32, 61); g.moveTo(3, 32); g.lineTo(61, 32);
+  g.stroke();
+  return tex(c);
+}
+
 function flakeTexture() {
   const c = makeCanvas(64, 64), g = c.getContext('2d');
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30);
@@ -323,13 +352,16 @@ function buildOrnamentMesh(shape, hex, pattern) {
   const mat = new THREE.MeshStandardMaterial({
     color: map ? 0xffffff : new THREE.Color(hex),
     map: map || null,
-    roughness: pattern === 'glitter' ? 0.42 : 0.34,
-    metalness: 0.28,
+    roughness: pattern === 'glitter' ? 0.34 : 0.26,
+    metalness: 0.46,
     emissive: new THREE.Color(hex),
-    emissiveIntensity: 0.18,
+    emissiveIntensity: 0.34,
     flatShading: false,
   });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xe6c079, roughness: 0.3, metalness: 0.75 });
+  const gold = new THREE.MeshStandardMaterial({
+    color: 0xe8c481, roughness: 0.22, metalness: 0.92,
+    emissive: new THREE.Color(0x6a4a18), emissiveIntensity: 0.35,
+  });
   const g = new THREE.Group();
 
   if (shape === 'ball') {
@@ -369,8 +401,8 @@ function buildOrnamentMesh(shape, hex, pattern) {
   } else if (shape === 'snow') {
     const m = new THREE.MeshStandardMaterial({
       color: new THREE.Color(hex),
-      roughness: 0.3, metalness: 0.35,
-      emissive: new THREE.Color(hex), emissiveIntensity: 0.32,
+      roughness: 0.26, metalness: 0.4,
+      emissive: new THREE.Color(hex), emissiveIntensity: 0.38,
     });
     const armGeo = new THREE.BoxGeometry(0.13, 0.62, 0.1);
     for (let i = 0; i < 3; i++) {
@@ -413,6 +445,9 @@ function buildOrnamentMesh(shape, hex, pattern) {
  * 오너먼트 3D 그룹. 매달린 줄까지 포함한다.
  * data = { id, shape, color, pattern, nickname, message, created_at }
  */
+const ORN_SCALE = 1.42;      // 트리에 달렸을 때의 기본 크기
+export const ORNAMENT_SCALE = ORN_SCALE;
+
 export function createOrnament(data, glowTex) {
   const group = new THREE.Group();
   const colorHex = ORNAMENT_COLORS[data.color] || data.color || '#d93a34';
@@ -437,9 +472,9 @@ export function createOrnament(data, glowTex) {
   if (glowTex) {
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({
       map: glowTex, color: new THREE.Color(colorHex),
-      transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false,
+      transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false,
     }));
-    glow.scale.set(1.5, 1.5, 1);
+    glow.scale.set(2.0, 2.0, 1);
     group.add(glow);
     group.userData.glow = glow;
   }
@@ -455,7 +490,35 @@ export function createOrnament(data, glowTex) {
     slot: typeof data.slot_index === 'number' ? data.slot_index : 0,
   };
   group.userData.phase = Math.random() * Math.PI * 2;
-  group.scale.setScalar(1.15);
+  group.scale.setScalar(ORN_SCALE);
+  return group;
+}
+
+/**
+ * 꾸미기 모달의 3D 미리보기용 오너먼트 (줄·매다는 고리 포함, 조명 아래서 회전)
+ * shape: ORNAMENT_SHAPES · colorKey: ORNAMENT_COLORS 키 · pattern: ORNAMENT_PATTERNS
+ */
+export function createOrnamentPreview(shape, colorKey, pattern) {
+  const hex = ORNAMENT_COLORS[colorKey] || colorKey || '#d93a34';
+  const sh = ORNAMENT_SHAPES.includes(shape) ? shape : 'ball';
+  const pt = ORNAMENT_PATTERNS.includes(pattern) ? pattern : 'plain';
+  const group = new THREE.Group();
+  const holder = buildOrnamentMesh(sh, hex, pt);
+  group.add(holder);
+  // 매다는 줄 + 반짝임
+  const string = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.012, 0.34, 5),
+    new THREE.MeshStandardMaterial({ color: 0xd8c08a, roughness: 0.6, metalness: 0.5 })
+  );
+  string.position.y = 0.72;
+  group.add(string);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.055, 0.014, 6, 14),
+    new THREE.MeshStandardMaterial({ color: 0xf0d597, roughness: 0.2, metalness: 0.95 })
+  );
+  ring.position.y = 0.9;
+  group.add(ring);
+  group.userData.preview = { shape: sh, color: colorKey, pattern: pt };
   return group;
 }
 
@@ -910,7 +973,7 @@ export function buildWorld(scene, renderer) {
     // 층별로 고르게 퍼지도록 높이를 비선형으로
     const y = 1.75 + Math.pow(t, 1.02) * 11.9;
     const a = i * 2.399963 + 0.55;
-    const r = treeRadiusAtHeight(y) * 0.99 + 0.04;
+    const r = treeRadiusAtHeight(y) + 0.4;
     slots.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
   }
 
@@ -943,6 +1006,7 @@ export function buildWorld(scene, renderer) {
     g.rotation.y = -a + Math.PI / 2;
     g.rotation.z = Math.sin(a) * 0.12;
     g.userData.baseZ = g.rotation.z;
+    g.userData.baseRotY = g.rotation.y;
     ornamentLayer.add(g);
     const rec = {
       group: g, slotIndex: idx,
@@ -954,7 +1018,7 @@ export function buildWorld(scene, renderer) {
     world.tree.ornaments.push(rec);
     g.traverse((o) => { if (o.isMesh) world.tree.meshes.push(o); });
     if (animate) {
-      g.scale.setScalar(0.01);
+      g.scale.setScalar(ORN_SCALE * 0.01);
       rec.anim = { from: new THREE.Vector3(p.x, p.y + 9, p.z), t: 0 };
     }
     return rec;
@@ -985,6 +1049,204 @@ export function buildWorld(scene, renderer) {
     const used = new Set(world.tree.ornaments.map((o) => o.slotIndex));
     for (let i = 0; i < SLOT_COUNT; i++) if (!used.has(i)) return i;
     return world.tree.ornaments.length % SLOT_COUNT;
+  };
+
+  /* ------------------------------- 오너먼트 강조 (달린 위치 스포트라이트) */
+  const ringTex = ringTexture();
+  const sparkTex = sparkTexture();
+
+  world.clearOrnamentHighlight = (id) => {
+    const list = id == null
+      ? world.tree.ornaments.slice()
+      : world.tree.ornaments.filter((o) => String(o.data.id) === String(id));
+    for (const rec of list) {
+      if (rec.hlFx) {
+        rec.group.remove(rec.hlFx.group);
+        rec.hlFx.rings.forEach((sp) => sp.material.dispose());
+        rec.hlFx.halo.material.dispose();
+        rec.hlFx.sparks.forEach((sp) => sp.material.dispose());
+        rec.hlFx = null;
+      }
+      if (rec.hlLight) {
+        rec.group.remove(rec.hlLight);
+        rec.hlLight.dispose();
+        rec.hlLight = null;
+      }
+      if (rec.hl) {
+        const g = rec.group;
+        g.position.set(rec.slotX, rec.slotY, rec.slotZ);
+        g.rotation.z = g.userData.baseZ || 0;
+        g.rotation.y = rec.hl.baseRotY;
+        g.scale.setScalar(rec.hl.baseScale);
+        if (g.userData.glow) g.userData.glow.scale.set(2.0, 2.0, 1);
+        rec.hl = null;
+      }
+    }
+  };
+
+  /**
+   * 오너먼트를 금빛으로 강조한다: 통통 튀는 바운스 + 금빛 링/빛망울/반짝이.
+   * opts = { dur, delay, rings, sparks }
+   */
+  world.highlightOrnament = (id, opts = {}) => {
+    const rec = world.tree.ornaments.find((o) => String(o.data.id) === String(id));
+    if (!rec) return null;
+    world.clearOrnamentHighlight();
+    const g = rec.group;
+    const dur = opts.dur != null ? opts.dur : 2.2;
+    const baseRotY = g.userData.baseRotY != null ? g.userData.baseRotY : g.rotation.y;
+    rec.hl = {
+      t: 0, dur,
+      delay: opts.delay || 0,
+      baseRotZ: g.rotation.z,
+      baseRotY,
+      baseScale: rec.anim ? ORN_SCALE : (g.scale.x > 0.05 ? g.scale.x : ORN_SCALE),
+    };
+    // 달려 내려오는 중이었다면 바로 제자리에 놓고 바운스를 시작한다
+    if (rec.anim) {
+      rec.anim = null;
+      g.position.set(rec.slotX, rec.slotY, rec.slotZ);
+      g.scale.setScalar(ORN_SCALE);
+    }
+
+    const fx = new THREE.Group();
+    const rings = [];
+    const nRings = opts.rings != null ? opts.rings : 3;
+    for (let i = 0; i < nRings; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: ringTex, color: 0xffd27a, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      sp.scale.set(0.01, 0.01, 1);
+      fx.add(sp);
+      rings.push(sp);
+    }
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: 0xffd98a, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    halo.scale.set(1.5, 1.5, 1);
+    fx.add(halo);
+
+    // 톡톡 튀는 금빛 반짝이
+    const sparks = [];
+    const nSparks = opts.sparks != null ? opts.sparks : 8;
+    for (let i = 0; i < nSparks; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: sparkTex, color: 0xffe9b0, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      const a = (i / nSparks) * Math.PI * 2 + Math.random() * 0.5;
+      sp.userData.dir = new THREE.Vector3(Math.cos(a), 0.35 + Math.random() * 0.9, Math.sin(a)).normalize();
+      sp.userData.spd = 0.7 + Math.random() * 0.9;
+      sp.userData.lag = Math.random() * 0.22;
+      sp.userData.spin = (Math.random() - 0.5) * 4.5;
+      sp.scale.set(0.24, 0.24, 1);
+      fx.add(sp);
+      sparks.push(sp);
+    }
+    if (!opts.noLight) {
+      const light = new THREE.PointLight(0xffcf8a, 0, 5.2, 2);
+      fx.add(light);
+      rec.hlLight = light;
+    }
+    g.add(fx);
+    rec.hlFx = { group: fx, rings, halo, sparks };
+    return rec;
+  };
+
+  /* ------------------------------- 밤비가 만든 눈사람 (눈송이 30개) */
+  world.addSnowman = (opt = {}) => {
+    const x = Number(opt.x) || 0;
+    const z = Number(opt.z) || 0;
+    const y = groundHeight(x, z);
+    const s = opt.scale || 1.0;
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = opt.rot || 0;
+    g.scale.setScalar(0.001);
+    scene.add(g);
+
+    const snow = new THREE.MeshStandardMaterial({
+      color: 0xf7fbff, roughness: 0.44, metalness: 0.04,
+      emissive: new THREE.Color(0x3a6288), emissiveIntensity: 0.18,
+    });
+    const coal = new THREE.MeshStandardMaterial({ color: 0x181410, roughness: 0.8 });
+    const ball = (r, yy) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r * s, 20, 16), snow);
+      m.position.y = yy * s;
+      m.castShadow = true;
+      g.add(m);
+      return m;
+    };
+    ball(0.6, 0.58);
+    ball(0.44, 1.28);
+    ball(0.31, 1.84);
+
+    // 당근 코
+    const nose = new THREE.Mesh(
+      new THREE.ConeGeometry(0.072 * s, 0.33 * s, 8),
+      new THREE.MeshStandardMaterial({ color: 0xe87c2c, roughness: 0.62 })
+    );
+    nose.position.set(0, 1.84 * s, 0.46 * s);
+    nose.rotation.x = Math.PI / 2;
+    g.add(nose);
+
+    // 눈 · 웃음
+    for (const ex of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052 * s, 8, 6), coal);
+      eye.position.set(ex * 0.11 * s, 1.93 * s, 0.27 * s);
+      g.add(eye);
+    }
+    for (let i = 0; i < 3; i++) {
+      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.042 * s, 8, 6), coal);
+      btn.position.set(0, (1.42 - i * 0.2) * s, 0.42 * s);
+      g.add(btn);
+    }
+
+    // 나뭇가지 팔 + 잔가지
+    const armMat = new THREE.MeshStandardMaterial({ color: 0x6b4527, roughness: 0.9 });
+    for (const sx of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.034 * s, 0.024 * s, 0.82 * s, 5), armMat);
+      arm.position.set(sx * 0.62 * s, 1.34 * s, 0);
+      arm.rotation.z = sx * 1.0;
+      arm.rotation.x = 0.12;
+      g.add(arm);
+      const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.02 * s, 0.014 * s, 0.3 * s, 4), armMat);
+      twig.position.set(sx * 0.94 * s, 1.52 * s, 0.02 * s);
+      twig.rotation.z = sx * 0.35;
+      g.add(twig);
+    }
+
+    // 내 목도리 색
+    const scarfHex = opt.scarf != null ? opt.scarf : 0xc2463c;
+    const scarfMat = new THREE.MeshStandardMaterial({ color: scarfHex, roughness: 0.88 });
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.36 * s, 0.095 * s, 7, 18), scarfMat);
+    scarf.position.y = 1.58 * s;
+    scarf.rotation.x = Math.PI / 2;
+    g.add(scarf);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16 * s, 0.46 * s, 0.09 * s), scarfMat);
+    tail.position.set(0.27 * s, 1.36 * s, 0.24 * s);
+    tail.rotation.z = 0.22;
+    g.add(tail);
+
+    // 발밑 눈더미
+    const drift = new THREE.Mesh(
+      new THREE.SphereGeometry(1.0 * s, 14, 10),
+      new THREE.MeshStandardMaterial({ color: 0xeaf4ff, roughness: 0.92 })
+    );
+    drift.scale.set(1, 0.14, 1);
+    drift.position.y = -0.03;
+    g.add(drift);
+
+    world.snowmen.push({
+      group: g, scale: s, baseY: y, homeRot: g.rotation.y,
+      center: new THREE.Vector3(x, y + 1.15 * s, z),
+      head: new THREE.Vector3(x, y + 1.9 * s, z),
+      hitT: 0, cooldown: 0, phase: Math.random() * Math.PI * 2,
+      pop: 0, mine: !!opt.mine,
+    });
+    return g;
   };
 
   {
@@ -1893,15 +2155,80 @@ export function buildWorld(scene, renderer) {
         const k = o.anim.t;
         const ease = 1 - Math.pow(1 - k, 3);
         g.position.lerpVectors(o.anim.from, new THREE.Vector3(o.slotX, o.slotY, o.slotZ), ease);
-        g.scale.setScalar(0.2 + ease * 0.8);
-        if (k >= 1) { o.anim = null; g.scale.setScalar(1); }
+        g.scale.setScalar(ORN_SCALE * (0.2 + ease * 0.8));
+        if (k >= 1) { o.anim = null; g.scale.setScalar(ORN_SCALE); }
       }
       if (g.userData.glow) {
-        g.userData.glow.material.opacity = 0.32 + Math.sin(t * 2.6 + ph) * 0.14;
+        g.userData.glow.material.opacity = 0.4 + Math.sin(t * 2.6 + ph) * 0.16;
+      }
+
+      /* 강조 모션 — 금빛으로 통통 튀며 매달리기 */
+      if (o.hl) {
+        const h = o.hl;
+        h.t += dt;
+        const ht = h.t - h.delay;
+        if (ht >= h.dur) {
+          world.clearOrnamentHighlight(o.data.id);
+        } else if (ht > 0) {
+          const k = Math.min(1, ht / h.dur);
+          const fadeOut = 1 - smoothstep(0.66, 1, k);
+          const amp = Math.exp(-ht * 0.8) * fadeOut;
+          const beat = Math.sin(ht * 5.6);
+          const bs = h.baseScale;
+          // 위아래로 통통 튀며 크게 부풀었다 줄어든다
+          g.position.set(o.slotX, o.slotY + Math.abs(beat) * 0.5 * amp, o.slotZ);
+          const pop = bs * (1 + 0.45 * amp);
+          g.scale.set(pop * (1 - 0.07 * beat * amp), pop * (1 + 0.11 * beat * amp), pop * (1 - 0.07 * beat * amp));
+          g.rotation.z = h.baseRotZ + Math.sin(ht * 4.4) * 0.45 * amp;
+          g.rotation.y = h.baseRotY + Math.sin(ht * 2.7) * 0.6 * (1 - Math.exp(-ht * 1.8)) * fadeOut;
+
+          const fx = o.hlFx;
+          if (fx) {
+            for (let ri = 0; ri < fx.rings.length; ri++) {
+              const sp = fx.rings[ri];
+              const rt = (ht - ri * 0.26) / 0.95;
+              if (rt > 0 && rt < 1) {
+                const s = 0.55 + rt * 2.9;
+                sp.scale.set(s, s, 1);
+                sp.material.opacity = Math.pow(1 - rt, 1.5) * 0.9;
+              } else if (rt >= 1 && sp.material.opacity !== 0) {
+                sp.material.opacity = 0;
+              }
+            }
+            const hp = 0.3 + 0.7 * amp;
+            fx.halo.material.opacity = 0.62 * hp;
+            const hs = 1.5 + 1.3 * (1 - amp);
+            fx.halo.scale.set(hs, hs, 1);
+            for (const sp of fx.sparks) {
+              const st = ht - 0.12 - sp.userData.lag;
+              if (st <= 0) continue;
+              const span = 0.95;
+              const p = Math.min(1, st / span);
+              const dist = p * (1.05 + sp.userData.spd * 0.85);
+              sp.position.copy(sp.userData.dir).multiplyScalar(dist);
+              sp.position.y += Math.sin(p * Math.PI) * 0.18;
+              const sc = 0.3 * (1 - p * 0.75) * (0.7 + sp.userData.spd * 0.5);
+              sp.scale.set(sc, sc, 1);
+              sp.material.rotation += sp.userData.spin * dt;
+              sp.material.opacity = Math.sin(Math.min(1, p * 1.1) * Math.PI) * 0.95;
+            }
+            if (o.hlLight) o.hlLight.intensity = 15 * amp;
+            if (g.userData.glow) {
+              g.userData.glow.material.opacity = Math.min(1, g.userData.glow.material.opacity + 0.5 * amp);
+              const gs = 2.0 + 1.7 * amp;
+              g.userData.glow.scale.set(gs, gs, 1);
+            }
+          }
+        }
       }
     });
     // 눈사람
     world.snowmen.forEach((s) => {
+      if (s.pop != null && s.pop < 1) {
+        s.pop = Math.min(1, s.pop + dt * 2.6);
+        const e = 1 - Math.pow(1 - s.pop, 3);
+        s.group.scale.setScalar(Math.max(0.001, e * (1 + 0.16 * Math.sin(s.pop * Math.PI))));
+      }
       if (s.cooldown > 0) s.cooldown -= dt;
       if (s.hitT > 0) {
         s.hitT -= dt;
