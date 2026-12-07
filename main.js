@@ -6,12 +6,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208j';
+} from './world.js?v=20261208k';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208j';
+} from './characters.js?v=20261208k';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -443,7 +443,20 @@ function meltMySnowman(s) {
 }
 
 /* ------------------------------------------------ 눈오리 — 빈 눈밭을 톡 누르면 뿅 */
-const DUCK_CAP = 24;
+const SNOWMAN_CAP = 5;
+const DUCK_CAP = 5;
+function trimSnowmen() {
+  const live = (world.snowmen || []).filter((s) => s.melting == null && s.mine);
+  if (live.length <= SNOWMAN_CAP) return;
+  for (const s of live.slice(0, live.length - SNOWMAN_CAP)) {
+    forgetSnowman(s);
+    world.meltSnowman(s);
+    if (s.snowId) {
+      deleteSnowRemote(s.snowId);
+      broadcast('snowmelt', { id: s.snowId });
+    }
+  }
+}
 function pickDuckAt(x, y) {
   const list = world.ducks || [];
   if (!list.length) return null;
@@ -470,6 +483,10 @@ function trimDucks() {
   for (const d of live.slice(0, live.length - DUCK_CAP)) {
     forgetDuck(d);
     world.meltSnowDuck(d);
+    if (d.duckId) {
+      deleteSnowRemote(d.duckId);
+      broadcast('snowmelt', { id: d.duckId });
+    }
   }
 }
 
@@ -1212,7 +1229,7 @@ function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
 const LS_SNOWMEN = 'wc_my_snowmen_v1';
 const LS_DUCKS = 'wc_my_snowducks_v1';
 const LS_MAX = 40;
-const SNOW_TTL_MS = 12 * 60 * 60 * 1000;
+const SNOW_TTL_MS = 2 * 60 * 60 * 1000;
 
 /* 기기별 영구 식별자 — 서버에 올라간 눈사람이 '내 것'인지 알아보는 데 쓴다 */
 const LS_OWNER = 'wc_owner_id_v1';
@@ -1394,6 +1411,7 @@ function buildMySnowman() {
   const rec = makePlayerSnowman(x, z, rot, scarf, myNick, true, myStyleState.species);
   if (rec) {
     const entry = rememberSnowman(rec, { x, z, rot, scarf, nick: myNick, species: myStyleState.species });
+    trimSnowmen();
     rec.shared = !!rtJoined;      // 지금 브로드캐스트로 알린다 (연결 전이면 입장 후 한 번)
     broadcast('snowman', {
       ...(entry ? { id: entry.id } : {}), ownerId: myOwnerId,
