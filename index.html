@@ -9,7 +9,8 @@
 <title>Winter Daydream</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Gowun+Dodum&family=Jua&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <style>
   :root{
     --ink:#0b1526;
@@ -24,10 +25,10 @@
     --deep:#08111f;
     --safe-b: env(safe-area-inset-bottom, 0px);
     --safe-t: env(safe-area-inset-top, 0px);
-    --ui: 'Gowun Dodum', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', sans-serif;
-    --round: 'Jua', 'Gowun Dodum', 'Pretendard', system-ui, 'Apple SD Gothic Neo', sans-serif;
-    --title: 'Fraunces', 'Playfair Display', Georgia, 'Times New Roman', serif;
-    --hand: 'Gaegu', 'Nanum Pen', 'Pretendard', system-ui, sans-serif;
+    --ui: 'Galmuri11', -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', sans-serif;
+    --round: 'Galmuri11', system-ui, 'Apple SD Gothic Neo', sans-serif;
+    --title: 'Pixelify Sans', 'Galmuri11', sans-serif;
+    --hand: 'Galmuri11', system-ui, sans-serif;
   }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body{ margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#08111f; }
@@ -683,7 +684,7 @@
 <!-- 시작 화면 -->
 <div id="intro" class="intro">
   <h1>Winter<br>Daydream</h1>
-  <p class="sub">밤비즈가 <em>함께 꾸미는</em> 겨울 광장.<br>오너먼트에 메모를 달아 두고, 같이 트리를 반짝여요.</p>
+  <p class="sub">밤비즈가 <em>함께 꾸미는</em> 겨울 광장<br>오너먼트에 메모를 달아 두고, 같이 트리를 반짝여요</p>
   <div class="intro-nick"><span>이름</span><input id="intro-nick" maxlength="12" placeholder="닉네임 입력"></div>
   <div class="intro-pick-head">
     <span>내 캐릭터 고르기</span>
@@ -738,6 +739,6 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208b" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208c" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 </body>
 </html>

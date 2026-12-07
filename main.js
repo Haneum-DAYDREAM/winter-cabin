@@ -6,12 +6,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208b';
+} from './world.js?v=20261208c';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208b';
+} from './characters.js?v=20261208c';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -2291,19 +2291,6 @@ function updatePlayer(dt, t) {
 
   player.yaw = angleLerp(player.yaw, player.targetYaw, 1 - Math.exp(-12 * dt));
 
-  /* 카메라가 캐릭터 뒤를 따라 회전 — 조이스틱으로 꺾으면 그쪽 화면이 보인다 */
-  if (manualCamT > 0) manualCamT = Math.max(0, manualCamT - dt);
-  if (player.moving && pointers.size === 0 && manualCamT <= 0) {
-    const behindYaw = player.yaw + Math.PI;
-    let diff = ((behindYaw - view.yaw + Math.PI) % (Math.PI * 2)) - Math.PI;
-    if (diff < -Math.PI) diff += Math.PI * 2;
-    // 카메라 쪽으로 걸어오면(뒤·앞이 뒤집히는 순간)는 돌리지 않는다
-    if (Math.abs(diff) < 2.35) {
-      const k = 1 - Math.exp(-(1.2 + 1.3 * Math.min(1, player.speed / 4.3)) * dt);
-      view.yaw = angleLerp(view.yaw, behindYaw, k);
-    }
-  }
-
   player.baseY = groundHeight(player.pos.x, player.pos.z);
   player.pos.y = player.baseY;
   deer.root.position.copy(player.pos);
@@ -2674,6 +2661,29 @@ document.addEventListener('visibilitychange', () => {
 
 /* ------------------------------------------------------------------ 시작 시 데이터 */
 let introStyle = { ...myStyle };
+let sfxCtx = null;
+function playCharPickSfx(species) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!sfxCtx) sfxCtx = new AC();
+    if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
+    const now = sfxCtx.currentTime;
+    const base = { deer: 587.33, cat: 659.25, dog: 523.25, mouse: 739.99 }[species] || 620;
+    const osc = sfxCtx.createOscillator();
+    const g = sfxCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.48, now + 0.085);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.16, now + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
+    osc.connect(g);
+    g.connect(sfxCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  } catch {}
+}
 
 function paintCharRow() {
   if (!charRow) return;
@@ -2685,7 +2695,7 @@ function paintCharRow() {
     b.type = 'button';
     b.className = 'char-card' + (styleKey(st) === styleKey(introStyle) ? ' on' : '');
     b.innerHTML = `<img class="char-thumb" src="assets/thumb_${p.species}.png" alt="${p.label}" width="60" height="60" draggable="false">`;
-    b.addEventListener('click', () => { introStyle = st; paintCharRow(); });
+    b.addEventListener('click', () => { playCharPickSfx(p.species); introStyle = st; paintCharRow(); });
     charRow.appendChild(b);
   }
 }
