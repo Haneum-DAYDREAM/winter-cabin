@@ -1131,7 +1131,6 @@ function updateRide(dt) {
   }
 
   // 카메라 — 드래그 중·직후가 아니면 썰매 뒤를 부드럽게 따라간다
-  if (manualCamT > 0) manualCamT = Math.max(0, manualCamT - dt);
   if (pointers.size === 0 && manualCamT <= 0) {
     view.yaw = angleLerp(view.yaw, Math.atan2(-hx, -hz), 1 - Math.exp(-3.2 * dt));
   }
@@ -2832,6 +2831,7 @@ const lookTmp = new THREE.Vector3();
 
 function updateCamera(dt) {
   updateFocus(dt);
+  if (manualCamT > 0) manualCamT = Math.max(0, manualCamT - dt);
 
   /* 마시멜로를 구울 때는 옆에서 — 손에 든 꼬치와 모닥불이 함께 보이게 */
   if ((roast.active || eat.active) && !state.intro && manualCamT <= 0) {
