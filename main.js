@@ -6,12 +6,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208i';
+} from './world.js?v=20261208j';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208i';
+} from './characters.js?v=20261208j';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -433,7 +433,12 @@ function meltMySnowman(s) {
   spawnGoldFx(c, 5);
   forgetSnowman(s);
   world.meltSnowman(s);
-  broadcast('snowman-gone', { x: +s.center.x.toFixed(2), z: +s.center.z.toFixed(2) });
+  if (s.snowId) {
+    deleteSnowRemote(s.snowId);              // 서버에서도 지운다 (12시간 보관 중이던 것)
+    broadcast('snowmelt', { id: s.snowId }); // 다른 밤비 화면에서도 즉시 녹아내리게
+  } else {
+    broadcast('snowman-gone', { x: +s.center.x.toFixed(2), z: +s.center.z.toFixed(2) });
+  }
   toast('⛄ 눈사람을 사르르 치웠어요', 2200);
 }
 
@@ -460,7 +465,7 @@ function pickDuckAt(x, y) {
 }
 
 function trimDucks() {
-  const live = (world.ducks || []).filter((d) => d.melting == null);
+  const live = (world.ducks || []).filter((d) => d.melting == null && d.mine);
   if (live.length <= DUCK_CAP) return;
   for (const d of live.slice(0, live.length - DUCK_CAP)) {
     forgetDuck(d);
@@ -474,17 +479,22 @@ function meltSnowDuckByTap(d) {
   burst(c, 12, 1.7, 1.3);
   forgetDuck(d);
   world.meltSnowDuck(d);
-  broadcast('snowduck-gone', { x: +d.center.x.toFixed(2), z: +d.center.z.toFixed(2) });
+  if (d.duckId) {
+    deleteSnowRemote(d.duckId);
+    broadcast('snowmelt', { id: d.duckId });
+  } else {
+    broadcast('snowduck-gone', { x: +c.x.toFixed(2), z: +c.z.toFixed(2) });
+  }
   playPickSfx();
   toast('🦆 눈오리가 사르르 녹았어요', 1700);
 }
 
-function spawnSnowDuck(x, z, rot, mine = true, remember = true, shared = false) {
+function spawnSnowDuck(x, z, rot, mine = true, remember = true, shared = false, opt = {}) {
   const rec = world.addSnowDuck({ x, z, rot, mine });
   if (!rec) return null;
   rec.info = { x: +Number(x).toFixed(2), z: +Number(z).toFixed(2), rot: +Number(rot || 0).toFixed(3) };
   rec.shared = shared;
-  burst(new THREE.Vector3(x, groundHeight(x, z) + 0.28, z), 12, 1.7, 1.3);
+  if (!opt.silent) burst(new THREE.Vector3(x, groundHeight(x, z) + 0.28, z), 12, 1.7, 1.3);
   trimDucks();
   if (mine && remember && !rec.melting) rememberDuck(rec, rec.info);
   return rec;
@@ -505,9 +515,12 @@ function tapSnowDuckGround(x, y) {
     return true;
   }
   const rot = Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
-  spawnSnowDuck(p.x, p.z, rot, true, true, !!rtJoined);
+  const rec = spawnSnowDuck(p.x, p.z, rot, true, true, !!rtJoined);
   playQuackSfx();
-  broadcast('snowduck', { x: +p.x.toFixed(2), z: +p.z.toFixed(2), rot: +rot.toFixed(3) });
+  broadcast('snowduck', {
+    ...(rec && rec.duckId ? { id: rec.duckId } : {}), ownerId: myOwnerId,
+    x: +p.x.toFixed(2), z: +p.z.toFixed(2), rot: +rot.toFixed(3),
+  });
   if (!state.duckTip) {
     state.duckTip = true;
     toast('🦆 눈오리가 뿅! 눈오리를 다시 톡 누르면 살며시 녹아요', 2800);
@@ -1200,6 +1213,23 @@ const LS_SNOWMEN = 'wc_my_snowmen_v1';
 const LS_DUCKS = 'wc_my_snowducks_v1';
 const LS_MAX = 40;
 const SNOW_TTL_MS = 12 * 60 * 60 * 1000;
+
+/* 기기별 영구 식별자 — 서버에 올라간 눈사람이 '내 것'인지 알아보는 데 쓴다 */
+const LS_OWNER = 'wc_owner_id_v1';
+let myOwnerId = '';
+try {
+  myOwnerId = localStorage.getItem(LS_OWNER) || '';
+  if (!myOwnerId) {
+    myOwnerId = 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem(LS_OWNER, myOwnerId);
+  }
+} catch (e) {
+  myOwnerId = 'o' + Math.random().toString(36).slice(2, 12);
+}
+
+/* 이미 장면에 세운 눈사람·눈오리의 id — 기기 저장·서버 조회·실시간 방송이 겹쳐도 한 번만 세운다 */
+const knownSnowIds = new Set();
+
 function lsLoad(key) {
   try {
     const a = JSON.parse(localStorage.getItem(key) || '[]');
@@ -1213,23 +1243,27 @@ function lsSave(key, arr) {
 }
 function newSnowId(pre) { return pre + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
 
-function rememberSnowman(rec, data) {
+function rememberSnowman(rec, data, id) {
   if (!rec) return null;
   const now = Date.now();
   const entry = {
-    id: newSnowId('s'),
+    id: id || newSnowId('s'),
     x: +Number(data.x).toFixed(2), z: +Number(data.z).toFixed(2),
     rot: +Number(data.rot || 0).toFixed(3),
     scarf: Number(data.scarf) || 0,
     nick: String(data.nick || myNick).slice(0, 12),
     species: data.species || myStyleState.species,
+    ownerId: myOwnerId,
     createdAt: now,
   };
   rec.snowId = entry.id;
   rec.createdAt = now;
+  rec.ownerId = myOwnerId;
+  knownSnowIds.add(entry.id);
   const list = lsLoad(LS_SNOWMEN);
   list.push(entry);
   lsSave(LS_SNOWMEN, list);
+  pushSnowRemote('snowman', entry);      // 기기 저장과 동시에 서버에도 (12시간)
   return entry;
 }
 
@@ -1246,13 +1280,17 @@ function rememberDuck(rec, data) {
     id: newSnowId('d'),
     x: +Number(data.x).toFixed(2), z: +Number(data.z).toFixed(2),
     rot: +Number(data.rot || 0).toFixed(3),
+    ownerId: myOwnerId,
     createdAt: now,
   };
   rec.duckId = entry.id;
   rec.createdAt = now;
+  rec.ownerId = myOwnerId;
+  knownSnowIds.add(entry.id);
   const list = lsLoad(LS_DUCKS);
   list.push(entry);
   lsSave(LS_DUCKS, list);
+  pushSnowRemote('duck', entry);       // 기기 저장과 동시에 서버에도 (12시간)
   return entry;
 }
 
@@ -1262,14 +1300,25 @@ function forgetDuck(rec) {
   lsSave(LS_DUCKS, lsLoad(LS_DUCKS).filter((e) => !e || e.id !== id));
 }
 
-/* 페이지에 다시 들어오면 저장된 내 눈사람·눈오리를 조용히 되살린다 (12시간 이내 것만) */
-function restoreMySnow() {
+/* id로 기기 저장에서 지운다 — 다른 기기에서 치운 내 눈사람·눈오리까지 */
+function forgetSnowId(id) {
+  if (!id) return;
+  lsSave(LS_SNOWMEN, lsLoad(LS_SNOWMEN).filter((e) => !e || e.id !== id));
+  lsSave(LS_DUCKS, lsLoad(LS_DUCKS).filter((e) => !e || e.id !== id));
+}
+
+/* 페이지에 다시 들어오면 저장된 내 눈사람·눈오리를 조용히 되살린다 (12시간 이내 것만)
+   opt.onlyMissing = 서버에서 이미 받아온 것 말고, 서버에 못 올라간 내 것만 */
+function restoreMySnow(opt = {}) {
   const now = Date.now();
+  const onlyMissing = !!opt.onlyMissing;
+  const pushMissing = [];
   const kept = [];
   lsLoad(LS_SNOWMEN).forEach((e) => {
     if (!e || !isFinite(e.x) || !isFinite(e.z)) return;
     if (!e.createdAt) e.createdAt = now;
     if (now - Number(e.createdAt) >= SNOW_TTL_MS) return;
+    if (e.id && knownSnowIds.has(e.id)) { kept.push(e); return; }
     const rec = makePlayerSnowman(
       Number(e.x), Number(e.z), Number(e.rot) || 0,
       Number(e.scarf) || SCARF_COLORS[0], e.nick || myNick, true, e.species || 'deer', { silent: true }
@@ -1277,8 +1326,11 @@ function restoreMySnow() {
     if (!rec) return;
     rec.snowId = e.id;
     rec.createdAt = Number(e.createdAt);
+    rec.ownerId = e.ownerId || myOwnerId;
     rec.shared = false;      // rtJoined 되면 다른 밤비에게 한 번 알린다
+    if (e.id) knownSnowIds.add(e.id);
     kept.push(e);
+    if (onlyMissing) pushMissing.push(['snowman', e]);
   });
   lsSave(LS_SNOWMEN, kept);
 
@@ -1287,14 +1339,21 @@ function restoreMySnow() {
     if (!e || !isFinite(e.x) || !isFinite(e.z)) return;
     if (!e.createdAt) e.createdAt = now;
     if (now - Number(e.createdAt) >= SNOW_TTL_MS) return;
-    const rec = spawnSnowDuck(Number(e.x), Number(e.z), Number(e.rot) || 0, true, false);
+    if (e.id && knownSnowIds.has(e.id)) { keptD.push(e); return; }
+    const rec = spawnSnowDuck(Number(e.x), Number(e.z), Number(e.rot) || 0, true, false, false, { silent: true });
     if (!rec) return;
     rec.duckId = e.id;
     rec.createdAt = Number(e.createdAt);
+    rec.ownerId = e.ownerId || myOwnerId;
     rec.shared = false;
+    if (e.id) knownSnowIds.add(e.id);
     keptD.push(e);
+    if (onlyMissing) pushMissing.push(['duck', e]);
   });
   lsSave(LS_DUCKS, keptD);
+
+  /* 서버에 못 올라간 내 것들은 이번에 다시 올려 본다 */
+  if (onlyMissing) pushMissing.forEach(([kind, e]) => pushSnowRemote(kind, e));
 }
 
 /* 입장해서 실시간에 붙으면, 아직 알리지 않은 내 눈사람·눈오리를 한 번만 공유 */
@@ -1305,12 +1364,16 @@ function shareMySnowOnce() {
   (world.snowmen || []).forEach((rec) => {
     if (!rec.mine || rec.shared || rec.melting != null || !rec.info) return;
     rec.shared = true;
-    broadcast('snowman', { ...rec.info });
+    broadcast('snowman', { ...(rec.snowId ? { id: rec.snowId } : {}), ownerId: rec.ownerId || myOwnerId, ...rec.info });
   });
   (world.ducks || []).forEach((rec) => {
     if (!rec.mine || rec.shared || rec.melting != null) return;
     rec.shared = true;
-    broadcast('snowduck', { ...(rec.info || { x: +rec.center.x.toFixed(2), z: +rec.center.z.toFixed(2), rot: +rec.homeRot.toFixed(3) }) });
+    broadcast('snowduck', {
+      ...(rec.duckId ? { id: rec.duckId } : {}),
+      ownerId: rec.ownerId || myOwnerId,
+      ...(rec.info || { x: +rec.center.x.toFixed(2), z: +rec.center.z.toFixed(2), rot: +rec.homeRot.toFixed(3) }),
+    });
   });
 }
 
@@ -1330,10 +1393,13 @@ function buildMySnowman() {
   paintSnow();
   const rec = makePlayerSnowman(x, z, rot, scarf, myNick, true, myStyleState.species);
   if (rec) {
-    rememberSnowman(rec, { x, z, rot, scarf, nick: myNick, species: myStyleState.species });
+    const entry = rememberSnowman(rec, { x, z, rot, scarf, nick: myNick, species: myStyleState.species });
     rec.shared = !!rtJoined;      // 지금 브로드캐스트로 알린다 (연결 전이면 입장 후 한 번)
+    broadcast('snowman', {
+      ...(entry ? { id: entry.id } : {}), ownerId: myOwnerId,
+      x, z, rot, scarf, nick: myNick, species: myStyleState.species,
+    });
   }
-  broadcast('snowman', { x, z, rot, scarf, nick: myNick, species: myStyleState.species });
   playPopSfx();
   toast('⛄ 눈사람이 뿅! 내 눈사람이 생겼어요', 2800);
 }
@@ -1754,6 +1820,148 @@ const SB_HEADERS = {
   Accept: 'application/json',
   'Content-Type': 'application/json',
 };
+
+/* ---------------------------------------------- 눈사람·눈오리 공유 저장소 (서버에 12시간) */
+const SNOW_TABLE = 'winter_snow_creations';
+const SNOW_LOAD_LIMIT = 150;
+let snowRemoteOK = null;        // null 확인 전 · true 서버 사용 중 · false 이 기기 저장만
+let loadingRemoteSnow = false;
+
+/* 내가 만든 눈사람·눈오리를 서버에도 남긴다. 테이블이 없거나 망이 죽어 있으면 조용히 기기 저장만. */
+function pushSnowRemote(kind, e) {
+  if (!e || !e.id || snowRemoteOK === false) return;
+  const row = {
+    id: String(e.id),
+    kind: kind === 'duck' ? 'duck' : 'snowman',
+    x: Number(e.x) || 0,
+    z: Number(e.z) || 0,
+    rot: Number(e.rot) || 0,
+    scarf: Number(e.scarf) || 0,
+    nickname: String(e.nickname != null ? e.nickname : (e.nick || '')).slice(0, 12),
+    species: e.species || 'deer',
+    owner_id: myOwnerId,
+  };
+  try {
+    fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST',
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+      body: JSON.stringify(row),
+      keepalive: true,
+    }).then((res) => {
+      if (res.ok) { snowRemoteOK = true; return; }
+      if (res.status === 404) snowRemoteOK = false;   // 테이블이 아직 없음 — 조용히 기기 저장으로
+    }).catch(() => {});
+  } catch (err) { /* 네트워크 오류는 그냥 넘긴다 */ }
+}
+
+/* 내가 치운 눈사람·눈오리를 서버에서도 지운다 */
+function deleteSnowRemote(id) {
+  if (!id || snowRemoteOK === false) return;
+  try {
+    fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+      keepalive: true,
+    }).then((res) => {
+      if (res.status === 404) snowRemoteOK = false;
+    }).catch(() => {});
+  } catch (err) { /* 위와 같음 */ }
+}
+
+/* 서버에 세워진 눈사람 하나 */
+function spawnSnowRow(row, id, mine, createdMs) {
+  const x = Number(row.x), z = Number(row.z);
+  if (!isFinite(x) || !isFinite(z)) return null;
+  const rec = makePlayerSnowman(
+    x, z, Number(row.rot) || 0,
+    Number(row.scarf) || SCARF_COLORS[0],
+    String(row.nickname || '밤비').slice(0, 12),
+    mine, row.species || 'deer', { silent: true, shared: true }
+  );
+  if (!rec) return null;
+  rec.snowId = id;
+  rec.createdAt = createdMs;
+  rec.ownerId = row.owner_id || '';
+  rec.shared = true;              // 이미 서버에 있으니 다시 알릴 필요 없다
+  knownSnowIds.add(id);
+  return rec;
+}
+
+/* 서버에 놓인 눈오리 하나 */
+function spawnDuckRow(row, id, mine, createdMs) {
+  const x = Number(row.x), z = Number(row.z);
+  if (!isFinite(x) || !isFinite(z)) return null;
+  const rec = spawnSnowDuck(x, z, Number(row.rot) || 0, mine, false, true, { silent: true });
+  if (!rec) return null;
+  rec.duckId = id;
+  rec.createdAt = createdMs;
+  rec.ownerId = row.owner_id || '';
+  rec.shared = true;
+  knownSnowIds.add(id);
+  return rec;
+}
+
+/* 페이지 로드 때 서버에서 12시간 안의 눈사람·눈오리를 모두 받아 온다.
+   테이블이 아직 없으면(404) 조용히 이 기기 저장으로 돌아간다 — 화면 오류·토스트 없음. */
+async function loadRemoteSnow() {
+  if (loadingRemoteSnow) return false;
+  loadingRemoteSnow = true;
+  const since = encodeURIComponent(new Date(Date.now() - SNOW_TTL_MS).toISOString());
+  let rows = null;
+  try {
+    const res = await fetch(
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?created_at=gte.${since}&order=created_at.asc&limit=${SNOW_LOAD_LIMIT}`,
+      { headers: SB_HEADERS, cache: 'no-store' }
+    );
+    if (!res.ok) throw new Error('status ' + res.status);
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error('bad payload');
+    rows = data;
+  } catch (err) {
+    snowRemoteOK = false;
+    loadingRemoteSnow = false;
+    restoreMySnow();                                  // 기기 저장만으로 이어서 동작
+    console.info('[winter-cabin] 눈사람 공유 저장소 대신 이 기기 저장으로 동작합니다.');
+    return false;
+  }
+
+  snowRemoteOK = true;
+  const now = Date.now();
+  for (const row of rows) {
+    if (!row || row.id == null) continue;
+    const id = String(row.id);
+    if (knownSnowIds.has(id)) continue;
+    const createdMs = Date.parse(row.created_at);
+    if (!isFinite(createdMs) || now - createdMs >= SNOW_TTL_MS) continue;
+    const mine = !!row.owner_id && row.owner_id === myOwnerId;
+    if (row.kind === 'snowman') spawnSnowRow(row, id, mine, createdMs);
+    else if (row.kind === 'duck') spawnDuckRow(row, id, mine, createdMs);
+  }
+  restoreMySnow({ onlyMissing: true });   // 서버로 못 올라간 내 눈사람·눈오리도 잃지 않게
+  loadingRemoteSnow = false;
+  return true;
+}
+
+/* 화면에 떠 있는 동안에도 12시간이 지난 눈사람·눈오리는 사르르 사라진다 */
+function sweepOldSnow(now = Date.now()) {
+  let n = 0;
+  (world.snowmen || []).forEach((s) => {
+    if (!s || s.melting != null || !s.createdAt) return;
+    if (now - Number(s.createdAt) < SNOW_TTL_MS) return;
+    forgetSnowId(s.snowId);
+    world.meltSnowman(s);
+    n++;
+  });
+  (world.ducks || []).forEach((d) => {
+    if (!d || d.melting != null || !d.createdAt) return;
+    if (now - Number(d.createdAt) < SNOW_TTL_MS) return;
+    forgetSnowId(d.duckId);
+    world.meltSnowDuck(d);
+    n++;
+  });
+  return n;
+}
+setInterval(() => { sweepOldSnow(); }, 60 * 1000);
 
 const SAMPLE_ORNAMENTS = [
   { id: 'sample-1', nickname: '첫눈밤비', message: '올해도 한음이랑 같이 크리스마스 🎄', shape: 'star', color: 'gold', pattern: 'glitter', slot_index: 4 },
@@ -2693,23 +2901,59 @@ function handleRt(msg) {
       if (av) { av.danceT = 0; av.noteAcc = 0; }
     } else if (ev === 'snowman') {
       if (typeof p.x === 'number' && typeof p.z === 'number') {
-        makePlayerSnowman(p.x, p.z, Number(p.rot) || 0, p.scarf, p.nick, false, p.species);
+        const rid = p.id != null ? String(p.id) : '';
+        if (rid && knownSnowIds.has(rid)) return;      // 이미 세운 눈사람
+        const rec = makePlayerSnowman(p.x, p.z, Number(p.rot) || 0, p.scarf, p.nick, false, p.species);
+        if (rec) {
+          rec.shared = true;
+          rec.createdAt = Date.now();
+          if (rid) { rec.snowId = rid; knownSnowIds.add(rid); }
+          if (p.ownerId) {
+            rec.ownerId = String(p.ownerId);
+            if (rec.ownerId === myOwnerId) rec.mine = true;   // 내 다른 기기에서 만든 눈사람
+          }
+        }
         toast(`⛄ ${String(p.nick || '어떤 밤비').slice(0, 12)}님이 눈사람을 만들었어요`, 2600);
       }
+    } else if (ev === 'snowmelt') {
+      /* 다른 밤비가 눈사람·눈오리를 치웠다 — id 로 찾아 이 화면에서도 녹인다 */
+      const rid = p.id != null ? String(p.id) : '';
+      if (!rid) return;
+      const sm = (world.snowmen || []).find((s) => s.snowId === rid && s.melting == null);
+      if (sm) world.meltSnowman(sm);
+      const dk = (world.ducks || []).find((d) => d.duckId === rid && d.melting == null);
+      if (dk) world.meltSnowDuck(dk);
+      forgetSnowId(rid);           // 내가 다른 기기에서 치운 것이면 기기 저장에서도 지운다
     } else if (ev === 'snowman-gone') {
-      if (typeof p.x === 'number' && typeof p.z === 'number') {
-        const target = world.snowmen.find((sm) => Math.hypot(sm.center.x - p.x, sm.center.z - p.z) < 1.2);
-        if (target) world.meltSnowman(target);
-      }
+      const rid = p.id != null ? String(p.id) : '';
+      const target = rid
+        ? world.snowmen.find((sm) => sm.snowId === rid && sm.melting == null)
+        : (typeof p.x === 'number' && typeof p.z === 'number'
+          ? world.snowmen.find((sm) => Math.hypot(sm.center.x - p.x, sm.center.z - p.z) < 1.2)
+          : null);
+      if (target) world.meltSnowman(target);
     } else if (ev === 'snowduck') {
       if (typeof p.x === 'number' && typeof p.z === 'number') {
-        spawnSnowDuck(p.x, p.z, Number(p.rot) || 0, false);
+        const rid = p.id != null ? String(p.id) : '';
+        if (rid && knownSnowIds.has(rid)) return;
+        const rec = spawnSnowDuck(p.x, p.z, Number(p.rot) || 0, false, false, true);
+        if (rec) {
+          rec.createdAt = Date.now();
+          if (rid) { rec.duckId = rid; knownSnowIds.add(rid); }
+          if (p.ownerId) {
+            rec.ownerId = String(p.ownerId);
+            if (rec.ownerId === myOwnerId) rec.mine = true;
+          }
+        }
       }
     } else if (ev === 'snowduck-gone') {
-      if (typeof p.x === 'number' && typeof p.z === 'number') {
-        const target = (world.ducks || []).find((d) => Math.hypot(d.center.x - p.x, d.center.z - p.z) < 0.9);
-        if (target) world.meltSnowDuck(target);
-      }
+      const rid = p.id != null ? String(p.id) : '';
+      const target = rid
+        ? (world.ducks || []).find((d) => d.duckId === rid && d.melting == null)
+        : (typeof p.x === 'number' && typeof p.z === 'number'
+          ? (world.ducks || []).find((d) => Math.hypot(d.center.x - p.x, d.center.z - p.z) < 0.9)
+          : null);
+      if (target) world.meltSnowDuck(target);
     } else if (ev === 'ornament' && p.ornament) {
       const item = parseRow(p.ornament);
       if (addToTree(item, true)) {
@@ -3888,7 +4132,7 @@ paintCounts();
 paintSnow();
 buildFlakes();
 paintCharRow();
-restoreMySnow();          // 나갔다 들어와도 내 눈사람·눈오리는 그대로
+loadRemoteSnow();          // 12시간 안에 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
 if (!SKIP.has('orn')) loadOrnaments();
 stopAt(4);
 if (introNick) {
@@ -3943,6 +4187,19 @@ window.__WT = {
   savedSnowmen: () => lsLoad(LS_SNOWMEN),
   savedDucks: () => lsLoad(LS_DUCKS),
   restoreMySnow,
+  loadRemoteSnow,
+  sweepOldSnow,
+  pushSnowRemote,
+  deleteSnowRemote,
+  getOwnerId: () => myOwnerId,
+  getKnownSnowIds: () => [...knownSnowIds],
+  isSnowRemote: () => snowRemoteOK === true,
+  getSnowOwner: (id) => {
+    const s = (world.snowmen || []).find((x) => x.snowId === id);
+    const d = (world.ducks || []).find((x) => x.duckId === id);
+    const r = s || d;
+    return r ? { mine: !!r.mine, createdAt: r.createdAt || 0, ownerId: r.ownerId || '' } : null;
+  },
   audioDebug: () => ({
     ctx: !!sfxCtx, state: sfxCtx ? sfxCtx.state : null, bus: !!sfxOut,
     latency: sfxCtx ? sfxCtx.baseLatency : null,

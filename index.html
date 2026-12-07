@@ -44,7 +44,7 @@
   .hud{ position:fixed; inset:0; z-index:5; pointer-events:none; opacity:0; transition:opacity .6s ease .15s; }
   .hud.on{ opacity:1; }
   .hud > *{ pointer-events:none; }
-  .hud button, .hud .stick, .hud .pill{ pointer-events:auto; }
+  .hud button, .hud .stick, .hud .pill, .hud a{ pointer-events:auto; }
 
   .topbar{
     position:absolute; top:calc(var(--safe-t) + 10px); left:10px; right:10px;
@@ -59,6 +59,9 @@
     font-size:12.5px; color:#eaf6ef; white-space:nowrap; letter-spacing:.01em;
   }
   .brand .tree{ font-size:14px; }
+  .topleft{ display:flex; align-items:center; gap:6px; flex:0 0 auto; min-width:0; }
+  a.iconbtn{ text-decoration:none; }
+  .homebtn{ color:#ffe9bf; }
   .topright{ display:flex; align-items:center; gap:6px; flex:0 0 auto; }
   .pill{
     display:flex; align-items:center; gap:4px; flex:0 0 auto;
@@ -78,6 +81,7 @@
   /* 좁은 화면 — 눈송이 수가 절대 밀리지 않게 */
   @media (max-width: 430px){
     .topbar{ left:8px; right:8px; gap:6px; }
+    .topleft{ gap:4px; }
     .brand{ padding:6px 9px 7px; font-size:11.5px; }
     .topright{ gap:4px; }
     .pill{ padding:6px 8px 7px; gap:3px; font-size:11px; }
@@ -618,6 +622,14 @@
     transition:transform .12s ease;
   }
   .enter:active{ transform:scale(.96); }
+  .intro-home{
+    display:inline-flex; align-items:center; gap:6px; margin-top:15px;
+    padding:7px 13px 8px; border-radius:999px;
+    border:1px solid rgba(232,194,122,.32); background:rgba(10,26,21,.52);
+    color:#ffe9bf; font-size:11.5px; letter-spacing:.02em; text-decoration:none;
+    backdrop-filter:blur(6px); transition:transform .12s ease, border-color .15s;
+  }
+  .intro-home:active{ transform:scale(.96); }
 
   /* ---------------- 실패 ---------------- */
   .fail{
@@ -650,7 +662,10 @@
 
 <div id="hud" class="hud">
   <div class="topbar">
-    <div class="brand"><span class="tree">🎄</span> <span class="btxt">한음의 트리</span></div>
+    <div class="topleft">
+      <div class="brand"><span class="tree">🎄</span> <span class="btxt">한음의 트리</span></div>
+      <a class="iconbtn homebtn" href="https://haneum-daydream.github.io/" title="한음이의 마이룸" aria-label="한음이의 마이룸">🏠</a>
+    </div>
     <div class="topright">
       <button id="online-pill" class="pill" aria-label="함께 꾸미는 밤비"><span>🦌</span><b id="online-count">1</b><span class="p-label">명</span></button>
       <button id="snow-pill" class="pill snowpill" aria-label="모은 눈송이"><span>❄️</span><b id="snow-count">5</b><span class="p-label">/30</span></button>
@@ -783,6 +798,7 @@
   </div>
   <div class="char-row" id="char-row"></div>
   <button id="intro-start" class="enter"><span>🎄</span> 광장으로 들어가기</button>
+  <a class="intro-home" href="https://haneum-daydream.github.io/" title="한음이의 마이룸">🏠 한음이의 마이룸 가기</a>
 </div>
 
 <div id="fail" class="fail">
@@ -831,6 +847,6 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208i" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208j" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 </body>
 </html>
