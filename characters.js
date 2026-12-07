@@ -690,6 +690,7 @@ export function animateDeer(deer, dt, t, opts) {
   const golden = !!opts.golden;             // 노릇노릇 다 구워짐
   const eating = opts.eating || 0;          // 0~1 (냠냠 타임라인)
   const waving = opts.waving || 0;          // 0~1 (👋 인사 — 0이면 평소)
+  const dancing = opts.dancing || 0;        // 0~1 (💃 춤 진행도)
   if (!deer._phase) deer._phase = 0;
   deer._phase += dt * (3.2 + speed * 1.6) * (moving ? 1 : 0.35);
   const ph = deer._phase;
@@ -765,6 +766,27 @@ export function animateDeer(deer, dt, t, opts) {
     deer.rig.rotation.z = Math.sin(t * 6.6) * 0.04 * up;
     deer.head.rotation.z = Math.sin(t * 6.6 + 0.5) * 0.09 * up;
     deer.head.rotation.x = -0.05 * up;
+  }
+
+  /* ---- 💃 춤 — 콩콩 리듬 타며 좌우로 흔들고 양팔 번갈아, 한 바퀴 빙그르르 ---- */
+  if (dancing > 0.0001) {
+    const up = Math.min(1, dancing / 0.07, (1 - dancing) / 0.09);
+    const beat = Math.sin(t * 6.8);
+    const sway = Math.sin(t * 3.4);
+    deer.rig.position.y = bob + Math.abs(beat) * 0.075 * up;
+    deer.rig.rotation.z = sway * 0.18 * up;
+    deer.rig.rotation.x = -0.05 * up;
+    deer.arms.R.rotation.z = 0.22 + (1.35 + beat * 0.60) * up;
+    deer.arms.L.rotation.z = -0.22 - (1.35 - beat * 0.60) * up;
+    deer.arms.R.rotation.x = -0.50 * up + beat * 0.15 * up;
+    deer.arms.L.rotation.x = -0.50 * up - beat * 0.15 * up;
+    deer.head.rotation.z = sway * 0.11 * up;
+    deer.head.rotation.y = sway * 0.18 * up;
+    deer.head.rotation.x = -0.04 * up + beat * 0.03 * up;
+    const k = Math.max(0, Math.min(1, (dancing - 0.26) / 0.40));
+    deer.rig.rotation.y = (k * k * (3 - 2 * k)) * Math.PI * 2;   // 중반에 빙그르르
+  } else {
+    deer.rig.rotation.y = 0;
   }
 
   /* ---- 손에 든 마시멜로: 김 · 노릇 빛 · 냠냠 ---- */

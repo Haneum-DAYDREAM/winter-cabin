@@ -6,12 +6,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208f';
+} from './world.js?v=20261208g';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208f';
+} from './characters.js?v=20261208g';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -29,6 +29,7 @@ const knobEl = $('knob');
 const actionsEl = $('actions');
 const btnSnow = $('btn-snow');
 const btnWave = $('btn-wave');
+const btnDance = $('btn-dance');
 const btnSound = $('btn-sound');
 const btnTree = $('btn-tree');
 const ctxFire = $('ctx-fire');
@@ -712,6 +713,7 @@ function doWave(silent = false) {
     return false;
   }
   wave.cd = WAVE_CD;
+  stopDance();
   let msg = WAVE_MSGS[Math.floor(Math.random() * WAVE_MSGS.length)];
   if (msg === lastWaveMsg) msg = WAVE_MSGS[(WAVE_MSGS.indexOf(msg) + 1) % WAVE_MSGS.length];
   lastWaveMsg = msg;
@@ -745,6 +747,141 @@ function playWaveSfx() {
     osc.start(t0);
     osc.stop(t0 + 0.54);
   });
+}
+
+/* ------------------------------------------------------------------ 💃 춤 (음표 파티클 + 띠링) */
+const DANCE_DUR = 3.6;      // 춤 길이(초)
+const dance = { t: -1, cd: 0, noteAcc: 0 };
+
+const noteTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 96;
+  const g = c.getContext('2d');
+  g.font = '700 64px "Apple SD Gothic Neo", system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.shadowColor = 'rgba(255,208,110,.95)';
+  g.shadowBlur = 16;
+  g.fillStyle = '#fff1c4';
+  g.fillText('♪', 46, 52);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
+const danceNotes = [];
+function spawnDanceNotes(pos, n = 2) {
+  for (let i = 0; i < n; i++) {
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: noteTex, transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }));
+    const s = 0.17 + Math.random() * 0.13;
+    spr.scale.set(s, s, 1);
+    spr.material.color.setHSL(0.10 + Math.random() * 0.07, 0.9, 0.74);   // 금빛~살구빛
+    spr.position.set(
+      pos.x + (Math.random() - 0.5) * 1.0,
+      pos.y + 1.55 + Math.random() * 0.35,
+      pos.z + (Math.random() - 0.5) * 0.5
+    );
+    scene.add(spr);
+    danceNotes.push({
+      spr, t: 0, life: 0.95 + Math.random() * 0.55, s0: s,
+      vx: (Math.random() - 0.5) * 0.5, vy: 0.85 + Math.random() * 0.75,
+      phase: Math.random() * 6.283,
+    });
+  }
+}
+
+function updateDanceNotes(dt) {
+  for (let i = danceNotes.length - 1; i >= 0; i--) {
+    const n = danceNotes[i];
+    n.t += dt;
+    if (n.t >= n.life) {
+      danceNotes.splice(i, 1);
+      scene.remove(n.spr);
+      n.spr.material.dispose();
+      continue;
+    }
+    const p = n.t / n.life;
+    n.spr.position.x += (n.vx + Math.sin(n.t * 6 + n.phase) * 0.34) * dt;
+    n.spr.position.y += n.vy * dt;
+    n.spr.position.z += Math.cos(n.t * 5 + n.phase) * 0.18 * dt;
+    const grow = 0.72 + Math.sin(Math.min(1, p * 1.7) * Math.PI * 0.5) * 0.45;
+    n.spr.scale.set(n.s0 * grow, n.s0 * grow, 1);
+    n.spr.material.opacity = Math.sin(Math.min(1, p) * Math.PI) * 0.95;
+    n.spr.material.rotation = Math.sin(n.t * 4 + n.phase) * 0.35;
+  }
+}
+
+/* 경쾌한 짧은 띠링~ — 춤 시작 (상단 소리 끔이면 무음) */
+function playDanceSfx() {
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime + 0.01;
+  [659.25, 830.61, 987.77, 1318.51].forEach((f, i) => {
+    const t0 = now + i * 0.085;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(f, t0);
+    osc.frequency.exponentialRampToValueAtTime(f * 1.002, t0 + 0.22);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(i === 3 ? 0.055 : 0.042, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.30);
+    osc.connect(g);
+    g.connect(sfxBusOf(ctx));
+    osc.start(t0);
+    osc.stop(t0 + 0.32);
+  });
+}
+
+function danceAmount() {
+  return dance.t >= 0 ? Math.min(1, dance.t / DANCE_DUR) : 0;
+}
+
+function stopDance() {
+  if (dance.t < 0) return;
+  dance.t = -1;
+  dance.cd = 0.4;
+}
+
+function doDance(silent = false) {
+  if (state.intro || !state.started) return false;
+  if (dance.t >= 0) { stopDance(); return true; }        // 다시 누르면 멈춤
+  if (dance.cd > 0) return false;
+  if (roast.active || eat.active) {
+    if (!silent) toast('지금은 두 손이 바빠요! 잠시 뒤에 춤춰요 🍡', 1800);
+    return false;
+  }
+  wave.t = -1;                                          // 인사 중이면 정리
+  dance.t = 0;
+  dance.noteAcc = 0;
+  dance.cd = 0.35;
+  if (!silent) {
+    playDanceSfx();
+    broadcast('dance', { nick: myNick, style: myStyleState });
+    if (!state.danceTip) {
+      state.danceTip = true;
+      toast('💃 신나는 춤! 머리 위로 음표가 퐁퐁~', 2400);
+    }
+  }
+  return true;
+}
+
+function updateDance(dt) {
+  if (dance.cd > 0) dance.cd = Math.max(0, dance.cd - dt);
+  if (btnDance) btnDance.classList.toggle('on', dance.t >= 0);
+  if (dance.t < 0) return;
+  if (player.moving) { stopDance(); return; }           // 걷기 시작하면 멈춤
+  dance.t += dt;
+  if (dance.t >= DANCE_DUR) { dance.t = -1; dance.cd = 0.4; return; }
+  dance.noteAcc += dt;
+  if (dance.noteAcc > 0.26) {
+    dance.noteAcc = 0;
+    spawnDanceNotes(player.pos.clone(), 2);
+    if (Math.random() < 0.5) spawnGoldFx(new THREE.Vector3(player.pos.x, player.pos.y + 1.1, player.pos.z), 1);
+  }
 }
 
 /* ------------------------------------------------------------------ 눈덩이 */
@@ -1147,9 +1284,8 @@ function restoreMySnow() {
 /* 입장해서 실시간에 붙으면, 아직 알리지 않은 내 눈사람·눈오리를 한 번만 공유 */
 let mySnowShared = false;
 function shareMySnowOnce() {
-  if (mySnowShared) return;
+  if (mySnowShared || !rtJoined) return;
   mySnowShared = true;
-  if (!rtJoined) return;
   (world.snowmen || []).forEach((rec) => {
     if (!rec.mine || rec.shared || rec.melting != null || !rec.info) return;
     rec.shared = true;
@@ -2536,6 +2672,11 @@ function handleRt(msg) {
         a.waveT = 0;
         showBubble(a.root, p.msg || WAVE_MSGS[0]);
       }
+    } else if (ev === 'dance') {
+      /* 다른 밤비가 춤 — 그 아바타도 3.6초 신나게 */
+      const dst = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
+      const av = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비', dst);
+      if (av) { av.danceT = 0; av.noteAcc = 0; }
     } else if (ev === 'snowman') {
       if (typeof p.x === 'number' && typeof p.z === 'number') {
         makePlayerSnowman(p.x, p.z, Number(p.rot) || 0, p.scarf, p.nick, false, p.species);
@@ -2892,6 +3033,9 @@ if (btnSnowman) {
 if (btnWave) {
   btnWave.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); doWave(); });
 }
+if (btnDance) {
+  btnDance.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); doDance(); });
+}
 if (btnDismount) {
   btnDismount.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -2908,7 +3052,7 @@ function updatePlayer(dt, t) {
     return;
   }
   if (state.mode === 'ride') {
-    animateDeer(deer, dt, t, { moving: false, speed: 0, riding: true, waving: waveAmountOf(wave.t) });
+    animateDeer(deer, dt, t, { moving: false, speed: 0, riding: true, waving: waveAmountOf(wave.t), dancing: danceAmount() });
     return;
   }
 
@@ -2988,6 +3132,7 @@ function updatePlayer(dt, t) {
     golden: roast.active && roast.ready,
     eating: eat.active ? eat.t / eat.dur : 0,
     waving: waveAmountOf(wave.t),
+    dancing: danceAmount(),
   });
 
   if (player.moving && Math.random() < dt * 5) {
@@ -3062,10 +3207,17 @@ function updateOthers(dt, t) {
       a.waveT += dt;
       if (a.waveT >= WAVE_DUR) a.waveT = null;
     }
+    if (a.danceT != null) {
+      a.danceT += dt;
+      a.noteAcc = (a.noteAcc || 0) + dt;
+      if (a.noteAcc > 0.3) { a.noteAcc = 0; spawnDanceNotes(a.root.position.clone(), 1); }
+      if (a.danceT >= DANCE_DUR) a.danceT = null;
+    }
     animateDeer(a.deer, dt, t, {
       moving: a.moving, speed: a.speed,
       riding: a.act === 'ride', roasting: a.act === 'roast',
       waving: waveAmountOf(a.waveT),
+      dancing: a.danceT != null ? Math.min(1, a.danceT / DANCE_DUR) : 0,
     });
   });
 }
@@ -3404,6 +3556,8 @@ renderer.setAnimationLoop(() => {
   updateEat(dt);
   updateWave(dt);
   updateBubbles(dt);
+  updateDance(dt);
+  updateDanceNotes(dt);
   updateSnowballs(dt);
   updateFlakes(dt);
   updateParticles(dt);
@@ -3767,6 +3921,11 @@ window.__WT = {
   waveState: wave,
   bubbles,
   showBubble,
+  dance: doDance,
+  stopDance,
+  danceState: dance,
+  danceNotes,
+  getDanceNotes: () => danceNotes.length,
   savedSnowmen: () => lsLoad(LS_SNOWMEN),
   savedDucks: () => lsLoad(LS_DUCKS),
   restoreMySnow,
@@ -3791,6 +3950,8 @@ window.__WT = {
       updateEat(dt);
       updateWave(dt);
       updateBubbles(dt);
+      updateDance(dt);
+      updateDanceNotes(dt);
       updateSnowballs(dt);
       updateFlakes(dt);
       updateParticles(dt);
