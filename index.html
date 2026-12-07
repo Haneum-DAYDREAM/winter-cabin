@@ -204,6 +204,23 @@
   }
 
   .act-main{ display:flex; flex-direction:column; align-items:center; gap:3px; }
+  /* 👋 인사 — 눈덩이 버튼 왼쪽에 나란히, 둥근 버튼 높이에 맞춰 정렬 */
+  .act-row{ display:flex; align-items:flex-end; gap:9px; }
+  .wavebtn{
+    display:flex; align-items:center; gap:5px;
+    margin-bottom:16px; padding:10px 15px 11px 11px; border-radius:999px;
+    background:linear-gradient(180deg, rgba(255,249,235,.95), rgba(255,227,186,.88) 58%, rgba(240,192,130,.92));
+    border:1px solid rgba(255,251,238,.94); color:#5b3512;
+    font-family:var(--ui); font-size:13.5px; line-height:1;
+    box-shadow:0 9px 20px rgba(0,0,0,.4), 0 0 0 4px rgba(255,214,140,.15), inset 0 1px 0 rgba(255,255,255,.95);
+    transition:transform .12s ease, filter .2s ease;
+    white-space:nowrap;
+  }
+  .wavebtn:active{ transform:scale(.95); }
+  .wavebtn.cool{ filter:grayscale(.3) brightness(.92); }
+  .wavebtn .emo{ font-size:17px; display:inline-block; transform-origin:60% 75%; }
+  .wavebtn:active .emo{ animation:waveEmo .5s ease; }
+  @keyframes waveEmo{ 0%,100%{ transform:rotate(0) } 22%{ transform:rotate(-24deg) } 48%{ transform:rotate(16deg) } 74%{ transform:rotate(-9deg) } }
   .snowbtn{
     position:relative;
     width:76px; height:76px; border-radius:50%; border:2px solid rgba(255,255,255,.55);
@@ -643,9 +660,12 @@
     <button id="dismount-btn" class="dismountbtn" aria-label="썰매에서 내리기"><span class="emo">🛷</span>내리기</button>
     <button id="btn-tree" class="treebtn"><span class="emo">🎄</span>트리 꾸미기</button>
     <button id="btn-snowman" class="snowmanbtn dim" aria-label="눈송이 30개로 눈사람 만들기"><span class="emo">⛄</span>눈사람 <b id="snowman-count" class="cnt">5/30</b></button>
-    <div class="act-main">
-      <button id="btn-snow" class="snowbtn" aria-label="눈덩이 던지기">❄️<b id="snow-badge" class="badge">5</b></button>
-      <span class="cap">눈덩이</span>
+    <div class="act-row">
+      <button id="btn-wave" class="wavebtn" aria-label="인사하기"><span class="emo">👋</span>인사</button>
+      <div class="act-main">
+        <button id="btn-snow" class="snowbtn" aria-label="눈덩이 던지기">❄️<b id="snow-badge" class="badge">5</b></button>
+        <span class="cap">눈덩이</span>
+      </div>
     </div>
   </div>
 
@@ -797,6 +817,6 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208d" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208f" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 </body>
 </html>

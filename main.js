@@ -6,12 +6,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208d';
+} from './world.js?v=20261208f';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208d';
+} from './characters.js?v=20261208f';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -28,6 +28,7 @@ const stickEl = $('stick');
 const knobEl = $('knob');
 const actionsEl = $('actions');
 const btnSnow = $('btn-snow');
+const btnWave = $('btn-wave');
 const btnSound = $('btn-sound');
 const btnTree = $('btn-tree');
 const ctxFire = $('ctx-fire');
@@ -357,6 +358,14 @@ function handleTap(x, y) {
     return;
   }
 
+  /* 2-1) 눈오리를 톡 — 녹아서 사라짐 */
+  const duck = pickDuckAt(x, y);
+  if (duck) {
+    if (duck.mine === false) toast('다른 밤비가 만든 눈오리예요 🦆');
+    else meltSnowDuckByTap(duck);
+    return;
+  }
+
   /* 3) 트리 위 오너먼트 — 넉넉한 히트박스 + 화면 거리 판정으로 먼저 잡는다 */
   const rec = pickOrnamentAt(x, y);
   if (rec) {
@@ -373,7 +382,11 @@ function handleTap(x, y) {
   if (world.interactives.sign) targets.push(world.interactives.sign.board);
   if (world.gramophone) targets.push(world.gramophone.group);
   const hits = raycaster.intersectObjects(targets, true);
-  if (!hits.length) return;
+  if (!hits.length) {
+    /* 아무것도 없는 빈 눈밭 — 짧은 톡이면 눈오리 */
+    tapSnowDuckGround(x, y);
+    return;
+  }
   const hit = hits[0].object;
 
   const sign = world.interactives.sign;
@@ -417,9 +430,88 @@ function meltMySnowman(s) {
   const c = s.center.clone();
   burst(c, 26, 3.4, 2.2);
   spawnGoldFx(c, 5);
+  forgetSnowman(s);
   world.meltSnowman(s);
   broadcast('snowman-gone', { x: +s.center.x.toFixed(2), z: +s.center.z.toFixed(2) });
   toast('⛄ 눈사람을 사르르 치웠어요', 2200);
+}
+
+/* ------------------------------------------------ 눈오리 — 빈 눈밭을 톡 누르면 뿅 */
+const DUCK_CAP = 24;
+function pickDuckAt(x, y) {
+  const list = world.ducks || [];
+  if (!list.length) return null;
+  const v = new THREE.Vector3();
+  let best = null;
+  let bestD = 46;
+  for (const d of list) {
+    if (d.melting != null) continue;
+    d.group.getWorldPosition(v);
+    v.y += 0.32 * d.scale;
+    const sp = v.clone().project(camera);
+    if (sp.z > 1) continue;
+    const sx = (sp.x * 0.5 + 0.5) * window.innerWidth;
+    const sy = (-sp.y * 0.5 + 0.5) * window.innerHeight;
+    const dd = Math.hypot(sx - x, sy - y);
+    if (dd < bestD) { bestD = dd; best = d; }
+  }
+  return best;
+}
+
+function trimDucks() {
+  const live = (world.ducks || []).filter((d) => d.melting == null);
+  if (live.length <= DUCK_CAP) return;
+  for (const d of live.slice(0, live.length - DUCK_CAP)) {
+    forgetDuck(d);
+    world.meltSnowDuck(d);
+  }
+}
+
+function meltSnowDuckByTap(d) {
+  if (!d) return;
+  const c = d.center.clone();
+  burst(c, 12, 1.7, 1.3);
+  forgetDuck(d);
+  world.meltSnowDuck(d);
+  broadcast('snowduck-gone', { x: +d.center.x.toFixed(2), z: +d.center.z.toFixed(2) });
+  playPickSfx();
+  toast('🦆 눈오리가 사르르 녹았어요', 1700);
+}
+
+function spawnSnowDuck(x, z, rot, mine = true, remember = true, shared = false) {
+  const rec = world.addSnowDuck({ x, z, rot, mine });
+  if (!rec) return null;
+  rec.info = { x: +Number(x).toFixed(2), z: +Number(z).toFixed(2), rot: +Number(rot || 0).toFixed(3) };
+  rec.shared = shared;
+  burst(new THREE.Vector3(x, groundHeight(x, z) + 0.28, z), 12, 1.7, 1.3);
+  trimDucks();
+  if (mine && remember && !rec.melting) rememberDuck(rec, rec.info);
+  return rec;
+}
+
+/* 짧은 탭이 빈 눈밭에 닿으면 그 자리에 눈오리 */
+function tapSnowDuckGround(x, y) {
+  if (!world.snowField) return false;
+  ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.intersectObject(world.snowField, false)[0];
+  if (!hit) return false;
+  const p = hit.point;
+  const d = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
+  if (d < 0.7) return false;
+  if (d > 26) {
+    toast('조금 더 가까운 눈밭을 살짝 눌러 볼까요? 🦆', 2000);
+    return true;
+  }
+  const rot = Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
+  spawnSnowDuck(p.x, p.z, rot, true, true, !!rtJoined);
+  playQuackSfx();
+  broadcast('snowduck', { x: +p.x.toFixed(2), z: +p.z.toFixed(2), rot: +rot.toFixed(3) });
+  if (!state.duckTip) {
+    state.duckTip = true;
+    toast('🦆 눈오리가 뿅! 눈오리를 다시 톡 누르면 살며시 녹아요', 2800);
+  }
+  return true;
 }
 
 /* 화면에서 손가락이 닿은 오너먼트를 넉넉하게 찾는다 */
@@ -468,6 +560,191 @@ function floatText(text, worldPos) {
   el.style.top = y + 'px';
   floatersEl.appendChild(el);
   setTimeout(() => el.remove(), 1000);
+}
+
+/* ------------------------------------------------------------------ 👋 인사 (팔 흔들기 + 말풍선 + 띠링) */
+const WAVE_MSGS = ['안녕! 👋', '반가워요 ✨', '메리 크리스마스 🎄'];
+const WAVE_DUR = 1.8;       // 인사 모션 길이(초)
+const WAVE_CD = 1.2;        // 연타 방지 쿨타임
+const BUBBLE_DUR = 2.5;     // 말풍선이 떠 있는 시간
+const BUBBLE_S = 2;         // 말풍선 캔버스 배율(2배로 그려 또릿하게)
+const BUBBLE_PX = 0.0074;   // 캔버스 1css px → 월드 크기
+const wave = { t: -1, cd: 0, msg: '' };
+let lastWaveMsg = '';
+
+const bubbleCache = new Map();
+function bubbleArt(text) {
+  const txt = String(text || WAVE_MSGS[0]).slice(0, 18);
+  let art = bubbleCache.get(txt);
+  if (art) return art;
+  const S = BUBBLE_S;
+  const F = 44;          // 글자 크기(css px)
+  const PADX = 30;
+  const PADY = 15;
+  const TAIL = 18;
+  const font = `600 ${F * S}px "Jua", "Apple SD Gothic Neo", system-ui, sans-serif`;
+  const probe = document.createElement('canvas').getContext('2d');
+  probe.font = font;
+  const W = Math.ceil(probe.measureText(txt).width + PADX * 2 * S);
+  const H = Math.ceil((F + PADY * 2 + TAIL) * S);
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+  const boxH = (F + PADY * 2) * S;
+  const r = 26 * S;
+  const cx = W / 2;
+  // 종이빛 말풍선 + 부드러운 그림자
+  g.save();
+  g.shadowColor = 'rgba(6,12,24,.4)';
+  g.shadowBlur = 10 * S;
+  g.shadowOffsetY = 4 * S;
+  g.fillStyle = '#fffcf2';
+  g.beginPath();
+  g.roundRect(2 * S, 3 * S, W - 4 * S, boxH - 6 * S, r);
+  g.fill();
+  g.restore();
+  g.strokeStyle = 'rgba(122,86,52,.5)';
+  g.lineWidth = 2.4 * S;
+  g.beginPath();
+  g.roundRect(2 * S, 3 * S, W - 4 * S, boxH - 6 * S, r);
+  g.stroke();
+  // 아래로 향한 꼬리 — 상자 아랫변을 덮고 두 변만 잇는다
+  g.fillStyle = '#fffcf2';
+  g.beginPath();
+  g.moveTo(cx - 16 * S, boxH - 8 * S);
+  g.lineTo(cx, boxH + (TAIL - 6) * S);
+  g.lineTo(cx + 16 * S, boxH - 8 * S);
+  g.closePath();
+  g.fill();
+  g.beginPath();
+  g.moveTo(cx - 16 * S, boxH - 8 * S);
+  g.lineTo(cx, boxH + (TAIL - 6) * S);
+  g.lineTo(cx + 16 * S, boxH - 8 * S);
+  g.stroke();
+  // 글자
+  g.fillStyle = '#4a2f18';
+  g.font = font;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(txt, cx, boxH / 2 + 1 * S);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  art = { tex, w: (W / S) * BUBBLE_PX, h: (H / S) * BUBBLE_PX };
+  bubbleCache.set(txt, art);
+  return art;
+}
+
+const bubbles = [];
+function removeBubblesOf(host) {
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    if (bubbles[i].host !== host) continue;
+    const b = bubbles.splice(i, 1)[0];
+    if (b.spr.parent) b.spr.parent.remove(b.spr);
+    b.spr.material.dispose();
+  }
+}
+
+/* 닉네임 라벨 바로 위에 말풍선을 띄운다 (내 캐릭터 · 다른 밤비 공통) */
+function showBubble(host, text, dur = BUBBLE_DUR) {
+  if (!host) return null;
+  removeBubblesOf(host);
+  const art = bubbleArt(text);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: art.tex, transparent: true, depthWrite: false }));
+  spr.renderOrder = 10;
+  spr.scale.set(art.w, art.h, 1);
+  const baseY = 2.82 + art.h / 2;
+  spr.position.set(0, baseY, 0);
+  spr.material.opacity = 0;
+  host.add(spr);
+  const b = { spr, host, t: 0, dur, baseY, w: art.w, h: art.h };
+  bubbles.push(b);
+  return b;
+}
+
+function updateBubbles(dt) {
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    b.t += dt;
+    if (b.t >= b.dur) {
+      bubbles.splice(i, 1);
+      if (b.spr.parent) b.spr.parent.remove(b.spr);
+      b.spr.material.dispose();
+      continue;
+    }
+    // 통통 튀며 등장 → 살랑살랑 → 스르르 사라짐
+    let sc = 1;
+    if (b.t < 0.44) {
+      const k = b.t / 0.44;
+      sc = 0.32 + (1 - Math.pow(1 - k, 3)) * 0.68 + Math.sin(k * Math.PI) * 0.16;
+    }
+    const bob = Math.sin(b.t * 5.2) * 0.035;
+    b.spr.position.y = b.baseY + bob + (1 - sc) * 0.08;
+    b.spr.scale.set(b.w * sc, b.h * sc, 1);
+    const fade = b.t > b.dur - 0.55 ? Math.max(0, (b.dur - b.t) / 0.55) : 1;
+    b.spr.material.opacity = Math.min(1, b.t / 0.1) * fade;
+  }
+}
+
+/* 0~1 인사 모션 세기 — 시작/끝을 부드럽게 */
+function waveAmountOf(t) {
+  if (t == null || t < 0 || t >= WAVE_DUR) return 0;
+  const p = t / WAVE_DUR;
+  return Math.min(1, p / 0.16, (1 - p) / 0.24);
+}
+
+function updateWave(dt) {
+  if (wave.cd > 0) wave.cd = Math.max(0, wave.cd - dt);
+  if (wave.t >= 0) {
+    wave.t += dt;
+    if (wave.t >= WAVE_DUR) wave.t = -1;
+  }
+  if (btnWave) btnWave.classList.toggle('cool', wave.cd > 0);
+}
+
+/* 👋 인사 버튼 · 다른 밤비의 인사 수신 — 둘 다 이 함수를 탄다(내 화면에서는 소리도) */
+function doWave(silent = false) {
+  if (state.intro || !state.started) return false;
+  if (wave.cd > 0) return false;
+  if (roast.active || eat.active) {
+    if (!silent) toast('지금은 두 손이 바빠요! 잠시 뒤에 인사해요 🍡', 1800);
+    return false;
+  }
+  wave.cd = WAVE_CD;
+  let msg = WAVE_MSGS[Math.floor(Math.random() * WAVE_MSGS.length)];
+  if (msg === lastWaveMsg) msg = WAVE_MSGS[(WAVE_MSGS.indexOf(msg) + 1) % WAVE_MSGS.length];
+  lastWaveMsg = msg;
+  wave.msg = msg;
+  wave.t = 0;
+  showBubble(deer.root, msg);
+  if (!silent) {
+    playWaveSfx();
+    broadcast('wave', { nick: myNick, msg, style: myStyleState });
+  }
+  return true;
+}
+
+/* 띠링~ — 맑고 귀여운 인사 종소리 (상단 소리 끔이면 조용) */
+function playWaveSfx() {
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime + 0.01;
+  [1046.5, 1567.98, 2093].forEach((f, i) => {
+    const t0 = now + i * 0.055;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = i === 2 ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(f, t0);
+    osc.frequency.exponentialRampToValueAtTime(f * 1.004, t0 + 0.34);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(i === 0 ? 0.05 : i === 1 ? 0.038 : 0.026, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.52);
+    osc.connect(g);
+    g.connect(sfxBusOf(ctx));
+    osc.start(t0);
+    osc.stop(t0 + 0.54);
+  });
 }
 
 /* ------------------------------------------------------------------ 눈덩이 */
@@ -762,16 +1039,127 @@ function paintSnow(bump = false) {
   refreshSnowmanBtn();
 }
 
-function makePlayerSnowman(x, z, rot, scarf, nick, mine, species) {
+function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
   const g = world.addSnowman({ x, z, rot, scarf, mine, species: species || 'deer' });
   if (!g) return null;
+  const rec = world.snowmen[world.snowmen.length - 1] || null;
+  if (rec) {
+    rec.info = { x: +Number(x).toFixed(2), z: +Number(z).toFixed(2), rot: +Number(rot || 0).toFixed(3), scarf, nick: String(nick || '밤비').slice(0, 12), species: species || 'deer' };
+    rec.shared = !!opt.shared;
+  }
   const label = makeLabel(String(nick || '밤비').slice(0, 12));
-  label.scale.set(2.2, 0.58, 1);
-  label.position.y = 2.72;
+  label.scale.set(1.95, 0.52, 1);
+  label.position.y = 2.16;
   g.add(label);
-  const at = new THREE.Vector3(x, groundHeight(x, z) + 1.1, z);
-  burst(at, 24, 3.0, 2.4);
-  return g;
+  if (!opt.silent) {
+    const at = new THREE.Vector3(x, groundHeight(x, z) + 1.1, z);
+    burst(at, 24, 3.0, 2.4);
+  }
+  return rec;
+}
+
+/* ---------------------------------------------- 내 눈사람·눈오리를 기기에 저장 (나갔다 들어와도 그대로) */
+const LS_SNOWMEN = 'wc_my_snowmen_v1';
+const LS_DUCKS = 'wc_my_snowducks_v1';
+const LS_MAX = 40;
+function lsLoad(key) {
+  try {
+    const a = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(a) ? a : [];
+  } catch (e) { return []; }
+}
+function lsSave(key, arr) {
+  try { localStorage.setItem(key, JSON.stringify((arr || []).slice(-LS_MAX))); } catch (e) {}
+}
+function newSnowId(pre) { return pre + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+
+function rememberSnowman(rec, data) {
+  if (!rec) return null;
+  const entry = {
+    id: newSnowId('s'),
+    x: +Number(data.x).toFixed(2), z: +Number(data.z).toFixed(2),
+    rot: +Number(data.rot || 0).toFixed(3),
+    scarf: Number(data.scarf) || 0,
+    nick: String(data.nick || myNick).slice(0, 12),
+    species: data.species || myStyleState.species,
+  };
+  rec.snowId = entry.id;
+  const list = lsLoad(LS_SNOWMEN);
+  list.push(entry);
+  lsSave(LS_SNOWMEN, list);
+  return entry;
+}
+
+function forgetSnowman(rec) {
+  if (!rec || !rec.snowId) return;
+  const id = rec.snowId;
+  lsSave(LS_SNOWMEN, lsLoad(LS_SNOWMEN).filter((e) => !e || e.id !== id));
+}
+
+function rememberDuck(rec, data) {
+  if (!rec) return null;
+  const entry = {
+    id: newSnowId('d'),
+    x: +Number(data.x).toFixed(2), z: +Number(data.z).toFixed(2),
+    rot: +Number(data.rot || 0).toFixed(3),
+  };
+  rec.duckId = entry.id;
+  const list = lsLoad(LS_DUCKS);
+  list.push(entry);
+  lsSave(LS_DUCKS, list);
+  return entry;
+}
+
+function forgetDuck(rec) {
+  if (!rec || !rec.duckId) return;
+  const id = rec.duckId;
+  lsSave(LS_DUCKS, lsLoad(LS_DUCKS).filter((e) => !e || e.id !== id));
+}
+
+/* 페이지에 다시 들어오면 저장된 내 눈사람·눈오리를 조용히 되살린다 */
+function restoreMySnow() {
+  const kept = [];
+  lsLoad(LS_SNOWMEN).forEach((e) => {
+    if (!e || !isFinite(e.x) || !isFinite(e.z)) return;
+    const rec = makePlayerSnowman(
+      Number(e.x), Number(e.z), Number(e.rot) || 0,
+      Number(e.scarf) || SCARF_COLORS[0], e.nick || myNick, true, e.species || 'deer', { silent: true }
+    );
+    if (!rec) return;
+    rec.snowId = e.id;
+    rec.shared = false;      // rtJoined 되면 다른 밤비에게 한 번 알린다
+    kept.push(e);
+  });
+  lsSave(LS_SNOWMEN, kept);
+
+  const keptD = [];
+  lsLoad(LS_DUCKS).forEach((e) => {
+    if (!e || !isFinite(e.x) || !isFinite(e.z)) return;
+    const rec = spawnSnowDuck(Number(e.x), Number(e.z), Number(e.rot) || 0, true, false);
+    if (!rec) return;
+    rec.duckId = e.id;
+    rec.shared = false;
+    keptD.push(e);
+  });
+  lsSave(LS_DUCKS, keptD);
+}
+
+/* 입장해서 실시간에 붙으면, 아직 알리지 않은 내 눈사람·눈오리를 한 번만 공유 */
+let mySnowShared = false;
+function shareMySnowOnce() {
+  if (mySnowShared) return;
+  mySnowShared = true;
+  if (!rtJoined) return;
+  (world.snowmen || []).forEach((rec) => {
+    if (!rec.mine || rec.shared || rec.melting != null || !rec.info) return;
+    rec.shared = true;
+    broadcast('snowman', { ...rec.info });
+  });
+  (world.ducks || []).forEach((rec) => {
+    if (!rec.mine || rec.shared || rec.melting != null) return;
+    rec.shared = true;
+    broadcast('snowduck', { ...(rec.info || { x: +rec.center.x.toFixed(2), z: +rec.center.z.toFixed(2), rot: +rec.homeRot.toFixed(3) }) });
+  });
 }
 
 function buildMySnowman() {
@@ -788,7 +1176,11 @@ function buildMySnowman() {
   const scarf = SCARF_COLORS[myStyleState.scarf];
   snowCount -= SNOW_MAX;
   paintSnow();
-  makePlayerSnowman(x, z, rot, scarf, myNick, true, myStyleState.species);
+  const rec = makePlayerSnowman(x, z, rot, scarf, myNick, true, myStyleState.species);
+  if (rec) {
+    rememberSnowman(rec, { x, z, rot, scarf, nick: myNick, species: myStyleState.species });
+    rec.shared = !!rtJoined;      // 지금 브로드캐스트로 알린다 (연결 전이면 입장 후 한 번)
+  }
   broadcast('snowman', { x, z, rot, scarf, nick: myNick, species: myStyleState.species });
   playPopSfx();
   toast('⛄ 눈사람이 뿅! 내 눈사람이 생겼어요', 2800);
@@ -1158,7 +1550,7 @@ const audio = SKIP.has('audio') ? null : (() => { const a = new Audio(); return 
 if (audio) {
   audio.src = './bgm_minihome.mp3';
   audio.loop = true;
-  audio.volume = 0.38;
+  audio.volume = 0.38;        // 효과음과 겹쳐도 찢어지지 않게 낮게 (화면 녹화 대비)
   audio.preload = 'auto';
 }
 let musicOn = false;
@@ -2108,6 +2500,7 @@ function handleRt(msg) {
       rtTrackPresence();
       rtHello();
       paintOnline();
+      setTimeout(shareMySnowOnce, 900);   // 입장 후 내 눈사람·눈오리를 한 번만 공유
     } else {
       try { rtWs.close(); } catch (e) {}
     }
@@ -2123,12 +2516,26 @@ function handleRt(msg) {
       const st = normalizeStyle(p.style);
       setRoster(p.id, p.nick, st);
       ensureAvatar(p.id, p.nick || '밤비', st);
+      /* 새로 들어온 밤비가 나를 못 보고 지나치지 않도록, 내 정보와 위치를 바로 한 번 알린다.
+         reply 플래그가 붙은 hello에는 다시 답장하지 않아 무한 응답이 되지 않는다. */
+      if (rtJoined) {
+        if (!p.reply) rtHelloReply();
+        broadcastPos();
+      }
     } else if (ev === 'pos') {
       handlePos(p);
     } else if (ev === 'remove' && p.id != null) {
       removeFromTree(p.id);
     } else if (ev === 'snowball') {
       spawnRemoteSnowball(p);
+    } else if (ev === 'wave') {
+      /* 다른 밤비가 인사 — 그 아바타도 팔을 흔들고 머리 위에 같은 말풍선 */
+      const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
+      const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비', st);
+      if (a) {
+        a.waveT = 0;
+        showBubble(a.root, p.msg || WAVE_MSGS[0]);
+      }
     } else if (ev === 'snowman') {
       if (typeof p.x === 'number' && typeof p.z === 'number') {
         makePlayerSnowman(p.x, p.z, Number(p.rot) || 0, p.scarf, p.nick, false, p.species);
@@ -2138,6 +2545,15 @@ function handleRt(msg) {
       if (typeof p.x === 'number' && typeof p.z === 'number') {
         const target = world.snowmen.find((sm) => Math.hypot(sm.center.x - p.x, sm.center.z - p.z) < 1.2);
         if (target) world.meltSnowman(target);
+      }
+    } else if (ev === 'snowduck') {
+      if (typeof p.x === 'number' && typeof p.z === 'number') {
+        spawnSnowDuck(p.x, p.z, Number(p.rot) || 0, false);
+      }
+    } else if (ev === 'snowduck-gone') {
+      if (typeof p.x === 'number' && typeof p.z === 'number') {
+        const target = (world.ducks || []).find((d) => Math.hypot(d.center.x - p.x, d.center.z - p.z) < 0.9);
+        if (target) world.meltSnowDuck(target);
       }
     } else if (ev === 'ornament' && p.ornament) {
       const item = parseRow(p.ornament);
@@ -2187,6 +2603,21 @@ function rtHello() {
   paintWhoList();
 }
 
+/* hello 에 대한 1회성 답장 — 상대는 reply:true 라 다시 답장하지 않는다 */
+function rtHelloReply() {
+  if (!rtJoined) return;
+  rtSend({
+    topic: RT_TOPIC,
+    event: 'broadcast',
+    payload: {
+      type: 'broadcast',
+      event: 'hello',
+      payload: { id: myId, nick: myNick, style: myStyleState, reply: true },
+    },
+    ref: null,
+  });
+}
+
 function broadcast(event, payload) {
   if (!rtJoined) return;
   rtSend({
@@ -2224,7 +2655,14 @@ function syncPresence(payload) {
     setRoster(id, meta.nick, st);
     ensureAvatar(id, meta.nick || '밤비', st);
   }
-  for (const id of [...others.keys()]) if (!seen.has(id)) removeAvatar(id);
+  const now = performance.now();
+  for (const id of [...others.keys()]) {
+    if (seen.has(id)) continue;
+    /* presence 목록이 잠깐 비어도, 방금까지 위치를 보낸 밤비는 지우지 않는다 (5초) */
+    const a = others.get(id);
+    if (a && now - (a.last || 0) < 5000) continue;
+    removeAvatar(id);
+  }
   paintOnline();
 }
 
@@ -2451,6 +2889,9 @@ btnSnow.addEventListener('click', (e) => { e.stopPropagation(); throwSnowball();
 if (btnSnowman) {
   btnSnowman.addEventListener('click', (e) => { e.stopPropagation(); buildMySnowman(); });
 }
+if (btnWave) {
+  btnWave.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); doWave(); });
+}
 if (btnDismount) {
   btnDismount.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -2467,7 +2908,7 @@ function updatePlayer(dt, t) {
     return;
   }
   if (state.mode === 'ride') {
-    animateDeer(deer, dt, t, { moving: false, speed: 0, riding: true });
+    animateDeer(deer, dt, t, { moving: false, speed: 0, riding: true, waving: waveAmountOf(wave.t) });
     return;
   }
 
@@ -2546,6 +2987,7 @@ function updatePlayer(dt, t) {
     roastT: roast.active ? roast.t / roast.limit : 0,
     golden: roast.active && roast.ready,
     eating: eat.active ? eat.t / eat.dur : 0,
+    waving: waveAmountOf(wave.t),
   });
 
   if (player.moving && Math.random() < dt * 5) {
@@ -2616,9 +3058,14 @@ function updateOthers(dt, t) {
     a.root.rotation.y = a.yaw;
     a.moving = moved > 0.25;
     a.speed = lerp(a.speed, a.moving ? Math.min(moved, 5) : 0, 1 - Math.exp(-8 * dt));
+    if (a.waveT != null) {
+      a.waveT += dt;
+      if (a.waveT >= WAVE_DUR) a.waveT = null;
+    }
     animateDeer(a.deer, dt, t, {
       moving: a.moving, speed: a.speed,
       riding: a.act === 'ride', roasting: a.act === 'roast',
+      waving: waveAmountOf(a.waveT),
     });
   });
 }
@@ -2955,6 +3402,8 @@ renderer.setAnimationLoop(() => {
   updateRide(dt);
   updateRoast(dt);
   updateEat(dt);
+  updateWave(dt);
+  updateBubbles(dt);
   updateSnowballs(dt);
   updateFlakes(dt);
   updateParticles(dt);
@@ -2974,23 +3423,86 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
+/* ------ 화면 복귀 / 네트워크 복구: 끊긴 소켓은 바로 다시 잇고, 살아 있으면 존재를 다시 알린다 */
+function wakeRealtime() {
+  if (rtStopped || !state.started) return;
+  if (document.hidden) return;
+  const open = !!rtWs && rtWs.readyState === 1;
+  if (!open) {
+    rtJoined = false;
+    rtAttempts = 0;
+    clearTimeout(rtRetryTimer);
+    try { if (rtWs) rtWs.close(); } catch (e) {}
+    rtConnect();
+    return;
+  }
+  if (!rtJoined) return;
+  rtTrackPresence();
+  rtHelloReply();          // 내가 여기 있다고 한 번 알림
+  broadcastPos();
+  paintOnline();
+}
+
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) clock.getDelta();
+  if (!document.hidden) {
+    clock.getDelta();
+    wakeRealtime();
+  }
 });
+window.addEventListener('pageshow', () => { if (!document.hidden) wakeRealtime(); });
+window.addEventListener('online', wakeRealtime);
 
 /* ------------------------------------------------------------------ 시작 시 데이터 */
 let introStyle = { ...myStyle };
 let sfxCtx = null;
+let sfxOut = null;          // 모든 효과음이 지나가는 마스터 게인 → 컴프레서
+
+/* iOS Safari는 화면 녹화 중 오디오 세션이 바뀌면 소리가 찢어지기 쉬워서
+   latencyHint 'playback' 으로 여유 있게 열고, 지원하지 않으면 기본값으로 연다. */
+function makeSfxCtx() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  try { return new AC({ latencyHint: 'playback' }); } catch (e) {}
+  try { return new AC(); } catch (e) { return null; }
+}
+
+function buildSfxBus(ctx) {
+  const out = ctx.createGain();
+  out.gain.value = 0.5;                       // 전체 효과음 볼륨 여유
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -14;                 // 피크만 눌러 1.0 클리핑 방지
+  comp.knee.value = 18;
+  comp.ratio.value = 8;
+  comp.attack.value = 0.004;
+  comp.release.value = 0.18;
+  out.connect(comp);
+  comp.connect(ctx.destination);
+  return out;
+}
+
+function ensureSfx() {
+  if (!sfxCtx) {
+    sfxCtx = makeSfxCtx();
+    if (!sfxCtx) return null;
+    sfxOut = buildSfxBus(sfxCtx);
+  }
+  if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
+  return sfxCtx;
+}
+
+/* 효과음 연결 지점 — 마스터 버스를 거치게 해 녹화·동시 재생에서도 안 찢어진다 */
+function sfxBusOf(ctx) {
+  return (ctx && ctx === sfxCtx && sfxOut) ? sfxOut : ctx.destination;
+}
+
 function playCharPickSfx(species) {
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!sfxCtx) sfxCtx = new AC();
-    if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
-    const now = sfxCtx.currentTime;
+    const ctx = ensureSfx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
     const base = { deer: 587.33, cat: 659.25, dog: 523.25, mouse: 739.99 }[species] || 620;
-    const osc = sfxCtx.createOscillator();
-    const g = sfxCtx.createGain();
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(base, now);
     osc.frequency.exponentialRampToValueAtTime(base * 1.48, now + 0.085);
@@ -2998,7 +3510,7 @@ function playCharPickSfx(species) {
     g.gain.linearRampToValueAtTime(0.16, now + 0.014);
     g.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
     osc.connect(g);
-    g.connect(sfxCtx.destination);
+    g.connect(sfxBusOf(ctx));
     osc.start(now);
     osc.stop(now + 0.16);
   } catch {}
@@ -3007,11 +3519,7 @@ function playCharPickSfx(species) {
 function sfxReady() {
   try {
     if (!musicOn) return null;   // 상단 소리 끔(🔇)이면 효과음도 울리지 않는다
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    if (!sfxCtx) sfxCtx = new AC();
-    if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
-    return sfxCtx;
+    return ensureSfx();
   } catch (e) { return null; }
 }
 
@@ -3049,7 +3557,7 @@ function playStepSfx(k = 1) {
   src.connect(bp);
   bp.connect(hp);
   hp.connect(g);
-  g.connect(ctx.destination);
+  g.connect(sfxBusOf(ctx));
   src.start(now);
   src.stop(now + dur + 0.03);
 }
@@ -3069,7 +3577,7 @@ function playOrnChime() {
     g.gain.linearRampToValueAtTime(i === 3 ? 0.05 : 0.038, t0 + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.62);
     osc.connect(g);
-    g.connect(ctx.destination);
+    g.connect(sfxBusOf(ctx));
     osc.start(t0);
     osc.stop(t0 + 0.66);
   });
@@ -3089,7 +3597,7 @@ function playPickSfx() {
   g.gain.linearRampToValueAtTime(0.045, now + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0004, now + 0.16);
   osc.connect(g);
-  g.connect(ctx.destination);
+  g.connect(sfxBusOf(ctx));
   osc.start(now);
   osc.stop(now + 0.18);
 }
@@ -3108,9 +3616,31 @@ function playPopSfx() {
   g.gain.linearRampToValueAtTime(0.085, now + 0.014);
   g.gain.exponentialRampToValueAtTime(0.0005, now + 0.26);
   osc.connect(g);
-  g.connect(ctx.destination);
+  g.connect(sfxBusOf(ctx));
   osc.start(now);
   osc.stop(now + 0.28);
+}
+
+/* 삑삑! — 눈오리를 톡 놓았을 때 */
+function playQuackSfx() {
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [0, 0.095].forEach((off, i) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'square';
+    const f = 640 - i * 110;
+    osc.frequency.setValueAtTime(f, now + off);
+    osc.frequency.exponentialRampToValueAtTime(f * 0.7, now + off + 0.075);
+    g.gain.setValueAtTime(0.0001, now + off);
+    g.gain.linearRampToValueAtTime(0.03, now + off + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0004, now + off + 0.1);
+    osc.connect(g);
+    g.connect(sfxBusOf(ctx));
+    osc.start(now + off);
+    osc.stop(now + off + 0.11);
+  });
 }
 
 /* 냠냠 — 짧고 귀여운 세 번 오물오물 */
@@ -3129,7 +3659,7 @@ function playEatSfx() {
     g.gain.linearRampToValueAtTime(0.13, now + off + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0008, now + off + 0.15);
     osc.connect(g);
-    g.connect(ctx.destination);
+    g.connect(sfxBusOf(ctx));
     osc.start(now + off);
     osc.stop(now + off + 0.17);
   });
@@ -3142,7 +3672,7 @@ function playEatSfx() {
   sg.gain.linearRampToValueAtTime(0.06, now + 0.45);
   sg.gain.exponentialRampToValueAtTime(0.0008, now + 0.68);
   spark.connect(sg);
-  sg.connect(ctx.destination);
+  sg.connect(sfxBusOf(ctx));
   spark.start(now + 0.42);
   spark.stop(now + 0.7);
 }
@@ -3162,7 +3692,7 @@ function playGoldenSfx() {
     g.gain.linearRampToValueAtTime(0.07, now + off + 0.014);
     g.gain.exponentialRampToValueAtTime(0.0006, now + off + 0.32);
     osc.connect(g);
-    g.connect(ctx.destination);
+    g.connect(sfxBusOf(ctx));
     osc.start(now + off);
     osc.stop(now + off + 0.34);
   });
@@ -3190,6 +3720,7 @@ paintCounts();
 paintSnow();
 buildFlakes();
 paintCharRow();
+restoreMySnow();          // 나갔다 들어와도 내 눈사람·눈오리는 그대로
 if (!SKIP.has('orn')) loadOrnaments();
 stopAt(4);
 if (introNick) {
@@ -3231,6 +3762,21 @@ window.__WT = {
   buildSnowman: buildMySnowman,
   makePlayerSnowman,
   meltMySnowman, pickSnowmanAt,
+  spawnSnowDuck, tapSnowDuckGround, trimDucks,
+  wave: doWave,
+  waveState: wave,
+  bubbles,
+  showBubble,
+  savedSnowmen: () => lsLoad(LS_SNOWMEN),
+  savedDucks: () => lsLoad(LS_DUCKS),
+  restoreMySnow,
+  audioDebug: () => ({
+    ctx: !!sfxCtx, state: sfxCtx ? sfxCtx.state : null, bus: !!sfxOut,
+    latency: sfxCtx ? sfxCtx.baseLatency : null,
+    musicOn, musicVol: audio ? audio.volume : null,
+  }),
+  getMySnowmen: () => (world.snowmen || []).filter((s) => s.mine && s.melting == null).length,
+  getDucks: () => (world.ducks || []).filter((d) => d.melting == null).length,
   spawnRemoteSnowball,
   snowballs,
   flakes,
@@ -3243,6 +3789,8 @@ window.__WT = {
       updateRide(dt);
       updateRoast(dt);
       updateEat(dt);
+      updateWave(dt);
+      updateBubbles(dt);
       updateSnowballs(dt);
       updateFlakes(dt);
       updateParticles(dt);
@@ -3256,6 +3804,11 @@ window.__WT = {
   ready: true,
   isRealtime: () => rtJoined,
   rt: () => ({ joined: rtJoined, others: others.size, roster: roster.size }),
+  /* 검증용: 실시간 수신 경로에 가짜 브로드캐스트 메시지를 넣는다 */
+  feedRt: (event, payload, id) => handleRt({
+    event: 'broadcast',
+    payload: { event, payload: { id: id || 'wtTESTBUDDY', ...payload } },
+  }),
   addTestOrnament(item) {
     const it = parseRow({ ...item, id: item.id || 'test-' + Date.now(), created_at: new Date().toISOString() });
     addToTree(it, true);

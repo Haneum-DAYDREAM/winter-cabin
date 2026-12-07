@@ -581,11 +581,303 @@ export function createOrnamentPreview(shape, colorKey, pattern) {
   return group;
 }
 
+/* ------------------------------------------------------------------ 눈사람
+   밤비·고양이·강아지·쥐양이를 눈으로 그대로 빚은 2등신 눈사람.
+   characters.js 의 캐릭터 비율(큰 머리 + 아담한 몸통)과 얼굴(까만 조약돌 눈 +
+   좁은 미간 + 작은 코·미소 + 분홍 볼터치)을 눈 질감으로 옮겼다. */
+export const SNOWMAN_HEAD_Y = 1.20;
+
+const _smRes = (() => {
+  let cache = null;
+  return () => {
+    if (cache) return cache;
+    const snow = new THREE.MeshStandardMaterial({
+      color: 0xf0f6ff, roughness: 0.6, metalness: 0.03,
+      emissive: new THREE.Color(0x33587e), emissiveIntensity: 0.17,
+    });
+    const snowCool = new THREE.MeshStandardMaterial({
+      color: 0xe7f1ff, roughness: 0.66, metalness: 0.02,
+      emissive: new THREE.Color(0x33587e), emissiveIntensity: 0.17,
+    });
+    const snowBright = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.52, metalness: 0.02,
+      emissive: new THREE.Color(0x4a6d92), emissiveIntensity: 0.22,
+    });
+    const pebble = new THREE.MeshStandardMaterial({ color: 0x1b1512, roughness: 0.18, metalness: 0.08 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x2b201a, roughness: 0.42, metalness: 0.02 });
+    const glint = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const pink = new THREE.MeshStandardMaterial({ color: 0xf6b6c4, roughness: 0.9, metalness: 0 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x6b4527, roughness: 0.9, metalness: 0 });
+    const antlerMat = new THREE.MeshStandardMaterial({ color: 0x8d6647, roughness: 0.86, metalness: 0 });
+
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g2 = c.getContext('2d');
+    const gr = g2.createRadialGradient(32, 32, 1, 32, 32, 31);
+    gr.addColorStop(0, 'rgba(247,152,172,.72)');
+    gr.addColorStop(0.55, 'rgba(247,152,172,.34)');
+    gr.addColorStop(1, 'rgba(247,152,172,0)');
+    g2.fillStyle = gr;
+    g2.fillRect(0, 0, 64, 64);
+    const blushTex = new THREE.CanvasTexture(c);
+    blushTex.colorSpace = THREE.SRGBColorSpace;
+    const blush = new THREE.MeshBasicMaterial({
+      map: blushTex, transparent: true, depthWrite: false, opacity: 0.92,
+    });
+    const sparkle = new THREE.MeshBasicMaterial({
+      map: blushTex, color: 0xffffff, transparent: true, depthWrite: false,
+      opacity: 0.55, blending: THREE.AdditiveBlending,
+    });
+
+    const beak = new THREE.MeshStandardMaterial({ color: 0xf0a04c, roughness: 0.55, metalness: 0, emissive: new THREE.Color(0x6b3a12), emissiveIntensity: 0.16 });
+    cache = { snow, snowCool, snowBright, pebble, dark, glint, pink, wood, antlerMat, blush, sparkle, beak };
+    return cache;
+  };
+})();
+
+export function buildSnowman(opt = {}) {
+  const sp = ['deer', 'cat', 'dog', 'mouse'].includes(opt.species) ? opt.species : 'deer';
+  const s = opt.scale || 1;
+  const scarfHex = opt.scarf != null ? opt.scarf : 0xc2463c;
+  const M = _smRes();
+
+  const out = new THREE.Group();
+  const g = new THREE.Group();          // 눈사람 몸 전체 (배율은 여기에)
+  g.scale.setScalar(s);
+  out.add(g);
+
+  const HEAD_R = 0.58;
+  const HEAD_Y = SNOWMAN_HEAD_Y;
+  const BODY_R = 0.45;
+  const BODY_Y = 0.48;
+
+  const put = (geo, mat, x, y, z, parent = g) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = false;
+    parent.add(m);
+    return m;
+  };
+  const ball = (r, mat, x, y, z, sx2 = 1, sy2 = 1, sz2 = 1, seg = 20, parent = g) => {
+    const m = put(new THREE.SphereGeometry(r, seg, Math.max(10, seg - 4)), mat, x, y, z, parent);
+    m.scale.set(sx2, sy2, sz2);
+    return m;
+  };
+
+  // ---- 발밑 눈더미 ----
+  const drift = put(
+    new THREE.SphereGeometry(0.86, 18, 10),
+    new THREE.MeshStandardMaterial({ color: 0xe4effc, roughness: 0.92, metalness: 0 }),
+    0, -0.035, 0
+  );
+  drift.scale.set(1, 0.1, 1);
+
+  // ---- 2등신: 아담하고 통통한 몸통 + 커다란 눈 머리 ----
+  const body = ball(BODY_R, M.snow, 0, BODY_Y, 0, 1.02, 0.99, 0.96, 26);
+  const head = ball(HEAD_R, M.snow, 0, HEAD_Y, 0, 1.02, 0.98, 1.0, 30);
+  body.name = 'snowBody';
+  head.name = 'snowHead';
+
+  // ---- 얼굴: 초롱초롱한 조약돌 눈 + 흰 빛 반사 ----
+  const EYE_X = 0.16;
+  const EYE_Y = HEAD_Y + 0.03;
+  const EYE_R = 0.077;          // 조금 작고 앙증맞게
+  for (const sx of [-1, 1]) {
+    const eye = ball(EYE_R, M.pebble, sx * EYE_X, EYE_Y, 0.535, 1.0, 1.14, 0.72, 20);
+    eye.rotation.z = sx * -0.06;
+    const g1 = ball(0.0225, M.glint, sx * EYE_X - 0.0225, EYE_Y + 0.047, 0.588, 1, 1, 1, 10);
+    g1.castShadow = false;
+    const g2 = ball(0.0112, M.glint, sx * EYE_X + 0.024, EYE_Y - 0.022, 0.590, 1, 1, 1, 8);
+    g2.castShadow = false;
+  }
+
+  // ---- 작은 까만 코 + 소곤한 미소 ----
+  const nose = ball(0.041, M.dark, 0, HEAD_Y - 0.052, 0.576, 1.2, 0.82, 0.68, 14);
+  nose.rotation.x = 0.1;
+  const smile = put(
+    new THREE.TorusGeometry(0.05, 0.0095, 6, 18, Math.PI - 0.5),
+    M.dark, 0, HEAD_Y - 0.083, 0.552
+  );
+  smile.rotation.set(-0.16, 0, Math.PI + 0.25);
+
+  // ---- 연한 분홍 볼터치 (살짝 얹은 눈 위 물감) ----
+  for (const sx of [-1, 1]) {
+    const bx = sx * 0.285;
+    const by = HEAD_Y - 0.088;
+    const bz = Math.sqrt(Math.max(0.0001, HEAD_R * HEAD_R - bx * bx - (by - HEAD_Y) ** 2));
+    const blush = put(new THREE.CircleGeometry(0.105, 20), M.blush, bx, by, bz + 0.006);
+    blush.lookAt(new THREE.Vector3(bx * 2, HEAD_Y + (by - HEAD_Y) * 2, bz * 2));
+    blush.castShadow = false;
+    blush.renderOrder = 2;
+  }
+
+  // ---- 종별 눈 귀 / 뿔 ----
+  if (sp === 'deer') {
+    // 눈으로 빚은 사슴 귀 + 작은 나뭇가지 뿔 + 이마의 흰 점
+    for (const sx of [-1, 1]) {
+      const earG = new THREE.Group();
+      earG.position.set(sx * 0.455, HEAD_Y + 0.33, 0.04);
+      earG.rotation.set(-0.22, 0, sx * 0.82);
+      g.add(earG);
+      ball(0.26, M.snow, 0, 0, 0, 0.56, 1.42, 0.36, 18, earG);
+      ball(0.175, M.pink, 0, 0.008, 0.085, 0.44, 1.24, 0.14, 14, earG);
+
+      const antler = put(new THREE.CapsuleGeometry(0.021, 0.20, 4, 8), M.antlerMat, sx * 0.175, HEAD_Y + 0.545, 0.04);
+      antler.rotation.z = sx * 0.36;
+      const fork = put(new THREE.CapsuleGeometry(0.0145, 0.075, 4, 7), M.antlerMat, sx * 0.252, HEAD_Y + 0.605, 0.04);
+      fork.rotation.z = sx * 1.02;
+    }
+    for (const [dx, dy, r] of [[0, 0.185, 0.028], [-0.088, 0.143, 0.021], [0.088, 0.143, 0.021]]) {
+      const px = dx, py = HEAD_Y + dy;
+      const pz = Math.sqrt(Math.max(0.0001, HEAD_R * HEAD_R - px * px - dy * dy));
+      const dot = put(new THREE.CircleGeometry(r, 14), M.sparkle, px, py, pz + 0.005);
+      dot.lookAt(new THREE.Vector3(px * 2, HEAD_Y + (py - HEAD_Y) * 2, pz * 2));
+      dot.renderOrder = 2;
+    }
+  } else if (sp === 'cat') {
+    // 눈으로 빚은 뾰족 고양이 귀
+    const earShape = new THREE.Shape();
+    earShape.moveTo(-0.2, 0);
+    earShape.quadraticCurveTo(-0.16, 0.26, 0.0, 0.38);
+    earShape.quadraticCurveTo(0.16, 0.26, 0.2, 0);
+    earShape.closePath();
+    const earGeo = new THREE.ExtrudeGeometry(earShape, {
+      depth: 0.11, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 1,
+    });
+    const innerShape = new THREE.Shape();
+    innerShape.moveTo(-0.105, 0.035);
+    innerShape.quadraticCurveTo(-0.075, 0.17, 0.0, 0.25);
+    innerShape.quadraticCurveTo(0.075, 0.17, 0.105, 0.035);
+    innerShape.closePath();
+    const innerGeo = new THREE.ShapeGeometry(innerShape);
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Group();
+      ear.position.set(sx * 0.315, HEAD_Y + 0.40, -0.05);
+      ear.rotation.z = sx * 0.26;
+      ear.rotation.y = sx * 0.14;
+      g.add(ear);
+      const m = new THREE.Mesh(earGeo, M.snow);
+      ear.add(m);
+      const inn = new THREE.Mesh(innerGeo, M.pink);
+      inn.position.z = 0.148;
+      ear.add(inn);
+    }
+  } else if (sp === 'dog') {
+    // 물방울 모양으로 축 처진 통통한 눈 귀
+    const earPts = [
+      [0.0, 0.055], [0.048, 0.048], [0.082, 0.012], [0.106, -0.06], [0.130, -0.15],
+      [0.148, -0.24], [0.157, -0.32], [0.150, -0.40], [0.126, -0.45], [0.082, -0.49], [0.0, -0.515],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const earGeo = new THREE.LatheGeometry(earPts, 20);
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Group();
+      ear.position.set(sx * 0.375, HEAD_Y + 0.305, 0.18);
+      ear.rotation.z = sx * 0.40;
+      ear.rotation.x = -0.06;
+      g.add(ear);
+      const flap = new THREE.Mesh(earGeo, M.snowCool);
+      flap.scale.set(1.08, 1.22, 0.52);
+      ear.add(flap);
+    }
+  } else {
+    // 동글동글 크고 둥근 눈 귀
+    for (const sx of [-1, 1]) {
+      const ear = ball(0.295, M.snow, sx * 0.455, HEAD_Y + 0.385, -0.055, 1, 1, 0.32, 20);
+      ear.rotation.y = sx * -0.12;
+    }
+  }
+
+  // ---- 양옆 통통한 눈 팔 ----
+  for (const sx of [-1, 1]) {
+    const arm = ball(0.145, M.snow, sx * 0.43, BODY_Y + 0.12, 0.02, 0.8, 1.42, 0.74, 16);
+    arm.rotation.z = sx * 0.52;
+    ball(0.118, M.snow, sx * 0.555, BODY_Y - 0.075, 0.035, 1, 1, 0.94, 14);
+  }
+
+  // ---- 목도리 (내 목도리 색 그대로) ----
+  const scarfMat = new THREE.MeshStandardMaterial({ color: scarfHex, roughness: 0.9, metalness: 0 });
+  const scarf = put(new THREE.TorusGeometry(0.44, 0.125, 10, 26), scarfMat, 0, 0.845, 0);
+  scarf.rotation.x = Math.PI / 2 - 0.03;
+  scarf.scale.set(1, 1, 1.06);
+  const knot = ball(0.115, scarfMat, 0.235, 0.80, 0.315, 1.05, 0.95, 0.9, 14);
+  const tail = put(new THREE.BoxGeometry(0.165, 0.42, 0.085), scarfMat, 0.265, 0.615, 0.335);
+  tail.rotation.z = 0.16;
+  tail.rotation.x = -0.1;
+
+  out.userData.snowman = { species: sp, headY: HEAD_Y, scale: s };
+  void knot;
+  return out;
+}
+
+/* ------------------------------------------------------------------ 눈오리 (snow duck)
+   눈송이를 모으지 않고 빈 눈밭을 톡 누르면 뿅 하고 앉는 작은 눈오리.
+   동글 몸통 + 동글 머리 + 앙증맞은 주황 부리 · 꼬리 · 콕콕 까만 눈. */
+export const SNOWDUCK_MAX = 24;
+
+export function buildSnowDuck(opt = {}) {
+  const s = opt.scale || 1;
+  const M = _smRes();
+  const out = new THREE.Group();
+  const g = new THREE.Group();
+  g.scale.setScalar(s);
+  out.add(g);
+
+  const put = (geo, mat, x, y, z, parent = g) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = false;
+    parent.add(m);
+    return m;
+  };
+  const ball = (r, mat, x, y, z, sx2 = 1, sy2 = 1, sz2 = 1, seg = 18) => {
+    const m = put(new THREE.SphereGeometry(r, seg, Math.max(10, seg - 4)), mat, x, y, z);
+    m.scale.set(sx2, sy2, sz2);
+    return m;
+  };
+
+  // 발밑 눈더미 (아주 납작하게)
+  const drift = put(new THREE.SphereGeometry(0.27, 14, 8), M.snowCool, 0, -0.005, -0.02);
+  drift.scale.set(1, 0.11, 1.08);
+
+  // 동글 몸통 — 뒤로 길게, 엉덩이가 살짝 솟은 오리 몸
+  const body = ball(0.235, M.snow, 0, 0.195, -0.03, 1.0, 0.84, 1.3, 22);
+  body.rotation.x = -0.06;
+  // 동글 머리
+  ball(0.158, M.snow, 0, 0.415, 0.145, 1.0, 0.98, 1.0, 20);
+
+  // 꼬리 — 뒤로 총총 솟은 오리 꼬리 (끝은 동글)
+  const tail = put(new THREE.ConeGeometry(0.098, 0.19, 12), M.snow, 0, 0.305, -0.315);
+  tail.rotation.x = -1.0;
+  tail.scale.set(1, 1, 0.74);
+  ball(0.026, M.snow, 0, 0.355, -0.393, 1, 1, 1, 10);
+
+  // 날개 — 몸에 살짝 얹힌 동그란 눈 뭉치
+  for (const sx of [-1, 1]) {
+    const wing = ball(0.10, M.snowCool, sx * 0.17, 0.19, -0.02, 0.46, 0.74, 0.92, 14);
+    wing.rotation.z = sx * 0.2;
+  }
+
+  // 부리 — 앙증맞은 주황
+  const beak = put(new THREE.SphereGeometry(0.066, 14, 10), M.beak, 0, 0.398, 0.268);
+  beak.scale.set(1.02, 0.58, 1.3);
+  beak.rotation.x = 0.1;
+
+  // 콕콕 까만 눈
+  for (const sx of [-1, 1]) {
+    ball(0.028, M.pebble, sx * 0.075, 0.458, 0.262, 1, 1.05, 0.85, 10);
+    ball(0.010, M.glint, sx * 0.075 + 0.008, 0.470, 0.283, 1, 1, 1, 6);
+  }
+
+  out.userData.snowduck = true;
+  return out;
+}
+
 /* --------------------------------------------------------------- 월드 */
 export function buildWorld(scene, renderer) {
   const world = {
     interactives: {},
     snowmen: [],
+    ducks: [],
     fireLight: null,
     cabinLight: null,
     update: () => {},
@@ -764,6 +1056,7 @@ export function buildWorld(scene, renderer) {
     }));
     mesh.receiveShadow = true;
     scene.add(mesh);
+    world.snowField = mesh;
 
     const far = new THREE.Mesh(
       new THREE.CircleGeometry(270, 48),
@@ -1251,156 +1544,47 @@ export function buildWorld(scene, renderer) {
     const z = Number(opt.z) || 0;
     const y = groundHeight(x, z);
     const s = opt.scale || 1.0;
-    const g = new THREE.Group();
+    const g = buildSnowman(opt);
     g.position.set(x, y, z);
     g.rotation.y = opt.rot || 0;
     g.scale.setScalar(0.001);
     scene.add(g);
 
-    const snow = new THREE.MeshStandardMaterial({
-      color: 0xf7fbff, roughness: 0.44, metalness: 0.04,
-      emissive: new THREE.Color(0x3a6288), emissiveIntensity: 0.18,
-    });
-    const coal = new THREE.MeshStandardMaterial({ color: 0x181410, roughness: 0.8 });
-    const ball = (r, yy) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r * s, 20, 16), snow);
-      m.position.y = yy * s;
-      m.castShadow = true;
-      g.add(m);
-      return m;
-    };
-    ball(0.6, 0.58);
-    ball(0.44, 1.28);
-    ball(0.31, 1.84);
-
-    // 당근 코
-    const nose = new THREE.Mesh(
-      new THREE.ConeGeometry(0.072 * s, 0.33 * s, 8),
-      new THREE.MeshStandardMaterial({ color: 0xe87c2c, roughness: 0.62 })
-    );
-    nose.position.set(0, 1.84 * s, 0.46 * s);
-    nose.rotation.x = Math.PI / 2;
-    g.add(nose);
-
-    // 눈 · 웃음
-    for (const ex of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052 * s, 8, 6), coal);
-      eye.position.set(ex * 0.11 * s, 1.93 * s, 0.27 * s);
-      g.add(eye);
-    }
-    for (let i = 0; i < 3; i++) {
-      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.042 * s, 8, 6), coal);
-      btn.position.set(0, (1.42 - i * 0.2) * s, 0.42 * s);
-      g.add(btn);
-    }
-
-    // 나뭇가지 팔 + 잔가지 — 몸통에 붙어 바깥으로 뻗고, 잔가지는 팔 끝에 이어 붙인다
-    const armMat = new THREE.MeshStandardMaterial({ color: 0x6b4527, roughness: 0.9 });
-    const upY = new THREE.Vector3(0, 1, 0);
-    for (const sx of [-1, 1]) {
-      const anchor = new THREE.Vector3(sx * 0.42 * s, 1.26 * s, 0);
-      const aAng = 1.12;
-      const dir = new THREE.Vector3(sx * Math.sin(aAng), Math.cos(aAng), 0);
-      const armLen = 0.72 * s;
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.036 * s, 0.023 * s, armLen, 6), armMat);
-      arm.position.copy(anchor).addScaledVector(dir, armLen * 0.5);
-      arm.quaternion.setFromUnitVectors(upY, dir);
-      g.add(arm);
-
-      const tip = anchor.clone().addScaledVector(dir, armLen * 0.94);
-      const twigDir = new THREE.Vector3(sx * Math.cos(0.5), Math.sin(0.5), 0.18).normalize();
-      const twigLen = 0.3 * s;
-      const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.021 * s, 0.013 * s, twigLen, 5), armMat);
-      twig.position.copy(tip).addScaledVector(twigDir, twigLen * 0.45);
-      twig.quaternion.setFromUnitVectors(upY, twigDir);
-      g.add(twig);
-
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.048 * s, 8, 6), snow);
-      knob.position.copy(tip);
-      g.add(knob);
-    }
-
-    // 내 캐릭터를 닮은 눈 귀 · 뿔
-    const sp = opt.species || 'deer';
-    const earSnow = snow;
-    const innerPink = new THREE.MeshStandardMaterial({ color: 0xf3a9bd, roughness: 0.82, metalness: 0 });
-    if (sp === 'deer') {
-      for (const sx of [-1, 1]) {
-        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.115 * s, 10, 8), earSnow);
-        ear.scale.set(0.62, 1.3, 0.42);
-        ear.position.set(sx * 0.235 * s, 2.03 * s, -0.01 * s);
-        ear.rotation.z = sx * 0.52;
-        g.add(ear);
-        const antler = new THREE.Mesh(new THREE.CylinderGeometry(0.023 * s, 0.032 * s, 0.4 * s, 5), armMat);
-        antler.position.set(sx * 0.12 * s, 2.04 * s, -0.02 * s);
-        antler.rotation.z = sx * 0.26;
-        g.add(antler);
-        const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.013 * s, 0.021 * s, 0.19 * s, 5), armMat);
-        fork.position.set(sx * 0.2 * s, 2.16 * s, -0.02 * s);
-        fork.rotation.z = sx * 0.92;
-        g.add(fork);
-      }
-    } else if (sp === 'cat') {
-      for (const sx of [-1, 1]) {
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.135 * s, 0.34 * s, 4), earSnow);
-        ear.position.set(sx * 0.17 * s, 2.04 * s, 0);
-        ear.rotation.z = -sx * 0.2;
-        g.add(ear);
-        const inner = new THREE.Mesh(new THREE.ConeGeometry(0.072 * s, 0.2 * s, 4), innerPink);
-        inner.position.set(sx * 0.17 * s, 2.03 * s, 0.05 * s);
-        inner.rotation.z = -sx * 0.2;
-        g.add(inner);
-      }
-    } else if (sp === 'dog') {
-      for (const sx of [-1, 1]) {
-        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.12 * s, 10, 8), earSnow);
-        ear.scale.set(0.55, 1.55, 0.42);
-        ear.position.set(sx * 0.255 * s, 1.94 * s, 0);
-        ear.rotation.z = sx * 0.18;
-        g.add(ear);
-      }
-    } else {
-      for (const sx of [-1, 1]) {
-        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14 * s, 12, 10), earSnow);
-        ear.scale.set(1, 1, 0.3);
-        ear.position.set(sx * 0.245 * s, 2.0 * s, -0.02 * s);
-        g.add(ear);
-        const inner = new THREE.Mesh(new THREE.CircleGeometry(0.085 * s, 12), innerPink);
-        inner.position.set(sx * 0.245 * s, 2.0 * s, 0.032 * s);
-        g.add(inner);
-      }
-    }
-
-    // 내 목도리 색
-    const scarfHex = opt.scarf != null ? opt.scarf : 0xc2463c;
-    const scarfMat = new THREE.MeshStandardMaterial({ color: scarfHex, roughness: 0.88 });
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.36 * s, 0.095 * s, 7, 18), scarfMat);
-    scarf.position.y = 1.58 * s;
-    scarf.rotation.x = Math.PI / 2;
-    g.add(scarf);
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16 * s, 0.46 * s, 0.09 * s), scarfMat);
-    tail.position.set(0.27 * s, 1.36 * s, 0.24 * s);
-    tail.rotation.z = 0.22;
-    g.add(tail);
-
-    // 발밑 눈더미
-    const drift = new THREE.Mesh(
-      new THREE.SphereGeometry(1.0 * s, 14, 10),
-      new THREE.MeshStandardMaterial({ color: 0xeaf4ff, roughness: 0.92 })
-    );
-    drift.scale.set(1, 0.14, 1);
-    drift.position.y = -0.03;
-    g.add(drift);
-
     const rec = {
       group: g, scale: s, baseY: y, homeRot: g.rotation.y,
-      center: new THREE.Vector3(x, y + 1.15 * s, z),
-      head: new THREE.Vector3(x, y + 1.9 * s, z),
+      center: new THREE.Vector3(x, y + 0.55 * s, z),
+      head: new THREE.Vector3(x, y + 1.23 * s, z),
       hitT: 0, cooldown: 0, phase: Math.random() * Math.PI * 2,
-      pop: 0, mine: !!opt.mine, species: sp,
+      pop: 0, mine: !!opt.mine, species: opt.species || 'deer',
     };
     world.snowmen.push(rec);
     return g;
+  };
+
+  /* 눈오리 — 빈 눈밭을 톡 누르면 그 자리에 뿅 */
+  world.addSnowDuck = (opt = {}) => {
+    const x = Number(opt.x) || 0;
+    const z = Number(opt.z) || 0;
+    const y = groundHeight(x, z);
+    const s = opt.scale || 1;
+    const g = buildSnowDuck({ scale: s });
+    g.position.set(x, y, z);
+    g.rotation.y = opt.rot || 0;
+    g.scale.setScalar(0.001);
+    scene.add(g);
+    const rec = {
+      group: g, scale: s, baseY: y, homeRot: g.rotation.y,
+      center: new THREE.Vector3(x, y + 0.3 * s, z),
+      pop: 0, phase: Math.random() * Math.PI * 2, mine: !!opt.mine,
+    };
+    world.ducks.push(rec);
+    return rec;
+  };
+
+  world.meltSnowDuck = (rec) => {
+    if (!rec || rec.melting != null) return false;
+    rec.melting = 0;
+    return true;
   };
 
   /* 눈사람 치우기 — 살짝 녹아내린 뒤 사라진다 */
@@ -2423,6 +2607,26 @@ export function buildWorld(scene, renderer) {
       }
     });
     if (world.snowmen.some((s) => s.dead)) world.snowmen = world.snowmen.filter((s) => !s.dead);
+    // 눈오리
+    world.ducks.forEach((d) => {
+      if (d.melting != null) {
+        d.melting = Math.min(1, d.melting + dt * 2.2);
+        const k = Math.max(0.001, 1 - d.melting);
+        d.group.scale.setScalar(k);
+        d.group.position.y = d.baseY - d.melting * 0.22;
+        d.group.rotation.z = Math.sin(d.melting * 16) * 0.16 * k;
+        if (d.melting >= 1) { scene.remove(d.group); d.dead = true; }
+        return;
+      }
+      if (d.pop != null && d.pop < 1) {
+        d.pop = Math.min(1, d.pop + dt * 3.4);
+        const e = 1 - Math.pow(1 - d.pop, 3);
+        d.group.scale.setScalar(Math.max(0.001, e * (1 + 0.22 * Math.sin(d.pop * Math.PI))));
+      }
+      d.group.rotation.y = d.homeRot;
+      d.group.rotation.z = Math.sin(t * 1.7 + d.phase) * 0.022;
+    });
+    if (world.ducks.some((d) => d.dead)) world.ducks = world.ducks.filter((d) => !d.dead);
     // 축음기
     if (musicPlaying) world.gramophone.disc.rotation.y += dt * 4.2;
     // 오로라
