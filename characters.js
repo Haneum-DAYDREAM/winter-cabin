@@ -91,17 +91,27 @@ function faceTexture(species, furIdx) {
   g.ellipse(cx, cy + 10, 126, 118 * YS * 0.62, 0, 0, Math.PI * 2);
   g.fill();
 
-  // 볼터치
+  // 볼터치 — 광대(바깥 볼)까지 넓고 도톰하게, 두 겹(보드라운 넓은 판 + 진한 중심)
   for (const s2 of [-1, 1]) {
-    const bx = cx + s2 * 86;
-    const by = cy + 44;
-    const bg = g.createRadialGradient(bx, by, 2, bx, by, 42);
-    bg.addColorStop(0, 'rgba(246,160,174,0.55)');
-    bg.addColorStop(0.62, 'rgba(246,160,174,0.26)');
-    bg.addColorStop(1, 'rgba(246,160,174,0)');
+    const bx = cx + s2 * 56;
+    const by = cy + 42;
+    // 넓게 번지는 은은한 판
+    const bg2 = g.createRadialGradient(bx, by + 2, 4, bx, by + 2, 72);
+    bg2.addColorStop(0, 'rgba(247,172,186,0.22)');
+    bg2.addColorStop(0.55, 'rgba(247,172,186,0.12)');
+    bg2.addColorStop(1, 'rgba(247,172,186,0)');
+    g.fillStyle = bg2;
+    g.beginPath();
+    g.ellipse(bx, by + 2, 72, 54, 0, 0, Math.PI * 2);
+    g.fill();
+    // 중심 도톰한 볼터치
+    const bg = g.createRadialGradient(bx, by, 2, bx, by, 50);
+    bg.addColorStop(0, 'rgba(246,160,176,0.50)');
+    bg.addColorStop(0.55, 'rgba(246,164,179,0.28)');
+    bg.addColorStop(1, 'rgba(246,168,182,0)');
     g.fillStyle = bg;
     g.beginPath();
-    g.ellipse(bx, by, 42, 30 * YS * 0.7, 0, 0, Math.PI * 2);
+    g.ellipse(bx, by, 50, 38, 0, 0, Math.PI * 2);
     g.fill();
   }
 
@@ -132,14 +142,14 @@ function faceTexture(species, furIdx) {
     g.beginPath();
     g.arc(cx + 9, noseY + 26, 9, 0.05 * Math.PI, 0.95 * Math.PI);
     g.stroke();
-    g.strokeStyle = 'rgba(255,252,244,0.92)';
-    g.lineWidth = 2.8;
+    g.strokeStyle = 'rgba(255,252,244,0.96)';
+    g.lineWidth = 3.0;
     for (const s2 of [-1, 1]) {
       for (let k = 0; k < 2; k++) {
-        const y0 = noseY + 6 + k * 18;
+        const y0 = noseY + 4 + k * 17;
         g.beginPath();
-        g.moveTo(cx + s2 * 44, y0);
-        g.quadraticCurveTo(cx + s2 * 92, y0 - 6 + k * 4, cx + s2 * 134, y0 - 10 + k * 8);
+        g.moveTo(cx + s2 * 48, y0);
+        g.quadraticCurveTo(cx + s2 * 98, y0 - 7 + k * 4, cx + s2 * 146, y0 - 12 + k * 9);
         g.stroke();
       }
     }
@@ -168,14 +178,14 @@ function faceTexture(species, furIdx) {
     g.beginPath();
     g.arc(cx, noseY + 24, 10, 0.15 * Math.PI, 0.85 * Math.PI);
     g.stroke();
-    g.strokeStyle = 'rgba(255,252,244,0.85)';
-    g.lineWidth = 2.4;
+    g.strokeStyle = 'rgba(255,252,244,0.9)';
+    g.lineWidth = 2.5;
     for (const s2 of [-1, 1]) {
       for (let k = 0; k < 2; k++) {
         const y0 = noseY + k * 16;
         g.beginPath();
-        g.moveTo(cx + s2 * 42, y0);
-        g.lineTo(cx + s2 * 106, y0 - 6 + k * 6);
+        g.moveTo(cx + s2 * 46, y0);
+        g.lineTo(cx + s2 * 120, y0 - 8 + k * 7);
         g.stroke();
       }
     }
@@ -350,22 +360,24 @@ export function buildPet(style) {
   const ears = [];
   const spots = [];
 
-  // 반질반질 3D 구슬 눈 + 작은 하이라이트 2개
+  // 반질반질 3D 구슬 눈 + 작은 하이라이트 2개 (v7: 약 15% 크게, 간격 살짝 넓혀 광대 쪽을 채움)
   const matEye = new THREE.MeshStandardMaterial({ color: 0x1b1512, roughness: 0.18, metalness: 0.05 });
   const matGlint = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const eyeGap = 0.175;
+  const eyeGap = 0.186;
+  const eyeR = 0.121;
   for (const sx of [-1, 1]) {
-    const eye = ball(0.105, matEye, sx * eyeGap, 0.02, 0.545, head, 20);
-    eye.scale.set(1.0, 1.14, 0.7);
-    const g1 = ball(0.03, matGlint, sx * eyeGap - 0.028, 0.062, 0.605, head, 10);
+    const eye = ball(eyeR, matEye, sx * eyeGap, 0.02, 0.552, head, 20);
+    eye.scale.set(1.02, 1.12, 0.7);
+    const g1 = ball(0.033, matGlint, sx * eyeGap - 0.031, 0.069, 0.618, head, 10);
     g1.castShadow = false;
-    const g2 = ball(0.015, matGlint, sx * eyeGap + 0.03, -0.028, 0.605, head, 8);
+    const g2 = ball(0.017, matGlint, sx * eyeGap + 0.033, -0.031, 0.618, head, 8);
     g2.castShadow = false;
   }
-  // 도톰한 볼살
+  // 도톰한 볼살 — 광대 볼터치와 한 덩어리로 보이도록 살짝 분홍기 섞은 털색
+  const matCheek = soft(new THREE.Color(fur.body).lerp(new THREE.Color(0xf4a4b2), 0.38).getHex(), 0.95);
   for (const sx of [-1, 1]) {
-    const cheek = ball(0.2, matBody, sx * 0.3, -0.19, 0.27, head, 16);
-    cheek.scale.set(1.0, 0.82, 0.7);
+    const cheek = ball(0.212, matCheek, sx * 0.305, -0.183, 0.27, head, 16);
+    cheek.scale.set(1.03, 0.8, 0.72);
   }
   // 작은 주둥이
   const muzzle = ball(0.185, matLight, 0, -0.165, 0.41, head, 18);
@@ -436,18 +448,22 @@ export function buildPet(style) {
     }
     tailKind = 'cat';
   } else if (species === 'dog') {
+    // 물방울형 축 늘어진 귀 — 위는 좁고 아래로 갈수록 통통하고 둥글게
+    const earPts = [
+      [0.0, 0.055], [0.048, 0.048], [0.082, 0.012], [0.106, -0.06], [0.130, -0.15],
+      [0.148, -0.24], [0.157, -0.32], [0.150, -0.40], [0.126, -0.45], [0.082, -0.49], [0.0, -0.515],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const earGeo = new THREE.LatheGeometry(earPts, 20);
+    const earMat = soft(fur.dark, 0.94);
     for (const sx of [-1, 1]) {
       const ear = new THREE.Group();
-      ear.position.set(sx * 0.66, 0.06, 0.1);
-      ear.rotation.z = sx * 0.5;
-      ear.rotation.x = 0.08;
+      ear.position.set(sx * 0.42, 0.255, 0.235);
+      ear.rotation.z = sx * 0.52;
+      ear.rotation.x = -0.14;
       head.add(ear);
-      const outer = new THREE.Mesh(new THREE.CapsuleGeometry(0.125, 0.24, 6, 14), soft(fur.dark, 0.94));
-      outer.position.set(0, -0.2, 0);
-      outer.scale.set(1.25, 1, 0.8);
-      ear.add(outer);
-      const tip = ball(0.13, soft(fur.dark, 0.94), 0, -0.4, 0.01, ear, 12);
-      tip.scale.set(1.05, 0.8, 0.75);
+      const flap = new THREE.Mesh(earGeo, earMat);
+      flap.scale.set(1.2, 1.22, 0.72);
+      ear.add(flap);
       ears.push(ear);
     }
     tailKind = 'dog';
@@ -644,8 +660,9 @@ export function animateDeer(deer, dt, t, opts) {
   if (deer._earT < 0.25) twitch = Math.sin((0.25 - deer._earT) * 30) * 0.1;
   if (deer._earT < 0) deer._earT = 2.4 + Math.random() * 3.5;
   if (deer.ears && deer.ears.length === 2) {
-    const base = deer.species === 'deer' ? 0.62 : deer.species === 'cat' ? 0.28 : deer.species === 'dog' ? 0.34 : 0.2;
-    deer.ears[0].rotation.z = base + twitch;
-    deer.ears[1].rotation.z = -base - twitch;
+    const base = deer.species === 'deer' ? 0.62 : deer.species === 'cat' ? 0.28 : deer.species === 'dog' ? 0.52 : 0.2;
+    const sgn = deer.species === 'dog' ? -1 : 1;   // 강아지는 귀가 아래로 늘어져 있어 바깥으로 벌어지는 부호가 반대
+    deer.ears[0].rotation.z = sgn * (base + twitch);
+    deer.ears[1].rotation.z = -sgn * (base + twitch);
   }
 }

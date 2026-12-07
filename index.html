@@ -6,7 +6,10 @@
 <meta name="theme-color" content="#08111f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>한음의 크리스마스 트리 — 밤비즈 함께 꾸미기</title>
+<title>Haneum’s Christmas Tree — 한음의 크리스마스 트리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Gowun+Dodum&family=Jua&display=swap">
 <style>
   :root{
     --ink:#0b1526;
@@ -21,7 +24,9 @@
     --deep:#08111f;
     --safe-b: env(safe-area-inset-bottom, 0px);
     --safe-t: env(safe-area-inset-top, 0px);
-    --ui: 'Jua', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', sans-serif;
+    --ui: 'Gowun Dodum', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', sans-serif;
+    --round: 'Jua', 'Gowun Dodum', 'Pretendard', system-ui, 'Apple SD Gothic Neo', sans-serif;
+    --title: 'Fraunces', 'Playfair Display', Georgia, 'Times New Roman', serif;
     --hand: 'Gaegu', 'Nanum Pen', 'Pretendard', system-ui, sans-serif;
   }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -440,39 +445,40 @@
     align-items:center; justify-content:center; padding:calc(var(--safe-t) + 14px) 18px calc(var(--safe-b) + 16px);
     text-align:center; touch-action:manipulation; overflow-y:auto; -webkit-overflow-scrolling:touch;
     background:
-      radial-gradient(120% 75% at 50% 6%, rgba(34,70,56,.86) 0%, rgba(10,26,22,.94) 44%, rgba(4,9,12,.985) 100%);
+      radial-gradient(110% 80% at 50% 42%, rgba(16,42,34,.22) 0%, rgba(8,20,17,.44) 55%, rgba(4,9,12,.72) 100%);
     transition:opacity .8s ease, visibility .8s ease;
   }
   .intro.hide{ opacity:0; visibility:hidden; pointer-events:none; }
-  .scene-art{ width:min(54vw, 214px); height:auto; display:block; margin-bottom:0; filter:drop-shadow(0 18px 30px rgba(0,0,0,.5)); }
   .intro h1{
-    margin:0 0 6px; font-size:clamp(27px, 8vw, 38px); font-weight:400; letter-spacing:-0.01em;
-    color:#fff6e6; text-shadow:0 0 34px rgba(255,205,120,.28), 0 3px 0 rgba(0,0,0,.35);
+    margin:0 0 14px; font-family:var(--title); font-size:clamp(28px, 7.6vw, 38px); font-weight:600;
+    letter-spacing:.004em; line-height:1.14;
+    color:#fff6e6; text-shadow:0 0 34px rgba(255,205,120,.34), 0 3px 12px rgba(0,0,0,.55);
   }
-  .intro .sub{ margin:0 0 16px; font-size:12.5px; line-height:1.65; color:#b8cfc1; letter-spacing:.02em; }
+  .intro h1 .apos{ color:#ffd9a0; }
+  .intro .sub{ margin:0 0 26px; font-size:13px; line-height:1.7; color:#dceae2; letter-spacing:.02em; text-shadow:0 1px 8px rgba(0,0,0,.6); }
   .intro .sub em{ font-style:normal; color:#ffd9a0; }
   .intro-nick{
-    display:flex; align-items:center; gap:8px; margin-bottom:8px;
-    padding:5px 8px 5px 13px; border-radius:14px;
-    background:rgba(12,30,24,.7); border:1px solid rgba(200,230,210,.18);
-    font-size:11px; color:#a9c6b6;
+    display:flex; align-items:center; gap:10px; margin-bottom:22px;
+    padding:7px 12px 7px 16px; border-radius:14px;
+    background:rgba(10,24,20,.68); backdrop-filter:blur(8px); border:1px solid rgba(200,230,210,.22);
+    font-size:12px; color:#b8d2c3;
   }
   .intro-pick-head{
-    display:flex; align-items:center; gap:8px; margin:2px 0 6px;
-    font-size:11px; color:#9fb9aa; letter-spacing:.06em;
+    display:flex; align-items:center; gap:10px; margin:0 0 12px;
+    font-family:var(--round); font-size:13px; color:#dceae2; letter-spacing:.02em; text-shadow:0 1px 6px rgba(0,0,0,.55);
   }
   .intro-shuffle{ padding:5px 10px 6px; font-size:10.5px; }
   .char-row{
-    display:flex; gap:7px; padding:3px 2px 8px; max-width:100%;
+    display:flex; gap:10px; padding:4px 4px 10px; margin-bottom:22px; max-width:100%;
     overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;
     touch-action:pan-x; scrollbar-width:none;
   }
   .char-row::-webkit-scrollbar{ display:none; }
   .char-card{
-    flex:0 0 auto; width:74px; padding:4px 2px 5px;
-    display:flex; flex-direction:column; align-items:center; gap:1px;
-    border-radius:14px; border:1px solid rgba(200,230,210,.16);
-    background:rgba(10,26,21,.66); color:#c9ddcf;
+    flex:0 0 auto; width:74px; height:74px; padding:6px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border-radius:16px; border:1px solid rgba(200,230,210,.22);
+    background:rgba(10,26,21,.64); backdrop-filter:blur(8px); color:#c9ddcf;
     font-family:var(--ui); font-size:10px; line-height:1.2;
     transition:border-color .15s, background .15s, transform .12s;
   }
@@ -483,28 +489,22 @@
   }
   .char-card:active{ transform:scale(.96); }
   .char-card svg{ display:block; }
+  .char-card img{ display:block; width:60px; height:60px; object-fit:contain; }
+  .char-card span{ font-family:var(--round); font-size:11px; }
   .intro-nick input{
     width:132px; border:none; background:transparent; outline:none; text-align:center;
-    font-family:var(--hand); font-size:17px; color:#fff3da;
+    font-family:var(--round); font-size:17px; color:#fff3da;
   }
   .enter{
     display:inline-flex; align-items:center; gap:9px;
     padding:15px 28px 16px; border-radius:16px; border:1px solid #eccb8f;
     background:linear-gradient(180deg,#d6a45a,#a8742f 62%,#875a22);
-    color:#3a2410; font-family:var(--ui); font-size:17px; letter-spacing:.02em;
+    color:#3a2410; font-family:var(--round); font-size:18px; letter-spacing:.02em;
     touch-action:manipulation; cursor:pointer;
     box-shadow:0 12px 26px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,244,214,.7), inset 0 -3px 6px rgba(0,0,0,.28);
     transition:transform .12s ease;
   }
   .enter:active{ transform:scale(.96); }
-  .chips{ display:flex; flex-direction:column; gap:6px; margin-top:16px; }
-  .chip{
-    display:flex; align-items:center; gap:7px; font-size:11.5px; color:#c3dccd;
-    padding:6px 13px; border-radius:999px;
-    background:rgba(12,30,24,.6); border:1px solid rgba(190,224,206,.16);
-  }
-  .chip span{ font-size:13px; }
-  .intro .foot{ margin-top:14px; font-size:10.5px; color:#7f9a8c; letter-spacing:.06em; }
 
   /* ---------------- 실패 ---------------- */
   .fail{
@@ -529,7 +529,6 @@
   @media (max-height: 640px){
     .scene-art{ width:min(52vw, 200px); }
     .intro h1{ font-size:24px; }
-    .chips{ display:none; }
   }
 </style>
 </head>
@@ -654,126 +653,15 @@
 
 <!-- 시작 화면 -->
 <div id="intro" class="intro">
-  <svg class="scene-art" viewBox="0 0 320 210" aria-hidden="true">
-    <defs>
-      <radialGradient id="gHalo" cx="50%" cy="50%" r="52%">
-        <stop offset="0%" stop-color="#ffe2a4" stop-opacity=".55"/>
-        <stop offset="55%" stop-color="#ffc46a" stop-opacity=".16"/>
-        <stop offset="100%" stop-color="#ffc46a" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="gTree" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#2c6b4d"/>
-        <stop offset="100%" stop-color="#153b2b"/>
-      </linearGradient>
-      <linearGradient id="gSnow" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#f4f9ff"/>
-        <stop offset="100%" stop-color="#c2d6ee"/>
-      </linearGradient>
-      <linearGradient id="gFur" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#cf9a63"/>
-        <stop offset="100%" stop-color="#a9713f"/>
-      </linearGradient>
-    </defs>
-    <circle cx="160" cy="74" r="92" fill="url(#gHalo)"/>
-    <!-- 눈 내리는 밤 -->
-    <g fill="#ffffff" opacity=".8">
-      <circle cx="30" cy="40" r="1.6"/><circle cx="68" cy="22" r="1.2"/><circle cx="118" cy="30" r="1.4"/>
-      <circle cx="262" cy="34" r="1.5"/><circle cx="296" cy="66" r="1.2"/><circle cx="240" cy="14" r="1.1"/>
-      <circle cx="22" cy="96" r="1.3"/><circle cx="300" cy="112" r="1.4"/><circle cx="86" cy="62" r="1"/>
-    </g>
-    <!-- 트리 -->
-    <g>
-      <polygon points="160,24 191,84 129,84" fill="url(#gTree)"/>
-      <polygon points="160,54 203,124 117,124" fill="url(#gTree)"/>
-      <polygon points="160,88 217,166 103,166" fill="url(#gTree)"/>
-      <g fill="#eef7ff" opacity=".85">
-        <polygon points="133,84 160,50 187,84 160,78"/>
-        <polygon points="121,124 160,86 199,124 160,116"/>
-      </g>
-      <rect x="152" y="164" width="16" height="18" rx="2" fill="#6b4426"/>
-      <!-- 별 -->
-      <g transform="translate(160,22)">
-        <path d="M0 -13 L3.4 -4.2 L12.5 -4.2 L5.2 1.6 L7.8 10.6 L0 5 L-7.8 10.6 L-5.2 1.6 L-12.5 -4.2 L-3.4 -4.2 Z" fill="#ffe1a0"/>
-        <circle cx="0" cy="0" r="16" fill="#ffe1a0" opacity=".22"/>
-      </g>
-      <!-- 오너먼트 -->
-      <circle cx="139" cy="99" r="4" fill="#d93a34"/>
-      <circle cx="182" cy="110" r="4.4" fill="#e9b64b"/>
-      <circle cx="150" cy="140" r="5" fill="#7fc8ea"/>
-      <circle cx="188" cy="149" r="4.2" fill="#f18fba"/>
-      <circle cx="128" cy="155" r="4.4" fill="#7fd8b6"/>
-      <circle cx="170" cy="132" r="3.4" fill="#d3dcec"/>
-      <g fill="#fff8e2">
-        <circle cx="160" cy="112" r="1.5"/><circle cx="145" cy="126" r="1.4"/>
-        <circle cx="178" cy="126" r="1.4"/><circle cx="137" cy="146" r="1.4"/>
-        <circle cx="196" cy="138" r="1.4"/>
-      </g>
-    </g>
-    <!-- 눈언덕 -->
-    <path d="M-6 178 C40 158 86 166 128 174 C170 182 214 168 252 172 C282 175 306 180 326 176 L326 212 L-6 212 Z" fill="url(#gSnow)"/>
-    <!-- 밤비 -->
-    <g transform="translate(160 176)">
-      <!-- 목도리 -->
-      <ellipse cx="0" cy="2" rx="23" ry="8" fill="#c84a3e"/>
-      <path d="M8 4 l6 16 -8 2 -5 -15 z" fill="#c84a3e"/>
-      <!-- 몸 -->
-      <ellipse cx="0" cy="16" rx="24" ry="15" fill="url(#gFur)"/>
-      <ellipse cx="0" cy="18" rx="15" ry="10" fill="#f7e5cb" opacity=".9"/>
-      <!-- 다리 -->
-      <rect x="-15" y="26" width="6" height="14" rx="3" fill="#9a6539"/>
-      <rect x="-4" y="27" width="6" height="13" rx="3" fill="#9a6539"/>
-      <rect x="7" y="26" width="6" height="14" rx="3" fill="#9a6539"/>
-      <rect x="17" y="27" width="6" height="13" rx="3" fill="#9a6539"/>
-      <!-- 머리 -->
-      <g transform="translate(0 -16)">
-        <!-- 뿔 -->
-        <path d="M-9 -18 l-3 -10 M-9 -22 l-7 -3 M9 -18 l3 -10 M9 -22 l7 -3" stroke="#e2d2b2" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-        <!-- 귀 -->
-        <ellipse cx="-19" cy="-6" rx="7" ry="13" fill="url(#gFur)" transform="rotate(-22 -19 -6)"/>
-        <ellipse cx="19" cy="-6" rx="7" ry="13" fill="url(#gFur)" transform="rotate(22 19 -6)"/>
-        <ellipse cx="-19" cy="-6" rx="3.4" ry="8" fill="#f0b3b3" transform="rotate(-22 -19 -6)"/>
-        <ellipse cx="19" cy="-6" rx="3.4" ry="8" fill="#f0b3b3" transform="rotate(22 19 -6)"/>
-        <!-- 얼굴 -->
-        <ellipse cx="0" cy="0" rx="20" ry="18" fill="url(#gFur)"/>
-        <ellipse cx="0" cy="9" rx="12" ry="8.5" fill="#f7e5cb"/>
-        <!-- 점 -->
-        <circle cx="0" cy="-12" r="2.4" fill="#fff8ea" opacity=".95"/>
-        <circle cx="-7" cy="-14" r="1.9" fill="#fff8ea" opacity=".9"/>
-        <circle cx="7" cy="-14" r="1.9" fill="#fff8ea" opacity=".9"/>
-        <!-- 눈 -->
-        <ellipse cx="-8" cy="-2" rx="4.6" ry="5.2" fill="#2b1e15"/>
-        <ellipse cx="8" cy="-2" rx="4.6" ry="5.2" fill="#2b1e15"/>
-        <circle cx="-9.4" cy="-4" r="1.5" fill="#ffffff"/>
-        <circle cx="6.6" cy="-4" r="1.5" fill="#ffffff"/>
-        <!-- 코 -->
-        <ellipse cx="0" cy="7" rx="3.2" ry="2.4" fill="#2b1e15"/>
-        <path d="M0 9.5 v3" stroke="#2b1e15" stroke-width="1.6" stroke-linecap="round"/>
-        <!-- 볼 -->
-        <ellipse cx="-14" cy="5" rx="4" ry="2.6" fill="#f0b3b3" opacity=".75"/>
-        <ellipse cx="14" cy="5" rx="4" ry="2.6" fill="#f0b3b3" opacity=".75"/>
-      </g>
-      <!-- 꼬리 -->
-      <circle cx="-24" cy="12" r="6" fill="#f7e5cb"/>
-    </g>
-    <!-- 눈송이 앞쪽 -->
-    <g fill="#ffffff" opacity=".95">
-      <circle cx="52" cy="130" r="2"/><circle cx="270" cy="150" r="2.2"/><circle cx="96" cy="178" r="1.6"/>
-      <circle cx="232" cy="188" r="1.8"/><circle cx="200" cy="60" r="1.6"/>
-    </g>
-  </svg>
-  <h1>한음의 크리스마스 트리</h1>
+  <h1>Haneum<span class="apos">’</span>s<br>Christmas Tree</h1>
   <p class="sub">밤비즈가 <em>함께 꾸미는</em> 겨울 광장.<br>오너먼트에 메모를 달아 두고, 같이 트리를 반짝여요.</p>
-  <div class="intro-nick"><span>이름</span><input id="intro-nick" maxlength="12" placeholder="밤비 #0000"></div>
+  <div class="intro-nick"><span>이름</span><input id="intro-nick" maxlength="12" placeholder="닉네임 입력"></div>
   <div class="intro-pick-head">
     <span>내 캐릭터 고르기</span>
     <button type="button" id="char-shuffle" class="mini-btn intro-shuffle">🎲 섞기</button>
   </div>
   <div class="char-row" id="char-row"></div>
   <button id="intro-start" class="enter"><span>🎄</span> 광장으로 들어가기</button>
-  <div class="chips">
-    <div class="chip"><span>🎁</span> 가운데 트리를 눌러 오너먼트 달기 · 🦌 같이 접속한 밤비가 실시간으로 보여요</div>
-  </div>
-  <div class="foot">밤비즈 · 한음 크리스마스 3D 월드</div>
 </div>
 
 <div id="fail" class="fail">

@@ -1983,7 +1983,7 @@ function paintCharRow() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'char-card' + (styleKey(st) === styleKey(introStyle) ? ' on' : '');
-    b.innerHTML = `${petHeadSVG(st, 56)}<span>${SPECIES_EMOJI[p.species]} ${p.label}</span>`;
+    b.innerHTML = `<img class="char-thumb" src="assets/thumb_${p.species}.png" alt="${p.label}" width="60" height="60" draggable="false">`;
     b.addEventListener('click', () => { introStyle = st; paintCharRow(); });
     charRow.appendChild(b);
   }
@@ -2004,9 +2004,10 @@ paintCharRow();
 if (!SKIP.has('orn')) loadOrnaments();
 stopAt(4);
 if (introNick) {
-  introNick.value = myNick;
+  introNick.value = '';
   introNick.addEventListener('input', () => {
-    myNick = introNick.value.trim().slice(0, 12) || myNick;
+    const v = introNick.value.trim().slice(0, 12);
+    if (v) myNick = v;
   });
 }
 
