@@ -1,7 +1,7 @@
 /*
  * 캐릭터 — 밤비(아기사슴)·고양이·강아지·쥐양이 3D 모델과 애니메이션
  */
-import * as THREE from '../three.module.min.js';
+import * as THREE from './three.module.min.js';
 
 /* ------------------------------------------------------------------ 캐릭터(밤비·고양이·강아지·쥐양이) */
 export const SPECIES = ['deer', 'cat', 'dog', 'mouse'];
