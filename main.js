@@ -6,12 +6,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208k';
+} from './world.js?v=20261208l';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208k';
+} from './characters.js?v=20261208l';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -1229,7 +1229,7 @@ function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
 const LS_SNOWMEN = 'wc_my_snowmen_v1';
 const LS_DUCKS = 'wc_my_snowducks_v1';
 const LS_MAX = 40;
-const SNOW_TTL_MS = 2 * 60 * 60 * 1000;
+const SNOW_TTL_MS = 6 * 60 * 60 * 1000;
 
 /* 기기별 영구 식별자 — 서버에 올라간 눈사람이 '내 것'인지 알아보는 데 쓴다 */
 const LS_OWNER = 'wc_owner_id_v1';
