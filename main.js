@@ -6,12 +6,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208g';
+} from './world.js?v=20261208h';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208g';
+} from './characters.js?v=20261208h';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -1195,14 +1195,17 @@ function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
   return rec;
 }
 
-/* ---------------------------------------------- 내 눈사람·눈오리를 기기에 저장 (나갔다 들어와도 그대로) */
+/* ---------------------------------------------- 내 눈사람·눈오리를 기기에 저장 (12시간 유지) */
 const LS_SNOWMEN = 'wc_my_snowmen_v1';
 const LS_DUCKS = 'wc_my_snowducks_v1';
 const LS_MAX = 40;
+const SNOW_TTL_MS = 12 * 60 * 60 * 1000;
 function lsLoad(key) {
   try {
     const a = JSON.parse(localStorage.getItem(key) || '[]');
-    return Array.isArray(a) ? a : [];
+    if (!Array.isArray(a)) return [];
+    const now = Date.now();
+    return a.filter((e) => e && (!e.createdAt || (now - Number(e.createdAt) < SNOW_TTL_MS)));
   } catch (e) { return []; }
 }
 function lsSave(key, arr) {
@@ -1212,6 +1215,7 @@ function newSnowId(pre) { return pre + Date.now().toString(36) + Math.random().t
 
 function rememberSnowman(rec, data) {
   if (!rec) return null;
+  const now = Date.now();
   const entry = {
     id: newSnowId('s'),
     x: +Number(data.x).toFixed(2), z: +Number(data.z).toFixed(2),
@@ -1219,8 +1223,10 @@ function rememberSnowman(rec, data) {
     scarf: Number(data.scarf) || 0,
     nick: String(data.nick || myNick).slice(0, 12),
     species: data.species || myStyleState.species,
+    createdAt: now,
   };
   rec.snowId = entry.id;
+  rec.createdAt = now;
   const list = lsLoad(LS_SNOWMEN);
   list.push(entry);
   lsSave(LS_SNOWMEN, list);
@@ -1235,12 +1241,15 @@ function forgetSnowman(rec) {
 
 function rememberDuck(rec, data) {
   if (!rec) return null;
+  const now = Date.now();
   const entry = {
     id: newSnowId('d'),
     x: +Number(data.x).toFixed(2), z: +Number(data.z).toFixed(2),
     rot: +Number(data.rot || 0).toFixed(3),
+    createdAt: now,
   };
   rec.duckId = entry.id;
+  rec.createdAt = now;
   const list = lsLoad(LS_DUCKS);
   list.push(entry);
   lsSave(LS_DUCKS, list);
@@ -1253,17 +1262,21 @@ function forgetDuck(rec) {
   lsSave(LS_DUCKS, lsLoad(LS_DUCKS).filter((e) => !e || e.id !== id));
 }
 
-/* 페이지에 다시 들어오면 저장된 내 눈사람·눈오리를 조용히 되살린다 */
+/* 페이지에 다시 들어오면 저장된 내 눈사람·눈오리를 조용히 되살린다 (12시간 이내 것만) */
 function restoreMySnow() {
+  const now = Date.now();
   const kept = [];
   lsLoad(LS_SNOWMEN).forEach((e) => {
     if (!e || !isFinite(e.x) || !isFinite(e.z)) return;
+    if (!e.createdAt) e.createdAt = now;
+    if (now - Number(e.createdAt) >= SNOW_TTL_MS) return;
     const rec = makePlayerSnowman(
       Number(e.x), Number(e.z), Number(e.rot) || 0,
       Number(e.scarf) || SCARF_COLORS[0], e.nick || myNick, true, e.species || 'deer', { silent: true }
     );
     if (!rec) return;
     rec.snowId = e.id;
+    rec.createdAt = Number(e.createdAt);
     rec.shared = false;      // rtJoined 되면 다른 밤비에게 한 번 알린다
     kept.push(e);
   });
@@ -1272,9 +1285,12 @@ function restoreMySnow() {
   const keptD = [];
   lsLoad(LS_DUCKS).forEach((e) => {
     if (!e || !isFinite(e.x) || !isFinite(e.z)) return;
+    if (!e.createdAt) e.createdAt = now;
+    if (now - Number(e.createdAt) >= SNOW_TTL_MS) return;
     const rec = spawnSnowDuck(Number(e.x), Number(e.z), Number(e.rot) || 0, true, false);
     if (!rec) return;
     rec.duckId = e.id;
+    rec.createdAt = Number(e.createdAt);
     rec.shared = false;
     keptD.push(e);
   });
