@@ -1115,7 +1115,7 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208cr" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208cs" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1133,20 +1133,22 @@
 </script>
 
 <!-- 축음기 BGM 모드 선택 시트 -->
-<div class="sheet-bg" id="bgm-sheet">
-  <div class="sheet" style="max-width:340px;">
+<div id="bgm-sheet" class="sheet" role="dialog" aria-modal="true" aria-label="광장 배경음악 선택">
+  <div class="list-card" style="max-width:360px;">
     <div class="list-head" style="margin-bottom:8px;">
-      <h2>🎶 광장 배경음악 선택</h2>
-      <button class="close" data-close="bgm-sheet" type="button">✕</button>
+      <div>
+        <h2>🎶 광장 배경음악 선택</h2>
+        <p id="bgm-now" style="margin-top:4px;font-size:12px;color:#cfe2ff;">지금 재생 중: —</p>
+      </div>
+      <button class="xbtn" id="bgm-close-x" type="button" aria-label="닫기">✕</button>
     </div>
-    <p class="sub" id="bgm-now" style="margin-bottom:12px;">지금 재생 중: —</p>
     <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
-      <button class="btn pri" id="bgm-mode-haneum" type="button" style="width:100%;text-align:left;">🎤 한음이 노래만 (25곡 전곡 30초 이어듣기)</button>
-      <button class="btn sec" id="bgm-mode-carol" type="button" style="width:100%;text-align:left;">🎄 겨울 캐롤만 (오르골·재즈 3곡)</button>
+      <button class="btn pri" id="bgm-mode-haneum" type="button" style="width:100%;text-align:left;padding:12px 14px;">🎤 한음이 노래 (25곡 무한 반복)</button>
+      <button class="btn sec" id="bgm-mode-carol" type="button" style="width:100%;text-align:left;padding:12px 14px;">🎄 겨울 캐롤 · 피아노 (3곡 무한 반복)</button>
     </div>
     <div style="display:flex;gap:8px;">
       <button class="btn sec" id="bgm-next-btn" type="button" style="flex:1;">⏭️ 다음 곡</button>
-      <button class="btn sec" data-close="bgm-sheet" type="button">닫기</button>
+      <button class="btn sec" id="bgm-close-btn" type="button">닫기</button>
     </div>
   </div>
 </div>

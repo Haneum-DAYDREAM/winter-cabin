@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208cr';
+} from './world.js?v=20261208cs';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208cr';
+} from './characters.js?v=20261208cs';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -2170,6 +2170,8 @@ function onGramophoneTap() {
   updateBgmSheetUI();
   document.getElementById('bgm-sheet')?.classList.add('open');
 }
+['bgm-close-x', 'bgm-close-btn'].forEach((cid) => document.getElementById(cid)?.addEventListener('click', () => document.getElementById('bgm-sheet')?.classList.remove('open')));
+document.getElementById('bgm-sheet')?.addEventListener('click', (e) => { if (e.target && e.target.id === 'bgm-sheet') e.currentTarget.classList.remove('open'); });
 document.getElementById('bgm-mode-haneum')?.addEventListener('click', () => setBgmMode('haneum'));
 document.getElementById('bgm-mode-carol')?.addEventListener('click', () => setBgmMode('carol'));
 document.getElementById('bgm-next-btn')?.addEventListener('click', () => {
