@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208di';
+} from './world.js?v=20261208dj';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208di';
+} from './characters.js?v=20261208dj';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -5863,10 +5863,10 @@ function paintDkHud() {
   const hud = document.getElementById('sf-hud');
   if (!hud) return;
   if (!dk.active) {
-    if (!sf.active) hud.classList.remove('show');
+    if (!sf.active) hud.classList.remove('on');
     return;
   }
-  hud.classList.add('show');
+  hud.classList.add('on');
   const inPrep = dk.prepUntil && Date.now() < dk.prepUntil;
   const sec = inPrep ? '준비!' : `${Math.max(0, Math.ceil((dk.endsAt - Date.now()) / 1000))}초`;
   const { pink, sky } = getDkCounts();
