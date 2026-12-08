@@ -2329,11 +2329,49 @@ function createSticker(data) {
     const tblCandleLight = new THREE.PointLight(0xffbe66, 8, 7.5, 1.6);
     tblCandleLight.position.set(0, 1.65, 0.2);
     room.add(tblCandleLight);
-    for (let m = 0; m < 4; m++) {
-      const ma = (m / 4) * Math.PI * 2 + 0.4;
-      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.18, 10), m % 2 === 0 ? rCreamMat : rPinkMat);
-      mug.position.set(Math.cos(ma) * 1.15, 1.09, 0.2 + Math.sin(ma) * 1.15);
+    // 도자기 티팟 (리스 옆) + 8인분 머그컵·받침접시
+    const teapot = new THREE.Group();
+    teapot.position.set(0.68, 1.0, 0.42);
+    const tpBody = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), rCreamMat);
+    tpBody.scale.set(1, 0.85, 1);
+    tpBody.position.y = 0.19;
+    teapot.add(tpBody);
+    const tpLid = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.06, 12), rGoldMat);
+    tpLid.position.y = 0.37;
+    teapot.add(tpLid);
+    const tpKnob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), rGoldMat);
+    tpKnob.position.y = 0.42;
+    teapot.add(tpKnob);
+    const tpSpout = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.22, 8), rCreamMat);
+    tpSpout.position.set(0.2, 0.22, 0);
+    tpSpout.rotation.z = -0.85;
+    teapot.add(tpSpout);
+    const tpHandle = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.028, 6, 12, Math.PI), rGoldMat);
+    tpHandle.position.set(-0.2, 0.2, 0);
+    tpHandle.rotation.z = Math.PI / 2;
+    teapot.add(tpHandle);
+    room.add(teapot);
+
+    const teaLiquidMat = new THREE.MeshStandardMaterial({ color: 0x6b3a1e, roughness: 0.25 });
+    for (let m = 0; m < 8; m++) {
+      const ma = (m / 8) * Math.PI * 2;
+      const mx = Math.cos(ma) * 1.55;
+      const mz = 0.2 + Math.sin(ma) * 1.55;
+      const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.025, 14), rCreamMat);
+      saucer.position.set(mx, 1.01, mz);
+      room.add(saucer);
+      const cupCol = m % 2 === 0 ? rCreamMat : rPinkMat;
+      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.08, 0.16, 12), cupCol);
+      mug.position.set(mx, 1.1, mz);
       room.add(mug);
+      const tea = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.01, 10), teaLiquidMat);
+      tea.position.set(mx, 1.165, mz);
+      room.add(tea);
+      const mHandle = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.016, 6, 10, Math.PI), cupCol);
+      mHandle.position.set(mx + Math.cos(ma) * 0.095, 1.1, mz + Math.sin(ma) * 0.095);
+      mHandle.rotation.y = -ma;
+      mHandle.rotation.z = -Math.PI / 2;
+      room.add(mHandle);
     }
 
     world.roomChairs = [];
