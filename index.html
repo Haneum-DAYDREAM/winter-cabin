@@ -777,6 +777,10 @@
   .deco-target-row{ display:flex; gap:8px; margin-bottom:10px; }
   .deco-target-btn{ flex:1; padding:8px 10px; border-radius:12px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.07); color:#cfe4d6; font-family:var(--ui); font-size:13px; cursor:pointer; }
   .deco-target-btn.on{ background:rgba(255,214,120,.22); border-color:#ffd782; color:#fff5d6; font-weight:700; }
+  .list-tabs{ display:flex; align-items:center; gap:6px; padding:0 18px 10px; }
+  .list-tab{ padding:6px 11px; border-radius:999px; border:1px solid rgba(255,255,255,.15); background:rgba(255,255,255,.06); color:#cfe4d6; font-family:var(--ui); font-size:12px; cursor:pointer; }
+  .list-tab.on{ background:rgba(255,214,120,.22); border-color:#ffd782; color:#fff5d6; font-weight:700; }
+  .list-add-sm{ margin-left:auto; padding:6px 11px; border-radius:999px; border:1px solid rgba(255,214,120,.45); background:rgba(255,205,105,.18); color:#fff2cf; font-family:var(--ui); font-size:12px; font-weight:700; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -890,6 +894,11 @@
         <p id="list-sub">아직 달린 메모가 없어요</p>
       </div>
       <button id="list-close" class="xbtn" aria-label="닫기">✕</button>
+    </div>
+    <div class="list-tabs">
+      <button type="button" id="list-tab-all" class="list-tab on">🎄 전체</button>
+      <button type="button" id="list-tab-sm" class="list-tab">⛄ 장한음 왕눈사람</button>
+      <button type="button" id="list-btn-sm-add" class="list-add-sm">+ 스티커 붙이기</button>
     </div>
     <div id="list-body" class="list-body"></div>
   </div>
@@ -1006,6 +1015,6 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208bk" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208bl" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 </body>
 </html>

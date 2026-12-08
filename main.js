@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208bk';
+} from './world.js?v=20261208bl';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208bk';
+} from './characters.js?v=20261208bl';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -489,13 +489,13 @@ function handleTap(x, y) {
   const gs = world.giantSnowman;
   const isGiantSnowman = gs && gs.group && (() => { let p = hit; while (p) { if (p === gs.group) return true; p = p.parent; } return false; })();
   if (isGiantSnowman) {
-    openDeco('snowman');
+    openList('snowman');
     return;
   }
   const sign = world.interactives.sign;
   const isSign = sign && (hit === sign.group || (sign.group && (() => { let p = hit; while (p) { if (p === sign.group) return true; p = p.parent; } return false; })()));
   if (isSign) {
-    openList();
+    openList('all');
     return;
   }
   if (world.gramophone && hit === world.gramophone.group) {
@@ -2779,19 +2779,41 @@ function escapeHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function openList() {
+let listFilter = 'all';
+const listTabAll = document.getElementById('list-tab-all');
+const listTabSm = document.getElementById('list-tab-sm');
+const listBtnSmAdd = document.getElementById('list-btn-sm-add');
+function setListFilter(mode) {
+  listFilter = mode === 'snowman' ? 'snowman' : 'all';
+  if (listTabAll) listTabAll.classList.toggle('on', listFilter === 'all');
+  if (listTabSm) listTabSm.classList.toggle('on', listFilter === 'snowman');
+  if (listBtnSmAdd) listBtnSmAdd.style.display = listFilter === 'snowman' ? '' : 'none';
+}
+if (listTabAll) listTabAll.addEventListener('click', () => { setListFilter('all'); paintList(); });
+if (listTabSm) listTabSm.addEventListener('click', () => { setListFilter('snowman'); paintList(); });
+if (listBtnSmAdd) listBtnSmAdd.addEventListener('click', () => { closeList(); openDeco('snowman'); });
+
+function openList(mode = 'all') {
   playUiClickSfx();
+  setListFilter(mode);
   if (!listSheet.classList.contains('open')) {
     listSheet.classList.add('open');
-    paintList();
   }
+  paintList();
 }
 function closeList() { listSheet.classList.remove('open'); }
 
 function paintList() {
   listBody.innerHTML = '';
-  const items = ornamentList.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const sorted = ornamentList.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const items = listFilter === 'snowman'
+    ? sorted.filter((it) => Number(it.slot_index) >= 210)
+    : sorted;
   paintCounts();
+  if (!items.length && listFilter === 'snowman') {
+    listBody.innerHTML = '<div class="list-empty">아직 장한음 왕눈사람에 붙은 스티커가 없어요.<br>위에서 <b>+ 스티커 붙이기</b>로 첫 메모를 붙여 보세요 ⛄</div>';
+    return;
+  }
   if (!items.length) {
     listBody.innerHTML = '<div class="list-empty">아직 달린 메모가 없어요.<br>첫 번째 오너먼트를 달아 보세요 🎄</div>';
     return;
@@ -3004,7 +3026,7 @@ whoSave.addEventListener('click', () => {
 });
 
 onlinePill.addEventListener('click', openWho);
-ornPill.addEventListener('click', openList);
+ornPill.addEventListener('click', () => openList('all'));
 btnTree.addEventListener('click', (e) => { e.stopPropagation(); const nearG = world.giantSnowman && Math.hypot(player.pos.x - world.giantSnowman.pos.x, player.pos.z - world.giantSnowman.pos.z) < 6.8; openDeco(nearG ? 'snowman' : 'tree'); });
 
 function closeTopSheet() {
@@ -3518,7 +3540,7 @@ function contextAction() {
   if (roast.active) { if (roast.ready) eatMarshmallow(); else finishRoast(false); return; }
   if (dist2(player.pos, nearestFirePos()) < 5.4) { startRoast(); return; }
   if (nearestSled(4.2)) { startSled(); return; }
-  if (dist2(player.pos, world.interactives.sign.pos) < 4.2) { openList(); return; }
+  if (dist2(player.pos, world.interactives.sign.pos) < 4.2) { openList('all'); return; }
   if (dist2(player.pos, world.gramophone.pos) < 3.4) { toggleMusic(); return; }
 }
 
@@ -3569,7 +3591,7 @@ roastEl.addEventListener('click', (e) => {
   if (roast.active && roast.ready) eatMarshmallow();
 });
 ctxSled.addEventListener('click', (e) => { e.stopPropagation(); startSled(); });
-ctxSign.addEventListener('click', (e) => { e.stopPropagation(); openList(); });
+ctxSign.addEventListener('click', (e) => { e.stopPropagation(); openList('all'); });
 btnSnow.addEventListener('click', (e) => { e.stopPropagation(); throwSnowball(); });
 if (btnSnowman) {
   btnSnowman.addEventListener('click', (e) => { e.stopPropagation(); buildMySnowman(); });
