@@ -1988,11 +1988,14 @@ const BGM_TRACKS = [
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e7/80/99/e780996d-3624-4efc-1e23-1e936064cd9c/mzaf_18031146055607278330.plus.aac.p.m4a', title: '장한음 - Daydream', match: 'daydream' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a9/be/fe/a9befecb-a599-438a-49dd-33d80caeb03d/mzaf_13103528831597075870.plus.aac.p.m4a', title: '장한음 - Kingdom come', match: 'kingdom come' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/41/f7/f7/41f7f7ac-b7ec-45c1-a74d-2320693d6525/mzaf_5436949511004222734.plus.aac.p.m4a', title: '장한음 - WANNA', match: 'wanna' },
-  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/34/5f/6e/345f6ef6-3517-d6c5-06f5-06d46f8c7562/mzaf_10027740665379354301.plus.aac.p.m4a', title: '장한음 - Hélas (why do we live)', match: 'hélas (why do we live)' },
-  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/bb/f5/42/bbf54223-4ee9-57e1-eea6-7a4d9333add0/mzaf_1939758316834120166.plus.aac.p.m4a', title: '장한음 - Only 1', match: 'only 1' },
-  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8c/97/30/8c97305b-84cd-4dc7-22d1-c630988b512a/mzaf_13270098939923255777.plus.aac.p.m4a', title: '장한음 - Imperfect', match: 'imperfect' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8e/12/74/8e127486-5668-3230-5a5c-93447cff50e6/mzaf_1832392865269403821.plus.aac.p.m4a', title: '장한음 - After the dream', match: 'after the dream' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/47/0f/c3/470fc390-ba11-b5ba-54d8-e0438427082c/mzaf_12581048267976257322.plus.aac.p.m4a', title: '장한음 - MidsummerNight', match: 'midsummernight' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7b/ce/4b/7bce4b62-88cf-2e7c-0943-bbd38f52b2ed/mzaf_10343692385884940419.plus.aac.p.m4a', title: '장한음 - 기분내러가자', match: 'escape to you' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5a/64/9b/5a649bc0-0d02-87c0-2383-2ed6f7abc7c6/mzaf_16883757336857256481.plus.aac.p.m4a', title: '장한음 - Florist', match: 'florist' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/22/ea/d6/22ead6d1-ee18-64d3-096b-0771ac3cb5a4/mzaf_13182754072745480903.plus.aac.p.m4a', title: '장한음 - 얼굴 봐요 (Face to Face)', match: 'face to face' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/21/bd/60/21bd604f-74ab-ba7b-3b11-a1ceeb454ac0/mzaf_1111490613861488535.plus.aac.p.m4a', title: '장한음 - SHINE', match: 'shine' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/de/a0/30/dea030f9-c635-0ce6-6cb6-e6e869d923cc/mzaf_5626873295544645550.plus.aac.p.m4a', title: '장한음 - LUCKY BOY', match: 'lucky boy' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/53/68/35/53683570-a963-f777-c7df-45e6da4a385e/mzaf_17678383985465113702.plus.aac.p.m4a', title: '장한음 - 친구에게 떨릴 수는 없는 거잖아', match: 'is it love?' },
 ];
 (async () => {
   try {
