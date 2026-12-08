@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208bp';
+} from './world.js?v=20261208bq';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208bp';
+} from './characters.js?v=20261208bq';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -274,7 +274,7 @@ let myNick = (() => {
     const n = localStorage.getItem('wt_nick');
     if (n) return n;
   } catch (e) {}
-  return '밤비 #' + (1000 + Math.floor(Math.random() * 9000));
+  return '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000));
 })();
 
 /* ------------------------------------------------------------------ 입력 */
@@ -447,7 +447,7 @@ function handleTap(x, y) {
     if (sm.mine) {
       meltMySnowman(sm);
     } else if (sm.mine === false) {
-      toast('다른 밤비가 만든 눈사람이에요 ⛄');
+      toast('다른 밤비즈가 만든 눈사람이에요 ⛄');
     } else {
       toast('이 눈사람은 구경만 할 수 있어요 ⛄');
     }
@@ -457,7 +457,7 @@ function handleTap(x, y) {
   /* 2-1) 눈오리를 톡 — 녹아서 사라짐 */
   const duck = pickDuckAt(x, y);
   if (duck) {
-    if (duck.mine === false) toast('다른 밤비가 만든 눈오리예요 🦆');
+    if (duck.mine === false) toast('다른 밤비즈가 만든 눈오리예요 🦆');
     else meltSnowDuckByTap(duck);
     return;
   }
@@ -1364,10 +1364,10 @@ function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
   if (!g) return null;
   const rec = world.snowmen[world.snowmen.length - 1] || null;
   if (rec) {
-    rec.info = { x: +Number(x).toFixed(2), z: +Number(z).toFixed(2), rot: +Number(rot || 0).toFixed(3), scarf, nick: String(nick || '밤비').slice(0, 12), species: species || 'deer' };
+    rec.info = { x: +Number(x).toFixed(2), z: +Number(z).toFixed(2), rot: +Number(rot || 0).toFixed(3), scarf, nick: String(nick || '밤비즈').slice(0, 12), species: species || 'deer' };
     rec.shared = !!opt.shared;
   }
-  const label = makeLabel(String(nick || '밤비').slice(0, 12));
+  const label = makeLabel(String(nick || '밤비즈').slice(0, 12));
   label.scale.set(1.95, 0.52, 1);
   label.position.y = 2.16;
   g.add(label);
@@ -2127,7 +2127,7 @@ function spawnSnowRow(row, id, mine, createdMs) {
   const rec = makePlayerSnowman(
     x, z, Number(row.rot) || 0,
     Number(row.scarf) || SCARF_COLORS[0],
-    String(row.nickname || '밤비').slice(0, 12),
+    String(row.nickname || '밤비즈').slice(0, 12),
     mine, row.species || 'deer', { silent: true, shared: true }
   );
   if (!rec) return null;
@@ -2766,7 +2766,7 @@ function openMemo(data) {
   memoBody.innerHTML = `
     <div class="memo-orn">${ornamentSVG(d.shape, d.color, d.pattern, { size: 96 })}</div>
     <div class="memo-who">
-      <b>${escapeHtml(d.nickname || '이름 없는 밤비')}</b>
+      <b>${escapeHtml(d.nickname || '이름 없는 밤비즈')}</b>
       <span>${fmtDate(d.created_at)}</span>
     </div>
     <div class="memo-msg">${escapeHtml(d.message || '')}</div>
@@ -2987,7 +2987,7 @@ function paintWho() {
     <div class="row-picks wrap" id="hat-row">
       ${HAT_TYPES.map((h, i) => `<button type="button" class="chip-pick ${i === myStyleState.hat ? 'on' : ''}" data-hat="${i}">${species === 'deer' ? HAT_NAMES_DEER[h] : HAT_NAMES[h]}</button>`).join('')}
     </div>
-    <div class="pick-label">지금 함께 꾸미는 밤비 <em id="who-count">1</em></div>
+    <div class="pick-label">지금 함께 꾸미는 밤비즈 <em id="who-count">1</em></div>
     <div class="who-list" id="who-list2"></div>
   `;
   whoBody.querySelector('#who-shuffle').addEventListener('click', () => {
@@ -3162,7 +3162,7 @@ function handleRt(msg) {
     if (ev === 'hello') {
       const st = normalizeStyle(p.style);
       setRoster(p.id, p.nick, st);
-      ensureAvatar(p.id, p.nick || '밤비', st);
+      ensureAvatar(p.id, p.nick || '밤비즈', st);
       /* 새로 들어온 밤비가 나를 못 보고 지나치지 않도록, 내 정보와 위치를 바로 한 번 알린다.
          reply 플래그가 붙은 hello에는 다시 답장하지 않아 무한 응답이 되지 않는다. */
       if (rtJoined) {
@@ -3201,12 +3201,12 @@ function handleRt(msg) {
       const raw = String(p.msg || '').trim().slice(0, 40);
       if (!raw || hasProfanity(raw)) return;
       const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
-      const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비', st);
+      const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비즈', st);
       if (a) { a.last = performance.now(); showBubble(a.root, raw, 4.2); }
     } else if (ev === 'wave') {
       /* 다른 밤비가 인사 — 그 아바타도 팔을 흔들고 머리 위에 같은 말풍선 */
       const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
-      const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비', st);
+      const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비즈', st);
       if (a) {
         a.last = performance.now();
         a.waveT = 0;
@@ -3215,7 +3215,7 @@ function handleRt(msg) {
     } else if (ev === 'dance') {
       /* 다른 밤비가 춤 — 그 아바타도 3.6초 신나게 */
       const dst = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
-      const av = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비', dst);
+      const av = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비즈', dst);
       if (av) { av.last = performance.now(); av.danceT = 0; av.noteAcc = 0; }
     } else if (ev === 'jump') {
       const av = others.get(p.id);
@@ -3234,7 +3234,7 @@ function handleRt(msg) {
             if (rec.ownerId === myOwnerId) rec.mine = true;   // 내 다른 기기에서 만든 눈사람
           }
         }
-        toast(`⛄ ${String(p.nick || '어떤 밤비').slice(0, 12)}님이 눈사람을 만들었어요`, 2600);
+        toast(`⛄ ${String(p.nick || '어떤 밤비즈').slice(0, 12)}님이 눈사람을 만들었어요`, 2600);
       }
     } else if (ev === 'snowmelt') {
       /* 다른 밤비가 눈사람·눈오리를 치웠다 — id 로 찾아 이 화면에서도 녹인다 */
@@ -3278,7 +3278,7 @@ function handleRt(msg) {
     } else if (ev === 'ornament' && p.ornament) {
       const item = parseRow(p.ornament);
       if (addToTree(item, true)) {
-        toast(`${item.nickname || '어떤 밤비'}님이 오너먼트를 달았어요 🎄`, 2600);
+        toast(`${item.nickname || '어떤 밤비즈'}님이 오너먼트를 달았어요 🎄`, 2600);
         const rec = world.tree.ornaments[world.tree.ornaments.length - 1];
         if (rec) burst(new THREE.Vector3(rec.slotX, rec.slotY, rec.slotZ).add(rec.treePos || world.tree.pos), 22, 2.2, 1.6);
       }
@@ -3374,7 +3374,7 @@ function syncPresence(payload) {
     seen.add(id);
     const st = normalizeStyle(meta.style);
     setRoster(id, meta.nick, st);
-    ensureAvatar(id, meta.nick || '밤비', st);
+    ensureAvatar(id, meta.nick || '밤비즈', st);
   }
   const now = performance.now();
   for (const id of [...others.keys()]) {
@@ -3398,7 +3398,7 @@ function diffPresence(payload) {
     if (id === myId || deadIds.has(id)) continue;
     const st = normalizeStyle(meta.style);
     setRoster(id, meta.nick, st);
-    ensureAvatar(id, meta.nick || '밤비', st);
+    ensureAvatar(id, meta.nick || '밤비즈', st);
   }
   for (const key of Object.keys(leaves)) {
     const meta = leaves[key] && leaves[key].metas && leaves[key].metas[0];
@@ -3411,14 +3411,14 @@ function diffPresence(payload) {
 }
 
 function setRoster(id, nick, style) {
-  roster.set(id, { nick: nick || '밤비', style: normalizeStyle(style) });
+  roster.set(id, { nick: nick || '밤비즈', style: normalizeStyle(style) });
 }
 
 function paintOnline() {
   const n = Math.max(1, roster.size + 1);
   if (onlineCount) onlineCount.textContent = String(n);
   onlinePill.classList.toggle('offline', !rtJoined);
-  onlinePill.title = rtJoined ? '함께 꾸미는 밤비 목록' : '지금은 혼자 꾸미는 중이에요';
+  onlinePill.title = rtJoined ? '함께 꾸미는 밤비즈 목록' : '지금은 혼자 꾸미는 중이에요';
   paintWhoList();
 }
 
@@ -3441,7 +3441,7 @@ function makeLabel(text) {
   c.width = 320; c.height = 84;
   const g = c.getContext('2d');
   g.clearRect(0, 0, c.width, c.height);
-  const label = String(text || '밤비').slice(0, 12);
+  const label = String(text || '밤비즈').slice(0, 12);
   g.font = '600 34px "Jua", "Apple SD Gothic Neo", system-ui, sans-serif';
   const w = Math.min(c.width - 12, g.measureText(label).width + 44);
   g.fillStyle = 'rgba(9,16,30,.62)';
@@ -3504,7 +3504,7 @@ function ensureAvatar(id, nick, style) {
   label.position.y = 2.35;
   root.add(label);
   a = {
-    id, nick: nick || '밤비', style, styleKey: key,
+    id, nick: nick || '밤비즈', style, styleKey: key,
     root, deer: d, label,
     target: root.position.clone(),
     yaw: 0, act: 'idle', last: performance.now(),
@@ -3533,7 +3533,7 @@ function handlePos(p) {
   if (p && p.id != null) deadIds.delete(p.id);
   if (typeof p.x !== 'number' || typeof p.z !== 'number') return;
   const style = normalizeStyle(p.style);
-  const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비', style);
+  const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비즈', style);
   if (!a) return;
   a.last = performance.now();
   a.target.set(p.x, typeof p.y === 'number' ? p.y : groundHeight(p.x, p.z), p.z);
