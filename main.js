@@ -4776,7 +4776,7 @@ function startTree() {
   onResize();
   view.yaw = 0;
   view.pitch = 0.24;
-  view.dist = 11.5;
+  view.dist = 12.8;
   view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
   snapCamera();
   try {

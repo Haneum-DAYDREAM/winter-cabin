@@ -2721,7 +2721,7 @@ function createSticker(data) {
       tex.anisotropy = 8;
       const picMat = new THREE.MeshBasicMaterial({ map: tex });
       const pic = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 4.1), picMat);
-      pic.position.z = 0.08;
+      pic.position.z = 0.12;
       pic.userData.frameIdx = idx;
       fg.add(pic);
       fg.userData.frameIdx = idx;
