@@ -2303,6 +2303,53 @@ function createSticker(data) {
     rugInner.position.set(0, 0.025, 0.2);
     room.add(rugInner);
 
+    // 가운데 큰 원형 테이블 + 의자 8개 (다 같이 앉아 채팅!)
+    const tblTop = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.35, 0.16, 28), rTrimMat);
+    tblTop.position.set(0, 0.92, 0.2);
+    room.add(tblTop);
+    const tblLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.55, 0.88, 12), rTrimMat);
+    tblLeg.position.set(0, 0.44, 0.2);
+    room.add(tblLeg);
+    // 테이블 위 촛불 & 핫초코 4잔
+    const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.28, 10), rCreamMat);
+    candle.position.set(0, 1.14, 0.2);
+    room.add(candle);
+    const cFlame = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 6), new THREE.MeshBasicMaterial({ color: 0xffc64b }));
+    cFlame.position.set(0, 1.33, 0.2);
+    room.add(cFlame);
+    for (let m = 0; m < 4; m++) {
+      const ma = (m / 4) * Math.PI * 2 + 0.4;
+      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.18, 10), m % 2 === 0 ? rCreamMat : rPinkMat);
+      mug.position.set(Math.cos(ma) * 1.15, 1.09, 0.2 + Math.sin(ma) * 1.15);
+      room.add(mug);
+    }
+
+    world.roomChairs = [];
+    for (let c = 0; c < 8; c++) {
+      const ang = (c / 8) * Math.PI * 2;
+      const cx = Math.cos(ang) * 3.15;
+      const cz = 0.2 + Math.sin(ang) * 3.15;
+      const ch = new THREE.Group();
+      ch.position.set(cx, 0, cz);
+      ch.rotation.y = Math.atan2(-cx, 0.2 - cz);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.1, 0.74), rFloorMat);
+      seat.position.y = 0.52;
+      ch.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.65, 0.1), rTrimMat);
+      back.position.set(0, 0.86, -0.32);
+      ch.add(back);
+      for (const sx of [-0.28, 0.28]) for (const sz of [-0.28, 0.28]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.52, 6), rTrimMat);
+        leg.position.set(sx, 0.26, sz);
+        ch.add(leg);
+      }
+      room.add(ch);
+      world.roomChairs.push({
+        pos: new THREE.Vector3(cx, ROOM_Y, cz),
+        yaw: Math.atan2(-cx, 0.2 - cz),
+      });
+    }
+
     // 실내 조명 (따뜻한 샹들리에 + 벽난로 빛)
     const ambRoom = new THREE.PointLight(0xffe1b5, 42, 38, 1.4);
     ambRoom.position.set(0, 6.2, 0);
@@ -2320,10 +2367,13 @@ function createSticker(data) {
     const fpHole = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.2, 0.5), new THREE.MeshBasicMaterial({ color: 0x160b07 }));
     fpHole.position.set(0, 0.65, -RD / 2 + 0.78);
     room.add(fpHole);
-    const fpFlame = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.72, 7), new THREE.MeshBasicMaterial({ color: 0xff7b26 }));
-    fpFlame.position.set(0, 0.52, -RD / 2 + 0.85);
+    const fpFlame = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.85, 7), new THREE.MeshBasicMaterial({ color: 0xff7b26 }));
+    fpFlame.position.set(0, 0.56, -RD / 2 + 0.85);
+    fpFlame.visible = false;
     room.add(fpFlame);
     world.roomFlame = fpFlame;
+    world.roomFireOn = false;
+    world.roomFireplacePos = new THREE.Vector3(0, ROOM_Y, -RD / 2 + 1.8);
     const fpMantel = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.18, 1.08), rTrimMat);
     fpMantel.position.set(0, 2.26, -RD / 2 + 0.56);
     room.add(fpMantel);
@@ -3724,7 +3774,7 @@ function createSticker(data) {
       world.cabinLight.intensity = 24 + Math.sin(t * 3.1) * 2.2 + Math.sin(t * 7.7) * 1.2;
     }
     if (world.roomFireLight) {
-      world.roomFireLight.intensity = 20 + Math.sin(t * 4.5) * 2.5 + Math.sin(t * 9.1) * 1.2;
+      world.roomFireLight.intensity = world.roomFireOn ? (26 + Math.sin(t * 4.5) * 3.2 + Math.sin(t * 9.1) * 1.4) : 0;
     }
     if (world.roomFlame) {
       world.roomFlame.scale.set(1 + Math.sin(t * 7) * 0.08, 1 + Math.sin(t * 9.3) * 0.14, 1);

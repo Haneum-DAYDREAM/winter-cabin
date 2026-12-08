@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208dx';
+} from './world.js?v=20261208dy';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208dx';
+} from './characters.js?v=20261208dy';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -125,6 +125,7 @@ const ctxSled = $('ctx-sled');
 const ctxSign = $('ctx-sign');
 const ctxCabin = $('ctx-cabin');
 const ctxPose = $('ctx-pose');
+const ctxRoomFire = $('ctx-roomfire');
 const ctxMusic = $('ctx-music');
 const roastEl = $('roast');
 const roastFill = $('roast-fill');
@@ -3836,10 +3837,32 @@ function updateContextUI() {
   if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
   if (ctxCabin) hideContext(ctxCabin);
   if (ctxPose) hideContext(ctxPose);
+  if (ctxRoomFire) hideContext(ctxRoomFire);
   if (nearMusic && free) {
     ctxMusic.classList.add('show');
     ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
   } else hideContext(ctxMusic);
+
+
+  function nearestRoomChair(maxDist = 1.9) {
+    if (!world.roomChairs) return null;
+    let best = null, bd = maxDist;
+    for (const ch of world.roomChairs) {
+      const d = dist2(player.pos, ch.pos);
+      if (d < bd) { bd = d; best = ch; }
+    }
+    return best;
+  }
+  if (ctxRoomFire) {
+    ctxRoomFire.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!state.inCabin) return;
+      world.roomFireOn = !world.roomFireOn;
+      if (world.roomFlame) world.roomFlame.visible = world.roomFireOn;
+      toast(world.roomFireOn ? '🔥 벽난로에 따뜻한 불이 켜졌어요!' : '벽난로 불을 껐어요');
+      updateContextUI();
+    });
+  }
 
   if (ctxPose) {
     ctxPose.addEventListener('click', (e) => {
@@ -3865,6 +3888,15 @@ function updateContextUI() {
         player.baseY = world.roomOriginY + 0.56;
         player.yaw = -Math.PI / 2;
         toast('🛋️ 소파에 편하게 앉았어요');
+      } else {
+        const ch = nearestRoomChair(2.2);
+        if (ch) {
+          state.roomPose = 'chair';
+          player.pos.set(ch.pos.x, world.roomOriginY + 0.54, ch.pos.z);
+          player.baseY = world.roomOriginY + 0.54;
+          player.yaw = ch.yaw;
+          toast('🪑 테이블 의자에 앉았어요! 다 같이 채팅해 보세요');
+        }
       }
       updateContextUI();
     });
@@ -3896,8 +3928,20 @@ function updateContextUI() {
       ctxPose.classList.add('show');
       ctxPose.querySelector('.emo').textContent = '🛋️';
       ctxPose.querySelector('.lbl').textContent = '앉기';
+    } else if (state.inCabin && nearestRoomChair(2.2)) {
+      ctxPose.classList.add('show');
+      ctxPose.querySelector('.emo').textContent = '🪑';
+      ctxPose.querySelector('.lbl').textContent = '앉기';
     } else {
       hideContext(ctxPose);
+    }
+  }
+  if (ctxRoomFire) {
+    if (state.inCabin && world.roomFireplacePos && dist2(player.pos, world.roomFireplacePos) < 4.5) {
+      ctxRoomFire.classList.add('show');
+      ctxRoomFire.querySelector('.lbl').textContent = world.roomFireOn ? '불 끄기' : '불 켜기';
+    } else {
+      hideContext(ctxRoomFire);
     }
   }
 }
@@ -4095,7 +4139,7 @@ function updatePlayer(dt, t) {
   if (state.inCabin && state.roomPose === 'bed') {
     player.baseY = world.roomOriginY + 0.85;
     player.mesh.rotation.x = -Math.PI / 2;
-  } else if (state.inCabin && state.roomPose === 'sofa') {
+  } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'chair')) {
     player.baseY = world.roomOriginY + 0.56;
     player.mesh.rotation.x = 0;
   } else {
