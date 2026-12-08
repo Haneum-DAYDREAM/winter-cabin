@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208dv';
+} from './world.js?v=20261208dw';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208dv';
+} from './characters.js?v=20261208dw';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -124,6 +124,7 @@ const ctxFire = $('ctx-fire');
 const ctxSled = $('ctx-sled');
 const ctxSign = $('ctx-sign');
 const ctxCabin = $('ctx-cabin');
+const ctxPose = $('ctx-pose');
 const ctxMusic = $('ctx-music');
 const roastEl = $('roast');
 const roastFill = $('roast-fill');
@@ -254,7 +255,7 @@ deer.root.rotation.y = player.yaw;
 const state = {
   intro: true,
   started: false,
-  riding: false, inCabin: false,
+  riding: false, inCabin: false, roomPose: null,
   mode: 'walk',
   throwT: 0,
   throwCooldown: 0,
@@ -3834,10 +3835,41 @@ function updateContextUI() {
   if (ctxArena) { if (nearArena && free) ctxArena.classList.add('show'); else hideContext(ctxArena); }
   if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
   if (ctxCabin) hideContext(ctxCabin);
+  if (ctxPose) hideContext(ctxPose);
   if (nearMusic && free) {
     ctxMusic.classList.add('show');
     ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
   } else hideContext(ctxMusic);
+
+  if (ctxPose) {
+    ctxPose.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!state.inCabin) return;
+      if (state.roomPose) {
+        state.roomPose = null;
+        player.mesh.rotation.x = 0;
+        player.mesh.rotation.z = 0;
+        toast('일어났어요!');
+        updateContextUI();
+        return;
+      }
+      if (world.roomBedPos && dist2(player.pos, world.roomBedPos) < 3.6) {
+        state.roomPose = 'bed';
+        player.pos.set(world.roomBedPos.x, world.roomOriginY + 0.85, world.roomBedPos.z + 0.15);
+        player.baseY = world.roomOriginY + 0.85;
+        player.yaw = 0;
+        toast('🛏️ 포근한 한음이 침대에 누웠어요');
+      } else if (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 3.6) {
+        state.roomPose = 'sofa';
+        player.pos.set(world.roomSofaPos.x - 0.1, world.roomOriginY + 0.56, world.roomSofaPos.z);
+        player.baseY = world.roomOriginY + 0.56;
+        player.yaw = -Math.PI / 2;
+        toast('🛋️ 소파에 편하게 앉았어요');
+      }
+      updateContextUI();
+    });
+  }
+
   if (ctxCabin) {
     if (state.inCabin) {
       ctxCabin.classList.add('show');
@@ -3849,6 +3881,23 @@ function updateContextUI() {
       ctxCabin.querySelector('.lbl').textContent = '들어가기';
     } else {
       hideContext(ctxCabin);
+    }
+  }
+  if (ctxPose) {
+    if (state.inCabin && state.roomPose) {
+      ctxPose.classList.add('show');
+      ctxPose.querySelector('.emo').textContent = '🧍';
+      ctxPose.querySelector('.lbl').textContent = '일어나기';
+    } else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 3.6) {
+      ctxPose.classList.add('show');
+      ctxPose.querySelector('.emo').textContent = '🛏️';
+      ctxPose.querySelector('.lbl').textContent = '눕기';
+    } else if (state.inCabin && world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 3.6) {
+      ctxPose.classList.add('show');
+      ctxPose.querySelector('.emo').textContent = '🛋️';
+      ctxPose.querySelector('.lbl').textContent = '앉기';
+    } else {
+      hideContext(ctxPose);
     }
   }
 }
@@ -4005,6 +4054,7 @@ function updatePlayer(dt, t) {
   let mz = fz * (-iy) + rz * ix;
   const ml = Math.hypot(mx, mz);
   player.moving = ml > 0.06;
+  if (player.moving && state.roomPose) { state.roomPose = null; player.mesh.rotation.x = 0; }
   if (player.moving) {
     mx /= ml; mz /= ml;
     player.targetYaw = Math.atan2(mx, mz);
@@ -4042,7 +4092,16 @@ function updatePlayer(dt, t) {
 
   player.yaw = angleLerp(player.yaw, player.targetYaw, 1 - Math.exp(-12 * dt));
 
-  player.baseY = state.inCabin ? (world.roomOriginY + 0.04) : groundHeight(player.pos.x, player.pos.z);
+  if (state.inCabin && state.roomPose === 'bed') {
+    player.baseY = world.roomOriginY + 0.85;
+    player.mesh.rotation.x = -Math.PI / 2;
+  } else if (state.inCabin && state.roomPose === 'sofa') {
+    player.baseY = world.roomOriginY + 0.56;
+    player.mesh.rotation.x = 0;
+  } else {
+    player.baseY = state.inCabin ? (world.roomOriginY + 0.04) : groundHeight(player.pos.x, player.pos.z);
+    if (player.mesh.rotation.x !== 0) player.mesh.rotation.x = 0;
+  }
   if (player.jumpY > 0 || player.vy !== 0) {
     player.vy -= 22 * dt;
     player.jumpY += player.vy * dt;
@@ -5672,6 +5731,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   }
   function exitCabin() {
     state.inCabin = false;
+    state.roomPose = null;
+    player.mesh.rotation.x = 0;
     const dp = world.cabinDoorPos || new THREE.Vector3(-14, groundHeight(-14, -13), -13);
     player.pos.set(dp.x, groundHeight(dp.x, dp.z), dp.z);
     player.baseY = player.pos.y;

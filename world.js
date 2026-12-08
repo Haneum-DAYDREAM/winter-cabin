@@ -2350,7 +2350,8 @@ function createSticker(data) {
     const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 0.68), rPinkMat);
     pillow.position.set(-RW / 2 + 1.55, 0.88, -2.25);
     room.add(pillow);
-    const headBoard = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 0.18), rTrimMat);
+    world.roomBedPos = new THREE.Vector3(-RW / 2 + 1.55, ROOM_Y, -1.0);
+        const headBoard = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 0.18), rTrimMat);
     headBoard.position.set(-RW / 2 + 1.55, 0.88, -2.75);
     room.add(headBoard);
 
@@ -2362,7 +2363,8 @@ function createSticker(data) {
     room.add(lampShade);
 
     // 동쪽 벽: 아늑한 소파 + 미니 트리
-    const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 3.2), new THREE.MeshStandardMaterial({ color: 0xa63c48, roughness: 0.85 }));
+    world.roomSofaPos = new THREE.Vector3(RW / 2 - 1.15, ROOM_Y, -0.2);
+        const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 3.2), new THREE.MeshStandardMaterial({ color: 0xa63c48, roughness: 0.85 }));
     sofaSeat.position.set(RW / 2 - 1.05, 0.35, -0.2);
     room.add(sofaSeat);
     const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.15, 3.2), new THREE.MeshStandardMaterial({ color: 0x8e303b, roughness: 0.85 }));
