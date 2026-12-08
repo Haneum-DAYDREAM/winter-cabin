@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208cn';
+} from './world.js?v=20261208co';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208cn';
+} from './characters.js?v=20261208co';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -478,6 +478,7 @@ function handleTap(x, y) {
   if (world.giantSnowman && world.giantSnowman.group) targets.push(world.giantSnowman.group);
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
+  if (world.duckSignGroup) targets.push(world.duckSignGroup);
   if (dk.active && world.gameDucks) for (const gd of world.gameDucks) targets.push(gd.group);
   for (const oa of others.values()) targets.push(oa.root);
   const hits = raycaster.intersectObjects(targets, true);
@@ -529,6 +530,12 @@ function handleTap(x, y) {
   const isGram = world.gramophone && world.gramophone.group && (() => { let p = hit; while (p) { if (p === world.gramophone.group) return true; p = p.parent; } return false; })();
   if (isGram) {
     onGramophoneTap();
+    return;
+  }
+  const isDuckSign = world.duckSignGroup && (() => { let p = hit; while (p) { if (p === world.duckSignGroup) return true; p = p.parent; } return false; })();
+  if (isDuckSign) {
+    openSfSheet();
+    document.getElementById('mg-tab-dk')?.click();
     return;
   }
   if (dist2(player.pos, world.tree.pos) < 19 || dist2(player.pos, world.tree2.pos) < 19) openDeco();

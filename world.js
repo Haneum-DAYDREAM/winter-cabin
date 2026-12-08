@@ -3211,13 +3211,14 @@ function createSticker(data) {
 
     const sx = 28.0, sz = 18.5;
     const sy = groundHeight(sx, sz);
+    const duckSign = new THREE.Group();
     const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.0, 8), poleMat2);
     p1.position.set(sx, sy + 1.0, sz);
-    scene.add(p1);
+    duckSign.add(p1);
     const dBoard = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 0.1), poleMat2);
     dBoard.position.set(sx, sy + 1.55, sz);
     dBoard.rotation.y = -0.65;
-    scene.add(dBoard);
+    duckSign.add(dBoard);
 
     const dCv = document.createElement('canvas');
     dCv.width = 384; dCv.height = 128;
@@ -3232,7 +3233,9 @@ function createSticker(data) {
     const dFace = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 0.74), new THREE.MeshBasicMaterial({ map: dTex }));
     dFace.position.set(sx - 0.04, sy + 1.55, sz + 0.05);
     dFace.rotation.y = -0.65;
-    scene.add(dFace);
+    duckSign.add(dFace);
+    scene.add(duckSign);
+    world.duckSignGroup = duckSign;
 
     world.duckArenaPos = new THREE.Vector3(DX, dy, DZ);
   }
