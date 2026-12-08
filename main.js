@@ -1863,7 +1863,7 @@ const audio = SKIP.has('audio') ? null : (() => { const a = new Audio(); return 
 if (audio) {
   audio.src = './bgm_minihome.mp3';
   audio.loop = true;
-  audio.volume = 0.38;        // 효과음과 겹쳐도 찢어지지 않게 낮게 (화면 녹화 대비)
+  audio.volume = 0.32;        // 효과음과 겹쳐도 찢어지지 않게 낮게 (화면 녹화 대비)
   audio.preload = 'auto';
 }
 let musicOn = false;
@@ -4136,26 +4136,19 @@ let introStyle = { ...myStyle };
 let sfxCtx = null;
 let sfxOut = null;          // 모든 효과음이 지나가는 마스터 게인 → 컴프레서
 
-/* iOS Safari는 화면 녹화 중 오디오 세션이 바뀌면 소리가 찢어지기 쉬워서
-   latencyHint 'playback' 으로 여유 있게 열고, 지원하지 않으면 기본값으로 연다. */
+const IS_IOS_AUDIO = /iPad|iPhone|iPod/.test(navigator.userAgent || '')
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 function makeSfxCtx() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  try { return new AC({ latencyHint: 'playback' }); } catch (e) {}
   try { return new AC(); } catch (e) { return null; }
 }
 
 function buildSfxBus(ctx) {
   const out = ctx.createGain();
-  out.gain.value = 0.5;                       // 전체 효과음 볼륨 여유
-  const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -14;                 // 피크만 눌러 1.0 클리핑 방지
-  comp.knee.value = 18;
-  comp.ratio.value = 8;
-  comp.attack.value = 0.004;
-  comp.release.value = 0.18;
-  out.connect(comp);
-  comp.connect(ctx.destination);
+  out.gain.value = 0.36;                      // 클리핑·화면 녹화 찢어짐 방지
+  out.connect(ctx.destination);
   return out;
 }
 
@@ -4213,8 +4206,9 @@ function noiseBuffer(ctx) {
   return buf;
 }
 
-/* 눈밭 발걸음 — 사각사각/뽀드득, 아주 작게 */
+/* 눈밭 발걸음 — iOS 화면 녹화 시 노이즈 버퍼 연타로 지지직거릴 수 있어 iOS에서는 생략 */
 function playStepSfx(k = 1) {
+  if (IS_IOS_AUDIO) return;
   const ctx = sfxReady();
   if (!ctx) return;
   const now = ctx.currentTime;
