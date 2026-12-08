@@ -3072,12 +3072,13 @@ function handleRt(msg) {
       if (!raw || hasProfanity(raw)) return;
       const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
       const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비', st);
-      if (a) showBubble(a.root, raw, 4.2);
+      if (a) { a.last = performance.now(); showBubble(a.root, raw, 4.2); }
     } else if (ev === 'wave') {
       /* 다른 밤비가 인사 — 그 아바타도 팔을 흔들고 머리 위에 같은 말풍선 */
       const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
       const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비', st);
       if (a) {
+        a.last = performance.now();
         a.waveT = 0;
         showBubble(a.root, p.msg || WAVE_MSGS[0]);
       }
@@ -3085,10 +3086,10 @@ function handleRt(msg) {
       /* 다른 밤비가 춤 — 그 아바타도 3.6초 신나게 */
       const dst = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
       const av = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비', dst);
-      if (av) { av.danceT = 0; av.noteAcc = 0; }
+      if (av) { av.last = performance.now(); av.danceT = 0; av.noteAcc = 0; }
     } else if (ev === 'jump') {
       const av = others.get(p.id);
-      if (av) { av.jumpVy = 7.6; av.jumpY = 0.01; }
+      if (av) { av.last = performance.now(); av.jumpVy = 7.6; av.jumpY = 0.01; }
     } else if (ev === 'snowman') {
       if (typeof p.x === 'number' && typeof p.z === 'number') {
         const rid = p.id != null ? String(p.id) : '';
@@ -3408,12 +3409,16 @@ function handlePos(p) {
   a.act = p.act || 'idle';
 }
 
-/* 오래된 아바타 정리 — roster에 없는 채로 60초 이상 위치 갱신이 없을 때만 제거 */
+/* 오래된 아바타 정리 — 오류·백그라운드 등으로 45초 이상 신호가 없으면 자동 퇴장 */
 setInterval(() => {
   const now = performance.now();
   let changed = false;
   for (const [id, a] of others) {
-    if (!roster.has(id) && now - a.last > 60000) { removeAvatar(id); changed = true; }
+    if (now - (a.last || 0) > 45000) {
+      roster.delete(id);
+      removeAvatar(id);
+      changed = true;
+    }
   }
   if (changed) paintOnline();
 }, 5000);
