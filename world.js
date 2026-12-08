@@ -2697,14 +2697,14 @@ function createSticker(data) {
     // 한음이 인스타 사진 액자 4개 (벽난로 좌/우, 침대 위, 소파 위)
     const texLoader = new THREE.TextureLoader();
     const frameSpecs = [
-      { img: './assets/ig_2.jpg', pos: [-9.0, 4.3, -RD / 2 + 0.25], rotY: 0, title: '회색 후드 한음이' },
-      { img: './assets/ig_3.jpg', pos: [9.0, 4.3, -RD / 2 + 0.25], rotY: 0, title: '스트라이프 셔츠 브이' },
-      { img: './assets/ig_4.jpg', pos: [-RW / 2 + 0.25, 4.3, -6.5], rotY: Math.PI / 2, title: '블랙 자켓 셀카' },
-      { img: './assets/ig_5.jpg', pos: [-RW / 2 + 0.25, 4.3, 6.5], rotY: Math.PI / 2, title: '햇살 니트 셀카' },
-      { img: './assets/ig_6.jpg', pos: [RW / 2 - 0.25, 4.3, -6.5], rotY: -Math.PI / 2, title: '포근한 한음이' },
-      { img: './assets/ig_7.jpg', pos: [RW / 2 - 0.25, 4.3, 6.5], rotY: -Math.PI / 2, title: '헤드폰 한음이' },
-      { img: './assets/ig_8.jpg', pos: [-11.5, 4.3, RD / 2 - 0.25], rotY: Math.PI, title: '투데이 한음이' },
-      { img: './assets/ig_9.jpg', pos: [11.5, 4.3, RD / 2 - 0.25], rotY: Math.PI, title: '마이룸 한음이' },
+      { img: './assets/top_01.jpg', pos: [-9.0, 4.3, -RD / 2 + 0.25], rotY: 0, title: '금발 블랙 재킷 한음이' },
+      { img: './assets/top_02.jpg', pos: [9.0, 4.3, -RD / 2 + 0.25], rotY: 0, title: '오렌지 조명 차 안 셀카' },
+      { img: './assets/top_04.jpg', pos: [-RW / 2 + 0.25, 4.3, -6.5], rotY: Math.PI / 2, title: '보랏빛 무대 한음이' },
+      { img: './assets/top_05.jpg', pos: [-RW / 2 + 0.25, 4.3, 6.5], rotY: Math.PI / 2, title: '주근깨 클로즈업' },
+      { img: './assets/top_06.jpg', pos: [RW / 2 - 0.25, 4.3, -6.5], rotY: -Math.PI / 2, title: '책장 앞 수트 장미' },
+      { img: './assets/top_07.jpg', pos: [RW / 2 - 0.25, 4.3, 6.5], rotY: -Math.PI / 2, title: '그레이 카디건 거울셀카' },
+      { img: './assets/top_10.jpg', pos: [-11.5, 4.3, RD / 2 - 0.25], rotY: Math.PI, title: '백스테이지 네이비 재킷' },
+      { img: './assets/top_14.jpg', pos: [11.5, 4.3, RD / 2 - 0.25], rotY: Math.PI, title: '크리스마스 트리 앞 한음이' },
     ];
     frameSpecs.forEach((fs, idx) => {
       const fg = new THREE.Group();

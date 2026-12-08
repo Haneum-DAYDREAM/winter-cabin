@@ -435,9 +435,32 @@ function handleTap(x, y) {
   ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
 
+  if (state.inCabin && world.roomTrees && world.roomTrees.length) {
+    const tHits = raycaster.intersectObjects(world.roomTrees, true);
+    if (tHits.length && tHits[0].distance < 28) {
+      const ud = tHits[0].object.userData;
+      if (ud && ud.isRoomTree) {
+        const tg = world.roomTrees[ud.treeIdx];
+        if (tg) {
+          const palette = [
+            { hex: 0x1c5934, name: '🎄 클래식 그린 트리' },
+            { hex: 0xf4f7fb, name: '🤍 화이트 트리' },
+            { hex: 0x8fd7ff, name: '🩵 밝은 하늘색 트리' },
+            { hex: 0xf8b3d0, name: '🩷 파스텔 핑크 트리' },
+            { hex: 0xf3d27a, name: '💛 샴페인 골드 트리' },
+          ];
+          tg.userData.colorIdx = (tg.userData.colorIdx + 1) % palette.length;
+          const pick = palette[tg.userData.colorIdx];
+          tg.userData.mat.color.setHex(pick.hex);
+          toast(pick.name + '로 변신!');
+          return;
+        }
+      }
+    }
+  }
   if (state.inCabin && world.roomFrames && world.roomFrames.length) {
     const fHits = raycaster.intersectObjects(world.roomFrames, true);
-    if (fHits.length && fHits[0].distance < 15) {
+    if (fHits.length && fHits[0].distance < 28) {
       let o = fHits[0].object;
       while (o && typeof o.userData.frameIdx !== 'number') o = o.parent;
       if (o && typeof o.userData.frameIdx === 'number') {
@@ -5783,13 +5806,34 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   
   // 오두막 한음이 방 들어가기 / 나가기 & 액자 슬라이드 뷰어
   const CABIN_PHOTOS = [
-    { src: './assets/ig_6.jpg', title: '포근한 한음이' },
-    { src: './assets/ig_7.jpg', title: '헤드폰 한음이' },
-    { src: './assets/ig_8.jpg', title: '투데이 한음이' },
-    { src: './assets/ig_2.jpg', title: '회색 후드 한음이' },
-    { src: './assets/ig_3.jpg', title: '스트라이프 셔츠 브이' },
-    { src: './assets/ig_4.jpg', title: '블랙 자켓 셀카' },
-    { src: './assets/ig_5.jpg', title: '햇살 니트 셀카' },
+    { src: './assets/top_01.jpg', title: '푸드코트 배경, 금발 + 블랙 재킷 옆모습(2컷 합' },
+    { src: './assets/top_02.jpg', title: '차 안 셀카, 오렌지빛 조명, 블랙 셔츠' },
+    { src: './assets/top_04.jpg', title: '보랏빛 무대 조명, 가죽 재킷(〈Midnight C' },
+    { src: './assets/top_05.jpg', title: '화이트 티, 주근깨 메이크업 클로즈업(〈Y Maga' },
+    { src: './assets/top_06.jpg', title: '책장 배경, 블랙 수트·보타이에 장미를 든 컷' },
+    { src: './assets/top_07.jpg', title: '거울 셀카, 그레이 카디건 + 화이트 티' },
+    { src: './assets/top_08.jpg', title: '실버 메탈 재킷, 어두운 배경 정면' },
+    { src: './assets/top_10.jpg', title: '백스테이지 거울 앞, 네이비 밴드 재킷' },
+    { src: './assets/top_11.jpg', title: '흰 천사 의상 + 날개, 회색 콘크리트 벽 앞' },
+    { src: './assets/top_12.jpg', title: '검은 단발, 화이트 셔츠 + 리본 타이 거울 셀카' },
+    { src: './assets/top_13.jpg', title: '핑크빛 금발 클로즈업, 브라운 스웨이드 재킷' },
+    { src: './assets/top_14.jpg', title: '크리스마스트리 앞 거실, 크림 카디건에 과자를 든 ' },
+    { src: './assets/top_15.jpg', title: '비니 + 스트라이프 티, 칠판 앞에 쪼그려 앉은 컷' },
+    { src: './assets/top_16.jpg', title: '블랙 후드 + 그래픽 티, 눈 밑 별 스티커' },
+    { src: './assets/top_17.jpg', title: '보라 배경 스튜디오, 블랙 블레이저' },
+    { src: './assets/top_18.jpg', title: '오버사이즈 블랙 재킷 + 플리츠 팬츠, 스튜디오' },
+    { src: './assets/top_19.jpg', title: '백스테이지, 네이비 밴드 재킷 + 타이' },
+    { src: './assets/top_20.jpg', title: '거꾸로 누워 찍은 셀카, 데님 재킷, 검은 단발' },
+    { src: './assets/top_21.jpg', title: '콘크리트 벽 기댄 컷, 체크 셔츠, 검은 머리' },
+    { src: './assets/top_22.jpg', title: '야외 수풀 배경, 화이트 스트라이프 셔츠 + 블랙 ' },
+    { src: './assets/top_23.jpg', title: '러그 위에 엎드린 컷, 화이트 니트 + 데님' },
+    { src: './assets/top_24.jpg', title: '화이트 프린트 저지, 내려다보는 클로즈업' },
+    { src: './assets/top_25.jpg', title: '차 안, 블랙 재킷, 금발 클로즈업' },
+    { src: './assets/top_26.jpg', title: '한강 밤 산책, 그레이 니트에 음료를 든 컷' },
+    { src: './assets/top_27.jpg', title: '백스테이지, 그래픽 프린트 긴팔 티' },
+    { src: './assets/top_28.jpg', title: '거울 셀카, 블랙 블레이저 + 안경' },
+    { src: './assets/top_29.jpg', title: '그레이 집업 후드, 옆모습' },
+    { src: './assets/top_30.jpg', title: '거울 앞 복도, 블랙 트랙 재킷에 핸드폰을 든 컷' },
   ];
   const frameTexLoader = new THREE.TextureLoader();
   function randomizeFramePhoto(frameGroup) {
