@@ -825,6 +825,8 @@
   .sf-inv-no{ flex:1; padding:8px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.08); color:#dce8f5; cursor:pointer; }
   .sf-pick{ display:flex; flex-wrap:wrap; gap:6px; padding:0 18px 10px; }
   .sf-pick-btn{ padding:7px 11px; border-radius:999px; border:1px solid rgba(135,210,255,.45); background:rgba(55,125,205,.24); color:#e8f4ff; font-size:12px; font-weight:600; cursor:pointer; }
+html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-touch-callout: none; }
+.list-body, .deco-scroll, .sheet-scroll { touch-action: pan-y !important; }
 </style>
 </head>
 <body>
@@ -1115,14 +1117,15 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208cx" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208cy" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
+  document.addEventListener('dblclick', function(e){ e.preventDefault(); }, { passive: false, capture: true });
   document.addEventListener('touchend', function(e){
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/i.test(e.target.tagName)) return;
     var now = Date.now();
-    if (now - lastEnd < 380) {
+    if (now - lastEnd < 550) {
       e.preventDefault();
       var btn = e.target && e.target.closest ? e.target.closest('button, a') : null;
       if (btn && btn.click) btn.click();
