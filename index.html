@@ -44,7 +44,7 @@
   .hud{ position:fixed; inset:0; z-index:5; pointer-events:none; opacity:0; transition:opacity .6s ease .15s; }
   .hud.on{ opacity:1; }
   .hud > *{ pointer-events:none; }
-  .hud button, .hud .stick, .hud .pill, .hud a{ pointer-events:auto; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+  .hud button, .hud .stick, .hud .pill, .hud a, .hud button *{ pointer-events:auto; touch-action:none !important; -webkit-user-select:none; user-select:none; }
 
   .topbar{
     position:absolute; top:calc(var(--safe-t) + 10px); left:10px; right:10px;
@@ -1015,6 +1015,21 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208br" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208bs" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script>
+(function(){
+  var lastEnd = 0;
+  document.addEventListener('touchend', function(e){
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/i.test(e.target.tagName)) return;
+    var now = Date.now();
+    if (now - lastEnd < 380) {
+      e.preventDefault();
+      var btn = e.target && e.target.closest ? e.target.closest('button, a') : null;
+      if (btn && btn.click) btn.click();
+    }
+    lastEnd = now;
+  }, { passive: false, capture: true });
+})();
+</script>
 </body>
 </html>
