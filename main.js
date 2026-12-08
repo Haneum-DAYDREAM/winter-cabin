@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208cj';
+} from './world.js?v=20261208ck';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208cj';
+} from './characters.js?v=20261208ck';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -2019,7 +2019,6 @@ HANEUM_TRACKS.forEach((t, i) => {
 let bgmMode = localStorage.getItem('wc_bgm_mode') || 'haneum';
 function getActiveTracks() {
   if (bgmMode === 'carol') return CAROL_TRACKS;
-  if (bgmMode === 'mix') return MIX_TRACKS;
   return HANEUM_TRACKS;
 }
 let BGM_TRACKS = getActiveTracks();
@@ -2113,7 +2112,7 @@ function updateBgmSheetUI() {
   const nowEl = document.getElementById('bgm-now');
   const cur = BGM_TRACKS[bgmIdx] || BGM_TRACKS[0];
   if (nowEl) nowEl.textContent = `지금 재생 중: ${cur ? cur.title : '—'}`;
-  ['haneum', 'carol', 'mix'].forEach((m) => {
+  ['haneum', 'carol'].forEach((m) => {
     const b = document.getElementById(`bgm-mode-${m}`);
     if (b) b.className = m === bgmMode ? 'btn pri' : 'btn sec';
   });
@@ -2128,7 +2127,7 @@ function setBgmMode(mode) {
   }
   setMusic(true);
   updateBgmSheetUI();
-  const label = mode === 'carol' ? '🎄 겨울 캐롤만' : mode === 'mix' ? '✨ 한음이 + 캐롤 믹스' : '🎤 한음이 노래만';
+  const label = mode === 'carol' ? '🎄 겨울 캐롤만' : '🎤 한음이 노래만';
   toast(`${label}: ${BGM_TRACKS[0].title}`, 2200);
 }
 function onGramophoneTap() {
@@ -2137,7 +2136,6 @@ function onGramophoneTap() {
 }
 document.getElementById('bgm-mode-haneum')?.addEventListener('click', () => setBgmMode('haneum'));
 document.getElementById('bgm-mode-carol')?.addEventListener('click', () => setBgmMode('carol'));
-document.getElementById('bgm-mode-mix')?.addEventListener('click', () => setBgmMode('mix'));
 document.getElementById('bgm-next-btn')?.addEventListener('click', () => {
   if (!musicOn) setMusic(true);
   nextBgmTrack(true);
