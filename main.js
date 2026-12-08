@@ -1979,7 +1979,12 @@ function angDiff(a, b) {
 }
 
 /* ------------------------------------------------------------------ 음악 */
-const BGM_TRACKS = [
+const CAROL_TRACKS = [
+  { src: './bgm_minihome.mp3', title: '포근한 겨울 오르골' },
+  { src: './bgm_carol_cozy.mp3', title: '포근한 크리스마스 재즈' },
+  { src: './bgm_carol_warm.mp3', title: '따뜻한 겨울 오르골 캐롤' },
+];
+const HANEUM_TRACKS = [
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2c/a4/1c/2ca41c88-5828-3e29-ce3d-07382155c084/mzaf_9378101650266828387.plus.aac.p.m4a', title: '장한음 - Omnibus', match: 'omnibus' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/78/f4/cb/78f4cbff-6367-e16a-f5eb-6a8281416c8f/mzaf_3231513262977394955.plus.aac.p.m4a', title: '장한음 - 별자리 (Constellation)', match: 'constellation' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ad/12/7b/ad127bfa-0a87-a60f-137d-a3b8a369ee77/mzaf_6441890773825497956.plus.aac.p.m4a', title: '장한음 - i&i', match: 'i&i' },
@@ -1997,13 +2002,25 @@ const BGM_TRACKS = [
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/de/a0/30/dea030f9-c635-0ce6-6cb6-e6e869d923cc/mzaf_5626873295544645550.plus.aac.p.m4a', title: '장한음 - LUCKY BOY', match: 'lucky boy' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/53/68/35/53683570-a963-f777-c7df-45e6da4a385e/mzaf_17678383985465113702.plus.aac.p.m4a', title: '장한음 - 친구에게 떨릴 수는 없는 거잖아', match: 'is it love?' },
 ];
+const MIX_TRACKS = [];
+HANEUM_TRACKS.forEach((t, i) => {
+  MIX_TRACKS.push(t);
+  MIX_TRACKS.push(CAROL_TRACKS[i % CAROL_TRACKS.length]);
+});
+let bgmMode = localStorage.getItem('wc_bgm_mode') || 'haneum';
+function getActiveTracks() {
+  if (bgmMode === 'carol') return CAROL_TRACKS;
+  if (bgmMode === 'mix') return MIX_TRACKS;
+  return HANEUM_TRACKS;
+}
+let BGM_TRACKS = getActiveTracks();
 (async () => {
   try {
     const r = await fetch('https://itunes.apple.com/search?term=Jang+Haneum&country=us&entity=song&limit=50');
     if (!r.ok) return;
     const d = await r.json();
     const list = d.results || [];
-    for (const tr of BGM_TRACKS) {
+    for (const tr of HANEUM_TRACKS) {
       if (!tr.match) continue;
       const found = list.find((it) => (it.trackName || '').toLowerCase() === tr.match && it.previewUrl);
       if (found) tr.src = found.previewUrl;
@@ -2083,14 +2100,40 @@ function nextBgmTrack(showToast = true) {
 }
 
 function toggleMusic() { setMusic(!musicOn); }
-function onGramophoneTap() {
-  if (!musicOn) {
-    setMusic(true);
-    toast(`🎶 지금 재생 중: ${BGM_TRACKS[bgmIdx].title}`, 2200);
-  } else {
-    nextBgmTrack(true);
-  }
+function updateBgmSheetUI() {
+  const nowEl = document.getElementById('bgm-now');
+  const cur = BGM_TRACKS[bgmIdx] || BGM_TRACKS[0];
+  if (nowEl) nowEl.textContent = `지금 재생 중: ${cur ? cur.title : '—'}`;
+  ['haneum', 'carol', 'mix'].forEach((m) => {
+    const b = document.getElementById(`bgm-mode-${m}`);
+    if (b) b.className = m === bgmMode ? 'btn pri' : 'btn sec';
+  });
 }
+function setBgmMode(mode) {
+  bgmMode = mode;
+  localStorage.setItem('wc_bgm_mode', mode);
+  BGM_TRACKS = getActiveTracks();
+  bgmIdx = 0;
+  if (audio && BGM_TRACKS[0]) {
+    audio.src = BGM_TRACKS[0].src;
+  }
+  setMusic(true);
+  updateBgmSheetUI();
+  const label = mode === 'carol' ? '🎄 겨울 캐롤만' : mode === 'mix' ? '✨ 한음이 + 캐롤 믹스' : '🎤 한음이 노래만';
+  toast(`${label}: ${BGM_TRACKS[0].title}`, 2200);
+}
+function onGramophoneTap() {
+  updateBgmSheetUI();
+  document.getElementById('bgm-sheet')?.classList.add('open');
+}
+document.getElementById('bgm-mode-haneum')?.addEventListener('click', () => setBgmMode('haneum'));
+document.getElementById('bgm-mode-carol')?.addEventListener('click', () => setBgmMode('carol'));
+document.getElementById('bgm-mode-mix')?.addEventListener('click', () => setBgmMode('mix'));
+document.getElementById('bgm-next-btn')?.addEventListener('click', () => {
+  if (!musicOn) setMusic(true);
+  nextBgmTrack(true);
+  updateBgmSheetUI();
+});
 
 btnSound.addEventListener('click', (e) => { e.stopPropagation(); toggleMusic(); });
 if (ctxMusic) ctxMusic.addEventListener('click', (e) => { e.stopPropagation(); onGramophoneTap(); });
