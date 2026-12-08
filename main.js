@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208dc';
+} from './world.js?v=20261208dd';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208dc';
+} from './characters.js?v=20261208dd';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4549,7 +4549,7 @@ if (dk.active) {
     const remMs = Math.max(0, dk.endsAt - Date.now());
     const sec = Math.ceil(remMs / 1000);
     if (sec !== dk.lastSec) { dk.lastSec = sec; paintDkHud(); }
-    if (dk.isBot) {
+    if (dk.isBot && (!dk.prepUntil || Date.now() >= dk.prepUntil)) {
       dk.botTick += dt;
       if (dk.botTick > 1.35) {
         dk.botTick = 0;
@@ -4840,6 +4840,30 @@ function playChatSfx(isMine = true) {
   } catch {}
 }
 
+function playWhistleSfx() {
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const lfo = ctx.createOscillator();
+  const lfoGain = ctx.createGain();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(2850, now);
+  osc.frequency.exponentialRampToValueAtTime(3050, now + 0.14);
+  osc.frequency.setValueAtTime(2950, now + 0.42);
+  lfo.type = 'sine';
+  lfo.frequency.setValueAtTime(32, now);
+  lfoGain.gain.setValueAtTime(95, now);
+  lfo.connect(lfoGain).connect(osc.frequency);
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(0.24, now + 0.03);
+  g.gain.setValueAtTime(0.22, now + 0.36);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+  osc.connect(g).connect(sfxBusOf(ctx));
+  osc.start(now); lfo.start(now);
+  osc.stop(now + 0.58); lfo.stop(now + 0.58);
+}
 function playUiClickSfx() {
   try {
     const ctx = sfxReady();
@@ -5826,22 +5850,29 @@ function paintDkHud() {
     return;
   }
   hud.classList.add('show');
-  const sec = Math.max(0, Math.ceil((dk.endsAt - Date.now()) / 1000));
+  const inPrep = dk.prepUntil && Date.now() < dk.prepUntil;
+  const sec = inPrep ? '준비!' : `${Math.max(0, Math.ceil((dk.endsAt - Date.now()) / 1000))}초`;
   const { pink, sky } = getDkCounts();
   const mineTag = dk.myTeam === 'pink' ? '🌸 분홍팀' : '🩵 하늘팀';
-  hud.innerHTML = `<span class="t">⏱ ${sec}초</span><span class="s">🌸 ${pink} : ${sky} 🩵</span><span style="font-size:11.5px;color:#ffd782;">내 팀: ${mineTag}</span>`;
+  hud.innerHTML = `<span class="t">⏱ ${sec}</span><span class="s">🌸 ${pink} : ${sky} 🩵</span><span style="font-size:11.5px;color:#ffd782;">내 팀: ${mineTag}</span>`;
 }
-function showDkRuleBanner(team) {
+function showDkRuleBanner(team, teams = {}, names = {}) {
   const b = document.getElementById('dk-rule-banner');
   const t = document.getElementById('dk-rule-team');
   if (!b || !t) return;
-  t.innerHTML = team === 'pink'
-    ? '내 팀: <span style="color:#ff9ec9;">🌸 분홍팀</span> (분홍 눈오리를 많이 만드세요!)'
-    : '내 팀: <span style="color:#8ad8ff;">🩵 하늘팀</span> (하늘 눈오리를 많이 만드세요!)';
+  const pinkList = Object.keys(teams).filter((id) => teams[id] === 'pink').map((id) => escapeHtml(names[id] || '밤비')).join(', ') || '—';
+  const skyList = Object.keys(teams).filter((id) => teams[id] === 'sky').map((id) => escapeHtml(names[id] || '밤비')).join(', ') || '—';
+  const myTag = team === 'pink' ? '<span style="color:#ff9ec9;">🌸 분홍팀</span>' : '<span style="color:#8ad8ff;">🩵 하늘팀</span>';
+  t.innerHTML = `
+    <div style="margin-bottom:6px;">내 팀: ${myTag}</div>
+    <div style="font-size:12.5px;line-height:1.5;background:rgba(255,255,255,.08);padding:6px 10px;border-radius:10px;">
+      <span style="color:#ff9ec9;">🌸 분홍팀</span>: ${pinkList}<br>
+      <span style="color:#8ad8ff;">🩵 하늘팀</span>: ${skyList}
+    </div>`;
   b.style.display = 'block';
   setTimeout(() => { b.style.display = 'none'; }, 3800);
 }
-function startDuckWar({ matchId, mode, teams, names, isHost, isBot = false }) {
+function startDuckWar({ matchId, mode, teams, names, isHost, isBot = false, arenaNo = 1 }) {
   if (world.clearGameDucks) world.clearGameDucks(dk.matchId);
   dk.active = true;
   dk.matchId = matchId;
@@ -5851,23 +5882,30 @@ function startDuckWar({ matchId, mode, teams, names, isHost, isBot = false }) {
   dk.myTeam = teams[myId] || 'pink';
   dk.isHost = !!isHost;
   dk.isBot = !!isBot;
-  dk.endsAt = Date.now() + 30000;
+  dk.prepUntil = Date.now() + 2000;
+  dk.endsAt = Date.now() + 32000;
   dk.lastSec = 30;
   dk.botTick = 0;
   dkLobby = null;
   paintDkLobby();
   document.getElementById('sf-sheet')?.classList.remove('open');
-  const base = world.duckArenaPos || new THREE.Vector3(34, 0, 24);
+  const base = (arenaNo === 2 && world.duckArena2Pos) ? world.duckArena2Pos : (world.duckArenaPos || new THREE.Vector3(34, 0, 24));
   player.pos.set(base.x + (Math.random() - 0.5) * 4, base.y, base.z + (Math.random() - 0.5) * 4);
   broadcastPos();
   paintDkHud();
-  showDkRuleBanner(dk.myTeam);
+  showDkRuleBanner(dk.myTeam, teams, names);
+  setTimeout(() => {
+    if (!dk.active || dk.matchId !== matchId) return;
+    playWhistleSfx();
+    toast('📣 삑—! 눈오리 대결 시작!', 1800);
+    paintDkHud();
+  }, 2000);
 }
 function finishDuckWar() {
   if (!dk.active) return;
   const { pink, sky } = getDkCounts();
   dk.active = false;
-  if (world.clearGameDucks) world.clearGameDucks();
+  if (world.clearGameDucks) world.clearGameDucks(dk.matchId);
   paintDkHud();
   const pinkNames = Object.keys(dk.teams).filter((id) => dk.teams[id] === 'pink').map((id) => dk.names[id] || '밤비').join(', ');
   const skyNames = Object.keys(dk.teams).filter((id) => dk.teams[id] === 'sky').map((id) => dk.names[id] || '밤비').join(', ');
