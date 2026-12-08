@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208dj';
+} from './world.js?v=20261208dk';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208dj';
+} from './characters.js?v=20261208dk';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -5745,6 +5745,7 @@ function startDuel(oppId, oppNick, isHost, endsAt) {
   if (sfSheet && sfSheet.classList.contains('open')) closeSfSheet();
   hideSfInvite();
   moveToArena(isHost ? 1 : -1);
+  dk.active = false;
   sf.active = true;
   sf.isHost = isHost;
   sf.oppId = oppId;
@@ -5860,18 +5861,18 @@ function getDkCounts() {
   return { pink, sky };
 }
 function paintDkHud() {
-  const hud = document.getElementById('sf-hud');
-  if (!hud) return;
+  if (!sfHud) return;
   if (!dk.active) {
-    if (!sf.active) hud.classList.remove('on');
+    if (!sf.active) sfHud.classList.remove('on');
     return;
   }
-  hud.classList.add('on');
+  sfHud.classList.add('on');
   const inPrep = dk.prepUntil && Date.now() < dk.prepUntil;
-  const sec = inPrep ? '준비!' : `${Math.max(0, Math.ceil((dk.endsAt - Date.now()) / 1000))}초`;
+  const sec = inPrep ? '⏱ 준비!' : `⏱ ${Math.max(0, Math.ceil((dk.endsAt - Date.now()) / 1000))}초`;
   const { pink, sky } = getDkCounts();
-  const mineTag = dk.myTeam === 'pink' ? '🌸 분홍팀' : '🩵 하늘팀';
-  hud.innerHTML = `<span class="t">⏱ ${sec}</span><span class="s">🌸 ${pink} : ${sky} 🩵</span><span style="font-size:11.5px;color:#ffd782;">내 팀: ${mineTag}</span>`;
+  const mineTag = dk.myTeam === 'pink' ? '내팀:분홍' : '내팀:하늘';
+  if (sfTimerEl) sfTimerEl.textContent = sec;
+  if (sfScoreEl) sfScoreEl.textContent = `🌸 ${pink} : ${sky} 🩵 (${mineTag})`;
 }
 function showDkRuleBanner(team, teams = {}, names = {}) {
   const b = document.getElementById('dk-rule-banner');
