@@ -26,6 +26,7 @@ const FLATS = [
   { x: 0, z: -4, r: 23, y: -0.18 },
   { x: 10.6, z: 1.6, r: 5.2, y: 0.02 },
   { x: -16.5, z: -17, r: 9.5, y: 0.10 },
+  { x: 28, z: -12, r: 17, y: 0.05 },
 ];
 
 export function groundHeight(x, z) {
@@ -1394,7 +1395,7 @@ export function buildWorld(scene, renderer) {
   const TREE2_GROW = 0.96;
   const TREE2_SLOTS = 100;
   const TOTAL_SLOTS = SLOT_COUNT + TREE2_SLOTS;
-  const t2x = 14.5, t2z = -4.8;
+  const t2x = 28, t2z = -12;
   const t2y = groundHeight(t2x, t2z);
   const tree2Group = new THREE.Group();
   tree2Group.position.set(t2x, t2y, t2z);
@@ -1457,7 +1458,7 @@ export function buildWorld(scene, renderer) {
     const turns2 = 5.5, bulbCount2 = 96;
     const bulbGeo2 = new THREE.SphereGeometry(0.08, 6, 5);
     const palette2 = [0xfff0c2, 0xffb38a, 0xa8e0ff, 0xffc2d4];
-    const bulbMat2 = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe8b0, emissiveIntensity: 1.75, roughness: 0.25 });
+    const bulbMat2 = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe8b0, emissiveIntensity: 2.35, roughness: 0.22 });
     const bulbInst2 = new THREE.InstancedMesh(bulbGeo2, bulbMat2, bulbCount2);
     const bd2 = new THREE.Object3D();
     for (let i = 0; i < bulbCount2; i++) {
@@ -1473,6 +1474,10 @@ export function buildWorld(scene, renderer) {
     bulbInst2.instanceMatrix.needsUpdate = true;
     if (bulbInst2.instanceColor) bulbInst2.instanceColor.needsUpdate = true;
     tree2Group.add(bulbInst2);
+    const t2Light = new THREE.PointLight(0xffcb78, 62, 36, 2);
+    t2Light.position.set(0, 8.2, 0);
+    tree2Group.add(t2Light);
+    world.tree2Light = t2Light;
   }
   const slots2 = [];
   for (let i = 0; i < TREE2_SLOTS; i++) {
@@ -2443,6 +2448,138 @@ export function buildWorld(scene, renderer) {
     fenceArc(0.28, 1.15, 13.5, 8);
     fenceArc(1.98, 2.85, 13.5, 8);
 
+
+    // 제2의 마을(2번 트리) 연결 돌길
+    const stones2 = new THREE.InstancedMesh(stoneGeo, new THREE.MeshStandardMaterial({ color: 0xc9d7ea, roughness: 0.96 }), 14);
+    for (let i = 0; i < 14; i++) {
+      const t = i / 13;
+      const x = lerp(12.2, 22.0, t) + Math.sin(t * 3.1) * 0.6;
+      const z = lerp(-2.8, -8.8, t) + Math.cos(t * 2.5) * 0.4;
+      d.position.set(x, groundHeight(x, z) + 0.014, z);
+      d.rotation.set(0, R() * 3, 0);
+      d.scale.set(0.75 + R() * 0.55, 1, 0.75 + R() * 0.55);
+      d.updateMatrix(); stones2.setMatrixAt(i, d.matrix);
+    }
+    stones2.receiveShadow = true;
+    scene.add(stones2);
+
+    // 제2의 마을 둘레 울타리 (메인 광장 쪽 입구만 비워 둔다)
+    const fenceArc2 = (from, to, rad, segs) => {
+      for (let i = 0; i <= segs; i++) {
+        const a = lerp(from, to, i / segs);
+        const x = 28 + Math.cos(a) * rad, z = -12 + Math.sin(a) * rad;
+        const y = groundHeight(x, z);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.15, 6), matLog);
+        post.position.set(x, y + 0.55, z);
+        post.castShadow = true;
+        scene.add(post);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 7, 5), matSnowFlat);
+        cap.position.set(x, y + 1.12, z);
+        cap.scale.z = 0.6;
+        scene.add(cap);
+        if (i < segs) {
+          const a2 = lerp(from, to, (i + 1) / segs);
+          const x2 = 28 + Math.cos(a2) * rad, z2 = -12 + Math.sin(a2) * rad;
+          const mx = (x + x2) / 2, mz = (z + z2) / 2;
+          const my = groundHeight(mx, mz);
+          for (const hh of [0.42, 0.86]) {
+            const len = Math.hypot(x2 - x, z2 - z) * 1.05;
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, len), matLog);
+            rail.position.set(mx, my + hh, mz);
+            rail.rotation.y = Math.atan2(x2 - x, z2 - z);
+            scene.add(rail);
+          }
+        }
+      }
+    };
+    fenceArc2(-1.85, 0.45, 11.8, 10);
+    fenceArc2(0.85, 2.35, 11.8, 7);
+
+    // 제2의 마을 밝은 랜턴 기둥 4개 + 조명
+    const v2Lanterns = [[20.5, -9.2], [24.2, -3.5], [35.5, -7.5], [31.5, -19.8]];
+    v2Lanterns.forEach(([lx, lz], idx) => {
+      const ly = groundHeight(lx, lz);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 2.35, 6), matLog);
+      post.position.set(lx, ly + 1.12, lz);
+      post.castShadow = true;
+      scene.add(post);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, 0.06), matLog);
+      arm.position.set(lx + 0.18, ly + 2.26, lz);
+      scene.add(arm);
+      const lamp = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.30, 0.24),
+        new THREE.MeshStandardMaterial({ color: 0xffe4aa, emissive: 0xffc66e, emissiveIntensity: 2.3, roughness: 0.25 })
+      );
+      lamp.position.set(lx + 0.34, ly + 2.08, lz);
+      scene.add(lamp);
+      const lg = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: 0xffd288, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      lg.scale.set(2.3, 2.3, 1);
+      lg.position.set(lx + 0.34, ly + 2.08, lz);
+      scene.add(lg);
+      if (idx < 2) {
+        const pl = new THREE.PointLight(0xffd28a, 20, 22, 2);
+        pl.position.set(lx + 0.34, ly + 2.15, lz);
+        scene.add(pl);
+      }
+    });
+
+    // 제2의 마을 전용 모닥불 (2번 트리 앞쪽)
+    {
+      const f2x = 22.8, f2z = -7.2;
+      const f2y = groundHeight(f2x, f2z);
+      const fire2 = new THREE.Group();
+      fire2.position.set(f2x, f2y, f2z);
+      scene.add(fire2);
+      const stGeo2 = new THREE.DodecahedronGeometry(0.21, 0);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const s = new THREE.Mesh(stGeo2, new THREE.MeshStandardMaterial({
+          color: new THREE.Color().setHSL(0.6, 0.05, 0.26), roughness: 0.95, flatShading: true,
+        }));
+        s.position.set(Math.cos(a) * 1.15, 0.06, Math.sin(a) * 1.15);
+        s.castShadow = true; s.receiveShadow = true;
+        fire2.add(s);
+      }
+      const char2 = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38, 0.45, 0.09, 12),
+        new THREE.MeshStandardMaterial({ color: 0x3a1c0c, roughness: 1, emissive: 0xff5a10, emissiveIntensity: 1.5 })
+      );
+      char2.position.y = 0.05; fire2.add(char2);
+      const logGeo2 = new THREE.CylinderGeometry(0.11, 0.125, 1.05, 7);
+      for (let i = 0; i < 4; i++) {
+        const l = new THREE.Mesh(logGeo2, new THREE.MeshStandardMaterial({ color: 0x402614, roughness: 0.95, emissive: 0x7a2205, emissiveIntensity: 0.4 }));
+        l.position.set(0, 0.15, 0);
+        l.rotation.set(Math.PI / 2 - 0.3, (i / 4) * Math.PI + 0.4, 0);
+        l.castShadow = true;
+        fire2.add(l);
+      }
+      for (const s of [
+        { w: 0.98, h: 1.65, y: 0.82, o: 0.9, c: 0xffa050, ph: 0.8 },
+        { w: 0.65, h: 1.12, y: 0.56, o: 0.8, c: 0xffcf8a, ph: 2.3 },
+      ]) {
+        const f = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: flameTex, color: s.c, transparent: true, opacity: s.o,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        }));
+        f.scale.set(s.w, s.h, 1); f.position.y = s.y;
+        f.userData = { base: s, phase: s.ph };
+        fire2.add(f);
+        world.flames.push(f);
+      }
+      const fg2 = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: 0xff9a45, transparent: true, opacity: 0.48,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      fg2.scale.set(3.8, 3.8, 1); fg2.position.y = 0.8;
+      fire2.add(fg2);
+      const fl2 = new THREE.PointLight(0xff8a3a, 34, 24, 2);
+      fl2.position.set(0, 1.0, 0);
+      fire2.add(fl2);
+      world.fireLight2 = fl2;
+    }
+
     // 랜턴 기둥
     for (const [x, z] of [[3.2, 9.6], [-3.6, 9.4], [12.2, 4.2], [-12.0, 2.0], [2.6, -13.0]]) {
       const y = groundHeight(x, z);
@@ -2513,7 +2650,7 @@ export function buildWorld(scene, renderer) {
       if (Math.hypot(x, z + 4) < 17) continue;                 // 광장
       if (Math.hypot(x + 16.5, z + 17) < 13) continue;          // 오두막
       if (Math.hypot(x - 10.6, z - 1.6) < 8) continue;          // 모닥불
-      if (Math.hypot(x - 14.5, z + 4.8) < 9.5) continue;        // 2번 트리
+      if (Math.hypot(x - 28, z + 12) < 16.5) continue;         // 제2의 마을(2번 트리)
       if (Math.hypot(x - 8.6, z - 8.2) < 10) continue;          // 나무판 앞 시야 확보
       if (x > -6 && x < 18 && z > 4 && z < 24) continue;         // 광장 앞쪽·오른쪽 시야 가리는 소나무 제거
       if (Math.hypot(x - 0, z - 13.5) < 8) continue;            // 시작 지점
@@ -2626,6 +2763,9 @@ export function buildWorld(scene, renderer) {
     if (world.fireLight) {
       world.fireLight.intensity = 24 + Math.sin(t * 8.3) * 2.8 + Math.sin(t * 19.1) * 1.8;
     }
+    if (world.fireLight2) {
+      world.fireLight2.intensity = 32 + Math.sin(t * 7.9 + 1.1) * 3.0 + Math.sin(t * 18.2) * 1.8;
+    }
     // 불티
     {
       const arr = world.embers.geometry.attributes.position.array;
@@ -2671,6 +2811,7 @@ export function buildWorld(scene, renderer) {
       L.bulbs.material.emissiveIntensity = 1.9 + Math.sin(t * 3.1) * 0.7;
     }
     if (world.treeLight) world.treeLight.intensity = 44 + Math.sin(t * 1.7) * 5;
+    if (world.tree2Light) world.tree2Light.intensity = 58 + Math.sin(t * 1.9 + 0.8) * 5;
     // 오너먼트 흔들림
     const showTags = cameraPos ? cameraPos.distanceTo(world.tree.pos) < 26 : true;
     world.tree.ornaments.forEach((o) => {
