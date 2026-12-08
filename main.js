@@ -3808,8 +3808,8 @@ function contextAction() {
 function updateContextUI() {
   refreshSnowmanBtn();
   if (state.intro) { hideContexts(); return; }
-  const nearFire = dist2(player.pos, nearestFirePos()) < 5.4;
-  const nearSled = !!nearestSled(4.2);
+  const nearFire = !state.inCabin && dist2(player.pos, nearestFirePos()) < 5.4;
+  const nearSled = !state.inCabin && !!nearestSled(4.2);
   const nearSign = dist2(player.pos, world.interactives.sign.pos) < 4.2;
   const nearMusic = dist2(player.pos, world.gramophone.pos) < 3.4;
   const free = !state.riding && !roast.active;
