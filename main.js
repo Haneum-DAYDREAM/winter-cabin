@@ -3878,6 +3878,7 @@ function updateContextUI() {
         deer.root.rotation.x = 0;
         deer.root.rotation.z = 0;
         deer.root.scale.set(1, 1, 1);
+        if (wasPiano && state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
         if (wasPiano && state._prevBgm) {
           const prev = state._prevBgm; state._prevBgm = null;
           if (!prev.on && musicOn) toggleMusic();
@@ -3906,8 +3907,17 @@ function updateContextUI() {
         player.yaw = world.roomPianoYaw || 0;
         player.targetYaw = player.yaw;
         state._prevBgm = { mode: bgmMode, on: musicOn };
+        if (state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
         setBgmMode('carol');
-        toast('🎹 피아노 의자에 앉았어요! 캐롤 피아노 반주가 나와요');
+        toast('🎹 피아노 의자에 앉았어요! 10초간 캐롤 반주가 나와요');
+        state._pianoTimer = setTimeout(() => {
+          state._pianoTimer = null;
+          if (state.roomPose === 'piano' && state._prevBgm) {
+            const prev = state._prevBgm; state._prevBgm = null;
+            if (!prev.on && musicOn) toggleMusic();
+            else if (prev.mode !== bgmMode) setBgmMode(prev.mode);
+          }
+        }, 10000);
       } else {
         const ch = nearestRoomChair(3.4);
         if (ch) {
@@ -4123,7 +4133,8 @@ function updatePlayer(dt, t) {
   if (player.moving && state.roomPose) {
     const wasPiano = state.roomPose === 'piano';
     state.roomPose = null; deer.root.rotation.x = 0; deer.root.scale.set(1, 1, 1);
-    if (wasPiano && state._prevBgm) {
+    if (wasPiano && state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
+        if (wasPiano && state._prevBgm) {
       const prev = state._prevBgm; state._prevBgm = null;
       if (!prev.on && musicOn) toggleMusic();
       else if (prev.mode !== bgmMode) setBgmMode(prev.mode);
@@ -4150,6 +4161,12 @@ function updatePlayer(dt, t) {
     if (state.inCabin) {
       player.pos.x = clamp(player.pos.x, -24.0, 24.0);
       player.pos.z = clamp(player.pos.z, -18.0, 18.0);
+      const pdx = player.pos.x - (-18.5), pdz = player.pos.z - 12.5;
+      const pdist = Math.hypot(pdx, pdz);
+      if (pdist > 0.001 && pdist < 2.25) {
+        player.pos.x = -18.5 + (pdx / pdist) * 2.25;
+        player.pos.z = 12.5 + (pdz / pdist) * 2.25;
+      }
     } else {
       const rad = Math.hypot(player.pos.x, player.pos.z + 4);
       if (rad > 46) {
