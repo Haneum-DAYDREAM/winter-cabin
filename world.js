@@ -3219,7 +3219,7 @@ function createSticker(data) {
       scene.add(flag);
     }
 
-    const sx = 24.5, sz = 16.5;
+    const sx = 28.0, sz = 18.5;
     const sy = groundHeight(sx, sz);
     const duckSign = new THREE.Group();
     const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.0, 8), poleMat2);
@@ -3250,7 +3250,7 @@ function createSticker(data) {
     world.duckArenaPos = new THREE.Vector3(DX, dy, DZ);
 
     // 2번 눈오리 경기장 (바로 옆 52, 24)
-    const DX2 = -28, DZ2 = 22;
+    const DX2 = 12, DZ2 = 28;
     const dy2 = groundHeight(DX2, DZ2);
     const addDuckFlag2 = (fx, fz, col) => {
       const fy = groundHeight(fx, fz);
@@ -3263,7 +3263,7 @@ function createSticker(data) {
     };
     addDuckFlag2(DX2 - 6.0, DZ2 - 5.5, 0xff7eb3);
     addDuckFlag2(DX2 + 6.0, DZ2 - 5.5, 0x62d0ff);
-    const sx2 = -22.5, sz2 = 16.5;
+    const sx2 = 6.8, sz2 = 23.0;
     const sy2 = groundHeight(sx2, sz2);
     const duckSign2 = new THREE.Group();
     const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.0, 8), poleMat2);
@@ -3271,7 +3271,7 @@ function createSticker(data) {
     duckSign2.add(p2);
     const dBoard2 = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 0.1), poleMat2);
     dBoard2.position.set(sx2, sy2 + 1.55, sz2);
-    dBoard2.rotation.y = 0.65;
+    dBoard2.rotation.y = -0.35;
     duckSign2.add(dBoard2);
     const dCv2 = document.createElement('canvas');
     dCv2.width = 384; dCv2.height = 128;
@@ -3284,19 +3284,19 @@ function createSticker(data) {
     dCtx2.fillText('4명씩 2팀 동시 진행', 192, 94);
     const dTex2 = new THREE.CanvasTexture(dCv2);
     const dFace2 = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 0.74), new THREE.MeshBasicMaterial({ map: dTex2 }));
-    dFace2.position.set(sx2 + 0.04, sy2 + 1.55, sz2 + 0.05);
-    dFace2.rotation.y = 0.65;
+    dFace2.position.set(sx2 - 0.02, sy2 + 1.55, sz2 + 0.05);
+    dFace2.rotation.y = -0.35;
     duckSign2.add(dFace2);
     scene.add(duckSign2);
     world.duckSign2Group = duckSign2;
     world.duckArena2Pos = new THREE.Vector3(DX2, dy2, DZ2);
 
     // 3번 눈오리 경기장 (74, 24)
-    const DX3 = -32, DZ3 = -8;
+    const DX3 = 38, DZ3 = 6;
     const dy3 = groundHeight(DX3, DZ3);
     addDuckFlag2(DX3 - 6.0, DZ3 - 5.5, 0xff7eb3);
     addDuckFlag2(DX3 + 6.0, DZ3 - 5.5, 0x62d0ff);
-    const sx3 = -26.5, sz3 = -4.0;
+    const sx3 = 32.5, sz3 = 3.0;
     const sy3 = groundHeight(sx3, sz3);
     const duckSign3 = new THREE.Group();
     const p3 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.0, 8), poleMat2);
@@ -3304,7 +3304,7 @@ function createSticker(data) {
     duckSign3.add(p3);
     const dBoard3 = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 0.1), poleMat2);
     dBoard3.position.set(sx3, sy3 + 1.55, sz3);
-    dBoard3.rotation.y = 1.15;
+    dBoard3.rotation.y = -1.05;
     duckSign3.add(dBoard3);
     const dCv3 = document.createElement('canvas');
     dCv3.width = 384; dCv3.height = 128;
@@ -3317,19 +3317,19 @@ function createSticker(data) {
     dCtx3.fillText('4명씩 동시 진행 (최대 12명)', 192, 94);
     const dTex3 = new THREE.CanvasTexture(dCv3);
     const dFace3 = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 0.74), new THREE.MeshBasicMaterial({ map: dTex3 }));
-    dFace3.position.set(sx3 + 0.06, sy3 + 1.55, sz3 + 0.03);
-    dFace3.rotation.y = 1.15;
+    dFace3.position.set(sx3 - 0.05, sy3 + 1.55, sz3 + 0.03);
+    dFace3.rotation.y = -1.05;
     duckSign3.add(dFace3);
     scene.add(duckSign3);
     world.duckSign3Group = duckSign3;
     world.duckArena3Pos = new THREE.Vector3(DX3, dy3, DZ3);
 
     // 4번 눈오리 경기장 (장한음 왕눈사람 앞쪽, 1경기장 왼쪽: 10, 28)
-    const DX4 = 10, DZ4 = 28;
+    const DX4 = 32, DZ4 = -26;
     const dy4 = groundHeight(DX4, DZ4);
     addDuckFlag2(DX4 - 5.5, DZ4 - 5.0, 0xff7eb3);
     addDuckFlag2(DX4 + 5.5, DZ4 - 5.0, 0x62d0ff);
-    const sx4 = 4.8, sz4 = 23.0;
+    const sx4 = 26.5, sz4 = -21.0;
     const sy4 = groundHeight(sx4, sz4);
     const duckSign4 = new THREE.Group();
     const p4 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.0, 8), poleMat2);
@@ -3337,7 +3337,7 @@ function createSticker(data) {
     duckSign4.add(p4);
     const dBoard4 = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 0.1), poleMat2);
     dBoard4.position.set(sx4, sy4 + 1.55, sz4);
-    dBoard4.rotation.y = -0.35;
+    dBoard4.rotation.y = -2.35;
     duckSign4.add(dBoard4);
     const dCv4 = document.createElement('canvas');
     dCv4.width = 384; dCv4.height = 128;
@@ -3350,8 +3350,8 @@ function createSticker(data) {
     dCtx4.fillText('눈사람 앞 · 4명 동시 진행', 192, 94);
     const dTex4 = new THREE.CanvasTexture(dCv4);
     const dFace4 = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 0.74), new THREE.MeshBasicMaterial({ map: dTex4 }));
-    dFace4.position.set(sx4 - 0.02, sy4 + 1.55, sz4 + 0.05);
-    dFace4.rotation.y = -0.35;
+    dFace4.position.set(sx4 - 0.04, sy4 + 1.55, sz4 - 0.04);
+    dFace4.rotation.y = -2.35;
     duckSign4.add(dFace4);
     scene.add(duckSign4);
     world.duckSign4Group = duckSign4;
