@@ -739,17 +739,18 @@ export function buildSnowman(opt = {}) {
   } else if (sp === 'cat') {
     // 눈으로 빚은 뾰족 고양이 귀
     const earShape = new THREE.Shape();
-    earShape.moveTo(-0.2, 0);
-    earShape.quadraticCurveTo(-0.16, 0.26, 0.0, 0.38);
-    earShape.quadraticCurveTo(0.16, 0.26, 0.2, 0);
+    earShape.moveTo(-0.165, 0);
+    earShape.lineTo(-0.018, 0.40);
+    earShape.quadraticCurveTo(0.0, 0.425, 0.018, 0.40);
+    earShape.lineTo(0.165, 0);
     earShape.closePath();
     const earGeo = new THREE.ExtrudeGeometry(earShape, {
-      depth: 0.11, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 1,
+      depth: 0.08, bevelEnabled: true, bevelSize: 0.014, bevelThickness: 0.014, bevelSegments: 1,
     });
     const innerShape = new THREE.Shape();
-    innerShape.moveTo(-0.105, 0.035);
-    innerShape.quadraticCurveTo(-0.075, 0.17, 0.0, 0.25);
-    innerShape.quadraticCurveTo(0.075, 0.17, 0.105, 0.035);
+    innerShape.moveTo(-0.09, 0.03);
+    innerShape.lineTo(0.0, 0.27);
+    innerShape.lineTo(0.09, 0.03);
     innerShape.closePath();
     const innerGeo = new THREE.ShapeGeometry(innerShape);
     for (const sx of [-1, 1]) {
