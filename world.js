@@ -905,19 +905,8 @@ export function buildWorld(scene, renderer) {
   const matLog = new THREE.MeshStandardMaterial({ color: 0x6d4728, roughness: 0.88 });
   const matStoneTex = new THREE.MeshStandardMaterial({ map: stoneTex, color: 0xb5b2ae, roughness: 0.95 });
 
-  /* ---------------------------------------------------- 하늘 */
+  /* ---------------------------------------------------- 하늘 (실시간 낮/밤) */
   const skyCanvas = makeCanvas(4, 256);
-  {
-    const g = skyCanvas.getContext('2d');
-    const gr = g.createLinearGradient(0, 0, 0, 256);
-    gr.addColorStop(0.0, '#040a16');
-    gr.addColorStop(0.34, '#0c1730');
-    gr.addColorStop(0.52, '#1b2b49');
-    gr.addColorStop(0.62, '#35506f');
-    gr.addColorStop(0.72, '#4d6484');
-    gr.addColorStop(1.0, '#28364f');
-    g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
-  }
   const skyTex = tex(skyCanvas);
   skyTex.wrapS = THREE.ClampToEdgeWrapping;
   scene.add(new THREE.Mesh(
@@ -926,6 +915,7 @@ export function buildWorld(scene, renderer) {
   ));
 
   // 별
+  let starsMat = null;
   {
     const N = 300, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
     const R = mulberry32(99);
@@ -942,30 +932,31 @@ export function buildWorld(scene, renderer) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const m = new THREE.PointsMaterial({
+    starsMat = new THREE.PointsMaterial({
       size: 1.7, sizeAttenuation: false, vertexColors: true,
       transparent: true, opacity: 0.9, depthWrite: false, fog: false,
       map: flakeTex, blending: THREE.AdditiveBlending,
     });
-    scene.add(new THREE.Points(g, m));
+    scene.add(new THREE.Points(g, starsMat));
   }
 
   // 달
+  let moonHalo = null, moonDisc = null;
   {
     const dir = new THREE.Vector3(0.46, 0.6, -0.66).normalize();
     const p = dir.clone().multiplyScalar(230);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({
       map: glowTex, color: 0xfff3cf, transparent: true, opacity: 0.55,
       blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
     }));
-    halo.scale.set(78, 78, 1); halo.position.copy(p);
-    scene.add(halo);
-    const disc = new THREE.Mesh(
+    moonHalo.scale.set(78, 78, 1); moonHalo.position.copy(p);
+    scene.add(moonHalo);
+    moonDisc = new THREE.Mesh(
       new THREE.CircleGeometry(7.5, 32),
-      new THREE.MeshBasicMaterial({ color: 0xfdf6e0, fog: false })
+      new THREE.MeshBasicMaterial({ color: 0xfdf6e0, transparent: true, opacity: 1.0, fog: false })
     );
-    disc.position.copy(p); disc.lookAt(0, 0, 0);
-    scene.add(disc);
+    moonDisc.position.copy(p); moonDisc.lookAt(0, 0, 0);
+    scene.add(moonDisc);
   }
 
   // 오로라
@@ -1104,6 +1095,66 @@ export function buildWorld(scene, renderer) {
   scene.add(moonLight);
   scene.add(moonLight.target);
   moonLight.target.position.set(0, 0, -4);
+
+  /* ---------------------------------------------------- 실시간 시간대별 하늘/조명 */
+  const SKY_KEYS = [
+    // [시각(0~24), top, mid1, mid2, hor1, hor2, bot, fogColor, fogDensity, hemiTop, hemiBot, hemiInt, dirColor, dirInt, nightFactor]
+    [0.0,  '#040a16', '#0c1730', '#1b2b49', '#35506f', '#4d6484', '#28364f', '#17263f', 0.0105, '#8fb0e0', '#d6e6f6', 0.72, '#d2e4ff', 1.18, 1.0],
+    [5.5,  '#040a16', '#0c1730', '#1b2b49', '#35506f', '#4d6484', '#28364f', '#17263f', 0.0105, '#8fb0e0', '#d6e6f6', 0.72, '#d2e4ff', 1.18, 1.0],
+    [7.0,  '#4c78b8', '#7ba7dc', '#b4d1f0', '#ebc8cf', '#f7dcd2', '#dbe6f5', '#c8d6eb', 0.0084, '#d9e8ff', '#eef4fc', 1.12, '#ffe6cc', 1.48, 0.18],
+    [9.0,  '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0070, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.75, 0.0],
+    [15.8, '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0070, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.72, 0.0],
+    [17.3, '#1f3266', '#564d8c', '#a86588', '#df8078', '#f5b084', '#856585', '#7d5f7d', 0.0088, '#e3b2bd', '#e4d5e3', 1.05, '#ffbe8a', 1.36, 0.35],
+    [18.8, '#040a16', '#0c1730', '#1b2b49', '#35506f', '#4d6484', '#28364f', '#17263f', 0.0105, '#8fb0e0', '#d6e6f6', 0.72, '#d2e4ff', 1.18, 1.0],
+    [24.0, '#040a16', '#0c1730', '#1b2b49', '#35506f', '#4d6484', '#28364f', '#17263f', 0.0105, '#8fb0e0', '#d6e6f6', 0.72, '#d2e4ff', 1.18, 1.0],
+  ];
+  const _cA = new THREE.Color(), _cB = new THREE.Color();
+  const lerpHex = (a, b, t) => '#' + _cA.set(a).lerp(_cB.set(b), t).getHexString();
+  let lastSkyMinute = -1;
+  function updateSkyByTime() {
+    const now = new Date();
+    const minKey = now.getHours() * 60 + now.getMinutes();
+    if (minKey === lastSkyMinute) return;
+    const hr = minKey / 60;
+    let k0 = SKY_KEYS[0], k1 = SKY_KEYS[SKY_KEYS.length - 1];
+    for (let i = 0; i < SKY_KEYS.length - 1; i++) {
+      if (hr >= SKY_KEYS[i][0] && hr <= SKY_KEYS[i + 1][0]) {
+        k0 = SKY_KEYS[i]; k1 = SKY_KEYS[i + 1]; break;
+      }
+    }
+    const span = Math.max(0.001, k1[0] - k0[0]);
+    const rawT = clamp((hr - k0[0]) / span, 0, 1);
+    const u = rawT * rawT * (3 - 2 * rawT);
+
+    const g = skyCanvas.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0.0,  lerpHex(k0[1], k1[1], u));
+    gr.addColorStop(0.34, lerpHex(k0[2], k1[2], u));
+    gr.addColorStop(0.52, lerpHex(k0[3], k1[3], u));
+    gr.addColorStop(0.62, lerpHex(k0[4], k1[4], u));
+    gr.addColorStop(0.72, lerpHex(k0[5], k1[5], u));
+    gr.addColorStop(1.0,  lerpHex(k0[6], k1[6], u));
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+    skyTex.needsUpdate = true;
+
+    if (scene.fog) {
+      lastSkyMinute = minKey;
+      scene.fog.color.set(lerpHex(k0[7], k1[7], u));
+      scene.fog.density = lerp(k0[8], k1[8], u);
+    }
+    hemi.color.set(lerpHex(k0[9], k1[9], u));
+    hemi.groundColor.set(lerpHex(k0[10], k1[10], u));
+    hemi.intensity = lerp(k0[11], k1[11], u);
+    moonLight.color.set(lerpHex(k0[12], k1[12], u));
+    moonLight.intensity = lerp(k0[13], k1[13], u);
+
+    const night = lerp(k0[14], k1[14], u);
+    if (starsMat) starsMat.opacity = 0.9 * night;
+    if (world.aurora) world.aurora.material.opacity = 0.32 * night;
+    if (moonHalo) moonHalo.material.opacity = 0.55 * night;
+    if (moonDisc) moonDisc.material.opacity = 0.95 * night;
+  }
+  updateSkyByTime();
 
   /* ---------------------------------------------------- 큰 크리스마스 트리 */
   const TREE_GROW = 1.10;
@@ -2561,6 +2612,7 @@ export function buildWorld(scene, renderer) {
   world.setMusicPlaying = (on) => { musicPlaying = on; };
 
   world.update = (dt, t, playerPos, cameraPos) => {
+    updateSkyByTime();
     // 불꽃
     world.flames.forEach((f, i) => {
       const p = f.userData.phase;
