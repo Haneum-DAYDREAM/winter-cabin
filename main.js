@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208cv';
+} from './world.js?v=20261208cw';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208cv';
+} from './characters.js?v=20261208cw';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4485,6 +4485,15 @@ function startTree() {
 window.__wcEnter = startTree;
 if (window.__wcPendingEnter) startTree();
 
+/* ------------------------------------------------------------------ 눈오리 땅따먹기 (1:1 / 2:2 / 혼자 봇전) */
+const DK_LS_KEY = 'haneum_duckwar_records_v1';
+let dkRecords = [];
+let dkLobby = null;
+const dk = {
+  active: false, matchId: null, mode: '1:1', myTeam: 'pink', teams: {}, names: {},
+  isHost: false, isBot: false, endsAt: 0, lastSec: -1, botTick: 0,
+};
+
 /* ------------------------------------------------------------------ 루프 */
 stopAt(5);
 const clock = new THREE.Clock();
@@ -5738,13 +5747,6 @@ if (sfMoveBtn) sfMoveBtn.addEventListener('click', () => moveToArena(1));
 
 
 /* ------------------------------------------------------------------ 눈오리 땅따먹기 (1:1 / 2:2 / 혼자 봇전) */
-const DK_LS_KEY = 'haneum_duckwar_records_v1';
-let dkRecords = [];
-let dkLobby = null;
-const dk = {
-  active: false, matchId: null, mode: '1:1', myTeam: 'pink', teams: {}, names: {},
-  isHost: false, isBot: false, endsAt: 0, lastSec: -1, botTick: 0,
-};
 function loadDkLocal() {
   try { const a = JSON.parse(localStorage.getItem(DK_LS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
 }
