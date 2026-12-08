@@ -139,11 +139,11 @@ function signTexture(title, sub) {
   g.strokeStyle = 'rgba(48,26,12,.85)'; g.lineWidth = 10; g.strokeRect(4, 4, 312, 152);
   g.strokeStyle = 'rgba(255,226,186,.22)'; g.lineWidth = 3; g.strokeRect(10, 10, 300, 140);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '400 62px Jua, Gaegu, sans-serif';
+  g.font = '400 46px Jua, Gaegu, sans-serif';
   g.fillStyle = 'rgba(36,18,8,.62)';
-  g.fillText(title, 162, 78);
+  g.fillText(title, 162, 75);
   g.fillStyle = '#3a2312';
-  g.fillText(title, 160, 74);
+  g.fillText(title, 160, 72);
   g.font = '17px Jua, Gaegu, sans-serif';
   g.fillStyle = 'rgba(58,35,18,.85)';
   g.fillText(sub || 'tap  ·  다녀가세요', 160, 124);
