@@ -2657,17 +2657,25 @@ function createSticker(data) {
     world.roomPianoPos = new THREE.Vector3(-18.5 + Math.sin(0.55) * 2.25, ROOM_Y, 12.5 + Math.cos(0.55) * 2.25);
     world.roomPianoYaw = 0.55 + Math.PI;
 
-    // 4개 구석 대형 크리스마스 트리 + 선물 상자
+    // 4개 구석 대형 크리스마스 트리 + 선물 상자 (터치 시 색깔 변경!)
+    world.roomTrees = [];
     const treeCols = [0xd43844, 0x3b78b5, 0xffc64b, 0xe87b9e];
-    for (const [tx, tz] of [[-22.5, -16.5], [22.5, -16.5], [-22.5, 16.5], [22.5, 16.5]]) {
+    [[-22.5, -16.5], [22.5, -16.5], [-22.5, 16.5], [22.5, 16.5]].forEach(([tx, tz], tIdx) => {
+      const treeGrp = new THREE.Group();
       const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.35, 1.0, 8), matLog);
-      tr.position.set(tx, 0.5, tz); room.add(tr);
+      tr.position.set(tx, 0.5, tz); treeGrp.add(tr);
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x1c5934, roughness: 0.8 });
       for (let lv = 0; lv < 4; lv++) {
-        const cn = new THREE.Mesh(new THREE.ConeGeometry(2.1 - lv * 0.42, 2.1, 10), new THREE.MeshStandardMaterial({ color: 0x1c5934, roughness: 0.85 }));
-        cn.position.set(tx, 1.6 + lv * 1.15, tz); room.add(cn);
+        const cn = new THREE.Mesh(new THREE.ConeGeometry(2.1 - lv * 0.42, 2.1, 10), leafMat);
+        cn.position.set(tx, 1.6 + lv * 1.15, tz);
+        cn.userData = { isRoomTree: true, treeIdx: tIdx };
+        treeGrp.add(cn);
       }
       const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), rGoldMat);
-      st.position.set(tx, 6.2, tz); room.add(st);
+      st.position.set(tx, 6.2, tz); st.userData = { isRoomTree: true, treeIdx: tIdx }; treeGrp.add(st);
+      treeGrp.userData = { mat: leafMat, colorIdx: 0 };
+      world.roomTrees.push(treeGrp);
+      room.add(treeGrp);
       for (let g = 0; g < 3; g++) {
         const gb = new THREE.Mesh(
           new THREE.BoxGeometry(0.75, 0.65, 0.75),
@@ -2676,7 +2684,7 @@ function createSticker(data) {
         gb.position.set(tx + (g - 1) * 1.1, 0.33, tz + (tz > 0 ? -1.4 : 1.4));
         room.add(gb);
       }
-    }
+    });
 
     // 남쪽 벽: 나가기 문
     const rDoor = new THREE.Mesh(new THREE.BoxGeometry(1.65, 3.1, 0.16), rTrimMat);
