@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ck';
+} from './world.js?v=20261208cl';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ck';
+} from './characters.js?v=20261208cl';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -509,8 +509,9 @@ function handleTap(x, y) {
     openList('all');
     return;
   }
-  if (world.gramophone && hit === world.gramophone.group) {
-    if (dist2(player.pos, world.gramophone.pos) < 5.5) toggleMusic();
+  const isGram = world.gramophone && world.gramophone.group && (() => { let p = hit; while (p) { if (p === world.gramophone.group) return true; p = p.parent; } return false; })();
+  if (isGram) {
+    onGramophoneTap();
     return;
   }
   if (dist2(player.pos, world.tree.pos) < 19 || dist2(player.pos, world.tree2.pos) < 19) openDeco();
