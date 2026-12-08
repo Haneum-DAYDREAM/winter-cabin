@@ -48,7 +48,7 @@ import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ba';
+} from './characters.js?v=20261208bb';
 
 
 /* ------------------------------------------------------------------ DOM */

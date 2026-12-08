@@ -2299,7 +2299,7 @@ export function buildWorld(scene, renderer) {
 
   // 광장 정중앙 한음이 왕눈사람 (트리 절반 크기 포토존)
   {
-    const gx = 5.2, gz = 6.8;
+    const gx = 9.5, gz = 10.5;
     const gy = groundHeight(gx, gz);
     const giant = buildSnowman({ species: 'deer', scale: 4.4, scarf: 0xc83a34 });
     giant.position.set(gx, gy, gz);
@@ -2785,7 +2785,7 @@ export function buildWorld(scene, renderer) {
       if (Math.hypot(x - 28, z + 12) < 16.5) continue;         // 제2의 마을(2번 트리)
       if (Math.hypot(x - 8.6, z - 8.2) < 10) continue;          // 나무판 앞 시야 확보
       if (x > -10 && x < 34 && z > -2 && z < 28) continue;       // 중앙·앞쪽·왕눈사람·2번마을 시야 소나무 제거
-      if (Math.hypot(x - 5.2, z - 6.8) < 12) continue;         // 한음이 왕눈사람 주변 소나무 제거
+      if (Math.hypot(x - 9.5, z - 10.5) < 12) continue;         // 한음이 왕눈사람 주변 소나무 제거
       if (Math.hypot(x - 0, z - 13.5) < 8) continue;            // 시작 지점
       if (segDist(x, z) < 8) continue;                          // 썰매 길
       if (Math.hypot(x + 9.4, z + 10.6) < 4.5) continue;        // 축음기
