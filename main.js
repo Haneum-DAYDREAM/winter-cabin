@@ -4267,6 +4267,8 @@ function updatePlayer(dt, t) {
         if (state._discoTimer) clearTimeout(state._discoTimer);
         state._discoTimer = setTimeout(() => {
           state._discoTimer = null;
+          dance.stageAuto = false;
+          dance.t = -1;
           if (state._discoAudio) state._discoAudio.pause();
           if (state._discoWasPlaying && musicOn && bgmAudio) bgmAudio.play().catch(() => {});
         }, 5000);
@@ -4275,9 +4277,9 @@ function updatePlayer(dt, t) {
       if (player.jumpY <= 0.01 && Math.random() < 0.075) {
         player.vy = 5.4;
       }
-      if (Math.random() < 0.35) {
-        spawnDanceNotes(player.pos.clone(), 3);
-        spawnGoldFx(new THREE.Vector3(player.pos.x + (Math.random() - 0.5) * 1.6, player.pos.y + 1.2 + Math.random() * 1.2, player.pos.z + (Math.random() - 0.5) * 1.6), 2);
+      if (Math.random() < 0.14) {
+        spawnDanceNotes(player.pos.clone(), 1);
+        spawnGoldFx(new THREE.Vector3(player.pos.x + (Math.random() - 0.5) * 1.4, player.pos.y + 1.2 + Math.random(), player.pos.z + (Math.random() - 0.5) * 1.4), 1);
       }
     } else if (!onStage && dance.stageAuto) {
       dance.stageAuto = false;

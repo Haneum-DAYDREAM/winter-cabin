@@ -2520,7 +2520,7 @@ function createSticker(data) {
     mirrorBall.position.set(dsX, RH - 2.6, dsZ);
     room.add(mirrorBall);
     world.mirrorBall = mirrorBall;
-    const stageSpot = new THREE.PointLight(0xff88df, 28, 16, 1.4);
+    const stageSpot = new THREE.PointLight(0xff88df, 14, 14, 1.5);
     stageSpot.position.set(dsX, RH - 3.2, dsZ);
     room.add(stageSpot);
     world.stageSpot = stageSpot;
