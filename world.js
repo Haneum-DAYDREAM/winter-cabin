@@ -2597,6 +2597,81 @@ function createSticker(data) {
       rope.rotation.x = Math.PI / 2;
       sled.add(rope);
 
+      // 썰매를 끄는 로우폴리 루돌프
+      const rudolph = new THREE.Group();
+      const rFur = new THREE.MeshStandardMaterial({ color: 0x8b5a3c, roughness: 0.78 });
+      const rBelly = new THREE.MeshStandardMaterial({ color: 0xd9b99b, roughness: 0.8 });
+      const rAntler = new THREE.MeshStandardMaterial({ color: 0x4e3222, roughness: 0.85 });
+      const rNose = new THREE.MeshStandardMaterial({ color: 0xff2b3d, emissive: 0xff1e2d, emissiveIntensity: 0.8, roughness: 0.35 });
+      const rEye = new THREE.MeshBasicMaterial({ color: 0x1a1412 });
+      const rScarf = new THREE.MeshStandardMaterial({ color: 0xe23d4c, roughness: 0.7 });
+      const rBell = new THREE.MeshStandardMaterial({ color: 0xffd15c, metalness: 0.45, roughness: 0.3 });
+      const rRein = new THREE.MeshStandardMaterial({ color: 0xf0c25c, roughness: 0.5 });
+
+      const rBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.30, 0.46, 5, 10), rFur);
+      rBody.rotation.x = Math.PI / 2; rBody.position.set(0, 0.54, 0); rBody.castShadow = true;
+      rudolph.add(rBody);
+      const rBel = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), rBelly);
+      rBel.scale.set(0.85, 0.75, 1.25); rBel.position.set(0, 0.46, 0.04);
+      rudolph.add(rBel);
+
+      const rLegs = [];
+      for (const lx of [-0.15, 0.15]) {
+        for (const lz of [-0.22, 0.22]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.4, 7), rFur);
+          leg.position.set(lx, 0.2, lz); leg.castShadow = true;
+          rudolph.add(leg);
+          rLegs.push({ mesh: leg, phase: (lz > 0 ? 0 : Math.PI) + (lx > 0 ? 0 : Math.PI * 0.5) });
+        }
+      }
+      const rTail = new THREE.Mesh(new THREE.SphereGeometry(0.085, 7, 7), rBelly);
+      rTail.position.set(0, 0.65, -0.45);
+      rudolph.add(rTail);
+
+      const rHead = new THREE.Group();
+      rHead.position.set(0, 0.92, 0.40);
+      const rSkull = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), rFur);
+      rSkull.scale.set(0.95, 0.92, 1.15); rSkull.castShadow = true;
+      rHead.add(rSkull);
+      const rSnout = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), rBelly);
+      rSnout.position.set(0, -0.05, 0.22);
+      rHead.add(rSnout);
+      const rNoseMesh = new THREE.Mesh(new THREE.SphereGeometry(0.072, 8, 8), rNose);
+      rNoseMesh.position.set(0, -0.01, 0.34);
+      rHead.add(rNoseMesh);
+      for (const ex of [-0.10, 0.10]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.034, 6, 6), rEye);
+        eye.position.set(ex, 0.05, 0.21);
+        rHead.add(eye);
+      }
+      for (const side of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.15, 6), rFur);
+        ear.position.set(side * 0.20, 0.11, -0.04); ear.rotation.z = -side * 0.85;
+        rHead.add(ear);
+        const ant1 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.34, 5), rAntler);
+        ant1.position.set(side * 0.12, 0.32, -0.02); ant1.rotation.z = -side * 0.35;
+        rHead.add(ant1);
+        const ant2 = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.020, 0.16, 5), rAntler);
+        ant2.position.set(side * 0.19, 0.36, 0.04); ant2.rotation.z = -side * 0.85; ant2.rotation.x = 0.4;
+        rHead.add(ant2);
+      }
+      rudolph.add(rHead);
+
+      const rCollar = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.05, 7, 14), rScarf);
+      rCollar.rotation.x = Math.PI / 2 + 0.25; rCollar.position.set(0, 0.72, 0.22);
+      rudolph.add(rCollar);
+      const rBellMesh = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), rBell);
+      rBellMesh.position.set(0, 0.63, 0.42);
+      rudolph.add(rBellMesh);
+
+      for (const rx of [-0.20, 0.20]) {
+        const rein = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.30, 5), rRein);
+        rein.rotation.x = Math.PI / 2; rein.position.set(rx, 0.50, -0.72);
+        rudolph.add(rein);
+      }
+      rudolph.position.set(0, -0.02, 1.72);
+      sled.add(rudolph);
+
       const gx = groundHeight(sx + 1, sz) - groundHeight(sx - 1, sz);
       const gz = groundHeight(sx, sz + 1) - groundHeight(sx, sz - 1);
       sled.rotation.y = Math.atan2(-gx, -gz);
@@ -2608,7 +2683,7 @@ function createSticker(data) {
       const rec = {
         group: sled, home: new THREE.Vector3(sx, sy + 0.16, sz),
         homeRot: sled.rotation.y, pos: new THREE.Vector3(sx, sy + 0.16, sz),
-        radius: 3.2, riding: false, spawnT: 0,
+        radius: 3.2, riding: false, spawnT: 0, rudolphLegs: rLegs,
       };
       world.sleds.push(rec);
       return rec;
