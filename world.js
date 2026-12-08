@@ -2258,10 +2258,10 @@ function createSticker(data) {
     scene.add(room);
     world.cabinRoom = room;
     world.roomOriginY = ROOM_Y;
-    world.roomDoorPos = new THREE.Vector3(0, ROOM_Y, 4.3);
+    world.roomDoorPos = new THREE.Vector3(0, ROOM_Y, 8.2);
     world.roomFrames = [];
 
-    const RW = 13.0, RD = 10.2, RH = 6.5;
+    const RW = 24.0, RD = 18.0, RH = 8.0;
     const rFloorMat = new THREE.MeshStandardMaterial({ color: 0x7b4e2d, roughness: 0.78 });
     const rWallMat = new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.88 });
     const rTrimMat = new THREE.MeshStandardMaterial({ color: 0x2f1c10, roughness: 0.85 });
@@ -2296,16 +2296,16 @@ function createSticker(data) {
     room.add(wallE);
 
     // 포근한 원형 러그
-    const rugOuter = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.55, 0.03, 32), rCreamMat);
+    const rugOuter = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 0.03, 36), rCreamMat);
     rugOuter.position.set(0, 0.02, 0.2);
     room.add(rugOuter);
-    const rugInner = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.035, 32), new THREE.MeshStandardMaterial({ color: 0xb63f52, roughness: 0.95 }));
+    const rugInner = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.3, 0.035, 36), new THREE.MeshStandardMaterial({ color: 0xb63f52, roughness: 0.95 }));
     rugInner.position.set(0, 0.025, 0.2);
     room.add(rugInner);
 
     // 실내 조명 (따뜻한 샹들리에 + 벽난로 빛)
-    const ambRoom = new THREE.PointLight(0xffe1b5, 28, 22, 1.5);
-    ambRoom.position.set(0, 4.2, 0);
+    const ambRoom = new THREE.PointLight(0xffe1b5, 42, 38, 1.4);
+    ambRoom.position.set(0, 6.2, 0);
     room.add(ambRoom);
 
     const roomFireLight = new THREE.PointLight(0xff8e3c, 22, 12, 1.7);
@@ -2391,24 +2391,24 @@ function createSticker(data) {
     // 한음이 인스타 사진 액자 4개 (벽난로 좌/우, 침대 위, 소파 위)
     const texLoader = new THREE.TextureLoader();
     const frameSpecs = [
-      { img: './assets/ig_2.jpg', pos: [-3.4, 2.55, -RD / 2 + 0.2], rotY: 0, title: '회색 후드 한음이' },
-      { img: './assets/ig_3.jpg', pos: [3.4, 2.55, -RD / 2 + 0.2], rotY: 0, title: '스트라이프 셔츠 브이' },
-      { img: './assets/ig_4.jpg', pos: [-RW / 2 + 0.2, 2.6, -1.0], rotY: Math.PI / 2, title: '블랙 자켓 셀카' },
-      { img: './assets/ig_5.jpg', pos: [RW / 2 - 0.2, 2.6, -0.2], rotY: -Math.PI / 2, title: '햇살 니트 셀카' },
+      { img: './assets/ig_2.jpg', pos: [-5.6, 2.9, -RD / 2 + 0.2], rotY: 0, title: '회색 후드 한음이' },
+      { img: './assets/ig_3.jpg', pos: [5.6, 2.9, -RD / 2 + 0.2], rotY: 0, title: '스트라이프 셔츠 브이' },
+      { img: './assets/ig_4.jpg', pos: [-RW / 2 + 0.2, 2.9, -1.0], rotY: Math.PI / 2, title: '블랙 자켓 셀카' },
+      { img: './assets/ig_5.jpg', pos: [RW / 2 - 0.2, 2.9, -0.2], rotY: -Math.PI / 2, title: '햇살 니트 셀카' },
     ];
     frameSpecs.forEach((fs, idx) => {
       const fg = new THREE.Group();
       fg.position.set(fs.pos[0], fs.pos[1], fs.pos[2]);
       fg.rotation.y = fs.rotY;
-      const border = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.15, 0.1), rGoldMat);
+      const border = new THREE.Mesh(new THREE.BoxGeometry(2.35, 2.85, 0.12), rGoldMat);
       fg.add(border);
-      const inner = new THREE.Mesh(new THREE.BoxGeometry(1.56, 1.96, 0.11), rCreamMat);
+      const inner = new THREE.Mesh(new THREE.BoxGeometry(2.10, 2.60, 0.13), rCreamMat);
       fg.add(inner);
       const tex = texLoader.load(fs.img);
       tex.colorSpace = THREE.SRGBColorSpace;
       const picMat = new THREE.MeshBasicMaterial({ map: tex });
-      const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 1.82), picMat);
-      pic.position.z = 0.065;
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 2.42), picMat);
+      pic.position.z = 0.08;
       pic.userData.frameIdx = idx;
       fg.add(pic);
       fg.userData.frameIdx = idx;
