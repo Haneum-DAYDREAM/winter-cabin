@@ -4149,15 +4149,14 @@ function updatePlayer(dt, t) {
     player.baseY = state.inCabin ? (world.roomOriginY + (onStage ? 0.26 : 0.04)) : groundHeight(player.pos.x, player.pos.z);
     if (deer.root.rotation.x !== 0) deer.root.rotation.x = 0;
     if (deer.root.scale.y !== 1) deer.root.scale.set(1, 1, 1);
-    if (onStage) {
-      if (!dance.active) {
-        dance.active = true;
-        dance.t = 0;
-        dance.stageAuto = true;
-        toast('🪩 댄스 스테이지! 신나게 춤춰요 💃');
+    if (onStage && dance.active) {
+      dance.stageAuto = true;
+      dance.t = Math.min(dance.t, 1.2);
+      if (Math.random() < 0.28) {
+        spawnDanceNotes(player.pos.clone(), 3);
+        spawnGoldFx(new THREE.Vector3(player.pos.x + (Math.random() - 0.5) * 1.4, player.pos.y + 1.2 + Math.random(), player.pos.z + (Math.random() - 0.5) * 1.4), 2);
       }
-      if (dance.stageAuto) dance.t = Math.min(dance.t, 1.0);
-    } else if (dance.stageAuto) {
+    } else if (!onStage && dance.stageAuto) {
       dance.stageAuto = false;
       dance.active = false;
     }
