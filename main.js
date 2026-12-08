@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208dl';
+} from './world.js?v=20261208dm';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208dl';
+} from './characters.js?v=20261208dm';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -5777,6 +5777,7 @@ function sfOnHit(fromId, fromNick, toId, toNick) {
 function finishSnowfight() {
   sf.active = false;
   paintSfHud();
+  playWhistleSfx();
   const winner = sf.myScore === sf.oppScore
     ? '무승부 🤝'
     : (sf.myScore > sf.oppScore ? `${myNick} 승!` : `${sf.oppNick} 승!`);
@@ -5795,6 +5796,18 @@ function finishSnowfight() {
     saveSfRecord(rec);
   } else {
     setTimeout(fetchSfRecords, 800);
+  }
+  const b = document.getElementById('dk-rule-banner');
+  const title = document.getElementById('dk-rule-title');
+  const team = document.getElementById('dk-rule-team');
+  if (b && title && team) {
+    title.textContent = '📣 삑—! 1:1 눈싸움 종료!';
+    team.innerHTML = `<div style="font-size:17px;font-weight:800;color:#ffd782;margin:4px 0;">🏆 ${escapeHtml(winner)}</div><div style="font-size:14px;color:#fff;">❄️ ${escapeHtml(myNick)} ${sf.myScore}  :  ${sf.oppScore} ${escapeHtml(sf.oppNick)} ❄️</div>`;
+    b.style.display = 'block';
+    setTimeout(() => {
+      b.style.display = 'none';
+      title.textContent = '🐥 눈오리 땅따먹기 시작!';
+    }, 4000);
   }
   toast(`🏆 종료! ${myNick} ${sf.myScore} : ${sf.oppScore} ${sf.oppNick} — ${winner}`, 4200);
 }
