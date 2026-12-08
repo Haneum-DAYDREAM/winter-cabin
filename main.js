@@ -4238,7 +4238,24 @@ function updatePlayer(dt, t) {
     if (deer.root.rotation.x !== 0) deer.root.rotation.x = 0;
     if (deer.root.scale.y !== 1) deer.root.scale.set(1, 1, 1);
     if (onStage && dance.active) {
-      dance.stageAuto = true;
+      if (!dance.stageAuto) {
+        dance.stageAuto = true;
+        if (!state._discoAudio) {
+          state._discoAudio = new Audio('https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/49/2d/44/492d441e-f0ce-5c3a-dcc6-3a892d2600f2/mzaf_2765278844043228646.plus.aac.p.m4a');
+          state._discoAudio.volume = 0.55;
+        }
+        const wasPlaying = musicOn;
+        if (wasPlaying && bgmAudio) bgmAudio.pause();
+        state._discoWasPlaying = wasPlaying;
+        state._discoAudio.currentTime = 0;
+        state._discoAudio.play().catch(() => {});
+        if (state._discoTimer) clearTimeout(state._discoTimer);
+        state._discoTimer = setTimeout(() => {
+          state._discoTimer = null;
+          if (state._discoAudio) state._discoAudio.pause();
+          if (state._discoWasPlaying && musicOn && bgmAudio) bgmAudio.play().catch(() => {});
+        }, 5000);
+      }
       dance.t = Math.min(dance.t, 1.2);
       if (Math.random() < 0.28) {
         spawnDanceNotes(player.pos.clone(), 3);
@@ -4247,6 +4264,9 @@ function updatePlayer(dt, t) {
     } else if (!onStage && dance.stageAuto) {
       dance.stageAuto = false;
       dance.active = false;
+      if (state._discoTimer) { clearTimeout(state._discoTimer); state._discoTimer = null; }
+      if (state._discoAudio) state._discoAudio.pause();
+      if (state._discoWasPlaying && musicOn && bgmAudio) bgmAudio.play().catch(() => {});
     }
   }
   if (player.jumpY > 0 || player.vy !== 0) {
