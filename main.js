@@ -5909,7 +5909,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     tex.anisotropy = 8;
     pic.material.map = tex;
     pic.material.needsUpdate = true;
-    toast('🖼️ ' + item.title + ' 사진으로 바꿨어요!');
+    playStepSfx(1.55);
   }
   let pmIdx = 0;
   function openPhotoModal(idx) {
