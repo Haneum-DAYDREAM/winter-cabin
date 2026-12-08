@@ -3250,7 +3250,7 @@ function createSticker(data) {
     world.duckArenaPos = new THREE.Vector3(DX, dy, DZ);
 
     // 2번 눈오리 경기장 (바로 옆 52, 24)
-    const DX2 = 52, DZ2 = 24;
+    const DX2 = 54, DZ2 = 24;
     const dy2 = groundHeight(DX2, DZ2);
     const addDuckFlag2 = (fx, fz, col) => {
       const fy = groundHeight(fx, fz);
@@ -3263,7 +3263,7 @@ function createSticker(data) {
     };
     addDuckFlag2(DX2 - 6.0, DZ2 - 5.5, 0xff7eb3);
     addDuckFlag2(DX2 + 6.0, DZ2 - 5.5, 0x62d0ff);
-    const sx2 = 46.0, sz2 = 18.5;
+    const sx2 = 48.0, sz2 = 18.5;
     const sy2 = groundHeight(sx2, sz2);
     const duckSign2 = new THREE.Group();
     const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.0, 8), poleMat2);
@@ -3290,6 +3290,39 @@ function createSticker(data) {
     scene.add(duckSign2);
     world.duckSign2Group = duckSign2;
     world.duckArena2Pos = new THREE.Vector3(DX2, dy2, DZ2);
+
+    // 3번 눈오리 경기장 (74, 24)
+    const DX3 = 74, DZ3 = 24;
+    const dy3 = groundHeight(DX3, DZ3);
+    addDuckFlag2(DX3 - 6.0, DZ3 - 5.5, 0xff7eb3);
+    addDuckFlag2(DX3 + 6.0, DZ3 - 5.5, 0x62d0ff);
+    const sx3 = 68.0, sz3 = 18.5;
+    const sy3 = groundHeight(sx3, sz3);
+    const duckSign3 = new THREE.Group();
+    const p3 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.0, 8), poleMat2);
+    p3.position.set(sx3, sy3 + 1.0, sz3);
+    duckSign3.add(p3);
+    const dBoard3 = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 0.1), poleMat2);
+    dBoard3.position.set(sx3, sy3 + 1.55, sz3);
+    dBoard3.rotation.y = -0.65;
+    duckSign3.add(dBoard3);
+    const dCv3 = document.createElement('canvas');
+    dCv3.width = 384; dCv3.height = 128;
+    const dCtx3 = dCv3.getContext('2d');
+    dCtx3.fillStyle = '#243045'; dCtx3.fillRect(0, 0, 384, 128);
+    dCtx3.strokeStyle = '#ffd782'; dCtx3.lineWidth = 6; dCtx3.strokeRect(6, 6, 372, 116);
+    dCtx3.fillStyle = '#ffeaf5'; dCtx3.font = 'bold 30px sans-serif'; dCtx3.textAlign = 'center';
+    dCtx3.fillText('🐥 눈오리 3경기장', 192, 56);
+    dCtx3.fillStyle = '#9be5ff'; dCtx3.font = '22px sans-serif';
+    dCtx3.fillText('4명씩 동시 진행 (최대 12명)', 192, 94);
+    const dTex3 = new THREE.CanvasTexture(dCv3);
+    const dFace3 = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 0.74), new THREE.MeshBasicMaterial({ map: dTex3 }));
+    dFace3.position.set(sx3 - 0.04, sy3 + 1.55, sz3 + 0.05);
+    dFace3.rotation.y = -0.65;
+    duckSign3.add(dFace3);
+    scene.add(duckSign3);
+    world.duckSign3Group = duckSign3;
+    world.duckArena3Pos = new THREE.Vector3(DX3, dy3, DZ3);
   }
 
   world.update = (dt, t, playerPos, cameraPos) => {
