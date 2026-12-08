@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208bx';
+} from './world.js?v=20261208by';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208bx';
+} from './characters.js?v=20261208by';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -2298,7 +2298,8 @@ async function loadOrnaments() {
       { headers: SB_HEADERS, cache: 'no-store' }
     );
     if (!res.ok) throw new Error('status ' + res.status);
-    const rows = await res.json();
+    const rawRows = await res.json();
+    const rows = Array.isArray(rawRows) ? rawRows.filter((r) => Number(r.slot_index) < 250) : [];
     if (!Array.isArray(rows)) throw new Error('bad payload');
     remoteOK = true;
     list = rows.map(parseRow);
@@ -5324,13 +5325,19 @@ function saveSfLocal(list) {
 async function fetchSfRecords() {
   let local = loadSfLocal();
   try {
-    const res = await fetch(`${SB_URL}/rest/v1/snowfight_records?room=eq.haneum&order=created_at.desc&limit=30`, {
+    const res = await fetch(`${SB_URL}/rest/v1/${TABLE}?slot_index=eq.999&order=created_at.desc&limit=40`, {
       headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
     });
     if (res.ok) {
       const rows = await res.json();
       if (Array.isArray(rows)) {
-        sfRecords = rows;
+        sfRecords = rows.map((r) => {
+          try {
+            const d = JSON.parse(r.message);
+            return { ...d, created_at: r.created_at };
+          } catch { return null; }
+        }).filter(Boolean);
+        saveSfLocal(sfRecords);
         paintSfBoard();
         return;
       }
@@ -5347,7 +5354,7 @@ async function saveSfRecord(rec) {
   sfRecords = local;
   paintSfBoard();
   try {
-    await fetch(`${SB_URL}/rest/v1/snowfight_records`, {
+    await fetch(`${SB_URL}/rest/v1/${TABLE}`, {
       method: 'POST',
       headers: {
         apikey: SB_KEY,
@@ -5356,12 +5363,19 @@ async function saveSfRecord(rec) {
         Prefer: 'return=minimal',
       },
       body: JSON.stringify({
-        room: 'haneum',
-        player_a: rec.player_a,
-        player_b: rec.player_b,
-        score_a: rec.score_a,
-        score_b: rec.score_b,
-        winner: rec.winner,
+        nickname: `${rec.player_a}vs${rec.player_b}`.slice(0, 12),
+        message: JSON.stringify({
+          player_a: rec.player_a,
+          player_b: rec.player_b,
+          score_a: rec.score_a,
+          score_b: rec.score_b,
+          winner: rec.winner,
+        }),
+        shape: 'star',
+        color: 'gold',
+        pattern: 'plain',
+        slot_index: 999,
+        pin: '9999',
       }),
     });
   } catch {}
