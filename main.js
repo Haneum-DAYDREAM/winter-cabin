@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208dr';
+} from './world.js?v=20261208ds';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208dr';
+} from './characters.js?v=20261208ds';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -123,6 +123,7 @@ const btnTree = $('btn-tree');
 const ctxFire = $('ctx-fire');
 const ctxSled = $('ctx-sled');
 const ctxSign = $('ctx-sign');
+const ctxCabin = $('ctx-cabin');
 const ctxMusic = $('ctx-music');
 const roastEl = $('roast');
 const roastFill = $('roast-fill');
@@ -253,7 +254,7 @@ deer.root.rotation.y = player.yaw;
 const state = {
   intro: true,
   started: false,
-  riding: false,
+  riding: false, inCabin: false,
   mode: 'walk',
   throwT: 0,
   throwCooldown: 0,
@@ -432,6 +433,17 @@ function handleTap(x, y) {
   ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
 
+  if (state.inCabin && world.roomFrames && world.roomFrames.length) {
+    const fHits = raycaster.intersectObjects(world.roomFrames, true);
+    if (fHits.length && fHits[0].distance < 15) {
+      let o = fHits[0].object;
+      while (o && typeof o.userData.frameIdx !== 'number') o = o.parent;
+      if (o && typeof o.userData.frameIdx === 'number') {
+        openPhotoModal(o.userData.frameIdx);
+        return;
+      }
+    }
+  }
   /* 1) 손에 든 마시멜로를 직접 톡 — 다 구웠으면 냠냠 */
   if (roast.active) {
     const mp = new THREE.Vector3();
@@ -3821,10 +3833,24 @@ function updateContextUI() {
   const nearArena = world.arena && dist2(player.pos, world.arena.pos) < 12.5;
   if (ctxArena) { if (nearArena && free) ctxArena.classList.add('show'); else hideContext(ctxArena); }
   if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
+  if (ctxCabin) hideContext(ctxCabin);
   if (nearMusic && free) {
     ctxMusic.classList.add('show');
     ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
   } else hideContext(ctxMusic);
+  if (ctxCabin) {
+    if (state.inCabin) {
+      ctxCabin.classList.add('show');
+      ctxCabin.querySelector('.emo').textContent = '🌲';
+      ctxCabin.querySelector('.lbl').textContent = '나가기';
+    } else if (free && world.cabinDoorPos && dist2(player.pos, world.cabinDoorPos) < 4.5) {
+      ctxCabin.classList.add('show');
+      ctxCabin.querySelector('.emo').textContent = '🚪';
+      ctxCabin.querySelector('.lbl').textContent = '들어가기';
+    } else {
+      hideContext(ctxCabin);
+    }
+  }
 }
 
 ctxFire.addEventListener('click', (e) => {
@@ -3997,13 +4023,18 @@ function updatePlayer(dt, t) {
       player.walkDist = 0;
       addSnow(1, player.pos.clone().add(new THREE.Vector3(0, 0.35, 0)));
     }
-    const rad = Math.hypot(player.pos.x, player.pos.z + 4);
-    if (rad > 46) {
-      const k = 46 / rad;
-      player.pos.x *= k;
-      player.pos.z = (player.pos.z + 4) * k - 4;
+    if (state.inCabin) {
+      player.pos.x = clamp(player.pos.x, -5.4, 5.4);
+      player.pos.z = clamp(player.pos.z, -3.8, 3.8);
+    } else {
+      const rad = Math.hypot(player.pos.x, player.pos.z + 4);
+      if (rad > 46) {
+        const k = 46 / rad;
+        player.pos.x *= k;
+        player.pos.z = (player.pos.z + 4) * k - 4;
+      }
+      resolveWorldCollision(player.pos, 0.48);
     }
-    resolveWorldCollision(player.pos, 0.48);
   } else {
     player.speed = lerp(player.speed, 0, 1 - Math.exp(-12 * dt));
     player.stepAcc = 0;
@@ -4011,7 +4042,7 @@ function updatePlayer(dt, t) {
 
   player.yaw = angleLerp(player.yaw, player.targetYaw, 1 - Math.exp(-12 * dt));
 
-  player.baseY = groundHeight(player.pos.x, player.pos.z);
+  player.baseY = state.inCabin ? (world.roomOriginY + 0.04) : groundHeight(player.pos.x, player.pos.z);
   if (player.jumpY > 0 || player.vy !== 0) {
     player.vy -= 22 * dt;
     player.jumpY += player.vy * dt;
@@ -4350,7 +4381,7 @@ function focusOrnament(rec, opts = {}) {
     cam.x = world.tree.pos.x + ax * k;
     cam.z = world.tree.pos.z + az * k;
   }
-  const gy = groundHeight(cam.x, cam.z) + 1.1;
+  const gy = (state.inCabin ? world.roomOriginY : groundHeight(cam.x, cam.z)) + 1.1;
   if (cam.y < gy) cam.y = gy;
 
   focus.active = true;
@@ -4437,7 +4468,7 @@ function updateCamera(dt) {
     view.target.z + Math.cos(view.yaw) * cp * view.dist
   );
 
-  const gy = groundHeight(desired.x, desired.z) + 0.7;
+  const gy = (state.inCabin ? world.roomOriginY : groundHeight(desired.x, desired.z)) + 0.7;
   if (desired.y < gy) desired.y = gy;
 
   const k = state.started ? 1 - Math.exp(-6.5 * dt) : 1 - Math.exp(-2.4 * dt);
@@ -5577,6 +5608,73 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   }
   checkHaneumSiTime();
   setInterval(checkHaneumSiTime, 5000);
+
+  
+  // 오두막 한음이 방 들어가기 / 나가기 & 액자 슬라이드 뷰어
+  const CABIN_PHOTOS = [
+    { src: './assets/ig_1.jpg', title: 'NC 시구 한음이 ♡ (4.8만)' },
+    { src: './assets/ig_2.jpg', title: '회색 후드 한음이' },
+    { src: './assets/ig_3.jpg', title: '스트라이프 셔츠 브이' },
+    { src: './assets/ig_4.jpg', title: '블랙 자켓 셀카' },
+    { src: './assets/ig_5.jpg', title: '햇살 니트 셀카' },
+    { src: './assets/ig_6.jpg', title: '포근한 한음이' },
+    { src: './assets/ig_7.jpg', title: '헤드폰 한음이' },
+  ];
+  let pmIdx = 0;
+  function openPhotoModal(idx) {
+    pmIdx = ((idx % CABIN_PHOTOS.length) + CABIN_PHOTOS.length) % CABIN_PHOTOS.length;
+    const modal = document.getElementById('photo-modal');
+    const img = document.getElementById('pm-img');
+    const title = document.getElementById('pm-title');
+    const cnt = document.getElementById('pm-count');
+    if (!modal || !img) return;
+    img.src = CABIN_PHOTOS[pmIdx].src;
+    if (title) title.textContent = '🖼️ ' + CABIN_PHOTOS[pmIdx].title;
+    if (cnt) cnt.textContent = (pmIdx + 1) + ' / ' + CABIN_PHOTOS.length;
+    modal.style.display = 'flex';
+  }
+  const pmClose = document.getElementById('pm-close');
+  const pmPrev = document.getElementById('pm-prev');
+  const pmNext = document.getElementById('pm-next');
+  const pmModal = document.getElementById('photo-modal');
+  if (pmClose) pmClose.addEventListener('click', () => { if (pmModal) pmModal.style.display = 'none'; });
+  if (pmModal) pmModal.addEventListener('click', (e) => { if (e.target === pmModal) pmModal.style.display = 'none'; });
+  if (pmPrev) pmPrev.addEventListener('click', (e) => { e.stopPropagation(); openPhotoModal(pmIdx - 1); });
+  if (pmNext) pmNext.addEventListener('click', (e) => { e.stopPropagation(); openPhotoModal(pmIdx + 1); });
+  const pmStage = document.getElementById('pm-stage');
+  if (pmStage) {
+    let sx = 0;
+    pmStage.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+    pmStage.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - sx;
+      if (Math.abs(dx) > 36) openPhotoModal(pmIdx + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+  }
+
+  function enterCabin() {
+    if (!world.roomOriginY) return;
+    state.inCabin = true;
+    player.pos.set(0, world.roomOriginY + 0.04, 3.3);
+    player.baseY = world.roomOriginY + 0.04;
+    player.yaw = Math.PI;
+    toast('🏠 한음이 방에 들어왔어요! 벽의 액자를 눌러보세요');
+    updateContextUI();
+  }
+  function exitCabin() {
+    state.inCabin = false;
+    const dp = world.cabinDoorPos || new THREE.Vector3(-14, groundHeight(-14, -13), -13);
+    player.pos.set(dp.x, groundHeight(dp.x, dp.z), dp.z);
+    player.baseY = player.pos.y;
+    toast('🌲 광장으로 나왔어요');
+    updateContextUI();
+  }
+  if (ctxCabin) {
+    ctxCabin.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (state.inCabin) exitCabin();
+      else enterCabin();
+    });
+  }
 
   const sfInvMid = document.getElementById('sf-inv-mid');
 const sfInvNo = document.getElementById('sf-inv-no');

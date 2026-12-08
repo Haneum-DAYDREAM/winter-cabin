@@ -860,6 +860,23 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 
   <div id="sf-invite" class="sf-invite"><div id="sf-inv-msg"></div><div class="sf-inv-btns"><button type="button" id="sf-inv-ok" class="sf-inv-ok">수락</button><button type="button" id="sf-inv-mid" class="sf-inv-ok" style="display:none;background:#e86b9c;">🐥 눈오리</button><button type="button" id="sf-inv-no" class="sf-inv-no">거절</button></div></div>
   
+
+<!-- 한음이 방 사진 액자 슬라이드 뷰어 -->
+<div id="photo-modal" style="display:none;position:fixed;inset:0;z-index:95;background:rgba(6,10,20,.88);backdrop-filter:blur(8px);align-items:center;justify-content:center;flex-direction:column;padding:18px;">
+  <div style="width:min(92vw,420px);background:#151a2e;border:1.5px solid rgba(255,215,130,.55);border-radius:20px;padding:14px;box-shadow:0 18px 46px rgba(0,0,0,.65);position:relative;text-align:center;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <span id="pm-title" style="font-size:13.5px;font-weight:700;color:#ffe4a8;">🖼️ 한음이 사진</span>
+      <button type="button" id="pm-close" style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:14px;cursor:pointer;">✕</button>
+    </div>
+    <div id="pm-stage" style="position:relative;width:100%;aspect-ratio:3/4;max-height:62dvh;border-radius:14px;overflow:hidden;background:#0a0e1a;display:flex;align-items:center;justify-content:center;touch-action:pan-y !important;">
+      <img id="pm-img" src="./assets/ig_1.jpg" alt="한음이 사진" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;">
+      <button type="button" id="pm-prev" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:none;background:rgba(10,14,26,.65);color:#fff;font-size:18px;cursor:pointer;">‹</button>
+      <button type="button" id="pm-next" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:none;background:rgba(10,14,26,.65);color:#fff;font-size:18px;cursor:pointer;">›</button>
+    </div>
+    <div id="pm-count" style="margin-top:9px;font-size:12px;color:#b8c7e0;">1 / 7</div>
+  </div>
+</div>
+
 <!-- 한음시♡ 12:21 팝업 -->
 <div id="haneum-si-banner" style="display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:80;width:min(82vw,280px);padding:14px 18px;border-radius:18px;background:rgba(24,20,42,.92);border:2px solid #ff9ec9;color:#fff;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.48),0 0 18px rgba(255,158,201,.28);backdrop-filter:blur(8px);pointer-events:none;">
   <div style="display:inline-block;padding:3px 11px;border-radius:999px;background:rgba(255,158,201,.18);border:1px solid rgba(255,215,130,.65);color:#ffd782;font-size:11.5px;font-weight:700;letter-spacing:.8px;margin-bottom:6px;">✨ 12 : 21</div>
@@ -877,6 +894,7 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
     <button class="ctx" id="ctx-fire"><span class="emo">🍡</span><span class="lbl">마시멜로 굽기</span></button>
     <button class="ctx" id="ctx-sled"><span class="emo">🛷</span><span class="lbl">썰매 타기</span></button>
     <button class="ctx" id="ctx-arena"><span class="emo">❄️</span><span class="lbl">30초 눈싸움</span></button>
+    <button class="ctx" id="ctx-cabin"><span class="emo">🚪</span><span class="lbl">들어가기</span></button>
     <button class="ctx" id="ctx-sign"><span class="emo">📜</span><span class="lbl">트리 편지함</span></button>
     <button class="ctx" id="ctx-music"><span class="emo">🎵</span><span class="lbl">축음기 켜기</span></button>
     <button id="dismount-btn" class="dismountbtn" aria-label="썰매에서 내리기"><span class="emo">🛷</span>내리기</button>
@@ -1122,7 +1140,7 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208dr" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208ds" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
