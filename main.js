@@ -5806,7 +5806,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     view.dist = 5.4;
     view.target.set(0, world.roomOriginY + 1.6, 10.0);
     camera.position.set(0, world.roomOriginY + 3.4, 16.5);
-    toast('🏠 한음이 방에 들어왔어요! 벽의 액자를 눌러보세요');
+    toast('🏠 집에 들어왔어요! 사물들을 눌러보세요');
     updateContextUI();
   }
   function exitCabin() {
