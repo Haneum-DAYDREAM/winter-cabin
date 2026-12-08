@@ -1012,6 +1012,7 @@ function throwSnowball() {
   mesh.castShadow = true;
   scene.add(mesh);
   snowballs.push({ mesh, vel, life: 3.2 });
+  playThrowSfx();
   broadcast('snowball', {
     x: +start.x.toFixed(2), y: +start.y.toFixed(2), z: +start.z.toFixed(2),
     vx: +vel.x.toFixed(2), vy: +vel.y.toFixed(2), vz: +vel.z.toFixed(2),
@@ -1702,6 +1703,7 @@ function nearestSled(maxD = 4.2) {
 }
 
 function startSled() {
+  playSleighBellSfx();
   if (ride.active || roast.active) return;
   const s = nearestSled(4.2);
   if (!s) return;
@@ -1731,6 +1733,7 @@ function startSled() {
 }
 
 function endSled() {
+  playSleighBellSfx();
   if (!ride.active) return;
   ride.active = false;
   state.riding = false;
@@ -2586,6 +2589,7 @@ function paintShapeThumbs3D() {
 }
 
 function openDeco() {
+  playUiClickSfx();
   if (decoSheet.classList.contains('open')) return;
   decoSheet.classList.add('open');
   if (decoNick) decoNick.value = myNick;
@@ -2709,6 +2713,7 @@ function escapeHtml(s) {
 }
 
 function openList() {
+  playUiClickSfx();
   if (!listSheet.classList.contains('open')) {
     listSheet.classList.add('open');
     paintList();
@@ -3742,6 +3747,7 @@ function updateSnowballs(dt) {
           floatText('❄️ 퍽!', pos.clone());
           toast(`${a.nick || '친구'} 명중! ❄️`, 1600);
           broadcast('snowball-hit', { targetId: a.id, from: myNick });
+          playSnowHitSfx(true);
           hitSomething = true;
           break;
         }
@@ -3757,12 +3763,14 @@ function updateSnowballs(dt) {
         state.hitCooldown = 0.5;
         burst(pos.clone(), 20, 3.2, 2.4);
         showBubble(deer.root, '앗 차거! ❄️');
+        playSnowHitSfx(true);
         hitSomething = true;
       }
     }
 
     if (!hitSomething && pos.y <= groundHeight(pos.x, pos.z) + 0.12) {
       burst(pos.clone(), 10, 1.8, 1.6);
+      playSnowHitSfx(false);
       hitSomething = true;
     }
     if (hitSomething || b.life <= 0) {
@@ -4298,6 +4306,135 @@ function playStepSfx(k = 1) {
 }
 
 /* 영롱한 오너먼트 차임 — 도-미-솔-높은도 */
+
+function playThrowSfx() {
+  try {
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, t);
+    osc.frequency.exponentialRampToValueAtTime(220, t + 0.09);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.08, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.095);
+    osc.connect(gain); gain.connect(sfxMaster || ctx.destination);
+    osc.start(t); osc.stop(t + 0.10);
+  } catch {}
+}
+
+function playSnowHitSfx(isPerson = false) {
+  try {
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = isPerson ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(isPerson ? 420 : 210, t);
+    osc.frequency.exponentialRampToValueAtTime(isPerson ? 760 : 92, t + 0.075);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(isPerson ? 0.085 : 0.055, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
+    osc.connect(gain); gain.connect(sfxMaster || ctx.destination);
+    osc.start(t); osc.stop(t + 0.09);
+  } catch {}
+}
+
+function playJumpSfx() {
+  try {
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(280, t);
+    osc.frequency.exponentialRampToValueAtTime(540, t + 0.10);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.075, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    osc.connect(gain); gain.connect(sfxMaster || ctx.destination);
+    osc.start(t); osc.stop(t + 0.12);
+  } catch {}
+}
+
+function playFlySfx() {
+  try {
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t + i * 0.055);
+      gain.gain.setValueAtTime(0.0001, t + i * 0.055);
+      gain.gain.linearRampToValueAtTime(0.055, t + i * 0.055 + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.055 + 0.18);
+      osc.connect(gain); gain.connect(sfxMaster || ctx.destination);
+      osc.start(t + i * 0.055); osc.stop(t + i * 0.055 + 0.20);
+    });
+  } catch {}
+}
+
+function playSleighBellSfx() {
+  try {
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [0, 0.09].forEach((d, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(idx ? 1760 : 1318.5, t + d);
+      gain.gain.setValueAtTime(0.0001, t + d);
+      gain.gain.linearRampToValueAtTime(0.05, t + d + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.16);
+      osc.connect(gain); gain.connect(sfxMaster || ctx.destination);
+      osc.start(t + d); osc.stop(t + d + 0.18);
+    });
+  } catch {}
+}
+
+function playChatSfx(isMine = true) {
+  try {
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(isMine ? 740 : 620, t);
+    osc.frequency.exponentialRampToValueAtTime(isMine ? 980 : 780, t + 0.06);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.048, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+    osc.connect(gain); gain.connect(sfxMaster || ctx.destination);
+    osc.start(t); osc.stop(t + 0.09);
+  } catch {}
+}
+
+function playUiClickSfx() {
+  try {
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(660, t);
+    osc.frequency.exponentialRampToValueAtTime(480, t + 0.045);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.04, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    osc.connect(gain); gain.connect(sfxMaster || ctx.destination);
+    osc.start(t); osc.stop(t + 0.055);
+  } catch {}
+}
+
 function playOrnChime() {
   const ctx = sfxReady();
   if (!ctx) return;
