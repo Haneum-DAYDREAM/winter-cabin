@@ -3400,7 +3400,7 @@ function updateContextUI() {
   } else hideContext(ctxFire);
 
   if (nearSled && free) ctxSled.classList.add('show'); else hideContext(ctxSled);
-  if (nearSign && free) ctxSign.classList.add('show'); else hideContext(ctxSign);
+  if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
   if (nearMusic && free) {
     ctxMusic.classList.add('show');
     ctxMusic.querySelector('.lbl').textContent = musicOn ? '음악 끄기' : '축음기 켜기';
