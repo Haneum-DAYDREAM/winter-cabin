@@ -736,6 +736,40 @@ export function buildSnowman(opt = {}) {
       dot.lookAt(new THREE.Vector3(px * 2, HEAD_Y + (py - HEAD_Y) * 2, pz * 2));
       dot.renderOrder = 2;
     }
+  } else if (opt.heartEars) {
+    // 왕눈사람 전용 하트 모양 귀
+    const hShape = new THREE.Shape();
+    hShape.moveTo(0, 0);
+    hShape.bezierCurveTo(-0.04, 0.08, -0.22, 0.14, -0.22, 0.28);
+    hShape.bezierCurveTo(-0.22, 0.40, -0.07, 0.43, 0, 0.33);
+    hShape.bezierCurveTo(0.07, 0.43, 0.22, 0.40, 0.22, 0.28);
+    hShape.bezierCurveTo(0.22, 0.14, 0.04, 0.08, 0, 0);
+    const hGeo = new THREE.ExtrudeGeometry(hShape, {
+      depth: 0.085, bevelEnabled: true, bevelSize: 0.016, bevelThickness: 0.016, bevelSegments: 2,
+    });
+    const ihShape = new THREE.Shape();
+    ihShape.moveTo(0, 0.06);
+    ihShape.bezierCurveTo(-0.02, 0.11, -0.13, 0.15, -0.13, 0.25);
+    ihShape.bezierCurveTo(-0.13, 0.33, -0.04, 0.35, 0, 0.28);
+    ihShape.bezierCurveTo(0.04, 0.35, 0.13, 0.33, 0.13, 0.25);
+    ihShape.bezierCurveTo(0.13, 0.15, 0.02, 0.11, 0, 0.06);
+    const ihGeo = new THREE.ExtrudeGeometry(ihShape, {
+      depth: 0.022, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 1,
+    });
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Group();
+      ear.position.set(sx * 0.27, HEAD_Y + 0.36, 0.0);
+      ear.rotation.z = sx * -0.28;
+      ear.rotation.y = sx * 0.10;
+      const outer = new THREE.Mesh(hGeo, M.snow);
+      outer.position.z = -0.042;
+      outer.castShadow = true;
+      ear.add(outer);
+      const inner = new THREE.Mesh(ihGeo, M.pink);
+      inner.position.set(0, 0, 0.038);
+      ear.add(inner);
+      g.add(ear);
+    }
   } else if (sp === 'cat') {
     // 눈으로 빚은 뾰족 고양이 귀
     const earShape = new THREE.Shape();
@@ -1862,7 +1896,7 @@ function createSticker(data) {
     cabin.rotation.y = 0.52;
     scene.add(cabin);
     world.colliders.push({ type: 'circle', x: 0, z: -4, r: 3.75 });
-    world.colliders.push({ type: 'circle', x: 14.5, z: -4.8, r: 3.4 });
+    world.colliders.push({ type: 'circle', x: 28, z: -12, r: 3.6 });
     world.colliders.push({ type: 'box', x: -16.5, z: -17, hw: 6.1, hd: 4.9, rot: 0.52 });
 
     const W = 11.2, D = 8.6, H = 4.4;
@@ -2376,7 +2410,7 @@ function createSticker(data) {
   {
     const gx = 16.5, gz = 14.5;
     const gy = groundHeight(gx, gz);
-    const giant = buildSnowman({ species: 'cat', scale: 4.4, scarf: 0xc83a34 });
+    const giant = buildSnowman({ species: 'cat', scale: 4.4, scarf: 0xc83a34, heartEars: true });
     giant.position.set(gx, gy, gz);
     giant.rotation.y = -0.22;
     scene.add(giant);
@@ -2432,7 +2466,7 @@ function createSticker(data) {
       layer: giantOrnLayer,
       radius: 2.9,
     };
-    world.colliders.push({ x: gx, z: gz, r: 3.45 });
+    world.colliders.push({ type: 'circle', x: gx, z: gz, r: 3.25 });
   }
 
   /* ---------------------------------------------------- 썰매 (언덕 곳곳에 3대) */
@@ -2730,7 +2764,7 @@ function createSticker(data) {
       world.fireLight2 = fl2;
       world.fires = world.fires || [];
       world.fires.push(new THREE.Vector3(f2x, f2y, f2z));
-      world.colliders.push({ x: f2x, z: f2z, r: 1.45 });
+      world.colliders.push({ type: 'circle', x: f2x, z: f2z, r: 1.45 });
     }
     // 추가 모닥불 2곳 (총 4개: 제2의 마을 뒤편 + 오두막 앞쪽)
     for (const [fx3, fz3, phOff] of [[33.2, -16.8, 1.5], [-10.5, -4.5, 2.7]]) {
@@ -2785,7 +2819,7 @@ function createSticker(data) {
       fire3.add(fl3);
       world.fires = world.fires || [];
       world.fires.push(new THREE.Vector3(fx3, fy3, fz3));
-      world.colliders.push({ x: fx3, z: fz3, r: 1.45 });
+      world.colliders.push({ type: 'circle', x: fx3, z: fz3, r: 1.45 });
     }
 
     // 랜턴 기둥
