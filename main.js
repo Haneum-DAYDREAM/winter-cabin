@@ -1731,6 +1731,7 @@ function updateRide(dt) {
     player.pos.x *= kk;
     player.pos.z = (player.pos.z + 4) * kk - 4;
   }
+  resolveWorldCollision(player.pos, 0.58);
 
   player.pos.y = groundHeight(player.pos.x, player.pos.z) + 0.28;
   player.yaw = Math.atan2(hx, hz);
@@ -3343,6 +3344,53 @@ if (btnDismount) {
   });
 }
 
+function resolveWorldCollision(pos, pr = 0.48) {
+  const cols = world.colliders;
+  if (!cols || !cols.length) return;
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i];
+    if (c.type === 'circle') {
+      const dx = pos.x - c.x;
+      const dz = pos.z - c.z;
+      const minR = c.r + pr;
+      const d = Math.hypot(dx, dz);
+      if (d < minR) {
+        if (d > 1e-5) {
+          const push = (minR - d) / d;
+          pos.x += dx * push;
+          pos.z += dz * push;
+        } else {
+          pos.z += minR;
+        }
+      }
+    } else if (c.type === 'box') {
+      const cosR = Math.cos(c.rot), sinR = Math.sin(c.rot);
+      const dx = pos.x - c.x, dz = pos.z - c.z;
+      const lx = dx * cosR - dz * sinR;
+      const lz = dx * sinR + dz * cosR;
+      const cx = clamp(lx, -c.hw, c.hw);
+      const cz = clamp(lz, -c.hd, c.hd);
+      const dlx = lx - cx, dlz = lz - cz;
+      const d = Math.hypot(dlx, dlz);
+      if (d < pr) {
+        let nx = 0, nz = 0;
+        if (d > 1e-5) {
+          const push = (pr - d) / d;
+          nx = dlx * push;
+          nz = dlz * push;
+        } else {
+          const ox = c.hw - Math.abs(lx);
+          const oz = c.hd - Math.abs(lz);
+          if (ox < oz) nx = (lx >= 0 ? 1 : -1) * (ox + pr);
+          else nz = (lz >= 0 ? 1 : -1) * (oz + pr);
+        }
+        pos.x += nx * cosR + nz * sinR;
+        pos.z += -nx * sinR + nz * cosR;
+      }
+    }
+  }
+}
+
 /* ------------------------------------------------------------------ 이동 */
 function updatePlayer(dt, t) {
   if (state.intro) {
@@ -3412,6 +3460,7 @@ function updatePlayer(dt, t) {
       player.pos.x *= k;
       player.pos.z = (player.pos.z + 4) * k - 4;
     }
+    resolveWorldCollision(player.pos, 0.48);
   } else {
     player.speed = lerp(player.speed, 0, 1 - Math.exp(-12 * dt));
     player.stepAcc = 0;

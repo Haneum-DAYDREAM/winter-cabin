@@ -878,6 +878,7 @@ export function buildWorld(scene, renderer) {
     interactives: {},
     snowmen: [],
     ducks: [],
+    colliders: [],
     fireLight: null,
     cabinLight: null,
     update: () => {},
@@ -1611,6 +1612,8 @@ export function buildWorld(scene, renderer) {
     cabin.position.set(-16.5, groundHeight(-16.5, -17), -17);
     cabin.rotation.y = 0.52;
     scene.add(cabin);
+    world.colliders.push({ type: 'circle', x: 0, z: -4, r: 3.4 });
+    world.colliders.push({ type: 'box', x: -16.5, z: -17, hw: 6.1, hd: 4.9, rot: 0.52 });
 
     const W = 11.2, D = 8.6, H = 4.4;
 
@@ -1991,6 +1994,7 @@ export function buildWorld(scene, renderer) {
     world.embers = embers;
     world.emberSpeeds = es;
     world.firePos = new THREE.Vector3(fx, fy, fz);
+    world.colliders.push({ type: 'circle', x: fx, z: fz, r: 1.65 });
   }
 
   /* ---------------------------------------------------- 눈사람들 */
@@ -2065,6 +2069,7 @@ export function buildWorld(scene, renderer) {
       head: new THREE.Vector3(cfg.x, y + 2.12 * s, cfg.z),
       hitT: 0, cooldown: 0, phase: Math.random() * 6,
     });
+    world.colliders.push({ type: 'circle', x: cfg.x, z: cfg.z, r: 0.85 * s });
   }
 
   /* ---------------------------------------------------- 메모 목록 나무판 */
@@ -2112,6 +2117,7 @@ export function buildWorld(scene, renderer) {
       group: sign, pos: new THREE.Vector3(sx, sy, sz), radius: 4.2,
       board, label: '트리 편지함',
     };
+    world.colliders.push({ type: 'circle', x: sx, z: sz, r: 1.35 });
   }
 
   /* ---------------------------------------------------- 썰매 (언덕 곳곳에 3대) */
@@ -2223,6 +2229,7 @@ export function buildWorld(scene, renderer) {
     gram.add(stand);
 
     world.gramophone = { group: gram, disc, pos: new THREE.Vector3(gx, gy, gz), radius: 3.2 };
+    world.colliders.push({ type: 'circle', x: gx, z: gz, r: 1.0 });
     world.interactives.music = { group: gram, pos: new THREE.Vector3(gx, gy, gz), radius: 3.2, label: '축음기' };
   }
 
@@ -2372,6 +2379,7 @@ export function buildWorld(scene, renderer) {
     const d = new THREE.Object3D();
     let gi = 0, si = 0;
     trees.forEach((tr, i) => {
+      world.colliders.push({ type: 'circle', x: tr.x, z: tr.z, r: 1.35 * tr.s });
       const y = groundHeight(tr.x, tr.z);
       d.position.set(tr.x, y + 0.68 * tr.s, tr.z);
       d.rotation.set(0, tr.rot, 0);
