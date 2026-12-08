@@ -4017,7 +4017,10 @@ function startTree() {
   if (n) myNick = n;
   myStyleState = normalizeStyle(introStyle);
   applyMyStyle();
-  try { localStorage.setItem('wt_nick', myNick); } catch (e) {}
+  try {
+    localStorage.setItem('wt_nick', myNick);
+    localStorage.setItem('wt_joined', '1');
+  } catch (e) {}
   introEl.classList.add('hide');
   hud.classList.add('on');
   onResize();
@@ -4379,12 +4382,19 @@ loadRemoteSnow();          // 12시간 안에 다른 밤비가 만든 눈사람�
 if (!SKIP.has('orn')) loadOrnaments();
 stopAt(4);
 if (introNick) {
-  introNick.value = '';
+  let savedNick = '';
+  try { savedNick = localStorage.getItem('wt_nick') || ''; } catch (e) {}
+  introNick.value = savedNick;
   introNick.addEventListener('input', () => {
     const v = introNick.value.trim().slice(0, 12);
     if (v) myNick = v;
   });
 }
+try {
+  if (localStorage.getItem('wt_joined') === '1' && !new URLSearchParams(location.search).has('intro')) {
+    startTree();
+  }
+} catch (e) {}
 
 /* ------------------------------------------------------------------ 테스트용 훅 */
 window.__WT = {
