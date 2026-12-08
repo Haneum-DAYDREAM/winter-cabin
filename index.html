@@ -808,7 +808,7 @@
     background:linear-gradient(180deg,#fdf6e6,#f2e5c9); color:#322414;
     box-shadow:0 4px 10px rgba(0,0,0,.28); font-size:13px;
   }
-  .sf-rec-main{ font-weight:700; line-height:1.35; }
+  .sf-rec-main{ flex:1 1 auto; min-width:0; font-weight:700; line-height:1.4; word-break:break-word; }
   .sf-rec-win{ color:#b4362c; font-weight:800; }
   .sf-rec-time{ font-size:11px; color:#7a654a; white-space:nowrap; }
   .sf-invite{
@@ -957,7 +957,7 @@
   <div class="list-card">
     <div class="list-head">
       <div>
-        <h2>❄️ 30초 눈싸움 대회장</h2>
+        <h2 style="font-size:clamp(18px,4.8vw,22px);line-height:1.25;">❄️ 30초 눈싸움 대회장</h2>
         <p id="sf-sub">트리 뒤편 외곽 눈밭 경기장 · A vs B 기록판</p>
       </div>
       <button id="sf-close" class="xbtn" aria-label="닫기">✕</button>
@@ -1082,7 +1082,7 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208bw" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208bx" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
