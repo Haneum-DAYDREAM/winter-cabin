@@ -913,12 +913,16 @@
   };
   window.addEventListener('error', function (e) {
     var m = (e && (e.message || (e.error && e.error.message))) || '';
-    if (m) window.__wcShowFail('오류: ' + m);
+    if (!m || /^Script error\.?$/i.test(m)) return;
+    if (typeof window.__wcEnter === 'function') { console.warn('[wc]', m); return; }
+    window.__wcShowFail('오류: ' + m);
   });
   window.addEventListener('unhandledrejection', function (e) {
     var r = e && e.reason;
     var m = (r && (r.message || String(r))) || '';
-    if (m) window.__wcShowFail('모듈 오류: ' + m);
+    if (!m || /^Script error\.?$/i.test(m)) return;
+    if (typeof window.__wcEnter === 'function') { console.warn('[wc]', m); return; }
+    window.__wcShowFail('모듈 오류: ' + m);
   });
   (function () {
     var btn = document.getElementById('intro-start');
