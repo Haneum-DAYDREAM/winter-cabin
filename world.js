@@ -2310,13 +2310,25 @@ function createSticker(data) {
     const tblLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.55, 0.88, 12), rTrimMat);
     tblLeg.position.set(0, 0.44, 0.2);
     room.add(tblLeg);
-    // 테이블 위 촛불 & 핫초코 4잔
-    const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.28, 10), rCreamMat);
-    candle.position.set(0, 1.14, 0.2);
-    room.add(candle);
-    const cFlame = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 6), new THREE.MeshBasicMaterial({ color: 0xffc64b }));
-    cFlame.position.set(0, 1.33, 0.2);
-    room.add(cFlame);
+    // 테이블 위 크리스마스 리스 + 3구 캔들 센터피스 + 따뜻한 불빛
+    const tblWreath = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.11, 8, 22), new THREE.MeshStandardMaterial({ color: 0x1f5c36, roughness: 0.85 }));
+    tblWreath.rotation.x = Math.PI / 2;
+    tblWreath.position.set(0, 1.04, 0.2);
+    room.add(tblWreath);
+    const tblGoldRing = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.05, 18), rGoldMat);
+    tblGoldRing.position.set(0, 1.02, 0.2);
+    room.add(tblGoldRing);
+    for (const [cx, cz, ch, col] of [[-0.14, 0.14, 0.36, 0xd43844], [0.15, 0.16, 0.28, 0xf7efe4], [0.0, 0.34, 0.22, 0x2f7a49]]) {
+      const cd = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.072, ch, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 }));
+      cd.position.set(cx, 1.04 + ch / 2, cz);
+      room.add(cd);
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.11, 7), new THREE.MeshBasicMaterial({ color: 0xffcf56 }));
+      fl.position.set(cx, 1.04 + ch + 0.06, cz);
+      room.add(fl);
+    }
+    const tblCandleLight = new THREE.PointLight(0xffbe66, 8, 7.5, 1.6);
+    tblCandleLight.position.set(0, 1.65, 0.2);
+    room.add(tblCandleLight);
     for (let m = 0; m < 4; m++) {
       const ma = (m / 4) * Math.PI * 2 + 0.4;
       const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.18, 10), m % 2 === 0 ? rCreamMat : rPinkMat);
