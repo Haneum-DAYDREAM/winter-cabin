@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208cl';
+} from './world.js?v=20261208cm';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208cl';
+} from './characters.js?v=20261208cm';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -478,6 +478,7 @@ function handleTap(x, y) {
   if (world.giantSnowman && world.giantSnowman.group) targets.push(world.giantSnowman.group);
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
+  if (dk.active && world.gameDucks) for (const gd of world.gameDucks) targets.push(gd.group);
   for (const oa of others.values()) targets.push(oa.root);
   const hits = raycaster.intersectObjects(targets, true);
   if (!hits.length) {
@@ -486,6 +487,22 @@ function handleTap(x, y) {
     return;
   }
   const hit = hits[0].object;
+  if (dk.active) {
+    let gp = hit;
+    while (gp && !gp.userData.gameDuckId) gp = gp.parent;
+    if (gp && gp.userData.gameDuckId) {
+      if (gp.userData.gameDuckTeam !== dk.myTeam) {
+        const gid = gp.userData.gameDuckId;
+        world.removeGameDuck(gid);
+        broadcast('dk_kill', { matchId: dk.matchId, duckId: gid });
+        paintDkHud();
+        toast('💥 상대 눈오리 삭제!', 900);
+      } else {
+        toast('우리 팀 눈오리예요! 상대 색을 눌러 없애세요 🐥', 1100);
+      }
+      return;
+    }
+  }
 
   const gs = world.giantSnowman;
   const isGiantSnowman = gs && gs.group && (() => { let p = hit; while (p) { if (p === gs.group) return true; p = p.parent; } return false; })();
@@ -638,6 +655,14 @@ function tapSnowDuckGround(x, y) {
   const hit = raycaster.intersectObject(world.snowField, false)[0];
   if (!hit) return false;
   const p = hit.point;
+  if (dk.active) {
+    const gid = `${myId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const rot = Math.random() * Math.PI * 2;
+    world.spawnGameDuck(gid, p.x, p.z, dk.myTeam, rot);
+    broadcast('dk_spawn', { matchId: dk.matchId, duckId: gid, x: p.x, z: p.z, team: dk.myTeam, rot });
+    paintDkHud();
+    return true;
+  }
   const d = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
   if (d < 0.7) return false;
   if (d > 26) {
@@ -3280,6 +3305,40 @@ function handleRt(msg) {
       sfRecords = local;
       paintSfBoard();
       toast(`🏆 1:1 결과: ${p.player_a} ${p.score_a} : ${p.score_b} ${p.player_b} — ${p.winner}`, 3800);
+        } else if (ev === 'dk_req' && p.toId === myId) {
+      if (dk.active) { broadcast('dk_decline', { toId: p.fromId, fromNick: myNick }); return; }
+      const ok = window.confirm(`🐥 ${p.fromNick} 님이 [1:1 눈오리 땅따먹기]를 신청했어요! 수락할까요?`);
+      if (ok) {
+        const myTeam = Math.random() < 0.5 ? 'pink' : 'sky';
+        const oppTeam = myTeam === 'pink' ? 'sky' : 'pink';
+        const matchId = `dk_${Date.now()}`;
+        const teams = { [myId]: myTeam, [p.fromId]: oppTeam };
+        const names = { [myId]: myNick, [p.fromId]: p.fromNick };
+        broadcast('dk_start', { matchId, mode: '1:1', teams, names, hostId: p.fromId });
+        startDuckWar({ matchId, mode: '1:1', teams, names, isHost: false });
+      } else {
+        broadcast('dk_decline', { toId: p.fromId, fromNick: myNick });
+      }
+    } else if (ev === 'dk_decline' && p.toId === myId) {
+      toast(`${p.fromNick} 님이 눈오리 대결을 거절했어요.`, 2200);
+    } else if (ev === 'dk_lobby') {
+      dkLobby = p.lobby || null;
+      paintDkLobby();
+    } else if (ev === 'dk_start' && p.teams && p.teams[myId]) {
+      startDuckWar({ matchId: p.matchId, mode: p.mode, teams: p.teams, names: p.names, isHost: p.hostId === myId });
+    } else if (ev === 'dk_spawn' && dk.active && p.matchId === dk.matchId) {
+      world.spawnGameDuck(p.duckId, p.x, p.z, p.team, p.rot || 0);
+      paintDkHud();
+    } else if (ev === 'dk_kill' && dk.active && p.matchId === dk.matchId) {
+      world.removeGameDuck(p.duckId);
+      paintDkHud();
+    } else if (ev === 'dk_result' && p.player_a && p.player_b) {
+      const local = loadDkLocal();
+      local.unshift(p);
+      saveDkLocal(local);
+      dkRecords = local;
+      paintDkBoard();
+      toast(`🐥 눈오리 결과: 🌸 ${p.score_a} : ${p.score_b} 🩵 — ${p.winner}`, 3800);
     } else if (ev === 'sf_hit' && p.toId === myId && p.fromId === sf.oppId) {
       if (sf.active) sfOnHit(p.fromId, sf.oppNick, myId, myNick);
     } else if (ev === 'bye' && p.id != null) {
@@ -4436,6 +4495,29 @@ renderer.setAnimationLoop(() => {
       }
     }
     if (remMs <= 0) finishSnowfight();
+  }
+if (dk.active) {
+    const remMs = Math.max(0, dk.endsAt - Date.now());
+    const sec = Math.ceil(remMs / 1000);
+    if (sec !== dk.lastSec) { dk.lastSec = sec; paintDkHud(); }
+    if (dk.isBot) {
+      dk.botTick += dt;
+      if (dk.botTick > 1.35) {
+        dk.botTick = 0;
+        const oppTeam = dk.myTeam === 'pink' ? 'sky' : 'pink';
+        const base = world.duckArenaPos || { x: 34, z: 24 };
+        const rx = base.x + (Math.random() - 0.5) * 14;
+        const rz = base.z + (Math.random() - 0.5) * 14;
+        const bid = `bot_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+        world.spawnGameDuck(bid, rx, rz, oppTeam, Math.random() * Math.PI * 2);
+        if (Math.random() < 0.35 && world.gameDucks) {
+          const mine = world.gameDucks.filter((d) => d.team === dk.myTeam);
+          if (mine.length) world.removeGameDuck(mine[Math.floor(Math.random() * mine.length)].id);
+        }
+        paintDkHud();
+      }
+    }
+    if (remMs <= 0) finishDuckWar();
   }
   updateFlakes(dt);
   updateParticles(dt);
@@ -5612,3 +5694,257 @@ if (sfClose) sfClose.addEventListener('click', closeSfSheet);
 if (sfSheet) sfSheet.addEventListener('click', (e) => { if (e.target === sfSheet) closeSfSheet(); });
 if (sfStartBtn) sfStartBtn.addEventListener('click', () => startDuel('__bot__', '눈사람 봇', true, Date.now() + 30000));
 if (sfMoveBtn) sfMoveBtn.addEventListener('click', () => moveToArena(1));
+
+
+/* ------------------------------------------------------------------ 눈오리 땅따먹기 (1:1 / 2:2 / 혼자 봇전) */
+const DK_LS_KEY = 'haneum_duckwar_records_v1';
+let dkRecords = [];
+let dkLobby = null;
+const dk = {
+  active: false, matchId: null, mode: '1:1', myTeam: 'pink', teams: {}, names: {},
+  isHost: false, isBot: false, endsAt: 0, lastSec: -1, botTick: 0,
+};
+function loadDkLocal() {
+  try { const a = JSON.parse(localStorage.getItem(DK_LS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
+}
+function saveDkLocal(list) {
+  try { localStorage.setItem(DK_LS_KEY, JSON.stringify(list.slice(0, 40))); } catch {}
+}
+async function fetchDkRecords() {
+  const local = loadDkLocal();
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/${TABLE}?slot_index=eq.998&order=created_at.desc&limit=40`, {
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows)) {
+        dkRecords = rows.map((r) => {
+          try { const d = JSON.parse(r.message); return { ...d, created_at: r.created_at }; } catch { return null; }
+        }).filter(Boolean);
+        saveDkLocal(dkRecords);
+        paintDkBoard();
+        return;
+      }
+    }
+  } catch {}
+  dkRecords = local;
+  paintDkBoard();
+}
+async function saveDkRecord(rec) {
+  const local = loadDkLocal();
+  local.unshift(rec);
+  saveDkLocal(local);
+  dkRecords = local;
+  paintDkBoard();
+  try {
+    await fetch(`${SB_URL}/rest/v1/${TABLE}`, {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        nickname: `눈오리(${rec.mode})`.slice(0, 12),
+        message: JSON.stringify(rec),
+        shape: 'star', color: 'pink', pattern: 'plain', slot_index: 998, pin: '9980',
+      }),
+    });
+  } catch {}
+}
+function getDkCounts() {
+  let pink = 0, sky = 0;
+  for (const d of (world.gameDucks || [])) {
+    if (d.team === 'pink') pink++;
+    else if (d.team === 'sky') sky++;
+  }
+  return { pink, sky };
+}
+function paintDkHud() {
+  const hud = document.getElementById('sf-hud');
+  if (!hud) return;
+  if (!dk.active) {
+    if (!sf.active) hud.classList.remove('show');
+    return;
+  }
+  hud.classList.add('show');
+  const sec = Math.max(0, Math.ceil((dk.endsAt - Date.now()) / 1000));
+  const { pink, sky } = getDkCounts();
+  const mineTag = dk.myTeam === 'pink' ? '🌸 분홍팀' : '🩵 하늘팀';
+  hud.innerHTML = `<span class="t">⏱ ${sec}초</span><span class="s">🌸 ${pink} : ${sky} 🩵</span><span style="font-size:11.5px;color:#ffd782;">내 팀: ${mineTag}</span>`;
+}
+function showDkRuleBanner(team) {
+  const b = document.getElementById('dk-rule-banner');
+  const t = document.getElementById('dk-rule-team');
+  if (!b || !t) return;
+  t.innerHTML = team === 'pink'
+    ? '내 팀: <span style="color:#ff9ec9;">🌸 분홍팀</span> (분홍 눈오리를 많이 만드세요!)'
+    : '내 팀: <span style="color:#8ad8ff;">🩵 하늘팀</span> (하늘 눈오리를 많이 만드세요!)';
+  b.style.display = 'block';
+  setTimeout(() => { b.style.display = 'none'; }, 3800);
+}
+function startDuckWar({ matchId, mode, teams, names, isHost, isBot = false }) {
+  if (world.clearGameDucks) world.clearGameDucks();
+  dk.active = true;
+  dk.matchId = matchId;
+  dk.mode = mode;
+  dk.teams = teams;
+  dk.names = names;
+  dk.myTeam = teams[myId] || 'pink';
+  dk.isHost = !!isHost;
+  dk.isBot = !!isBot;
+  dk.endsAt = Date.now() + 30000;
+  dk.lastSec = 30;
+  dk.botTick = 0;
+  dkLobby = null;
+  paintDkLobby();
+  document.getElementById('sf-sheet')?.classList.remove('open');
+  const base = world.duckArenaPos || new THREE.Vector3(34, 0, 24);
+  player.pos.set(base.x + (Math.random() - 0.5) * 4, base.y, base.z + (Math.random() - 0.5) * 4);
+  broadcastPos();
+  paintDkHud();
+  showDkRuleBanner(dk.myTeam);
+}
+function finishDuckWar() {
+  if (!dk.active) return;
+  const { pink, sky } = getDkCounts();
+  dk.active = false;
+  if (world.clearGameDucks) world.clearGameDucks();
+  paintDkHud();
+  const winner = pink > sky ? '🌸 분홍팀 승!' : sky > pink ? '🩵 하늘팀 승!' : '무승부!';
+  const pinkNames = Object.keys(dk.teams).filter((id) => dk.teams[id] === 'pink').map((id) => dk.names[id] || '밤비').join(', ');
+  const skyNames = Object.keys(dk.teams).filter((id) => dk.teams[id] === 'sky').map((id) => dk.names[id] || '밤비').join(', ');
+  const rec = {
+    mode: dk.mode,
+    player_a: pinkNames || '분홍팀',
+    player_b: skyNames || '하늘팀',
+    score_a: pink,
+    score_b: sky,
+    winner,
+    created_at: new Date().toISOString(),
+  };
+  toast(`🐥 종료! 🌸 ${pink} : ${sky} 🩵 — ${winner} (눈오리 삭제 완료)`, 4000);
+  if (dk.isHost) {
+    saveDkRecord(rec);
+    if (!dk.isBot) broadcast('dk_result', rec);
+  }
+}
+function paintDkPlayers() {
+  const el = document.getElementById('dk-pick');
+  if (!el) return;
+  const list = [...roster.values()].filter((r) => r.id !== myId);
+  if (!list.length) {
+    el.innerHTML = '<div style="font-size:12px;color:#a8c0d8;padding:4px 0;">지금 함께 접속 중인 밤비즈가 없어요. 혼자 봇전 연습으로 테스트해 보세요!</div>';
+    return;
+  }
+  el.innerHTML = '<div style="font-size:12px;color:#dbe9ff;margin-bottom:6px;width:100%;">❄️ 1:1 눈오리 대결 신청하기</div>' +
+    list.map((r) => `<button type="button" class="sf-pbtn" data-dk-id="${r.id}" data-dk-nick="${escapeHtml(r.nick)}">🐥 ${escapeHtml(r.nick)}에게 1:1</button>`).join('');
+  el.querySelectorAll('[data-dk-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (dk.active) { toast('이미 눈오리 대결 중이에요!', 1800); return; }
+      const toId = btn.getAttribute('data-dk-id');
+      broadcast('dk_req', { toId, fromId: myId, fromNick: myNick });
+      toast(`🐥 ${btn.getAttribute('data-dk-nick')} 님에게 눈오리 대결 신청을 보냈어요!`, 2200);
+    });
+  });
+}
+function paintDkLobby() {
+  const st = document.getElementById('dk-lobby-status');
+  const mem = document.getElementById('dk-lobby-members');
+  const hostBtn = document.getElementById('dk-host2v2-btn');
+  const joinBtn = document.getElementById('dk-join2v2-btn');
+  const startBtn = document.getElementById('dk-start2v2-btn');
+  if (!st || !mem || !hostBtn || !joinBtn || !startBtn) return;
+  if (!dkLobby || !dkLobby.members || !dkLobby.members.length) {
+    st.textContent = '🌸 vs 🩵 2:2 팀전 대기방';
+    mem.textContent = '방을 열면 접속 중인 분들이 참가해 2:2 랜덤 팀전을 할 수 있어요.';
+    hostBtn.style.display = 'inline-block';
+    joinBtn.style.display = 'none';
+    startBtn.style.display = 'none';
+    return;
+  }
+  const names = dkLobby.members.map((m) => m.nick).join(' · ');
+  st.textContent = `🌸 vs 🩵 2:2 대기 중 (${dkLobby.members.length}/4명)`;
+  mem.textContent = `참가자: ${names}`;
+  hostBtn.style.display = 'none';
+  const joined = dkLobby.members.some((m) => m.id === myId);
+  joinBtn.style.display = joined ? 'none' : 'inline-block';
+  startBtn.style.display = (dkLobby.hostId === myId && dkLobby.members.length >= 2) ? 'inline-block' : 'none';
+}
+function launch2v2Match() {
+  if (!dkLobby || !dkLobby.members || dkLobby.members.length < 2) return;
+  const shuffled = [...dkLobby.members].sort(() => Math.random() - 0.5);
+  const teams = {};
+  const names = {};
+  shuffled.forEach((m, idx) => {
+    teams[m.id] = idx % 2 === 0 ? 'pink' : 'sky';
+    names[m.id] = m.nick;
+  });
+  const matchId = `dk_${Date.now()}`;
+  const mode = shuffled.length >= 4 ? '2:2' : `${Math.ceil(shuffled.length/2)}:${Math.floor(shuffled.length/2)}`;
+  broadcast('dk_start', { matchId, mode, teams, names, hostId: myId });
+  startDuckWar({ matchId, mode, teams, names, isHost: true });
+}
+function paintDkBoard() {
+  const el = document.getElementById('dk-body');
+  if (!el) return;
+  if (!dkRecords.length) {
+    el.innerHTML = '<div style="font-size:12.5px;color:#9eb5cc;text-align:center;padding:18px 0;">아직 눈오리 대결 기록이 없어요! 첫 승자가 되어 보세요 🐥</div>';
+    return;
+  }
+  el.innerHTML = dkRecords.map((r) => `
+    <div class="sf-rec">
+      <div class="sf-rec-main">🌸 ${escapeHtml(r.player_a)} (${r.score_a}) vs (${r.score_b}) ${escapeHtml(r.player_b)} 🩵</div>
+      <div class="sf-rec-win">${escapeHtml(r.winner)}</div>
+    </div>
+  `).join('');
+}
+
+document.getElementById('mg-tab-sf')?.addEventListener('click', () => {
+  document.getElementById('mg-tab-sf')?.classList.add('on');
+  document.getElementById('mg-tab-dk')?.classList.remove('on');
+  document.getElementById('mg-panel-sf').style.display = 'block';
+  document.getElementById('mg-panel-dk').style.display = 'none';
+});
+document.getElementById('mg-tab-dk')?.addEventListener('click', () => {
+  document.getElementById('mg-tab-dk')?.classList.add('on');
+  document.getElementById('mg-tab-sf')?.classList.remove('on');
+  document.getElementById('mg-panel-dk').style.display = 'block';
+  document.getElementById('mg-panel-sf').style.display = 'none';
+  paintDkPlayers();
+  paintDkLobby();
+  fetchDkRecords();
+});
+document.getElementById('dk-move-btn')?.addEventListener('click', () => {
+  document.getElementById('sf-sheet')?.classList.remove('open');
+  const base = world.duckArenaPos || new THREE.Vector3(34, 0, 24);
+  player.pos.set(base.x, base.y, base.z + 3.0);
+  broadcastPos();
+  toast('🐥 오른쪽 앞 눈오리 경기장으로 이동했어요!', 2000);
+});
+document.getElementById('dk-bot-btn')?.addEventListener('click', () => {
+  if (dk.active) { toast('이미 눈오리 대결 중이에요!', 1800); return; }
+  const myTeam = Math.random() < 0.5 ? 'pink' : 'sky';
+  const oppTeam = myTeam === 'pink' ? 'sky' : 'pink';
+  startDuckWar({
+    matchId: `dk_bot_${Date.now()}`,
+    mode: '1:1 봇전',
+    teams: { [myId]: myTeam, '__dkbot__': oppTeam },
+    names: { [myId]: myNick, '__dkbot__': '🤖 눈오리 봇' },
+    isHost: true,
+    isBot: true,
+  });
+});
+document.getElementById('dk-host2v2-btn')?.addEventListener('click', () => {
+  dkLobby = { hostId: myId, members: [{ id: myId, nick: myNick }] };
+  paintDkLobby();
+  broadcast('dk_lobby', { lobby: dkLobby });
+  toast('🌸🩵 2:2 눈오리 대기방을 열었어요! 다른 분들도 참가할 수 있어요.', 2400);
+});
+document.getElementById('dk-join2v2-btn')?.addEventListener('click', () => {
+  if (!dkLobby || !dkLobby.members) return;
+  if (!dkLobby.members.some((m) => m.id === myId)) dkLobby.members.push({ id: myId, nick: myNick });
+  paintDkLobby();
+  broadcast('dk_lobby', { lobby: dkLobby });
+  if (dkLobby.members.length >= 4 && dkLobby.hostId === myId) launch2v2Match();
+});
+document.getElementById('dk-start2v2-btn')?.addEventListener('click', () => {
+  launch2v2Match();
+});

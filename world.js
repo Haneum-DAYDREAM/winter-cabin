@@ -29,6 +29,7 @@ const FLATS = [
   { x: 28, z: -12, r: 17, y: 0.05 },
   { x: 16.5, z: 14.5, r: 9, y: -0.05 },
   { x: -2, z: -32, r: 12.5, y: 0.05 },
+  { x: 34, z: 24, r: 13.0, y: 0.05 },
 ];
 
 export function groundHeight(x, z) {
@@ -1711,6 +1712,52 @@ function createSticker(data) {
     world.tree.meshes.length = 0;
   };
 
+
+  const gameDuckLayer = new THREE.Group();
+  scene.add(gameDuckLayer);
+  world.gameDucks = [];
+  world.spawnGameDuck = (id, x, z, team, rot = 0) => {
+    const existing = world.gameDucks.find((d) => d.id === id);
+    if (existing) return existing;
+    const colorHex = team === 'pink' ? 0xff9ec7 : 0x8ad8ff;
+    const grp = new THREE.Group();
+    const matBody = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.75 });
+    const matBeak = new THREE.MeshStandardMaterial({ color: 0xff8a2b, roughness: 0.5 });
+    const matEye = new THREE.MeshStandardMaterial({ color: 0x1b1e28, roughness: 0.3 });
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), matBody);
+    b.scale.set(1.05, 0.85, 1.25); b.position.y = 0.24; b.castShadow = true; grp.add(b);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), matBody);
+    h.position.set(0, 0.56, 0.14); h.castShadow = true; grp.add(h);
+    const bk = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.13, 8), matBeak);
+    bk.rotation.x = Math.PI / 2; bk.position.set(0, 0.54, 0.36); grp.add(bk);
+    for (const ex of [-0.08, 0.08]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), matEye);
+      eye.position.set(ex, 0.60, 0.33); grp.add(eye);
+    }
+    const y = groundHeight(x, z);
+    grp.position.set(x, y, z);
+    grp.rotation.y = rot;
+    grp.userData.gameDuckId = id;
+    grp.userData.gameDuckTeam = team;
+    gameDuckLayer.add(grp);
+    const obj = { id, team, group: grp, x, z };
+    world.gameDucks.push(obj);
+    return obj;
+  };
+  world.removeGameDuck = (id) => {
+    const idx = world.gameDucks.findIndex((d) => d.id === id);
+    if (idx < 0) return false;
+    const [d] = world.gameDucks.splice(idx, 1);
+    if (d.group && d.group.parent) d.group.parent.remove(d.group);
+    return true;
+  };
+  world.clearGameDucks = () => {
+    while (world.gameDucks.length) {
+      const d = world.gameDucks.pop();
+      if (d.group && d.group.parent) d.group.parent.remove(d.group);
+    }
+  };
+
   world.freeSlotIndex = (target = 'tree') => {
     const used = new Set(world.tree.ornaments.map((o) => o.slotIndex));
     if (target === 'snowman') {
@@ -2920,7 +2967,8 @@ function createSticker(data) {
       if (Math.hypot(x - 28, z + 12) < 16.5) continue;         // 제2의 마을(2번 트리)
       if (Math.hypot(x - 8.6, z - 8.2) < 10) continue;          // 나무판 앞 시야 확보
       if (x > -10 && x < 34 && z > -2 && z < 28) continue;       // 중앙·앞쪽·왕눈사람·2번마을 시야 소나무 제거
-      if (Math.hypot(x - 16.5, z - 14.5) < 12) continue;         // 한음이 왕눈사람 주변 소나무 제거
+      if (Math.hypot(x - 16.5, z - 14.5) < 12) continue;
+      if (Math.hypot(x - 34, z - 24) < 15) continue;         // 한음이 왕눈사람 주변 소나무 제거
       if (Math.hypot(x - 0, z - 13.5) < 8) continue;            // 시작 지점
       if (segDist(x, z) < 8) continue;                          // 썰매 길
       if (Math.hypot(x + 9.4, z + 10.6) < 4.5) continue;        // 축음기
@@ -3116,6 +3164,78 @@ function createSticker(data) {
   /* ---------------------------------------------------- 업데이트 */
   let musicPlaying = false;
   world.setMusicPlaying = (on) => { musicPlaying = on; };
+
+
+  /* ---------------------------------------------------- 눈오리 땅따먹기 경기장 (오른쪽 앞 외진 설원 34, 24) */
+  {
+    const DX = 34, DZ = 24, DR = 8.4;
+    const dy = groundHeight(DX, DZ);
+    const dRing = new THREE.Mesh(
+      new THREE.RingGeometry(DR - 0.22, DR, 48),
+      new THREE.MeshBasicMaterial({ color: 0xffa6d0, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+    );
+    dRing.rotation.x = -Math.PI / 2;
+    dRing.position.set(DX, dy + 0.04, DZ);
+    scene.add(dRing);
+
+    const dFill = new THREE.Mesh(
+      new THREE.CircleGeometry(DR - 0.22, 48),
+      new THREE.MeshStandardMaterial({ color: 0xf4efff, roughness: 0.9, transparent: true, opacity: 0.42 })
+    );
+    dFill.rotation.x = -Math.PI / 2;
+    dFill.position.set(DX, dy + 0.02, DZ);
+    dFill.receiveShadow = true;
+    scene.add(dFill);
+
+    const dLight = new THREE.PointLight(0xffcbe6, 26, 26, 1.5);
+    dLight.position.set(DX, dy + 5.8, DZ);
+    scene.add(dLight);
+
+    const poleMat2 = new THREE.MeshStandardMaterial({ color: 0x6b4a33, roughness: 0.85 });
+    const flagCols = [0xff8fb8, 0x7fd4ff, 0xff8fb8, 0x7fd4ff];
+    for (let i = 0; i < 4; i++) {
+      const ang = (i * Math.PI) / 2 + Math.PI / 4;
+      const fx = DX + Math.cos(ang) * DR;
+      const fz = DZ + Math.sin(ang) * DR;
+      const fy = groundHeight(fx, fz);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.3, 8), poleMat2);
+      pole.position.set(fx, fy + 1.15, fz);
+      scene.add(pole);
+      const flag = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, 0.42, 0.04),
+        new THREE.MeshStandardMaterial({ color: flagCols[i], emissive: flagCols[i], emissiveIntensity: 0.28 })
+      );
+      flag.position.set(fx + 0.36, fy + 2.02, fz);
+      scene.add(flag);
+    }
+
+    const sx = 28.0, sz = 18.5;
+    const sy = groundHeight(sx, sz);
+    const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.0, 8), poleMat2);
+    p1.position.set(sx, sy + 1.0, sz);
+    scene.add(p1);
+    const dBoard = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 0.1), poleMat2);
+    dBoard.position.set(sx, sy + 1.55, sz);
+    dBoard.rotation.y = -0.65;
+    scene.add(dBoard);
+
+    const dCv = document.createElement('canvas');
+    dCv.width = 384; dCv.height = 128;
+    const dCtx = dCv.getContext('2d');
+    dCtx.fillStyle = '#332445'; dCtx.fillRect(0, 0, 384, 128);
+    dCtx.strokeStyle = '#ff9ec9'; dCtx.lineWidth = 6; dCtx.strokeRect(6, 6, 372, 116);
+    dCtx.fillStyle = '#ffeaf5'; dCtx.font = 'bold 30px sans-serif'; dCtx.textAlign = 'center';
+    dCtx.fillText('🐥 눈오리 경기장', 192, 56);
+    dCtx.fillStyle = '#9be5ff'; dCtx.font = '22px sans-serif';
+    dCtx.fillText('1:1 · 2:2 팀전 땅따먹기', 192, 94);
+    const dTex = new THREE.CanvasTexture(dCv);
+    const dFace = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 0.74), new THREE.MeshBasicMaterial({ map: dTex }));
+    dFace.position.set(sx - 0.04, sy + 1.55, sz + 0.05);
+    dFace.rotation.y = -0.65;
+    scene.add(dFace);
+
+    world.duckArenaPos = new THREE.Vector3(DX, dy, DZ);
+  }
 
   world.update = (dt, t, playerPos, cameraPos) => {
     if (world.arena && world.arena.bots) {
