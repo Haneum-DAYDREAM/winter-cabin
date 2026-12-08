@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208df';
+} from './world.js?v=20261208dg';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208df';
+} from './characters.js?v=20261208dg';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -3367,6 +3367,7 @@ function handleRt(msg) {
       dkActiveArenas[p.arenaNo || 1] = Date.now() + 33000;
       dkLobby = null;
       paintDkLobby();
+      clearDuckLobbyBubbles(p.teams || {});
       if (p.teams && p.teams[myId]) {
         startDuckWar({ matchId: p.matchId, mode: p.mode, teams: p.teams, names: p.names, isHost: p.hostId === myId, arenaNo: p.arenaNo || 1 });
       }
@@ -5906,6 +5907,7 @@ function startDuckWar({ matchId, mode, teams, names, isHost, isBot = false, aren
   dk.botTick = 0;
   dkLobby = null;
   paintDkLobby();
+  clearDuckLobbyBubbles(teams);
   document.getElementById('sf-sheet')?.classList.remove('open');
   const base = (arenaNo === 3 && world.duckArena3Pos) ? world.duckArena3Pos : (arenaNo === 2 && world.duckArena2Pos) ? world.duckArena2Pos : (world.duckArenaPos || new THREE.Vector3(34, 0, 24));
   player.pos.set(base.x + (Math.random() - 0.5) * 4, base.y, base.z + (Math.random() - 0.5) * 4);
@@ -5987,6 +5989,15 @@ function paintDkLobby() {
   const full = dkLobby.members.length >= 4;
   joinBtn.style.display = (joined || full) ? 'none' : 'inline-block';
   startBtn.style.display = (dkLobby.hostId === myId && dkLobby.members.length >= 2) ? 'inline-block' : 'none';
+}
+function clearDuckLobbyBubbles(teams = {}) {
+  for (const id of Object.keys(teams)) {
+    if (id === myId) removeBubblesOf(deer.group);
+    else {
+      const oa = others.get(id);
+      if (oa && oa.root) removeBubblesOf(oa.root);
+    }
+  }
 }
 function showDkLobbyBubbles(lobby) {
   if (!lobby || !lobby.members) return;
