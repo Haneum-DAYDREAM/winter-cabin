@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208dt';
+} from './world.js?v=20261208du';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208dt';
+} from './characters.js?v=20261208du';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4468,8 +4468,14 @@ function updateCamera(dt) {
     view.target.z + Math.cos(view.yaw) * cp * view.dist
   );
 
-  const gy = (state.inCabin ? world.roomOriginY : groundHeight(desired.x, desired.z)) + 0.7;
-  if (desired.y < gy) desired.y = gy;
+  if (state.inCabin) {
+    desired.x = clamp(desired.x, -5.8, 5.8);
+    desired.z = clamp(desired.z, -4.4, 4.4);
+    desired.y = clamp(desired.y, world.roomOriginY + 1.0, world.roomOriginY + 4.4);
+  } else {
+    const gy = groundHeight(desired.x, desired.z) + 0.7;
+    if (desired.y < gy) desired.y = gy;
+  }
 
   const k = state.started ? 1 - Math.exp(-6.5 * dt) : 1 - Math.exp(-2.4 * dt);
   camera.position.lerp(desired, k);
@@ -5653,9 +5659,14 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   function enterCabin() {
     if (!world.roomOriginY) return;
     state.inCabin = true;
-    player.pos.set(0, world.roomOriginY + 0.04, 3.3);
+    player.pos.set(0, world.roomOriginY + 0.04, 3.0);
     player.baseY = world.roomOriginY + 0.04;
     player.yaw = Math.PI;
+    view.yaw = 0;
+    view.pitch = 0.22;
+    view.dist = 5.4;
+    view.target.set(0, world.roomOriginY + 1.2, 2.2);
+    camera.position.set(0, world.roomOriginY + 2.4, 4.4);
     toast('🏠 한음이 방에 들어왔어요! 벽의 액자를 눌러보세요');
     updateContextUI();
   }

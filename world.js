@@ -2261,7 +2261,7 @@ function createSticker(data) {
     world.roomDoorPos = new THREE.Vector3(0, ROOM_Y, 4.3);
     world.roomFrames = [];
 
-    const RW = 13.0, RD = 10.2, RH = 5.0;
+    const RW = 13.0, RD = 10.2, RH = 6.5;
     const rFloorMat = new THREE.MeshStandardMaterial({ color: 0x7b4e2d, roughness: 0.78 });
     const rWallMat = new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.88 });
     const rTrimMat = new THREE.MeshStandardMaterial({ color: 0x2f1c10, roughness: 0.85 });
