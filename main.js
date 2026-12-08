@@ -5965,6 +5965,12 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     const dp = world.cabinDoorPos || new THREE.Vector3(-14, groundHeight(-14, -13), -13);
     player.pos.set(dp.x, groundHeight(dp.x, dp.z), dp.z);
     player.baseY = player.pos.y;
+    player.yaw = 0.95;
+    player.targetYaw = 0.95;
+    view.yaw = 0.95;
+    view.pitch = 0.28;
+    view.dist = 11.5;
+    view.target.set(player.pos.x, player.pos.y + 1.1, player.pos.z);
     toast('🌲 광장으로 나왔어요');
     updateContextUI();
   }
