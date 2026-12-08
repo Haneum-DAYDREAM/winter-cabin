@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208dk';
+} from './world.js?v=20261208dl';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208dk';
+} from './characters.js?v=20261208dl';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -488,6 +488,7 @@ function handleTap(x, y) {
   if (world.duckSignGroup) targets.push(world.duckSignGroup);
   if (world.duckSign2Group) targets.push(world.duckSign2Group);
   if (world.duckSign3Group) targets.push(world.duckSign3Group);
+  if (world.duckSign4Group) targets.push(world.duckSign4Group);
   if (dk.active && world.gameDucks) for (const gd of world.gameDucks) targets.push(gd.group);
   for (const oa of others.values()) targets.push(oa.root);
   const hits = raycaster.intersectObjects(targets, true);
@@ -541,7 +542,7 @@ function handleTap(x, y) {
     onGramophoneTap();
     return;
   }
-  const isDuckSign = (world.duckSignGroup && (() => { let p = hit; while (p) { if (p === world.duckSignGroup) return true; p = p.parent; } return false; })()) || (world.duckSign2Group && (() => { let p = hit; while (p) { if (p === world.duckSign2Group) return true; p = p.parent; } return false; })()) || (world.duckSign3Group && (() => { let p = hit; while (p) { if (p === world.duckSign3Group) return true; p = p.parent; } return false; })());
+  const isDuckSign = (world.duckSignGroup && (() => { let p = hit; while (p) { if (p === world.duckSignGroup) return true; p = p.parent; } return false; })()) || (world.duckSign2Group && (() => { let p = hit; while (p) { if (p === world.duckSign2Group) return true; p = p.parent; } return false; })()) || (world.duckSign3Group && (() => { let p = hit; while (p) { if (p === world.duckSign3Group) return true; p = p.parent; } return false; })()) || (world.duckSign4Group && (() => { let p = hit; while (p) { if (p === world.duckSign4Group) return true; p = p.parent; } return false; })());
   if (isDuckSign) {
     openSfSheet();
     document.getElementById('mg-tab-dk')?.click();
@@ -4515,10 +4516,10 @@ if (window.__wcPendingEnter) startTree();
 const DK_LS_KEY = 'haneum_duckwar_records_v1';
 let dkRecords = [];
 let dkLobby = null;
-const dkActiveArenas = { 1: 0, 2: 0, 3: 0 };
+const dkActiveArenas = { 1: 0, 2: 0, 3: 0, 4: 0 };
 function pickFreeDuckArena() {
   const now = Date.now();
-  for (const no of [1, 2, 3]) {
+  for (const no of [1, 2, 3, 4]) {
     if ((dkActiveArenas[no] || 0) < now) return no;
   }
   return 1;
@@ -5910,7 +5911,7 @@ function startDuckWar({ matchId, mode, teams, names, isHost, isBot = false, aren
   paintDkLobby();
   clearDuckLobbyBubbles(teams);
   document.getElementById('sf-sheet')?.classList.remove('open');
-  const base = (arenaNo === 3 && world.duckArena3Pos) ? world.duckArena3Pos : (arenaNo === 2 && world.duckArena2Pos) ? world.duckArena2Pos : (world.duckArenaPos || new THREE.Vector3(34, 0, 24));
+  const base = (arenaNo === 4 && world.duckArena4Pos) ? world.duckArena4Pos : (arenaNo === 3 && world.duckArena3Pos) ? world.duckArena3Pos : (arenaNo === 2 && world.duckArena2Pos) ? world.duckArena2Pos : (world.duckArenaPos || new THREE.Vector3(30, 0, 22));
   player.pos.set(base.x + (Math.random() - 0.5) * 4, base.y, base.z + (Math.random() - 0.5) * 4);
   broadcastPos();
   paintDkHud();

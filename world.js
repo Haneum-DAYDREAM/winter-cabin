@@ -3323,6 +3323,39 @@ function createSticker(data) {
     scene.add(duckSign3);
     world.duckSign3Group = duckSign3;
     world.duckArena3Pos = new THREE.Vector3(DX3, dy3, DZ3);
+
+    // 4번 눈오리 경기장 (장한음 왕눈사람 앞쪽, 1경기장 왼쪽: 10, 28)
+    const DX4 = 10, DZ4 = 28;
+    const dy4 = groundHeight(DX4, DZ4);
+    addDuckFlag2(DX4 - 5.5, DZ4 - 5.0, 0xff7eb3);
+    addDuckFlag2(DX4 + 5.5, DZ4 - 5.0, 0x62d0ff);
+    const sx4 = 4.8, sz4 = 23.0;
+    const sy4 = groundHeight(sx4, sz4);
+    const duckSign4 = new THREE.Group();
+    const p4 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.0, 8), poleMat2);
+    p4.position.set(sx4, sy4 + 1.0, sz4);
+    duckSign4.add(p4);
+    const dBoard4 = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 0.1), poleMat2);
+    dBoard4.position.set(sx4, sy4 + 1.55, sz4);
+    dBoard4.rotation.y = -0.35;
+    duckSign4.add(dBoard4);
+    const dCv4 = document.createElement('canvas');
+    dCv4.width = 384; dCv4.height = 128;
+    const dCtx4 = dCv4.getContext('2d');
+    dCtx4.fillStyle = '#352445'; dCtx4.fillRect(0, 0, 384, 128);
+    dCtx4.strokeStyle = '#ff9ec9'; dCtx4.lineWidth = 6; dCtx4.strokeRect(6, 6, 372, 116);
+    dCtx4.fillStyle = '#ffeaf5'; dCtx4.font = 'bold 30px sans-serif'; dCtx4.textAlign = 'center';
+    dCtx4.fillText('🐥 눈오리 4경기장', 192, 56);
+    dCtx4.fillStyle = '#9be5ff'; dCtx4.font = '22px sans-serif';
+    dCtx4.fillText('눈사람 앞 · 4명 동시 진행', 192, 94);
+    const dTex4 = new THREE.CanvasTexture(dCv4);
+    const dFace4 = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 0.74), new THREE.MeshBasicMaterial({ map: dTex4 }));
+    dFace4.position.set(sx4 - 0.02, sy4 + 1.55, sz4 + 0.05);
+    dFace4.rotation.y = -0.35;
+    duckSign4.add(dFace4);
+    scene.add(duckSign4);
+    world.duckSign4Group = duckSign4;
+    world.duckArena4Pos = new THREE.Vector3(DX4, dy4, DZ4);
   }
 
   world.update = (dt, t, playerPos, cameraPos) => {
