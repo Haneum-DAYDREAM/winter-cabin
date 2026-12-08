@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ea';
+} from './world.js?v=20261208eb';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ea';
+} from './characters.js?v=20261208eb';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4118,8 +4118,8 @@ function updatePlayer(dt, t) {
       addSnow(1, player.pos.clone().add(new THREE.Vector3(0, 0.35, 0)));
     }
     if (state.inCabin) {
-      player.pos.x = clamp(player.pos.x, -10.8, 10.8);
-      player.pos.z = clamp(player.pos.z, -7.8, 7.8);
+      player.pos.x = clamp(player.pos.x, -24.0, 24.0);
+      player.pos.z = clamp(player.pos.z, -18.0, 18.0);
     } else {
       const rad = Math.hypot(player.pos.x, player.pos.z + 4);
       if (rad > 46) {
@@ -4572,9 +4572,9 @@ function updateCamera(dt) {
   );
 
   if (state.inCabin) {
-    desired.x = clamp(desired.x, -11.2, 11.2);
-    desired.z = clamp(desired.z, -8.2, 8.2);
-    desired.y = clamp(desired.y, world.roomOriginY + 1.0, world.roomOriginY + 6.4);
+    desired.x = clamp(desired.x, -24.5, 24.5);
+    desired.z = clamp(desired.z, -18.5, 18.5);
+    desired.y = clamp(desired.y, world.roomOriginY + 1.0, world.roomOriginY + 9.5);
   } else {
     const gy = groundHeight(desired.x, desired.z) + 0.7;
     if (desired.y < gy) desired.y = gy;
@@ -5783,14 +5783,14 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   function enterCabin() {
     if (!world.roomOriginY) return;
     state.inCabin = true;
-    player.pos.set(0, world.roomOriginY + 0.04, 6.2);
+    player.pos.set(0, world.roomOriginY + 0.04, 14.0);
     player.baseY = world.roomOriginY + 0.04;
     player.yaw = Math.PI;
     view.yaw = 0;
     view.pitch = 0.22;
     view.dist = 5.4;
-    view.target.set(0, world.roomOriginY + 1.4, 4.5);
-    camera.position.set(0, world.roomOriginY + 2.8, 8.2);
+    view.target.set(0, world.roomOriginY + 1.6, 10.0);
+    camera.position.set(0, world.roomOriginY + 3.4, 16.5);
     toast('🏠 한음이 방에 들어왔어요! 벽의 액자를 눌러보세요');
     updateContextUI();
   }
