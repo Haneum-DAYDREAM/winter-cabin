@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208bh';
+} from './world.js?v=20261208bi';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208bh';
+} from './characters.js?v=20261208bi';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -3119,6 +3119,8 @@ function handleRt(msg) {
       }
     } else if (ev === 'pos') {
       handlePos(p);
+    } else if (ev === 'bye' && p.id != null) {
+      roster.delete(p.id); removeAvatar(p.id); paintOnline();
     } else if (ev === 'remove' && p.id != null) {
       removeFromTree(p.id);
     } else if (ev === 'snowball') {
@@ -3485,19 +3487,20 @@ function handlePos(p) {
   a.act = p.act || 'idle';
 }
 
-/* 오래된 아바타 정리 — 오류·백그라운드 등으로 65초(1분 이상) 신호가 없으면 자동 퇴장 */
+/* 오래된 아바타 정리 — 12초 이상 신호가 없거나(살아있으면 0.13초마다 전송), 같은 닉네임 유령이 4초 이상 멈춰 있으면 즉시 퇴장 */
 setInterval(() => {
   const now = performance.now();
   let changed = false;
   for (const [id, a] of others) {
-    if (now - (a.last || 0) > 65000) {
+    const limit = (a.nick && a.nick === myNick) ? 4000 : 12000;
+    if (now - (a.last || 0) > limit) {
       roster.delete(id);
       removeAvatar(id);
       changed = true;
     }
   }
   if (changed) paintOnline();
-}, 5000);
+}, 2500);
 
 /* ------------------------------------------------------------------ 상황 버튼 */
 function hideContext(id) { if (id) id.classList.remove('show'); }
@@ -4266,12 +4269,17 @@ function wakeRealtime() {
   paintOnline();
 }
 
+
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) {
+  if (document.hidden) {
+    broadcast('bye', {});
+  } else {
     clock.getDelta();
     wakeRealtime();
   }
 });
+window.addEventListener('pagehide', () => { broadcast('bye', {}); });
+window.addEventListener('beforeunload', () => { broadcast('bye', {}); });
 window.addEventListener('pageshow', () => { if (!document.hidden) wakeRealtime(); });
 window.addEventListener('online', wakeRealtime);
 
