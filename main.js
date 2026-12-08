@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208bl';
+} from './world.js?v=20261208bm';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208bl';
+} from './characters.js?v=20261208bm';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -3721,7 +3721,7 @@ function updatePlayer(dt, t) {
     player.holdT = 0;
     player.holdDir = null;
   }
-  const boost = 1 + 0.7 * clamp((player.holdT - 1.8) / 0.9, 0, 1);
+  const boost = 1 + 0.75 * clamp((player.holdT - 1.5) / 0.55, 0, 1);
 
   const fx = -Math.sin(view.yaw), fz = -Math.cos(view.yaw);
   const rx = Math.cos(view.yaw), rz = -Math.sin(view.yaw);
