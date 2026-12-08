@@ -2286,13 +2286,7 @@ function createSticker(data) {
   }
 
   /* ---------------------------------------------------- 눈사람들 */
-  const snowmanData = [
-    { x: -8.8, z: 4.2, s: 1.0, scarf: 0xb5382f, hat: true },
-    { x: 13.2, z: -10.6, s: 1.15, scarf: 0x2f6f8f, hat: true },
-    { x: 6.2, z: 12.2, s: 0.9, scarf: 0x4a7a4a, hat: false },
-    { x: 15.6, z: 7.4, s: 1.05, scarf: 0x8a5a8f, hat: true },
-    { x: -12.2, z: -8.6, s: 1.0, scarf: 0xc9a24a, hat: true },
-  ];
+  const snowmanData = [];
   for (const cfg of snowmanData) {
     const g = new THREE.Group();
     const y = groundHeight(cfg.x, cfg.z);
@@ -2572,11 +2566,11 @@ function createSticker(data) {
 
   /* ---------------------------------------------------- 축음기 */
   {
-    const gx = -9.4, gz = -10.6;
+    const gx = 5.4, gz = 8.2;
     const gy = groundHeight(gx, gz);
     const gram = new THREE.Group();
     gram.position.set(gx, gy, gz);
-    gram.rotation.y = 0.6;
+    gram.rotation.y = 0.25;
     scene.add(gram);
 
     const base = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.36, 0.85), new THREE.MeshStandardMaterial({ color: 0x5a3520, roughness: 0.7 }));
