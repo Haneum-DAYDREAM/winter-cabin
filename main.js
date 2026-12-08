@@ -618,7 +618,15 @@ function bubbleArt(text) {
   const font = `600 ${F * S}px "Jua", "Apple SD Gothic Neo", system-ui, sans-serif`;
   const probe = document.createElement('canvas').getContext('2d');
   probe.font = font;
-  const W = Math.ceil(probe.measureText(txt).width + PADX * 2 * S);
+  probe.textAlign = 'center';
+  probe.textBaseline = 'middle';
+  const m = probe.measureText(txt);
+  const bL = typeof m.actualBoundingBoxLeft === 'number' ? m.actualBoundingBoxLeft : m.width / 2;
+  const bR = typeof m.actualBoundingBoxRight === 'number' ? m.actualBoundingBoxRight : m.width / 2;
+  const bA = typeof m.actualBoundingBoxAscent === 'number' ? m.actualBoundingBoxAscent : F * S * 0.45;
+  const bD = typeof m.actualBoundingBoxDescent === 'number' ? m.actualBoundingBoxDescent : F * S * 0.45;
+  const textW = Math.max(m.width, bL + bR);
+  const W = Math.ceil(textW + PADX * 2 * S);
   const H = Math.ceil((F + PADY * 2 + TAIL) * S);
   const c = document.createElement('canvas');
   c.width = W;
@@ -655,12 +663,14 @@ function bubbleArt(text) {
   g.lineTo(cx, boxH + (TAIL - 6) * S);
   g.lineTo(cx + 16 * S, boxH - 8 * S);
   g.stroke();
-  // 글자
+  // 글자 — 실제 잉크 바운딩 박스 기준 상하좌우 정중앙 정렬
   g.fillStyle = '#4a2f18';
   g.font = font;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(txt, cx, boxH / 2 + 1 * S);
+  const drawX = cx + (bL - bR) / 2;
+  const drawY = boxH / 2 + (bA - bD) / 2;
+  g.fillText(txt, drawX, drawY);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
