@@ -774,6 +774,9 @@
   }
   /* no-ios-zoom */
   input, textarea, select{ font-size:max(16px, 1em) !important; }
+  .deco-target-row{ display:flex; gap:8px; margin-bottom:10px; }
+  .deco-target-btn{ flex:1; padding:8px 10px; border-radius:12px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.07); color:#cfe4d6; font-family:var(--ui); font-size:13px; cursor:pointer; }
+  .deco-target-btn.on{ background:rgba(255,214,120,.22); border-color:#ffd782; color:#fff5d6; font-weight:700; }
 </style>
 </head>
 <body>
@@ -845,6 +848,7 @@
       <button id="deco-close" class="xbtn" aria-label="닫기">✕</button>
     </div>
     <div class="deco-scroll">
+      <div class="deco-target-row"><button type="button" id="deco-tgt-tree" class="deco-target-btn on">🎄 트리</button><button type="button" id="deco-tgt-snowman" class="deco-target-btn">⛄ 장한음 왕눈사람</button></div>
       <div class="deco-top">
         <div class="preview-box">
           <canvas id="orn-preview" width="240" height="220" aria-label="오너먼트 3D 미리보기"></canvas>
@@ -1002,6 +1006,6 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208av" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208ax" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 </body>
 </html>

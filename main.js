@@ -29,7 +29,7 @@ import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208av';
+} from './characters.js?v=20261208ax';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -1570,9 +1570,20 @@ function resetMarshColor() {
   if (deer.marsh) deer.marsh.visible = true;
 }
 
+function nearestFirePos() {
+  const list = (world.fires && world.fires.length) ? world.fires : [world.firePos];
+  let best = list[0], bestD = Infinity;
+  for (const f of list) {
+    const d = dist2(player.pos, f);
+    if (d < bestD) { bestD = d; best = f; }
+  }
+  return best;
+}
+
 function startRoast() {
   if (roast.active || eat.active || state.riding) return;
-  if (dist2(player.pos, world.firePos) > 5.4) return;
+  const fp = nearestFirePos();
+  if (dist2(player.pos, fp) > 5.4) return;
   roast.active = true;
   roast.t = 0;
   roast.ready = false;
@@ -1580,7 +1591,7 @@ function startRoast() {
   resetMarshColor();
   deer.skewer.visible = true;
   deer.snowInHand.visible = false;
-  player.targetYaw = Math.atan2(world.firePos.x - player.pos.x, world.firePos.z - player.pos.z);
+  player.targetYaw = Math.atan2(fp.x - player.pos.x, fp.z - player.pos.z);
   roastEl.classList.add('show');
   roastEl.classList.remove('ready', 'tapable');
   hintEl.classList.remove('show');
@@ -2250,7 +2261,7 @@ async function loadOrnaments() {
 }
 
 async function saveOrnament(data) {
-  const slot = world.freeSlotIndex();
+  const slot = world.freeSlotIndex(decoTarget);
   const payload = { ...data, slot_index: slot };
   let saved = { ...payload, id: 'local-' + Date.now().toString(36), created_at: new Date().toISOString() };
   if (remoteOK) {
@@ -2606,7 +2617,19 @@ function paintShapeThumbs3D() {
   return true;
 }
 
-function openDeco() {
+let decoTarget = 'tree';
+const decoTgtTree = document.getElementById('deco-tgt-tree');
+const decoTgtSnowman = document.getElementById('deco-tgt-snowman');
+function setDecoTarget(t) {
+  decoTarget = t === 'snowman' ? 'snowman' : 'tree';
+  if (decoTgtTree) decoTgtTree.classList.toggle('on', decoTarget === 'tree');
+  if (decoTgtSnowman) decoTgtSnowman.classList.toggle('on', decoTarget === 'snowman');
+}
+if (decoTgtTree) decoTgtTree.addEventListener('click', () => setDecoTarget('tree'));
+if (decoTgtSnowman) decoTgtSnowman.addEventListener('click', () => setDecoTarget('snowman'));
+
+function openDeco(forceTarget) {
+  if (forceTarget) setDecoTarget(forceTarget);
   playUiClickSfx();
   if (decoSheet.classList.contains('open')) return;
   decoSheet.classList.add('open');
@@ -2956,7 +2979,7 @@ whoSave.addEventListener('click', () => {
 
 onlinePill.addEventListener('click', openWho);
 ornPill.addEventListener('click', openList);
-btnTree.addEventListener('click', (e) => { e.stopPropagation(); openDeco(); });
+btnTree.addEventListener('click', (e) => { e.stopPropagation(); const nearG = world.giantSnowman && Math.hypot(player.pos.x - world.giantSnowman.pos.x, player.pos.z - world.giantSnowman.pos.z) < 6.8; openDeco(nearG ? 'snowman' : 'tree'); });
 
 function closeTopSheet() {
   if (memoPop.classList.contains('open')) { closeMemo(); return; }
@@ -3459,7 +3482,7 @@ function hideContexts() {
 function contextAction() {
   if (state.riding) { endSled(); return; }
   if (roast.active) { if (roast.ready) eatMarshmallow(); else finishRoast(false); return; }
-  if (dist2(player.pos, world.firePos) < 5.4) { startRoast(); return; }
+  if (dist2(player.pos, nearestFirePos()) < 5.4) { startRoast(); return; }
   if (nearestSled(4.2)) { startSled(); return; }
   if (dist2(player.pos, world.interactives.sign.pos) < 4.2) { openList(); return; }
   if (dist2(player.pos, world.gramophone.pos) < 3.4) { toggleMusic(); return; }
@@ -3468,11 +3491,18 @@ function contextAction() {
 function updateContextUI() {
   refreshSnowmanBtn();
   if (state.intro) { hideContexts(); return; }
-  const nearFire = dist2(player.pos, world.firePos) < 5.4;
+  const nearFire = dist2(player.pos, nearestFirePos()) < 5.4;
   const nearSled = !!nearestSled(4.2);
   const nearSign = dist2(player.pos, world.interactives.sign.pos) < 4.2;
   const nearMusic = dist2(player.pos, world.gramophone.pos) < 3.4;
   const free = !state.riding && !roast.active;
+  const nearGiant = world.giantSnowman && Math.hypot(player.pos.x - world.giantSnowman.pos.x, player.pos.z - world.giantSnowman.pos.z) < 6.8;
+  const btTxt = btnTree && btnTree.querySelector('.txt');
+  const btEmo = btnTree && btnTree.querySelector('.emo');
+  if (btTxt && btEmo) {
+    btEmo.textContent = nearGiant ? '⛄' : '🎄';
+    btTxt.textContent = nearGiant ? '왕눈사람 꾸미기' : '트리 꾸미기';
+  }
 
   if (roast.active) {
     ctxFire.classList.add('show');
@@ -4056,7 +4086,7 @@ function updateCamera(dt) {
   const targetPos = state.intro
     ? new THREE.Vector3(0, 5.0, -4)
     : ((roast.active || eat.active)
-      ? player.pos.clone().lerp(world.firePos, 0.34).add(new THREE.Vector3(0, 1.0, 0))
+      ? player.pos.clone().lerp(nearestFirePos(), 0.34).add(new THREE.Vector3(0, 1.0, 0))
       : player.pos.clone().add(new THREE.Vector3(0, 1.15, 0)));
 
   if (state.intro) {

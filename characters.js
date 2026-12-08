@@ -15,8 +15,8 @@ export const FUR_TONES = [
   { body: 0xe6d3b3, light: 0xfdf6e8, spot: 0xffffff, dark: 0xc9ae86, name: '크림' },
   { body: 0xc9c3bb, light: 0xf8f4ec, spot: 0xffffff, dark: 0xa9a29a, name: '회색' },
 ];
-export const SCARF_COLORS = [0xc84a3e, 0x3d7c60, 0x40699e, 0xd98bb0, 0x8b6bb1, 0xd9a13f];
-export const SCARF_NAMES = ['빨강', '초록', '파랑', '핑크', '보라', '노랑'];
+export const SCARF_COLORS = [0xc84a3e, 0x3d7c60, 0x40699e, 0xd98bb0, 0x8b6bb1, 0xd9a13f, 0x1f6b3d];
+export const SCARF_NAMES = ['빨강', '초록', '파랑', '핑크', '보라', '노랑', '트리옷'];
 export const HAT_TYPES = ['none', 'santa', 'beanie', 'earmuff', 'ribbon', 'rudolph'];
 export const HAT_NAMES = { none: '민머리', santa: '산타모자', beanie: '방울모자', earmuff: '귀마개', ribbon: '리본', rudolph: '루돌프 코' };
 export const HAT_NAMES_DEER = { none: '아기뿔', santa: '산타모자', beanie: '방울모자', earmuff: '귀마개', ribbon: '리본', rudolph: '루돌프 코' };
@@ -557,6 +557,31 @@ export function buildPet(style) {
   scarf.rotation.x = Math.PI / 2 - 0.04;
   scarf.scale.set(1, 1, 1.12);
   rig.add(scarf);
+  if (st.scarf === 6) {
+    // 크리스마스 트리옷: 2단 트리 치마 + 알록달록 장식 + 골드 별 브로치
+    const treeMat = new THREE.MeshStandardMaterial({ color: 0x1f6b3d, roughness: 0.85, flatShading: true });
+    const treeMat2 = new THREE.MeshStandardMaterial({ color: 0x28824c, roughness: 0.85, flatShading: true });
+    const skirt1 = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.56, 12), treeMat);
+    skirt1.position.set(0, 0.42, 0.01); skirt1.castShadow = true;
+    const skirt2 = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.46, 12), treeMat2);
+    skirt2.position.set(0, 0.64, 0.01); skirt2.castShadow = true;
+    rig.add(skirt1, skirt2);
+    const decoCols = [0xff4d4d, 0xffd24d, 0x7fd4ff, 0xff85b8];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.2;
+      const tier = i % 2;
+      const rr = tier === 0 ? 0.43 : 0.35;
+      const yy = tier === 0 ? 0.33 : 0.55;
+      const bm = new THREE.MeshStandardMaterial({ color: decoCols[i % 4], emissive: decoCols[i % 4], emissiveIntensity: 0.55, roughness: 0.25 });
+      ball(0.052, bm, Math.cos(a) * rr, yy, Math.sin(a) * rr + 0.01, rig, 8);
+    }
+    const starPin = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.085, 0),
+      new THREE.MeshStandardMaterial({ color: 0xffe484, emissive: 0xffc845, emissiveIntensity: 0.75, roughness: 0.2 })
+    );
+    starPin.position.set(0, 0.78, 0.36); starPin.rotation.z = Math.PI / 4;
+    rig.add(starPin);
+  }
   const knot = ball(0.115, matScarf, 0.18, 0.83, 0.27, rig, 14);
   knot.scale.set(1.05, 0.95, 0.85);
 

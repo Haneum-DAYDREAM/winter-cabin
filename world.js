@@ -1507,18 +1507,23 @@ export function buildWorld(scene, renderer) {
     radius: 5.6 * TREE2_GROW,
   };
 
+  const GIANT_SLOTS_MAX = 40;
+  const ALL_SLOTS_MAX = TOTAL_SLOTS + GIANT_SLOTS_MAX;
   world.addOrnament = (data, slotIndex, animate) => {
-    let idx = typeof slotIndex === 'number' && slotIndex >= 0 && slotIndex < TOTAL_SLOTS ? slotIndex : -1;
+    let idx = typeof slotIndex === 'number' && slotIndex >= 0 && slotIndex < ALL_SLOTS_MAX ? slotIndex : -1;
     if (idx < 0 || world.tree.ornaments.some((o) => o.slotIndex === idx)) {
       idx = 0;
       const used = new Set(world.tree.ornaments.map((o) => o.slotIndex));
       while (used.has(idx) && idx < TOTAL_SLOTS) idx++;
       if (idx >= TOTAL_SLOTS) idx = world.tree.ornaments.length % TOTAL_SLOTS;
     }
-    const onSecond = idx >= SLOT_COUNT;
-    const p = onSecond ? slots2[idx - SLOT_COUNT] : slots[idx];
-    const targetLayer = onSecond ? ornamentLayer2 : ornamentLayer;
-    const targetTreePos = onSecond ? world.tree2.pos : world.tree.pos;
+    const onGiant = idx >= TOTAL_SLOTS && world.giantSnowman;
+    const onSecond = !onGiant && idx >= SLOT_COUNT;
+    const p = onGiant
+      ? world.giantSnowman.slots[(idx - TOTAL_SLOTS) % world.giantSnowman.slots.length]
+      : (onSecond ? slots2[idx - SLOT_COUNT] : slots[idx]);
+    const targetLayer = onGiant ? world.giantSnowman.layer : (onSecond ? ornamentLayer2 : ornamentLayer);
+    const targetTreePos = onGiant ? world.giantSnowman.pos : (onSecond ? world.tree2.pos : world.tree.pos);
     const g = createOrnament({ ...data, slot_index: idx }, glowTex);
     // 안쪽을 향해 살짝 기울여 매달기
     const a = Math.atan2(p.z, p.x);
@@ -1594,8 +1599,12 @@ export function buildWorld(scene, renderer) {
     world.tree.meshes.length = 0;
   };
 
-  world.freeSlotIndex = () => {
+  world.freeSlotIndex = (target = 'tree') => {
     const used = new Set(world.tree.ornaments.map((o) => o.slotIndex));
+    if (target === 'snowman') {
+      for (let i = TOTAL_SLOTS; i < ALL_SLOTS_MAX; i++) if (!used.has(i)) return i;
+      return TOTAL_SLOTS + (world.tree.ornaments.length % GIANT_SLOTS_MAX);
+    }
     for (let i = 0; i < TOTAL_SLOTS; i++) if (!used.has(i)) return i;
     return world.tree.ornaments.length % TOTAL_SLOTS;
   };
@@ -2159,6 +2168,8 @@ export function buildWorld(scene, renderer) {
     world.fireGlow = glow;
     world.embers = embers;
     world.emberSpeeds = es;
+    world.fires = world.fires || [];
+    world.fires.push(new THREE.Vector3(fx, fy, fz));
     world.firePos = new THREE.Vector3(fx, fy, fz);
   }
 
@@ -2286,18 +2297,66 @@ export function buildWorld(scene, renderer) {
   }
 
 
-  // 광장 한가운데 한음이 왕눈사람 (포토존)
+  // 광장 정중앙 한음이 왕눈사람 (트리 절반 크기 포토존)
   {
-    const gx = -4.6, gz = 3.8;
+    const gx = 5.2, gz = 6.8;
     const gy = groundHeight(gx, gz);
-    const giant = buildSnowman({ species: 'deer', scale: 2.35, scarf: 0xc83a34 });
+    const giant = buildSnowman({ species: 'deer', scale: 4.4, scarf: 0xc83a34 });
     giant.position.set(gx, gy, gz);
-    giant.rotation.y = 0.42;
+    giant.rotation.y = -0.22;
     scene.add(giant);
-    const gLight = new THREE.PointLight(0xfff1d6, 26, 18, 2);
-    gLight.position.set(gx + 1.2, gy + 4.4, gz + 2.2);
+    const gLight = new THREE.PointLight(0xfff1d6, 52, 28, 2);
+    gLight.position.set(gx - 1.5, gy + 8.5, gz + 4.2);
     scene.add(gLight);
-    world.colliders.push({ x: gx, z: gz, r: 1.55 });
+    // 왕눈사람 '장한음' 이름표
+    {
+      const c = makeCanvas(512, 144), g = c.getContext('2d');
+      g.fillStyle = 'rgba(14, 24, 42, 0.78)';
+      g.strokeStyle = 'rgba(255, 224, 150, 0.85)';
+      g.lineWidth = 6;
+      const r = 56;
+      g.beginPath();
+      g.moveTo(r + 12, 16); g.lineTo(500 - r, 16);
+      g.quadraticCurveTo(500, 16, 500, 16 + r);
+      g.lineTo(500, 128 - r);
+      g.quadraticCurveTo(500, 128, 500 - r, 128);
+      g.lineTo(r + 12, 128);
+      g.quadraticCurveTo(12, 128, 12, 128 - r);
+      g.lineTo(12, 16 + r);
+      g.quadraticCurveTo(12, 16, r + 12, 16);
+      g.closePath();
+      g.fill(); g.stroke();
+      g.font = 'bold 62px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#fff5d6';
+      g.fillText('⛄ 장한음', 256, 74);
+      const t = tex(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false }));
+      sp.position.set(gx, gy + 9.2, gz);
+      sp.scale.set(4.8, 1.35, 1);
+      scene.add(sp);
+    }
+    const giantOrnLayer = new THREE.Group();
+    giantOrnLayer.position.set(gx, gy, gz);
+    scene.add(giantOrnLayer);
+    const giantSlots = [];
+    for (let i = 0; i < 40; i++) {
+      const onHead = i >= 26;
+      const idx = onHead ? i - 26 : i;
+      const cnt = onHead ? 14 : 26;
+      const t = (idx + 0.5) / cnt;
+      const a = -0.35 + (idx * 2.399963) % (Math.PI * 2);
+      const y = onHead ? lerp(4.75, 6.25, t) : lerp(1.25, 3.65, t);
+      const r = onHead ? 1.56 : lerp(2.12, 1.72, t);
+      giantSlots.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+    }
+    world.giantSnowman = {
+      pos: new THREE.Vector3(gx, gy, gz),
+      slots: giantSlots,
+      layer: giantOrnLayer,
+      radius: 2.9,
+    };
+    world.colliders.push({ x: gx, z: gz, r: 2.8 });
   }
 
   /* ---------------------------------------------------- 썰매 (언덕 곳곳에 3대) */
@@ -2593,6 +2652,64 @@ export function buildWorld(scene, renderer) {
       fl2.position.set(0, 1.0, 0);
       fire2.add(fl2);
       world.fireLight2 = fl2;
+      world.fires = world.fires || [];
+      world.fires.push(new THREE.Vector3(f2x, f2y, f2z));
+      world.colliders.push({ x: f2x, z: f2z, r: 1.45 });
+    }
+    // 추가 모닥불 2곳 (총 4개: 제2의 마을 뒤편 + 오두막 앞쪽)
+    for (const [fx3, fz3, phOff] of [[33.2, -16.8, 1.5], [-10.5, -4.5, 2.7]]) {
+      const fy3 = groundHeight(fx3, fz3);
+      const fire3 = new THREE.Group();
+      fire3.position.set(fx3, fy3, fz3);
+      scene.add(fire3);
+      const stGeo3 = new THREE.DodecahedronGeometry(0.21, 0);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const s = new THREE.Mesh(stGeo3, new THREE.MeshStandardMaterial({
+          color: new THREE.Color().setHSL(0.6, 0.05, 0.26), roughness: 0.95, flatShading: true,
+        }));
+        s.position.set(Math.cos(a) * 1.15, 0.06, Math.sin(a) * 1.15);
+        s.castShadow = true; s.receiveShadow = true;
+        fire3.add(s);
+      }
+      const char3 = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38, 0.45, 0.09, 12),
+        new THREE.MeshStandardMaterial({ color: 0x3a1c0c, roughness: 1, emissive: 0xff5a10, emissiveIntensity: 1.5 })
+      );
+      char3.position.y = 0.05; fire3.add(char3);
+      const logGeo3 = new THREE.CylinderGeometry(0.11, 0.125, 1.05, 7);
+      for (let i = 0; i < 4; i++) {
+        const l = new THREE.Mesh(logGeo3, new THREE.MeshStandardMaterial({ color: 0x402614, roughness: 0.95, emissive: 0x7a2205, emissiveIntensity: 0.4 }));
+        l.position.set(0, 0.15, 0);
+        l.rotation.set(Math.PI / 2 - 0.3, (i / 4) * Math.PI + 0.4, 0);
+        l.castShadow = true;
+        fire3.add(l);
+      }
+      for (const s of [
+        { w: 0.98, h: 1.65, y: 0.82, o: 0.9, c: 0xffa050, ph: phOff },
+        { w: 0.65, h: 1.12, y: 0.56, o: 0.8, c: 0xffcf8a, ph: phOff + 1.4 },
+      ]) {
+        const f = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: flameTex, color: s.c, transparent: true, opacity: s.o,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        }));
+        f.scale.set(s.w, s.h, 1); f.position.y = s.y;
+        f.userData = { base: s, phase: s.ph };
+        fire3.add(f);
+        world.flames.push(f);
+      }
+      const fg3 = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: 0xff9a45, transparent: true, opacity: 0.48,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      fg3.scale.set(3.8, 3.8, 1); fg3.position.y = 0.8;
+      fire3.add(fg3);
+      const fl3 = new THREE.PointLight(0xff8a3a, 30, 22, 2);
+      fl3.position.set(0, 1.0, 0);
+      fire3.add(fl3);
+      world.fires = world.fires || [];
+      world.fires.push(new THREE.Vector3(fx3, fy3, fz3));
+      world.colliders.push({ x: fx3, z: fz3, r: 1.45 });
     }
 
     // 랜턴 기둥
@@ -2667,7 +2784,8 @@ export function buildWorld(scene, renderer) {
       if (Math.hypot(x - 10.6, z - 1.6) < 8) continue;          // 모닥불
       if (Math.hypot(x - 28, z + 12) < 16.5) continue;         // 제2의 마을(2번 트리)
       if (Math.hypot(x - 8.6, z - 8.2) < 10) continue;          // 나무판 앞 시야 확보
-      if (x > -6 && x < 18 && z > 4 && z < 24) continue;         // 광장 앞쪽·오른쪽 시야 가리는 소나무 제거
+      if (x > -10 && x < 34 && z > -2 && z < 28) continue;       // 중앙·앞쪽·왕눈사람·2번마을 시야 소나무 제거
+      if (Math.hypot(x - 5.2, z - 6.8) < 12) continue;         // 한음이 왕눈사람 주변 소나무 제거
       if (Math.hypot(x - 0, z - 13.5) < 8) continue;            // 시작 지점
       if (segDist(x, z) < 8) continue;                          // 썰매 길
       if (Math.hypot(x + 9.4, z + 10.6) < 4.5) continue;        // 축음기
