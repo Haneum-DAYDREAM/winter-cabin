@@ -1980,16 +1980,23 @@ function angDiff(a, b) {
 
 /* ------------------------------------------------------------------ 음악 */
 const BGM_TRACKS = [
-  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2c/a4/1c/2ca41c88-5828-3e29-ce3d-07382155c084/mzaf_9378101650266828387.plus.aac.p.m4a', title: '장한음 - Omnibus (30초)', match: 'omnibus' },
-  { src: './bgm_minihome.mp3', title: '포근한 겨울 오르골' },
-  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ad/12/7b/ad127bfa-0a87-a60f-137d-a3b8a369ee77/mzaf_6441890773825497956.plus.aac.p.m4a', title: '장한음 - i&i (30초)', match: 'i&i' },
-  { src: './bgm_carol_cozy.mp3', title: '포근한 크리스마스 재즈' },
-  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/78/f4/cb/78f4cbff-6367-e16a-f5eb-6a8281416c8f/mzaf_3231513262977394955.plus.aac.p.m4a', title: '장한음 - 별자리 (30초)', match: 'constellation' },
-  { src: './bgm_carol_warm.mp3', title: '따뜻한 겨울 오르골 캐롤' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2c/a4/1c/2ca41c88-5828-3e29-ce3d-07382155c084/mzaf_9378101650266828387.plus.aac.p.m4a', title: '장한음 - Omnibus', match: 'omnibus' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/78/f4/cb/78f4cbff-6367-e16a-f5eb-6a8281416c8f/mzaf_3231513262977394955.plus.aac.p.m4a', title: '장한음 - 별자리 (Constellation)', match: 'constellation' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ad/12/7b/ad127bfa-0a87-a60f-137d-a3b8a369ee77/mzaf_6441890773825497956.plus.aac.p.m4a', title: '장한음 - i&i', match: 'i&i' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c7/af/ec/c7afec6c-2d39-19b4-2346-30cf62765df0/mzaf_3965081115831611843.plus.aac.p.m4a', title: '장한음 - CARTOON', match: 'cartoon' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/20/07/ed/2007eda4-1b04-bb6c-81d2-397cc551fbf3/mzaf_2105301224738420265.plus.aac.p.m4a', title: '장한음 - Imagine', match: 'imagine' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e7/80/99/e780996d-3624-4efc-1e23-1e936064cd9c/mzaf_18031146055607278330.plus.aac.p.m4a', title: '장한음 - Daydream', match: 'daydream' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a9/be/fe/a9befecb-a599-438a-49dd-33d80caeb03d/mzaf_13103528831597075870.plus.aac.p.m4a', title: '장한음 - Kingdom come', match: 'kingdom come' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/41/f7/f7/41f7f7ac-b7ec-45c1-a74d-2320693d6525/mzaf_5436949511004222734.plus.aac.p.m4a', title: '장한음 - WANNA', match: 'wanna' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/34/5f/6e/345f6ef6-3517-d6c5-06f5-06d46f8c7562/mzaf_10027740665379354301.plus.aac.p.m4a', title: '장한음 - Hélas (why do we live)', match: 'hélas (why do we live)' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/bb/f5/42/bbf54223-4ee9-57e1-eea6-7a4d9333add0/mzaf_1939758316834120166.plus.aac.p.m4a', title: '장한음 - Only 1', match: 'only 1' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8c/97/30/8c97305b-84cd-4dc7-22d1-c630988b512a/mzaf_13270098939923255777.plus.aac.p.m4a', title: '장한음 - Imperfect', match: 'imperfect' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8e/12/74/8e127486-5668-3230-5a5c-93447cff50e6/mzaf_1832392865269403821.plus.aac.p.m4a', title: '장한음 - After the dream', match: 'after the dream' },
+  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/47/0f/c3/470fc390-ba11-b5ba-54d8-e0438427082c/mzaf_12581048267976257322.plus.aac.p.m4a', title: '장한음 - MidsummerNight', match: 'midsummernight' },
 ];
 (async () => {
   try {
-    const r = await fetch('https://itunes.apple.com/search?term=Jang+Haneum&country=us&entity=song&limit=25');
+    const r = await fetch('https://itunes.apple.com/search?term=Jang+Haneum&country=us&entity=song&limit=50');
     if (!r.ok) return;
     const d = await r.json();
     const list = d.results || [];
