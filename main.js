@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208db';
+} from './world.js?v=20261208dc';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208db';
+} from './characters.js?v=20261208dc';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -3358,6 +3358,7 @@ function handleRt(msg) {
         dkLobby = { hostId: inc.hostId, arenaNo: inc.arenaNo || 1, members: (inc.members || []).slice(0, 4) };
         paintDkLobby();
       }
+      showDkLobbyBubbles(dkLobby);
     } else if (ev === 'dk_start') {
       dkLobby = null;
       paintDkLobby();
@@ -5929,6 +5930,16 @@ function paintDkLobby() {
   joinBtn.style.display = (joined || full) ? 'none' : 'inline-block';
   startBtn.style.display = (dkLobby.hostId === myId && dkLobby.members.length >= 2) ? 'inline-block' : 'none';
 }
+function showDkLobbyBubbles(lobby) {
+  if (!lobby || !lobby.members) return;
+  for (const m of lobby.members) {
+    if (m.id === myId) showBubble(deer.group, '🐥 2:2 참가 대기 중...', 9000);
+    else {
+      const oa = others.get(m.id);
+      if (oa && oa.root) showBubble(oa.root, '🐥 2:2 참가 대기 중...', 9000);
+    }
+  }
+}
 function launch2v2Match() {
   if (!dkLobby || !dkLobby.members || dkLobby.members.length < 2) return;
   const shuffled = dkLobby.members.slice(0, 4).sort(() => Math.random() - 0.5);
@@ -5998,6 +6009,7 @@ document.getElementById('dk-host2v2-btn')?.addEventListener('click', () => {
   const nextArena = (dkLobby && dkLobby.arenaNo === 1) ? 2 : 1;
   dkLobby = { hostId: myId, arenaNo: nextArena, members: [{ id: myId, nick: myNick }] };
   paintDkLobby();
+  showDkLobbyBubbles(dkLobby);
   broadcast('dk_lobby', { lobby: dkLobby });
   toast('🌸🩵 2:2 눈오리 대기방을 열었어요! 다른 분들도 참가할 수 있어요.', 2400);
 });
@@ -6010,6 +6022,7 @@ document.getElementById('dk-join2v2-btn')?.addEventListener('click', () => {
   }
   if (!dkLobby.members.some((m) => m.id === myId)) dkLobby.members.push({ id: myId, nick: myNick });
   paintDkLobby();
+  showDkLobbyBubbles(dkLobby);
   broadcast('dk_lobby', { lobby: dkLobby });
   if (dkLobby.members.length >= 4 && dkLobby.hostId === myId) launch2v2Match();
 });
