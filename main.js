@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208bj';
+} from './world.js?v=20261208bk';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208bj';
+} from './characters.js?v=20261208bk';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -3120,7 +3120,7 @@ function handleRt(msg) {
     } else if (ev === 'pos') {
       handlePos(p);
     } else if (ev === 'bye' && p.id != null) {
-      roster.delete(p.id); removeAvatar(p.id); paintOnline();
+      deadIds.add(p.id); roster.delete(p.id); removeAvatar(p.id); paintOnline();
     } else if (ev === 'remove' && p.id != null) {
       removeFromTree(p.id);
     } else if (ev === 'snowball') {
@@ -3310,6 +3310,7 @@ function broadcastPos() {
   });
 }
 
+const deadIds = new Set();
 function syncPresence(payload) {
   if (!payload || typeof payload !== 'object') return;
   const seen = new Set();
@@ -3317,7 +3318,8 @@ function syncPresence(payload) {
     const meta = payload[key] && payload[key].metas && payload[key].metas[0];
     if (!meta) continue;
     const id = meta.id || key;
-    if (id === myId) continue;
+    if (id === myId || deadIds.has(id)) continue;
+    if (meta.nick && meta.nick === myNick) continue;
     seen.add(id);
     const st = normalizeStyle(meta.style);
     setRoster(id, meta.nick, st);
@@ -3342,7 +3344,8 @@ function diffPresence(payload) {
     const meta = joins[key] && joins[key].metas && joins[key].metas[0];
     if (!meta) continue;
     const id = meta.id || key;
-    if (id === myId) continue;
+    if (id === myId || deadIds.has(id)) continue;
+    if (meta.nick && meta.nick === myNick) continue;
     const st = normalizeStyle(meta.style);
     setRoster(id, meta.nick, st);
     ensureAvatar(id, meta.nick || '밤비', st);
@@ -3477,6 +3480,7 @@ function clearOthers() {
 }
 
 function handlePos(p) {
+  if (p && p.id != null) deadIds.delete(p.id);
   if (typeof p.x !== 'number' || typeof p.z !== 'number') return;
   const style = normalizeStyle(p.style);
   const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비', style);
@@ -3494,6 +3498,7 @@ setInterval(() => {
   for (const [id, a] of others) {
     const limit = (a.nick && a.nick === myNick) ? 4000 : 12000;
     if (now - (a.last || 0) > limit) {
+      deadIds.add(id);
       roster.delete(id);
       removeAvatar(id);
       changed = true;
