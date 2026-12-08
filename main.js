@@ -3865,9 +3865,13 @@ function updateContextUI() {
   }
 
   if (ctxPose) {
+    let _lastPoseTap = 0;
     ctxPose.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!state.inCabin) return;
+      const nowMs = performance.now();
+      if (nowMs - _lastPoseTap < 220) return;
+      _lastPoseTap = nowMs;
       if (state.roomPose) {
         state.roomPose = null;
         deer.root.rotation.x = 0;
@@ -3881,13 +3885,13 @@ function updateContextUI() {
         state.roomPose = 'bed';
         player.pos.set(world.roomBedPos.x, world.roomOriginY + 0.85, world.roomBedPos.z + 0.15);
         player.baseY = world.roomOriginY + 0.85;
-        player.yaw = 0;
+        player.yaw = 0; player.targetYaw = 0;
         toast('🛏️ 포근한 한음이 침대에 누웠어요');
       } else if (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.2) {
         state.roomPose = 'sofa';
         player.pos.set(world.roomSofaPos.x - 0.1, world.roomOriginY + 0.56, world.roomSofaPos.z);
         player.baseY = world.roomOriginY + 0.56;
-        player.yaw = -Math.PI / 2;
+        player.yaw = -Math.PI / 2; player.targetYaw = -Math.PI / 2;
         toast('🛋️ 소파에 편하게 앉았어요');
       } else {
         const ch = nearestRoomChair(3.4);
@@ -3895,7 +3899,7 @@ function updateContextUI() {
           state.roomPose = 'chair';
           player.pos.set(ch.pos.x, world.roomOriginY + 0.54, ch.pos.z);
           player.baseY = world.roomOriginY + 0.54;
-          player.yaw = ch.yaw;
+          player.yaw = ch.yaw; player.targetYaw = ch.yaw;
           toast('🪑 테이블 의자에 앉았어요! 다 같이 채팅해 보세요');
         }
       }
@@ -3917,24 +3921,24 @@ function updateContextUI() {
     }
   }
   if (ctxPose) {
-    if (state.inCabin && state.roomPose) {
-      ctxPose.classList.add('show');
-      ctxPose.querySelector('.emo').textContent = '🧍';
-      ctxPose.querySelector('.lbl').textContent = '일어나기';
-    } else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 4.2) {
-      ctxPose.classList.add('show');
-      ctxPose.querySelector('.emo').textContent = '🛏️';
-      ctxPose.querySelector('.lbl').textContent = '눕기';
-    } else if (state.inCabin && world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.2) {
-      ctxPose.classList.add('show');
-      ctxPose.querySelector('.emo').textContent = '🛋️';
-      ctxPose.querySelector('.lbl').textContent = '앉기';
-    } else if (state.inCabin && nearestRoomChair(3.4)) {
-      ctxPose.classList.add('show');
-      ctxPose.querySelector('.emo').textContent = '🪑';
-      ctxPose.querySelector('.lbl').textContent = '앉기';
-    } else {
-      hideContext(ctxPose);
+    let nextMode = 'none';
+    if (state.inCabin && state.roomPose) nextMode = 'stand';
+    else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 4.2) nextMode = 'bed';
+    else if (state.inCabin && world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.2) nextMode = 'sofa';
+    else if (state.inCabin && nearestRoomChair(3.4)) nextMode = 'chair';
+    if (ctxPose._lastMode !== nextMode) {
+      ctxPose._lastMode = nextMode;
+      if (nextMode === 'none') {
+        hideContext(ctxPose);
+      } else {
+        ctxPose.classList.add('show');
+        const emoEl = ctxPose._emoEl || (ctxPose._emoEl = ctxPose.querySelector('.emo'));
+        const lblEl = ctxPose._lblEl || (ctxPose._lblEl = ctxPose.querySelector('.lbl'));
+        if (nextMode === 'stand') { emoEl.textContent = '🧍'; lblEl.textContent = '일어나기'; }
+        else if (nextMode === 'bed') { emoEl.textContent = '🛏️'; lblEl.textContent = '눕기'; }
+        else if (nextMode === 'sofa') { emoEl.textContent = '🛋️'; lblEl.textContent = '앉기'; }
+        else if (nextMode === 'chair') { emoEl.textContent = '🪑'; lblEl.textContent = '앉기'; }
+      }
     }
   }
   if (ctxRoomFire) {
