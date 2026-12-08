@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ed';
+} from './world.js?v=20261208ee';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ed';
+} from './characters.js?v=20261208ee';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4143,8 +4143,21 @@ function updatePlayer(dt, t) {
     player.baseY = world.roomOriginY + 0.56;
     deer.root.rotation.x = 0;
   } else {
-    player.baseY = state.inCabin ? (world.roomOriginY + 0.04) : groundHeight(player.pos.x, player.pos.z);
+    const onStage = state.inCabin && world.danceStagePos && dist2(player.pos, world.danceStagePos) < 4.5;
+    player.baseY = state.inCabin ? (world.roomOriginY + (onStage ? 0.26 : 0.04)) : groundHeight(player.pos.x, player.pos.z);
     if (deer.root.rotation.x !== 0) deer.root.rotation.x = 0;
+    if (onStage) {
+      if (!dance.active) {
+        dance.active = true;
+        dance.t = 0;
+        dance.stageAuto = true;
+        toast('🪩 댄스 스테이지! 신나게 춤춰요 💃');
+      }
+      if (dance.stageAuto) dance.t = Math.min(dance.t, 1.0);
+    } else if (dance.stageAuto) {
+      dance.stageAuto = false;
+      dance.active = false;
+    }
   }
   if (player.jumpY > 0 || player.vy !== 0) {
     player.vy -= 22 * dt;

@@ -2263,7 +2263,37 @@ function createSticker(data) {
 
     const RW = 52.0, RD = 40.0, RH = 12.0;
     const rFloorMat = new THREE.MeshStandardMaterial({ color: 0x7b4e2d, roughness: 0.78 });
-    const rWallMat = new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.88 });
+    // 심플한 세로 스트라이프 + 웨인스코팅 벽지 텍스처
+    const wallCv = document.createElement('canvas');
+    wallCv.width = 256; wallCv.height = 256;
+    const wctx = wallCv.getContext('2d');
+    wctx.fillStyle = '#533422'; wctx.fillRect(0, 0, 256, 256);
+    wctx.fillStyle = 'rgba(255, 224, 185, 0.06)';
+    for (let x = 0; x < 256; x += 32) wctx.fillRect(x, 0, 12, 256);
+    wctx.fillStyle = '#3b2214'; wctx.fillRect(0, 196, 256, 60);
+    wctx.fillStyle = 'rgba(255, 210, 110, 0.25)'; wctx.fillRect(0, 194, 256, 4);
+    const wallTex = new THREE.CanvasTexture(wallCv);
+    wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
+    wallTex.repeat.set(12, 1);
+    wallTex.colorSpace = THREE.SRGBColorSpace;
+    const rWallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.86 });
+
+    // 바닥 큰 양탄자 텍스처
+    const carpCv = document.createElement('canvas');
+    carpCv.width = 256; carpCv.height = 256;
+    const cctx = carpCv.getContext('2d');
+    cctx.fillStyle = '#7e2432'; cctx.fillRect(0, 0, 256, 256);
+    cctx.strokeStyle = 'rgba(255, 218, 130, 0.35)'; cctx.lineWidth = 6;
+    cctx.strokeRect(10, 10, 236, 236);
+    cctx.strokeStyle = 'rgba(255, 240, 210, 0.14)'; cctx.lineWidth = 2;
+    for (let i = 32; i < 256; i += 32) {
+      cctx.beginPath(); cctx.moveTo(i, 16); cctx.lineTo(i, 240); cctx.stroke();
+      cctx.beginPath(); cctx.moveTo(16, i); cctx.lineTo(240, i); cctx.stroke();
+    }
+    const carpTex = new THREE.CanvasTexture(carpCv);
+    carpTex.wrapS = carpTex.wrapT = THREE.RepeatWrapping;
+    carpTex.repeat.set(4, 3);
+    carpTex.colorSpace = THREE.SRGBColorSpace;
     const rTrimMat = new THREE.MeshStandardMaterial({ color: 0x2f1c10, roughness: 0.85 });
     const rCreamMat = new THREE.MeshStandardMaterial({ color: 0xf7efe4, roughness: 0.9 });
     const rPinkMat = new THREE.MeshStandardMaterial({ color: 0xe87b9e, roughness: 0.82 });
@@ -2294,6 +2324,14 @@ function createSticker(data) {
     const wallE = new THREE.Mesh(new THREE.BoxGeometry(0.28, RH, RD), rWallMat);
     wallE.position.set(RW / 2, RH / 2, 0);
     room.add(wallE);
+
+    // 홀 전체 바닥을 감싸는 대형 양탄자
+    const hallCarpet = new THREE.Mesh(
+      new THREE.BoxGeometry(RW - 8.0, 0.02, RD - 7.0),
+      new THREE.MeshStandardMaterial({ map: carpTex, roughness: 0.94 })
+    );
+    hallCarpet.position.set(0, 0.012, 0);
+    room.add(hallCarpet);
 
     // 포근한 원형 러그
     const rugOuter = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.5, 0.03, 40), rCreamMat);
@@ -2399,6 +2437,90 @@ function createSticker(data) {
         yaw: Math.atan2(-cx, 0.2 - cz),
       });
     }
+
+    // 추가 테이블 3개 그룹 (총 4개 테이블 그룹!)
+    const extraTableCenters = [[-13.0, 8.0], [13.0, 8.0], [-14.0, -9.5]];
+    extraTableCenters.forEach(([tx, tz]) => {
+      const etTop = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.15, 24), rTrimMat);
+      etTop.position.set(tx, 0.92, tz);
+      room.add(etTop);
+      const etLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.5, 0.88, 12), rTrimMat);
+      etLeg.position.set(tx, 0.44, tz);
+      room.add(etLeg);
+      const ew = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.08, 7, 18), new THREE.MeshStandardMaterial({ color: 0x1f5c36, roughness: 0.85 }));
+      ew.rotation.x = Math.PI / 2;
+      ew.position.set(tx, 1.03, tz);
+      room.add(ew);
+      const ec = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.3, 10), new THREE.MeshStandardMaterial({ color: 0xd43844, roughness: 0.6 }));
+      ec.position.set(tx, 1.18, tz);
+      room.add(ec);
+      const efl = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.1, 6), new THREE.MeshBasicMaterial({ color: 0xffcf56 }));
+      efl.position.set(tx, 1.38, tz);
+      room.add(efl);
+      const etp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), rCreamMat);
+      etp.position.set(tx + 0.55, 1.14, tz + 0.25);
+      room.add(etp);
+      for (let c = 0; c < 6; c++) {
+        const ang = (c / 6) * Math.PI * 2;
+        const cx = tx + Math.cos(ang) * 2.85;
+        const cz = tz + Math.sin(ang) * 2.85;
+        const ch = new THREE.Group();
+        ch.position.set(cx, 0, cz);
+        ch.rotation.y = Math.atan2(tx - cx, tz - cz);
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.1, 0.72), rFloorMat);
+        seat.position.y = 0.52; ch.add(seat);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.62, 0.1), rTrimMat);
+        back.position.set(0, 0.85, -0.31); ch.add(back);
+        for (const sx of [-0.27, 0.27]) for (const sz of [-0.27, 0.27]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.52, 6), rTrimMat);
+          leg.position.set(sx, 0.26, sz); ch.add(leg);
+        }
+        room.add(ch);
+        world.roomChairs.push({
+          pos: new THREE.Vector3(cx, ROOM_Y, cz),
+          yaw: Math.atan2(tx - cx, tz - cz),
+        });
+      }
+    });
+
+    // 💃 미러볼 댄스 스테이지 (오른쪽 뒤: x=14, z=-9)
+    const dsX = 14.0, dsZ = -9.0;
+    world.danceStagePos = new THREE.Vector3(dsX, ROOM_Y, dsZ);
+    const stageBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.6, 4.9, 0.26, 32),
+      new THREE.MeshStandardMaterial({ color: 0x1a1438, roughness: 0.35, metalness: 0.45 })
+    );
+    stageBase.position.set(dsX, 0.13, dsZ);
+    room.add(stageBase);
+    const stageRim = new THREE.Mesh(
+      new THREE.TorusGeometry(4.65, 0.09, 8, 36),
+      new THREE.MeshStandardMaterial({ color: 0xff6eb4, emissive: 0xff4da6, emissiveIntensity: 1.4 })
+    );
+    stageRim.rotation.x = Math.PI / 2;
+    stageRim.position.set(dsX, 0.26, dsZ);
+    room.add(stageRim);
+    const stageInnerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.6, 0.06, 8, 32),
+      new THREE.MeshStandardMaterial({ color: 0x6ce5ff, emissive: 0x3ecfff, emissiveIntensity: 1.3 })
+    );
+    stageInnerRing.rotation.x = Math.PI / 2;
+    stageInnerRing.position.set(dsX, 0.265, dsZ);
+    room.add(stageInnerRing);
+    // 천장 미러볼 & 스포트라이트
+    const mirrorRod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 8), rGoldMat);
+    mirrorRod.position.set(dsX, RH - 1.3, dsZ);
+    room.add(mirrorRod);
+    const mirrorBall = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.65, 1),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.9, roughness: 0.1, emissive: 0x88bbee, emissiveIntensity: 0.4 })
+    );
+    mirrorBall.position.set(dsX, RH - 2.6, dsZ);
+    room.add(mirrorBall);
+    world.mirrorBall = mirrorBall;
+    const stageSpot = new THREE.PointLight(0xff88df, 28, 16, 1.4);
+    stageSpot.position.set(dsX, RH - 3.2, dsZ);
+    room.add(stageSpot);
+    world.stageSpot = stageSpot;
 
     // 실내 조명 (따뜻한 샹들리에 + 벽난로 빛)
     const ambRoom = new THREE.PointLight(0xffe1b5, 85, 78, 1.3);
@@ -3828,6 +3950,13 @@ function createSticker(data) {
     }
     if (world.roomFlame) {
       world.roomFlame.scale.set(1 + Math.sin(t * 7) * 0.08, 1 + Math.sin(t * 9.3) * 0.14, 1);
+    }
+    if (world.mirrorBall) {
+      world.mirrorBall.rotation.y = t * 0.9;
+    }
+    if (world.stageSpot) {
+      const h = (t * 0.18) % 1;
+      world.stageSpot.color.setHSL(h, 0.85, 0.65);
     }
     // 트리 별
     if (world.treeStar) {
