@@ -6,7 +6,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208l';
+} from './world.js?v=20261208o';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -290,7 +290,7 @@ function isTypingTarget(el) {
   return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
 }
 function anySheetOpen() {
-  return [decoSheet, listSheet, memoPop, whoSheet].some((el) => el && el.classList.contains('open'));
+  return [decoSheet, listSheet, memoPop, whoSheet].some((el) => el && el.classList.contains('open')) || photoSheetOpen();
 }
 /* 화면에 보이는 입력 칸에 커서가 있을 때 (닫힌 모달의 input 은 offsetParent 가 null) */
 function typingNow(e) {
@@ -2793,6 +2793,7 @@ function closeTopSheet() {
   if (decoSheet.classList.contains('open')) { closeDeco(); return; }
   if (listSheet.classList.contains('open')) { closeList(); return; }
   if (whoSheet.classList.contains('open')) { closeWho(); return; }
+  if (photoSheetOpen()) { closePhoto(); return; }
 }
 
 /* ------------------------------------------------------------------ 실시간 (Supabase Realtime) */
@@ -4264,3 +4265,331 @@ window.__WT = {
     return it;
   },
 };
+
+/* ------------------------------------------------------------------ 📸 사진 찍기 */
+/* 3D 캔버스만 찍어 폴라로이드 한 장으로 — HUD 는 하나도 담기지 않는다.
+   preserveDrawingBuffer 없이 쓰려면 renderer.render 직후 같은 작업에서 바로 toDataURL 을 불러야 한다. */
+const PHOTO_CFG = {
+  wordmark: 'WINTER DAYDREAM',
+  filenameBase: 'winter-daydream',
+  shareTitle: 'Winter Daydream',
+};
+const PHOTO_FONT = "'Galmuri11', 'Apple SD Gothic Neo', 'AppleSDGothicNeo-Regular', system-ui, sans-serif";
+
+const photoSheetEl = document.getElementById('photo');
+const photoImgEl = document.getElementById('photo-img');
+const photoMemoEl = document.getElementById('photo-memo');
+const photoMemoCountEl = document.getElementById('photo-memo-count');
+const photoSaveEl = document.getElementById('photo-save');
+const photoShareEl = document.getElementById('photo-share');
+const photoCloseEl = document.getElementById('photo-close');
+const photoFlashEl = document.getElementById('photo-flash');
+const photoBtn = document.getElementById('btn-photo');
+
+const photoComp = document.createElement('canvas');   // 저장용 합성 캔버스 (사진 + 폴라로이드 여백 + 메모)
+let photoSrcImg = null;      // 방금 찍은 장면 이미지
+let photoStamp = '';         // 2026.12.08
+let photoFileName = 'winter-daydream.png';
+let photoComposeTimer = 0;
+let photoSavingNow = false;
+
+function photoPad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+function photoSheetOpen() {
+  const el = document.getElementById('photo');
+  return !!el && el.classList.contains('open');
+}
+
+/* 현재 프레임을 PNG dataURL 로 — render 직후 동기 호출 */
+function captureSceneFrame() {
+  try {
+    renderer.render(scene, camera);
+    return renderer.domElement.toDataURL('image/png');
+  } catch (e) {
+    return '';
+  }
+}
+
+function flashCamera() {
+  if (!photoFlashEl) return;
+  photoFlashEl.classList.remove('go');
+  void photoFlashEl.offsetWidth;   // 애니메이션 재시작
+  photoFlashEl.classList.add('go');
+}
+
+/* 카메라 셔터 — 찰칵 두 번 + 짧은 여운 */
+function playShutterSfx() {
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [0, 0.052].forEach((off, i) => {
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer(ctx);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = i === 0 ? 3200 : 2050;
+    bp.Q.value = 1.15;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now + off);
+    g.gain.linearRampToValueAtTime(i === 0 ? 0.15 : 0.1, now + off + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0004, now + off + 0.055);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(sfxBusOf(ctx));
+    src.start(now + off);
+    src.stop(now + off + 0.07);
+  });
+  const osc = ctx.createOscillator();
+  const g2 = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(1320, now + 0.06);
+  osc.frequency.exponentialRampToValueAtTime(1960, now + 0.13);
+  g2.gain.setValueAtTime(0.0001, now + 0.06);
+  g2.gain.linearRampToValueAtTime(0.032, now + 0.075);
+  g2.gain.exponentialRampToValueAtTime(0.0004, now + 0.28);
+  osc.connect(g2);
+  g2.connect(sfxBusOf(ctx));
+  osc.start(now + 0.06);
+  osc.stop(now + 0.3);
+}
+
+/* 메모를 폭에 맞춰 최대 두 줄로 접는다 (넘치면 …) */
+function photoWrapLines(text, maxW, size) {
+  const g = photoComp.getContext('2d');
+  g.font = `${size}px ${PHOTO_FONT}`;
+  const out = [];
+  let rest = text;
+  while (rest.length && out.length < 2) {
+    let cut = 0;
+    for (let i = 1; i <= rest.length; i++) {
+      if (g.measureText(rest.slice(0, i)).width <= maxW) cut = i;
+      else break;
+    }
+    if (cut <= 0) cut = 1;
+    if (out.length === 1) {
+      // 두 번째 줄에서 더 넘치면 말줄임
+      let s = rest.slice(0, cut);
+      while (s.length && g.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+      out.push(s + (cut < rest.length ? '…' : ''));
+      rest = '';
+      break;
+    }
+    if (cut >= rest.length) { out.push(rest); rest = ''; break; }
+    let brk = rest.lastIndexOf(' ', cut);
+    if (brk < cut * 0.55) brk = cut;
+    out.push(rest.slice(0, brk).trim());
+    rest = rest.slice(brk).trim();
+  }
+  return out;
+}
+
+/* 사진 + 아래 여백(날짜·메모)을 한 장으로 합성 */
+function composePhoto() {
+  const img = photoSrcImg;
+  if (!img || !photoImgEl) return;
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  if (!iw || !ih) return;
+
+  const OUT = Math.min(iw, 1280);            // 저장·공유가 무겁지 않게 고해상도 상한
+  const k = OUT / iw;
+  const w = Math.round(iw * k);
+  const h = Math.round(ih * k);
+  const pad = Math.max(12, Math.round(w * 0.05));
+  const labelH = Math.max(Math.round(w * 0.235), Math.round(h * 0.16));
+  const cw = w + pad * 2;
+  const ch = h + pad + labelH;
+
+  photoComp.width = cw;
+  photoComp.height = ch;
+  const g = photoComp.getContext('2d');
+  g.clearRect(0, 0, cw, ch);
+
+  /* 폴라로이드 종이 — 살짝 따뜻한 흰색 */
+  const paper = g.createLinearGradient(0, 0, cw * 0.35, ch);
+  paper.addColorStop(0, '#fffefa');
+  paper.addColorStop(0.55, '#fdf9ef');
+  paper.addColorStop(1, '#f6eedd');
+  g.fillStyle = paper;
+  g.fillRect(0, 0, cw, ch);
+
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, pad, pad, w, h);
+
+  g.strokeStyle = 'rgba(70,50,30,.16)';
+  g.lineWidth = Math.max(1, cw / 900);
+  g.strokeRect(pad + 0.5, pad + 0.5, w - 1, h - 1);
+
+  const dateSize = Math.max(11, Math.round(w * 0.0245));
+  const baseY = ch - Math.round(labelH * 0.19);
+
+  /* 날짜 — 왼쪽 아래 */
+  g.textAlign = 'left';
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = 'rgba(122,102,74,.9)';
+  g.font = `${dateSize}px ${PHOTO_FONT}`;
+  if (photoStamp) g.fillText(photoStamp, pad, baseY);
+
+  /* 워드마크 — 오른쪽 아래, 아주 옅게 */
+  g.textAlign = 'right';
+  g.fillStyle = 'rgba(150,128,96,.45)';
+  g.font = `${Math.max(8, Math.round(dateSize * 0.78))}px ${PHOTO_FONT}`;
+  g.fillText(PHOTO_CFG.wordmark, cw - pad, baseY);
+
+  /* 메모 — 여백 가운데, 최대 두 줄 */
+  const memo = (photoMemoEl ? photoMemoEl.value : '').replace(/\s+/g, ' ').trim();
+  if (memo) {
+    const maxW = Math.round(w * 0.9);
+    let size = Math.round(w * 0.052);
+    let lines = photoWrapLines(memo, maxW, size);
+    while (lines.length > 1 && size > Math.round(w * 0.03)) {
+      const widest = Math.max.apply(null, lines.map((ln) => {
+        g.font = `${size}px ${PHOTO_FONT}`;
+        return g.measureText(ln).width;
+      }));
+      if (widest <= maxW) break;
+      size = Math.round(size * 0.9);
+      lines = photoWrapLines(memo, maxW, size);
+    }
+    const lineH = Math.round(size * 1.45);
+    const areaTop = h + pad + Math.round(labelH * 0.1);
+    const areaBottom = baseY - Math.round(dateSize * 1.9);
+    const blockH = lineH * lines.length;
+    let y = areaTop + Math.max(0, (areaBottom - areaTop - blockH) / 2) + Math.round(size * 0.82);
+    g.textAlign = 'center';
+    g.fillStyle = '#3a2a18';
+    g.font = `${size}px ${PHOTO_FONT}`;
+    for (const ln of lines) {
+      g.fillText(ln, Math.round(cw / 2), Math.round(y));
+      y += lineH;
+    }
+  }
+
+  try { photoImgEl.src = photoComp.toDataURL('image/png'); } catch (e) {}
+}
+
+function openPhoto() {
+  if (photoSheetOpen()) return;
+  const data = captureSceneFrame();
+  if (!data) {
+    toast('사진을 찍지 못했어요. 잠시 뒤 다시 시도해 주세요.', 2600);
+    return;
+  }
+  playShutterSfx();
+  flashCamera();
+
+  const d = new Date();
+  photoStamp = `${d.getFullYear()}.${photoPad2(d.getMonth() + 1)}.${photoPad2(d.getDate())}`;
+  photoFileName = `${PHOTO_CFG.filenameBase}-${d.getFullYear()}${photoPad2(d.getMonth() + 1)}${photoPad2(d.getDate())}-${photoPad2(d.getHours())}${photoPad2(d.getMinutes())}.png`;
+
+  if (photoMemoEl) photoMemoEl.value = '';
+  if (photoMemoCountEl) photoMemoCountEl.textContent = '0/28';
+  photoSrcImg = null;
+
+  /* 찍은 화면을 먼저 바로 보여 주고, 로드되면 폴라로이드로 합성해 갈아 끼운다 */
+  photoImgEl.src = data;
+  photoSheetEl.classList.add('open');
+
+  const im = new Image();
+  im.onload = () => { photoSrcImg = im; composePhoto(); };
+  im.onerror = () => { toast('사진을 불러오지 못했어요. 다시 찍어 주세요.', 2600); };
+  im.src = data;
+}
+
+function closePhoto() {
+  if (!photoSheetOpen()) return;
+  photoSheetEl.classList.remove('open');
+  photoSrcImg = null;
+  if (photoComposeTimer) { clearTimeout(photoComposeTimer); photoComposeTimer = 0; }
+  try { if (photoMemoEl) photoMemoEl.blur(); } catch (e) {}
+}
+
+function photoBlobAsync() {
+  return new Promise((resolve) => {
+    try {
+      if (photoComp.toBlob) {
+        photoComp.toBlob((b) => resolve(b), 'image/png');
+        return;
+      }
+    } catch (e) {}
+    try { resolve(dataUrlToBlob(photoComp.toDataURL('image/png'))); } catch (e) { resolve(null); }
+  });
+}
+
+function dataUrlToBlob(dataUrl) {
+  const parts = String(dataUrl).split(',');
+  const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/png';
+  const bin = atob(parts[1] || '');
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+
+function downloadPhoto(blob) {
+  try {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = photoFileName;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      try { URL.revokeObjectURL(url); } catch (e) {}
+      if (a.parentNode) a.parentNode.removeChild(a);
+    }, 6000);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function savePhoto(mode) {
+  if (!photoSrcImg || photoSavingNow) return;
+  photoSavingNow = true;
+  try {
+    composePhoto();                                  // 지금 적힌 메모까지 반영
+    const blob = await photoBlobAsync();
+    if (!blob) { toast('사진을 저장하지 못했어요', 2200); return; }
+    let file = null;
+    try { file = new File([blob], photoFileName, { type: 'image/png' }); } catch (e) { file = null; }
+    const files = file ? [file] : null;
+    const canShareFile = !!(files && navigator.share && navigator.canShare && navigator.canShare({ files }));
+
+    if (mode === 'share' && !canShareFile) {
+      toast('이 브라우저에서는 공유가 안 돼요. 사진 저장으로 내려받아 주세요.', 2600);
+      return;
+    }
+    if (canShareFile) {
+      try {
+        await navigator.share({ files, title: PHOTO_CFG.shareTitle });
+        return;                                      // 공유 시트에서 저장/전송 완료
+      } catch (e) {
+        if (e && e.name === 'AbortError') {          // 취소하면 그대로 조용히 끝낸다
+          return;
+        }
+      }
+    }
+    if (!downloadPhoto(blob)) toast('사진을 저장하지 못했어요', 2200);
+  } finally {
+    photoSavingNow = false;
+  }
+}
+
+if (photoBtn) photoBtn.addEventListener('click', (e) => { e.stopPropagation(); openPhoto(); });
+if (photoCloseEl) photoCloseEl.addEventListener('click', (e) => { e.stopPropagation(); closePhoto(); });
+if (photoSheetEl) photoSheetEl.addEventListener('click', (e) => { if (e.target === photoSheetEl) closePhoto(); });
+if (photoSaveEl) photoSaveEl.addEventListener('click', (e) => { e.stopPropagation(); savePhoto('save'); });
+if (photoShareEl) photoShareEl.addEventListener('click', (e) => { e.stopPropagation(); savePhoto('share'); });
+if (photoMemoEl) {
+  photoMemoEl.addEventListener('input', () => {
+    const v = photoMemoEl.value;
+    if (photoMemoCountEl) photoMemoCountEl.textContent = `${v.length}/28`;
+    if (photoComposeTimer) clearTimeout(photoComposeTimer);
+    photoComposeTimer = setTimeout(() => { photoComposeTimer = 0; composePhoto(); }, 170);
+  });
+  photoMemoEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); photoMemoEl.blur(); }
+  });
+}

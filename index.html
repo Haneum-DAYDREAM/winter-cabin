@@ -556,6 +556,75 @@
   .who-note{ font-size:10.5px; color:#8fa89a; line-height:1.5; margin:-4px 0 6px; }
   #who-count{ font-style:normal; color:#ffe2a8; }
 
+  /* ---------------- 📸 사진 찍기 ---------------- */
+  .photo-pop{
+    position:fixed; inset:0; z-index:36; display:none;
+    align-items:center; justify-content:center;
+    padding:calc(var(--safe-t) + 14px) 14px calc(var(--safe-b) + 14px);
+    background:rgba(3,8,14,.74);
+  }
+  .photo-pop.open{ display:flex; animation:fadeIn .2s ease; }
+  .photo-box{
+    width:100%; max-width:430px; max-height:100%;
+    display:flex; flex-direction:column; gap:9px; min-height:0;
+  }
+  .photo-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 2px; }
+  .photo-head b{
+    font-family:var(--round); font-weight:400; font-size:12.5px; color:#e8f2ff; letter-spacing:.02em;
+    text-shadow:0 1px 6px rgba(0,0,0,.6);
+  }
+  .photo-x{ width:auto; height:30px; padding:0 12px; border-radius:999px; font-size:11.5px; gap:5px; }
+  .photo-stage{ flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; }
+  .photo-card{
+    max-width:100%; max-height:100%; display:flex; align-items:center; justify-content:center;
+    filter:drop-shadow(0 16px 30px rgba(0,0,0,.62));
+  }
+  #photo-img{
+    display:block; max-width:100%; max-height:58dvh; width:auto; height:auto;
+    border-radius:3px; background:#fffdf8;
+    animation:photoIn .32s cubic-bezier(.2,1.1,.4,1);
+    -webkit-touch-callout:default; touch-action:manipulation;
+  }
+  @keyframes photoIn{ from{ transform:scale(.94) rotate(-1.3deg); opacity:0 } }
+  .photo-memo-wrap{
+    display:flex; align-items:center; gap:7px;
+    padding:9px 12px 10px; border-radius:13px;
+    background:linear-gradient(180deg, rgba(255,251,239,.97), rgba(243,232,207,.95));
+    border:1px solid rgba(255,255,255,.55);
+    box-shadow:0 8px 20px rgba(0,0,0,.4), inset 0 1px 0 #fffdf6;
+  }
+  .photo-memo-wrap .pen{ font-size:14px; opacity:.8; }
+  #photo-memo{
+    flex:1 1 auto; min-width:0; border:none; background:transparent; outline:none;
+    font-family:var(--hand); font-size:14.5px; color:#3d2c1a; padding:2px 0;
+  }
+  #photo-memo::placeholder{ color:#af9a7a; }
+  .photo-memo-count{ flex:0 0 auto; font-size:9.5px; color:#a3907a; font-variant-numeric:tabular-nums; }
+  .photo-btns{ display:flex; gap:8px; }
+  .photo-btns button{
+    flex:1 1 0; min-width:0; padding:12px 8px 13px; border-radius:13px;
+    font-family:var(--ui); font-size:14px; letter-spacing:.01em; line-height:1;
+    border:1px solid rgba(200,226,214,.3); background:rgba(13,28,25,.9); color:#e6f1ff;
+    transition:transform .12s;
+  }
+  .photo-btns button:active{ transform:scale(.97); }
+  .photo-btns .btn-primary{
+    flex:1.5 1 0; padding:13px 8px 14px; font-size:15px;
+    border:1px solid #eccb8f; color:#3a2410;
+    background:linear-gradient(180deg,#d6a45a,#a8742f 62%,#875a22);
+    box-shadow:0 8px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,244,214,.7), inset 0 -2px 4px rgba(0,0,0,.25);
+  }
+  .photo-tip{
+    align-self:center; max-width:100%;
+    font-size:10px; color:#cfdcee; text-align:center; line-height:1.5;
+    padding:6px 12px 7px; border-radius:11px;
+    background:rgba(6,14,24,.44); border:1px solid rgba(190,224,210,.12);
+    text-shadow:0 1px 6px rgba(0,0,0,.7);
+  }
+  #photo-flash{ position:fixed; inset:0; z-index:38; background:#fff; opacity:0; pointer-events:none; }
+  #photo-flash.go{ animation:camFlash .4s ease-out forwards; }
+  @keyframes camFlash{ 0%{ opacity:0 } 7%{ opacity:.94 } 100%{ opacity:0 } }
+
   /* ---------------- 시작 화면 ---------------- */
   .intro{
     position:fixed; inset:0; z-index:40; display:flex; flex-direction:column;
@@ -670,6 +739,7 @@
       <button id="online-pill" class="pill" aria-label="함께 꾸미는 밤비"><span>🦌</span><b id="online-count">1</b><span class="p-label">명</span></button>
       <button id="snow-pill" class="pill snowpill" aria-label="모은 눈송이"><span>❄️</span><b id="snow-count">5</b><span class="p-label">/30</span></button>
       <button id="orn-pill" class="pill" aria-label="달린 메모 보기"><span>🎁</span><b id="orn-count">0</b></button>
+      <button id="btn-photo" class="iconbtn" aria-label="사진 찍기">📸</button>
       <button id="btn-sound" class="iconbtn" aria-label="소리 켜기/끄기">🔊</button>
     </div>
   </div>
@@ -788,6 +858,30 @@
   </div>
 </div>
 
+<!-- 📸 사진 찍기 -->
+<div id="photo-flash"></div>
+<div id="photo" class="photo-pop" role="dialog" aria-modal="true" aria-label="광장 사진 찍기">
+  <div class="photo-box">
+    <div class="photo-head">
+      <b>📸 광장 사진</b>
+      <button id="photo-close" class="xbtn photo-x" aria-label="닫기">✕ 닫기</button>
+    </div>
+    <div class="photo-stage">
+      <div class="photo-card"><img id="photo-img" alt="겨울 광장 사진"></div>
+    </div>
+    <div class="photo-memo-wrap">
+      <span class="pen">✍️</span>
+      <input id="photo-memo" type="text" maxlength="28" autocomplete="off" enterkeyhint="done" placeholder="예: 한음이 트리 앞에서 🎄">
+      <span class="photo-memo-count" id="photo-memo-count">0/28</span>
+    </div>
+    <div class="photo-btns">
+      <button id="photo-save" class="btn-primary">💾 사진 저장</button>
+      <button id="photo-share">공유하기</button>
+    </div>
+    <div class="photo-tip">메모는 사진 아래 여백에 함께 담겨요<br>아이폰에서는 이미지를 꾹 눌러도 저장할 수 있어요</div>
+  </div>
+</div>
+
 <!-- 시작 화면 -->
 <div id="intro" class="intro">
   <h1>Winter<br>Daydream</h1>
@@ -847,6 +941,6 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208l" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208o" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 </body>
 </html>

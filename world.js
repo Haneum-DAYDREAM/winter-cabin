@@ -2346,7 +2346,8 @@ export function buildWorld(scene, renderer) {
       if (Math.hypot(x, z + 4) < 17) continue;                 // 광장
       if (Math.hypot(x + 16.5, z + 17) < 13) continue;          // 오두막
       if (Math.hypot(x - 10.6, z - 1.6) < 8) continue;          // 모닥불
-      if (Math.hypot(x - 8.6, z - 8.2) < 4.5) continue;         // 나무판
+      if (Math.hypot(x - 8.6, z - 8.2) < 10) continue;          // 나무판 앞 시야 확보
+      if (x > -6 && x < 18 && z > 4 && z < 24) continue;         // 광장 앞쪽·오른쪽 시야 가리는 소나무 제거
       if (Math.hypot(x - 0, z - 13.5) < 8) continue;            // 시작 지점
       if (segDist(x, z) < 8) continue;                          // 썰매 길
       if (Math.hypot(x + 9.4, z + 10.6) < 4.5) continue;        // 축음기
