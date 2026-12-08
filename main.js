@@ -4391,10 +4391,11 @@ function composePhoto() {
   const ih = img.naturalHeight || img.height;
   if (!iw || !ih) return;
 
+  const srcH = ih > Math.round(iw * 4 / 3) ? Math.round(iw * 4 / 3) : ih;
   const OUT = Math.min(iw, 1280);            // 저장·공유가 무겁지 않게 고해상도 상한
   const k = OUT / iw;
   const w = Math.round(iw * k);
-  const h = Math.round(ih * k);
+  const h = Math.round(srcH * k);
   const pad = Math.max(12, Math.round(w * 0.05));
   const labelH = Math.max(Math.round(w * 0.235), Math.round(h * 0.16));
   const cw = w + pad * 2;
@@ -4415,7 +4416,7 @@ function composePhoto() {
 
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
-  g.drawImage(img, pad, pad, w, h);
+  g.drawImage(img, 0, 0, iw, srcH, pad, pad, w, h);
 
   g.strokeStyle = 'rgba(70,50,30,.16)';
   g.lineWidth = Math.max(1, cw / 900);
