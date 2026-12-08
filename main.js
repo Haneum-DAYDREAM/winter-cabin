@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208co';
+} from './world.js?v=20261208cp';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208co';
+} from './characters.js?v=20261208cp';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -2130,14 +2130,17 @@ function paintSound() {
 function nextBgmTrack(showToast = true) {
   bgmIdx = (bgmIdx + 1) % BGM_TRACKS.length;
   const tr = BGM_TRACKS[bgmIdx];
-  if (audio) {
+  if (audio && tr) {
     audio.src = tr.src;
+    audio.load();
     if (musicOn) {
       const p = audio.play();
-      if (p && p.catch) p.catch(() => {});
+      if (p && p.catch) p.catch(() => {
+        setTimeout(() => { if (musicOn && audio.paused) audio.play().catch(() => {}); }, 300);
+      });
     }
   }
-  if (showToast) toast(`🎶 지금 재생 중: ${tr.title}`, 2200);
+  if (showToast && tr) toast(`🎶 지금 재생 중: ${tr.title}`, 2200);
 }
 
 function toggleMusic() { setMusic(!musicOn); }
@@ -2177,7 +2180,10 @@ document.getElementById('bgm-next-btn')?.addEventListener('click', () => {
 
 btnSound.addEventListener('click', (e) => { e.stopPropagation(); toggleMusic(); });
 if (ctxMusic) ctxMusic.addEventListener('click', (e) => { e.stopPropagation(); onGramophoneTap(); });
-if (audio) audio.addEventListener('error', () => { musicFailed = true; musicOn = false; paintSound(); });
+if (audio) {
+  audio.addEventListener('error', () => { if (musicOn) setTimeout(() => nextBgmTrack(false), 300); });
+  setInterval(() => { if (musicOn && audio.ended) nextBgmTrack(false); }, 1500);
+}
 
 /* ------------------------------------------------------------------ 공유 저장소 */
 const SB_URL = 'https://poqisxptpkuurzfhsalm.supabase.co';
