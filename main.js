@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208dn';
+} from './world.js?v=20261208do';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208dn';
+} from './characters.js?v=20261208do';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4519,7 +4519,7 @@ let dkLobby = null;
 const dkActiveArenas = { 1: 0, 2: 0, 3: 0, 4: 0 };
 function pickFreeDuckArena() {
   const now = Date.now();
-  for (const no of [1, 2, 3, 4]) {
+  for (const no of [1, 2, 4]) {
     if ((dkActiveArenas[no] || 0) < now) return no;
   }
   return 1;
