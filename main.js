@@ -4212,7 +4212,7 @@ function updatePlayer(dt, t) {
     deer.root.rotation.x = -Math.PI / 2;
   } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'chair' || state.roomPose === 'piano')) {
     player.baseY = world.roomOriginY + 0.46;
-    deer.root.scale.set(1.04, 0.74, 1.04);
+    deer.root.scale.set(1, 0.74, 1);
     deer.root.rotation.x = 0;
   } else {
     const onStage = state.inCabin && world.danceStagePos && dist2(player.pos, world.danceStagePos) < 4.5;
@@ -5889,15 +5889,15 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   function enterCabin() {
     if (!world.roomOriginY) return;
     state.inCabin = true;
-    player.pos.set(0, world.roomOriginY + 0.04, 11.2);
+    player.pos.set(0, world.roomOriginY + 0.04, 7.5);
     player.baseY = world.roomOriginY + 0.04;
     player.yaw = Math.PI;
     player.targetYaw = Math.PI;
     view.yaw = 0;
-    view.pitch = 0.28;
-    view.dist = 10.2;
-    view.target.set(0, world.roomOriginY + 1.2, 11.2);
-    camera.position.set(0, world.roomOriginY + 5.2, 19.2);
+    view.pitch = 0.30;
+    view.dist = 11.5;
+    view.target.set(0, world.roomOriginY + 1.2, 7.5);
+    camera.position.set(0, world.roomOriginY + 5.8, 18.0);
     toast('🏠 집에 들어왔어요! 사물들을 눌러보세요');
     updateContextUI();
   }
