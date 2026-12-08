@@ -78,19 +78,20 @@
   .snowpill.full{ border-color:rgba(180,230,255,.75); box-shadow:0 0 0 1px rgba(180,230,255,.4), 0 6px 18px rgba(0,0,0,.3), 0 0 16px rgba(150,215,255,.45); }
   .snowpill.full b{ color:#e8f8ff; }
 
-  /* 좁은 화면 — 눈송이 수가 절대 밀리지 않게 */
+  /* 좁은 화면 — 상단 버튼이 오른쪽으로 넘치지 않게 */
   @media (max-width: 430px){
-    .topbar{ left:8px; right:8px; gap:6px; }
+    .topbar{ left:8px; right:8px; gap:4px; }
     .topleft{ gap:4px; }
-    .brand{ padding:6px 9px 7px; font-size:11.5px; }
-    .topright{ gap:4px; }
-    .pill{ padding:6px 8px 7px; gap:3px; font-size:11px; }
-    .pill b{ font-size:13px; }
-    .iconbtn{ width:33px; height:33px; font-size:15px; }
+    .brand{ padding:5px 8px 6px; font-size:11px; gap:4px; }
+    .brand .tree{ font-size:12.5px; }
+    .topright{ gap:3.5px; }
+    .pill{ padding:5px 7px 6px; gap:2.5px; font-size:10.5px; }
+    .pill b{ font-size:12px; }
+    .topbar .iconbtn{ width:30px; height:30px; font-size:14px; }
   }
-  @media (max-width: 375px){
+  @media (max-width: 350px){
     .brand .btxt{ display:none; }
-    .brand{ padding:6px 8px 7px; }
+    .brand{ padding:5px 7px 6px; }
   }
   .iconbtn{
     width:36px; height:36px; border-radius:50%; border:1px solid rgba(190,224,210,.24);
@@ -732,7 +733,7 @@
 <div id="hud" class="hud">
   <div class="topbar">
     <div class="topleft">
-      <div class="brand"><span class="tree">🎄</span> <span class="btxt">한음의 트리</span></div>
+      <div class="brand"><span class="tree">🎄</span> <span class="btxt">트리</span></div>
       <a class="iconbtn homebtn" href="https://haneum-daydream.github.io/" title="한음이의 마이룸" aria-label="한음이의 마이룸">🏠</a>
     </div>
     <div class="topright">
