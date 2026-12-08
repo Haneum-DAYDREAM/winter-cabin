@@ -2597,79 +2597,160 @@ function createSticker(data) {
       rope.rotation.x = Math.PI / 2;
       sled.add(rope);
 
-      // 썰매를 끄는 로우폴리 루돌프
+      // 썰매를 끄는 멋지고 디테일한 루돌프
       const rudolph = new THREE.Group();
-      const rFur = new THREE.MeshStandardMaterial({ color: 0x8b5a3c, roughness: 0.78 });
-      const rBelly = new THREE.MeshStandardMaterial({ color: 0xd9b99b, roughness: 0.8 });
-      const rAntler = new THREE.MeshStandardMaterial({ color: 0x4e3222, roughness: 0.85 });
-      const rNose = new THREE.MeshStandardMaterial({ color: 0xff2b3d, emissive: 0xff1e2d, emissiveIntensity: 0.8, roughness: 0.35 });
-      const rEye = new THREE.MeshBasicMaterial({ color: 0x1a1412 });
-      const rScarf = new THREE.MeshStandardMaterial({ color: 0xe23d4c, roughness: 0.7 });
-      const rBell = new THREE.MeshStandardMaterial({ color: 0xffd15c, metalness: 0.45, roughness: 0.3 });
-      const rRein = new THREE.MeshStandardMaterial({ color: 0xf0c25c, roughness: 0.5 });
+      const rFur = new THREE.MeshStandardMaterial({ color: 0x7a4829, roughness: 0.72 });
+      const rFurDark = new THREE.MeshStandardMaterial({ color: 0x5c341c, roughness: 0.78 });
+      const rBelly = new THREE.MeshStandardMaterial({ color: 0xe6ccb2, roughness: 0.8 });
+      const rHoof = new THREE.MeshStandardMaterial({ color: 0x1e1815, roughness: 0.5 });
+      const rAntler = new THREE.MeshStandardMaterial({ color: 0x452b18, roughness: 0.65 });
+      const rNose = new THREE.MeshStandardMaterial({ color: 0xff1e33, emissive: 0xff1128, emissiveIntensity: 1.0, roughness: 0.25 });
+      const rEye = new THREE.MeshBasicMaterial({ color: 0x120e0d });
+      const rEyeHi = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const rHarness = new THREE.MeshStandardMaterial({ color: 0xb81d2c, roughness: 0.48 });
+      const rGold = new THREE.MeshStandardMaterial({ color: 0xffd25a, metalness: 0.65, roughness: 0.28 });
 
-      const rBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.30, 0.46, 5, 10), rFur);
-      rBody.rotation.x = Math.PI / 2; rBody.position.set(0, 0.54, 0); rBody.castShadow = true;
-      rudolph.add(rBody);
-      const rBel = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), rBelly);
-      rBel.scale.set(0.85, 0.75, 1.25); rBel.position.set(0, 0.46, 0.04);
+      // 탄탄한 가슴 + 몸통 + 등 라인
+      const rChest = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), rFur);
+      rChest.scale.set(0.92, 1.0, 1.08);
+      rChest.position.set(0, 0.68, 0.24);
+      rChest.castShadow = true;
+      rudolph.add(rChest);
+
+      const rTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.52, 6, 12), rFur);
+      rTorso.rotation.x = Math.PI / 2;
+      rTorso.position.set(0, 0.65, -0.05);
+      rTorso.castShadow = true;
+      rudolph.add(rTorso);
+
+      const rBel = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), rBelly);
+      rBel.scale.set(0.8, 0.72, 1.45);
+      rBel.position.set(0, 0.56, 0.02);
       rudolph.add(rBel);
 
+      // 힘찬 목 + 크림색 가슴 털(Mane)
+      const rNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.48, 10), rFur);
+      rNeck.position.set(0, 0.92, 0.36);
+      rNeck.rotation.x = 0.42;
+      rNeck.castShadow = true;
+      rudolph.add(rNeck);
+
+      const rMane = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.38, 8), rBelly);
+      rMane.position.set(0, 0.76, 0.45);
+      rMane.rotation.x = 2.65;
+      rudolph.add(rMane);
+
+      // 다리 4개 (허벅지/무릎/발목 + 검은 발굽)
       const rLegs = [];
-      for (const lx of [-0.15, 0.15]) {
-        for (const lz of [-0.22, 0.22]) {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.4, 7), rFur);
-          leg.position.set(lx, 0.2, lz); leg.castShadow = true;
-          rudolph.add(leg);
-          rLegs.push({ mesh: leg, phase: (lz > 0 ? 0 : Math.PI) + (lx > 0 ? 0 : Math.PI * 0.5) });
+      for (const lx of [-0.17, 0.17]) {
+        for (const lz of [-0.28, 0.24]) {
+          const legPivot = new THREE.Group();
+          legPivot.position.set(lx, 0.56, lz);
+          const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.055, 0.28, 8), lz < 0 ? rFurDark : rFur);
+          upper.position.set(0, -0.14, 0);
+          upper.castShadow = true;
+          legPivot.add(upper);
+          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.042, 0.24, 8), rFur);
+          lower.position.set(0, -0.38, 0.01);
+          lower.castShadow = true;
+          legPivot.add(lower);
+          const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.056, 0.07, 8), rHoof);
+          hoof.position.set(0, -0.52, 0.02);
+          legPivot.add(hoof);
+          rudolph.add(legPivot);
+          rLegs.push({ mesh: legPivot, phase: (lz > 0 ? 0 : Math.PI) + (lx > 0 ? 0 : Math.PI * 0.5) });
         }
       }
-      const rTail = new THREE.Mesh(new THREE.SphereGeometry(0.085, 7, 7), rBelly);
-      rTail.position.set(0, 0.65, -0.45);
+
+      // 꼬리
+      const rTail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 7), rBelly);
+      rTail.position.set(0, 0.75, -0.48);
+      rTail.rotation.x = -0.8;
       rudolph.add(rTail);
 
+      // 머리 + 또렷한 눈 + 빛나는 루비 코 + 3갈래 사슴 뿔
       const rHead = new THREE.Group();
-      rHead.position.set(0, 0.92, 0.40);
-      const rSkull = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), rFur);
-      rSkull.scale.set(0.95, 0.92, 1.15); rSkull.castShadow = true;
+      rHead.position.set(0, 1.15, 0.48);
+      const rSkull = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), rFur);
+      rSkull.scale.set(0.92, 0.92, 1.18);
+      rSkull.castShadow = true;
       rHead.add(rSkull);
-      const rSnout = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), rBelly);
+
+      const rSnout = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.14, 6, 10), rBelly);
+      rSnout.rotation.x = Math.PI / 2 + 0.15;
       rSnout.position.set(0, -0.05, 0.22);
       rHead.add(rSnout);
-      const rNoseMesh = new THREE.Mesh(new THREE.SphereGeometry(0.072, 8, 8), rNose);
-      rNoseMesh.position.set(0, -0.01, 0.34);
+
+      const rNoseMesh = new THREE.Mesh(new THREE.SphereGeometry(0.074, 12, 12), rNose);
+      rNoseMesh.position.set(0, -0.02, 0.36);
       rHead.add(rNoseMesh);
-      for (const ex of [-0.10, 0.10]) {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.034, 6, 6), rEye);
-        eye.position.set(ex, 0.05, 0.21);
+
+      for (const ex of [-0.11, 0.11]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), rEye);
+        eye.position.set(ex, 0.06, 0.21);
         rHead.add(eye);
+        const hi = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), rEyeHi);
+        hi.position.set(ex + (ex > 0 ? -0.01 : 0.01), 0.075, 0.24);
+        rHead.add(hi);
       }
+
       for (const side of [-1, 1]) {
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.15, 6), rFur);
-        ear.position.set(side * 0.20, 0.11, -0.04); ear.rotation.z = -side * 0.85;
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 6), rFur);
+        ear.position.set(side * 0.21, 0.10, -0.05);
+        ear.rotation.z = -side * 0.95;
         rHead.add(ear);
-        const ant1 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.34, 5), rAntler);
-        ant1.position.set(side * 0.12, 0.32, -0.02); ant1.rotation.z = -side * 0.35;
-        rHead.add(ant1);
-        const ant2 = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.020, 0.16, 5), rAntler);
-        ant2.position.set(side * 0.19, 0.36, 0.04); ant2.rotation.z = -side * 0.85; ant2.rotation.x = 0.4;
-        rHead.add(ant2);
+        const earIn = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 6), rBelly);
+        earIn.position.set(side * 0.21, 0.095, -0.03);
+        earIn.rotation.z = -side * 0.95;
+        rHead.add(earIn);
+
+        // 3갈래 웅장한 사슴 뿔
+        const antBase = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.44, 6), rAntler);
+        antBase.position.set(side * 0.12, 0.36, -0.04);
+        antBase.rotation.z = -side * 0.36;
+        antBase.rotation.x = -0.15;
+        rHead.add(antBase);
+
+        const antFront = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.020, 0.22, 6), rAntler);
+        antFront.position.set(side * 0.15, 0.36, 0.07);
+        antFront.rotation.x = 0.65;
+        antFront.rotation.z = -side * 0.3;
+        rHead.add(antFront);
+
+        const antTop = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.24, 6), rAntler);
+        antTop.position.set(side * 0.23, 0.50, -0.06);
+        antTop.rotation.z = -side * 0.65;
+        rHead.add(antTop);
       }
       rudolph.add(rHead);
 
-      const rCollar = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.05, 7, 14), rScarf);
-      rCollar.rotation.x = Math.PI / 2 + 0.25; rCollar.position.set(0, 0.72, 0.22);
+      // 화려한 빨간 가죽 + 금방울 마구(Harness) & 안장
+      const rCollar = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.045, 8, 18), rHarness);
+      rCollar.rotation.x = Math.PI / 2 + 0.32;
+      rCollar.position.set(0, 0.78, 0.29);
       rudolph.add(rCollar);
-      const rBellMesh = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), rBell);
-      rBellMesh.position.set(0, 0.63, 0.42);
-      rudolph.add(rBellMesh);
 
-      for (const rx of [-0.20, 0.20]) {
-        const rein = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.30, 5), rRein);
-        rein.rotation.x = Math.PI / 2; rein.position.set(rx, 0.50, -0.72);
+      const rSaddle = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, 0.34), rHarness);
+      rSaddle.position.set(0, 0.87, -0.05);
+      rudolph.add(rSaddle);
+      const rSaddleTrim = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.04, 0.36), rGold);
+      rSaddleTrim.position.set(0, 0.82, -0.05);
+      rudolph.add(rSaddleTrim);
+
+      for (const [bx, by, bz] of [[0, 0.68, 0.49], [-0.14, 0.73, 0.43], [0.14, 0.73, 0.43]]) {
+        const bell = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), rGold);
+        bell.position.set(bx, by, bz);
+        rudolph.add(bell);
+      }
+
+      // 황금 고삐가 썰매 양쪽까지 연결
+      for (const rx of [-0.24, 0.24]) {
+        const rein = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.48, 6), rGold);
+        rein.rotation.x = Math.PI / 2;
+        rein.position.set(rx, 0.64, -0.68);
         rudolph.add(rein);
       }
-      rudolph.position.set(0, -0.02, 1.72);
+      rudolph.position.set(0, -0.04, 1.80);
       sled.add(rudolph);
 
       const gx = groundHeight(sx + 1, sz) - groundHeight(sx - 1, sz);
