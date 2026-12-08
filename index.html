@@ -826,7 +826,7 @@
   .sf-pick{ display:flex; flex-wrap:wrap; gap:6px; padding:0 18px 10px; }
   .sf-pick-btn{ padding:7px 11px; border-radius:999px; border:1px solid rgba(135,210,255,.45); background:rgba(55,125,205,.24); color:#e8f4ff; font-size:12px; font-weight:600; cursor:pointer; }
 html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-touch-callout: none; }
-.list-body, .deco-scroll, .sheet-scroll { touch-action: pan-y !important; }
+.list-body, .list-body *, .deco-scroll, .deco-scroll *, .sheet-scroll, .sheet-scroll *, .memo-card, .memo-card *, .memo-body, .who-card, .who-card * { touch-action: pan-y !important; -webkit-overflow-scrolling: touch; }
 </style>
 </head>
 <body>
@@ -1122,13 +1122,13 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208dq" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208dr" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
   document.addEventListener('dblclick', function(e){ e.preventDefault(); }, { passive: false, capture: true });
   document.addEventListener('touchend', function(e){
-    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/i.test(e.target.tagName)) return;
+    if (e.target && (/^(INPUT|TEXTAREA|SELECT)$/i.test(e.target.tagName) || (e.target.closest && e.target.closest('.list-body, .deco-scroll, .sheet-scroll, .memo-body, .who-card')))) return;
     var now = Date.now();
     if (now - lastEnd < 550) {
       e.preventDefault();
