@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208bn';
+} from './world.js?v=20261208bo';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208bn';
+} from './characters.js?v=20261208bo';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -1970,8 +1970,8 @@ function angDiff(a, b) {
 /* ------------------------------------------------------------------ 음악 */
 const BGM_TRACKS = [
   { src: './bgm_minihome.mp3', title: '포근한 겨울 오르골' },
-  { src: './bgm_winter_jazz.mp3', title: '따뜻한 크리스마스 재즈' },
-  { src: './bgm_snowy_lofi.mp3', title: '눈 내리는 밤 로파이' },
+  { src: './bgm_carol_swing.mp3', title: '신나는 크리스마스 스윙' },
+  { src: './bgm_carol_pop.mp3', title: '반짝이는 겨울 캐롤 팝' },
 ];
 let bgmIdx = 0;
 const audio = SKIP.has('audio') ? null : (() => { const a = new Audio(); return a; })();
