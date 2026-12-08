@@ -3922,7 +3922,8 @@ function updateContextUI() {
         const ch = nearestRoomChair(3.4);
         if (ch) {
           state.roomPose = 'chair';
-          player.pos.set(ch.pos.x, world.roomOriginY + 0.54, ch.pos.z);
+          const fwdX = Math.sin(ch.yaw), fwdZ = Math.cos(ch.yaw);
+          player.pos.set(ch.pos.x + fwdX * 0.18, world.roomOriginY + 0.54, ch.pos.z + fwdZ * 0.18);
           player.baseY = world.roomOriginY + 0.54;
           player.yaw = ch.yaw; player.targetYaw = ch.yaw;
           toast('🪑 테이블 의자에 앉았어요! 다 같이 채팅해 보세요');
@@ -4189,7 +4190,7 @@ function updatePlayer(dt, t) {
   } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'chair' || state.roomPose === 'piano')) {
     player.baseY = world.roomOriginY + 0.46;
     deer.root.scale.set(1.04, 0.74, 1.04);
-    deer.root.rotation.x = -0.16;
+    deer.root.rotation.x = 0;
   } else {
     const onStage = state.inCabin && world.danceStagePos && dist2(player.pos, world.danceStagePos) < 4.5;
     player.baseY = state.inCabin ? (world.roomOriginY + (onStage ? 0.26 : 0.04)) : groundHeight(player.pos.x, player.pos.z);

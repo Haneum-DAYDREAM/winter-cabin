@@ -2467,11 +2467,11 @@ function createSticker(data) {
         const ch = new THREE.Group();
         ch.position.set(cx, 0, cz);
         ch.rotation.y = Math.atan2(tx - cx, tz - cz);
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.1, 0.72), rFloorMat);
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.1, 0.95), rFloorMat);
         seat.position.y = 0.52; ch.add(seat);
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.62, 0.1), rTrimMat);
-        back.position.set(0, 0.85, -0.31); ch.add(back);
-        for (const sx of [-0.27, 0.27]) for (const sz of [-0.27, 0.27]) {
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 0.1), rTrimMat);
+        back.position.set(0, 0.85, -0.43); ch.add(back);
+        for (const sx of [-0.36, 0.36]) for (const sz of [-0.36, 0.36]) {
           const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.52, 6), rTrimMat);
           leg.position.set(sx, 0.26, sz); ch.add(leg);
         }
