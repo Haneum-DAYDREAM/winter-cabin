@@ -3409,12 +3409,12 @@ function handlePos(p) {
   a.act = p.act || 'idle';
 }
 
-/* 오래된 아바타 정리 — 오류·백그라운드 등으로 45초 이상 신호가 없으면 자동 퇴장 */
+/* 오래된 아바타 정리 — 오류·백그라운드 등으로 65초(1분 이상) 신호가 없으면 자동 퇴장 */
 setInterval(() => {
   const now = performance.now();
   let changed = false;
   for (const [id, a] of others) {
-    if (now - (a.last || 0) > 45000) {
+    if (now - (a.last || 0) > 65000) {
       roster.delete(id);
       removeAvatar(id);
       changed = true;
