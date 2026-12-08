@@ -1534,7 +1534,13 @@ export function buildWorld(scene, renderer) {
     g.userData.baseRotY = g.rotation.y;
     targetLayer.add(g);
 
-    /* 가지에 거는 쇠고리/끈 — 오너먼트 위에서 안쪽(가지 겉면)으로 살짝 기운다 */
+    if (onGiant) {
+      g.scale.set(ORN_SCALE * 1.12, ORN_SCALE * 1.12, ORN_SCALE * 0.58);
+      g.rotation.z = 0;
+      g.userData.baseZ = 0;
+    }
+    /* 가지에 거는 쇠고리/끈 — 왕눈사람에는 스티커처럼 끈 없이 붙는다 */
+    if (!onGiant) {
     const inw = 0.9;
     const dW = new THREE.Vector3(-Math.cos(a) * inw, -0.22, -Math.sin(a) * inw).normalize();
     const invY = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -g.rotation.y, 0));
@@ -1556,6 +1562,7 @@ export function buildWorld(scene, renderer) {
     hookRing.position.copy(hookStart).addScaledVector(dL, hookLen);
     hookRing.castShadow = false;
     g.add(hookRing);
+    }
 
     const rec = {
       group: g, slotIndex: idx,
@@ -2301,7 +2308,7 @@ export function buildWorld(scene, renderer) {
   {
     const gx = 9.5, gz = 10.5;
     const gy = groundHeight(gx, gz);
-    const giant = buildSnowman({ species: 'deer', scale: 4.4, scarf: 0xc83a34 });
+    const giant = buildSnowman({ species: 'cat', scale: 4.4, scarf: 0xc83a34 });
     giant.position.set(gx, gy, gz);
     giant.rotation.y = -0.22;
     scene.add(giant);
@@ -2346,17 +2353,18 @@ export function buildWorld(scene, renderer) {
       const cnt = onHead ? 14 : 26;
       const t = (idx + 0.5) / cnt;
       const a = -0.35 + (idx * 2.399963) % (Math.PI * 2);
-      const y = onHead ? lerp(4.75, 6.25, t) : lerp(1.25, 3.65, t);
-      const r = onHead ? 1.56 : lerp(2.12, 1.72, t);
+      const y = onHead ? lerp(4.85, 6.20, t) : lerp(1.30, 3.60, t);
+      const r = onHead ? 1.88 : lerp(2.42, 2.05, t);
       giantSlots.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
     }
     world.giantSnowman = {
+      group: giant,
       pos: new THREE.Vector3(gx, gy, gz),
       slots: giantSlots,
       layer: giantOrnLayer,
       radius: 2.9,
     };
-    world.colliders.push({ x: gx, z: gz, r: 2.8 });
+    world.colliders.push({ x: gx, z: gz, r: 3.45 });
   }
 
   /* ---------------------------------------------------- 썰매 (언덕 곳곳에 3대) */

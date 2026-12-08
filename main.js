@@ -48,7 +48,7 @@ import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208bb';
+} from './characters.js?v=20261208bc';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -475,6 +475,7 @@ function handleTap(x, y) {
   }
 
   const targets = [world.tree.group, world.tree2.group];
+  if (world.giantSnowman && world.giantSnowman.group) targets.push(world.giantSnowman.group);
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
   const hits = raycaster.intersectObjects(targets, true);
@@ -485,6 +486,12 @@ function handleTap(x, y) {
   }
   const hit = hits[0].object;
 
+  const gs = world.giantSnowman;
+  const isGiantSnowman = gs && gs.group && (() => { let p = hit; while (p) { if (p === gs.group) return true; p = p.parent; } return false; })();
+  if (isGiantSnowman) {
+    openDeco('snowman');
+    return;
+  }
   const sign = world.interactives.sign;
   const isSign = sign && (hit === sign.group || (sign.group && (() => { let p = hit; while (p) { if (p === sign.group) return true; p = p.parent; } return false; })()));
   if (isSign) {
