@@ -692,6 +692,7 @@ export function animateDeer(deer, dt, t, opts) {
   const waving = opts.waving || 0;          // 0~1 (👋 인사 — 0이면 평소)
   const dancing = opts.dancing || 0;        // 0~1 (💃 춤 진행도)
   const hit = opts.hit || 0;                // 1~0 (❄️ 눈덩이 맞음 — 0이면 평소)
+  const jumping = !!opts.jumping;           // ⬆️ 점프 중
   if (!deer._phase) deer._phase = 0;
   deer._phase += dt * (3.2 + speed * 1.6) * (moving ? 1 : 0.35);
   const ph = deer._phase;
@@ -788,6 +789,15 @@ export function animateDeer(deer, dt, t, opts) {
     deer.rig.rotation.y = (k * k * (3 - 2 * k)) * Math.PI * 2;   // 중반에 빙그르르
   } else {
     deer.rig.rotation.y = 0;
+  }
+
+  if (jumping && !riding) {
+    deer.legs.L.rotation.x = -0.35;
+    deer.legs.R.rotation.x = 0.28;
+    deer.arms.L.rotation.z = -0.78;
+    deer.arms.R.rotation.z = 0.78;
+    deer.arms.L.rotation.x = -0.35;
+    deer.arms.R.rotation.x = -0.35;
   }
 
   /* ---- ❄️ 눈덩이 맞음 — 깜짝 놀라 뒤로 젖히며 부르르 휘청 ---- */

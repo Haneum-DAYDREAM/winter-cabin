@@ -11,7 +11,7 @@ import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208u';
+} from './characters.js?v=20261208aa';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -30,6 +30,7 @@ const actionsEl = $('actions');
 const btnSnow = $('btn-snow');
 const btnWave = $('btn-wave');
 const btnDance = $('btn-dance');
+const btnJump = $('btn-jump');
 const btnSound = $('btn-sound');
 const btnTree = $('btn-tree');
 const ctxFire = $('ctx-fire');
@@ -143,6 +144,8 @@ const player = {
   speed: 0,
   moving: false,
   baseY: 0,
+  vy: 0,
+  jumpY: 0,
   holdT: 0,
   holdDir: null,
   walkDist: 0,
@@ -315,6 +318,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'a' || k === 'arrowleft') keys.left = true;
   else if (k === 'd' || k === 'arrowright') keys.right = true;
   else if (k === ' ' || k === 'spacebar') { throwSnowball(); e.preventDefault(); }
+  else if (k === 'j' || k === 'shift') { doJump(); }
   else if (k === 'e') { contextAction(); }
 });
 window.addEventListener('keyup', (e) => {
@@ -2948,6 +2952,9 @@ function handleRt(msg) {
       const dst = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
       const av = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비', dst);
       if (av) { av.danceT = 0; av.noteAcc = 0; }
+    } else if (ev === 'jump') {
+      const av = others.get(p.id);
+      if (av) { av.jumpVy = 7.6; av.jumpY = 0.01; }
     } else if (ev === 'snowman') {
       if (typeof p.x === 'number' && typeof p.z === 'number') {
         const rid = p.id != null ? String(p.id) : '';
@@ -3337,11 +3344,23 @@ btnSnow.addEventListener('click', (e) => { e.stopPropagation(); throwSnowball();
 if (btnSnowman) {
   btnSnowman.addEventListener('click', (e) => { e.stopPropagation(); buildMySnowman(); });
 }
+function doJump() {
+  if (state.intro || state.riding || roast.active || eat.active) return;
+  if ((player.jumpY || 0) > 0.02) return;
+  player.vy = 7.6;
+  player.jumpY = 0.01;
+  playStepSfx(1.35);
+  broadcast('jump', {});
+}
+
 if (btnWave) {
   btnWave.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); doWave(); });
 }
 if (btnDance) {
   btnDance.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); doDance(); });
+}
+if (btnJump) {
+  btnJump.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); doJump(); });
 }
 if (btnDismount) {
   btnDismount.addEventListener('click', (e) => {
@@ -3476,7 +3495,18 @@ function updatePlayer(dt, t) {
   player.yaw = angleLerp(player.yaw, player.targetYaw, 1 - Math.exp(-12 * dt));
 
   player.baseY = groundHeight(player.pos.x, player.pos.z);
-  player.pos.y = player.baseY;
+  if (player.jumpY > 0 || player.vy !== 0) {
+    player.vy -= 22 * dt;
+    player.jumpY += player.vy * dt;
+    if (player.jumpY <= 0) {
+      player.jumpY = 0;
+      player.vy = 0;
+      const lp = player.pos.clone(); lp.y = player.baseY + 0.06;
+      burst(lp, 6, 1.3, 0.9);
+      playStepSfx(1.05);
+    }
+  }
+  player.pos.y = player.baseY + (player.jumpY || 0);
   deer.root.position.copy(player.pos);
   deer.root.rotation.y = player.yaw;
   deer.root.rotation.z = 0;
@@ -3489,6 +3519,7 @@ function updatePlayer(dt, t) {
     waving: waveAmountOf(wave.t),
     dancing: danceAmount(),
     hit: state.hitT > 0 ? state.hitT / HIT_DUR : 0,
+    jumping: (player.jumpY || 0) > 0.04,
   });
 
   if (player.moving && Math.random() < dt * 5) {
