@@ -1339,6 +1339,101 @@ export function buildWorld(scene, renderer) {
   const ornamentLayer = new THREE.Group();
   treeGroup.add(ornamentLayer);
 
+  /* ---------------------------------------------------- 두 번째 트리 (100칸) */
+  const TREE2_GROW = 0.96;
+  const TREE2_SLOTS = 100;
+  const TOTAL_SLOTS = SLOT_COUNT + TREE2_SLOTS;
+  const t2x = 14.5, t2z = -4.8;
+  const t2y = groundHeight(t2x, t2z);
+  const tree2Group = new THREE.Group();
+  tree2Group.position.set(t2x, t2y, t2z);
+  scene.add(tree2Group);
+  const TIERS2 = [
+    { base: 0.30, h: 4.2, r: 5.05 },
+    { base: 2.60, h: 3.9, r: 4.60 },
+    { base: 4.70, h: 3.6, r: 4.05 },
+    { base: 6.60, h: 3.3, r: 3.50 },
+    { base: 8.30, h: 3.0, r: 2.95 },
+    { base: 9.90, h: 2.7, r: 2.40 },
+    { base: 11.30, h: 2.4, r: 1.85 },
+    { base: 12.50, h: 2.1, r: 1.30 },
+    { base: 13.50, h: 1.9, r: 0.75 },
+  ].map((t) => ({ base: t.base * TREE2_GROW, h: t.h * TREE2_GROW, r: t.r * TREE2_GROW }));
+  const SKIRT2 = { base: 0.05 * TREE2_GROW, h: 1.5 * TREE2_GROW, r: 5.6 * TREE2_GROW };
+  function tree2RadiusAtHeight(y) {
+    let r = 0;
+    const scan = (t) => {
+      if (y >= t.base && y <= t.base + t.h) r = Math.max(r, t.r * (1 - (y - t.base) / t.h));
+    };
+    TIERS2.forEach(scan);
+    scan(SKIRT2);
+    return Math.max(0.5, r);
+  }
+  {
+    const trunk2 = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.68, 3.0, 10),
+      new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.95 })
+    );
+    trunk2.position.y = 1.4; trunk2.castShadow = true; trunk2.receiveShadow = true;
+    tree2Group.add(trunk2);
+    const gm2 = new THREE.MeshStandardMaterial({ color: 0x2c6448, roughness: 0.88, flatShading: true });
+    const gmh2 = new THREE.MeshStandardMaterial({ color: 0x377a56, roughness: 0.86, flatShading: true });
+    TIERS2.forEach((t, i) => {
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(t.r, t.h, i < 2 ? 18 : 14),
+        i % 2 === 0 ? gm2 : gmh2
+      );
+      cone.position.y = t.base + t.h / 2;
+      cone.rotation.y = i * 0.4 + 0.8;
+      cone.castShadow = true; cone.receiveShadow = true;
+      tree2Group.add(cone);
+    });
+    const baseSkirt2 = new THREE.Mesh(new THREE.ConeGeometry(5.6 * TREE2_GROW, 1.5 * TREE2_GROW, 20), gm2);
+    baseSkirt2.position.y = 0.8 * TREE2_GROW; baseSkirt2.castShadow = true; baseSkirt2.receiveShadow = true;
+    tree2Group.add(baseSkirt2);
+    const star2 = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.72, 0),
+      new THREE.MeshStandardMaterial({ color: 0xffe290, emissive: 0xffc64b, emissiveIntensity: 1.55, roughness: 0.2, metalness: 0.6 })
+    );
+    star2.position.y = 15.55 * TREE2_GROW; star2.rotation.z = Math.PI / 4;
+    tree2Group.add(star2);
+    const halo2 = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: 0xffd782, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    halo2.position.y = 15.55 * TREE2_GROW; halo2.scale.set(5.2, 5.2, 1);
+    tree2Group.add(halo2);
+    // 2번 트리 나선형 전구줄
+    const turns2 = 5.5, bulbCount2 = 96;
+    const bulbGeo2 = new THREE.SphereGeometry(0.08, 6, 5);
+    const palette2 = [0xfff0c2, 0xffb38a, 0xa8e0ff, 0xffc2d4];
+    const bulbMat2 = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe8b0, emissiveIntensity: 1.75, roughness: 0.25 });
+    const bulbInst2 = new THREE.InstancedMesh(bulbGeo2, bulbMat2, bulbCount2);
+    const bd2 = new THREE.Object3D();
+    for (let i = 0; i < bulbCount2; i++) {
+      const t = i / bulbCount2;
+      const y = (1.6 + t * 13.0) * TREE2_GROW;
+      const a = t * turns2 * Math.PI * 2 + 1.1;
+      const r = Math.pow(Math.max(0.04, 1 - y / (16.4 * TREE2_GROW)), 0.92) * 5.0 * TREE2_GROW * 0.98 + 0.05;
+      bd2.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+      bd2.updateMatrix();
+      bulbInst2.setMatrixAt(i, bd2.matrix);
+      bulbInst2.setColorAt(i, new THREE.Color(palette2[i % palette2.length]));
+    }
+    bulbInst2.instanceMatrix.needsUpdate = true;
+    if (bulbInst2.instanceColor) bulbInst2.instanceColor.needsUpdate = true;
+    tree2Group.add(bulbInst2);
+  }
+  const slots2 = [];
+  for (let i = 0; i < TREE2_SLOTS; i++) {
+    const t = (i + 0.5) / TREE2_SLOTS;
+    const y = (1.75 + Math.pow(t, 1.02) * 11.9) * TREE2_GROW;
+    const a = i * 2.399963 + 1.4;
+    const r = tree2RadiusAtHeight(y) + SLOT_OUT;
+    slots2.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+  }
+  const ornamentLayer2 = new THREE.Group();
+  tree2Group.add(ornamentLayer2);
+
   world.tree = {
     group: treeGroup,
     pos: new THREE.Vector3(0, treeY, -4),
@@ -1348,16 +1443,26 @@ export function buildWorld(scene, renderer) {
     meshes: [],
     radius: 5.6 * TREE_GROW,
   };
+  world.tree2 = {
+    group: tree2Group,
+    pos: new THREE.Vector3(t2x, t2y, t2z),
+    slots: slots2,
+    layer: ornamentLayer2,
+    radius: 5.6 * TREE2_GROW,
+  };
 
   world.addOrnament = (data, slotIndex, animate) => {
-    let idx = typeof slotIndex === 'number' && slotIndex >= 0 && slotIndex < SLOT_COUNT ? slotIndex : -1;
+    let idx = typeof slotIndex === 'number' && slotIndex >= 0 && slotIndex < TOTAL_SLOTS ? slotIndex : -1;
     if (idx < 0 || world.tree.ornaments.some((o) => o.slotIndex === idx)) {
       idx = 0;
       const used = new Set(world.tree.ornaments.map((o) => o.slotIndex));
-      while (used.has(idx) && idx < SLOT_COUNT) idx++;
-      if (idx >= SLOT_COUNT) idx = world.tree.ornaments.length % SLOT_COUNT;
+      while (used.has(idx) && idx < TOTAL_SLOTS) idx++;
+      if (idx >= TOTAL_SLOTS) idx = world.tree.ornaments.length % TOTAL_SLOTS;
     }
-    const p = slots[idx];
+    const onSecond = idx >= SLOT_COUNT;
+    const p = onSecond ? slots2[idx - SLOT_COUNT] : slots[idx];
+    const targetLayer = onSecond ? ornamentLayer2 : ornamentLayer;
+    const targetTreePos = onSecond ? world.tree2.pos : world.tree.pos;
     const g = createOrnament({ ...data, slot_index: idx }, glowTex);
     // 안쪽을 향해 살짝 기울여 매달기
     const a = Math.atan2(p.z, p.x);
@@ -1366,7 +1471,7 @@ export function buildWorld(scene, renderer) {
     g.rotation.z = Math.sin(a) * 0.12;
     g.userData.baseZ = g.rotation.z;
     g.userData.baseRotY = g.rotation.y;
-    ornamentLayer.add(g);
+    targetLayer.add(g);
 
     /* 가지에 거는 쇠고리/끈 — 오너먼트 위에서 안쪽(가지 겉면)으로 살짝 기운다 */
     const inw = 0.9;
@@ -1394,6 +1499,8 @@ export function buildWorld(scene, renderer) {
     const rec = {
       group: g, slotIndex: idx,
       slotX: p.x, slotY: p.y, slotZ: p.z,
+      layer: targetLayer,
+      treePos: targetTreePos,
       data: g.userData.ornament,
       hit: g.userData.hit,
       phase: g.userData.phase,
@@ -1419,21 +1526,22 @@ export function buildWorld(scene, renderer) {
         if (mi >= 0) world.tree.meshes.splice(mi, 1);
       }
     });
-    ornamentLayer.remove(rec.group);
+    (rec.layer || ornamentLayer).remove(rec.group);
     world.tree.ornaments.splice(idx, 1);
     return true;
   };
 
   world.clearOrnaments = () => {
     while (ornamentLayer.children.length) ornamentLayer.remove(ornamentLayer.children[0]);
+    while (ornamentLayer2.children.length) ornamentLayer2.remove(ornamentLayer2.children[0]);
     world.tree.ornaments.length = 0;
     world.tree.meshes.length = 0;
   };
 
   world.freeSlotIndex = () => {
     const used = new Set(world.tree.ornaments.map((o) => o.slotIndex));
-    for (let i = 0; i < SLOT_COUNT; i++) if (!used.has(i)) return i;
-    return world.tree.ornaments.length % SLOT_COUNT;
+    for (let i = 0; i < TOTAL_SLOTS; i++) if (!used.has(i)) return i;
+    return world.tree.ornaments.length % TOTAL_SLOTS;
   };
 
   /* ------------------------------- 오너먼트 강조 (달린 위치 스포트라이트) */
@@ -1614,6 +1722,7 @@ export function buildWorld(scene, renderer) {
     cabin.rotation.y = 0.52;
     scene.add(cabin);
     world.colliders.push({ type: 'circle', x: 0, z: -4, r: 3.75 });
+    world.colliders.push({ type: 'circle', x: 14.5, z: -4.8, r: 3.4 });
     world.colliders.push({ type: 'box', x: -16.5, z: -17, hw: 6.1, hd: 4.9, rot: 0.52 });
 
     const W = 11.2, D = 8.6, H = 4.4;
@@ -2353,6 +2462,7 @@ export function buildWorld(scene, renderer) {
       if (Math.hypot(x, z + 4) < 17) continue;                 // 광장
       if (Math.hypot(x + 16.5, z + 17) < 13) continue;          // 오두막
       if (Math.hypot(x - 10.6, z - 1.6) < 8) continue;          // 모닥불
+      if (Math.hypot(x - 14.5, z + 4.8) < 9.5) continue;        // 2번 트리
       if (Math.hypot(x - 8.6, z - 8.2) < 10) continue;          // 나무판 앞 시야 확보
       if (x > -6 && x < 18 && z > 4 && z < 24) continue;         // 광장 앞쪽·오른쪽 시야 가리는 소나무 제거
       if (Math.hypot(x - 0, z - 13.5) < 8) continue;            // 시작 지점

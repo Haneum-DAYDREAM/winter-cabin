@@ -166,6 +166,7 @@ const keepShadow = (root) => {
   root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.castShadow = true; });
 };
 keepShadow(world.tree.group);
+keepShadow(world.tree2.group);
 keepShadow(world.cabin);
 
 const myStyle = (() => {
@@ -433,7 +434,7 @@ function handleTap(x, y) {
     return;
   }
 
-  const targets = [world.tree.group];
+  const targets = [world.tree.group, world.tree2.group];
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
   const hits = raycaster.intersectObjects(targets, true);
@@ -454,7 +455,7 @@ function handleTap(x, y) {
     if (dist2(player.pos, world.gramophone.pos) < 5.5) toggleMusic();
     return;
   }
-  if (dist2(player.pos, world.tree.pos) < 19) openDeco();
+  if (dist2(player.pos, world.tree.pos) < 19 || dist2(player.pos, world.tree2.pos) < 19) openDeco();
   else toast('가운데 트리 쪽으로 조금 더 가까이 가 볼까요? 🎄');
 }
 
@@ -3150,7 +3151,7 @@ function handleRt(msg) {
       if (addToTree(item, true)) {
         toast(`${item.nickname || '어떤 밤비'}님이 오너먼트를 달았어요 🎄`, 2600);
         const rec = world.tree.ornaments[world.tree.ornaments.length - 1];
-        if (rec) burst(new THREE.Vector3(rec.slotX, rec.slotY, rec.slotZ).add(world.tree.pos), 22, 2.2, 1.6);
+        if (rec) burst(new THREE.Vector3(rec.slotX, rec.slotY, rec.slotZ).add(rec.treePos || world.tree.pos), 22, 2.2, 1.6);
       }
     }
     return;
@@ -3934,7 +3935,7 @@ const focus = {
 };
 
 function ornamentWorldPos(rec) {
-  return new THREE.Vector3(rec.slotX, rec.slotY, rec.slotZ).add(world.tree.pos);
+  return new THREE.Vector3(rec.slotX, rec.slotY, rec.slotZ).add(rec.treePos || world.tree.pos);
 }
 
 /**
