@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208bo';
+} from './world.js?v=20261208bp';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208bo';
+} from './characters.js?v=20261208bp';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -3371,7 +3371,6 @@ function syncPresence(payload) {
     if (!meta) continue;
     const id = meta.id || key;
     if (id === myId || deadIds.has(id)) continue;
-    if (meta.nick && meta.nick === myNick) continue;
     seen.add(id);
     const st = normalizeStyle(meta.style);
     setRoster(id, meta.nick, st);
@@ -3397,7 +3396,6 @@ function diffPresence(payload) {
     if (!meta) continue;
     const id = meta.id || key;
     if (id === myId || deadIds.has(id)) continue;
-    if (meta.nick && meta.nick === myNick) continue;
     const st = normalizeStyle(meta.style);
     setRoster(id, meta.nick, st);
     ensureAvatar(id, meta.nick || '밤비', st);
