@@ -3360,7 +3360,8 @@ if (btnDance) {
   btnDance.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); doDance(); });
 }
 if (btnJump) {
-  btnJump.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); doJump(); });
+  btnJump.style.touchAction = 'none';
+  btnJump.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); doJump(); });
 }
 if (btnDismount) {
   btnDismount.addEventListener('click', (e) => {

@@ -44,7 +44,7 @@
   .hud{ position:fixed; inset:0; z-index:5; pointer-events:none; opacity:0; transition:opacity .6s ease .15s; }
   .hud.on{ opacity:1; }
   .hud > *{ pointer-events:none; }
-  .hud button, .hud .stick, .hud .pill, .hud a{ pointer-events:auto; }
+  .hud button, .hud .stick, .hud .pill, .hud a{ pointer-events:auto; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
 
   .topbar{
     position:absolute; top:calc(var(--safe-t) + 10px); left:10px; right:10px;
@@ -943,6 +943,6 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208aa" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208ab" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 </body>
 </html>
