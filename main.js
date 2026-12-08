@@ -3873,10 +3873,16 @@ function updateContextUI() {
       if (nowMs - _lastPoseTap < 220) return;
       _lastPoseTap = nowMs;
       if (state.roomPose) {
+        const wasPiano = state.roomPose === 'piano';
         state.roomPose = null;
         deer.root.rotation.x = 0;
         deer.root.rotation.z = 0;
         deer.root.scale.set(1, 1, 1);
+        if (wasPiano && state._prevBgm) {
+          const prev = state._prevBgm; state._prevBgm = null;
+          if (!prev.on && musicOn) toggleMusic();
+          else if (prev.mode !== bgmMode) setBgmMode(prev.mode);
+        }
         toast('일어났어요!');
         updateContextUI();
         return;
@@ -3893,6 +3899,15 @@ function updateContextUI() {
         player.baseY = world.roomOriginY + 0.56;
         player.yaw = -Math.PI / 2; player.targetYaw = -Math.PI / 2;
         toast('🛋️ 소파에 편하게 앉았어요');
+      } else if (world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.6) {
+        state.roomPose = 'piano';
+        player.pos.set(world.roomPianoPos.x, world.roomOriginY + 0.54, world.roomPianoPos.z);
+        player.baseY = world.roomOriginY + 0.54;
+        player.yaw = world.roomPianoYaw || 0;
+        player.targetYaw = player.yaw;
+        state._prevBgm = { mode: bgmMode, on: musicOn };
+        setBgmMode('carol');
+        toast('🎹 피아노 의자에 앉았어요! 캐롤 피아노 반주가 나와요');
       } else {
         const ch = nearestRoomChair(3.4);
         if (ch) {
@@ -3925,6 +3940,7 @@ function updateContextUI() {
     if (state.inCabin && state.roomPose) nextMode = 'stand';
     else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 4.2) nextMode = 'bed';
     else if (state.inCabin && world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.2) nextMode = 'sofa';
+    else if (state.inCabin && world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.6) nextMode = 'piano';
     else if (state.inCabin && nearestRoomChair(3.4)) nextMode = 'chair';
     if (ctxPose._lastMode !== nextMode) {
       ctxPose._lastMode = nextMode;
@@ -3937,6 +3953,7 @@ function updateContextUI() {
         if (nextMode === 'stand') { emoEl.textContent = '🧍'; lblEl.textContent = '일어나기'; }
         else if (nextMode === 'bed') { emoEl.textContent = '🛏️'; lblEl.textContent = '눕기'; }
         else if (nextMode === 'sofa') { emoEl.textContent = '🛋️'; lblEl.textContent = '앉기'; }
+        else if (nextMode === 'piano') { emoEl.textContent = '🎹'; lblEl.textContent = '피아노 치기'; }
         else if (nextMode === 'chair') { emoEl.textContent = '🪑'; lblEl.textContent = '앉기'; }
       }
     }
@@ -4103,7 +4120,15 @@ function updatePlayer(dt, t) {
   let mz = fz * (-iy) + rz * ix;
   const ml = Math.hypot(mx, mz);
   player.moving = ml > 0.06;
-  if (player.moving && state.roomPose) { state.roomPose = null; deer.root.rotation.x = 0; deer.root.scale.set(1, 1, 1); }
+  if (player.moving && state.roomPose) {
+    const wasPiano = state.roomPose === 'piano';
+    state.roomPose = null; deer.root.rotation.x = 0; deer.root.scale.set(1, 1, 1);
+    if (wasPiano && state._prevBgm) {
+      const prev = state._prevBgm; state._prevBgm = null;
+      if (!prev.on && musicOn) toggleMusic();
+      else if (prev.mode !== bgmMode) setBgmMode(prev.mode);
+    }
+  }
   if (player.moving) {
     mx /= ml; mz /= ml;
     player.targetYaw = Math.atan2(mx, mz);
@@ -4144,7 +4169,7 @@ function updatePlayer(dt, t) {
   if (state.inCabin && state.roomPose === 'bed') {
     player.baseY = world.roomOriginY + 0.85;
     deer.root.rotation.x = -Math.PI / 2;
-  } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'chair')) {
+  } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'chair' || state.roomPose === 'piano')) {
     player.baseY = world.roomOriginY + 0.46;
     deer.root.scale.set(1.04, 0.74, 1.04);
     deer.root.rotation.x = -0.16;

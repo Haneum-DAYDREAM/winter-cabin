@@ -2654,6 +2654,8 @@ function createSticker(data) {
     const pBench = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.65, 0.7), rTrimMat);
     pBench.position.set(0, 0.33, 2.25); piano.add(pBench);
     room.add(piano);
+    world.roomPianoPos = new THREE.Vector3(-18.5 + Math.sin(0.55) * 2.25, ROOM_Y, 12.5 + Math.cos(0.55) * 2.25);
+    world.roomPianoYaw = 0.55 + Math.PI;
 
     // 4개 구석 대형 크리스마스 트리 + 선물 상자
     const treeCols = [0xd43844, 0x3b78b5, 0xffc64b, 0xe87b9e];
