@@ -1994,7 +1994,6 @@ export function buildWorld(scene, renderer) {
     world.embers = embers;
     world.emberSpeeds = es;
     world.firePos = new THREE.Vector3(fx, fy, fz);
-    world.colliders.push({ type: 'circle', x: fx, z: fz, r: 1.65 });
   }
 
   /* ---------------------------------------------------- 눈사람들 */
