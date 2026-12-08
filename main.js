@@ -4285,6 +4285,7 @@ const photoShareEl = document.getElementById('photo-share');
 const photoCloseEl = document.getElementById('photo-close');
 const photoFlashEl = document.getElementById('photo-flash');
 const photoBtn = document.getElementById('btn-photo');
+const photoBoxEl = document.querySelector('.photo-box');
 
 const photoComp = document.createElement('canvas');   // 저장용 합성 캔버스 (사진 + 폴라로이드 여백 + 메모)
 let photoSrcImg = null;      // 방금 찍은 장면 이미지
@@ -4298,6 +4299,22 @@ function photoPad2(n) { return n < 10 ? '0' + n : '' + n; }
 function photoSheetOpen() {
   const el = document.getElementById('photo');
   return !!el && el.classList.contains('open');
+}
+
+/* 아이폰 키보드가 올라오면 미리보기·버튼이 가려지지 않게 카드를 살짝 올린다 */
+function photoFitForKeyboard() {
+  if (!photoBoxEl || !photoSheetOpen()) return;
+  let up = 0;
+  const vv = window.visualViewport;
+  if (vv) {
+    const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    up = covered > 40 ? Math.min(covered * 0.75, 240) : 0;
+  }
+  photoBoxEl.style.transform = up ? `translateY(-${Math.round(up)}px)` : '';
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', photoFitForKeyboard);
+  window.visualViewport.addEventListener('scroll', photoFitForKeyboard);
 }
 
 /* 현재 프레임을 PNG dataURL 로 — render 직후 동기 호출 */
@@ -4491,6 +4508,8 @@ function openPhoto() {
   /* 찍은 화면을 먼저 바로 보여 주고, 로드되면 폴라로이드로 합성해 갈아 끼운다 */
   photoImgEl.src = data;
   photoSheetEl.classList.add('open');
+  photoBoxEl.style.transform = '';
+  setTimeout(photoFitForKeyboard, 120);
 
   const im = new Image();
   im.onload = () => { photoSrcImg = im; composePhoto(); };
@@ -4501,6 +4520,7 @@ function openPhoto() {
 function closePhoto() {
   if (!photoSheetOpen()) return;
   photoSheetEl.classList.remove('open');
+  if (photoBoxEl) photoBoxEl.style.transform = '';
   photoSrcImg = null;
   if (photoComposeTimer) { clearTimeout(photoComposeTimer); photoComposeTimer = 0; }
   try { if (photoMemoEl) photoMemoEl.blur(); } catch (e) {}
@@ -4590,6 +4610,7 @@ if (photoMemoEl) {
     if (photoComposeTimer) clearTimeout(photoComposeTimer);
     photoComposeTimer = setTimeout(() => { photoComposeTimer = 0; composePhoto(); }, 170);
   });
+  photoMemoEl.addEventListener('focus', () => { setTimeout(photoFitForKeyboard, 260); });
   photoMemoEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); photoMemoEl.blur(); }
   });
