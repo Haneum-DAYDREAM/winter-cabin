@@ -1100,14 +1100,14 @@ export function buildWorld(scene, renderer) {
   /* ---------------------------------------------------- 실시간 시간대별 하늘/조명 */
   const SKY_KEYS = [
     // [시각(0~24), top, mid1, mid2, hor1, hor2, bot, fogColor, fogDensity, hemiTop, hemiBot, hemiInt, dirColor, dirInt, nightFactor]
-    [0.0,  '#040a16', '#0c1730', '#1b2b49', '#35506f', '#4d6484', '#28364f', '#17263f', 0.0105, '#8fb0e0', '#d6e6f6', 0.72, '#d2e4ff', 1.18, 1.0],
-    [5.5,  '#040a16', '#0c1730', '#1b2b49', '#35506f', '#4d6484', '#28364f', '#17263f', 0.0105, '#8fb0e0', '#d6e6f6', 0.72, '#d2e4ff', 1.18, 1.0],
+    [0.0,  '#081326', '#132344', '#243a5e', '#3e5c7e', '#577294', '#314461', '#1e3252', 0.0090, '#a6c4ee', '#e4effa', 1.04, '#dceaff', 1.54, 1.0],
+    [5.5,  '#081326', '#132344', '#243a5e', '#3e5c7e', '#577294', '#314461', '#1e3252', 0.0090, '#a6c4ee', '#e4effa', 1.04, '#dceaff', 1.54, 1.0],
     [7.0,  '#4c78b8', '#7ba7dc', '#b4d1f0', '#ebc8cf', '#f7dcd2', '#dbe6f5', '#c8d6eb', 0.0084, '#d9e8ff', '#eef4fc', 1.12, '#ffe6cc', 1.48, 0.18],
     [9.0,  '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0070, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.75, 0.0],
     [15.8, '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0070, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.72, 0.0],
     [17.3, '#1f3266', '#564d8c', '#a86588', '#df8078', '#f5b084', '#856585', '#7d5f7d', 0.0088, '#e3b2bd', '#e4d5e3', 1.05, '#ffbe8a', 1.36, 0.35],
-    [18.8, '#040a16', '#0c1730', '#1b2b49', '#35506f', '#4d6484', '#28364f', '#17263f', 0.0105, '#8fb0e0', '#d6e6f6', 0.72, '#d2e4ff', 1.18, 1.0],
-    [24.0, '#040a16', '#0c1730', '#1b2b49', '#35506f', '#4d6484', '#28364f', '#17263f', 0.0105, '#8fb0e0', '#d6e6f6', 0.72, '#d2e4ff', 1.18, 1.0],
+    [18.8, '#081326', '#132344', '#243a5e', '#3e5c7e', '#577294', '#314461', '#1e3252', 0.0090, '#a6c4ee', '#e4effa', 1.04, '#dceaff', 1.54, 1.0],
+    [24.0, '#081326', '#132344', '#243a5e', '#3e5c7e', '#577294', '#314461', '#1e3252', 0.0090, '#a6c4ee', '#e4effa', 1.04, '#dceaff', 1.54, 1.0],
   ];
   const _cA = new THREE.Color(), _cB = new THREE.Color();
   const lerpHex = (a, b, t) => '#' + _cA.set(a).lerp(_cB.set(b), t).getHexString();
@@ -2283,6 +2283,21 @@ export function buildWorld(scene, renderer) {
       board, label: '트리 편지함',
     };
     world.colliders.push({ type: 'circle', x: sx, z: sz, r: 1.35 });
+  }
+
+
+  // 광장 한가운데 한음이 왕눈사람 (포토존)
+  {
+    const gx = -4.6, gz = 3.8;
+    const gy = groundHeight(gx, gz);
+    const giant = buildSnowman({ species: 'deer', scale: 2.35, scarf: 0xc83a34 });
+    giant.position.set(gx, gy, gz);
+    giant.rotation.y = 0.42;
+    scene.add(giant);
+    const gLight = new THREE.PointLight(0xfff1d6, 26, 18, 2);
+    gLight.position.set(gx + 1.2, gy + 4.4, gz + 2.2);
+    scene.add(gLight);
+    world.colliders.push({ x: gx, z: gz, r: 1.55 });
   }
 
   /* ---------------------------------------------------- 썰매 (언덕 곳곳에 3대) */

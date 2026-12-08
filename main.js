@@ -29,7 +29,7 @@ import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208au';
+} from './characters.js?v=20261208av';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -161,7 +161,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 1.15;
 const QS = new URLSearchParams(location.search);
 const NO_SHADOW = QS.get('noshadow') === '1';
 const SKIP = new Set((QS.get('skip') || '').split(',').filter(Boolean));
