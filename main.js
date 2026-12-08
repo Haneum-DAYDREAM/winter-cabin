@@ -1051,6 +1051,50 @@ function updateParticles(dt) {
     }
   }
   if (any) pGeo.attributes.position.needsUpdate = true;
+  updateSnowfall(dt);
+}
+
+/* ------------------------------------------------------------------ 광장 상시 눈내림 */
+const SNOWFALL_N = 460;
+const sfPos = new Float32Array(SNOWFALL_N * 3);
+const sfSpd = new Float32Array(SNOWFALL_N);
+const sfPh = new Float32Array(SNOWFALL_N);
+for (let i = 0; i < SNOWFALL_N; i++) {
+  sfPos[i * 3] = (Math.random() - 0.5) * 48;
+  sfPos[i * 3 + 1] = 0.2 + Math.random() * 19;
+  sfPos[i * 3 + 2] = (Math.random() - 0.5) * 48;
+  sfSpd[i] = 1.05 + Math.random() * 1.15;
+  sfPh[i] = Math.random() * Math.PI * 2;
+}
+const sfGeo = new THREE.BufferGeometry();
+sfGeo.setAttribute('position', new THREE.BufferAttribute(sfPos, 3));
+const sfPoints = new THREE.Points(sfGeo, new THREE.PointsMaterial({
+  size: 0.24,
+  map: flakeTexture(),
+  color: 0xf4faff,
+  transparent: true,
+  opacity: 0.85,
+  depthWrite: false,
+  alphaTest: 0.02,
+}));
+sfPoints.frustumCulled = false;
+scene.add(sfPoints);
+
+let sfTime = 0;
+function updateSnowfall(dt) {
+  sfTime += dt;
+  for (let i = 0; i < SNOWFALL_N; i++) {
+    const idx = i * 3;
+    sfPos[idx] += Math.sin(sfTime * 0.9 + sfPh[i]) * 0.35 * dt;
+    sfPos[idx + 1] -= sfSpd[i] * dt;
+    sfPos[idx + 2] += Math.cos(sfTime * 0.75 + sfPh[i]) * 0.28 * dt;
+    if (sfPos[idx + 1] < 0.08) {
+      sfPos[idx] = (Math.random() - 0.5) * 48;
+      sfPos[idx + 1] = 18.5 + Math.random() * 2;
+      sfPos[idx + 2] = (Math.random() - 0.5) * 48;
+    }
+  }
+  sfGeo.attributes.position.needsUpdate = true;
 }
 
 /* ------------------------------------------------------------------ 눈송이 모으기 · 눈사람 */
