@@ -943,12 +943,9 @@ function throwSnowball() {
   state.throwT = 0.34;
   addSnow(-1);
 
-  camera.getWorldDirection(throwDir);
-  throwDir.y = clamp(throwDir.y, -0.08, 0.42);
-  throwDir.y += 0.1;
-  throwDir.normalize();
-
-  player.targetYaw = Math.atan2(throwDir.x, throwDir.z);
+  const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+  throwDir.set(fx, 0.14, fz).normalize();
+  player.targetYaw = player.yaw;
 
   const start = player.pos.clone();
   start.y += 0.95;
