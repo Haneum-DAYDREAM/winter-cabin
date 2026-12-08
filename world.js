@@ -28,7 +28,7 @@ const FLATS = [
   { x: -16.5, z: -17, r: 9.5, y: 0.10 },
   { x: 28, z: -12, r: 17, y: 0.05 },
   { x: 16.5, z: 14.5, r: 9, y: -0.05 },
-  { x: -22, z: 15, r: 12.5, y: 0.05 },
+  { x: -2, z: -32, r: 12.5, y: 0.05 },
 ];
 
 export function groundHeight(x, z) {
@@ -3021,7 +3021,7 @@ function createSticker(data) {
 
   /* ---------------------------------------------------- 30초 눈싸움 대회장 (왼쪽 앞 빈 눈밭) */
   {
-    const AX = -22, AZ = 15, AR = 8.6;
+    const AX = -2, AZ = -32, AR = 8.6;
     const ay = groundHeight(AX, AZ);
     const arenaGrp = new THREE.Group();
 
@@ -3054,14 +3054,14 @@ function createSticker(data) {
       arenaGrp.add(flag);
     }
 
-    const sx = -15.0, sz = 11.5;
+    const sx = -2.0, sz = -22.8;
     const sy = groundHeight(sx, sz);
     const sPost = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.4, 6), matLog);
     sPost.position.set(sx, sy + 0.7, sz);
     arenaGrp.add(sPost);
     const sBoard = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.72, 0.09), matLog);
     sBoard.position.set(sx, sy + 1.48, sz);
-    sBoard.rotation.y = 0.55;
+    sBoard.rotation.y = 0;
     arenaGrp.add(sBoard);
     const sCv = document.createElement('canvas');
     sCv.width = 256; sCv.height = 96;
@@ -3074,8 +3074,8 @@ function createSticker(data) {
     sCtx.fillText('30초 대결 · 기록판', 128, 74);
     const sTex = new THREE.CanvasTexture(sCv);
     const sFace = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 0.62), new THREE.MeshBasicMaterial({ map: sTex }));
-    sFace.position.set(sx + 0.03, sy + 1.48, sz + 0.04);
-    sFace.rotation.y = 0.55;
+    sFace.position.set(sx, sy + 1.48, sz + 0.05);
+    sFace.rotation.y = 0;
     arenaGrp.add(sFace);
 
     const aLight1 = new THREE.PointLight(0xffdca8, 1.6, 26);
