@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208cm';
+} from './world.js?v=20261208cn';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208cm';
+} from './characters.js?v=20261208cn';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -5808,9 +5808,9 @@ function finishDuckWar() {
   dk.active = false;
   if (world.clearGameDucks) world.clearGameDucks();
   paintDkHud();
-  const winner = pink > sky ? '🌸 분홍팀 승!' : sky > pink ? '🩵 하늘팀 승!' : '무승부!';
   const pinkNames = Object.keys(dk.teams).filter((id) => dk.teams[id] === 'pink').map((id) => dk.names[id] || '밤비').join(', ');
   const skyNames = Object.keys(dk.teams).filter((id) => dk.teams[id] === 'sky').map((id) => dk.names[id] || '밤비').join(', ');
+  const winner = pink > sky ? `🌸 분홍팀(${pinkNames || '분홍'}) 승!` : sky > pink ? `🩵 하늘팀(${skyNames || '하늘'}) 승!` : '무승부!';
   const rec = {
     mode: dk.mode,
     player_a: pinkNames || '분홍팀',
