@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208cz';
+} from './world.js?v=20261208da';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208cz';
+} from './characters.js?v=20261208da';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -3344,10 +3344,25 @@ function handleRt(msg) {
     } else if (ev === 'dk_decline' && p.toId === myId) {
       toast(`${p.fromNick} 님이 눈오리 대결을 거절했어요.`, 2200);
     } else if (ev === 'dk_lobby') {
-      dkLobby = p.lobby || null;
+      const inc = p.lobby || null;
+      if (!inc) { dkLobby = null; paintDkLobby(); }
+      else if (dkLobby && dkLobby.hostId === myId && inc.hostId === myId) {
+        for (const m of (inc.members || [])) {
+          if (dkLobby.members.length >= 4) break;
+          if (!dkLobby.members.some((x) => x.id === m.id)) dkLobby.members.push(m);
+        }
+        paintDkLobby();
+        if (dkLobby.members.length >= 4) launch2v2Match();
+      } else {
+        dkLobby = { hostId: inc.hostId, members: (inc.members || []).slice(0, 4) };
+        paintDkLobby();
+      }
+    } else if (ev === 'dk_start') {
+      dkLobby = null;
       paintDkLobby();
-    } else if (ev === 'dk_start' && p.teams && p.teams[myId]) {
-      startDuckWar({ matchId: p.matchId, mode: p.mode, teams: p.teams, names: p.names, isHost: p.hostId === myId });
+      if (p.teams && p.teams[myId]) {
+        startDuckWar({ matchId: p.matchId, mode: p.mode, teams: p.teams, names: p.names, isHost: p.hostId === myId });
+      }
     } else if (ev === 'dk_spawn' && dk.active && p.matchId === dk.matchId) {
       world.spawnGameDuck(p.duckId, p.x, p.z, p.team, p.rot || 0);
       paintDkHud();
@@ -5909,12 +5924,13 @@ function paintDkLobby() {
   mem.textContent = `참가자: ${names}`;
   hostBtn.style.display = 'none';
   const joined = dkLobby.members.some((m) => m.id === myId);
-  joinBtn.style.display = joined ? 'none' : 'inline-block';
+  const full = dkLobby.members.length >= 4;
+  joinBtn.style.display = (joined || full) ? 'none' : 'inline-block';
   startBtn.style.display = (dkLobby.hostId === myId && dkLobby.members.length >= 2) ? 'inline-block' : 'none';
 }
 function launch2v2Match() {
   if (!dkLobby || !dkLobby.members || dkLobby.members.length < 2) return;
-  const shuffled = [...dkLobby.members].sort(() => Math.random() - 0.5);
+  const shuffled = dkLobby.members.slice(0, 4).sort(() => Math.random() - 0.5);
   const teams = {};
   const names = {};
   shuffled.forEach((m, idx) => {
@@ -5984,6 +6000,11 @@ document.getElementById('dk-host2v2-btn')?.addEventListener('click', () => {
 });
 document.getElementById('dk-join2v2-btn')?.addEventListener('click', () => {
   if (!dkLobby || !dkLobby.members) return;
+  if (dkLobby.members.length >= 4) {
+    toast('정원(4명)이 다 찼어요! 먼저 시작한 팀 경기 후 다시 열어 주세요.', 2400);
+    paintDkLobby();
+    return;
+  }
   if (!dkLobby.members.some((m) => m.id === myId)) dkLobby.members.push({ id: myId, nick: myNick });
   paintDkLobby();
   broadcast('dk_lobby', { lobby: dkLobby });
