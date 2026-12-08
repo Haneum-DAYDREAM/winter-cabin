@@ -29,6 +29,53 @@ const knobEl = $('knob');
 const actionsEl = $('actions');
 const btnSnow = $('btn-snow');
 const btnWave = $('btn-wave');
+
+const chatBar = $('chat-bar');
+const chatInput = $('chat-input');
+const BAD_WORDS = [
+  '시발','씨발','씨팔','씨바','시바','시벌','씨벌','ㅅㅂ','ㅆㅂ','ㅆㅃ',
+  '개새끼','새끼','색기','ㅅㄲ','병신','ㅂㅅ','빙신',
+  '지랄','ㅈㄹ','지럴','미친놈','미친년','미친새끼','ㅁㅊ',
+  '존나','ㅈㄴ','졸라','개같','개년','개놈','느금','니애미','니엄마','엠창','에미','애미',
+  '창녀','창년','걸레년','걸레놈','보지','자지','ㅂㅈ','ㅈㅈ','섹스','야동','딸딸이',
+  '뒤져','뒈져','썅','씹할','씹새','씹년','씹놈','염병','닥쳐','엿먹',
+  'fuck','shit','bitch','asshole','dick','pussy','bastard','motherfucker'
+];
+function hasProfanity(text) {
+  const raw = String(text || '').toLowerCase();
+  const compact = raw.replace(/[\s\d!@#$%^&*()_+=\-\[\]{};:'",.<>/?\\|~`·…]+/g, '');
+  for (const w of BAD_WORDS) {
+    if (raw.includes(w) || compact.includes(w)) return true;
+  }
+  return false;
+}
+let lastChatAt = 0;
+function sendChatMsg() {
+  if (!chatInput || state.intro) return;
+  const msg = chatInput.value.trim().slice(0, 40);
+  if (!msg) { chatInput.blur(); return; }
+  if (hasProfanity(msg)) {
+    toast('고운 말을 사용해 주세요 ❄️', 2000);
+    return;
+  }
+  const now = Date.now();
+  if (now - lastChatAt < 800) {
+    toast('잠시 후 다시 입력해 주세요', 1200);
+    return;
+  }
+  lastChatAt = now;
+  showBubble(deer.root, msg, 4.2);
+  broadcast('chat', { nick: myNick, msg, style: myStyleState });
+  chatInput.value = '';
+  chatInput.blur();
+}
+if (chatBar) {
+  chatBar.addEventListener('submit', (e) => {
+    e.preventDefault();
+    sendChatMsg();
+  });
+}
+
 const btnDance = $('btn-dance');
 const btnJump = $('btn-jump');
 const btnSound = $('btn-sound');
@@ -3020,6 +3067,12 @@ function handleRt(msg) {
           showBubble(av.root, '앗 차거! ❄️');
         }
       }
+    } else if (ev === 'chat') {
+      const raw = String(p.msg || '').trim().slice(0, 40);
+      if (!raw || hasProfanity(raw)) return;
+      const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
+      const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비', st);
+      if (a) showBubble(a.root, raw, 4.2);
     } else if (ev === 'wave') {
       /* 다른 밤비가 인사 — 그 아바타도 팔을 흔들고 머리 위에 같은 말풍선 */
       const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
