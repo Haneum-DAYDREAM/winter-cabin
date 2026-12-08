@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208cq';
+} from './world.js?v=20261208cr';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208cq';
+} from './characters.js?v=20261208cr';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -5608,11 +5608,15 @@ function moveToArena(side = 1) {
   toast('❄️ 눈싸움 대회장에 도착했어요!', 2000);
 }
 
-function showSfInvite(msg, okLbl, noLbl, onOk, onNo) {
+function showSfInvite(msg, okLbl, noLbl, onOk, onNo, midLbl, onMid) {
   if (!sfInviteEl) return;
-  pendingInvite = { onOk, onNo };
+  pendingInvite = { onOk, onNo, onMid };
   sfInvMsg.textContent = msg;
   sfInvOk.textContent = okLbl;
+  if (sfInvMid) {
+    if (midLbl && onMid) { sfInvMid.textContent = midLbl; sfInvMid.style.display = ''; }
+    else { sfInvMid.style.display = 'none'; }
+  }
   sfInvNo.textContent = noLbl;
   sfInviteEl.classList.add('on');
 }
@@ -5621,13 +5625,23 @@ function hideSfInvite() {
   if (sfInviteEl) sfInviteEl.classList.remove('on');
 }
 if (sfInvOk) sfInvOk.addEventListener('click', () => { const fn = pendingInvite && pendingInvite.onOk; hideSfInvite(); if (fn) fn(); });
+if (sfInvMid) sfInvMid.addEventListener('click', () => { const fn = pendingInvite && pendingInvite.onMid; hideSfInvite(); if (fn) fn(); });
 if (sfInvNo) sfInvNo.addEventListener('click', () => { const fn = pendingInvite && pendingInvite.onNo; hideSfInvite(); if (fn) fn(); });
 
 function askChallengePlayer(oid, onick) {
-  if (sf.active) return;
-  showSfInvite(`❄️ ${onick}님에게 30초 1:1 눈싸움을 신청할까요?`, '신청하기', '취소', () => {
-    sendSnowfightRequest(oid, onick);
-  });
+  if (sf.active || dk.active) return;
+  showSfInvite(
+    `🎮 ${onick}님에게 대결을 신청할까요?`,
+    '❄️ 눈싸움',
+    '취소',
+    () => { sendSnowfightRequest(oid, onick); },
+    null,
+    '🐥 눈오리',
+    () => {
+      broadcast('dk_req', { toId: oid, fromId: myId, fromNick: myNick });
+      toast(`🐥 ${onick} 님에게 눈오리 대결 신청을 보냈어요!`, 2200);
+    }
+  );
 }
 
 function sendSnowfightRequest(oid, onick) {
