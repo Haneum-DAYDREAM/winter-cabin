@@ -1869,20 +1869,38 @@ if (audio) {
 let musicOn = false;
 let musicFailed = false;
 
-function setMusic(on) {
+let pendingAutoMusic = false;
+function resumeAutoMusic() {
+  if (!pendingAutoMusic) return;
+  pendingAutoMusic = false;
+  try { if (localStorage.getItem('wt_music') === '0') return; } catch (_) {}
+  if (!musicOn) setMusic(true, false);
+}
+
+function setMusic(on, isAuto = false) {
   if (!audio) { musicOn = false; world.setMusicPlaying(false); paintSound(); return; }
   if (on && !musicFailed) {
     audio.play().then(() => {
+      pendingAutoMusic = false;
       musicOn = true;
       world.setMusicPlaying(true);
-    }).catch(() => {
-      musicFailed = true;
+      paintSound();
+    }).catch((err) => {
       musicOn = false;
       world.setMusicPlaying(false);
-      toast('노래 파일을 재생하지 못했어요', 2400);
+      if (isAuto || (err && err.name === 'NotAllowedError')) {
+        if (!pendingAutoMusic) {
+          pendingAutoMusic = true;
+          window.addEventListener('pointerdown', resumeAutoMusic, { once: true, capture: true });
+        }
+      } else {
+        musicFailed = true;
+        toast('노래 파일을 재생하지 못했어요', 2400);
+      }
       paintSound();
     });
   } else {
+    pendingAutoMusic = false;
     audio.pause();
     musicOn = false;
     world.setMusicPlaying(false);
@@ -4031,7 +4049,7 @@ function startTree() {
   snapCamera();
   try {
     const pref = localStorage.getItem('wt_music');
-    if (pref !== '0') setMusic(true);
+    if (pref !== '0') setMusic(true, true);
     else paintSound();
   } catch (_) {}
   setTimeout(() => hintEl.classList.add('show'), 700);
