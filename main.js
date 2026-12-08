@@ -3911,19 +3911,19 @@ function updateContextUI() {
         updateContextUI();
         return;
       }
-      if (world.roomBedPos && dist2(player.pos, world.roomBedPos) < 4.2) {
+      if (world.roomBedPos && dist2(player.pos, world.roomBedPos) < 5.2) {
         state.roomPose = 'bed';
         player.pos.set(world.roomBedPos.x, world.roomOriginY + 0.85, world.roomBedPos.z + 0.15);
         player.baseY = world.roomOriginY + 0.85;
         player.yaw = 0; player.targetYaw = 0;
         toast('🛏️ 포근한 한음이 침대에 누웠어요');
-      } else if (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.2) {
+      } else if (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5) {
         state.roomPose = 'sofa';
         player.pos.set(world.roomSofaPos.x - 0.1, world.roomOriginY + 0.56, world.roomSofaPos.z);
         player.baseY = world.roomOriginY + 0.56;
         player.yaw = -Math.PI / 2; player.targetYaw = -Math.PI / 2;
         toast('🛋️ 소파에 편하게 앉았어요');
-      } else if (world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.6) {
+      } else if (world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.8) {
         state.roomPose = 'piano';
         player.pos.set(world.roomPianoPos.x, world.roomOriginY + 0.54, world.roomPianoPos.z);
         player.baseY = world.roomOriginY + 0.54;
@@ -3942,7 +3942,7 @@ function updateContextUI() {
           }
         }, 10000);
       } else {
-        const ch = nearestRoomChair(3.4);
+        const ch = nearestRoomChair(4.0);
         if (ch) {
           state.roomPose = 'chair';
           const fwdX = Math.sin(ch.yaw), fwdZ = Math.cos(ch.yaw);
@@ -3972,11 +3972,11 @@ function updateContextUI() {
   if (ctxPose) {
     let nextMode = 'none';
     if (state.inCabin && state.roomPose) nextMode = 'stand';
-    else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 4.2) nextMode = 'bed';
-    else if (state.inCabin && world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.2) nextMode = 'sofa';
-    else if (state.inCabin && world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.6) nextMode = 'piano';
-    else if (state.inCabin && nearestRoomChair(3.4)) nextMode = 'chair';
-    if (ctxPose._lastMode !== nextMode) {
+    else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 5.2) nextMode = 'bed';
+    else if (state.inCabin && world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5) nextMode = 'sofa';
+    else if (state.inCabin && world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.8) nextMode = 'piano';
+    else if (state.inCabin && nearestRoomChair(4.0)) nextMode = 'chair';
+    if (ctxPose._lastMode !== nextMode || (nextMode !== 'none' && !ctxPose.classList.contains('show'))) {
       ctxPose._lastMode = nextMode;
       if (nextMode === 'none') {
         hideContext(ctxPose);
@@ -4190,6 +4190,24 @@ function updatePlayer(dt, t) {
       if (pdist > 0.001 && pdist < 2.25) {
         player.pos.x = -18.5 + (pdx / pdist) * 2.25;
         player.pos.z = 12.5 + (pdz / pdist) * 2.25;
+      }
+      // 4개 테이블 + 침대 충돌 방지
+      const roomObs = [
+        [0, 0.2, 2.55],
+        [-13.0, 8.0, 2.25],
+        [13.0, 8.0, 2.25],
+        [-14.0, -9.5, 2.25],
+      ];
+      if (world.roomBedPos && state.roomPose !== 'bed') {
+        roomObs.push([world.roomBedPos.x, world.roomBedPos.z, 2.35]);
+      }
+      for (const [ox, oz, orad] of roomObs) {
+        const dx = player.pos.x - ox, dz = player.pos.z - oz;
+        const d = Math.hypot(dx, dz);
+        if (d > 0.001 && d < orad) {
+          player.pos.x = ox + (dx / d) * orad;
+          player.pos.z = oz + (dz / d) * orad;
+        }
       }
     } else {
       const rad = Math.hypot(player.pos.x, player.pos.z + 4);
