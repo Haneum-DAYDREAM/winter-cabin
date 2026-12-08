@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208dw';
+} from './world.js?v=20261208dx';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208dw';
+} from './characters.js?v=20261208dx';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -440,7 +440,7 @@ function handleTap(x, y) {
       let o = fHits[0].object;
       while (o && typeof o.userData.frameIdx !== 'number') o = o.parent;
       if (o && typeof o.userData.frameIdx === 'number') {
-        openPhotoModal(o.userData.frameIdx);
+        randomizeFramePhoto(o);
         return;
       }
     }
@@ -5677,13 +5677,34 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   
   // 오두막 한음이 방 들어가기 / 나가기 & 액자 슬라이드 뷰어
   const CABIN_PHOTOS = [
+    { src: './assets/ig_6.jpg', title: '포근한 한음이' },
+    { src: './assets/ig_7.jpg', title: '헤드폰 한음이' },
+    { src: './assets/ig_8.jpg', title: '투데이 한음이' },
     { src: './assets/ig_2.jpg', title: '회색 후드 한음이' },
     { src: './assets/ig_3.jpg', title: '스트라이프 셔츠 브이' },
     { src: './assets/ig_4.jpg', title: '블랙 자켓 셀카' },
     { src: './assets/ig_5.jpg', title: '햇살 니트 셀카' },
-    { src: './assets/ig_6.jpg', title: '포근한 한음이' },
-    { src: './assets/ig_7.jpg', title: '헤드폰 한음이' },
   ];
+  const frameTexLoader = new THREE.TextureLoader();
+  function randomizeFramePhoto(frameGroup) {
+    if (!frameGroup) return;
+    let pic = null;
+    frameGroup.traverse((c) => { if (c.isMesh && c.geometry && c.geometry.type === 'PlaneGeometry') pic = c; });
+    if (!pic) return;
+    const curIdx = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : (frameGroup.userData.frameIdx || 0);
+    let nextIdx = Math.floor(Math.random() * CABIN_PHOTOS.length);
+    if (CABIN_PHOTOS.length > 1 && nextIdx === curIdx) nextIdx = (nextIdx + 1) % CABIN_PHOTOS.length;
+    frameGroup.userData.curPhotoIdx = nextIdx;
+    const item = CABIN_PHOTOS[nextIdx];
+    const tex = frameTexLoader.load(item.src);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = 8;
+    pic.material.map = tex;
+    pic.material.needsUpdate = true;
+    toast('🖼️ ' + item.title + ' 사진으로 바꿨어요!');
+  }
   let pmIdx = 0;
   function openPhotoModal(idx) {
     pmIdx = ((idx % CABIN_PHOTOS.length) + CABIN_PHOTOS.length) % CABIN_PHOTOS.length;

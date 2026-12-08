@@ -2408,6 +2408,9 @@ function createSticker(data) {
       fg.add(inner);
       const tex = texLoader.load(fs.img);
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.anisotropy = 8;
       const picMat = new THREE.MeshBasicMaterial({ map: tex });
       const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 2.42), picMat);
       pic.position.z = 0.08;
