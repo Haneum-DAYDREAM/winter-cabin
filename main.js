@@ -159,9 +159,12 @@ const state = {
   mode: 'walk',
   throwT: 0,
   throwCooldown: 0,
+  hitT: 0,
+  hitCooldown: 0,
   score: 0,
   firstHit: false,
 };
+const HIT_DUR = 0.85;
 
 const view = {
   yaw: 0,
@@ -2904,6 +2907,26 @@ function handleRt(msg) {
       removeFromTree(p.id);
     } else if (ev === 'snowball') {
       spawnRemoteSnowball(p);
+    } else if (ev === 'snowball-hit' && p.targetId != null) {
+      if (p.targetId === myId) {
+        if (state.hitCooldown <= 0) {
+          state.hitT = HIT_DUR;
+          state.hitCooldown = 0.5;
+          const hp = player.pos.clone(); hp.y += 0.75;
+          burst(hp, 20, 3.2, 2.4);
+          showBubble(deer.root, '앗 차거! ❄️');
+          toast(`${p.from || '누군가'}님의 눈덩이에 맞았어요! ❄️`, 1800);
+        }
+      } else {
+        const av = others.get(p.targetId);
+        if (av && (av.hitCooldown || 0) <= 0) {
+          av.hitT = HIT_DUR;
+          av.hitCooldown = 0.5;
+          const hp = av.root.position.clone(); hp.y += 0.75;
+          burst(hp, 20, 3.2, 2.4);
+          showBubble(av.root, '앗 차거! ❄️');
+        }
+      }
     } else if (ev === 'wave') {
       /* 다른 밤비가 인사 — 그 아바타도 팔을 흔들고 머리 위에 같은 말풍선 */
       const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
@@ -3409,6 +3432,7 @@ function updatePlayer(dt, t) {
     eating: eat.active ? eat.t / eat.dur : 0,
     waving: waveAmountOf(wave.t),
     dancing: danceAmount(),
+    hit: state.hitT > 0 ? state.hitT / HIT_DUR : 0,
   });
 
   if (player.moving && Math.random() < dt * 5) {
@@ -3418,6 +3442,8 @@ function updatePlayer(dt, t) {
   }
   if (state.throwT > 0) state.throwT = Math.max(0, state.throwT - dt);
   if (state.throwCooldown > 0) state.throwCooldown -= dt;
+  if (state.hitT > 0) state.hitT = Math.max(0, state.hitT - dt);
+  if (state.hitCooldown > 0) state.hitCooldown = Math.max(0, state.hitCooldown - dt);
 }
 
 /* ------------------------------------------------------------------ 눈덩이 업데이트 */
@@ -3456,6 +3482,39 @@ function updateSnowballs(dt) {
       }
     }
 
+    if (!hitSomething && !b.remote) {
+      for (const a of others.values()) {
+        if ((a.hitCooldown || 0) > 0) continue;
+        const dx = pos.x - a.root.position.x;
+        const dy = pos.y - (a.root.position.y + 0.72);
+        const dz = pos.z - a.root.position.z;
+        if (dx * dx + dy * dy + dz * dz < 0.78 * 0.78) {
+          a.hitT = HIT_DUR;
+          a.hitCooldown = 0.5;
+          burst(pos.clone(), 22, 3.2, 2.4);
+          showBubble(a.root, '앗 차거! ❄️');
+          floatText('❄️ 퍽!', pos.clone());
+          toast(`${a.nick || '친구'} 명중! ❄️`, 1600);
+          broadcast('snowball-hit', { targetId: a.id, from: myNick });
+          hitSomething = true;
+          break;
+        }
+      }
+    }
+
+    if (!hitSomething && b.remote && state.hitCooldown <= 0) {
+      const dx = pos.x - player.pos.x;
+      const dy = pos.y - (player.pos.y + 0.72);
+      const dz = pos.z - player.pos.z;
+      if (dx * dx + dy * dy + dz * dz < 0.78 * 0.78) {
+        state.hitT = HIT_DUR;
+        state.hitCooldown = 0.5;
+        burst(pos.clone(), 20, 3.2, 2.4);
+        showBubble(deer.root, '앗 차거! ❄️');
+        hitSomething = true;
+      }
+    }
+
     if (!hitSomething && pos.y <= groundHeight(pos.x, pos.z) + 0.12) {
       burst(pos.clone(), 10, 1.8, 1.6);
       hitSomething = true;
@@ -3489,11 +3548,14 @@ function updateOthers(dt, t) {
       if (a.noteAcc > 0.3) { a.noteAcc = 0; spawnDanceNotes(a.root.position.clone(), 1); }
       if (a.danceT >= DANCE_DUR) a.danceT = null;
     }
+    if (a.hitT > 0) a.hitT = Math.max(0, a.hitT - dt);
+    if (a.hitCooldown > 0) a.hitCooldown = Math.max(0, a.hitCooldown - dt);
     animateDeer(a.deer, dt, t, {
       moving: a.moving, speed: a.speed,
       riding: a.act === 'ride', roasting: a.act === 'roast',
       waving: waveAmountOf(a.waveT),
       dancing: a.danceT != null ? Math.min(1, a.danceT / DANCE_DUR) : 0,
+      hit: a.hitT > 0 ? a.hitT / HIT_DUR : 0,
     });
   });
 }
