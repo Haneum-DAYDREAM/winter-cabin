@@ -2238,6 +2238,16 @@ function createSticker(data) {
       groundHeight(cabin.position.x + doorLocal.x, cabin.position.z + doorLocal.z),
       cabin.position.z + doorLocal.z
     );
+
+    const gableWin = new THREE.Mesh(
+      new THREE.CircleGeometry(0.42, 20),
+      new THREE.MeshStandardMaterial({ color: 0x3a2616, emissive: 0xffb45e, emissiveIntensity: 1.7 })
+    );
+    gableWin.position.set(0, 6.0, D / 2 + 0.03);
+    cabin.add(gableWin);
+    const gableRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.06, 6, 20), new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.9 }));
+    gableRing.position.copy(gableWin.position);
+    cabin.add(gableRing);
   }
 
   /* ---------------------------------------------------- 오두막 실내: 한음이 방 */
@@ -2381,10 +2391,10 @@ function createSticker(data) {
     // 한음이 인스타 사진 액자 4개 (벽난로 좌/우, 침대 위, 소파 위)
     const texLoader = new THREE.TextureLoader();
     const frameSpecs = [
-      { img: './assets/ig_1.jpg', pos: [-3.4, 2.55, -RD / 2 + 0.2], rotY: 0, title: 'NC 시구 한음이 ♡ (4.8만)' },
-      { img: './assets/ig_2.jpg', pos: [3.4, 2.55, -RD / 2 + 0.2], rotY: 0, title: '회색 후드 한음이' },
-      { img: './assets/ig_3.jpg', pos: [-RW / 2 + 0.2, 2.6, -1.0], rotY: Math.PI / 2, title: '스트라이프 셔츠 브이' },
-      { img: './assets/ig_4.jpg', pos: [RW / 2 - 0.2, 2.6, -0.2], rotY: -Math.PI / 2, title: '블랙 자켓 셀카' },
+      { img: './assets/ig_2.jpg', pos: [-3.4, 2.55, -RD / 2 + 0.2], rotY: 0, title: '회색 후드 한음이' },
+      { img: './assets/ig_3.jpg', pos: [3.4, 2.55, -RD / 2 + 0.2], rotY: 0, title: '스트라이프 셔츠 브이' },
+      { img: './assets/ig_4.jpg', pos: [-RW / 2 + 0.2, 2.6, -1.0], rotY: Math.PI / 2, title: '블랙 자켓 셀카' },
+      { img: './assets/ig_5.jpg', pos: [RW / 2 - 0.2, 2.6, -0.2], rotY: -Math.PI / 2, title: '햇살 니트 셀카' },
     ];
     frameSpecs.forEach((fs, idx) => {
       const fg = new THREE.Group();
@@ -2407,16 +2417,6 @@ function createSticker(data) {
     });
   }
 
-    const gableWin = new THREE.Mesh(
-      new THREE.CircleGeometry(0.42, 20),
-      new THREE.MeshStandardMaterial({ color: 0x3a2616, emissive: 0xffb45e, emissiveIntensity: 1.7 })
-    );
-    gableWin.position.set(0, 6.0, D / 2 + 0.03);
-    cabin.add(gableWin);
-    const gableRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.06, 6, 20), new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.9 }));
-    gableRing.position.copy(gableWin.position);
-    cabin.add(gableRing);
-  }
 
   /* ---------------------------------------------------- 모닥불 */
   {

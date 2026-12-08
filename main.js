@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ds';
+} from './world.js?v=20261208dt';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ds';
+} from './characters.js?v=20261208dt';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -5612,7 +5612,6 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   
   // 오두막 한음이 방 들어가기 / 나가기 & 액자 슬라이드 뷰어
   const CABIN_PHOTOS = [
-    { src: './assets/ig_1.jpg', title: 'NC 시구 한음이 ♡ (4.8만)' },
     { src: './assets/ig_2.jpg', title: '회색 후드 한음이' },
     { src: './assets/ig_3.jpg', title: '스트라이프 셔츠 브이' },
     { src: './assets/ig_4.jpg', title: '블랙 자켓 셀카' },
