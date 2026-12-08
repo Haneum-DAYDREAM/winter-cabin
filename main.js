@@ -5898,8 +5898,20 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     frameGroup.traverse((c) => { if (c.isMesh && c.geometry && c.geometry.type === 'PlaneGeometry') pic = c; });
     if (!pic) return;
     const curIdx = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : (frameGroup.userData.frameIdx || 0);
-    let nextIdx = Math.floor(Math.random() * CABIN_PHOTOS.length);
-    if (CABIN_PHOTOS.length > 1 && nextIdx === curIdx) nextIdx = (nextIdx + 1) % CABIN_PHOTOS.length;
+    const used = new Set([curIdx]);
+    if (world.roomFrames) {
+      for (const rf of world.roomFrames) {
+        if (rf !== frameGroup) {
+          const ri = typeof rf.userData.curPhotoIdx === 'number' ? rf.userData.curPhotoIdx : (rf.userData.frameIdx || 0);
+          used.add(ri);
+        }
+      }
+    }
+    const candidates = [];
+    for (let i = 0; i < CABIN_PHOTOS.length; i++) if (!used.has(i)) candidates.push(i);
+    const nextIdx = candidates.length
+      ? candidates[Math.floor(Math.random() * candidates.length)]
+      : (curIdx + 1) % CABIN_PHOTOS.length;
     frameGroup.userData.curPhotoIdx = nextIdx;
     const item = CABIN_PHOTOS[nextIdx];
     const tex = frameTexLoader.load(item.src);
