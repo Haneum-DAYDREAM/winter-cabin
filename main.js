@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208cu';
+} from './world.js?v=20261208cv';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208cu';
+} from './characters.js?v=20261208cv';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4492,6 +4492,7 @@ let elapsed = 0;
 let uiTick = 0;
 
 renderer.setAnimationLoop(() => {
+  try {
   const dt = Math.min(0.05, clock.getDelta());
   if (MAX_FRAMES && ++frameCount > MAX_FRAMES) return;
   elapsed += dt;
@@ -4557,6 +4558,10 @@ if (dk.active) {
   }
 
   renderer.render(scene, camera);
+  } catch (loopErr) {
+    window.__wcLoopErr = (loopErr && loopErr.stack) || String(loopErr);
+    try { renderer.render(scene, camera); } catch {}
+  }
 });
 
 /* ------ 화면 복귀 / 네트워크 복구: 끊긴 소켓은 바로 다시 잇고, 살아 있으면 존재를 다시 알린다 */
