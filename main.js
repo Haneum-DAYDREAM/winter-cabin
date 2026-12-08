@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208da';
+} from './world.js?v=20261208db';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208da';
+} from './characters.js?v=20261208db';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -486,6 +486,7 @@ function handleTap(x, y) {
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
   if (world.duckSignGroup) targets.push(world.duckSignGroup);
+  if (world.duckSign2Group) targets.push(world.duckSign2Group);
   if (dk.active && world.gameDucks) for (const gd of world.gameDucks) targets.push(gd.group);
   for (const oa of others.values()) targets.push(oa.root);
   const hits = raycaster.intersectObjects(targets, true);
@@ -539,7 +540,7 @@ function handleTap(x, y) {
     onGramophoneTap();
     return;
   }
-  const isDuckSign = world.duckSignGroup && (() => { let p = hit; while (p) { if (p === world.duckSignGroup) return true; p = p.parent; } return false; })();
+  const isDuckSign = (world.duckSignGroup && (() => { let p = hit; while (p) { if (p === world.duckSignGroup) return true; p = p.parent; } return false; })()) || (world.duckSign2Group && (() => { let p = hit; while (p) { if (p === world.duckSign2Group) return true; p = p.parent; } return false; })());
   if (isDuckSign) {
     openSfSheet();
     document.getElementById('mg-tab-dk')?.click();
@@ -3354,17 +3355,17 @@ function handleRt(msg) {
         paintDkLobby();
         if (dkLobby.members.length >= 4) launch2v2Match();
       } else {
-        dkLobby = { hostId: inc.hostId, members: (inc.members || []).slice(0, 4) };
+        dkLobby = { hostId: inc.hostId, arenaNo: inc.arenaNo || 1, members: (inc.members || []).slice(0, 4) };
         paintDkLobby();
       }
     } else if (ev === 'dk_start') {
       dkLobby = null;
       paintDkLobby();
       if (p.teams && p.teams[myId]) {
-        startDuckWar({ matchId: p.matchId, mode: p.mode, teams: p.teams, names: p.names, isHost: p.hostId === myId });
+        startDuckWar({ matchId: p.matchId, mode: p.mode, teams: p.teams, names: p.names, isHost: p.hostId === myId, arenaNo: p.arenaNo || 1 });
       }
     } else if (ev === 'dk_spawn' && dk.active && p.matchId === dk.matchId) {
-      world.spawnGameDuck(p.duckId, p.x, p.z, p.team, p.rot || 0);
+      world.spawnGameDuck(p.duckId, p.x, p.z, p.team, p.rot || 0, p.matchId || '');
       paintDkHud();
     } else if (ev === 'dk_kill' && dk.active && p.matchId === dk.matchId) {
       world.removeGameDuck(p.duckId);
@@ -4556,7 +4557,7 @@ if (dk.active) {
         const rx = base.x + (Math.random() - 0.5) * 14;
         const rz = base.z + (Math.random() - 0.5) * 14;
         const bid = `bot_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
-        world.spawnGameDuck(bid, rx, rz, oppTeam, Math.random() * Math.PI * 2);
+        world.spawnGameDuck(bid, rx, rz, oppTeam, Math.random() * Math.PI * 2, dk.matchId);
         if (Math.random() < 0.35 && world.gameDucks) {
           const mine = world.gameDucks.filter((d) => d.team === dk.myTeam);
           if (mine.length) world.removeGameDuck(mine[Math.floor(Math.random() * mine.length)].id);
@@ -5840,7 +5841,7 @@ function showDkRuleBanner(team) {
   setTimeout(() => { b.style.display = 'none'; }, 3800);
 }
 function startDuckWar({ matchId, mode, teams, names, isHost, isBot = false }) {
-  if (world.clearGameDucks) world.clearGameDucks();
+  if (world.clearGameDucks) world.clearGameDucks(dk.matchId);
   dk.active = true;
   dk.matchId = matchId;
   dk.mode = mode;
@@ -5920,7 +5921,7 @@ function paintDkLobby() {
     return;
   }
   const names = dkLobby.members.map((m) => m.nick).join(' · ');
-  st.textContent = `🌸 vs 🩵 2:2 대기 중 (${dkLobby.members.length}/4명)`;
+  st.textContent = `🌸 vs 🩵 2:2 ${dkLobby.arenaNo || 1}경기장 대기 중 (${dkLobby.members.length}/4명)`;
   mem.textContent = `참가자: ${names}`;
   hostBtn.style.display = 'none';
   const joined = dkLobby.members.some((m) => m.id === myId);
@@ -5938,9 +5939,10 @@ function launch2v2Match() {
     names[m.id] = m.nick;
   });
   const matchId = `dk_${Date.now()}`;
-  const mode = shuffled.length >= 4 ? '2:2' : `${Math.ceil(shuffled.length/2)}:${Math.floor(shuffled.length/2)}`;
-  broadcast('dk_start', { matchId, mode, teams, names, hostId: myId });
-  startDuckWar({ matchId, mode, teams, names, isHost: true });
+  const arenaNo = (dkLobby && dkLobby.arenaNo) || 1;
+  const mode = shuffled.length >= 4 ? `2:2(${arenaNo}장)` : `${Math.ceil(shuffled.length/2)}:${Math.floor(shuffled.length/2)}`;
+  broadcast('dk_start', { matchId, mode, teams, names, hostId: myId, arenaNo });
+  startDuckWar({ matchId, mode, teams, names, isHost: true, arenaNo });
 }
 function paintDkBoard() {
   const el = document.getElementById('dk-body');
@@ -5993,7 +5995,8 @@ document.getElementById('dk-bot-btn')?.addEventListener('click', () => {
   });
 });
 document.getElementById('dk-host2v2-btn')?.addEventListener('click', () => {
-  dkLobby = { hostId: myId, members: [{ id: myId, nick: myNick }] };
+  const nextArena = (dkLobby && dkLobby.arenaNo === 1) ? 2 : 1;
+  dkLobby = { hostId: myId, arenaNo: nextArena, members: [{ id: myId, nick: myNick }] };
   paintDkLobby();
   broadcast('dk_lobby', { lobby: dkLobby });
   toast('🌸🩵 2:2 눈오리 대기방을 열었어요! 다른 분들도 참가할 수 있어요.', 2400);

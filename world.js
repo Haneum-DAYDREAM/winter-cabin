@@ -1716,7 +1716,7 @@ function createSticker(data) {
   const gameDuckLayer = new THREE.Group();
   scene.add(gameDuckLayer);
   world.gameDucks = [];
-  world.spawnGameDuck = (id, x, z, team, rot = 0) => {
+  world.spawnGameDuck = (id, x, z, team, rot = 0, matchId = '') => {
     const existing = world.gameDucks.find((d) => d.id === id);
     if (existing) return existing;
     const colorHex = team === 'pink' ? 0xff9ec7 : 0x8ad8ff;
@@ -1751,10 +1751,20 @@ function createSticker(data) {
     if (d.group && d.group.parent) d.group.parent.remove(d.group);
     return true;
   };
-  world.clearGameDucks = () => {
-    while (world.gameDucks.length) {
-      const d = world.gameDucks.pop();
-      if (d.group && d.group.parent) d.group.parent.remove(d.group);
+  world.clearGameDucks = (matchId = '') => {
+    if (!matchId) {
+      while (world.gameDucks.length) {
+        const d = world.gameDucks.pop();
+        if (d.group && d.group.parent) d.group.parent.remove(d.group);
+      }
+    } else {
+      world.gameDucks = world.gameDucks.filter((d) => {
+        if (d.matchId === matchId) {
+          if (d.group && d.group.parent) d.group.parent.remove(d.group);
+          return false;
+        }
+        return true;
+      });
     }
   };
 
@@ -3238,6 +3248,48 @@ function createSticker(data) {
     world.duckSignGroup = duckSign;
 
     world.duckArenaPos = new THREE.Vector3(DX, dy, DZ);
+
+    // 2번 눈오리 경기장 (바로 옆 52, 24)
+    const DX2 = 52, DZ2 = 24;
+    const dy2 = groundHeight(DX2, DZ2);
+    const addDuckFlag2 = (fx, fz, col) => {
+      const fy = groundHeight(fx, fz);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 3.0, 8), poleMat2);
+      pole.position.set(fx, fy + 1.5, fz);
+      scene.add(pole);
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.65, 0.06), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45 }));
+      flag.position.set(fx + 0.55, fy + 2.6, fz);
+      scene.add(flag);
+    };
+    addDuckFlag2(DX2 - 6.0, DZ2 - 5.5, 0xff7eb3);
+    addDuckFlag2(DX2 + 6.0, DZ2 - 5.5, 0x62d0ff);
+    const sx2 = 46.0, sz2 = 18.5;
+    const sy2 = groundHeight(sx2, sz2);
+    const duckSign2 = new THREE.Group();
+    const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.0, 8), poleMat2);
+    p2.position.set(sx2, sy2 + 1.0, sz2);
+    duckSign2.add(p2);
+    const dBoard2 = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 0.1), poleMat2);
+    dBoard2.position.set(sx2, sy2 + 1.55, sz2);
+    dBoard2.rotation.y = -0.65;
+    duckSign2.add(dBoard2);
+    const dCv2 = document.createElement('canvas');
+    dCv2.width = 384; dCv2.height = 128;
+    const dCtx2 = dCv2.getContext('2d');
+    dCtx2.fillStyle = '#243045'; dCtx2.fillRect(0, 0, 384, 128);
+    dCtx2.strokeStyle = '#62d0ff'; dCtx2.lineWidth = 6; dCtx2.strokeRect(6, 6, 372, 116);
+    dCtx2.fillStyle = '#ffeaf5'; dCtx2.font = 'bold 30px sans-serif'; dCtx2.textAlign = 'center';
+    dCtx2.fillText('🐥 눈오리 2경기장', 192, 56);
+    dCtx2.fillStyle = '#ff9ec9'; dCtx2.font = '22px sans-serif';
+    dCtx2.fillText('4명씩 2팀 동시 진행', 192, 94);
+    const dTex2 = new THREE.CanvasTexture(dCv2);
+    const dFace2 = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 0.74), new THREE.MeshBasicMaterial({ map: dTex2 }));
+    dFace2.position.set(sx2 - 0.04, sy2 + 1.55, sz2 + 0.05);
+    dFace2.rotation.y = -0.65;
+    duckSign2.add(dFace2);
+    scene.add(duckSign2);
+    world.duckSign2Group = duckSign2;
+    world.duckArena2Pos = new THREE.Vector3(DX2, dy2, DZ2);
   }
 
   world.update = (dt, t, playerPos, cameraPos) => {
