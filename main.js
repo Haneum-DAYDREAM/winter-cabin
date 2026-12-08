@@ -1076,6 +1076,12 @@ function danceAmount() {
 function stopDance() {
   if (dance.t < 0) return;
   dance.t = -1;
+  if (dance.stageAuto) {
+    dance.stageAuto = false;
+    if (state._discoTimer) { clearTimeout(state._discoTimer); state._discoTimer = null; }
+    if (state._discoAudio) state._discoAudio.pause();
+    if (state._discoWasPlaying && musicOn && bgmAudio) bgmAudio.play().catch(() => {});
+  }
   dance.cd = 0.4;
 }
 
@@ -1108,7 +1114,7 @@ function updateDance(dt) {
   if (dance.t < 0) return;
   if (player.moving) { stopDance(); return; }           // 걷기 시작하면 멈춤
   dance.t += dt;
-  if (dance.t >= DANCE_DUR) { dance.t = -1; dance.cd = 0.4; return; }
+  if (dance.t >= DANCE_DUR) { if (dance.stageAuto) { dance.t = 0.5; } else { dance.t = -1; dance.cd = 0.4; return; } }
   dance.noteAcc += dt;
   if (dance.noteAcc > 0.26) {
     dance.noteAcc = 0;
@@ -4237,7 +4243,7 @@ function updatePlayer(dt, t) {
     player.baseY = state.inCabin ? (world.roomOriginY + (onStage ? 0.26 : 0.04)) : groundHeight(player.pos.x, player.pos.z);
     if (deer.root.rotation.x !== 0) deer.root.rotation.x = 0;
     if (deer.root.scale.y !== 1) deer.root.scale.set(1, 1, 1);
-    if (onStage && dance.active) {
+    if (onStage && dance.t >= 0) {
       if (!dance.stageAuto) {
         dance.stageAuto = true;
         if (!state._discoAudio) {
@@ -4256,14 +4262,17 @@ function updatePlayer(dt, t) {
           if (state._discoWasPlaying && musicOn && bgmAudio) bgmAudio.play().catch(() => {});
         }, 5000);
       }
-      dance.t = Math.min(dance.t, 1.2);
-      if (Math.random() < 0.28) {
+      player.targetYaw += dt * 4.5;
+      if (player.jumpY <= 0.01 && Math.random() < 0.075) {
+        player.vy = 5.4;
+      }
+      if (Math.random() < 0.35) {
         spawnDanceNotes(player.pos.clone(), 3);
-        spawnGoldFx(new THREE.Vector3(player.pos.x + (Math.random() - 0.5) * 1.4, player.pos.y + 1.2 + Math.random(), player.pos.z + (Math.random() - 0.5) * 1.4), 2);
+        spawnGoldFx(new THREE.Vector3(player.pos.x + (Math.random() - 0.5) * 1.6, player.pos.y + 1.2 + Math.random() * 1.2, player.pos.z + (Math.random() - 0.5) * 1.6), 2);
       }
     } else if (!onStage && dance.stageAuto) {
       dance.stageAuto = false;
-      dance.active = false;
+      dance.t = -1;
       if (state._discoTimer) { clearTimeout(state._discoTimer); state._discoTimer = null; }
       if (state._discoAudio) state._discoAudio.pause();
       if (state._discoWasPlaying && musicOn && bgmAudio) bgmAudio.play().catch(() => {});
