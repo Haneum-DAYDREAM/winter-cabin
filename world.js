@@ -445,7 +445,7 @@ function buildOrnamentMesh(shape, hex, pattern) {
  * 오너먼트 3D 그룹. 매달린 줄까지 포함한다.
  * data = { id, shape, color, pattern, nickname, message, created_at }
  */
-const ORN_SCALE = 1.42;      // 트리에 달렸을 때의 기본 크기
+const ORN_SCALE = 1.16;      // 트리에 달렸을 때의 기본 크기 (110칸 확장 맞춤)
 export const ORNAMENT_SCALE = ORN_SCALE;
 
 /* 오너먼트 위에 작게 띄우는 이름표 — 같은 이름은 텍스처를 한 번만 만든다 */
@@ -1106,6 +1106,7 @@ export function buildWorld(scene, renderer) {
   moonLight.target.position.set(0, 0, -4);
 
   /* ---------------------------------------------------- 큰 크리스마스 트리 */
+  const TREE_GROW = 1.10;
   const TIERS = [
     { base: 0.30, h: 4.2, r: 5.05 },
     { base: 2.60, h: 3.9, r: 4.60 },
@@ -1116,9 +1117,9 @@ export function buildWorld(scene, renderer) {
     { base: 11.30, h: 2.4, r: 1.85 },
     { base: 12.50, h: 2.1, r: 1.30 },
     { base: 13.50, h: 1.9, r: 0.75 },
-  ];
+  ].map((t) => ({ base: t.base * TREE_GROW, h: t.h * TREE_GROW, r: t.r * TREE_GROW }));
   /* 밑동 넓은 가지 — 아래쪽 외곽 반지름 계산에도 포함한다 */
-  const SKIRT = { base: 0.05, h: 1.5, r: 5.6 };
+  const SKIRT = { base: 0.05 * TREE_GROW, h: 1.5 * TREE_GROW, r: 5.6 * TREE_GROW };
   function treeRadiusAtHeight(y) {
     let r = 0;
     const scan = (t) => {
@@ -1185,15 +1186,15 @@ export function buildWorld(scene, renderer) {
     }
 
     // 트리 아래 눈더미
-    const drift = new THREE.Mesh(new THREE.SphereGeometry(5.4, 22, 12), matSnowFlat);
+    const drift = new THREE.Mesh(new THREE.SphereGeometry(5.4 * TREE_GROW, 22, 12), matSnowFlat);
     drift.scale.set(1, 0.16, 1);
     drift.position.y = 0.02;
     drift.receiveShadow = true;
     treeGroup.add(drift);
 
     // 밑동 넓은 가지 (광장 느낌)
-    const baseSkirt = new THREE.Mesh(new THREE.ConeGeometry(5.6, 1.5, 20), greenMat);
-    baseSkirt.position.y = 0.8;
+    const baseSkirt = new THREE.Mesh(new THREE.ConeGeometry(5.6 * TREE_GROW, 1.5 * TREE_GROW, 20), greenMat);
+    baseSkirt.position.y = 0.8 * TREE_GROW;
     baseSkirt.castShadow = true;
     treeGroup.add(baseSkirt);
   }
@@ -1209,7 +1210,7 @@ export function buildWorld(scene, renderer) {
     });
     geo.center();
     const star = new THREE.Mesh(geo, starMat);
-    star.position.y = 15.55;
+    star.position.y = 15.55 * TREE_GROW;
     treeGroup.add(star);
 
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -1217,11 +1218,11 @@ export function buildWorld(scene, renderer) {
       blending: THREE.AdditiveBlending, depthWrite: false,
     }));
     halo.scale.set(6.2, 6.2, 1);
-    halo.position.y = 15.55;
+    halo.position.y = 15.55 * TREE_GROW;
     treeGroup.add(halo);
 
     const sl = new THREE.PointLight(0xffd18a, 24, 24, 2);
-    sl.position.y = 15.3;
+    sl.position.y = 15.3 * TREE_GROW;
     treeGroup.add(sl);
 
     world.treeStar = { star, halo, light: sl };
@@ -1236,10 +1237,10 @@ export function buildWorld(scene, renderer) {
     const c = new THREE.Color();
     for (let i = 0; i < N; i++) {
       const t = i / N;
-      const y = 1.6 + t * 13.0;
+      const y = (1.6 + t * 13.0) * TREE_GROW;
       const a = t * Math.PI * 2 * 7.5;
       // 부드럽게 좁아지는 실루엣을 따라 (층 경계에서 띠처럼 뭉치지 않게)
-      const r = Math.pow(Math.max(0.04, 1 - y / 16.4), 0.92) * 5.0 * 0.98 + 0.05 + Math.sin(t * 40) * 0.05;
+      const r = Math.pow(Math.max(0.04, 1 - y / (16.4 * TREE_GROW)), 0.92) * 5.0 * TREE_GROW * 0.98 + 0.05 + Math.sin(t * 40) * 0.05;
       pos[i * 3] = Math.cos(a) * r;
       pos[i * 3 + 1] = y;
       pos[i * 3 + 2] = Math.sin(a) * r;
@@ -1323,13 +1324,13 @@ export function buildWorld(scene, renderer) {
   }
 
   /* ------------------------------- 오너먼트 슬롯 */
-  const SLOT_COUNT = 64;
-  const SLOT_OUT = 0.9;      // 가지 겉면에서 이만큼 바깥에 매단다 (원뿔에 파묻히지 않게)
+  const SLOT_COUNT = 110;
+  const SLOT_OUT = 0.78;     // 가지 겉면에서 이만큼 바깥에 매단다 (원뿔에 파묻히지 않게)
   const slots = [];
   for (let i = 0; i < SLOT_COUNT; i++) {
     const t = (i + 0.5) / SLOT_COUNT;
     // 층별로 고르게 퍼지도록 높이를 비선형으로
-    const y = 1.75 + Math.pow(t, 1.02) * 11.9;
+    const y = (1.75 + Math.pow(t, 1.02) * 11.9) * TREE_GROW;
     const a = i * 2.399963 + 0.55;
     const r = treeRadiusAtHeight(y) + SLOT_OUT;
     slots.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
@@ -1345,7 +1346,7 @@ export function buildWorld(scene, renderer) {
     layer: ornamentLayer,
     ornaments: [],
     meshes: [],
-    radius: 5.6,
+    radius: 5.6 * TREE_GROW,
   };
 
   world.addOrnament = (data, slotIndex, animate) => {
@@ -1612,7 +1613,7 @@ export function buildWorld(scene, renderer) {
     cabin.position.set(-16.5, groundHeight(-16.5, -17), -17);
     cabin.rotation.y = 0.52;
     scene.add(cabin);
-    world.colliders.push({ type: 'circle', x: 0, z: -4, r: 3.4 });
+    world.colliders.push({ type: 'circle', x: 0, z: -4, r: 3.75 });
     world.colliders.push({ type: 'box', x: -16.5, z: -17, hw: 6.1, hd: 4.9, rot: 0.52 });
 
     const W = 11.2, D = 8.6, H = 4.4;
