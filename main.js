@@ -5845,14 +5845,15 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   function enterCabin() {
     if (!world.roomOriginY) return;
     state.inCabin = true;
-    player.pos.set(0, world.roomOriginY + 0.04, 14.0);
+    player.pos.set(0, world.roomOriginY + 0.04, 11.2);
     player.baseY = world.roomOriginY + 0.04;
     player.yaw = Math.PI;
+    player.targetYaw = Math.PI;
     view.yaw = 0;
-    view.pitch = 0.22;
-    view.dist = 5.4;
-    view.target.set(0, world.roomOriginY + 1.6, 10.0);
-    camera.position.set(0, world.roomOriginY + 3.4, 16.5);
+    view.pitch = 0.28;
+    view.dist = 10.2;
+    view.target.set(0, world.roomOriginY + 1.2, 11.2);
+    camera.position.set(0, world.roomOriginY + 5.2, 19.2);
     toast('🏠 집에 들어왔어요! 사물들을 눌러보세요');
     updateContextUI();
   }
