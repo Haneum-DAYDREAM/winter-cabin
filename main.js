@@ -1664,6 +1664,8 @@ function startSled() {
   ride.time = 0;
   ride.turn = 0;
   ride.flatT = 0;
+  ride.flyT = 0;
+  ride.flyMax = 3.0;
   ride.yaw = s.homeRot;
   ride.dir.set(Math.sin(ride.yaw), 0, Math.cos(ride.yaw)).normalize();
   player.pos.copy(s.group.position);
@@ -1683,6 +1685,7 @@ function endSled() {
   state.riding = false;
   state.mode = 'walk';
   ride.turn = 0;
+  ride.flyT = 0;
   actionsEl.classList.remove('riding');
   deer.root.rotation.z = 0;
   player.pos.y = groundHeight(player.pos.x, player.pos.z);
@@ -1786,9 +1789,25 @@ function updateRide(dt) {
     player.pos.x *= kk;
     player.pos.z = (player.pos.z + 4) * kk - 4;
   }
-  resolveWorldCollision(player.pos, 0.58);
+  let flyY = 0;
+  let flyPitch = 0;
+  if ((ride.flyT || 0) > 0) {
+    ride.flyT = Math.max(0, ride.flyT - dt);
+    const u = 1 - ride.flyT / (ride.flyMax || 3.0);
+    flyY = Math.sin(u * Math.PI) * 5.2;
+    flyPitch = -Math.cos(u * Math.PI) * 0.28;
+    ride.flatT = 0;
+    if (Math.random() < dt * 26) {
+      const sp = player.pos.clone();
+      sp.x += (Math.random() - 0.5) * 0.7;
+      sp.z += (Math.random() - 0.5) * 0.7;
+      burst(sp, 1, 1.1, 1.2);
+    }
+  } else {
+    resolveWorldCollision(player.pos, 0.58);
+  }
 
-  player.pos.y = groundHeight(player.pos.x, player.pos.z) + 0.28;
+  player.pos.y = groundHeight(player.pos.x, player.pos.z) + 0.28 + flyY;
   player.yaw = Math.atan2(hx, hz);
   player.targetYaw = player.yaw;
   ride.dir.set(hx, 0, hz);
@@ -1802,7 +1821,7 @@ function updateRide(dt) {
   sledG.position.set(player.pos.x, player.pos.y - 0.16, player.pos.z);
   sledG.rotation.y = player.yaw;
   sledG.rotation.z = -ride.turn * 0.24 + Math.sin(ride.time * 9) * 0.05;
-  sledG.rotation.x = -Math.atan(slopeAlong) * 0.6;
+  sledG.rotation.x = flyY > 0.05 ? flyPitch : -Math.atan(slopeAlong) * 0.6;
 
   // 눈보라 — 속도가 붙거나 크게 꺾을 때 발자국처럼 튄다
   ride.spray -= dt;
@@ -3389,7 +3408,19 @@ if (btnSnowman) {
   btnSnowman.addEventListener('click', (e) => { e.stopPropagation(); buildMySnowman(); });
 }
 function doJump() {
-  if (state.intro || state.riding || roast.active || eat.active) return;
+  if (state.intro || roast.active || eat.active) return;
+  if (ride.active) {
+    if ((ride.flyT || 0) > 0) return;
+    ride.flyT = 3.0;
+    ride.flyMax = 3.0;
+    ride.speed = Math.max(ride.speed, 6.2);
+    playStepSfx(1.55);
+    burst(player.pos.clone(), 16, 2.4, 2.8);
+    say(deer, '히든 비행! 🛷✨', 2.2);
+    broadcast('jump', {});
+    return;
+  }
+  if (state.riding) return;
   if ((player.jumpY || 0) > 0.02) return;
   player.vy = 7.6;
   player.jumpY = 0.01;
