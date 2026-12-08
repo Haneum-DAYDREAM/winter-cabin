@@ -28,6 +28,7 @@ const FLATS = [
   { x: -16.5, z: -17, r: 9.5, y: 0.10 },
   { x: 28, z: -12, r: 17, y: 0.05 },
   { x: 16.5, z: 14.5, r: 9, y: -0.05 },
+  { x: -22, z: 15, r: 12.5, y: 0.05 },
 ];
 
 export function groundHeight(x, z) {
@@ -3017,11 +3018,124 @@ function createSticker(data) {
     snow.pos = pos; snow.speed = spd; snow.phase = sph; snow.points = p;
   }
 
+
+  /* ---------------------------------------------------- 30초 눈싸움 대회장 (왼쪽 앞 빈 눈밭) */
+  {
+    const AX = -22, AZ = 15, AR = 8.6;
+    const ay = groundHeight(AX, AZ);
+    const arenaGrp = new THREE.Group();
+
+    const ringGeo = new THREE.RingGeometry(AR - 0.35, AR, 56);
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: 0x9fd8ff, emissive: 0x5ab2ff, emissiveIntensity: 0.55,
+      roughness: 0.4, side: THREE.DoubleSide,
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(AX, ay + 0.03, AZ);
+    arenaGrp.add(ring);
+
+    const flagColors = [0xd94848, 0x3b82d6];
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2 + 0.35;
+      if (Math.abs(Math.atan2(Math.sin(ang + 0.4), Math.cos(ang + 0.4))) < 0.45) continue;
+      const fx = AX + Math.cos(ang) * (AR + 0.5);
+      const fz = AZ + Math.sin(ang) * (AR + 0.5);
+      const fy = groundHeight(fx, fz);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.2, 6), matLog);
+      pole.position.set(fx, fy + 1.1, fz);
+      pole.castShadow = true;
+      arenaGrp.add(pole);
+      const flag = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.38, 0.04),
+        new THREE.MeshStandardMaterial({ color: flagColors[i % 2], roughness: 0.6 })
+      );
+      flag.position.set(fx + 0.34, fy + 1.92, fz);
+      arenaGrp.add(flag);
+    }
+
+    const sx = -15.0, sz = 11.5;
+    const sy = groundHeight(sx, sz);
+    const sPost = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.4, 6), matLog);
+    sPost.position.set(sx, sy + 0.7, sz);
+    arenaGrp.add(sPost);
+    const sBoard = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.72, 0.09), matLog);
+    sBoard.position.set(sx, sy + 1.48, sz);
+    sBoard.rotation.y = 0.55;
+    arenaGrp.add(sBoard);
+    const sCv = document.createElement('canvas');
+    sCv.width = 256; sCv.height = 96;
+    const sCtx = sCv.getContext('2d');
+    sCtx.fillStyle = '#233b56'; sCtx.fillRect(0, 0, 256, 96);
+    sCtx.strokeStyle = '#ffd782'; sCtx.lineWidth = 5; sCtx.strokeRect(5, 5, 246, 86);
+    sCtx.fillStyle = '#fff5d6'; sCtx.font = 'bold 26px sans-serif'; sCtx.textAlign = 'center';
+    sCtx.fillText('❄️ 눈싸움 대회장', 128, 44);
+    sCtx.fillStyle = '#9fd8ff'; sCtx.font = '18px sans-serif';
+    sCtx.fillText('30초 대결 · 기록판', 128, 74);
+    const sTex = new THREE.CanvasTexture(sCv);
+    const sFace = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 0.62), new THREE.MeshBasicMaterial({ map: sTex }));
+    sFace.position.set(sx + 0.03, sy + 1.48, sz + 0.04);
+    sFace.rotation.y = 0.55;
+    arenaGrp.add(sFace);
+
+    const aLight1 = new THREE.PointLight(0xffdca8, 1.6, 26);
+    aLight1.position.set(AX - 3, ay + 5.2, AZ - 3);
+    arenaGrp.add(aLight1);
+    const aLight2 = new THREE.PointLight(0xbbe0ff, 1.3, 24);
+    aLight2.position.set(AX + 4, ay + 4.8, AZ + 4);
+    arenaGrp.add(aLight2);
+
+    const arenaBots = [];
+    for (const [idx, bx, bz, scarfCol] of [[0, AX - 3.2, AZ - 2.4, 0xd94848], [1, AX - 2.6, AZ + 3.2, 0x3b82d6]]) {
+      const by = groundHeight(bx, bz);
+      const bot = new THREE.Group();
+      const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 12), matSnowFlat);
+      b1.position.y = 0.5; bot.add(b1);
+      const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 12), matSnowFlat);
+      b2.position.y = 1.28; bot.add(b2);
+      const sc = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.08, 8, 16), new THREE.MeshStandardMaterial({ color: scarfCol, roughness: 0.7 }));
+      sc.rotation.x = Math.PI / 2; sc.position.y = 0.96; bot.add(sc);
+      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.36, 12), new THREE.MeshStandardMaterial({ color: 0x222630, roughness: 0.8 }));
+      hat.position.y = 1.76; bot.add(hat);
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a });
+      for (const ex of [-0.12, 0.12]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
+        eye.position.set(ex, 1.34, 0.34); bot.add(eye);
+      }
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0xf07828 }));
+      nose.rotation.x = Math.PI / 2; nose.position.set(0, 1.26, 0.44); bot.add(nose);
+      bot.position.set(bx, by, bz);
+      bot.rotation.y = Math.PI * 0.45;
+      arenaGrp.add(bot);
+      arenaBots.push({ root: bot, baseX: bx, baseZ: bz, baseY: by, phase: idx * 2.1, hitShake: 0 });
+    }
+
+    scene.add(arenaGrp);
+    world.arena = {
+      pos: new THREE.Vector3(AX, ay, AZ),
+      signPos: new THREE.Vector3(sx, sy, sz),
+      radius: AR,
+      bots: arenaBots,
+    };
+  }
+
   /* ---------------------------------------------------- 업데이트 */
   let musicPlaying = false;
   world.setMusicPlaying = (on) => { musicPlaying = on; };
 
   world.update = (dt, t, playerPos, cameraPos) => {
+    if (world.arena && world.arena.bots) {
+      for (const b of world.arena.bots) {
+        const sway = Math.sin(t * 1.45 + b.phase) * 1.8;
+        b.root.position.z = b.baseZ + sway;
+        if (b.hitShake > 0) {
+          b.hitShake = Math.max(0, b.hitShake - dt * 3.5);
+          b.root.rotation.z = Math.sin(t * 42) * 0.22 * b.hitShake;
+        } else {
+          b.root.rotation.z = 0;
+        }
+      }
+    }
     updateSkyByTime();
     // 불꽃
     world.flames.forEach((f, i) => {

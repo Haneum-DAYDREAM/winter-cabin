@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208bs';
+} from './world.js?v=20261208bt';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208bs';
+} from './characters.js?v=20261208bt';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -1034,13 +1034,13 @@ const throwDir = new THREE.Vector3();
 function throwSnowball() {
   if (state.intro || state.riding || roast.active) return;
   if (state.throwCooldown > 0) return;
-  if (snowCount < 1) {
+  if (!sf.active && snowCount < 1) {
     toast('눈송이가 없어요 — 눈밭을 걸으며 ❄️ 를 모아 보세요!', 2600);
     return;
   }
   state.throwCooldown = 0.34;
   state.throwT = 0.34;
-  addSnow(-1);
+  if (!sf.active) addSnow(-1);
 
   const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
   throwDir.set(fx, 0.14, fz).normalize();
@@ -3171,6 +3171,10 @@ function handleRt(msg) {
       }
     } else if (ev === 'pos') {
       handlePos(p);
+    } else if (ev === 'sf_start') {
+      if (!sf.active) startSnowfight(true, p.hostNick || '누군가', p.endsAt || (Date.now() + 30000));
+    } else if (ev === 'sf_hit' && p.fromId && p.fromId !== myId) {
+      if (sf.active) sfOnHit(p.fromId, p.fromNick || '상대', p.toId, p.toNick);
     } else if (ev === 'bye' && p.id != null) {
       deadIds.add(p.id); roster.delete(p.id); removeAvatar(p.id); paintOnline();
     } else if (ev === 'remove' && p.id != null) {
@@ -3599,6 +3603,8 @@ function updateContextUI() {
   } else hideContext(ctxFire);
 
   if (nearSled && free) ctxSled.classList.add('show'); else hideContext(ctxSled);
+  const nearArena = world.arena && dist2(player.pos, world.arena.pos) < 12.5;
+  if (ctxArena) { if (nearArena && free) ctxArena.classList.add('show'); else hideContext(ctxArena); }
   if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
   if (nearMusic && free) {
     ctxMusic.classList.add('show');
@@ -3842,8 +3848,33 @@ function updateSnowballs(dt) {
     const pos = b.mesh.position;
     let hitSomething = false;
 
+    if (!b.remote && sf.active && world.arena && world.arena.bots) {
+      for (const bot of world.arena.bots) {
+        const bp = bot.root.position;
+        if (Math.hypot(pos.x - bp.x, pos.z - bp.z) < 0.72 && pos.y >= bp.y - 0.1 && pos.y <= bp.y + 1.95) {
+          bot.hitShake = 1.0;
+          burst(pos.clone(), 16, 2.2, 2.6);
+          playSnowHitSfx();
+          sfOnHit(myId, myNick, '__bot__', '눈사람 봇');
+          hitSomething = true;
+          break;
+        }
+      }
+    }
+    if (!hitSomething && !b.remote && sf.active) {
+      for (const [oid, oa] of others.entries()) {
+        const op = oa.root.position;
+        if (Math.hypot(pos.x - op.x, pos.z - op.z) < 0.68 && pos.y >= op.y && pos.y <= op.y + 1.75) {
+          burst(pos.clone(), 16, 2.2, 2.6);
+          playSnowHitSfx();
+          sfOnHit(myId, myNick, oid, oa.nick || '밤비즈');
+          hitSomething = true;
+          break;
+        }
+      }
+    }
     for (const s of world.snowmen) {
-      if (b.remote) break;
+      if (hitSomething || b.remote) break;
       if (s.cooldown > 0) continue;
       const headHit = pos.distanceTo(s.head) < 0.55 * s.scale;
       const bodyHit = pos.distanceTo(s.center) < 1.0 * s.scale;
@@ -4286,6 +4317,19 @@ renderer.setAnimationLoop(() => {
   updateDance(dt);
   updateDanceNotes(dt);
   updateSnowballs(dt);
+  if (sf.active) {
+    const remMs = sf.endsAt - Date.now();
+    const sec = Math.max(0, Math.ceil(remMs / 1000));
+    if (sec !== sf.lastSec) { sf.lastSec = sec; paintSfHud(); }
+    if (sf.scores.__bot__) {
+      sf.botTick += dt;
+      if (sf.botTick > 5.2) {
+        sf.botTick = 0;
+        if (Math.random() < 0.55) { sf.scores.__bot__.score += 1; paintSfHud(); }
+      }
+    }
+    if (remMs <= 0) finishSnowfight();
+  }
   updateFlakes(dt);
   updateParticles(dt);
   updateGoldFx(dt);
@@ -5207,3 +5251,191 @@ if (photoMemoEl) {
     if (e.key === 'Enter') { e.preventDefault(); photoMemoEl.blur(); }
   });
 }
+
+
+/* ------------------------------------------------------------------ 30초 눈싸움 대회장 & 기록판 */
+const btnArena = document.getElementById('btn-arena');
+const ctxArena = document.getElementById('ctx-arena');
+const sfHud = document.getElementById('sf-hud');
+const sfTimerEl = document.getElementById('sf-timer');
+const sfScoreEl = document.getElementById('sf-score');
+const sfSheet = document.getElementById('sf-sheet');
+const sfClose = document.getElementById('sf-close');
+const sfBody = document.getElementById('sf-body');
+const sfStartBtn = document.getElementById('sf-start-btn');
+const sfMoveBtn = document.getElementById('sf-move-btn');
+
+const SF_LS_KEY = 'haneum_snowfight_records_v1';
+const sf = {
+  active: false,
+  endsAt: 0,
+  lastSec: -1,
+  botTick: 0,
+  oppNick: '눈사람 봇',
+  scores: {},
+};
+let sfRecords = [];
+
+function loadSfLocal() {
+  try { return JSON.parse(localStorage.getItem(SF_LS_KEY) || '[]'); } catch { return []; }
+}
+function saveSfLocal(list) {
+  try { localStorage.setItem(SF_LS_KEY, JSON.stringify(list.slice(0, 40))); } catch {}
+}
+
+async function fetchSfRecords() {
+  let local = loadSfLocal();
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/snowfight_records?room=eq.haneum&order=created_at.desc&limit=30`, {
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows)) {
+        sfRecords = rows;
+        paintSfBoard();
+        return;
+      }
+    }
+  } catch {}
+  sfRecords = local;
+  paintSfBoard();
+}
+
+async function saveSfRecord(rec) {
+  const local = loadSfLocal();
+  local.unshift(rec);
+  saveSfLocal(local);
+  sfRecords = local;
+  paintSfBoard();
+  try {
+    await fetch(`${SB_URL}/rest/v1/snowfight_records`, {
+      method: 'POST',
+      headers: {
+        apikey: SB_KEY,
+        Authorization: `Bearer ${SB_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({
+        room: 'haneum',
+        player_a: rec.player_a,
+        player_b: rec.player_b,
+        score_a: rec.score_a,
+        score_b: rec.score_b,
+        winner: rec.winner,
+      }),
+    });
+  } catch {}
+}
+
+function paintSfBoard() {
+  if (!sfBody) return;
+  if (!sfRecords.length) {
+    sfBody.innerHTML = '<div class="list-empty">아직 30초 눈싸움 기록이 없어요!<br>위에서 <b>❄️ 30초 대결 시작!</b>을 눌러 첫 기록을 남겨 보세요.</div>';
+    return;
+  }
+  sfBody.innerHTML = sfRecords.map((r) => `
+    <div class="sf-rec">
+      <div class="sf-rec-main">
+        <div>${escapeHtml(r.player_a)} <b>(${r.score_a})</b> vs ${escapeHtml(r.player_b)} <b>(${r.score_b})</b></div>
+        <div class="sf-rec-win">🏆 ${escapeHtml(r.winner)}</div>
+      </div>
+      <div class="sf-rec-time">${fmtDate(r.created_at || new Date().toISOString())}</div>
+    </div>
+  `).join('');
+}
+
+function openSfSheet() {
+  playUiClickSfx();
+  if (sfSheet) sfSheet.classList.add('open');
+  fetchSfRecords();
+}
+function closeSfSheet() {
+  if (sfSheet) sfSheet.classList.remove('open');
+}
+
+function moveToArena() {
+  closeSfSheet();
+  if (!world.arena) return;
+  player.pos.set(world.arena.pos.x + 4.2, groundHeight(world.arena.pos.x + 4.2, world.arena.pos.z), world.arena.pos.z);
+  player.yaw = -Math.PI * 0.5;
+  player.targetYaw = player.yaw;
+  toast('❄️ 눈싸움 대회장에 도착했어요!', 2000);
+}
+
+function paintSfHud() {
+  if (!sfHud) return;
+  sfHud.classList.toggle('on', sf.active);
+  if (!sf.active) return;
+  const rem = Math.max(0, Math.ceil((sf.endsAt - Date.now()) / 1000));
+  if (sfTimerEl) sfTimerEl.textContent = `⏱ ${rem}초`;
+  const myS = (sf.scores[myId] && sf.scores[myId].score) || 0;
+  let bestOpp = { nick: sf.oppNick, score: 0 };
+  for (const [k, v] of Object.entries(sf.scores)) {
+    if (k === myId) continue;
+    if (v.score >= bestOpp.score) bestOpp = v;
+  }
+  if (sfScoreEl) sfScoreEl.textContent = `${myNick} ${myS} : ${bestOpp.score} ${bestOpp.nick}`;
+}
+
+function startSnowfight(fromRemote = false, hostNick = myNick, endsAt = 0) {
+  if (sfSheet && sfSheet.classList.contains('open')) closeSfSheet();
+  if (!fromRemote && world.arena && dist2(player.pos, world.arena.pos) > 13.5) {
+    moveToArena();
+  }
+  sf.active = true;
+  sf.endsAt = endsAt || (Date.now() + 30000);
+  sf.lastSec = 30;
+  sf.botTick = 0;
+  const hasOthers = others.size > 0;
+  sf.oppNick = hasOthers ? (others.values().next().value.nick || '상대') : '눈사람 봇';
+  sf.scores = {
+    [myId]: { nick: myNick, score: 0 },
+    ...(hasOthers ? {} : { __bot__: { nick: '눈사람 봇', score: 0 } }),
+  };
+  paintSfHud();
+  if (!fromRemote) {
+    broadcast('sf_start', { hostId: myId, hostNick: myNick, endsAt: sf.endsAt });
+    toast('❄️ 30초 눈싸움 대결 시작! 눈덩이를 던져 맞히세요!', 2600);
+  } else {
+    toast(`❄️ ${hostNick}님이 30초 눈싸움 대결을 시작했어요!`, 2600);
+  }
+}
+
+function sfOnHit(fromId, fromNick, toId, toNick) {
+  if (!sf.active) return;
+  if (!sf.scores[fromId]) sf.scores[fromId] = { nick: fromNick, score: 0 };
+  sf.scores[fromId].score += 1;
+  if (toId && !sf.scores[toId]) sf.scores[toId] = { nick: toNick || '상대', score: 0 };
+  paintSfHud();
+  if (fromId === myId) {
+    broadcast('sf_hit', { fromId, fromNick, toId, toNick });
+  }
+}
+
+function finishSnowfight() {
+  sf.active = false;
+  paintSfHud();
+  const entries = Object.entries(sf.scores).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.score - a.score);
+  const a = entries[0] || { nick: myNick, score: 0 };
+  const b = entries[1] || { nick: sf.oppNick, score: 0 };
+  const winner = a.score === b.score ? '무승부 🤝' : `${a.nick} 승!`;
+  const rec = {
+    player_a: a.nick,
+    player_b: b.nick,
+    score_a: a.score,
+    score_b: b.score,
+    winner,
+    created_at: new Date().toISOString(),
+  };
+  saveSfRecord(rec);
+  toast(`🏆 종료! ${a.nick} ${a.score} : ${b.score} ${b.nick} — ${winner}`, 4000);
+}
+
+if (btnArena) btnArena.addEventListener('click', (e) => { e.stopPropagation(); openSfSheet(); });
+if (ctxArena) ctxArena.addEventListener('click', (e) => { e.stopPropagation(); startSnowfight(false); });
+if (sfClose) sfClose.addEventListener('click', closeSfSheet);
+if (sfSheet) sfSheet.addEventListener('click', (e) => { if (e.target === sfSheet) closeSfSheet(); });
+if (sfStartBtn) sfStartBtn.addEventListener('click', () => startSnowfight(false));
+if (sfMoveBtn) sfMoveBtn.addEventListener('click', moveToArena);

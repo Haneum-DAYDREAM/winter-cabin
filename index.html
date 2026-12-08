@@ -781,6 +781,36 @@
   .list-tab{ padding:6px 11px; border-radius:999px; border:1px solid rgba(255,255,255,.15); background:rgba(255,255,255,.06); color:#cfe4d6; font-family:var(--ui); font-size:12px; cursor:pointer; }
   .list-tab.on{ background:rgba(255,214,120,.22); border-color:#ffd782; color:#fff5d6; font-weight:700; }
   .list-add-sm{ margin-left:auto; padding:6px 11px; border-radius:999px; border:1px solid rgba(255,214,120,.45); background:rgba(255,205,105,.18); color:#fff2cf; font-family:var(--ui); font-size:12px; font-weight:700; cursor:pointer; }
+  /* ---------------- 눈싸움 대회장 & 기록판 ---------------- */
+  .sf-hud{
+    position:fixed; top:calc(var(--safe-t) + 54px); left:50%; transform:translateX(-50%);
+    z-index:20; display:none; align-items:center; gap:10px;
+    padding:7px 14px; border-radius:999px;
+    background:rgba(10,24,42,.88); border:1.5px solid rgba(130,205,255,.55);
+    color:#eef7ff; font-family:var(--ui); font-size:13px; font-weight:700;
+    box-shadow:0 8px 22px rgba(0,0,0,.45); white-space:nowrap;
+  }
+  .sf-hud.on{ display:flex; }
+  .sf-hud .sf-t{ color:#ffe082; font-variant-numeric:tabular-nums; }
+  .sf-actions{ display:flex; gap:8px; padding:0 18px 10px; }
+  .sf-go{
+    flex:1; padding:10px 12px; border-radius:12px; border:1px solid rgba(135,210,255,.5);
+    background:linear-gradient(180deg, rgba(55,125,205,.88), rgba(30,75,140,.92));
+    color:#fff; font-family:var(--ui); font-size:13px; font-weight:700; cursor:pointer;
+  }
+  .sf-move{
+    padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.08); color:#e4f1ff; font-family:var(--ui); font-size:12.5px; cursor:pointer;
+  }
+  .sf-rec{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:10px 12px; border-radius:10px;
+    background:linear-gradient(180deg,#fdf6e6,#f2e5c9); color:#322414;
+    box-shadow:0 4px 10px rgba(0,0,0,.28); font-size:13px;
+  }
+  .sf-rec-main{ font-weight:700; line-height:1.35; }
+  .sf-rec-win{ color:#b4362c; font-weight:800; }
+  .sf-rec-time{ font-size:11px; color:#7a654a; white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -796,6 +826,7 @@
       <button id="online-pill" class="pill" aria-label="함께 꾸미는 밤비즈"><span>🦌</span><b id="online-count">1</b><span class="p-label">명</span></button>
       <button id="snow-pill" class="pill snowpill" aria-label="모은 눈송이"><span>❄️</span><b id="snow-count">5</b><span class="p-label">/30</span></button>
       <button id="orn-pill" class="pill" aria-label="트리 편지함 보기"><span>✉️</span><b id="orn-count">0</b></button>
+      <button id="btn-arena" class="iconbtn" aria-label="눈싸움 대회장">🏆</button>
       <button id="btn-photo" class="iconbtn" aria-label="사진 찍기">📸</button>
       <button id="btn-sound" class="iconbtn" aria-label="소리 켜기/끄기">🔊</button>
     </div>
@@ -811,9 +842,11 @@
 
   <div id="stick" class="stick"><div class="ring"></div><div id="knob" class="knob"></div></div>
 
+  <div id="sf-hud" class="sf-hud"><span class="sf-t" id="sf-timer">⏱ 30초</span><span id="sf-score">나 0 : 0 상대</span></div>
   <div id="actions" class="actions">
     <button class="ctx" id="ctx-fire"><span class="emo">🍡</span><span class="lbl">마시멜로 굽기</span></button>
     <button class="ctx" id="ctx-sled"><span class="emo">🛷</span><span class="lbl">썰매 타기</span></button>
+    <button class="ctx" id="ctx-arena"><span class="emo">❄️</span><span class="lbl">30초 눈싸움</span></button>
     <button class="ctx" id="ctx-sign"><span class="emo">📜</span><span class="lbl">트리 편지함</span></button>
     <button class="ctx" id="ctx-music"><span class="emo">🎵</span><span class="lbl">축음기 켜기</span></button>
     <button id="dismount-btn" class="dismountbtn" aria-label="썰매에서 내리기"><span class="emo">🛷</span>내리기</button>
@@ -901,6 +934,24 @@
       <button type="button" id="list-btn-sm-add" class="list-add-sm">+ 스티커 붙이기</button>
     </div>
     <div id="list-body" class="list-body"></div>
+  </div>
+</div>
+
+<!-- 눈싸움 대회장 & 기록판 -->
+<div id="sf-sheet" class="sheet" role="dialog" aria-modal="true" aria-label="눈싸움 대회장 기록판">
+  <div class="list-card">
+    <div class="list-head">
+      <div>
+        <h2>❄️ 30초 눈싸움 대회장</h2>
+        <p id="sf-sub">광장 왼쪽 앞 눈밭 경기장 · A vs B 기록판</p>
+      </div>
+      <button id="sf-close" class="xbtn" aria-label="닫기">✕</button>
+    </div>
+    <div class="sf-actions">
+      <button type="button" id="sf-start-btn" class="sf-go">❄️ 30초 대결 시작!</button>
+      <button type="button" id="sf-move-btn" class="sf-move">📍 대회장 가기</button>
+    </div>
+    <div id="sf-body" class="list-body"></div>
   </div>
 </div>
 
@@ -1015,7 +1066,7 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208bs" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208bt" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
