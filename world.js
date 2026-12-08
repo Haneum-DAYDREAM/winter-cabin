@@ -2604,6 +2604,78 @@ function createSticker(data) {
     miniStar.position.set(RW / 2 - 1.2, 2.9, -3.4);
     room.add(miniStar);
 
+    // 천장 샹들리에 3개
+    for (const cx of [-13, 0, 13]) {
+      const chGrp = new THREE.Group();
+      chGrp.position.set(cx, RH - 0.4, 0);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.0, 8), rGoldMat);
+      rod.position.y = -1.0; chGrp.add(rod);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.08, 8, 24), rGoldMat);
+      ring.rotation.x = Math.PI / 2; ring.position.y = -2.0; chGrp.add(ring);
+      for (let b = 0; b < 8; b++) {
+        const ba = (b / 8) * Math.PI * 2;
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfff0b8 }));
+        bulb.position.set(Math.cos(ba) * 1.5, -1.85, Math.sin(ba) * 1.5);
+        chGrp.add(bulb);
+      }
+      room.add(chGrp);
+    }
+
+    // 북쪽 벽 책장 2개 (벽난로 양옆)
+    for (const bx of [-16.5, 16.5]) {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(4.2, 5.2, 1.0), rTrimMat);
+      shelf.position.set(bx, 2.6, -RD / 2 + 0.65);
+      room.add(shelf);
+      const bookCols = [0xc9424b, 0x3b78b5, 0xe8b948, 0x3e8c5e, 0xf2e4cf];
+      for (let row = 0; row < 4; row++) {
+        for (let k = 0; k < 7; k++) {
+          const bk = new THREE.Mesh(
+            new THREE.BoxGeometry(0.42, 0.72 + (k % 3) * 0.12, 0.65),
+            new THREE.MeshStandardMaterial({ color: bookCols[(row + k) % bookCols.length], roughness: 0.75 })
+          );
+          bk.position.set(bx - 1.5 + k * 0.5, 0.8 + row * 1.15, -RD / 2 + 0.85);
+          room.add(bk);
+        }
+      }
+    }
+
+    // 왼쪽 앞 그랜드 피아노 코너 (-18.5, 12.5)
+    const piano = new THREE.Group();
+    piano.position.set(-18.5, 0, 12.5);
+    piano.rotation.y = 0.55;
+    const pBody = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.7, 2.6), new THREE.MeshStandardMaterial({ color: 0x16141a, roughness: 0.25, metalness: 0.3 }));
+    pBody.position.y = 1.25; piano.add(pBody);
+    const pKeys = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.14, 0.55), rCreamMat);
+    pKeys.position.set(0, 1.2, 1.45); piano.add(pKeys);
+    for (const [lx, lz] of [[-1.4, -1.0], [1.4, -1.0], [0, 1.1]]) {
+      const pLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0x16141a }));
+      pLeg.position.set(lx, 0.6, lz); piano.add(pLeg);
+    }
+    const pBench = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.65, 0.7), rTrimMat);
+    pBench.position.set(0, 0.33, 2.25); piano.add(pBench);
+    room.add(piano);
+
+    // 4개 구석 대형 크리스마스 트리 + 선물 상자
+    const treeCols = [0xd43844, 0x3b78b5, 0xffc64b, 0xe87b9e];
+    for (const [tx, tz] of [[-22.5, -16.5], [22.5, -16.5], [-22.5, 16.5], [22.5, 16.5]]) {
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.35, 1.0, 8), matLog);
+      tr.position.set(tx, 0.5, tz); room.add(tr);
+      for (let lv = 0; lv < 4; lv++) {
+        const cn = new THREE.Mesh(new THREE.ConeGeometry(2.1 - lv * 0.42, 2.1, 10), new THREE.MeshStandardMaterial({ color: 0x1c5934, roughness: 0.85 }));
+        cn.position.set(tx, 1.6 + lv * 1.15, tz); room.add(cn);
+      }
+      const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), rGoldMat);
+      st.position.set(tx, 6.2, tz); room.add(st);
+      for (let g = 0; g < 3; g++) {
+        const gb = new THREE.Mesh(
+          new THREE.BoxGeometry(0.75, 0.65, 0.75),
+          new THREE.MeshStandardMaterial({ color: treeCols[(g + (tx > 0 ? 1 : 0)) % 4], roughness: 0.6 })
+        );
+        gb.position.set(tx + (g - 1) * 1.1, 0.33, tz + (tz > 0 ? -1.4 : 1.4));
+        room.add(gb);
+      }
+    }
+
     // 남쪽 벽: 나가기 문
     const rDoor = new THREE.Mesh(new THREE.BoxGeometry(1.65, 3.1, 0.16), rTrimMat);
     rDoor.position.set(0, 1.55, RD / 2 - 0.14);
@@ -2615,10 +2687,14 @@ function createSticker(data) {
     // 한음이 인스타 사진 액자 4개 (벽난로 좌/우, 침대 위, 소파 위)
     const texLoader = new THREE.TextureLoader();
     const frameSpecs = [
-      { img: './assets/ig_2.jpg', pos: [-10.5, 4.2, -RD / 2 + 0.25], rotY: 0, title: '회색 후드 한음이' },
-      { img: './assets/ig_3.jpg', pos: [10.5, 4.2, -RD / 2 + 0.25], rotY: 0, title: '스트라이프 셔츠 브이' },
-      { img: './assets/ig_4.jpg', pos: [-RW / 2 + 0.25, 4.2, -2.0], rotY: Math.PI / 2, title: '블랙 자켓 셀카' },
-      { img: './assets/ig_5.jpg', pos: [RW / 2 - 0.25, 4.2, -0.5], rotY: -Math.PI / 2, title: '햇살 니트 셀카' },
+      { img: './assets/ig_2.jpg', pos: [-9.0, 4.3, -RD / 2 + 0.25], rotY: 0, title: '회색 후드 한음이' },
+      { img: './assets/ig_3.jpg', pos: [9.0, 4.3, -RD / 2 + 0.25], rotY: 0, title: '스트라이프 셔츠 브이' },
+      { img: './assets/ig_4.jpg', pos: [-RW / 2 + 0.25, 4.3, -6.5], rotY: Math.PI / 2, title: '블랙 자켓 셀카' },
+      { img: './assets/ig_5.jpg', pos: [-RW / 2 + 0.25, 4.3, 6.5], rotY: Math.PI / 2, title: '햇살 니트 셀카' },
+      { img: './assets/ig_6.jpg', pos: [RW / 2 - 0.25, 4.3, -6.5], rotY: -Math.PI / 2, title: '포근한 한음이' },
+      { img: './assets/ig_7.jpg', pos: [RW / 2 - 0.25, 4.3, 6.5], rotY: -Math.PI / 2, title: '헤드폰 한음이' },
+      { img: './assets/ig_8.jpg', pos: [-11.5, 4.3, RD / 2 - 0.25], rotY: Math.PI, title: '투데이 한음이' },
+      { img: './assets/ig_9.jpg', pos: [11.5, 4.3, RD / 2 - 0.25], rotY: Math.PI, title: '마이룸 한음이' },
     ];
     frameSpecs.forEach((fs, idx) => {
       const fg = new THREE.Group();

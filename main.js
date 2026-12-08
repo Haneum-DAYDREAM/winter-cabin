@@ -3872,6 +3872,7 @@ function updateContextUI() {
         state.roomPose = null;
         deer.root.rotation.x = 0;
         deer.root.rotation.z = 0;
+        deer.root.scale.set(1, 1, 1);
         toast('일어났어요!');
         updateContextUI();
         return;
@@ -4098,7 +4099,7 @@ function updatePlayer(dt, t) {
   let mz = fz * (-iy) + rz * ix;
   const ml = Math.hypot(mx, mz);
   player.moving = ml > 0.06;
-  if (player.moving && state.roomPose) { state.roomPose = null; deer.root.rotation.x = 0; }
+  if (player.moving && state.roomPose) { state.roomPose = null; deer.root.rotation.x = 0; deer.root.scale.set(1, 1, 1); }
   if (player.moving) {
     mx /= ml; mz /= ml;
     player.targetYaw = Math.atan2(mx, mz);
@@ -4140,12 +4141,14 @@ function updatePlayer(dt, t) {
     player.baseY = world.roomOriginY + 0.85;
     deer.root.rotation.x = -Math.PI / 2;
   } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'chair')) {
-    player.baseY = world.roomOriginY + 0.56;
-    deer.root.rotation.x = 0;
+    player.baseY = world.roomOriginY + 0.46;
+    deer.root.scale.set(1.04, 0.74, 1.04);
+    deer.root.rotation.x = -0.16;
   } else {
     const onStage = state.inCabin && world.danceStagePos && dist2(player.pos, world.danceStagePos) < 4.5;
     player.baseY = state.inCabin ? (world.roomOriginY + (onStage ? 0.26 : 0.04)) : groundHeight(player.pos.x, player.pos.z);
     if (deer.root.rotation.x !== 0) deer.root.rotation.x = 0;
+    if (deer.root.scale.y !== 1) deer.root.scale.set(1, 1, 1);
     if (onStage) {
       if (!dance.active) {
         dance.active = true;
@@ -5811,6 +5814,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     state.inCabin = false;
     state.roomPose = null;
     deer.root.rotation.x = 0;
+    deer.root.scale.set(1, 1, 1);
     const dp = world.cabinDoorPos || new THREE.Vector3(-14, groundHeight(-14, -13), -13);
     player.pos.set(dp.x, groundHeight(dp.x, dp.z), dp.z);
     player.baseY = player.pos.y;
