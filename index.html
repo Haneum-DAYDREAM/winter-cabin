@@ -117,7 +117,7 @@
   /* ---------------- 한 줄 채팅 입력 ---------------- */
   .chat-bar{
     position:absolute; left:14px; bottom:calc(var(--safe-b) + 150px);
-    width:min(224px, calc(100vw - 176px));
+    width:min(206px, calc(100vw - 196px));
     display:flex; align-items:center; gap:5px;
     padding:4px 5px 4px 11px; border-radius:999px;
     background:linear-gradient(180deg, rgba(16,28,46,.82), rgba(8,16,30,.74));
@@ -130,8 +130,8 @@
   .chat-input{
     flex:1 1 auto; min-width:0; width:100%;
     border:0; outline:0; background:transparent;
-    color:#f3f7ff; font-family:var(--ui); font-size:12.5px; line-height:1.25;
-    padding:4px 0;
+    color:#f3f7ff; font-family:var(--ui); font-size:16px; line-height:1.2;
+    padding:2px 0;
   }
   .chat-input::placeholder{ color:rgba(215,230,250,.62); }
   .chat-send{
@@ -986,6 +986,6 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208ao" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208ap" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 </body>
 </html>

@@ -69,6 +69,9 @@ function sendChatMsg() {
   chatInput.value = '';
   chatInput.blur();
 }
+if (chatInput) {
+  chatInput.addEventListener('blur', () => { window.scrollTo(0, 0); });
+}
 if (chatBar) {
   chatBar.addEventListener('submit', (e) => {
     e.preventDefault();
