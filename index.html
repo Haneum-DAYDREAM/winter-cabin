@@ -811,6 +811,20 @@
   .sf-rec-main{ font-weight:700; line-height:1.35; }
   .sf-rec-win{ color:#b4362c; font-weight:800; }
   .sf-rec-time{ font-size:11px; color:#7a654a; white-space:nowrap; }
+  .sf-invite{
+    position:fixed; top:calc(var(--safe-t) + 56px); left:50%; transform:translateX(-50%);
+    z-index:35; display:none; flex-direction:column; gap:8px; width:min(92vw, 330px);
+    padding:12px 14px; border-radius:16px;
+    background:rgba(12,26,46,.95); border:1.5px solid rgba(135,210,255,.65);
+    color:#f3f8ff; font-family:var(--ui); font-size:13px; text-align:center;
+    box-shadow:0 12px 30px rgba(0,0,0,.55);
+  }
+  .sf-invite.on{ display:flex; }
+  .sf-inv-btns{ display:flex; gap:8px; justify-content:center; }
+  .sf-inv-ok{ flex:1; padding:8px 10px; border-radius:10px; border:none; background:#3b82d6; color:#fff; font-weight:700; cursor:pointer; }
+  .sf-inv-no{ flex:1; padding:8px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.08); color:#dce8f5; cursor:pointer; }
+  .sf-pick{ display:flex; flex-wrap:wrap; gap:6px; padding:0 18px 10px; }
+  .sf-pick-btn{ padding:7px 11px; border-radius:999px; border:1px solid rgba(135,210,255,.45); background:rgba(55,125,205,.24); color:#e8f4ff; font-size:12px; font-weight:600; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -842,6 +856,7 @@
 
   <div id="stick" class="stick"><div class="ring"></div><div id="knob" class="knob"></div></div>
 
+  <div id="sf-invite" class="sf-invite"><div id="sf-inv-msg"></div><div class="sf-inv-btns"><button type="button" id="sf-inv-ok" class="sf-inv-ok">수락</button><button type="button" id="sf-inv-no" class="sf-inv-no">거절</button></div></div>
   <div id="sf-hud" class="sf-hud"><span class="sf-t" id="sf-timer">⏱ 30초</span><span id="sf-score">나 0 : 0 상대</span></div>
   <div id="actions" class="actions">
     <button class="ctx" id="ctx-fire"><span class="emo">🍡</span><span class="lbl">마시멜로 굽기</span></button>
@@ -948,9 +963,10 @@
       <button id="sf-close" class="xbtn" aria-label="닫기">✕</button>
     </div>
     <div class="sf-actions">
-      <button type="button" id="sf-start-btn" class="sf-go">❄️ 30초 대결 시작!</button>
+      <button type="button" id="sf-start-btn" class="sf-go">🤖 눈사람 봇과 30초 연습</button>
       <button type="button" id="sf-move-btn" class="sf-move">📍 대회장 가기</button>
     </div>
+    <div id="sf-pick" class="sf-pick"></div>
     <div id="sf-body" class="list-body"></div>
   </div>
 </div>
@@ -1066,7 +1082,7 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208bt" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208bu" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
