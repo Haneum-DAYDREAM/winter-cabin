@@ -1082,7 +1082,7 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208ce" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208cf" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1098,5 +1098,26 @@
   }, { passive: false, capture: true });
 })();
 </script>
+
+<!-- 축음기 BGM 모드 선택 시트 -->
+<div class="sheet-bg" id="bgm-sheet">
+  <div class="sheet" style="max-width:340px;">
+    <div class="list-head" style="margin-bottom:8px;">
+      <h2>🎶 광장 배경음악 선택</h2>
+      <button class="close" data-close="bgm-sheet" type="button">✕</button>
+    </div>
+    <p class="sub" id="bgm-now" style="margin-bottom:12px;">지금 재생 중: —</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+      <button class="btn pri" id="bgm-mode-haneum" type="button" style="width:100%;text-align:left;">🎤 한음이 노래만 (16곡 30초 이어듣기)</button>
+      <button class="btn sec" id="bgm-mode-carol" type="button" style="width:100%;text-align:left;">🎄 겨울 캐롤만 (오르골·재즈 3곡)</button>
+      <button class="btn sec" id="bgm-mode-mix" type="button" style="width:100%;text-align:left;">✨ 한음이 + 캐롤 믹스 (번갈아 듣기)</button>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn sec" id="bgm-next-btn" type="button" style="flex:1;">⏭️ 다음 곡</button>
+      <button class="btn sec" data-close="bgm-sheet" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
