@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208de';
+} from './world.js?v=20261208df';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208de';
+} from './characters.js?v=20261208df';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -673,11 +673,6 @@ function tapSnowDuckGround(x, y) {
   const p = hit.point;
   if (dk.active) {
     if (dk.prepUntil && Date.now() < dk.prepUntil) return true;
-    const nowMs = Date.now();
-    if (nowMs - (dk.lastSpawnAt || 0) < 350) return true;
-    const myTeamCount = (world.gameDucks || []).filter((d) => (!d.matchId || d.matchId === dk.matchId) && d.team === dk.myTeam).length;
-    if (myTeamCount >= 16) { toast('우리 팀 눈오리는 최대 16마리까지! 상대 눈오리를 눌러 지워 보세요 🐥', 1500); return true; }
-    dk.lastSpawnAt = nowMs;
     const gid = `${myId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const rot = Math.random() * Math.PI * 2;
     world.spawnGameDuck(gid, p.x, p.z, dk.myTeam, rot, dk.matchId);
@@ -6093,3 +6088,11 @@ document.getElementById('dk-join2v2-btn')?.addEventListener('click', () => {
 document.getElementById('dk-start2v2-btn')?.addEventListener('click', () => {
   launch2v2Match();
 });
+
+setInterval(() => {
+  if (!dk.active && world.gameDucks && world.gameDucks.length) {
+    const cutoff = Date.now() - 35000;
+    const stale = world.gameDucks.filter((d) => (d.createdAt || 0) < cutoff);
+    if (stale.length) world.clearGameDucks();
+  }
+}, 5000);
