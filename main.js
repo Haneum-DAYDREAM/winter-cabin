@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ct';
+} from './world.js?v=20261208cu';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ct';
+} from './characters.js?v=20261208cu';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -181,6 +181,13 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
+renderer.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  toast('화면을 다시 불러오는 중이에요... 잠시만요! ❄️', 2500);
+});
+window.addEventListener('pagehide', () => {
+  try { renderer.dispose(); } catch {}
+});
 const QS = new URLSearchParams(location.search);
 const NO_SHADOW = QS.get('noshadow') === '1';
 const SKIP = new Set((QS.get('skip') || '').split(',').filter(Boolean));
