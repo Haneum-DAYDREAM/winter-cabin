@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208cw';
+} from './world.js?v=20261208cx';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208cw';
+} from './characters.js?v=20261208cx';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -5493,6 +5493,7 @@ const sfPickEl = document.getElementById('sf-pick');
 const sfInviteEl = document.getElementById('sf-invite');
 const sfInvMsg = document.getElementById('sf-inv-msg');
 const sfInvOk = document.getElementById('sf-inv-ok');
+const sfInvMid = document.getElementById('sf-inv-mid');
 const sfInvNo = document.getElementById('sf-inv-no');
 
 const SF_LS_KEY = 'haneum_snowfight_records_v1';
