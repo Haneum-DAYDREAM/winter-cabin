@@ -1403,7 +1403,7 @@ function buildMySnowman() {
   const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
   const x = player.pos.x + fx * 2.1;
   const z = player.pos.z + fz * 2.1;
-  const rot = player.yaw + Math.PI;
+  const rot = player.yaw;
   const scarf = SCARF_COLORS[myStyleState.scarf];
   snowCount -= SNOW_MAX;
   paintSnow();
@@ -1671,7 +1671,7 @@ function updateRide(dt) {
   }
 
   // 조향 — 속도와 상관없이 즉각적이고 안정적으로 (약 2.4 rad/s)
-  ride.yaw += ride.turn * 2.4 * dt;
+  ride.yaw -= ride.turn * 2.4 * dt;
 
   // 광장 경계 — 밖으로 향할 때만 안쪽으로 부드럽게 돌린다
   let hx = Math.sin(ride.yaw), hz = Math.cos(ride.yaw);
