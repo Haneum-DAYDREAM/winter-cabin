@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208cp';
+} from './world.js?v=20261208cq';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208cp';
+} from './characters.js?v=20261208cq';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -2049,7 +2049,7 @@ HANEUM_TRACKS.forEach((t, i) => {
   MIX_TRACKS.push(t);
   MIX_TRACKS.push(CAROL_TRACKS[i % CAROL_TRACKS.length]);
 });
-let bgmMode = localStorage.getItem('wc_bgm_mode') || 'haneum';
+let bgmMode = localStorage.getItem('wc_bgm_mode') === 'carol' ? 'carol' : 'haneum';
 function getActiveTracks() {
   if (bgmMode === 'carol') return CAROL_TRACKS;
   return HANEUM_TRACKS;
@@ -2124,7 +2124,7 @@ function setMusic(on, isAuto = false) {
 function paintSound() {
   btnSound.textContent = musicOn ? '🔊' : '🔇';
   btnSound.classList.toggle('off', !musicOn);
-  if (ctxMusic) ctxMusic.querySelector('.lbl').textContent = musicOn ? '다음 브금 🎶' : '축음기 켜기';
+  if (ctxMusic) ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
 }
 
 function nextBgmTrack(showToast = true) {
@@ -3787,7 +3787,7 @@ function updateContextUI() {
   if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
   if (nearMusic && free) {
     ctxMusic.classList.add('show');
-    ctxMusic.querySelector('.lbl').textContent = musicOn ? '음악 끄기' : '축음기 켜기';
+    ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
   } else hideContext(ctxMusic);
 }
 
