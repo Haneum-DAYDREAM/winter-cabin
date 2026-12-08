@@ -600,16 +600,17 @@ export function buildPet(style) {
     tail.add(t);
     ball(0.085, matLight, 0, 0.3, -0.2, tail, 12);
   } else if (tailKind === 'mouse') {
-    const seg = [
-      [0, 0.03, 0.02, 0.076],
-      [0, 0.09, -0.06, 0.072],
-      [0.02, 0.20, -0.14, 0.066],
-      [0.05, 0.33, -0.21, 0.058],
-      [0.08, 0.45, -0.27, 0.050],
-      [0.11, 0.54, -0.32, 0.044],
-    ];
-    seg.forEach(([x, y, z, r]) => ball(r, matBody, x, y, z, tail, 12));
-    ball(0.046, matPink, 0.13, 0.59, -0.35, tail, 10);
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.02, 0.12),
+      new THREE.Vector3(0, 0.06, -0.02),
+      new THREE.Vector3(0.02, 0.20, -0.14),
+      new THREE.Vector3(0.06, 0.38, -0.24),
+      new THREE.Vector3(0.11, 0.56, -0.33),
+    ]);
+    const t = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.066, 12, false), matBody);
+    t.castShadow = true;
+    tail.add(t);
+    ball(0.068, matPink, 0.11, 0.56, -0.33, tail, 12);
   } else {
     const b = ball(0.115, matLight, 0, 0.02, -0.02, tail, 12);
     b.scale.set(1, 1, 0.78);
