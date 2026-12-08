@@ -2309,20 +2309,23 @@ function createSticker(data) {
     ceil.position.set(0, RH, 0);
     room.add(ceil);
 
-    const wallN = new THREE.Mesh(new THREE.BoxGeometry(RW, RH, 0.28), rWallMat);
+    const wallN = new THREE.Mesh(new THREE.PlaneGeometry(RW, RH), rWallMat);
     wallN.position.set(0, RH / 2, -RD / 2);
     room.add(wallN);
 
-    const wallS = new THREE.Mesh(new THREE.BoxGeometry(RW, RH, 0.28), rWallMat);
+    const wallS = new THREE.Mesh(new THREE.PlaneGeometry(RW, RH), rWallMat);
     wallS.position.set(0, RH / 2, RD / 2);
+    wallS.rotation.y = Math.PI;
     room.add(wallS);
 
-    const wallW = new THREE.Mesh(new THREE.BoxGeometry(0.28, RH, RD), rWallMat);
+    const wallW = new THREE.Mesh(new THREE.PlaneGeometry(RD, RH), rWallMat);
     wallW.position.set(-RW / 2, RH / 2, 0);
+    wallW.rotation.y = Math.PI / 2;
     room.add(wallW);
 
-    const wallE = new THREE.Mesh(new THREE.BoxGeometry(0.28, RH, RD), rWallMat);
+    const wallE = new THREE.Mesh(new THREE.PlaneGeometry(RD, RH), rWallMat);
     wallE.position.set(RW / 2, RH / 2, 0);
+    wallE.rotation.y = -Math.PI / 2;
     room.add(wallE);
 
     // 홀 전체 바닥을 감싸는 대형 양탄자
