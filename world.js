@@ -1509,6 +1509,72 @@ export function buildWorld(scene, renderer) {
     radius: 5.6 * TREE2_GROW,
   };
 
+
+function createSticker(data) {
+  const grp = new THREE.Group();
+  const c = document.createElement('canvas');
+  c.width = c.height = 160;
+  const ctx = c.getContext('2d');
+  const cx = 80, cy = 80;
+  const colMap = {
+    gold: '#ffd65c', red: '#ff5d6c', pink: '#ff96c0',
+    sky: '#76d1ff', mint: '#7ce8be', silver: '#e8f1ff',
+  };
+  const fillCol = colMap[data.color] || '#ff96c0';
+  const shape = data.shape || 'star';
+  const emojiMap = { star: '⭐', ribbon: '🩷', candy: '🍭', snow: '❄️', bell: '🔔', ball: '✨' };
+  const sym = emojiMap[shape] || '⭐';
+
+  // 하얀 다꾸 스티커 외곽선 + 파스텔 배경
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.22)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 3;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 56, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, 48, 0, Math.PI * 2);
+  ctx.fillStyle = fillCol;
+  ctx.globalAlpha = 0.28;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // 글리터 옵션이면 작은 반짝이 점 추가
+  if (data.pattern === 'glitter') {
+    ctx.fillStyle = '#ffffff';
+    for (const [sx, sy, sr] of [[42, 46, 4], [116, 48, 3.5], [112, 114, 4], [46, 112, 3]]) {
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  ctx.font = '68px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(sym, cx, cy + 4);
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshBasicMaterial({
+    map: t, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -2,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.56), mat);
+  grp.add(mesh);
+  const hit = new THREE.Mesh(
+    new THREE.SphereGeometry(0.34, 8, 6),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  grp.add(hit);
+  grp.userData.ornament = data;
+  grp.userData.hit = hit;
+  grp.userData.phase = Math.random() * Math.PI * 2;
+  return grp;
+}
+
   const GIANT_SLOTS_MAX = 40;
   const ALL_SLOTS_MAX = TOTAL_SLOTS + GIANT_SLOTS_MAX;
   world.addOrnament = (data, slotIndex, animate) => {
@@ -1526,21 +1592,21 @@ export function buildWorld(scene, renderer) {
       : (onSecond ? slots2[idx - SLOT_COUNT] : slots[idx]);
     const targetLayer = onGiant ? world.giantSnowman.layer : (onSecond ? ornamentLayer2 : ornamentLayer);
     const targetTreePos = onGiant ? world.giantSnowman.pos : (onSecond ? world.tree2.pos : world.tree.pos);
-    const g = createOrnament({ ...data, slot_index: idx }, glowTex);
+    const g = onGiant ? createSticker({ ...data, slot_index: idx }) : createOrnament({ ...data, slot_index: idx }, glowTex);
     // 안쪽을 향해 살짝 기울여 매달기
     const a = Math.atan2(p.z, p.x);
     g.position.set(p.x, p.y, p.z);
-    g.rotation.y = -a + Math.PI / 2;
-    g.rotation.z = Math.sin(a) * 0.12;
+    if (onGiant) {
+      g.rotation.y = Math.atan2(p.x, p.z);
+      g.rotation.z = (Math.random() - 0.5) * 0.24;
+      g.scale.setScalar(1.0);
+    } else {
+      g.rotation.y = -a + Math.PI / 2;
+      g.rotation.z = Math.sin(a) * 0.12;
+    }
     g.userData.baseZ = g.rotation.z;
     g.userData.baseRotY = g.rotation.y;
     targetLayer.add(g);
-
-    if (onGiant) {
-      g.scale.set(ORN_SCALE * 1.12, ORN_SCALE * 1.12, ORN_SCALE * 0.58);
-      g.rotation.z = 0;
-      g.userData.baseZ = 0;
-    }
     /* 가지에 거는 쇠고리/끈 — 왕눈사람에는 스티커처럼 끈 없이 붙는다 */
     if (!onGiant) {
     const inw = 0.9;
@@ -2356,7 +2422,7 @@ export function buildWorld(scene, renderer) {
       const t = (idx + 0.5) / cnt;
       const a = -0.35 + (idx * 2.399963) % (Math.PI * 2);
       const y = onHead ? lerp(4.85, 6.20, t) : lerp(1.30, 3.60, t);
-      const r = onHead ? 1.88 : lerp(2.42, 2.05, t);
+      const r = onHead ? 1.92 : lerp(2.48, 2.08, t);
       giantSlots.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
     }
     world.giantSnowman = {
