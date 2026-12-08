@@ -1631,9 +1631,10 @@ function createSticker(data) {
     const a = Math.atan2(p.z, p.x);
     g.position.set(p.x, p.y, p.z);
     if (onGiant) {
-      g.rotation.y = Math.atan2(p.x, p.z);
-      g.rotation.z = (Math.random() - 0.5) * 0.24;
-      g.scale.setScalar(1.0);
+      const nrm = p.normal || new THREE.Vector3(p.x, 0, p.z).normalize();
+      g.lookAt(p.clone().add(nrm));
+      g.rotateZ((Math.random() - 0.5) * 0.28);
+      g.scale.setScalar(0.86);
     } else {
       g.rotation.y = -a + Math.PI / 2;
       g.rotation.z = Math.sin(a) * 0.12;
@@ -1675,6 +1676,7 @@ function createSticker(data) {
       hit: g.userData.hit,
       phase: g.userData.phase,
       born: animate ? performance.now() : 0,
+      onGiant,
     };
     if (g.userData.hit) g.userData.hit.userData.ornamentRec = rec;
     world.tree.ornaments.push(rec);
@@ -2447,17 +2449,45 @@ function createSticker(data) {
     }
     const giantOrnLayer = new THREE.Group();
     giantOrnLayer.position.set(gx, gy, gz);
+    giantOrnLayer.rotation.y = -0.22;
     scene.add(giantOrnLayer);
     const giantSlots = [];
+    const GS = 4.4;
     for (let i = 0; i < 40; i++) {
       const onHead = i >= 26;
       const idx = onHead ? i - 26 : i;
       const cnt = onHead ? 14 : 26;
       const t = (idx + 0.5) / cnt;
-      const a = -0.35 + (idx * 2.399963) % (Math.PI * 2);
-      const y = onHead ? lerp(4.85, 6.20, t) : lerp(1.30, 3.60, t);
-      const r = onHead ? 1.92 : lerp(2.48, 2.08, t);
-      giantSlots.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+      if (!onHead) {
+        // 몸통 타원체(center y=0.48*GS, rx=0.45*1.02*GS, ry=0.45*0.99*GS, rz=0.45*0.96*GS)
+        const phi = lerp(-0.42, 0.22, t);
+        const theta = (idx * 2.399963 + 0.4) % (Math.PI * 2);
+        const nx = Math.cos(phi) * Math.cos(theta);
+        const ny = Math.sin(phi);
+        const nz = Math.cos(phi) * Math.sin(theta);
+        const v = new THREE.Vector3(
+          nx * (0.45 * 1.02 * GS + 0.03),
+          0.48 * GS + ny * (0.45 * 0.99 * GS + 0.03),
+          nz * (0.45 * 0.96 * GS + 0.03)
+        );
+        v.normal = new THREE.Vector3(nx, ny, nz).normalize();
+        giantSlots.push(v);
+      } else {
+        // 머리 타원체 — 얼굴 정면(theta≈PI/2 근처)은 피해서 양 볼·이마·옆뒤 배치
+        const phi = lerp(-0.20, 0.42, t);
+        const rawA = (idx * 2.399963) % (Math.PI * 1.45);
+        const theta = Math.PI * 0.78 + rawA; // 정면(+Z, PI/2)을 피한 260도 호
+        const nx = Math.cos(phi) * Math.cos(theta);
+        const ny = Math.sin(phi);
+        const nz = Math.cos(phi) * Math.sin(theta);
+        const v = new THREE.Vector3(
+          nx * (0.58 * 1.02 * GS + 0.03),
+          1.20 * GS + ny * (0.58 * 0.98 * GS + 0.03),
+          nz * (0.58 * 1.00 * GS + 0.03)
+        );
+        v.normal = new THREE.Vector3(nx, ny, nz).normalize();
+        giantSlots.push(v);
+      }
     }
     world.giantSnowman = {
       group: giant,
