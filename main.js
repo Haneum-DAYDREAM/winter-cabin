@@ -14,6 +14,25 @@ if (typeof document !== 'undefined') {
     }
     lastTapAt = t;
   }, { passive: false });
+
+  function resetViewportZoom() {
+    try {
+      const vp = document.querySelector('meta[name="viewport"]');
+      if (vp) {
+        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+      }
+      window.scrollTo(0, 0);
+      if (document.documentElement) document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+    } catch {}
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      if (window.visualViewport.scale > 1.02) {
+        setTimeout(resetViewportZoom, 40);
+      }
+    });
+  }
 }
 
 /*
@@ -29,7 +48,7 @@ import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208az';
+} from './characters.js?v=20261208ba';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -88,7 +107,7 @@ function sendChatMsg() {
   chatInput.blur();
 }
 if (chatInput) {
-  chatInput.addEventListener('blur', () => { window.scrollTo(0, 0); });
+  chatInput.addEventListener('blur', () => { resetViewportZoom(); setTimeout(resetViewportZoom, 120); });
 }
 if (chatBar) {
   chatBar.addEventListener('submit', (e) => {
