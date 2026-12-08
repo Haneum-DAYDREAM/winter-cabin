@@ -1980,12 +1980,12 @@ function angDiff(a, b) {
 
 /* ------------------------------------------------------------------ 음악 */
 const BGM_TRACKS = [
-  { src: './bgm_minihome.mp3', title: '포근한 겨울 오르골' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2c/a4/1c/2ca41c88-5828-3e29-ce3d-07382155c084/mzaf_9378101650266828387.plus.aac.p.m4a', title: '장한음 - Omnibus (30초)', match: 'omnibus' },
-  { src: './bgm_carol_cozy.mp3', title: '포근한 크리스마스 재즈' },
+  { src: './bgm_minihome.mp3', title: '포근한 겨울 오르골' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ad/12/7b/ad127bfa-0a87-a60f-137d-a3b8a369ee77/mzaf_6441890773825497956.plus.aac.p.m4a', title: '장한음 - i&i (30초)', match: 'i&i' },
-  { src: './bgm_carol_warm.mp3', title: '따뜻한 겨울 오르골 캐롤' },
+  { src: './bgm_carol_cozy.mp3', title: '포근한 크리스마스 재즈' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/78/f4/cb/78f4cbff-6367-e16a-f5eb-6a8281416c8f/mzaf_3231513262977394955.plus.aac.p.m4a', title: '장한음 - 별자리 (30초)', match: 'constellation' },
+  { src: './bgm_carol_warm.mp3', title: '따뜻한 겨울 오르골 캐롤' },
 ];
 (async () => {
   try {
