@@ -17,9 +17,9 @@ export const FUR_TONES = [
 ];
 export const SCARF_COLORS = [0xc84a3e, 0x3d7c60, 0x40699e, 0xd98bb0, 0x8b6bb1, 0xd9a13f];
 export const SCARF_NAMES = ['빨강', '초록', '파랑', '핑크', '보라', '노랑'];
-export const HAT_TYPES = ['none', 'santa', 'beanie', 'earmuff', 'ribbon'];
-export const HAT_NAMES = { none: '민머리', santa: '산타모자', beanie: '방울모자', earmuff: '귀마개', ribbon: '리본' };
-export const HAT_NAMES_DEER = { none: '아기뿔', santa: '산타모자', beanie: '방울모자', earmuff: '귀마개', ribbon: '리본' };
+export const HAT_TYPES = ['none', 'santa', 'beanie', 'earmuff', 'ribbon', 'rudolph'];
+export const HAT_NAMES = { none: '민머리', santa: '산타모자', beanie: '방울모자', earmuff: '귀마개', ribbon: '리본', rudolph: '루돌프 코' };
+export const HAT_NAMES_DEER = { none: '아기뿔', santa: '산타모자', beanie: '방울모자', earmuff: '귀마개', ribbon: '리본', rudolph: '루돌프 코' };
 
 export function randomStyle(species) {
   return {
@@ -410,8 +410,16 @@ export function buildPet(style) {
         ? { r: 0.05, color: 0x3a2a20, y: -0.115, z: 0.61, sy: 0.8 }
         : { r: 0.032, color: 0xf19aa8, y: -0.115, z: 0.625, sy: 0.85 };
   const noseMat = new THREE.MeshStandardMaterial({ color: noseSpec.color, roughness: 0.35, metalness: 0.02 });
-  const noseBall = ball(noseSpec.r, noseMat, 0, noseSpec.y, noseSpec.z, head, 14);
-  noseBall.scale.set(1.25, noseSpec.sy, 0.7);
+  const isRudolph = hatType === 'rudolph';
+  const rudolphMat = isRudolph
+    ? new THREE.MeshStandardMaterial({ color: 0xe6202a, emissive: 0xd91824, emissiveIntensity: 0.68, roughness: 0.22, metalness: 0.05 })
+    : noseMat;
+  const noseBall = ball(isRudolph ? 0.088 : noseSpec.r, rudolphMat, 0, isRudolph ? -0.105 : noseSpec.y, isRudolph ? 0.635 : noseSpec.z, head, 16);
+  noseBall.scale.set(isRudolph ? 1.05 : 1.25, isRudolph ? 1.0 : noseSpec.sy, isRudolph ? 1.0 : 0.7);
+  if (isRudolph) {
+    const ng = ball(0.022, new THREE.MeshBasicMaterial({ color: 0xffd6d8 }), -0.028, -0.075, 0.705, head, 8);
+    ng.castShadow = false;
+  }
 
   let tailKind = 'deer';
 
