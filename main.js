@@ -1480,7 +1480,7 @@ function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
 const LS_SNOWMEN = 'wc_my_snowmen_v1';
 const LS_DUCKS = 'wc_my_snowducks_v1';
 const LS_MAX = 40;
-const SNOW_TTL_MS = 6 * 60 * 60 * 1000;
+const SNOW_TTL_MS = 8 * 60 * 60 * 1000;
 
 /* 기기별 영구 식별자 — 서버에 올라간 눈사람이 '내 것'인지 알아보는 데 쓴다 */
 const LS_OWNER = 'wc_owner_id_v1';
