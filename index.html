@@ -62,7 +62,7 @@
   .topleft{ display:flex; align-items:center; gap:6px; flex:0 0 auto; min-width:0; }
   a.iconbtn{ text-decoration:none; }
   .homebtn{ color:#ffe9bf; }
-  .topright{ display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+  .topright{ display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:6px; flex:1 1 auto; min-width:0; }
   .pill{
     display:flex; align-items:center; gap:4px; flex:0 0 auto;
     padding:7px 10px 8px; border-radius:999px; border:1px solid rgba(190,224,210,.22);
@@ -80,14 +80,14 @@
 
   /* 좁은 화면 — 상단 버튼이 오른쪽으로 넘치지 않게 */
   @media (max-width: 430px){
-    .topbar{ left:8px; right:8px; gap:4px; }
-    .topleft{ gap:4px; }
-    .brand{ padding:5px 8px 6px; font-size:11px; gap:4px; }
-    .brand .tree{ font-size:12.5px; }
-    .topright{ gap:3.5px; }
-    .pill{ padding:5px 7px 6px; gap:2.5px; font-size:10.5px; }
-    .pill b{ font-size:12px; }
-    .topbar .iconbtn{ width:30px; height:30px; font-size:14px; }
+    .topbar{ left:6px; right:6px; gap:3px; flex-wrap:wrap; }
+    .topleft{ gap:3px; }
+    .brand{ padding:4px 7px; font-size:10.5px; gap:3px; }
+    .brand .tree{ font-size:12px; }
+    .topright{ gap:3px; }
+    .pill{ padding:4px 6px; gap:2px; font-size:10px; }
+    .pill b{ font-size:11px; }
+    .topbar .iconbtn{ width:27px; height:27px; font-size:13px; }
   }
   @media (max-width: 350px){
     .brand .btxt{ display:none; }
@@ -1082,7 +1082,7 @@
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208cg" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208ch" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
