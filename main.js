@@ -4582,7 +4582,9 @@ async function savePhoto(mode) {
       toast('이 브라우저에서는 공유가 안 돼요. 사진 저장으로 내려받아 주세요.', 2600);
       return;
     }
-    if (canShareFile) {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '')
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (canShareFile && (mode === 'share' || isIOS)) {
       try {
         await navigator.share({ files, title: PHOTO_CFG.shareTitle });
         return;                                      // 공유 시트에서 저장/전송 완료
@@ -4592,7 +4594,11 @@ async function savePhoto(mode) {
         }
       }
     }
-    if (!downloadPhoto(blob)) toast('사진을 저장하지 못했어요', 2200);
+    if (downloadPhoto(blob)) {
+      if (mode === 'save') toast('사진을 저장했어요!', 2000);
+    } else {
+      toast('사진을 저장하지 못했어요', 2200);
+    }
   } finally {
     photoSavingNow = false;
   }
