@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208bu';
+} from './world.js?v=20261208bv';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208bu';
+} from './characters.js?v=20261208bv';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -3195,6 +3195,13 @@ function handleRt(msg) {
       startDuel(p.fromId, p.fromNick || '밤비즈', true, p.endsAt || (Date.now() + 30000));
     } else if (ev === 'sf_decline' && p.toId === myId) {
       toast(`❄️ ${p.fromNick || '상대'}님이 지금은 대결이 어렵대요!`, 2600);
+    } else if (ev === 'sf_result' && p.player_a && p.player_b) {
+      const local = loadSfLocal();
+      local.unshift(p);
+      saveSfLocal(local);
+      sfRecords = local;
+      paintSfBoard();
+      toast(`🏆 1:1 결과: ${p.player_a} ${p.score_a} : ${p.score_b} ${p.player_b} — ${p.winner}`, 3800);
     } else if (ev === 'sf_hit' && p.toId === myId && p.fromId === sf.oppId) {
       if (sf.active) sfOnHit(p.fromId, sf.oppNick, myId, myNick);
     } else if (ev === 'bye' && p.id != null) {
@@ -5497,7 +5504,10 @@ function finishSnowfight() {
     winner,
     created_at: new Date().toISOString(),
   };
-  if (sf.isHost || sf.oppId === '__bot__') {
+  if (sf.isHost && sf.oppId !== '__bot__') {
+    saveSfRecord(rec);
+    broadcast('sf_result', rec);
+  } else if (sf.oppId === '__bot__') {
     saveSfRecord(rec);
   } else {
     setTimeout(fetchSfRecords, 800);
