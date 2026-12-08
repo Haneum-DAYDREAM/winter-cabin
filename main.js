@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208dh';
+} from './world.js?v=20261208di';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208dh';
+} from './characters.js?v=20261208di';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -5921,6 +5921,19 @@ function startDuckWar({ matchId, mode, teams, names, isHost, isBot = false, aren
     paintDkHud();
   }, 2000);
 }
+function showDkResultBanner(winner, pink, sky) {
+  const b = document.getElementById('dk-rule-banner');
+  const title = document.getElementById('dk-rule-title');
+  const team = document.getElementById('dk-rule-team');
+  if (!b || !title || !team) return;
+  title.textContent = '📣 삑—! 눈오리 대결 종료!';
+  team.innerHTML = `<div style="font-size:17px;font-weight:800;color:#ffd782;margin:4px 0;">🏆 ${escapeHtml(winner)}</div><div style="font-size:14px;color:#fff;">🌸 ${pink}마리  vs  ${sky}마리 🩵</div>`;
+  b.style.display = 'block';
+  setTimeout(() => {
+    b.style.display = 'none';
+    title.textContent = '🐥 눈오리 땅따먹기 시작!';
+  }, 4000);
+}
 function finishDuckWar() {
   if (!dk.active) return;
   const { pink, sky } = getDkCounts();
@@ -5929,6 +5942,7 @@ function finishDuckWar() {
   if (world.clearGameDucks) world.clearGameDucks(dk.matchId);
   broadcast('dk_end', { matchId: dk.matchId, arenaNo: dk.arenaNo || 1 });
   paintDkHud();
+  playWhistleSfx();
   const pinkNames = Object.keys(dk.teams).filter((id) => dk.teams[id] === 'pink').map((id) => dk.names[id] || '밤비').join(', ');
   const skyNames = Object.keys(dk.teams).filter((id) => dk.teams[id] === 'sky').map((id) => dk.names[id] || '밤비').join(', ');
   const winner = pink > sky ? `🌸 분홍팀(${pinkNames || '분홍'}) 승!` : sky > pink ? `🩵 하늘팀(${skyNames || '하늘'}) 승!` : '무승부!';
@@ -5941,6 +5955,7 @@ function finishDuckWar() {
     winner,
     created_at: new Date().toISOString(),
   };
+  showDkResultBanner(winner, pink, sky);
   toast(`🐥 종료! 🌸 ${pink} : ${sky} 🩵 — ${winner} (눈오리 삭제 완료)`, 4000);
   if (dk.isHost) {
     saveDkRecord(rec);
