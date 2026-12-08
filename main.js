@@ -1871,6 +1871,7 @@ function startSled() {
   ride.turn = 0;
   ride.flatT = 0;
   ride.flyT = 0;
+  ride.boostT = 0;
   ride.flyMax = 3.0;
   ride.yaw = s.homeRot;
   ride.dir.set(Math.sin(ride.yaw), 0, Math.cos(ride.yaw)).normalize();
@@ -1893,6 +1894,7 @@ function endSled() {
   state.mode = 'walk';
   ride.turn = 0;
   ride.flyT = 0;
+  ride.boostT = 0;
   actionsEl.classList.remove('riding');
   deer.root.rotation.z = 0;
   player.pos.y = groundHeight(player.pos.x, player.pos.z);
@@ -1976,8 +1978,14 @@ function updateRide(dt) {
   const warm = clamp(ride.time / 1.1, 0, 1);
   const easeW = warm * warm * (3 - 2 * warm);
   const push = 0.5 + 2.6 * easeW;
-  ride.speed += (-slopeAlong * 16 * (0.3 + 0.7 * easeW) + push - ride.speed * 0.95) * dt;
-  ride.speed = clamp(ride.speed, 1.2, 8.0);
+  if ((ride.boostT || 0) > 0) {
+    ride.boostT = Math.max(0, ride.boostT - dt);
+    ride.speed += 14 * dt;
+    ride.speed = clamp(ride.speed, 1.2, 13.5);
+  } else {
+    ride.speed += (-slopeAlong * 16 * (0.3 + 0.7 * easeW) + push - ride.speed * 0.95) * dt;
+    ride.speed = clamp(ride.speed, 1.2, 8.0);
+  }
 
   player.pos.x += hx * ride.speed * dt;
   player.pos.z += hz * ride.speed * dt;
@@ -4032,7 +4040,8 @@ function doJump() {
     if ((ride.flyT || 0) > 0) return;
     ride.flyT = 3.0;
     ride.flyMax = 3.0;
-    ride.speed = Math.max(ride.speed, 6.2);
+    ride.boostT = 1.6;
+    ride.speed = Math.max(ride.speed, 11.5);
     playStepSfx(1.55);
     burst(player.pos.clone(), 16, 2.4, 2.8);
     if (!ride.shownFlyBubble) {
