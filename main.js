@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ec';
+} from './world.js?v=20261208ed';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ec';
+} from './characters.js?v=20261208ed';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -3876,20 +3876,20 @@ function updateContextUI() {
         updateContextUI();
         return;
       }
-      if (world.roomBedPos && dist2(player.pos, world.roomBedPos) < 3.6) {
+      if (world.roomBedPos && dist2(player.pos, world.roomBedPos) < 4.2) {
         state.roomPose = 'bed';
         player.pos.set(world.roomBedPos.x, world.roomOriginY + 0.85, world.roomBedPos.z + 0.15);
         player.baseY = world.roomOriginY + 0.85;
         player.yaw = 0;
         toast('🛏️ 포근한 한음이 침대에 누웠어요');
-      } else if (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 3.6) {
+      } else if (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.2) {
         state.roomPose = 'sofa';
         player.pos.set(world.roomSofaPos.x - 0.1, world.roomOriginY + 0.56, world.roomSofaPos.z);
         player.baseY = world.roomOriginY + 0.56;
         player.yaw = -Math.PI / 2;
         toast('🛋️ 소파에 편하게 앉았어요');
       } else {
-        const ch = nearestRoomChair(2.2);
+        const ch = nearestRoomChair(3.4);
         if (ch) {
           state.roomPose = 'chair';
           player.pos.set(ch.pos.x, world.roomOriginY + 0.54, ch.pos.z);
@@ -3920,15 +3920,15 @@ function updateContextUI() {
       ctxPose.classList.add('show');
       ctxPose.querySelector('.emo').textContent = '🧍';
       ctxPose.querySelector('.lbl').textContent = '일어나기';
-    } else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 3.6) {
+    } else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 4.2) {
       ctxPose.classList.add('show');
       ctxPose.querySelector('.emo').textContent = '🛏️';
       ctxPose.querySelector('.lbl').textContent = '눕기';
-    } else if (state.inCabin && world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 3.6) {
+    } else if (state.inCabin && world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.2) {
       ctxPose.classList.add('show');
       ctxPose.querySelector('.emo').textContent = '🛋️';
       ctxPose.querySelector('.lbl').textContent = '앉기';
-    } else if (state.inCabin && nearestRoomChair(2.2)) {
+    } else if (state.inCabin && nearestRoomChair(3.4)) {
       ctxPose.classList.add('show');
       ctxPose.querySelector('.emo').textContent = '🪑';
       ctxPose.querySelector('.lbl').textContent = '앉기';
