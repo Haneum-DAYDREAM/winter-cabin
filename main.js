@@ -6818,14 +6818,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
         }
       }
     }
-    const candidates = [];
-    for (let i = 0; i < CABIN_PHOTOS.length; i++) if (!used.has(i)) {
-      const w = (CABIN_PHOTOS[i] && String(CABIN_PHOTOS[i].src || '').includes('solo_099')) ? 7 : 1;
-      for (let k = 0; k < w; k++) candidates.push(i);
-    }
-    const nextIdx = candidates.length
-      ? candidates[Math.floor(Math.random() * candidates.length)]
-      : (curIdx + 1) % CABIN_PHOTOS.length;
+    const solo99Idx = CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes('solo_099'));
+    const nextIdx = solo99Idx >= 0 ? solo99Idx : (curIdx + 1) % CABIN_PHOTOS.length;
     applyFramePhoto(frameGroup, nextIdx);
     saveFramePhotos();
     const fi = frameGroup.userData.frameIdx;
