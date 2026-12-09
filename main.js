@@ -1226,14 +1226,6 @@ function updateDance(dt) {
 /* ------------------------------------------------------------------ 눈덩이 */
 const snowballGeo = new THREE.SphereGeometry(0.105, 12, 10);
 const snowballMat = new THREE.MeshStandardMaterial({ color: 0xfcfdff, roughness: 0.55 });
-const goldSnowballMat = new THREE.MeshStandardMaterial({
-  color: 0xffd24c,
-  emissive: 0xff9e00,
-  emissiveIntensity: 0.75,
-  roughness: 0.22,
-  metalness: 0.65,
-});
-let goldSnowUntil = 0;
 const snowballs = [];
 const throwDir = new THREE.Vector3();
 
@@ -1257,18 +1249,16 @@ function throwSnowball() {
   start.y += state.riding ? 1.15 : 0.95;
   start.addScaledVector(throwDir, 0.55);
 
-  const isGold = Date.now() < goldSnowUntil;
   const vel = throwDir.clone().multiplyScalar(state.riding ? 21.0 : 17.5);
-  const mesh = new THREE.Mesh(snowballGeo, isGold ? goldSnowballMat : snowballMat);
+  const mesh = new THREE.Mesh(snowballGeo, snowballMat);
   mesh.position.copy(start);
   mesh.castShadow = true;
   scene.add(mesh);
-  snowballs.push({ mesh, vel, life: 3.2, gold: isGold });
+  snowballs.push({ mesh, vel, life: 3.2 });
   playThrowSfx();
   broadcast('snowball', {
     x: +start.x.toFixed(2), y: +start.y.toFixed(2), z: +start.z.toFixed(2),
     vx: +vel.x.toFixed(2), vy: +vel.y.toFixed(2), vz: +vel.z.toFixed(2),
-    gold: isGold ? 1 : 0,
   });
   if (snowballs.length > 16) {
     const old = snowballs.shift();
@@ -1281,7 +1271,7 @@ function throwSnowball() {
 /* 다른 밤비가 던진 눈뭉치 */
 function spawnRemoteSnowball(p) {
   if (typeof p.x !== 'number' || typeof p.y !== 'number' || typeof p.z !== 'number') return;
-  const mesh = new THREE.Mesh(snowballGeo, p.gold ? goldSnowballMat : snowballMat);
+  const mesh = new THREE.Mesh(snowballGeo, snowballMat);
   mesh.position.set(p.x, p.y, p.z);
   scene.add(mesh);
   snowballs.push({
@@ -3647,20 +3637,8 @@ function handleRt(msg) {
       toast(`🐥 눈오리 결과: 🌸 ${p.score_a} : ${p.score_b} 🩵 — ${p.winner}`, 3800);
     } else if (ev === 'sf_hit' && p.toId === myId && p.fromId === sf.oppId) {
       if (sf.active) sfOnHit(p.fromId, sf.oppNick, myId, myNick);
-    } else if (ev === 'th_start' || ev === 'th_next' || ev === 'th_reseat') {
-      handleThRoundBroadcast(ev, p);
-    } else if (ev === 'th_place') {
-      handleThPlaceBroadcast(p);
-    } else if (ev === 'th_seek') {
-      handleThSeekBroadcast(p);
-    } else if (ev === 'th_found') {
-      handleThFoundBroadcast(p);
-    } else if (ev === 'th_timeout') {
-      handleThTimeoutBroadcast(p);
-    } else if (ev === 'th_opt') {
-      if (p.id) { if (p.out) thOptOutIds.add(p.id); else thOptOutIds.delete(p.id); }
     } else if (ev === 'bye' && p.id != null) {
-      deadIds.add(p.id); roster.delete(p.id); removeAvatar(p.id); paintOnline(); onThParticipantLeft(p.id);
+      deadIds.add(p.id); roster.delete(p.id); removeAvatar(p.id); paintOnline();
     } else if (ev === 'remove' && p.id != null) {
       removeFromTree(p.id);
     } else if (ev === 'snowball') {
@@ -4025,7 +4003,6 @@ function removeAvatar(id) {
   scene.remove(a.root);
   others.delete(id);
   paintOnline();
-  onThParticipantLeft(id);
 }
 
 function clearOthers() {
@@ -5265,7 +5242,6 @@ if (dk.active) {
   updateParticles(dt);
   updateGoldFx(dt);
   updateOthers(dt, elapsed);
-  updateTreasureHunt(dt, elapsed);
   updateContextUI();
   updateCamera(dt);
   world.update(dt, elapsed, player.pos, camera.position);
@@ -5836,7 +5812,6 @@ window.__WT = {
       updateParticles(dt);
       updateGoldFx(dt);
       updateOthers(dt, elapsed);
-      updateTreasureHunt(dt, elapsed);
       updateContextUI();
       updateCamera(dt);
       world.update(dt, elapsed, player.pos, camera.position);
@@ -7291,449 +7266,3 @@ setInterval(() => {
     if (stale.length) world.clearGameDucks();
   }
 }, 5000);
-
-
-/* ------------------------------------------------------------------ 단체 선물상자 숨바꼭질 */
-const thHud = $('th-hud');
-const thRoundEl = $('th-round');
-const thStatusEl = $('th-status');
-const thTimerEl = $('th-timer');
-const thGoldPill = $('th-gold-pill');
-const thSubEl = $('th-sub');
-const thPlaceBtn = $('th-place-btn');
-const thOptBtn = $('th-opt-btn');
-const btnTreasure = $('btn-treasure');
-
-const thOptOutIds = new Set();
-const th = {
-  active: false,
-  gameId: '',
-  hostId: '',
-  round: 1,
-  maxRounds: 3,
-  phase: 'idle', // 'hide' | 'seek' | 'between'
-  phaseEndsAt: 0,
-  seekerId: '',
-  seekerNick: '',
-  optedOut: false,
-  hintShown: false,
-  transitionTimer: null,
-  box: { x: 0, y: 0, z: 0, inCabin: false, hint: '', placed: false },
-};
-
-// 3D 선물상자 + 근처 빛나는 오라
-const thBoxGroup = new THREE.Group();
-thBoxGroup.visible = false;
-{
-  const boxMat = new THREE.MeshStandardMaterial({ color: 0xe63956, roughness: 0.35, metalness: 0.1, emissive: 0x550814, emissiveIntensity: 0.35 });
-  const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.34, 0.44), boxMat);
-  boxMesh.position.y = 0.17;
-  boxMesh.castShadow = true;
-  thBoxGroup.add(boxMesh);
-
-  const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.09, 0.49), boxMat);
-  lidMesh.position.y = 0.35;
-  lidMesh.castShadow = true;
-  thBoxGroup.add(lidMesh);
-
-  const ribMat = new THREE.MeshStandardMaterial({ color: 0xffd24c, roughness: 0.2, metalness: 0.65, emissive: 0xff9d00, emissiveIntensity: 0.55 });
-  const rib1 = new THREE.Mesh(new THREE.BoxGeometry(0.505, 0.39, 0.09), ribMat);
-  rib1.position.y = 0.20;
-  thBoxGroup.add(rib1);
-  const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.39, 0.505), ribMat);
-  rib2.position.y = 0.20;
-  thBoxGroup.add(rib2);
-  const bow = new THREE.Mesh(new THREE.TorusKnotGeometry(0.09, 0.028, 24, 8), ribMat);
-  bow.position.y = 0.44;
-  thBoxGroup.add(bow);
-
-  const haloGeo = new THREE.RingGeometry(0.42, 1.35, 28);
-  const haloMat = new THREE.MeshBasicMaterial({ color: 0xffdf7a, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
-  const halo = new THREE.Mesh(haloGeo, haloMat);
-  halo.rotation.x = -Math.PI / 2;
-  halo.position.y = 0.04;
-  thBoxGroup.add(halo);
-  thBoxGroup.userData.halo = halo;
-  thBoxGroup.userData.boxMesh = boxMesh;
-
-  const glowLight = new THREE.PointLight(0xffd76a, 4, 12, 1.4);
-  glowLight.position.set(0, 0.85, 0);
-  thBoxGroup.add(glowLight);
-  thBoxGroup.userData.glowLight = glowLight;
-}
-scene.add(thBoxGroup);
-
-function getThCandidates(excludeId) {
-  const list = [];
-  if (!th.optedOut && myId !== excludeId) list.push({ id: myId, nick: myNick });
-  for (const [id, r] of roster) {
-    if (id === myId || id === excludeId) continue;
-    if (thOptOutIds.has(id)) continue;
-    list.push({ id, nick: r.nick || '밤비' });
-  }
-  if (list.length === 0) {
-    list.push({ id: myId, nick: myNick });
-    for (const [id, r] of roster) {
-      if (id !== myId) list.push({ id, nick: r.nick || '밤비' });
-    }
-  }
-  return list;
-}
-
-function pickRandomSeeker(excludeId) {
-  const cands = getThCandidates(excludeId);
-  return cands[Math.floor(Math.random() * cands.length)];
-}
-
-function resolveThHost() {
-  if (th.hostId === myId || roster.has(th.hostId)) return th.hostId;
-  const ids = [myId, ...Array.from(roster.keys())].sort();
-  th.hostId = ids[0];
-  return th.hostId;
-}
-
-function describeTreasurePlace(pos, inCabin) {
-  if (inCabin) {
-    const spots = [
-      [world.roomFireplacePos, 3.8, '오두막 벽난로 옆'],
-      [world.roomBedPos, 3.8, '오두막 침대 근처'],
-      [world.roomSofaPos, 4.0, '오두막 소파 근처'],
-      [world.roomPianoPos, 3.8, '오두막 피아노 옆'],
-      [world.danceStagePos, 4.5, '오두막 댄스 스테이지 근처'],
-    ];
-    let best = null, bestD = 999;
-    for (const [p, maxD, label] of spots) {
-      if (!p) continue;
-      const d = Math.hypot(pos.x - p.x, pos.z - p.z);
-      if (d < maxD && d < bestD) { best = label; bestD = d; }
-    }
-    return best || '오두막 안 어딘가';
-  }
-  const spots = [
-    [world.tree && world.tree.pos, 7.0, '메인 대형 트리 옆'],
-    [world.tree2 && world.tree2.pos, 6.2, '두 번째 트리 근처'],
-    [world.firePos, 5.2, '야외 모닥불 옆'],
-    [world.giantSnowman && world.giantSnowman.pos, 6.2, '대형 눈사람 근처'],
-    [world.gramophone && world.gramophone.pos, 4.8, '축음기 앞'],
-    [world.interactives && world.interactives.sled && world.interactives.sled.pos, 6.2, '눈썰매장 근처'],
-    [world.duckArenaPos, 7.5, '오리 눈싸움장 근처'],
-    [world.cabinDoorPos, 5.8, '오두막 입구 앞'],
-  ];
-  let best = null, bestD = 999;
-  for (const [p, maxD, label] of spots) {
-    if (!p) continue;
-    const d = Math.hypot(pos.x - p.x, pos.z - p.z);
-    if (d < maxD && d < bestD) { best = label; bestD = d; }
-  }
-  if (best) return best;
-  if (Math.abs(pos.z) > Math.abs(pos.x)) return pos.z < 0 ? '광장 북쪽 눈밭' : '광장 남쪽 눈밭';
-  return pos.x < 0 ? '광장 서쪽 눈밭' : '광장 동쪽 눈밭';
-}
-
-function getSafeRandomTreasureSpot() {
-  const angle = Math.random() * Math.PI * 2;
-  const rad = 5 + Math.random() * 13;
-  const x = Math.cos(angle) * rad;
-  const z = Math.sin(angle) * rad;
-  const y = groundHeight(x, z);
-  const pos = new THREE.Vector3(x, y, z);
-  return { x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2), inCabin: false, hint: describeTreasurePlace(pos, false) };
-}
-
-function placeMyTreasureHere() {
-  if (!th.active || th.phase !== 'hide' || th.seekerId !== myId) return;
-  const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
-  const x = +(player.pos.x + fx * 0.95).toFixed(2);
-  const z = +(player.pos.z + fz * 0.95).toFixed(2);
-  const inCabin = !!state.inCabin;
-  const y = +(inCabin ? world.roomOriginY : groundHeight(x, z)).toFixed(2);
-  const hint = describeTreasurePlace(new THREE.Vector3(x, y, z), inCabin);
-  const payload = { gameId: th.gameId, round: th.round, x, y, z, inCabin, hint };
-  handleThPlaceBroadcast(payload);
-  broadcast('th_place', payload);
-  toast(`🎁 선물을 숨겼어요! (${hint}) — 60초 후 공개돼요!`, 2600);
-}
-
-function grantGoldSnowball(ms = 300000) {
-  goldSnowUntil = Math.max(goldSnowUntil, Date.now() + ms);
-  toast('✨ 5분 동안 황금 눈덩이가 발동됐어요!', 3400);
-}
-
-function formatThClock(sec) {
-  const s = Math.max(0, Math.ceil(sec));
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return `${m}:${String(r).padStart(2, '0')}`;
-}
-
-function renderThHud() {
-  const hasGold = Date.now() < goldSnowUntil;
-  if (thGoldPill) thGoldPill.classList.toggle('on', hasGold);
-  if (!thHud) return;
-  if (!th.active) {
-    thHud.classList.toggle('on', hasGold);
-    if (hasGold) {
-      const rem = Math.ceil((goldSnowUntil - Date.now()) / 1000);
-      thRoundEl.textContent = '✨ 우승 보상';
-      thStatusEl.textContent = '황금 눈덩이 적용 중';
-      thTimerEl.textContent = formatThClock(rem);
-      thSubEl.textContent = '';
-      thSubEl.className = 'th-sub';
-      thPlaceBtn.style.display = 'none';
-      thOptBtn.style.display = 'none';
-    }
-    return;
-  }
-  thHud.classList.add('on');
-  thOptBtn.style.display = '';
-  thOptBtn.textContent = th.optedOut ? '참여하기' : '쉬기';
-  thRoundEl.textContent = `🎁 ${th.round}/${th.maxRounds}판`;
-  const remSec = Math.max(0, (th.phaseEndsAt - Date.now()) / 1000);
-  thTimerEl.textContent = formatThClock(remSec);
-  const amSeeker = th.seekerId === myId;
-
-  if (th.phase === 'hide') {
-    thStatusEl.textContent = amSeeker ? '내가 술래예요!' : '술래가 선물을 숨기는 중!';
-    thPlaceBtn.style.display = amSeeker ? '' : 'none';
-    thPlaceBtn.textContent = th.box.placed ? '🎁 위치 옮기기' : '🎁 여기에 숨기기';
-    thSubEl.className = amSeeker ? 'th-sub seeker' : 'th-sub';
-    thSubEl.textContent = amSeeker
-      ? (th.box.placed ? '지금 선물은 나한테만 보여요! 60초 끝나면 모두에게 공개돼요.' : '지금 선물은 나한테만 보여요! 60초 안에 [여기에 숨기기]를 눌러 주세요.')
-      : '60초가 끝나면 선물이 모두에게 보여요! (술래는 비공개)';
-  } else if (th.phase === 'seek') {
-    thStatusEl.textContent = '선물을 찾아라!';
-    thPlaceBtn.style.display = 'none';
-    thSubEl.className = 'th-sub';
-    if (th.hintShown && th.box.hint) {
-      thSubEl.textContent = `💡 힌트: ${th.box.hint}에 있어요! (근처가 밝게 빛나요)`;
-    } else {
-      thSubEl.textContent = amSeeker
-        ? '내 선물이 공개됐어요! 다들 찾을 수 있을까요?'
-        : '광장과 오두막 안에서 빛나는 선물상자를 찾아보세요!';
-    }
-  } else {
-    thPlaceBtn.style.display = 'none';
-  }
-}
-
-function startTreasureHuntGame() {
-  if (th.active) {
-    toast('이미 선물상자 숨바꼭질이 진행 중이에요!', 2400);
-    return;
-  }
-  const totalOnline = roster.size + 1;
-  if (totalOnline < 3) {
-    toast(`최소 3명 이상 모였을 때 시작할 수 있어요! (현재 ${totalOnline}명)`, 2600);
-    return;
-  }
-  const seeker = pickRandomSeeker(null);
-  const payload = {
-    gameId: 'th_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-    hostId: myId,
-    round: 1,
-    maxRounds: 3,
-    seekerId: seeker.id,
-    seekerNick: seeker.nick,
-    endsAt: Date.now() + 60000,
-  };
-  handleThRoundBroadcast('th_start', payload);
-  broadcast('th_start', payload);
-}
-
-function handleThRoundBroadcast(ev, p) {
-  if (th.transitionTimer) { clearTimeout(th.transitionTimer); th.transitionTimer = null; }
-  th.active = true;
-  th.gameId = p.gameId;
-  th.hostId = p.hostId;
-  th.round = p.round || 1;
-  th.maxRounds = p.maxRounds || 3;
-  th.phase = 'hide';
-  th.phaseEndsAt = p.endsAt || (Date.now() + 60000);
-  th.seekerId = p.seekerId;
-  th.seekerNick = p.seekerNick || '밤비';
-  th.hintShown = false;
-  th.box = { x: 0, y: 0, z: 0, inCabin: false, hint: '', placed: false };
-  thBoxGroup.visible = false;
-
-  if (ev === 'th_start') {
-    toast(p.seekerId === myId ? '🎁 숨바꼭질 시작! 내가 첫 술래예요 (60초 안에 숨기기!)' : '🎁 선물상자 숨바꼭질 시작! 술래가 60초간 선물을 숨깁니다.', 3400);
-  } else if (ev === 'th_next') {
-    toast(p.seekerId === myId ? `🎁 ${th.round}/${th.maxRounds}판! 이번엔 내가 술래예요!` : `🎁 ${th.round}/${th.maxRounds}판 시작! 새 술래가 선물을 숨기는 중...`, 3200);
-  } else if (ev === 'th_reseat') {
-    toast(p.seekerId === myId ? '🔄 이전 술래가 나가서 내가 새 술래가 됐어요!' : '🔄 술래가 나가서 새로운 술래가 정해졌어요!', 3200);
-  }
-  renderThHud();
-}
-
-function handleThPlaceBroadcast(p) {
-  if (!th.active || p.gameId !== th.gameId) return;
-  th.box = { x: p.x, y: p.y, z: p.z, inCabin: !!p.inCabin, hint: p.hint || '', placed: true };
-  thBoxGroup.position.set(p.x, p.y, p.z);
-}
-
-function handleThSeekBroadcast(p) {
-  if (!th.active || p.gameId !== th.gameId) return;
-  if (p.box) {
-    th.box = { x: p.box.x, y: p.box.y, z: p.box.z, inCabin: !!p.box.inCabin, hint: p.box.hint || '', placed: true };
-    thBoxGroup.position.set(p.box.x, p.box.y, p.box.z);
-  }
-  th.phase = 'seek';
-  th.phaseEndsAt = p.endsAt || (Date.now() + 90000);
-  th.hintShown = false;
-  toast(`🔍 ${th.round}/${th.maxRounds}판 찾기 시작! 90초 안에 선물상자를 찾으세요!`, 3200);
-  renderThHud();
-}
-
-function scheduleNextThRound() {
-  if (resolveThHost() !== myId) return;
-  th.transitionTimer = setTimeout(() => {
-    if (!th.active) return;
-    if (th.round >= th.maxRounds) {
-      th.active = false;
-      th.phase = 'idle';
-      thBoxGroup.visible = false;
-      toast('🏆 3판 숨바꼭질이 모두 끝났어요!', 3400);
-      renderThHud();
-      return;
-    }
-    const nextSeeker = pickRandomSeeker(th.seekerId);
-    const payload = {
-      gameId: th.gameId,
-      hostId: myId,
-      round: th.round + 1,
-      maxRounds: th.maxRounds,
-      seekerId: nextSeeker.id,
-      seekerNick: nextSeeker.nick,
-      endsAt: Date.now() + 60000,
-    };
-    handleThRoundBroadcast('th_next', payload);
-    broadcast('th_next', payload);
-  }, 3200);
-}
-
-function handleThFoundBroadcast(p) {
-  if (!th.active || p.gameId !== th.gameId || th.phase === 'between') return;
-  th.phase = 'between';
-  thBoxGroup.visible = true;
-  if (p.finderId === myId) grantGoldSnowball(300000);
-  toast(`🎉 ${p.finderNick}님이 [${p.hint || '선물'}]에서 찾았어요! 축하합니다!`, 4200);
-  if (th.round >= th.maxRounds) {
-    setTimeout(() => {
-      th.active = false;
-      th.phase = 'idle';
-      thBoxGroup.visible = false;
-      toast('🏆 선물상자 숨바꼭질 3판이 모두 끝났어요!', 3400);
-      renderThHud();
-    }, 3200);
-  } else {
-    scheduleNextThRound();
-  }
-  renderThHud();
-}
-
-function handleThTimeoutBroadcast(p) {
-  if (!th.active || p.gameId !== th.gameId || th.phase === 'between') return;
-  th.phase = 'between';
-  thBoxGroup.visible = true;
-  if (p.seekerId === myId) grantGoldSnowball(300000);
-  toast(`⏰ 시간 종료! 아무도 못 찾아서 술래 ${p.seekerNick}님 승리! (${p.hint || ''})`, 4200);
-  if (th.round >= th.maxRounds) {
-    setTimeout(() => {
-      th.active = false;
-      th.phase = 'idle';
-      thBoxGroup.visible = false;
-      toast('🏆 선물상자 숨바꼭질 3판이 모두 끝났어요!', 3400);
-      renderThHud();
-    }, 3200);
-  } else {
-    scheduleNextThRound();
-  }
-  renderThHud();
-}
-
-function onThParticipantLeft(leftId) {
-  if (!th.active) return;
-  if (leftId === th.seekerId && th.phase !== 'between') {
-    if (resolveThHost() === myId) {
-      const nextSeeker = pickRandomSeeker(leftId);
-      const payload = {
-        gameId: th.gameId,
-        hostId: myId,
-        round: th.round,
-        maxRounds: th.maxRounds,
-        seekerId: nextSeeker.id,
-        seekerNick: nextSeeker.nick,
-        endsAt: Date.now() + 60000,
-      };
-      handleThRoundBroadcast('th_reseat', payload);
-      broadcast('th_reseat', payload);
-    }
-  }
-}
-
-function updateTreasureHunt(dt, elapsed) {
-  const now = Date.now();
-  if (!th.active) {
-    if (now < goldSnowUntil || (thHud && thHud.classList.contains('on'))) renderThHud();
-    return;
-  }
-
-  // 상자 가시성 및 근처 빛남 애니메이션
-  const showBox = th.box.placed && (th.phase === 'seek' || th.phase === 'between' || (th.phase === 'hide' && th.seekerId === myId));
-  thBoxGroup.visible = showBox;
-  if (showBox) {
-    thBoxGroup.rotation.y += dt * 1.1;
-    thBoxGroup.position.y = th.box.y + Math.sin(elapsed * 2.8) * 0.04;
-    const d = Math.hypot(player.pos.x - th.box.x, player.pos.z - th.box.z);
-    const sameRoom = (!!state.inCabin) === (!!th.box.inCabin);
-    const nearFactor = sameRoom ? Math.max(0, 1 - d / 11) : 0;
-    if (thBoxGroup.userData.glowLight) {
-      thBoxGroup.userData.glowLight.intensity = 3.5 + nearFactor * 16 + Math.sin(elapsed * 4.5) * 1.2;
-    }
-    if (thBoxGroup.userData.halo) {
-      const s = 1 + Math.sin(elapsed * 3.2) * 0.12 + nearFactor * 0.35;
-      thBoxGroup.userData.halo.scale.set(s, s, 1);
-      thBoxGroup.userData.halo.material.opacity = 0.32 + nearFactor * 0.45;
-    }
-
-    // 찾기 판정 (술래 본인은 2명 이상일 땐 제외, 혼자 테스트 시엔 가능)
-    const canFind = th.phase === 'seek' && sameRoom && (th.seekerId !== myId || roster.size <= 1);
-    if (canFind && d < 2.15 && Math.abs(player.pos.y - th.box.y) < 2.2) {
-      const payload = { gameId: th.gameId, round: th.round, finderId: myId, finderNick: myNick, hint: th.box.hint };
-      handleThFoundBroadcast(payload);
-      broadcast('th_found', payload);
-    }
-  }
-
-  // 호스트 타이머 진행
-  const isHost = resolveThHost() === myId;
-  if (th.phase === 'hide' && now >= th.phaseEndsAt) {
-    if (th.seekerId === myId || isHost) {
-      const finalBox = th.box.placed ? th.box : getSafeRandomTreasureSpot();
-      const payload = { gameId: th.gameId, round: th.round, box: finalBox, endsAt: now + 90000 };
-      handleThSeekBroadcast(payload);
-      broadcast('th_seek', payload);
-    }
-  } else if (th.phase === 'seek') {
-    if (!th.hintShown && th.phaseEndsAt - now <= 45000) {
-      th.hintShown = true;
-      if (th.box.hint) toast(`💡 힌트: ${th.box.hint}에 있어요!`, 3200);
-    }
-    if (now >= th.phaseEndsAt && isHost) {
-      const payload = { gameId: th.gameId, round: th.round, seekerId: th.seekerId, seekerNick: th.seekerNick, hint: th.box.hint };
-      handleThTimeoutBroadcast(payload);
-      broadcast('th_timeout', payload);
-    }
-  }
-  renderThHud();
-}
-
-if (btnTreasure) btnTreasure.addEventListener('click', (e) => { e.stopPropagation(); startTreasureHuntGame(); });
-if (thPlaceBtn) thPlaceBtn.addEventListener('click', (e) => { e.stopPropagation(); placeMyTreasureHere(); });
-if (thOptBtn) thOptBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  th.optedOut = !th.optedOut;
-  broadcast('th_opt', { id: myId, out: th.optedOut });
-  toast(th.optedOut ? '이번 게임은 쉬고 구경할게요! (술래 제외)' : '다시 보물찾기에 참여해요!', 2200);
-  renderThHud();
-});
