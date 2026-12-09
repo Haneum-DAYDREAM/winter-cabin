@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208fz';
+} from './world.js?v=20261208ga';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208fz';
+} from './characters.js?v=20261208ga';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4913,21 +4913,10 @@ function updateCamera(dt) {
   );
 
   if (state.inCabin) {
-    /* 벽 가까이서 카메라가 벽·액자를 화면 가득 잡지 않도록 벽 앞 여유만큼 거리를 줄인다 */
-    const limX = 24.2, limZ = 18.2;
-    const dirX = Math.sin(view.yaw) * cp, dirZ = Math.cos(view.yaw) * cp;
-    let dMax = view.dist;
-    if (Math.abs(dirX) > 1e-4) dMax = Math.min(dMax, ((dirX > 0 ? limX : -limX) - view.target.x) / dirX);
-    if (Math.abs(dirZ) > 1e-4) dMax = Math.min(dMax, ((dirZ > 0 ? limZ : -limZ) - view.target.z) / dirZ);
-    dMax = clamp(dMax, 3.4, view.dist);
-    desired.set(
-      view.target.x + dirX * dMax,
-      view.target.y + Math.sin(view.pitch) * dMax,
-      view.target.z + dirZ * dMax
-    );
-    desired.x = clamp(desired.x, -25.2, 25.2);
-    desired.z = clamp(desired.z, -19.2, 19.2);
-    desired.y = clamp(desired.y, world.roomOriginY + 1.0, world.roomOriginY + 9.0);
+    /* 단면 벽이라 바깥 시점에서도 투명하므로 카메라 거리를 유지한다 */
+    desired.x = clamp(desired.x, -38.0, 38.0);
+    desired.z = clamp(desired.z, -32.0, 32.0);
+    desired.y = clamp(desired.y, world.roomOriginY + 1.0, world.roomOriginY + 10.5);
   } else {
     const gy = groundHeight(desired.x, desired.z) + 0.7;
     if (desired.y < gy) desired.y = gy;
@@ -6050,6 +6039,83 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   let lastHaneumSiKey = '';
   let haneumSiTimer = null;
   let haneumSiEndTimer = null;
+  let meteorRaf = 0;
+  function stopMeteorShower() {
+    if (meteorRaf) { cancelAnimationFrame(meteorRaf); meteorRaf = 0; }
+    const cv = document.getElementById('haneum-meteor-cv');
+    if (cv) cv.remove();
+  }
+  function startMeteorShower() {
+    stopMeteorShower();
+    const cv = document.createElement('canvas');
+    cv.id = 'haneum-meteor-cv';
+    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25;';
+    document.body.appendChild(cv);
+    const resize = () => { cv.width = window.innerWidth; cv.height = window.innerHeight; };
+    resize();
+    const cols = ['#ffd6f6', '#ffffff', '#fff1b8', '#e6ccff'];
+    const spawn = (delay) => ({
+      x: Math.random() * 1.15 - 0.05,
+      y: Math.random() * 0.22 - 0.06,
+      vx: 0.24 + Math.random() * 0.14,
+      vy: 0.15 + Math.random() * 0.09,
+      len: 120 + Math.random() * 110,
+      w: 2.2 + Math.random() * 1.5,
+      col: cols[Math.floor(Math.random() * cols.length)],
+      life: -delay,
+      maxLife: 1.05 + Math.random() * 0.75,
+    });
+    const list = Array.from({ length: 10 }, (_, i) => spawn(i * 0.22));
+    let last = performance.now();
+    const ctx = cv.getContext('2d');
+    const step = (now) => {
+      if (!document.getElementById('haneum-meteor-cv')) return;
+      if (cv.width !== window.innerWidth || cv.height !== window.innerHeight) resize();
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i];
+        m.life += dt;
+        if (m.life < 0) continue;
+        if (m.life >= m.maxLife) { list[i] = spawn(Math.random() * 0.35); continue; }
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        const p = m.life / m.maxLife;
+        const alpha = p < 0.18 ? p / 0.18 : (p > 0.7 ? (1 - p) / 0.3 : 1);
+        const x1 = m.x * cv.width, y1 = m.y * cv.height;
+        const ang = Math.atan2(m.vy * cv.height, m.vx * cv.width);
+        const x0 = x1 - Math.cos(ang) * m.len, y0 = y1 - Math.sin(ang) * m.len;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(0.55, m.col + 'bb');
+        g.addColorStop(1, '#ffffff');
+        ctx.strokeStyle = g;
+        ctx.lineWidth = m.w;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        const r = m.w * 3.6;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1 - r); ctx.lineTo(x1 + r * 0.22, y1 - r * 0.22);
+        ctx.lineTo(x1 + r, y1); ctx.lineTo(x1 + r * 0.22, y1 + r * 0.22);
+        ctx.lineTo(x1, y1 + r); ctx.lineTo(x1 - r * 0.22, y1 + r * 0.22);
+        ctx.lineTo(x1 - r, y1); ctx.lineTo(x1 - r * 0.22, y1 - r * 0.22);
+        ctx.closePath(); ctx.fill();
+        const rg = ctx.createRadialGradient(x1, y1, 0, x1, y1, m.w * 5.5);
+        rg.addColorStop(0, '#ffffff');
+        rg.addColorStop(0.3, m.col + 'cc');
+        rg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(x1, y1, m.w * 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      meteorRaf = requestAnimationFrame(step);
+    };
+    meteorRaf = requestAnimationFrame(step);
+  }
   function showHaneumSiPopup() {
     const el = document.getElementById('haneum-si-banner');
     if (el) {
@@ -6058,6 +6124,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       haneumSiTimer = setTimeout(() => { el.style.display = 'none'; }, 8000);
     }
     if (typeof world.setHaneumSiSky === 'function') world.setHaneumSiSky(true);
+    startMeteorShower();
     const prevMode = bgmMode;
     const prevWasPlaying = musicOn;
     const starTrack = HANEUM_TRACKS.find((t) => t.match === 'constellation') || HANEUM_TRACKS[1];
@@ -6076,6 +6143,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     clearTimeout(haneumSiEndTimer);
     haneumSiEndTimer = setTimeout(() => {
       if (typeof world.setHaneumSiSky === 'function') world.setHaneumSiSky(false);
+      stopMeteorShower();
       if (prevWasPlaying) {
         setBgmMode(prevMode, true);
       } else if (audio) {
