@@ -7689,8 +7689,15 @@ function renderHgBoard() {
       hgMyCardEl.innerHTML = top ? renderCardHtml(top) : '?';
     }
     if (hgFlipBtn) {
-      hgFlipBtn.disabled = !isMyTurn;
-      hgFlipBtn.textContent = '카드 뒤집기';
+      if (me.out) {
+        hgFlipBtn.disabled = false;
+        hgFlipBtn.textContent = '🚪 방 나가기';
+        hgFlipBtn.style.background = 'linear-gradient(135deg,#ef4444,#b91c1c)';
+      } else {
+        hgFlipBtn.disabled = !isMyTurn;
+        hgFlipBtn.textContent = '카드 뒤집기';
+        hgFlipBtn.style.background = '';
+      }
     }
   }
 }
@@ -8001,6 +8008,10 @@ if (hgFlipBtn) hgFlipBtn.addEventListener('click', (e) => {
   const rm = getMyHgRoom();
   if (!rm || !rm.active) return;
   const myIdx = rm.players.findIndex((p) => p.id === myId);
+  if (myIdx >= 0 && rm.players[myIdx] && rm.players[myIdx].out) {
+    leaveHalliQueue();
+    return;
+  }
   if (myIdx !== rm.turnIdx) return;
   hgFlipBtn.disabled = true;
   if (rm.hostId === myId) {
