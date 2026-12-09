@@ -3930,7 +3930,7 @@ function updateContextUI() {
         player.pos.set(world.roomBedPos.x, world.roomOriginY + 0.85, world.roomBedPos.z + 0.15);
         player.baseY = world.roomOriginY + 0.85;
         player.yaw = 0; player.targetYaw = 0;
-        toast('🛏️ 포근한 한음이 침대에 누웠어요');
+        toast('🛏️ 포근한 침대에 누웠어요');
       } else if (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5) {
         state.roomPose = 'sofa';
         player.pos.set(world.roomSofaPos.x - 0.1, world.roomOriginY + 0.56, world.roomSofaPos.z);
