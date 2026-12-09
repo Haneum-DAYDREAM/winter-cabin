@@ -7690,9 +7690,22 @@ function onThParticipantLeft(leftId) {
   }
 }
 
+let thLastAutoSlot = '';
 function updateTreasureHunt(dt, elapsed) {
   const now = Date.now();
   if (!th.active) {
+    const dtObj = new Date(now);
+    const mm = dtObj.getMinutes();
+    const ss = dtObj.getSeconds();
+    if ((mm === 0 || mm === 30) && ss < 15) {
+      const slot = `${dtObj.getFullYear()}-${dtObj.getMonth()}-${dtObj.getDate()}_${dtObj.getHours()}:${mm}`;
+      if (thLastAutoSlot !== slot) {
+        thLastAutoSlot = slot;
+        if (roster.size + 1 >= 3 && resolveThHost() === myId) {
+          startTreasureHuntGame();
+        }
+      }
+    }
     if (now < goldSnowUntil || (thHud && thHud.classList.contains('on'))) renderThHud();
     return;
   }
