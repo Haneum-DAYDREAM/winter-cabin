@@ -1119,7 +1119,7 @@ export function buildWorld(scene, renderer) {
     const d = new THREE.Object3D();
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2 + R() * 0.1;
-      const r = 64 + R() * 14;
+      const r = 68 + R() * 12;
       const h = 9 + R() * 9;
       const x = Math.cos(a) * r, z = Math.sin(a) * r - 4;
       const y = groundHeight(x, z);
