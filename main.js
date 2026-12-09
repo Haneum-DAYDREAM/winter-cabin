@@ -4806,8 +4806,12 @@ function updateOthers(dt, t) {
         if (a.deer.root) a.deer.root.position.y = 0;
         else a.deer.position.y = 0;
       }
+      a.root.rotation.order = (a.act === 'bed' || a.act === 'angel') ? 'YXZ' : 'XYZ';
       a.root.rotation.y = a.yaw;
       a.root.rotation.x = (a.act === 'bed' || a.act === 'angel') ? -Math.PI / 2 : 0;
+      if (a.act === 'angel') {
+        a.root.position.y = Math.max(a.root.position.y, groundHeight(a.root.position.x, a.root.position.z) + 0.44);
+      }
     }
     a.moving = moved > 0.25;
     a.speed = lerp(a.speed, a.moving ? Math.min(moved, 5) : 0, 1 - Math.exp(-8 * dt));
