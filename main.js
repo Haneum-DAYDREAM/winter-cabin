@@ -332,19 +332,67 @@ function setStickFromEvent(e) {
   stick.y = dy / max;
 }
 
+const STICK_SIZE_KEY = 'wc_stick_size';
+let stickSize = (() => {
+  try {
+    const v = Number(localStorage.getItem(STICK_SIZE_KEY));
+    if (v >= 72 && v <= 190) return v;
+  } catch {}
+  return 0;
+})();
+function applyStickSize(sz) {
+  if (!stickEl) return;
+  const clamped = Math.round(Math.max(72, Math.min(190, sz)));
+  stickSize = clamped;
+  stickEl.style.width = clamped + 'px';
+  stickEl.style.height = clamped + 'px';
+  if (knobEl) {
+    const k = Math.round(clamped * 0.42);
+    knobEl.style.width = k + 'px';
+    knobEl.style.height = k + 'px';
+  }
+  try { localStorage.setItem(STICK_SIZE_KEY, String(clamped)); } catch {}
+}
+if (stickSize) applyStickSize(stickSize);
+
+const stickPointers = new Map();
+let stickPinchStart = 0;
+let stickPinchSize = 0;
+
 stickEl.addEventListener('pointerdown', (e) => {
-  if (stick.id !== null) return;
-  stick.id = e.pointerId;
-  stickEl.setPointerCapture(e.pointerId);
-  setStickFromEvent(e);
+  stickPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { stickEl.setPointerCapture(e.pointerId); } catch {}
+  if (stickPointers.size === 2) {
+    stick.id = null;
+    stick.x = 0; stick.y = 0;
+    knobEl.style.transform = 'translate(0px, 0px)';
+    const [a, b] = [...stickPointers.values()];
+    stickPinchStart = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
+    stickPinchSize = stickSize || stickEl.getBoundingClientRect().width || 112;
+  } else if (stickPointers.size === 1 && stick.id === null) {
+    stick.id = e.pointerId;
+    setStickFromEvent(e);
+  }
+  e.stopPropagation();
   e.preventDefault();
 });
 stickEl.addEventListener('pointermove', (e) => {
+  if (stickPointers.has(e.pointerId)) stickPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (stickPointers.size === 2 && stickPinchStart > 0) {
+    const [a, b] = [...stickPointers.values()];
+    const cur = Math.hypot(a.x - b.x, a.y - b.y);
+    applyStickSize(stickPinchSize * (cur / stickPinchStart));
+    e.stopPropagation();
+    e.preventDefault();
+    return;
+  }
   if (e.pointerId !== stick.id) return;
   setStickFromEvent(e);
   e.preventDefault();
 });
 const endStick = (e) => {
+  stickPointers.delete(e.pointerId);
+  if (stickPointers.size < 2) stickPinchStart = 0;
   if (e.pointerId !== stick.id) return;
   stick.id = null;
   stick.x = 0; stick.y = 0;
