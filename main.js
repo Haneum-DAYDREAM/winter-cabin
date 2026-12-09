@@ -565,14 +565,17 @@ function spawnSnowAngelDecal(x, z, yaw) {
   const ang = yaw || 0;
   const cx = x - Math.sin(ang) * 0.45;
   const cz = z - Math.cos(ang) * 0.45;
-  const gy = Math.max(
-    groundHeight(cx, cz),
-    groundHeight(cx + 1.1, cz + 1.1),
-    groundHeight(cx - 1.1, cz - 1.1),
-    groundHeight(cx + 1.1, cz - 1.1),
-    groundHeight(cx - 1.1, cz + 1.1)
+  const gy = groundHeight(cx, cz);
+  const hx = (groundHeight(cx + 0.6, cz) - groundHeight(cx - 0.6, cz)) / 1.2;
+  const hz = (groundHeight(cx, cz + 0.6) - groundHeight(cx, cz - 0.6)) / 1.2;
+  const qSlope = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0),
+    new THREE.Vector3(-hx, 1, -hz).normalize()
   );
-  mesh.position.set(cx, gy + 0.05, cz);
+  const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ang);
+  mesh.quaternion.copy(qSlope).multiply(qYaw);
+  mesh.rotateX(-Math.PI / 2);
+  mesh.position.set(cx, gy + 0.06, cz);
   scene.add(mesh);
   snowAngelDecals.push({ mesh, mat, born: Date.now() });
   if (snowAngelDecals.length > 24) {
