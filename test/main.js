@@ -7583,10 +7583,10 @@ function handleThSeekBroadcast(p) {
     thBoxGroup.position.set(p.box.x, p.box.y, p.box.z);
   }
   th.phase = 'seek';
-  th.phaseEndsAt = p.endsAt || (Date.now() + 90000);
+  th.phaseEndsAt = p.endsAt || (Date.now() + 60000);
   th.hintShown = false;
   th.timedOut = false;
-  toast(`🔍 ${th.round}/${th.maxRounds}판 찾기 시작! 90초 안에 선물상자를 찾으세요!`, 3200);
+  toast(`🔍 ${th.round}/${th.maxRounds}판 찾기 시작! 60초 안에 선물상자를 찾으세요!`, 3200);
   renderThHud();
 }
 
@@ -7733,12 +7733,12 @@ function updateTreasureHunt(dt, elapsed) {
   if (th.phase === 'hide' && now >= th.phaseEndsAt) {
     if (th.seekerId === myId || isHost) {
       const finalBox = th.box.placed ? th.box : getSafeRandomTreasureSpot();
-      const payload = { gameId: th.gameId, round: th.round, box: finalBox, endsAt: now + 90000 };
+      const payload = { gameId: th.gameId, round: th.round, box: finalBox, endsAt: now + 60000 };
       handleThSeekBroadcast(payload);
       broadcast('th_seek', payload);
     }
   } else if (th.phase === 'seek') {
-    if (!th.hintShown && th.phaseEndsAt - now <= 45000) {
+    if (!th.hintShown && th.phaseEndsAt - now <= 15000) {
       th.hintShown = true;
       if (th.box.hint) toast(`💡 힌트: ${th.box.hint}에 있어요!`, 3200);
     }
