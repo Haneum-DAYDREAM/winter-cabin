@@ -30,7 +30,8 @@ const FLATS = [
   { x: 16.5, z: 14.5, r: 9, y: -0.05 },
   { x: -2, z: -32, r: 12.5, y: 0.05 },
   { x: 34, z: 24, r: 13.0, y: 0.05 },
-  { x: -4, z: 28, r: 10, y: 0.02 },
+  { x: 12, z: 28, r: 12, y: 0.02 },
+  { x: -18, z: 24, r: 10, y: 0.02 },
 ];
 
 export function groundHeight(x, z) {
@@ -4042,9 +4043,9 @@ function createSticker(data) {
 
   }
 
-  /* ---------------------------------------------------- 캠프파이어 (앞쪽 설원 -4, 28) */
+  /* ---------------------------------------------------- 캠프파이어 (앞쪽 설원 12, 28) */
   {
-    const CX = -4, CZ = 28;
+    const CX = 12, CZ = 28;
     const cy = groundHeight(CX, CZ);
     const camp = new THREE.Group();
     camp.position.set(CX, cy, CZ);
@@ -4108,40 +4109,209 @@ function createSticker(data) {
     camp.add(campLight);
     world.campFireLight = campLight;
 
-    // 통나무 스툴 10개 — 36도 간격으로 모닥불을 바라보게
+    // 통나무 스툴 두 줄 — 안쪽 10개(3.8m) · 바깥쪽 13개(5.6m), 모두 모닥불을 바라본다
     world.campStools = [];
     const stoolLogMat = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.95 });
     const stoolTopMat = new THREE.MeshStandardMaterial({ color: 0xb98a5b, roughness: 0.9 });
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2 + Math.PI / 10;
-      const sx = Math.cos(a) * 4.05;
-      const sz = Math.sin(a) * 4.05;
-      const stool = new THREE.Group();
-      stool.position.set(sx, 0, sz);
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.48, 0.52, 12), stoolLogMat);
-      body.position.y = 0.26;
-      body.castShadow = true; body.receiveShadow = true;
-      stool.add(body);
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 12), stoolTopMat);
-      top.position.y = 0.54;
-      stool.add(top);
-      const snowCap = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.025, 12), matSnowFlat);
-      snowCap.position.y = 0.575;
-      snowCap.rotation.z = 0.02;
-      stool.add(snowCap);
-      camp.add(stool);
-      const yaw = Math.atan2(-Math.cos(a), -Math.sin(a));   // 모닥불 쪽을 바라본다
-      world.campStools.push({
-        pos: new THREE.Vector3(CX + sx, cy, CZ + sz),
-        yaw,
-      });
-      world.colliders.push({ type: 'circle', x: CX + sx, z: CZ + sz, r: 0.55 });
+    const stoolRows = [
+      { count: 10, radius: 3.8, offset: Math.PI / 10, scale: 1.0 },
+      { count: 13, radius: 5.6, offset: 0, scale: 1.08 },
+    ];
+    for (const row of stoolRows) {
+      const step = (Math.PI * 2) / row.count;
+      for (let i = 0; i < row.count; i++) {
+        const a = i * step + row.offset;
+        const sx = Math.cos(a) * row.radius;
+        const sz = Math.sin(a) * row.radius;
+        const stool = new THREE.Group();
+        stool.position.set(sx, 0, sz);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.44 * row.scale, 0.48 * row.scale, 0.52, 12), stoolLogMat);
+        body.position.y = 0.26;
+        body.castShadow = true; body.receiveShadow = true;
+        stool.add(body);
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * row.scale, 0.42 * row.scale, 0.06, 12), stoolTopMat);
+        top.position.y = 0.54;
+        stool.add(top);
+        const snowCap = new THREE.Mesh(new THREE.CylinderGeometry(0.44 * row.scale, 0.44 * row.scale, 0.025, 12), matSnowFlat);
+        snowCap.position.y = 0.575;
+        snowCap.rotation.z = 0.02;
+        stool.add(snowCap);
+        camp.add(stool);
+        const yaw = Math.atan2(-Math.cos(a), -Math.sin(a));   // 모닥불 쪽을 바라본다
+        world.campStools.push({
+          pos: new THREE.Vector3(CX + sx, cy, CZ + sz),
+          yaw,
+        });
+        world.colliders.push({ type: 'circle', x: CX + sx, z: CZ + sz, r: 0.55 });
+      }
     }
 
     world.campFirePos = new THREE.Vector3(CX, cy, CZ);
     world.colliders.push({ type: 'circle', x: CX, z: CZ, r: 2.3 });
     world.fires = world.fires || [];
     world.fires.push(new THREE.Vector3(CX, cy, CZ));
+  }
+
+  /* ---------------------------------------------------- 한음이 머리색 취향 투표판 (-18, 24) */
+  {
+    const VX = -18, VZ = 24;
+    const vy = groundHeight(VX, VZ);
+    const boardGrp = new THREE.Group();
+    boardGrp.position.set(VX, vy, VZ);
+    const yaw = Math.atan2(0 - VX, 12.5 - VZ);   // 광장·시작 지점 쪽을 바라본다
+    boardGrp.rotation.y = yaw;
+    scene.add(boardGrp);
+
+    const VOTE_OPTS = [
+      { key: 'blonde', label: '금발', color: '#f2c85a' },
+      { key: 'silver', label: '은발', color: '#cfd8ea' },
+      { key: 'brown', label: '갈발', color: '#8a5a34' },
+      { key: 'black', label: '흑발', color: '#2b2530' },
+      { key: 'pink', label: '핑머', color: '#ff8fc0' },
+    ];
+
+    const BOARD_W = 11.8, BOARD_H = 5.8, BOARD_CY = 4.35;
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.95 });
+    for (const px of [-5.1, 5.1]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, BOARD_CY + 1.2, 10), postMat);
+      post.position.set(px, (BOARD_CY + 1.2) / 2, -0.05);
+      post.castShadow = true; post.receiveShadow = true;
+      boardGrp.add(post);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), matSnowFlat);
+      cap.position.set(px, BOARD_CY + 1.2, -0.05);
+      cap.scale.y = 0.5;
+      boardGrp.add(cap);
+    }
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W + 0.7, BOARD_H + 0.7, 0.34), postMat);
+    slab.position.set(0, BOARD_CY, 0);
+    slab.castShadow = true; slab.receiveShadow = true;
+    boardGrp.add(slab);
+    const snowTop = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W + 0.9, 0.16, 0.5), matSnowFlat);
+    snowTop.position.set(0, BOARD_CY + (BOARD_H + 0.7) / 2, 0.02);
+    boardGrp.add(snowTop);
+
+    /* 투표판 그림 (득표수는 여기에 다시 그린다) */
+    const cv = document.createElement('canvas');
+    cv.width = 2048; cv.height = 1024;
+    const ctx2d = cv.getContext('2d');
+    const texV = new THREE.CanvasTexture(cv);
+    texV.colorSpace = THREE.SRGBColorSpace;
+    texV.anisotropy = 4;
+    function drawBoard(counts) {
+      const c = ctx2d;
+      c.fillStyle = '#6c4526'; c.fillRect(0, 0, 2048, 1024);
+      for (let i = 0; i < 70; i++) {
+        c.strokeStyle = `rgba(0,0,0,${0.03 + (i % 5) * 0.012})`;
+        c.lineWidth = 1 + (i % 3);
+        const y = i * 15 + 4;
+        c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(600, y + 6, 1400, y - 6, 2048, y + 3); c.stroke();
+      }
+      c.fillStyle = '#7d5330'; c.fillRect(26, 26, 1996, 972);
+      c.strokeStyle = '#3f2614'; c.lineWidth = 10; c.strokeRect(26, 26, 1996, 972);
+      c.strokeStyle = 'rgba(255,226,180,0.35)'; c.lineWidth = 3; c.strokeRect(44, 44, 1960, 936);
+
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#ffe9c2';
+      c.font = 'bold 82px "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+      c.fillText('한음이 머리색 취향 투표', 1024, 112);
+      c.font = '32px "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+      c.fillStyle = '#f0d3a8';
+      c.fillText('마음에 드는 머리색에 스티커 1개씩!  ·  한 사람에 한 표', 1024, 186);
+
+      const colW = 1996 / 5, x0 = 26;
+      VOTE_OPTS.forEach((op, i) => {
+        const cx = x0 + colW * (i + 0.5);
+        const n = counts && counts[op.key] ? counts[op.key] : 0;
+        if (i > 0) {
+          c.strokeStyle = 'rgba(63,38,20,0.55)'; c.lineWidth = 6;
+          c.beginPath(); c.moveTo(x0 + colW * i, 232); c.lineTo(x0 + colW * i, 968); c.stroke();
+        }
+        // 머리색 견본 공
+        c.beginPath(); c.arc(cx - 96, 306, 42, 0, Math.PI * 2);
+        c.fillStyle = op.color; c.fill();
+        c.lineWidth = 6; c.strokeStyle = '#3f2614'; c.stroke();
+        c.fillStyle = '#fff6e2';
+        c.font = 'bold 62px "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+        c.textAlign = 'left';
+        c.fillText(op.label, cx - 34, 308);
+        c.textAlign = 'center';
+        c.font = 'bold 52px "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+        c.fillStyle = '#ffd98a';
+        c.fillText(`${n}표`, cx, 392);
+      });
+      texV.needsUpdate = true;
+    }
+    drawBoard({});
+
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(BOARD_W, BOARD_H),
+      new THREE.MeshBasicMaterial({ map: texV })
+    );
+    face.position.set(0, BOARD_CY, 0.185);
+    boardGrp.add(face);
+
+    /* 스티커 — 득표수만큼 판에 붙는다 */
+    const stickerLayer = new THREE.Group();
+    stickerLayer.position.set(0, BOARD_CY, 0.21);
+    boardGrp.add(stickerLayer);
+    function stickerTex(color) {
+      const sc = document.createElement('canvas');
+      sc.width = sc.height = 128;
+      const g = sc.getContext('2d');
+      g.beginPath(); g.arc(64, 64, 56, 0, Math.PI * 2);
+      g.fillStyle = '#ffffff'; g.fill();
+      g.beginPath(); g.arc(64, 64, 48, 0, Math.PI * 2);
+      g.fillStyle = color; g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.92)';
+      g.beginPath();
+      for (let k = 0; k < 5; k++) {
+        const a1 = -Math.PI / 2 + (k * 2 * Math.PI) / 5;
+        const a2 = a1 + Math.PI / 5;
+        g.lineTo(64 + Math.cos(a1) * 26, 64 + Math.sin(a1) * 26);
+        g.lineTo(64 + Math.cos(a2) * 11, 64 + Math.sin(a2) * 11);
+      }
+      g.closePath(); g.fill();
+      const t = new THREE.CanvasTexture(sc);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+    const stickerMats = {};
+    const stickerGeo = new THREE.PlaneGeometry(0.3, 0.3);
+    const COLS = 9, ROWS = 10;
+    const colStepX = 1.7 / COLS, rowStepY = 3.35 / ROWS;
+    const areaTopY = 0.72;   // 판 중앙 기준 스티커 영역 위쪽
+    const colCenterX = (i) => -BOARD_W / 2 + (BOARD_W / 5) * (i + 0.5);
+    function renderStickers(counts) {
+      while (stickerLayer.children.length) stickerLayer.remove(stickerLayer.children[0]);
+      VOTE_OPTS.forEach((op, i) => {
+        if (!stickerMats[op.key]) stickerMats[op.key] = new THREE.MeshBasicMaterial({ map: stickerTex(op.color), transparent: true });
+        const n = Math.min(counts && counts[op.key] ? counts[op.key] : 0, COLS * ROWS);
+        const cx = colCenterX(i);
+        for (let k = 0; k < n; k++) {
+          const cc = k % COLS, rr = Math.floor(k / COLS);
+          const st = new THREE.Mesh(stickerGeo, stickerMats[op.key]);
+          st.position.set(cx - 0.85 + cc * colStepX + colStepX * 0.5, areaTopY - rr * rowStepY - rowStepY * 0.5, 0);
+          st.rotation.z = ((k * 37) % 13 - 6) * 0.05;
+          stickerLayer.add(st);
+        }
+      });
+    }
+    renderStickers({});
+
+    world.voteBoard = {
+      group: boardGrp,
+      pos: new THREE.Vector3(VX, vy, VZ),
+      yaw,
+      options: VOTE_OPTS,
+      counts: {},
+      render(counts) {
+        this.counts = counts || {};
+        drawBoard(this.counts);
+        renderStickers(this.counts);
+      },
+    };
+    boardGrp.userData.voteBoard = true;
+    world.colliders.push({ type: 'box', x: VX, z: VZ, hw: BOARD_W / 2, hd: 0.45, rot: yaw });
   }
 
   world.update = (dt, t, playerPos, cameraPos) => {

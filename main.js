@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208km';
+} from './world.js?v=20261208kn';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208km';
+} from './characters.js?v=20261208kn';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -152,6 +152,7 @@ const ctxSled = $('ctx-sled');
 const ctxSign = $('ctx-sign');
 const ctxCabin = $('ctx-cabin');
 const ctxPose = $('ctx-pose');
+const ctxVote = $('ctx-vote');
 const ctxRoomFire = $('ctx-roomfire');
 const ctxMusic = $('ctx-music');
 const roastEl = $('roast');
@@ -696,6 +697,7 @@ function handleTap(x, y) {
   }
 
   const targets = [world.tree.group, world.tree2.group];
+  if (world.voteBoard && world.voteBoard.group) targets.push(world.voteBoard.group);
   if (world.giantSnowman && world.giantSnowman.group) targets.push(world.giantSnowman.group);
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
@@ -726,6 +728,12 @@ function handleTap(x, y) {
     }
   }
 
+  const isVoteBoard = world.voteBoard && world.voteBoard.group && (() => { let p = hit; while (p) { if (p === world.voteBoard.group) return true; p = p.parent; } return false; })();
+  if (isVoteBoard) {
+    if (dist2(player.pos, world.voteBoard.pos) < 9.5) openVoteSheet();
+    else toast('투표판 가까이 가서 스티커를 붙여 보세요 🗳️');
+    return;
+  }
   const gs = world.giantSnowman;
   const isGiantSnowman = gs && gs.group && (() => { let p = hit; while (p) { if (p === gs.group) return true; p = p.parent; } return false; })();
   for (const [oid, oa] of others.entries()) {
@@ -3664,6 +3672,11 @@ function handleRt(msg) {
         if (!p.reply) rtHelloReply();
         broadcastPos();
       }
+    } else if (ev === 'vote_cast') {
+      if (p.ownerId && VOTE_KEYS.includes(p.option)) {
+        voteServerMap[p.ownerId] = p.option;
+        applyVotes();
+      }
     } else if (ev === 'piano_play') {
       if (p.id !== myId && state.inCabin) {
         if (p.active) startPianoRoomEffect(p.nick);
@@ -4241,6 +4254,147 @@ function stopPianoRoomEffect() {
   _pianoBannerTimer = null;
 }
 
+/* ---------------------------------------------- 한음이 머리색 취향 투표판 */
+const VOTE_LS = 'haneum_hair_vote_v1';
+const VOTE_KEYS = ['blonde', 'silver', 'brown', 'black', 'pink'];
+const VOTE_LABEL = { blonde: '금발', silver: '은발', brown: '갈발', black: '흑발', pink: '핑머' };
+const VOTE_COLOR = { blonde: '#f2c85a', silver: '#cfd8ea', brown: '#8a5a34', black: '#2b2530', pink: '#ff8fc0' };
+let voteServerMap = {};      // 서버에 남아 있는 투표 (ownerId -> key)
+let voteCounts = {};         // key -> 득표수
+let voteMine = null;         // 내가 고른 key
+let voteSheetEl = null;
+let voteLoading = false;
+const myVoteOwnerId = () => myOwnerId || myId || 'me';
+const voteRowId = () => 'vote_' + myVoteOwnerId();
+
+function readVoteLocal() {
+  try {
+    const j = JSON.parse(localStorage.getItem(VOTE_LS) || '{}');
+    return j && typeof j === 'object' ? j : {};
+  } catch (e) { return {}; }
+}
+function writeVoteLocal(map) {
+  try { localStorage.setItem(VOTE_LS, JSON.stringify(map)); } catch (e) {}
+}
+function applyVotes() {
+  const local = readVoteLocal();
+  const merged = { ...voteServerMap };
+  for (const [k, v] of Object.entries(local)) if (VOTE_KEYS.includes(v)) merged[k] = v;
+  const counts = {};
+  for (const k of VOTE_KEYS) counts[k] = 0;
+  for (const v of Object.values(merged)) if (counts[v] != null) counts[v] += 1;
+  voteCounts = counts;
+  voteMine = merged[myVoteOwnerId()] || null;
+  if (world.voteBoard) world.voteBoard.render(counts);
+  if (voteSheetEl && voteSheetEl.style.display !== 'none') paintVoteSheet();
+}
+async function loadVotesRemote() {
+  if (voteLoading) return false;
+  voteLoading = true;
+  try {
+    const res = await fetch(
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?id=like.vote_%25&select=id,species,owner_id,created_at&order=created_at.asc&limit=3000`,
+      { headers: SB_HEADERS, cache: 'no-store' }
+    );
+    if (!res.ok) throw new Error('status ' + res.status);
+    const rows = await res.json();
+    if (!Array.isArray(rows)) throw new Error('bad payload');
+    const map = {};
+    for (const r of rows) {
+      if (!r || !VOTE_KEYS.includes(r.species)) continue;
+      map[(r.owner_id || r.id || '').replace(/^vote_/, '')] = r.species;
+    }
+    voteServerMap = map;
+    applyVotes();
+    voteLoading = false;
+    return true;
+  } catch (err) {
+    voteLoading = false;
+    applyVotes();
+    return false;
+  }
+}
+async function castHairVote(key) {
+  if (!VOTE_KEYS.includes(key)) return;
+  const owner = myVoteOwnerId();
+  const local = readVoteLocal();
+  local[owner] = key;
+  writeVoteLocal(local);
+  voteServerMap[owner] = key;
+  applyVotes();
+  broadcast('vote_cast', { ownerId: owner, option: key });
+  playUiClickSfx();
+  try {
+    await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(voteRowId())}`, {
+      method: 'DELETE', headers: SB_HEADERS,
+    });
+    await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST',
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        id: voteRowId(), kind: 'vote', x: 0, z: 0, rot: 0, scarf: 0,
+        nickname: String(myNick || '밤비즈').slice(0, 12), species: key,
+        owner_id: owner, created_at: new Date().toISOString(),
+      }),
+      keepalive: true,
+    });
+  } catch (err) {}
+  loadVotesRemote();
+}
+function buildVoteSheet() {
+  const wrap = document.createElement('div');
+  wrap.id = 'vote-sheet';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(8,12,24,.62);backdrop-filter:blur(3px);font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;';
+  const panel = document.createElement('div');
+  panel.style.cssText = 'width:min(420px,92vw);max-height:86vh;overflow:auto;background:linear-gradient(180deg,#2b1c12,#3c2618);border:2px solid rgba(255,210,150,.45);border-radius:20px;padding:18px 18px 14px;color:#ffe9c2;box-shadow:0 18px 50px rgba(0,0,0,.55);';
+  panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'
+    + '<b style="font-size:19px;">🗳️ 한음이 머리색 취향 투표</b>'
+    + '<button id="vote-close" style="background:none;border:none;color:#ffdca8;font-size:20px;cursor:pointer;">✕</button></div>'
+    + '<div style="font-size:12.5px;line-height:1.5;opacity:.85;margin-bottom:12px;">마음에 드는 머리색에 스티커 1개! 한 사람당 한 표 · 다시 누르면 바뀌어요 🌟</div>'
+    + '<div id="vote-opts" style="display:flex;flex-direction:column;gap:8px;"></div>'
+    + '<div id="vote-foot" style="margin-top:12px;font-size:12px;opacity:.75;text-align:center;"></div>';
+  wrap.appendChild(panel);
+  document.body.appendChild(wrap);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) closeVoteSheet(); });
+  panel.querySelector('#vote-close').addEventListener('click', closeVoteSheet);
+  return wrap;
+}
+function paintVoteSheet() {
+  if (!voteSheetEl) return;
+  const box = voteSheetEl.querySelector('#vote-opts');
+  if (!box) return;
+  const total = VOTE_KEYS.reduce((a, k) => a + (voteCounts[k] || 0), 0);
+  box.innerHTML = '';
+  for (const key of VOTE_KEYS) {
+    const n = voteCounts[key] || 0;
+    const pct = total ? Math.round((n / total) * 100) : 0;
+    const picked = voteMine === key;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.style.cssText = 'display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:14px;cursor:pointer;'
+      + `border:2px solid ${picked ? '#ffd98a' : 'rgba(255,220,170,.25)'};`
+      + `background:${picked ? 'rgba(255,217,138,.18)' : 'rgba(255,255,255,.06)'};color:#ffe9c2;font-size:15px;text-align:left;`;
+    btn.innerHTML = `<span style="width:22px;height:22px;border-radius:50%;background:${VOTE_COLOR[key]};border:2px solid #2b1c12;flex:0 0 auto;"></span>`
+      + `<b style="flex:0 0 44px;">${VOTE_LABEL[key]}</b>`
+      + `<span style="flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;">`
+      + `<i style="display:block;height:100%;width:${pct}%;background:${VOTE_COLOR[key]};"></i></span>`
+      + `<span style="flex:0 0 auto;font-size:13px;opacity:.9;">${n}표</span>`
+      + (picked ? '<span style="flex:0 0 auto;">🌟</span>' : '');
+    btn.addEventListener('click', () => castHairVote(key));
+    box.appendChild(btn);
+  }
+  const foot = voteSheetEl.querySelector('#vote-foot');
+  if (foot) foot.textContent = total ? `지금까지 ${total}명이 투표했어요` : '아직 아무도 투표하지 않았어요 — 첫 스티커를 붙여 보세요!';
+}
+function openVoteSheet() {
+  if (!voteSheetEl) voteSheetEl = buildVoteSheet();
+  voteSheetEl.style.display = 'flex';
+  paintVoteSheet();
+  loadVotesRemote();
+}
+function closeVoteSheet() {
+  if (voteSheetEl) voteSheetEl.style.display = 'none';
+}
 /* ---------------------------------------------- 캠프파이어 통나무 스툴 앉기 */
 function nearestCampStool(maxD = 2.6) {
   if (!world.campStools || !world.campStools.length) return -1;
@@ -4275,7 +4429,7 @@ function standFromCampStool() {
   const st = world.campStools && world.campStools[state.outSeat];
   state.outSeat = null;
   if (st) {
-    const fx = world.campFirePos || { x: -4, z: 28 };
+    const fx = world.campFirePos || { x: 12, z: 28 };
     let dx = st.pos.x - fx.x, dz = st.pos.z - fx.z;
     const d = Math.hypot(dx, dz) || 1;
     dx /= d; dz /= d;
@@ -4330,6 +4484,17 @@ function updateContextUI() {
     if (ctxArena._lastShow !== nextArena) {
       ctxArena._lastShow = nextArena;
       if (nextArena) ctxArena.classList.add('show'); else hideContext(ctxArena);
+    }
+  }
+  if (ctxVote) {
+    const nextVote = !!(free && !state.inCabin && world.voteBoard && dist2(player.pos, world.voteBoard.pos) < 9.5);
+    if (ctxVote._lastShow !== nextVote) {
+      ctxVote._lastShow = nextVote;
+      if (nextVote) {
+        ctxVote.classList.add('show');
+        const lbl = ctxVote.querySelector('.lbl');
+        if (lbl) lbl.textContent = voteMine ? `머리색 투표 · ${VOTE_LABEL[voteMine]}` : '머리색 투표';
+      } else hideContext(ctxVote);
     }
   }
   if (ctxSign._lastShow !== free) {
@@ -6031,6 +6196,7 @@ paintSnow();
 buildFlakes();
 paintCharRow();
 loadRemoteSnow();          // 12시간 안에 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
+loadVotesRemote();         // 머리색 투표판 스티커 (서버 + 이 기기)
 if (!SKIP.has('orn')) loadOrnaments();
 stopAt(4);
 if (introNick) {
