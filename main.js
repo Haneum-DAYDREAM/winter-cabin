@@ -6769,7 +6769,9 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     }
     try { localStorage.setItem(FRAME_LS_KEY, JSON.stringify(saved)); } catch (_) {}
   }
+  const SOLO99_IDX = CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes('solo_099'));
   function applyFramePhoto(frameGroup, photoIdx) {
+    if (SOLO99_IDX >= 0) photoIdx = SOLO99_IDX;
     if (!frameGroup || !CABIN_PHOTOS[photoIdx]) return;
     if (frameGroup.userData.curPhotoIdx === photoIdx) return;
     let pic = null;
@@ -6829,6 +6831,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     }
     playStepSfx(1.55);
   }
+  if (world.roomFrames && SOLO99_IDX >= 0) world.roomFrames.forEach((rf) => applyFramePhoto(rf, SOLO99_IDX));
   window.__saveRoomFramesLocal = saveFramePhotos;
   window.__applyRoomFrameByIdx = (fi, photoIdx) => {
     if (!world.roomFrames) return false;
