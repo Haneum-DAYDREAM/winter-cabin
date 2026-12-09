@@ -7132,10 +7132,9 @@ function paintSfHud() {
 }
 
 function startDuel(oppId, oppNick, isHost, endsAt) {
-  if (state.inCabin && typeof window.__exitCabinForGame === 'function') window.__exitCabinForGame();
   if (sfSheet && sfSheet.classList.contains('open')) closeSfSheet();
   hideSfInvite();
-  moveToArena(isHost ? 1 : -1);
+  if (!state.inCabin) moveToArena(isHost ? 1 : -1);
   dk.active = false;
   sf.active = true;
   sf.isHost = isHost;
