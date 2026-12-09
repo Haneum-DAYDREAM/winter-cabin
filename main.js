@@ -3840,7 +3840,7 @@ function broadcastPos() {
   if (!rtJoined || document.hidden) return;
   const act = snowAngel.active ? 'angel' : state.mode === 'ride' ? 'ride' : roast.active ? 'roast' : (state.inCabin && state.roomPose === 'bed') ? 'bed' : player.moving ? 'walk' : 'idle';
   broadcast('pos', {
-    hg: !!(typeof getMyHgRoom === 'function' && getMyHgRoom() && getMyHgRoom().active),
+    hg: (typeof getMyHgRoom === 'function' && getMyHgRoom()) ? (getMyHgRoom().active ? 'play' : 'wait') : '',
     nick: myNick,
     style: myStyleState,
     x: +player.pos.x.toFixed(2),
@@ -4833,9 +4833,9 @@ function updateOthers(dt, t) {
     }
     a.moving = moved > 0.25;
     a.speed = lerp(a.speed, a.moving ? Math.min(moved, 5) : 0, 1 - Math.exp(-8 * dt));
-    if (a.hgPlaying && (!a._hgBubAt || now - a._hgBubAt > 3200)) {
+    if (a.hgState && (!a._hgBubAt || now - a._hgBubAt > 3200)) {
       a._hgBubAt = now;
-      showBubble(a.root, '🔔 게임 중...', 3800);
+      showBubble(a.root, a.hgState === 'play' ? '🔔 게임 중...' : '🔔 대기 중...', 3800);
     }
     if (a.waveT != null) {
       a.waveT += dt;
