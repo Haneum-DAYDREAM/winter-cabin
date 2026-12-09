@@ -3861,27 +3861,48 @@ function updateContextUI() {
     }
   }
 
-  if (roast.active) {
-    ctxFire.classList.add('show');
-    ctxFire.querySelector('.lbl').textContent = roast.ready ? '냠냠 먹기' : '그만 굽기';
-    ctxFire.classList.toggle('ready', roast.ready);
-  } else if (nearFire && free) {
-    ctxFire.classList.add('show');
-    ctxFire.querySelector('.lbl').textContent = '마시멜로 굽기';
-    ctxFire.classList.remove('ready');
-  } else hideContext(ctxFire);
+  const nextFire = roast.active ? (roast.ready ? 'ready' : 'stop') : ((nearFire && free) ? 'idle' : 'none');
+  if (ctxFire._lastMode !== nextFire) {
+    ctxFire._lastMode = nextFire;
+    if (nextFire === 'none') hideContext(ctxFire);
+    else {
+      ctxFire.classList.add('show');
+      ctxFire.querySelector('.lbl').textContent = nextFire === 'ready' ? '냠냠 먹기' : (nextFire === 'stop' ? '그만 굽기' : '마시멜로 굽기');
+      ctxFire.classList.toggle('ready', nextFire === 'ready');
+    }
+  }
 
-  if (nearSled && free) ctxSled.classList.add('show'); else hideContext(ctxSled);
+  const nextSled = !!(nearSled && free);
+  if (ctxSled._lastShow !== nextSled) {
+    ctxSled._lastShow = nextSled;
+    if (nextSled) ctxSled.classList.add('show'); else hideContext(ctxSled);
+  }
   const nearArena = world.arena && dist2(player.pos, world.arena.pos) < 12.5;
-  if (ctxArena) { if (nearArena && free) ctxArena.classList.add('show'); else hideContext(ctxArena); }
-  if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
-  if (ctxCabin && !state.inCabin) hideContext(ctxCabin);
-  if (ctxPose && !state.inCabin) { hideContext(ctxPose); ctxPose._lastMode = 'none'; }
-  if (ctxRoomFire && !state.inCabin) hideContext(ctxRoomFire);
-  if (nearMusic && free) {
-    ctxMusic.classList.add('show');
-    ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
-  } else hideContext(ctxMusic);
+  if (ctxArena) {
+    const nextArena = !!(nearArena && free);
+    if (ctxArena._lastShow !== nextArena) {
+      ctxArena._lastShow = nextArena;
+      if (nextArena) ctxArena.classList.add('show'); else hideContext(ctxArena);
+    }
+  }
+  if (ctxSign._lastShow !== free) {
+    ctxSign._lastShow = free;
+    if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
+  }
+  if (ctxPose && !state.inCabin && ctxPose._lastMode !== 'none') {
+    hideContext(ctxPose); ctxPose._lastMode = 'none';
+  }
+  if (ctxRoomFire && !state.inCabin && ctxRoomFire._lastMode !== 'none') {
+    hideContext(ctxRoomFire); ctxRoomFire._lastMode = 'none';
+  }
+  const nextMusic = !!(nearMusic && free);
+  if (ctxMusic._lastShow !== nextMusic) {
+    ctxMusic._lastShow = nextMusic;
+    if (nextMusic) {
+      ctxMusic.classList.add('show');
+      ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
+    } else hideContext(ctxMusic);
+  }
 
 
   function nearestRoomChair(maxDist = 1.9) {
@@ -3907,17 +3928,18 @@ function updateContextUI() {
 
   if (ctxPose && !ctxPose._bound) {
     ctxPose._bound = true;
-    let _lastPoseTap = 0;
+    let _lastPtrDown = 0;
     function handlePoseTap(e) {
       e.stopPropagation();
+      const nowMs = performance.now();
       if (e.type === 'pointerdown') {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault();
+        _lastPtrDown = nowMs;
+      } else if (nowMs - _lastPtrDown < 450) {
+        return;
       }
       if (!state.inCabin) return;
-      const nowMs = performance.now();
-      if (nowMs - _lastPoseTap < 260) return;
-      _lastPoseTap = nowMs;
       if (state.roomPose) {
         const wasPiano = state.roomPose === 'piano';
         state.roomPose = null;
@@ -5983,9 +6005,11 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     }, { passive: true });
   }
 
+  if (world.cabinRoom) world.cabinRoom.visible = false;
   function enterCabin() {
     if (!world.roomOriginY) return;
     state.inCabin = true;
+    if (world.cabinRoom) world.cabinRoom.visible = true;
     player.pos.set(0, world.roomOriginY + 0.04, 7.5);
     player.baseY = world.roomOriginY + 0.04;
     player.yaw = Math.PI;
@@ -6001,6 +6025,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   function exitCabin() {
     state.inCabin = false;
     state.roomPose = null;
+    if (world.cabinRoom) world.cabinRoom.visible = false;
     deer.root.rotation.x = 0;
     deer.root.scale.set(1, 1, 1);
     const dp = world.cabinDoorPos || new THREE.Vector3(-14, groundHeight(-14, -13), -13);
