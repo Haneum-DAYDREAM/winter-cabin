@@ -4804,6 +4804,55 @@ function updateSnowballs(dt) {
   }
 }
 
+// --- 테스트용 유령 인원 4명 ---
+const TEST_GHOSTS = [
+  { id: 'ghost_1', name: '유령사슴👻', style: { species: 'deer', color: '#a8d8ff', scarf: '#ff7eb6', hat: 'beanie' }, x: -4.5, z: 10.5, angle: 0.4, speed: 1.5 },
+  { id: 'ghost_2', name: '유령여우🦊', style: { species: 'fox', color: '#ffd1a9', scarf: '#88d4ff', hat: 'earmuffs' }, x: 5.5, z: 12.5, angle: 2.1, speed: 1.3 },
+  { id: 'ghost_3', name: '유령펭귄🐧', style: { species: 'penguin', color: '#b8e0ff', scarf: '#ffe082', hat: 'santa' }, x: -7.5, z: 18.0, angle: 1.2, speed: 1.4 },
+  { id: 'ghost_4', name: '유령토끼🐰', style: { species: 'bunny', color: '#f3d1ff', scarf: '#a5f3fc', hat: 'none' }, x: 8.5, z: 16.5, angle: -1.1, speed: 1.6 },
+];
+let ghostsSpawned = false;
+function spawnTestGhosts() {
+  if (ghostsSpawned) return;
+  ghostsSpawned = true;
+  TEST_GHOSTS.forEach((g) => {
+    const st = normalizeStyle(g.style);
+    setRoster(g.id, g.name, st);
+    const a = ensureAvatar(g.id, g.name, st);
+    if (a) {
+      const y = groundHeight(g.x, g.z) + 0.01;
+      a.root.position.set(g.x, y, g.z);
+      a.target.set(g.x, y, g.z);
+      a.yaw = g.angle;
+      a.targetYaw = g.angle;
+    }
+  });
+  paintOnline();
+}
+function updateTestGhosts(dt, elapsed) {
+  const now = Date.now();
+  TEST_GHOSTS.forEach((g, idx) => {
+    const a = others.get(g.id);
+    if (!a) return;
+    a.last = performance.now();
+    if (th.active && th.phase === 'hide' && th.taggerId === g.id) {
+      if (th.phaseEndsAt - now <= 56000) {
+        const spot = pickAutoHideSpot();
+        thPlaceBox(spot.x, spot.y, spot.z, spot.inCabin, true);
+      }
+    }
+    const ang = g.angle + Math.sin(elapsed * 0.35 + idx * 1.7) * 0.85;
+    const nx = a.target.x + Math.cos(ang) * g.speed * dt;
+    const nz = a.target.z + Math.sin(ang) * g.speed * dt;
+    if (Math.hypot(nx, nz - 14) < 13 && !collidesAny(nx, nz, 0.7)) {
+      a.targetYaw = Math.atan2(nx - a.target.x, nz - a.target.z);
+      a.target.set(nx, groundHeight(nx, nz) + 0.01, nz);
+    } else {
+      g.angle += 1.6;
+    }
+  });
+}
+
 /* ------------------------------------------------------------------ 다른 밤비 업데이트 */
 function updateOthers(dt, t) {
   const now = performance.now();
@@ -5837,9 +5886,7 @@ window.__WT = {
       updateFlakes(dt);
       updateParticles(dt);
       updateGoldFx(dt);
-      spawnTestGhosts();
-  updateTestGhosts(dt, elapsed);
-  updateOthers(dt, elapsed);
+      updateOthers(dt, elapsed);
       updateTreasureHunt(dt, elapsed);
       updateContextUI();
       updateCamera(dt);
