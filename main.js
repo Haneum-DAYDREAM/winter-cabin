@@ -4393,6 +4393,7 @@ function handlePoseTap(e) {
         toast('🛋️ 소파에 편하게 앉았어요');
       } else if (world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.8) {
         state.roomPose = 'piano';
+        state._poseSatAt = performance.now();
         player.pos.set(world.roomPianoPos.x, world.roomOriginY + 0.54, world.roomPianoPos.z);
         player.baseY = world.roomOriginY + 0.54;
         player.yaw = world.roomPianoYaw || 0;
@@ -4640,14 +4641,14 @@ function updatePlayer(dt, t) {
   let mz = fz * (-iy) + rz * ix;
   const ml = Math.hypot(mx, mz);
   player.moving = ml > 0.06;
-  if (state.roomPose === 'piano' && world.roomPianoPos && dist2(player.pos, world.roomPianoPos) > 1.8) {
+  if (state.roomPose === 'piano' && (!state._poseSatAt || performance.now() - state._poseSatAt > 600) && world.roomPianoPos && dist2(player.pos, world.roomPianoPos) > 1.8) {
     state.roomPose = null;
     if (state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
     stopPianoRoomEffect();
     broadcast('piano_play', { id: myId, nick: myNick, active: false });
     updateContextUI();
   }
-  if (player.moving && state.roomPose) {
+  if (player.moving && state.roomPose && (!state._poseSatAt || performance.now() - state._poseSatAt > 400)) {
     const wasPiano = state.roomPose === 'piano';
     state.roomPose = null;
     if (state._prePosePos) {
@@ -7532,7 +7533,7 @@ function playHgSfx(kind) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     if (!hgAudioCtx) hgAudioCtx = new AC();
-    if (hgAudioCtx.state === 'suspended') hgAudioCtx.resume();
+    if (hgAudioCtx.state === 'suspended') hgAudioCtx.resume().then(() => { try { playOne(); } catch {} }).catch(() => {});
     const now = hgAudioCtx.currentTime;
     const tone = (freq, dur, type = 'sine', vol = 0.16, delay = 0) => {
       const o = hgAudioCtx.createOscillator();
@@ -7597,7 +7598,7 @@ function startHgOrgel() {
         const g = hgAudioCtx.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(f, now);
         o2.type = 'triangle'; o2.frequency.setValueAtTime(f * 2, now);
-        g.gain.setValueAtTime(0.08, now);
+        g.gain.setValueAtTime(0.22, now);
         g.gain.exponentialRampToValueAtTime(0.0008, now + 0.55);
         o.connect(g); o2.connect(g); g.connect(hgAudioCtx.destination);
         o.start(now); o2.start(now); o.stop(now + 0.58); o2.stop(now + 0.58);
