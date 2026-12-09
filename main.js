@@ -923,11 +923,12 @@ let lastWaveMsg = '';
 
 const bubbleCache = new Map();
 function bubbleArt(text) {
-  const txt = String(text || WAVE_MSGS[0]).slice(0, 18);
+  const txt = String(text || WAVE_MSGS[0]).slice(0, 36);
   let art = bubbleCache.get(txt);
   if (art) return art;
   const S = BUBBLE_S;
   const F = 44;          // 글자 크기(css px)
+  const LINE_H = 54;
   const PADX = 30;
   const PADY = 15;
   const TAIL = 18;
@@ -936,19 +937,31 @@ function bubbleArt(text) {
   probe.font = font;
   probe.textAlign = 'center';
   probe.textBaseline = 'middle';
-  const m = probe.measureText(txt);
-  const bL = typeof m.actualBoundingBoxLeft === 'number' ? m.actualBoundingBoxLeft : m.width / 2;
-  const bR = typeof m.actualBoundingBoxRight === 'number' ? m.actualBoundingBoxRight : m.width / 2;
-  const bA = typeof m.actualBoundingBoxAscent === 'number' ? m.actualBoundingBoxAscent : F * S * 0.45;
-  const bD = typeof m.actualBoundingBoxDescent === 'number' ? m.actualBoundingBoxDescent : F * S * 0.45;
-  const textW = Math.max(m.width, bL + bR);
-  const W = Math.ceil(textW + PADX * 2 * S);
-  const H = Math.ceil((F + PADY * 2 + TAIL) * S);
+  let lines = [txt];
+  if (txt.length > 18) {
+    const mid = Math.ceil(txt.length / 2);
+    const sp = txt.lastIndexOf(' ', mid + 2);
+    const cut = (sp > 6 && sp < txt.length - 3) ? sp : 18;
+    lines = [txt.slice(0, cut).trim(), txt.slice(cut).trim()].filter(Boolean);
+    if (lines.length > 2) lines = [lines[0], lines.slice(1).join(' ')];
+  }
+  let maxW = 0;
+  for (const ln of lines) {
+    const m = probe.measureText(ln);
+    const bL = typeof m.actualBoundingBoxLeft === 'number' ? m.actualBoundingBoxLeft : m.width / 2;
+    const bR = typeof m.actualBoundingBoxRight === 'number' ? m.actualBoundingBoxRight : m.width / 2;
+    maxW = Math.max(maxW, m.width, bL + bR);
+  }
+  const bA = F * S * 0.45;
+  const bD = F * S * 0.45;
+  const contentH = lines.length === 2 ? (F + LINE_H) : F;
+  const W = Math.ceil(maxW + PADX * 2 * S);
+  const H = Math.ceil((contentH + PADY * 2 + TAIL) * S);
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const g = c.getContext('2d');
-  const boxH = (F + PADY * 2) * S;
+  const boxH = (contentH + PADY * 2) * S;
   const r = 26 * S;
   const cx = W / 2;
   // 종이빛 말풍선 + 부드러운 그림자
@@ -984,9 +997,9 @@ function bubbleArt(text) {
   g.font = font;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  const drawX = cx + (bL - bR) / 2;
+  const drawX = cx;
   const drawY = boxH / 2 + (bA - bD) / 2;
-  g.fillText(txt, drawX, drawY);
+  if (lines.length === 1) { g.fillText(lines[0], drawX, drawY); } else { g.fillText(lines[0], cx, boxH / 2 - (LINE_H * S) * 0.48); g.fillText(lines[1], cx, boxH / 2 + (LINE_H * S) * 0.48); }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -1079,6 +1092,14 @@ function doWave(silent = false) {
   wave.t = 0;
   showBubble(deer.root, msg);
   if (!silent) {
+    if (!state._wannaAudio) {
+      state._wannaAudio = new Audio('https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/41/f7/f7/41f7f7ac-b7ec-45c1-a74d-2320693d6525/mzaf_5436949511004222734.plus.aac.p.m4a');
+      state._wannaAudio.volume = 0.6;
+    }
+    state._wannaWasPlaying = !!musicOn;
+    if (musicOn && audio) audio.pause();
+    state._wannaAudio.currentTime = 0;
+    state._wannaAudio.play().catch(() => {});
     playWaveSfx();
     broadcast('wave', { nick: myNick, msg, style: myStyleState });
   }
@@ -1207,6 +1228,11 @@ function stopDance() {
     if (state._discoTimer) { clearTimeout(state._discoTimer); state._discoTimer = null; }
     if (state._discoAudio) state._discoAudio.pause();
     if (state._discoWasPlaying && musicOn && audio) audio.play().catch(() => {});
+  }
+  if (state._wannaAudio) {
+    state._wannaAudio.pause();
+    if (state._wannaWasPlaying && musicOn && audio) audio.play().catch(() => {});
+    state._wannaWasPlaying = false;
   }
   dance.cd = 0.4;
 }
@@ -3883,8 +3909,8 @@ function broadcastPos() {
     z: +player.pos.z.toFixed(2),
     yaw: +player.yaw.toFixed(2),
     act,
-    disco: !!(dance.active && dance.stageAuto),
-    dancing: !!dance.active,
+    disco: !!(dance.t >= 0 && dance.stageAuto),
+    dancing: dance.t >= 0,
     inCabin: !!state.inCabin,
   });
 }
@@ -4026,6 +4052,7 @@ function ensureAvatar(id, nick, style) {
     groundHeight(0, 4) + 0.01,
     4 + (Math.random() - 0.5) * 4
   );
+  root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   scene.add(root);
   const label = makeLabel(nick);
   label.position.y = 2.35;
@@ -4686,6 +4713,10 @@ function updatePlayer(dt, t) {
         }, 5000);
       }
       /* 타이머가 늦게 돌아도 5초가 지나면 확실히 멈추게 (게임 시간이 느려져도 디스코가 계속되지 않도록) */
+      if (!dance.stageAuto && dance.t >= 0) {
+        player.targetYaw += dt * 3.0;
+        if (player.jumpY <= 0.01 && Math.random() < 0.06) player.vy = 4.6;
+      }
       if (dance.stageAuto && state._discoUntil && Date.now() > state._discoUntil) stopDance();
       player.targetYaw += dt * 4.5;
       if (player.jumpY <= 0.01 && Math.random() < 0.075) {
@@ -6733,6 +6764,11 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     view.target.set(0, world.roomOriginY + 1.2, 7.5);
     camera.position.set(0, world.roomOriginY + 5.8, 18.0);
     loadRoomStateRemote();
+    others.forEach((a) => {
+      if (a.target && a.target.y > 50) a.root.position.copy(a.target);
+      a.root.visible = true;
+    });
+    broadcastPos();
     toast('🏠 집에 들어왔어요! 사물들을 눌러보세요');
     updateContextUI();
   }
