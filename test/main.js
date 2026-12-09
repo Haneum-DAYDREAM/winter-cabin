@@ -7934,6 +7934,43 @@ const HG_TEST_BOTS = [
   { id: 'hg_bot_3', nick: '봇강아지🐶', isBot: true },
 ];
 
+
+let hgAudioCtx = null;
+function playHgSfx(kind) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!hgAudioCtx) hgAudioCtx = new AC();
+    if (hgAudioCtx.state === 'suspended') hgAudioCtx.resume();
+    const now = hgAudioCtx.currentTime;
+    const tone = (freq, dur, type = 'sine', vol = 0.16, delay = 0) => {
+      const o = hgAudioCtx.createOscillator();
+      const g = hgAudioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, now + delay);
+      g.gain.setValueAtTime(vol, now + delay);
+      g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+      o.connect(g); g.connect(hgAudioCtx.destination);
+      o.start(now + delay); o.stop(now + delay + dur);
+    };
+    if (kind === 'flip') {
+      tone(520, 0.06, 'triangle', 0.11, 0);
+      tone(680, 0.05, 'triangle', 0.08, 0.02);
+    } else if (kind === 'bell_ok') {
+      tone(1318.5, 0.35, 'sine', 0.22, 0);
+      tone(1975.5, 0.45, 'sine', 0.14, 0.01);
+    } else if (kind === 'bell_bad') {
+      tone(220, 0.18, 'sawtooth', 0.12, 0);
+      tone(165, 0.24, 'sawtooth', 0.12, 0.12);
+    } else if (kind === 'win') {
+      tone(523.25, 0.14, 'triangle', 0.16, 0);
+      tone(659.25, 0.14, 'triangle', 0.16, 0.11);
+      tone(783.99, 0.14, 'triangle', 0.16, 0.22);
+      tone(1046.5, 0.45, 'triangle', 0.2, 0.33);
+    }
+  } catch {}
+}
+
 function makeEmptyHgRoom() {
   return {
     queue: [],
@@ -8176,6 +8213,7 @@ function checkHgEliminationAndWin(rno) {
     const winName = alive[0] ? alive[0].nick : '무승부';
     rm.msg = `🏆 ${winName}님 우승! (나가기 후 다시 시작할 수 있어요)`;
     toast(`🏆 [${rno}번 테이블] 할리갈리 우승! ${winName}님이 최종 우승했어요! 🎉`, 4800);
+    playHgSfx('win');
     broadcast('hg_win', { room: rno, winner: winName });
     if (hg.myRoom === rno) renderHgBoard();
     broadcastHgState(rno);
@@ -8196,6 +8234,7 @@ function doHgFlip(rno, actorId) {
     const card = cur.deck.pop();
     cur.open.push(card);
     rm.msg = `${cur.nick}님이 ${card.icon}×${card.c} 카드를 뒤집었어요!`;
+    if (hg.myRoom === rno) playHgSfx('flip');
   }
   advanceHgTurn(rm);
   if (hg.myRoom === rno) renderHgBoard();
@@ -8221,6 +8260,7 @@ function doHgBell(rno, ringerId) {
       }
     }
     rm.msg = `🔔 ${ringer.nick}님이 [${match.name} 5개] 성공! 카드 ${won}장 획득!`;
+    if (hg.myRoom === rno) playHgSfx('bell_ok');
     rm.turnIdx = rm.players.indexOf(ringer);
   } else {
     const othersAlive = rm.players.filter((p) => !p.out && p.id !== ringer.id);
@@ -8235,6 +8275,7 @@ function doHgBell(rno, ringerId) {
       }
     }
     rm.msg = `❌ ${ringer.nick}님 땡! 5개가 아니어서 ${lost}장 패널티!`;
+    if (hg.myRoom === rno) playHgSfx('bell_bad');
   }
   setTimeout(() => { rm.bellLock = false; }, 600);
   if (!checkHgEliminationAndWin(rno)) {
@@ -8300,6 +8341,7 @@ function handleHgBroadcast(ev, p) {
     renderHgRoomList();
   } else if (ev === 'hg_win') {
     toast(`🏆 [${rno}번 테이블] 할리갈리 우승! ${p.winner || '밤비즈'}님이 최종 우승했어요! 🎉`, 4800);
+    playHgSfx('win');
   } else if (ev === 'hg_flip' && rm.hostId === myId) {
     doHgFlip(rno, p.id);
   } else if (ev === 'hg_bell' && rm.hostId === myId) {
