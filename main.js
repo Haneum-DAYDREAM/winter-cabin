@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ge';
+} from './world.js?v=20261208gf';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ge';
+} from './characters.js?v=20261208gf';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -361,7 +361,7 @@ canvas.addEventListener('pointermove', (e) => {
   } else if (pointers.size === 2 && pinchStart > 0) {
     const [a, b] = [...pointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (d > 0) view.dist = clamp(pinchDist * (pinchStart / d), 5, 26);
+    if (d > 0) view.dist = clamp(pinchDist * (pinchStart / d), 5, 34);
   }
 });
 
@@ -382,7 +382,7 @@ canvas.addEventListener('pointercancel', endPointer);
 
 canvas.addEventListener('wheel', (e) => {
   if (state.intro) return;
-  view.dist = clamp(view.dist + e.deltaY * 0.006, 5, 26);
+  view.dist = clamp(view.dist + e.deltaY * 0.006, 5, 34);
   manualCamT = 1.2;
   e.preventDefault();
 }, { passive: false });
@@ -5074,7 +5074,7 @@ function startTree() {
   onResize();
   view.yaw = 0;
   view.pitch = 0.24;
-  view.dist = 12.8;
+  view.dist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 16.5 : 13.0;
   view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
   snapCamera();
   try {
@@ -6422,7 +6422,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     player.targetYaw = Math.PI;
     view.yaw = 0;
     view.pitch = 0.30;
-    view.dist = 11.5;
+    view.dist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 15.5 : 12.2;
     view.target.set(0, world.roomOriginY + 1.2, 7.5);
     camera.position.set(0, world.roomOriginY + 5.8, 18.0);
     loadRoomStateRemote();
@@ -6451,7 +6451,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     deer.root.rotation.y = player.yaw;
     view.yaw = 0.0;
     view.pitch = 0.24;
-    view.dist = 12.2;
+    view.dist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 15.5 : 12.2;
     view.target.set(player.pos.x, player.pos.y + 1.15, player.pos.z);
     snapCamera();
     toast('🌲 광장으로 나왔어요');
