@@ -497,8 +497,7 @@ function spawnSnowAngelDecal(x, z, yaw) {
     groundHeight(cx + 1.1, cz - 1.1),
     groundHeight(cx - 1.1, cz + 1.1)
   );
-  mesh.position.set(cx, gy + 0.14, cz);
-  mesh.renderOrder = 2;
+  mesh.position.set(cx, gy + 0.05, cz);
   scene.add(mesh);
   snowAngelDecals.push({ mesh, mat, born: Date.now() });
   if (snowAngelDecals.length > 24) {
@@ -4583,7 +4582,7 @@ function updatePlayer(dt, t) {
     deer.root.rotation.x = 0;
   } else {
     const onStage = state.inCabin && world.danceStagePos && dist2(player.pos, world.danceStagePos) < 4.5;
-    player.baseY = state.inCabin ? (world.roomOriginY + (onStage ? 0.26 : 0.04)) : (snowAngel.active ? groundHeight(player.pos.x, player.pos.z) + 0.34 : groundHeight(player.pos.x, player.pos.z));
+    player.baseY = state.inCabin ? (world.roomOriginY + (onStage ? 0.26 : 0.04)) : (snowAngel.active ? groundHeight(player.pos.x, player.pos.z) + 0.44 : groundHeight(player.pos.x, player.pos.z));
     if (snowAngel.active) {
       deer.root.rotation.order = 'YXZ';
       deer.root.rotation.y = snowAngel.yaw;
