@@ -30,7 +30,7 @@ const FLATS = [
   { x: 16.5, z: 14.5, r: 9, y: -0.05 },
   { x: -2, z: -32, r: 12.5, y: 0.05 },
   { x: 34, z: 24, r: 13.0, y: 0.05 },
-  { x: -18, z: 24, r: 14, y: 0.02 },
+  { x: -9, z: 27, r: 14, y: 0.02 },
 ];
 
 export function groundHeight(x, z) {
@@ -1680,7 +1680,7 @@ export function buildWorld(scene, renderer) {
   }
 
   const tree2Node = buildExtraTree(28, -12, TREE2_SLOTS, 1.4);
-  const tree3Node = buildExtraTree(-18, 24, TREE3_SLOTS, 3.1);
+  const tree3Node = buildExtraTree(-9, 27, TREE3_SLOTS, 3.1);
   const slots2 = tree2Node.slots, ornamentLayer2 = tree2Node.layer;
   const slots3 = tree3Node.slots, ornamentLayer3 = tree3Node.layer;
   world.tree2Light = tree2Node.light;
@@ -2139,7 +2139,7 @@ function createSticker(data) {
     scene.add(cabin);
     world.colliders.push({ type: 'circle', x: 0, z: -4, r: 3.75 });
     world.colliders.push({ type: 'circle', x: 28, z: -12, r: 3.6 });
-    world.colliders.push({ type: 'circle', x: -18, z: 24, r: 3.6 });
+    world.colliders.push({ type: 'circle', x: -9, z: 27, r: 3.6 });
     world.colliders.push({ type: 'box', x: -16.5, z: -17, hw: 6.1, hd: 4.9, rot: 0.52 });
 
     const W = 11.2, D = 8.6, H = 4.4;
@@ -3821,7 +3821,7 @@ function createSticker(data) {
       if (Math.hypot(x, z + 4) < 44) continue;                  // 광장·시설 안쪽 금지
       if (Math.hypot(x + 16.5, z + 17) < 30) continue;          // 오두막
       if (Math.hypot(x - 28, z + 12) < 20) continue;            // 2번 트리 마을
-      if (Math.hypot(x + 18, z - 24) < 13) continue;            // 3번 트리
+      if (Math.hypot(x + 9, z - 27) < 15.5) continue;           // 3번 트리
       if (Math.hypot(x - 34, z - 24) < 16) continue;            // 눈오리 경기장
       if (Math.hypot(x - 8.6, z - 8.2) < 40) continue;          // 나무판 앞 시야
       if (segDist(x, z) < 26) continue;                         // 썰매 길
