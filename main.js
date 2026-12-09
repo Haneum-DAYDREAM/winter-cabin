@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208kn';
+} from './world.js?v=20261208ko';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208kn';
+} from './characters.js?v=20261208ko';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -3978,7 +3978,9 @@ function broadcast(event, payload) {
 
 function broadcastPos() {
   if (!rtJoined || document.hidden) return;
-  const act = snowAngel.active ? 'angel' : state.mode === 'ride' ? 'ride' : roast.active ? 'roast' : (state.inCabin && state.roomPose === 'bed') ? 'bed' : player.moving ? 'walk' : 'idle';
+  const act = snowAngel.active ? 'angel' : state.mode === 'ride' ? 'ride' : roast.active ? 'roast'
+    : state.outSeat != null ? 'sit'
+    : (state.inCabin && state.roomPose === 'bed') ? 'bed' : player.moving ? 'walk' : 'idle';
   broadcast('pos', {
     hg: (typeof getMyHgRoom === 'function' && getMyHgRoom()) ? (getMyHgRoom().active ? 'play' : 'wait') : '',
     nick: myNick,
@@ -3991,6 +3993,8 @@ function broadcastPos() {
     disco: !!(dance.t >= 0 && dance.stageAuto),
     dancing: dance.t >= 0,
     inCabin: !!state.inCabin,
+    sit: state.outSeat != null,
+    roastT: roast.active ? Math.min(1, roast.t / roast.limit) : 0,
   });
 }
 
@@ -4177,6 +4181,7 @@ function handlePos(p) {
   a.inCabin = nextCabin;
   a.targetYaw = typeof p.yaw === 'number' ? p.yaw : a.yaw;
   a.act = p.act || 'idle';
+  a.roastT = typeof p.roastT === 'number' ? p.roastT : 0;
   if (p.disco) {
     a.discoUntil = Math.max(a.discoUntil || 0, Date.now() + 2500);
     a.root.visible = true;
@@ -4728,6 +4733,7 @@ roastEl.addEventListener('click', (e) => {
   if (roast.active && roast.ready) eatMarshmallow();
 });
 ctxSled.addEventListener('click', (e) => { e.stopPropagation(); startSled(); });
+if (ctxVote) ctxVote.addEventListener('click', (e) => { e.stopPropagation(); openVoteSheet(); });
 ctxSign.addEventListener('click', (e) => { e.stopPropagation(); openList('all'); });
 btnSnow.addEventListener('click', (e) => { e.stopPropagation(); throwSnowball(); });
 if (btnSnowman) {
@@ -5311,9 +5317,17 @@ function updateOthers(dt, t) {
     }
     if (a.hitT > 0) a.hitT = Math.max(0, a.hitT - dt);
     if (a.hitCooldown > 0) a.hitCooldown = Math.max(0, a.hitCooldown - dt);
+    const otherRoasting = a.act === 'roast';
+    const otherSitting = a.act === 'sit' || !!(a.inCabin && a.act === 'sit');
+    if (a.deer) {
+      /* 남이 마시멜로를 굽고 있으면 꼬치·마시멜로가 실제로 손에 보이게 한다 */
+      if (a.deer.skewer) a.deer.skewer.visible = otherRoasting;
+      if (a.deer.snowInHand) a.deer.snowInHand.visible = !otherRoasting;
+    }
     animateDeer(a.deer, dt, t, {
-      moving: a.moving, speed: a.speed,
-      riding: a.act === 'ride', roasting: a.act === 'roast',
+      moving: a.moving && !otherSitting, speed: otherSitting ? 0 : a.speed,
+      riding: a.act === 'ride', roasting: otherRoasting, roastT: a.roastT || 0,
+      sitting: otherSitting,
       waving: waveAmountOf(a.waveT),
       dancing: a.danceT != null ? Math.min(1, a.danceT / DANCE_DUR) : 0,
       hit: a.hitT > 0 ? a.hitT / HIT_DUR : 0,
