@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208kl';
+} from './world.js?v=20261208km';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208kl';
+} from './characters.js?v=20261208km';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -284,7 +284,7 @@ deer.root.rotation.y = player.yaw;
 const state = {
   intro: true,
   started: false,
-  riding: false, inCabin: false, roomPose: null,
+  riding: false, inCabin: false, roomPose: null, outSeat: null,
   mode: 'walk',
   throwT: 0,
   throwCooldown: 0,
@@ -700,9 +700,6 @@ function handleTap(x, y) {
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
   if (world.duckSignGroup) targets.push(world.duckSignGroup);
-  if (world.duckSign2Group) targets.push(world.duckSign2Group);
-  if (world.duckSign3Group) targets.push(world.duckSign3Group);
-  if (world.duckSign4Group) targets.push(world.duckSign4Group);
   if (dk.active && world.gameDucks) for (const gd of world.gameDucks) targets.push(gd.group);
   for (const oa of others.values()) targets.push(oa.root);
   const hits = raycaster.intersectObjects(targets, true);
@@ -756,7 +753,7 @@ function handleTap(x, y) {
     onGramophoneTap();
     return;
   }
-  const isDuckSign = (world.duckSignGroup && (() => { let p = hit; while (p) { if (p === world.duckSignGroup) return true; p = p.parent; } return false; })()) || (world.duckSign2Group && (() => { let p = hit; while (p) { if (p === world.duckSign2Group) return true; p = p.parent; } return false; })()) || (world.duckSign3Group && (() => { let p = hit; while (p) { if (p === world.duckSign3Group) return true; p = p.parent; } return false; })()) || (world.duckSign4Group && (() => { let p = hit; while (p) { if (p === world.duckSign4Group) return true; p = p.parent; } return false; })());
+  const isDuckSign = world.duckSignGroup && (() => { let p = hit; while (p) { if (p === world.duckSignGroup) return true; p = p.parent; } return false; })();
   if (isDuckSign) {
     openSfSheet();
     document.getElementById('mg-tab-dk')?.click();
@@ -4244,6 +4241,54 @@ function stopPianoRoomEffect() {
   _pianoBannerTimer = null;
 }
 
+/* ---------------------------------------------- 캠프파이어 통나무 스툴 앉기 */
+function nearestCampStool(maxD = 2.6) {
+  if (!world.campStools || !world.campStools.length) return -1;
+  let best = -1, bd = maxD;
+  for (let i = 0; i < world.campStools.length; i++) {
+    const st = world.campStools[i];
+    const d = Math.hypot(player.pos.x - st.pos.x, player.pos.z - st.pos.z);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+function sitOnCampStool(i) {
+  const st = world.campStools && world.campStools[i];
+  if (!st) return;
+  if (roast.active) finishRoast(false);
+  state.outSeat = i;
+  player.pos.set(st.pos.x, st.pos.y + 0.5, st.pos.z);
+  player.baseY = st.pos.y + 0.5;
+  player.jumpY = 0; player.vy = 0;
+  player.yaw = st.yaw; player.targetYaw = st.yaw;
+  player.moving = false; player.speed = 0;
+  deer.root.position.copy(player.pos);
+  deer.root.rotation.y = player.yaw;
+  view.yaw = st.yaw + Math.PI;
+  view.pitch = 0.26;
+  snapCamera();
+  toast('🔥 모닥불 옆 통나무에 앉았어요');
+  updateContextUI();
+}
+function standFromCampStool() {
+  if (state.outSeat == null) return;
+  const st = world.campStools && world.campStools[state.outSeat];
+  state.outSeat = null;
+  if (st) {
+    const fx = world.campFirePos || { x: -4, z: 28 };
+    let dx = st.pos.x - fx.x, dz = st.pos.z - fx.z;
+    const d = Math.hypot(dx, dz) || 1;
+    dx /= d; dz /= d;
+    const nx = st.pos.x + dx * 1.15;
+    const nz = st.pos.z + dz * 1.15;
+    player.pos.set(nx, groundHeight(nx, nz), nz);
+    player.baseY = player.pos.y;
+    deer.root.position.copy(player.pos);
+  }
+  toast('일어났어요!');
+  updateContextUI();
+}
+
 function updateContextUI() {
   refreshSnowmanBtn();
   if (state.intro) { hideContexts(); return; }
@@ -4290,9 +4335,6 @@ function updateContextUI() {
   if (ctxSign._lastShow !== free) {
     ctxSign._lastShow = free;
     if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
-  }
-  if (ctxPose && !state.inCabin && ctxPose._lastMode !== 'none') {
-    hideContext(ctxPose); ctxPose._lastMode = 'none';
   }
   if (ctxRoomFire && !state.inCabin && ctxRoomFire._lastMode !== 'none') {
     hideContext(ctxRoomFire); ctxRoomFire._lastMode = 'none';
@@ -4354,7 +4396,12 @@ function handlePoseTap(e) {
       if (e.cancelable) e.preventDefault();
       if (nowMs - _lastPtrDown < 550) return;
       _lastPtrDown = nowMs;
-      if (!state.inCabin) return;
+      if (!state.inCabin) {
+        if (state.outSeat != null) { standFromCampStool(); return; }
+        const si = nearestCampStool(2.8);
+        if (si >= 0) { sitOnCampStool(si); return; }
+        return;
+      }
       if (state.roomPose) {
         const wasPiano = state.roomPose === 'piano';
         state.roomPose = null;
@@ -4467,7 +4514,9 @@ function handlePoseTap(e) {
   }
   if (ctxPose) {
     let nextMode = 'none';
-    if (state.inCabin && state.roomPose) nextMode = 'stand';
+    if (!state.inCabin && state.outSeat != null) nextMode = 'stand';
+    else if (!state.inCabin && nearestCampStool(2.8) >= 0) nextMode = 'stool';
+    else if (state.inCabin && state.roomPose) nextMode = 'stand';
     else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 5.2) nextMode = 'bed';
     else if (state.inCabin && (world.roomSofaSeats ? world.roomSofaSeats.some((s) => dist2(player.pos, s) < 4.2) : (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5))) nextMode = 'sofa';
     else if (state.inCabin && world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.8) nextMode = 'piano';
@@ -4484,7 +4533,7 @@ function handlePoseTap(e) {
         else if (nextMode === 'bed') { emoEl.textContent = '🛏️'; lblEl.textContent = '눕기'; }
         else if (nextMode === 'sofa') { emoEl.textContent = '🛋️'; lblEl.textContent = '앉기'; }
         else if (nextMode === 'piano') { emoEl.textContent = '🎹'; lblEl.textContent = '피아노 치기'; }
-        else if (nextMode === 'chair') { emoEl.textContent = '🪑'; lblEl.textContent = '앉기'; }
+        else if (nextMode === 'chair' || nextMode === 'stool') { emoEl.textContent = '🪑'; lblEl.textContent = '앉기'; }
       }
     }
   }
@@ -4655,6 +4704,12 @@ function updatePlayer(dt, t) {
   let mz = fz * (-iy) + rz * ix;
   const ml = Math.hypot(mx, mz);
   player.moving = ml > 0.06;
+  if (state.outSeat != null) {
+    if (player.moving) standFromCampStool();   // 조이스틱을 밀면 자동으로 일어난다
+    player.moving = false;
+    player.speed = 0;
+    mx = 0; mz = 0;
+  }
   if (state.roomPose === 'piano' && (!state._poseSatAt || performance.now() - state._poseSatAt > 600) && world.roomPianoPos && dist2(player.pos, world.roomPianoPos) > 1.8) {
     state.roomPose = null;
     if (state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
@@ -4714,7 +4769,8 @@ function updatePlayer(dt, t) {
       }
       // 4개 테이블 + 침대 충돌 방지
       const roomObs = [
-        [0, 0.2, 3.65],
+        [-1.9, 0.2, 3.3],
+        [1.9, 0.2, 3.3],
         [-13.0, 8.0, 2.25],
         [13.0, 8.0, 2.25],
         [-14.0, -9.5, 2.25],
@@ -4789,6 +4845,10 @@ function updatePlayer(dt, t) {
   if (state.inCabin && state.roomPose === 'bed') {
     player.baseY = world.roomOriginY + 0.85;
     deer.root.rotation.x = -Math.PI / 2;
+  } else if (state.outSeat != null && world.campStools && world.campStools[state.outSeat]) {
+    player.baseY = world.campStools[state.outSeat].pos.y + 0.5;
+    deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
+    deer.root.rotation.x = 0;
   } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'chair' || state.roomPose === 'piano')) {
     player.baseY = world.roomOriginY + (state.roomPose === 'piano' ? 0.56 : state.roomPose === 'sofa' ? 0.54 : 0.48);
     deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
@@ -4890,7 +4950,7 @@ function updatePlayer(dt, t) {
     }
   }
   animateDeer(deer, dt, t, {
-    sitting: !!(state.inCabin && (state.roomPose === 'chair' || state.roomPose === 'sofa' || state.roomPose === 'piano')),
+    sitting: !!(state.outSeat != null) || !!(state.inCabin && (state.roomPose === 'chair' || state.roomPose === 'sofa' || state.roomPose === 'piano')),
     angel: !!snowAngel.active,
     moving: player.moving, speed: player.speed,
     roasting: roast.active, throwing: state.throwT,
@@ -5432,12 +5492,9 @@ if (window.__wcPendingEnter) startTree();
 const DK_LS_KEY = 'haneum_duckwar_records_v1';
 let dkRecords = [];
 let dkLobby = null;
-const dkActiveArenas = { 1: 0, 2: 0, 3: 0, 4: 0 };
+const dkActiveArenas = { 1: 0 };
+/* 경기장은 1번(오른쪽 앞 설원) 하나만 쓴다 */
 function pickFreeDuckArena() {
-  const now = Date.now();
-  for (const no of [1, 2, 4]) {
-    if ((dkActiveArenas[no] || 0) < now) return no;
-  }
   return 1;
 }
 const dk = {
@@ -6892,6 +6949,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
 
   if (world.cabinRoom) world.cabinRoom.visible = false;
   function enterCabin() {
+    if (state.outSeat != null) standFromCampStool();
     if (!world.roomOriginY) return;
     state.inCabin = true;
     if (world.cabinRoom) world.cabinRoom.visible = true;
@@ -7346,7 +7404,7 @@ function startDuckWar({ matchId, mode, teams, names, isHost, isBot = false, aren
   paintDkLobby();
   clearDuckLobbyBubbles(teams);
   document.getElementById('sf-sheet')?.classList.remove('open');
-  const base = (arenaNo === 4 && world.duckArena4Pos) ? world.duckArena4Pos : (arenaNo === 3 && world.duckArena3Pos) ? world.duckArena3Pos : (arenaNo === 2 && world.duckArena2Pos) ? world.duckArena2Pos : (world.duckArenaPos || new THREE.Vector3(30, 0, 22));
+  const base = world.duckArenaPos || new THREE.Vector3(34, 0, 24);
   player.pos.set(base.x + (Math.random() - 0.5) * 4, base.y, base.z + (Math.random() - 0.5) * 4);
   broadcastPos();
   paintDkHud();
@@ -7434,7 +7492,7 @@ function paintDkLobby() {
     return;
   }
   const names = dkLobby.members.map((m) => m.nick).join(' · ');
-  st.textContent = `🌸 vs 🩵 2:2 ${dkLobby.arenaNo || 1}경기장 대기 중 (${dkLobby.members.length}/4명)`;
+  st.textContent = `🌸 vs 🩵 2:2 눈오리 대기 중 (${dkLobby.members.length}/4명)`;
   mem.textContent = `참가자: ${names}`;
   hostBtn.style.display = 'none';
   const joined = dkLobby.members.some((m) => m.id === myId);
@@ -7473,7 +7531,7 @@ function launch2v2Match() {
   const matchId = `dk_${Date.now()}`;
   const arenaNo = (dkLobby && dkLobby.arenaNo) || pickFreeDuckArena();
   dkActiveArenas[arenaNo] = Date.now() + 33000;
-  const mode = shuffled.length >= 4 ? `2:2(${arenaNo}장)` : `${Math.ceil(shuffled.length/2)}:${Math.floor(shuffled.length/2)}`;
+  const mode = shuffled.length >= 4 ? '2:2' : `${Math.ceil(shuffled.length/2)}:${Math.floor(shuffled.length/2)}`;
   broadcast('dk_start', { matchId, mode, teams, names, hostId: myId, arenaNo });
   startDuckWar({ matchId, mode, teams, names, isHost: true, arenaNo });
 }

@@ -30,6 +30,7 @@ const FLATS = [
   { x: 16.5, z: 14.5, r: 9, y: -0.05 },
   { x: -2, z: -32, r: 12.5, y: 0.05 },
   { x: 34, z: 24, r: 13.0, y: 0.05 },
+  { x: -4, z: 28, r: 10, y: 0.02 },
 ];
 
 export function groundHeight(x, z) {
@@ -2481,10 +2482,14 @@ function createSticker(data) {
     room.add(rugInner);
 
     // 가운데 큰 원형 테이블 + 의자 13개 (다 같이 앉아 채팅!)
-    const tblTop = new THREE.Mesh(new THREE.CylinderGeometry(3.45, 3.45, 0.16, 36), rTrimMat);
+    /* 가운데 테이블 — X축으로 길쭉한 타원 상판 (rx 5.0 · rz 3.2) */
+    const TBL_RX = 5.0, TBL_RZ = 3.21;
+    const tblTop = new THREE.Mesh(new THREE.CylinderGeometry(TBL_RZ, TBL_RZ, 0.16, 40), rTrimMat);
+    tblTop.scale.set(TBL_RX / TBL_RZ, 1, 1);
     tblTop.position.set(0, 0.92, 0.2);
     room.add(tblTop);
-    const tblLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.78, 0.88, 16), rTrimMat);
+    const tblLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.9, 0.88, 16), rTrimMat);
+    tblLeg.scale.set(1.25, 1, 1);
     tblLeg.position.set(0, 0.44, 0.2);
     room.add(tblLeg);
     // 테이블 위 크리스마스 리스 + 3구 캔들 센터피스 + 따뜻한 불빛
@@ -2528,10 +2533,10 @@ function createSticker(data) {
     room.add(teapot);
 
     const teaLiquidMat = new THREE.MeshStandardMaterial({ color: 0x6b3a1e, roughness: 0.25 });
-    for (let m = 0; m < 13; m++) {
-      const ma = (m / 13) * Math.PI * 2;
-      const mx = Math.cos(ma) * 2.55;
-      const mz = 0.2 + Math.sin(ma) * 2.55;
+    for (let m = 0; m < 18; m++) {
+      const ma = (m / 18) * Math.PI * 2;
+      const mx = Math.cos(ma) * 4.05;
+      const mz = 0.2 + Math.sin(ma) * 2.28;
       const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.025, 14), rCreamMat);
       saucer.position.set(mx, 1.01, mz);
       room.add(saucer);
@@ -2550,10 +2555,10 @@ function createSticker(data) {
     }
 
     world.roomChairs = [];
-    for (let c = 0; c < 13; c++) {
-      const ang = (c / 13) * Math.PI * 2;
-      const cx = Math.cos(ang) * 4.25;
-      const cz = 0.2 + Math.sin(ang) * 4.25;
+    for (let c = 0; c < 18; c++) {
+      const ang = (c / 18) * Math.PI * 2;
+      const cx = Math.cos(ang) * 5.85;
+      const cz = 0.2 + Math.sin(ang) * 4.06;
       const ch = new THREE.Group();
       ch.position.set(cx, 0, cz);
       ch.rotation.y = Math.atan2(-cx, 0.2 - cz);
@@ -4035,81 +4040,108 @@ function createSticker(data) {
 
     world.duckArenaPos = new THREE.Vector3(DX, dy, DZ);
 
-    // 2번 눈오리 경기장 (바로 옆 52, 24)
-    const DX2 = 12, DZ2 = 28;
-    const dy2 = groundHeight(DX2, DZ2);
-    const addDuckFlag2 = (fx, fz, col) => {
-      const fy = groundHeight(fx, fz);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 3.0, 8), poleMat2);
-      pole.position.set(fx, fy + 1.5, fz);
-      scene.add(pole);
-      const flag = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.65, 0.06), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45 }));
-      flag.position.set(fx + 0.55, fy + 2.6, fz);
-      scene.add(flag);
-    };
-    addDuckFlag2(DX2 - 6.0, DZ2 - 5.5, 0xff7eb3);
-    addDuckFlag2(DX2 + 6.0, DZ2 - 5.5, 0x62d0ff);
-    const sx2 = 6.8, sz2 = 23.0;
-    const sy2 = groundHeight(sx2, sz2);
-    const duckSign2 = new THREE.Group();
-    const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.0, 8), poleMat2);
-    p2.position.set(sx2, sy2 + 1.0, sz2);
-    duckSign2.add(p2);
-    const dBoard2 = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 0.1), poleMat2);
-    dBoard2.position.set(sx2, sy2 + 1.55, sz2);
-    dBoard2.rotation.y = -0.35;
-    duckSign2.add(dBoard2);
-    const dCv2 = document.createElement('canvas');
-    dCv2.width = 384; dCv2.height = 128;
-    const dCtx2 = dCv2.getContext('2d');
-    dCtx2.fillStyle = '#243045'; dCtx2.fillRect(0, 0, 384, 128);
-    dCtx2.strokeStyle = '#62d0ff'; dCtx2.lineWidth = 6; dCtx2.strokeRect(6, 6, 372, 116);
-    dCtx2.fillStyle = '#ffeaf5'; dCtx2.font = 'bold 30px sans-serif'; dCtx2.textAlign = 'center';
-    dCtx2.fillText('🐥 눈오리 2경기장', 192, 56);
-    dCtx2.fillStyle = '#ff9ec9'; dCtx2.font = '22px sans-serif';
-    dCtx2.fillText('4명씩 2팀 동시 진행', 192, 94);
-    const dTex2 = new THREE.CanvasTexture(dCv2);
-    const dFace2 = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 0.74), new THREE.MeshBasicMaterial({ map: dTex2 }));
-    dFace2.position.set(sx2 - 0.02, sy2 + 1.55, sz2 + 0.05);
-    dFace2.rotation.y = -0.35;
-    duckSign2.add(dFace2);
-    scene.add(duckSign2);
-    world.duckSign2Group = duckSign2;
-    world.duckArena2Pos = new THREE.Vector3(DX2, dy2, DZ2);
+  }
 
+  /* ---------------------------------------------------- 캠프파이어 (앞쪽 설원 -4, 28) */
+  {
+    const CX = -4, CZ = 28;
+    const cy = groundHeight(CX, CZ);
+    const camp = new THREE.Group();
+    camp.position.set(CX, cy, CZ);
+    scene.add(camp);
 
-    // 4번 눈오리 경기장 (장한음 왕눈사람 앞쪽, 1경기장 왼쪽: 10, 28)
-    const DX4 = 32, DZ4 = -26;
-    const dy4 = groundHeight(DX4, DZ4);
-    addDuckFlag2(DX4 - 5.5, DZ4 - 5.0, 0xff7eb3);
-    addDuckFlag2(DX4 + 5.5, DZ4 - 5.0, 0x62d0ff);
-    const sx4 = 26.5, sz4 = -21.0;
-    const sy4 = groundHeight(sx4, sz4);
-    const duckSign4 = new THREE.Group();
-    const p4 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.0, 8), poleMat2);
-    p4.position.set(sx4, sy4 + 1.0, sz4);
-    duckSign4.add(p4);
-    const dBoard4 = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 0.1), poleMat2);
-    dBoard4.position.set(sx4, sy4 + 1.55, sz4);
-    dBoard4.rotation.y = -2.35;
-    duckSign4.add(dBoard4);
-    const dCv4 = document.createElement('canvas');
-    dCv4.width = 384; dCv4.height = 128;
-    const dCtx4 = dCv4.getContext('2d');
-    dCtx4.fillStyle = '#352445'; dCtx4.fillRect(0, 0, 384, 128);
-    dCtx4.strokeStyle = '#ff9ec9'; dCtx4.lineWidth = 6; dCtx4.strokeRect(6, 6, 372, 116);
-    dCtx4.fillStyle = '#ffeaf5'; dCtx4.font = 'bold 30px sans-serif'; dCtx4.textAlign = 'center';
-    dCtx4.fillText('🐥 눈오리 4경기장', 192, 56);
-    dCtx4.fillStyle = '#9be5ff'; dCtx4.font = '22px sans-serif';
-    dCtx4.fillText('눈사람 앞 · 4명 동시 진행', 192, 94);
-    const dTex4 = new THREE.CanvasTexture(dCv4);
-    const dFace4 = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 0.74), new THREE.MeshBasicMaterial({ map: dTex4 }));
-    dFace4.position.set(sx4 - 0.04, sy4 + 1.55, sz4 - 0.04);
-    dFace4.rotation.y = -2.35;
-    duckSign4.add(dFace4);
-    scene.add(duckSign4);
-    world.duckSign4Group = duckSign4;
-    world.duckArena4Pos = new THREE.Vector3(DX4, dy4, DZ4);
+    const R = mulberry32(1219);
+    // 돌 테두리 — 기존 모닥불보다 한 겹 크게
+    const stGeo = new THREE.DodecahedronGeometry(0.3, 0);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const st = new THREE.Mesh(stGeo, new THREE.MeshStandardMaterial({
+        color: new THREE.Color().setHSL(0.6, 0.05, 0.24 + R() * 0.12), roughness: 0.95, flatShading: true,
+      }));
+      st.position.set(Math.cos(a) * 1.92, 0.1, Math.sin(a) * 1.92);
+      st.scale.set(1.0 + R() * 0.5, 0.75 + R() * 0.35, 1.0 + R() * 0.5);
+      st.rotation.y = R() * 3;
+      st.castShadow = true; st.receiveShadow = true;
+      camp.add(st);
+    }
+    const charRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.66, 0.76, 0.11, 14),
+      new THREE.MeshStandardMaterial({ color: 0x3a1c0c, roughness: 1, emissive: 0xff5a10, emissiveIntensity: 1.5 })
+    );
+    charRing.position.y = 0.06; camp.add(charRing);
+
+    const logGeoBig = new THREE.CylinderGeometry(0.14, 0.16, 1.55, 8);
+    for (let i = 0; i < 5; i++) {
+      const l = new THREE.Mesh(logGeoBig, new THREE.MeshStandardMaterial({ color: 0x402614, roughness: 0.95, emissive: 0x7a2205, emissiveIntensity: 0.4 }));
+      l.position.y = 0.2;
+      l.rotation.set(Math.PI / 2 - 0.34, (i / 5) * Math.PI, 0);
+      l.castShadow = true;
+      camp.add(l);
+    }
+
+    const campFlames = [];
+    for (const sp of [
+      { w: 1.45, h: 2.35, y: 1.15, o: 0.92, c: 0xffa050, ph: 0.4 },
+      { w: 0.98, h: 1.62, y: 0.8, o: 0.82, c: 0xffcf8a, ph: 1.9 },
+      { w: 0.55, h: 1.02, y: 0.5, o: 0.78, c: 0xfff0c8, ph: 3.3 },
+    ]) {
+      const f = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: flameTex, color: sp.c, transparent: true, opacity: sp.o,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      f.scale.set(sp.w, sp.h, 1);
+      f.position.y = sp.y;
+      f.userData = { base: sp, phase: sp.ph };
+      camp.add(f);
+      campFlames.push(f);
+      world.flames.push(f);
+    }
+    const campGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: 0xff9a45, transparent: true, opacity: 0.5,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    campGlow.scale.set(5.0, 5.0, 1); campGlow.position.y = 1.0;
+    camp.add(campGlow);
+
+    const campLight = new THREE.PointLight(0xff8a3a, 44, 34, 2);
+    campLight.position.set(0, 1.5, 0);
+    camp.add(campLight);
+    world.campFireLight = campLight;
+
+    // 통나무 스툴 10개 — 36도 간격으로 모닥불을 바라보게
+    world.campStools = [];
+    const stoolLogMat = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.95 });
+    const stoolTopMat = new THREE.MeshStandardMaterial({ color: 0xb98a5b, roughness: 0.9 });
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + Math.PI / 10;
+      const sx = Math.cos(a) * 4.05;
+      const sz = Math.sin(a) * 4.05;
+      const stool = new THREE.Group();
+      stool.position.set(sx, 0, sz);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.48, 0.52, 12), stoolLogMat);
+      body.position.y = 0.26;
+      body.castShadow = true; body.receiveShadow = true;
+      stool.add(body);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 12), stoolTopMat);
+      top.position.y = 0.54;
+      stool.add(top);
+      const snowCap = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.025, 12), matSnowFlat);
+      snowCap.position.y = 0.575;
+      snowCap.rotation.z = 0.02;
+      stool.add(snowCap);
+      camp.add(stool);
+      const yaw = Math.atan2(-Math.cos(a), -Math.sin(a));   // 모닥불 쪽을 바라본다
+      world.campStools.push({
+        pos: new THREE.Vector3(CX + sx, cy, CZ + sz),
+        yaw,
+      });
+      world.colliders.push({ type: 'circle', x: CX + sx, z: CZ + sz, r: 0.55 });
+    }
+
+    world.campFirePos = new THREE.Vector3(CX, cy, CZ);
+    world.colliders.push({ type: 'circle', x: CX, z: CZ, r: 2.3 });
+    world.fires = world.fires || [];
+    world.fires.push(new THREE.Vector3(CX, cy, CZ));
   }
 
   world.update = (dt, t, playerPos, cameraPos) => {
