@@ -5188,7 +5188,7 @@ function startTree() {
   state.intro = false;
   setTimeout(() => {
     if (typeof showAdminBanner === 'function') {
-      showAdminBanner('📢 안내\n1. 채팅창을 꾹 누르면 위치를 이동할 수 있어요\n2. 오두막 안에서 할리갈리 게임을 즐겨보세요 🔔\n3. 오두막 안의 액자를 눌러 보세요 🖼️\n4. 매일 하루 2번 한음시에 별똥별이 내려요 🌠', 6000, true);
+      showAdminBanner('📢 안내\n1. 채팅창을 꾹 누르면 위치를 이동할 수 있어요\n2. 오두막 안에서 할리갈리 게임을 즐겨보세요 🔔\n3. 오두막 안의 액자를 눌러 보세요 🖼️\n4. 매일 하루 2번 한음시에 별똥별이 내려요 🌠', 6500, true);
     }
   }, 700);
   window.__wcPendingEnter = false;
