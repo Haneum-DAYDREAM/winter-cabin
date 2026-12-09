@@ -4306,8 +4306,10 @@ function updateContextUI() {
     let _lastPtrDown = 0;
     
 let _pianoBannerTimer = null;
+let _pianoActivePlayer = null;
 function startPianoRoomEffect(nick) {
   if (!state.inCabin) return;
+  _pianoActivePlayer = nick || '밤비즈';
   if (state._pianoWasPlaying == null) state._pianoWasPlaying = !!(musicOn || (audio && !audio.paused));
   if (audio && !audio.paused) audio.pause();
   if (typeof startHgOrgel === 'function') startHgOrgel();
@@ -4320,6 +4322,7 @@ function startPianoRoomEffect(nick) {
   }
 }
 function stopPianoRoomEffect() {
+  _pianoActivePlayer = null;
   try {
     if (hgOrgelTimer) { clearInterval(hgOrgelTimer); hgOrgelTimer = null; }
     const shouldResume = !!state._pianoWasPlaying || !!musicOn;
@@ -4637,6 +4640,13 @@ function updatePlayer(dt, t) {
   let mz = fz * (-iy) + rz * ix;
   const ml = Math.hypot(mx, mz);
   player.moving = ml > 0.06;
+  if (state.roomPose === 'piano' && world.roomPianoPos && dist2(player.pos, world.roomPianoPos) > 1.8) {
+    state.roomPose = null;
+    if (state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
+    stopPianoRoomEffect();
+    broadcast('piano_play', { id: myId, nick: myNick, active: false });
+    updateContextUI();
+  }
   if (player.moving && state.roomPose) {
     const wasPiano = state.roomPose === 'piano';
     state.roomPose = null;
