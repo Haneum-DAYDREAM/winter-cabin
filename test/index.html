@@ -888,6 +888,14 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 .hg-me.out { opacity:.5; }
 .hg-flip { padding:12px 18px; border-radius:12px; border:0; background:linear-gradient(135deg,#38bdf8,#2563eb); color:#fff; font-size:14px; font-weight:700; cursor:pointer; }
 .hg-flip:disabled { opacity:.4; cursor:not-allowed; }
+
+#hg-room-modal { position:fixed; inset:0; z-index:84; display:none; align-items:center; justify-content:center; background:rgba(10,16,30,.72); backdrop-filter:blur(5px); padding:14px; }
+#hg-room-modal.on { display:flex; }
+.hg-rcard { width:min(400px,94vw); background:linear-gradient(180deg,#3b2619,#291910); border:3px solid #d4af70; border-radius:20px; padding:16px; color:#fff; box-shadow:0 18px 40px rgba(0,0,0,.6); }
+.hg-rlist { display:flex; flex-direction:column; gap:10px; margin:12px 0; }
+.hg-rrow { background:rgba(22,34,56,.9); border:2px solid rgba(212,175,112,.45); border-radius:14px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.hg-rjoin { padding:8px 14px; border-radius:999px; border:0; background:#fde047; color:#451a03; font-size:13px; font-weight:700; cursor:pointer; }
+.hg-rjoin:disabled { opacity:.45; cursor:not-allowed; }
 </style>
 </head>
 <body>
@@ -1219,7 +1227,7 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208hg2" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208hg3" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1259,6 +1267,17 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 </div>
 
 
+
+<div id="hg-room-modal">
+  <div class="hg-rcard">
+    <div class="hg-head">
+      <div class="hg-title">🔔 할리갈리 방 선택 (최대 8명)</div>
+      <button class="hg-close" id="hg-room-close">닫기</button>
+    </div>
+    <div style="font-size:12px;color:#fde68a;opacity:.9;">테이블당 최대 4명씩, 두 팀이 동시에 할 수 있어요!</div>
+    <div class="hg-rlist" id="hg-rlist"></div>
+  </div>
+</div>
 <div id="hg-pill">
   <span id="hg-pill-txt">🔔 할리갈리 대기 중 (1/4명)</span>
   <button class="hg-go" id="hg-pill-start">시작</button>
