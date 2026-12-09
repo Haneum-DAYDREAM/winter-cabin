@@ -7326,25 +7326,25 @@ const thBoxGroup = new THREE.Group();
 thBoxGroup.visible = false;
 {
   const boxMat = new THREE.MeshStandardMaterial({ color: 0x6ec3ff, roughness: 0.32, metalness: 0.12, emissive: 0x164a7a, emissiveIntensity: 0.35 });
-  const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.34, 0.44), boxMat);
-  boxMesh.position.y = 0.17;
+  const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.56), boxMat);
+  boxMesh.position.y = 0.22;
   boxMesh.castShadow = true;
   thBoxGroup.add(boxMesh);
 
-  const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.09, 0.49), boxMat);
-  lidMesh.position.y = 0.35;
+  const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.11, 0.62), boxMat);
+  lidMesh.position.y = 0.45;
   lidMesh.castShadow = true;
   thBoxGroup.add(lidMesh);
 
   const ribMat = new THREE.MeshStandardMaterial({ color: 0xffd24c, roughness: 0.2, metalness: 0.65, emissive: 0xff9d00, emissiveIntensity: 0.55 });
-  const rib1 = new THREE.Mesh(new THREE.BoxGeometry(0.505, 0.39, 0.09), ribMat);
-  rib1.position.y = 0.20;
+  const rib1 = new THREE.Mesh(new THREE.BoxGeometry(0.635, 0.49, 0.11), ribMat);
+  rib1.position.y = 0.25;
   thBoxGroup.add(rib1);
-  const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.39, 0.505), ribMat);
-  rib2.position.y = 0.20;
+  const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.49, 0.635), ribMat);
+  rib2.position.y = 0.25;
   thBoxGroup.add(rib2);
-  const bow = new THREE.Mesh(new THREE.TorusKnotGeometry(0.09, 0.028, 24, 8), ribMat);
-  bow.position.y = 0.44;
+  const bow = new THREE.Mesh(new THREE.TorusKnotGeometry(0.115, 0.035, 24, 8), ribMat);
+  bow.position.y = 0.57;
   thBoxGroup.add(bow);
 
   const haloGeo = new THREE.RingGeometry(0.42, 1.35, 28);
@@ -7505,7 +7505,7 @@ function renderThHud() {
     thPlaceBtn.style.display = 'none';
     thSubEl.className = 'th-sub';
     if (th.hintShown && th.box.hint) {
-      thSubEl.textContent = `💡 힌트: ${th.box.hint}에 있어요! (근처가 밝게 빛나요)`;
+      thSubEl.textContent = `💡 힌트: ${th.box.hint}에 있어요!`;
     } else {
       thSubEl.textContent = amSeeker
         ? '내 선물이 공개됐어요! 다들 찾을 수 있을까요?'
@@ -7552,6 +7552,7 @@ function handleThRoundBroadcast(ev, p) {
   th.seekerId = p.seekerId;
   th.seekerNick = p.seekerNick || '밤비';
   th.hintShown = false;
+  th.timedOut = false;
   th.box = { x: 0, y: 0, z: 0, inCabin: false, hint: '', placed: false };
   thBoxGroup.visible = false;
 
@@ -7580,6 +7581,7 @@ function handleThSeekBroadcast(p) {
   th.phase = 'seek';
   th.phaseEndsAt = p.endsAt || (Date.now() + 90000);
   th.hintShown = false;
+  th.timedOut = false;
   toast(`🔍 ${th.round}/${th.maxRounds}판 찾기 시작! 90초 안에 선물상자를 찾으세요!`, 3200);
   renderThHud();
 }
@@ -7634,6 +7636,7 @@ function handleThFoundBroadcast(p) {
 function handleThTimeoutBroadcast(p) {
   if (!th.active || p.gameId !== th.gameId || th.phase === 'between') return;
   th.phase = 'between';
+  th.timedOut = true;
   thBoxGroup.visible = true;
   if (p.seekerId === myId) grantGoldSnowball(300000);
   toast(`⏰ 시간 종료! 아무도 못 찾아서 술래 ${p.seekerNick}님 승리! (${p.hint || ''})`, 4200);
@@ -7686,7 +7689,7 @@ function updateTreasureHunt(dt, elapsed) {
     thBoxGroup.position.y = th.box.y + Math.sin(elapsed * 2.8) * 0.04;
     const d = Math.hypot(player.pos.x - th.box.x, player.pos.z - th.box.z);
     const sameRoom = (!!state.inCabin) === (!!th.box.inCabin);
-    const glowActive = (th.phase === 'seek' && th.hintShown);
+    const glowActive = (th.phase === 'between' && th.timedOut);
     const nearFactor = (glowActive && sameRoom) ? Math.max(0, 1 - d / 11) : 0;
     if (thBoxGroup.userData.glowLight) {
       thBoxGroup.userData.glowLight.intensity = glowActive ? (3.5 + nearFactor * 16 + Math.sin(elapsed * 4.5) * 1.2) : 0;
