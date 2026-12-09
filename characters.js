@@ -720,6 +720,7 @@ export function animateDeer(deer, dt, t, opts) {
   const moving = !!opts.moving;
   const speed = opts.speed || 0;
   const riding = !!opts.riding;
+  const sitting = !!opts.sitting;
   const roasting = !!opts.roasting;
   const throwing = opts.throwing || 0;
   const roastT = opts.roastT || 0;          // 0~1 (굽는 진행도)
@@ -745,6 +746,11 @@ export function animateDeer(deer, dt, t, opts) {
     deer.legs.R.rotation.x = -0.85;
     deer.legs.L.rotation.z = 0.2;
     deer.legs.R.rotation.z = -0.2;
+  } else if (sitting) {
+    deer.legs.L.rotation.x = -1.35;
+    deer.legs.R.rotation.x = -1.35;
+    deer.legs.L.rotation.z = 0.14;
+    deer.legs.R.rotation.z = -0.14;
   } else {
     deer.legs.L.rotation.x = sw * 0.55;
     deer.legs.R.rotation.x = sw2 * 0.55;
