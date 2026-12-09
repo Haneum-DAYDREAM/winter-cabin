@@ -7944,3 +7944,65 @@ if (hgBellBtn) hgBellBtn.addEventListener('click', (e) => {
     inp.addEventListener('blur', pin);
   }
 })();
+
+
+/* ---- 채팅창 꾹 눌러서 위치 이동 + 자동 저장 ---- */
+(function initDraggableChatBar() {
+  const bar = document.getElementById('chat-bar');
+  const inp = document.getElementById('chat-input');
+  if (!bar) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem('wc_chat_pos') || 'null');
+    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+      bar.style.left = Math.max(8, Math.min(window.innerWidth - 180, saved.x)) + 'px';
+      bar.style.top = Math.max(48, Math.min(window.innerHeight - 60, saved.y)) + 'px';
+      bar.style.bottom = 'auto';
+    }
+  } catch {}
+
+  let holdTimer = null, dragging = false, startX = 0, startY = 0, origL = 0, origT = 0;
+  const startDragMode = (cx, cy) => {
+    dragging = true;
+    if (inp) inp.blur();
+    const r = bar.getBoundingClientRect();
+    origL = r.left; origT = r.top;
+    startX = cx; startY = cy;
+    bar.style.boxShadow = '0 0 16px rgba(253,224,71,0.85)';
+    bar.style.transition = 'none';
+  };
+  const onDown = (cx, cy) => {
+    clearTimeout(holdTimer);
+    dragging = false;
+    holdTimer = setTimeout(() => startDragMode(cx, cy), 350);
+  };
+  const onMove = (cx, cy, e) => {
+    if (!dragging) {
+      if (Math.hypot(cx - startX, cy - startY) > 12) clearTimeout(holdTimer);
+      return;
+    }
+    if (e && e.cancelable) e.preventDefault();
+    const nx = Math.max(8, Math.min(window.innerWidth - bar.offsetWidth - 8, origL + (cx - startX)));
+    const ny = Math.max(46, Math.min(window.innerHeight - bar.offsetHeight - 10, origT + (cy - startY)));
+    bar.style.left = nx + 'px';
+    bar.style.top = ny + 'px';
+    bar.style.bottom = 'auto';
+  };
+  const onUp = () => {
+    clearTimeout(holdTimer);
+    if (!dragging) return;
+    dragging = false;
+    bar.style.boxShadow = '';
+    try {
+      const r = bar.getBoundingClientRect();
+      localStorage.setItem('wc_chat_pos', JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) }));
+    } catch {}
+  };
+
+  bar.addEventListener('touchstart', (e) => { if (e.touches[0]) { startX = e.touches[0].clientX; startY = e.touches[0].clientY; onDown(startX, startY); } }, { passive: true });
+  window.addEventListener('touchmove', (e) => { if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
+  window.addEventListener('touchend', onUp);
+
+  bar.addEventListener('mousedown', (e) => { startX = e.clientX; startY = e.clientY; onDown(startX, startY); });
+  window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY, e));
+  window.addEventListener('mouseup', onUp);
+})();
