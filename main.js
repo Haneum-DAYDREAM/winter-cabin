@@ -4509,6 +4509,10 @@ function updatePlayer(dt, t) {
         [-13.0, 8.0, 2.25],
         [13.0, 8.0, 2.25],
         [-14.0, -9.5, 2.25],
+        [-22.5, -16.5, 2.3],
+        [22.5, -16.5, 2.3],
+        [-22.5, 16.5, 2.3],
+        [22.5, 16.5, 2.3],
       ];
       if (world.roomBedPos && state.roomPose !== 'bed') {
         roomObs.push([world.roomBedPos.x, world.roomBedPos.z, 2.35]);
