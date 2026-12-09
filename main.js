@@ -3935,7 +3935,7 @@ function updateContextUI() {
   function frameRoomPose(kind) {
     if (kind === 'bed') view.yaw = Math.PI / 2;
     else if (kind === 'sofa') view.yaw = -Math.PI / 2;
-    else if (kind === 'piano') view.yaw = Math.PI;
+    else if (kind === 'piano') view.yaw = Math.PI / 2;
     else return;
     view.pitch = 0.34;
     view.dist = 9.6;
@@ -4790,7 +4790,7 @@ function updateCamera(dt) {
 
   if (state.inCabin) {
     /* 벽 가까이서 카메라가 벽·액자를 화면 가득 잡지 않도록 벽 앞 여유만큼 거리를 줄인다 */
-    const limX = 23.4, limZ = 17.4;
+    const limX = 24.2, limZ = 18.2;
     const dirX = Math.sin(view.yaw) * cp, dirZ = Math.cos(view.yaw) * cp;
     let dMax = view.dist;
     if (Math.abs(dirX) > 1e-4) dMax = Math.min(dMax, ((dirX > 0 ? limX : -limX) - view.target.x) / dirX);
