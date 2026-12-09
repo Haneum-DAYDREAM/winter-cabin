@@ -1169,7 +1169,7 @@ function playWaveSfx() {
 }
 
 /* ------------------------------------------------------------------ 💃 춤 (음표 파티클 + 띠링) */
-const DANCE_DUR = 3.6;      // 춤 길이(초)
+const DANCE_DUR = 2.7;      // 춤 길이(초)
 const dance = { t: -1, cd: 0, noteAcc: 0 };
 
 const noteTex = (() => {
