@@ -4503,7 +4503,7 @@ function updatePlayer(dt, t) {
   if (player.moving) {
     mx /= ml; mz /= ml;
     player.targetYaw = Math.atan2(mx, mz);
-    player.speed = lerp(player.speed, (state.inCabin ? 6.0 : 4.8) * mag * boost, 1 - Math.exp(-10 * dt));
+    player.speed = lerp(player.speed, (state.inCabin ? 4.8 : 3.85) * mag * boost, 1 - Math.exp(-10 * dt));
     player.pos.x += mx * player.speed * dt;
     player.pos.z += mz * player.speed * dt;
     // 발걸음 소리 — 걷는 속도에 맞춰 사각사각
@@ -7498,12 +7498,37 @@ function getSafeRandomTreasureSpot() {
   return { x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2), inCabin: false, hint: describeTreasurePlace(pos, false) };
 }
 
+function isSpotBlockedForTreasure(x, z, inCabin) {
+  if (inCabin) {
+    if (Math.abs(x) > 25.0 || Math.abs(z) > 19.0) return true;
+    const obs = [
+      [0, 0.2, 2.55], [-13.0, 8.0, 2.25], [13.0, 8.0, 2.25], [-14.0, -9.5, 2.25],
+      [-22.5, -16.5, 2.3], [22.5, -16.5, 2.3], [-22.5, 16.5, 2.3], [22.5, 16.5, 2.3],
+    ];
+    for (const [ox, oz, orad] of obs) {
+      if (Math.hypot(x - ox, z - oz) < orad) return true;
+    }
+    return false;
+  }
+  if (Math.hypot(x, z - 2) < 3.1) return true;
+  if (world.cabinDoorPos && Math.hypot(x - world.cabinDoorPos.x, z - world.cabinDoorPos.z) < 2.2) return true;
+  if (Math.hypot(x, z - 14) > 36) return true;
+  return false;
+}
 function placeMyTreasureHere() {
   if (!th.active || th.phase !== 'hide' || th.seekerId !== myId) return;
   const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
-  const x = +(player.pos.x + fx * 0.95).toFixed(2);
-  const z = +(player.pos.z + fz * 0.95).toFixed(2);
   const inCabin = !!state.inCabin;
+  let x = +(player.pos.x + fx * 0.95).toFixed(2);
+  let z = +(player.pos.z + fz * 0.95).toFixed(2);
+  if (isSpotBlockedForTreasure(x, z, inCabin)) {
+    x = +player.pos.x.toFixed(2);
+    z = +player.pos.z.toFixed(2);
+    if (isSpotBlockedForTreasure(x, z, inCabin)) {
+      toast('오브젝트나 벽 안쪽에는 숨길 수 없어요! 조금만 나와 주세요.', 2400);
+      return;
+    }
+  }
   const y = +(inCabin ? world.roomOriginY : groundHeight(x, z)).toFixed(2);
   const hint = describeTreasurePlace(new THREE.Vector3(x, y, z), inCabin);
   const payload = { gameId: th.gameId, round: th.round, x, y, z, inCabin, hint };
