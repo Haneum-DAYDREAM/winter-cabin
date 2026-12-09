@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208kk';
+} from './world.js?v=20261208kl';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208kk';
+} from './characters.js?v=20261208kl';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -244,7 +244,6 @@ const keepShadow = (root) => {
 };
 keepShadow(world.tree.group);
 keepShadow(world.tree2.group);
-keepShadow(world.tree3.group);
 keepShadow(world.cabin);
 
 const myStyle = (() => {
@@ -687,7 +686,7 @@ function handleTap(x, y) {
   /* 3) 트리 위 오너먼트 — 넉넉한 히트박스 + 화면 거리 판정으로 먼저 잡는다 */
   const rec = pickOrnamentAt(x, y);
   if (rec) {
-    if (dist2(player.pos, world.tree.pos) < 20 || dist2(player.pos, world.tree2.pos) < 20 || (world.tree3 && dist2(player.pos, world.tree3.pos) < 20)) {
+    if (dist2(player.pos, world.tree.pos) < 20) {
       world.highlightOrnament(rec.data.id, { dur: 1.5, rings: 2, sparks: 5 });
       openMemo(rec.data);
     } else {
@@ -697,7 +696,6 @@ function handleTap(x, y) {
   }
 
   const targets = [world.tree.group, world.tree2.group];
-  if (world.tree3) targets.push(world.tree3.group);
   if (world.giantSnowman && world.giantSnowman.group) targets.push(world.giantSnowman.group);
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
@@ -764,7 +762,7 @@ function handleTap(x, y) {
     document.getElementById('mg-tab-dk')?.click();
     return;
   }
-  if (dist2(player.pos, world.tree.pos) < 19 || dist2(player.pos, world.tree2.pos) < 19 || (world.tree3 && dist2(player.pos, world.tree3.pos) < 19)) openDeco();
+  if (dist2(player.pos, world.tree.pos) < 19 || dist2(player.pos, world.tree2.pos) < 19) openDeco();
   else toast('가운데 트리 쪽으로 조금 더 가까이 가 볼까요? 🎄');
 }
 
@@ -2783,7 +2781,7 @@ async function loadOrnaments() {
     );
     if (!res.ok) throw new Error('status ' + res.status);
     const rawRows = await res.json();
-    const rows = Array.isArray(rawRows) ? rawRows.filter((r) => Number(r.slot_index) < (world.allSlotsMax || 350)) : [];
+    const rows = Array.isArray(rawRows) ? rawRows.filter((r) => Number(r.slot_index) < 250) : [];
     if (!Array.isArray(rows)) throw new Error('bad payload');
     remoteOK = true;
     list = rows.map(parseRow);
@@ -4208,7 +4206,7 @@ function contextAction() {
 }
 
 /* 피아노 오르골은 updateContextUI() 밖(모듈 범위)에 있어야 한다 —
-   일어나기·조이스틱 자동 기상·다른 밤비의 연주 알림에서도 똑같이 꺼진다. */
+   일어나기 버튼·조이스틱 자동 기상·오두막 나가기 어디서든 똑같이 꺼진다. */
 let _pianoBannerTimer = null;
 let _pianoActivePlayer = null;
 function startPianoRoomEffect(nick) {
@@ -4229,7 +4227,7 @@ function stopPianoRoomEffect() {
   _pianoActivePlayer = null;
   state._pianoMine = false;
   try {
-    /* 오르골 타이머뿐 아니라 이미 울리고 있는 음(오실레이터/게인)까지 바로 끊는다 */
+    /* 오르골 타이머뿐 아니라 이미 울리고 있는 음(오실레이터·게인)까지 바로 끊는다 */
     if (typeof stopHgOrgel === 'function') stopHgOrgel(true);
     else if (hgOrgelTimer) { clearInterval(hgOrgelTimer); hgOrgelTimer = null; }
     /* 앉기 전에 음악이 켜져 있었을 때만 되살린다 (꺼 둔 사람의 BGM을 켜지 않는다) */
@@ -4349,6 +4347,7 @@ function updateContextUI() {
     ctxPose._bound = true;
     let _lastPtrDown = 0;
     
+
 function handlePoseTap(e) {
       e.stopPropagation();
       const nowMs = performance.now();
@@ -5245,16 +5244,15 @@ function focusOrnament(rec, opts = {}) {
   const dist = clamp(9.5 + rec.slotY * 0.16, 9.5, 11.5);
   const cam = p.clone().addScaledVector(out, dist);
   cam.y = p.y + 1.4;
-  /* 카메라가 트리 원뿔 안으로 파고들지 않게 — 그 오너먼트가 달린 트리 중심에서 충분히 바깥 */
-  const treePos = rec.treePos || world.tree.pos;
-  const ax = cam.x - treePos.x;
-  const az = cam.z - treePos.z;
+  /* 카메라가 트리 원뿔 안으로 파고들지 않게 — 트리 중심에서 충분히 바깥 */
+  const ax = cam.x - world.tree.pos.x;
+  const az = cam.z - world.tree.pos.z;
   const hr = Math.hypot(ax, az);
   const minOut = 10.5;
   if (hr < minOut) {
     const k = minOut / (hr || 1);
-    cam.x = treePos.x + ax * k;
-    cam.z = treePos.z + az * k;
+    cam.x = world.tree.pos.x + ax * k;
+    cam.z = world.tree.pos.z + az * k;
   }
   const gy = (state.inCabin ? world.roomOriginY : groundHeight(cam.x, cam.z)) + 1.1;
   if (cam.y < gy) cam.y = gy;
