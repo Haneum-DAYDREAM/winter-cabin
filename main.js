@@ -7684,17 +7684,31 @@ function renderHgBoard() {
     }
     if (hgFlipBtn) {
       hgFlipBtn.disabled = !isMyTurn;
-      hgFlipBtn.textContent = isMyTurn ? `카드 뒤집기 (${secLeft}s)` : '카드 뒤집기';
+      hgFlipBtn.textContent = '카드 뒤집기';
     }
   }
 }
 
+let hgLastSyncAt = 0;
 setInterval(() => {
   const rno = hg.myRoom;
   const rm = getMyHgRoom();
   if (!rm || !rm.active) return;
-  if (hgModal && hgModal.classList.contains('on')) renderHgBoard();
   const now = Date.now();
+  // 호스트 2초마다 상태 재동기화 (패킷 유실 시 '내 차례 안 뜸' 방지)
+  if (rm.hostId === myId && now - hgLastSyncAt > 2000) {
+    hgLastSyncAt = now;
+    broadcastHgState(rno);
+  }
+  if (hgModal && hgModal.classList.contains('on')) {
+    const secLeft = rm.turnEndsAt ? Math.max(0, Math.ceil((rm.turnEndsAt - now) / 1000)) : 0;
+    const myIdx = rm.players.findIndex((p) => p.id === myId);
+    const me = myIdx >= 0 ? rm.players[myIdx] : null;
+    if (me && hgMyNameEl) {
+      const isMyTurn = (myIdx === rm.turnIdx && !me.out);
+      hgMyNameEl.textContent = isMyTurn ? `${me.nick} · 내 차례! (${secLeft}초)` : me.nick;
+    }
+  }
   const cur = rm.players[rm.turnIdx];
   // 이중 안전장치 1: 내 차례인데 turnEndsAt 지나면 자동 뒤집기 전송
   if (cur && cur.id === myId && !cur.out && rm.turnEndsAt && now > rm.turnEndsAt + 200) {
@@ -7979,9 +7993,18 @@ if (hgFlipBtn) hgFlipBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   const rno = hg.myRoom;
   const rm = getMyHgRoom();
-  if (!rm) return;
-  if (rm.hostId === myId) doHgFlip(rno, myId, false);
-  else broadcast('hg_flip', { room: rno, id: myId });
+  if (!rm || !rm.active) return;
+  const myIdx = rm.players.findIndex((p) => p.id === myId);
+  if (myIdx !== rm.turnIdx) return;
+  hgFlipBtn.disabled = true;
+  if (rm.hostId === myId) {
+    doHgFlip(rno, myId, false);
+  } else {
+    broadcast('hg_flip', { room: rno, id: myId });
+    setTimeout(() => {
+      if (rm.active && rm.turnIdx === myIdx) broadcast('hg_flip', { room: rno, id: myId });
+    }, 450);
+  }
 });
 if (hgBellBtn) hgBellBtn.addEventListener('click', (e) => {
   e.stopPropagation();
