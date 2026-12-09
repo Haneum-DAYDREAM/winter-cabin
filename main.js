@@ -105,7 +105,7 @@ const isAdminUser = (() => {
 let lastChatAt = 0;
 function sendChatMsg() {
   if (!chatInput || state.intro) return;
-  const rawMsg = chatInput.value.trim().replaceAll('밤비승', '승이 최고');
+  const rawMsg = chatInput.value.trim().replaceAll('밤비승', '승이짱');
   if (!rawMsg) { chatInput.blur(); return; }
   if (isAdminUser && rawMsg.startsWith('#전체 ')) {
     const notice = rawMsg.slice(4).trim().slice(0, 60);
@@ -3800,7 +3800,7 @@ function handleRt(msg) {
         }
       }
     } else if (ev === 'chat') {
-      const raw = String(p.msg || '').trim().replaceAll('밤비승', '승이 최고').slice(0, 40);
+      const raw = String(p.msg || '').trim().replaceAll('밤비승', '승이짱').slice(0, 40);
       if (!raw || hasProfanity(raw)) return;
       const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
       const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비즈', st);
