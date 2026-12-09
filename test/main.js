@@ -4838,8 +4838,10 @@ function updateTestGhosts(dt, elapsed) {
     a.last = performance.now();
     if (th.active && th.phase === 'hide' && th.seekerId === g.id) {
       if (th.phaseEndsAt - now <= 56000) {
-        const spot = pickAutoHideSpot();
-        thPlaceBox(spot.x, spot.y, spot.z, spot.inCabin, true);
+        const finalBox = getSafeRandomTreasureSpot();
+        const payload = { gameId: th.gameId, round: th.round, box: finalBox, endsAt: now + 60000 };
+        handleThSeekBroadcast(payload);
+        broadcast('th_seek', payload);
       }
     }
     const ang = g.angle + Math.sin(elapsed * 0.35 + idx * 1.7) * 0.85;
@@ -7353,6 +7355,7 @@ const thTimerEl = $('th-timer');
 const thGoldPill = $('th-gold-pill');
 const thSubEl = $('th-sub');
 const thPlaceBtn = $('th-place-btn');
+const thDoneBtn = $('th-done-btn');
 const thOptBtn = $('th-opt-btn');
 const btnTreasure = $('btn-treasure');
 
@@ -7535,6 +7538,7 @@ function renderThHud() {
       thSubEl.textContent = '';
       thSubEl.className = 'th-sub';
       thPlaceBtn.style.display = 'none';
+      if (thDoneBtn) thDoneBtn.style.display = 'none';
       thOptBtn.style.display = 'none';
     }
     return;
@@ -7549,6 +7553,7 @@ function renderThHud() {
       thSubEl.textContent = '';
       thSubEl.className = 'th-sub';
       thPlaceBtn.style.display = 'none';
+      if (thDoneBtn) thDoneBtn.style.display = 'none';
       thOptBtn.style.display = 'none';
     }
     return;
@@ -7564,6 +7569,7 @@ function renderThHud() {
   if (th.phase === 'hide') {
     thStatusEl.textContent = amSeeker ? '내가 술래예요!' : '술래가 선물을 숨기는 중!';
     thPlaceBtn.style.display = amSeeker ? '' : 'none';
+    if (thDoneBtn) thDoneBtn.style.display = (amSeeker && th.box.placed) ? '' : 'none';
     thPlaceBtn.textContent = th.box.placed ? '🎁 위치 옮기기' : '🎁 여기에 숨기기';
     thSubEl.className = amSeeker ? 'th-sub seeker' : 'th-sub';
     thSubEl.textContent = amSeeker
@@ -7572,6 +7578,7 @@ function renderThHud() {
   } else if (th.phase === 'seek') {
     thStatusEl.textContent = '선물을 찾아라!';
     thPlaceBtn.style.display = 'none';
+      if (thDoneBtn) thDoneBtn.style.display = 'none';
     thSubEl.className = 'th-sub';
     if (th.hintShown && th.box.hint) {
       thSubEl.textContent = `💡 힌트: ${th.box.hint}에 있어요!`;
@@ -7582,6 +7589,7 @@ function renderThHud() {
     }
   } else {
     thPlaceBtn.style.display = 'none';
+      if (thDoneBtn) thDoneBtn.style.display = 'none';
   }
 }
 
@@ -7777,7 +7785,7 @@ function updateTreasureHunt(dt, elapsed) {
   }
 
   // 상자 가시성 및 근처 빛남 애니메이션
-  const showBox = th.box.placed && (th.phase === 'seek' || th.phase === 'between' || (th.phase === 'hide' && th.seekerId === myId));
+  const showBox = !th.optedOut && th.box.placed && (th.phase === 'seek' || th.phase === 'between' || (th.phase === 'hide' && th.seekerId === myId));
   thBoxGroup.visible = showBox;
   if (showBox) {
     thBoxGroup.rotation.y += dt * 1.1;
@@ -7844,6 +7852,14 @@ if (btnTreasure) btnTreasure.addEventListener('click', (e) => {
   startTreasureHuntGame();
 });
 if (thPlaceBtn) thPlaceBtn.addEventListener('click', (e) => { e.stopPropagation(); placeMyTreasureHere(); });
+if (thDoneBtn) thDoneBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!th.active || th.phase !== 'hide' || th.seekerId !== myId || !th.box.placed) return;
+  const now = Date.now();
+  const payload = { gameId: th.gameId, round: th.round, box: th.box, endsAt: now + 60000 };
+  handleThSeekBroadcast(payload);
+  broadcast('th_seek', payload);
+});
 if (thOptBtn) thOptBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   th.optedOut = true;
