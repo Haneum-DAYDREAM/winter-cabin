@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208kr';
+} from './world.js?v=20261208ks';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208kr';
+} from './characters.js?v=20261208ks';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -1938,7 +1938,7 @@ function nearestFirePos() {
 function startRoast() {
   if (roast.active || eat.active || state.riding) return;
   const fp = nearestFirePos();
-  if (dist2(player.pos, fp) > 5.4) return;
+  if (dist2(player.pos, fp) > 7.0) return;
   roast.active = true;
   roast.t = 0;
   roast.ready = false;
@@ -4214,7 +4214,7 @@ function hideContexts() {
 function contextAction() {
   if (state.riding) { endSled(); return; }
   if (roast.active) { if (roast.ready) eatMarshmallow(); else finishRoast(false); return; }
-  if (dist2(player.pos, nearestFirePos()) < 5.4) { startRoast(); return; }
+  if (dist2(player.pos, nearestFirePos()) < 7.0) { startRoast(); return; }
   if (nearestSled(4.2)) { startSled(); return; }
   if (dist2(player.pos, world.interactives.sign.pos) < 4.2) { openList('all'); return; }
   if (dist2(player.pos, world.gramophone.pos) < 3.4) { onGramophoneTap(); return; }
@@ -4451,7 +4451,7 @@ function standFromCampStool() {
 function updateContextUI() {
   refreshSnowmanBtn();
   if (state.intro) { hideContexts(); return; }
-  const nearFire = !state.inCabin && dist2(player.pos, nearestFirePos()) < 5.4;
+  const nearFire = !state.inCabin && dist2(player.pos, nearestFirePos()) < 7.0;
   const nearSled = !state.inCabin && !!nearestSled(4.2);
   const nearSign = dist2(player.pos, world.interactives.sign.pos) < 4.2;
   const nearMusic = dist2(player.pos, world.gramophone.pos) < 3.4;
