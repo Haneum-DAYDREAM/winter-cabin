@@ -1867,12 +1867,7 @@ function buildMySnowman() {
     toast(`눈밭을 걸어 눈송이 30개를 모으면 내 눈사람을 만들 수 있어요! (현재 ${snowCount}/${SNOW_MAX})`, 3000);
     return;
   }
-  const myLiveSnowmen = (world.snowmen || []).filter((s) => s.melting == null && s.mine).length;
-  if (myLiveSnowmen >= SNOWMAN_CAP) {
-    toast('⛄ 눈사람은 최대 5개까지만 만들 수 있어요!', 3400);
-    if (typeof showAdminBanner === 'function') showAdminBanner('⛄ 눈사람은 최대 5개까지만 만들 수 있어요!', 3400, true);
-    return;
-  }
+  const hadMaxSnowmen = (world.snowmen || []).filter((s) => s.melting == null && s.mine).length >= SNOWMAN_CAP;
   const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
   const x = player.pos.x + fx * 2.1;
   const z = player.pos.z + fz * 2.1;
@@ -1893,9 +1888,15 @@ function buildMySnowman() {
   playPopSfx();
   const madeCnt = (world.snowmen || []).filter((s) => s.melting == null && s.mine).length;
   const leftCnt = Math.max(0, SNOWMAN_CAP - madeCnt);
-  toast(leftCnt > 0
-    ? `⛄ 눈사람이 뿅! (${madeCnt}/${SNOWMAN_CAP} · ${leftCnt}개 남았어요)`
-    : `⛄ 눈사람이 뿅! (${madeCnt}/${SNOWMAN_CAP} · 다 만들었어요!)`, 3200);
+  if (hadMaxSnowmen) {
+    const msg = '⛄ 눈사람은 최대 5개까지만 만들 수 있어요! 처음 만든 눈사람은 자동으로 녹아요';
+    toast(msg, 3600);
+    if (typeof showAdminBanner === 'function') showAdminBanner(msg, 3600, true);
+  } else {
+    toast(leftCnt > 0
+      ? `⛄ 눈사람이 뿅! (${madeCnt}/${SNOWMAN_CAP} · ${leftCnt}개 남았어요)`
+      : `⛄ 눈사람이 뿅! (${madeCnt}/${SNOWMAN_CAP} · 다 만들었어요!)`, 3200);
+  }
 }
 
 /* ------------------------------------------------------------------ 마시멜로 */
