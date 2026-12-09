@@ -827,6 +827,44 @@
   .sf-pick-btn{ padding:7px 11px; border-radius:999px; border:1px solid rgba(135,210,255,.45); background:rgba(55,125,205,.24); color:#e8f4ff; font-size:12px; font-weight:600; cursor:pointer; }
 html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-touch-callout: none; }
 .list-body, .list-body *, .deco-scroll, .deco-scroll *, .sheet-scroll, .sheet-scroll *, .memo-card, .memo-card *, .memo-body, .who-card, .who-card * { touch-action: pan-y !important; -webkit-overflow-scrolling: touch; }
+
+/* ---- 실내 할리갈리 ---- */
+#hg-room-modal { position:fixed; inset:0; z-index:84; display:none; align-items:center; justify-content:center; background:rgba(10,16,30,.72); backdrop-filter:blur(5px); padding:14px; }
+#hg-room-modal.on { display:flex; }
+.hg-rcard { width:min(400px,94vw); background:linear-gradient(180deg,#3b2619,#291910); border:3px solid #d4af70; border-radius:20px; padding:16px; color:#fff; box-shadow:0 18px 40px rgba(0,0,0,.6); }
+.hg-rlist { display:flex; flex-direction:column; gap:10px; margin:12px 0; }
+.hg-rrow { background:rgba(22,34,56,.9); border:2px solid rgba(212,175,112,.45); border-radius:14px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.hg-rjoin { padding:8px 14px; border-radius:999px; border:0; background:#fde047; color:#451a03; font-size:13px; font-weight:700; cursor:pointer; }
+.hg-rjoin:disabled { opacity:.45; cursor:not-allowed; }
+#hg-pill { position:fixed; top:56px; left:50%; transform:translateX(-50%); z-index:42; display:none; align-items:center; gap:8px; padding:7px 14px; border-radius:999px; background:rgba(28,42,68,.92); border:1px solid rgba(253,224,71,.65); color:#fef08a; font-size:13px; font-weight:700; box-shadow:0 6px 18px rgba(0,0,0,.35); }
+#hg-pill.on { display:flex; }
+#hg-pill button { padding:4px 10px; border-radius:999px; border:0; font-size:12px; font-weight:700; cursor:pointer; }
+#hg-pill .hg-go { background:#fde047; color:#451a03; }
+#hg-pill .hg-lv { background:rgba(255,255,255,.16); color:#fff; }
+#hg-modal { position:fixed; inset:0; z-index:85; display:none; align-items:center; justify-content:center; background:rgba(10,16,30,.72); backdrop-filter:blur(5px); padding:12px; }
+#hg-modal.on { display:flex; }
+.hg-board { width:min(540px,96vw); background:linear-gradient(180deg,#3b2619,#291910); border:3px solid #d4af70; border-radius:22px; padding:12px; color:#fff; box-shadow:0 18px 44px rgba(0,0,0,.6); }
+.hg-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.hg-title { font-size:17px; font-weight:700; color:#fde68a; }
+.hg-close { padding:5px 12px; border-radius:999px; border:1px solid rgba(255,170,170,.4); background:#882b2b; color:#fff; font-size:12px; font-weight:700; cursor:pointer; }
+.hg-felt { background:radial-gradient(circle at center,#1d5c40,#133d2a); border:2px solid rgba(145,198,155,.35); border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:10px; }
+.hg-seats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.hg-seat { background:rgba(22,34,56,.88); border:2px solid rgba(148,163,184,.35); border-radius:12px; padding:8px 6px; text-align:center; min-height:112px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; }
+.hg-seat.turn { border-color:#facc15; box-shadow:0 0 12px rgba(250,204,21,.45); }
+.hg-seat.out { opacity:.45; }
+.hg-sname { font-size:12px; font-weight:700; color:#fef3c7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.hg-scnt { font-size:11px; color:#bae6fd; }
+.hg-card { width:58px; height:68px; border-radius:9px; background:#fcfaf4; border:2px solid #d6d3d1; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:2px; padding:4px; color:#111; font-size:17px; line-height:1; box-shadow:0 3px 8px rgba(0,0,0,.25); }
+.hg-card.empty { background:rgba(255,255,255,.08); border:2px dashed rgba(255,255,255,.25); color:rgba(255,255,255,.4); font-size:12px; }
+.hg-center { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:4px 0; }
+.hg-bell { width:84px; height:84px; border-radius:50%; border:4px solid #fef08a; background:radial-gradient(circle at 35% 30%,#fde047,#d97706); font-size:36px; cursor:pointer; box-shadow:0 0 22px rgba(250,204,21,.55); transition:transform .08s; }
+.hg-bell:active { transform:scale(.92); }
+.hg-msg { font-size:12px; color:#fef08a; background:rgba(15,23,42,.82); padding:4px 12px; border-radius:999px; text-align:center; min-height:22px; }
+.hg-me { background:rgba(30,45,76,.94); border:2px solid rgba(148,163,184,.45); border-radius:14px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.hg-me.turn { border-color:#facc15; box-shadow:0 0 14px rgba(250,204,21,.45); }
+.hg-me.out { opacity:.5; }
+.hg-flip { padding:12px 18px; border-radius:12px; border:0; background:linear-gradient(135deg,#38bdf8,#2563eb); color:#fff; font-size:14px; font-weight:700; cursor:pointer; }
+.hg-flip:disabled { opacity:.4; cursor:not-allowed; }
 </style>
 </head>
 <body>
@@ -1143,7 +1181,7 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208hj" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208hk" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1182,5 +1220,46 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
   </div>
 </div>
 
+
+<div id="hg-room-modal">
+  <div class="hg-rcard">
+    <div class="hg-head">
+      <div class="hg-title">🔔 할리갈리 방 선택 (최대 8명)</div>
+      <button class="hg-close" id="hg-room-close">닫기</button>
+    </div>
+    <div style="font-size:12px;color:#fde68a;opacity:.9;">테이블당 최대 4명씩, 두 팀이 동시에 할 수 있어요!</div>
+    <div class="hg-rlist" id="hg-rlist"></div>
+  </div>
+</div>
+<div id="hg-pill">
+  <span id="hg-pill-txt">🔔 할리갈리 대기 중 (1/4명)</span>
+  <button class="hg-go" id="hg-pill-start">시작</button>
+  <button class="hg-lv" id="hg-pill-leave">나가기</button>
+</div>
+<div id="hg-modal">
+  <div class="hg-board">
+    <div class="hg-head">
+      <div class="hg-title" id="hg-title">🔔 할리갈리 (최대 4명)</div>
+      <button class="hg-close" id="hg-close">나가기</button>
+    </div>
+    <div class="hg-felt">
+      <div class="hg-seats" id="hg-seats"></div>
+      <div class="hg-center">
+        <button class="hg-bell" id="hg-bell" aria-label="종 치기">🔔</button>
+        <div class="hg-msg" id="hg-msg">같은 과일 딱 5개일 때 종을 치세요!</div>
+      </div>
+      <div class="hg-me" id="hg-me">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="hg-card empty" id="hg-my-card">?</div>
+          <div>
+            <div class="hg-sname" id="hg-my-name">나</div>
+            <div class="hg-scnt" id="hg-my-cnt">남은 카드 0장</div>
+          </div>
+        </div>
+        <button class="hg-flip" id="hg-flip">카드 뒤집기</button>
+      </div>
+    </div>
+  </div>
+</div>
 </body>
 </html>
