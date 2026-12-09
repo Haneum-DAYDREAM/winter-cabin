@@ -7952,8 +7952,9 @@ if (hgBellBtn) hgBellBtn.addEventListener('click', (e) => {
   const inp = document.getElementById('chat-input');
   if (!bar) return;
   try {
-    const saved = JSON.parse(localStorage.getItem('wc_chat_pos') || 'null');
+    const saved = JSON.parse(localStorage.getItem('wc_chat_pos_v2') || 'null');
     if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+      bar.style.right = 'auto';
       bar.style.left = Math.max(8, Math.min(window.innerWidth - 180, saved.x)) + 'px';
       bar.style.top = Math.max(48, Math.min(window.innerHeight - 60, saved.y)) + 'px';
       bar.style.bottom = 'auto';
@@ -7983,6 +7984,7 @@ if (hgBellBtn) hgBellBtn.addEventListener('click', (e) => {
     if (e && e.cancelable) e.preventDefault();
     const nx = Math.max(8, Math.min(window.innerWidth - bar.offsetWidth - 8, origL + (cx - startX)));
     const ny = Math.max(46, Math.min(window.innerHeight - bar.offsetHeight - 10, origT + (cy - startY)));
+    bar.style.right = 'auto';
     bar.style.left = nx + 'px';
     bar.style.top = ny + 'px';
     bar.style.bottom = 'auto';
@@ -7994,7 +7996,7 @@ if (hgBellBtn) hgBellBtn.addEventListener('click', (e) => {
     bar.style.boxShadow = '';
     try {
       const r = bar.getBoundingClientRect();
-      localStorage.setItem('wc_chat_pos', JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) }));
+      localStorage.setItem('wc_chat_pos_v2', JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) }));
     } catch {}
   };
 
