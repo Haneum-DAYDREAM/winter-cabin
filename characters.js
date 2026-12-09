@@ -729,7 +729,8 @@ export function animateDeer(deer, dt, t, opts) {
   const waving = opts.waving || 0;          // 0~1 (👋 인사 — 0이면 평소)
   const dancing = opts.dancing || 0;        // 0~1 (💃 춤 진행도)
   const hit = opts.hit || 0;                // 1~0 (❄️ 눈덩이 맞음 — 0이면 평소)
-  const jumping = !!opts.jumping;           // ⬆️ 점프 중
+  const jumping = !!opts.jumping;
+  const angel = !!opts.angel;           // ⬆️ 점프 중
   if (!deer._phase) deer._phase = 0;
   deer._phase += dt * (3.2 + speed * 1.6) * (moving ? 1 : 0.35);
   const ph = deer._phase;
@@ -757,10 +758,22 @@ export function animateDeer(deer, dt, t, opts) {
     deer.legs.L.rotation.z = 0;
     deer.legs.R.rotation.z = 0;
   }
-  deer.arms.L.rotation.x = riding ? -0.5 : sw2 * 0.38;
-  deer.arms.R.rotation.x = riding ? -0.5 : sw * 0.38;
-  deer.arms.L.rotation.z = -0.22;
-  deer.arms.R.rotation.z = 0.22;
+  if (angel) {
+    const fl = Math.sin(t * 7.5);
+    deer.arms.L.rotation.x = 0;
+    deer.arms.R.rotation.x = 0;
+    deer.arms.L.rotation.z = -1.15 + fl * 0.62;
+    deer.arms.R.rotation.z = 1.15 - fl * 0.62;
+    deer.legs.L.rotation.x = 0;
+    deer.legs.R.rotation.x = 0;
+    deer.legs.L.rotation.z = 0.22 + (fl + 1) * 0.22;
+    deer.legs.R.rotation.z = -0.22 - (fl + 1) * 0.22;
+  } else {
+    deer.arms.L.rotation.x = riding ? -0.5 : sw2 * 0.38;
+    deer.arms.R.rotation.x = riding ? -0.5 : sw * 0.38;
+    deer.arms.L.rotation.z = -0.22;
+    deer.arms.R.rotation.z = 0.22;
+  }
 
   if (eating > 0) {
     /* 냠냠 — 팔을 입 쪽으로 올리고, 마시멜로를 입으로 가져가 오물오물 */
