@@ -6012,7 +6012,6 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   }
 
   if (world.cabinRoom) world.cabinRoom.visible = false;
-    renderer.shadowMap.enabled = true;
   function enterCabin() {
     if (!world.roomOriginY) return;
     state.inCabin = true;
@@ -6033,18 +6032,25 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   function exitCabin() {
     state.inCabin = false;
     state.roomPose = null;
+    state._prePosePos = null;
     if (world.cabinRoom) world.cabinRoom.visible = false;
+    renderer.shadowMap.enabled = true;
     deer.root.rotation.x = 0;
+    deer.root.rotation.z = 0;
     deer.root.scale.set(1, 1, 1);
     const dp = world.cabinDoorPos || new THREE.Vector3(-14, groundHeight(-14, -13), -13);
     player.pos.set(dp.x, groundHeight(dp.x, dp.z), dp.z);
     player.baseY = player.pos.y;
-    player.yaw = 0.95;
-    player.targetYaw = 0.95;
-    view.yaw = 0.95;
-    view.pitch = 0.28;
-    view.dist = 11.5;
-    view.target.set(player.pos.x, player.pos.y + 1.1, player.pos.z);
+    const facePlaza = Math.atan2(-dp.x, -dp.z);
+    player.yaw = facePlaza;
+    player.targetYaw = facePlaza;
+    deer.root.position.copy(player.pos);
+    deer.root.rotation.y = player.yaw;
+    view.yaw = facePlaza + Math.PI - 0.45;
+    view.pitch = 0.24;
+    view.dist = 12.2;
+    view.target.set(player.pos.x, player.pos.y + 1.15, player.pos.z);
+    snapCamera();
     toast('🌲 광장으로 나왔어요');
     updateContextUI();
   }
