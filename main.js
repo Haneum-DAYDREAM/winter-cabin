@@ -6925,6 +6925,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     toast('🌲 광장으로 나왔어요');
     updateContextUI();
   }
+  window.__exitCabinForGame = exitCabin;
   if (ctxCabin) {
     let _lastCabTap = 0;
     const onCabTap = (e) => {
@@ -7131,6 +7132,7 @@ function paintSfHud() {
 }
 
 function startDuel(oppId, oppNick, isHost, endsAt) {
+  if (state.inCabin && typeof window.__exitCabinForGame === 'function') window.__exitCabinForGame();
   if (sfSheet && sfSheet.classList.contains('open')) closeSfSheet();
   hideSfInvite();
   moveToArena(isHost ? 1 : -1);
@@ -7293,6 +7295,7 @@ function showDkRuleBanner(team, teams = {}, names = {}) {
   setTimeout(() => { b.style.display = 'none'; }, 3800);
 }
 function startDuckWar({ matchId, mode, teams, names, isHost, isBot = false, arenaNo = 1 }) {
+  if (state.inCabin && typeof window.__exitCabinForGame === 'function') window.__exitCabinForGame();
   if (world.clearGameDucks) world.clearGameDucks(dk.matchId);
   dk.active = true;
   dk.matchId = matchId;
