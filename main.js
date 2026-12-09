@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208gg';
+} from './world.js?v=20261208gh';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208gg';
+} from './characters.js?v=20261208gh';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -472,11 +472,13 @@ function startSnowAngel() {
   player.moving = false;
   player.vy = 0;
   player.jumpY = 0;
+  player.yaw = view.yaw;
+  player.targetYaw = view.yaw;
   snowAngel.active = true;
   snowAngel.t = 0;
   snowAngel.x = player.pos.x;
   snowAngel.z = player.pos.z;
-  snowAngel.yaw = player.yaw;
+  snowAngel.yaw = view.yaw;
   snowAngel.stamped = false;
   toast('👼 눈밭에 누워 눈천사를 만들어요!', 2400);
 }
