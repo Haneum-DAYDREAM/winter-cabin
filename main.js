@@ -206,7 +206,7 @@ try {
     throw err2;
   }
 }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2974,7 +2974,7 @@ function initPreview() {
       canvas: cv, alpha: true, antialias: true,
       preserveDrawingBuffer: true, powerPreference: 'default',
     });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.2;
@@ -4347,19 +4347,21 @@ function updateContextUI() {
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
     if (e.key === 'e' || e.key === 'E') {
       if (state.inCabin) exitCabin();
-      else if (world.cabinDoorPos && dist2(player.pos, world.cabinDoorPos) < 9.5) enterCabin();
+      else if ((world.cabinDoorPos && dist2(player.pos, world.cabinDoorPos) < 12.5) || Math.hypot(player.pos.x - (-14), player.pos.z - (-15)) < 11.5) enterCabin();
     }
   });
 
   if (ctxCabin) {
-    const nextCab = state.inCabin ? 'exit' : ((free && world.cabinDoorPos && dist2(player.pos, world.cabinDoorPos) < 9.5) ? 'enter' : 'none');
+    const nearDoor = !!(world.cabinDoorPos && dist2(player.pos, world.cabinDoorPos) < 12.5);
+    const nearCabinBody = Math.hypot(player.pos.x - (-14), player.pos.z - (-15)) < 11.5;
+    const nextCab = state.inCabin ? 'exit' : ((free && (nearDoor || nearCabinBody)) ? 'enter' : 'none');
     if (ctxCabin._lastMode !== nextCab || (nextCab !== 'none' && !ctxCabin.classList.contains('show'))) {
       ctxCabin._lastMode = nextCab;
       if (nextCab === 'none') hideContext(ctxCabin);
       else {
         ctxCabin.classList.add('show');
         ctxCabin.querySelector('.emo').textContent = nextCab === 'exit' ? '🌲' : '🚪';
-        ctxCabin.querySelector('.lbl').textContent = nextCab === 'exit' ? '나가기' : '들어가기';
+        ctxCabin.querySelector('.lbl').textContent = nextCab === 'exit' ? '광장으로 나가기' : '오두막 들어가기 (E)';
       }
     }
   }
@@ -5238,7 +5240,7 @@ function onResize() {
   camera.fov = w / h < 0.72 ? 60 : 52;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
   document.documentElement.toggleAttribute('data-wide', w >= 760);
 }
 window.addEventListener('resize', onResize);
