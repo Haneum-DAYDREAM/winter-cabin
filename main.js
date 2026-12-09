@@ -1529,13 +1529,17 @@ let snowmanLabel = '';
 /* 눈사람 버튼 — 늘 보이고, 모인 눈송이 수만큼 진행률을 보여 준다 */
 function refreshSnowmanBtn() {
   if (!btnSnowman) return;
-  const ready = snowCount >= SNOW_MAX;
-  const txt = ready ? '만들기!' : `${snowCount}/${SNOW_MAX}`;
+  const inCab = !!state.inCabin;
+  btnSnowman.disabled = inCab;
+  btnSnowman.style.opacity = inCab ? '0.35' : '';
+  btnSnowman.style.pointerEvents = inCab ? 'none' : '';
+  const ready = !inCab && snowCount >= SNOW_MAX;
+  const txt = (snowCount >= SNOW_MAX && !inCab) ? '만들기!' : `${snowCount}/${SNOW_MAX}`;
   if (txt !== snowmanLabel) {
     snowmanLabel = txt;
     if (snowmanCntEl) snowmanCntEl.textContent = txt;
   }
-  if (ready !== snowmanOn) {
+  if (ready !== snowmanOn || inCab) {
     snowmanOn = ready;
     btnSnowman.classList.toggle('ready', ready);
     btnSnowman.classList.toggle('dim', !ready);
@@ -4322,7 +4326,7 @@ ctxSled.addEventListener('click', (e) => { e.stopPropagation(); startSled(); });
 ctxSign.addEventListener('click', (e) => { e.stopPropagation(); openList('all'); });
 btnSnow.addEventListener('click', (e) => { e.stopPropagation(); throwSnowball(); });
 if (btnSnowman) {
-  btnSnowman.addEventListener('click', (e) => { e.stopPropagation(); buildMySnowman(); });
+  btnSnowman.addEventListener('click', (e) => { e.stopPropagation(); if (!state.inCabin) buildMySnowman(); });
 }
 function doJump() {
   if (state.intro || roast.active || eat.active) return;
