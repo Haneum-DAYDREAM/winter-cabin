@@ -7805,7 +7805,7 @@ function updateTreasureHunt(dt, elapsed) {
 
     // 찾기 판정 (술래 본인은 2명 이상일 땐 제외, 혼자 테스트 시엔 가능)
     const canFind = th.phase === 'seek' && sameRoom && (th.seekerId !== myId || roster.size <= 1);
-    if (canFind && d < 2.15 && Math.abs(player.pos.y - th.box.y) < 2.2) {
+    if (canFind && d < 3.0 && Math.abs(player.pos.y - th.box.y) < 4.5) {
       const payload = { gameId: th.gameId, round: th.round, finderId: myId, finderNick: myNick, hint: th.box.hint };
       handleThFoundBroadcast(payload);
       broadcast('th_found', payload);
