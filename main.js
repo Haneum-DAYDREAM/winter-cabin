@@ -7969,7 +7969,6 @@ function advanceHgTurn(rm) {
       }
     }
   }
-  }
   return false;
 }
 
