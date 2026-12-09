@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208fq';
+} from './world.js?v=20261208fr';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208fq';
+} from './characters.js?v=20261208fr';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -442,17 +442,11 @@ function handleTap(x, y) {
       if (ud && ud.isRoomTree) {
         const tg = world.roomTrees[ud.treeIdx];
         if (tg) {
-          const palette = [
-            { hex: 0x1c5934, name: '🎄 클래식 그린 트리' },
-            { hex: 0xf4f7fb, name: '🤍 화이트 트리' },
-            { hex: 0x8fd7ff, name: '🩵 밝은 하늘색 트리' },
-            { hex: 0xf8b3d0, name: '🩷 파스텔 핑크 트리' },
-            { hex: 0xf3d27a, name: '💛 샴페인 골드 트리' },
-          ];
-          tg.userData.colorIdx = (tg.userData.colorIdx + 1) % palette.length;
-          const pick = palette[tg.userData.colorIdx];
-          tg.userData.mat.color.setHex(pick.hex);
-          toast(pick.name + '로 변신!');
+          const nextIdx = (tg.userData.colorIdx + 1) % ROOM_TREE_PALETTE.length;
+          const pick = applyRoomTreeColor(ud.treeIdx, nextIdx);
+          if (pick) toast(pick.name + '로 변신!');
+          saveRoomStateRemote('room_tree_' + ud.treeIdx, 'room_tree', nextIdx);
+          broadcast('room_tree', { treeIdx: ud.treeIdx, colorIdx: nextIdx });
           return;
         }
       }
@@ -2265,6 +2259,83 @@ const SB_HEADERS = {
 
 /* ---------------------------------------------- 눈사람·눈오리 공유 저장소 (서버에 12시간) */
 const SNOW_TABLE = 'winter_snow_creations';
+const ROOM_TREE_PALETTE = [
+  { hex: 0x1c5934, name: '🎄 클래식 그린 트리' },
+  { hex: 0xf4f7fb, name: '🤍 화이트 트리' },
+  { hex: 0x8fd7ff, name: '🩵 밝은 하늘색 트리' },
+  { hex: 0xf8b3d0, name: '🩷 파스텔 핑크 트리' },
+  { hex: 0xf3d27a, name: '💛 샴페인 골드 트리' },
+];
+function applyRoomTreeColor(treeIdx, colorIdx) {
+  if (!world.roomTrees || !world.roomTrees[treeIdx]) return null;
+  const tg = world.roomTrees[treeIdx];
+  const ci = ((Number(colorIdx) || 0) % ROOM_TREE_PALETTE.length + ROOM_TREE_PALETTE.length) % ROOM_TREE_PALETTE.length;
+  tg.userData.colorIdx = ci;
+  const pick = ROOM_TREE_PALETTE[ci];
+  if (tg.userData.mat) tg.userData.mat.color.setHex(pick.hex);
+  return pick;
+}
+async function saveRoomStateRemote(id, kind, val) {
+  if (!id || snowRemoteOK === false) return;
+  const num = Number(val) || 0;
+  try {
+    const patchRes = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { ...SB_HEADERS, Prefer: 'return=representation' },
+      body: JSON.stringify({ scarf: num, owner_id: myOwnerId, created_at: new Date().toISOString() }),
+      keepalive: true,
+    });
+    if (patchRes.status === 404) { snowRemoteOK = false; return; }
+    if (patchRes.ok) {
+      const updated = await patchRes.json().catch(() => []);
+      if (Array.isArray(updated) && updated.length > 0) { snowRemoteOK = true; return; }
+    }
+    const postRes = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST',
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        id: String(id),
+        kind: String(kind),
+        x: 0,
+        z: 0,
+        rot: 0,
+        scarf: num,
+        nickname: 'room',
+        species: 'deer',
+        owner_id: myOwnerId,
+      }),
+      keepalive: true,
+    });
+    if (postRes.ok) snowRemoteOK = true;
+  } catch (err) {}
+}
+async function loadRoomStateRemote() {
+  try {
+    const res = await fetch(
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?id=like.room_%25&select=id,kind,scarf`,
+      { headers: SB_HEADERS, cache: 'no-store' }
+    );
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return;
+    let frameChanged = false;
+    for (const r of rows) {
+      if (!r || !r.id) continue;
+      if (r.id.startsWith('room_tree_')) {
+        const ti = parseInt(r.id.slice('room_tree_'.length), 10);
+        if (!isNaN(ti)) applyRoomTreeColor(ti, r.scarf);
+      } else if (r.id.startsWith('room_frame_')) {
+        const fi = parseInt(r.id.slice('room_frame_'.length), 10);
+        if (!isNaN(fi) && typeof window.__applyRoomFrameByIdx === 'function') {
+          if (window.__applyRoomFrameByIdx(fi, r.scarf)) frameChanged = true;
+        }
+      }
+    }
+    if (frameChanged && typeof window.__saveRoomFramesLocal === 'function') {
+      window.__saveRoomFramesLocal();
+    }
+  } catch (err) {}
+}
 const SNOW_LOAD_LIMIT = 150;
 let snowRemoteOK = null;        // null 확인 전 · true 서버 사용 중 · false 이 기기 저장만
 let loadingRemoteSnow = false;
@@ -2352,7 +2423,7 @@ async function loadRemoteSnow() {
   let rows = null;
   try {
     const res = await fetch(
-      `${SB_URL}/rest/v1/${SNOW_TABLE}?created_at=gte.${since}&order=created_at.asc&limit=${SNOW_LOAD_LIMIT}`,
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=in.(snowman,duck)&created_at=gte.${since}&order=created_at.asc&limit=${SNOW_LOAD_LIMIT}`,
       { headers: SB_HEADERS, cache: 'no-store' }
     );
     if (!res.ok) throw new Error('status ' + res.status);
@@ -3404,6 +3475,15 @@ function handleRt(msg) {
       }
     } else if (ev === 'dk_decline' && p.toId === myId) {
       toast(`${p.fromNick} 님이 눈오리 대결을 거절했어요.`, 2200);
+    } else if (ev === 'room_tree' && typeof p.treeIdx === 'number') {
+      applyRoomTreeColor(p.treeIdx, p.colorIdx);
+    } else if (ev === 'room_frame' && typeof p.frameIdx === 'number') {
+      if (typeof window.__applyRoomFrameByIdx === 'function') {
+        window.__applyRoomFrameByIdx(p.frameIdx, p.photoIdx);
+      }
+      if (typeof window.__saveRoomFramesLocal === 'function') {
+        window.__saveRoomFramesLocal();
+      }
     } else if (ev === 'dk_lobby') {
       const inc = p.lobby || null;
       if (!inc) { dkLobby = null; paintDkLobby(); }
@@ -5429,7 +5509,8 @@ paintCounts();
 paintSnow();
 buildFlakes();
 paintCharRow();
-loadRemoteSnow();          // 12시간 안에 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
+loadRemoteSnow();
+loadRoomStateRemote();          // 12시간 안에 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
 if (!SKIP.has('orn')) loadOrnaments();
 stopAt(4);
 if (introNick) {
@@ -6046,8 +6127,21 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       : (curIdx + 1) % CABIN_PHOTOS.length;
     applyFramePhoto(frameGroup, nextIdx);
     saveFramePhotos();
+    const fi = frameGroup.userData.frameIdx;
+    if (typeof fi === 'number') {
+      saveRoomStateRemote('room_frame_' + fi, 'room_frame', nextIdx);
+      broadcast('room_frame', { frameIdx: fi, photoIdx: nextIdx });
+    }
     playStepSfx(1.55);
   }
+  window.__saveRoomFramesLocal = saveFramePhotos;
+  window.__applyRoomFrameByIdx = (fi, photoIdx) => {
+    if (!world.roomFrames) return false;
+    const rf = world.roomFrames.find((f) => f.userData && f.userData.frameIdx === fi);
+    if (!rf || !CABIN_PHOTOS[photoIdx]) return false;
+    applyFramePhoto(rf, photoIdx);
+    return true;
+  };
   let pmIdx = 0;
   function openPhotoModal(idx) {
     pmIdx = ((idx % CABIN_PHOTOS.length) + CABIN_PHOTOS.length) % CABIN_PHOTOS.length;
