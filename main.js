@@ -4314,12 +4314,14 @@ function startPianoRoomEffect(nick) {
   }
 }
 function stopPianoRoomEffect() {
-  if (typeof stopHgOrgel === 'function') {
-    const rm = typeof getMyHgRoom === 'function' ? getMyHgRoom() : null;
-    if (!rm || !rm.active) stopHgOrgel();
-  }
-  if (state._pianoWasPlaying && musicOn && audio) audio.play().catch(() => {});
-  state._pianoWasPlaying = null;
+  try {
+    if (typeof stopHgOrgel === 'function') {
+      const rm = typeof getMyHgRoom === 'function' ? getMyHgRoom() : null;
+      if (!rm || !rm.active) stopHgOrgel();
+    }
+    if (state._pianoWasPlaying && musicOn && audio) audio.play().catch(() => {});
+    state._pianoWasPlaying = null;
+  } catch {}
   const ab = document.getElementById('admin-banner');
   if (ab && ab.textContent && ab.textContent.includes('피아노를 치고 있어요')) {
     ab.classList.remove('on');
@@ -4643,11 +4645,10 @@ function updatePlayer(dt, t) {
     }
     player.baseY = world.roomOriginY + 0.04;
     deer.root.rotation.x = 0; deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
-    if (wasPiano && state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
-        if (wasPiano && state._prevBgm) {
-      const prev = state._prevBgm; state._prevBgm = null;
-      if (!prev.on && musicOn) toggleMusic();
-      else if (prev.mode !== bgmMode) setBgmMode(prev.mode, true);
+    if (wasPiano) {
+      if (state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
+      stopPianoRoomEffect();
+      broadcast('piano_play', { id: myId, nick: myNick, active: false });
     }
   }
   if (player.moving) {
@@ -6878,8 +6879,10 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     updateContextUI();
   }
   function exitCabin() {
-    if (state.roomPose === 'piano') broadcast('piano_play', { id: myId, nick: myNick, active: false });
-    stopPianoRoomEffect();
+    try {
+      if (state.roomPose === 'piano') broadcast('piano_play', { id: myId, nick: myNick, active: false });
+      stopPianoRoomEffect();
+    } catch {}
     if (typeof getMyHgRoom === 'function' && getMyHgRoom()) leaveHalliQueue();
     state.inCabin = false;
     state.roomPose = null;
