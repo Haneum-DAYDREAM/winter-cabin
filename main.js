@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208gf';
+} from './world.js?v=20261208gg';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208gf';
+} from './characters.js?v=20261208gg';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -469,6 +469,9 @@ function spawnSnowAngelDecal(x, z, yaw) {
 }
 function startSnowAngel() {
   if (state.inCabin || state.riding || state.intro) return;
+  player.moving = false;
+  player.vy = 0;
+  player.jumpY = 0;
   snowAngel.active = true;
   snowAngel.t = 0;
   snowAngel.x = player.pos.x;
@@ -4494,7 +4497,7 @@ function updatePlayer(dt, t) {
     }
   }
   if (snowAngel.active) {
-    if (player.moving || !player.onGround || state.inCabin || state.riding) {
+    if (player.jumpY > 0.12 || (snowAngel.t > 0.35 && player.moving) || state.inCabin || state.riding) {
       snowAngel.active = false;
       deer.root.rotation.x = 0;
     } else {
