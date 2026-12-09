@@ -7381,6 +7381,7 @@ const th = {
 
 // 3D 선물상자 + 근처 빛나는 오라
 const thBoxGroup = new THREE.Group();
+thBoxGroup.scale.set(2, 2, 2);
 thBoxGroup.visible = false;
 {
   const boxMat = new THREE.MeshStandardMaterial({ color: 0x6ec3ff, roughness: 0.32, metalness: 0.12, emissive: 0x164a7a, emissiveIntensity: 0.35 });
