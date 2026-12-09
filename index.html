@@ -120,10 +120,10 @@
     width:min(206px, calc(100vw - 196px));
     display:flex; align-items:center; gap:5px;
     padding:4px 5px 4px 11px; border-radius:999px;
-    background:linear-gradient(180deg, rgba(16,28,46,.82), rgba(8,16,30,.74));
-    border:1px solid rgba(190,224,210,.26);
+    background:linear-gradient(180deg, rgba(16,28,46,.32), rgba(8,16,30,.28));
+    border:1px solid rgba(255,255,255,.22);
     box-shadow:0 6px 18px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.1);
-    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
     pointer-events:auto;
   }
   .chat-bar *{ pointer-events:auto; }
@@ -1184,7 +1184,7 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208hv" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208hw" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
