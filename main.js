@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208fy';
+} from './world.js?v=20261208fz';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208fy';
+} from './characters.js?v=20261208fz';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4294,7 +4294,8 @@ function resolveWorldCollision(pos, pr = 0.48) {
 function updatePlayer(dt, t) {
   if (state.intro) {
     deer.root.position.copy(player.pos);
-    animateDeer(deer, dt, t, { moving: false, speed: 0 });
+    if (world.updateShootingStars) world.updateShootingStars(dt);
+  animateDeer(deer, dt, t, { moving: false, speed: 0 });
     return;
   }
   if (state.mode === 'ride') {
@@ -4419,7 +4420,7 @@ function updatePlayer(dt, t) {
     player.baseY = world.roomOriginY + 0.85;
     deer.root.rotation.x = -Math.PI / 2;
   } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'chair' || state.roomPose === 'piano')) {
-    player.baseY = world.roomOriginY + (state.roomPose === 'piano' ? 0.66 : state.roomPose === 'sofa' ? 0.64 : 0.58);
+    player.baseY = world.roomOriginY + (state.roomPose === 'piano' ? 0.56 : state.roomPose === 'sofa' ? 0.54 : 0.48);
     deer.root.scale.set(1, 1, 1);
     deer.root.rotation.x = 0;
   } else {
@@ -4483,6 +4484,7 @@ function updatePlayer(dt, t) {
   deer.root.rotation.y = player.yaw;
   deer.root.rotation.z = 0;
   animateDeer(deer, dt, t, {
+    sitting: !!(state.inCabin && (state.roomPose === 'chair' || state.roomPose === 'sofa' || state.roomPose === 'piano')),
     moving: player.moving, speed: player.speed,
     roasting: roast.active, throwing: state.throwT,
     roastT: roast.active ? roast.t / roast.limit : 0,
@@ -6047,12 +6049,42 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   // 매일 오전/오후 12:21 (KST) 한음시♡ 팝업
   let lastHaneumSiKey = '';
   let haneumSiTimer = null;
+  let haneumSiEndTimer = null;
   function showHaneumSiPopup() {
     const el = document.getElementById('haneum-si-banner');
-    if (!el) return;
-    el.style.display = 'block';
-    clearTimeout(haneumSiTimer);
-    haneumSiTimer = setTimeout(() => { el.style.display = 'none'; }, 7000);
+    if (el) {
+      el.style.display = 'block';
+      clearTimeout(haneumSiTimer);
+      haneumSiTimer = setTimeout(() => { el.style.display = 'none'; }, 8000);
+    }
+    if (typeof world.setHaneumSiSky === 'function') world.setHaneumSiSky(true);
+    const prevMode = bgmMode;
+    const prevWasPlaying = musicOn;
+    const starTrack = HANEUM_TRACKS.find((t) => t.match === 'constellation') || HANEUM_TRACKS[1];
+    if (audio && starTrack && starTrack.src) {
+      try {
+        audio.src = starTrack.src;
+        audio.currentTime = 0;
+        audio.play().then(() => {
+          musicOn = true;
+          world.setMusicPlaying(true);
+          paintSound();
+        }).catch(() => {});
+      } catch (_) {}
+    }
+    toast('🌠 한음시♡ · 🎵 장한음 - 별자리', 4000);
+    clearTimeout(haneumSiEndTimer);
+    haneumSiEndTimer = setTimeout(() => {
+      if (typeof world.setHaneumSiSky === 'function') world.setHaneumSiSky(false);
+      if (prevWasPlaying) {
+        setBgmMode(prevMode, true);
+      } else if (audio) {
+        audio.pause();
+        musicOn = false;
+        world.setMusicPlaying(false);
+        paintSound();
+      }
+    }, 30000);
   }
   function checkHaneumSiTime() {
     const kst = new Date(Date.now() + 9 * 3600 * 1000);
