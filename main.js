@@ -86,6 +86,15 @@ function hasProfanity(text) {
   }
   return false;
 }
+let adminBannerTimer = null;
+function showAdminBanner(text) {
+  const el = document.getElementById('admin-banner');
+  if (!el) { toast(`📢 [공지] ${text}`, 5800); return; }
+  el.textContent = `📢 [공지] ${text}`;
+  el.classList.add('on');
+  clearTimeout(adminBannerTimer);
+  adminBannerTimer = setTimeout(() => el.classList.remove('on'), 6000);
+}
 const isAdminUser = (() => {
   try {
     const q = new URLSearchParams(location.search);
@@ -101,7 +110,7 @@ function sendChatMsg() {
   if (isAdminUser && rawMsg.startsWith('#전체 ')) {
     const notice = rawMsg.slice(4).trim().slice(0, 60);
     if (notice) {
-      toast(`📢 [공지] ${notice}`, 5800);
+      showAdminBanner(notice);
       broadcast('admin_notice', { text: notice, key: 'seung' });
     }
     chatInput.value = '';
@@ -3612,7 +3621,7 @@ function handleRt(msg) {
       if (world.roomFlame) world.roomFlame.visible = p.on;
       if (ctxRoomFire) ctxRoomFire._lastMode = null;
     } else if (ev === 'admin_notice') {
-      if (p && p.key === 'seung' && p.text) toast(`📢 [공지] ${p.text}`, 5800);
+      if (p && p.key === 'seung' && p.text) showAdminBanner(p.text);
     } else if (ev === 'hg_join' || ev === 'hg_leave' || ev === 'hg_sync' || ev === 'hg_state' || ev === 'hg_flip' || ev === 'hg_bell' || ev === 'hg_win') {
       handleHgBroadcast(ev, p);
     } else if (ev === 'room_frame' && typeof p.frameIdx === 'number') {
