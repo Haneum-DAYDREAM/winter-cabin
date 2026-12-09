@@ -7827,25 +7827,17 @@ if (hgBellBtn) hgBellBtn.addEventListener('click', (e) => {
 });
 
 
-/* ---- 아이폰 Safari 채팅 키보드 화면 잘림 방지 ---- */
+/* ---- 아이폰 Safari 채팅 키보드 화면 밀림 방지 ---- */
 (function initMobileKeyboardFix() {
   const vv = window.visualViewport;
-  const chatForm = document.getElementById('chat') || document.getElementById('chat-form') || document.querySelector('.chatbar');
-  if (!vv || !chatForm) return;
-  const syncVp = () => {
-    const kbdH = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-    if (kbdH > 80) {
-      chatForm.style.transform = `translateY(-${kbdH}px)`;
-      window.scrollTo(0, 0);
-    } else {
-      chatForm.style.transform = '';
-    }
-  };
-  vv.addEventListener('resize', syncVp);
-  vv.addEventListener('scroll', syncVp);
-  const inp = chatForm.querySelector('input, textarea');
+  const inp = document.getElementById('chat-input');
+  const pin = () => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; };
+  if (vv) {
+    vv.addEventListener('resize', pin);
+    vv.addEventListener('scroll', pin);
+  }
   if (inp) {
-    inp.addEventListener('focus', () => setTimeout(syncVp, 120));
-    inp.addEventListener('blur', () => { chatForm.style.transform = ''; window.scrollTo(0, 0); });
+    inp.addEventListener('focus', () => { setTimeout(pin, 50); setTimeout(pin, 200); });
+    inp.addEventListener('blur', pin);
   }
 })();
