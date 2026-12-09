@@ -4810,9 +4810,7 @@ function updateSnowballs(dt) {
 }
 
 // --- 테스트용 유령 인원 4명 ---
-const TEST_GHOSTS = [
-  { id: 'ghost_1', name: '유령밤비👻', style: { species: 'deer', color: '#a8d8ff', scarf: '#ff7eb6', hat: 'beanie' }, x: -4.5, z: 10.5, angle: 0.4, speed: 1.5 },
-];
+const TEST_GHOSTS = [];
 let ghostsSpawned = false;
 function spawnTestGhosts() {
   if (ghostsSpawned) return;
