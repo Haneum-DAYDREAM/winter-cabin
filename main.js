@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208fw';
+} from './world.js?v=20261208fy';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208fw';
+} from './characters.js?v=20261208fy';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4387,6 +4387,9 @@ function updatePlayer(dt, t) {
       ];
       if (world.roomBedPos && state.roomPose !== 'bed') {
         roomObs.push([world.roomBedPos.x, world.roomBedPos.z, 2.35]);
+      }
+      if (world.roomSofaPos && state.roomPose !== 'sofa') {
+        roomObs.push([world.roomSofaPos.x + 0.55, world.roomSofaPos.z - 0.9, 0.95], [world.roomSofaPos.x + 0.55, world.roomSofaPos.z + 0.9, 0.95]);
       }
       for (const [ox, oz, orad] of roomObs) {
         const dx = player.pos.x - ox, dz = player.pos.z - oz;
