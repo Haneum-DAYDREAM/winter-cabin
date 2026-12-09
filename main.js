@@ -440,9 +440,9 @@ function getAngelTex() {
   cv.width = 256; cv.height = 256;
   const ctx = cv.getContext('2d');
   ctx.save();
-  ctx.shadowColor = 'rgba(105, 152, 215, 0.8)';
+  ctx.shadowColor = 'rgba(82, 148, 228, 0.78)';
   ctx.shadowBlur = 12;
-  ctx.fillStyle = 'rgba(130, 172, 225, 0.72)';
+  ctx.fillStyle = 'rgba(104, 166, 238, 0.84)';
   // Soft round head imprint
   ctx.beginPath(); ctx.arc(128, 62, 24, 0, Math.PI * 2); ctx.fill();
   // Soft rounded torso
