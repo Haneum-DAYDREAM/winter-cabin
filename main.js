@@ -7702,17 +7702,11 @@ function renderHgPill() {
   hgPill.classList.toggle('on', show);
   if (!show) return;
   const n = rm.queue.length;
-  const rids = rm.readyIds || [];
-  const readyCnt = rm.queue.filter((u) => rids.includes(u.id)).length;
-  const imReady = rids.includes(myId);
-  const need = Math.max(0, n - readyCnt);
-  if (hgPillTxt) hgPillTxt.textContent = n < 2
-    ? `🔔 ${hg.myRoom}번 테이블 (${n}/4명 · 2명 이상 모이면 시작)`
-    : (need > 0 ? `🔔 ${hg.myRoom}번 테이블 (${n}명 · ${need}명 더 누르면 시작!)` : `🔔 ${hg.myRoom}번 테이블 전원 준비 완료! 곧 시작해요`);
+  if (hgPillTxt) hgPillTxt.textContent = `🔔 ${hg.myRoom}번 테이블 대기 중 (${n}/4명)`;
   if (hgPillStart) {
     hgPillStart.style.display = n >= 2 ? '' : 'none';
-    hgPillStart.textContent = imReady ? '✅ 준비완료' : '🚀 시작하기';
-    hgPillStart.style.background = imReady ? 'linear-gradient(135deg,#22c55e,#15803d)' : '';
+    hgPillStart.textContent = '🚀 시작하기';
+    hgPillStart.style.background = '';
   }
 }
 
@@ -8258,7 +8252,7 @@ function handleHgBroadcast(ev, p) {
 }
 
 if (hgRoomClose) hgRoomClose.addEventListener('click', (e) => { e.stopPropagation(); if (hgRoomModal) hgRoomModal.classList.remove('on'); });
-if (hgPillStart) hgPillStart.addEventListener('click', (e) => { e.stopPropagation(); toggleHalliReady(); });
+if (hgPillStart) hgPillStart.addEventListener('click', (e) => { e.stopPropagation(); startHalliGame(); });
 const bindTapLeave = (el) => {
   if (!el) return;
   let lastTap = 0;
