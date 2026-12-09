@@ -2353,6 +2353,7 @@ let BGM_TRACKS = getActiveTracks();
       const found = list.find((it) => (it.trackName || '').toLowerCase() === tr.match && it.previewUrl);
       if (found) tr.src = found.previewUrl;
     }
+    if (audio && !musicOn && audio.paused && BGM_TRACKS[bgmIdx]) { audio.src = BGM_TRACKS[bgmIdx].src; audio.load(); }
   } catch {}
 })();
 let bgmIdx = 0;
@@ -2430,7 +2431,7 @@ function nextBgmTrack(showToast = true) {
   if (showToast && tr) toast(`🎶 지금 재생 중: ${tr.title}`, 2200);
 }
 
-function toggleMusic() { setMusic(!musicOn); }
+function toggleMusic() { if (!musicOn) musicFailed = false; setMusic(!musicOn); }
 function updateBgmSheetUI() {
   const nowEl = document.getElementById('bgm-now');
   const cur = BGM_TRACKS[bgmIdx] || BGM_TRACKS[0];
@@ -5010,7 +5011,8 @@ function updateOthers(dt, t) {
     a.root.position.lerp(a.target, 1 - Math.exp(-9 * dt));
     const moved = before.distanceTo(a.root.position) / Math.max(dt, 1e-4);
     a.yaw = angleLerp(a.yaw, typeof a.targetYaw === 'number' ? a.targetYaw : a.yaw, 1 - Math.exp(-9 * dt));
-    const isDisco = !!(a.discoUntil && Date.now() < a.discoUntil);
+    const onOtherDiscoStage = !!(a.inCabin && world.danceStagePos && dist2(a.root.position, world.danceStagePos) < 4.8);
+    const isDisco = onOtherDiscoStage || !!(a.discoUntil && Date.now() < a.discoUntil);
     if (isDisco) {
       const sDt = Math.min(dt, 0.05);
       if (!Number.isFinite(a.discoSpin)) a.discoSpin = 0;
