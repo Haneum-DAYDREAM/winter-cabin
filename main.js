@@ -440,8 +440,9 @@ function getAngelTex() {
   cv.width = 256; cv.height = 256;
   const ctx = cv.getContext('2d');
   ctx.save();
-  ctx.filter = 'blur(3px)';
-  ctx.fillStyle = 'rgba(165, 194, 228, 0.52)';
+  ctx.shadowColor = 'rgba(105, 152, 215, 0.8)';
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = 'rgba(130, 172, 225, 0.72)';
   // Soft round head imprint
   ctx.beginPath(); ctx.arc(128, 62, 24, 0, Math.PI * 2); ctx.fill();
   // Soft rounded torso
@@ -472,13 +473,32 @@ function getAngelTex() {
   return _angelTex;
 }
 function spawnSnowAngelDecal(x, z, yaw) {
-  const mat = new THREE.MeshBasicMaterial({ map: getAngelTex(), transparent: true, opacity: 0.92, depthWrite: false });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), mat);
+  const mat = new THREE.MeshBasicMaterial({
+    map: getAngelTex(),
+    transparent: true,
+    opacity: 0.95,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), mat);
   mesh.rotation.order = 'YXZ';
   mesh.rotation.y = yaw || 0;
   mesh.rotation.x = -Math.PI / 2;
   const ang = yaw || 0;
-  mesh.position.set(x - Math.sin(ang) * 0.45, groundHeight(x, z) + 0.06, z - Math.cos(ang) * 0.45);
+  const cx = x - Math.sin(ang) * 0.45;
+  const cz = z - Math.cos(ang) * 0.45;
+  const gy = Math.max(
+    groundHeight(cx, cz),
+    groundHeight(cx + 1.1, cz + 1.1),
+    groundHeight(cx - 1.1, cz - 1.1),
+    groundHeight(cx + 1.1, cz - 1.1),
+    groundHeight(cx - 1.1, cz + 1.1)
+  );
+  mesh.position.set(cx, gy + 0.14, cz);
+  mesh.renderOrder = 2;
   scene.add(mesh);
   snowAngelDecals.push({ mesh, mat, born: Date.now() });
   if (snowAngelDecals.length > 24) {
@@ -4547,7 +4567,7 @@ function updatePlayer(dt, t) {
       deer.root.rotation.x = 0;
     } else {
       snowAngel.t += dt;
-      if (!snowAngel.stamped && snowAngel.t >= 0.85) {
+      if (!snowAngel.stamped && snowAngel.t >= 0.25) {
         snowAngel.stamped = true;
         spawnSnowAngelDecal(snowAngel.x, snowAngel.z, snowAngel.yaw);
         broadcast('snow_angel', { x: snowAngel.x, z: snowAngel.z, yaw: snowAngel.yaw });
