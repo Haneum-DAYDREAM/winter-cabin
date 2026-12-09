@@ -7585,7 +7585,7 @@ function renderThHud() {
     } else {
       thSubEl.textContent = amSeeker
         ? '내 선물이 공개됐어요! 다들 찾을 수 있을까요?'
-        : '광장과 오두막 안에서 빛나는 선물상자를 찾아보세요!';
+        : '광장과 오두막 안에서 선물상자를 찾아보세요!';
     }
   } else {
     thPlaceBtn.style.display = 'none';
