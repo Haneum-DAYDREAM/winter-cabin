@@ -5264,6 +5264,8 @@ if (dk.active) {
   updateFlakes(dt);
   updateParticles(dt);
   updateGoldFx(dt);
+  spawnTestGhosts();
+  updateTestGhosts(dt, elapsed);
   updateOthers(dt, elapsed);
   updateTreasureHunt(dt, elapsed);
   updateContextUI();
@@ -5835,7 +5837,9 @@ window.__WT = {
       updateFlakes(dt);
       updateParticles(dt);
       updateGoldFx(dt);
-      updateOthers(dt, elapsed);
+      spawnTestGhosts();
+  updateTestGhosts(dt, elapsed);
+  updateOthers(dt, elapsed);
       updateTreasureHunt(dt, elapsed);
       updateContextUI();
       updateCamera(dt);
@@ -7389,7 +7393,7 @@ function pickRandomSeeker(excludeId) {
 
 function resolveThHost() {
   if (th.hostId === myId || roster.has(th.hostId)) return th.hostId;
-  const ids = [myId, ...Array.from(roster.keys())].sort();
+  const ids = [myId, ...Array.from(roster.keys()).filter((id) => !String(id).startsWith('ghost_'))].sort();
   th.hostId = ids[0];
   return th.hostId;
 }
