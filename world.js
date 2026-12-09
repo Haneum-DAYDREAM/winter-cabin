@@ -2722,13 +2722,25 @@ function createSticker(data) {
     room.add(lampShade);
 
     // 동쪽 벽: 아늑한 소파 + 미니 트리
-    world.roomSofaPos = new THREE.Vector3(RW / 2 - 2.90, ROOM_Y, -0.2);
-    const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 3.2), new THREE.MeshStandardMaterial({ color: 0xa63c48, roughness: 0.85 }));
-    sofaSeat.position.set(RW / 2 - 2.45, 0.35, -0.2);
+    world.roomSofaPos = new THREE.Vector3(RW / 2 - 2.90, ROOM_Y, 0.6);
+    world.roomSofaSeats = [
+      new THREE.Vector3(RW / 2 - 2.85, ROOM_Y, -1.15),
+      new THREE.Vector3(RW / 2 - 2.85, ROOM_Y, 0.6),
+      new THREE.Vector3(RW / 2 - 2.85, ROOM_Y, 2.35),
+    ];
+    const sofaMat = new THREE.MeshStandardMaterial({ color: 0xa63c48, roughness: 0.85 });
+    const sofaBackMat = new THREE.MeshStandardMaterial({ color: 0x8e303b, roughness: 0.85 });
+    const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.55, 5.8), sofaMat);
+    sofaSeat.position.set(RW / 2 - 2.45, 0.35, 0.6);
     room.add(sofaSeat);
-    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.15, 3.2), new THREE.MeshStandardMaterial({ color: 0x8e303b, roughness: 0.85 }));
-    sofaBack.position.set(RW / 2 - 1.85, 0.78, -0.2);
+    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.15, 5.8), sofaBackMat);
+    sofaBack.position.set(RW / 2 - 1.85, 0.78, 0.6);
     room.add(sofaBack);
+    for (const az of [-2.22, 3.42]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.82, 0.28), sofaBackMat);
+      arm.position.set(RW / 2 - 2.45, 0.48, az);
+      room.add(arm);
+    }
     const miniTreeTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.55, 8), matLog);
     miniTreeTrunk.position.set(RW / 2 - 1.2, 0.28, -3.4);
     room.add(miniTreeTrunk);
