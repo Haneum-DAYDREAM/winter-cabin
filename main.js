@@ -7192,6 +7192,7 @@ function finishSnowfight() {
   const title = document.getElementById('dk-rule-title');
   const team = document.getElementById('dk-rule-team');
   if (b && title && team) {
+    const dEl = document.getElementById('dk-rule-desc'); if (dEl) dEl.style.display = 'none';
     title.textContent = '📣 삑—! 1:1 눈싸움 종료!';
     team.innerHTML = `<div style="font-size:17px;font-weight:800;color:#ffd782;margin:4px 0;">🏆 ${escapeHtml(winner)}</div><div style="font-size:14px;color:#fff;">❄️ ${escapeHtml(myNick)} ${sf.myScore}  :  ${sf.oppScore} ${escapeHtml(sf.oppNick)} ❄️</div>`;
     b.style.display = 'block';
@@ -7283,6 +7284,7 @@ function showDkRuleBanner(team, teams = {}, names = {}) {
   const b = document.getElementById('dk-rule-banner');
   const t = document.getElementById('dk-rule-team');
   if (!b || !t) return;
+  const dEl = document.getElementById('dk-rule-desc'); if (dEl) dEl.style.display = '';
   const pinkList = Object.keys(teams).filter((id) => teams[id] === 'pink').map((id) => escapeHtml(names[id] || '밤비')).join(', ') || '—';
   const skyList = Object.keys(teams).filter((id) => teams[id] === 'sky').map((id) => escapeHtml(names[id] || '밤비')).join(', ') || '—';
   const myTag = team === 'pink' ? '<span style="color:#ff9ec9;">🌸 분홍팀</span>' : '<span style="color:#8ad8ff;">🩵 하늘팀</span>';

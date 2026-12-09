@@ -930,7 +930,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn{ touch-action:none; -webkit-user
 <div id="dk-rule-banner" style="display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;width:min(90vw,360px);padding:14px 16px;border-radius:16px;background:rgba(24,20,42,.92);border:2px solid #ff9ec9;color:#fff;text-align:center;box-shadow:0 12px 28px rgba(0,0,0,.45);pointer-events:none;">
   <div id="dk-rule-title" style="font-size:16px;font-weight:800;margin-bottom:6px;">🐥 눈오리 땅따먹기 시작!</div>
   <div id="dk-rule-team" style="font-size:14px;font-weight:700;margin-bottom:6px;"></div>
-  <div style="font-size:12.5px;line-height:1.45;color:#dbe9ff;">30초 동안 눈밭을 눌러 <b>우리 팀 눈오리</b>를 만들고,<br><b>상대 팀 눈오리</b>를 눌러 없애세요!<br><span style="color:#ffd782;">(경기 공간 자유 · 종료 시 눈오리 자동 삭제)</span></div>
+  <div id="dk-rule-desc" style="font-size:12.5px;line-height:1.45;color:#dbe9ff;">30초 동안 눈밭을 눌러 <b>우리 팀 눈오리</b>를 만들고,<br><b>상대 팀 눈오리</b>를 눌러 없애세요!<br><span style="color:#ffd782;">(경기 공간 자유 · 종료 시 눈오리 자동 삭제)</span></div>
 </div>
 
 <div id="sf-hud" class="sf-hud"><span class="sf-t" id="sf-timer">⏱ 30초</span><span id="sf-score">나 0 : 0 상대</span></div>
@@ -1186,7 +1186,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn{ touch-action:none; -webkit-user
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208jt" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208ju" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
