@@ -5188,8 +5188,8 @@ function startTree() {
   state.intro = false;
   setTimeout(() => {
     try {
-      if (!localStorage.getItem('wc_welcome_notice_v2') && typeof showAdminBanner === 'function') {
-        localStorage.setItem('wc_welcome_notice_v2', '1');
+      if (!localStorage.getItem('wc_welcome_notice_v3') && typeof showAdminBanner === 'function') {
+        localStorage.setItem('wc_welcome_notice_v3', '1');
         showAdminBanner('📢 새 기능 안내\n1. 채팅창을 꾹 누르면 위치를 이동할 수 있어요\n2. 오두막 안에서 할리갈리 게임을 즐겨보세요 🔔\n3. 오두막 안의 액자를 눌러 보세요 🖼️', 5500, true);
       }
     } catch {}
