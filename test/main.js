@@ -3657,7 +3657,7 @@ function handleRt(msg) {
       handleThFoundBroadcast(p);
     } else if (ev === 'th_timeout') {
       handleThTimeoutBroadcast(p);
-    } else if (ev === 'hg_join' || ev === 'hg_leave' || ev === 'hg_state' || ev === 'hg_flip' || ev === 'hg_bell') {
+    } else if (ev === 'hg_join' || ev === 'hg_leave' || ev === 'hg_state' || ev === 'hg_flip' || ev === 'hg_bell' || ev === 'hg_win') {
       handleHgBroadcast(ev, p);
     } else if (ev === 'th_opt') {
       if (p.id) { if (p.out) thOptOutIds.add(p.id); else thOptOutIds.delete(p.id); }
@@ -8109,6 +8109,8 @@ function checkHgEliminationAndWin() {
     clearTimeout(hg.botBellTimer);
     const winName = alive[0] ? alive[0].nick : '무승부';
     hg.msg = `🏆 ${winName}님 우승! (나가기 후 다시 시작할 수 있어요)`;
+    toast(`🏆 할리갈리 우승! ${winName}님이 최종 우승했어요! 🎉`, 4800);
+    broadcast('hg_win', { winner: winName });
     renderHgBoard();
     broadcastHgState();
     return true;
@@ -8220,6 +8222,8 @@ function handleHgBroadcast(ev, p) {
     renderHgBoard();
   } else if (ev === 'hg_flip' && hg.hostId === myId) {
     doHgFlip(p.id);
+  } else if (ev === 'hg_win') {
+    toast(`🏆 할리갈리 우승! ${p.winner || '밤비즈'}님이 최종 우승했어요! 🎉`, 4800);
   } else if (ev === 'hg_bell' && hg.hostId === myId) {
     doHgBell(p.id);
   }
