@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208go';
+} from './world.js?v=20261208gp';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208go';
+} from './characters.js?v=20261208gp';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4165,7 +4165,7 @@ function updateContextUI() {
         deer.root.position.copy(player.pos);
         deer.root.rotation.x = 0;
         deer.root.rotation.z = 0;
-        deer.root.scale.set(1, 1, 1);
+        deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
         if (wasPiano && state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
         if (wasPiano && state._prevBgm) {
           const prev = state._prevBgm; state._prevBgm = null;
@@ -4237,7 +4237,7 @@ function updateContextUI() {
       deer.root.position.copy(player.pos);
       deer.root.rotation.y = player.yaw;
       if (state.roomPose === 'bed') deer.root.rotation.x = -Math.PI / 2;
-      else if (state.roomPose) { deer.root.rotation.x = 0; deer.root.scale.set(1, 1, 1); }
+      else if (state.roomPose) { deer.root.rotation.x = 0; deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82); }
       updateContextUI();
     }
     ctxPose.addEventListener('pointerdown', handlePoseTap);
@@ -4454,7 +4454,7 @@ function updatePlayer(dt, t) {
       state._prePosePos = null;
     }
     player.baseY = world.roomOriginY + 0.04;
-    deer.root.rotation.x = 0; deer.root.scale.set(1, 1, 1);
+    deer.root.rotation.x = 0; deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
     if (wasPiano && state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
         if (wasPiano && state._prevBgm) {
       const prev = state._prevBgm; state._prevBgm = null;
@@ -4564,7 +4564,7 @@ function updatePlayer(dt, t) {
     deer.root.rotation.x = -Math.PI / 2;
   } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'chair' || state.roomPose === 'piano')) {
     player.baseY = world.roomOriginY + (state.roomPose === 'piano' ? 0.56 : state.roomPose === 'sofa' ? 0.54 : 0.48);
-    deer.root.scale.set(1, 1, 1);
+    deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
     deer.root.rotation.x = 0;
   } else {
     const onStage = state.inCabin && world.danceStagePos && dist2(player.pos, world.danceStagePos) < 4.5;
@@ -4578,7 +4578,7 @@ function updatePlayer(dt, t) {
       deer.root.rotation.order = 'XYZ';
       deer.root.rotation.x = 0;
     }
-    if (deer.root.scale.y !== 1) deer.root.scale.set(1, 1, 1);
+    const _bs = deer.root.userData.baseScale || 0.82; if (Math.abs(deer.root.scale.y - _bs) > 0.005) deer.root.scale.setScalar(_bs);
     if (onStage && dance.t >= 0) {
       if (!dance.stageAuto) {
         dance.stageAuto = true;
@@ -6493,7 +6493,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     renderer.shadowMap.autoUpdate = true;
     deer.root.rotation.x = 0;
     deer.root.rotation.z = 0;
-    deer.root.scale.set(1, 1, 1);
+    deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
     const dp = world.cabinDoorPos || new THREE.Vector3(-14, groundHeight(-14, -13), -13);
     const dLen = Math.hypot(dp.x, dp.z) || 1;
     const ex = dp.x + (-dp.x / dLen) * 2.5;

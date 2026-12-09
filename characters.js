@@ -705,7 +705,9 @@ export function buildPet(style) {
 
   skewer.visible = false;
 
-  root.scale.setScalar(SPECIES_SCALE[species] || 0.82);
+  const _bs = SPECIES_SCALE[species] || 0.82;
+  root.scale.setScalar(_bs);
+  root.userData.baseScale = _bs;
   root.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   return {
     root, rig, body, head, ears, legs, arms, tail, tailKind, spots,
