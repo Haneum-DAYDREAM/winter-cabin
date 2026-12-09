@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208gq';
+} from './world.js?v=20261208kh';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208gq';
+} from './characters.js?v=20261208kh';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -244,6 +244,7 @@ const keepShadow = (root) => {
 };
 keepShadow(world.tree.group);
 keepShadow(world.tree2.group);
+keepShadow(world.tree3.group);
 keepShadow(world.cabin);
 
 const myStyle = (() => {
@@ -686,7 +687,7 @@ function handleTap(x, y) {
   /* 3) 트리 위 오너먼트 — 넉넉한 히트박스 + 화면 거리 판정으로 먼저 잡는다 */
   const rec = pickOrnamentAt(x, y);
   if (rec) {
-    if (dist2(player.pos, world.tree.pos) < 20) {
+    if (dist2(player.pos, world.tree.pos) < 20 || dist2(player.pos, world.tree2.pos) < 20 || (world.tree3 && dist2(player.pos, world.tree3.pos) < 20)) {
       world.highlightOrnament(rec.data.id, { dur: 1.5, rings: 2, sparks: 5 });
       openMemo(rec.data);
     } else {
@@ -696,6 +697,7 @@ function handleTap(x, y) {
   }
 
   const targets = [world.tree.group, world.tree2.group];
+  if (world.tree3) targets.push(world.tree3.group);
   if (world.giantSnowman && world.giantSnowman.group) targets.push(world.giantSnowman.group);
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
@@ -762,7 +764,7 @@ function handleTap(x, y) {
     document.getElementById('mg-tab-dk')?.click();
     return;
   }
-  if (dist2(player.pos, world.tree.pos) < 19 || dist2(player.pos, world.tree2.pos) < 19) openDeco();
+  if (dist2(player.pos, world.tree.pos) < 19 || dist2(player.pos, world.tree2.pos) < 19 || (world.tree3 && dist2(player.pos, world.tree3.pos) < 19)) openDeco();
   else toast('가운데 트리 쪽으로 조금 더 가까이 가 볼까요? 🎄');
 }
 
@@ -2067,7 +2069,7 @@ const ride = {
   time: 0, spray: 0, turn: 0, flatT: 0, sled: null,
 };
 let sledReturnTimer = 0;
-const RIDE_R = 45;
+const RIDE_R = 57;
 
 /* 가까이 있는 썰매 찾기 (3대 중 아무거나) */
 function nearestSled(maxD = 4.2) {
@@ -2781,7 +2783,7 @@ async function loadOrnaments() {
     );
     if (!res.ok) throw new Error('status ' + res.status);
     const rawRows = await res.json();
-    const rows = Array.isArray(rawRows) ? rawRows.filter((r) => Number(r.slot_index) < 250) : [];
+    const rows = Array.isArray(rawRows) ? rawRows.filter((r) => Number(r.slot_index) < (world.allSlotsMax || 350)) : [];
     if (!Array.isArray(rows)) throw new Error('bad payload');
     remoteOK = true;
     list = rows.map(parseRow);
@@ -4205,6 +4207,45 @@ function contextAction() {
   if (dist2(player.pos, world.gramophone.pos) < 3.4) { onGramophoneTap(); return; }
 }
 
+/* 피아노 오르골은 updateContextUI() 밖(모듈 범위)에 있어야 한다 —
+   일어나기·조이스틱 자동 기상·다른 밤비의 연주 알림에서도 똑같이 꺼진다. */
+let _pianoBannerTimer = null;
+let _pianoActivePlayer = null;
+function startPianoRoomEffect(nick) {
+  if (!state.inCabin) return;
+  _pianoActivePlayer = nick || '밤비즈';
+  if (state._pianoWasPlaying == null) state._pianoWasPlaying = !!(musicOn || (audio && !audio.paused));
+  if (audio && !audio.paused) audio.pause();
+  if (typeof startHgOrgel === 'function') startHgOrgel();
+  const ab = document.getElementById('admin-banner');
+  if (ab) {
+    clearTimeout(adminBannerTimer);
+    clearTimeout(_pianoBannerTimer);
+    ab.textContent = `🎹 ${_pianoActivePlayer}님이 피아노를 치고 있어요 🎶`;
+    ab.classList.add('on');
+  }
+}
+function stopPianoRoomEffect() {
+  _pianoActivePlayer = null;
+  state._pianoMine = false;
+  try {
+    /* 오르골 타이머뿐 아니라 이미 울리고 있는 음(오실레이터/게인)까지 바로 끊는다 */
+    if (typeof stopHgOrgel === 'function') stopHgOrgel(true);
+    else if (hgOrgelTimer) { clearInterval(hgOrgelTimer); hgOrgelTimer = null; }
+    /* 앉기 전에 음악이 켜져 있었을 때만 되살린다 (꺼 둔 사람의 BGM을 켜지 않는다) */
+    const shouldResume = !!state._pianoWasPlaying;
+    state._pianoWasPlaying = null;
+    if (shouldResume && typeof setMusic === 'function' && audio && audio.paused) setMusic(true, true);
+  } catch (err) {}
+  const ab = document.getElementById('admin-banner');
+  if (ab && ab.textContent && ab.textContent.includes('피아노를 치고 있어요')) {
+    ab.classList.remove('on');
+    ab.textContent = '';
+  }
+  clearTimeout(_pianoBannerTimer);
+  _pianoBannerTimer = null;
+}
+
 function updateContextUI() {
   refreshSnowmanBtn();
   if (state.intro) { hideContexts(); return; }
@@ -4308,37 +4349,6 @@ function updateContextUI() {
     ctxPose._bound = true;
     let _lastPtrDown = 0;
     
-let _pianoBannerTimer = null;
-let _pianoActivePlayer = null;
-function startPianoRoomEffect(nick) {
-  if (!state.inCabin) return;
-  _pianoActivePlayer = nick || '밤비즈';
-  if (state._pianoWasPlaying == null) state._pianoWasPlaying = !!(musicOn || (audio && !audio.paused));
-  if (audio && !audio.paused) audio.pause();
-  if (typeof startHgOrgel === 'function') startHgOrgel();
-  const ab = document.getElementById('admin-banner');
-  if (ab) {
-    clearTimeout(adminBannerTimer);
-    clearTimeout(_pianoBannerTimer);
-    ab.textContent = `🎹 ${nick || '밤비즈'}님이 피아노를 치고 있어요 🎶`;
-    ab.classList.add('on');
-  }
-}
-function stopPianoRoomEffect() {
-  _pianoActivePlayer = null;
-  try {
-    if (hgOrgelTimer) { clearInterval(hgOrgelTimer); hgOrgelTimer = null; }
-    const shouldResume = !!state._pianoWasPlaying || !!musicOn;
-    state._pianoWasPlaying = null;
-    if (shouldResume) setMusic(true, true);
-  } catch {}
-  const ab = document.getElementById('admin-banner');
-  if (ab && ab.textContent && ab.textContent.includes('피아노를 치고 있어요')) {
-    ab.classList.remove('on');
-    ab.textContent = '';
-  }
-}
-
 function handlePoseTap(e) {
       e.stopPropagation();
       const nowMs = performance.now();
@@ -4404,6 +4414,7 @@ function handlePoseTap(e) {
         if (state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
         frameRoomPose('piano');
         if (typeof ensureSfx === 'function') ensureSfx();
+        state._pianoMine = true;
         startPianoRoomEffect(myNick);
         broadcast('piano_play', { id: myId, nick: myNick, active: true });
         toast('🎹 피아노 의자에 앉았어요! 오두막에 오르골이 울려요 🎶');
@@ -4668,6 +4679,13 @@ function updatePlayer(dt, t) {
     }
     updateContextUI();
   }
+  /* 안전장치 — 피아노에서 일어났는데 오르골·배너가 남아 있으면 즉시 정리한다 */
+  if (state._pianoMine && (!state.inCabin || state.roomPose !== 'piano')) {
+    state._pianoMine = false;
+    stopPianoRoomEffect();
+    broadcast('piano_play', { id: myId, nick: myNick, active: false });
+    updateContextUI();
+  }
   if (player.moving) {
     mx /= ml; mz /= ml;
     player.targetYaw = Math.atan2(mx, mz);
@@ -4722,8 +4740,8 @@ function updatePlayer(dt, t) {
       }
     } else {
       const rad = Math.hypot(player.pos.x, player.pos.z + 4);
-      if (rad > 46) {
-        const k = 46 / rad;
+      if (rad > 58) {
+        const k = 58 / rad;
         player.pos.x *= k;
         player.pos.z = (player.pos.z + 4) * k - 4;
       }
@@ -5227,15 +5245,16 @@ function focusOrnament(rec, opts = {}) {
   const dist = clamp(9.5 + rec.slotY * 0.16, 9.5, 11.5);
   const cam = p.clone().addScaledVector(out, dist);
   cam.y = p.y + 1.4;
-  /* 카메라가 트리 원뿔 안으로 파고들지 않게 — 트리 중심에서 충분히 바깥 */
-  const ax = cam.x - world.tree.pos.x;
-  const az = cam.z - world.tree.pos.z;
+  /* 카메라가 트리 원뿔 안으로 파고들지 않게 — 그 오너먼트가 달린 트리 중심에서 충분히 바깥 */
+  const treePos = rec.treePos || world.tree.pos;
+  const ax = cam.x - treePos.x;
+  const az = cam.z - treePos.z;
   const hr = Math.hypot(ax, az);
   const minOut = 10.5;
   if (hr < minOut) {
     const k = minOut / (hr || 1);
-    cam.x = world.tree.pos.x + ax * k;
-    cam.z = world.tree.pos.z + az * k;
+    cam.x = treePos.x + ax * k;
+    cam.z = treePos.z + az * k;
   }
   const gy = (state.inCabin ? world.roomOriginY : groundHeight(cam.x, cam.z)) + 1.1;
   if (cam.y < gy) cam.y = gy;
@@ -7591,6 +7610,7 @@ function playHgSfx(kind) {
 let hgOrgelTimer = null;
 let hgOrgelStep = 0;
 let hgWasMusicPlaying = false;
+let hgOrgelNodes = new Set();   // 지금 울리고 있는 오르골 음 — 일어날 때 바로 끊으려고 들고 있는다
 const HG_ORGEL_NOTES = [
   523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 587.33,
   523.25, 659.25, 783.99, 880.0,  783.99, 659.25, 587.33, 523.25,
@@ -7623,6 +7643,13 @@ function startHgOrgel() {
         g.gain.setValueAtTime(0.26, now);
         g.gain.exponentialRampToValueAtTime(0.0008, now + 0.55);
         o.connect(g); o2.connect(g); g.connect(typeof sfxBusOf === 'function' ? sfxBusOf(hgAudioCtx) : hgAudioCtx.destination);
+        const node = { o, o2, g };
+        hgOrgelNodes.add(node);
+        const drop = () => {
+          try { o.disconnect(); o2.disconnect(); g.disconnect(); } catch (err) {}
+          hgOrgelNodes.delete(node);
+        };
+        o.onended = drop;
         o.start(now); o2.start(now); o.stop(now + 0.58); o2.stop(now + 0.58);
       } catch {}
     };
@@ -7630,8 +7657,19 @@ function startHgOrgel() {
     hgOrgelTimer = setInterval(playOne, 430);
   } catch {}
 }
-function stopHgOrgel() {
+function stopHgOrgel(immediate = false) {
   if (hgOrgelTimer) { clearInterval(hgOrgelTimer); hgOrgelTimer = null; }
+  if (immediate && hgOrgelNodes.size) {
+    /* 예약만 취소하면 최대 0.6초 꼬리가 남는다 — 울리는 음은 그 자리에서 끊는다 */
+    const now = hgAudioCtx ? hgAudioCtx.currentTime : 0;
+    for (const n of hgOrgelNodes) {
+      try { n.g.gain.cancelScheduledValues(now); n.g.gain.setTargetAtTime(0.0001, now, 0.01); } catch (err) {}
+      try { n.o.stop(now + 0.02); } catch (err) {}
+      try { n.o2.stop(now + 0.02); } catch (err) {}
+      try { n.g.disconnect(); } catch (err) {}
+    }
+    hgOrgelNodes.clear();
+  }
   if (hgWasMusicPlaying && typeof musicOn !== 'undefined' && musicOn && typeof audio !== 'undefined' && audio) {
     audio.play().catch(() => {});
   }

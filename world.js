@@ -30,6 +30,7 @@ const FLATS = [
   { x: 16.5, z: 14.5, r: 9, y: -0.05 },
   { x: -2, z: -32, r: 12.5, y: 0.05 },
   { x: 34, z: 24, r: 13.0, y: 0.05 },
+  { x: -18, z: 24, r: 14, y: 0.02 },
 ];
 
 export function groundHeight(x, z) {
@@ -1118,7 +1119,7 @@ export function buildWorld(scene, renderer) {
     const d = new THREE.Object3D();
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2 + R() * 0.1;
-      const r = 58 + R() * 16;
+      const r = 64 + R() * 14;
       const h = 9 + R() * 9;
       const x = Math.cos(a) * r, z = Math.sin(a) * r - 4;
       const y = groundHeight(x, z);
@@ -1566,104 +1567,118 @@ export function buildWorld(scene, renderer) {
   const ornamentLayer = new THREE.Group();
   treeGroup.add(ornamentLayer);
 
-  /* ---------------------------------------------------- 두 번째 트리 (100칸) */
-  const TREE2_GROW = 0.96;
+  /* ---------------------------------------------------- 2 · 3번 트리 (각 100칸) */
+  const EXTRA_GROW = 0.96;
   const TREE2_SLOTS = 100;
-  const TOTAL_SLOTS = SLOT_COUNT + TREE2_SLOTS;
-  const t2x = 28, t2z = -12;
-  const t2y = groundHeight(t2x, t2z);
-  const tree2Group = new THREE.Group();
-  tree2Group.position.set(t2x, t2y, t2z);
-  scene.add(tree2Group);
-  const TIERS2 = [
-    { base: 0.30, h: 4.2, r: 5.05 },
-    { base: 2.60, h: 3.9, r: 4.60 },
-    { base: 4.70, h: 3.6, r: 4.05 },
-    { base: 6.60, h: 3.3, r: 3.50 },
-    { base: 8.30, h: 3.0, r: 2.95 },
-    { base: 9.90, h: 2.7, r: 2.40 },
-    { base: 11.30, h: 2.4, r: 1.85 },
-    { base: 12.50, h: 2.1, r: 1.30 },
-    { base: 13.50, h: 1.9, r: 0.75 },
-  ].map((t) => ({ base: t.base * TREE2_GROW, h: t.h * TREE2_GROW, r: t.r * TREE2_GROW }));
-  const SKIRT2 = { base: 0.05 * TREE2_GROW, h: 1.5 * TREE2_GROW, r: 5.6 * TREE2_GROW };
-  function tree2RadiusAtHeight(y) {
-    let r = 0;
-    const scan = (t) => {
-      if (y >= t.base && y <= t.base + t.h) r = Math.max(r, t.r * (1 - (y - t.base) / t.h));
+  const TREE3_SLOTS = 100;
+  const TOTAL_SLOTS = SLOT_COUNT + TREE2_SLOTS + TREE3_SLOTS;
+
+  /* 2번·3번 트리는 같은 모양을 위치만 바꿔 세운다 (칸 수·기울기만 다르게) */
+  function buildExtraTree(cx, cz, slotCount, spin) {
+    const G = EXTRA_GROW;
+    const cy = groundHeight(cx, cz);
+    const group = new THREE.Group();
+    group.position.set(cx, cy, cz);
+    scene.add(group);
+    const TIERS = [
+      { base: 0.30, h: 4.2, r: 5.05 },
+      { base: 2.60, h: 3.9, r: 4.60 },
+      { base: 4.70, h: 3.6, r: 4.05 },
+      { base: 6.60, h: 3.3, r: 3.50 },
+      { base: 8.30, h: 3.0, r: 2.95 },
+      { base: 9.90, h: 2.7, r: 2.40 },
+      { base: 11.30, h: 2.4, r: 1.85 },
+      { base: 12.50, h: 2.1, r: 1.30 },
+      { base: 13.50, h: 1.9, r: 0.75 },
+    ].map((t) => ({ base: t.base * G, h: t.h * G, r: t.r * G }));
+    const SKIRT = { base: 0.05 * G, h: 1.5 * G, r: 5.6 * G };
+    let treeLight = null;
+    const radiusAtHeight = (y) => {
+      let r = 0;
+      const scan = (t) => {
+        if (y >= t.base && y <= t.base + t.h) r = Math.max(r, t.r * (1 - (y - t.base) / t.h));
+      };
+      TIERS.forEach(scan);
+      scan(SKIRT);
+      return Math.max(0.5, r);
     };
-    TIERS2.forEach(scan);
-    scan(SKIRT2);
-    return Math.max(0.5, r);
-  }
-  {
-    const trunk2 = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.68, 3.0, 10),
-      new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.95 })
-    );
-    trunk2.position.y = 1.4; trunk2.castShadow = true; trunk2.receiveShadow = true;
-    tree2Group.add(trunk2);
-    const gm2 = new THREE.MeshStandardMaterial({ color: 0x2c6448, roughness: 0.88, flatShading: true });
-    const gmh2 = new THREE.MeshStandardMaterial({ color: 0x377a56, roughness: 0.86, flatShading: true });
-    TIERS2.forEach((t, i) => {
-      const cone = new THREE.Mesh(
-        new THREE.ConeGeometry(t.r, t.h, i < 2 ? 18 : 14),
-        i % 2 === 0 ? gm2 : gmh2
+    {
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.68, 3.0, 10),
+        new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.95 })
       );
-      cone.position.y = t.base + t.h / 2;
-      cone.rotation.y = i * 0.4 + 0.8;
-      cone.castShadow = true; cone.receiveShadow = true;
-      tree2Group.add(cone);
-    });
-    const baseSkirt2 = new THREE.Mesh(new THREE.ConeGeometry(5.6 * TREE2_GROW, 1.5 * TREE2_GROW, 20), gm2);
-    baseSkirt2.position.y = 0.8 * TREE2_GROW; baseSkirt2.castShadow = true; baseSkirt2.receiveShadow = true;
-    tree2Group.add(baseSkirt2);
-    const star2 = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.72, 0),
-      new THREE.MeshStandardMaterial({ color: 0xffe290, emissive: 0xffc64b, emissiveIntensity: 1.55, roughness: 0.2, metalness: 0.6 })
-    );
-    star2.position.y = 15.55 * TREE2_GROW; star2.rotation.z = Math.PI / 4;
-    tree2Group.add(star2);
-    const halo2 = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowTex, color: 0xffd782, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false,
-    }));
-    halo2.position.y = 15.55 * TREE2_GROW; halo2.scale.set(5.2, 5.2, 1);
-    tree2Group.add(halo2);
-    // 2번 트리 나선형 전구줄
-    const turns2 = 5.5, bulbCount2 = 96;
-    const bulbGeo2 = new THREE.SphereGeometry(0.08, 6, 5);
-    const palette2 = [0xfff0c2, 0xffb38a, 0xa8e0ff, 0xffc2d4];
-    const bulbMat2 = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe8b0, emissiveIntensity: 2.35, roughness: 0.22 });
-    const bulbInst2 = new THREE.InstancedMesh(bulbGeo2, bulbMat2, bulbCount2);
-    const bd2 = new THREE.Object3D();
-    for (let i = 0; i < bulbCount2; i++) {
-      const t = i / bulbCount2;
-      const y = (1.6 + t * 13.0) * TREE2_GROW;
-      const a = t * turns2 * Math.PI * 2 + 1.1;
-      const r = Math.pow(Math.max(0.04, 1 - y / (16.4 * TREE2_GROW)), 0.92) * 5.0 * TREE2_GROW * 0.98 + 0.05;
-      bd2.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
-      bd2.updateMatrix();
-      bulbInst2.setMatrixAt(i, bd2.matrix);
-      bulbInst2.setColorAt(i, new THREE.Color(palette2[i % palette2.length]));
+      trunk.position.y = 1.4; trunk.castShadow = true; trunk.receiveShadow = true;
+      group.add(trunk);
+      const gm = new THREE.MeshStandardMaterial({ color: 0x2c6448, roughness: 0.88, flatShading: true });
+      const gmh = new THREE.MeshStandardMaterial({ color: 0x377a56, roughness: 0.86, flatShading: true });
+      TIERS.forEach((t, i) => {
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(t.r, t.h, i < 2 ? 18 : 14),
+          i % 2 === 0 ? gm : gmh
+        );
+        cone.position.y = t.base + t.h / 2;
+        cone.rotation.y = i * 0.4 + 0.8;
+        cone.castShadow = true; cone.receiveShadow = true;
+        group.add(cone);
+      });
+      const baseSkirt = new THREE.Mesh(new THREE.ConeGeometry(5.6 * G, 1.5 * G, 20), gm);
+      baseSkirt.position.y = 0.8 * G; baseSkirt.castShadow = true; baseSkirt.receiveShadow = true;
+      group.add(baseSkirt);
+      const star = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.72, 0),
+        new THREE.MeshStandardMaterial({ color: 0xffe290, emissive: 0xffc64b, emissiveIntensity: 1.55, roughness: 0.2, metalness: 0.6 })
+      );
+      star.position.y = 15.55 * G; star.rotation.z = Math.PI / 4;
+      group.add(star);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: 0xffd782, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      halo.position.y = 15.55 * G; halo.scale.set(5.2, 5.2, 1);
+      group.add(halo);
+      // 나선형 전구줄
+      const turns = 5.5, bulbCount = 96;
+      const bulbGeo = new THREE.SphereGeometry(0.08, 6, 5);
+      const palette = [0xfff0c2, 0xffb38a, 0xa8e0ff, 0xffc2d4];
+      const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe8b0, emissiveIntensity: 2.35, roughness: 0.22 });
+      const bulbInst = new THREE.InstancedMesh(bulbGeo, bulbMat, bulbCount);
+      const bd = new THREE.Object3D();
+      for (let i = 0; i < bulbCount; i++) {
+        const t = i / bulbCount;
+        const y = (1.6 + t * 13.0) * G;
+        const a = t * turns * Math.PI * 2 + 1.1;
+        const r = Math.pow(Math.max(0.04, 1 - y / (16.4 * G)), 0.92) * 5.0 * G * 0.98 + 0.05;
+        bd.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+        bd.updateMatrix();
+        bulbInst.setMatrixAt(i, bd.matrix);
+        bulbInst.setColorAt(i, new THREE.Color(palette[i % palette.length]));
+      }
+      bulbInst.instanceMatrix.needsUpdate = true;
+      if (bulbInst.instanceColor) bulbInst.instanceColor.needsUpdate = true;
+      group.add(bulbInst);
+      const light = new THREE.PointLight(0xffcb78, 62, 36, 2);
+      light.position.set(0, 8.2, 0);
+      group.add(light);
+      treeLight = light;
     }
-    bulbInst2.instanceMatrix.needsUpdate = true;
-    if (bulbInst2.instanceColor) bulbInst2.instanceColor.needsUpdate = true;
-    tree2Group.add(bulbInst2);
-    const t2Light = new THREE.PointLight(0xffcb78, 62, 36, 2);
-    t2Light.position.set(0, 8.2, 0);
-    tree2Group.add(t2Light);
-    world.tree2Light = t2Light;
+    const slotList = [];
+    for (let i = 0; i < slotCount; i++) {
+      const t = (i + 0.5) / slotCount;
+      const y = (1.75 + Math.pow(t, 1.02) * 11.9) * G;
+      const a = i * 2.399963 + spin;
+      const r = radiusAtHeight(y) + SLOT_OUT;
+      slotList.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+    }
+    const layer = new THREE.Group();
+    group.add(layer);
+    return { group, pos: new THREE.Vector3(cx, cy, cz), slots: slotList, layer, radius: 5.6 * G, light: treeLight };
   }
-  const slots2 = [];
-  for (let i = 0; i < TREE2_SLOTS; i++) {
-    const t = (i + 0.5) / TREE2_SLOTS;
-    const y = (1.75 + Math.pow(t, 1.02) * 11.9) * TREE2_GROW;
-    const a = i * 2.399963 + 1.4;
-    const r = tree2RadiusAtHeight(y) + SLOT_OUT;
-    slots2.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
-  }
-  const ornamentLayer2 = new THREE.Group();
-  tree2Group.add(ornamentLayer2);
+
+  const tree2Node = buildExtraTree(28, -12, TREE2_SLOTS, 1.4);
+  const tree3Node = buildExtraTree(-18, 24, TREE3_SLOTS, 3.1);
+  const slots2 = tree2Node.slots, ornamentLayer2 = tree2Node.layer;
+  const slots3 = tree3Node.slots, ornamentLayer3 = tree3Node.layer;
+  world.tree2Light = tree2Node.light;
+  world.tree3Light = tree3Node.light;
 
   world.tree = {
     group: treeGroup,
@@ -1674,12 +1689,13 @@ export function buildWorld(scene, renderer) {
     meshes: [],
     radius: 5.6 * TREE_GROW,
   };
-  world.tree2 = {
-    group: tree2Group,
-    pos: new THREE.Vector3(t2x, t2y, t2z),
-    slots: slots2,
-    layer: ornamentLayer2,
-    radius: 5.6 * TREE2_GROW,
+  world.tree2 = tree2Node;
+  world.tree3 = tree3Node;
+  /* 각 트리 칸 범위 — 0-109 1번, 110-209 2번, 210-309 3번, 그 뒤는 왕눈사람 */
+  world.slotRange = {
+    tree1: [0, SLOT_COUNT],
+    tree2: [SLOT_COUNT, TREE2_SLOTS],
+    tree3: [SLOT_COUNT + TREE2_SLOTS, TREE3_SLOTS],
   };
 
 
@@ -1750,6 +1766,7 @@ function createSticker(data) {
 
   const GIANT_SLOTS_MAX = 40;
   const ALL_SLOTS_MAX = TOTAL_SLOTS + GIANT_SLOTS_MAX;
+  world.allSlotsMax = ALL_SLOTS_MAX;
   world.addOrnament = (data, slotIndex, animate) => {
     let idx = typeof slotIndex === 'number' && slotIndex >= 0 && slotIndex < ALL_SLOTS_MAX ? slotIndex : -1;
     if (idx < 0 || world.tree.ornaments.some((o) => o.slotIndex === idx)) {
@@ -1759,12 +1776,16 @@ function createSticker(data) {
       if (idx >= TOTAL_SLOTS) idx = world.tree.ornaments.length % TOTAL_SLOTS;
     }
     const onGiant = idx >= TOTAL_SLOTS && world.giantSnowman;
-    const onSecond = !onGiant && idx >= SLOT_COUNT;
+    const onThird = !onGiant && idx >= SLOT_COUNT + TREE2_SLOTS;
+    const onSecond = !onGiant && !onThird && idx >= SLOT_COUNT;
     const p = onGiant
       ? world.giantSnowman.slots[(idx - TOTAL_SLOTS) % world.giantSnowman.slots.length]
-      : (onSecond ? slots2[idx - SLOT_COUNT] : slots[idx]);
-    const targetLayer = onGiant ? world.giantSnowman.layer : (onSecond ? ornamentLayer2 : ornamentLayer);
-    const targetTreePos = onGiant ? world.giantSnowman.pos : (onSecond ? world.tree2.pos : world.tree.pos);
+      : (onThird ? slots3[idx - (SLOT_COUNT + TREE2_SLOTS)]
+        : (onSecond ? slots2[idx - SLOT_COUNT] : slots[idx]));
+    const targetLayer = onGiant ? world.giantSnowman.layer
+      : (onThird ? ornamentLayer3 : (onSecond ? ornamentLayer2 : ornamentLayer));
+    const targetTreePos = onGiant ? world.giantSnowman.pos
+      : (onThird ? world.tree3.pos : (onSecond ? world.tree2.pos : world.tree.pos));
     const g = onGiant ? createSticker({ ...data, slot_index: idx }) : createOrnament({ ...data, slot_index: idx }, glowTex);
     // 안쪽을 향해 살짝 기울여 매달기
     const a = Math.atan2(p.z, p.x);
@@ -1845,6 +1866,7 @@ function createSticker(data) {
   world.clearOrnaments = () => {
     while (ornamentLayer.children.length) ornamentLayer.remove(ornamentLayer.children[0]);
     while (ornamentLayer2.children.length) ornamentLayer2.remove(ornamentLayer2.children[0]);
+    while (ornamentLayer3.children.length) ornamentLayer3.remove(ornamentLayer3.children[0]);
     world.tree.ornaments.length = 0;
     world.tree.meshes.length = 0;
   };
@@ -1910,7 +1932,23 @@ function createSticker(data) {
       for (let i = TOTAL_SLOTS; i < ALL_SLOTS_MAX; i++) if (!used.has(i)) return i;
       return TOTAL_SLOTS + (world.tree.ornaments.length % GIANT_SLOTS_MAX);
     }
-    for (let i = 0; i < TOTAL_SLOTS; i++) if (!used.has(i)) return i;
+    /* 세 그루 중 가장 비어 있는 트리부터 — 새로 단 오너먼트가 3번 트리에도 바로 달린다 */
+    const ranges = [
+      [0, SLOT_COUNT],
+      [SLOT_COUNT, TREE2_SLOTS],
+      [SLOT_COUNT + TREE2_SLOTS, TREE3_SLOTS],
+    ];
+    let best = null;
+    for (const [start, count] of ranges) {
+      let firstFree = -1, freeCount = 0;
+      for (let i = start; i < start + count; i++) {
+        if (used.has(i)) continue;
+        freeCount++;
+        if (firstFree < 0) firstFree = i;
+      }
+      if (firstFree >= 0 && (!best || freeCount > best.freeCount)) best = { firstFree, freeCount };
+    }
+    if (best) return best.firstFree;
     return world.tree.ornaments.length % TOTAL_SLOTS;
   };
 
@@ -2093,6 +2131,7 @@ function createSticker(data) {
     scene.add(cabin);
     world.colliders.push({ type: 'circle', x: 0, z: -4, r: 3.75 });
     world.colliders.push({ type: 'circle', x: 28, z: -12, r: 3.6 });
+    world.colliders.push({ type: 'circle', x: -18, z: 24, r: 3.6 });
     world.colliders.push({ type: 'box', x: -16.5, z: -17, hw: 6.1, hd: 4.9, rot: 0.52 });
 
     const W = 11.2, D = 8.6, H = 4.4;
@@ -3766,25 +3805,20 @@ function createSticker(data) {
       return Math.hypot(x - (sledA.x + vx * t), z - (sledA.y + vz * t));
     };
     let guard = 0;
-    while (trees.length < 18 && guard++ < 1200) {
+    while (trees.length < 9 && guard++ < 1600) {
       const a = R() * Math.PI * 2;
-      const r = 19 + Math.sqrt(R()) * 26;
-      const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.92 - 4;
-      if (Math.hypot(x, z + 4) < 17) continue;                 // 광장
-      if (Math.hypot(x + 16.5, z + 17) < 13) continue;          // 오두막
-      if (Math.hypot(x - 10.6, z - 1.6) < 8) continue;          // 모닥불
-      if (Math.hypot(x - 28, z + 12) < 16.5) continue;         // 제2의 마을(2번 트리)
-      if (Math.hypot(x - 8.6, z - 8.2) < 10) continue;          // 나무판 앞 시야 확보
-      if (x > -10 && x < 34 && z > -2 && z < 28) continue;       // 중앙·앞쪽·왕눈사람·2번마을 시야 소나무 제거
-      if (Math.hypot(x - 16.5, z - 14.5) < 12) continue;
-      if (Math.hypot(x - 34, z - 24) < 15) continue;         // 한음이 왕눈사람 주변 소나무 제거
-      if (Math.hypot(x - 0, z - 13.5) < 8) continue;            // 시작 지점
-      if (segDist(x, z) < 8) continue;                          // 썰매 길
-      if (Math.hypot(x + 9.4, z + 10.6) < 4.5) continue;        // 축음기
-      if (Math.hypot(x + 21.5, z - 7) < 8) continue;            // 썰매
-      if ((world.sleds || []).some((s) => Math.hypot(x - s.home.x, z - s.home.z) < 7)) continue;  // 썰매 자리
-      if (snowmanData.some((s) => Math.hypot(x - s.x, z - s.z) < 5)) continue;
-      if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 5)) continue;
+      // 바깥 테두리(반경 46~58)에만 듬성듬성 — 안쪽 광장 시야는 트인다
+      const r = 46 + Math.sqrt(R()) * 12;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r - 4;
+      if (Math.hypot(x, z + 4) < 44) continue;                  // 광장·시설 안쪽 금지
+      if (Math.hypot(x + 16.5, z + 17) < 30) continue;          // 오두막
+      if (Math.hypot(x - 28, z + 12) < 20) continue;            // 2번 트리 마을
+      if (Math.hypot(x + 18, z - 24) < 13) continue;            // 3번 트리
+      if (Math.hypot(x - 34, z - 24) < 16) continue;            // 눈오리 경기장
+      if (Math.hypot(x - 8.6, z - 8.2) < 40) continue;          // 나무판 앞 시야
+      if (segDist(x, z) < 26) continue;                         // 썰매 길
+      if ((world.sleds || []).some((s) => Math.hypot(x - s.home.x, z - s.home.z) < 22)) continue;
+      if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 9)) continue;
       trees.push({ x, z, s: 0.72 + R() * 0.8, rot: R() * Math.PI * 2 });
     }
 
@@ -4208,12 +4242,18 @@ function createSticker(data) {
     }
     if (world.treeLight) world.treeLight.intensity = 44 + Math.sin(t * 1.7) * 5;
     if (world.tree2Light) world.tree2Light.intensity = 58 + Math.sin(t * 1.9 + 0.8) * 5;
+    if (world.tree3Light) world.tree3Light.intensity = 58 + Math.sin(t * 1.9 + 2.3) * 5;
     // 오너먼트 흔들림
     const showTags = cameraPos ? cameraPos.distanceTo(world.tree.pos) < 26 : true;
+    const tagTmp = new THREE.Vector3();
     world.tree.ornaments.forEach((o) => {
       const g = o.group;
       const ph = o.phase;
-      if (g.userData.nameTag) g.userData.nameTag.visible = showTags;
+      if (g.userData.nameTag) {
+        // 이름표는 카메라가 그 오너먼트(어느 트리든)에 가까울 때만 보인다
+        tagTmp.set(o.slotX, o.slotY, o.slotZ).add(o.treePos || world.tree.pos);
+        g.userData.nameTag.visible = cameraPos ? cameraPos.distanceTo(tagTmp) < 26 : showTags;
+      }
       g.rotation.z = Math.sin(t * 1.15 + ph) * 0.09 + (g.userData.baseZ || 0);
       if (o.anim) {
         o.anim.t = Math.min(1, o.anim.t + dt * 1.5);
