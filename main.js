@@ -6511,13 +6511,16 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     frameGroup.traverse((c) => { if (c.isMesh && c.geometry && c.geometry.type === 'PlaneGeometry') pic = c; });
     if (!pic) return;
     frameGroup.userData.curPhotoIdx = photoIdx;
-    const tex = frameTexLoader.load(CABIN_PHOTOS[photoIdx].src);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.anisotropy = 8;
-    pic.material.map = tex;
-    pic.material.needsUpdate = true;
+    const targetIdx = photoIdx;
+    frameTexLoader.load(CABIN_PHOTOS[photoIdx].src, (tex) => {
+      if (frameGroup.userData.curPhotoIdx !== targetIdx) return;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.anisotropy = 8;
+      pic.material.map = tex;
+      pic.material.needsUpdate = true;
+    });
   }
   try {
     const raw = localStorage.getItem(FRAME_LS_KEY);
