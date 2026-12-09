@@ -1291,7 +1291,7 @@ function doDance(silent = false) {
   }
   wave.t = -1;                                          // 인사 중이면 정리
   dance.t = 0;
-  dance.style = Math.floor(Math.random() * 3);
+  dance.style = ((dance.style || 0) + 1 + Math.floor(Math.random() * 2)) % 3;
   dance.noteAcc = 0;
   dance.cd = 0.35;
   if (!silent) {
@@ -4818,6 +4818,19 @@ function updatePlayer(dt, t) {
   deer.root.position.copy(player.pos);
   deer.root.rotation.y = player.yaw;
   deer.root.rotation.z = 0;
+  if (dance.t >= 0 && !dance.stageAuto) {
+    const dStyle = dance.style || 0;
+    if (dStyle === 0) {
+      deer.root.rotation.y = player.yaw + dance.t * 5.2;
+      deer.root.rotation.z = Math.sin(dance.t * 10) * 0.14;
+    } else if (dStyle === 1) {
+      deer.root.rotation.z = Math.sin(dance.t * 9.5) * 0.36;
+      deer.root.position.y += Math.abs(Math.sin(dance.t * 9.5)) * 0.28;
+    } else {
+      deer.root.rotation.x = Math.sin(dance.t * 11.0) * 0.28;
+      deer.root.rotation.y = player.yaw + Math.sin(dance.t * 5.5) * 0.45;
+    }
+  }
   animateDeer(deer, dt, t, {
     sitting: !!(state.inCabin && (state.roomPose === 'chair' || state.roomPose === 'sofa' || state.roomPose === 'piano')),
     angel: !!snowAngel.active,
