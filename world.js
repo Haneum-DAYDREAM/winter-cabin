@@ -1571,7 +1571,13 @@ export function buildWorld(scene, renderer) {
   const EXTRA_GROW = 0.96;
   const TREE2_SLOTS = 100;
   const TREE3_SLOTS = 100;
-  const TOTAL_SLOTS = SLOT_COUNT + TREE2_SLOTS + TREE3_SLOTS;
+  const GIANT_SLOTS_MAX = 40;
+  /* 칸 번호는 DB(winter_tree_ornaments.slot_index)에 그대로 남는다.
+     0-109 1번 트리 · 110-209 2번 트리 · 210-249 왕눈사람 · 250-349 3번 트리 */
+  const GIANT_BASE = SLOT_COUNT + TREE2_SLOTS;
+  const TREE3_BASE = GIANT_BASE + GIANT_SLOTS_MAX;
+  const TOTAL_SLOTS = TREE3_BASE + TREE3_SLOTS;
+  const ALL_SLOTS_MAX = TOTAL_SLOTS;
 
   /* 2번·3번 트리는 같은 모양을 위치만 바꿔 세운다 (칸 수·기울기만 다르게) */
   function buildExtraTree(cx, cz, slotCount, spin) {
@@ -1695,7 +1701,8 @@ export function buildWorld(scene, renderer) {
   world.slotRange = {
     tree1: [0, SLOT_COUNT],
     tree2: [SLOT_COUNT, TREE2_SLOTS],
-    tree3: [SLOT_COUNT + TREE2_SLOTS, TREE3_SLOTS],
+    giant: [GIANT_BASE, GIANT_SLOTS_MAX],
+    tree3: [TREE3_BASE, TREE3_SLOTS],
   };
 
 
@@ -1764,23 +1771,24 @@ function createSticker(data) {
   return grp;
 }
 
-  const GIANT_SLOTS_MAX = 40;
-  const ALL_SLOTS_MAX = TOTAL_SLOTS + GIANT_SLOTS_MAX;
   world.allSlotsMax = ALL_SLOTS_MAX;
   world.addOrnament = (data, slotIndex, animate) => {
     let idx = typeof slotIndex === 'number' && slotIndex >= 0 && slotIndex < ALL_SLOTS_MAX ? slotIndex : -1;
     if (idx < 0 || world.tree.ornaments.some((o) => o.slotIndex === idx)) {
-      idx = 0;
+      idx = -1;
       const used = new Set(world.tree.ornaments.map((o) => o.slotIndex));
-      while (used.has(idx) && idx < TOTAL_SLOTS) idx++;
-      if (idx >= TOTAL_SLOTS) idx = world.tree.ornaments.length % TOTAL_SLOTS;
+      for (let i = 0; i < TOTAL_SLOTS; i++) {
+        if (i >= GIANT_BASE && i < TREE3_BASE) continue;   // 왕눈사람 칸은 비워 둔다
+        if (!used.has(i)) { idx = i; break; }
+      }
+      if (idx < 0) idx = world.tree.ornaments.length % TOTAL_SLOTS;
     }
-    const onGiant = idx >= TOTAL_SLOTS && world.giantSnowman;
-    const onThird = !onGiant && idx >= SLOT_COUNT + TREE2_SLOTS;
+    const onGiant = idx >= GIANT_BASE && idx < TREE3_BASE && world.giantSnowman;
+    const onThird = !onGiant && idx >= TREE3_BASE;
     const onSecond = !onGiant && !onThird && idx >= SLOT_COUNT;
     const p = onGiant
-      ? world.giantSnowman.slots[(idx - TOTAL_SLOTS) % world.giantSnowman.slots.length]
-      : (onThird ? slots3[idx - (SLOT_COUNT + TREE2_SLOTS)]
+      ? world.giantSnowman.slots[(idx - GIANT_BASE) % world.giantSnowman.slots.length]
+      : (onThird ? slots3[idx - TREE3_BASE]
         : (onSecond ? slots2[idx - SLOT_COUNT] : slots[idx]));
     const targetLayer = onGiant ? world.giantSnowman.layer
       : (onThird ? ornamentLayer3 : (onSecond ? ornamentLayer2 : ornamentLayer));
@@ -1929,14 +1937,14 @@ function createSticker(data) {
   world.freeSlotIndex = (target = 'tree') => {
     const used = new Set(world.tree.ornaments.map((o) => o.slotIndex));
     if (target === 'snowman') {
-      for (let i = TOTAL_SLOTS; i < ALL_SLOTS_MAX; i++) if (!used.has(i)) return i;
-      return TOTAL_SLOTS + (world.tree.ornaments.length % GIANT_SLOTS_MAX);
+      for (let i = GIANT_BASE; i < TREE3_BASE; i++) if (!used.has(i)) return i;
+      return GIANT_BASE + (world.tree.ornaments.length % GIANT_SLOTS_MAX);
     }
     /* 세 그루 중 가장 비어 있는 트리부터 — 새로 단 오너먼트가 3번 트리에도 바로 달린다 */
     const ranges = [
       [0, SLOT_COUNT],
       [SLOT_COUNT, TREE2_SLOTS],
-      [SLOT_COUNT + TREE2_SLOTS, TREE3_SLOTS],
+      [TREE3_BASE, TREE3_SLOTS],
     ];
     let best = null;
     for (const [start, count] of ranges) {
