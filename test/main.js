@@ -7317,6 +7317,8 @@ const th = {
   seekerNick: '',
   optedOut: false,
   hintShown: false,
+  timedOut: false,
+  pendingGoldWins: 0,
   transitionTimer: null,
   box: { x: 0, y: 0, z: 0, inCabin: false, hint: '', placed: false },
 };
@@ -7455,8 +7457,9 @@ function placeMyTreasureHere() {
 }
 
 function grantGoldSnowball(ms = 300000) {
-  goldSnowUntil = Math.max(goldSnowUntil, Date.now() + ms);
-  toast('✨ 5분 동안 황금 눈덩이가 발동됐어요!', 3400);
+  goldSnowUntil = Date.now() + ms;
+  const mins = Math.round(ms / 60000);
+  toast(`✨ 우승 보상! ${mins}분 동안 황금 눈덩이가 발동됐어요!`, 3800);
 }
 
 function formatThClock(sec) {
@@ -7557,6 +7560,7 @@ function handleThRoundBroadcast(ev, p) {
   thBoxGroup.visible = false;
 
   if (ev === 'th_start') {
+    th.pendingGoldWins = 0;
     toast(p.seekerId === myId ? '🎁 숨바꼭질 시작! 내가 첫 술래예요 (60초 안에 숨기기!)' : '🎁 선물상자 숨바꼭질 시작! 술래가 60초간 선물을 숨깁니다.', 3400);
   } else if (ev === 'th_next') {
     toast(p.seekerId === myId ? `🎁 ${th.round}/${th.maxRounds}판! 이번엔 내가 술래예요!` : `🎁 ${th.round}/${th.maxRounds}판 시작! 새 술래가 선물을 숨기는 중...`, 3200);
@@ -7595,6 +7599,10 @@ function scheduleNextThRound() {
       th.phase = 'idle';
       thBoxGroup.visible = false;
       toast('🏆 3판 숨바꼭질이 모두 끝났어요!', 3400);
+      if (th.pendingGoldWins > 0) {
+        grantGoldSnowball(th.pendingGoldWins * 300000);
+        th.pendingGoldWins = 0;
+      }
       renderThHud();
       return;
     }
@@ -7617,7 +7625,7 @@ function handleThFoundBroadcast(p) {
   if (!th.active || p.gameId !== th.gameId || th.phase === 'between') return;
   th.phase = 'between';
   thBoxGroup.visible = true;
-  if (p.finderId === myId) grantGoldSnowball(300000);
+  if (p.finderId === myId) th.pendingGoldWins += 1;
   toast(`🎉 ${p.finderNick}님이 [${p.hint || '선물'}]에서 찾았어요! 축하합니다!`, 4200);
   if (th.round >= th.maxRounds) {
     setTimeout(() => {
@@ -7625,6 +7633,10 @@ function handleThFoundBroadcast(p) {
       th.phase = 'idle';
       thBoxGroup.visible = false;
       toast('🏆 선물상자 숨바꼭질 3판이 모두 끝났어요!', 3400);
+      if (th.pendingGoldWins > 0) {
+        grantGoldSnowball(th.pendingGoldWins * 300000);
+        th.pendingGoldWins = 0;
+      }
       renderThHud();
     }, 3200);
   } else {
@@ -7638,7 +7650,7 @@ function handleThTimeoutBroadcast(p) {
   th.phase = 'between';
   th.timedOut = true;
   thBoxGroup.visible = true;
-  if (p.seekerId === myId) grantGoldSnowball(300000);
+  if (p.seekerId === myId) th.pendingGoldWins += 1;
   toast(`⏰ 시간 종료! 아무도 못 찾아서 술래 ${p.seekerNick}님 승리! (${p.hint || ''})`, 4200);
   if (th.round >= th.maxRounds) {
     setTimeout(() => {
@@ -7646,6 +7658,10 @@ function handleThTimeoutBroadcast(p) {
       th.phase = 'idle';
       thBoxGroup.visible = false;
       toast('🏆 선물상자 숨바꼭질 3판이 모두 끝났어요!', 3400);
+      if (th.pendingGoldWins > 0) {
+        grantGoldSnowball(th.pendingGoldWins * 300000);
+        th.pendingGoldWins = 0;
+      }
       renderThHud();
     }, 3200);
   } else {
