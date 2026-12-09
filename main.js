@@ -277,7 +277,8 @@ const player = {
 };
 player.baseY = groundHeight(player.pos.x, player.pos.z);
 player.pos.y = player.baseY;
-deer.root.position.copy(player.pos);
+if (!deer.root._noCull) { deer.root._noCull = true; deer.root.traverse((o) => { o.frustumCulled = false; }); }
+  deer.root.position.copy(player.pos);
 deer.root.rotation.y = player.yaw;
 
 const state = {
@@ -5008,6 +5009,7 @@ function updateOthers(dt, t) {
       if (a.deer.root) { a.deer.root.position.y = a.discoJumpY; a.deer.root.visible = true; }
       else { a.deer.position.y = a.discoJumpY; a.deer.visible = true; }
       a.root.visible = true;
+      if (!a._noCull) { a._noCull = true; a.root.traverse((o) => { o.frustumCulled = false; }); }
     } else {
       if (a.discoUntil) {
         a.discoUntil = 0;
