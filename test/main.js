@@ -7971,6 +7971,57 @@ function playHgSfx(kind) {
   } catch {}
 }
 
+
+let hgOrgelTimer = null;
+let hgOrgelStep = 0;
+let hgWasMusicPlaying = false;
+const HG_ORGEL_NOTES = [
+  523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 587.33,
+  523.25, 659.25, 783.99, 880.0,  783.99, 659.25, 587.33, 523.25,
+];
+function startHgOrgel() {
+  if (hgOrgelTimer) return;
+  try {
+    if (typeof audio !== 'undefined' && audio && !audio.paused) {
+      hgWasMusicPlaying = true;
+      audio.pause();
+    } else {
+      hgWasMusicPlaying = !!(typeof musicOn !== 'undefined' && musicOn);
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!hgAudioCtx) hgAudioCtx = new AC();
+    if (hgAudioCtx.state === 'suspended') hgAudioCtx.resume();
+    hgOrgelStep = 0;
+    const playOne = () => {
+      try {
+        if (!hgAudioCtx) return;
+        const f = HG_ORGEL_NOTES[hgOrgelStep % HG_ORGEL_NOTES.length];
+        hgOrgelStep++;
+        const now = hgAudioCtx.currentTime;
+        const o = hgAudioCtx.createOscillator();
+        const o2 = hgAudioCtx.createOscillator();
+        const g = hgAudioCtx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now);
+        o2.type = 'triangle'; o2.frequency.setValueAtTime(f * 2, now);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 0.55);
+        o.connect(g); o2.connect(g); g.connect(hgAudioCtx.destination);
+        o.start(now); o2.start(now); o.stop(now + 0.58); o2.stop(now + 0.58);
+      } catch {}
+    };
+    playOne();
+    hgOrgelTimer = setInterval(playOne, 430);
+  } catch {}
+}
+function stopHgOrgel() {
+  if (hgOrgelTimer) { clearInterval(hgOrgelTimer); hgOrgelTimer = null; }
+  if (hgWasMusicPlaying && typeof musicOn !== 'undefined' && musicOn && typeof audio !== 'undefined' && audio) {
+    audio.play().catch(() => {});
+  }
+  hgWasMusicPlaying = false;
+}
+
 function makeEmptyHgRoom() {
   return {
     queue: [],
@@ -8083,6 +8134,7 @@ function leaveHalliQueue() {
     broadcast('hg_leave', { room: rno, id: myId });
   }
   if (hgModal) hgModal.classList.remove('on');
+  stopHgOrgel();
   renderHgPill();
   renderHgRoomList();
 }
@@ -8103,6 +8155,7 @@ function startHalliGame() {
   rm.msg = '게임 시작! 자기 차례에 카드를 뒤집으세요.';
   if (hgTitle) hgTitle.textContent = `🔔 ${rno}번 테이블 · 할리갈리`;
   if (hgModal) hgModal.classList.add('on');
+  startHgOrgel();
   renderHgPill();
   renderHgBoard();
   broadcastHgState(rno);
@@ -8335,6 +8388,7 @@ function handleHgBroadcast(ev, p) {
     rm.active = !!p.active;
     if (hg.myRoom === rno && hgModal) {
       hgModal.classList.add('on');
+      startHgOrgel();
       renderHgBoard();
     }
     renderHgPill();
