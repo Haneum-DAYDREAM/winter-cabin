@@ -7851,7 +7851,7 @@ function updateTreasureHunt(dt, elapsed) {
       broadcast('th_seek', payload);
     }
   } else if (th.phase === 'seek') {
-    if (!th.hintShown && th.phaseEndsAt - now <= 45000) {
+    if (!th.hintShown && th.phaseEndsAt - now <= 20000) {
       th.hintShown = true;
       if (th.box.hint) toast(`💡 힌트: ${th.box.hint}에 있어요!`, 3200);
     }
