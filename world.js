@@ -2480,11 +2480,11 @@ function createSticker(data) {
     rugInner.position.set(0, 0.025, 0.2);
     room.add(rugInner);
 
-    // 가운데 큰 원형 테이블 + 의자 8개 (다 같이 앉아 채팅!)
-    const tblTop = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.35, 0.16, 28), rTrimMat);
+    // 가운데 큰 원형 테이블 + 의자 13개 (다 같이 앉아 채팅!)
+    const tblTop = new THREE.Mesh(new THREE.CylinderGeometry(3.45, 3.45, 0.16, 36), rTrimMat);
     tblTop.position.set(0, 0.92, 0.2);
     room.add(tblTop);
-    const tblLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.55, 0.88, 12), rTrimMat);
+    const tblLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.78, 0.88, 16), rTrimMat);
     tblLeg.position.set(0, 0.44, 0.2);
     room.add(tblLeg);
     // 테이블 위 크리스마스 리스 + 3구 캔들 센터피스 + 따뜻한 불빛
@@ -2528,10 +2528,10 @@ function createSticker(data) {
     room.add(teapot);
 
     const teaLiquidMat = new THREE.MeshStandardMaterial({ color: 0x6b3a1e, roughness: 0.25 });
-    for (let m = 0; m < 8; m++) {
-      const ma = (m / 8) * Math.PI * 2;
-      const mx = Math.cos(ma) * 1.55;
-      const mz = 0.2 + Math.sin(ma) * 1.55;
+    for (let m = 0; m < 13; m++) {
+      const ma = (m / 13) * Math.PI * 2;
+      const mx = Math.cos(ma) * 2.55;
+      const mz = 0.2 + Math.sin(ma) * 2.55;
       const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.025, 14), rCreamMat);
       saucer.position.set(mx, 1.01, mz);
       room.add(saucer);
@@ -2550,10 +2550,10 @@ function createSticker(data) {
     }
 
     world.roomChairs = [];
-    for (let c = 0; c < 8; c++) {
-      const ang = (c / 8) * Math.PI * 2;
-      const cx = Math.cos(ang) * 3.15;
-      const cz = 0.2 + Math.sin(ang) * 3.15;
+    for (let c = 0; c < 13; c++) {
+      const ang = (c / 13) * Math.PI * 2;
+      const cx = Math.cos(ang) * 4.25;
+      const cz = 0.2 + Math.sin(ang) * 4.25;
       const ch = new THREE.Group();
       ch.position.set(cx, 0, cz);
       ch.rotation.y = Math.atan2(-cx, 0.2 - cz);
