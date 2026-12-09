@@ -7325,7 +7325,7 @@ const th = {
 const thBoxGroup = new THREE.Group();
 thBoxGroup.visible = false;
 {
-  const boxMat = new THREE.MeshStandardMaterial({ color: 0xe63956, roughness: 0.35, metalness: 0.1, emissive: 0x550814, emissiveIntensity: 0.35 });
+  const boxMat = new THREE.MeshStandardMaterial({ color: 0x6ec3ff, roughness: 0.32, metalness: 0.12, emissive: 0x164a7a, emissiveIntensity: 0.35 });
   const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.34, 0.44), boxMat);
   boxMesh.position.y = 0.17;
   boxMesh.castShadow = true;
@@ -7686,14 +7686,18 @@ function updateTreasureHunt(dt, elapsed) {
     thBoxGroup.position.y = th.box.y + Math.sin(elapsed * 2.8) * 0.04;
     const d = Math.hypot(player.pos.x - th.box.x, player.pos.z - th.box.z);
     const sameRoom = (!!state.inCabin) === (!!th.box.inCabin);
-    const nearFactor = sameRoom ? Math.max(0, 1 - d / 11) : 0;
+    const glowActive = (th.phase === 'seek' && th.hintShown);
+    const nearFactor = (glowActive && sameRoom) ? Math.max(0, 1 - d / 11) : 0;
     if (thBoxGroup.userData.glowLight) {
-      thBoxGroup.userData.glowLight.intensity = 3.5 + nearFactor * 16 + Math.sin(elapsed * 4.5) * 1.2;
+      thBoxGroup.userData.glowLight.intensity = glowActive ? (3.5 + nearFactor * 16 + Math.sin(elapsed * 4.5) * 1.2) : 0;
     }
     if (thBoxGroup.userData.halo) {
-      const s = 1 + Math.sin(elapsed * 3.2) * 0.12 + nearFactor * 0.35;
-      thBoxGroup.userData.halo.scale.set(s, s, 1);
-      thBoxGroup.userData.halo.material.opacity = 0.32 + nearFactor * 0.45;
+      thBoxGroup.userData.halo.visible = glowActive;
+      if (glowActive) {
+        const s = 1 + Math.sin(elapsed * 3.2) * 0.12 + nearFactor * 0.35;
+        thBoxGroup.userData.halo.scale.set(s, s, 1);
+        thBoxGroup.userData.halo.material.opacity = 0.32 + nearFactor * 0.45;
+      }
     }
 
     // 찾기 판정 (술래 본인은 2명 이상일 땐 제외, 혼자 테스트 시엔 가능)
