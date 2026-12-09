@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208fp';
+} from './world.js?v=20261208fq';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208fp';
+} from './characters.js?v=20261208fq';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -1080,7 +1080,7 @@ function stopDance() {
     dance.stageAuto = false;
     if (state._discoTimer) { clearTimeout(state._discoTimer); state._discoTimer = null; }
     if (state._discoAudio) state._discoAudio.pause();
-    if (state._discoWasPlaying && musicOn && bgmAudio) bgmAudio.play().catch(() => {});
+    if (state._discoWasPlaying && musicOn && audio) audio.play().catch(() => {});
   }
   dance.cd = 0.4;
 }
@@ -4335,7 +4335,7 @@ function updatePlayer(dt, t) {
           state._discoAudio.volume = 0.55;
         }
         const wasPlaying = musicOn;
-        if (wasPlaying && bgmAudio) bgmAudio.pause();
+        if (wasPlaying && audio) audio.pause();
         state._discoWasPlaying = wasPlaying;
         state._discoAudio.currentTime = 0;
         state._discoAudio.play().catch(() => {});
@@ -4345,7 +4345,7 @@ function updatePlayer(dt, t) {
           dance.stageAuto = false;
           dance.t = -1;
           if (state._discoAudio) state._discoAudio.pause();
-          if (state._discoWasPlaying && musicOn && bgmAudio) bgmAudio.play().catch(() => {});
+          if (state._discoWasPlaying && musicOn && audio) audio.play().catch(() => {});
         }, 5000);
       }
       /* 타이머가 늦게 돌아도 5초가 지나면 확실히 멈추게 (게임 시간이 느려져도 디스코가 계속되지 않도록) */
@@ -4363,7 +4363,7 @@ function updatePlayer(dt, t) {
       dance.t = -1;
       if (state._discoTimer) { clearTimeout(state._discoTimer); state._discoTimer = null; }
       if (state._discoAudio) state._discoAudio.pause();
-      if (state._discoWasPlaying && musicOn && bgmAudio) bgmAudio.play().catch(() => {});
+      if (state._discoWasPlaying && musicOn && audio) audio.play().catch(() => {});
     }
   }
   if (player.jumpY > 0 || player.vy !== 0) {
