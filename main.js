@@ -7593,7 +7593,7 @@ function renderHgBoard() {
       return `<div class="hg-seat ${isTurn ? 'turn' : ''} ${p.out ? 'out' : ''}">
         <div class="hg-sname">${p.nick}${isTurn ? ` (${secLeft}s)` : ''}</div>
         <div class="hg-card ${top ? '' : 'empty'}">${top ? renderCardHtml(top) : '?'}</div>
-        <div class="hg-scnt">${p.out ? '탈락' : `남은 ${p.deck.length}장`}</div>
+        <div class="hg-scnt">${p.out ? '탈락' : `남은 ${p.deck.length}장 (바닥 ${p.open.length})`}</div>
       </div>`;
     }).join('');
   }
@@ -7602,7 +7602,7 @@ function renderHgBoard() {
     const top = me.open.length ? me.open[me.open.length - 1] : null;
     if (hgMeEl) hgMeEl.className = `hg-me ${isMyTurn ? 'turn' : ''} ${me.out ? 'out' : ''}`;
     if (hgMyNameEl) hgMyNameEl.textContent = isMyTurn ? `${me.nick} · 내 차례! (${secLeft}초)` : me.nick;
-    if (hgMyCntEl) hgMyCntEl.textContent = me.out ? '탈락!' : `남은 카드 ${me.deck.length}장`;
+    if (hgMyCntEl) hgMyCntEl.textContent = me.out ? '탈락!' : `남은 ${me.deck.length}장 · 바닥 ${me.open.length}장`;
     if (hgMyCardEl) {
       hgMyCardEl.className = `hg-card ${top ? '' : 'empty'}`;
       hgMyCardEl.innerHTML = top ? renderCardHtml(top) : '?';
@@ -7625,14 +7625,41 @@ function advanceHgTurn(rm) {
   for (let step = 1; step <= n; step++) {
     const nxt = (rm.turnIdx + step) % n;
     const pl = rm.players[nxt];
-    if (pl.out) continue;
-    if (pl.deck.length === 0 && pl.open.length > 0) {
-      pl.deck = pl.open.splice(0).reverse();
-    }
-    if (pl.deck.length > 0) {
+    if (!pl.out && pl.deck.length > 0) {
       rm.turnIdx = nxt;
       rm.turnEndsAt = Date.now() + 6000;
       return true;
+    }
+  }
+  // 전원 덱이 비었는데 아직 게임이 안 끝난 교착 상태: 바닥 카드가 2장 이상인 사람만 1장 남기고 회수
+  let recovered = false;
+  for (const pl of rm.players) {
+    if (!pl.out && pl.deck.length === 0 && pl.open.length > 1) {
+      const top = pl.open.pop();
+      pl.deck = pl.open.splice(0).reverse();
+      pl.open.push(top);
+      recovered = true;
+    }
+  }
+  if (recovered) {
+    for (let step = 1; step <= n; step++) {
+      const nxt = (rm.turnIdx + step) % n;
+      if (!rm.players[nxt].out && rm.players[nxt].deck.length > 0) {
+        rm.turnIdx = nxt;
+        rm.turnEndsAt = Date.now() + 6000;
+        return true;
+      }
+    }
+  }
+  // 교착: 전원 덱 0장 & 바닥 1장 이하씩만 남고 합 5도 안 되는 경우 -> 최다 보유자(동률 시 공동)로 종료
+  if (!getHgFiveMatch(rm)) {
+    const alive = rm.players.filter((p) => !p.out);
+    if (alive.length > 1) {
+      alive.sort((a, b) => (b.deck.length + b.open.length) - (a.deck.length + a.open.length));
+      const topCnt = alive[0].deck.length + alive[0].open.length;
+      for (const pl of alive) {
+        if ((pl.deck.length + pl.open.length) < topCnt) { pl.deck = []; pl.open = []; pl.out = true; }
+      }
     }
   }
   return false;
@@ -7689,9 +7716,7 @@ function doHgFlip(rno, actorId, isAuto = false) {
   const cur = rm.players[rm.turnIdx];
   if (!cur || cur.id !== actorId || cur.out) return;
   clearTimeout(rm.turnTimer);
-  if (cur.deck.length === 0 && cur.open.length > 0) {
-    cur.deck = cur.open.splice(0).reverse();
-  }
+  if (cur.deck.length === 0) { advanceHgTurn(rm); renderHgBoard(); broadcastHgState(rno); scheduleHgAutoFlip(rno); return; }
   if (cur.deck.length > 0) {
     const card = cur.deck.pop();
     cur.open.push(card);
