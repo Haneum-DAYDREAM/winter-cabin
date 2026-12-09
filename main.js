@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208gk';
+} from './world.js?v=20261208gl';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208gk';
+} from './characters.js?v=20261208gl';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -439,17 +439,35 @@ function getAngelTex() {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 256;
   const ctx = cv.getContext('2d');
-  ctx.fillStyle = 'rgba(170, 198, 230, 0.56)';
-  ctx.beginPath(); ctx.arc(128, 56, 24, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.filter = 'blur(3px)';
+  ctx.fillStyle = 'rgba(165, 194, 228, 0.52)';
+  // Soft round head imprint
+  ctx.beginPath(); ctx.arc(128, 62, 24, 0, Math.PI * 2); ctx.fill();
+  // Soft rounded torso
+  ctx.beginPath(); ctx.ellipse(128, 118, 22, 34, 0, 0, Math.PI * 2); ctx.fill();
+  // Soft curved angel wings (left & right)
   ctx.beginPath();
-  ctx.moveTo(128, 92); ctx.quadraticCurveTo(45, 58, 36, 125); ctx.quadraticCurveTo(78, 138, 128, 122); ctx.fill();
+  ctx.moveTo(116, 94);
+  ctx.bezierCurveTo(66, 62, 30, 96, 42, 136);
+  ctx.bezierCurveTo(56, 156, 94, 146, 116, 126);
+  ctx.closePath();
+  ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(128, 92); ctx.quadraticCurveTo(211, 58, 220, 125); ctx.quadraticCurveTo(178, 138, 128, 122); ctx.fill();
+  ctx.moveTo(140, 94);
+  ctx.bezierCurveTo(190, 62, 226, 96, 214, 136);
+  ctx.bezierCurveTo(200, 156, 162, 146, 140, 126);
+  ctx.closePath();
+  ctx.fill();
+  // Soft rounded legs fan
   ctx.beginPath();
-  ctx.moveTo(128, 120); ctx.lineTo(74, 214); ctx.quadraticCurveTo(128, 228, 182, 214); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-  ctx.lineWidth = 4;
-  ctx.stroke();
+  ctx.moveTo(112, 140);
+  ctx.bezierCurveTo(96, 176, 80, 206, 94, 218);
+  ctx.bezierCurveTo(112, 226, 144, 226, 162, 218);
+  ctx.bezierCurveTo(176, 206, 160, 176, 144, 140);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
   _angelTex = new THREE.CanvasTexture(cv);
   return _angelTex;
 }
@@ -459,7 +477,8 @@ function spawnSnowAngelDecal(x, z, yaw) {
   mesh.rotation.order = 'YXZ';
   mesh.rotation.y = yaw || 0;
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(x, groundHeight(x, z) + 0.06, z);
+  const ang = yaw || 0;
+  mesh.position.set(x - Math.sin(ang) * 0.45, groundHeight(x, z) + 0.06, z - Math.cos(ang) * 0.45);
   scene.add(mesh);
   snowAngelDecals.push({ mesh, mat, born: Date.now() });
   if (snowAngelDecals.length > 24) {
@@ -4512,6 +4531,7 @@ function updatePlayer(dt, t) {
   if (snowAngel.active) {
     if (player.jumpY > 0.12 || (snowAngel.t > 0.35 && player.moving) || state.inCabin || state.riding) {
       snowAngel.active = false;
+      deer.root.rotation.order = 'XYZ';
       deer.root.rotation.x = 0;
     } else {
       snowAngel.t += dt;
@@ -4522,6 +4542,7 @@ function updatePlayer(dt, t) {
       }
       if (snowAngel.t >= snowAngel.dur) {
         snowAngel.active = false;
+        deer.root.rotation.order = 'XYZ';
         deer.root.rotation.x = 0;
       }
     }
@@ -4537,8 +4558,14 @@ function updatePlayer(dt, t) {
     const onStage = state.inCabin && world.danceStagePos && dist2(player.pos, world.danceStagePos) < 4.5;
     player.baseY = state.inCabin ? (world.roomOriginY + (onStage ? 0.26 : 0.04)) : (snowAngel.active ? groundHeight(player.pos.x, player.pos.z) + 0.34 : groundHeight(player.pos.x, player.pos.z));
     if (snowAngel.active) {
+      deer.root.rotation.order = 'YXZ';
+      deer.root.rotation.y = snowAngel.yaw;
       deer.root.rotation.x = -Math.PI / 2;
-    } else if (deer.root.rotation.x !== 0) deer.root.rotation.x = 0;
+      deer.root.rotation.z = 0;
+    } else if (deer.root.rotation.x !== 0) {
+      deer.root.rotation.order = 'XYZ';
+      deer.root.rotation.x = 0;
+    }
     if (deer.root.scale.y !== 1) deer.root.scale.set(1, 1, 1);
     if (onStage && dance.t >= 0) {
       if (!dance.stageAuto) {
