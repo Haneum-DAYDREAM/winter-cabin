@@ -3593,7 +3593,7 @@ function handleRt(msg) {
       world.roomFireOn = p.on;
       if (world.roomFlame) world.roomFlame.visible = p.on;
       if (ctxRoomFire) ctxRoomFire._lastMode = null;
-    } else if (ev === 'hg_join' || ev === 'hg_leave' || ev === 'hg_state' || ev === 'hg_flip' || ev === 'hg_bell' || ev === 'hg_win') {
+    } else if (ev === 'hg_join' || ev === 'hg_leave' || ev === 'hg_sync' || ev === 'hg_state' || ev === 'hg_flip' || ev === 'hg_bell' || ev === 'hg_win') {
       handleHgBroadcast(ev, p);
     } else if (ev === 'room_frame' && typeof p.frameIdx === 'number') {
       if (typeof window.__applyRoomFrameByIdx === 'function') {
@@ -7286,7 +7286,7 @@ setInterval(() => {
   }
 }, 5000);
 
-/* ------------------------------------------------------------------ 실내 할리갈리 (방 2개 · 6초 자동 뒤집기 · 중도퇴장/호스트이양 안전) */
+/* ------------------------------------------------------------------ 실내 할리갈리 (방 2개 · 경량 동기화 · 6초 자동 뒤집기 이중 안전) */
 let hgAudioCtx = null;
 function playHgSfx(kind) {
   try {
@@ -7398,6 +7398,15 @@ const HG_FRUITS = [
   { key: 'l', icon: '🍈', name: '멜론' },
   { key: 'p', icon: '🫐', name: '블루베리' },
 ];
+const HG_FRUIT_MAP = { s: HG_FRUITS[0], b: HG_FRUITS[1], l: HG_FRUITS[2], p: HG_FRUITS[3] };
+
+function parseCard(code) {
+  if (!code) return null;
+  if (typeof code === 'object') return code;
+  const f = HG_FRUIT_MAP[code[0]];
+  const c = Number(code.slice(1)) || 1;
+  return f ? { f: f.key, icon: f.icon, name: f.name, c } : null;
+}
 
 function makeEmptyHgRoom() {
   return {
@@ -7410,6 +7419,7 @@ function makeEmptyHgRoom() {
     bellLock: false,
     msg: '같은 과일 딱 5개일 때 종을 치세요!',
     turnTimer: null,
+    selfAutoSentAt: 0,
   };
 }
 
@@ -7426,7 +7436,7 @@ function makeHgDeck() {
   const deck = [];
   const counts = [1,1,1,1,1, 2,2,2, 3,3,3, 4,4, 5];
   for (const f of HG_FRUITS) {
-    for (const c of counts) deck.push({ f: f.key, icon: f.icon, name: f.name, c });
+    for (const c of counts) deck.push(f.key + c);
   }
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -7534,6 +7544,7 @@ function startHalliGame() {
   rm.turnIdx = 0;
   rm.turnEndsAt = Date.now() + 6000;
   rm.bellLock = false;
+  rm.selfAutoSentAt = 0;
   rm.msg = '게임 시작! 6초 안에 카드를 뒤집으세요.';
   if (hgTitle) hgTitle.textContent = `🔔 ${rno}번 테이블 · 할리갈리`;
   if (hgModal) hgModal.classList.add('on');
@@ -7558,7 +7569,8 @@ function broadcastHgState(rno) {
   });
 }
 
-function renderCardHtml(card) {
+function renderCardHtml(code) {
+  const card = parseCard(code);
   if (!card) return '';
   return Array(card.c).fill(`<span>${card.icon}</span>`).join('');
 }
@@ -7567,8 +7579,8 @@ function getHgFiveMatch(rm) {
   const sums = { s: 0, b: 0, l: 0, p: 0 };
   for (const pl of rm.players) {
     if (pl.out || !pl.open.length) continue;
-    const top = pl.open[pl.open.length - 1];
-    sums[top.f] = (sums[top.f] || 0) + top.c;
+    const top = parseCard(pl.open[pl.open.length - 1]);
+    if (top) sums[top.f] = (sums[top.f] || 0) + top.c;
   }
   for (const f of HG_FRUITS) {
     if (sums[f.key] === 5) return f;
@@ -7614,10 +7626,21 @@ function renderHgBoard() {
   }
 }
 
-// 1초마다 할리갈리 6초 카운트다운 표시 갱신
+// 350ms마다 카운트다운 표시 갱신 + 클라이언트 6초 초과 시 이중 안전 자동 뒤집기
 setInterval(() => {
+  const rno = hg.myRoom;
   const rm = getMyHgRoom();
-  if (rm && rm.active && hgModal && hgModal.classList.contains('on')) renderHgBoard();
+  if (!rm || !rm.active) return;
+  if (hgModal && hgModal.classList.contains('on')) renderHgBoard();
+  const now = Date.now();
+  const cur = rm.players[rm.turnIdx];
+  if (cur && cur.id === myId && !cur.out && rm.turnEndsAt && now > rm.turnEndsAt + 250) {
+    if (now - (rm.selfAutoSentAt || 0) > 1500) {
+      rm.selfAutoSentAt = now;
+      if (rm.hostId === myId) doHgFlip(rno, myId, true);
+      else broadcast('hg_flip', { room: rno, id: myId, isAuto: true });
+    }
+  }
 }, 350);
 
 function advanceHgTurn(rm) {
@@ -7631,7 +7654,6 @@ function advanceHgTurn(rm) {
       return true;
     }
   }
-  // 전원 덱이 비었는데 아직 게임이 안 끝난 교착 상태: 바닥 카드가 2장 이상인 사람만 1장 남기고 회수
   let recovered = false;
   for (const pl of rm.players) {
     if (!pl.out && pl.deck.length === 0 && pl.open.length > 1) {
@@ -7651,7 +7673,6 @@ function advanceHgTurn(rm) {
       }
     }
   }
-  // 교착: 전원 덱 0장 & 바닥 1장 이하씩만 남고 합 5도 안 되는 경우 -> 최다 보유자(동률 시 공동)로 종료
   if (!getHgFiveMatch(rm)) {
     const alive = rm.players.filter((p) => !p.out);
     if (alive.length > 1) {
@@ -7667,6 +7688,7 @@ function advanceHgTurn(rm) {
 
 function checkHgEliminationAndWin(rno) {
   const rm = hg.rooms[rno];
+  if (!rm || rm.players.length < 2) return false;
   for (const pl of rm.players) {
     if (!pl.out && pl.deck.length === 0 && pl.open.length === 0) {
       pl.out = true;
@@ -7716,15 +7738,22 @@ function doHgFlip(rno, actorId, isAuto = false) {
   const cur = rm.players[rm.turnIdx];
   if (!cur || cur.id !== actorId || cur.out) return;
   clearTimeout(rm.turnTimer);
-  if (cur.deck.length === 0) { advanceHgTurn(rm); renderHgBoard(); broadcastHgState(rno); scheduleHgAutoFlip(rno); return; }
-  if (cur.deck.length > 0) {
-    const card = cur.deck.pop();
-    cur.open.push(card);
-    rm.msg = isAuto
-      ? `⏱️ ${cur.nick}님 시간초과 자동 뒤집기! (${card.icon}×${card.c})`
-      : `${cur.nick}님이 ${card.icon}×${card.c} 카드를 뒤집었어요!`;
-    if (hg.myRoom === rno) playHgSfx('flip');
+  if (cur.deck.length === 0) {
+    if (!checkHgEliminationAndWin(rno)) {
+      advanceHgTurn(rm);
+      if (hg.myRoom === rno) renderHgBoard();
+      broadcastHgState(rno);
+      scheduleHgAutoFlip(rno);
+    }
+    return;
   }
+  const code = cur.deck.pop();
+  cur.open.push(code);
+  const card = parseCard(code);
+  rm.msg = isAuto
+    ? `⏱️ ${cur.nick}님 시간초과 자동 뒤집기! (${card ? card.icon + '×' + card.c : ''})`
+    : `${cur.nick}님이 ${card ? card.icon + '×' + card.c : ''} 카드를 뒤집었어요!`;
+  if (hg.myRoom === rno) playHgSfx('flip');
   if (!checkHgEliminationAndWin(rno)) {
     advanceHgTurn(rm);
     if (hg.myRoom === rno) renderHgBoard();
@@ -7789,6 +7818,20 @@ function handleHgBroadcast(ev, p) {
       renderHgPill();
       renderHgRoomList();
     }
+    // 이미 이 방에 있던 사람이라면 새 참가자에게 현재 queue 동기화
+    if (hg.myRoom === rno && !rm.active) {
+      broadcast('hg_sync', { room: rno, queue: rm.queue });
+    }
+  } else if (ev === 'hg_sync') {
+    if (!rm.active && Array.isArray(p.queue)) {
+      for (const u of p.queue) {
+        if (u && u.id && !rm.queue.some((x) => x.id === u.id) && rm.queue.length < 4) {
+          rm.queue.push({ id: u.id, nick: u.nick || '밤비즈' });
+        }
+      }
+      renderHgPill();
+      renderHgRoomList();
+    }
   } else if (ev === 'hg_leave') {
     rm.queue = rm.queue.filter((x) => x.id !== p.id);
     if (rm.active) {
@@ -7812,8 +7855,10 @@ function handleHgBroadcast(ev, p) {
     rm.turnEndsAt = p.turnEndsAt || (Date.now() + 6000);
     rm.msg = p.msg || '';
     rm.active = !!p.active;
-    if (hg.myRoom === rno && hgModal) {
-      hgModal.classList.add('on');
+    const amInThisGame = rm.players.some((pl) => pl.id === myId);
+    if (amInThisGame) {
+      hg.myRoom = rno;
+      if (hgModal) hgModal.classList.add('on');
       if (rm.active) startHgOrgel();
       else stopHgOrgel();
       renderHgBoard();
@@ -7824,7 +7869,7 @@ function handleHgBroadcast(ev, p) {
     toast(`🏆 [${rno}번 테이블] 할리갈리 우승! ${p.winner || '밤비즈'}님이 최종 우승했어요! 🎉`, 4800);
     playHgSfx('win');
   } else if (ev === 'hg_flip' && rm.hostId === myId) {
-    doHgFlip(rno, p.id, false);
+    doHgFlip(rno, p.id, !!p.isAuto);
   } else if (ev === 'hg_bell' && rm.hostId === myId) {
     doHgBell(rno, p.id);
   }
@@ -7850,7 +7895,6 @@ if (hgBellBtn) hgBellBtn.addEventListener('click', (e) => {
   if (rm.hostId === myId) doHgBell(rno, myId);
   else broadcast('hg_bell', { room: rno, id: myId });
 });
-
 
 /* ---- 아이폰 Safari 채팅 키보드 화면 밀림 방지 ---- */
 (function initMobileKeyboardFix() {
