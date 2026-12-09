@@ -2387,17 +2387,12 @@ async function saveRoomStateRemote(id, kind, val) {
   if (!id || snowRemoteOK === false) return;
   const num = Number(val) || 0;
   try {
-    const patchRes = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      headers: { ...SB_HEADERS, Prefer: 'return=representation' },
-      body: JSON.stringify({ scarf: num, owner_id: myOwnerId, created_at: new Date().toISOString() }),
+    const delRes = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: SB_HEADERS,
       keepalive: true,
     });
-    if (patchRes.status === 404) { snowRemoteOK = false; return; }
-    if (patchRes.ok) {
-      const updated = await patchRes.json().catch(() => []);
-      if (Array.isArray(updated) && updated.length > 0) { snowRemoteOK = true; return; }
-    }
+    if (delRes.status === 404) { snowRemoteOK = false; return; }
     const postRes = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
       method: 'POST',
       headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
@@ -2411,6 +2406,7 @@ async function saveRoomStateRemote(id, kind, val) {
         nickname: 'room',
         species: 'deer',
         owner_id: myOwnerId,
+        created_at: new Date().toISOString(),
       }),
       keepalive: true,
     });
@@ -2420,7 +2416,7 @@ async function saveRoomStateRemote(id, kind, val) {
 async function loadRoomStateRemote() {
   try {
     const res = await fetch(
-      `${SB_URL}/rest/v1/${SNOW_TABLE}?id=like.room_%25&select=id,kind,scarf`,
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?id=like.room_%25&select=id,kind,scarf,created_at&order=created_at.desc`,
       { headers: SB_HEADERS, cache: 'no-store' }
     );
     if (!res.ok) return;
