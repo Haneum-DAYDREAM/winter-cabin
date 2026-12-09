@@ -1784,6 +1784,12 @@ function buildMySnowman() {
     toast(`눈밭을 걸어 눈송이 30개를 모으면 내 눈사람을 만들 수 있어요! (현재 ${snowCount}/${SNOW_MAX})`, 3000);
     return;
   }
+  const myLiveSnowmen = (world.snowmen || []).filter((s) => s.melting == null && s.mine).length;
+  if (myLiveSnowmen >= SNOWMAN_CAP) {
+    toast('⛄ 눈사람은 최대 5개까지만 만들 수 있어요!', 3400);
+    if (typeof showAdminBanner === 'function') showAdminBanner('⛄ 눈사람은 최대 5개까지만 만들 수 있어요!', 3400, true);
+    return;
+  }
   const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
   const x = player.pos.x + fx * 2.1;
   const z = player.pos.z + fz * 2.1;
