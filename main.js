@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208fv';
+} from './world.js?v=20261208fw';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208fv';
+} from './characters.js?v=20261208fw';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -3722,7 +3722,7 @@ function broadcast(event, payload) {
 
 function broadcastPos() {
   if (!rtJoined || document.hidden) return;
-  const act = state.mode === 'ride' ? 'ride' : roast.active ? 'roast' : player.moving ? 'walk' : 'idle';
+  const act = state.mode === 'ride' ? 'ride' : roast.active ? 'roast' : (state.inCabin && state.roomPose === 'bed') ? 'bed' : player.moving ? 'walk' : 'idle';
   broadcast('pos', {
     nick: myNick,
     style: myStyleState,
@@ -4636,6 +4636,7 @@ function updateOthers(dt, t) {
         else a.deer.position.y = 0;
       }
       a.root.rotation.y = a.yaw;
+      a.root.rotation.x = a.act === 'bed' ? -Math.PI / 2 : 0;
     }
     a.moving = moved > 0.25;
     a.speed = lerp(a.speed, a.moving ? Math.min(moved, 5) : 0, 1 - Math.exp(-8 * dt));
