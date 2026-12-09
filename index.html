@@ -868,7 +868,8 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 
 #admin-banner { position:fixed; top:calc(var(--safe-t) + 86px); left:50%; transform:translate(-50%,-10px); z-index:95; width:max-content; max-width:94vw; padding:8px 14px; border-radius:14px; background:linear-gradient(135deg,rgba(15,23,42,.95),rgba(30,41,59,.95)); border:2px solid #fde047; color:#fef08a; font-size:12px; line-height:1.45; font-weight:700; text-align:center; white-space:pre-line; box-shadow:0 10px 28px rgba(0,0,0,.55); opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; }
 #admin-banner.on { opacity:1; transform:translate(-50%,0); }
-@media (hover: hover) and (pointer: fine){ #ctx-cabin.show{ padding:14px 26px; font-size:16px; font-weight:800; border:2px solid rgba(255,214,120,.95); background:linear-gradient(135deg,rgba(45,26,12,.92),rgba(92,52,22,.92)); box-shadow:0 8px 28px rgba(0,0,0,.55), 0 0 18px rgba(255,205,100,.45); border-radius:999px; transform:scale(1.06); } }
+@media (hover: hover) and (pointer: fine){ #ctx-cabin.show{ position:fixed; left:50%; bottom:110px; transform:translateX(-50%); z-index:60; padding:15px 30px; font-size:17px; font-weight:800; border:2px solid rgba(255,214,120,.95); background:linear-gradient(135deg,rgba(45,26,12,.95),rgba(92,52,22,.95)); box-shadow:0 10px 30px rgba(0,0,0,.6), 0 0 22px rgba(255,205,100,.55); border-radius:999px; cursor:pointer; } }
+html,body,#hud,#stick,.actions,.actbtn,.snowbtn{ touch-action:none; -webkit-user-select:none; user-select:none; }
 </style>
 </head>
 <body>
@@ -1185,7 +1186,7 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208iu" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208iv" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

@@ -4398,13 +4398,13 @@ function updateContextUI() {
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
     if (e.key === 'e' || e.key === 'E') {
       if (state.inCabin) exitCabin();
-      else if ((world.cabinDoorPos && dist2(player.pos, world.cabinDoorPos) < 12.5) || Math.hypot(player.pos.x - (-14), player.pos.z - (-15)) < 11.5) enterCabin();
+      else if ((world.cabinDoorPos && dist2(player.pos, world.cabinDoorPos) < 12.5) || Math.hypot(player.pos.x - (-16.5), player.pos.z - (-17)) < 13.5) enterCabin();
     }
   });
 
   if (ctxCabin) {
     const nearDoor = !!(world.cabinDoorPos && dist2(player.pos, world.cabinDoorPos) < 12.5);
-    const nearCabinBody = Math.hypot(player.pos.x - (-14), player.pos.z - (-15)) < 11.5;
+    const nearCabinBody = Math.hypot(player.pos.x - (-16.5), player.pos.z - (-17)) < 13.5;
     const nextCab = state.inCabin ? 'exit' : ((free && (nearDoor || nearCabinBody)) ? 'enter' : 'none');
     if (ctxCabin._lastMode !== nextCab || (nextCab !== 'none' && !ctxCabin.classList.contains('show'))) {
       ctxCabin._lastMode = nextCab;
