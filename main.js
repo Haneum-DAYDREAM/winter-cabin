@@ -4315,10 +4315,7 @@ function startPianoRoomEffect(nick) {
 }
 function stopPianoRoomEffect() {
   try {
-    if (typeof stopHgOrgel === 'function') {
-      const rm = typeof getMyHgRoom === 'function' ? getMyHgRoom() : null;
-      if (!rm || !rm.active) stopHgOrgel();
-    }
+    if (hgOrgelTimer) { clearInterval(hgOrgelTimer); hgOrgelTimer = null; }
     if (state._pianoWasPlaying && musicOn && audio) audio.play().catch(() => {});
     state._pianoWasPlaying = null;
   } catch {}
@@ -4331,13 +4328,9 @@ function stopPianoRoomEffect() {
 function handlePoseTap(e) {
       e.stopPropagation();
       const nowMs = performance.now();
-      if (e.type === 'pointerdown') {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        e.preventDefault();
-        _lastPtrDown = nowMs;
-      } else if (nowMs - _lastPtrDown < 450) {
-        return;
-      }
+      if (e.cancelable) e.preventDefault();
+      if (nowMs - _lastPtrDown < 550) return;
+      _lastPtrDown = nowMs;
       if (!state.inCabin) return;
       if (state.roomPose) {
         const wasPiano = state.roomPose === 'piano';
@@ -4417,7 +4410,7 @@ function handlePoseTap(e) {
       else if (state.roomPose) { deer.root.rotation.x = 0; deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82); }
       updateContextUI();
     }
-    ctxPose.addEventListener('pointerdown', handlePoseTap);
+    ctxPose.addEventListener('touchend', handlePoseTap, { passive: false });
     ctxPose.addEventListener('click', handlePoseTap);
   }
 
@@ -4650,6 +4643,7 @@ function updatePlayer(dt, t) {
       stopPianoRoomEffect();
       broadcast('piano_play', { id: myId, nick: myNick, active: false });
     }
+    updateContextUI();
   }
   if (player.moving) {
     mx /= ml; mz /= ml;
@@ -6912,11 +6906,18 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     updateContextUI();
   }
   if (ctxCabin) {
-    ctxCabin.addEventListener('click', (e) => {
+    let _lastCabTap = 0;
+    const onCabTap = (e) => {
       e.stopPropagation();
+      if (e.cancelable) e.preventDefault();
+      const now = performance.now();
+      if (now - _lastCabTap < 400) return;
+      _lastCabTap = now;
       if (state.inCabin) exitCabin();
       else enterCabin();
-    });
+    };
+    ctxCabin.addEventListener('touchend', onCabTap, { passive: false });
+    ctxCabin.addEventListener('click', onCabTap);
   }
 
   const sfInvMid = document.getElementById('sf-inv-mid');
@@ -7553,7 +7554,7 @@ const HG_ORGEL_NOTES = [
   523.25, 659.25, 783.99, 880.0,  783.99, 659.25, 587.33, 523.25,
 ];
 function startHgOrgel() {
-  if (hgOrgelTimer) return;
+  if (hgOrgelTimer) { clearInterval(hgOrgelTimer); hgOrgelTimer = null; }
   try {
     if (typeof audio !== 'undefined' && audio && !audio.paused) {
       hgWasMusicPlaying = true;
