@@ -3727,7 +3727,7 @@ function handleRt(msg) {
         av.last = performance.now();
         av.danceT = 0;
         av.noteAcc = 0;
-        const nearStage = !!(world.danceStagePos && av.root.position.y > 50 && Math.hypot(av.root.position.x - world.danceStagePos.x, av.root.position.z - world.danceStagePos.z) < 4.8);
+        const nearStage = !!(world.danceStagePos && (av.root.position.y > 50 || av.target.y > 50) && Math.hypot(av.target.x - world.danceStagePos.x, av.root.position.z - world.danceStagePos.z) < 4.8);
         if (p.disco || nearStage) {
           av.discoUntil = Date.now() + 5000;
           av.discoJumpY = 0;
@@ -3883,6 +3883,9 @@ function broadcastPos() {
     z: +player.pos.z.toFixed(2),
     yaw: +player.yaw.toFixed(2),
     act,
+    disco: !!(dance.active && dance.stageAuto),
+    dancing: !!dance.active,
+    inCabin: !!state.inCabin,
   });
 }
 
@@ -4061,8 +4064,18 @@ function handlePos(p) {
   if (!a) return;
   a.last = performance.now();
   a.target.set(p.x, typeof p.y === 'number' ? p.y : groundHeight(p.x, p.z), p.z);
+  const nextCabin = !!p.inCabin || a.target.y > 50;
+  if (a.inCabin !== nextCabin || a.root.position.distanceTo(a.target) > 25) {
+    a.root.position.copy(a.target);
+  }
+  a.inCabin = nextCabin;
   a.targetYaw = typeof p.yaw === 'number' ? p.yaw : a.yaw;
   a.act = p.act || 'idle';
+  if (p.disco) {
+    a.discoUntil = Math.max(a.discoUntil || 0, Date.now() + 2500);
+    a.root.visible = true;
+  }
+  if (p.dancing && a.danceT == null) a.danceT = 0;
 }
 
 /* 오래된 아바타 정리 — 12초 이상 신호가 없거나(살아있으면 0.13초마다 전송), 같은 닉네임 유령이 4초 이상 멈춰 있으면 즉시 퇴장 */
@@ -4854,6 +4867,9 @@ function updateOthers(dt, t) {
       if (!Number.isFinite(a.discoJumpVy)) a.discoJumpVy = 5.4;
       if (!Number.isFinite(a.discoJumpY)) a.discoJumpY = 0;
       a.discoSpin += sDt * 7.5;
+      a.root.rotation.order = 'XYZ';
+      a.root.rotation.x = 0;
+      a.root.rotation.z = 0;
       a.root.rotation.y = (Number.isFinite(a.yaw) ? a.yaw : 0) + a.discoSpin;
       a.discoJumpVy -= 18.0 * sDt;
       a.discoJumpY = Math.max(0, Math.min(2.2, a.discoJumpY + a.discoJumpVy * sDt));
