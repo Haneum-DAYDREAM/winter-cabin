@@ -1023,8 +1023,8 @@ function showBubble(host, text, dur = BUBBLE_DUR) {
   if (!host) return null;
   removeBubblesOf(host);
   const art = bubbleArt(text);
-  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: art.tex, transparent: true, depthWrite: false }));
-  spr.renderOrder = 10;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: art.tex, transparent: true, depthWrite: false, depthTest: false }));
+  spr.renderOrder = 999;
   spr.scale.set(art.w, art.h, 1);
   const baseY = 2.82 + art.h / 2;
   spr.position.set(0, baseY, 0);
@@ -1092,14 +1092,6 @@ function doWave(silent = false) {
   wave.t = 0;
   showBubble(deer.root, msg);
   if (!silent) {
-    if (!state._wannaAudio) {
-      state._wannaAudio = new Audio('https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/41/f7/f7/41f7f7ac-b7ec-45c1-a74d-2320693d6525/mzaf_5436949511004222734.plus.aac.p.m4a');
-      state._wannaAudio.volume = 0.6;
-    }
-    state._wannaWasPlaying = !!musicOn;
-    if (musicOn && audio) audio.pause();
-    state._wannaAudio.currentTime = 0;
-    state._wannaAudio.play().catch(() => {});
     playWaveSfx();
     broadcast('wave', { nick: myNick, msg, style: myStyleState });
   }
@@ -1129,7 +1121,7 @@ function playWaveSfx() {
 }
 
 /* ------------------------------------------------------------------ 💃 춤 (음표 파티클 + 띠링) */
-const DANCE_DUR = 3.6;      // 춤 길이(초)
+const DANCE_DUR = 29.0;      // 춤 길이(초)
 const dance = { t: -1, cd: 0, noteAcc: 0 };
 
 const noteTex = (() => {
@@ -1250,8 +1242,19 @@ function doDance(silent = false) {
   dance.noteAcc = 0;
   dance.cd = 0.35;
   if (!silent) {
-    playDanceSfx();
     const onDiscoStage = !!(state.inCabin && world.danceStagePos && dist2(player.pos, world.danceStagePos) < 4.5);
+    if (!onDiscoStage) {
+      if (!state._wannaAudio) {
+        state._wannaAudio = new Audio('https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/41/f7/f7/41f7f7ac-b7ec-45c1-a74d-2320693d6525/mzaf_5436949511004222734.plus.aac.p.m4a');
+        state._wannaAudio.volume = 0.65;
+      }
+      state._wannaWasPlaying = !!musicOn;
+      if (musicOn && audio) audio.pause();
+      state._wannaAudio.currentTime = 0;
+      state._wannaAudio.play().catch(() => {});
+    } else {
+      playDanceSfx();
+    }
     broadcast('dance', { nick: myNick, style: myStyleState, disco: onDiscoStage });
     if (!state.danceTip) {
       state.danceTip = true;
@@ -1267,7 +1270,7 @@ function updateDance(dt) {
   if (dance.t < 0) return;
   if (player.moving) { stopDance(); return; }           // 걷기 시작하면 멈춤
   dance.t += dt;
-  if (dance.t >= DANCE_DUR) { if (dance.stageAuto) { dance.t = 0.5; } else { dance.t = -1; dance.cd = 0.4; return; } }
+  if (dance.t >= DANCE_DUR) { if (dance.stageAuto) { dance.t = 0.5; } else { stopDance(); return; } }
   dance.noteAcc += dt;
   if (dance.noteAcc > 0.26) {
     dance.noteAcc = 0;
