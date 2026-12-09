@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208fs';
+} from './world.js?v=20261208ft';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208fs';
+} from './characters.js?v=20261208ft';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -5509,8 +5509,7 @@ paintCounts();
 paintSnow();
 buildFlakes();
 paintCharRow();
-loadRemoteSnow();
-loadRoomStateRemote();          // 12시간 안에 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
+loadRemoteSnow();          // 12시간 안에 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
 if (!SKIP.has('orn')) loadOrnaments();
 stopAt(4);
 if (introNick) {
@@ -6142,6 +6141,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     applyFramePhoto(rf, photoIdx);
     return true;
   };
+  loadRoomStateRemote();
   let pmIdx = 0;
   function openPhotoModal(idx) {
     pmIdx = ((idx % CABIN_PHOTOS.length) + CABIN_PHOTOS.length) % CABIN_PHOTOS.length;
@@ -6189,6 +6189,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     view.dist = 11.5;
     view.target.set(0, world.roomOriginY + 1.2, 7.5);
     camera.position.set(0, world.roomOriginY + 5.8, 18.0);
+    loadRoomStateRemote();
     toast('🏠 집에 들어왔어요! 사물들을 눌러보세요');
     updateContextUI();
   }
