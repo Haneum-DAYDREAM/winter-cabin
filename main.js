@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208gd';
+} from './world.js?v=20261208ge';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208gd';
+} from './characters.js?v=20261208ge';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -1186,7 +1186,7 @@ const snowballs = [];
 const throwDir = new THREE.Vector3();
 
 function throwSnowball() {
-  if (state.intro || state.riding || roast.active) return;
+  if (state.intro || roast.active) return;
   if (state.throwCooldown > 0) return;
   if (!sf.active && snowCount < 1) {
     toast('눈송이가 없어요 — 눈밭을 걸으며 ❄️ 를 모아 보세요!', 2600);
@@ -1197,14 +1197,15 @@ function throwSnowball() {
   if (!sf.active) addSnow(-1);
 
   const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
-  throwDir.set(fx, 0.14, fz).normalize();
+  const aimY = state.riding ? -0.14 : 0.14;
+  throwDir.set(fx, aimY, fz).normalize();
   player.targetYaw = player.yaw;
 
   const start = player.pos.clone();
-  start.y += 0.95;
-  start.addScaledVector(throwDir, 0.5);
+  start.y += state.riding ? 1.15 : 0.95;
+  start.addScaledVector(throwDir, 0.55);
 
-  const vel = throwDir.clone().multiplyScalar(17.5);
+  const vel = throwDir.clone().multiplyScalar(state.riding ? 21.0 : 17.5);
   const mesh = new THREE.Mesh(snowballGeo, snowballMat);
   mesh.position.copy(start);
   mesh.castShadow = true;
