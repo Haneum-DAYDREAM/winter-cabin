@@ -4840,7 +4840,7 @@ function updateTestGhosts(dt, elapsed) {
     if (th.active && th.phase === 'hide' && th.seekerId === g.id) {
       if (th.phaseEndsAt - now <= 56000) {
         const finalBox = getSafeRandomTreasureSpot();
-        const payload = { gameId: th.gameId, round: th.round, box: finalBox, endsAt: now + 60000 };
+        const payload = { gameId: th.gameId, round: th.round, box: finalBox, endsAt: now + 90000 };
         handleThSeekBroadcast(payload);
         broadcast('th_seek', payload);
       }
@@ -7651,7 +7651,7 @@ function handleThRoundBroadcast(ev, p) {
   th.round = p.round || 1;
   th.maxRounds = p.maxRounds || 3;
   th.phase = 'hide';
-  th.phaseEndsAt = p.endsAt || (Date.now() + 60000);
+  th.phaseEndsAt = p.endsAt || (Date.now() + 90000);
   th.seekerId = p.seekerId;
   th.seekerNick = p.seekerNick || '밤비';
   th.hintShown = false;
@@ -7683,10 +7683,10 @@ function handleThSeekBroadcast(p) {
     thBoxGroup.position.set(p.box.x, p.box.y, p.box.z);
   }
   th.phase = 'seek';
-  th.phaseEndsAt = p.endsAt || (Date.now() + 60000);
+  th.phaseEndsAt = p.endsAt || (Date.now() + 90000);
   th.hintShown = false;
   th.timedOut = false;
-  toast(`🔍 ${th.round}/${th.maxRounds}판 찾기 시작! 60초 안에 선물상자를 찾으세요!`, 3200);
+  toast(`🔍 ${th.round}/${th.maxRounds}판 찾기 시작! 90초 안에 선물상자를 찾으세요!`, 3200);
   renderThHud();
 }
 
@@ -7846,12 +7846,12 @@ function updateTreasureHunt(dt, elapsed) {
   if (th.phase === 'hide' && now >= th.phaseEndsAt) {
     if (th.seekerId === myId || isHost) {
       const finalBox = th.box.placed ? th.box : getSafeRandomTreasureSpot();
-      const payload = { gameId: th.gameId, round: th.round, box: finalBox, endsAt: now + 60000 };
+      const payload = { gameId: th.gameId, round: th.round, box: finalBox, endsAt: now + 90000 };
       handleThSeekBroadcast(payload);
       broadcast('th_seek', payload);
     }
   } else if (th.phase === 'seek') {
-    if (!th.hintShown && th.phaseEndsAt - now <= 15000) {
+    if (!th.hintShown && th.phaseEndsAt - now <= 45000) {
       th.hintShown = true;
       if (th.box.hint) toast(`💡 힌트: ${th.box.hint}에 있어요!`, 3200);
     }
@@ -7882,7 +7882,7 @@ if (thDoneBtn) thDoneBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   if (!th.active || th.phase !== 'hide' || th.seekerId !== myId || !th.box.placed) return;
   const now = Date.now();
-  const payload = { gameId: th.gameId, round: th.round, box: th.box, endsAt: now + 60000 };
+  const payload = { gameId: th.gameId, round: th.round, box: th.box, endsAt: now + 90000 };
   handleThSeekBroadcast(payload);
   broadcast('th_seek', payload);
 });
