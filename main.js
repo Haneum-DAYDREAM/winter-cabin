@@ -4795,6 +4795,7 @@ function updateSnowballs(dt) {
 function updateOthers(dt, t) {
   const now = performance.now();
   others.forEach((a) => {
+    if (!Number.isFinite(a.root.position.x) || !Number.isFinite(a.root.position.y) || !Number.isFinite(a.root.position.z)) a.root.position.copy(a.target);
     const before = a.root.position.clone();
     a.root.position.lerp(a.target, 1 - Math.exp(-9 * dt));
     const moved = before.distanceTo(a.root.position) / Math.max(dt, 1e-4);
@@ -4830,6 +4831,8 @@ function updateOthers(dt, t) {
       if (a.waveT >= WAVE_DUR) a.waveT = null;
     }
     if (a.danceT != null || isDisco) {
+      a.last = now;
+      a.root.visible = true;
       a.danceT = (a.danceT || 0) + dt;
       a.noteAcc = (a.noteAcc || 0) + dt;
       if (a.noteAcc > (isDisco ? 0.35 : 0.3)) { a.noteAcc = 0; spawnDanceNotes(a.root.position.clone(), 1); }
@@ -7277,39 +7280,7 @@ setInterval(() => {
   }
 }, 5000);
 
-/* ------------------------------------------------------------------ 실내 할리갈리 (방 2개 · 최대 4명+4명=8명 · 봇 3명 테스트 포함) */
-const hgRoomModal = $('hg-room-modal');
-const hgRoomClose = $('hg-room-close');
-const hgRlist = $('hg-rlist');
-const hgPill = $('hg-pill');
-const hgPillTxt = $('hg-pill-txt');
-const hgPillStart = $('hg-pill-start');
-const hgPillLeave = $('hg-pill-leave');
-const hgModal = $('hg-modal');
-const hgTitle = $('hg-title');
-const hgClose = $('hg-close');
-const hgSeatsEl = $('hg-seats');
-const hgBellBtn = $('hg-bell');
-const hgMsgEl = $('hg-msg');
-const hgMeEl = $('hg-me');
-const hgMyCardEl = $('hg-my-card');
-const hgMyNameEl = $('hg-my-name');
-const hgMyCntEl = $('hg-my-cnt');
-const hgFlipBtn = $('hg-flip');
-
-const HG_FRUITS = [
-  { key: 's', icon: '🍓', name: '딸기' },
-  { key: 'b', icon: '🍌', name: '바나나' },
-  { key: 'l', icon: '🍈', name: '멜론' },
-  { key: 'p', icon: '🫐', name: '블루베리' },
-];
-const HG_TEST_BOTS = [
-  { id: 'hg_bot_1', nick: '봇밤비👻', isBot: true },
-  { id: 'hg_bot_2', nick: '봇냥이🐱', isBot: true },
-  { id: 'hg_bot_3', nick: '봇강아지🐶', isBot: true },
-];
-
-
+/* ------------------------------------------------------------------ 실내 할리갈리 (방 2개 · 6초 자동 뒤집기 · 중도퇴장/호스트이양 안전) */
 let hgAudioCtx = null;
 function playHgSfx(kind) {
   try {
@@ -7345,7 +7316,6 @@ function playHgSfx(kind) {
     }
   } catch {}
 }
-
 
 let hgOrgelTimer = null;
 let hgOrgelStep = 0;
@@ -7397,6 +7367,32 @@ function stopHgOrgel() {
   hgWasMusicPlaying = false;
 }
 
+const hgRoomModal = $('hg-room-modal');
+const hgRoomClose = $('hg-room-close');
+const hgRlist = $('hg-rlist');
+const hgPill = $('hg-pill');
+const hgPillTxt = $('hg-pill-txt');
+const hgPillStart = $('hg-pill-start');
+const hgPillLeave = $('hg-pill-leave');
+const hgModal = $('hg-modal');
+const hgTitle = $('hg-title');
+const hgClose = $('hg-close');
+const hgSeatsEl = $('hg-seats');
+const hgBellBtn = $('hg-bell');
+const hgMsgEl = $('hg-msg');
+const hgMeEl = $('hg-me');
+const hgMyCardEl = $('hg-my-card');
+const hgMyNameEl = $('hg-my-name');
+const hgMyCntEl = $('hg-my-cnt');
+const hgFlipBtn = $('hg-flip');
+
+const HG_FRUITS = [
+  { key: 's', icon: '🍓', name: '딸기' },
+  { key: 'b', icon: '🍌', name: '바나나' },
+  { key: 'l', icon: '🍈', name: '멜론' },
+  { key: 'p', icon: '🫐', name: '블루베리' },
+];
+
 function makeEmptyHgRoom() {
   return {
     queue: [],
@@ -7404,15 +7400,15 @@ function makeEmptyHgRoom() {
     hostId: null,
     players: [],
     turnIdx: 0,
+    turnEndsAt: 0,
     bellLock: false,
     msg: '같은 과일 딱 5개일 때 종을 치세요!',
-    botTurnTimer: null,
-    botBellTimer: null,
+    turnTimer: null,
   };
 }
 
 const hg = {
-  myRoom: null, // 1 or 2
+  myRoom: null,
   rooms: { 1: makeEmptyHgRoom(), 2: makeEmptyHgRoom() },
 };
 
@@ -7483,9 +7479,8 @@ function enterHalliRoom(rno) {
   if (hgRoomModal) hgRoomModal.classList.remove('on');
   hg.myRoom = rno;
   if (!rm.queue.some((x) => x.id === myId)) {
-    rm.queue.push({ id: myId, nick: myNick, isBot: false });
+    rm.queue.push({ id: myId, nick: myNick });
   }
-// 본섭: 봇 없이 실제 유저끼리만 참여 (2~4명)
   broadcast('hg_join', { room: rno, id: myId, nick: myNick });
   renderHgPill();
   toast(`🔔 ${rno}번 테이블 대기 중! (${rm.queue.length}/4명 · 2명 이상 모이면 시작할 수 있어요)`, 2600);
@@ -7496,12 +7491,22 @@ function leaveHalliQueue() {
   const rm = getMyHgRoom();
   hg.myRoom = null;
   if (rm) {
-    rm.active = false;
-    clearTimeout(rm.botTurnTimer);
-    clearTimeout(rm.botBellTimer);
+    clearTimeout(rm.turnTimer);
     rm.queue = rm.queue.filter((x) => x.id !== myId);
-    if (rm.queue.every((x) => x.isBot)) rm.queue = [];
-    broadcast('hg_leave', { room: rno, id: myId });
+    if (rm.active) {
+      const me = rm.players.find((p) => p.id === myId);
+      if (me) me.out = true;
+      const alive = rm.players.filter((p) => !p.out);
+      if (rm.hostId === myId && alive.length > 0) {
+        rm.hostId = alive[0].id;
+      }
+      if (alive.length <= 1) {
+        rm.active = false;
+      }
+      broadcast('hg_leave', { room: rno, id: myId, newHostId: rm.hostId });
+    } else {
+      broadcast('hg_leave', { room: rno, id: myId });
+    }
   }
   if (hgModal) hgModal.classList.remove('on');
   stopHgOrgel();
@@ -7515,21 +7520,22 @@ function startHalliGame() {
   if (!rm || rm.queue.length < 2) return;
   const deck = makeHgDeck();
   const list = rm.queue.slice(0, 4);
-  const players = list.map((u) => ({ id: u.id, nick: u.nick, isBot: !!u.isBot, deck: [], open: [], out: false }));
+  const players = list.map((u) => ({ id: u.id, nick: u.nick, deck: [], open: [], out: false }));
   deck.forEach((card, i) => players[i % players.length].deck.push(card));
   rm.active = true;
   rm.hostId = myId;
   rm.players = players;
   rm.turnIdx = 0;
+  rm.turnEndsAt = Date.now() + 6000;
   rm.bellLock = false;
-  rm.msg = '게임 시작! 자기 차례에 카드를 뒤집으세요.';
+  rm.msg = '게임 시작! 6초 안에 카드를 뒤집으세요.';
   if (hgTitle) hgTitle.textContent = `🔔 ${rno}번 테이블 · 할리갈리`;
   if (hgModal) hgModal.classList.add('on');
   startHgOrgel();
   renderHgPill();
   renderHgBoard();
   broadcastHgState(rno);
-  scheduleHgBotAction(rno);
+  scheduleHgAutoFlip(rno);
 }
 
 function broadcastHgState(rno) {
@@ -7540,6 +7546,7 @@ function broadcastHgState(rno) {
     hostId: rm.hostId,
     players: rm.players,
     turnIdx: rm.turnIdx,
+    turnEndsAt: rm.turnEndsAt,
     msg: rm.msg,
     active: rm.active,
   });
@@ -7568,6 +7575,7 @@ function renderHgBoard() {
   if (!hgModal || !rm) return;
   if (hgTitle) hgTitle.textContent = `🔔 ${hg.myRoom}번 테이블 · 할리갈리`;
   if (hgMsgEl) hgMsgEl.textContent = rm.msg;
+  const secLeft = rm.active && rm.turnEndsAt ? Math.max(0, Math.ceil((rm.turnEndsAt - Date.now()) / 1000)) : 0;
   const myIdx = rm.players.findIndex((p) => p.id === myId);
   const me = myIdx >= 0 ? rm.players[myIdx] : null;
   const othersSeat = rm.players.filter((p) => p.id !== myId);
@@ -7577,7 +7585,7 @@ function renderHgBoard() {
       const isTurn = rm.active && idx === rm.turnIdx && !p.out;
       const top = p.open.length ? p.open[p.open.length - 1] : null;
       return `<div class="hg-seat ${isTurn ? 'turn' : ''} ${p.out ? 'out' : ''}">
-        <div class="hg-sname">${p.nick}</div>
+        <div class="hg-sname">${p.nick}${isTurn ? ` (${secLeft}s)` : ''}</div>
         <div class="hg-card ${top ? '' : 'empty'}">${top ? renderCardHtml(top) : '?'}</div>
         <div class="hg-scnt">${p.out ? '탈락' : `남은 ${p.deck.length}장`}</div>
       </div>`;
@@ -7587,38 +7595,41 @@ function renderHgBoard() {
     const isMyTurn = rm.active && myIdx === rm.turnIdx && !me.out;
     const top = me.open.length ? me.open[me.open.length - 1] : null;
     if (hgMeEl) hgMeEl.className = `hg-me ${isMyTurn ? 'turn' : ''} ${me.out ? 'out' : ''}`;
-    if (hgMyNameEl) hgMyNameEl.textContent = isMyTurn ? `${me.nick} · 내 차례!` : me.nick;
+    if (hgMyNameEl) hgMyNameEl.textContent = isMyTurn ? `${me.nick} · 내 차례! (${secLeft}초)` : me.nick;
     if (hgMyCntEl) hgMyCntEl.textContent = me.out ? '탈락!' : `남은 카드 ${me.deck.length}장`;
     if (hgMyCardEl) {
       hgMyCardEl.className = `hg-card ${top ? '' : 'empty'}`;
       hgMyCardEl.innerHTML = top ? renderCardHtml(top) : '?';
     }
-    if (hgFlipBtn) hgFlipBtn.disabled = !isMyTurn;
+    if (hgFlipBtn) {
+      hgFlipBtn.disabled = !isMyTurn;
+      hgFlipBtn.textContent = isMyTurn ? `카드 뒤집기 (${secLeft}s)` : '카드 뒤집기';
+    }
   }
 }
+
+// 1초마다 할리갈리 6초 카운트다운 표시 갱신
+setInterval(() => {
+  const rm = getMyHgRoom();
+  if (rm && rm.active && hgModal && hgModal.classList.contains('on')) renderHgBoard();
+}, 350);
 
 function advanceHgTurn(rm) {
   const n = rm.players.length;
   for (let step = 1; step <= n; step++) {
     const nxt = (rm.turnIdx + step) % n;
     const pl = rm.players[nxt];
-    if (!pl.out && pl.deck.length > 0) {
-      rm.turnIdx = nxt;
-      return;
-    }
-  }
-  for (const pl of rm.players) {
-    if (!pl.out && pl.deck.length === 0 && pl.open.length > 0) {
+    if (pl.out) continue;
+    if (pl.deck.length === 0 && pl.open.length > 0) {
       pl.deck = pl.open.splice(0).reverse();
     }
-  }
-  for (let step = 1; step <= n; step++) {
-    const nxt = (rm.turnIdx + step) % n;
-    if (!rm.players[nxt].out && rm.players[nxt].deck.length > 0) {
+    if (pl.deck.length > 0) {
       rm.turnIdx = nxt;
-      return;
+      rm.turnEndsAt = Date.now() + 6000;
+      return true;
     }
   }
+  return false;
 }
 
 function checkHgEliminationAndWin(rno) {
@@ -7631,8 +7642,7 @@ function checkHgEliminationAndWin(rno) {
   const alive = rm.players.filter((p) => !p.out);
   if (alive.length <= 1) {
     rm.active = false;
-    clearTimeout(rm.botTurnTimer);
-    clearTimeout(rm.botBellTimer);
+    clearTimeout(rm.turnTimer);
     const winName = alive[0] ? alive[0].nick : '무승부';
     rm.msg = `🏆 ${winName}님 우승! (나가기 후 다시 시작할 수 있어요)`;
     toast(`🏆 [${rno}번 테이블] 할리갈리 우승! ${winName}님이 최종 우승했어요! 🎉`, 4800);
@@ -7645,24 +7655,51 @@ function checkHgEliminationAndWin(rno) {
   return false;
 }
 
-function doHgFlip(rno, actorId) {
+function scheduleHgAutoFlip(rno) {
+  const rm = hg.rooms[rno];
+  if (!rm) return;
+  clearTimeout(rm.turnTimer);
+  if (!rm.active || rm.hostId !== myId) return;
+  const cur = rm.players[rm.turnIdx];
+  if (!cur || cur.out) {
+    if (advanceHgTurn(rm)) {
+      if (hg.myRoom === rno) renderHgBoard();
+      broadcastHgState(rno);
+      scheduleHgAutoFlip(rno);
+    }
+    return;
+  }
+  const wait = Math.max(200, (rm.turnEndsAt || (Date.now() + 6000)) - Date.now());
+  rm.turnTimer = setTimeout(() => {
+    if (!rm.active || rm.hostId !== myId) return;
+    const nowCur = rm.players[rm.turnIdx];
+    if (nowCur) doHgFlip(rno, nowCur.id, true);
+  }, wait);
+}
+
+function doHgFlip(rno, actorId, isAuto = false) {
   const rm = hg.rooms[rno];
   if (!rm || !rm.active) return;
   const cur = rm.players[rm.turnIdx];
   if (!cur || cur.id !== actorId || cur.out) return;
+  clearTimeout(rm.turnTimer);
   if (cur.deck.length === 0 && cur.open.length > 0) {
     cur.deck = cur.open.splice(0).reverse();
   }
   if (cur.deck.length > 0) {
     const card = cur.deck.pop();
     cur.open.push(card);
-    rm.msg = `${cur.nick}님이 ${card.icon}×${card.c} 카드를 뒤집었어요!`;
+    rm.msg = isAuto
+      ? `⏱️ ${cur.nick}님 시간초과 자동 뒤집기! (${card.icon}×${card.c})`
+      : `${cur.nick}님이 ${card.icon}×${card.c} 카드를 뒤집었어요!`;
     if (hg.myRoom === rno) playHgSfx('flip');
   }
-  advanceHgTurn(rm);
-  if (hg.myRoom === rno) renderHgBoard();
-  broadcastHgState(rno);
-  scheduleHgBotAction(rno);
+  if (!checkHgEliminationAndWin(rno)) {
+    advanceHgTurn(rm);
+    if (hg.myRoom === rno) renderHgBoard();
+    broadcastHgState(rno);
+    scheduleHgAutoFlip(rno);
+  }
 }
 
 function doHgBell(rno, ringerId) {
@@ -7671,8 +7708,7 @@ function doHgBell(rno, ringerId) {
   const ringer = rm.players.find((p) => p.id === ringerId);
   if (!ringer || ringer.out) return;
   rm.bellLock = true;
-  clearTimeout(rm.botTurnTimer);
-  clearTimeout(rm.botBellTimer);
+  clearTimeout(rm.turnTimer);
   const match = getHgFiveMatch(rm);
   if (match) {
     let won = 0;
@@ -7685,6 +7721,7 @@ function doHgBell(rno, ringerId) {
     rm.msg = `🔔 ${ringer.nick}님이 [${match.name} 5개] 성공! 카드 ${won}장 획득!`;
     if (hg.myRoom === rno) playHgSfx('bell_ok');
     rm.turnIdx = rm.players.indexOf(ringer);
+    rm.turnEndsAt = Date.now() + 6000;
   } else {
     const othersAlive = rm.players.filter((p) => !p.out && p.id !== ringer.id);
     let lost = 0;
@@ -7700,36 +7737,13 @@ function doHgBell(rno, ringerId) {
     rm.msg = `❌ ${ringer.nick}님 땡! 5개가 아니어서 ${lost}장 패널티!`;
     if (hg.myRoom === rno) playHgSfx('bell_bad');
   }
-  setTimeout(() => { rm.bellLock = false; }, 600);
+  setTimeout(() => { rm.bellLock = false; }, 350);
   if (!checkHgEliminationAndWin(rno)) {
     if (rm.players[rm.turnIdx] && rm.players[rm.turnIdx].out) advanceHgTurn(rm);
+    else rm.turnEndsAt = Date.now() + 6000;
     if (hg.myRoom === rno) renderHgBoard();
     broadcastHgState(rno);
-    scheduleHgBotAction(rno);
-  }
-}
-
-function scheduleHgBotAction(rno) {
-  const rm = hg.rooms[rno];
-  if (!rm) return;
-  clearTimeout(rm.botTurnTimer);
-  clearTimeout(rm.botBellTimer);
-  if (!rm.active || rm.hostId !== myId) return;
-  const match = getHgFiveMatch(rm);
-  if (match) {
-    const botsAlive = rm.players.filter((p) => p.isBot && !p.out);
-    if (botsAlive.length) {
-      const bot = botsAlive[Math.floor(Math.random() * botsAlive.length)];
-      rm.botBellTimer = setTimeout(() => {
-        if (rm.active && getHgFiveMatch(rm)) doHgBell(rno, bot.id);
-      }, 1500 + Math.random() * 1100);
-    }
-  }
-  const cur = rm.players[rm.turnIdx];
-  if (cur && cur.isBot && !cur.out) {
-    rm.botTurnTimer = setTimeout(() => {
-      if (rm.active && rm.players[rm.turnIdx] === cur) doHgFlip(rno, cur.id);
-    }, 1050);
+    scheduleHgAutoFlip(rno);
   }
 }
 
@@ -7740,25 +7754,37 @@ function handleHgBroadcast(ev, p) {
   if (!rm) return;
   if (ev === 'hg_join' && p.id !== myId) {
     if (!rm.queue.some((x) => x.id === p.id) && rm.queue.length < 4) {
-      const botIdx = rm.queue.findIndex((x) => x.isBot);
-      if (botIdx >= 0) rm.queue.splice(botIdx, 1);
-      rm.queue.push({ id: p.id, nick: p.nick || '밤비즈', isBot: false });
+      rm.queue.push({ id: p.id, nick: p.nick || '밤비즈' });
       renderHgPill();
       renderHgRoomList();
     }
   } else if (ev === 'hg_leave') {
     rm.queue = rm.queue.filter((x) => x.id !== p.id);
+    if (rm.active) {
+      const leaver = rm.players.find((x) => x.id === p.id);
+      if (leaver) leaver.out = true;
+      if (p.newHostId) rm.hostId = p.newHostId;
+      if (rm.hostId === myId) {
+        if (!checkHgEliminationAndWin(rno)) {
+          if (rm.players[rm.turnIdx] && rm.players[rm.turnIdx].out) advanceHgTurn(rm);
+          broadcastHgState(rno);
+          scheduleHgAutoFlip(rno);
+        }
+      }
+    }
     renderHgPill();
     renderHgRoomList();
   } else if (ev === 'hg_state' && p.hostId !== myId) {
     rm.hostId = p.hostId;
     rm.players = p.players || [];
     rm.turnIdx = p.turnIdx || 0;
+    rm.turnEndsAt = p.turnEndsAt || (Date.now() + 6000);
     rm.msg = p.msg || '';
     rm.active = !!p.active;
     if (hg.myRoom === rno && hgModal) {
       hgModal.classList.add('on');
-      startHgOrgel();
+      if (rm.active) startHgOrgel();
+      else stopHgOrgel();
       renderHgBoard();
     }
     renderHgPill();
@@ -7767,7 +7793,7 @@ function handleHgBroadcast(ev, p) {
     toast(`🏆 [${rno}번 테이블] 할리갈리 우승! ${p.winner || '밤비즈'}님이 최종 우승했어요! 🎉`, 4800);
     playHgSfx('win');
   } else if (ev === 'hg_flip' && rm.hostId === myId) {
-    doHgFlip(rno, p.id);
+    doHgFlip(rno, p.id, false);
   } else if (ev === 'hg_bell' && rm.hostId === myId) {
     doHgBell(rno, p.id);
   }
@@ -7782,7 +7808,7 @@ if (hgFlipBtn) hgFlipBtn.addEventListener('click', (e) => {
   const rno = hg.myRoom;
   const rm = getMyHgRoom();
   if (!rm) return;
-  if (rm.hostId === myId) doHgFlip(rno, myId);
+  if (rm.hostId === myId) doHgFlip(rno, myId, false);
   else broadcast('hg_flip', { room: rno, id: myId });
 });
 if (hgBellBtn) hgBellBtn.addEventListener('click', (e) => {
