@@ -1263,6 +1263,7 @@ function stopDance() {
   if (dance.t < 0) return;
   broadcast('dance-stop', {});
   dance.t = -1;
+  if (deer && deer.root && !state.roomPose && !snowAngel.active) { deer.root.rotation.z = 0; deer.root.rotation.x = 0; }
   if (dance.stageAuto) {
     dance.stageAuto = false;
     if (state._discoTimer) { clearTimeout(state._discoTimer); state._discoTimer = null; }
@@ -1271,7 +1272,10 @@ function stopDance() {
   }
   if (state._wannaAudio) {
     state._wannaAudio.pause();
-    if (state._wannaWasPlaying && musicOn && audio) audio.play().catch(() => {});
+    if (audio) {
+      audio.volume = state._wannaPrevVol != null ? state._wannaPrevVol : 0.45;
+      if (state._wannaWasPlaying && musicOn && audio.paused) audio.play().catch(() => {});
+    }
     state._wannaWasPlaying = false;
   }
   dance.cd = 0.4;
@@ -1287,6 +1291,7 @@ function doDance(silent = false) {
   }
   wave.t = -1;                                          // 인사 중이면 정리
   dance.t = 0;
+  dance.style = Math.floor(Math.random() * 3);
   dance.noteAcc = 0;
   dance.cd = 0.35;
   if (!silent) {
@@ -1297,7 +1302,10 @@ function doDance(silent = false) {
         state._wannaAudio.volume = 0.65;
       }
       state._wannaWasPlaying = !!musicOn;
-      if (musicOn && audio) audio.pause();
+      if (audio) {
+        if (state._wannaPrevVol == null) state._wannaPrevVol = audio.volume || 0.45;
+        audio.volume = 0;
+      }
       state._wannaAudio.currentTime = 0;
       state._wannaAudio.play().catch(() => {});
     } else {
@@ -4767,8 +4775,19 @@ function updatePlayer(dt, t) {
       }
       /* 타이머가 늦게 돌아도 5초가 지나면 확실히 멈추게 (게임 시간이 느려져도 디스코가 계속되지 않도록) */
       if (!dance.stageAuto && dance.t >= 0) {
-        player.targetYaw += dt * 3.0;
-        if (player.jumpY <= 0.01 && Math.random() < 0.06) player.vy = 4.6;
+        const dStyle = dance.style || 0;
+        if (dStyle === 0) {
+          player.targetYaw += dt * 3.4;
+          if (player.jumpY <= 0.01 && Math.random() < 0.07) player.vy = 4.8;
+        } else if (dStyle === 1) {
+          player.targetYaw += Math.sin(dance.t * 8.0) * dt * 5.2;
+          deer.root.rotation.z = Math.sin(dance.t * 9.0) * 0.22;
+          if (player.jumpY <= 0.01 && Math.random() < 0.08) player.vy = 3.8;
+        } else {
+          player.targetYaw += dt * 2.2;
+          deer.root.rotation.x = Math.sin(dance.t * 10.0) * 0.16;
+          if (player.jumpY <= 0.01 && (dance.t > 1.8 ? Math.random() < 0.14 : Math.random() < 0.05)) player.vy = dance.t > 1.8 ? 5.8 : 3.5;
+        }
       }
       if (dance.stageAuto && state._discoUntil && Date.now() > state._discoUntil) stopDance();
       player.targetYaw += dt * 4.5;
