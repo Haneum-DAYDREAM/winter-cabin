@@ -3593,6 +3593,8 @@ function handleRt(msg) {
       world.roomFireOn = p.on;
       if (world.roomFlame) world.roomFlame.visible = p.on;
       if (ctxRoomFire) ctxRoomFire._lastMode = null;
+    } else if (ev === 'hg_join' || ev === 'hg_leave' || ev === 'hg_state' || ev === 'hg_flip' || ev === 'hg_bell' || ev === 'hg_win') {
+      handleHgBroadcast(ev, p);
     } else if (ev === 'room_frame' && typeof p.frameIdx === 'number') {
       if (typeof window.__applyRoomFrameByIdx === 'function') {
         window.__applyRoomFrameByIdx(p.frameIdx, p.photoIdx);
@@ -6949,7 +6951,7 @@ function finishSnowfight() {
   toast(`🏆 종료! ${myNick} ${sf.myScore} : ${sf.oppScore} ${sf.oppNick} — ${winner}`, 4200);
 }
 
-if (btnArena) btnArena.addEventListener('click', (e) => { e.stopPropagation(); openSfSheet(); });
+if (btnArena) btnArena.addEventListener('click', (e) => { e.stopPropagation(); if (state.inCabin) joinHalliQueue(); else openSfSheet(); });
 if (ctxArena) ctxArena.addEventListener('click', (e) => { e.stopPropagation(); openSfSheet(); });
 if (sfClose) sfClose.addEventListener('click', closeSfSheet);
 if (sfSheet) sfSheet.addEventListener('click', (e) => { if (e.target === sfSheet) closeSfSheet(); });
@@ -7274,3 +7276,520 @@ setInterval(() => {
     if (stale.length) world.clearGameDucks();
   }
 }, 5000);
+
+/* ------------------------------------------------------------------ 실내 할리갈리 (방 2개 · 최대 4명+4명=8명 · 봇 3명 테스트 포함) */
+const hgRoomModal = $('hg-room-modal');
+const hgRoomClose = $('hg-room-close');
+const hgRlist = $('hg-rlist');
+const hgPill = $('hg-pill');
+const hgPillTxt = $('hg-pill-txt');
+const hgPillStart = $('hg-pill-start');
+const hgPillLeave = $('hg-pill-leave');
+const hgModal = $('hg-modal');
+const hgTitle = $('hg-title');
+const hgClose = $('hg-close');
+const hgSeatsEl = $('hg-seats');
+const hgBellBtn = $('hg-bell');
+const hgMsgEl = $('hg-msg');
+const hgMeEl = $('hg-me');
+const hgMyCardEl = $('hg-my-card');
+const hgMyNameEl = $('hg-my-name');
+const hgMyCntEl = $('hg-my-cnt');
+const hgFlipBtn = $('hg-flip');
+
+const HG_FRUITS = [
+  { key: 's', icon: '🍓', name: '딸기' },
+  { key: 'b', icon: '🍌', name: '바나나' },
+  { key: 'l', icon: '🍈', name: '멜론' },
+  { key: 'p', icon: '🫐', name: '블루베리' },
+];
+const HG_TEST_BOTS = [
+  { id: 'hg_bot_1', nick: '봇밤비👻', isBot: true },
+  { id: 'hg_bot_2', nick: '봇냥이🐱', isBot: true },
+  { id: 'hg_bot_3', nick: '봇강아지🐶', isBot: true },
+];
+
+
+let hgAudioCtx = null;
+function playHgSfx(kind) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!hgAudioCtx) hgAudioCtx = new AC();
+    if (hgAudioCtx.state === 'suspended') hgAudioCtx.resume();
+    const now = hgAudioCtx.currentTime;
+    const tone = (freq, dur, type = 'sine', vol = 0.16, delay = 0) => {
+      const o = hgAudioCtx.createOscillator();
+      const g = hgAudioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, now + delay);
+      g.gain.setValueAtTime(vol, now + delay);
+      g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+      o.connect(g); g.connect(hgAudioCtx.destination);
+      o.start(now + delay); o.stop(now + delay + dur);
+    };
+    if (kind === 'flip') {
+      tone(520, 0.06, 'triangle', 0.11, 0);
+      tone(680, 0.05, 'triangle', 0.08, 0.02);
+    } else if (kind === 'bell_ok') {
+      tone(1318.5, 0.35, 'sine', 0.22, 0);
+      tone(1975.5, 0.45, 'sine', 0.14, 0.01);
+    } else if (kind === 'bell_bad') {
+      tone(220, 0.18, 'sawtooth', 0.12, 0);
+      tone(165, 0.24, 'sawtooth', 0.12, 0.12);
+    } else if (kind === 'win') {
+      tone(523.25, 0.14, 'triangle', 0.16, 0);
+      tone(659.25, 0.14, 'triangle', 0.16, 0.11);
+      tone(783.99, 0.14, 'triangle', 0.16, 0.22);
+      tone(1046.5, 0.45, 'triangle', 0.2, 0.33);
+    }
+  } catch {}
+}
+
+
+let hgOrgelTimer = null;
+let hgOrgelStep = 0;
+let hgWasMusicPlaying = false;
+const HG_ORGEL_NOTES = [
+  523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 587.33,
+  523.25, 659.25, 783.99, 880.0,  783.99, 659.25, 587.33, 523.25,
+];
+function startHgOrgel() {
+  if (hgOrgelTimer) return;
+  try {
+    if (typeof audio !== 'undefined' && audio && !audio.paused) {
+      hgWasMusicPlaying = true;
+      audio.pause();
+    } else {
+      hgWasMusicPlaying = !!(typeof musicOn !== 'undefined' && musicOn);
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!hgAudioCtx) hgAudioCtx = new AC();
+    if (hgAudioCtx.state === 'suspended') hgAudioCtx.resume();
+    hgOrgelStep = 0;
+    const playOne = () => {
+      try {
+        if (!hgAudioCtx) return;
+        const f = HG_ORGEL_NOTES[hgOrgelStep % HG_ORGEL_NOTES.length];
+        hgOrgelStep++;
+        const now = hgAudioCtx.currentTime;
+        const o = hgAudioCtx.createOscillator();
+        const o2 = hgAudioCtx.createOscillator();
+        const g = hgAudioCtx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now);
+        o2.type = 'triangle'; o2.frequency.setValueAtTime(f * 2, now);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 0.55);
+        o.connect(g); o2.connect(g); g.connect(hgAudioCtx.destination);
+        o.start(now); o2.start(now); o.stop(now + 0.58); o2.stop(now + 0.58);
+      } catch {}
+    };
+    playOne();
+    hgOrgelTimer = setInterval(playOne, 430);
+  } catch {}
+}
+function stopHgOrgel() {
+  if (hgOrgelTimer) { clearInterval(hgOrgelTimer); hgOrgelTimer = null; }
+  if (hgWasMusicPlaying && typeof musicOn !== 'undefined' && musicOn && typeof audio !== 'undefined' && audio) {
+    audio.play().catch(() => {});
+  }
+  hgWasMusicPlaying = false;
+}
+
+function makeEmptyHgRoom() {
+  return {
+    queue: [],
+    active: false,
+    hostId: null,
+    players: [],
+    turnIdx: 0,
+    bellLock: false,
+    msg: '같은 과일 딱 5개일 때 종을 치세요!',
+    botTurnTimer: null,
+    botBellTimer: null,
+  };
+}
+
+const hg = {
+  myRoom: null, // 1 or 2
+  rooms: { 1: makeEmptyHgRoom(), 2: makeEmptyHgRoom() },
+};
+
+function getMyHgRoom() {
+  return hg.myRoom ? hg.rooms[hg.myRoom] : null;
+}
+
+function makeHgDeck() {
+  const deck = [];
+  const counts = [1,1,1,1,1, 2,2,2, 3,3,3, 4,4, 5];
+  for (const f of HG_FRUITS) {
+    for (const c of counts) deck.push({ f: f.key, icon: f.icon, name: f.name, c });
+  }
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function renderHgRoomList() {
+  if (!hgRlist) return;
+  hgRlist.innerHTML = [1, 2].map((rno) => {
+    const rm = hg.rooms[rno];
+    const cnt = rm.active ? rm.players.length : rm.queue.length;
+    const status = rm.active ? '게임 중' : (cnt >= 4 ? '만원' : '대기 중');
+    const disabled = rm.active || cnt >= 4;
+    return `<div class="hg-rrow">
+      <div>
+        <div style="font-size:15px;font-weight:700;color:#fef3c7;">${rno}번 테이블</div>
+        <div style="font-size:12px;color:#bae6fd;">${cnt}/4명 · ${status}</div>
+      </div>
+      <button class="hg-rjoin" data-room="${rno}" ${disabled ? 'disabled' : ''}>${rm.active ? '진행중' : '입장하기'}</button>
+    </div>`;
+  }).join('');
+  hgRlist.querySelectorAll('.hg-rjoin').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const rno = Number(btn.getAttribute('data-room'));
+      enterHalliRoom(rno);
+    });
+  });
+}
+
+function renderHgPill() {
+  if (!hgPill) return;
+  const rm = getMyHgRoom();
+  const show = state.inCabin && !!rm && !rm.active;
+  hgPill.classList.toggle('on', show);
+  if (!show) return;
+  const n = rm.queue.length;
+  if (hgPillTxt) hgPillTxt.textContent = `🔔 ${hg.myRoom}번 테이블 대기 중 (${n}/4명)`;
+  if (hgPillStart) hgPillStart.style.display = n >= 2 ? '' : 'none';
+}
+
+function joinHalliQueue() {
+  if (!state.inCabin) return;
+  const rm = getMyHgRoom();
+  if (rm && rm.active) { if (hgModal) hgModal.classList.add('on'); return; }
+  if (rm) { leaveHalliQueue(); return; }
+  renderHgRoomList();
+  if (hgRoomModal) hgRoomModal.classList.add('on');
+}
+
+function enterHalliRoom(rno) {
+  const rm = hg.rooms[rno];
+  if (!rm || rm.active || rm.queue.length >= 4) return;
+  if (hgRoomModal) hgRoomModal.classList.remove('on');
+  hg.myRoom = rno;
+  if (!rm.queue.some((x) => x.id === myId)) {
+    rm.queue.push({ id: myId, nick: myNick, isBot: false });
+  }
+// 본섭: 봇 없이 실제 유저끼리만 참여 (2~4명)
+  broadcast('hg_join', { room: rno, id: myId, nick: myNick });
+  renderHgPill();
+  toast(`🔔 ${rno}번 테이블 대기 중! (${rm.queue.length}/4명 · 2명 이상 모이면 시작할 수 있어요)`, 2600);
+}
+
+function leaveHalliQueue() {
+  const rno = hg.myRoom;
+  const rm = getMyHgRoom();
+  hg.myRoom = null;
+  if (rm) {
+    rm.active = false;
+    clearTimeout(rm.botTurnTimer);
+    clearTimeout(rm.botBellTimer);
+    rm.queue = rm.queue.filter((x) => x.id !== myId);
+    if (rm.queue.every((x) => x.isBot)) rm.queue = [];
+    broadcast('hg_leave', { room: rno, id: myId });
+  }
+  if (hgModal) hgModal.classList.remove('on');
+  stopHgOrgel();
+  renderHgPill();
+  renderHgRoomList();
+}
+
+function startHalliGame() {
+  const rno = hg.myRoom;
+  const rm = getMyHgRoom();
+  if (!rm || rm.queue.length < 2) return;
+  const deck = makeHgDeck();
+  const list = rm.queue.slice(0, 4);
+  const players = list.map((u) => ({ id: u.id, nick: u.nick, isBot: !!u.isBot, deck: [], open: [], out: false }));
+  deck.forEach((card, i) => players[i % players.length].deck.push(card));
+  rm.active = true;
+  rm.hostId = myId;
+  rm.players = players;
+  rm.turnIdx = 0;
+  rm.bellLock = false;
+  rm.msg = '게임 시작! 자기 차례에 카드를 뒤집으세요.';
+  if (hgTitle) hgTitle.textContent = `🔔 ${rno}번 테이블 · 할리갈리`;
+  if (hgModal) hgModal.classList.add('on');
+  startHgOrgel();
+  renderHgPill();
+  renderHgBoard();
+  broadcastHgState(rno);
+  scheduleHgBotAction(rno);
+}
+
+function broadcastHgState(rno) {
+  const rm = hg.rooms[rno];
+  if (!rm || rm.hostId !== myId) return;
+  broadcast('hg_state', {
+    room: rno,
+    hostId: rm.hostId,
+    players: rm.players,
+    turnIdx: rm.turnIdx,
+    msg: rm.msg,
+    active: rm.active,
+  });
+}
+
+function renderCardHtml(card) {
+  if (!card) return '';
+  return Array(card.c).fill(`<span>${card.icon}</span>`).join('');
+}
+
+function getHgFiveMatch(rm) {
+  const sums = { s: 0, b: 0, l: 0, p: 0 };
+  for (const pl of rm.players) {
+    if (pl.out || !pl.open.length) continue;
+    const top = pl.open[pl.open.length - 1];
+    sums[top.f] = (sums[top.f] || 0) + top.c;
+  }
+  for (const f of HG_FRUITS) {
+    if (sums[f.key] === 5) return f;
+  }
+  return null;
+}
+
+function renderHgBoard() {
+  const rm = getMyHgRoom();
+  if (!hgModal || !rm) return;
+  if (hgTitle) hgTitle.textContent = `🔔 ${hg.myRoom}번 테이블 · 할리갈리`;
+  if (hgMsgEl) hgMsgEl.textContent = rm.msg;
+  const myIdx = rm.players.findIndex((p) => p.id === myId);
+  const me = myIdx >= 0 ? rm.players[myIdx] : null;
+  const othersSeat = rm.players.filter((p) => p.id !== myId);
+  if (hgSeatsEl) {
+    hgSeatsEl.innerHTML = othersSeat.map((p) => {
+      const idx = rm.players.indexOf(p);
+      const isTurn = rm.active && idx === rm.turnIdx && !p.out;
+      const top = p.open.length ? p.open[p.open.length - 1] : null;
+      return `<div class="hg-seat ${isTurn ? 'turn' : ''} ${p.out ? 'out' : ''}">
+        <div class="hg-sname">${p.nick}</div>
+        <div class="hg-card ${top ? '' : 'empty'}">${top ? renderCardHtml(top) : '?'}</div>
+        <div class="hg-scnt">${p.out ? '탈락' : `남은 ${p.deck.length}장`}</div>
+      </div>`;
+    }).join('');
+  }
+  if (me) {
+    const isMyTurn = rm.active && myIdx === rm.turnIdx && !me.out;
+    const top = me.open.length ? me.open[me.open.length - 1] : null;
+    if (hgMeEl) hgMeEl.className = `hg-me ${isMyTurn ? 'turn' : ''} ${me.out ? 'out' : ''}`;
+    if (hgMyNameEl) hgMyNameEl.textContent = isMyTurn ? `${me.nick} · 내 차례!` : me.nick;
+    if (hgMyCntEl) hgMyCntEl.textContent = me.out ? '탈락!' : `남은 카드 ${me.deck.length}장`;
+    if (hgMyCardEl) {
+      hgMyCardEl.className = `hg-card ${top ? '' : 'empty'}`;
+      hgMyCardEl.innerHTML = top ? renderCardHtml(top) : '?';
+    }
+    if (hgFlipBtn) hgFlipBtn.disabled = !isMyTurn;
+  }
+}
+
+function advanceHgTurn(rm) {
+  const n = rm.players.length;
+  for (let step = 1; step <= n; step++) {
+    const nxt = (rm.turnIdx + step) % n;
+    const pl = rm.players[nxt];
+    if (!pl.out && pl.deck.length > 0) {
+      rm.turnIdx = nxt;
+      return;
+    }
+  }
+  for (const pl of rm.players) {
+    if (!pl.out && pl.deck.length === 0 && pl.open.length > 0) {
+      pl.deck = pl.open.splice(0).reverse();
+    }
+  }
+  for (let step = 1; step <= n; step++) {
+    const nxt = (rm.turnIdx + step) % n;
+    if (!rm.players[nxt].out && rm.players[nxt].deck.length > 0) {
+      rm.turnIdx = nxt;
+      return;
+    }
+  }
+}
+
+function checkHgEliminationAndWin(rno) {
+  const rm = hg.rooms[rno];
+  for (const pl of rm.players) {
+    if (!pl.out && pl.deck.length === 0 && pl.open.length === 0) {
+      pl.out = true;
+    }
+  }
+  const alive = rm.players.filter((p) => !p.out);
+  if (alive.length <= 1) {
+    rm.active = false;
+    clearTimeout(rm.botTurnTimer);
+    clearTimeout(rm.botBellTimer);
+    const winName = alive[0] ? alive[0].nick : '무승부';
+    rm.msg = `🏆 ${winName}님 우승! (나가기 후 다시 시작할 수 있어요)`;
+    toast(`🏆 [${rno}번 테이블] 할리갈리 우승! ${winName}님이 최종 우승했어요! 🎉`, 4800);
+    playHgSfx('win');
+    broadcast('hg_win', { room: rno, winner: winName });
+    if (hg.myRoom === rno) renderHgBoard();
+    broadcastHgState(rno);
+    return true;
+  }
+  return false;
+}
+
+function doHgFlip(rno, actorId) {
+  const rm = hg.rooms[rno];
+  if (!rm || !rm.active) return;
+  const cur = rm.players[rm.turnIdx];
+  if (!cur || cur.id !== actorId || cur.out) return;
+  if (cur.deck.length === 0 && cur.open.length > 0) {
+    cur.deck = cur.open.splice(0).reverse();
+  }
+  if (cur.deck.length > 0) {
+    const card = cur.deck.pop();
+    cur.open.push(card);
+    rm.msg = `${cur.nick}님이 ${card.icon}×${card.c} 카드를 뒤집었어요!`;
+    if (hg.myRoom === rno) playHgSfx('flip');
+  }
+  advanceHgTurn(rm);
+  if (hg.myRoom === rno) renderHgBoard();
+  broadcastHgState(rno);
+  scheduleHgBotAction(rno);
+}
+
+function doHgBell(rno, ringerId) {
+  const rm = hg.rooms[rno];
+  if (!rm || !rm.active || rm.bellLock) return;
+  const ringer = rm.players.find((p) => p.id === ringerId);
+  if (!ringer || ringer.out) return;
+  rm.bellLock = true;
+  clearTimeout(rm.botTurnTimer);
+  clearTimeout(rm.botBellTimer);
+  const match = getHgFiveMatch(rm);
+  if (match) {
+    let won = 0;
+    for (const pl of rm.players) {
+      if (pl.open.length) {
+        won += pl.open.length;
+        ringer.deck.unshift(...pl.open.splice(0));
+      }
+    }
+    rm.msg = `🔔 ${ringer.nick}님이 [${match.name} 5개] 성공! 카드 ${won}장 획득!`;
+    if (hg.myRoom === rno) playHgSfx('bell_ok');
+    rm.turnIdx = rm.players.indexOf(ringer);
+  } else {
+    const othersAlive = rm.players.filter((p) => !p.out && p.id !== ringer.id);
+    let lost = 0;
+    for (const o of othersAlive) {
+      if (ringer.deck.length === 0 && ringer.open.length > 0) {
+        ringer.deck = ringer.open.splice(0).reverse();
+      }
+      if (ringer.deck.length > 0) {
+        o.deck.unshift(ringer.deck.pop());
+        lost++;
+      }
+    }
+    rm.msg = `❌ ${ringer.nick}님 땡! 5개가 아니어서 ${lost}장 패널티!`;
+    if (hg.myRoom === rno) playHgSfx('bell_bad');
+  }
+  setTimeout(() => { rm.bellLock = false; }, 600);
+  if (!checkHgEliminationAndWin(rno)) {
+    if (rm.players[rm.turnIdx] && rm.players[rm.turnIdx].out) advanceHgTurn(rm);
+    if (hg.myRoom === rno) renderHgBoard();
+    broadcastHgState(rno);
+    scheduleHgBotAction(rno);
+  }
+}
+
+function scheduleHgBotAction(rno) {
+  const rm = hg.rooms[rno];
+  if (!rm) return;
+  clearTimeout(rm.botTurnTimer);
+  clearTimeout(rm.botBellTimer);
+  if (!rm.active || rm.hostId !== myId) return;
+  const match = getHgFiveMatch(rm);
+  if (match) {
+    const botsAlive = rm.players.filter((p) => p.isBot && !p.out);
+    if (botsAlive.length) {
+      const bot = botsAlive[Math.floor(Math.random() * botsAlive.length)];
+      rm.botBellTimer = setTimeout(() => {
+        if (rm.active && getHgFiveMatch(rm)) doHgBell(rno, bot.id);
+      }, 1500 + Math.random() * 1100);
+    }
+  }
+  const cur = rm.players[rm.turnIdx];
+  if (cur && cur.isBot && !cur.out) {
+    rm.botTurnTimer = setTimeout(() => {
+      if (rm.active && rm.players[rm.turnIdx] === cur) doHgFlip(rno, cur.id);
+    }, 1050);
+  }
+}
+
+function handleHgBroadcast(ev, p) {
+  if (!p) return;
+  const rno = p.room === 2 ? 2 : 1;
+  const rm = hg.rooms[rno];
+  if (!rm) return;
+  if (ev === 'hg_join' && p.id !== myId) {
+    if (!rm.queue.some((x) => x.id === p.id) && rm.queue.length < 4) {
+      const botIdx = rm.queue.findIndex((x) => x.isBot);
+      if (botIdx >= 0) rm.queue.splice(botIdx, 1);
+      rm.queue.push({ id: p.id, nick: p.nick || '밤비즈', isBot: false });
+      renderHgPill();
+      renderHgRoomList();
+    }
+  } else if (ev === 'hg_leave') {
+    rm.queue = rm.queue.filter((x) => x.id !== p.id);
+    renderHgPill();
+    renderHgRoomList();
+  } else if (ev === 'hg_state' && p.hostId !== myId) {
+    rm.hostId = p.hostId;
+    rm.players = p.players || [];
+    rm.turnIdx = p.turnIdx || 0;
+    rm.msg = p.msg || '';
+    rm.active = !!p.active;
+    if (hg.myRoom === rno && hgModal) {
+      hgModal.classList.add('on');
+      startHgOrgel();
+      renderHgBoard();
+    }
+    renderHgPill();
+    renderHgRoomList();
+  } else if (ev === 'hg_win') {
+    toast(`🏆 [${rno}번 테이블] 할리갈리 우승! ${p.winner || '밤비즈'}님이 최종 우승했어요! 🎉`, 4800);
+    playHgSfx('win');
+  } else if (ev === 'hg_flip' && rm.hostId === myId) {
+    doHgFlip(rno, p.id);
+  } else if (ev === 'hg_bell' && rm.hostId === myId) {
+    doHgBell(rno, p.id);
+  }
+}
+
+if (hgRoomClose) hgRoomClose.addEventListener('click', (e) => { e.stopPropagation(); if (hgRoomModal) hgRoomModal.classList.remove('on'); });
+if (hgPillStart) hgPillStart.addEventListener('click', (e) => { e.stopPropagation(); startHalliGame(); });
+if (hgPillLeave) hgPillLeave.addEventListener('click', (e) => { e.stopPropagation(); leaveHalliQueue(); });
+if (hgClose) hgClose.addEventListener('click', (e) => { e.stopPropagation(); leaveHalliQueue(); });
+if (hgFlipBtn) hgFlipBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const rno = hg.myRoom;
+  const rm = getMyHgRoom();
+  if (!rm) return;
+  if (rm.hostId === myId) doHgFlip(rno, myId);
+  else broadcast('hg_flip', { room: rno, id: myId });
+});
+if (hgBellBtn) hgBellBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const rno = hg.myRoom;
+  const rm = getMyHgRoom();
+  if (!rm) return;
+  if (rm.hostId === myId) doHgBell(rno, myId);
+  else broadcast('hg_bell', { room: rno, id: myId });
+});
