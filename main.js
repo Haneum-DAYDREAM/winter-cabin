@@ -5480,7 +5480,7 @@ if (dk.active) {
     btnSnow.classList.toggle('cool', state.throwCooldown > 0.02);
   }
 
-  renderer.render(scene, camera);
+  if (!hgModal || !hgModal.classList.contains('on')) renderer.render(scene, camera);
   } catch (loopErr) {
     window.__wcLoopErr = (loopErr && loopErr.stack) || String(loopErr);
     try { renderer.render(scene, camera); } catch {}
