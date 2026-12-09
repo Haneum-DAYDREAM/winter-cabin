@@ -4276,10 +4276,10 @@ function createSticker(data) {
       return t;
     }
     const stickerMats = {};
-    const stickerGeo = new THREE.PlaneGeometry(0.3, 0.3);
-    const COLS = 9, ROWS = 10;
-    const colStepX = 1.7 / COLS, rowStepY = 3.35 / ROWS;
-    const areaTopY = 0.72;   // 판 중앙 기준 스티커 영역 위쪽
+    const stickerGeo = new THREE.PlaneGeometry(0.24, 0.24);
+    const COLS = 8, ROWS = 11;
+    const colStepX = 2.0 / COLS, rowStepY = 0.268;
+    const areaTopY = 0.3;   // 판 중앙 기준 스티커 영역 위쪽 (득표수 글자 아래부터)
     const colCenterX = (i) => -BOARD_W / 2 + (BOARD_W / 5) * (i + 0.5);
     function renderStickers(counts) {
       while (stickerLayer.children.length) stickerLayer.remove(stickerLayer.children[0]);
@@ -4290,7 +4290,7 @@ function createSticker(data) {
         for (let k = 0; k < n; k++) {
           const cc = k % COLS, rr = Math.floor(k / COLS);
           const st = new THREE.Mesh(stickerGeo, stickerMats[op.key]);
-          st.position.set(cx - 0.85 + cc * colStepX + colStepX * 0.5, areaTopY - rr * rowStepY - rowStepY * 0.5, 0);
+          st.position.set(cx - 1.0 + cc * colStepX + colStepX * 0.5, areaTopY - rr * rowStepY - rowStepY * 0.5, 0);
           st.rotation.z = ((k * 37) % 13 - 6) * 0.05;
           stickerLayer.add(st);
         }
