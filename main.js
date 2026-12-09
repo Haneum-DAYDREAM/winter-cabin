@@ -7556,14 +7556,14 @@ function playHgSfx(kind) {
     }
     if (hgAudioCtx.state === 'suspended') hgAudioCtx.resume().catch(() => {});
     const now = hgAudioCtx.currentTime;
-    const tone = (freq, dur, type = 'sine', vol = 0.16, delay = 0) => {
+    const tone = (freq, dur, type = 'sine', vol = 0.28, delay = 0) => {
       const o = hgAudioCtx.createOscillator();
       const g = hgAudioCtx.createGain();
       o.type = type;
       o.frequency.setValueAtTime(freq, now + delay);
       g.gain.setValueAtTime(vol, now + delay);
       g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
-      o.connect(g); g.connect(hgAudioCtx.destination);
+      o.connect(g); g.connect(typeof sfxBusOf === 'function' ? sfxBusOf(hgAudioCtx) : hgAudioCtx.destination);
       o.start(now + delay); o.stop(now + delay + dur);
     };
     if (kind === 'flip') {
@@ -7619,9 +7619,9 @@ function startHgOrgel() {
         const g = hgAudioCtx.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(f, now);
         o2.type = 'triangle'; o2.frequency.setValueAtTime(f * 2, now);
-        g.gain.setValueAtTime(0.22, now);
+        g.gain.setValueAtTime(0.26, now);
         g.gain.exponentialRampToValueAtTime(0.0008, now + 0.55);
-        o.connect(g); o2.connect(g); g.connect(hgAudioCtx.destination);
+        o.connect(g); o2.connect(g); g.connect(typeof sfxBusOf === 'function' ? sfxBusOf(hgAudioCtx) : hgAudioCtx.destination);
         o.start(now); o2.start(now); o.stop(now + 0.58); o2.stop(now + 0.58);
       } catch {}
     };
