@@ -4836,7 +4836,7 @@ function updateTestGhosts(dt, elapsed) {
     const a = others.get(g.id);
     if (!a) return;
     a.last = performance.now();
-    if (th.active && th.phase === 'hide' && th.taggerId === g.id) {
+    if (th.active && th.phase === 'hide' && th.seekerId === g.id) {
       if (th.phaseEndsAt - now <= 56000) {
         const spot = pickAutoHideSpot();
         thPlaceBox(spot.x, spot.y, spot.z, spot.inCabin, true);
@@ -7367,7 +7367,7 @@ const th = {
   phaseEndsAt: 0,
   seekerId: '',
   seekerNick: '',
-  optedOut: false,
+  optedOut: localStorage.getItem('wc_th_optout') === '1',
   hintShown: false,
   timedOut: false,
   pendingGoldWins: 0,
@@ -7539,9 +7539,23 @@ function renderThHud() {
     }
     return;
   }
+  if (th.optedOut) {
+    thHud.classList.toggle('on', hasGold);
+    if (hasGold) {
+      const rem = Math.ceil((goldSnowUntil - Date.now()) / 1000);
+      thRoundEl.textContent = '✨ 우승 보상';
+      thStatusEl.textContent = '황금 눈덩이 적용 중';
+      thTimerEl.textContent = formatThClock(rem);
+      thSubEl.textContent = '';
+      thSubEl.className = 'th-sub';
+      thPlaceBtn.style.display = 'none';
+      thOptBtn.style.display = 'none';
+    }
+    return;
+  }
   thHud.classList.add('on');
   thOptBtn.style.display = '';
-  thOptBtn.textContent = th.optedOut ? '참여하기' : '쉬기';
+  thOptBtn.textContent = '쉬기';
   thRoundEl.textContent = `🎁 ${th.round}/${th.maxRounds}판`;
   const remSec = Math.max(0, (th.phaseEndsAt - Date.now()) / 1000);
   thTimerEl.textContent = formatThClock(remSec);
@@ -7816,12 +7830,29 @@ function updateTreasureHunt(dt, elapsed) {
   renderThHud();
 }
 
-if (btnTreasure) btnTreasure.addEventListener('click', (e) => { e.stopPropagation(); startTreasureHuntGame(); });
+if (btnTreasure) btnTreasure.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (th.optedOut) {
+    th.optedOut = false;
+    localStorage.removeItem('wc_th_optout');
+    thOptOutIds.delete(myId);
+    broadcast('th_opt', { id: myId, out: false });
+    toast('선물상자 숨바꼭질에 다시 참여해요!', 2200);
+    renderThHud();
+    return;
+  }
+  startTreasureHuntGame();
+});
 if (thPlaceBtn) thPlaceBtn.addEventListener('click', (e) => { e.stopPropagation(); placeMyTreasureHere(); });
 if (thOptBtn) thOptBtn.addEventListener('click', (e) => {
   e.stopPropagation();
-  th.optedOut = !th.optedOut;
-  broadcast('th_opt', { id: myId, out: th.optedOut });
-  toast(th.optedOut ? '이번 게임은 쉬고 구경할게요! (술래 제외)' : '다시 보물찾기에 참여해요!', 2200);
+  th.optedOut = true;
+  localStorage.setItem('wc_th_optout', '1');
+  thOptOutIds.add(myId);
+  broadcast('th_opt', { id: myId, out: true });
+  if (th.active && th.seekerId === myId && resolveThHost() === myId) {
+    startThRound(th.round);
+  }
+  toast('쉬기 모드! 다시 참여하려면 상단 🎁 버튼을 눌러주세요.', 2500);
   renderThHud();
 });
