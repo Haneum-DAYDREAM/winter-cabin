@@ -6819,7 +6819,10 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       }
     }
     const candidates = [];
-    for (let i = 0; i < CABIN_PHOTOS.length; i++) if (!used.has(i)) candidates.push(i);
+    for (let i = 0; i < CABIN_PHOTOS.length; i++) if (!used.has(i)) {
+      const w = (CABIN_PHOTOS[i] && String(CABIN_PHOTOS[i].src || '').includes('solo_099')) ? 7 : 1;
+      for (let k = 0; k < w; k++) candidates.push(i);
+    }
     const nextIdx = candidates.length
       ? candidates[Math.floor(Math.random() * candidates.length)]
       : (curIdx + 1) % CABIN_PHOTOS.length;
