@@ -4364,7 +4364,7 @@ function updateContextUI() {
       else {
         ctxCabin.classList.add('show');
         ctxCabin.querySelector('.emo').textContent = nextCab === 'exit' ? '🌲' : '🚪';
-        ctxCabin.querySelector('.lbl').textContent = nextCab === 'exit' ? '광장으로 나가기' : '오두막 들어가기 (E)';
+        ctxCabin.querySelector('.lbl').textContent = nextCab === 'exit' ? '나가기' : '들어가기';
       }
     }
   }
