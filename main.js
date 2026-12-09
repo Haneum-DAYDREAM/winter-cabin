@@ -7671,7 +7671,7 @@ function renderHgRoomList() {
   if (!hgRlist) return;
   hgRlist.innerHTML = [1, 2].map((rno) => {
     const rm = hg.rooms[rno];
-    const cnt = rm.active ? rm.players.length : rm.queue.length;
+    const cnt = rm.active ? rm.players.length : (rm.finished ? 0 : rm.queue.length);
     const status = rm.active ? '게임 중' : (cnt >= 4 ? '만원' : '대기 중');
     const disabled = rm.active || cnt >= 4;
     return `<div class="hg-rrow">
@@ -7717,7 +7717,14 @@ function joinHalliQueue() {
 
 function enterHalliRoom(rno) {
   const rm = hg.rooms[rno];
-  if (!rm || rm.active || rm.queue.length >= 4) return;
+  if (!rm || rm.active) return;
+  if (rm.finished) {
+    rm.finished = false;
+    rm.players = [];
+    rm.queue = [];
+    rm.readyIds = [];
+  }
+  if (rm.queue.length >= 4) return;
   if (hgRoomModal) hgRoomModal.classList.remove('on');
   hg.myRoom = rno;
   rm.finished = false;
@@ -8015,6 +8022,8 @@ function checkHgEliminationAndWin(rno) {
   if (alive.length <= 1) {
     rm.active = false;
     rm.finished = true;
+    rm.queue = [];
+    rm.readyIds = [];
     clearTimeout(rm.turnTimer);
     const winName = alive[0] ? alive[0].nick : '무승부';
     rm.msg = `🏆 ${winName}님 우승! (나가기 후 다시 시작할 수 있어요)`;
