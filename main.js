@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208fo';
+} from './world.js?v=20261208fp';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208fo';
+} from './characters.js?v=20261208fp';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4329,6 +4329,7 @@ function updatePlayer(dt, t) {
     if (onStage && dance.t >= 0) {
       if (!dance.stageAuto) {
         dance.stageAuto = true;
+        state._discoUntil = Date.now() + 5000;
         if (!state._discoAudio) {
           state._discoAudio = new Audio('https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/49/2d/44/492d441e-f0ce-5c3a-dcc6-3a892d2600f2/mzaf_2765278844043228646.plus.aac.p.m4a');
           state._discoAudio.volume = 0.55;
@@ -4347,6 +4348,8 @@ function updatePlayer(dt, t) {
           if (state._discoWasPlaying && musicOn && bgmAudio) bgmAudio.play().catch(() => {});
         }, 5000);
       }
+      /* 타이머가 늦게 돌아도 5초가 지나면 확실히 멈추게 (게임 시간이 느려져도 디스코가 계속되지 않도록) */
+      if (dance.stageAuto && state._discoUntil && Date.now() > state._discoUntil) stopDance();
       player.targetYaw += dt * 4.5;
       if (player.jumpY <= 0.01 && Math.random() < 0.075) {
         player.vy = 5.4;
