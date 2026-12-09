@@ -87,13 +87,13 @@ function hasProfanity(text) {
   return false;
 }
 let adminBannerTimer = null;
-function showAdminBanner(text) {
+function showAdminBanner(text, ms = 6000, raw = false) {
   const el = document.getElementById('admin-banner');
-  if (!el) { toast(`📢 [공지] ${text}`, 5800); return; }
-  el.textContent = `📢 [공지] ${text}`;
+  if (!el) { toast(raw ? text : `📢 [공지] ${text}`, ms); return; }
+  el.textContent = raw ? text : `📢 [공지] ${text}`;
   el.classList.add('on');
   clearTimeout(adminBannerTimer);
-  adminBannerTimer = setTimeout(() => el.classList.remove('on'), 6000);
+  adminBannerTimer = setTimeout(() => el.classList.remove('on'), ms);
 }
 const isAdminUser = (() => {
   try {
@@ -5186,6 +5186,11 @@ function startTree() {
   if (state.started) return;
   state.started = true;
   state.intro = false;
+  setTimeout(() => {
+    if (typeof showAdminBanner === 'function') {
+      showAdminBanner('📢 새 기능 안내\n1. 채팅창을 꾹 누르면 위치를 이동할 수 있어요\n2. 오두막 안에서 할리갈리 게임을 즐겨보세요 🔔', 5500, true);
+    }
+  }, 700);
   window.__wcPendingEnter = false;
   const n = (introNick && introNick.value ? introNick.value : '').trim().replace(/\s+/g, ' ').slice(0, 12);
   if (n) myNick = n;
