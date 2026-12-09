@@ -1272,10 +1272,7 @@ function stopDance() {
   }
   if (state._wannaAudio) {
     state._wannaAudio.pause();
-    if (audio) {
-      audio.volume = state._wannaPrevVol != null ? state._wannaPrevVol : 0.45;
-      if (state._wannaWasPlaying && musicOn && audio.paused) audio.play().catch(() => {});
-    }
+    if (state._wannaWasPlaying && musicOn && audio) audio.play().catch(() => {});
     state._wannaWasPlaying = false;
   }
   dance.cd = 0.4;
@@ -1302,10 +1299,7 @@ function doDance(silent = false) {
         state._wannaAudio.volume = 0.65;
       }
       state._wannaWasPlaying = !!musicOn;
-      if (audio) {
-        if (state._wannaPrevVol == null) state._wannaPrevVol = audio.volume || 0.45;
-        audio.volume = 0;
-      }
+      if (musicOn && audio) audio.pause();
       state._wannaAudio.currentTime = 0;
       state._wannaAudio.play().catch(() => {});
     } else {
