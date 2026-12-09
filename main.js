@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208gi';
+} from './world.js?v=20261208gj';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208gi';
+} from './characters.js?v=20261208gj';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -2393,6 +2393,10 @@ async function loadRoomStateRemote() {
       if (r.id.startsWith('room_tree_')) {
         const ti = parseInt(r.id.slice('room_tree_'.length), 10);
         if (!isNaN(ti)) applyRoomTreeColor(ti, r.scarf);
+      } else if (r.id === 'room_fire') {
+        const on = Number(r.x) === 1;
+        world.roomFireOn = on;
+        if (world.roomFlame) world.roomFlame.visible = on;
       } else if (r.id.startsWith('room_frame_')) {
         const fi = parseInt(r.id.slice('room_frame_'.length), 10);
         if (!isNaN(fi) && typeof window.__applyRoomFrameByIdx === 'function') {
@@ -3548,6 +3552,10 @@ function handleRt(msg) {
       applyRoomTreeColor(p.treeIdx, p.colorIdx);
     } else if (ev === 'snow_angel' && p.id !== myId) {
       spawnSnowAngelDecal(p.x, p.z, p.yaw);
+    } else if (ev === 'room_fire' && typeof p.on === 'boolean') {
+      world.roomFireOn = p.on;
+      if (world.roomFlame) world.roomFlame.visible = p.on;
+      if (ctxRoomFire) ctxRoomFire._lastMode = null;
     } else if (ev === 'room_frame' && typeof p.frameIdx === 'number') {
       if (typeof window.__applyRoomFrameByIdx === 'function') {
         window.__applyRoomFrameByIdx(p.frameIdx, p.photoIdx);
@@ -4092,6 +4100,8 @@ function updateContextUI() {
       if (!state.inCabin) return;
       world.roomFireOn = !world.roomFireOn;
       if (world.roomFlame) world.roomFlame.visible = world.roomFireOn;
+      saveRoomStateRemote('room_fire', 'room_fire', world.roomFireOn ? 1 : 0);
+      broadcast('room_fire', { on: world.roomFireOn });
       toast(world.roomFireOn ? '🔥 벽난로에 따뜻한 불이 켜졌어요!' : '벽난로 불을 껐어요');
       updateContextUI();
     });
