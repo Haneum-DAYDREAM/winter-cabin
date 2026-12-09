@@ -4479,7 +4479,7 @@ function updatePlayer(dt, t) {
   if (player.moving) {
     mx /= ml; mz /= ml;
     player.targetYaw = Math.atan2(mx, mz);
-    player.speed = lerp(player.speed, (state.inCabin ? 6.0 : 4.8) * mag * boost, 1 - Math.exp(-10 * dt));
+    player.speed = lerp(player.speed, (state.inCabin ? 4.8 : 3.85) * mag * boost, 1 - Math.exp(-10 * dt));
     player.pos.x += mx * player.speed * dt;
     player.pos.z += mz * player.speed * dt;
     // 발걸음 소리 — 걷는 속도에 맞춰 사각사각
