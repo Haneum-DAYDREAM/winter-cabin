@@ -2367,9 +2367,7 @@ function createSticker(data) {
       fl.position.set(cx, 1.04 + ch + 0.06, cz);
       room.add(fl);
     }
-    const tblCandleLight = new THREE.PointLight(0xffbe66, 8, 7.5, 1.6);
-    tblCandleLight.position.set(0, 1.65, 0.2);
-    room.add(tblCandleLight);
+
     // 도자기 티팟 (리스 옆) + 8인분 머그컵·받침접시
     const teapot = new THREE.Group();
     teapot.position.set(0.68, 1.0, 0.42);

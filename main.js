@@ -4220,7 +4220,13 @@ function updatePlayer(dt, t) {
   player.moving = ml > 0.06;
   if (player.moving && state.roomPose) {
     const wasPiano = state.roomPose === 'piano';
-    state.roomPose = null; deer.root.rotation.x = 0; deer.root.scale.set(1, 1, 1);
+    state.roomPose = null;
+    if (state._prePosePos) {
+      player.pos.set(state._prePosePos.x, world.roomOriginY + 0.04, state._prePosePos.z);
+      state._prePosePos = null;
+    }
+    player.baseY = world.roomOriginY + 0.04;
+    deer.root.rotation.x = 0; deer.root.scale.set(1, 1, 1);
     if (wasPiano && state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
         if (wasPiano && state._prevBgm) {
       const prev = state._prevBgm; state._prevBgm = null;
@@ -6006,10 +6012,12 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   }
 
   if (world.cabinRoom) world.cabinRoom.visible = false;
+    renderer.shadowMap.enabled = true;
   function enterCabin() {
     if (!world.roomOriginY) return;
     state.inCabin = true;
     if (world.cabinRoom) world.cabinRoom.visible = true;
+    renderer.shadowMap.enabled = false;
     player.pos.set(0, world.roomOriginY + 0.04, 7.5);
     player.baseY = world.roomOriginY + 0.04;
     player.yaw = Math.PI;
