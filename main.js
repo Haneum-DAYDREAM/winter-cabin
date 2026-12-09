@@ -4403,6 +4403,7 @@ function handlePoseTap(e) {
         player.targetYaw = player.yaw;
         if (state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
         frameRoomPose('piano');
+        if (typeof ensureSfx === 'function') ensureSfx();
         startPianoRoomEffect(myNick);
         broadcast('piano_play', { id: myId, nick: myNick, active: true });
         toast('🎹 피아노 의자에 앉았어요! 오두막에 오르골이 울려요 🎶');
@@ -7545,10 +7546,15 @@ setInterval(() => {
 let hgAudioCtx = null;
 function playHgSfx(kind) {
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!hgAudioCtx) hgAudioCtx = new AC();
-    if (hgAudioCtx.state === 'suspended') hgAudioCtx.resume().then(() => { try { playOne(); } catch {} }).catch(() => {});
+    const sharedCtx = (typeof ensureSfx === 'function') ? ensureSfx() : null;
+    if (sharedCtx) {
+      hgAudioCtx = sharedCtx;
+    } else {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!hgAudioCtx) hgAudioCtx = new AC();
+    }
+    if (hgAudioCtx.state === 'suspended') hgAudioCtx.resume().catch(() => {});
     const now = hgAudioCtx.currentTime;
     const tone = (freq, dur, type = 'sine', vol = 0.16, delay = 0) => {
       const o = hgAudioCtx.createOscillator();
