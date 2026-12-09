@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ga';
+} from './world.js?v=20261208gb';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ga';
+} from './characters.js?v=20261208gb';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -430,10 +430,70 @@ window.addEventListener('keyup', (e) => {
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+let lastSelfTapAt = 0;
+const snowAngel = { active: false, t: 0, dur: 4.2, x: 0, z: 0, yaw: 0, stamped: false };
+const snowAngelDecals = [];
+let _angelTex = null;
+function getAngelTex() {
+  if (_angelTex) return _angelTex;
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 256;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = 'rgba(170, 198, 230, 0.56)';
+  ctx.beginPath(); ctx.arc(128, 56, 24, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(128, 92); ctx.quadraticCurveTo(45, 58, 36, 125); ctx.quadraticCurveTo(78, 138, 128, 122); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(128, 92); ctx.quadraticCurveTo(211, 58, 220, 125); ctx.quadraticCurveTo(178, 138, 128, 122); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(128, 120); ctx.lineTo(74, 214); ctx.quadraticCurveTo(128, 228, 182, 214); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  _angelTex = new THREE.CanvasTexture(cv);
+  return _angelTex;
+}
+function spawnSnowAngelDecal(x, z, yaw) {
+  const mat = new THREE.MeshBasicMaterial({ map: getAngelTex(), transparent: true, opacity: 0.92, depthWrite: false });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.rotation.z = yaw || 0;
+  mesh.position.set(x, groundHeight(x, z) + 0.06, z);
+  scene.add(mesh);
+  snowAngelDecals.push({ mesh, mat, born: Date.now() });
+  if (snowAngelDecals.length > 24) {
+    const old = snowAngelDecals.shift();
+    scene.remove(old.mesh);
+    old.mat.dispose();
+  }
+}
+function startSnowAngel() {
+  if (state.inCabin || state.riding || state.intro) return;
+  snowAngel.active = true;
+  snowAngel.t = 0;
+  snowAngel.x = player.pos.x;
+  snowAngel.z = player.pos.z;
+  snowAngel.yaw = player.yaw;
+  snowAngel.stamped = false;
+  toast('👼 눈밭에 누워 눈천사를 만들어요!', 2400);
+}
 
 function handleTap(x, y) {
   ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
+  if (!state.inCabin && !state.riding && !state.intro && deer && deer.root) {
+    const sHits = raycaster.intersectObject(deer.root, true);
+    if (sHits.length) {
+      const nowTap = performance.now();
+      if (nowTap - lastSelfTapAt < 480) {
+        lastSelfTapAt = 0;
+        startSnowAngel();
+        return;
+      }
+      lastSelfTapAt = nowTap;
+      return;
+    }
+  }
 
   if (state.inCabin && world.roomTrees && world.roomTrees.length) {
     const tHits = raycaster.intersectObjects(world.roomTrees, true);
@@ -3479,6 +3539,8 @@ function handleRt(msg) {
       toast(`${p.fromNick} 님이 눈오리 대결을 거절했어요.`, 2200);
     } else if (ev === 'room_tree' && typeof p.treeIdx === 'number') {
       applyRoomTreeColor(p.treeIdx, p.colorIdx);
+    } else if (ev === 'snow_angel' && p.id !== myId) {
+      spawnSnowAngelDecal(p.x, p.z, p.yaw);
     } else if (ev === 'room_frame' && typeof p.frameIdx === 'number') {
       if (typeof window.__applyRoomFrameByIdx === 'function') {
         window.__applyRoomFrameByIdx(p.frameIdx, p.photoIdx);
@@ -3722,7 +3784,7 @@ function broadcast(event, payload) {
 
 function broadcastPos() {
   if (!rtJoined || document.hidden) return;
-  const act = state.mode === 'ride' ? 'ride' : roast.active ? 'roast' : (state.inCabin && state.roomPose === 'bed') ? 'bed' : player.moving ? 'walk' : 'idle';
+  const act = snowAngel.active ? 'angel' : state.mode === 'ride' ? 'ride' : roast.active ? 'roast' : (state.inCabin && state.roomPose === 'bed') ? 'bed' : player.moving ? 'walk' : 'idle';
   broadcast('pos', {
     nick: myNick,
     style: myStyleState,
@@ -4416,6 +4478,37 @@ function updatePlayer(dt, t) {
 
   player.yaw = angleLerp(player.yaw, player.targetYaw, 1 - Math.exp(-12 * dt));
 
+  if (snowAngelDecals.length) {
+    const nowMs = Date.now();
+    for (let i = snowAngelDecals.length - 1; i >= 0; i--) {
+      const sd = snowAngelDecals[i];
+      const age = (nowMs - sd.born) / 1000;
+      if (age >= 60.0) {
+        scene.remove(sd.mesh);
+        sd.mat.dispose();
+        snowAngelDecals.splice(i, 1);
+      } else if (age > 55.0) {
+        sd.mat.opacity = 0.92 * (1 - (age - 55.0) / 5.0);
+      }
+    }
+  }
+  if (snowAngel.active) {
+    if (player.moving || !player.onGround || state.inCabin || state.riding) {
+      snowAngel.active = false;
+      deer.root.rotation.x = 0;
+    } else {
+      snowAngel.t += dt;
+      if (!snowAngel.stamped && snowAngel.t >= 0.85) {
+        snowAngel.stamped = true;
+        spawnSnowAngelDecal(snowAngel.x, snowAngel.z, snowAngel.yaw);
+        broadcast('snow_angel', { x: snowAngel.x, z: snowAngel.z, yaw: snowAngel.yaw });
+      }
+      if (snowAngel.t >= snowAngel.dur) {
+        snowAngel.active = false;
+        deer.root.rotation.x = 0;
+      }
+    }
+  }
   if (state.inCabin && state.roomPose === 'bed') {
     player.baseY = world.roomOriginY + 0.85;
     deer.root.rotation.x = -Math.PI / 2;
@@ -4425,8 +4518,10 @@ function updatePlayer(dt, t) {
     deer.root.rotation.x = 0;
   } else {
     const onStage = state.inCabin && world.danceStagePos && dist2(player.pos, world.danceStagePos) < 4.5;
-    player.baseY = state.inCabin ? (world.roomOriginY + (onStage ? 0.26 : 0.04)) : groundHeight(player.pos.x, player.pos.z);
-    if (deer.root.rotation.x !== 0) deer.root.rotation.x = 0;
+    player.baseY = state.inCabin ? (world.roomOriginY + (onStage ? 0.26 : 0.04)) : (snowAngel.active ? groundHeight(player.pos.x, player.pos.z) + 0.34 : groundHeight(player.pos.x, player.pos.z));
+    if (snowAngel.active) {
+      deer.root.rotation.x = -Math.PI / 2;
+    } else if (deer.root.rotation.x !== 0) deer.root.rotation.x = 0;
     if (deer.root.scale.y !== 1) deer.root.scale.set(1, 1, 1);
     if (onStage && dance.t >= 0) {
       if (!dance.stageAuto) {
@@ -4485,6 +4580,7 @@ function updatePlayer(dt, t) {
   deer.root.rotation.z = 0;
   animateDeer(deer, dt, t, {
     sitting: !!(state.inCabin && (state.roomPose === 'chair' || state.roomPose === 'sofa' || state.roomPose === 'piano')),
+    angel: !!snowAngel.active,
     moving: player.moving, speed: player.speed,
     roasting: roast.active, throwing: state.throwT,
     roastT: roast.active ? roast.t / roast.limit : 0,
@@ -4641,7 +4737,7 @@ function updateOthers(dt, t) {
         else a.deer.position.y = 0;
       }
       a.root.rotation.y = a.yaw;
-      a.root.rotation.x = a.act === 'bed' ? -Math.PI / 2 : 0;
+      a.root.rotation.x = (a.act === 'bed' || a.act === 'angel') ? -Math.PI / 2 : 0;
     }
     a.moving = moved > 0.25;
     a.speed = lerp(a.speed, a.moving ? Math.min(moved, 5) : 0, 1 - Math.exp(-8 * dt));
