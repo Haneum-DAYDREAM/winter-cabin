@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208gm';
+} from './world.js?v=20261208gn';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208gm';
+} from './characters.js?v=20261208gn';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -2413,7 +2413,7 @@ async function loadRoomStateRemote() {
         const ti = parseInt(r.id.slice('room_tree_'.length), 10);
         if (!isNaN(ti)) applyRoomTreeColor(ti, r.scarf);
       } else if (r.id === 'room_fire') {
-        const on = Number(r.x) === 1;
+        const on = Number(r.scarf) === 1;
         world.roomFireOn = on;
         if (world.roomFlame) world.roomFlame.visible = on;
       } else if (r.id.startsWith('room_frame_')) {
@@ -4453,7 +4453,7 @@ function updatePlayer(dt, t) {
   if (player.moving) {
     mx /= ml; mz /= ml;
     player.targetYaw = Math.atan2(mx, mz);
-    player.speed = lerp(player.speed, (state.inCabin ? 7.4 : 4.95) * mag * boost, 1 - Math.exp(-10 * dt));
+    player.speed = lerp(player.speed, (state.inCabin ? 7.4 : 5.95) * mag * boost, 1 - Math.exp(-10 * dt));
     player.pos.x += mx * player.speed * dt;
     player.pos.z += mz * player.speed * dt;
     // 발걸음 소리 — 걷는 속도에 맞춰 사각사각
@@ -6355,6 +6355,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   }
   function applyFramePhoto(frameGroup, photoIdx) {
     if (!frameGroup || !CABIN_PHOTOS[photoIdx]) return;
+    if (frameGroup.userData.curPhotoIdx === photoIdx) return;
     let pic = null;
     frameGroup.traverse((c) => { if (c.isMesh && c.geometry && c.geometry.type === 'PlaneGeometry') pic = c; });
     if (!pic) return;
