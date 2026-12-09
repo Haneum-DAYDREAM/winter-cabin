@@ -4808,9 +4808,6 @@ function updateSnowballs(dt) {
 // --- 테스트용 유령 인원 4명 ---
 const TEST_GHOSTS = [
   { id: 'ghost_1', name: '유령밤비👻', style: { species: 'deer', color: '#a8d8ff', scarf: '#ff7eb6', hat: 'beanie' }, x: -4.5, z: 10.5, angle: 0.4, speed: 1.5 },
-  { id: 'ghost_2', name: '유령냥이🐱', style: { species: 'cat', color: '#ffd1a9', scarf: '#88d4ff', hat: 'earmuffs' }, x: 5.5, z: 12.5, angle: 2.1, speed: 1.3 },
-  { id: 'ghost_3', name: '유령강아지🐶', style: { species: 'dog', color: '#b8e0ff', scarf: '#ffe082', hat: 'santa' }, x: -7.5, z: 18.0, angle: 1.2, speed: 1.4 },
-  { id: 'ghost_4', name: '유령쥐양이🐭', style: { species: 'mouse', color: '#f3d1ff', scarf: '#a5f3fc', hat: 'none' }, x: 8.5, z: 16.5, angle: -1.1, speed: 1.6 },
 ];
 let ghostsSpawned = false;
 function spawnTestGhosts() {
