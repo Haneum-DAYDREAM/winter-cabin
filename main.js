@@ -440,9 +440,9 @@ function getAngelTex() {
   cv.width = 256; cv.height = 256;
   const ctx = cv.getContext('2d');
   ctx.save();
-  ctx.shadowColor = 'rgba(105, 152, 215, 0.8)';
-  ctx.shadowBlur = 12;
-  ctx.fillStyle = 'rgba(130, 172, 225, 0.72)';
+  ctx.shadowColor = 'rgba(48, 100, 180, 0.9)';
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = 'rgba(78, 134, 212, 0.92)';
   // Soft round head imprint
   ctx.beginPath(); ctx.arc(128, 62, 24, 0, Math.PI * 2); ctx.fill();
   // Soft rounded torso
@@ -483,7 +483,7 @@ function spawnSnowAngelDecal(x, z, yaw) {
     polygonOffsetFactor: -4,
     polygonOffsetUnits: -4
   });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), mat);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), mat);
   mesh.rotation.order = 'YXZ';
   mesh.rotation.y = yaw || 0;
   mesh.rotation.x = -Math.PI / 2;
@@ -2390,7 +2390,6 @@ async function saveRoomStateRemote(id, kind, val) {
     const delRes = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: SB_HEADERS,
-      keepalive: true,
     });
     if (delRes.status === 404) { snowRemoteOK = false; return; }
     const postRes = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
