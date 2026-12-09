@@ -86,11 +86,29 @@ function hasProfanity(text) {
   }
   return false;
 }
+const isAdminUser = (() => {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get('admin') === 'seung') localStorage.setItem('wc_admin', 'seung');
+    return localStorage.getItem('wc_admin') === 'seung';
+  } catch { return false; }
+})();
 let lastChatAt = 0;
 function sendChatMsg() {
   if (!chatInput || state.intro) return;
-  const msg = chatInput.value.trim().slice(0, 40);
-  if (!msg) { chatInput.blur(); return; }
+  const rawMsg = chatInput.value.trim();
+  if (!rawMsg) { chatInput.blur(); return; }
+  if (isAdminUser && rawMsg.startsWith('#전체 ')) {
+    const notice = rawMsg.slice(4).trim().slice(0, 60);
+    if (notice) {
+      toast(`📢 [공지] ${notice}`, 5800);
+      broadcast('admin_notice', { text: notice, key: 'seung' });
+    }
+    chatInput.value = '';
+    chatInput.blur();
+    return;
+  }
+  const msg = rawMsg.slice(0, 40);
   if (hasProfanity(msg)) {
     toast('고운 말을 사용해 주세요 ❄️', 2000);
     return;
@@ -3593,6 +3611,8 @@ function handleRt(msg) {
       world.roomFireOn = p.on;
       if (world.roomFlame) world.roomFlame.visible = p.on;
       if (ctxRoomFire) ctxRoomFire._lastMode = null;
+    } else if (ev === 'admin_notice') {
+      if (p && p.key === 'seung' && p.text) toast(`📢 [공지] ${p.text}`, 5800);
     } else if (ev === 'hg_join' || ev === 'hg_leave' || ev === 'hg_sync' || ev === 'hg_state' || ev === 'hg_flip' || ev === 'hg_bell' || ev === 'hg_win') {
       handleHgBroadcast(ev, p);
     } else if (ev === 'room_frame' && typeof p.frameIdx === 'number') {
