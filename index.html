@@ -767,7 +767,7 @@
     .actions{ right:calc(var(--safe-r) + 16px); bottom:calc(var(--safe-b) + 12px); gap:7px; }
     .snowbtn{ width:64px; height:64px; font-size:26px; }
     .actbtn{ height:32px; font-size:12px; padding:0 10px; }
-    .ctx-wrap{ bottom:calc(var(--safe-b) + 64px); }
+    .ctx-wrap{ z-index:45; bottom:calc(var(--safe-b) + 64px); }
     .intro{ overflow-y:auto; padding:14px 20px; }
     .scene-art{ display:none; }
     .intro h1{ font-size:22px; margin-bottom:6px; }
@@ -1184,7 +1184,7 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208im" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208in" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

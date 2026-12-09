@@ -4300,8 +4300,19 @@ function updateContextUI() {
     ctxPose.addEventListener('click', handlePoseTap);
   }
 
+
+  window.addEventListener('keydown', (e) => {
+    if (state.intro) return;
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+    if (e.key === 'e' || e.key === 'E') {
+      if (state.inCabin) exitCabin();
+      else if (world.cabinDoorPos && dist2(player.pos, world.cabinDoorPos) < 9.5) enterCabin();
+    }
+  });
+
   if (ctxCabin) {
-    const nextCab = state.inCabin ? 'exit' : ((free && world.cabinDoorPos && dist2(player.pos, world.cabinDoorPos) < 7.5) ? 'enter' : 'none');
+    const nextCab = state.inCabin ? 'exit' : ((free && world.cabinDoorPos && dist2(player.pos, world.cabinDoorPos) < 9.5) ? 'enter' : 'none');
     if (ctxCabin._lastMode !== nextCab || (nextCab !== 'none' && !ctxCabin.classList.contains('show'))) {
       ctxCabin._lastMode = nextCab;
       if (nextCab === 'none') hideContext(ctxCabin);
@@ -5194,7 +5205,7 @@ function startTree() {
   state.intro = false;
   setTimeout(() => {
     if (typeof showAdminBanner === 'function') {
-      showAdminBanner('📢 안내\n1. 채팅창을 꾹 누르면 위치를 이동할 수 있어요\n2. 오두막 안에서 할리갈리 게임을 즐겨보세요 🔔\n3. 오두막 안의 액자를 눌러 보세요 🖼️\n4. 매일 하루 2번 한음시에 별똥별이 내려요 🌠', 6500, true);
+      showAdminBanner('📢 안내\n1. 채팅창을 꾹 누르면 위치를 이동할 수 있어요\n2. 오두막 안에서 할리갈리 게임을 즐겨보세요 🔔\n3. 오두막 안의 액자를 눌러 보세요 🖼️\n4. 매일 하루 2번 한음시에 별똥별이 내려요 🌠\n5. 내 캐릭터를 두 번 연타하면 눈천사를 만들 수 있어요 👼', 6500, true);
     }
   }, 700);
   window.__wcPendingEnter = false;
@@ -6710,6 +6721,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     updateContextUI();
   }
   function exitCabin() {
+    if (typeof getMyHgRoom === 'function' && getMyHgRoom()) leaveHalliQueue();
     state.inCabin = false;
     state.roomPose = null;
     state._prePosePos = null;
