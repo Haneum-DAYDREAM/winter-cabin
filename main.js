@@ -3622,7 +3622,7 @@ function handleRt(msg) {
       if (ctxRoomFire) ctxRoomFire._lastMode = null;
     } else if (ev === 'admin_notice') {
       if (p && p.key === 'seung' && p.text) showAdminBanner(p.text);
-    } else if (ev === 'hg_join' || ev === 'hg_leave' || ev === 'hg_sync' || ev === 'hg_state' || ev === 'hg_flip' || ev === 'hg_bell' || ev === 'hg_win') {
+    } else if (ev === 'hg_join' || ev === 'hg_leave' || ev === 'hg_sync' || ev === 'hg_state' || ev === 'hg_flip' || ev === 'hg_bell' || ev === 'hg_win' || ev === 'hg_presence') {
       handleHgBroadcast(ev, p);
     } else if (ev === 'room_frame' && typeof p.frameIdx === 'number') {
       if (typeof window.__applyRoomFrameByIdx === 'function') {
@@ -7532,6 +7532,8 @@ function enterHalliRoom(rno) {
     rm.queue.push({ id: myId, nick: myNick });
   }
   broadcast('hg_join', { room: rno, id: myId, nick: myNick });
+  broadcast('hg_presence', { id: myId, hg: 'wait' });
+  if (deer && deer.root) { myHgBubAt = performance.now(); showBubble(deer.root, '🔔 대기 중...', 3800); }
   renderHgPill();
   toast(`🔔 ${rno}번 테이블 대기 중! (${rm.queue.length}/4명 · 2명 이상 모이면 시작할 수 있어요)`, 2600);
 }
@@ -7559,6 +7561,7 @@ function leaveHalliQueue() {
     }
   }
   if (hgModal) hgModal.classList.remove('on');
+  broadcast('hg_presence', { id: myId, hg: '' });
   stopHgOrgel();
   renderHgPill();
   renderHgRoomList();
@@ -7585,6 +7588,8 @@ function startHalliGame() {
   startHgOrgel();
   renderHgPill();
   renderHgBoard();
+  broadcast('hg_presence', { id: myId, hg: 'play' });
+  if (deer && deer.root) { myHgBubAt = performance.now(); showBubble(deer.root, '🔔 게임 중...', 3800); }
   broadcastHgState(rno);
   scheduleHgAutoFlip(rno);
 }
@@ -7846,6 +7851,11 @@ function handleHgBroadcast(ev, p) {
   const rno = p.room === 2 ? 2 : 1;
   const rm = hg.rooms[rno];
   if (!rm) return;
+  if (ev === 'hg_presence' && p.id && p.id !== myId) {
+    const oa = others.get(p.id);
+    if (oa) oa.hgState = p.hg || '';
+    return;
+  }
   if (ev === 'hg_join' && p.id !== myId) {
     if (!rm.queue.some((x) => x.id === p.id) && rm.queue.length < 4) {
       rm.queue.push({ id: p.id, nick: p.nick || '밤비즈' });
@@ -7929,6 +7939,22 @@ if (hgBellBtn) hgBellBtn.addEventListener('click', (e) => {
   if (rm.hostId === myId) doHgBell(rno, myId);
   else broadcast('hg_bell', { room: rno, id: myId });
 });
+
+
+// 내 머리 위 할리갈리 상태 말풍선 + 가만히 있어도 2초마다 타인에게 상태 브로드캐스트
+let myHgBubAt = 0;
+setInterval(() => {
+  const rm = getMyHgRoom();
+  const st = rm ? (rm.active ? 'play' : 'wait') : '';
+  broadcast('hg_presence', { id: myId, hg: st });
+  if (st && deer && deer.root) {
+    const now = performance.now();
+    if (now - myHgBubAt > 3200) {
+      myHgBubAt = now;
+      showBubble(deer.root, st === 'play' ? '🔔 게임 중...' : '🔔 대기 중...', 3800);
+    }
+  }
+}, 2000);
 
 /* ---- 아이폰 Safari 채팅 키보드 화면 밀림 방지 ---- */
 (function initMobileKeyboardFix() {
