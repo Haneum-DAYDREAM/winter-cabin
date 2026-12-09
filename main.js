@@ -3666,7 +3666,7 @@ function handleRt(msg) {
         broadcastPos();
       }
     } else if (ev === 'piano_play') {
-      if (state.inCabin) {
+      if (p.id !== myId && state.inCabin) {
         if (p.active) startPianoRoomEffect(p.nick);
         else stopPianoRoomEffect();
       }
@@ -4308,25 +4308,28 @@ function updateContextUI() {
 let _pianoBannerTimer = null;
 function startPianoRoomEffect(nick) {
   if (!state.inCabin) return;
-  if (state._pianoWasPlaying == null) state._pianoWasPlaying = !!musicOn;
-  if (musicOn && audio && !audio.paused) audio.pause();
+  if (state._pianoWasPlaying == null) state._pianoWasPlaying = !!(musicOn || (audio && !audio.paused));
+  if (audio && !audio.paused) audio.pause();
   if (typeof startHgOrgel === 'function') startHgOrgel();
   const ab = document.getElementById('admin-banner');
   if (ab) {
+    clearTimeout(adminBannerTimer);
+    clearTimeout(_pianoBannerTimer);
     ab.textContent = `🎹 ${nick || '밤비즈'}님이 피아노를 치고 있어요 🎶`;
     ab.classList.add('on');
-    clearTimeout(_pianoBannerTimer);
   }
 }
 function stopPianoRoomEffect() {
   try {
     if (hgOrgelTimer) { clearInterval(hgOrgelTimer); hgOrgelTimer = null; }
-    if (state._pianoWasPlaying && musicOn && audio) audio.play().catch(() => {});
+    const shouldResume = !!state._pianoWasPlaying || !!musicOn;
     state._pianoWasPlaying = null;
+    if (shouldResume) setMusic(true, true);
   } catch {}
   const ab = document.getElementById('admin-banner');
   if (ab && ab.textContent && ab.textContent.includes('피아노를 치고 있어요')) {
     ab.classList.remove('on');
+    ab.textContent = '';
   }
 }
 
