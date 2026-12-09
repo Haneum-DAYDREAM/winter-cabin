@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208fr';
+} from './world.js?v=20261208fs';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208fr';
+} from './characters.js?v=20261208fs';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4109,7 +4109,7 @@ function updateContextUI() {
       deer.root.position.copy(player.pos);
       deer.root.rotation.y = player.yaw;
       if (state.roomPose === 'bed') deer.root.rotation.x = -Math.PI / 2;
-      else if (state.roomPose) { deer.root.rotation.x = 0; deer.root.scale.set(1, 0.74, 1); }
+      else if (state.roomPose) { deer.root.rotation.x = 0; deer.root.scale.set(1, 1, 1); }
       updateContextUI();
     }
     ctxPose.addEventListener('pointerdown', handlePoseTap);
@@ -4398,8 +4398,8 @@ function updatePlayer(dt, t) {
     player.baseY = world.roomOriginY + 0.85;
     deer.root.rotation.x = -Math.PI / 2;
   } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'chair' || state.roomPose === 'piano')) {
-    player.baseY = world.roomOriginY + 0.46;
-    deer.root.scale.set(1, 0.74, 1);
+    player.baseY = world.roomOriginY + 0.36;
+    deer.root.scale.set(1, 1, 1);
     deer.root.rotation.x = 0;
   } else {
     const onStage = state.inCabin && world.danceStagePos && dist2(player.pos, world.danceStagePos) < 4.5;
