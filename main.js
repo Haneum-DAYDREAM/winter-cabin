@@ -7907,7 +7907,11 @@ function advanceHgTurn(rm) {
       }
     }
   }
-  if (!getHgFiveMatch(rm)) {
+  if (getHgFiveMatch(rm)) {
+    rm.msg = '🔔 바닥에 5개가 모였어요! 먼저 종을 치세요!';
+    rm.turnEndsAt = Date.now() + 8000;
+    return false;
+  } else {
     const alive = rm.players.filter((p) => !p.out);
     if (alive.length > 1) {
       alive.sort((a, b) => (b.deck.length + b.open.length) - (a.deck.length + a.open.length));
@@ -7921,6 +7925,7 @@ function advanceHgTurn(rm) {
         for (let k = 1; k < stillAlive.length; k++) { stillAlive[k].deck = []; stillAlive[k].open = []; stillAlive[k].out = true; }
       }
     }
+  }
   }
   return false;
 }
@@ -7962,7 +7967,27 @@ function scheduleHgAutoFlip(rno) {
       broadcastHgState(rno);
       scheduleHgAutoFlip(rno);
     } else {
-      checkHgEliminationAndWin(rno);
+      if (!checkHgEliminationAndWin(rno) && getHgFiveMatch(rm)) {
+        if (hg.myRoom === rno) renderHgBoard();
+        broadcastHgState(rno);
+        rm.turnTimer = setTimeout(() => {
+          if (!rm.active || rm.hostId !== myId) return;
+          for (const pl of rm.players) {
+            if (!pl.out && pl.open.length > 0) {
+              const top = pl.open.pop();
+              pl.deck.push(...pl.open.splice(0).reverse(), top);
+            }
+          }
+          if (advanceHgTurn(rm)) {
+            rm.msg = '⏰ 종 치기 시간 초과! 카드를 다시 섞어 이어가요';
+            if (hg.myRoom === rno) renderHgBoard();
+            broadcastHgState(rno);
+            scheduleHgAutoFlip(rno);
+          } else {
+            checkHgEliminationAndWin(rno);
+          }
+        }, 8000);
+      }
     }
     return;
   }
@@ -8151,16 +8176,17 @@ const bindTapLeave = (el) => {
 };
 bindTapLeave(hgPillLeave);
 bindTapLeave(hgClose);
-if (hgFlipBtn) hgFlipBtn.addEventListener('click', (e) => {
+const handleHgFlipTap = (e) => {
   e.stopPropagation();
   const rno = hg.myRoom;
   const rm = getMyHgRoom();
-  if (!rm || !rm.active) return;
+  if (!rm) return;
   const myIdx = rm.players.findIndex((p) => p.id === myId);
   if (myIdx >= 0 && rm.players[myIdx] && rm.players[myIdx].out) {
     leaveHalliQueue();
     return;
   }
+  if (!rm.active) return;
   if (myIdx !== rm.turnIdx) return;
   hgFlipBtn.disabled = true;
   if (rm.hostId === myId) {
@@ -8171,15 +8197,36 @@ if (hgFlipBtn) hgFlipBtn.addEventListener('click', (e) => {
       if (rm.active && rm.turnIdx === myIdx) broadcast('hg_flip', { room: rno, id: myId });
     }, 450);
   }
-});
-if (hgBellBtn) hgBellBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  const rno = hg.myRoom;
-  const rm = getMyHgRoom();
-  if (!rm) return;
-  if (rm.hostId === myId) doHgBell(rno, myId);
-  else broadcast('hg_bell', { room: rno, id: myId });
-});
+};
+if (hgFlipBtn) {
+  let _lastFlipTap = 0;
+  const onFlip = (e) => {
+    if (e.cancelable) e.preventDefault();
+    const now = Date.now();
+    if (now - _lastFlipTap < 260) return;
+    _lastFlipTap = now;
+    handleHgFlipTap(e);
+  };
+  hgFlipBtn.addEventListener('touchend', onFlip, { passive: false });
+  hgFlipBtn.addEventListener('click', onFlip);
+}
+if (hgBellBtn) {
+  let _lastBellTap = 0;
+  const onBell = (e) => {
+    e.stopPropagation();
+    if (e.cancelable) e.preventDefault();
+    const now = Date.now();
+    if (now - _lastBellTap < 220) return;
+    _lastBellTap = now;
+    const rno = hg.myRoom;
+    const rm = getMyHgRoom();
+    if (!rm || !rm.active) return;
+    if (rm.hostId === myId) doHgBell(rno, myId);
+    else broadcast('hg_bell', { room: rno, id: myId });
+  };
+  hgBellBtn.addEventListener('touchend', onBell, { passive: false });
+  hgBellBtn.addEventListener('click', onBell);
+}
 
 // 내 머리 위 할리갈리 상태 말풍선 + 가만히 있어도 2초마다 타인에게 상태 브로드캐스트
 let myHgBubAt = 0;
