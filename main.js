@@ -6716,6 +6716,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
+    { src: './assets/solo_ex161.jpg', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
@@ -6769,7 +6770,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     }
     try { localStorage.setItem(FRAME_LS_KEY, JSON.stringify(saved)); } catch (_) {}
   }
-  const SOLO99_IDX = CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes('solo_099'));
+  const SOLO99_IDX = CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes('solo_ex161'));
   function applyFramePhoto(frameGroup, photoIdx) {
     if (SOLO99_IDX >= 0) photoIdx = SOLO99_IDX;
     if (!frameGroup || !CABIN_PHOTOS[photoIdx]) return;
@@ -6820,7 +6821,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
         }
       }
     }
-    const solo99Idx = CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes('solo_099'));
+    const solo99Idx = CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes('solo_ex161'));
     const nextIdx = solo99Idx >= 0 ? solo99Idx : (curIdx + 1) % CABIN_PHOTOS.length;
     applyFramePhoto(frameGroup, nextIdx);
     saveFramePhotos();
