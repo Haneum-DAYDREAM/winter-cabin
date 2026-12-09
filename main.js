@@ -3903,11 +3903,12 @@ function updateContextUI() {
 
   if (ctxPose) {
     let _lastPoseTap = 0;
-    ctxPose.addEventListener('click', (e) => {
+    function handlePoseTap(e) {
       e.stopPropagation();
+      if (e.type === 'pointerdown' && e.pointerType === 'mouse' && e.button !== 0) return;
       if (!state.inCabin) return;
       const nowMs = performance.now();
-      if (nowMs - _lastPoseTap < 220) return;
+      if (nowMs - _lastPoseTap < 260) return;
       _lastPoseTap = nowMs;
       if (state.roomPose) {
         const wasPiano = state.roomPose === 'piano';
@@ -3966,8 +3967,14 @@ function updateContextUI() {
           toast('🪑 테이블 의자에 앉았어요! 다 같이 채팅해 보세요');
         }
       }
+      deer.root.position.copy(player.pos);
+      deer.root.rotation.y = player.yaw;
+      if (state.roomPose === 'bed') deer.root.rotation.x = -Math.PI / 2;
+      else if (state.roomPose) { deer.root.rotation.x = 0; deer.root.scale.set(1, 0.74, 1); }
       updateContextUI();
-    });
+    }
+    ctxPose.addEventListener('pointerdown', handlePoseTap);
+    ctxPose.addEventListener('click', handlePoseTap);
   }
 
   if (ctxCabin) {
