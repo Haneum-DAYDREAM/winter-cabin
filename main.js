@@ -7525,12 +7525,8 @@ function playHgSfx(kind) {
       tone(520, 0.06, 'triangle', 0.11, 0);
       tone(680, 0.05, 'triangle', 0.08, 0.02);
     } else if (kind === 'bell_tap') {
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(1046.5, now);
-      o.frequency.exponentialRampToValueAtTime(1568, now + 0.06);
-      g.gain.setValueAtTime(0.24, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      o.start(now); o.stop(now + 0.23);
+      tone(1396.9, 0.24, 'sine', 0.30, 0);
+      tone(2093.0, 0.28, 'triangle', 0.16, 0.01);
     } else if (kind === 'bell_ok') {
       tone(1318.5, 0.35, 'sine', 0.22, 0);
       tone(1975.5, 0.45, 'sine', 0.14, 0.01);
