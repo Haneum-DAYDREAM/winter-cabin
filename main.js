@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208gn';
+} from './world.js?v=20261208go';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208gn';
+} from './characters.js?v=20261208go';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4134,7 +4134,8 @@ function updateContextUI() {
     else if (kind === 'piano') view.yaw = Math.PI / 2;
     else return;
     view.pitch = 0.34;
-    view.dist = 9.6;
+    const minDist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 15.5 : 13.5;
+    if (view.dist < minDist) view.dist = minDist;
     snapCamera();
   }
 
@@ -4183,9 +4184,20 @@ function updateContextUI() {
         player.yaw = 0; player.targetYaw = 0;
         frameRoomPose('bed');
         toast('🛏️ 포근한 침대에 누웠어요');
-      } else if (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5) {
+      } else if (world.roomSofaSeats ? world.roomSofaSeats.some((s) => dist2(player.pos, s) < 4.2) : (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5)) {
         state.roomPose = 'sofa';
-        player.pos.set(world.roomSofaPos.x - 0.1, world.roomOriginY + 0.56, world.roomSofaPos.z);
+        let pickSeat = world.roomSofaPos;
+        if (world.roomSofaSeats && world.roomSofaSeats.length) {
+          const free = world.roomSofaSeats.filter((s) => {
+            for (const o of others.values()) {
+              if (Math.hypot((o.x || 0) - s.x, (o.z || 0) - s.z) < 0.75) return false;
+            }
+            return true;
+          });
+          const pool = free.length ? free : world.roomSofaSeats;
+          pickSeat = pool.reduce((best, s) => dist2(player.pos, s) < dist2(player.pos, best) ? s : best, pool[0]);
+        }
+        player.pos.set(pickSeat.x - 0.1, world.roomOriginY + 0.56, pickSeat.z);
         player.baseY = world.roomOriginY + 0.56;
         player.yaw = -Math.PI / 2; player.targetYaw = -Math.PI / 2;
         frameRoomPose('sofa');
@@ -4248,7 +4260,7 @@ function updateContextUI() {
     let nextMode = 'none';
     if (state.inCabin && state.roomPose) nextMode = 'stand';
     else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 5.2) nextMode = 'bed';
-    else if (state.inCabin && world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5) nextMode = 'sofa';
+    else if (state.inCabin && (world.roomSofaSeats ? world.roomSofaSeats.some((s) => dist2(player.pos, s) < 4.2) : (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5))) nextMode = 'sofa';
     else if (state.inCabin && world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.8) nextMode = 'piano';
     else if (state.inCabin && nearestRoomChair(4.0)) nextMode = 'chair';
     if (ctxPose._lastMode !== nextMode) {
@@ -4453,7 +4465,7 @@ function updatePlayer(dt, t) {
   if (player.moving) {
     mx /= ml; mz /= ml;
     player.targetYaw = Math.atan2(mx, mz);
-    player.speed = lerp(player.speed, (state.inCabin ? 7.4 : 5.95) * mag * boost, 1 - Math.exp(-10 * dt));
+    player.speed = lerp(player.speed, (state.inCabin ? 6.65 : 5.95) * mag * boost, 1 - Math.exp(-10 * dt));
     player.pos.x += mx * player.speed * dt;
     player.pos.z += mz * player.speed * dt;
     // 발걸음 소리 — 걷는 속도에 맞춰 사각사각
