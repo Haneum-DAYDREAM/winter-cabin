@@ -5949,11 +5949,45 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/top_30.jpg', title: '거울 앞 복도, 블랙 트랙 재킷에 핸드폰을 든 컷' },
   ];
   const frameTexLoader = new THREE.TextureLoader();
-  function randomizeFramePhoto(frameGroup) {
-    if (!frameGroup) return;
+  const FRAME_LS_KEY = 'wc_room_frames_v1';
+  function saveFramePhotos() {
+    if (!world.roomFrames) return;
+    const saved = {};
+    for (const rf of world.roomFrames) {
+      const fi = rf.userData.frameIdx;
+      const pi = rf.userData.curPhotoIdx;
+      if (typeof fi === 'number' && typeof pi === 'number') saved[fi] = pi;
+    }
+    try { localStorage.setItem(FRAME_LS_KEY, JSON.stringify(saved)); } catch (_) {}
+  }
+  function applyFramePhoto(frameGroup, photoIdx) {
+    if (!frameGroup || !CABIN_PHOTOS[photoIdx]) return;
     let pic = null;
     frameGroup.traverse((c) => { if (c.isMesh && c.geometry && c.geometry.type === 'PlaneGeometry') pic = c; });
     if (!pic) return;
+    frameGroup.userData.curPhotoIdx = photoIdx;
+    const tex = frameTexLoader.load(CABIN_PHOTOS[photoIdx].src);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = 8;
+    pic.material.map = tex;
+    pic.material.needsUpdate = true;
+  }
+  try {
+    const raw = localStorage.getItem(FRAME_LS_KEY);
+    if (raw && world.roomFrames) {
+      const saved = JSON.parse(raw);
+      for (const rf of world.roomFrames) {
+        const fi = rf.userData.frameIdx;
+        if (typeof fi === 'number' && typeof saved[fi] === 'number' && CABIN_PHOTOS[saved[fi]]) {
+          applyFramePhoto(rf, saved[fi]);
+        }
+      }
+    }
+  } catch (_) {}
+  function randomizeFramePhoto(frameGroup) {
+    if (!frameGroup) return;
     const curIdx = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : (frameGroup.userData.frameIdx || 0);
     const used = new Set([curIdx]);
     if (world.roomFrames) {
@@ -5969,15 +6003,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     const nextIdx = candidates.length
       ? candidates[Math.floor(Math.random() * candidates.length)]
       : (curIdx + 1) % CABIN_PHOTOS.length;
-    frameGroup.userData.curPhotoIdx = nextIdx;
-    const item = CABIN_PHOTOS[nextIdx];
-    const tex = frameTexLoader.load(item.src);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.anisotropy = 8;
-    pic.material.map = tex;
-    pic.material.needsUpdate = true;
+    applyFramePhoto(frameGroup, nextIdx);
+    saveFramePhotos();
     playStepSfx(1.55);
   }
   let pmIdx = 0;
@@ -6039,14 +6066,17 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     deer.root.rotation.z = 0;
     deer.root.scale.set(1, 1, 1);
     const dp = world.cabinDoorPos || new THREE.Vector3(-14, groundHeight(-14, -13), -13);
-    player.pos.set(dp.x, groundHeight(dp.x, dp.z), dp.z);
+    const dLen = Math.hypot(dp.x, dp.z) || 1;
+    const ex = dp.x + (-dp.x / dLen) * 2.5;
+    const ez = dp.z + (-dp.z / dLen) * 2.5;
+    player.pos.set(ex, groundHeight(ex, ez), ez);
     player.baseY = player.pos.y;
-    const facePlaza = Math.atan2(-dp.x, -dp.z);
+    const facePlaza = Math.atan2(-ex, -ez);
     player.yaw = facePlaza;
     player.targetYaw = facePlaza;
     deer.root.position.copy(player.pos);
     deer.root.rotation.y = player.yaw;
-    view.yaw = facePlaza + Math.PI - 0.45;
+    view.yaw = 0.0;
     view.pitch = 0.24;
     view.dist = 12.2;
     view.target.set(player.pos.x, player.pos.y + 1.15, player.pos.z);
