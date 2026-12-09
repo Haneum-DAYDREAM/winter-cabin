@@ -7483,6 +7483,13 @@ function playHgSfx(kind) {
     if (kind === 'flip') {
       tone(520, 0.06, 'triangle', 0.11, 0);
       tone(680, 0.05, 'triangle', 0.08, 0.02);
+    } else if (kind === 'bell_tap') {
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(1046.5, now);
+      o.frequency.exponentialRampToValueAtTime(1568, now + 0.06);
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      o.start(now); o.stop(now + 0.23);
     } else if (kind === 'bell_ok') {
       tone(1318.5, 0.35, 'sine', 0.22, 0);
       tone(1975.5, 0.45, 'sine', 0.14, 0.01);
@@ -7586,6 +7593,7 @@ function parseCard(code) {
 function makeEmptyHgRoom() {
   return {
     queue: [],
+    readyIds: [],
     active: false,
     finished: false,
     hostId: null,
@@ -7653,8 +7661,15 @@ function renderHgPill() {
   hgPill.classList.toggle('on', show);
   if (!show) return;
   const n = rm.queue.length;
-  if (hgPillTxt) hgPillTxt.textContent = `🔔 ${hg.myRoom}번 테이블 대기 중 (${n}/4명)`;
-  if (hgPillStart) hgPillStart.style.display = n >= 2 ? '' : 'none';
+  const rids = rm.readyIds || [];
+  const readyCnt = rm.queue.filter((u) => rids.includes(u.id)).length;
+  const imReady = rids.includes(myId);
+  if (hgPillTxt) hgPillTxt.textContent = `🔔 ${hg.myRoom}번 테이블 (${n}/4명 · ${readyCnt}/${n} 준비)`;
+  if (hgPillStart) {
+    hgPillStart.style.display = n >= 2 ? '' : 'none';
+    hgPillStart.textContent = imReady ? '✅ 준비완료' : '🚀 시작하기';
+    hgPillStart.style.background = imReady ? 'linear-gradient(135deg,#22c55e,#15803d)' : '';
+  }
 }
 
 function joinHalliQueue() {
@@ -7727,6 +7742,30 @@ function leaveHalliQueue() {
   }
 }
 
+function checkAndAutoStartHalli(rno) {
+  const rm = hg.rooms[rno];
+  if (!rm || rm.active || rm.queue.length < 2) return;
+  const rids = rm.readyIds || [];
+  const allReady = rm.queue.every((u) => rids.includes(u.id));
+  if (allReady && rm.queue[0] && rm.queue[0].id === myId) {
+    startHalliGame();
+  }
+}
+
+function toggleHalliReady() {
+  const rno = hg.myRoom;
+  const rm = getMyHgRoom();
+  if (!rm || rm.active || rm.queue.length < 2) return;
+  if (!Array.isArray(rm.readyIds)) rm.readyIds = [];
+  const idx = rm.readyIds.indexOf(myId);
+  const nextReady = idx < 0;
+  if (nextReady) rm.readyIds.push(myId);
+  else rm.readyIds.splice(idx, 1);
+  broadcast('hg_ready', { room: rno, id: myId, ready: nextReady });
+  renderHgPill();
+  checkAndAutoStartHalli(rno);
+}
+
 function startHalliGame() {
   const rno = hg.myRoom;
   const rm = getMyHgRoom();
@@ -7735,6 +7774,7 @@ function startHalliGame() {
   const list = rm.queue.slice(0, 4);
   const players = list.map((u) => ({ id: u.id, nick: u.nick, deck: [], open: [], out: false }));
   deck.forEach((card, i) => players[i % players.length].deck.push(card));
+  rm.readyIds = [];
   rm.active = true;
   rm.finished = false;
   rm.hostId = myId;
@@ -8098,7 +8138,7 @@ function handleHgBroadcast(ev, p) {
       renderHgRoomList();
     }
     if (hg.myRoom === rno && !rm.active) {
-      broadcast('hg_sync', { room: rno, queue: rm.queue });
+      broadcast('hg_sync', { room: rno, queue: rm.queue, readyIds: rm.readyIds || [] });
     }
   } else if (ev === 'hg_sync') {
     if (!rm.active && Array.isArray(p.queue)) {
@@ -8107,11 +8147,27 @@ function handleHgBroadcast(ev, p) {
           rm.queue.push({ id: u.id, nick: u.nick || '밤비즈' });
         }
       }
+      if (Array.isArray(p.readyIds)) {
+        if (!Array.isArray(rm.readyIds)) rm.readyIds = [];
+        for (const rid of p.readyIds) {
+          if (!rm.readyIds.includes(rid)) rm.readyIds.push(rid);
+        }
+      }
       renderHgPill();
       renderHgRoomList();
+      checkAndAutoStartHalli(rno);
+    }
+  } else if (ev === 'hg_ready' && p.id && p.id !== myId) {
+    if (!rm.active) {
+      if (!Array.isArray(rm.readyIds)) rm.readyIds = [];
+      if (p.ready && !rm.readyIds.includes(p.id)) rm.readyIds.push(p.id);
+      else if (!p.ready) rm.readyIds = rm.readyIds.filter((x) => x !== p.id);
+      renderHgPill();
+      checkAndAutoStartHalli(rno);
     }
   } else if (ev === 'hg_leave') {
     rm.queue = rm.queue.filter((x) => x.id !== p.id);
+    if (Array.isArray(rm.readyIds)) rm.readyIds = rm.readyIds.filter((x) => x !== p.id);
     if (rm.active) {
       const leaver = rm.players.find((x) => x.id === p.id);
       if (leaver) leaver.out = true;
@@ -8159,7 +8215,7 @@ function handleHgBroadcast(ev, p) {
 }
 
 if (hgRoomClose) hgRoomClose.addEventListener('click', (e) => { e.stopPropagation(); if (hgRoomModal) hgRoomModal.classList.remove('on'); });
-if (hgPillStart) hgPillStart.addEventListener('click', (e) => { e.stopPropagation(); startHalliGame(); });
+if (hgPillStart) hgPillStart.addEventListener('click', (e) => { e.stopPropagation(); toggleHalliReady(); });
 const bindTapLeave = (el) => {
   if (!el) return;
   let lastTap = 0;
@@ -8221,6 +8277,7 @@ if (hgBellBtn) {
     const rno = hg.myRoom;
     const rm = getMyHgRoom();
     if (!rm || !rm.active) return;
+    playHgSfx('bell_tap');
     if (rm.hostId === myId) doHgBell(rno, myId);
     else broadcast('hg_bell', { room: rno, id: myId });
   };
