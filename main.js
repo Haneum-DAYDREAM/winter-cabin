@@ -7562,9 +7562,14 @@ function resetHgRoomIfEmpty(rno) {
 }
 
 function leaveHalliQueue() {
+  if (hgModal) hgModal.classList.remove('on');
+  if (hgRoomModal) hgRoomModal.classList.remove('on');
+  if (hgPill) hgPill.classList.remove('on');
+  stopHgOrgel();
   const rno = hg.myRoom;
   const rm = getMyHgRoom();
   hg.myRoom = null;
+  try {
   if (rm) {
     clearTimeout(rm.turnTimer);
     rm.queue = rm.queue.filter((x) => x.id !== myId);
@@ -7585,11 +7590,11 @@ function leaveHalliQueue() {
     }
     resetHgRoomIfEmpty(rno);
   }
-  if (hgModal) hgModal.classList.remove('on');
-  broadcast('hg_presence', { id: myId, hg: '' });
-  stopHgOrgel();
-  renderHgPill();
-  renderHgRoomList();
+  } finally {
+    try { broadcast('hg_presence', { id: myId, hg: '' }); } catch {}
+    renderHgPill();
+    renderHgRoomList();
+  }
 }
 
 function startHalliGame() {
@@ -8000,8 +8005,22 @@ function handleHgBroadcast(ev, p) {
 
 if (hgRoomClose) hgRoomClose.addEventListener('click', (e) => { e.stopPropagation(); if (hgRoomModal) hgRoomModal.classList.remove('on'); });
 if (hgPillStart) hgPillStart.addEventListener('click', (e) => { e.stopPropagation(); startHalliGame(); });
-if (hgPillLeave) hgPillLeave.addEventListener('click', (e) => { e.stopPropagation(); leaveHalliQueue(); });
-if (hgClose) hgClose.addEventListener('click', (e) => { e.stopPropagation(); leaveHalliQueue(); });
+const bindTapLeave = (el) => {
+  if (!el) return;
+  let lastTap = 0;
+  const go = (e) => {
+    e.stopPropagation();
+    if (e.cancelable) e.preventDefault();
+    const now = Date.now();
+    if (now - lastTap < 300) return;
+    lastTap = now;
+    leaveHalliQueue();
+  };
+  el.addEventListener('touchend', go, { passive: false });
+  el.addEventListener('click', go);
+};
+bindTapLeave(hgPillLeave);
+bindTapLeave(hgClose);
 if (hgFlipBtn) hgFlipBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   const rno = hg.myRoom;
