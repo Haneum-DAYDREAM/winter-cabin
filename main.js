@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ft';
+} from './world.js?v=20261208fu';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ft';
+} from './characters.js?v=20261208fu';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -1069,6 +1069,7 @@ function danceAmount() {
 
 function stopDance() {
   if (dance.t < 0) return;
+  broadcast('dance-stop', {});
   dance.t = -1;
   if (dance.stageAuto) {
     dance.stageAuto = false;
@@ -1093,7 +1094,8 @@ function doDance(silent = false) {
   dance.cd = 0.35;
   if (!silent) {
     playDanceSfx();
-    broadcast('dance', { nick: myNick, style: myStyleState });
+    const onDiscoStage = !!(state.inCabin && world.danceStagePos && dist2(player.pos, world.danceStagePos) < 4.5);
+    broadcast('dance', { nick: myNick, style: myStyleState, disco: onDiscoStage });
     if (!state.danceTip) {
       state.danceTip = true;
       toast('💃 신나는 춤! 머리 위로 음표가 퐁퐁~', 2400);
@@ -3570,7 +3572,23 @@ function handleRt(msg) {
       /* 다른 밤비가 춤 — 그 아바타도 3.6초 신나게 */
       const dst = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
       const av = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비즈', dst);
-      if (av) { av.last = performance.now(); av.danceT = 0; av.noteAcc = 0; }
+      if (av) {
+        av.last = performance.now();
+        av.danceT = 0;
+        av.noteAcc = 0;
+        const nearStage = !!(world.danceStagePos && av.root.position.y > 50 && Math.hypot(av.root.position.x - world.danceStagePos.x, av.root.position.z - world.danceStagePos.z) < 4.8);
+        if (p.disco || nearStage) {
+          av.discoUntil = Date.now() + 5000;
+          av.discoJumpY = 0;
+          av.discoJumpVy = 5.4;
+          av.discoSpin = 0;
+        } else {
+          av.discoUntil = 0;
+        }
+      }
+    } else if (ev === 'dance-stop') {
+      const av = others.get(p.id);
+      if (av) { av.danceT = null; av.discoUntil = 0; av.discoJumpY = 0; av.discoJumpVy = 0; av.discoSpin = 0; }
     } else if (ev === 'jump') {
       const av = others.get(p.id);
       if (av) { av.last = performance.now(); av.jumpVy = 7.6; av.jumpY = 0.01; }
@@ -4600,19 +4618,36 @@ function updateOthers(dt, t) {
     a.root.position.lerp(a.target, 1 - Math.exp(-9 * dt));
     const moved = before.distanceTo(a.root.position) / Math.max(dt, 1e-4);
     a.yaw = angleLerp(a.yaw, typeof a.targetYaw === 'number' ? a.targetYaw : a.yaw, 1 - Math.exp(-9 * dt));
-    // pos 브로드캐스트의 yaw 를 따라간다
-    a.root.rotation.y = a.yaw;
+    const isDisco = !!(a.discoUntil && Date.now() < a.discoUntil);
+    if (isDisco) {
+      a.discoSpin = (a.discoSpin || 0) + dt * 7.5;
+      a.root.rotation.y = a.yaw + a.discoSpin;
+      a.discoJumpVy = (a.discoJumpVy || 0) - 18.0 * dt;
+      a.discoJumpY = Math.max(0, (a.discoJumpY || 0) + a.discoJumpVy * dt);
+      if (a.discoJumpY <= 0.001) { a.discoJumpY = 0; a.discoJumpVy = 5.4; }
+      a.deer.root ? (a.deer.root.position.y = a.discoJumpY) : (a.deer.position.y = a.discoJumpY);
+    } else {
+      if (a.discoUntil) {
+        a.discoUntil = 0;
+        a.discoJumpY = 0;
+        a.discoJumpVy = 0;
+        a.discoSpin = 0;
+        if (a.deer.root) a.deer.root.position.y = 0;
+        else a.deer.position.y = 0;
+      }
+      a.root.rotation.y = a.yaw;
+    }
     a.moving = moved > 0.25;
     a.speed = lerp(a.speed, a.moving ? Math.min(moved, 5) : 0, 1 - Math.exp(-8 * dt));
     if (a.waveT != null) {
       a.waveT += dt;
       if (a.waveT >= WAVE_DUR) a.waveT = null;
     }
-    if (a.danceT != null) {
-      a.danceT += dt;
+    if (a.danceT != null || isDisco) {
+      a.danceT = (a.danceT || 0) + dt;
       a.noteAcc = (a.noteAcc || 0) + dt;
-      if (a.noteAcc > 0.3) { a.noteAcc = 0; spawnDanceNotes(a.root.position.clone(), 1); }
-      if (a.danceT >= DANCE_DUR) a.danceT = null;
+      if (a.noteAcc > (isDisco ? 0.35 : 0.3)) { a.noteAcc = 0; spawnDanceNotes(a.root.position.clone(), 1); }
+      if (!isDisco && a.danceT >= DANCE_DUR) a.danceT = null;
     }
     if (a.hitT > 0) a.hitT = Math.max(0, a.hitT - dt);
     if (a.hitCooldown > 0) a.hitCooldown = Math.max(0, a.hitCooldown - dt);
