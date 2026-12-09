@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208fu';
+} from './world.js?v=20261208fv';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208fu';
+} from './characters.js?v=20261208fv';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4416,7 +4416,7 @@ function updatePlayer(dt, t) {
     player.baseY = world.roomOriginY + 0.85;
     deer.root.rotation.x = -Math.PI / 2;
   } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'chair' || state.roomPose === 'piano')) {
-    player.baseY = world.roomOriginY + 0.36;
+    player.baseY = world.roomOriginY + (state.roomPose === 'piano' ? 0.66 : state.roomPose === 'sofa' ? 0.64 : 0.58);
     deer.root.scale.set(1, 1, 1);
     deer.root.rotation.x = 0;
   } else {

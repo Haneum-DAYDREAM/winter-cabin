@@ -2651,13 +2651,14 @@ function createSticker(data) {
     room.add(lampShade);
 
     // 동쪽 벽: 아늑한 소파 + 미니 트리
-    world.roomSofaPos = new THREE.Vector3(RW / 2 - 2.65, ROOM_Y, -0.2);
-        const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 3.2), new THREE.MeshStandardMaterial({ color: 0xa63c48, roughness: 0.85 }));
+    world.roomSofaPos = new THREE.Vector3(RW / 2 - 2.90, ROOM_Y, -0.2);
+    const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 3.2), new THREE.MeshStandardMaterial({ color: 0xa63c48, roughness: 0.85 }));
     sofaSeat.position.set(RW / 2 - 2.45, 0.35, -0.2);
     room.add(sofaSeat);
     const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.15, 3.2), new THREE.MeshStandardMaterial({ color: 0x8e303b, roughness: 0.85 }));
     sofaBack.position.set(RW / 2 - 1.85, 0.78, -0.2);
     room.add(sofaBack);
+    world.roomColliders.push({ x: RW / 2 - 2.35, z: -1.1, r: 0.95 }, { x: RW / 2 - 2.35, z: 0.7, r: 0.95 });
     const miniTreeTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.55, 8), matLog);
     miniTreeTrunk.position.set(RW / 2 - 1.2, 0.28, -3.4);
     room.add(miniTreeTrunk);
