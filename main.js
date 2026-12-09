@@ -3872,9 +3872,9 @@ function updateContextUI() {
   const nearArena = world.arena && dist2(player.pos, world.arena.pos) < 12.5;
   if (ctxArena) { if (nearArena && free) ctxArena.classList.add('show'); else hideContext(ctxArena); }
   if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
-  if (ctxCabin) hideContext(ctxCabin);
-  if (ctxPose) hideContext(ctxPose);
-  if (ctxRoomFire) hideContext(ctxRoomFire);
+  if (ctxCabin && !state.inCabin) hideContext(ctxCabin);
+  if (ctxPose && !state.inCabin) { hideContext(ctxPose); ctxPose._lastMode = 'none'; }
+  if (ctxRoomFire && !state.inCabin) hideContext(ctxRoomFire);
   if (nearMusic && free) {
     ctxMusic.classList.add('show');
     ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
@@ -3990,7 +3990,7 @@ function updateContextUI() {
     else if (state.inCabin && world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5) nextMode = 'sofa';
     else if (state.inCabin && world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.8) nextMode = 'piano';
     else if (state.inCabin && nearestRoomChair(4.0)) nextMode = 'chair';
-    if (ctxPose._lastMode !== nextMode || (nextMode !== 'none' && !ctxPose.classList.contains('show'))) {
+    if (ctxPose._lastMode !== nextMode) {
       ctxPose._lastMode = nextMode;
       if (nextMode === 'none') {
         hideContext(ctxPose);
