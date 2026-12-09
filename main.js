@@ -1891,7 +1891,11 @@ function buildMySnowman() {
     });
   }
   playPopSfx();
-  toast('⛄ 눈사람이 뿅! 내 눈사람이 생겼어요', 2800);
+  const madeCnt = (world.snowmen || []).filter((s) => s.melting == null && s.mine).length;
+  const leftCnt = Math.max(0, SNOWMAN_CAP - madeCnt);
+  toast(leftCnt > 0
+    ? `⛄ 눈사람이 뿅! (${madeCnt}/${SNOWMAN_CAP} · ${leftCnt}개 남았어요)`
+    : `⛄ 눈사람이 뿅! (${madeCnt}/${SNOWMAN_CAP} · 다 만들었어요!)`, 3200);
 }
 
 /* ------------------------------------------------------------------ 마시멜로 */
