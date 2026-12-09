@@ -1219,10 +1219,34 @@ export function buildWorld(scene, renderer) {
   const _cA = new THREE.Color(), _cB = new THREE.Color();
   const lerpHex = (a, b, t) => '#' + _cA.set(a).lerp(_cB.set(b), t).getHexString();
   let lastSkyMinute = -1;
-  function updateSkyByTime() {
+  let haneumSiSky = false;
+  function updateSkyByTime(force) {
+    if (haneumSiSky) {
+      const g = skyCanvas.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0.0,  '#14062b');
+      gr.addColorStop(0.34, '#2b1057');
+      gr.addColorStop(0.52, '#4b2187');
+      gr.addColorStop(0.62, '#6e39b3');
+      gr.addColorStop(0.72, '#965fd4');
+      gr.addColorStop(1.0,  '#c598f2');
+      g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+      skyTex.needsUpdate = true;
+      if (scene.fog) { scene.fog.color.set('#381866'); scene.fog.density = 0.0085; }
+      hemi.color.set('#b990f5');
+      hemi.groundColor.set('#2a1548');
+      hemi.intensity = 0.85;
+      moonLight.color.set('#dfc6ff');
+      moonLight.intensity = 1.05;
+      if (starsMat) starsMat.opacity = 1.0;
+      if (world.aurora) world.aurora.material.opacity = 0.48;
+      if (moonHalo) moonHalo.material.opacity = 0.65;
+      if (moonDisc) moonDisc.material.opacity = 0.98;
+      return;
+    }
     const now = new Date();
     const minKey = now.getHours() * 60 + now.getMinutes();
-    if (minKey === lastSkyMinute) return;
+    if (!force && minKey === lastSkyMinute) return;
     const hr = minKey / 60;
     let k0 = SKY_KEYS[0], k1 = SKY_KEYS[SKY_KEYS.length - 1];
     for (let i = 0; i < SKY_KEYS.length - 1; i++) {
@@ -1263,6 +1287,53 @@ export function buildWorld(scene, renderer) {
     if (moonDisc) moonDisc.material.opacity = 0.95 * night;
   }
   updateSkyByTime();
+
+  /* 별똥별 (한음시♡ 12:21 이벤트 전용) */
+  const shootingStars = [];
+  const shootGroup = new THREE.Group();
+  shootGroup.visible = false;
+  scene.add(shootGroup);
+  const shootGeo = new THREE.CylinderGeometry(0.03, 0.22, 6.5, 6);
+  shootGeo.rotateX(Math.PI / 2);
+  const shootMat = new THREE.MeshBasicMaterial({ color: 0xffe9ff, transparent: true, opacity: 0.92, depthWrite: false });
+  const headGeo = new THREE.SphereGeometry(0.32, 8, 8);
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.98, depthWrite: false });
+  function resetShootingStar(st) {
+    const ang = Math.random() * Math.PI * 2;
+    const rad = 45 + Math.random() * 55;
+    st.mesh.position.set(Math.cos(ang) * rad, 42 + Math.random() * 28, Math.sin(ang) * rad);
+    const dir = new THREE.Vector3(-Math.cos(ang) * 0.7 + (Math.random() - 0.5) * 0.5, -0.58 - Math.random() * 0.25, -Math.sin(ang) * 0.7 + (Math.random() - 0.5) * 0.5).normalize();
+    st.vel.copy(dir).multiplyScalar(32 + Math.random() * 18);
+    st.mesh.lookAt(st.mesh.position.clone().add(dir));
+    st.life = 0;
+    st.maxLife = 1.1 + Math.random() * 1.1;
+  }
+  for (let i = 0; i < 12; i++) {
+    const g = new THREE.Group();
+    const tail = new THREE.Mesh(shootGeo, shootMat);
+    tail.position.z = -3.2;
+    const head = new THREE.Mesh(headGeo, headMat);
+    g.add(tail, head);
+    shootGroup.add(g);
+    const st = { mesh: g, vel: new THREE.Vector3(), life: 0, maxLife: 1.5 };
+    resetShootingStar(st);
+    st.life = Math.random() * st.maxLife;
+    shootingStars.push(st);
+  }
+  world.setHaneumSiSky = (on) => {
+    haneumSiSky = !!on;
+    shootGroup.visible = haneumSiSky;
+    lastSkyMinute = -1;
+    updateSkyByTime(true);
+  };
+  world.updateShootingStars = (dt) => {
+    if (!haneumSiSky) return;
+    for (const st of shootingStars) {
+      st.life += dt;
+      st.mesh.position.addScaledVector(st.vel, dt);
+      if (st.life >= st.maxLife || st.mesh.position.y < 8) resetShootingStar(st);
+    }
+  };
 
   /* ---------------------------------------------------- 큰 크리스마스 트리 */
   const TREE_GROW = 1.10;
@@ -2658,7 +2729,6 @@ function createSticker(data) {
     const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.15, 3.2), new THREE.MeshStandardMaterial({ color: 0x8e303b, roughness: 0.85 }));
     sofaBack.position.set(RW / 2 - 1.85, 0.78, -0.2);
     room.add(sofaBack);
-    world.roomColliders.push({ x: RW / 2 - 2.35, z: -1.1, r: 0.95 }, { x: RW / 2 - 2.35, z: 0.7, r: 0.95 });
     const miniTreeTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.55, 8), matLog);
     miniTreeTrunk.position.set(RW / 2 - 1.2, 0.28, -3.4);
     room.add(miniTreeTrunk);
