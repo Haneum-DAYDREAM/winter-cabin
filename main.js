@@ -6518,8 +6518,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   './assets/solo_136.jpg',
   './assets/solo_137.jpg',
   './assets/solo_138.jpg',
-  './assets/solo_139.jpg',
-  './assets/solo_140.jpg'
+  './assets/solo_139.jpg'
 ];
   const frameTexLoader = new THREE.TextureLoader();
   const FRAME_LS_KEY = 'wc_room_frames_v1';
