@@ -351,9 +351,27 @@ function starShape(outer = 0.5, inner = 0.22) {
   return s;
 }
 
-function buildOrnamentMesh(shape, hex, pattern) {
+/* 같은 모양·색 오너먼트는 지오메트리와 재질을 하나만 만들어 나눠 쓴다
+   (오너먼트가 300개 가까이 되므로 매번 새로 만들면 메모리와 GPU 상태 변경이 크다) */
+const _ornGeoCache = new Map();
+function ornGeo(key, make) {
+  let g = _ornGeoCache.get(key);
+  if (!g) { g = make(); _ornGeoCache.set(key, g); }
+  return g;
+}
+const _ornGeoMatCache = new Map();
+function ornGeoMat(key, make) {
+  let m = _ornGeoMatCache.get(key);
+  if (!m) { m = make(); _ornGeoMatCache.set(key, m); }
+  return m;
+}
+const _ornMatCache = new Map();
+function ornMat(hex, pattern) {
+  const key = hex + '|' + pattern;
+  let m = _ornMatCache.get(key);
+  if (m) return m;
   const map = ornamentTexture(hex, pattern);
-  const mat = new THREE.MeshStandardMaterial({
+  m = new THREE.MeshStandardMaterial({
     color: map ? 0xffffff : new THREE.Color(hex),
     map: map || null,
     roughness: pattern === 'glitter' ? 0.34 : 0.26,
@@ -362,59 +380,89 @@ function buildOrnamentMesh(shape, hex, pattern) {
     emissiveIntensity: 0.34,
     flatShading: false,
   });
-  const gold = new THREE.MeshStandardMaterial({
-    color: 0xe8c481, roughness: 0.22, metalness: 0.92,
-    emissive: new THREE.Color(0x6a4a18), emissiveIntensity: 0.35,
+  _ornMatCache.set(key, m);
+  return m;
+}
+const _ornSnowMatCache = new Map();
+function ornSnowMat(hex) {
+  let m = _ornSnowMatCache.get(hex);
+  if (m) return m;
+  m = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(hex),
+    roughness: 0.26, metalness: 0.4,
+    emissive: new THREE.Color(hex), emissiveIntensity: 0.38,
   });
+  _ornSnowMatCache.set(hex, m);
+  return m;
+}
+let _ornGoldMat = null;
+function ornGoldMat() {
+  if (!_ornGoldMat) {
+    _ornGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xe8c481, roughness: 0.22, metalness: 0.92,
+      emissive: new THREE.Color(0x6a4a18), emissiveIntensity: 0.35,
+    });
+  }
+  return _ornGoldMat;
+}
+
+function buildOrnamentMesh(shape, hex, pattern) {
+  const map = ornamentTexture(hex, pattern);
+  const mat = ornMat(hex, pattern);
+  const gold = ornGoldMat();
   const g = new THREE.Group();
 
   if (shape === 'ball') {
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 14), mat);
+    const ball = new THREE.Mesh(ornGeo('ball', () => new THREE.SphereGeometry(0.5, 18, 14)), mat);
     g.add(ball);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.12, 10), gold);
+    const cap = new THREE.Mesh(ornGeo('capCyl', () => new THREE.CylinderGeometry(0.1, 0.12, 0.12, 10)), gold);
     cap.position.y = 0.51; g.add(cap);
   } else if (shape === 'star') {
-    const geo = new THREE.ExtrudeGeometry(starShape(0.58, 0.25), { depth: 0.14, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1 });
-    geo.center();
+    const geo = ornGeo('star', () => {
+      const gg = new THREE.ExtrudeGeometry(starShape(0.58, 0.25), { depth: 0.14, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1 });
+      gg.center();
+      return gg;
+    });
     const m = new THREE.Mesh(geo, mat);
     g.add(m);
-    const cap = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.02, 6, 12), gold);
+    const cap = new THREE.Mesh(ornGeo('capTorus', () => new THREE.TorusGeometry(0.07, 0.02, 6, 12)), gold);
     cap.position.y = 0.62; g.add(cap);
   } else if (shape === 'ribbon') {
-    const s = new THREE.Shape();
-    s.moveTo(0, -0.45);
-    s.bezierCurveTo(-0.66, -0.06, -0.4, 0.46, 0, 0.2);
-    s.bezierCurveTo(0.4, 0.46, 0.66, -0.06, 0, -0.45);
-    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1 });
-    geo.center();
+    const geo = ornGeo('ribbon', () => {
+      const s = new THREE.Shape();
+      s.moveTo(0, -0.45);
+      s.bezierCurveTo(-0.66, -0.06, -0.4, 0.46, 0, 0.2);
+      s.bezierCurveTo(0.4, 0.46, 0.66, -0.06, 0, -0.45);
+      const gg = new THREE.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1 });
+      gg.center();
+      return gg;
+    });
     g.add(new THREE.Mesh(geo, mat));
-    const cap = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.02, 6, 12), gold);
+    const cap = new THREE.Mesh(ornGeo('capTorus', () => new THREE.TorusGeometry(0.07, 0.02, 6, 12)), gold);
     cap.position.y = 0.42; g.add(cap);
   } else if (shape === 'candy') {
-    const pts = [new THREE.Vector3(0, -0.62, 0), new THREE.Vector3(0, -0.3, 0), new THREE.Vector3(0, 0.12, 0)];
-    for (let i = 0; i <= 14; i++) {
-      const t = i / 14;
-      pts.push(new THREE.Vector3(0.2 - 0.2 * Math.cos(t * Math.PI), 0.12 + 0.2 * Math.sin(t * Math.PI), 0));
-    }
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const geo = new THREE.TubeGeometry(curve, 40, 0.085, 8, false);
+    const geo = ornGeo('candy', () => {
+      const pts = [new THREE.Vector3(0, -0.62, 0), new THREE.Vector3(0, -0.3, 0), new THREE.Vector3(0, 0.12, 0)];
+      for (let i = 0; i <= 14; i++) {
+        const t = i / 14;
+        pts.push(new THREE.Vector3(0.2 - 0.2 * Math.cos(t * Math.PI), 0.12 + 0.2 * Math.sin(t * Math.PI), 0));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      return new THREE.TubeGeometry(curve, 40, 0.085, 8, false);
+    });
     if (map) { map.repeat.set(9, 1); map.needsUpdate = true; }
     g.add(new THREE.Mesh(geo, mat));
-    const cap = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.02, 6, 12), gold);
+    const cap = new THREE.Mesh(ornGeo('capTorus', () => new THREE.TorusGeometry(0.07, 0.02, 6, 12)), gold);
     cap.position.set(0.36, 0.2, 0); cap.rotation.y = Math.PI / 2; g.add(cap);
   } else if (shape === 'snow') {
-    const m = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(hex),
-      roughness: 0.26, metalness: 0.4,
-      emissive: new THREE.Color(hex), emissiveIntensity: 0.38,
-    });
-    const armGeo = new THREE.BoxGeometry(0.13, 0.62, 0.1);
+    const m = ornSnowMat(hex);
+    const armGeo = ornGeo('snowArm', () => new THREE.BoxGeometry(0.13, 0.62, 0.1));
     for (let i = 0; i < 3; i++) {
       const arm = new THREE.Mesh(armGeo, m);
       arm.rotation.z = (i / 3) * Math.PI;
       g.add(arm);
     }
-    const stubGeo = new THREE.BoxGeometry(0.1, 0.2, 0.09);
+    const stubGeo = ornGeo('snowStub', () => new THREE.BoxGeometry(0.1, 0.2, 0.09));
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
       for (const sgn of [-1, 1]) {
@@ -424,22 +472,24 @@ function buildOrnamentMesh(shape, hex, pattern) {
         g.add(st);
       }
     }
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), m);
+    const core = new THREE.Mesh(ornGeo('snowCore', () => new THREE.SphereGeometry(0.075, 10, 8)), m);
     g.add(core);
-    const cap = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 6, 12), gold);
+    const cap = new THREE.Mesh(ornGeo('capTorusSmall', () => new THREE.TorusGeometry(0.06, 0.018, 6, 12)), gold);
     cap.position.y = 0.5; g.add(cap);
   } else {
     // bell
-    const profile = [
-      [0.05, 0.44], [0.11, 0.42], [0.13, 0.36], [0.17, 0.24],
-      [0.25, 0.04], [0.31, -0.12], [0.35, -0.19], [0.34, -0.22],
-      [0.2, -0.22], [0.17, -0.26], [0.06, -0.26],
-    ].map(([x, y]) => new THREE.Vector2(x, y));
-    const geo = new THREE.LatheGeometry(profile, 18);
+    const geo = ornGeo('bell', () => {
+      const profile = [
+        [0.05, 0.44], [0.11, 0.42], [0.13, 0.36], [0.17, 0.24],
+        [0.25, 0.04], [0.31, -0.12], [0.35, -0.19], [0.34, -0.22],
+        [0.2, -0.22], [0.17, -0.26], [0.06, -0.26],
+      ].map(([x, y]) => new THREE.Vector2(x, y));
+      return new THREE.LatheGeometry(profile, 18);
+    });
     g.add(new THREE.Mesh(geo, mat));
-    const clap = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), gold);
+    const clap = new THREE.Mesh(ornGeo('bellClap', () => new THREE.SphereGeometry(0.09, 10, 8)), gold);
     clap.position.y = -0.3; g.add(clap);
-    const cap = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.02, 6, 12), gold);
+    const cap = new THREE.Mesh(ornGeo('capTorus', () => new THREE.TorusGeometry(0.07, 0.02, 6, 12)), gold);
     cap.position.y = 0.45; g.add(cap);
   }
   return g;
@@ -512,8 +562,8 @@ export function createOrnament(data, glowTex) {
 
   // 매다는 줄
   const string = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.012, 0.012, 0.3, 5),
-    new THREE.MeshStandardMaterial({ color: 0xd8c08a, roughness: 0.7 })
+    ornGeo('ornString', () => new THREE.CylinderGeometry(0.012, 0.012, 0.3, 5)),
+    ornGeoMat('ornStringMat', () => new THREE.MeshStandardMaterial({ color: 0xd8c08a, roughness: 0.7 }))
   );
   string.position.y = 0.62;
   group.add(string);
@@ -639,6 +689,25 @@ const _smRes = (() => {
   };
 })();
 
+
+/* 눈사람·눈오리는 서로 다른 개체가 여러 개 생기므로 지오메트리를 하나만 만들어 나눠 쓴다.
+   (개체마다 새로 만들면 수백 개의 지오메트리가 GPU에 쌓인다) */
+const _geoMemo = new Map();
+function memoGeo(key, make) {
+  let g = _geoMemo.get(key);
+  if (!g) { g = make(); _geoMemo.set(key, g); }
+  return g;
+}
+const C_GEO = {
+  sphere: (r, w = 8, h = 6) => memoGeo('s|' + r + '|' + w + '|' + h, () => new THREE.SphereGeometry(r, w, h)),
+  cone: (r, h, sg = 8) => memoGeo('c|' + r + '|' + h + '|' + sg, () => new THREE.ConeGeometry(r, h, sg)),
+  cyl: (rt, rb, h, sg = 8) => memoGeo('y|' + rt + '|' + rb + '|' + h + '|' + sg, () => new THREE.CylinderGeometry(rt, rb, h, sg)),
+  torus: (r, t, rs = 8, ts = 6, arc = Math.PI * 2) => memoGeo('t|' + r + '|' + t + '|' + rs + '|' + ts + '|' + arc, () => new THREE.TorusGeometry(r, t, rs, ts, arc)),
+  box: (w, h, d) => memoGeo('b|' + w + '|' + h + '|' + d, () => new THREE.BoxGeometry(w, h, d)),
+  circle: (r, sg = 16) => memoGeo('o|' + r + '|' + sg, () => new THREE.CircleGeometry(r, sg)),
+  capsule: (r, l, cs = 4, rs = 8) => memoGeo('p|' + r + '|' + l + '|' + cs + '|' + rs, () => new THREE.CapsuleGeometry(r, l, cs, rs)),
+};
+
 export function buildSnowman(opt = {}) {
   const sp = ['deer', 'cat', 'dog', 'mouse'].includes(opt.species) ? opt.species : 'deer';
   const s = opt.scale || 1;
@@ -663,15 +732,15 @@ export function buildSnowman(opt = {}) {
     return m;
   };
   const ball = (r, mat, x, y, z, sx2 = 1, sy2 = 1, sz2 = 1, seg = 20, parent = g) => {
-    const m = put(new THREE.SphereGeometry(r, seg, Math.max(10, seg - 4)), mat, x, y, z, parent);
+    const m = put(C_GEO.sphere(r, seg, Math.max(10, seg - 4)), mat, x, y, z, parent);
     m.scale.set(sx2, sy2, sz2);
     return m;
   };
 
   // ---- 발밑 눈더미 ----
   const drift = put(
-    new THREE.SphereGeometry(0.86, 18, 10),
-    new THREE.MeshStandardMaterial({ color: 0xe4effc, roughness: 0.92, metalness: 0 }),
+    C_GEO.sphere(0.86, 18, 10),
+    ornGeoMat('snowmanDriftMat', () => new THREE.MeshStandardMaterial({ color: 0xe4effc, roughness: 0.92, metalness: 0 })),
     0, -0.035, 0
   );
   drift.scale.set(1, 0.1, 1);
@@ -699,7 +768,7 @@ export function buildSnowman(opt = {}) {
   const nose = ball(0.041, M.dark, 0, HEAD_Y - 0.052, 0.576, 1.2, 0.82, 0.68, 14);
   nose.rotation.x = 0.1;
   const smile = put(
-    new THREE.TorusGeometry(0.05, 0.0095, 6, 18, Math.PI - 0.5),
+    C_GEO.torus(0.05, 0.0095, 6, 18, Math.PI - 0.5),
     M.dark, 0, HEAD_Y - 0.083, 0.552
   );
   smile.rotation.set(-0.16, 0, Math.PI + 0.25);
@@ -709,7 +778,7 @@ export function buildSnowman(opt = {}) {
     const bx = sx * 0.285;
     const by = HEAD_Y - 0.088;
     const bz = Math.sqrt(Math.max(0.0001, HEAD_R * HEAD_R - bx * bx - (by - HEAD_Y) ** 2));
-    const blush = put(new THREE.CircleGeometry(0.105, 20), M.blush, bx, by, bz + 0.006);
+    const blush = put(C_GEO.circle(0.105, 20), M.blush, bx, by, bz + 0.006);
     blush.lookAt(new THREE.Vector3(bx * 2, HEAD_Y + (by - HEAD_Y) * 2, bz * 2));
     blush.castShadow = false;
     blush.renderOrder = 2;
@@ -726,15 +795,15 @@ export function buildSnowman(opt = {}) {
       ball(0.26, M.snow, 0, 0, 0, 0.56, 1.42, 0.36, 18, earG);
       ball(0.175, M.pink, 0, 0.008, 0.085, 0.44, 1.24, 0.14, 14, earG);
 
-      const antler = put(new THREE.CapsuleGeometry(0.021, 0.20, 4, 8), M.antlerMat, sx * 0.175, HEAD_Y + 0.545, 0.04);
+      const antler = put(C_GEO.capsule(0.021, 0.20, 4, 8), M.antlerMat, sx * 0.175, HEAD_Y + 0.545, 0.04);
       antler.rotation.z = sx * 0.36;
-      const fork = put(new THREE.CapsuleGeometry(0.0145, 0.075, 4, 7), M.antlerMat, sx * 0.252, HEAD_Y + 0.605, 0.04);
+      const fork = put(C_GEO.capsule(0.0145, 0.075, 4, 7), M.antlerMat, sx * 0.252, HEAD_Y + 0.605, 0.04);
       fork.rotation.z = sx * 1.02;
     }
     for (const [dx, dy, r] of [[0, 0.185, 0.028], [-0.088, 0.143, 0.021], [0.088, 0.143, 0.021]]) {
       const px = dx, py = HEAD_Y + dy;
       const pz = Math.sqrt(Math.max(0.0001, HEAD_R * HEAD_R - px * px - dy * dy));
-      const dot = put(new THREE.CircleGeometry(r, 14), M.sparkle, px, py, pz + 0.005);
+      const dot = put(C_GEO.circle(r, 14), M.sparkle, px, py, pz + 0.005);
       dot.lookAt(new THREE.Vector3(px * 2, HEAD_Y + (py - HEAD_Y) * 2, pz * 2));
       dot.renderOrder = 2;
     }
@@ -834,12 +903,12 @@ export function buildSnowman(opt = {}) {
   }
 
   // ---- 목도리 (내 목도리 색 그대로) ----
-  const scarfMat = new THREE.MeshStandardMaterial({ color: scarfHex, roughness: 0.9, metalness: 0 });
-  const scarf = put(new THREE.TorusGeometry(0.44, 0.125, 10, 26), scarfMat, 0, 0.845, 0);
+  const scarfMat = ornGeoMat('scarfMat_' + scarfHex, () => new THREE.MeshStandardMaterial({ color: scarfHex, roughness: 0.9, metalness: 0 }));
+  const scarf = put(C_GEO.torus(0.44, 0.125, 10, 26), scarfMat, 0, 0.845, 0);
   scarf.rotation.x = Math.PI / 2 - 0.03;
   scarf.scale.set(1, 1, 1.06);
   const knot = ball(0.115, scarfMat, 0.235, 0.80, 0.315, 1.05, 0.95, 0.9, 14);
-  const tail = put(new THREE.BoxGeometry(0.165, 0.42, 0.085), scarfMat, 0.265, 0.615, 0.335);
+  const tail = put(C_GEO.box(0.165, 0.42, 0.085), scarfMat, 0.265, 0.615, 0.335);
   tail.rotation.z = 0.16;
   tail.rotation.x = -0.1;
 
@@ -869,13 +938,13 @@ export function buildSnowDuck(opt = {}) {
     return m;
   };
   const ball = (r, mat, x, y, z, sx2 = 1, sy2 = 1, sz2 = 1, seg = 18) => {
-    const m = put(new THREE.SphereGeometry(r, seg, Math.max(10, seg - 4)), mat, x, y, z);
+    const m = put(C_GEO.sphere(r, seg, Math.max(10, seg - 4)), mat, x, y, z);
     m.scale.set(sx2, sy2, sz2);
     return m;
   };
 
   // 발밑 눈더미 (아주 납작하게)
-  const drift = put(new THREE.SphereGeometry(0.27, 14, 8), M.snowCool, 0, -0.005, -0.02);
+  const drift = put(C_GEO.sphere(0.27, 14, 8), M.snowCool, 0, -0.005, -0.02);
   drift.scale.set(1, 0.11, 1.08);
 
   // 동글 몸통 — 뒤로 길게, 엉덩이가 살짝 솟은 오리 몸
@@ -885,7 +954,7 @@ export function buildSnowDuck(opt = {}) {
   ball(0.158, M.snow, 0, 0.415, 0.145, 1.0, 0.98, 1.0, 20);
 
   // 꼬리 — 뒤로 총총 솟은 오리 꼬리 (끝은 동글)
-  const tail = put(new THREE.ConeGeometry(0.098, 0.19, 12), M.snow, 0, 0.305, -0.315);
+  const tail = put(C_GEO.cone(0.098, 0.19, 12), M.snow, 0, 0.305, -0.315);
   tail.rotation.x = -1.0;
   tail.scale.set(1, 1, 0.74);
   ball(0.026, M.snow, 0, 0.355, -0.393, 1, 1, 1, 10);
@@ -897,7 +966,7 @@ export function buildSnowDuck(opt = {}) {
   }
 
   // 부리 — 앙증맞은 주황
-  const beak = put(new THREE.SphereGeometry(0.066, 14, 10), M.beak, 0, 0.398, 0.268);
+  const beak = put(C_GEO.sphere(0.066, 14, 10), M.beak, 0, 0.398, 0.268);
   beak.scale.set(1.02, 0.58, 1.3);
   beak.rotation.x = 0.1;
 
@@ -1311,11 +1380,8 @@ export function buildWorld(scene, renderer) {
     halo.position.y = 15.55 * TREE_GROW;
     treeGroup.add(halo);
 
-    const sl = new THREE.PointLight(0xffd18a, 24, 24, 2);
-    sl.position.y = 15.3 * TREE_GROW;
-    treeGroup.add(sl);
-
-    world.treeStar = { star, halo, light: sl };
+    /* 별 조명은 후광 스프라이트로 대신한다 (장면 전체 포인트 조명 수를 줄여 프레임 비용 절감) */
+    world.treeStar = { star, halo, light: null };
   }
 
   // 전구 줄 (나선형)
@@ -1653,16 +1719,16 @@ function createSticker(data) {
     const hookStart = new THREE.Vector3(0, 0.46, 0);
     const hookLen = 1.02;
     const twine = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.017, 0.017, hookLen, 6),
-      new THREE.MeshStandardMaterial({ color: 0xd9c193, roughness: 0.72, metalness: 0.15 })
+      ornGeo('ornTwine', () => new THREE.CylinderGeometry(0.017, 0.017, hookLen, 6)),
+      ornGeoMat('ornTwineMat', () => new THREE.MeshStandardMaterial({ color: 0xd9c193, roughness: 0.72, metalness: 0.15 }))
     );
     twine.position.copy(hookStart).addScaledVector(dL, hookLen * 0.5);
     twine.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dL);
     twine.castShadow = false;
     g.add(twine);
     const hookRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.055, 0.014, 6, 12, Math.PI * 1.4),
-      new THREE.MeshStandardMaterial({ color: 0xe2c896, roughness: 0.5, metalness: 0.35 })
+      ornGeo('ornHookRing', () => new THREE.TorusGeometry(0.055, 0.014, 6, 12, Math.PI * 1.4)),
+      ornGeoMat('ornHookMat', () => new THREE.MeshStandardMaterial({ color: 0xe2c896, roughness: 0.5, metalness: 0.35 }))
     );
     hookRing.position.copy(hookStart).addScaledVector(dL, hookLen);
     hookRing.castShadow = false;
@@ -1719,19 +1785,18 @@ function createSticker(data) {
   world.spawnGameDuck = (id, x, z, team, rot = 0, matchId = '') => {
     const existing = world.gameDucks.find((d) => d.id === id);
     if (existing) return existing;
-    const colorHex = team === 'pink' ? 0xff9ec7 : 0x8ad8ff;
     const grp = new THREE.Group();
-    const matBody = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.75 });
-    const matBeak = new THREE.MeshStandardMaterial({ color: 0xff8a2b, roughness: 0.5 });
-    const matEye = new THREE.MeshStandardMaterial({ color: 0x1b1e28, roughness: 0.3 });
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), matBody);
+    const matBody = ornGeoMat('duckBody_' + team, () => new THREE.MeshStandardMaterial({ color: team === 'pink' ? 0xff9ec7 : 0x8ad8ff, roughness: 0.75 }));
+    const matBeak = ornGeoMat('duckBeak', () => new THREE.MeshStandardMaterial({ color: 0xff8a2b, roughness: 0.5 }));
+    const matEye = ornGeoMat('duckEye', () => new THREE.MeshStandardMaterial({ color: 0x1b1e28, roughness: 0.3 }));
+    const b = new THREE.Mesh(ornGeo('duckBody', () => new THREE.SphereGeometry(0.32, 14, 12)), matBody);
     b.scale.set(1.05, 0.85, 1.25); b.position.y = 0.24; b.castShadow = true; grp.add(b);
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), matBody);
+    const h = new THREE.Mesh(ornGeo('duckHead', () => new THREE.SphereGeometry(0.22, 14, 12)), matBody);
     h.position.set(0, 0.56, 0.14); h.castShadow = true; grp.add(h);
-    const bk = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.13, 8), matBeak);
+    const bk = new THREE.Mesh(ornGeo('duckBeak2', () => new THREE.ConeGeometry(0.06, 0.13, 8)), matBeak);
     bk.rotation.x = Math.PI / 2; bk.position.set(0, 0.54, 0.36); grp.add(bk);
     for (const ex of [-0.08, 0.08]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), matEye);
+      const eye = new THREE.Mesh(ornGeo('duckEye2', () => new THREE.SphereGeometry(0.028, 8, 8)), matEye);
       eye.position.set(ex, 0.60, 0.33); grp.add(eye);
     }
     const y = groundHeight(x, z);
@@ -2723,7 +2788,6 @@ function createSticker(data) {
       const picMat = new THREE.MeshBasicMaterial({ map: tex });
       const pic = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 4.1), picMat);
       pic.position.z = 0.12;
-      pic.userData.frameIdx = idx;
       fg.add(pic);
       fg.userData.frameIdx = idx;
       room.add(fg);
@@ -3431,11 +3495,6 @@ function createSticker(data) {
       lg.scale.set(2.3, 2.3, 1);
       lg.position.set(lx + 0.34, ly + 2.08, lz);
       scene.add(lg);
-      if (idx < 2) {
-        const pl = new THREE.PointLight(0xffd28a, 20, 22, 2);
-        pl.position.set(lx + 0.34, ly + 2.15, lz);
-        scene.add(pl);
-      }
     });
 
     // 제2의 마을 전용 모닥불 (2번 트리 앞쪽)
@@ -3543,9 +3602,6 @@ function createSticker(data) {
       }));
       fg3.scale.set(3.8, 3.8, 1); fg3.position.y = 0.8;
       fire3.add(fg3);
-      const fl3 = new THREE.PointLight(0xff8a3a, 30, 22, 2);
-      fl3.position.set(0, 1.0, 0);
-      fire3.add(fl3);
       world.fires = world.fires || [];
       world.fires.push(new THREE.Vector3(fx3, fy3, fz3));
       world.colliders.push({ type: 'circle', x: fx3, z: fz3, r: 1.45 });
@@ -3777,12 +3833,6 @@ function createSticker(data) {
     sFace.rotation.y = 0;
     arenaGrp.add(sFace);
 
-    const aLight1 = new THREE.PointLight(0xffdca8, 1.6, 26);
-    aLight1.position.set(AX - 3, ay + 5.2, AZ - 3);
-    arenaGrp.add(aLight1);
-    const aLight2 = new THREE.PointLight(0xbbe0ff, 1.3, 24);
-    aLight2.position.set(AX + 4, ay + 4.8, AZ + 4);
-    arenaGrp.add(aLight2);
 
     const arenaBots = [];
     for (const [idx, bx, bz, scarfCol] of [[0, AX - 3.2, AZ - 2.4, 0xd94848], [1, AX - 2.6, AZ + 3.2, 0x3b82d6]]) {
@@ -4051,7 +4101,7 @@ function createSticker(data) {
       const pulse = 0.66 + Math.sin(t * 2.2) * 0.12;
       world.treeStar.halo.material.opacity = pulse;
       world.treeStar.halo.scale.setScalar(5.8 + Math.sin(t * 2.2) * 0.5);
-      world.treeStar.light.intensity = 22 + Math.sin(t * 2.4) * 5;
+      if (world.treeStar.light) world.treeStar.light.intensity = 22 + Math.sin(t * 2.4) * 5;
     }
     // 트리 전구 반짝임
     if (world.treeLights) {

@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ee';
+} from './world.js?v=20261208fm';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ee';
+} from './characters.js?v=20261208fm';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -2832,8 +2832,12 @@ function paintShapeThumbs3D() {
       m.roughness = 0.3;
       m.needsUpdate = true;
     });
-    g.position.y = -0.36;
     p.pivot.add(g);
+    g.updateWorldMatrix(true, true);
+    const bb = new THREE.Box3().setFromObject(g);
+    const bcenter = new THREE.Vector3();
+    bb.getCenter(bcenter);
+    g.position.set(-bcenter.x, -bcenter.y, -bcenter.z);
     p.pivot.rotation.y = 0.5;
     p.r.render(p.s, p.cam);
     urls.push(p.r.domElement.toDataURL('image/png'));
@@ -3926,6 +3930,18 @@ function updateContextUI() {
     });
   }
 
+  /* 침대·소파·피아노는 벽에 붙어 있어 그대로 두면 카메라가 벽과 액자를 정면으로 잡는다.
+     방 안쪽에서 캐릭터를 바라보는 시점으로 맞춰 준다. */
+  function frameRoomPose(kind) {
+    if (kind === 'bed') view.yaw = Math.PI / 2;
+    else if (kind === 'sofa') view.yaw = -Math.PI / 2;
+    else if (kind === 'piano') view.yaw = Math.PI;
+    else return;
+    view.pitch = 0.34;
+    view.dist = 9.6;
+    snapCamera();
+  }
+
   if (ctxPose && !ctxPose._bound) {
     ctxPose._bound = true;
     let _lastPtrDown = 0;
@@ -3969,12 +3985,14 @@ function updateContextUI() {
         player.pos.set(world.roomBedPos.x, world.roomOriginY + 0.85, world.roomBedPos.z + 0.15);
         player.baseY = world.roomOriginY + 0.85;
         player.yaw = 0; player.targetYaw = 0;
+        frameRoomPose('bed');
         toast('🛏️ 포근한 침대에 누웠어요');
       } else if (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5) {
         state.roomPose = 'sofa';
         player.pos.set(world.roomSofaPos.x - 0.1, world.roomOriginY + 0.56, world.roomSofaPos.z);
         player.baseY = world.roomOriginY + 0.56;
         player.yaw = -Math.PI / 2; player.targetYaw = -Math.PI / 2;
+        frameRoomPose('sofa');
         toast('🛋️ 소파에 편하게 앉았어요');
       } else if (world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.8) {
         state.roomPose = 'piano';
@@ -3985,6 +4003,7 @@ function updateContextUI() {
         state._prevBgm = { mode: bgmMode, on: musicOn };
         if (state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
         setBgmMode('carol', true);
+        frameRoomPose('piano');
         toast('🎹 피아노 의자에 앉았어요! 10초간 캐롤 반주가 나와요');
         state._pianoTimer = setTimeout(() => {
           state._pianoTimer = null;
@@ -4770,9 +4789,21 @@ function updateCamera(dt) {
   );
 
   if (state.inCabin) {
-    desired.x = clamp(desired.x, -24.5, 24.5);
-    desired.z = clamp(desired.z, -18.5, 18.5);
-    desired.y = clamp(desired.y, world.roomOriginY + 1.0, world.roomOriginY + 9.5);
+    /* 벽 가까이서 카메라가 벽·액자를 화면 가득 잡지 않도록 벽 앞 여유만큼 거리를 줄인다 */
+    const limX = 23.4, limZ = 17.4;
+    const dirX = Math.sin(view.yaw) * cp, dirZ = Math.cos(view.yaw) * cp;
+    let dMax = view.dist;
+    if (Math.abs(dirX) > 1e-4) dMax = Math.min(dMax, ((dirX > 0 ? limX : -limX) - view.target.x) / dirX);
+    if (Math.abs(dirZ) > 1e-4) dMax = Math.min(dMax, ((dirZ > 0 ? limZ : -limZ) - view.target.z) / dirZ);
+    dMax = clamp(dMax, 3.4, view.dist);
+    desired.set(
+      view.target.x + dirX * dMax,
+      view.target.y + Math.sin(view.pitch) * dMax,
+      view.target.z + dirZ * dMax
+    );
+    desired.x = clamp(desired.x, -25.2, 25.2);
+    desired.z = clamp(desired.z, -19.2, 19.2);
+    desired.y = clamp(desired.y, world.roomOriginY + 1.0, world.roomOriginY + 9.0);
   } else {
     const gy = groundHeight(desired.x, desired.z) + 0.7;
     if (desired.y < gy) desired.y = gy;
@@ -5988,6 +6019,13 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   } catch (_) {}
   function randomizeFramePhoto(frameGroup) {
     if (!frameGroup) return;
+    /* 사진판 메시를 눌렀을 때도 선택이 프레임 그룹에 남도록 그룹으로 맞춘다 */
+    if (frameGroup && !(world.roomFrames || []).includes(frameGroup)) {
+      let o = frameGroup;
+      while (o && !(world.roomFrames || []).includes(o)) o = o.parent;
+      if (!o) return;
+      frameGroup = o;
+    }
     const curIdx = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : (frameGroup.userData.frameIdx || 0);
     const used = new Set([curIdx]);
     if (world.roomFrames) {
