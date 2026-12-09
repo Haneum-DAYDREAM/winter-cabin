@@ -3675,15 +3675,16 @@ function handleRt(msg) {
       handlePos(p);
     } else if (ev === 'sf_req' && p.toId === myId) {
       if (sf.active) return;
+      const reqArenaMode = p.arenaMode || (state.inCabin ? 'cabin' : 'outdoor');
       showSfInvite(`❄️ ${p.fromNick || '밤비즈'}님이 30초 1:1 눈싸움을 신청했어요!`, '수락', '거절', () => {
         const endsAt = Date.now() + 30000;
-        broadcast('sf_accept', { toId: p.fromId, fromId: myId, fromNick: myNick, endsAt });
-        startDuel(p.fromId, p.fromNick || '밤비즈', false, endsAt);
+        broadcast('sf_accept', { toId: p.fromId, fromId: myId, fromNick: myNick, endsAt, arenaMode: reqArenaMode });
+        startDuel(p.fromId, p.fromNick || '밤비즈', false, endsAt, reqArenaMode);
       }, () => {
         broadcast('sf_decline', { toId: p.fromId, fromNick: myNick });
       });
     } else if (ev === 'sf_accept' && p.toId === myId) {
-      startDuel(p.fromId, p.fromNick || '밤비즈', true, p.endsAt || (Date.now() + 30000));
+      startDuel(p.fromId, p.fromNick || '밤비즈', true, p.endsAt || (Date.now() + 30000), p.arenaMode);
     } else if (ev === 'sf_decline' && p.toId === myId) {
       toast(`❄️ ${p.fromNick || '상대'}님이 지금은 대결이 어렵대요!`, 2600);
     } else if (ev === 'sf_result' && p.player_a && p.player_b) {
@@ -6927,6 +6928,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     toast('🌲 광장으로 나왔어요');
     updateContextUI();
   }
+  window.__enterCabinForGame = enterCabin;
   window.__exitCabinForGame = exitCabin;
   if (ctxCabin) {
     let _lastCabTap = 0;
@@ -7133,10 +7135,16 @@ function paintSfHud() {
   if (sfScoreEl) sfScoreEl.textContent = `${myNick} ${sf.myScore} : ${sf.oppScore} ${sf.oppNick}`;
 }
 
-function startDuel(oppId, oppNick, isHost, endsAt) {
+function startDuel(oppId, oppNick, isHost, endsAt, arenaMode) {
   if (sfSheet && sfSheet.classList.contains('open')) closeSfSheet();
   hideSfInvite();
-  if (!state.inCabin) moveToArena(isHost ? 1 : -1);
+  const mode = arenaMode || (state.inCabin ? 'cabin' : 'outdoor');
+  if (mode === 'outdoor') {
+    if (state.inCabin && typeof window.__exitCabinForGame === 'function') window.__exitCabinForGame();
+    moveToArena(isHost ? 1 : -1);
+  } else {
+    if (!state.inCabin && typeof window.__enterCabinForGame === 'function') window.__enterCabinForGame();
+  }
   dk.active = false;
   sf.active = true;
   sf.isHost = isHost;
