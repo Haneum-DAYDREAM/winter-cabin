@@ -7537,7 +7537,7 @@ function placeMyTreasureHere() {
   toast(`🎁 선물을 숨겼어요! (${hint}) — 60초 후 공개돼요!`, 2600);
 }
 
-function grantGoldSnowball(ms = 300000) {
+function grantGoldSnowball(ms = 180000) {
   goldSnowUntil = Date.now() + ms;
   const mins = Math.round(ms / 60000);
   toast(`✨ 우승 보상! ${mins}분 동안 황금 눈덩이가 발동됐어요!`, 3800);
@@ -7553,6 +7553,7 @@ function formatThClock(sec) {
 function renderThHud() {
   const hasGold = Date.now() < goldSnowUntil;
   if (thGoldPill) thGoldPill.classList.toggle('on', hasGold);
+  if (btnSnow) btnSnow.classList.toggle('gold', hasGold);
   if (!thHud) return;
   if (!th.active) {
     thHud.classList.toggle('on', hasGold);
@@ -7700,7 +7701,7 @@ function scheduleNextThRound() {
       thBoxGroup.visible = false;
       toast('🏆 3판 숨바꼭질이 모두 끝났어요!', 3400);
       if (th.pendingGoldWins > 0) {
-        grantGoldSnowball(th.pendingGoldWins * 300000);
+        grantGoldSnowball(th.pendingGoldWins * 180000);
         th.pendingGoldWins = 0;
       }
       renderThHud();
@@ -7734,7 +7735,7 @@ function handleThFoundBroadcast(p) {
       thBoxGroup.visible = false;
       toast('🏆 선물상자 숨바꼭질 3판이 모두 끝났어요!', 3400);
       if (th.pendingGoldWins > 0) {
-        grantGoldSnowball(th.pendingGoldWins * 300000);
+        grantGoldSnowball(th.pendingGoldWins * 180000);
         th.pendingGoldWins = 0;
       }
       renderThHud();
@@ -7759,7 +7760,7 @@ function handleThTimeoutBroadcast(p) {
       thBoxGroup.visible = false;
       toast('🏆 선물상자 숨바꼭질 3판이 모두 끝났어요!', 3400);
       if (th.pendingGoldWins > 0) {
-        grantGoldSnowball(th.pendingGoldWins * 300000);
+        grantGoldSnowball(th.pendingGoldWins * 180000);
         th.pendingGoldWins = 0;
       }
       renderThHud();
