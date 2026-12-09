@@ -4259,8 +4259,8 @@ function updateContextUI() {
   }
 
   if (ctxCabin) {
-    const nextCab = state.inCabin ? 'exit' : ((free && world.cabinDoorPos && dist2(player.pos, world.cabinDoorPos) < 4.5) ? 'enter' : 'none');
-    if (ctxCabin._lastMode !== nextCab) {
+    const nextCab = state.inCabin ? 'exit' : ((free && world.cabinDoorPos && dist2(player.pos, world.cabinDoorPos) < 7.5) ? 'enter' : 'none');
+    if (ctxCabin._lastMode !== nextCab || (nextCab !== 'none' && !ctxCabin.classList.contains('show'))) {
       ctxCabin._lastMode = nextCab;
       if (nextCab === 'none') hideContext(ctxCabin);
       else {
