@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208gh';
+} from './world.js?v=20261208gi';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208gh';
+} from './characters.js?v=20261208gi';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -456,8 +456,9 @@ function getAngelTex() {
 function spawnSnowAngelDecal(x, z, yaw) {
   const mat = new THREE.MeshBasicMaterial({ map: getAngelTex(), transparent: true, opacity: 0.92, depthWrite: false });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), mat);
+  mesh.rotation.order = 'YXZ';
+  mesh.rotation.y = yaw || 0;
   mesh.rotation.x = -Math.PI / 2;
-  mesh.rotation.z = yaw || 0;
   mesh.position.set(x, groundHeight(x, z) + 0.06, z);
   scene.add(mesh);
   snowAngelDecals.push({ mesh, mat, born: Date.now() });
