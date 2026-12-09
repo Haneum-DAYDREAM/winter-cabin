@@ -4802,12 +4802,18 @@ function updateOthers(dt, t) {
     a.yaw = angleLerp(a.yaw, typeof a.targetYaw === 'number' ? a.targetYaw : a.yaw, 1 - Math.exp(-9 * dt));
     const isDisco = !!(a.discoUntil && Date.now() < a.discoUntil);
     if (isDisco) {
-      a.discoSpin = (a.discoSpin || 0) + dt * 7.5;
-      a.root.rotation.y = a.yaw + a.discoSpin;
-      a.discoJumpVy = (a.discoJumpVy || 0) - 18.0 * dt;
-      a.discoJumpY = Math.max(0, (a.discoJumpY || 0) + a.discoJumpVy * dt);
+      const sDt = Math.min(dt, 0.05);
+      if (!Number.isFinite(a.discoSpin)) a.discoSpin = 0;
+      if (!Number.isFinite(a.discoJumpVy)) a.discoJumpVy = 5.4;
+      if (!Number.isFinite(a.discoJumpY)) a.discoJumpY = 0;
+      a.discoSpin += sDt * 7.5;
+      a.root.rotation.y = (Number.isFinite(a.yaw) ? a.yaw : 0) + a.discoSpin;
+      a.discoJumpVy -= 18.0 * sDt;
+      a.discoJumpY = Math.max(0, Math.min(2.2, a.discoJumpY + a.discoJumpVy * sDt));
       if (a.discoJumpY <= 0.001) { a.discoJumpY = 0; a.discoJumpVy = 5.4; }
-      a.deer.root ? (a.deer.root.position.y = a.discoJumpY) : (a.deer.position.y = a.discoJumpY);
+      if (a.deer.root) { a.deer.root.position.y = a.discoJumpY; a.deer.root.visible = true; }
+      else { a.deer.position.y = a.discoJumpY; a.deer.visible = true; }
+      a.root.visible = true;
     } else {
       if (a.discoUntil) {
         a.discoUntil = 0;
@@ -7819,3 +7825,27 @@ if (hgBellBtn) hgBellBtn.addEventListener('click', (e) => {
   if (rm.hostId === myId) doHgBell(rno, myId);
   else broadcast('hg_bell', { room: rno, id: myId });
 });
+
+
+/* ---- 아이폰 Safari 채팅 키보드 화면 잘림 방지 ---- */
+(function initMobileKeyboardFix() {
+  const vv = window.visualViewport;
+  const chatForm = document.getElementById('chat') || document.getElementById('chat-form') || document.querySelector('.chatbar');
+  if (!vv || !chatForm) return;
+  const syncVp = () => {
+    const kbdH = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    if (kbdH > 80) {
+      chatForm.style.transform = `translateY(-${kbdH}px)`;
+      window.scrollTo(0, 0);
+    } else {
+      chatForm.style.transform = '';
+    }
+  };
+  vv.addEventListener('resize', syncVp);
+  vv.addEventListener('scroll', syncVp);
+  const inp = chatForm.querySelector('input, textarea');
+  if (inp) {
+    inp.addEventListener('focus', () => setTimeout(syncVp, 120));
+    inp.addEventListener('blur', () => { chatForm.style.transform = ''; window.scrollTo(0, 0); });
+  }
+})();
