@@ -3660,6 +3660,11 @@ function handleRt(msg) {
         if (!p.reply) rtHelloReply();
         broadcastPos();
       }
+    } else if (ev === 'piano_play') {
+      if (state.inCabin) {
+        if (p.active) startPianoRoomEffect(p.nick);
+        else stopPianoRoomEffect();
+      }
     } else if (ev === 'pos') {
       handlePos(p);
     } else if (ev === 'sf_req' && p.toId === myId) {
@@ -4294,7 +4299,34 @@ function updateContextUI() {
   if (ctxPose && !ctxPose._bound) {
     ctxPose._bound = true;
     let _lastPtrDown = 0;
-    function handlePoseTap(e) {
+    
+let _pianoBannerTimer = null;
+function startPianoRoomEffect(nick) {
+  if (!state.inCabin) return;
+  if (state._pianoWasPlaying == null) state._pianoWasPlaying = !!musicOn;
+  if (musicOn && audio && !audio.paused) audio.pause();
+  if (typeof startHgOrgel === 'function') startHgOrgel();
+  const ab = document.getElementById('admin-banner');
+  if (ab) {
+    ab.textContent = `🎹 ${nick || '밤비즈'}님이 피아노를 치고 있어요 🎶`;
+    ab.classList.add('on');
+    clearTimeout(_pianoBannerTimer);
+  }
+}
+function stopPianoRoomEffect() {
+  if (typeof stopHgOrgel === 'function') {
+    const rm = typeof getMyHgRoom === 'function' ? getMyHgRoom() : null;
+    if (!rm || !rm.active) stopHgOrgel();
+  }
+  if (state._pianoWasPlaying && musicOn && audio) audio.play().catch(() => {});
+  state._pianoWasPlaying = null;
+  const ab = document.getElementById('admin-banner');
+  if (ab && ab.textContent && ab.textContent.includes('피아노를 치고 있어요')) {
+    ab.classList.remove('on');
+  }
+}
+
+function handlePoseTap(e) {
       e.stopPropagation();
       const nowMs = performance.now();
       if (e.type === 'pointerdown') {
@@ -4318,11 +4350,10 @@ function updateContextUI() {
         deer.root.rotation.x = 0;
         deer.root.rotation.z = 0;
         deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
-        if (wasPiano && state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
-        if (wasPiano && state._prevBgm) {
-          const prev = state._prevBgm; state._prevBgm = null;
-          if (!prev.on && musicOn) toggleMusic();
-          else if (prev.mode !== bgmMode) setBgmMode(prev.mode, true);
+        if (wasPiano) {
+          if (state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
+          stopPianoRoomEffect();
+          broadcast('piano_play', { id: myId, nick: myNick, active: false });
         }
         toast('일어났어요!');
         updateContextUI();
@@ -4360,19 +4391,11 @@ function updateContextUI() {
         player.baseY = world.roomOriginY + 0.54;
         player.yaw = world.roomPianoYaw || 0;
         player.targetYaw = player.yaw;
-        state._prevBgm = { mode: bgmMode, on: musicOn };
         if (state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
-        setBgmMode('carol', true);
         frameRoomPose('piano');
-        toast('🎹 피아노 의자에 앉았어요! 10초간 캐롤 반주가 나와요');
-        state._pianoTimer = setTimeout(() => {
-          state._pianoTimer = null;
-          if (state.roomPose === 'piano' && state._prevBgm) {
-            const prev = state._prevBgm; state._prevBgm = null;
-            if (!prev.on && musicOn) toggleMusic();
-            else if (prev.mode !== bgmMode) setBgmMode(prev.mode, true);
-          }
-        }, 10000);
+        startPianoRoomEffect(myNick);
+        broadcast('piano_play', { id: myId, nick: myNick, active: true });
+        toast('🎹 피아노 의자에 앉았어요! 오두막에 오르골이 울려요 🎶');
       } else {
         const ch = nearestRoomChair(4.0);
         if (ch) {
@@ -6855,6 +6878,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     updateContextUI();
   }
   function exitCabin() {
+    if (state.roomPose === 'piano') broadcast('piano_play', { id: myId, nick: myNick, active: false });
+    stopPianoRoomEffect();
     if (typeof getMyHgRoom === 'function' && getMyHgRoom()) leaveHalliQueue();
     state.inCabin = false;
     state.roomPose = null;
