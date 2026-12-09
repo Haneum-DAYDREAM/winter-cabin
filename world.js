@@ -3211,7 +3211,7 @@ function createSticker(data) {
   /* ---------------------------------------------------- 썰매 (언덕 곳곳에 3대) */
   {
     world.sleds = [];
-    const makeSled = (sx, sz, flagHex) => {
+    const makeSled = (sx, sz, flagHex, faceYaw) => {
       const sy = groundHeight(sx, sz);
       const sled = new THREE.Group();
       sled.position.set(sx, sy + 0.12, sz);
@@ -3412,7 +3412,8 @@ function createSticker(data) {
 
       const gx = groundHeight(sx + 1, sz) - groundHeight(sx - 1, sz);
       const gz = groundHeight(sx, sz + 1) - groundHeight(sx, sz - 1);
-      sled.rotation.y = Math.atan2(-gx, -gz);
+      /* faceYaw를 주면 그 방향(주로 언덕 아래·광장 쪽)으로 세운다 */
+      sled.rotation.y = typeof faceYaw === 'number' ? faceYaw : Math.atan2(-gx, -gz);
       const fx = Math.sin(sled.rotation.y), fz = Math.cos(sled.rotation.y);
       const slopeF = (groundHeight(sx + fx * 1.1, sz + fz * 1.1) - groundHeight(sx - fx * 1.1, sz - fz * 1.1)) / 2.2;
       sled.rotation.x = -Math.atan(slopeF) * 0.85;
@@ -3429,7 +3430,8 @@ function createSticker(data) {
 
     const sledA = makeSled(-21.5, 7.0, 0xc2453c);   // 언덕 위 출발점 (기존)
     makeSled(-26.0, 13.5, 0x3f7fb8);                // 언덕 중턱 다른 편
-    makeSled(-24.0, -3.0, 0x4f9a5c);                // 언덕 반대쪽 사면
+    // 언덕 반대쪽 사면 — 오두막이 아니라 언덕 아래(광장) 쪽을 바라보게
+    makeSled(-24.0, -3.0, 0x4f9a5c, Math.atan2(-2 - (-24.0), -1 - (-3.0)));
     world.sled = sledA;                              // 기존 참조 호환
     world.interactives.sled = { group: sledA.group, pos: sledA.home.clone(), radius: 3.6, label: '썰매 타기' };
   }
