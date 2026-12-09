@@ -2844,23 +2844,18 @@ function createSticker(data) {
       { img: './assets/top_14.jpg', pos: [11.5, 4.3, RD / 2 - 0.25], rotY: Math.PI, title: '크리스마스 트리 앞 한음이' },
     ];
     const rWalnutMat = new THREE.MeshStandardMaterial({ color: 0x3b2010, roughness: 0.55, metalness: 0.12 });
-    const rMahoganyMat = new THREE.MeshStandardMaterial({ color: 0x6b2218, roughness: 0.52, metalness: 0.14 });
-    const rAntGoldMat = new THREE.MeshStandardMaterial({ color: 0xd9b048, roughness: 0.34, metalness: 0.68 });
-    const fOuterGeo = new THREE.BoxGeometry(4.56, 5.36, 0.14);
-    const fMidGeo   = new THREE.BoxGeometry(4.14, 4.94, 0.16);
-    const fGoldGeo  = new THREE.BoxGeometry(3.86, 4.66, 0.175);
+    const rAntGoldMat = new THREE.MeshStandardMaterial({ color: 0xe3be58, roughness: 0.32, metalness: 0.68 });
+    const fOuterGeo = new THREE.BoxGeometry(4.46, 5.26, 0.14);
+    const fMidGeo   = new THREE.BoxGeometry(4.12, 4.92, 0.16);
+    const fGoldGeo  = new THREE.BoxGeometry(3.84, 4.64, 0.175);
     const fInnerGeo = new THREE.BoxGeometry(3.56, 4.36, 0.185);
-    const fCornerGeo = new THREE.TorusGeometry(0.16, 0.045, 8, 16, Math.PI * 1.55);
-    const fJewelGeo  = new THREE.SphereGeometry(0.065, 8, 8);
-    const fSwirlGeo  = new THREE.TorusGeometry(0.095, 0.028, 6, 12, Math.PI * 1.4);
 
     frameSpecs.forEach((fs, idx) => {
       const fg = new THREE.Group();
       fg.position.set(fs.pos[0], fs.pos[1], fs.pos[2]);
       fg.rotation.y = fs.rotY;
-      const woodMat = (idx % 2 === 0) ? rWalnutMat : rMahoganyMat;
-      fg.add(new THREE.Mesh(fOuterGeo, woodMat));
-      const mid = new THREE.Mesh(fMidGeo, woodMat);
+      fg.add(new THREE.Mesh(fOuterGeo, rWalnutMat));
+      const mid = new THREE.Mesh(fMidGeo, rWalnutMat);
       mid.position.z = 0.015;
       fg.add(mid);
       const goldTrim = new THREE.Mesh(fGoldGeo, rAntGoldMat);
@@ -2869,34 +2864,6 @@ function createSticker(data) {
       const inner = new THREE.Mesh(fInnerGeo, rCreamMat);
       inner.position.z = 0.025;
       fg.add(inner);
-      // 4 corners antique gold swirl medallions
-      const corners = [[-2.08, 2.48, 0.2], [2.08, 2.48, -1.3], [-2.08, -2.48, 1.8], [2.08, -2.48, 3.3]];
-      for (const [cx, cy, rz] of corners) {
-        const sw = new THREE.Mesh(fCornerGeo, rAntGoldMat);
-        sw.position.set(cx, cy, 0.11);
-        sw.rotation.z = rz;
-        fg.add(sw);
-        const jw = new THREE.Mesh(fJewelGeo, rAntGoldMat);
-        jw.position.set(cx, cy, 0.11);
-        fg.add(jw);
-      }
-      // Edge swirl scrollwork
-      for (let x = -1.4; x <= 1.45; x += 0.7) {
-        for (const y of [2.48, -2.48]) {
-          const s = new THREE.Mesh(fSwirlGeo, rAntGoldMat);
-          s.position.set(x, y, 0.105);
-          s.rotation.z = y > 0 ? 0.3 : 3.4;
-          fg.add(s);
-        }
-      }
-      for (let y = -1.6; y <= 1.65; y += 0.8) {
-        for (const x of [-2.08, 2.08]) {
-          const s = new THREE.Mesh(fSwirlGeo, rAntGoldMat);
-          s.position.set(x, y, 0.105);
-          s.rotation.z = x > 0 ? -1.2 : 1.9;
-          fg.add(s);
-        }
-      }
       const tex = texLoader.load(fs.img);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.minFilter = THREE.LinearFilter;
