@@ -2844,6 +2844,7 @@ function createSticker(data) {
       { img: './assets/top_14.jpg', pos: [11.5, 4.3, RD / 2 - 0.25], rotY: Math.PI, title: '크리스마스 트리 앞 한음이' },
     ];
     const rWalnutMat = new THREE.MeshStandardMaterial({ color: 0x3b2010, roughness: 0.55, metalness: 0.12 });
+    const rMahoganyMat = new THREE.MeshStandardMaterial({ color: 0x6b2218, roughness: 0.52, metalness: 0.14 });
     const rAntGoldMat = new THREE.MeshStandardMaterial({ color: 0xd9b048, roughness: 0.34, metalness: 0.68 });
     const fOuterGeo = new THREE.BoxGeometry(4.56, 5.36, 0.14);
     const fMidGeo   = new THREE.BoxGeometry(4.14, 4.94, 0.16);
@@ -2857,8 +2858,9 @@ function createSticker(data) {
       const fg = new THREE.Group();
       fg.position.set(fs.pos[0], fs.pos[1], fs.pos[2]);
       fg.rotation.y = fs.rotY;
-      fg.add(new THREE.Mesh(fOuterGeo, rWalnutMat));
-      const mid = new THREE.Mesh(fMidGeo, rWalnutMat);
+      const woodMat = (idx % 2 === 0) ? rWalnutMat : rMahoganyMat;
+      fg.add(new THREE.Mesh(fOuterGeo, woodMat));
+      const mid = new THREE.Mesh(fMidGeo, woodMat);
       mid.position.z = 0.015;
       fg.add(mid);
       const goldTrim = new THREE.Mesh(fGoldGeo, rAntGoldMat);
