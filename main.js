@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208fn';
+} from './world.js?v=20261208fo';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208fn';
+} from './characters.js?v=20261208fo';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -198,7 +198,7 @@ const MAX_FRAMES = Number(QS.get('frames') || 0);
 const STOP = Number(QS.get('stop') || 0);
 const stopAt = (n) => { if (STOP && STOP <= n) throw new Error('STOP@' + n); };
 let frameCount = 0;
-renderer.shadowMap.enabled = false;
+renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
@@ -6081,7 +6081,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (!world.roomOriginY) return;
     state.inCabin = true;
     if (world.cabinRoom) world.cabinRoom.visible = true;
-    renderer.shadowMap.enabled = false;
+    /* 실내에서는 그림자 맵을 새로 그리지 않는다 (enabled 를 끄면 모든 재질이 다시 컴파일되어 멈칫한다) */
+    renderer.shadowMap.autoUpdate = false;
     player.pos.set(0, world.roomOriginY + 0.04, 7.5);
     player.baseY = world.roomOriginY + 0.04;
     player.yaw = Math.PI;
@@ -6099,7 +6100,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     state.roomPose = null;
     state._prePosePos = null;
     if (world.cabinRoom) world.cabinRoom.visible = false;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.autoUpdate = true;
     deer.root.rotation.x = 0;
     deer.root.rotation.z = 0;
     deer.root.scale.set(1, 1, 1);
