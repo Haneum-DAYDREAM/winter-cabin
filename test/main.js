@@ -3882,7 +3882,7 @@ function syncPresence(payload) {
   }
   const now = performance.now();
   for (const id of [...others.keys()]) {
-    if (seen.has(id)) continue;
+    if (seen.has(id) || String(id).startsWith('ghost_')) continue;
     /* presence 목록이 잠깐 비어도, 최근 위치를 보낸 밤비는 지우지 않는다 (20초) */
     const a = others.get(id);
     if (a && now - (a.last || 0) < 20000) continue;
@@ -4051,6 +4051,7 @@ setInterval(() => {
   const now = performance.now();
   let changed = false;
   for (const [id, a] of others) {
+    if (String(id).startsWith('ghost_')) continue;
     const limit = (a.nick && a.nick === myNick) ? 4000 : 12000;
     if (now - (a.last || 0) > limit) {
       deadIds.add(id);
@@ -4806,10 +4807,10 @@ function updateSnowballs(dt) {
 
 // --- 테스트용 유령 인원 4명 ---
 const TEST_GHOSTS = [
-  { id: 'ghost_1', name: '유령사슴👻', style: { species: 'deer', color: '#a8d8ff', scarf: '#ff7eb6', hat: 'beanie' }, x: -4.5, z: 10.5, angle: 0.4, speed: 1.5 },
-  { id: 'ghost_2', name: '유령여우🦊', style: { species: 'fox', color: '#ffd1a9', scarf: '#88d4ff', hat: 'earmuffs' }, x: 5.5, z: 12.5, angle: 2.1, speed: 1.3 },
-  { id: 'ghost_3', name: '유령펭귄🐧', style: { species: 'penguin', color: '#b8e0ff', scarf: '#ffe082', hat: 'santa' }, x: -7.5, z: 18.0, angle: 1.2, speed: 1.4 },
-  { id: 'ghost_4', name: '유령토끼🐰', style: { species: 'bunny', color: '#f3d1ff', scarf: '#a5f3fc', hat: 'none' }, x: 8.5, z: 16.5, angle: -1.1, speed: 1.6 },
+  { id: 'ghost_1', name: '유령밤비👻', style: { species: 'deer', color: '#a8d8ff', scarf: '#ff7eb6', hat: 'beanie' }, x: -4.5, z: 10.5, angle: 0.4, speed: 1.5 },
+  { id: 'ghost_2', name: '유령냥이🐱', style: { species: 'cat', color: '#ffd1a9', scarf: '#88d4ff', hat: 'earmuffs' }, x: 5.5, z: 12.5, angle: 2.1, speed: 1.3 },
+  { id: 'ghost_3', name: '유령강아지🐶', style: { species: 'dog', color: '#b8e0ff', scarf: '#ffe082', hat: 'santa' }, x: -7.5, z: 18.0, angle: 1.2, speed: 1.4 },
+  { id: 'ghost_4', name: '유령쥐양이🐭', style: { species: 'mouse', color: '#f3d1ff', scarf: '#a5f3fc', hat: 'none' }, x: 8.5, z: 16.5, angle: -1.1, speed: 1.6 },
 ];
 let ghostsSpawned = false;
 function spawnTestGhosts() {
@@ -4844,7 +4845,7 @@ function updateTestGhosts(dt, elapsed) {
     const ang = g.angle + Math.sin(elapsed * 0.35 + idx * 1.7) * 0.85;
     const nx = a.target.x + Math.cos(ang) * g.speed * dt;
     const nz = a.target.z + Math.sin(ang) * g.speed * dt;
-    if (Math.hypot(nx, nz - 14) < 13 && !collidesAny(nx, nz, 0.7)) {
+    if (Math.hypot(nx, nz - 14) < 13 && Math.hypot(nx, nz - 2) > 3.2) {
       a.targetYaw = Math.atan2(nx - a.target.x, nz - a.target.z);
       a.target.set(nx, groundHeight(nx, nz) + 0.01, nz);
     } else {
