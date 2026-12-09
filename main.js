@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208kq';
+} from './world.js?v=20261208kr';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208kq';
+} from './characters.js?v=20261208kr';
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -4434,7 +4434,7 @@ function standFromCampStool() {
   const st = world.campStools && world.campStools[state.outSeat];
   state.outSeat = null;
   if (st) {
-    const fx = world.campFirePos || { x: 12, z: 28 };
+    const fx = world.campFirePos || { x: 10, z: 35 };
     let dx = st.pos.x - fx.x, dz = st.pos.z - fx.z;
     const d = Math.hypot(dx, dz) || 1;
     dx /= d; dz /= d;

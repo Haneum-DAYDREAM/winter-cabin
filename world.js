@@ -30,7 +30,7 @@ const FLATS = [
   { x: 16.5, z: 14.5, r: 9, y: -0.05 },
   { x: -2, z: -32, r: 12.5, y: 0.05 },
   { x: 34, z: 24, r: 13.0, y: 0.05 },
-  { x: 12, z: 28, r: 12, y: 0.02 },
+  { x: 10, z: 35, r: 12, y: 0.02 },
   { x: -18, z: 24, r: 10, y: 0.02 },
 ];
 
@@ -3782,6 +3782,7 @@ function createSticker(data) {
       if (Math.hypot(x + 16.5, z + 17) < 30) continue;          // 오두막
       if (Math.hypot(x - 28, z + 12) < 20) continue;            // 제2의 마을(2번 트리)
       if (Math.hypot(x - 34, z - 24) < 16) continue;            // 눈오리 경기장·왕눈사람
+      if (Math.hypot(x - 10, z - 35) < 20) continue;            // 캠프파이어 자리
       if (Math.hypot(x - 8.6, z - 8.2) < 40) continue;          // 나무판 앞 시야 확보
       if (segDist(x, z) < 26) continue;                         // 썰매 길
       if ((world.sleds || []).some((s) => Math.hypot(x - s.home.x, z - s.home.z) < 22)) continue;  // 썰매 자리
@@ -4045,9 +4046,9 @@ function createSticker(data) {
 
   }
 
-  /* ---------------------------------------------------- 캠프파이어 (앞쪽 설원 12, 28) */
+  /* ---------------------------------------------------- 캠프파이어 (앞쪽 설원 10, 35) */
   {
-    const CX = 12, CZ = 28;
+    const CX = 10, CZ = 35;
     const cy = groundHeight(CX, CZ);
     const camp = new THREE.Group();
     camp.position.set(CX, cy, CZ);
@@ -4116,8 +4117,8 @@ function createSticker(data) {
     const stoolLogMat = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.95 });
     const stoolTopMat = new THREE.MeshStandardMaterial({ color: 0xb98a5b, roughness: 0.9 });
     const stoolRows = [
-      { count: 10, radius: 3.8, offset: Math.PI / 10, scale: 1.0 },
-      { count: 13, radius: 5.6, offset: 0, scale: 1.08 },
+      { count: 10, radius: 4.0, offset: Math.PI / 10, scale: 1.0 },
+      { count: 13, radius: 5.8, offset: 0, scale: 1.08 },
     ];
     for (const row of stoolRows) {
       const step = (Math.PI * 2) / row.count;
@@ -4214,9 +4215,9 @@ function createSticker(data) {
 
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillStyle = '#ffe9c2';
-      c.font = 'bold 82px "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+      c.font = 'bold 82px Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
       c.fillText('한음이 머리색 취향 투표', 1024, 112);
-      c.font = '32px "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+      c.font = '32px Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
       c.fillStyle = '#f0d3a8';
       c.fillText('마음에 드는 머리색에 스티커 1개씩!  ·  한 사람에 한 표', 1024, 186);
 
@@ -4233,11 +4234,11 @@ function createSticker(data) {
         c.fillStyle = op.color; c.fill();
         c.lineWidth = 6; c.strokeStyle = '#3f2614'; c.stroke();
         c.fillStyle = '#fff6e2';
-        c.font = 'bold 62px "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+        c.font = 'bold 62px Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
         c.textAlign = 'left';
         c.fillText(op.label, cx - 34, 308);
         c.textAlign = 'center';
-        c.font = 'bold 52px "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+        c.font = 'bold 52px Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
         c.fillStyle = '#ffd98a';
         c.fillText(`${n}표`, cx, 392);
       });
@@ -4300,7 +4301,7 @@ function createSticker(data) {
     }
     renderStickers({});
 
-    world.voteBoard = {
+    const boardRef = {
       group: boardGrp,
       pos: new THREE.Vector3(VX, vy, VZ),
       yaw,
@@ -4312,6 +4313,14 @@ function createSticker(data) {
         renderStickers(this.counts);
       },
     };
+    world.voteBoard = boardRef;
+    /* Jua 폰트가 늦게 도착하면 글자가 기본 폰트로 굳는다 — 준비되면 다시 그린다 */
+    try {
+      if (document.fonts) {
+        document.fonts.load('bold 82px Jua').then(() => boardRef.render(boardRef.counts)).catch(() => {});
+        document.fonts.ready.then(() => boardRef.render(boardRef.counts)).catch(() => {});
+      }
+    } catch (err) {}
     boardGrp.userData.voteBoard = true;
     world.colliders.push({ type: 'box', x: VX, z: VZ, hw: BOARD_W / 2, hd: 0.45, rot: yaw });
   }
