@@ -2215,7 +2215,7 @@ function updateBgmSheetUI() {
     if (b) b.className = m === bgmMode ? 'btn pri' : 'btn sec';
   });
 }
-function setBgmMode(mode) {
+function setBgmMode(mode, silent = false) {
   bgmMode = mode;
   localStorage.setItem('wc_bgm_mode', mode);
   BGM_TRACKS = getActiveTracks();
@@ -2226,7 +2226,7 @@ function setBgmMode(mode) {
   setMusic(true);
   updateBgmSheetUI();
   const label = mode === 'carol' ? '🎄 겨울 캐롤만' : '🎤 한음이 노래만';
-  toast(`${label}: ${BGM_TRACKS[0].title}`, 2200);
+  if (!silent) toast(`${label}: ${BGM_TRACKS[0].title}`, 2200);
 }
 function onGramophoneTap() {
   updateBgmSheetUI();
@@ -3919,7 +3919,7 @@ function updateContextUI() {
         if (wasPiano && state._prevBgm) {
           const prev = state._prevBgm; state._prevBgm = null;
           if (!prev.on && musicOn) toggleMusic();
-          else if (prev.mode !== bgmMode) setBgmMode(prev.mode);
+          else if (prev.mode !== bgmMode) setBgmMode(prev.mode, true);
         }
         toast('일어났어요!');
         updateContextUI();
@@ -3945,14 +3945,14 @@ function updateContextUI() {
         player.targetYaw = player.yaw;
         state._prevBgm = { mode: bgmMode, on: musicOn };
         if (state._pianoTimer) { clearTimeout(state._pianoTimer); state._pianoTimer = null; }
-        setBgmMode('carol');
+        setBgmMode('carol', true);
         toast('🎹 피아노 의자에 앉았어요! 10초간 캐롤 반주가 나와요');
         state._pianoTimer = setTimeout(() => {
           state._pianoTimer = null;
           if (state.roomPose === 'piano' && state._prevBgm) {
             const prev = state._prevBgm; state._prevBgm = null;
             if (!prev.on && musicOn) toggleMusic();
-            else if (prev.mode !== bgmMode) setBgmMode(prev.mode);
+            else if (prev.mode !== bgmMode) setBgmMode(prev.mode, true);
           }
         }, 10000);
       } else {
@@ -4176,7 +4176,7 @@ function updatePlayer(dt, t) {
         if (wasPiano && state._prevBgm) {
       const prev = state._prevBgm; state._prevBgm = null;
       if (!prev.on && musicOn) toggleMusic();
-      else if (prev.mode !== bgmMode) setBgmMode(prev.mode);
+      else if (prev.mode !== bgmMode) setBgmMode(prev.mode, true);
     }
   }
   if (player.moving) {
