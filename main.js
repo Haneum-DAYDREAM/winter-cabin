@@ -1,10 +1,14 @@
 // iOS Safari / X 인앱 브라우저 강제 확대(핀치·더블탭·입력창 줌) 완전 차단
+// (2026-12-10) 유튜브 플레이어 iframe 안쪽만 예외 — 그 안은 유튜브가 직접 다룬다.
 if (typeof document !== 'undefined') {
+  const inVideoFrame = (t) => {
+    try { return !!(t && t.closest && t.closest('#tk-player-wrap, #tk-player, iframe, #tiktok-modal iframe')); } catch { return false; }
+  };
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => {
-    document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+    document.addEventListener(ev, (e) => { if (inVideoFrame(e.target)) return; e.preventDefault(); }, { passive: false });
   });
   document.addEventListener('touchstart', (e) => {
-    if (e.touches && e.touches.length > 1) e.preventDefault();
+    if (e.touches && e.touches.length > 1 && !inVideoFrame(e.target)) e.preventDefault();
   }, { passive: false });
   let lastTapAt = 0;
   document.addEventListener('touchend', (e) => {
@@ -43,17 +47,17 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lz3';
+} from './world.js?v=20261208ma';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lz3';
+} from './characters.js?v=20261208ma';
 
 /* ------------------------------------------- @official_haneum 장한음 유튜브 8편
    3D 전광판 01~08 타일(4열 × 2행)에 그대로 올라간다.
    새 영상을 바꾸려면 이 배열만 고치면 된다.
-   (3D 전광판은 관리자 전용 — ?admin=seung 으로 들어왔을 때만 세워진다) */
+   (2026-12-10 부터 전광판은 본섭 전체 공개 — TV_PUBLIC 스위치) */
 const YOUTUBE_PLAYLIST = [
   { id: 'Gk3sKhxTN74', title: 'WANNA Official MV',            ch: '장한음 JANGHANEUM' },
   { id: 'km_4nE-IWcM', title: '엠카 MPD직캠 WANNA',           ch: 'MCOUNTDOWN 260402' },
@@ -123,14 +127,18 @@ const isAdminUser = (() => {
     return localStorage.getItem('wc_admin') === 'seung';
   } catch { return false; }
 })();
-/* 관리자 전용 기능(틱톡 전광판)의 단일 스위치.
-   승인 뒤 일반 라이브로 열 때는 이 줄을 `const IS_ADMIN = true;` 로 바꾸면 된다.
+/* 관리자 전용 기능(공지 배너 · #전체 채팅)의 스위치 — ?admin=seung URL 에서만.
+   (유튜브 전광판은 2026-12-10 부로 아래 TV_PUBLIC 으로 분리해 본섭 공개했다.)
    기존 isAdminUser는 ?admin=seung 방문을 localStorage에 남겨 두므로, 그 값을 그대로 쓰면
    한 번 admin으로 들어온 기기에서는 일반 URL(?admin 없음)에서도 true가 되어 전광판이 보인다.
    "?admin=seung 이 붙은 URL에서만" 을 지키려고 이 기능은 URL 쿼리를 직접 확인한다. */
 const IS_ADMIN = (() => {
   try { return new URLSearchParams(location.search).get('admin') === 'seung'; } catch { return false; }
 })();
+/* 유튜브 전광판 공개 스위치.
+   2026-12-10 윤승 님 지시로 본섭 전체 공개 — 일반 링크에서도 타일 클릭·📺 유튜브 보기·
+   같이 보기(tv_sync)·BGM 일시정지가 모두 동작한다. 다시 감출 때는 이 줄만 `false` 로. */
+const TV_PUBLIC = true;
 /* 정각 선물찾기(하늘색 상자 3개 · 선착순 3명 · 21분 황금 버프)의 단일 스위치.
    2026-12-10 윤승 님 지시로 본섭 공개 — 일반 링크에서도 상자·HUD·공지가 나온다.
    (선물찾기를 다시 감출 때는 이 줄만 `const GIFT_EVENT = IS_ADMIN;` 으로) */
@@ -322,7 +330,7 @@ deer.root.rotation.y = player.yaw;
 const state = {
   intro: true,
   started: false,
-  riding: false, inCabin: false, roomPose: null, outSeat: null,
+  riding: false, inCabin: false, roomPose: null, outSeat: null, outSofa: null,
   mode: 'walk',
   throwT: 0,
   throwCooldown: 0,
@@ -397,27 +405,40 @@ if (stickSize) applyStickSize(stickSize);
 const stickPointers = new Map();
 let stickPinchStart = 0;
 let stickPinchSize = 0;
+/* 조이스틱 크기 조절은 '두 손가락이 거의 동시에' 닿았을 때만 인정한다.
+   왼손 엄지로 걷다가 다른 손가락이 스치면 예전엔 크기가 막 바뀌었다 (2026-12-10 제보). */
+let stickResizeOK = false;
+let stickDownAt = 0;
+const STICK_RESIZE_GRACE = 130;   // ms — 이 안에 두 번째 손가락이 닿아야 크기 조절
 
 stickEl.addEventListener('pointerdown', (e) => {
+  const now = performance.now();
   stickPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   try { stickEl.setPointerCapture(e.pointerId); } catch {}
-  if (stickPointers.size === 2) {
+  if (stickPointers.size === 1) {
+    stickDownAt = now;
+    stickResizeOK = false;
+    stick.id = e.pointerId;
+    setStickFromEvent(e);
+  } else if (stickPointers.size === 2) {
+    stickResizeOK = (now - stickDownAt) < STICK_RESIZE_GRACE;
     stick.id = null;
     stick.x = 0; stick.y = 0;
     knobEl.style.transform = 'translate(0px, 0px)';
-    const [a, b] = [...stickPointers.values()];
-    stickPinchStart = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
-    stickPinchSize = stickSize || stickEl.getBoundingClientRect().width || 112;
-  } else if (stickPointers.size === 1 && stick.id === null) {
-    stick.id = e.pointerId;
-    setStickFromEvent(e);
+    if (stickResizeOK) {
+      const [a, b] = [...stickPointers.values()];
+      stickPinchStart = Math.max(24, Math.hypot(a.x - b.x, a.y - b.y));
+      stickPinchSize = stickSize || stickEl.getBoundingClientRect().width || 112;
+    } else {
+      stickPinchStart = 0;
+    }
   }
   e.stopPropagation();
   e.preventDefault();
 });
 stickEl.addEventListener('pointermove', (e) => {
   if (stickPointers.has(e.pointerId)) stickPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (stickPointers.size === 2 && stickPinchStart > 0) {
+  if (stickResizeOK && stickPointers.size === 2 && stickPinchStart > 0) {
     const [a, b] = [...stickPointers.values()];
     const cur = Math.hypot(a.x - b.x, a.y - b.y);
     applyStickSize(stickPinchSize * (cur / stickPinchStart));
@@ -431,7 +452,7 @@ stickEl.addEventListener('pointermove', (e) => {
 });
 const endStick = (e) => {
   stickPointers.delete(e.pointerId);
-  if (stickPointers.size < 2) stickPinchStart = 0;
+  if (stickPointers.size < 2) { stickPinchStart = 0; stickResizeOK = false; }
   if (e.pointerId !== stick.id) return;
   stick.id = null;
   stick.x = 0; stick.y = 0;
@@ -454,9 +475,16 @@ canvas.addEventListener('pointerdown', (e) => {
     dragLast = { x: e.clientX, y: e.clientY };
     tapStart = performance.now();
   } else if (pointers.size === 2) {
-    const [a, b] = [...pointers.values()];
-    pinchStart = Math.hypot(a.x - b.x, a.y - b.y);
-    pinchDist = view.dist;
+    /* 왼손이 조이스틱을 잡고 있으면 두 손가락은 '시선 회전'일 뿐 — 줌으로 보지 않는다.
+       (엄지로 걷다가 손가락이 하나 더 닿아 화면이 멋대로 줌되던 문제, 2026-12-10) */
+    if (stick.id !== null || stickPointers.size > 0) {
+      pinchStart = 0;
+      pinchDist = 0;
+    } else {
+      const [a, b] = [...pointers.values()];
+      pinchStart = Math.hypot(a.x - b.x, a.y - b.y);
+      pinchDist = view.dist;
+    }
   }
 });
 
@@ -472,7 +500,7 @@ canvas.addEventListener('pointermove', (e) => {
     view.pitch = clamp(view.pitch + dy * 0.0042, 0.02, 1.2);
     dragMoved += Math.abs(dx) + Math.abs(dy);
     if (dragMoved > 8) manualCamT = 1.4;
-  } else if (pointers.size === 2 && pinchStart > 0) {
+  } else if (pointers.size === 2 && pinchStart > 0 && stick.id === null && stickPointers.size === 0) {
     const [a, b] = [...pointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
     if (d > 0) view.dist = clamp(pinchDist * (pinchStart / d), 5, 34);
@@ -756,6 +784,7 @@ function handleTap(x, y) {
   const targets = [world.tree.group, world.tree2.group];
   if (world.voteBoard && world.voteBoard.group && world.voteBoard.visible) targets.push(world.voteBoard.group);
   if (world.tiktokBoard && world.tiktokBoard.group) targets.push(world.tiktokBoard.group);
+  if (world.sofas) for (const sf of world.sofas) targets.push(sf.group);
   if (world.giantSnowman && world.giantSnowman.group) targets.push(world.giantSnowman.group);
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
@@ -794,7 +823,7 @@ function handleTap(x, y) {
   }
   const isTiktok = world.tiktokBoard && world.tiktokBoard.group && (() => { let p = hit; while (p) { if (p === world.tiktokBoard.group) return true; p = p.parent; } return false; })();
   if (isTiktok) {
-    if (!IS_ADMIN) return;
+    if (!TV_PUBLIC) return;
     const tb = world.tiktokBoard;
     if (dist2(player.pos, tb.pos) >= 13) { toast('전광판 가까이 가서 눌러 보세요 📺'); return; }
     /* 전광판 화면을 눌렀으면 레이캐스트가 준 UV 로 01~08 중 어느 칸인지 찾는다 */
@@ -808,6 +837,18 @@ function handleTap(x, y) {
   }
   const gs = world.giantSnowman;
   const isGiantSnowman = gs && gs.group && (() => { let p = hit; while (p) { if (p === gs.group) return true; p = p.parent; } return false; })();
+  /* 전광판 앞 관람용 소파 — 직접 톡 누르면 그 소파의 빈자리에 앉는다 */
+  if (world.sofas && world.sofas.length) {
+    let sp = hit, sofaIdx = -1;
+    while (sp) { if (sp.userData && sp.userData.sofaIdx != null) { sofaIdx = sp.userData.sofaIdx; break; } sp = sp.parent; }
+    if (sofaIdx >= 0) {
+      const fi = nearestSofaSeat(6.0, sofaIdx);
+      if (fi < 0) { toast('소파 가까이 가서 눌러 보세요 🛋️'); return; }
+      if (isSittingOutside()) standUpOutside();
+      sitOnSofa(fi);
+      return;
+    }
+  }
   for (const [oid, oa] of others.entries()) {
     let p = hit;
     while (p) {
@@ -4585,7 +4626,7 @@ function handleRt(msg) {
       rtTrackPresence();
       rtHello();
       paintOnline();
-      if (IS_ADMIN) setTimeout(() => loadTvSyncRemote(), 1200);   // 재접속 뒤 최신 '같이 보기' 반영
+      if (TV_PUBLIC) setTimeout(() => loadTvSyncRemote(), 1200);   // 재접속 뒤 최신 '같이 보기' 반영
       setTimeout(shareMySnowOnce, 900);   // 입장 후 내 눈사람·눈오리를 한 번만 공유
     } else {
       try { rtWs.close(); } catch (e) {}
@@ -4701,7 +4742,7 @@ function handleRt(msg) {
       if (typeof window.__saveRoomFramesLocal === 'function') {
         window.__saveRoomFramesLocal();
       }
-    } else if (ev === 'tv_sync' && IS_ADMIN) {
+    } else if (ev === 'tv_sync' && TV_PUBLIC) {
       /* 누군가 전광판에서 영상을 골랐다 — 같은 시작시각으로 맞춰 같이 본다 */
       const ti = Number(p.videoIdx);
       if (!(Number.isInteger(ti) && ti >= 0 && ti < YOUTUBE_PLAYLIST.length)) return;
@@ -4952,7 +4993,7 @@ function broadcast(event, payload) {
 function broadcastPos() {
   if (!rtJoined || document.hidden) return;
   const act = snowAngel.active ? 'angel' : state.mode === 'ride' ? 'ride' : roast.active ? 'roast'
-    : state.outSeat != null ? 'sit'
+    : isSittingOutside() ? 'sit'
     : (state.inCabin && state.roomPose === 'bed') ? 'bed' : player.moving ? 'walk' : 'idle';
   broadcast('pos', {
     hg: (typeof getMyHgRoom === 'function' && getMyHgRoom()) ? (getMyHgRoom().active ? 'play' : 'wait') : '',
@@ -4966,7 +5007,7 @@ function broadcastPos() {
     disco: !!(dance.t >= 0 && dance.stageAuto),
     dancing: dance.t >= 0,
     inCabin: !!state.inCabin,
-    sit: state.outSeat != null,
+    sit: isSittingOutside(),
     roastT: roast.active ? Math.min(1, roast.t / roast.limit) : 0,
     gold: isGoldBuff() || undefined,   // 황금 버프 — 다른 화면 이름표에 👑
   });
@@ -5678,6 +5719,8 @@ const tkDock = {
   primed: false,
   minW: 186,
   maxW: 820,
+  lastRect: null,
+  lastRectAt: 0,
 };
 const TK_DOCK_PAD = 6;
 
@@ -5715,7 +5758,16 @@ function tkDockTarget() {
   const maxW = Math.min(tkDock.maxW, vw * 0.96);
   const hudB = tkHudBottom();
   const bottomB = vh - TK_DOCK_PAD - 6;
-  const rect = tkBoardScreenRect();
+  let rect = tkBoardScreenRect();
+  const nowMs = performance.now();
+  if (rect) {
+    tkDock.lastRect = rect;
+    tkDock.lastRectAt = nowMs;
+  } else if (tkDock.lastRect && nowMs - (tkDock.lastRectAt || 0) < 900) {
+    /* 전광판이 잠깐 화면 밖으로 나가도(시선을 돌리는 중) 마지막 자리를 잡고 있는다 —
+       창이 갑자기 오른쪽 위로 튀었다 돌아오던 현상 방지 */
+    rect = tkDock.lastRect;
+  }
   if (!rect) {
     /* 전광판이 등 뒤·화면 밖일 때: 오른쪽 위 기본 자리 (상단 HUD 를 가리지 않게 아래에) */
     const w = clamp(Math.min(240, vw * 0.52), minW, maxW);
@@ -5771,11 +5823,25 @@ function tkDockSnapToBoard() {
   tkDock.primed = true;
   tkDockApply();
 }
+/* 영상을 바꿀 때마다 전광판 3D 화면 자리로 확실히 다시 붙인다.
+   2026-12-10 제보: 다른 영상을 틀면 창이 전광판에 안 맞고 엇나갔다.
+   → 첫 재생과 똑같이, 사용자가 직접 끌어 옮긴 게 아니면 무조건 스냅한다. */
+function tkDockReassert(force = false) {
+  if (!force && tkDock.userMoved) return;
+  tkDock.userMoved = false;
+  tkDock.headH = tkHeadHeight();
+  tkDock.primed = false;             // 다음 프레임에 새 자리로 '바로' 붙게
+  const t = tkDockTarget();
+  tkDock.left = t.left; tkDock.top = t.top; tkDock.w = t.w;
+  tkDock.tLeft = t.left; tkDock.tTop = t.top; tkDock.tW = t.w;
+  tkDock.primed = true;
+  tkDockApply();
+}
 
 /* 매 프레임 — 창 위치·크기 추적 + 전광판 주변 소리 처리 */
 let tvAudioAt = 0;
 function tvFrameTick(dt, nowMs) {
-  if (!IS_ADMIN) return;
+  if (!TV_PUBLIC) return;
   const open = !!(tkModalEl && tkModalEl.style.display === 'flex');
   if (open && tkModalEl.classList.contains('mini')) {
     if (!tkDock.headH || tkDock.headH < 10) tkDock.headH = tkHeadHeight();
@@ -5864,6 +5930,10 @@ function bindTvDockGestures() {
   const onMove = (e) => {
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved) {                       // 살짝 스친 누름은 '옮김'으로 치지 않는다
+      if (Math.abs(dx) + Math.abs(dy) < 4) return;
+      drag.moved = true;
+    }
     if (drag.mode === 'resize') tkDockSetFromUser(drag.left, drag.top, drag.w + (dx + dy * 16 / 9) / 2);
     else tkDockSetFromUser(drag.left + dx, drag.top + dy, drag.w);
   };
@@ -5878,8 +5948,9 @@ function bindTvDockGestures() {
     const onHead = !!(head && head.contains(e.target)) && !e.target.closest('button, a');
     if (!onHandle && !onHead) return;
     e.preventDefault(); e.stopPropagation();
-    drag = { mode: onHandle ? 'resize' : 'move', x: e.clientX, y: e.clientY, left: tkDock.left, top: tkDock.top, w: tkDock.w };
-    tkDock.userMoved = true;
+    /* 여기서 바로 userMoved=true 로 만들면, 그냥 콕 눌렀기만 해도 전광판 고정이 풀렸다.
+       실제로 끌기 시작한 뒤에만 '옮긴 창'으로 본다 (2026-12-10). */
+    drag = { mode: onHandle ? 'resize' : 'move', x: e.clientX, y: e.clientY, left: tkDock.left, top: tkDock.top, w: tkDock.w, moved: false };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp, { once: true });
     window.addEventListener('pointercancel', onUp, { once: true });
@@ -5891,8 +5962,7 @@ function bindTvDockGestures() {
     if (e.touches.length >= 2) {
       e.preventDefault(); e.stopPropagation();
       drag = null;
-      pinch = { d: touchDist(e.touches[0], e.touches[1]), w: tkDock.w, cx: tkDock.left + tkDock.w / 2, top: tkDock.top };
-      tkDock.userMoved = true;
+      pinch = { d: touchDist(e.touches[0], e.touches[1]), w: tkDock.w, cx: tkDock.left + tkDock.w / 2, top: tkDock.top, moved: false };
       return;
     }
     if (e.touches.length !== 1) return;
@@ -5902,8 +5972,7 @@ function bindTvDockGestures() {
     if (!onHandle && !canDrag) return;
     e.stopPropagation();
     const p = e.touches[0];
-    drag = { mode: onHandle ? 'resize' : 'move', x: p.clientX, y: p.clientY, left: tkDock.left, top: tkDock.top, w: tkDock.w };
-    tkDock.userMoved = true;
+    drag = { mode: onHandle ? 'resize' : 'move', x: p.clientX, y: p.clientY, left: tkDock.left, top: tkDock.top, w: tkDock.w, moved: false };
   }, { passive: false });
 
   panel.addEventListener('touchmove', (e) => {
@@ -5911,6 +5980,10 @@ function bindTvDockGestures() {
     if (pinch && e.touches.length >= 2) {
       e.preventDefault(); e.stopPropagation();
       const w = pinch.w * (touchDist(e.touches[0], e.touches[1]) / pinch.d);
+      if (!pinch.moved) {
+        if (Math.abs(w - pinch.w) < 2) return;      // 손대기만 한 핀치는 무시
+        pinch.moved = true;
+      }
       tkDockSetFromUser(pinch.cx - w / 2, pinch.top, w);
       return;
     }
@@ -5918,6 +5991,10 @@ function bindTvDockGestures() {
       e.preventDefault(); e.stopPropagation();
       const p = e.touches[0];
       const dx = p.clientX - drag.x, dy = p.clientY - drag.y;
+      if (!drag.moved) {
+        if (Math.abs(dx) + Math.abs(dy) < 4) return;
+        drag.moved = true;
+      }
       if (drag.mode === 'resize') tkDockSetFromUser(drag.left, drag.top, drag.w + (dx + dy * 16 / 9) / 2);
       else tkDockSetFromUser(drag.left + dx, drag.top + dy, drag.w);
     }
@@ -6075,17 +6152,23 @@ function tvJoin(idx, startedAt) {
   if (!buildTvModal()) return;
   const wasOpen = tkModalEl.style.display === 'flex';
   tkModalEl.style.display = 'flex';
-  if (!wasOpen) setTiktokMode(true);      // 처음 열 땐 미니로 — 큰 모달에서 고를 땐 그 모양 그대로
+  if (!wasOpen) {
+    setTiktokMode(true);                  // 처음 열 땐 미니로 — 큰 모달에서 고를 땐 그 모양 그대로
+    tkDock.userMoved = false;             // 새로 연 창은 늘 전광판 자리에서 시작
+  }
   hideContext(ctxTiktok);
   tvPaintNow();
   tvPaintBoard();
+  /* 영상을 바꿀 때마다(타일 클릭·목록 선택·원격 tv_sync) 전광판 화면 자리로 다시 스냅.
+     사용자가 직접 끌어 옮긴 창(userMoved)은 존중해 그대로 둔다. */
+  tkDockReassert();
   tvLoadPlayer();
 }
 
 /* 내가 직접 골랐을 때 — 모두에게 알리고 서버에도 남긴다 */
 function tvSelect(idx) {
   const v = YOUTUBE_PLAYLIST[idx];
-  if (!v || !IS_ADMIN) return;
+  if (!v || !TV_PUBLIC) return;
   /* 내가 직접 누른 것 = 사용자 제스쳬 — 이때는 소리를 켜고 틀어 본다 */
   tv.muted = false;
   tv.soundByUser = false;
@@ -6130,7 +6213,7 @@ async function pushTvSyncRemote(videoIdx, startedAt) {
 
 /* 입장 직후 서버에서 마지막 선택을 읽는다 (없거나 오래됐으면 null) */
 async function loadTvSyncRemote() {
-  if (!IS_ADMIN) return null;
+  if (!TV_PUBLIC) return null;
   try {
     const res = await fetch(
       `${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(TV_SYNC_ID)}&select=id,kind,x,z,nickname,created_at`,
@@ -6161,15 +6244,18 @@ async function loadTvSyncRemote() {
 function setTiktokMode(mini) {
   if (!tkModalEl) return;
   tkModalEl.classList.toggle('mini', !!mini);
-  /* 미니로 돌아올 때는 전광판 위치부터 다시 잡는다 */
-  if (mini) { tkDock.primed = false; tkDock.headH = tkHeadHeight(); }
-  else tkDockClearInline();
+  /* 미니로 돌아올 때는 전광판 위치부터 다시 잡는다 (한 프레임 깜박임 없이 바로) */
+  if (mini) {
+    tkDock.primed = false;
+    tkDock.headH = tkHeadHeight();
+    if (!tkDock.userMoved) tkDockReassert();
+  } else tkDockClearInline();
   tvPaintSound();
 }
 
 /* i 를 주지 않으면 '지금 같이 보는 영상'을 이어서, 아무도 안 골랐으면 01번을 새로 시작한다 */
 function openTiktok(i = null, mini = true) {
-  if (!IS_ADMIN) return;
+  if (!TV_PUBLIC) return;
   if (!buildTvModal()) return;
   tkModalEl.style.display = 'flex';
   /* 전광판를 직접 눌러 연 것도 사용자 제스쳬 — 소리를 켜고 시도한다 */
@@ -6282,6 +6368,87 @@ function standFromCampStool() {
   updateContextUI();
 }
 
+/* ---------------------------------------------- 전광판 앞 관람용 소파 앉기 (2026-12-10)
+   world.sofaSeats(3채 × 3좌석 = 9자리)의 좌표·방향을 그대로 쓴다.
+   통나무 스툴과 똑같이 앉기/일어서기 효과음 + 자세(pos·act=sit) 방송으로 같이 본다. */
+function isSittingOutside() {
+  return state.outSeat != null || state.outSofa != null;
+}
+function sofaSeatFree(i) {
+  const s = world.sofaSeats && world.sofaSeats[i];
+  if (!s) return false;
+  for (const o of others.values()) {
+    if (Math.hypot((o.x || 0) - s.pos.x, (o.z || 0) - s.pos.z) < 0.7) return false;
+  }
+  return true;
+}
+function nearestSofaSeat(maxD = 3.0, sofaIdx = -1) {
+  const list = world.sofaSeats || [];
+  let best = -1, bd = maxD;
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i];
+    if (sofaIdx >= 0 && s.sofa !== sofaIdx) continue;
+    if (!sofaSeatFree(i)) continue;
+    const d = dist2(player.pos, s.pos);
+    if (d < bd) { bd = d; best = i; }
+  }
+  if (best < 0 && sofaIdx >= 0) {           // 자리가 다 찾다면 그 소파의 가장 가까운 자리라도
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      if (s.sofa !== sofaIdx) continue;
+      const d = dist2(player.pos, s.pos);
+      if (d < bd) { bd = d; best = i; }
+    }
+  }
+  return best;
+}
+function sitOnSofa(i) {
+  const s = world.sofaSeats && world.sofaSeats[i];
+  if (!s) return;
+  if (roast.active) finishRoast(false);
+  if (state.outSeat != null) { state.outSeat = null; }
+  state.outSofa = i;
+  const sitY = s.sitY != null ? s.sitY : s.pos.y + 0.56;
+  player.pos.set(s.pos.x, sitY, s.pos.z);
+  player.baseY = sitY;
+  player.jumpY = 0; player.vy = 0;
+  player.yaw = s.yaw; player.targetYaw = s.yaw;
+  player.moving = false; player.speed = 0;
+  deer.root.position.copy(player.pos);
+  deer.root.rotation.y = player.yaw;
+  /* 앉은 자리에서 전광판 화면이 한눈에 들어오게 */
+  view.yaw = s.yaw + Math.PI;
+  view.pitch = 0.22;
+  if (view.dist < 9) view.dist = 9;
+  snapCamera();
+  playSitSfx(false);
+  toast('🛋️ 전광판 앞 소파에 포근하게 앉았어요 📺');
+  updateContextUI();
+  broadcastPos();          // 다른 밤비 화면에도 곧바로 앉은 자세
+}
+function standFromSofa() {
+  if (state.outSofa == null) return;
+  const s = world.sofaSeats && world.sofaSeats[state.outSofa];
+  state.outSofa = null;
+  if (s) {
+    /* 전광판 쪽(소파 앞)으로 한 걸음 비켜 선다 */
+    const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
+    const nx = s.pos.x + fx * 1.2;
+    const nz = s.pos.z + fz * 1.2;
+    player.pos.set(nx, groundHeight(nx, nz), nz);
+    player.baseY = player.pos.y;
+    deer.root.position.copy(player.pos);
+  }
+  playSitSfx(true);
+  toast('일어났어요!');
+  updateContextUI();
+  broadcastPos();
+}
+function standUpOutside() {
+  if (state.outSeat != null) { standFromCampStool(); return; }
+  if (state.outSofa != null) { standFromSofa(); return; }
+}
+
 function updateContextUI() {
   refreshSnowmanBtn();
   if (state.intro) { hideContexts(); return; }
@@ -6341,8 +6508,8 @@ function updateContextUI() {
     if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
   }
   if (ctxTiktok) {
-    /* 틱톡 전광판은 관리자에게만 — 일반 방문자에게는 버튼 자체가 뜨지 않는다 */
-    const nextTk = !!(IS_ADMIN && free && !state.inCabin && world.tiktokBoard && dist2(player.pos, world.tiktokBoard.pos) < 12.5);
+    /* 전광판은 2026-12-10 부터 본섭 공개 — 가까이 가면 누구나 📺 유튜브 보기 버튼이 뜬다 */
+    const nextTk = !!(TV_PUBLIC && free && !state.inCabin && world.tiktokBoard && dist2(player.pos, world.tiktokBoard.pos) < 12.5);
     if (ctxTiktok._lastShow !== nextTk) {
       ctxTiktok._lastShow = nextTk;
       if (nextTk) ctxTiktok.classList.add('show'); else hideContext(ctxTiktok);
@@ -6409,9 +6576,11 @@ function handlePoseTap(e) {
       if (nowMs - _lastPtrDown < 550) return;
       _lastPtrDown = nowMs;
       if (!state.inCabin) {
-        if (state.outSeat != null) { standFromCampStool(); return; }
+        if (isSittingOutside()) { standUpOutside(); return; }
         const si = nearestCampStool(2.8);
         if (si >= 0) { sitOnCampStool(si); return; }
+        const fi = nearestSofaSeat(3.1);
+        if (fi >= 0) { sitOnSofa(fi); return; }
         return;
       }
       if (state.roomPose) {
@@ -6531,8 +6700,9 @@ function handlePoseTap(e) {
   }
   if (ctxPose) {
     let nextMode = 'none';
-    if (!state.inCabin && state.outSeat != null) nextMode = 'stand';
+    if (!state.inCabin && isSittingOutside()) nextMode = 'stand';
     else if (!state.inCabin && nearestCampStool(2.8) >= 0) nextMode = 'stool';
+    else if (!state.inCabin && nearestSofaSeat(3.1) >= 0) nextMode = 'outsofa';
     else if (state.inCabin && state.roomPose) nextMode = 'stand';
     else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 5.2) nextMode = 'bed';
     else if (state.inCabin && (world.roomSofaSeats ? world.roomSofaSeats.some((s) => dist2(player.pos, s) < 4.2) : (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5))) nextMode = 'sofa';
@@ -6550,6 +6720,7 @@ function handlePoseTap(e) {
         else if (nextMode === 'bed') { emoEl.textContent = '🛏️'; lblEl.textContent = '눕기'; }
         else if (nextMode === 'sofa') { emoEl.textContent = '🛋️'; lblEl.textContent = '앉기'; }
         else if (nextMode === 'piano') { emoEl.textContent = '🎹'; lblEl.textContent = '피아노 치기'; }
+        else if (nextMode === 'outsofa') { emoEl.textContent = '🛋️'; lblEl.textContent = '소파에 앉기'; }
         else if (nextMode === 'chair' || nextMode === 'stool') { emoEl.textContent = '🪑'; lblEl.textContent = '앉기'; }
       }
     }
@@ -6731,8 +6902,8 @@ function updatePlayer(dt, t) {
   let mz = fz * (-iy) + rz * ix;
   const ml = Math.hypot(mx, mz);
   player.moving = ml > 0.06;
-  if (state.outSeat != null) {
-    if (player.moving) standFromCampStool();   // 조이스틱을 밀면 자동으로 일어난다
+  if (isSittingOutside()) {
+    if (player.moving) standUpOutside();   // 조이스틱을 밀면 자동으로 일어난다
     player.moving = false;
     player.speed = 0;
     mx = 0; mz = 0;
@@ -6876,6 +7047,11 @@ function updatePlayer(dt, t) {
     player.baseY = world.campStools[state.outSeat].pos.y + 0.5;
     deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
     deer.root.rotation.x = 0;
+  } else if (state.outSofa != null && world.sofaSeats && world.sofaSeats[state.outSofa]) {
+    const _ss = world.sofaSeats[state.outSofa];
+    player.baseY = _ss.sitY != null ? _ss.sitY : _ss.pos.y + 0.56;
+    deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
+    deer.root.rotation.x = 0;
   } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'chair' || state.roomPose === 'piano')) {
     player.baseY = world.roomOriginY + (state.roomPose === 'piano' ? 0.56 : state.roomPose === 'sofa' ? 0.54 : 0.48);
     deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
@@ -6978,7 +7154,7 @@ function updatePlayer(dt, t) {
     }
   }
   animateDeer(deer, dt, t, {
-    sitting: !!(state.outSeat != null) || !!(state.inCabin && (state.roomPose === 'chair' || state.roomPose === 'sofa' || state.roomPose === 'piano')),
+    sitting: isSittingOutside() || !!(state.inCabin && (state.roomPose === 'chair' || state.roomPose === 'sofa' || state.roomPose === 'piano')),
     angel: !!snowAngel.active,
     moving: player.moving, speed: player.speed,
     roasting: roast.active, throwing: state.throwT,
@@ -7463,30 +7639,45 @@ function voteBoardSegBox(o, d, b) {
   return true;
 }
 
-/* ① 카메라가 판 뒤로 넘어가려 하면 판 앞면 쪽에서 멈춘다.
-   판 뒤에서 안쪽을 보면 판 뒷면이 화면을 채우므로, 거리를 판 앞까지 당긴다. */
-function clampCameraOffVoteBoard(pos) {
+/* ① 카메라가 판 '두께'를 파고들 때만 아주 조금 밀어낸다.
+   2026-12-10 윤승 님 제보 — 판 앞에서 시선만 왔다 갔다 해도 당겨져 줌이 튀었다.
+   · 판 뒤로 멀찍이 돌아간 경우는 카메라를 잡아끌지 않는다 (②의 판 숨김에 맡긴다)
+   · 캐릭터가 판 앞 0.8m 밖에 서 있을 때만 (판에 바싹 붙어 투표할 땐 그대로)
+   · 조건이 잠깐 풀려도 0.28초 유지하고, 보정량은 0~1 가중치로 서서히 올렸다 내린다 */
+let voteBoardClampW = 0;        // 보정 강도 0~1
+let voteBoardClampS = 0;        // 마지막으로 계산한 당김 비율
+let voteBoardClampHold = 0;     // 조건이 풀린 뒤 유지 시간(초)
+function clampCameraOffVoteBoard(pos, dt = 0.016) {
   voteBoardClamped = false;
   const vb = world.voteBoard;
   const b = vb && vb.obb;
-  if (!b || state.intro) return pos;
+  if (!b || state.intro) { voteBoardClampW = 0; voteBoardClampHold = 0; return pos; }
   voteBoardLocal(pos, b, _vbCamL);
   voteBoardLocal(view.target, b, _vbTgtL);
-  /* 카메라가 이미 판 앞쪽이면 그대로 둔다 */
-  if (_vbCamL.z >= b.hz) return pos;
-  /* 캐릭터가 판 뒤·판 속에 있으면 당겨도 가려짐은 그대로 — 숨김 판정에 맡긴다 */
-  if (_vbTgtL.z <= b.hz + 0.4) return pos;
-  _vbSegL.subVectors(_vbTgtL, _vbCamL);
-  if (!voteBoardSegBox(_vbCamL, _vbSegL, b)) return pos;
-  if (_vbHit.t0 <= 1e-3) return pos;            // 카메라가 판 속 — 숨김으로 처리
-  /* 판 앞면에서 1m 남짓 여유를 두고 멈춘다 */
-  const wantZ = b.hz + 0.9;
-  const s = (wantZ - _vbCamL.z) / _vbSegL.z;
-  if (!(s > 0) || s >= 1) return pos;
-  /* 판에 바싹 붙어 있어 당기면 캐릭터에 너무 가까워질 때는 숨김 쪽에 맡긴다 */
-  if ((1 - s) * pos.distanceTo(view.target) < 3.6) return pos;
-  voteBoardClamped = true;
-  return pos.lerp(view.target, s);
+  let s = -1;
+  /* 카메라가 판 '두께'를 파고들었을 때만 살짝 밀어낸다.
+     판 뒤로 멀찍이 돌아간 경우는 카메라를 잡아끌지 않고 판을 잠깐 숨긴다
+     (잡아끌면 캐릭터 바로 앞까지 확 당겨져 줌이 튄다 — 2026-12-10 수정). */
+  if (_vbCamL.z < b.hz + 0.05 && _vbCamL.z > -0.75 && _vbTgtL.z > b.hz + 0.8) {
+    _vbSegL.subVectors(_vbTgtL, _vbCamL);
+    if (voteBoardSegBox(_vbCamL, _vbSegL, b) && _vbHit.t0 > 1e-3) {
+      const wantZ = b.hz + 0.25;               // 판 앞면 바로 앞
+      const k = (wantZ - _vbCamL.z) / _vbSegL.z;
+      if (k > 0 && k < 1) s = k;
+    }
+  }
+  if (s >= 0) {
+    voteBoardClampS = s;
+    voteBoardClampHold = 0.28;
+  } else if (voteBoardClampHold > 0) {
+    voteBoardClampHold = Math.max(0, voteBoardClampHold - dt);
+    s = voteBoardClampS;
+  }
+  const rate = s >= 0 ? 10 : 5.5;                       // 풀릴 때는 조금 더 천천히
+  voteBoardClampW += ((s >= 0 ? 1 : 0) - voteBoardClampW) * (1 - Math.exp(-Math.max(0.001, dt) * rate));
+  if (voteBoardClampW < 0.02) { voteBoardClampW = 0; return pos; }
+  voteBoardClamped = voteBoardClampW > 0.5;
+  return pos.lerp(view.target, voteBoardClampS * voteBoardClampW);
 }
 
 /* ② 카메라→캐릭터 시야선이 판을 지나면 그 프레임만 판을 숨긴다.
@@ -7567,7 +7758,7 @@ function updateCamera(dt) {
     if (desired.y < gy) desired.y = gy;
   }
   /* 판 뒤로 넘어가 가리는 위치라면 판 앞까지 당긴다 */
-  clampCameraOffVoteBoard(desired);
+  clampCameraOffVoteBoard(desired, dt);
 
   const k = state.started ? 1 - Math.exp(-6.5 * dt) : 1 - Math.exp(-2.4 * dt);
   camera.position.lerp(desired, k);
@@ -7590,7 +7781,7 @@ function snapCamera() {
     view.target.y + Math.sin(view.pitch) * view.dist,
     view.target.z + Math.cos(view.yaw) * cp * view.dist
   );
-  clampCameraOffVoteBoard(camera.position);
+  clampCameraOffVoteBoard(camera.position, 1);
   camera.lookAt(view.target);
 }
 
@@ -7615,7 +7806,7 @@ function startTree() {
   state.intro = false;
   setTimeout(() => {
     if (typeof showAdminBanner === 'function') {
-      showAdminBanner('📢 12/10 업데이트 안내\n1. 캠프파이어 모닥불이 새로 생겼어요 🔥\n2. 머리색 취향 투표판(사진 5종)이 열렸어요 🗳️\n3. 오두막 테이블이 넓어졌어요 🖼️', 6500, true);
+      showAdminBanner('📢 12/10 업데이트 안내\n1. 전광판에서 장한음 영상을 같이 봐요 📺\n2. 전광판 앞에 관람용 소파가 생겼어요 🛋️\n3. 캠프파이어 모닥불 🔥 · 머리색 투표판 🗳️', 6500, true);
     }
   }, 700);
   window.__wcPendingEnter = false;
@@ -8382,7 +8573,7 @@ buildFlakes();
 paintCharRow();
 loadRemoteSnow();          // 12시간 안에 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
 loadVotesRemote();         // 머리색 투표판 스티커 (서버 + 이 기기)
-if (IS_ADMIN) loadTvSyncRemote();   // 전광판에서 마지막으로 튼 영상(같이 보기) 복원
+if (TV_PUBLIC) loadTvSyncRemote();   // 전광판에서 마지막으로 튼 영상(같이 보기) 복원
 if (!SKIP.has('orn')) loadOrnaments();
 stopAt(4);
 if (introNick) {
@@ -8415,6 +8606,13 @@ window.__WT = {
   },
   throwSnowball, startRoast, finishRoast, startSled, endSled, openDeco, closeDeco, openList, openMemo, openWho, openBuddies, openProfile,
   openTiktok, closeTiktok,
+  /* 전광판 앞 소파 검증용 */
+  sofaSeats: () => (world.sofaSeats || []).map((s, i) => ({ i, sofa: s.sofa, seat: s.seat, x: +s.pos.x.toFixed(2), y: +s.pos.y.toFixed(2), z: +s.pos.z.toFixed(2), yaw: +s.yaw.toFixed(3) })),
+  sofaState: () => ({ outSofa: state.outSofa, outSeat: state.outSeat, sitting: isSittingOutside(), pos: { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2) }, yaw: +player.yaw.toFixed(3) }),
+  sitOnSofa: (i) => sitOnSofa(i == null ? nearestSofaSeat(9) : i),
+  tapAt: (x, y) => handleTap(x, y),
+  nearestSofaSeat: (d) => nearestSofaSeat(d == null ? 3 : d),
+  standUp: () => standUpOutside(),
   /* 전광판 검증용 — 타일 UV 판별·선택·현재 동기화 상태 */
   tvSelect, tvJoin, tvSetSound, loadTvSyncRemote,
   tvTileAtUV: (u, v) => (world.tiktokBoard && world.tiktokBoard.tileAtUV ? world.tiktokBoard.tileAtUV(u, v) : -1),
@@ -9444,7 +9642,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
 
   if (world.cabinRoom) world.cabinRoom.visible = false;
   function enterCabin() {
-    if (state.outSeat != null) standFromCampStool();
+    if (isSittingOutside()) standUpOutside();
     if (!world.roomOriginY) return;
     state.inCabin = true;
     if (world.cabinRoom) world.cabinRoom.visible = true;

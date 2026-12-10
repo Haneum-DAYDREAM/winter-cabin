@@ -31,7 +31,7 @@ const FLATS = [
   { x: -2, z: -32, r: 12.5, y: 0.05 },
   { x: 34, z: 24, r: 13.0, y: 0.05 },
   { x: 10, z: 35, r: 12, y: 0.02 },
-  { x: 18, z: 52, r: 10, y: 0.02 },
+  { x: 20, z: 53, r: 10, y: 0.02 },
   /* 틱톡 전광판 자리 — 투표판(18,45) 옆·모닥불(10,35) 뒤쪽 평지. */
   { x: -2, z: 44, r: 9, y: 0.02 },
 ];
@@ -4022,6 +4022,7 @@ function createSticker(data) {
       if (Math.hypot(x - 28, z + 12) < 20) continue;            // 제2의 마을(2번 트리)
       if (Math.hypot(x - 34, z - 24) < 16) continue;            // 눈오리 경기장·왕눈사람
       if (Math.hypot(x - 10, z - 35) < 20) continue;            // 캠프파이어 자리
+      if (Math.hypot(x - 20, z - 53) < 14) continue;            // 투표판 앞 시야·동선
       if (Math.hypot(x - 8.6, z - 8.2) < 40) continue;          // 나무판 앞 시야 확보
       if (segDist(x, z) < 26) continue;                         // 썰매 길
       if ((world.sleds || []).some((s) => Math.hypot(x - s.home.x, z - s.home.z) < 22)) continue;  // 썰매 자리
@@ -4394,10 +4395,11 @@ function createSticker(data) {
     world.fires.push(new THREE.Vector3(CX, cy, CZ));
   }
 
-  /* ---------------------------------------------------- 한음이 머리색 취향 투표판 (18, 52)
-     캠프파이어 (10,35)·스툴에서 앉은 화면과 겹치지 않게 뒤로 7m 물렸다. */
+  /* ---------------------------------------------------- 한음이 머리색 취향 투표판 (20, 53)
+     2026-12-10 윤승 님 지시 — 판 앞에서 시선을 돌릴 때 카메라 줌이 튀지 않게
+     모닥불·전광판 동선에서 뒤쪽/바깥쪽으로 2m 남짓 더 물렸다. (예전 18, 52) */
   {
-    const VX = 18, VZ = 52;
+    const VX = 20, VZ = 53;
     const vy = groundHeight(VX, VZ);
     const boardGrp = new THREE.Group();
     boardGrp.position.set(VX, vy, VZ);
@@ -4655,17 +4657,20 @@ function createSticker(data) {
     world.colliders.push({ type: 'box', x: VX, z: VZ, hw: BOARD_W / 2 + 0.7, hd: 0.45, rot: yaw });
   }
 
-  /* ---------------------------------- [관리자 전용] 장한음 유튜브 전광판 (-2, 44)
-     opts.billboard(유튜브 8개) 또는 예전 이름 opts.tiktok 을 받는다. */
+  /* ---------------------------------- 장한음 유튜브 전광판 (-2, 44) — 본섭 전체 공개
+     2026-12-10 윤승 님 지시로 관리자 URL 전용에서 본섭 공개로 전환했다.
+     opts.billboard(유튜브 8개) 또는 예전 이름 opts.tiktok 을 받는다.
+     (전광판을 다시 감출 때는 main.js 의 buildWorld 호출에서 billboard 를 빼면 된다) */
+  const TKX = -2, TKZ = 44;                     // 전광판 중심 — 관람용 소파도 이 기준으로 놓는다
+  const TK_YAW = Math.atan2(0 - TKX, -4 - TKZ); // 광장 중심(0, -4) 쪽을 정면으로 바라본다
   const BILLBOARD_LIST = opts.billboard || opts.tiktok;
-  if (opts.admin && Array.isArray(BILLBOARD_LIST) && BILLBOARD_LIST.length) {
+  if (Array.isArray(BILLBOARD_LIST) && BILLBOARD_LIST.length) {
     const TK_LIST = BILLBOARD_LIST;
-    const TX = -2, TZ = 44;   // 투표판(18,45) 옆 · 모닥불(10,35) 뒤쪽 평지
+    const TX = TKX, TZ = TKZ;   // 투표판(20,53) 옆 · 모닥불(10,35) 뒤쪽 평지
     const ty = groundHeight(TX, TZ);
     const tkGrp = new THREE.Group();
     tkGrp.position.set(TX, ty, TZ);
-    /* 광장 중심(0, -4) 쪽을 정면으로 바라본다 */
-    const tkYaw = Math.atan2(0 - TX, -4 - TZ);
+    const tkYaw = TK_YAW;
     tkGrp.rotation.y = tkYaw;
     scene.add(tkGrp);
 
@@ -5074,6 +5079,167 @@ function createSticker(data) {
         document.fonts.ready.then(redrawAll).catch(() => {});
       }
     } catch (err) {}
+  }
+
+  /* ---------------------- 전광판 앞 관람용 소파 3채 · 9좌석 (2026-12-10 윤승 님 지시)
+     전광판 화면(-2, 44)을 바라보는 완만한 부채꼴. 모닥불(10,35) 통나무 의자(반경 5.8m)와
+     투표판(20,53)·광장 동선을 비켜 앉힌다. 자리마다 world.sofaSeats 에 좌석 좌표·방향을
+     남겨 두고 main.js 가 앉기·일어서기·다른 밤비 동기화를 맡는다. */
+  {
+    const RX = Math.cos(TK_YAW), RZ = -Math.sin(TK_YAW);   // 전광판 로컬 +x (판의 오른쪽)
+    const NX = Math.sin(TK_YAW), NZ = Math.cos(TK_YAW);    // 전광판 정면 방향
+    /* 부채꼴 배치 — deg 는 판 오른쪽(+)~왼쪽(-) 각도, d 는 판에서의 거리(m) */
+    const SOFA_PLAN = [
+      { deg: -20, d: 9.6, theme: 2 },   // 판에서 봐 왼쪽(광장 동쪽)
+      { deg: 2, d: 7.4, theme: 0 },     // 가운데 앞줄 (모닥불 불빛이 닿는 자리)
+      { deg: 26, d: 9.4, theme: 1 },    // 판에서 봐 오른쪽
+    ];
+    const THEMES = [
+      { body: 0x9c3542, cushion: 0xab4350, throw: 0xf1e3ca, leg: 0x4a2c1b },   // 베리 레드
+      { body: 0xe3d3b6, cushion: 0xefe3cd, throw: 0xa83a49, leg: 0x5a3a22 },   // 크림
+      { body: 0x35604f, cushion: 0x44705e, throw: 0xf1e3ca, leg: 0x3f2a19 },   // 파인 그린
+    ];
+    const SNOW_W = 2.36, SNOW_D = 0.94;      // 소파 폭·깊이 (좌석 간격 산정용)
+    const SOFA_SCALE = 1.15;                 // 광장 스케일(눈사람·스툴)에 맞춰 살짝 크게
+    world.sofas = [];
+    world.sofaSeats = [];
+    for (let si = 0; si < SOFA_PLAN.length; si++) {
+      const plan = SOFA_PLAN[si];
+      const a = plan.deg * Math.PI / 180;
+      const lx = Math.sin(a) * plan.d, lz = Math.cos(a) * plan.d;
+      const sx = TKX + RX * lx + NX * lz;
+      const sz = TKZ + RZ * lx + NZ * lz;
+      const sy = groundHeight(sx, sz);
+      const yaw = Math.atan2(TKX - sx, TKZ - sz);          // 전광판을 바라본다
+      const th = THEMES[plan.theme % THEMES.length];
+
+      const grp = new THREE.Group();
+      grp.position.set(sx, sy, sz);
+      grp.rotation.y = yaw;
+      grp.scale.setScalar(SOFA_SCALE);
+      grp.userData.sofaIdx = si;
+      scene.add(grp);
+
+      const bodyMat = new THREE.MeshStandardMaterial({ color: th.body, roughness: 0.94 });
+      const cushMat = new THREE.MeshStandardMaterial({ color: th.cushion, roughness: 0.98 });
+      const legMat = new THREE.MeshStandardMaterial({ color: th.leg, roughness: 0.95 });
+      const throwMat = new THREE.MeshStandardMaterial({ color: th.throw, roughness: 1.0 });
+
+      /* 다리 4개 */
+      const legGeo = new THREE.CylinderGeometry(0.065, 0.075, 0.16, 7);
+      for (const [lx2, lz2] of [[-1.02, -0.34], [1.02, -0.34], [-1.02, 0.34], [1.02, 0.34]]) {
+        const leg = new THREE.Mesh(legGeo, legMat);
+        leg.position.set(lx2, 0.08, lz2);
+        leg.castShadow = true;
+        grp.add(leg);
+      }
+      /* 좌판 받침 — 아래는 살짝 어둡게 */
+      const skirtMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(th.body).multiplyScalar(0.82), roughness: 0.96 });
+      const skirt = new THREE.Mesh(new THREE.BoxGeometry(SNOW_W, 0.30, SNOW_D), skirtMat);
+      skirt.position.set(0, 0.30, 0.02);
+      skirt.castShadow = true; skirt.receiveShadow = true;
+      grp.add(skirt);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(SNOW_W - 0.12, 0.10, SNOW_D - 0.08), bodyMat);
+      base.position.set(0, 0.46, 0.04);
+      base.receiveShadow = true;
+      grp.add(base);
+      /* 등받이 — 살짝 뒤로 눕히고 윗면은 둥근 목재 레일로 마감 */
+      const back = new THREE.Mesh(new THREE.BoxGeometry(SNOW_W, 0.56, 0.22), bodyMat);
+      back.position.set(0, 0.60, -0.40);
+      back.rotation.x = -0.11;
+      back.castShadow = true; back.receiveShadow = true;
+      grp.add(back);
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, SNOW_W, 12), bodyMat);
+      rail.rotation.z = Math.PI / 2;
+      rail.position.set(0, 0.885, -0.44);
+      rail.castShadow = true;
+      grp.add(rail);
+      /* 팔걸이 — 몸통과 같은 천, 위가 동그스름하게 */
+      for (const ax of [-1.08, 1.08]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.46, SNOW_D), bodyMat);
+        arm.position.set(ax, 0.58, 0.02);
+        arm.castShadow = true; arm.receiveShadow = true;
+        grp.add(arm);
+        const armCap = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), bodyMat);
+        armCap.position.set(ax, 0.80, 0.02);
+        armCap.scale.set(0.13, 0.06, SNOW_D * 0.5);
+        armCap.castShadow = true;
+        grp.add(armCap);
+      }
+
+      /* 방석 3개 — 푹신하게 부푼 납작한 구 */
+      const cushGeo = new THREE.SphereGeometry(1, 16, 12);
+      const seatX = [-0.72, 0, 0.72];
+      for (const cx of seatX) {
+        const cush = new THREE.Mesh(cushGeo, cushMat);
+        cush.position.set(cx, 0.51, 0.08);
+        cush.scale.set(0.335, 0.135, 0.40);
+        cush.castShadow = true; cush.receiveShadow = true;
+        grp.add(cush);
+        /* 등쿠션 — 등받이에 살짝 기대어 */
+        const bk = new THREE.Mesh(cushGeo, cushMat);
+        bk.position.set(cx, 0.70, -0.26);
+        bk.scale.set(0.32, 0.20, 0.11);
+        bk.rotation.x = -0.13;
+        bk.castShadow = true;
+        grp.add(bk);
+      }
+
+      /* 눈이 소복이 — 등받이·팔걸이 위 */
+      const snowBack = new THREE.Mesh(new THREE.BoxGeometry(SNOW_W - 0.10, 0.05, 0.22), matSnowFlat);
+      snowBack.position.set(0, 0.985, -0.44);
+      snowBack.rotation.x = -0.11;
+      grp.add(snowBack);
+      for (const ax of [-1.08, 1.08]) {
+        const snowArm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.05, SNOW_D - 0.10), matSnowFlat);
+        snowArm.position.set(ax, 0.845, 0.02);
+        grp.add(snowArm);
+      }
+      /* 접어 둔 담요 — 왼쪽 팔걸이에 */
+      const throwA = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.30, 0.54), throwMat);
+      throwA.position.set(-1.09, 0.98, 0.0);
+      throwA.castShadow = true;
+      grp.add(throwA);
+      const throwB = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.58), throwMat);
+      throwB.position.set(-1.09, 1.145, 0.0);
+      grp.add(throwB);
+      /* 쿠션 하나 — 오른쪽 좌석에 기대 둔 */
+      const pil = new THREE.Mesh(cushGeo, throwMat);
+      pil.position.set(0.68, 0.72, -0.16);
+      pil.scale.set(0.18, 0.18, 0.12);
+      pil.rotation.x = -0.2;
+      pil.castShadow = true;
+      grp.add(pil);
+
+      /* 발밑 눈더미 */
+      const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), matSnowFlat);
+      mound.position.set(0, -0.03, 0.05);
+      mound.scale.set(SNOW_W * 0.58, 0.12, SNOW_D * 0.64);
+      mound.receiveShadow = true;
+      grp.add(mound);
+
+      /* 좌석 3개 — 로컬 좌표를 월드로 바꿔 남긴다 (다른 앉기 코드가 그대로 쓴다) */
+      const seatYaw = yaw;
+      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      const seatIdx = [];
+      for (let k = 0; k < 3; k++) {
+        const ox = seatX[k] * SOFA_SCALE, oz = 0.06 * SOFA_SCALE;
+        const wx = sx + ox * cosY + oz * sinY;
+        const wz = sz - ox * sinY + oz * cosY;
+        const wy = groundHeight(wx, wz);
+        seatIdx.push(world.sofaSeats.length);
+        world.sofaSeats.push({
+          pos: new THREE.Vector3(wx, wy, wz),
+          sitY: wy + 0.62 * SOFA_SCALE,     // 앉았을 때 캐릭터 원점 높이 (방석 위)
+          yaw: seatYaw,
+          sofa: si,
+          seat: k,
+        });
+      }
+      world.sofas.push({ group: grp, pos: new THREE.Vector3(sx, sy, sz), yaw, seats: seatIdx });
+      /* 몸통 충돌 — 좌판 깊이만큼만 막아 앞뒤로 걸어 다닐 틈을 남긴다 */
+      world.colliders.push({ type: 'box', x: sx, z: sz, hw: (SNOW_W / 2 - 0.02) * SOFA_SCALE, hd: (SNOW_D / 2 - 0.06) * SOFA_SCALE, rot: yaw });
+    }
   }
 
   world.update = (dt, t, playerPos, cameraPos) => {
