@@ -5708,7 +5708,7 @@ function tvApplyBoard() {
 function tvPlayEl({ seek = false } = {}) {
   const el = tvCurEl();
   if (!el) return;
-  el.muted = tv.muted;
+  tvApplyMute();
   if (seek) {
     const t = tvTargetTime();
     if (Number.isFinite(t) && Math.abs((el.currentTime || 0) - t) > 0.6) {
@@ -5728,6 +5728,15 @@ function tvPlayEl({ seek = false } = {}) {
       }
     });
   }
+}
+
+/* 실제 <video> 의 음소거 — 사용자가 켠 소리라도 오두막 안·16m 밖에서는 조용히 끈다 */
+function tvApplyMute() {
+  const el = tvCurEl();
+  if (!el) return;
+  const tb = world.tiktokBoard;
+  const far = !!state.inCabin || !tb || Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z) > 16;
+  el.muted = !!tv.muted || far;
 }
 
 /* 같은 채널·같은 시작시각으로 전광판을 맞춘다 (방송 수신·새로 입장·직접 선택 모두 여기로) */
@@ -5819,7 +5828,7 @@ function tvSetSound(on) {
   else tv.soundByUser = true;
   const el = tvCurEl();
   if (el) {
-    el.muted = tv.muted;
+    tvApplyMute();
     if (on && el.paused && !tv.paused) tvPlayEl({ seek: true });
   }
   if (on) {
@@ -6061,6 +6070,7 @@ function tvAudioTick() {
   if (!el) return;
   const d = Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
   const near = !state.inCabin && d < 13.0;
+  tvApplyMute();                       // 오두막 안·멀리 있으면 영상 소리는 조용히
   const playing = !el.paused && !el.ended && el.readyState >= 2;
   /* 1) 전광판 앞에서 '소리와 함께' 돌면 광장 캐롤 BGM 은 잠시 멈춘다.
      버퍼링처럼 잠깐 멈칫하는 순간에 BGM 이 끼어들지 않게 1.5초 여유를 둔다 */
