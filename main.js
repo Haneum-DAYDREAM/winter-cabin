@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lx';
+} from './world.js?v=20261208ly';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lx';
+} from './characters.js?v=20261208ly';
 
 /* ------------------------------------------- @official_haneum 장한음 유튜브 8편
    3D 전광판 01~08 타일(4열 × 2행)에 그대로 올라간다.
@@ -2971,6 +2971,7 @@ const gift = {
   lastHud: '',
   lastPoll: 0,
   announcedKey: '',
+  whistleKey: '',        // 정각 시작 휘슬을 울린 라운드 키 (한 라운드 1회)
 };
 try { gift.goldUntil = loadGoldUntil(); } catch (e) {}
 
@@ -3156,8 +3157,27 @@ function paintGiftHud() {
   gift.hudEl.classList.toggle('hidden', !!gift.hudHidden);
 }
 
+/* 정각 휘슬 — 라운드가 실제로 열린 사람에게만, 한 라운드에 정확히 1번.
+   늦게 접속한 사람: 라운드 키가 바뀌지 않으므로 경계 알림이 아니고,
+   정각에서 조금 지난 접속(GIFT_WHISTLE_GRACE_MS 이내)만 겸사 울린다.
+   이미 마감(선착순 3명 종료)된 라운드에서는 절대 울리지 않는다. */
+const GIFT_WHISTLE_GRACE_MS = 60 * 1000;
+function maybeGiftWhistle(isBoundary) {
+  if (!GIFT_EVENT || !state.started || state.intro) return;
+  if (gift.closed) return;                       // 마감된 라운드엔 울리지 않는다
+  if (!musicOn) return;                          // 상단 소리 끔(🔇)이면 조용히
+  if (gift.whistleKey === gift.key) return;      // 이번 라운드에 이미 울림
+  if (!isBoundary) {
+    const startedAt = giftNextHourAt() - 60 * 60 * 1000;
+    if (Date.now() - startedAt > GIFT_WHISTLE_GRACE_MS) return;   // 한참 지난 뒤 접속엔 조용히
+  }
+  gift.whistleKey = gift.key;
+  playWhistleSfx();
+}
+
 function announceGiftRound(isBoundary) {
   if (!GIFT_EVENT) return;
+  maybeGiftWhistle(isBoundary);      // 배너와 별개로 정각 시작 휘슬은 반드시 1회
   if (!isBoundary) {
     if (gift.announcedKey === gift.key) return;
     /* 정각에 막 들어온 경우에만 — 라운드가 한참 지난 뒤 새로고침에는 조용히 */
@@ -7802,23 +7822,56 @@ function noiseBuffer(ctx) {
   return buf;
 }
 
-/* 눈밭 발걸음 — iOS 화면 녹화 시 노이즈 버퍼 연타로 지지직거릴 수 있어 iOS에서는 생략 */
+/* 짧은 노이즈 한 방 — 눈·바람·타격음의 뼈대. 필터 주파수를 위/아래로 쓸어 소리의 결을 만든다 */
+function sfxNoiseBurst(ctx, at, opts) {
+  const o = opts || {};
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer(ctx);
+  const dur = o.dur || 0.12;
+  src.loop = dur > 0.18;
+  if (o.rate) src.playbackRate.value = o.rate;
+  const f = ctx.createBiquadFilter();
+  f.type = o.type || 'bandpass';
+  f.frequency.setValueAtTime(Math.max(40, o.freq || 1200), at);
+  if (o.endFreq) f.frequency.exponentialRampToValueAtTime(Math.max(40, o.endFreq), at + dur);
+  f.Q.value = o.Q == null ? 0.9 : o.Q;
+  const g = ctx.createGain();
+  const vol = o.gain == null ? 0.1 : o.gain;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.linearRampToValueAtTime(vol, at + (o.attack || 0.006));
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  src.connect(f);
+  f.connect(g);
+  g.connect(sfxBusOf(ctx));
+  src.start(at);
+  src.stop(at + dur + 0.03);
+  return src;
+}
+
+/* 눈밭 발걸음 — 사각사각.
+   예전에는 iOS 화면 녹화에서 노이즈 연타가 지지직거려 iOS를 통째로 꺼 뒀는데,
+   소리 설정이 켜져 있고 AudioContext 가 사용자 터치로 열린 뒤에는 훨씬 조용하고
+   낮은 결의 소리로만(연타 최소 간격 0.14초) 내서 그 문제 없이 들리게 한다 */
+let _lastStepAt = -1;
 function playStepSfx(k = 1) {
-  if (IS_IOS_AUDIO) return;
   const ctx = sfxReady();
   if (!ctx) return;
   const now = ctx.currentTime;
+  if (IS_IOS_AUDIO) {
+    if (now - _lastStepAt < 0.14) return;
+    _lastStepAt = now;
+  }
   const src = ctx.createBufferSource();
   src.buffer = noiseBuffer(ctx);
   const bp = ctx.createBiquadFilter();
   bp.type = 'bandpass';
-  bp.frequency.value = 1400 + Math.random() * 1100;
-  bp.Q.value = 0.85;
+  bp.frequency.value = IS_IOS_AUDIO ? (900 + Math.random() * 700) : (1400 + Math.random() * 1100);
+  bp.Q.value = IS_IOS_AUDIO ? 0.7 : 0.85;
   const hp = ctx.createBiquadFilter();
   hp.type = 'highpass';
-  hp.frequency.value = 720;
+  hp.frequency.value = IS_IOS_AUDIO ? 480 : 720;
   const g = ctx.createGain();
-  const vol = 0.026 * k * (0.8 + Math.random() * 0.4);
+  const vol = (IS_IOS_AUDIO ? 0.016 : 0.033) * k * (0.8 + Math.random() * 0.4);
   const dur = 0.07 + Math.random() * 0.03;
   g.gain.setValueAtTime(0.0001, now);
   g.gain.linearRampToValueAtTime(vol, now + 0.008);
@@ -7833,57 +7886,184 @@ function playStepSfx(k = 1) {
 
 /* 영롱한 오너먼트 차임 — 도-미-솔-높은도 */
 
+/* 눈덩이 던지기 — 손에서 휙 날아가는 바람 + 피치가 떨어지는 무게감 */
 function playThrowSfx() {
   try {
     const ctx = sfxReady();
     if (!ctx) return;
     const t = ctx.currentTime;
+    /* ① 휙 — 높은 바람이 앞으로 쓸려 나간다 */
+    sfxNoiseBurst(ctx, t, { dur: 0.15, freq: 3200, endFreq: 700, Q: 0.75, gain: 0.15, attack: 0.008 });
+    /* ② 무게 — 손에서 떠나는 낮은 피치 하강 */
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(520, t);
-    osc.frequency.exponentialRampToValueAtTime(220, t + 0.09);
+    osc.frequency.setValueAtTime(660, t);
+    osc.frequency.exponentialRampToValueAtTime(180, t + 0.11);
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.08, t + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.095);
+    gain.gain.linearRampToValueAtTime(0.15, t + 0.010);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
     osc.connect(gain); gain.connect(sfxBusOf(ctx));
-    osc.start(t); osc.stop(t + 0.10);
+    osc.start(t); osc.stop(t + 0.13);
   } catch {}
 }
 
+/* 눈덩이가 맞았을 때 — 퍽! 하는 타격감 (사람/눈사람은 더 또렷하게, 바닥은 낮게) */
 function playSnowHitSfx(isPerson = false) {
   try {
     const ctx = sfxReady();
     if (!ctx) return;
     const t = ctx.currentTime;
+    /* ① 퍽 — 뭉친 눈이 터지는 노이즈 */
+    sfxNoiseBurst(ctx, t, {
+      dur: isPerson ? 0.10 : 0.09,
+      type: 'lowpass', freq: isPerson ? 2000 : 1300, endFreq: isPerson ? 300 : 240,
+      Q: 0.8, gain: isPerson ? 0.17 : 0.13, attack: 0.004,
+    });
+    /* ② 몸통 — 짧게 떨어지는 '둥' */
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = isPerson ? 'triangle' : 'sine';
-    osc.frequency.setValueAtTime(isPerson ? 420 : 210, t);
-    osc.frequency.exponentialRampToValueAtTime(isPerson ? 760 : 92, t + 0.075);
+    osc.frequency.setValueAtTime(isPerson ? 480 : 230, t);
+    osc.frequency.exponentialRampToValueAtTime(isPerson ? 150 : 78, t + 0.085);
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(isPerson ? 0.085 : 0.055, t + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
+    gain.gain.linearRampToValueAtTime(isPerson ? 0.15 : 0.11, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.10);
     osc.connect(gain); gain.connect(sfxBusOf(ctx));
-    osc.start(t); osc.stop(t + 0.09);
+    osc.start(t); osc.stop(t + 0.11);
+    /* ③ 사람이 맞았으면 살짝 튀는 '칙' */
+    if (isPerson) sfxNoiseBurst(ctx, t + 0.02, { dur: 0.06, freq: 4200, endFreq: 2600, Q: 2.2, gain: 0.07, attack: 0.003 });
   } catch {}
 }
 
+/* 점프 — 가볍고 경쾌한 2단 뿅 + 발밑에서 올라오는 바람 */
 function playJumpSfx() {
   try {
     const ctx = sfxReady();
     if (!ctx) return;
     const t = ctx.currentTime;
+    /* ① 뿅 — 낮은 음에서 위로 두 번 튄다 */
+    [[300, 640, 0], [520, 960, 0.052]].forEach(([f0, f1, off], i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f0, t + off);
+      osc.frequency.exponentialRampToValueAtTime(f1, t + off + 0.085);
+      gain.gain.setValueAtTime(0.0001, t + off);
+      gain.gain.linearRampToValueAtTime(i ? 0.10 : 0.17, t + off + 0.010);
+      gain.gain.exponentialRampToValueAtTime(0.0006, t + off + 0.13);
+      osc.connect(gain); gain.connect(sfxBusOf(ctx));
+      osc.start(t + off); osc.stop(t + off + 0.15);
+    });
+    /* ② 휙 — 발밑 눈이 밀리며 올라가는 바람 */
+    sfxNoiseBurst(ctx, t + 0.01, { dur: 0.18, freq: 900, endFreq: 3200, Q: 0.7, gain: 0.09, attack: 0.03 });
+  } catch {}
+}
+
+/* 착지 — 눈을 밟으며 톡, 충격이 셀수록 조금 더 묵직하게 */
+function playLandSfx(k = 1) {
+  try {
+    const ctx = sfxReady();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const s = clamp(k, 0.4, 1.2);
+    /* ① 톡 — 눈이 눌리는 짧은 노이즈 */
+    sfxNoiseBurst(ctx, t, { dur: 0.11, type: 'lowpass', freq: 1500, endFreq: 420, Q: 0.7, gain: 0.12 * s, attack: 0.004 });
+    /* ② 둥 — 몸이 내려앉는 낮은 소리 */
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(280, t);
-    osc.frequency.exponentialRampToValueAtTime(540, t + 0.10);
+    osc.frequency.setValueAtTime(160, t);
+    osc.frequency.exponentialRampToValueAtTime(70, t + 0.10);
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.075, t + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    gain.gain.linearRampToValueAtTime(0.13 * s, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
     osc.connect(gain); gain.connect(sfxBusOf(ctx));
-    osc.start(t); osc.stop(t + 0.12);
+    osc.start(t); osc.stop(t + 0.13);
+  } catch {}
+}
+
+/* 오두막 문 — 삐걱 + 쿵 (열 때는 살짝 높게, 닫을 때는 낮게) */
+function playDoorSfx(closing = false) {
+  try {
+    const ctx = sfxReady();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const base = closing ? 0.86 : 1;
+    /* ① 삐걱 — 목재가 돌아가는 좁은 밴드 노이즈 */
+    sfxNoiseBurst(ctx, t, {
+      dur: 0.19, freq: 760 * base, endFreq: 1180 * base, Q: 3.4, gain: 0.085, attack: 0.02,
+    });
+    /* ② 쿵 — 문이 걸리는 낮은 두드림 */
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(190 * base, t + 0.12);
+    osc.frequency.exponentialRampToValueAtTime(96 * base, t + 0.22);
+    gain.gain.setValueAtTime(0.0001, t + 0.12);
+    gain.gain.linearRampToValueAtTime(0.13, t + 0.128);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+    osc.connect(gain); gain.connect(sfxBusOf(ctx));
+    osc.start(t + 0.12); osc.stop(t + 0.25);
+    sfxNoiseBurst(ctx, t + 0.12, { dur: 0.07, type: 'lowpass', freq: 900, endFreq: 300, Q: 0.7, gain: 0.07, attack: 0.004 });
+  } catch {}
+}
+
+/* 앉기·일어서기 — 옷자락과 목재가 살짝 사각 (소파·침대는 더 부드럽게) */
+function playSitSfx(soft = false) {
+  try {
+    const ctx = sfxReady();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    sfxNoiseBurst(ctx, t, {
+      dur: soft ? 0.22 : 0.14,
+      freq: soft ? 620 : 900, endFreq: soft ? 300 : 520, Q: 1.6,
+      gain: soft ? 0.075 : 0.095, attack: soft ? 0.03 : 0.012,
+    });
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(soft ? 132 : 180, t + 0.02);
+    osc.frequency.exponentialRampToValueAtTime(soft ? 86 : 108, t + 0.16);
+    gain.gain.setValueAtTime(0.0001, t + 0.02);
+    gain.gain.linearRampToValueAtTime(soft ? 0.07 : 0.09, t + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    osc.connect(gain); gain.connect(sfxBusOf(ctx));
+    osc.start(t + 0.02); osc.stop(t + 0.19);
+  } catch {}
+}
+
+/* 마시멜로 꼬치를 불 앞에 대는 순간 — 지글, 하고 불이 확 붙는 소리 */
+function playRoastStartSfx() {
+  try {
+    const ctx = sfxReady();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    sfxNoiseBurst(ctx, t, { dur: 0.32, type: 'lowpass', freq: 360, endFreq: 1500, Q: 0.9, gain: 0.11, attack: 0.06 });
+    [0, 0.09, 0.21].forEach((off, i) => {
+      sfxNoiseBurst(ctx, t + off, { dur: 0.045, freq: 2600 + Math.random() * 900, Q: 2.6, gain: 0.05 - i * 0.008, attack: 0.003 });
+    });
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(300, t);
+    osc.frequency.exponentialRampToValueAtTime(520, t + 0.16);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.06, t + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    osc.connect(gain); gain.connect(sfxBusOf(ctx));
+    osc.start(t); osc.stop(t + 0.21);
+  } catch {}
+}
+
+/* 오두막 액자 사진이 바뀔 때 — 찰칵 */
+function playPhotoSfx() {
+  try {
+    const ctx = sfxReady();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    sfxNoiseBurst(ctx, t, { dur: 0.05, freq: 3400, endFreq: 1800, Q: 2.0, gain: 0.1, attack: 0.002 });
+    sfxNoiseBurst(ctx, t + 0.055, { dur: 0.06, freq: 1400, endFreq: 700, Q: 1.2, gain: 0.075, attack: 0.003 });
   } catch {}
 }
 
@@ -7943,29 +8123,51 @@ function playChatSfx(isMine = true) {
   } catch {}
 }
 
+/* 정각 알림 호루라기 — BGM 저역과 겹치지 않게 2.8kHz 대역을 크게, 살짝 떨리는 트릴로 시원하게 */
 function playWhistleSfx() {
-  const ctx = sfxReady();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const lfo = ctx.createOscillator();
-  const lfoGain = ctx.createGain();
-  const g = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(2850, now);
-  osc.frequency.exponentialRampToValueAtTime(3050, now + 0.14);
-  osc.frequency.setValueAtTime(2950, now + 0.42);
-  lfo.type = 'sine';
-  lfo.frequency.setValueAtTime(32, now);
-  lfoGain.gain.setValueAtTime(95, now);
-  lfo.connect(lfoGain).connect(osc.frequency);
-  g.gain.setValueAtTime(0.001, now);
-  g.gain.linearRampToValueAtTime(0.24, now + 0.03);
-  g.gain.setValueAtTime(0.22, now + 0.36);
-  g.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
-  osc.connect(g).connect(sfxBusOf(ctx));
-  osc.start(now); lfo.start(now);
-  osc.stop(now + 0.58); lfo.stop(now + 0.58);
+  try {
+    const ctx = sfxReady();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const bus = sfxBusOf(ctx);
+    /* ① 본음 — 높게 불며 살짝 흔들리는 호루라기 */
+    const osc = ctx.createOscillator();
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    const g = ctx.createGain();
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1700;          // BGM 베이스·저역과 분리해 또렷하게
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(2760, now);
+    osc.frequency.exponentialRampToValueAtTime(3020, now + 0.08);
+    osc.frequency.setValueAtTime(2980, now + 0.30);
+    osc.frequency.exponentialRampToValueAtTime(3080, now + 0.52);  // 끝에 살짝 올려 '삐익' 올리는 느낌
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(34, now);
+    lfoGain.gain.setValueAtTime(120, now);
+    lfo.connect(lfoGain).connect(osc.frequency);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.42, now + 0.022);
+    g.gain.setValueAtTime(0.40, now + 0.46);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.62);
+    osc.connect(g); g.connect(hp); hp.connect(bus);
+    osc.start(now); lfo.start(now);
+    osc.stop(now + 0.64); lfo.stop(now + 0.64);
+    /* ② 배음 — 살짝 각진 2배음으로 '시원한' 금속감 */
+    const osc2 = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(5520, now);
+    osc2.frequency.exponentialRampToValueAtTime(6040, now + 0.5);
+    g2.gain.setValueAtTime(0.0001, now);
+    g2.gain.linearRampToValueAtTime(0.075, now + 0.03);
+    g2.gain.exponentialRampToValueAtTime(0.0004, now + 0.52);
+    osc2.connect(g2); g2.connect(bus);
+    osc2.start(now); osc2.stop(now + 0.54);
+    /* ③ 숨결 — 호루라기 입김(짧은 밴드 노이즈)으로 찰진 어택 */
+    sfxNoiseBurst(ctx, now, { dur: 0.5, freq: 2900, endFreq: 3100, Q: 4.0, gain: 0.075, attack: 0.02 });
+  } catch {}
 }
 function playUiClickSfx() {
   try {
@@ -8271,6 +8473,25 @@ window.__WT = {
     ctx: !!sfxCtx, state: sfxCtx ? sfxCtx.state : null, bus: !!sfxOut,
     latency: sfxCtx ? sfxCtx.baseLatency : null,
     musicOn, musicVol: audio ? audio.volume : null,
+    ios: IS_IOS_AUDIO, busGain: sfxOut ? sfxOut.gain.value : null,
+  }),
+  /* 효과음 검증용 — 각 함수를 직접 불러 에러 없이 끝나는지 본다 */
+  sfxPlay(name) {
+    const fn = {
+      jump: playJumpSfx, land: playLandSfx, throw: playThrowSfx, hit: () => playSnowHitSfx(false),
+      hitPerson: () => playSnowHitSfx(true), step: () => playStepSfx(1), pop: playPopSfx,
+      quack: playQuackSfx, golden: playGoldenSfx, chat: () => playChatSfx(true),
+      ui: playUiClickSfx, bell: playSleighBellSfx, door: () => playDoorSfx(false),
+      doorClose: () => playDoorSfx(true), sit: () => playSitSfx(false), sitSoft: () => playSitSfx(true),
+      roast: playRoastStartSfx, photo: playPhotoSfx, whistle: playWhistleSfx, fly: playFlySfx, eat: playEatSfx,
+    }[name];
+    if (!fn) return 'unknown:' + name;
+    try { fn(); return 'ok'; } catch (e) { return 'err:' + (e && e.message); }
+  },
+  giftWhistleState: () => ({
+    key: gift.key, whistleKey: gift.whistleKey, closed: gift.closed,
+    graceMs: GIFT_WHISTLE_GRACE_MS, started: !!state.started, intro: !!state.intro,
+    rang: gift.whistleKey === gift.key && !!gift.key,
   }),
   getMySnowmen: () => (world.snowmen || []).filter((s) => s.mine && s.melting == null).length,
   getDucks: () => (world.ducks || []).filter((d) => d.melting == null).length,
@@ -8331,6 +8552,8 @@ window.__WT = {
     winners: gift.winners.length,
     closed: gift.closed,
     claimed: gift.claimed,
+    whistleKey: gift.whistleKey,
+    whistleRang: gift.whistleKey === gift.key && !!gift.key,
     goldLeft: Math.max(0, gift.goldUntil - Date.now()),
     spots: GIFT_SPOTS,
     hud: gift.hudEl ? gift.hudEl.textContent : '',
