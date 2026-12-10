@@ -4976,7 +4976,8 @@ function createSticker(data) {
     /* --------- 상단 노란 간판 HANEUM TV ON AIR */
     const signCv = makeCanvas(1280, 220);
     const gctx = signCv.getContext('2d');
-    /* 간판 오른쪽에 지금 채널(CH 01 · WANNA Official MV)을 작게 — 군중에 가려지지 않게 */
+    let signTexLive = null;                 // 간판 텍스처 (다시 그리면 needsUpdate)
+    /* 간판 오른쪽에 지금 채널(CH 01)을 작게 — 군중에 가려지지 않게 */
     function drawSign(ch) {
       const c = gctx;
       c.clearRect(0, 0, 1280, 220);
@@ -5003,9 +5004,11 @@ function createSticker(data) {
         c.fillStyle = '#0b1730';
         c.fillText(label, 1270 - 60 - lw / 2, 112);
       }
+      if (signTexLive) signTexLive.needsUpdate = true;
     }
-    drawSign(TK_LIST[0]);
     const signTex = tex(signCv);
+    signTexLive = signTex;
+    drawSign(TK_LIST[0]);
     const signBody = new THREE.Mesh(
       new THREE.BoxGeometry(7.9, 1.36, 0.16),
       new THREE.MeshStandardMaterial({ color: 0x0b1730, roughness: 0.55, metalness: 0.35, emissive: 0x1a2b50, emissiveIntensity: 0.8 })

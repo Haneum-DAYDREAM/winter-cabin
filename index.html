@@ -936,7 +936,7 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 #tk-panel { width:min(560px,96vw); max-height:min(88svh,640px); display:flex; flex-direction:column; background:linear-gradient(180deg,#0b1730,#08101f); border:2px solid rgba(102,224,255,.5); border-radius:20px; box-shadow:0 24px 60px rgba(0,0,0,.66), 0 0 28px rgba(62,180,255,.22); overflow:hidden; font-family:'Jua','Gaegu','Apple SD Gothic Neo','Malgun Gothic',sans-serif; }
 #tk-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 14px; border-bottom:1px solid rgba(120,190,255,.22); background:linear-gradient(90deg,rgba(15,32,64,.96),rgba(10,18,36,.96)); }
 #tk-title { font-size:15px; color:#9fe6ff; font-weight:700; letter-spacing:.4px; }
-#tk-sub { font-size:11px; color:#8fb4d8; margin-top:3px; }
+#tk-sub { font-size:11px; color:#8fb4d8; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #tk-head-btns { display:flex; align-items:center; gap:6px; flex:0 0 auto; }
 #tk-sound { height:30px; padding:0 10px; border-radius:999px; border:1px solid rgba(160,210,255,.35); background:rgba(255,255,255,.07); color:#dff1ff; font-size:12px; cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
 #tk-sound.on { border-color:rgba(255,224,102,.7); background:rgba(255,224,102,.16); color:#ffe066; }
@@ -1388,7 +1388,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
     <div id="tk-head">
       <div style="min-width:0;">
         <div id="tk-title">📺 전광판 채널</div>
-        <div id="tk-sub">채널을 고르면 광장 전광판에서 다 같이 재생돼요 · 양옆 ◀ ▶ 로도 넘길 수 있어요</div>
+        <div id="tk-sub">고르면 광장 전광판에서 다 같이 재생돼요 · 양옆 ◀ ▶ 로도 전환</div>
       </div>
       <div id="tk-head-btns">
         <button type="button" id="tk-sound" aria-label="전광판 소리 켜기">🔊 소리 켜기</button>
