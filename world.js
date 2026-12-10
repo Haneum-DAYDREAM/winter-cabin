@@ -4177,15 +4177,15 @@ function createSticker(data) {
       { key: 'pink', label: '핑크', color: '#ff8fc0' },
     ];
 
-    /* [관리자 전용] 인기순 대표 사진 5종 — ?admin=seung 으로 들어왔을 때만 판에 붙는다.
-       일반 URL에서는 SHOW_PHOTOS 가 false 라 판 그림·스티커 배치가 예전과 완전히 같다. */
-    const SHOW_PHOTOS = !!opts.admin;
+    /* 대표 사진 5종 — 윤승 님이 정하신 사진으로 판에 붙는다. 본섭 전체 공개라
+       관리자·일반 URL 모두에서 늘 보인다(SHOW_PHOTOS 는 항상 true). */
+    const SHOW_PHOTOS = true;
     const VOTE_PHOTOS = {
-      blonde: './assets/top_02.jpg',
-      silver: './assets/top_10.jpg',
-      brown: './assets/top_16.jpg',
+      blonde: './assets/solo_006.jpg',
+      silver: './assets/vote_silver.jpg',
+      brown: './assets/vote_brown.jpg',
       black: './assets/top_12.jpg',
-      pink: './assets/top_19.jpg',
+      pink: './assets/vote_pink.jpg',
     };
     const votePhotoImgs = {};
     let voteLastCounts = {};
@@ -4262,12 +4262,12 @@ function createSticker(data) {
         c.fillStyle = '#ffd98a';
         c.fillText(`${n}표`, cx, 392);
       });
-      /* 각 칸 하단의 대표 사진 카드 (관리자 전용) */
+      /* 각 칸 하단의 대표 사진 카드 */
       if (SHOW_PHOTOS) drawPhotoCards(c, x0, colW);
       texV.needsUpdate = true;
     }
 
-    /* [관리자 전용] 칸 바닥(968px)에 붙는 3:4 폴라로이드 카드.
+    /* 칸 바닥(968px)에 붙는 3:4 폴라로이드 카드.
        위쪽 글씨(112·186·306·392)와 스티커 영역(약 459~702px)을 건드리지 않는 자리다. */
     function drawPhotoCards(c, x0, colW) {
       const CARD_W = 204, CARD_H = 266, CARD_BOTTOM = 968;
@@ -4361,7 +4361,7 @@ function createSticker(data) {
       while (stickerLayer.children.length) stickerLayer.remove(stickerLayer.children[0]);
       VOTE_OPTS.forEach((op, i) => {
         if (!stickerMats[op.key]) stickerMats[op.key] = new THREE.MeshBasicMaterial({ map: stickerTex(op.color), transparent: true });
-        /* 사진 카드가 붙는 관리자 판에서는 스티커를 5줄까지만 — 카드 위에서 멈춘다 */
+        /* 사진 카드가 붙는 판에서는 스티커를 5줄까지만 — 카드 위에서 멈춘다 */
         const maxRows = SHOW_PHOTOS ? 5 : ROWS;
         const n = Math.min(counts && counts[op.key] ? counts[op.key] : 0, COLS * maxRows);
         const cx = colCenterX(i);

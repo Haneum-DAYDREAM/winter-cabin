@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ky';
+} from './world.js?v=20261208kz';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ky';
+} from './characters.js?v=20261208kz';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -4359,13 +4359,13 @@ const VOTE_LS = 'haneum_hair_vote_v1';
 const VOTE_KEYS = ['blonde', 'silver', 'brown', 'black', 'pink'];
 const VOTE_LABEL = { blonde: '금발', silver: '은발', brown: '갈발', black: '흑발', pink: '핑크' };
 const VOTE_COLOR = { blonde: '#f2c85a', silver: '#cfd8ea', brown: '#8a5a34', black: '#2b2530', pink: '#ff8fc0' };
-/* [관리자 전용] 투표 시트에서 함께 보여 줄 인기순 대표 사진 5종 */
+/* 투표 시트에서 함께 보여 줄 대표 사진 5종 — 본섭 전체 공개 */
 const VOTE_PHOTO = {
-  blonde: './assets/top_02.jpg',
-  silver: './assets/top_10.jpg',
-  brown: './assets/top_16.jpg',
+  blonde: './assets/solo_006.jpg',
+  silver: './assets/vote_silver.jpg',
+  brown: './assets/vote_brown.jpg',
   black: './assets/top_12.jpg',
-  pink: './assets/top_19.jpg',
+  pink: './assets/vote_pink.jpg',
 };
 let voteServerMap = {};      // 서버에 남아 있는 투표 (ownerId -> key)
 let voteCounts = {};         // key -> 득표수
@@ -4523,8 +4523,8 @@ function paintVoteSheet() {
     const pct = total ? Math.round((n / total) * 100) : 0;
     const picked = voteMine === key;
     /* 사진 썸네일을 나란히 두려면 행이 버튼이면 안 된다(버튼 안에 버튼 금지) —
-       관리자 판에서는 행을 div 로 만들고, 일반 URL 은 지금처럼 button 한 덩어리로 둔다. */
-    const withPhoto = !!(IS_ADMIN && VOTE_PHOTO[key]);
+       사진이 있는 행은 div 로 만들고, 사진이 없을 때만 button 한 덩어리로 둔다. */
+    const withPhoto = !!VOTE_PHOTO[key];
     const row = document.createElement(withPhoto ? 'div' : 'button');
     if (row.tagName === 'BUTTON') row.type = 'button';
     else { row.setAttribute('role', 'button'); row.tabIndex = 0; }
