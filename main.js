@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lz';
+} from './world.js?v=20261208lz2';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lz';
+} from './characters.js?v=20261208lz2';
 
 /* ------------------------------------------- @official_haneum 장한음 유튜브 8편
    3D 전광판 01~08 타일(4열 × 2행)에 그대로 올라간다.
@@ -7797,7 +7797,7 @@ function makeSfxCtx() {
 
 function buildSfxBus(ctx) {
   const out = ctx.createGain();
-  out.gain.value = 0.36;                      // 클리핑·화면 녹화 찢어짐 방지
+  out.gain.value = 0.44;                      // 효과음 전체 볼륨 — 동시 재생에서도 클리핑 없이 BGM 위로 들리는 선
   out.connect(ctx.destination);
   return out;
 }
@@ -7905,7 +7905,7 @@ function playStepSfx(k = 1) {
   hp.type = 'highpass';
   hp.frequency.value = IS_IOS_AUDIO ? 480 : 720;
   const g = ctx.createGain();
-  const vol = (IS_IOS_AUDIO ? 0.016 : 0.033) * k * (0.8 + Math.random() * 0.4);
+  const vol = (IS_IOS_AUDIO ? 0.026 : 0.042) * k * (0.8 + Math.random() * 0.4);
   const dur = 0.07 + Math.random() * 0.03;
   g.gain.setValueAtTime(0.0001, now);
   g.gain.linearRampToValueAtTime(vol, now + 0.008);
