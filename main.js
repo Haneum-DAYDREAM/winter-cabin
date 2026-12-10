@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208li';
+} from './world.js?v=20261208lj';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208li';
+} from './characters.js?v=20261208lj';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -2024,10 +2024,13 @@ function buildMySnowman() {
     toast(msg, 3600);
     if (typeof showAdminBanner === 'function') showAdminBanner(msg, 3600, true);
   } else {
-    const nm = goldBuff ? '✨ 황금 눈사람이 뿅!' : '⛄ 눈사람이 뿅!';
-    toast(leftCnt > 0
-      ? `${nm} (${madeCnt}/${SNOWMAN_CAP} · ${leftCnt}개 남았어요)`
-      : `${nm} (${madeCnt}/${SNOWMAN_CAP} · 다 만들었어요!)`, 3200);
+    if (goldBuff) {
+      toast('✨ 황금 눈사람을 만들었어요!', 3400);
+    } else {
+      toast(leftCnt > 0
+        ? `⛄ 눈사람이 뿅! (${madeCnt}/${SNOWMAN_CAP} · ${leftCnt}개 남았어요)`
+        : `⛄ 눈사람이 뿅! (${madeCnt}/${SNOWMAN_CAP} · 다 만들었어요!)`, 3200);
+    }
   }
 }
 
@@ -4455,7 +4458,9 @@ function handleRt(msg) {
             if (rec.ownerId === myOwnerId) rec.mine = true;   // 내 다른 기기에서 만든 눈사람
           }
         }
-        toast(`⛄ ${String(p.nick || '어떤 밤비즈').slice(0, 12)}님이 눈사람을 만들었어요`, 2600);
+        toast(p.species && /_gold$/.test(String(p.species))
+          ? `✨ ${String(p.nick || '어떤 밤비즈').slice(0, 12)}님이 황금 눈사람을 만들었어요!`
+          : `⛄ ${String(p.nick || '어떤 밤비즈').slice(0, 12)}님이 눈사람을 만들었어요`, 2600);
       }
     } else if (ev === 'snowmelt') {
       /* 다른 밤비가 눈사람·눈오리를 치웠다 — id 로 찾아 이 화면에서도 녹인다 */
@@ -7953,7 +7958,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208li', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208lj', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
