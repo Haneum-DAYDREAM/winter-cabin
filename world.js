@@ -4388,6 +4388,24 @@ function createSticker(data) {
         renderStickers(this.counts);
       },
     };
+    /* 카메라가 판 뒤로 넘어가 시야를 가리는 문제를 main.js가 막을 수 있게
+       판의 OBB(중심·반폭·회전)를 그대로 알려 준다. 값은 판 로컬 좌표 기준이며
+       x는 판 폭+양옆 기둥, y는 판 높이(위 설탕 눈 포함), z는 판 두께+기둥까지 덮는다. */
+    boardRef.obb = {
+      cx: VX, cy: vy + BOARD_CY, cz: VZ,
+      hx: BOARD_W / 2 + 0.7,
+      hy: (BOARD_H + 0.7) / 2 + 0.15,
+      hz: 0.85,
+      yaw,
+      frontZ: 0.185,   // 그림이 붙은 앞면 (모닥불 쪽)
+    };
+    /* main.js가 `world.voteBoard.visible = false`로 이 프레임만 판을 숨길 수 있게 */
+    Object.defineProperty(boardRef, 'visible', {
+      get() { return boardGrp.visible; },
+      set(v) { boardGrp.visible = !!v; },
+      enumerable: true,
+      configurable: true,
+    });
     world.voteBoard = boardRef;
     /* Jua 폰트가 늦게 도착하면 글자가 기본 폰트로 굳는다 — 준비되면 다시 그린다 */
     try {

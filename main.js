@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208la';
+} from './world.js?v=20261208lb';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208la';
+} from './characters.js?v=20261208lb';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -730,7 +730,7 @@ function handleTap(x, y) {
   }
 
   const targets = [world.tree.group, world.tree2.group];
-  if (world.voteBoard && world.voteBoard.group) targets.push(world.voteBoard.group);
+  if (world.voteBoard && world.voteBoard.group && world.voteBoard.visible) targets.push(world.voteBoard.group);
   if (world.tiktokBoard && world.tiktokBoard.group) targets.push(world.tiktokBoard.group);
   if (world.giantSnowman && world.giantSnowman.group) targets.push(world.giantSnowman.group);
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
@@ -5826,6 +5826,102 @@ function updateFocus(dt) {
   if (t >= focus.total) { focus.active = false; focus.rec = null; }
 }
 
+/* --------------------------------------------------- 투표판 시야 가림 방지
+   광장 뒤편 (18, 52)의 투표판은 폭 11.8m·높이 5.8m로 크다. 스툴에 앉아
+   카메라를 판 쪽으로 돌리고 줌아웃하면 판이 카메라와 캐릭터 사이에 끼어
+   갈색 나무판 뒷면이 화면을 덮는다. 두 겹으로 막는다.
+   ① 카메라가 판 뒤로 넘어가려 하면 판 앞쪽에서 멈춘다 (카메라 클리핑 방지)
+   ② 그래도 카메라→캐릭터 시야선이 판을 지나면 그때만 판을 숨긴다
+   판의 위치·회전·크기는 world.js가 넘겨 준 world.voteBoard.obb를 그대로 쓴다. */
+const _vbCamL = new THREE.Vector3();
+const _vbTgtL = new THREE.Vector3();
+const _vbSegL = new THREE.Vector3();
+const _vbHit = { t0: 0, t1: 0 };
+let voteBoardHideT = 0;
+let voteBoardClamped = false;   // 이번 프레임에 카메라를 판 앞까지 당겼는가
+
+/* 월드 좌표 → 판 로컬 좌표 (판의 yaw를 되돌린다) */
+function voteBoardLocal(p, b, out) {
+  const dx = p.x - b.cx, dz = p.z - b.cz;
+  const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+  out.set(dx * c - dz * s, p.y - b.cy, dx * s + dz * c);
+  return out;
+}
+
+/* 판 로컬 좌표에서 선분(o → o+d)이 판 상자(±hx·±hy·±hz)를 지나는지 (slab 판정).
+   지나면 true와 함께 _vbHit.t0(들어간 지점)·t1(나온 지점)을 남긴다. */
+function voteBoardSegBox(o, d, b) {
+  let t0 = 0, t1 = 1;
+  for (let i = 0; i < 3; i++) {
+    const oo = i === 0 ? o.x : i === 1 ? o.y : o.z;
+    const dd = i === 0 ? d.x : i === 1 ? d.y : d.z;
+    const hh = i === 0 ? b.hx : i === 1 ? b.hy : b.hz;
+    if (Math.abs(dd) < 1e-6) {
+      if (Math.abs(oo) > hh) return false;
+      continue;
+    }
+    let ta = (-hh - oo) / dd, tb = (hh - oo) / dd;
+    if (ta > tb) { const sw = ta; ta = tb; tb = sw; }
+    if (ta > t0) t0 = ta;
+    if (tb < t1) t1 = tb;
+    if (t0 > t1) return false;
+  }
+  _vbHit.t0 = t0; _vbHit.t1 = t1;
+  return true;
+}
+
+/* ① 카메라가 판 뒤로 넘어가려 하면 판 앞면 쪽에서 멈춘다.
+   판 뒤에서 안쪽을 보면 판 뒷면이 화면을 채우므로, 거리를 판 앞까지 당긴다. */
+function clampCameraOffVoteBoard(pos) {
+  voteBoardClamped = false;
+  const vb = world.voteBoard;
+  const b = vb && vb.obb;
+  if (!b || state.intro) return pos;
+  voteBoardLocal(pos, b, _vbCamL);
+  voteBoardLocal(view.target, b, _vbTgtL);
+  /* 카메라가 이미 판 앞쪽이면 그대로 둔다 */
+  if (_vbCamL.z >= b.hz) return pos;
+  /* 캐릭터가 판 뒤·판 속에 있으면 당겨도 가려짐은 그대로 — 숨김 판정에 맡긴다 */
+  if (_vbTgtL.z <= b.hz + 0.4) return pos;
+  _vbSegL.subVectors(_vbTgtL, _vbCamL);
+  if (!voteBoardSegBox(_vbCamL, _vbSegL, b)) return pos;
+  if (_vbHit.t0 <= 1e-3) return pos;            // 카메라가 판 속 — 숨김으로 처리
+  /* 판 앞면에서 1m 남짓 여유를 두고 멈춘다 */
+  const wantZ = b.hz + 0.9;
+  const s = (wantZ - _vbCamL.z) / _vbSegL.z;
+  if (!(s > 0) || s >= 1) return pos;
+  /* 판에 바싹 붙어 있어 당기면 캐릭터에 너무 가까워질 때는 숨김 쪽에 맡긴다 */
+  if ((1 - s) * pos.distanceTo(view.target) < 3.6) return pos;
+  voteBoardClamped = true;
+  return pos.lerp(view.target, s);
+}
+
+/* ② 카메라→캐릭터 시야선이 판을 지나면 그 프레임만 판을 숨긴다.
+   다시 보일 때는 0.25초 늦춰 깜빡임을 막는다. */
+function updateVoteBoardCover(dt) {
+  const vb = world.voteBoard;
+  const b = vb && vb.obb;
+  if (!b) return;
+  if (state.intro) {
+    if (!vb.visible) vb.visible = true;
+    voteBoardHideT = 0;
+    return;
+  }
+  voteBoardLocal(camera.position, b, _vbCamL);
+  voteBoardLocal(view.target, b, _vbTgtL);
+  _vbSegL.subVectors(_vbTgtL, _vbCamL);
+  /* 카메라를 판 앞까지 당긴 프레임도 판을 숨긴다 — 판 끝에 카메라가 붙어
+     판 모서리가 화면 한쪽을 채우는 것을 막는다. */
+  if (voteBoardClamped || voteBoardSegBox(_vbCamL, _vbSegL, b)) {
+    if (vb.visible) vb.visible = false;
+    voteBoardHideT = 0.25;
+  } else if (voteBoardHideT > 0) {
+    voteBoardHideT = Math.max(0, voteBoardHideT - dt);
+  } else if (!vb.visible) {
+    vb.visible = true;
+  }
+}
+
 /* ------------------------------------------------------------------ 카메라 */
 const lookTmp = new THREE.Vector3();
 
@@ -5877,6 +5973,8 @@ function updateCamera(dt) {
     const gy = groundHeight(desired.x, desired.z) + 0.7;
     if (desired.y < gy) desired.y = gy;
   }
+  /* 판 뒤로 넘어가 가리는 위치라면 판 앞까지 당긴다 */
+  clampCameraOffVoteBoard(desired);
 
   const k = state.started ? 1 - Math.exp(-6.5 * dt) : 1 - Math.exp(-2.4 * dt);
   camera.position.lerp(desired, k);
@@ -5888,6 +5986,8 @@ function updateCamera(dt) {
     lookTmp.copy(view.target).lerp(focus.look, focus.w);
     camera.lookAt(lookTmp);
   }
+  /* 최종 카메라 위치 기준으로 판이 시야를 가리는지 판정 */
+  updateVoteBoardCover(dt);
 }
 
 function snapCamera() {
@@ -5897,6 +5997,7 @@ function snapCamera() {
     view.target.y + Math.sin(view.pitch) * view.dist,
     view.target.z + Math.cos(view.yaw) * cp * view.dist
   );
+  clampCameraOffVoteBoard(camera.position);
   camera.lookAt(view.target);
 }
 
