@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208kz';
+} from './world.js?v=20261208la';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208kz';
+} from './characters.js?v=20261208la';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -4479,15 +4479,13 @@ function buildVotePhoto() {
   const img = document.createElement('img');
   img.alt = '';
   img.style.cssText = 'max-width:92vw;max-height:80vh;border:3px solid rgba(255,220,170,.55);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);background:#1a1208;';
-  const cap = document.createElement('div');
-  cap.style.cssText = 'color:#ffe9c2;font-size:15px;opacity:.9;';
+  /* 설명문(캡션)은 두지 않는다 — 사진만 깔끔하게 */
   const close = document.createElement('button');
   close.type = 'button';
   close.textContent = '✕';
   close.setAttribute('aria-label', '사진 닫기');
   close.style.cssText = 'position:absolute;top:14px;right:16px;width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,220,170,.5);background:rgba(30,20,12,.8);color:#ffe9c2;font-size:20px;cursor:pointer;';
   wrap.appendChild(img);
-  wrap.appendChild(cap);
   wrap.appendChild(close);
   document.body.appendChild(wrap);
   wrap.addEventListener('click', (e) => { if (e.target === wrap) closeVotePhoto(); });
@@ -4498,9 +4496,7 @@ function openVotePhoto(key) {
   if (!VOTE_PHOTO[key]) return;
   if (!votePhotoEl) votePhotoEl = buildVotePhoto();
   const img = votePhotoEl.querySelector('img');
-  const cap = votePhotoEl.querySelector('div');
   if (img) img.src = VOTE_PHOTO[key];
-  if (cap) cap.textContent = `${VOTE_LABEL[key]} 머리 사진`;
   votePhotoEl.style.display = 'flex';
   if (!votePhotoKey) {
     votePhotoKey = (e) => { if (e.key === 'Escape') closeVotePhoto(); };
