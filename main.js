@@ -5826,6 +5826,7 @@ stopAt(5);
 const clock = new THREE.Clock();
 let elapsed = 0;
 let uiTick = 0;
+window.__wcLoopErr = null;   // 프레임 루프에서 던진 에러 기록용 (없으면 null)
 
 renderer.setAnimationLoop(() => {
   try {

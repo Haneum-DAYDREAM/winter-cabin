@@ -4548,7 +4548,7 @@ function createSticker(data) {
 
     /* --------- 기둥은 화면 좌우 바깥에 세운다 (화면을 절대 가리지 않게) */
     const postMat = new THREE.MeshStandardMaterial({ color: 0x22314f, roughness: 0.58, metalness: 0.45 });
-    const POST_TOP = 8.6, POST_X = SCREEN_W / 2 + 0.75;
+    const POST_TOP = 8.6, POST_X = SCREEN_W / 2 + 1.15;
     for (const px of [-POST_X, POST_X]) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, POST_TOP, 12), postMat);
       post.position.set(px, POST_TOP / 2, -0.24);
