@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208mk';
+} from './world.js?v=20261208ml';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208mk';
+} from './characters.js?v=20261208ml';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -2615,10 +2615,11 @@ const HANEUM_TRACKS = [
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/53/68/35/53683570-a963-f777-c7df-45e6da4a385e/mzaf_17678383985465113702.plus.aac.p.m4a', title: '장한음 - 친구에게 떨릴 수는 없는 거잖아', match: 'is it love?' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/93/7c/5f/937c5f92-8c05-9dde-c85f-b5ba71b1ce83/mzaf_3090136895298907927.plus.aac.p.m4a', title: '장한음 - Hatsukoi', match: 'hatsukoi' },
 ];
-/* ------------------------------------------------------------------ 테스트 서버 전용 BGM (13곡 MP3)
+/* ------------------------------------------------------------------ 테스트 서버 전용 BGM (6곡 MP3)
    2026-12-11 윤승 님 요청 — "지금 나오는 하느미(iTunes 프리뷰) 노래 대신에 배경음악으로 쓸 거라서… MP3로",
-   "그리고 테스트 서버에 일단 적용해 줘". 인스타 릴스 커버·라이브 13곡을 저장소(assets/bgm_reels)에
+   "그리고 테스트 서버에 일단 적용해 줘". 인스타 릴스 커버 6곡을 저장소(assets/bgm_reels)에
    넣고, 아래 두 쿼리가 붙은 URL 에서만 이 목록을 쓴다. 일반 본섭 URL 은 HANEUM_TRACKS 그대로.
+   같은 날 2차 지시로 Golden(1번)·현장 라이브 6곡(8~13번)은 빼고 2~7번 6곡만 남김.
    · ?test=1
    · ?admin=seung
    isAdminUser 처럼 localStorage 에 남기지 않고 URL 쿼리만 본다 — 한 번 테스트로 들어온 기기에서
@@ -2630,19 +2631,12 @@ const IS_BGM_TEST = (() => {
   } catch { return false; }
 })();
 const REELS_BGM_TRACKS = [
-  { src: './assets/bgm_reels/01_golden.mp3', title: '장한음 - Golden (동스케 커버)', lockSrc: true },
   { src: './assets/bgm_reels/02_gobaek.mp3', title: '장한음 - 고백 (박혜경 커버)', lockSrc: true },
   { src: './assets/bgm_reels/03_darling.mp3', title: '장한음 - Darling (도경수 커버)', lockSrc: true },
   { src: './assets/bgm_reels/04_to_my_boyfriend.mp3', title: '장한음 - 내 남자친구에게 (핑클 커버)', lockSrc: true },
   { src: './assets/bgm_reels/05_like_you.mp3', title: '장한음 - 좋아해.. (라이징스타 커버)', lockSrc: true },
   { src: './assets/bgm_reels/06_little_star.mp3', title: '장한음 - Little Star (스탠딩에그 커버)', lockSrc: true },
   { src: './assets/bgm_reels/07_omnibus_dingo.mp3', title: '장한음 - Omnibus (딩고 라이브)', lockSrc: true },
-  { src: './assets/bgm_reels/08_omnibus_cheongju.mp3', title: '장한음 - Omnibus (청주 라이브)', lockSrc: true },
-  { src: './assets/bgm_reels/09_cartoon_osaka.mp3', title: '장한음 - CARTOON (오사카 라이브)', lockSrc: true },
-  { src: './assets/bgm_reels/10_friend_cheongju.mp3', title: '장한음 - 친구에게 떨릴 수는 없는 거잖아 (청주 라이브)', lockSrc: true },
-  { src: './assets/bgm_reels/11_constellation_osaka.mp3', title: '장한음 - 별자리 (오사카 라이브)', lockSrc: true },
-  { src: './assets/bgm_reels/12_daydream_osaka.mp3', title: '장한음 - Daydream (오사카 라이브)', lockSrc: true },
-  { src: './assets/bgm_reels/13_only1_osaka.mp3', title: '장한음 - Only 1 (오사카 라이브)', lockSrc: true },
 ];
 const MIX_TRACKS = [];
 HANEUM_TRACKS.forEach((t, i) => {
@@ -2650,15 +2644,15 @@ HANEUM_TRACKS.forEach((t, i) => {
   MIX_TRACKS.push(CAROL_TRACKS[i % CAROL_TRACKS.length]);
 });
 let bgmMode = localStorage.getItem('wc_bgm_mode') === 'carol' ? 'carol' : 'haneum';
-if (IS_BGM_TEST) bgmMode = 'haneum';   // 테스트 서버는 13곡 재생부터 시작 (캐롤은 버튼으로)
+if (IS_BGM_TEST) bgmMode = 'haneum';   // 테스트 서버는 6곡 재생부터 시작 (캐롤은 버튼으로)
 function getActiveTracks() {
   if (bgmMode === 'carol') return CAROL_TRACKS;
-  if (IS_BGM_TEST) return REELS_BGM_TRACKS;
+  if (IS_BGM_TEST) return REELS_BGM_TRACKS;   // 테스트 서버 = 릴스 커버 6곡
   return HANEUM_TRACKS;
 }
 let BGM_TRACKS = getActiveTracks();
 /* 테스트 서버(?test=1 · ?admin=seung)에서는 iTunes 목록을 아예 새로 받지 않는다 —
-   13곡 MP3 로 재생 중인데 fetch 결과가 같은 곡을 다시 걸어 처음으로 되감기는 일을 막는다 */
+   6곡 MP3 로 재생 중인데 fetch 결과가 같은 곡을 다시 걸어 처음으로 되감기는 일을 막는다 */
 (async () => {
   if (IS_BGM_TEST) return;
   try {
@@ -2755,7 +2749,7 @@ function nextBgmTrack(showToast = true) {
 }
 
 function toggleMusic() { if (!musicOn) musicFailed = false; setMusic(!musicOn); }
-/* 테스트 서버에서는 시트의 모드 버튼 문구도 13곡 목록으로 바꿔 둔다 (본섭은 index.html 그대로) */
+/* 테스트 서버에서는 시트의 모드 버튼 문구도 6곡 목록으로 바꿔 둔다 (본섭은 index.html 그대로) */
 if (IS_BGM_TEST) {
   const bh = document.getElementById('bgm-mode-haneum');
   if (bh) bh.textContent = `🎤 한음이 노래 (${REELS_BGM_TRACKS.length}곡 무한 반복)`;
