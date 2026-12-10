@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208mf';
+} from './world.js?v=20261208mg';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208mf';
+} from './characters.js?v=20261208mg';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -5782,6 +5782,8 @@ function tvJoin(idx, startedAt, opts = {}) {
   tv.paused = !!opts.paused;
   tvBooted = true;
   tvMakeVideo(idx);
+  /* 첫 프레임이 아직 안 왔더라도 간판의 CH 표시는 바로 새 채널로 — 잠깐 옛 채널 번호가 남지 않게 */
+  if (world.tiktokBoard && world.tiktokBoard.setChannelPlate) world.tiktokBoard.setChannelPlate(ch);
   tvApplyBoard();
   if (tv.paused) {
     const el = tvCurEl();
