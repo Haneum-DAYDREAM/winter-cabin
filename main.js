@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208kx';
+} from './world.js?v=20261208ky';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208kx';
+} from './characters.js?v=20261208ky';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -2671,6 +2671,32 @@ function pushChatRemote(nick, text) {
       keepalive: true,
     }).catch(() => {});
   } catch (err) { /* 네트워크 오류는 그냥 넘긴다 */ }
+}
+
+/* 광장에 들어온 것도 서버에 kind='visit' 으로 남긴다 — 관리자 로그 조회용.
+   startTree() 안에서 부르므로 한 세션에 한 번(처음 입장·새로고침·재입장 모두)만 기록되고,
+   화면에는 아무 표시도 띄우지 않는다.
+   scarf 는 integer 라 권한 글자를 담을 수 없어서 nickname 에 닉네임, species 에 'admin'/'guest' 를 담는다. */
+function pushVisitRemote() {
+  const row = {
+    id: 'visit_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    kind: 'visit',
+    x: 0,
+    z: 0,
+    rot: 0,
+    scarf: 0,
+    nickname: String(myNick || '').slice(0, 12),
+    species: IS_ADMIN ? 'admin' : 'guest',
+    owner_id: myOwnerId,
+  };
+  try {
+    fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST',
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+      body: JSON.stringify(row),
+      keepalive: true,
+    }).catch(() => {});
+  } catch (err) { /* 실패해도 입장에는 영향 없음 */ }
 }
 
 /* 내가 치운 눈사람·눈오리를 서버에서도 지운다 */
@@ -5929,6 +5955,7 @@ function startTree() {
   setTimeout(() => toast('가운데 트리를 눌러 오너먼트를 달아 보세요 🎄', 3200), 1500);
   setTimeout(() => toast('눈밭의 ❄️ 를 밟아 모으면 눈사람을 만들 수 있어요 ⛄', 3400), 5200);
   rtConnect();
+  pushVisitRemote();   // 한 세션에 한 번만 — 광장 입장 기록
 }
 window.__wcEnter = startTree;
 if (window.__wcPendingEnter) startTree();
