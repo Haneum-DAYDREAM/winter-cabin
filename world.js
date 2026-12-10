@@ -31,7 +31,7 @@ const FLATS = [
   { x: -2, z: -32, r: 12.5, y: 0.05 },
   { x: 34, z: 24, r: 13.0, y: 0.05 },
   { x: 10, z: 35, r: 12, y: 0.02 },
-  { x: -7, z: 28, r: 10, y: 0.02 },
+  { x: 18, z: 45, r: 10, y: 0.02 },
 ];
 
 export function groundHeight(x, z) {
@@ -4155,14 +4155,14 @@ function createSticker(data) {
     world.fires.push(new THREE.Vector3(CX, cy, CZ));
   }
 
-  /* ---------------------------------------------------- 한음이 머리색 취향 투표판 (-7, 28) */
+  /* ---------------------------------------------------- 한음이 머리색 취향 투표판 (18, 45) */
   {
-    const VX = -7, VZ = 28;
+    const VX = 18, VZ = 45;
     const vy = groundHeight(VX, VZ);
     const boardGrp = new THREE.Group();
     boardGrp.position.set(VX, vy, VZ);
-    // 광장(0,-4)에서 캠프파이어(10,35)로 걷는 길목(4,22)을 바라본다 — 양쪽에서 판 앞면이 보인다
-    const yaw = Math.atan2(4 - VX, 22 - VZ);
+    // 캠프파이어(10,35) 뒤편 설원에서 모닥불·광장 쪽을 정면으로 바라본다
+    const yaw = Math.atan2(10 - VX, 35 - VZ);
     boardGrp.rotation.y = yaw;
     scene.add(boardGrp);
 
@@ -4176,13 +4176,15 @@ function createSticker(data) {
 
     const BOARD_W = 11.8, BOARD_H = 5.8, BOARD_CY = 4.35;
     const postMat = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.95 });
-    for (const px of [-5.1, 5.1]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, BOARD_CY + 1.2, 10), postMat);
-      post.position.set(px, (BOARD_CY + 1.2) / 2, -0.05);
+    // 기둥은 판 너비 바깥 양옆에 세운다 — 앞면 글씨(갈발·핑크 쪽)를 하나도 가리지 않게
+    const BOARD_TOP = BOARD_CY + (BOARD_H + 0.7) / 2;
+    for (const px of [-(BOARD_W / 2 + 0.62), BOARD_W / 2 + 0.62]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, BOARD_TOP + 0.15, 10), postMat);
+      post.position.set(px, (BOARD_TOP + 0.15) / 2, -0.16);
       post.castShadow = true; post.receiveShadow = true;
       boardGrp.add(post);
       const cap = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), matSnowFlat);
-      cap.position.set(px, BOARD_CY + 1.2, -0.05);
+      cap.position.set(px, BOARD_TOP + 0.15, -0.16);
       cap.scale.y = 0.5;
       boardGrp.add(cap);
     }
@@ -4323,7 +4325,7 @@ function createSticker(data) {
       }
     } catch (err) {}
     boardGrp.userData.voteBoard = true;
-    world.colliders.push({ type: 'box', x: VX, z: VZ, hw: BOARD_W / 2, hd: 0.45, rot: yaw });
+    world.colliders.push({ type: 'box', x: VX, z: VZ, hw: BOARD_W / 2 + 0.7, hd: 0.45, rot: yaw });
   }
 
   world.update = (dt, t, playerPos, cameraPos) => {
