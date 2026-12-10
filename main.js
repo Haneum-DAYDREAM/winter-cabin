@@ -5507,6 +5507,7 @@ const tv = {
   autoplayBlocked: false,        // 소리 자동재생이 막혀 음소거로 대체된 상태
   guardProbe: null,              // 자동재생 판정용 재생 시간 메모
   lastCur: null,                 // 소리 처리 판정용 재생 시간 메모
+  lastPlayingAt: 0,              // 마지막으로 '재생 중'이던 시각 (BGM 끼어들기 방지)
   nearPaused: false,             // 직접 정한 게 아니라 '멀어져서' 잠시 멈춘 상태
   guardTimer: 0,
   driftTimer: 0,
@@ -5772,8 +5773,11 @@ function tvAudioTick() {
   tv.lastCur = cur;
   const playing = tv.idx != null && (st === 1 || (advancing && st !== 2 && st !== 0 && st !== 5));
 
-  /* 1) 전광판 앞에서 영상이 '소리와 함께' 돌면 광장 캐롤 BGM 은 잠시 멈춘다 */
-  const wantPause = playing && near && !tv.muted;
+  /* 1) 전광판 앞에서 영상이 '소리와 함께' 돌면 광장 캐롤 BGM 은 잠시 멈춘다.
+     광고 전환처럼 잠깐 멈칫하는 순간에 BGM 이 끼어들지 않게 1.5초 여유를 둔다 */
+  if (playing) tv.lastPlayingAt = Date.now();
+  const steadyPlaying = playing || !!(tv.lastPlayingAt && Date.now() - tv.lastPlayingAt < 1500);
+  const wantPause = steadyPlaying && near && !tv.muted;
   if (wantPause && musicOn && !tvBgmPaused) {
     setMusic(false);
     tvBgmPaused = true;
@@ -5974,6 +5978,15 @@ function tvGuardCheck(pass) {
     tv.guardTimer = setTimeout(() => tvGuardCheck(pass + 1), 2000);
     return;
   }
+  /* 마지막 확인 — 1.6초 뒤에도 시간이 멈춰 있을 때만 음소거로 넘어간다 (광고 시작이 늦는 경우 보호) */
+  tv.guardTimer = setTimeout(() => tvGuardFinal(cur), 1600);
+}
+function tvGuardFinal(prevCur) {
+  tv.guardTimer = 0;
+  if (!tv.player || !tkModalEl || tkModalEl.style.display !== 'flex') return;
+  let st = -1, cur = 0;
+  try { st = tv.player.getPlayerState(); cur = tv.player.getCurrentTime() || 0; } catch (err) { return; }
+  if (st === 1 || cur - prevCur > 0.3) return;
   if (tv.muted) return;
   try {
     tv.player.mute(); tv.player.playVideo();
