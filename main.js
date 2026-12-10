@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208md';
+} from './world.js?v=20261208me';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208md';
+} from './characters.js?v=20261208me';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -60,6 +60,7 @@ import {
    · 02 i&i 최초 공개 무대 — 쇼! 챔피언 · 1280×720 · 3분 00초 · 23.5MB
    · 03 내일에서 기다릴게 풀직캠 — 계급 결정전(BOYS PLANET) · 1280×720 · 1분 26초 · 18.1MB
    · 04 WANNA · 뮤직뱅크 — KBS 뮤직뱅크 무대 · 1280×720 · 3분 00초 · 23.5MB
+   · 05 WANNA · 쇼! 음악중심 — MBC 260404 방송 · 1280×720 · 3분 04초 · 24.0MB
    채널을 더하려면 여기에 한 줄만 추가하면 전광판 ◀ ▶ · 목록이 자동으로 따라온다.
    (전광판은 2026-12-10 부터 본섭 전체 공개 — TV_PUBLIC 스위치) */
 const TV_CHANNELS = [
@@ -90,6 +91,13 @@ const TV_CHANNELS = [
     sub: 'KBS 뮤직뱅크 무대 · 3:00',
     src: 'assets/tv_ch04.mp4',
     poster: 'assets/tv_ch04_poster.jpg',
+  },
+  {
+    n: 5,
+    title: 'WANNA · 쇼! 음악중심',
+    sub: 'MBC 쇼! 음악중심 260404 방송 · 3:04',
+    src: 'assets/tv_ch05.mp4',
+    poster: 'assets/tv_ch05_poster.jpg',
   },
 ];
 
