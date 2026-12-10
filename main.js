@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lz2';
+} from './world.js?v=20261208lz3';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lz2';
+} from './characters.js?v=20261208lz3';
 
 /* ------------------------------------------- @official_haneum 장한음 유튜브 8편
    3D 전광판 01~08 타일(4열 × 2행)에 그대로 올라간다.
@@ -2738,7 +2738,7 @@ async function loadRoomStateRemote() {
     }
   } catch (err) {}
 }
-const SNOW_LOAD_LIMIT = 150;
+const SNOW_LOAD_LIMIT = 500;      // 12시간 안에 만든 눈사람·눈오리를 넉넉히 (최근 것부터 500개)
 let snowRemoteOK = null;        // null 확인 전 · true 서버 사용 중 · false 이 기기 저장만
 let loadingRemoteSnow = false;
 
@@ -2879,12 +2879,14 @@ async function loadRemoteSnow() {
   let rows = null;
   try {
     const res = await fetch(
-      `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=in.(snowman,duck)&created_at=gte.${since}&order=created_at.asc&limit=${SNOW_LOAD_LIMIT}`,
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=in.(snowman,duck)&created_at=gte.${since}&order=created_at.desc&limit=${SNOW_LOAD_LIMIT}`,
       { headers: SB_HEADERS, cache: 'no-store' }
     );
     if (!res.ok) throw new Error('status ' + res.status);
     const data = await res.json();
     if (!Array.isArray(data)) throw new Error('bad payload');
+    /* 최근 것부터 받아 왔으니 스폰 순서는 오래된 것 → 최신 (최근 것으로 덮어 그리는 순서) */
+    data.reverse();
     rows = data;
   } catch (err) {
     snowRemoteOK = false;
@@ -3661,7 +3663,7 @@ async function loadOrnaments() {
   let list = [];
   try {
     const res = await fetch(
-      `${SB_URL}/rest/v1/${TABLE}?select=id,nickname,message,shape,color,pattern,slot_index,created_at&order=created_at.asc&limit=300`,
+      `${SB_URL}/rest/v1/${TABLE}?select=id,nickname,message,shape,color,pattern,slot_index,created_at&order=created_at.asc&limit=2000`,
       { headers: SB_HEADERS, cache: 'no-store' }
     );
     if (!res.ok) throw new Error('status ' + res.status);
