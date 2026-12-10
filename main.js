@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lj';
+} from './world.js?v=20261208lk';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lj';
+} from './characters.js?v=20261208lk';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -973,6 +973,7 @@ function tapSnowDuckGround(x, y) {
   }
   const rot = Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
   const rec = spawnSnowDuck(p.x, p.z, rot, true, true, !!rtJoined);
+  if (rec) bumpProfile('ducks');
   playQuackSfx();
   broadcast('snowduck', {
     ...(rec && rec.duckId ? { id: rec.duckId } : {}), ownerId: myOwnerId,
@@ -1455,6 +1456,8 @@ function throwSnowball() {
   mesh.castShadow = true;
   scene.add(mesh);
   snowballs.push({ mesh, vel, life: 3.2, gold: goldBall, trail: 0 });
+  bumpProfile('throws');
+  if (goldBall) bumpProfile('goldThrows');
   playThrowSfx();
   broadcast('snowball', {
     x: +start.x.toFixed(2), y: +start.y.toFixed(2), z: +start.z.toFixed(2),
@@ -2005,6 +2008,8 @@ function buildMySnowman() {
   const speciesOut = goldBuff ? myStyleState.species + '_gold' : myStyleState.species;
   const rec = makePlayerSnowman(x, z, rot, scarf, myNick, true, speciesOut, { gold: goldBuff });
   if (rec) {
+    bumpProfile('snowmen');
+    if (goldBuff) bumpProfile('goldSnowmen');
     const entry = rememberSnowman(rec, { x, z, rot, scarf, nick: myNick, species: speciesOut });
     trimSnowmen();
     rec.shared = !!rtJoined;      // 지금 브로드캐스트로 알린다 (연결 전이면 입장 후 한 번)
@@ -3180,6 +3185,7 @@ async function claimGiftWin() {
   const rank = rows.findIndex((r) => r.owner_id === myOwnerId);
   if (rank >= 0 && rank < MAX_GIFT_WINNERS) {
     applyGoldFromRow(rows[rank]);
+    bumpProfile('gifts');
     toast(`🎉 선착순 ${rank + 1}번 당첨! 10분 동안 황금 눈덩이 · 황금 눈사람!`, 4600);
     showBubble(deer.root, `🎁 정각 선물 찾았다! (${rank + 1}/${MAX_GIFT_WINNERS})`, 4800);
     showGiftBanner(`🎉 선착순 ${rank + 1}번 당첨!\n지금부터 10분, 황금 눈덩이 · 황금 눈사람!`, 8000, 'win');
@@ -3286,6 +3292,167 @@ document.addEventListener('visibilitychange', () => {
   gift.lastPoll = 0;
   giftTick();
 });
+
+/* ══════════════════════════════════════════════════════════════════════════
+   [관리자 테스트] 📊 내 프로필 · 활동 기록 — 캐릭터 꾸미기와 닉네임 변경을 한 창에
+   ─ 수치는 localStorage(wc_profile_stats_v1)에 즉시 저장돼 새로고침해도 이어진다.
+   ─ GIFT_EVENT(= 관리자 URL) 에서만 버튼·창이 생기고, 일반 링크는 기존 그대로다.
+   ══════════════════════════════════════════════════════════════════════════ */
+const LS_PROFILE = 'wc_profile_stats_v1';
+const PROFILE_KEYS = ['throws', 'goldThrows', 'snowmen', 'goldSnowmen', 'ducks', 'gifts', 'wins'];
+const profileStats = (() => {
+  const out = {};
+  PROFILE_KEYS.forEach((k) => { out[k] = 0; });
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_PROFILE) || '{}');
+    if (raw && typeof raw === 'object') {
+      PROFILE_KEYS.forEach((k) => { const v = Number(raw[k]); if (isFinite(v) && v > 0) out[k] = Math.floor(v); });
+    }
+  } catch (e) {}
+  return out;
+})();
+function saveProfileStats() {
+  try { localStorage.setItem(LS_PROFILE, JSON.stringify(profileStats)); } catch (e) {}
+}
+function bumpProfile(key, n = 1) {
+  if (!GIFT_EVENT) return;
+  if (!PROFILE_KEYS.includes(key)) return;
+  profileStats[key] = (Number(profileStats[key]) || 0) + n;
+  saveProfileStats();
+  if (profileOpen) paintProfile();
+}
+
+let pfModal = null;
+let pfMeEl = null;
+let pfStatsEl = null;
+let profileOpen = false;
+
+function ensureProfileUi() {
+  if (!GIFT_EVENT || pfModal) return;
+  let st = document.getElementById('pf-style');
+  if (!st) {
+    st = document.createElement('style');
+    st.id = 'pf-style';
+    st.textContent = `
+#pf-modal { position:fixed; inset:0; z-index:97; display:none; align-items:center; justify-content:center;
+  background:rgba(4,10,20,.72); backdrop-filter:blur(8px); padding:calc(var(--safe-t) + 12px) 12px calc(var(--safe-b) + 12px); }
+#pf-card { width:min(430px, 94vw); max-height:88svh; overflow:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y;
+  background:linear-gradient(170deg, #1b2b3f, #121c2b 60%, #0e1622);
+  border:1.6px solid rgba(160,220,255,.42); border-radius:22px; color:#eaf6ff; font-family:var(--ui);
+  box-shadow:0 26px 60px rgba(0,0,0,.62), 0 0 30px rgba(120,200,255,.16); padding:16px 16px 14px; }
+#pf-card::-webkit-scrollbar { width:6px; }
+#pf-card::-webkit-scrollbar-thumb { background:rgba(140,200,240,.32); border-radius:6px; }
+#pf-card .who-card { width:100% !important; max-width:none !important; background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important; margin:0 !important; }
+#pf-card .who-card .sheet-head h2 { font-size:15px !important; color:#cfe9ff; }
+#pf-card .who-card .sheet-head p { font-size:10.5px !important; color:#8fb4d8; }
+#pf-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px; }
+#pf-title { font-size:18px; font-weight:900; letter-spacing:.3px; }
+#pf-sub { font-size:11px; color:#9dc2df; margin-top:3px; }
+#pf-x { width:32px; height:32px; flex:0 0 auto; border-radius:50%; border:1px solid rgba(180,220,255,.35);
+  background:rgba(255,255,255,.07); color:#eaf6ff; font-size:14px; cursor:pointer; }
+#pf-me { display:flex; align-items:center; gap:10px; padding:10px 12px; margin-bottom:12px; border-radius:14px;
+  background:linear-gradient(135deg, rgba(60,120,180,.22), rgba(30,60,95,.22)); border:1px solid rgba(150,210,255,.28); }
+#pf-me .pf-emoji { font-size:26px; line-height:1; }
+#pf-me .pf-name { font-size:16px; font-weight:800; }
+#pf-me .pf-kind { font-size:11px; color:#9dc2df; margin-top:2px; }
+#pf-crown { margin-left:auto; font-size:10.5px; font-weight:800; color:#3a2a06; background:linear-gradient(180deg,#ffe58f,#ffc93c);
+  border-radius:999px; padding:4px 9px; box-shadow:0 0 12px rgba(255,200,80,.45); }
+.pf-sec { font-size:11px; font-weight:800; color:#88b6d6; letter-spacing:.06em; margin:14px 0 6px; }
+#pf-stats { display:flex; flex-direction:column; gap:6px; }
+.pf-row { display:flex; align-items:center; gap:9px; padding:8px 11px; border-radius:12px;
+  background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.07); }
+.pf-row .pf-em { font-size:17px; width:22px; text-align:center; }
+.pf-row .pf-lb { font-size:12.5px; font-weight:700; }
+.pf-row .pf-sb { font-size:10.5px; color:#9dc2df; margin-top:1px; }
+.pf-row .pf-num { margin-left:auto; font-size:16px; font-weight:900; color:#ffd782; }
+.pf-row .pf-num small { font-size:10px; color:#9dc2df; font-weight:600; margin-left:2px; }
+#pf-note { margin-top:12px; font-size:10.5px; color:#7fa3bf; text-align:center; line-height:1.5; }
+`;
+    document.head.appendChild(st);
+  }
+  const wrap = document.createElement('div');
+  wrap.id = 'pf-modal';
+  wrap.innerHTML = `
+    <div id="pf-card">
+      <div id="pf-head">
+        <div>
+          <div id="pf-title">📊 내 활동 기록</div>
+          <div id="pf-sub">광장에서 쌓은 나의 겨울 기록</div>
+        </div>
+        <button id="pf-x" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div id="pf-me"></div>
+      <div class="pf-sec">내 캐릭터 · 닉네임</div>
+      <div id="pf-who-slot"></div>
+      <div class="pf-sec">활동 기록</div>
+      <div id="pf-stats"></div>
+      <div id="pf-note">기록은 이 기기에 저장돼요 · 새로고침해도 유지</div>
+    </div>`;
+  document.body.appendChild(wrap);
+  pfModal = wrap;
+  pfMeEl = wrap.querySelector('#pf-me');
+  pfStatsEl = wrap.querySelector('#pf-stats');
+
+  /* 기존 '내 캐릭터' 카드를 이 창 안으로 옮겨 하나의 프로필로 묶는다 */
+  const whoCard = document.querySelector('#who .who-card');
+  const slot = wrap.querySelector('#pf-who-slot');
+  if (whoCard && slot) {
+    slot.appendChild(whoCard);
+    whoCard.style.maxHeight = 'none';
+  }
+  wrap.querySelector('#pf-x').addEventListener('click', closeProfile);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) closeProfile(); });
+  const whoClose = document.getElementById('who-close');
+  if (whoClose) whoClose.addEventListener('click', (e) => { e.preventDefault(); closeProfile(); });
+}
+
+function paintProfile() {
+  if (!GIFT_EVENT || !pfMeEl) return;
+  const emoji = SPECIES_EMOJI[myStyleState.species] || '🦌';
+  const kind = SPECIES_LABEL[myStyleState.species] || '밤비';
+  const crowned = isGoldBuff();
+  pfMeEl.innerHTML = `
+    <span class="pf-emoji">${emoji}</span>
+    <div>
+      <div class="pf-name">${escapeHtml(myNick)}</div>
+      <div class="pf-kind">${kind} · 지금 이 광장의 나</div>
+    </div>
+    ${crowned ? '<span id="pf-crown">👑 황금 버프 중</span>' : ''}`;
+  const st = profileStats;
+  const rows = [
+    ['❄️', '던진 눈덩이', st.throws, `✨ 황금 눈덩이 ${st.goldThrows}`, ''],
+    ['⛄', '만든 눈사람', st.snowmen, `✨ 황금 눈사람 ${st.goldSnowmen}`, ''],
+    ['🦆', '만든 눈오리', st.ducks, '', ''],
+    ['🎁', '정각 선물 찾기', st.gifts, '선착순 당첨', '회'],
+    ['🏆', '미니게임 승리', st.wins, '1:1 눈싸움 · 눈오리 대결', '회'],
+  ];
+  pfStatsEl.innerHTML = rows.map(([em, lb, num, sb, unit]) => `
+    <div class="pf-row">
+      <span class="pf-em">${em}</span>
+      <div><div class="pf-lb">${lb}</div>${sb ? `<div class="pf-sb">${sb}</div>` : ''}</div>
+      <div class="pf-num">${num}<small>${unit}</small></div>
+    </div>`).join('');
+}
+
+function openProfile() {
+  if (!GIFT_EVENT) return;
+  ensureProfileUi();
+  if (!pfModal) return;
+  profileOpen = true;
+  if (typeof paintWho === 'function') paintWho();
+  paintProfile();
+  pfModal.style.display = 'flex';
+}
+function closeProfile() {
+  profileOpen = false;
+  if (pfModal) pfModal.style.display = 'none';
+}
+
+const btnProfile = $('btn-profile');
+if (btnProfile && GIFT_EVENT) {
+  btnProfile.style.display = '';
+  btnProfile.addEventListener('click', (e) => { e.stopPropagation(); openProfile(); });
+}
 
 const SAMPLE_ORNAMENTS = [
   { id: 'sample-1', nickname: '첫눈밤비', message: '올해도 한음이랑 같이 크리스마스 🎄', shape: 'star', color: 'gold', pattern: 'glitter', slot_index: 4 },
@@ -4132,7 +4299,7 @@ whoSave.addEventListener('click', () => {
   closeWho();
 });
 
-onlinePill.addEventListener('click', openWho);
+onlinePill.addEventListener('click', () => { if (GIFT_EVENT) openProfile(); else openWho(); });
 ornPill.addEventListener('click', () => openList('all'));
 btnTree.addEventListener('click', (e) => { e.stopPropagation(); const nearG = world.giantSnowman && Math.hypot(player.pos.x - world.giantSnowman.pos.x, player.pos.z - world.giantSnowman.pos.z) < 6.8; openDeco(nearG ? 'snowman' : 'tree'); });
 
@@ -4667,7 +4834,7 @@ function setMyNickLabel() {
   /* 황금 버프 10분 동안은 이름 앞에 👑 */
   const crowned = isGoldBuff();
   myLabel = makeLabel(crowned ? `👑 ${myNick}` : myNick, { maxLen: 18, gold: crowned });
-  myLabel.position.y = 2.35;
+  myLabel.position.y = 2.85;
   myLabel.visible = state.started;
   deer.root.add(myLabel);
 }
@@ -4714,7 +4881,7 @@ function ensureAvatar(id, nick, style) {
       a.nick = nick;
       a.root.remove(a.label);
       a.label = makeLabel(a.gold ? `👑 ${nick}` : nick, { maxLen: 18, gold: !!a.gold });
-      a.label.position.y = 2.35;
+      a.label.position.y = 2.85;
       a.root.add(a.label);
     }
     if (key !== a.styleKey) {
@@ -4728,7 +4895,7 @@ function ensureAvatar(id, nick, style) {
       a.styleKey = key;
       a.style = style;
       a.label = makeLabel(a.gold ? `👑 ${a.nick}` : a.nick, { maxLen: 18, gold: !!a.gold });
-      a.label.position.y = 2.35;
+      a.label.position.y = 2.85;
       a.root.add(a.label);
     }
     return a;
@@ -4743,7 +4910,7 @@ function ensureAvatar(id, nick, style) {
   root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   scene.add(root);
   const label = makeLabel(nick);
-  label.position.y = 2.35;
+  label.position.y = 2.85;
   root.add(label);
   a = {
     id, nick: nick || '밤비즈', style, styleKey: key,
@@ -4804,7 +4971,7 @@ function applyAvatarCrown(a, gold) {
   a.root.remove(a.label);
   try { a.label.material.map.dispose(); a.label.material.dispose(); } catch (e) {}
   a.label = makeLabel(gold ? `👑 ${a.nick}` : a.nick, { maxLen: 18, gold });
-  a.label.position.y = 2.35;
+  a.label.position.y = 2.85;
   a.root.add(a.label);
 }
 
@@ -7958,7 +8125,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208lj', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208lk', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
@@ -8444,6 +8611,7 @@ function finishSnowfight() {
     winner,
     created_at: new Date().toISOString(),
   };
+  if (sf.myScore > sf.oppScore) bumpProfile('wins');   // 1:1 눈싸움 승리
   if (sf.isHost && sf.oppId !== '__bot__') {
     saveSfRecord(rec);
     broadcast('sf_result', rec);
@@ -8629,6 +8797,8 @@ function finishDuckWar() {
     created_at: new Date().toISOString(),
   };
   showDkResultBanner(winner, pink, sky);
+  const myTeamDW = dk.teams[myId];
+  if ((myTeamDW === 'pink' && pink > sky) || (myTeamDW === 'sky' && sky > pink)) bumpProfile('wins');   // 눈오리 대결 승리
   toast(`🐥 종료! 🌸 ${pink} : ${sky} 🩵 — ${winner} (눈오리 삭제 완료)`, 4000);
   if (dk.isHost) {
     saveDkRecord(rec);
