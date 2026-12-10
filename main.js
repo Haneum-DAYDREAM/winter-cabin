@@ -5203,8 +5203,8 @@ function updatePlayer(dt, t) {
       }
     } else {
       const rad = Math.hypot(player.pos.x, player.pos.z + 4);
-      if (rad > 58) {
-        const k = 58 / rad;
+      if (rad > 63) {
+        const k = 63 / rad;
         player.pos.x *= k;
         player.pos.z = (player.pos.z + 4) * k - 4;
       }
