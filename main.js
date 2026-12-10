@@ -5489,6 +5489,8 @@ const tv = {
   muted: true,                   // 처음엔 무음 — 전광판 앞에서 소리와 함께 켠다
   soundByUser: false,            // 사용자가 직접 🔇 을 눌렀으면 자동으로 켜지 않는다
   autoplayBlocked: false,        // 소리 자동재생이 막혀 음소거로 대체된 상태
+  guardProbe: null,              // 자동재생 판정용 재생 시간 메모
+  lastCur: null,                 // 소리 처리 판정용 재생 시간 메모
   nearPaused: false,             // 직접 정한 게 아니라 '멀어져서' 잠시 멈춘 상태
   guardTimer: 0,
   driftTimer: 0,
@@ -5742,9 +5744,17 @@ function tvAudioTick() {
   if (!open) return;
   const d = Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
   const near = !state.inCabin && d < 13.0;
-  let st = -1;
-  try { if (tv.player && tv.player.getPlayerState) st = tv.player.getPlayerState(); } catch (err) { st = -1; }
-  const playing = tv.idx != null && st === 1;
+  let st = -1, cur = 0;
+  try {
+    if (tv.player && tv.player.getPlayerState) {
+      st = tv.player.getPlayerState();
+      cur = tv.player.getCurrentTime() || 0;
+    }
+  } catch (err) { st = -1; }
+  /* 광고는 상태가 -1 로 오기도 한다 — 재생 시간이 늘었으면 '소리가 나고 있다' */
+  const advancing = tv.lastCur != null && cur - tv.lastCur > 0.08 && st !== 3;
+  tv.lastCur = cur;
+  const playing = tv.idx != null && (st === 1 || (advancing && st !== 2 && st !== 0 && st !== 5));
 
   /* 1) 전광판 앞에서 영상이 '소리와 함께' 돌면 광장 캐롤 BGM 은 잠시 멈춘다 */
   const wantPause = playing && near && !tv.muted;
@@ -5921,24 +5931,36 @@ async function tvLoadPlayer() {
   }
 }
 
-/* 소리 자동재생이 막혔는지 1.4초 뒤에 살핀다 — 막혔으면 음소거로 틀고 🔇 버튼을 강조한다 */
+/* 소리 자동재생이 막혔는지 살핀다 — 광고·버퍼링은 '재생 중'으로 본다.
+   정지된 채 시간이 흐르지 않을 때만 음소거로 틀고 🔇 버튼을 강조한다. */
 function tvAutoplayGuard() {
   clearTimeout(tv.guardTimer);
-  tv.guardTimer = setTimeout(() => {
-    tv.guardTimer = 0;
-    if (!tv.player || tv.idx == null) return;
-    if (!tkModalEl || tkModalEl.style.display !== 'flex') return;
-    let st = -1;
-    try { st = tv.player.getPlayerState(); } catch (err) { return; }
-    if (st === 1 || tv.muted) return;                     // 잘 돌고 있거나 이미 무음
-    try {
-      tv.player.mute(); tv.player.playVideo();
-      tv.muted = true;
-      tv.autoplayBlocked = true;
-    } catch (err) {}
-    tvPaintSound();
-    toast('🔇 자동재생은 소리 없이 시작됐어요 — 위의 소리 버튼을 눌러 주세요', 3200);
-  }, 1400);
+  tv.guardProbe = null;
+  tv.guardTimer = setTimeout(() => tvGuardCheck(0), 1600);
+}
+function tvGuardCheck(pass) {
+  tv.guardTimer = 0;
+  if (!tv.player || tv.idx == null) return;
+  if (!tkModalEl || tkModalEl.style.display !== 'flex') return;
+  let st = -1, cur = 0;
+  try { st = tv.player.getPlayerState(); cur = tv.player.getCurrentTime() || 0; } catch (err) { return; }
+  if (st === 1) return;                       // 재생 중
+  if (st === 3) { tv.guardTimer = setTimeout(() => tvGuardCheck(pass), 900); return; }   // 버퍼링
+  if (pass === 0) {                           // 첫 번째 알아보기 — 시간이 흐르는지만 본다
+    tv.guardProbe = cur;
+    tv.guardTimer = setTimeout(() => tvGuardCheck(1), 1500);
+    return;
+  }
+  /* 광고는 상태가 -1 로 오기도 한다 — 재생 시간이 늘었으면 정상 재생 */
+  if (tv.guardProbe != null && cur - tv.guardProbe > 0.25) return;
+  if (tv.muted) return;
+  try {
+    tv.player.mute(); tv.player.playVideo();
+    tv.muted = true;
+    tv.autoplayBlocked = true;
+  } catch (err) {}
+  tvPaintSound();
+  toast('🔇 자동재생은 소리 없이 시작됐어요 — 위의 소리 버튼을 눌러 주세요', 3200);
 }
 
 /* 4초마다 '지금쯤 이 장면이어야 한다'와 비교해 크게 벌어지면 다시 맞춘다 */
@@ -5969,6 +5991,7 @@ function tvJoin(idx, startedAt) {
   tv.idx = idx;
   tv.startedAt = Number(startedAt) || Date.now();
   tv.nearPaused = false;
+  tv.lastCur = null;
   if (!buildTvModal()) return;
   const wasOpen = tkModalEl.style.display === 'flex';
   tkModalEl.style.display = 'flex';
