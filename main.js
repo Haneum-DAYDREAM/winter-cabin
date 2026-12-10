@@ -5948,11 +5948,13 @@ async function tvLoadPlayer() {
 }
 
 /* 소리 자동재생이 막혔는지 살핀다 — 광고·버퍼링은 '재생 중'으로 본다.
-   정지된 채 시간이 흐르지 않을 때만 음소거로 틀고 🔇 버튼을 강조한다. */
+   여섯 초 동안 재생 시간이 꿈적도 안 할 때만 음소거로 틀고 🔇 버튼을 강조한다. */
+const TV_GUARD_PASSES = 3;
 function tvAutoplayGuard() {
   clearTimeout(tv.guardTimer);
   tv.guardProbe = null;
-  tv.guardTimer = setTimeout(() => tvGuardCheck(0), 1600);
+  tv.guardPass = 0;
+  tv.guardTimer = setTimeout(() => tvGuardCheck(0), 2000);
 }
 function tvGuardCheck(pass) {
   tv.guardTimer = 0;
@@ -5960,15 +5962,18 @@ function tvGuardCheck(pass) {
   if (!tkModalEl || tkModalEl.style.display !== 'flex') return;
   let st = -1, cur = 0;
   try { st = tv.player.getPlayerState(); cur = tv.player.getCurrentTime() || 0; } catch (err) { return; }
-  if (st === 1) return;                       // 재생 중
-  if (st === 3) { tv.guardTimer = setTimeout(() => tvGuardCheck(pass), 900); return; }   // 버퍼링
-  if (pass === 0) {                           // 첫 번째 알아보기 — 시간이 흐르는지만 본다
-    tv.guardProbe = cur;
-    tv.guardTimer = setTimeout(() => tvGuardCheck(1), 1500);
+  if (st === 1) return;                                   // 재생 중
+  if (st === 3) {                                         // 버퍼링 — 조금 더 기다린다
+    tv.guardTimer = setTimeout(() => tvGuardCheck(pass), 900);
     return;
   }
+  if (tv.guardProbe == null) tv.guardProbe = cur;
   /* 광고는 상태가 -1 로 오기도 한다 — 재생 시간이 늘었으면 정상 재생 */
-  if (tv.guardProbe != null && cur - tv.guardProbe > 0.25) return;
+  if (cur - tv.guardProbe > 0.2) return;
+  if (pass < TV_GUARD_PASSES) {                           // 아직은 유튜브가 준비 중일 수 있다
+    tv.guardTimer = setTimeout(() => tvGuardCheck(pass + 1), 2000);
+    return;
+  }
   if (tv.muted) return;
   try {
     tv.player.mute(); tv.player.playVideo();
