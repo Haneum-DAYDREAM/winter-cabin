@@ -100,14 +100,14 @@ Three.js r160(로컬 번들)만 쓰고, GitHub Pages / 피클 미니앱 어디�
 - 압축 규격: `ffmpeg -c:v libx264 -preset medium -b:v <목표> -maxrate <1.25×> -bufsize <2.5×> -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 128k` 2-pass (720p · 원본 48MB 미만이면 그 이상 깎지 않기 · **파일당 42~46MB, 48MB 미만 유지**)
 - **전광판 화면 노출(2026-12-11)**: `world.js` 의 `screenMat` 은 `toneMapped: false` — ACES 톤매핑(exposure 1.15)이 영상에 걸리면 무대 밝은 부분이 하얗게 날아갑니다. 영상일 때만 `color 0xf0f0f0` 으로 아주 살짝 낮추고, 대기용 채널 카드는 지금까지의 밝기를 그대로 둡니다
 
-## 🎤 BGM (2026-12-11 사운드클라우드 21곡 · 본섭)
+## 🎤 BGM (2026-12-11 사운드클라우드 22곡 · 본섭)
 
 | 파일 | 내용 |
 | --- | --- |
 | `assets/bgm_sc/01_sc_i_do.mp3` | I DO (원곡: 비) — 1분 50초 |
 | `assets/bgm_sc/02_sc_firefly.mp3` | 반딧불 (원곡: 도영) — 1분 00초 |
 | `assets/bgm_sc/03_sc_little_star.mp3` | Little Star (스탠딩 에그) — 3분 28초 |
-| `assets/bgm_sc/04_sc_gobaek.mp3` | 고백 (박혜경 커버) — 0분 30초 |
+| `assets/bgm_sc/04_sc_gobaek.mp3` | 고백 (박혜경 커버, 릴스 버전) — 0분 30초 |
 | `assets/bgm_sc/05_sc_seishun_sick.mp3` | 청춘병 (青春病) Seishun Sick — 4분 27초 |
 | `assets/bgm_sc/06_sc_like_you.mp3` | 좋아해.. — 0분 41초 |
 | `assets/bgm_sc/07_sc_moonlight.mp3` | 달빛에 그려지는 녹음 ver. — 0분 49초 |
@@ -125,9 +125,10 @@ Three.js r160(로컬 번들)만 쓰고, GitHub Pages / 피클 미니앱 어디�
 | `assets/bgm_sc/19_sc_florist.mp3` | Florist — 1분 12초 |
 | `assets/bgm_sc/20_sc_and_july.mp3` | And July (헤이즈 커버) — 0분 38초 |
 | `assets/bgm_sc/21_sc_girl_reel.mp3` | 소녀 (릴스 커버) — 1분 03초 |
+| `assets/bgm_sc/22_sc_oh_little_girl.mp3` | Oh Little Girl (라방 라이브) — 0분 51초 |
 
 - **쓰는 곳**: 본섭·테스트 구분 없이 광장 기본 BGM(`main.js` 의 `REELS_BGM_TRACKS`). `?test=1` · `?admin=seung` 은 화면 문구·시작 모드만 테스트로 바꾸고 곡 목록은 같습니다
-- **🎧 광장 라디오 (2026-12-11 "모든 사람이 같은 노래를 듣게")**: 21곡 `dur`(ffprobe 실측, 합 2113.71초 ≈ 35분 14초)을 하드코딩해 `(Date.now()/1000) % 2113.71` 위치를 곡 인덱스·곡내 오프셋으로 바꾸고 `audio.currentTime` 을 맞춥니다 — 접속 시각과 상관없이 모두 같은 곡의 같은 지점을 듣습니다
+- **🎧 광장 라디오 (2026-12-11 "모든 사람이 같은 노래를 듣게")**: 22곡 `dur`(ffprobe 실측, 합 2164.38초 ≈ 36분 4초)을 하드코딩해 `(Date.now()/1000) % 2164.38` 위치를 곡 인덱스·곡내 오프셋으로 바꾸고 `audio.currentTime` 을 맞춥니다 — 접속 시각과 상관없이 모두 같은 곡의 같은 지점을 듣습니다
 - **곡 순서**: KST 시(hour) 시드(Mulberry32 + Fisher-Yates)로 결정론적으로 섞습니다 — 같은 시간대엔 모든 기기가 같은 순서, 매시간 새 순서(새벽에도 항상 1번 곡이 되지 않음). 소리가 나는 동안 20초마다 2초 넘는 어곳남만 다시 당깁니다
 - **[⏭️ 다음 곡]**: 직접 누른 사람만 개인 모드(`radioSync=false`)로 내려와 지금 순서대로 다음 곡을 듣습니다(페이지를 다시 열면 라디오로 복귀)
 - **한음시**: 예전과 같게 `assets/bgm_constellation.m4a` 30초가 라디오보다 우선하고, 끝나면 `setBgmMode` 로 라디오 위치에 다시 맞춥니다

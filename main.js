@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208mo';
+} from './world.js?v=20261208mp';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208mo';
+} from './characters.js?v=20261208mp';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -2637,12 +2637,13 @@ const IS_BGM_TEST = (() => {
    본섭 전체로 넓히고, 아래 라디오 동기화(모두 같은 곡·같은 위치)를 붙였다.
    13~15번은 같은 날 추가 추출분 — 사계(태연 커버) · 친구에게 떨릴 수는 없는 거잖아 · 여보세요? EP.1-3.
    16번 WANNA 는 그 뒤 추가(린스 추출본), 17~21번 0+0·입춘·Florist·And July·소녀(릴스)도 같은 날 추가.
+   22번 Oh Little Girl(라방 라이브) 추가, 4번 고백은 같은 날 릴스 버전(reel_Df9ZGI2B7PW, 30.23초)으로 교체.
    dur = ffprobe 로 잰 실제 길이(초) — 라디오 위치 계산((Date.now()/1000) % 총길이)에 쓴다. */
 const REELS_BGM_TRACKS = [
   { src: './assets/bgm_sc/01_sc_i_do.mp3', title: '장한음 - I DO (원곡: 비)', dur: 110.52, lockSrc: true },
   { src: './assets/bgm_sc/02_sc_firefly.mp3', title: '장한음 - 반딧불 (원곡: 도영)', dur: 59.86, lockSrc: true },
   { src: './assets/bgm_sc/03_sc_little_star.mp3', title: '장한음 - Little Star (스탠딩 에그)', dur: 208.05, lockSrc: true },
-  { src: './assets/bgm_sc/04_sc_gobaek.mp3', title: '장한음 - 고백 (박혜경 커버)', dur: 30.41, lockSrc: true },
+  { src: './assets/bgm_sc/04_sc_gobaek.mp3', title: '장한음 - 고백 (박혜경 커버)', dur: 30.23, lockSrc: true },
   { src: './assets/bgm_sc/05_sc_seishun_sick.mp3', title: '장한음 - 청춘병 (青春病) Seishun Sick', dur: 266.81, lockSrc: true },
   { src: './assets/bgm_sc/06_sc_like_you.mp3', title: '장한음 - 좋아해..', dur: 40.84, lockSrc: true },
   { src: './assets/bgm_sc/07_sc_moonlight.mp3', title: '장한음 - 달빛에 그려지는 녹음 ver.', dur: 49.11, lockSrc: true },
@@ -2660,6 +2661,7 @@ const REELS_BGM_TRACKS = [
   { src: './assets/bgm_sc/19_sc_florist.mp3', title: '장한음 - Florist', dur: 71.91, lockSrc: true },
   { src: './assets/bgm_sc/20_sc_and_july.mp3', title: '장한음 - And July (헤이즈 커버)', dur: 37.52, lockSrc: true },
   { src: './assets/bgm_sc/21_sc_girl_reel.mp3', title: '장한음 - 소녀 (릴스 커버)', dur: 62.88, lockSrc: true },
+  { src: './assets/bgm_sc/22_sc_oh_little_girl.mp3', title: '장한음 - Oh Little Girl (라방 라이브)', dur: 50.85, lockSrc: true },
 ];
 const MIX_TRACKS = [];
 HANEUM_TRACKS.forEach((t, i) => {
