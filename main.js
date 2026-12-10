@@ -5925,31 +5925,30 @@ let elapsed = 0;
 let uiTick = 0;
 window.__wcLoopErr = null;   // 프레임 루프에서 던진 에러 기록용 (없으면 null)
 
-/* [검증용·임시] 관리자 URL에서만 ?tp=x,z[,yaw] 로 한 번 위치를 옮긴다 — 검증이 끝나면 이 블록은 지운다 */
-if (IS_ADMIN) {
-  try {
-    const tp = new URLSearchParams(location.search).get('tp');
-    if (tp) {
-      const [tx, tz, tyaw] = tp.split(',').map(Number);
-      const applyTp = () => {
-        if (!Number.isFinite(tx) || !Number.isFinite(tz)) return;
-        player.pos.set(tx, groundHeight(tx, tz), tz);
-        player.baseY = player.pos.y;
-        player.jumpY = 0; player.vy = 0;
-        player.yaw = Number.isFinite(tyaw) ? tyaw : player.yaw;
-        player.targetYaw = player.yaw;
-        view.yaw = player.yaw + Math.PI;
-        view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
-        deer.root.position.copy(player.pos);
-        deer.root.rotation.y = player.yaw;
-        snapCamera();
-      };
-      applyTp();
-      /* 시작 화면(startTree)이 나중에 카메라를 되돌리므로 잠깐 몇 번 다시 맞춘다 */
-      [400, 1200, 2400].forEach((ms) => setTimeout(applyTp, ms));
-    }
-  } catch (err) {}
-}
+/* [검증용·임시] ?tp=x,z[,yaw] 로 한 번 위치를 옮긴다 — 검증이 끝나면 이 블록은 지운다 */
+try {
+  const tp = new URLSearchParams(location.search).get('tp');
+  const [tpX, tpZ, tpYaw] = (tp || '').split(',').map(Number);
+  const applyTp = (tx, tz, tyaw) => {
+    if (!Number.isFinite(tx) || !Number.isFinite(tz)) return;
+    player.pos.set(tx, groundHeight(tx, tz), tz);
+    player.baseY = player.pos.y;
+    player.jumpY = 0; player.vy = 0;
+    player.yaw = Number.isFinite(tyaw) ? tyaw : player.yaw;
+    player.targetYaw = player.yaw;
+    view.yaw = player.yaw + Math.PI;
+    view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
+    deer.root.position.copy(player.pos);
+    deer.root.rotation.y = player.yaw;
+    snapCamera();
+  };
+  window.__wcTp = applyTp;
+  if (tp) {
+    applyTp(tpX, tpZ, tpYaw);
+    /* 시작 화면(startTree)이 나중에 카메라를 되돌리므로 잠깐 몇 번 다시 맞춘다 */
+    [300, 900, 1600, 2600, 4000].forEach((ms) => setTimeout(() => applyTp(tpX, tpZ, tpYaw), ms));
+  }
+} catch (err) {}
 
 renderer.setAnimationLoop(() => {
   try {
