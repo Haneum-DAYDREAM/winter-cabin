@@ -100,7 +100,7 @@ Three.js r160(로컬 번들)만 쓰고, GitHub Pages / 피클 미니앱 어디�
 - 압축 규격: `ffmpeg -c:v libx264 -preset medium -b:v <목표> -maxrate <1.25×> -bufsize <2.5×> -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 128k` 2-pass (720p · 원본 48MB 미만이면 그 이상 깎지 않기 · **파일당 42~46MB, 48MB 미만 유지**)
 - **전광판 화면 노출(2026-12-11)**: `world.js` 의 `screenMat` 은 `toneMapped: false` — ACES 톤매핑(exposure 1.15)이 영상에 걸리면 무대 밝은 부분이 하얗게 날아갑니다. 영상일 때만 `color 0xf0f0f0` 으로 아주 살짝 낮추고, 대기용 채널 카드는 지금까지의 밝기를 그대로 둡니다
 
-## 🎤 BGM (2026-12-11 사운드클라우드 24곡 · 본섭)
+## 🎤 BGM (2026-12-11 사운드클라우드 30곡 · 본섭)
 
 | 파일 | 내용 |
 | --- | --- |
@@ -128,9 +128,15 @@ Three.js r160(로컬 번들)만 쓰고, GitHub Pages / 피클 미니앱 어디�
 | `assets/bgm_sc/22_sc_oh_little_girl.mp3` | Oh Little Girl (라방 라이브) — 0분 51초 |
 | `assets/bgm_sc/23_sc_suneung.mp3` | 2027 수능 응원 라이브 — 1분 00초 |
 | `assets/bgm_sc/24_sc_darling_new.mp3` | Darling (도경수 커버) — 0분 50초 |
+| `assets/bgm_sc/25_sc_killer_joy.mp3` | Killer Joy (The Live Challenge) — 0분 38초 |
+| `assets/bgm_sc/26_sc_cartoon_live.mp3` | CARTOON (Live Clip) — 3분 46초 |
+| `assets/bgm_sc/27_sc_lucky_boy.mp3` | LUCKY BOY — 0분 52초 |
+| `assets/bgm_sc/28_sc_shine_behind.mp3` | SHINE MV 비하인드 — 0분 14초 |
+| `assets/bgm_sc/29_sc_shine.mp3` | SHINE — 0분 29초 |
+| `assets/bgm_sc/30_sc_shine_mv.mp3` | SHINE Official MV — 0분 46초 |
 
 - **쓰는 곳**: 본섭·테스트 구분 없이 광장 기본 BGM(`main.js` 의 `REELS_BGM_TRACKS`). `?test=1` · `?admin=seung` 은 화면 문구·시작 모드만 테스트로 바꾸고 곡 목록은 같습니다
-- **🎧 광장 라디오 (2026-12-11 "모든 사람이 같은 노래를 듣게")**: 24곡 `dur`(ffprobe 실측, 합 2273.79초 ≈ 37분 54초)을 하드코딩해 `(Date.now()/1000) % 2273.79` 위치를 곡 인덱스·곡내 오프셋으로 바꾸고 `audio.currentTime` 을 맞춥니다 — 접속 시각과 상관없이 모두 같은 곡의 같은 지점을 듣습니다
+- **🎧 광장 라디오 (2026-12-11 "모든 사람이 같은 노래를 듣게")**: 30곡 `dur`(ffprobe 실측, 합 2679.46초 ≈ 44분 39초)을 하드코딩해 `(Date.now()/1000) % 2679.46` 위치를 곡 인덱스·곡내 오프셋으로 바꾸고 `audio.currentTime` 을 맞춥니다 — 접속 시각과 상관없이 모두 같은 곡의 같은 지점을 듣습니다
 - **곡 순서**: KST 시(hour) 시드(Mulberry32 + Fisher-Yates)로 결정론적으로 섞습니다 — 같은 시간대엔 모든 기기가 같은 순서, 매시간 새 순서(새벽에도 항상 1번 곡이 되지 않음). 소리가 나는 동안 20초마다 2초 넘는 어곳남만 다시 당깁니다
 - **[⏭️ 다음 곡]**: 직접 누른 사람만 개인 모드(`radioSync=false`)로 내려와 지금 순서대로 다음 곡을 듣습니다(페이지를 다시 열면 라디오로 복귀)
 - **한음시**: 예전과 같게 `assets/bgm_constellation.m4a` 30초가 라디오보다 우선하고, 끝나면 `setBgmMode` 로 라디오 위치에 다시 맞춥니다
