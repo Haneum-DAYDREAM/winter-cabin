@@ -1103,6 +1103,7 @@ export function buildWorld(scene, renderer, opts = {}) {
     snowmen: [],
     ducks: [],
     giftBoxes: [],
+    giftBoxesHidden: false,
     colliders: [],
     fireLight: null,
     cabinLight: null,
@@ -2272,6 +2273,8 @@ function createSticker(data) {
       const { grp, glow } = buildGiftBox(opt.rot || 0);
       grp.position.set(x, y + 0.02, z);
       grp.userData.giftIdx = Number(opt.idx) || 0;
+      /* 마감된 라운드에서 새로 만들어져도 숨김 상태를 지킨다 */
+      if (world.giftBoxesHidden) { grp.visible = false; if (glow) glow.visible = false; }
       scene.add(grp);
       const rec = {
         idx: Number(opt.idx) || 0,
@@ -2288,8 +2291,19 @@ function createSticker(data) {
       return rec;
     };
 
+    /* 정각 라운드가 마감되면 상자를 통째로 숨긴다(다시 열리면 보인다). 숨긴 상자는 클릭도 막힌다 */
+    world.setGiftBoxesVisible = (on) => {
+      world.giftBoxesHidden = !on;
+      for (const b of (world.giftBoxes || [])) {
+        if (!b) continue;
+        b.hidden = !on;
+        if (b.group) b.group.visible = !!on;
+        if (b.glow) b.glow.visible = !!on;
+      }
+    };
+
     world.collectGiftBox = (rec) => {
-      if (!rec || rec.taken) return false;
+      if (!rec || rec.taken || rec.hidden) return false;
       rec.taken = true;
       rec.pop = 0;
       return true;
@@ -5285,6 +5299,7 @@ function createSticker(data) {
     // 하늘색 선물상자 (정각 선물찾기)
     if (world.giftBoxes && world.giftBoxes.length) {
       world.giftBoxes.forEach((b) => {
+        if (b.hidden) return;                       // 마감되어 숨긴 상자는 그리지 않는다
         if (b.taken) {
           b.pop = Math.min(1.4, b.pop + dt * 3.0);
           const k = Math.max(0.001, 1 - b.pop);

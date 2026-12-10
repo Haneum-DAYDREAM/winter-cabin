@@ -657,13 +657,14 @@ function handleTap(x, y) {
 
   /* 0) 하늘색 선물상자를 톡 — 가까이 있을 때만 수집 (관리자 테스트 모드) */
   if (GIFT_EVENT && !state.inCabin && !state.riding && world.giftBoxes && world.giftBoxes.length) {
-    const boxes = world.giftBoxes.filter((b) => b && !b.taken).map((b) => b.group);
+    /* 마감으로 숨긴 상자는 보이지도·집히지도 않는다 */
+    const boxes = world.giftBoxes.filter((b) => b && !b.taken && !b.hidden && b.group && b.group.visible).map((b) => b.group);
     const gHits = boxes.length ? raycaster.intersectObjects(boxes, true) : [];
     if (gHits.length) {
       let o = gHits[0].object;
       while (o && (o.userData.giftIdx == null)) o = o.parent;
       if (o && o.userData.giftIdx != null) {
-        const rec = world.giftBoxes.find((b) => b.idx === o.userData.giftIdx && !b.taken);
+        const rec = world.giftBoxes.find((b) => b.idx === o.userData.giftIdx && !b.taken && !b.hidden);
         if (rec) {
           const d = Math.hypot(player.pos.x - rec.group.position.x, player.pos.z - rec.group.position.z);
           if (d <= 6.5) collectGiftBox(rec.idx);
@@ -3187,6 +3188,15 @@ function applyGoldFromRow(row) {
   }
 }
 
+/* 라운드가 마감(선착순 3명)되면 광장의 하늘색 상자 3개를 숨기고, 다음 정각에 다시 보인다 */
+function applyGiftBoxVisibility() {
+  if (!GIFT_EVENT || !world || typeof world.setGiftBoxesVisible !== 'function') return;
+  const hidden = !!gift.closed;
+  if (gift._boxHidden === hidden) return;      // 이미 같은 상태
+  gift._boxHidden = hidden;
+  world.setGiftBoxesVisible(!hidden);
+}
+
 function applyGiftWinners(rows) {
   const seen = new Set();
   const uniq = [];
@@ -3201,10 +3211,11 @@ function applyGiftWinners(rows) {
   const wasClosed = gift.closed;
   gift.winners = uniq;
   gift.closed = uniq.length >= MAX_GIFT_WINNERS;
+  applyGiftBoxVisibility();
   const mine = uniq.find((r) => r.owner_id && r.owner_id === myOwnerId);
   if (mine) applyGoldFromRow(mine);
   if (gift.closed && !wasClosed) {
-    /* 마감 — 상자는 광장에 그대로 보이지만 아무도 더 찾을 수 없다 */
+    /* 마감 — 광장의 상자도 함께 사라진다(다음 정각에 다시) */
     toast(`🎁 이번 정각 ${MAX_GIFT_WINNERS}자리가 모두 찼어요! 다음 정각에 다시 오픈 🎁`, 3600);
   }
   gift.lastHud = '';
@@ -3271,6 +3282,7 @@ async function claimGiftWin() {
     playPopSfx();
   } else {
     gift.closed = true;
+    applyGiftBoxVisibility();
     toast(`아쉽지만 ${MAX_GIFT_WINNERS}자리가 먼저 찼어요 — 다음 정각에 다시 도전! 🎁`, 4000);
   }
   gift.lastHud = '';
@@ -3334,12 +3346,14 @@ function setupGiftRound(force) {
   gift.found = new Set(loadGiftFound(key));
   gift.winners = [];
   gift.closed = false;
+  gift._boxHidden = null;          // 새 라운드 — 상자를 다시 보이게
   gift.claimed = false;
   gift.lastPoll = 0;
   gift.lastHud = '';
   gift.goldUntil = loadGoldUntil();
   showGiftHud();            // 새 정각 라운드가 시작되면 다시 보인다
   buildGiftBoxes();
+  applyGiftBoxVisibility();
   paintGiftHud();
   paintGoldSnowBtn();
   fetchGiftWinners();
@@ -3364,6 +3378,7 @@ function giftTick() {
     gift.lastPoll = Date.now();
     fetchGiftWinners();
   }
+  applyGiftBoxVisibility();      // 서버·방송으로 마감이 늦게 들어와도 한 박자 안에 숨긴다
   paintGiftHud();
 }
 setInterval(giftTick, 1000);
@@ -4626,6 +4641,7 @@ function handleRt(msg) {
         }
         if (gift.winners.length >= MAX_GIFT_WINNERS && !gift.closed) {
           gift.closed = true;
+          applyGiftBoxVisibility();
           toast(`🎁 이번 정각 ${MAX_GIFT_WINNERS}자리가 모두 찼어요! 다음 정각에 다시 오픈 🎁`, 3600);
         }
         gift.lastHud = '';
@@ -8280,6 +8296,14 @@ window.__WT = {
     key: gift.key,
     found: [...gift.found],
     boxes: (world.giftBoxes || []).length,
+    boxList: (world.giftBoxes || []).map((b) => ({
+      idx: b.idx,
+      taken: !!b.taken,
+      hidden: !!b.hidden,
+      visible: !!(b.group && b.group.visible),
+      glowVisible: !!(b.glow && b.glow.visible),
+    })),
+    boxesHidden: !!world.giftBoxesHidden,
     winners: gift.winners.length,
     closed: gift.closed,
     claimed: gift.claimed,
