@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208mm';
+} from './world.js?v=20261208mn';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208mm';
+} from './characters.js?v=20261208mn';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -2586,6 +2586,9 @@ const CAROL_TRACKS = [
   { src: './bgm_carol_cozy.mp3', title: '포근한 크리스마스 재즈' },
   { src: './bgm_carol_warm.mp3', title: '따뜻한 겨울 오르골 캐롤' },
 ];
+/* HANEUM_TRACKS — 2026-12-11 부터 광장 BGM 은 사운드클라우드 12곡(REELS_BGM_TRACKS)으로 바뀌었고,
+   이 iTunes 프리뷰 목록은 한음시(00:21/12:21) '별자리' 로컬 파일을 찾는 용도(match==='constellation')와
+   예전 목록이 필요할 때를 위해 남겨 둔다. 재생 목록으로는 쓰지 않는다. */
 const HANEUM_TRACKS = [
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2c/a4/1c/2ca41c88-5828-3e29-ce3d-07382155c084/mzaf_9378101650266828387.plus.aac.p.m4a', title: '장한음 - Omnibus', match: 'omnibus' },
   /* 별자리 — 한음시(00:21/12:21) 전용. 외부 iTunes 프리뷰는 로드가 늦거나 막혀서
@@ -2615,34 +2618,37 @@ const HANEUM_TRACKS = [
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/53/68/35/53683570-a963-f777-c7df-45e6da4a385e/mzaf_17678383985465113702.plus.aac.p.m4a', title: '장한음 - 친구에게 떨릴 수는 없는 거잖아', match: 'is it love?' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/93/7c/5f/937c5f92-8c05-9dde-c85f-b5ba71b1ce83/mzaf_3090136895298907927.plus.aac.p.m4a', title: '장한음 - Hatsukoi', match: 'hatsukoi' },
 ];
-/* ------------------------------------------------------------------ 테스트 서버 전용 BGM (사운드클라우드 12곡 MP3)
-   2026-12-11 윤승 님 요청 — "지금 나오는 하느미(iTunes 프리뷰) 노래 대신에 배경음악으로 쓸 거라서… MP3로",
-   "그리고 테스트 서버에 일단 적용해 줘". 이어서 "[#81236] 난 사운드 클럽에서 11번, 12번 빼고 올려줘" —
-   사운드클라우드 추출 MP3 14곡 중 11번(Halo)·12번(서쪽하늘)을 빼고 12곡을 저장소(assets/bgm_sc)에
-   넣어 아래 두 쿼리가 붙은 URL 에서만 이 목록을 쓴다. 일반 본섭 URL 은 HANEUM_TRACKS 그대로.
-   · ?test=1
-   · ?admin=seung
-   isAdminUser 처럼 localStorage 에 남기지 않고 URL 쿼리만 본다 — 한 번 테스트로 들어온 기기에서
-   일반 링크를 열어도 본섭은 계속 iTunes 목록이어야 하기 때문. */
+/* 테스트 서버 표시(?test=1 · ?admin=seung)
+   2026-12-11 — 같은 날 저녁 "[#81271] BGM 본섭에도 적용해 주고" 지시로 사운드클라우드 12곡은
+   본섭 기본 BGM 이 됐다. 이 쿼리는 이제 '테스트 진입' 표시(모드를 하네음으로 시작·시트 문구·
+   window.__wcBgm.isTest)로만 쓰고, 곡 목록 분기에는 쓰지 않는다.
+   isAdminUser 처럼 localStorage 에 남기지 않고 URL 쿼리만 본다. */
 const IS_BGM_TEST = (() => {
   try {
     const q = new URLSearchParams(location.search);
     return q.get('test') === '1' || q.get('admin') === 'seung';
   } catch { return false; }
 })();
+/* ------------------------------------------------------------------ 광장 BGM (사운드클라우드 12곡 MP3 · 본섭 공통)
+   2026-12-11 윤승 님 요청 — "지금 나오는 하느미(iTunes 프리뷰) 노래 대신에 배경음악으로 쓸 거라서… MP3로",
+   이어서 "[#81236] 난 사운드 클럽에서 11번, 12번 빼고 올려줘" — 사운드클라우드 추출 MP3 14곡 중
+   11번(Halo)·12번(서쪽하늘)을 빼고 12곡을 저장소(assets/bgm_sc)에 넣었다.
+   같은 날 "[#81271] BGM 본섭에도 적용해 주고… 모든 사람이 같은 노래를 듣게" 로 테스트 전용에서
+   본섭 전체로 넓히고, 아래 라디오 동기화(모두 같은 곡·같은 위치)를 붙였다.
+   dur = ffprobe 로 잰 실제 길이(초) — 라디오 위치 계산((Date.now()/1000) % 총길이)에 쓴다. */
 const REELS_BGM_TRACKS = [
-  { src: './assets/bgm_sc/01_sc_i_do.mp3', title: '장한음 - I DO (원곡: 비)', lockSrc: true },
-  { src: './assets/bgm_sc/02_sc_firefly.mp3', title: '장한음 - 반딧불 (원곡: 도영)', lockSrc: true },
-  { src: './assets/bgm_sc/03_sc_little_star.mp3', title: '장한음 - Little Star (스탠딩 에그)', lockSrc: true },
-  { src: './assets/bgm_sc/04_sc_gobaek.mp3', title: '장한음 - 고백 (박혜경 커버)', lockSrc: true },
-  { src: './assets/bgm_sc/05_sc_seishun_sick.mp3', title: '장한음 - 청춘병 (青春病) Seishun Sick', lockSrc: true },
-  { src: './assets/bgm_sc/06_sc_like_you.mp3', title: '장한음 - 좋아해..', lockSrc: true },
-  { src: './assets/bgm_sc/07_sc_moonlight.mp3', title: '장한음 - 달빛에 그려지는 녹음 ver.', lockSrc: true },
-  { src: './assets/bgm_sc/08_sc_day1.mp3', title: '장한음 - Day 1', lockSrc: true },
-  { src: './assets/bgm_sc/09_sc_oort_cloud.mp3', title: '장한음 - 오르트구름', lockSrc: true },
-  { src: './assets/bgm_sc/10_sc_fox_rain.mp3', title: '장한음 - 여우비', lockSrc: true },
-  { src: './assets/bgm_sc/11_sc_girl.mp3', title: '장한음 - 소녀', lockSrc: true },
-  { src: './assets/bgm_sc/12_sc_kirari.mp3', title: '장한음 - Kirari', lockSrc: true },
+  { src: './assets/bgm_sc/01_sc_i_do.mp3', title: '장한음 - I DO (원곡: 비)', dur: 110.52, lockSrc: true },
+  { src: './assets/bgm_sc/02_sc_firefly.mp3', title: '장한음 - 반딧불 (원곡: 도영)', dur: 59.86, lockSrc: true },
+  { src: './assets/bgm_sc/03_sc_little_star.mp3', title: '장한음 - Little Star (스탠딩 에그)', dur: 208.05, lockSrc: true },
+  { src: './assets/bgm_sc/04_sc_gobaek.mp3', title: '장한음 - 고백 (박혜경 커버)', dur: 30.41, lockSrc: true },
+  { src: './assets/bgm_sc/05_sc_seishun_sick.mp3', title: '장한음 - 청춘병 (青春病) Seishun Sick', dur: 266.81, lockSrc: true },
+  { src: './assets/bgm_sc/06_sc_like_you.mp3', title: '장한음 - 좋아해..', dur: 40.84, lockSrc: true },
+  { src: './assets/bgm_sc/07_sc_moonlight.mp3', title: '장한음 - 달빛에 그려지는 녹음 ver.', dur: 49.11, lockSrc: true },
+  { src: './assets/bgm_sc/08_sc_day1.mp3', title: '장한음 - Day 1', dur: 67.01, lockSrc: true },
+  { src: './assets/bgm_sc/09_sc_oort_cloud.mp3', title: '장한음 - 오르트구름', dur: 67.98, lockSrc: true },
+  { src: './assets/bgm_sc/10_sc_fox_rain.mp3', title: '장한음 - 여우비', dur: 232.10, lockSrc: true },
+  { src: './assets/bgm_sc/11_sc_girl.mp3', title: '장한음 - 소녀', dur: 216.01, lockSrc: true },
+  { src: './assets/bgm_sc/12_sc_kirari.mp3', title: '장한음 - Kirari', dur: 67.52, lockSrc: true },
 ];
 const MIX_TRACKS = [];
 HANEUM_TRACKS.forEach((t, i) => {
@@ -2669,34 +2675,115 @@ function shuffledTracks(list) {
 }
 function getActiveTracks() {
   if (bgmMode === 'carol') return CAROL_TRACKS;
-  if (IS_BGM_TEST) return shuffledTracks(REELS_BGM_TRACKS);   // 테스트 서버 = 사운드클라우드 12곡(로드마다 섞임)
-  return shuffledTracks(HANEUM_TRACKS);
+  /* 하네음 모드 = 사운드클라우드 12곡. 라디오 모드면 모두 같은 결정토적 순서,
+     [⏭️ 다음 곡] 으로 내려온 개인 모드면 로드당 1회 섞은 순서 */
+  return radioSync ? radioOrder() : shuffledTracks(REELS_BGM_TRACKS);
 }
-let BGM_TRACKS = getActiveTracks();
-/* 테스트 서버(?test=1 · ?admin=seung)에서는 iTunes 목록을 아예 새로 받지 않는다 —
-   12곡 MP3 로 재생 중인데 fetch 결과가 같은 곡을 다시 걸어 처음으로 되감기는 일을 막는다 */
-(async () => {
-  if (IS_BGM_TEST) return;
-  try {
-    const r = await fetch('https://itunes.apple.com/search?term=Jang+Haneum&country=us&entity=song&limit=50');
-    if (!r.ok) return;
-    const d = await r.json();
-    const list = d.results || [];
-    for (const tr of HANEUM_TRACKS) {
-      if (!tr.match) continue;
-      const found = list.find((it) => (it.trackName || '').toLowerCase() === tr.match && it.previewUrl);
-      if (found && !tr.lockSrc) tr.src = found.previewUrl;
+/* ---------------------------------------------------- 광장 라디오 (모두 같은 곡 · 같은 위치)
+   2026-12-11 "모든 사람이 같은 노래를 듣게 할 수 있었던지."
+   · 12곡 순서는 KST 시(hour) 기반 시드로 결정토적하게 섞는다 — 같은 시간에 접속한
+     모든 기기가 똑같은 순서를 얻고, 매시간 새 순서가 된다(새벽에도 항상 1번 곡이 되지 않게).
+   · (Date.now()/1000) % 총길이 = 지금 플레이리스트 안의 초 → 곡 인덱스 + 곡 내 오프셋.
+     그래서 누가 언제 들어와도 같은 곡의 같은 지점부터 흐른다.
+   · [⏭️ 다음 곡] 을 직접 누른 사람만 개인 모드(radioSync=false)로 내려온다.
+   · 한음시(00:21/12:21) '별자리' 30초는 라디오보다 우선 — startHaneumSiTrack 이 따로 걸고,
+     끝나면 setBgmMode 로 다시 라디오 위치에 맞춘다. */
+const RADIO_TOTAL_SEC = REELS_BGM_TRACKS.reduce((s, t) => s + (t.dur || 0), 0);
+let radioSync = true;
+let radioSeekPending = null;   // 곡을 새로 걸었을 때 loadedmetadata 뒤에 옮길 위치(초)
+let radioErrSkip = 0;          // 이 기기에서 파일이 안 열려 건넌 곡 수 (다음 곡부터 시작)
+const BGM_BAD = new Set();
+
+function radioSeed() {
+  /* KST 'YYYYMMDDHH' 를 정수로 — 모든 기기에서 같은 값이 나온다 */
+  const kst = new Date(Date.now() + 9 * 3600 * 1000);
+  return kst.getUTCFullYear() * 1e6 + (kst.getUTCMonth() + 1) * 1e4 + kst.getUTCDate() * 100 + kst.getUTCHours();
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let radioOrderSeed = 0, radioOrderCache = null;
+function radioOrder() {
+  const seed = radioSeed();
+  if (radioOrderCache && seed === radioOrderSeed) return radioOrderCache;
+  const rnd = mulberry32(seed);
+  const a = REELS_BGM_TRACKS.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  radioOrderSeed = seed; radioOrderCache = a;
+  return a;
+}
+function radioNow(atMs = Date.now()) {
+  const order = radioOrder();
+  const pos = ((atMs / 1000) % RADIO_TOTAL_SEC + RADIO_TOTAL_SEC) % RADIO_TOTAL_SEC;
+  let acc = 0;
+  for (let i = 0; i < order.length; i++) {
+    const d = order[i].dur || 0;
+    if (pos < acc + d) return { order, idx: i, off: pos - acc, pos };
+    acc += d;
+  }
+  return { order, idx: 0, off: 0, pos: 0 };
+}
+function loadStartSrc() {
+  if (bgmMode !== 'haneum') return;
+  const r = radioNow();
+  BGM_TRACKS = r.order;
+  bgmIdx = r.idx;
+  radioSeekPending = r.off;
+}
+function radioApply(forceNext = false, allowPlay = false) {
+  if (!audio || bgmMode !== 'haneum' || !radioSync) return false;
+  const r = radioNow();
+  BGM_TRACKS = r.order;
+  let idx = r.idx, off = r.off;
+  if (radioErrSkip > 0) { idx = (r.idx + radioErrSkip) % r.order.length; off = 0; }
+  else if (forceNext && idx === bgmIdx) { idx = (bgmIdx + 1) % r.order.length; off = 0; }
+  const tr = r.order[idx];
+  if (!tr) return false;
+  bgmIdx = idx;
+  const local = tr.src.replace(/^\.\//, '');
+  const sameSong = !!audio.src && audio.src.indexOf(local) >= 0;
+  if (sameSong) {
+    if (audio.readyState >= 1 && !audio.ended) {
+      /* 같은 곡이면 2초 넘게 어긋났을 때만 다시 맞춘다 (자주 튀지 않게) */
+      if (Math.abs((audio.currentTime || 0) - off) > 2) { try { audio.currentTime = off; } catch (_) {} }
+    } else {
+      radioSeekPending = off;
     }
-    if (audio && !musicOn && audio.paused && BGM_TRACKS[bgmIdx]) { audio.src = BGM_TRACKS[bgmIdx].src; audio.load(); }
-  } catch {}
-})();
+  } else {
+    radioSeekPending = off;
+    audio.src = tr.src;
+    try { audio.load(); } catch (_) {}
+  }
+  if (allowPlay && musicOn && audio.paused) audio.play().catch(() => {});
+  return true;
+}
+
 let bgmIdx = 0;
 const audio = SKIP.has('audio') ? null : (() => { const a = new Audio(); return a; })();
+let BGM_TRACKS = getActiveTracks();
 if (audio) {
-  audio.src = BGM_TRACKS[0].src;
+  if (bgmMode === 'haneum') loadStartSrc();
+  const first = BGM_TRACKS[bgmIdx] || BGM_TRACKS[0];
+  if (first) audio.src = first.src;
   audio.loop = false;
   audio.volume = 0.32;        // 효과음과 겹쳐도 찢어지지 않게 낮게 (화면 녹화 대비)
   audio.preload = 'auto';
+  /* 라디오 위치로 옮기는 작업은 메타데이터가 온 뒤에 한다 (currentTime 은 그 전에 못 씀) */
+  audio.addEventListener('loadedmetadata', () => {
+    if (radioSeekPending == null) return;
+    const off = radioSeekPending; radioSeekPending = null;
+    try { audio.currentTime = off; } catch (_) {}
+  });
+  /* 실제로 소리가 난 곡은 정상 — 오류로 건너뛴 카운트를 푼다 */
+  audio.addEventListener('playing', () => { radioErrSkip = 0; });
   audio.addEventListener('ended', () => {
     if (musicOn) nextBgmTrack(false);
   });
@@ -2720,6 +2807,8 @@ function setMusic(on, isAuto = false) {
   if (!isAuto) tvBgmPaused = false;     // 사람이 직접 소리를 만졌으면 '영상 때문에 멈춤' 상태는 풀린다
   if (!audio) { musicOn = false; world.setMusicPlaying(false); paintSound(); return; }
   if (on && !musicFailed) {
+    /* 광장 라디오 — 켜는 순간 모두가 같은 곡의 같은 지점으로 들어간다 */
+    if (bgmMode === 'haneum' && radioSync && !haneumSiActive) radioApply(false, false);
     audio.play().then(() => {
       pendingAutoMusic = false;
       musicOn = true;
@@ -2754,7 +2843,23 @@ function paintSound() {
   if (ctxMusic) ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
 }
 
-function nextBgmTrack(showToast = true) {
+/* 곡 넘기기 — 기본은 라디오(시계 기준 다음 곡), [⏭️ 다음 곡] 을 직접 누른 사람(manual)만 개인 모드 */
+function nextBgmTrack(showToast = true, manual = false) {
+  if (manual && bgmMode === 'haneum') {
+    /* 개인 모드로 내려온다 — 지금 라디오 순서를 그대로 이어 받아 다음 곡부터 */
+    radioSync = false;
+    radioSeekPending = null;
+    BGM_TRACKS = radioOrder().slice();
+  }
+  if (!manual && bgmMode === 'haneum' && radioSync) {
+    radioApply(true, true);
+    if (showToast) {
+      const t = BGM_TRACKS[bgmIdx];
+      if (t) toast(`🎶 지금 재생 중: ${t.title}`, 2200);
+    }
+    updateBgmSheetUI();
+    return;
+  }
   bgmIdx = (bgmIdx + 1) % BGM_TRACKS.length;
   const tr = BGM_TRACKS[bgmIdx];
   if (audio && tr) {
@@ -2768,14 +2873,15 @@ function nextBgmTrack(showToast = true) {
     }
   }
   if (showToast && tr) toast(`🎶 지금 재생 중: ${tr.title}`, 2200);
+  updateBgmSheetUI();
 }
 
 function toggleMusic() { if (!musicOn) musicFailed = false; setMusic(!musicOn); }
-/* 테스트 서버에서는 시트의 모드 버튼 문구도 12곡 목록으로 바꿔 둔다 (본섭은 index.html 그대로) */
-if (IS_BGM_TEST) {
+/* 시트의 모드 버튼 문구를 실제 목록 길이로 (본섭·테스트 모두 12곡) */
+{
   const bh = document.getElementById('bgm-mode-haneum');
   if (bh) bh.textContent = `🎤 한음이 노래 (${REELS_BGM_TRACKS.length}곡 무한 반복)`;
-  document.documentElement.setAttribute('data-bgm-test', '1');
+  if (IS_BGM_TEST) document.documentElement.setAttribute('data-bgm-test', '1');
 }
 /* 검증용 — 콘솔·자동 테스트에서 현재 BGM 목록/재생 상태를 확인한다 */
 window.__wcBgm = {
@@ -2784,9 +2890,18 @@ window.__wcBgm = {
   tracks: () => BGM_TRACKS.map((t) => t.title),
   count: () => BGM_TRACKS.length,
   /* 검증용 — 섞이기 전 원래 목록(설정 파일 순서) */
-  sourceTracks: () => (IS_BGM_TEST ? REELS_BGM_TRACKS : HANEUM_TRACKS).map((t) => t.title),
+  sourceTracks: () => REELS_BGM_TRACKS.map((t) => t.title),
+  /* 검증용 — 광장 라디오 상태 (모두 같은 시계를 본다) */
+  radio: () => {
+    const r = radioNow();
+    return {
+      sync: radioSync, seed: radioSeed(), totalSec: +RADIO_TOTAL_SEC.toFixed(2),
+      pos: +r.pos.toFixed(2), idx: r.idx, off: +r.off.toFixed(2),
+      order: r.order.map((t) => t.title), playingIdx: bgmIdx,
+    };
+  },
   state: () => ({
-    isTest: IS_BGM_TEST, mode: bgmMode, idx: bgmIdx, musicOn,
+    isTest: IS_BGM_TEST, mode: bgmMode, idx: bgmIdx, musicOn, radioSync,
     title: (BGM_TRACKS[bgmIdx] || {}).title || null,
     want: (BGM_TRACKS[bgmIdx] || {}).src || null,
     src: audio ? String(audio.src).split('/').slice(-2).join('/') : null,
@@ -2800,6 +2915,12 @@ function updateBgmSheetUI() {
   const nowEl = document.getElementById('bgm-now');
   const cur = BGM_TRACKS[bgmIdx] || BGM_TRACKS[0];
   if (nowEl) nowEl.textContent = `지금 재생 중: ${cur ? cur.title : '—'}`;
+  const syncEl = document.getElementById('bgm-sync');
+  if (syncEl) {
+    syncEl.textContent = bgmMode === 'carol'
+      ? '🎄 캐롤은 내 기기에서만 재생돼요'
+      : (radioSync ? '🎧 광장 라디오 — 지금 모두 같은 곡의 같은 지점을 듣고 있어요' : '🎵 개인 재생 — 내 순서대로 (광장 라디오에서 내려옴)');
+  }
   ['haneum', 'carol'].forEach((m) => {
     const b = document.getElementById(`bgm-mode-${m}`);
     if (b) b.className = m === bgmMode ? 'btn pri' : 'btn sec';
@@ -2808,15 +2929,22 @@ function updateBgmSheetUI() {
 function setBgmMode(mode, silent = false) {
   bgmMode = mode;
   localStorage.setItem('wc_bgm_mode', mode);
-  BGM_TRACKS = getActiveTracks();
-  bgmIdx = 0;
-  if (audio && BGM_TRACKS[0]) {
-    audio.src = BGM_TRACKS[0].src;
+  if (mode === 'haneum' && radioSync) {
+    /* 라디오로 돌아오면 모두와 같은 곡·같은 지점에 맞춘다 */
+    BGM_TRACKS = radioOrder();
+    radioApply(false, false);
+  } else {
+    BGM_TRACKS = getActiveTracks();
+    bgmIdx = 0;
+    if (audio && BGM_TRACKS[0]) {
+      audio.src = BGM_TRACKS[0].src;
+    }
   }
   setMusic(true);
   updateBgmSheetUI();
   const label = mode === 'carol' ? '🎄 겨울 캐롤만' : '🎤 한음이 노래만';
-  if (!silent) toast(`${label}: ${BGM_TRACKS[0].title}`, 2200);
+  const cur = BGM_TRACKS[bgmIdx] || BGM_TRACKS[0];
+  if (!silent) toast(`${label}: ${cur ? cur.title : '—'}`, 2200);
 }
 function onGramophoneTap() {
   updateBgmSheetUI();
@@ -2828,15 +2956,26 @@ document.getElementById('bgm-mode-haneum')?.addEventListener('click', () => setB
 document.getElementById('bgm-mode-carol')?.addEventListener('click', () => setBgmMode('carol'));
 document.getElementById('bgm-next-btn')?.addEventListener('click', () => {
   if (!musicOn) setMusic(true);
-  nextBgmTrack(true);
+  nextBgmTrack(true, true);       // 직접 누른 사람만 개인 모드로
   updateBgmSheetUI();
 });
 
 btnSound.addEventListener('click', (e) => { e.stopPropagation(); toggleMusic(); });
 if (ctxMusic) ctxMusic.addEventListener('click', (e) => { e.stopPropagation(); onGramophoneTap(); });
 if (audio) {
-  audio.addEventListener('error', () => { if (musicOn) setTimeout(() => nextBgmTrack(false), 300); });
+  audio.addEventListener('error', () => {
+    if (!musicOn) return;
+    /* 광장 라디오: 이 기기에서 파일이 안 열리면 다음 곡으로 건너뛴다 (playing 이면 카운트 해제) */
+    if (bgmMode === 'haneum' && radioSync) radioErrSkip = Math.min(radioErrSkip + 1, BGM_TRACKS.length - 1);
+    setTimeout(() => nextBgmTrack(false), 300);
+  });
   setInterval(() => { if (musicOn && audio.ended) nextBgmTrack(false); }, 1500);
+  /* 광장 라디오 어긋남 보정 — 소리가 나고 있을 때만 20초마다 2초 넘는 차이를 당긴다 */
+  setInterval(() => {
+    if (bgmMode !== 'haneum' || !radioSync || !musicOn) return;
+    if (haneumSiActive || tvBgmPaused || audio.paused || audio.ended) return;
+    radioApply(false, false);
+  }, 20000);
 }
 
 /* ------------------------------------------------------------------ 공유 저장소 */
@@ -9392,6 +9531,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   function startHaneumSiTrack() {
     const tr = haneumSiTrack();
     if (!audio || !tr || !tr.src) return false;
+    radioSeekPending = null;   // 라디오 위치로 옮기던 대기값은 별자리 30초에는 쓰지 않는다
     try {
       /* 외부 URL 이 아니라 로컬 assets/bgm_constellation.m4a — 로드 지연 없이 바로 튼다 */
       if (!audio.src || audio.src.indexOf(tr.src) < 0) { audio.src = tr.src; try { audio.load(); } catch (_) {} }
