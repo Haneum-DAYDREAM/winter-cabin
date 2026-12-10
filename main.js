@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lk';
+} from './world.js?v=20261208ll';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lk';
+} from './characters.js?v=20261208ll';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -3366,6 +3366,7 @@ function ensureProfileUi() {
 .pf-row .pf-sb { font-size:10.5px; color:#9dc2df; margin-top:1px; }
 .pf-row .pf-num { margin-left:auto; font-size:16px; font-weight:900; color:#ffd782; }
 .pf-row .pf-num small { font-size:10px; color:#9dc2df; font-weight:600; margin-left:2px; }
+#pf-card .who-members, #pf-card .who-members-title, #pf-card .who-card .sheet-head { display:none !important; }
 #pf-note { margin-top:12px; font-size:10.5px; color:#7fa3bf; text-align:center; line-height:1.5; }
 `;
     document.head.appendChild(st);
@@ -4231,8 +4232,8 @@ function paintWho() {
     <div class="row-picks wrap" id="hat-row">
       ${HAT_TYPES.map((h, i) => `<button type="button" class="chip-pick ${i === myStyleState.hat ? 'on' : ''}" data-hat="${i}">${species === 'deer' ? HAT_NAMES_DEER[h] : HAT_NAMES[h]}</button>`).join('')}
     </div>
-    <div class="pick-label">지금 함께 꾸미는 밤비즈 <em id="who-count">1</em></div>
-    <div class="who-list" id="who-list2"></div>
+    <div class="pick-label who-members-title">지금 함께 꾸미는 밤비즈 <em id="who-count">1</em></div>
+    <div class="who-list who-members" id="who-list2"></div>
   `;
   whoBody.querySelector('#who-shuffle').addEventListener('click', () => {
     myStyleState = randomStyle(myStyleState.species);
@@ -8125,7 +8126,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208lk', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208ll', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
