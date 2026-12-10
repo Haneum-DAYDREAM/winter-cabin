@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208mh';
+} from './world.js?v=20261208mi';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208mh';
+} from './characters.js?v=20261208mi';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -93,7 +93,7 @@ const TV_CHANNELS = [
     n: 4,
     title: 'WANNA · 뮤직뱅크',
     sub: 'KBS 뮤직뱅크 무대 · 3:00',
-    src: 'assets/tv_ch04.mp4?v=20261208mh',   // 고화질로 갈아 끼운 파일 — 캐시에 옛 저화질이 남지 않게 버전을 붙인다
+    src: 'assets/tv_ch04.mp4?v=20261208mh',   // 영상 파일 자체는 mh 때 그대로 — 코드 버전(mi)만 올리고 다시 44MB를 받지 않게 둔다
     poster: 'assets/tv_ch04_poster.jpg',
   },
   {
@@ -5652,7 +5652,7 @@ function paintVoteSheet() {
       + `<b style="flex:0 0 44px;">${VOTE_LABEL[key]}</b>`
       + `<span style="flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;">`
       + `<i style="display:block;height:100%;width:${pct}%;background:${VOTE_COLOR[key]};"></i></span>`
-      + `<span style="flex:0 0 auto;font-size:13px;opacity:.9;">${n}표</span>`
+      + `<span style="flex:0 0 auto;font-size:13px;opacity:.9;">${n}표 <span style="opacity:.8;">(${pct}%)</span></span>`
       + (picked ? '<span style="flex:0 0 auto;">🌟</span>' : '');
     row.addEventListener('click', () => castHairVote(key));
     if (row.tagName !== 'BUTTON') {

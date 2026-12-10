@@ -4481,9 +4481,12 @@ function createSticker(data) {
       c.fillText('마음에 드는 머리색에 스티커 1개씩!  ·  한 사람에 한 표', 1024, 186);
 
       const colW = 1996 / 5, x0 = 26;
+      /* 전체 표수 — 칸마다 '몇 표 · 몇 %'를 함께 적는다 (2026-12-11 윤승 님 지시) */
+      const totalVotes = VOTE_OPTS.reduce((a, op) => a + (counts && counts[op.key] ? counts[op.key] : 0), 0);
       VOTE_OPTS.forEach((op, i) => {
         const cx = x0 + colW * (i + 0.5);
         const n = counts && counts[op.key] ? counts[op.key] : 0;
+        const pct = totalVotes ? Math.round((n / totalVotes) * 100) : 0;
         if (i > 0) {
           c.strokeStyle = 'rgba(63,38,20,0.55)'; c.lineWidth = 6;
           c.beginPath(); c.moveTo(x0 + colW * i, 232); c.lineTo(x0 + colW * i, 968); c.stroke();
@@ -4497,9 +4500,16 @@ function createSticker(data) {
         c.textAlign = 'left';
         c.fillText(op.label, cx - 34, 308);
         c.textAlign = 'center';
-        c.font = 'bold 52px Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+        /* '15표 (41%)' — 칸 폭(399px)을 넘으면 폰트를 단계적으로 줄여 겹침을 막는다 */
+        const voteLine = `${n}표 (${pct}%)`;
+        let voteFs = 46;
+        c.font = `bold ${voteFs}px Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+        while (voteFs > 26 && c.measureText(voteLine).width > colW - 36) {
+          voteFs -= 2;
+          c.font = `bold ${voteFs}px Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+        }
         c.fillStyle = '#ffd98a';
-        c.fillText(`${n}표`, cx, 392);
+        c.fillText(voteLine, cx, 392);
       });
       /* 각 칸 하단의 대표 사진 카드 */
       if (SHOW_PHOTOS) drawPhotoCards(c, x0, colW);
