@@ -5223,8 +5223,8 @@ function createSticker(data) {
         back.rotation.x = -0.11;
         back.castShadow = true; back.receiveShadow = true;
         seg.add(back);
-        /* 등받이 윗 레일 — 가로로 누운 원기둥이라 조각 이음매가 드러나지 않는다 */
-        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, segW, 12), bodyMat);
+        /* 등받이 윗 레일 — 가로로 누운 나무 원기둥이라 조각 이음매가 드러나지 않는다 */
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, segW + 0.02, 12), legMat);
         rail.rotation.z = Math.PI / 2;
         rail.position.set(0, 0.885, -0.44);
         rail.castShadow = true;
@@ -5234,10 +5234,9 @@ function createSticker(data) {
         snowBack.position.set(0, 0.985, -0.44);
         snowBack.rotation.x = -0.11;
         seg.add(snowBack);
-        /* 발밑 눈더미 */
-        const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), matSnowFlat);
-        mound.position.set(0, -0.03, 0.05);
-        mound.scale.set(segW * 0.58, 0.12, SNOW_D * 0.64);
+        /* 발밑 눈더미 — 조각을 이어 붙여 줄 전체가 한 줄의 눈더미가 되게 */
+        const mound = new THREE.Mesh(new THREE.BoxGeometry(segW + 0.04, 0.12, SNOW_D * 0.96), matSnowFlat);
+        mound.position.set(0, -0.01, 0.05);
         mound.receiveShadow = true;
         seg.add(mound);
 
@@ -5307,12 +5306,13 @@ function createSticker(data) {
         arm.add(snowArm);
         /* 접어 둔 담요 — 한쪽 끝 팔걸이에만 */
         if (side < 0) {
-          const throwA = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.30, 0.54), throwMat);
-          throwA.position.set(-0.04, 0.98, 0.0);
+          /* 팔걸이에 걸쳐 접어 둔 담요 — 좌판 높이에 앉힌다 */
+          const throwA = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.26, 0.58), throwMat);
+          throwA.position.set(0.02, 0.70, 0.0);
           throwA.castShadow = true;
           arm.add(throwA);
-          const throwB = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.58), throwMat);
-          throwB.position.set(-0.04, 1.145, 0.0);
+          const throwB = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.62), throwMat);
+          throwB.position.set(0.02, 0.86, 0.0);
           arm.add(throwB);
         }
       }

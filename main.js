@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208mr';
+} from './world.js?v=20261208ms';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208mr';
+} from './characters.js?v=20261208ms';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -2713,7 +2713,7 @@ function getActiveTracks() {
      끝나면 setBgmMode 로 다시 라디오 위치에 맞춘다. */
 const RADIO_TOTAL_SEC = REELS_BGM_TRACKS.reduce((s, t) => s + (t.dur || 0), 0);
 let radioSync = true;
-let radioSeekPending = null;   // 곡을 새로 걸었을 때 loadedmetadata 뒤에 옮길 위치(초)
+let radioSeekPending = false;  // 곡을 새로 걸었을 때 메타데이터가 오면 라디오 위치로 옮긴다 (위치는 그때 다시 계산)
 let radioErrSkip = 0;          // 이 기기에서 파일이 안 열려 건넌 곡 수 (다음 곡부터 시작)
 const BGM_BAD = new Set();
 
@@ -2759,7 +2759,19 @@ function loadStartSrc() {
   const r = radioNow();
   BGM_TRACKS = r.order;
   bgmIdx = r.idx;
-  radioSeekPending = r.off;
+  radioSeekPending = true;
+}
+/* 지금 이 순간의 라디오 위치로 맞춘다 — 곡이 바뀌었으면 그 곡을 새로 건다.
+   (로드가 늦어 처음 계산한 off 가 낡는 문제를 막으려고 옮기는 시점에 다시 계산한다) */
+function radioSeekNow() {
+  if (!audio || bgmMode !== 'haneum' || !radioSync) return;
+  const r = radioNow();
+  if (r.idx !== bgmIdx) { radioApply(false, false); return; }
+  if (audio.readyState >= 1) {
+    try { audio.currentTime = r.off; } catch (_) {}
+  } else {
+    radioSeekPending = true;
+  }
 }
 function radioApply(forceNext = false, allowPlay = false) {
   if (!audio || bgmMode !== 'haneum' || !radioSync) return false;
@@ -2778,10 +2790,10 @@ function radioApply(forceNext = false, allowPlay = false) {
       /* 같은 곡이면 2초 넘게 어긋났을 때만 다시 맞춘다 (자주 튀지 않게) */
       if (Math.abs((audio.currentTime || 0) - off) > 2) { try { audio.currentTime = off; } catch (_) {} }
     } else {
-      radioSeekPending = off;
+      radioSeekPending = true;
     }
   } else {
-    radioSeekPending = off;
+    radioSeekPending = true;
     audio.src = tr.src;
     try { audio.load(); } catch (_) {}
   }
@@ -2801,9 +2813,9 @@ if (audio) {
   audio.preload = 'auto';
   /* 라디오 위치로 옮기는 작업은 메타데이터가 온 뒤에 한다 (currentTime 은 그 전에 못 씀) */
   audio.addEventListener('loadedmetadata', () => {
-    if (radioSeekPending == null) return;
-    const off = radioSeekPending; radioSeekPending = null;
-    try { audio.currentTime = off; } catch (_) {}
+    if (!radioSeekPending) return;
+    radioSeekPending = false;
+    radioSeekNow();          // 지금 시각의 라디오 위치로 (로드 지연만큼 앞당겨서)
   });
   /* 실제로 소리가 난 곡은 정상 — 오류로 건너뛴 카운트를 푼다 */
   audio.addEventListener('playing', () => { radioErrSkip = 0; });
@@ -2871,7 +2883,7 @@ function nextBgmTrack(showToast = true, manual = false) {
   if (manual && bgmMode === 'haneum') {
     /* 개인 모드로 내려온다 — 지금 라디오 순서를 그대로 이어 받아 다음 곡부터 */
     radioSync = false;
-    radioSeekPending = null;
+    radioSeekPending = false;
     BGM_TRACKS = radioOrder().slice();
   }
   if (!manual && bgmMode === 'haneum' && radioSync) {
@@ -9554,7 +9566,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   function startHaneumSiTrack() {
     const tr = haneumSiTrack();
     if (!audio || !tr || !tr.src) return false;
-    radioSeekPending = null;   // 라디오 위치로 옮기던 대기값은 별자리 30초에는 쓰지 않는다
+    radioSeekPending = false;  // 라디오 위치로 옮기던 대기값은 별자리 30초에는 쓰지 않는다
     try {
       /* 외부 URL 이 아니라 로컬 assets/bgm_constellation.m4a — 로드 지연 없이 바로 튼다 */
       if (!audio.src || audio.src.indexOf(tr.src) < 0) { audio.src = tr.src; try { audio.load(); } catch (_) {} }
