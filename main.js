@@ -4262,7 +4262,7 @@ function stopPianoRoomEffect() {
 /* ---------------------------------------------- 한음이 머리색 취향 투표판 */
 const VOTE_LS = 'haneum_hair_vote_v1';
 const VOTE_KEYS = ['blonde', 'silver', 'brown', 'black', 'pink'];
-const VOTE_LABEL = { blonde: '금발', silver: '은발', brown: '갈발', black: '흑발', pink: '핑머' };
+const VOTE_LABEL = { blonde: '금발', silver: '은발', brown: '갈발', black: '흑발', pink: '핑크' };
 const VOTE_COLOR = { blonde: '#f2c85a', silver: '#cfd8ea', brown: '#8a5a34', black: '#2b2530', pink: '#ff8fc0' };
 let voteServerMap = {};      // 서버에 남아 있는 투표 (ownerId -> key)
 let voteCounts = {};         // key -> 득표수

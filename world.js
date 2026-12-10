@@ -31,7 +31,7 @@ const FLATS = [
   { x: -2, z: -32, r: 12.5, y: 0.05 },
   { x: 34, z: 24, r: 13.0, y: 0.05 },
   { x: 10, z: 35, r: 12, y: 0.02 },
-  { x: -18, z: 24, r: 10, y: 0.02 },
+  { x: -7, z: 28, r: 10, y: 0.02 },
 ];
 
 export function groundHeight(x, z) {
@@ -4155,13 +4155,14 @@ function createSticker(data) {
     world.fires.push(new THREE.Vector3(CX, cy, CZ));
   }
 
-  /* ---------------------------------------------------- 한음이 머리색 취향 투표판 (-18, 24) */
+  /* ---------------------------------------------------- 한음이 머리색 취향 투표판 (-7, 28) */
   {
-    const VX = -18, VZ = 24;
+    const VX = -7, VZ = 28;
     const vy = groundHeight(VX, VZ);
     const boardGrp = new THREE.Group();
     boardGrp.position.set(VX, vy, VZ);
-    const yaw = Math.atan2(0 - VX, 12.5 - VZ);   // 광장·시작 지점 쪽을 바라본다
+    // 광장(0,-4)에서 캠프파이어(10,35)로 걷는 길목(4,22)을 바라본다 — 양쪽에서 판 앞면이 보인다
+    const yaw = Math.atan2(4 - VX, 22 - VZ);
     boardGrp.rotation.y = yaw;
     scene.add(boardGrp);
 
@@ -4170,7 +4171,7 @@ function createSticker(data) {
       { key: 'silver', label: '은발', color: '#cfd8ea' },
       { key: 'brown', label: '갈발', color: '#8a5a34' },
       { key: 'black', label: '흑발', color: '#2b2530' },
-      { key: 'pink', label: '핑머', color: '#ff8fc0' },
+      { key: 'pink', label: '핑크', color: '#ff8fc0' },
     ];
 
     const BOARD_W = 11.8, BOARD_H = 5.8, BOARD_CY = 4.35;
