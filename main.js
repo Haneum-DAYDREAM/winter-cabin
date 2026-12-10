@@ -6186,7 +6186,7 @@ function openTvSheet() {
 }
 function closeTvSheet() {
   tvSheetOpen = false;
-  tvSeeking = false;
+  tkSeeking = false;      // 드래그 중에 닫혀도 다음에 열 때 이어지지 않게
   tvSeekStart();         // 재생바 갱신 루프 정지
   if (tkModalEl) tkModalEl.style.display = 'none';
   updateContextUI();
