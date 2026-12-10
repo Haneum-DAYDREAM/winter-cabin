@@ -4861,7 +4861,7 @@ function createSticker(data) {
         c.textAlign = 'left'; c.textBaseline = 'middle';
         c.fillStyle = '#ffffff';
         const titleMaxW = tileW - 32 - (playR * 2 + 26);
-        const ts = fitFont(c, String(v.title || ''), titleMaxW, 700, 28, 15);
+        fitFont(c, String(v.title || ''), titleMaxW, 700, 28, 15);
         c.fillText(String(v.title || ''), cx + 16, playY + 1);
 
         /* 9) 빨간 재생 아이콘 — 하단 바 오른쪽 끝 */

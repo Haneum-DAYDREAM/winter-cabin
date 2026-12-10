@@ -8217,6 +8217,12 @@ window.__WT = {
   tvDockSnap: () => tkDockSnapToBoard(),
   tvDockDrag: (dx, dy) => tkDockSetFromUser(tkDock.left + dx, tkDock.top + dy, tkDock.w),
   tvDockResize: (w) => tkDockSetFromUser(tkDock.left, tkDock.top, w),
+  /* 두 손가락 핀치와 같은 계산 경로(거리 비율 → 16:9 폭 → 화면 안 클램프) */
+  tvDockPinch: (ratio) => {
+    const w = tkDock.w * (Number(ratio) || 1);
+    tkDockSetFromUser(tkDock.left + tkDock.w / 2 - w / 2, tkDock.top, w);
+    return tkDock.w;
+  },
   giftNoticeState: () => ({ open: giftNoticeOpen, dismissed: giftNoticeDismissed(), event: GIFT_EVENT }),
   eatMarshmallow, eat, pickOrnamentAt,
   screenOf(obj) {
