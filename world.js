@@ -916,7 +916,68 @@ export function buildSnowman(opt = {}) {
   tail.rotation.z = 0.16;
   tail.rotation.x = -0.1;
 
-  out.userData.snowman = { species: sp, headY: HEAD_Y, scale: s };
+  /* ---------- 황금 눈사람 (정각 선물찾기 당첨 버프) ----------
+     눈 질감 머티리얼만 금빛으로 갈아 끼우고, 몸 둘레에 반짝이 스프라이트를 몇 개 띄운다.
+     조약돌 눈·코·목도리는 그대로 두어 눈사람 실루엣이 유지된다. */
+  if (opt.gold) {
+    const goldA = ornGeoMat('goldSnowA', () => new THREE.MeshStandardMaterial({
+      color: 0xffd45e, roughness: 0.24, metalness: 0.86,
+      emissive: new THREE.Color(0xffb020), emissiveIntensity: 0.38,
+    }));
+    const goldB = ornGeoMat('goldSnowB', () => new THREE.MeshStandardMaterial({
+      color: 0xffc23f, roughness: 0.3, metalness: 0.9,
+      emissive: new THREE.Color(0xd98a00), emissiveIntensity: 0.32,
+    }));
+    const goldDrift = ornGeoMat('goldSnowDrift', () => new THREE.MeshStandardMaterial({
+      color: 0xf7d98a, roughness: 0.5, metalness: 0.55,
+      emissive: new THREE.Color(0x8a5c00), emissiveIntensity: 0.22,
+    }));
+    out.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      if (o.material === M.snow || o.material === M.snowBright) o.material = goldA;
+      else if (o.material === M.snowCool) o.material = goldB;
+      else if (o === drift) o.material = goldDrift;
+    });
+
+    const sparkTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const g2 = c.getContext('2d');
+      const gr = g2.createRadialGradient(32, 32, 0, 32, 32, 30);
+      gr.addColorStop(0, 'rgba(255,255,255,1)');
+      gr.addColorStop(0.32, 'rgba(255,238,180,.9)');
+      gr.addColorStop(1, 'rgba(255,200,90,0)');
+      g2.fillStyle = gr;
+      g2.beginPath(); g2.arc(32, 32, 30, 0, Math.PI * 2); g2.fill();
+      g2.strokeStyle = 'rgba(255,252,230,.95)';
+      g2.lineWidth = 2.4;
+      g2.beginPath();
+      g2.moveTo(32, 6); g2.lineTo(32, 58); g2.moveTo(6, 32); g2.lineTo(58, 32);
+      g2.stroke();
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+    const sparks = [];
+    const spots = [
+      [0.42, 1.02, 0.34], [-0.44, 0.86, 0.22], [0.38, 1.52, 0.16],
+      [-0.34, 1.44, -0.24], [0.12, 1.82, 0.30], [-0.16, 0.55, -0.40], [0.30, 0.34, -0.36],
+    ];
+    for (const [sx2, sy2, sz2] of spots) {
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: sparkTex, color: 0xfff2c8, transparent: true, opacity: 0.85,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      spr.position.set(sx2, sy2, sz2);
+      const sc = 0.16 + Math.random() * 0.12;
+      spr.scale.set(sc, sc, 1);
+      g.add(spr);
+      sparks.push({ spr, base: sc, phase: Math.random() * Math.PI * 2 });
+    }
+    out.userData.goldSparkles = sparks;
+  }
+
+  out.userData.snowman = { species: sp, headY: HEAD_Y, scale: s, gold: !!opt.gold };
   void knot;
   return out;
 }
@@ -990,6 +1051,7 @@ export function buildWorld(scene, renderer, opts = {}) {
     interactives: {},
     snowmen: [],
     ducks: [],
+    giftBoxes: [],
     colliders: [],
     fireLight: null,
     cabinLight: null,
@@ -2077,6 +2139,114 @@ function createSticker(data) {
     rec.melting = 0;
     return true;
   };
+
+  /* ------------------------------- 하늘색 선물상자 (정각 선물찾기 · 관리자 테스트 모드)
+     스카이블루 상자 + 흰 리본 + 뚜껑 위 리본 매듭. 둘레에 은은한 하늘색 빛을 띄워
+     지나가다 발견할 수 있게 하고, 살짝 떠서 반짝인다. */
+  {
+    const giftBoxMat = new THREE.MeshStandardMaterial({
+      color: 0x7fd4ff, roughness: 0.38, metalness: 0.18,
+      emissive: new THREE.Color(0x2b7fb8), emissiveIntensity: 0.34,
+    });
+    const giftLidMat = new THREE.MeshStandardMaterial({
+      color: 0xbfeaff, roughness: 0.34, metalness: 0.2,
+      emissive: new THREE.Color(0x3d93c9), emissiveIntensity: 0.36,
+    });
+    const giftRibbonMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.3, metalness: 0.25,
+      emissive: new THREE.Color(0x9fd3ff), emissiveIntensity: 0.25,
+    });
+    const BOX = 0.62, LID_H = 0.15;
+
+    const buildGiftBox = (rot) => {
+      const grp = new THREE.Group();
+      grp.rotation.y = rot || 0;
+
+      const base = new THREE.Mesh(C_GEO.box(BOX, BOX, BOX), giftBoxMat);
+      base.position.y = BOX / 2 + 0.04;
+      base.castShadow = false;
+      base.receiveShadow = false;
+      grp.add(base);
+
+      const lid = new THREE.Mesh(C_GEO.box(BOX + 0.08, LID_H, BOX + 0.08), giftLidMat);
+      lid.position.y = BOX + 0.04 + LID_H / 2 - 0.02;
+      grp.add(lid);
+
+      // 상자 둘레를 감는 리본 두 줄
+      const bandV = new THREE.Mesh(C_GEO.box(0.12, BOX + 0.02, BOX + 0.04), giftRibbonMat);
+      bandV.position.y = BOX / 2 + 0.04;
+      grp.add(bandV);
+      const bandH = new THREE.Mesh(C_GEO.box(BOX + 0.04, BOX + 0.02, 0.12), giftRibbonMat);
+      bandH.position.y = BOX / 2 + 0.04;
+      grp.add(bandH);
+
+      // 뚜껑 위 리본 매듭 (고리 두 개 + 가운데 매듭)
+      const bowY = BOX + 0.04 + LID_H - 0.01;
+      for (const sx of [-1, 1]) {
+        const loop = new THREE.Mesh(C_GEO.torus(0.13, 0.038, 8, 18), giftRibbonMat);
+        loop.position.set(sx * 0.11, bowY + 0.09, 0);
+        loop.rotation.y = Math.PI / 2;
+        loop.rotation.z = sx * 0.5;
+        grp.add(loop);
+      }
+      const knot2 = new THREE.Mesh(C_GEO.sphere(0.062, 10, 8), giftLidMat);
+      knot2.position.set(0, bowY + 0.08, 0);
+      grp.add(knot2);
+
+      // 눈을 살짝 얹은 느낌 (뚜껑 위 얇은 눈)
+      const snowCap = new THREE.Mesh(C_GEO.sphere(0.34, 12, 8), new THREE.MeshStandardMaterial({
+        color: 0xf2f9ff, roughness: 0.85, metalness: 0.02,
+      }));
+      snowCap.position.set(0, BOX + 0.12, 0);
+      snowCap.scale.set(1, 0.14, 1);
+      grp.add(snowCap);
+
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: 0x8fdcff, transparent: true, opacity: 0.42,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      glow.position.y = 0.5;
+      glow.scale.set(2.4, 2.4, 1);
+      grp.add(glow);
+
+      return { grp, glow };
+    };
+
+    world.addGiftBox = (opt = {}) => {
+      const x = Number(opt.x) || 0;
+      const z = Number(opt.z) || 0;
+      const y = groundHeight(x, z);
+      const { grp, glow } = buildGiftBox(opt.rot || 0);
+      grp.position.set(x, y + 0.02, z);
+      grp.userData.giftIdx = Number(opt.idx) || 0;
+      scene.add(grp);
+      const rec = {
+        idx: Number(opt.idx) || 0,
+        group: grp,
+        glow,
+        baseY: y + 0.02,
+        rot: opt.rot || 0,
+        phase: Math.random() * Math.PI * 2,
+        taken: false,
+        pop: 0,
+        dead: false,
+      };
+      world.giftBoxes.push(rec);
+      return rec;
+    };
+
+    world.collectGiftBox = (rec) => {
+      if (!rec || rec.taken) return false;
+      rec.taken = true;
+      rec.pop = 0;
+      return true;
+    };
+
+    world.clearGiftBoxes = () => {
+      for (const b of world.giftBoxes) scene.remove(b.group);
+      world.giftBoxes = [];
+    };
+  }
 
   {
     const fill = new THREE.DirectionalLight(0xa9c8ef, 0.5);
@@ -4939,8 +5109,36 @@ function createSticker(data) {
         s.group.rotation.z *= 0.9;
         s.group.rotation.y = s.homeRot + Math.sin(t * 0.7 + s.phase) * 0.05;
       }
+      const gs = s.group.userData && s.group.userData.goldSparkles;
+      if (gs) {
+        for (const sp of gs) {
+          const k = 0.72 + Math.sin(t * 2.6 + sp.phase) * 0.28;
+          sp.spr.material.opacity = 0.35 + 0.55 * Math.max(0, k);
+          const sc = sp.base * (0.85 + 0.35 * k);
+          sp.spr.scale.set(sc, sc, 1);
+        }
+      }
     });
     if (world.snowmen.some((s) => s.dead)) world.snowmen = world.snowmen.filter((s) => !s.dead);
+    // 하늘색 선물상자 (정각 선물찾기)
+    if (world.giftBoxes && world.giftBoxes.length) {
+      world.giftBoxes.forEach((b) => {
+        if (b.taken) {
+          b.pop = Math.min(1.4, b.pop + dt * 3.0);
+          const k = Math.max(0.001, 1 - b.pop);
+          b.group.scale.setScalar(k);
+          b.group.position.y = b.baseY + b.pop * 1.0;
+          b.group.rotation.y += dt * 9;
+          if (b.glow) b.glow.material.opacity = Math.max(0, 0.5 * k);
+          if (b.pop >= 1.2) { scene.remove(b.group); b.dead = true; }
+          return;
+        }
+        b.group.position.y = b.baseY + 0.05 + Math.sin(t * 1.7 + b.phase) * 0.055;
+        b.group.rotation.y = b.rot + Math.sin(t * 0.8 + b.phase) * 0.13;
+        if (b.glow) b.glow.material.opacity = 0.3 + Math.sin(t * 2.1 + b.phase) * 0.13;
+      });
+      if (world.giftBoxes.some((b) => b.dead)) world.giftBoxes = world.giftBoxes.filter((b) => !b.dead);
+    }
     // 눈오리
     world.ducks.forEach((d) => {
       if (d.melting != null) {

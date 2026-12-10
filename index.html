@@ -183,6 +183,15 @@
   .ctx .emo{ font-size:17px; }
   .ctx:active{ transform:scale(.95); }
   .ctx.show{ display:flex; animation:popIn .2s cubic-bezier(.2,1.4,.5,1); }
+  /* 정각 선물찾기 — 하늘색 상자 근처에서만 나타나는 '찾았다!' 버튼 (관리자 테스트 모드) */
+  .giftctx{
+    background:linear-gradient(180deg,#5cc6f5,#2f92c9 62%,#1f6f9e);
+    border:1px solid #bfeaff; color:#f2fdff;
+    box-shadow:0 10px 24px rgba(0,0,0,.42), 0 0 0 3px rgba(140,220,255,.18), inset 0 1px 0 rgba(235,250,255,.55);
+    font-size:14.5px; font-weight:800; padding:10px 18px 11px 13px;
+  }
+  .giftctx .emo{ font-size:18px; }
+  .giftctx.show{ display:flex; }
   @keyframes popIn{ from{ transform:translateY(8px) scale(.92); opacity:0 } to{ transform:none; opacity:1 } }
 
   .treebtn{
@@ -993,6 +1002,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn{ touch-action:none; -webkit-user
     <button class="ctx" id="ctx-cabin"><span class="emo">🚪</span><span class="lbl">들어가기</span></button>
     <button class="ctx" id="ctx-vote"><span class="emo">🗳️</span><span class="lbl">머리색 투표</span></button>
     <button class="ctx" id="ctx-tiktok"><span class="emo">📺</span><span class="lbl">틱톡 보기</span></button>
+    <button class="ctx giftctx" id="ctx-gift"><span class="emo">🎁</span><span class="lbl">찾았다!</span></button>
     <button class="ctx" id="ctx-sign"><span class="emo">📜</span><span class="lbl">트리 편지함</span></button>
     <button class="ctx" id="ctx-music"><span class="emo">🎵</span><span class="lbl">축음기 켜기</span></button>
     <button id="dismount-btn" class="dismountbtn" aria-label="썰매에서 내리기"><span class="emo">🛷</span>내리기</button>
@@ -1238,7 +1248,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn{ touch-action:none; -webkit-user
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208lf" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208lg" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

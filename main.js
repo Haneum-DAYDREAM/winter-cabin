@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lf';
+} from './world.js?v=20261208lg';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lf';
+} from './characters.js?v=20261208lg';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -133,6 +133,10 @@ const isAdminUser = (() => {
 const IS_ADMIN = (() => {
   try { return new URLSearchParams(location.search).get('admin') === 'seung'; } catch { return false; }
 })();
+/* 정각 선물찾기(하늘색 상자 5개 · 선착순 3명 · 10분 황금 버프)의 단일 스위치.
+   지금은 관리자 테스트 URL(?admin=seung)에서만 동작한다 — 일반 링크에서는 상자·HUD·공지가 하나도 보이지 않는다.
+   본섭에 공개할 때는 아래 한 줄만 `const GIFT_EVENT = true;` 로 바꾸면 된다. */
+const GIFT_EVENT = IS_ADMIN;
 let lastChatAt = 0;
 function sendChatMsg() {
   if (!chatInput || state.intro) return;
@@ -186,6 +190,7 @@ const ctxCabin = $('ctx-cabin');
 const ctxPose = $('ctx-pose');
 const ctxVote = $('ctx-vote');
 const ctxTiktok = $('ctx-tiktok');
+const ctxGift = $('ctx-gift');
 const ctxRoomFire = $('ctx-roomfire');
 const ctxMusic = $('ctx-music');
 const roastEl = $('roast');
@@ -649,6 +654,25 @@ function handleTap(x, y) {
       }
       lastSelfTapAt = nowTap;
       return;
+    }
+  }
+
+  /* 0) 하늘색 선물상자를 톡 — 가까이 있을 때만 수집 (관리자 테스트 모드) */
+  if (GIFT_EVENT && !state.inCabin && !state.riding && world.giftBoxes && world.giftBoxes.length) {
+    const boxes = world.giftBoxes.filter((b) => b && !b.taken).map((b) => b.group);
+    const gHits = boxes.length ? raycaster.intersectObjects(boxes, true) : [];
+    if (gHits.length) {
+      let o = gHits[0].object;
+      while (o && (o.userData.giftIdx == null)) o = o.parent;
+      if (o && o.userData.giftIdx != null) {
+        const rec = world.giftBoxes.find((b) => b.idx === o.userData.giftIdx && !b.taken);
+        if (rec) {
+          const d = Math.hypot(player.pos.x - rec.group.position.x, player.pos.z - rec.group.position.z);
+          if (d <= 6.5) collectGiftBox(rec.idx);
+          else toast('선물상자에 조금 더 가까이 가 볼까요? 🎁', 1800);
+          return;
+        }
+      }
     }
   }
 
@@ -1382,6 +1406,12 @@ function updateDance(dt) {
 /* ------------------------------------------------------------------ 눈덩이 */
 const snowballGeo = new THREE.SphereGeometry(0.105, 12, 10);
 const snowballMat = new THREE.MeshStandardMaterial({ color: 0xfcfdff, roughness: 0.55 });
+/* 황금 눈덩이 — 정각 선물찾기 당첨 버프 10분 동안 이 재질로 날아간다 */
+const snowballGoldMat = new THREE.MeshStandardMaterial({
+  color: 0xffd45e, roughness: 0.24, metalness: 0.85,
+  emissive: new THREE.Color(0xffab1f), emissiveIntensity: 0.55,
+});
+const snowballGoldGeo = new THREE.SphereGeometry(0.125, 14, 12);
 const snowballs = [];
 const throwDir = new THREE.Vector3();
 
@@ -1406,15 +1436,17 @@ function throwSnowball() {
   start.addScaledVector(throwDir, 0.55);
 
   const vel = throwDir.clone().multiplyScalar(state.riding ? 21.0 : 17.5);
-  const mesh = new THREE.Mesh(snowballGeo, snowballMat);
+  const goldBall = isGoldBuff();
+  const mesh = new THREE.Mesh(goldBall ? snowballGoldGeo : snowballGeo, goldBall ? snowballGoldMat : snowballMat);
   mesh.position.copy(start);
   mesh.castShadow = true;
   scene.add(mesh);
-  snowballs.push({ mesh, vel, life: 3.2 });
+  snowballs.push({ mesh, vel, life: 3.2, gold: goldBall, trail: 0 });
   playThrowSfx();
   broadcast('snowball', {
     x: +start.x.toFixed(2), y: +start.y.toFixed(2), z: +start.z.toFixed(2),
     vx: +vel.x.toFixed(2), vy: +vel.y.toFixed(2), vz: +vel.z.toFixed(2),
+    gold: goldBall || undefined,
   });
   if (snowballs.length > 16) {
     const old = snowballs.shift();
@@ -1427,11 +1459,12 @@ function throwSnowball() {
 /* 다른 밤비가 던진 눈뭉치 */
 function spawnRemoteSnowball(p) {
   if (typeof p.x !== 'number' || typeof p.y !== 'number' || typeof p.z !== 'number') return;
-  const mesh = new THREE.Mesh(snowballGeo, snowballMat);
+  const goldBall = !!p.gold;
+  const mesh = new THREE.Mesh(goldBall ? snowballGoldGeo : snowballGeo, goldBall ? snowballGoldMat : snowballMat);
   mesh.position.set(p.x, p.y, p.z);
   scene.add(mesh);
   snowballs.push({
-    mesh, life: 3.2, remote: true,
+    mesh, life: 3.2, remote: true, gold: goldBall, trail: 0,
     vel: new THREE.Vector3(Number(p.vx) || 0, Number(p.vy) || 0, Number(p.vz) || 0),
   });
   if (snowballs.length > 22) {
@@ -1719,16 +1752,29 @@ function paintSnow(bump = false) {
 }
 
 function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
-  const g = world.addSnowman({ x, z, rot, scarf, mine, species: species || 'deer' });
+  /* 종(species) 뒤에 _gold 가 붙어 있으면 황금 눈사람 — DB·방송 모두 이 문자열 그대로 오간다.
+     기존 클라이언트는 모르는 값이면 밤비로 그리므로 이전 화면도 깨지지 않는다. */
+  const rawSp = String(species || 'deer');
+  const isGold = !!opt.gold || /_gold$/.test(rawSp);
+  const baseSp = rawSp.replace(/_gold$/, '') || 'deer';
+  const g = world.addSnowman({ x, z, rot, scarf, mine, species: baseSp, gold: isGold });
   if (!g) return null;
   const rec = world.snowmen[world.snowmen.length - 1] || null;
   if (rec) {
-    rec.info = { x: +Number(x).toFixed(2), z: +Number(z).toFixed(2), rot: +Number(rot || 0).toFixed(3), scarf, nick: String(nick || '밤비즈').slice(0, 12), species: species || 'deer' };
+    rec.info = { x: +Number(x).toFixed(2), z: +Number(z).toFixed(2), rot: +Number(rot || 0).toFixed(3), scarf, nick: String(nick || '밤비즈').slice(0, 12), species: rawSp };
     rec.shared = !!opt.shared;
+    rec.gold = isGold;
   }
-  const label = makeLabel(String(nick || '밤비즈').slice(0, 12));
-  label.scale.set(1.95, 0.52, 1);
-  label.position.y = 2.16;
+  const label = isGold
+    ? makeLabel(`✨ ${String(nick || '밤비즈').slice(0, 12)}의 황금 눈사람`, { wide: true, gold: true, maxLen: 22 })
+    : makeLabel(String(nick || '밤비즈').slice(0, 12));
+  if (isGold) {
+    label.scale.set(3.2, 0.58, 1);
+    label.position.y = 2.42;
+  } else {
+    label.scale.set(1.95, 0.52, 1);
+    label.position.y = 2.16;
+  }
   g.add(label);
   if (!opt.silent) {
     const at = new THREE.Vector3(x, groundHeight(x, z) + 1.1, z);
@@ -1914,6 +1960,15 @@ function buildMySnowman() {
     return;
   }
   const hadMaxSnowmen = (world.snowmen || []).filter((s) => s.melting == null && s.mine).length >= SNOWMAN_CAP;
+  const goldBuff = isGoldBuff();
+  /* 황금 눈사람 도배 방지 — 버프 10분에 2개까지 */
+  if (goldBuff) {
+    const goldOwned = (world.snowmen || []).filter((s) => s.melting == null && s.mine && s.gold).length;
+    if (goldOwned >= 2) {
+      toast('✨ 황금 눈사람은 황금 버프 한 번에 2개까지 만들 수 있어요!', 2800);
+      return;
+    }
+  }
   const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
   const x = player.pos.x + fx * 2.1;
   const z = player.pos.z + fz * 2.1;
@@ -1921,15 +1976,19 @@ function buildMySnowman() {
   const scarf = SCARF_COLORS[myStyleState.scarf];
   snowCount -= SNOW_MAX;
   paintSnow();
-  const rec = makePlayerSnowman(x, z, rot, scarf, myNick, true, myStyleState.species);
+  const speciesOut = goldBuff ? myStyleState.species + '_gold' : myStyleState.species;
+  const rec = makePlayerSnowman(x, z, rot, scarf, myNick, true, speciesOut, { gold: goldBuff });
   if (rec) {
-    const entry = rememberSnowman(rec, { x, z, rot, scarf, nick: myNick, species: myStyleState.species });
+    const entry = rememberSnowman(rec, { x, z, rot, scarf, nick: myNick, species: speciesOut });
     trimSnowmen();
     rec.shared = !!rtJoined;      // 지금 브로드캐스트로 알린다 (연결 전이면 입장 후 한 번)
     broadcast('snowman', {
       ...(entry ? { id: entry.id } : {}), ownerId: myOwnerId,
-      x, z, rot, scarf, nick: myNick, species: myStyleState.species,
+      x, z, rot, scarf, nick: myNick, species: speciesOut,
     });
+    if (goldBuff) {
+      spawnGoldFx(new THREE.Vector3(x, groundHeight(x, z) + 1.2, z), 26);
+    }
   }
   playPopSfx();
   const madeCnt = (world.snowmen || []).filter((s) => s.melting == null && s.mine).length;
@@ -1939,9 +1998,10 @@ function buildMySnowman() {
     toast(msg, 3600);
     if (typeof showAdminBanner === 'function') showAdminBanner(msg, 3600, true);
   } else {
+    const nm = goldBuff ? '✨ 황금 눈사람이 뿅!' : '⛄ 눈사람이 뿅!';
     toast(leftCnt > 0
-      ? `⛄ 눈사람이 뿅! (${madeCnt}/${SNOWMAN_CAP} · ${leftCnt}개 남았어요)`
-      : `⛄ 눈사람이 뿅! (${madeCnt}/${SNOWMAN_CAP} · 다 만들었어요!)`, 3200);
+      ? `${nm} (${madeCnt}/${SNOWMAN_CAP} · ${leftCnt}개 남았어요)`
+      : `${nm} (${madeCnt}/${SNOWMAN_CAP} · 다 만들었어요!)`, 3200);
   }
 }
 
@@ -2807,6 +2867,396 @@ function sweepOldSnow(now = Date.now()) {
   return n;
 }
 setInterval(() => { sweepOldSnow(); }, 60 * 1000);
+
+/* ══════════════════════════════════════════════════════════════════════════
+   [관리자 테스트] 정각 선물찾기 · 하늘색 선물상자 5개 · 선착순 3명 · 10분 황금 버프
+  -------------------- 한 라운드에서 한 사람은 딱 1개만 찾는다 (선착순 3명) --------------------
+   ─ 매시 정각(KST HH:00)마다 새 라운드(YYYYMMDDHH)가 열리고 상자 5개가 다시 나타난다.
+   ─ 상자 1개를 찾는 즉시 선착순 순번이 매겨지고, 3명 안에 들면 10분 황금 눈덩이·황금 눈사람.
+   ─ 이미 1개를 찾은 사람에게는 다른 상자가 보여도 '찾았다!'가 뜨지 않고 수집되지 않는다.
+   ─ 당첨 기록은 winter_snow_creations 의 kind='gift_win', species=라운드키, owner_id=기기 id.
+     id 를 giftwin_<라운드키>_<owner_id> 로 고정해 같은 라운드 중복 당첨을 기본키로 막는다.
+   ─ 지금은 GIFT_EVENT(= 관리자 URL) 에서만 동작하고, 일반 링크에서는 아무것도 그리지 않는다.
+   ══════════════════════════════════════════════════════════════════════════ */
+const GIFT_BOX_COUNT = 5;
+const MAX_GIFT_WINNERS = 3;   // 정각 라운드당 당첨 인원
+const GIFT_GOLD_MS = 10 * 60 * 1000;
+const GIFT_NEAR = 4.2;
+const LS_GIFT_ROUND = 'wc_gift_round_v1';
+const LS_GIFT_GOLD = 'wc_gift_gold_v1';
+
+/* 상자 5곳 — 광장을 걸어 다니며 만나는 보행 구역 안쪽, 콜라이더·지붕·맵 밖은 피했다.
+   ① 큰 트리 뒤편 ② 오두막 옆·뒷벽 ③ 썰매 언덕 옆 설원 ④ 눈오리 경기장 주변 ⑤ 캠프파이어 바깥 설원 */
+const GIFT_SPOTS = [
+  { x: 0.0, z: -9.6, rot: 0.4 },
+  { x: -24.0, z: -21.0, rot: -0.6 },
+  { x: -25.5, z: 7.5, rot: 1.1 },
+  { x: 34.5, z: 13.2, rot: -0.3 },
+  { x: 16.5, z: 41.0, rot: 0.8 },
+];
+
+const gift = {
+  key: '',
+  found: new Set(),
+  boxes: [],
+  winners: [],
+  closed: false,
+  claimed: false,
+  goldUntil: 0,
+  hudEl: null,
+  bannerEl: null,
+  lastHud: '',
+  lastPoll: 0,
+  announcedKey: '',
+};
+try { gift.goldUntil = loadGoldUntil(); } catch (e) {}
+
+const KST_OFF = 9 * 60 * 60 * 1000;
+function giftKst(ts) { return new Date(ts + KST_OFF); }
+function giftRoundKey(ts = Date.now()) {
+  const d = giftKst(ts);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}`;
+}
+function giftNextHourAt(ts = Date.now()) {
+  const d = giftKst(ts);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours() + 1) - KST_OFF;
+}
+function giftFmt(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function loadGoldUntil() {
+  try {
+    const v = Number(localStorage.getItem(LS_GIFT_GOLD) || 0);
+    if (isFinite(v) && v > Date.now() && v - Date.now() <= GIFT_GOLD_MS) return v;
+    if (v) localStorage.removeItem(LS_GIFT_GOLD);
+  } catch (e) {}
+  return 0;
+}
+
+function isGoldBuff() {
+  return GIFT_EVENT && Date.now() < gift.goldUntil;
+}
+
+function loadGiftFound(key) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_GIFT_ROUND) || 'null');
+    if (raw && raw.key === key && Array.isArray(raw.found)) {
+      return raw.found.filter((n) => Number.isInteger(n) && n >= 0 && n < GIFT_BOX_COUNT);
+    }
+  } catch (e) {}
+  return [];
+}
+function saveGiftFound() {
+  try {
+    localStorage.setItem(LS_GIFT_ROUND, JSON.stringify({ key: gift.key, found: [...gift.found] }));
+  } catch (e) {}
+}
+
+/* ---------------- HUD · 정각 공지 배너 (관리자 모드에서만 DOM 을 만든다) ---------------- */
+function ensureGiftUi() {
+  if (!GIFT_EVENT || gift.hudEl) return;
+  let st = document.getElementById('gift-ui-style');
+  if (!st) {
+    st = document.createElement('style');
+    st.id = 'gift-ui-style';
+    st.textContent = `
+#gift-hud { position:fixed; left:max(10px, calc(var(--safe-l) + 8px)); bottom:calc(var(--safe-b) + 160px); z-index:72;
+  padding:8px 13px 9px; border-radius:15px; max-width:min(74vw, 320px);
+  background:linear-gradient(160deg, rgba(10,32,52,.9), rgba(8,20,34,.92));
+  border:1.5px solid rgba(140,216,255,.55); color:#eaf7ff; font-family:var(--ui); line-height:1.35;
+  box-shadow:0 10px 26px rgba(0,0,0,.42), 0 0 18px rgba(120,210,255,.16); backdrop-filter:blur(6px);
+  pointer-events:none; }
+#gift-hud .gh-top { font-size:12.5px; font-weight:800; letter-spacing:.2px; }
+#gift-hud .gh-sub { font-size:11px; color:#a9d8ef; margin-top:2px; font-weight:600; }
+#gift-hud.gold { border-color:rgba(255,214,110,.85); background:linear-gradient(160deg, rgba(58,42,10,.92), rgba(34,24,8,.94)); box-shadow:0 10px 26px rgba(0,0,0,.42), 0 0 22px rgba(255,200,80,.28); }
+#gift-hud.gold .gh-top { color:#ffe9a8; }
+#gift-hud.gold .gh-sub { color:#f0d79a; }
+#gift-hud.closed { border-color:rgba(170,190,210,.5); }
+#gift-hud.closed .gh-top { color:#d7e6f5; }
+#gift-round-banner { position:fixed; top:calc(var(--safe-t) + 190px); left:50%; transform:translate(-50%,-8px); z-index:92;
+  width:max-content; max-width:92vw; padding:12px 20px; border-radius:18px; text-align:center;
+  background:linear-gradient(160deg, rgba(12,34,56,.94), rgba(10,22,38,.95));
+  border:2px solid rgba(140,220,255,.9); color:#eaf9ff; font-family:var(--ui); font-size:13px; font-weight:800; line-height:1.5;
+  box-shadow:0 14px 34px rgba(0,0,0,.5), 0 0 24px rgba(120,210,255,.24); backdrop-filter:blur(8px);
+  opacity:0; pointer-events:none; transition:opacity .3s ease, transform .3s ease; }
+#gift-round-banner.on { opacity:1; transform:translate(-50%,0); }
+`;
+    document.head.appendChild(st);
+  }
+  const hud = document.createElement('div');
+  hud.id = 'gift-hud';
+  hud.innerHTML = '<div class="gh-top">🎁 정각 선물찾기</div><div class="gh-sub">준비 중…</div>';
+  document.body.appendChild(hud);
+  gift.hudEl = hud;
+
+  const bn = document.createElement('div');
+  bn.id = 'gift-round-banner';
+  document.body.appendChild(bn);
+  gift.bannerEl = bn;
+}
+
+let giftBannerTimer = null;
+function showGiftBanner(text, ms = 7000, mode = 'open') {
+  if (!GIFT_EVENT) return;
+  ensureGiftUi();
+  const el = gift.bannerEl;
+  if (!el) return;
+  el.textContent = text;
+  el.style.whiteSpace = 'pre-line';
+  if (mode === 'win') {
+    el.style.borderColor = 'rgba(255,214,110,.95)';
+    el.style.color = '#fff3cf';
+  } else {
+    el.style.borderColor = 'rgba(140,220,255,.9)';
+    el.style.color = '#eaf9ff';
+  }
+  el.classList.add('on');
+  clearTimeout(giftBannerTimer);
+  giftBannerTimer = setTimeout(() => el.classList.remove('on'), ms);
+}
+
+function paintGiftHud() {
+  if (!GIFT_EVENT) return;
+  ensureGiftUi();
+  if (!gift.hudEl) return;
+  const nWin = Math.min(MAX_GIFT_WINNERS, gift.winners.length);
+  const left = Math.max(0, MAX_GIFT_WINNERS - nWin);
+  const goldLeft = Math.max(0, gift.goldUntil - Date.now());
+  const roundLeft = Math.max(0, giftNextHourAt() - Date.now());
+  let top, sub, cls = '';
+  if (goldLeft > 0) {
+    top = `✨ 황금 눈 ${giftFmt(goldLeft)}`;
+    sub = `🎁 ${nWin}/${MAX_GIFT_WINNERS}명 완료 · ${nWin >= MAX_GIFT_WINNERS ? '이번 시간 마감' : '남은 자리 ' + left}`;
+    cls = 'gold';
+  } else if (nWin >= MAX_GIFT_WINNERS) {
+    top = '🎁 이번 시간 마감';
+    sub = `다음 정각에 다시 오픈! · ${giftFmt(roundLeft)} 남음`;
+    cls = 'closed';
+  } else {
+    top = `🎁 정각 선물찾기 · ${nWin}/${MAX_GIFT_WINNERS}명 완료`;
+    sub = `내 상자 ${gift.found.size > 0 ? 1 : 0}/1 · 남은 자리 ${left} · ${giftFmt(roundLeft)} 후 새 라운드`;
+  }
+  const sig = `${top}|${sub}|${cls}`;
+  if (sig === gift.lastHud) return;
+  gift.lastHud = sig;
+  gift.hudEl.className = cls;
+  gift.hudEl.innerHTML = `<div class="gh-top">${top}</div><div class="gh-sub">${sub}</div>`;
+}
+
+function announceGiftRound(isBoundary) {
+  if (!GIFT_EVENT) return;
+  if (!isBoundary) {
+    if (gift.announcedKey === gift.key) return;
+    /* 정각에 막 들어온 경우에만 — 라운드가 한참 지난 뒤 새로고침에는 조용히 */
+    const startedAt = giftNextHourAt() - 60 * 60 * 1000;
+    gift.announcedKey = gift.key;
+    if (Date.now() - startedAt > 10 * 60 * 1000) return;
+  }
+  gift.announcedKey = gift.key;
+  showGiftBanner('🎁 정각 선물찾기 오픈!\n하늘색 선물상자 중 1개를 찾은 선착순 3명에게\n황금 눈덩이 · 황금 눈사람 10분!', 7000);
+}
+
+/* ---------------- 서버: 라운드 당첨자 ---------------- */
+function applyGoldFromRow(row) {
+  const t = Date.parse(row && row.created_at);
+  if (!isFinite(t)) return;
+  const remaining = GIFT_GOLD_MS - Math.max(0, Date.now() - t);
+  if (remaining <= 0) return;
+  const until = Date.now() + Math.min(GIFT_GOLD_MS, remaining);
+  if (until > gift.goldUntil + 800) {
+    gift.goldUntil = until;
+    try { localStorage.setItem(LS_GIFT_GOLD, String(until)); } catch (e) {}
+    gift.lastHud = '';
+    paintGiftHud();
+    setMyNickLabel();     // 👑 이름표
+    broadcastPos();       // 다른 화면에도 곧바로 왕관
+  }
+}
+
+function applyGiftWinners(rows) {
+  const seen = new Set();
+  const uniq = [];
+  for (const r of rows || []) {
+    if (!r) continue;
+    const oid = String(r.owner_id || '');
+    const k = oid || String(r.id || '');
+    if (seen.has(k)) continue;
+    seen.add(k);
+    uniq.push(r);
+  }
+  const wasClosed = gift.closed;
+  gift.winners = uniq;
+  gift.closed = uniq.length >= MAX_GIFT_WINNERS;
+  const mine = uniq.find((r) => r.owner_id && r.owner_id === myOwnerId);
+  if (mine) applyGoldFromRow(mine);
+  if (gift.closed && !wasClosed) {
+    /* 마감 — 상자는 광장에 그대로 보이지만 아무도 더 찾을 수 없다 */
+    toast(`🎁 이번 정각 ${MAX_GIFT_WINNERS}자리가 모두 찼어요! 다음 정각에 다시 오픈 🎁`, 3600);
+  }
+  gift.lastHud = '';
+  paintGiftHud();
+}
+
+async function fetchGiftWinners() {
+  if (!GIFT_EVENT || !gift.key) return gift.winners;
+  try {
+    const res = await fetch(
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.gift_win&species=eq.${encodeURIComponent(gift.key)}&select=id,owner_id,nickname,created_at&order=created_at.asc&limit=20`,
+      { headers: SB_HEADERS, cache: 'no-store' }
+    );
+    if (!res.ok) return gift.winners;
+    const rows = await res.json();
+    if (Array.isArray(rows)) applyGiftWinners(rows);
+  } catch (e) {}
+  return gift.winners;
+}
+
+async function claimGiftWin() {
+  if (!GIFT_EVENT || !gift.key) return;
+  if (gift.claimed) return;
+  gift.claimed = true;
+  await fetchGiftWinners();
+  const preMine = gift.winners.findIndex((r) => r.owner_id === myOwnerId);
+  if (preMine >= 0) {
+    /* 이미 이번 라운드 당첨자 — 새로고침했을 때 같은 축하를 두 번 띄우지 않는다 */
+    applyGoldFromRow(gift.winners[preMine]);
+    gift.lastHud = '';
+    paintGiftHud();
+    return;
+  }
+  if (gift.closed) {
+    toast('아쉽지만 이번 시간 마감이에요 — 다음 정각에 다시! 🎁', 3600);
+    return;
+  }
+  const id = `giftwin_${gift.key}_${myOwnerId}`;   // 같은 라운드·같은 기기는 한 번만
+  try {
+    await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST',
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        id,
+        kind: 'gift_win',
+        x: 0, z: 0, rot: 0, scarf: 0,
+        nickname: String(myNick || '밤비즈').slice(0, 12),
+        species: gift.key,
+        owner_id: myOwnerId,
+      }),
+    });
+  } catch (e) {}
+  broadcast('gift_win', { key: gift.key, nick: myNick, ownerId: myOwnerId });
+  const rows = await fetchGiftWinners();
+  const rank = rows.findIndex((r) => r.owner_id === myOwnerId);
+  if (rank >= 0 && rank < MAX_GIFT_WINNERS) {
+    applyGoldFromRow(rows[rank]);
+    toast(`🎉 선착순 ${rank + 1}번 당첨! 10분 동안 황금 눈덩이 · 황금 눈사람!`, 4600);
+    showBubble(deer.root, `🎁 정각 선물 찾았다! (${rank + 1}/${MAX_GIFT_WINNERS})`, 4800);
+    showGiftBanner(`🎉 선착순 ${rank + 1}번 당첨!\n지금부터 10분, 황금 눈덩이 · 황금 눈사람!`, 8000, 'win');
+    const at = player.pos.clone(); at.y += 1.2;
+    spawnGoldFx(at, 30);
+    playPopSfx();
+  } else {
+    gift.closed = true;
+    toast(`아쉽지만 ${MAX_GIFT_WINNERS}자리가 먼저 찼어요 — 다음 정각에 다시 도전! 🎁`, 4000);
+  }
+  gift.lastHud = '';
+  paintGiftHud();
+}
+
+/* ---------------- 상자 배치 · 수집 ---------------- */
+function buildGiftBoxes() {
+  if (!GIFT_EVENT || !world || !world.addGiftBox) return;
+  world.clearGiftBoxes();
+  gift.boxes = [];
+  GIFT_SPOTS.forEach((s, i) => {
+    if (gift.found.has(i)) return;   // 내가 찾은 상자만 내 화면에서 사라진다
+    const rec = world.addGiftBox({ x: s.x, z: s.z, rot: s.rot, idx: i });
+    if (rec) gift.boxes.push(rec);
+  });
+}
+
+function nearestGiftBox(maxDist = GIFT_NEAR) {
+  if (!GIFT_EVENT || !world.giftBoxes) return null;
+  if (gift.found.size > 0) return null;      // 이번 라운드에서 이미 1개 찾음 — 버튼을 띄우지 않는다
+  if (gift.closed) return null;              // 마감
+  let best = null;
+  let bd = maxDist;
+  for (const b of world.giftBoxes) {
+    if (!b || b.taken) continue;
+    const d = Math.hypot(player.pos.x - b.group.position.x, player.pos.z - b.group.position.z);
+    if (d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
+
+function collectGiftBox(idx) {
+  if (!GIFT_EVENT) return false;
+  if (gift.found.size > 0) { toast('이번 정각에는 이미 선물상자를 찾았어요 — 다음 정각에 다시! 🎁', 2600); return false; }
+  if (gift.closed) { toast(`이번 정각 ${MAX_GIFT_WINNERS}자리가 모두 찼어요 — 다음 정각에 다시! 🎁`, 2800); return false; }
+  const rec = (world.giftBoxes || []).find((b) => b.idx === idx && !b.taken);
+  if (!rec) return false;
+  world.collectGiftBox(rec);
+  gift.found.add(idx);
+  saveGiftFound();
+  const at = rec.group.position.clone();
+  at.y += 0.45;
+  burst(at, 26, 2.4, 2.2);
+  spawnGoldFx(at, 6);
+  playPopSfx();
+  toast('🎁 하늘색 선물상자를 찾았다!', 2000);
+  gift.lastHud = '';
+  paintGiftHud();
+  setTimeout(() => claimGiftWin(), 220);     // 찾는 즉시 선착순 순번 도전
+  return true;
+}
+
+function setupGiftRound(force) {
+  if (!GIFT_EVENT || !state.started) return;
+  ensureGiftUi();
+  const key = giftRoundKey();
+  if (!force && key === gift.key && gift.boxes.length && !gift.closed) return;
+  const prev = gift.key;
+  gift.key = key;
+  gift.found = new Set(loadGiftFound(key));
+  gift.winners = [];
+  gift.closed = false;
+  gift.claimed = false;
+  gift.lastPoll = 0;
+  gift.lastHud = '';
+  gift.goldUntil = loadGoldUntil();
+  buildGiftBoxes();
+  paintGiftHud();
+  fetchGiftWinners();
+  announceGiftRound(!!prev && prev !== key);
+  if (gift.found.size > 0) setTimeout(() => claimGiftWin(), 700);
+}
+
+function giftTick() {
+  if (!GIFT_EVENT || !state.started) return;
+  const key = giftRoundKey();
+  if (key !== gift.key) { setupGiftRound(); return; }
+  if (Date.now() >= gift.goldUntil && gift.goldUntil) {
+    gift.goldUntil = 0;
+    try { localStorage.removeItem(LS_GIFT_GOLD); } catch (e) {}
+    toast('✨ 황금 모드가 끝났어요 — 상자는 다음 정각에 다시 나타나요!', 3200);
+    gift.lastHud = '';
+    setMyNickLabel();
+    broadcastPos();
+  }
+  if (!gift.closed && gift.winners.length < MAX_GIFT_WINNERS && Date.now() - gift.lastPoll > 5000) {
+    gift.lastPoll = Date.now();
+    fetchGiftWinners();
+  }
+  paintGiftHud();
+}
+setInterval(giftTick, 1000);
+document.addEventListener('visibilitychange', () => {
+  if (!GIFT_EVENT || document.hidden) return;
+  gift.lastPoll = 0;
+  giftTick();
+});
 
 const SAMPLE_ORNAMENTS = [
   { id: 'sample-1', nickname: '첫눈밤비', message: '올해도 한음이랑 같이 크리스마스 🎄', shape: 'star', color: 'gold', pattern: 'glitter', slot_index: 4 },
@@ -3828,6 +4278,28 @@ function handleRt(msg) {
       if (ctxRoomFire) ctxRoomFire._lastMode = null;
     } else if (ev === 'admin_notice') {
       if (p && p.key === 'seung' && p.text) showAdminBanner(p.text);
+    } else if (ev === 'gift_win' && GIFT_EVENT) {
+      /* 다른 밤비가 선물상자를 찾았다 — 이 화면의 N/3명 카운트를 즉시 올린다 */
+      if (p.key && p.key === gift.key && p.ownerId) {
+        if (!gift.winners.some((r) => r.owner_id === p.ownerId)) {
+          gift.winners.push({ id: 'rt_' + p.ownerId, owner_id: String(p.ownerId), nickname: String(p.nick || '밤비즈').slice(0, 12), created_at: new Date().toISOString() });
+        }
+        if (p.ownerId === myOwnerId) {
+          applyGoldFromRow({ created_at: new Date().toISOString() });
+        } else {
+          const n = Math.min(MAX_GIFT_WINNERS, gift.winners.length);
+          /* 광장 채팅처럼 — 당첨자 머리 위 말풍선 + 시스템 안내 */
+          const av = others.get(p.id);
+          if (av && av.root) showBubble(av.root, `🎁 정각 선물 찾았다! (${n}/${MAX_GIFT_WINNERS})`, 4200);
+          toast(`🎁 ${String(p.nick || '어떤 밤비즈').slice(0, 12)}님이 정각 선물을 찾았습니다! (${n}/${MAX_GIFT_WINNERS})`, 3000);
+        }
+        if (gift.winners.length >= MAX_GIFT_WINNERS && !gift.closed) {
+          gift.closed = true;
+          toast(`🎁 이번 정각 ${MAX_GIFT_WINNERS}자리가 모두 찼어요! 다음 정각에 다시 오픈 🎁`, 3600);
+        }
+        gift.lastHud = '';
+        paintGiftHud();
+      }
     } else if (ev === 'hg_join' || ev === 'hg_leave' || ev === 'hg_sync' || ev === 'hg_state' || ev === 'hg_flip' || ev === 'hg_bell' || ev === 'hg_win' || ev === 'hg_presence') {
       handleHgBroadcast(ev, p);
     } else if (ev === 'room_frame' && typeof p.frameIdx === 'number') {
@@ -4090,6 +4562,7 @@ function broadcastPos() {
     inCabin: !!state.inCabin,
     sit: state.outSeat != null,
     roastT: roast.active ? Math.min(1, roast.t / roast.limit) : 0,
+    gold: isGoldBuff() || undefined,   // 황금 버프 — 다른 화면 이름표에 👑
   });
 }
 
@@ -4160,29 +4633,35 @@ function setMyNickLabel() {
     if (myLabel.parent) myLabel.parent.remove(myLabel);
     try { myLabel.material.map.dispose(); myLabel.material.dispose(); } catch (e) {}
   }
-  myLabel = makeLabel(myNick);
+  /* 황금 버프 10분 동안은 이름 앞에 👑 */
+  const crowned = isGoldBuff();
+  myLabel = makeLabel(crowned ? `👑 ${myNick}` : myNick, { maxLen: 18, gold: crowned });
   myLabel.position.y = 2.35;
   myLabel.visible = state.started;
   deer.root.add(myLabel);
 }
 
 /* ---- 다른 밤비 아바타 ---- */
-function makeLabel(text) {
+function makeLabel(text, opt = {}) {
+  const wide = !!opt.wide;
   const c = document.createElement('canvas');
-  c.width = 320; c.height = 84;
+  c.width = wide ? 460 : 320;
+  c.height = 84;
   const g = c.getContext('2d');
   g.clearRect(0, 0, c.width, c.height);
-  const label = String(text || '밤비즈').slice(0, 12);
-  g.font = '600 34px "Jua", "Apple SD Gothic Neo", system-ui, sans-serif';
+  const maxLen = opt.maxLen || 12;
+  const label = String(text || '밤비즈').slice(0, maxLen);
+  const fs = wide ? 26 : 34;
+  g.font = `600 ${fs}px "Jua", "Apple SD Gothic Neo", "Apple Color Emoji", "Segoe UI Emoji", system-ui, sans-serif`;
   const w = Math.min(c.width - 12, g.measureText(label).width + 44);
-  g.fillStyle = 'rgba(9,16,30,.62)';
+  g.fillStyle = opt.gold ? 'rgba(46,30,4,.74)' : 'rgba(9,16,30,.62)';
   g.beginPath();
   g.roundRect((c.width - w) / 2, 12, w, 56, 26);
   g.fill();
-  g.strokeStyle = 'rgba(200,225,255,.35)';
-  g.lineWidth = 2;
+  g.strokeStyle = opt.gold ? 'rgba(255,214,120,.9)' : 'rgba(200,225,255,.35)';
+  g.lineWidth = opt.gold ? 2.6 : 2;
   g.stroke();
-  g.fillStyle = '#eef6ff';
+  g.fillStyle = opt.gold ? '#ffe9a8' : '#eef6ff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(label, c.width / 2, 41);
@@ -4190,7 +4669,7 @@ function makeLabel(text) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
-  sp.scale.set(2.9, 0.76, 1);
+  sp.scale.set((c.width / c.height) * (wide ? 0.7 : 0.76), wide ? 0.7 : 0.76, 1);
   return sp;
 }
 
@@ -4203,7 +4682,7 @@ function ensureAvatar(id, nick, style) {
     if (nick && nick !== a.nick) {
       a.nick = nick;
       a.root.remove(a.label);
-      a.label = makeLabel(nick);
+      a.label = makeLabel(a.gold ? `👑 ${nick}` : nick, { maxLen: 18, gold: !!a.gold });
       a.label.position.y = 2.35;
       a.root.add(a.label);
     }
@@ -4217,7 +4696,7 @@ function ensureAvatar(id, nick, style) {
       a.deer = nd;
       a.styleKey = key;
       a.style = style;
-      a.label = makeLabel(a.nick);
+      a.label = makeLabel(a.gold ? `👑 ${a.nick}` : a.nick, { maxLen: 18, gold: !!a.gold });
       a.label.position.y = 2.35;
       a.root.add(a.label);
     }
@@ -4282,6 +4761,20 @@ function handlePos(p) {
     a.root.visible = true;
   }
   if (p.dancing && a.danceT == null) a.danceT = 0;
+  applyAvatarCrown(a, !!p.gold);
+}
+
+/* 다른 밤비의 👑 표식 — 황금 버프가 켜지거나 꺼질 때 이름표를 다시 그린다 */
+function applyAvatarCrown(a, gold) {
+  if (!a || !a.root) return;
+  if (!!a.gold === !!gold) return;
+  a.gold = !!gold;
+  if (!a.label) return;
+  a.root.remove(a.label);
+  try { a.label.material.map.dispose(); a.label.material.dispose(); } catch (e) {}
+  a.label = makeLabel(gold ? `👑 ${a.nick}` : a.nick, { maxLen: 18, gold });
+  a.label.position.y = 2.35;
+  a.root.add(a.label);
 }
 
 /* 오래된 아바타 정리 — 12초 이상 신호가 없거나(살아있으면 0.13초마다 전송), 같은 닉네임 유령이 4초 이상 멈춰 있으면 즉시 퇴장 */
@@ -4303,7 +4796,7 @@ setInterval(() => {
 /* ------------------------------------------------------------------ 상황 버튼 */
 function hideContext(id) { if (id) id.classList.remove('show'); }
 function hideContexts() {
-  [ctxFire, ctxSled, ctxSign, ctxMusic, ctxTiktok].forEach((el) => el && el.classList.remove('show'));
+  [ctxFire, ctxSled, ctxSign, ctxMusic, ctxTiktok, ctxGift].forEach((el) => el && el.classList.remove('show'));
 }
 
 function contextAction() {
@@ -4793,6 +5286,19 @@ function updateContextUI() {
       if (nextTk) ctxTiktok.classList.add('show'); else hideContext(ctxTiktok);
     }
   }
+  if (ctxGift) {
+    /* 하늘색 선물상자 가까이 갔을 때만 '찾았다!' — 관리자 테스트 모드 전용 */
+    const nearBox = (GIFT_EVENT && free && !state.inCabin) ? nearestGiftBox(GIFT_NEAR) : null;
+    const gIdx = nearBox ? nearBox.idx : -1;
+    if (ctxGift._lastIdx !== gIdx) {
+      ctxGift._lastIdx = gIdx;
+      if (gIdx >= 0) {
+        ctxGift.classList.remove('show');
+        void ctxGift.offsetWidth;
+        ctxGift.classList.add('show');
+      } else hideContext(ctxGift);
+    }
+  }
   if (ctxRoomFire && !state.inCabin && ctxRoomFire._lastMode !== 'none') {
     hideContext(ctxRoomFire); ctxRoomFire._lastMode = 'none';
   }
@@ -5023,6 +5529,13 @@ ctxSled.addEventListener('click', (e) => { e.stopPropagation(); startSled(); });
 if (ctxVote) ctxVote.addEventListener('click', (e) => { e.stopPropagation(); openVoteSheet(); });
 if (ctxTiktok) ctxTiktok.addEventListener('click', (e) => { e.stopPropagation(); openTiktok(0); });
 ctxSign.addEventListener('click', (e) => { e.stopPropagation(); openList('all'); });
+if (ctxGift) {
+  ctxGift.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const b = nearestGiftBox(GIFT_NEAR);
+    if (b) collectGiftBox(b.idx);
+  });
+}
 btnSnow.addEventListener('click', (e) => { e.stopPropagation(); throwSnowball(); });
 if (btnSnowman) {
   btnSnowman.addEventListener('click', (e) => { e.stopPropagation(); if (!state.inCabin) buildMySnowman(); });
@@ -5442,6 +5955,11 @@ function updateSnowballs(dt) {
     b.mesh.position.addScaledVector(b.vel, dt);
     b.mesh.rotation.x += dt * 6;
     b.mesh.rotation.z += dt * 4;
+    if (b.gold) {
+      /* 금빛 궤적 — 날아가는 동안 작은 반짝이를 흘린다 */
+      b.trail = (b.trail || 0) + dt;
+      if (b.trail >= 0.045) { b.trail = 0; spawnGoldTrail(b.mesh.position); }
+    }
 
     const pos = b.mesh.position;
     let hitSomething = false;
@@ -5535,6 +6053,7 @@ function updateSnowballs(dt) {
       hitSomething = true;
     }
     if (hitSomething || b.life <= 0) {
+      if (b.gold && hitSomething) spawnGoldFx(b.mesh.position.clone(), 8);
       scene.remove(b.mesh);
       snowballs.splice(i, 1);
     }
@@ -5676,6 +6195,23 @@ function spawnGoldFx(pos, n = 14) {
   flash.scale.set(0.6, 0.6, 1);
   scene.add(flash);
   goldFx.push({ spr: flash, t: 0, life: 0.5, s0: 0.6, s1: 3.6, spin: 0, flash: true, vel: new THREE.Vector3(0, 0.2, 0) });
+}
+
+/* 황금 눈덩이 궤적용 — 플래시 없이 작은 반짝이 하나만 남긴다 */
+function spawnGoldTrail(pos) {
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: goldTex, color: Math.random() < 0.5 ? 0xffe9a8 : 0xffcf5e,
+    transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  const s0 = 0.14 + Math.random() * 0.1;
+  spr.position.set(pos.x, pos.y, pos.z);
+  spr.scale.set(s0, s0, 1);
+  scene.add(spr);
+  goldFx.push({
+    spr, t: 0, s0, spin: (Math.random() - 0.5) * 5,
+    vel: new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.25 + Math.random() * 0.3, (Math.random() - 0.5) * 0.5),
+    life: 0.4 + Math.random() * 0.25,
+  });
 }
 
 function updateGoldFx(dt) {
@@ -6053,6 +6589,7 @@ function startTree() {
   setTimeout(() => toast('눈밭의 ❄️ 를 밟아 모으면 눈사람을 만들 수 있어요 ⛄', 3400), 5200);
   rtConnect();
   pushVisitRemote();   // 한 세션에 한 번만 — 광장 입장 기록
+  if (GIFT_EVENT) setTimeout(() => setupGiftRound(), 900);   // 정각 선물찾기 (관리자 테스트 모드)
 }
 window.__wcEnter = startTree;
 if (window.__wcPendingEnter) startTree();
@@ -6724,6 +7261,33 @@ window.__WT = {
     addToTree(it, true);
     return it;
   },
+  /* 정각 선물찾기 검증용 */
+  giftState: () => ({
+    event: GIFT_EVENT,
+    key: gift.key,
+    found: [...gift.found],
+    boxes: (world.giftBoxes || []).length,
+    winners: gift.winners.length,
+    closed: gift.closed,
+    claimed: gift.claimed,
+    goldLeft: Math.max(0, gift.goldUntil - Date.now()),
+    spots: GIFT_SPOTS,
+    hud: gift.hudEl ? gift.hudEl.textContent : '',
+  }),
+  giftSpots: () => GIFT_SPOTS,
+  giftCollect: (idx) => collectGiftBox(idx),
+  giftNearest: () => { const b = nearestGiftBox(999); return b ? b.idx : -1; },
+  giftResetLocal: () => { gift.found = new Set(); gift.claimed = false; gift.lastHud = ''; saveGiftFound(); buildGiftBoxes(); paintGiftHud(); },
+  giftSetup: (force) => setupGiftRound(!!force),
+  giftClaim: () => claimGiftWin(),
+  giftFetchWinners: () => fetchGiftWinners(),
+  giftGrantTest: (sec = 60) => {
+    gift.goldUntil = Date.now() + Math.min(GIFT_GOLD_MS, sec * 1000);
+    try { localStorage.setItem(LS_GIFT_GOLD, String(gift.goldUntil)); } catch (e) {}
+    gift.lastHud = '';
+    paintGiftHud();
+    return gift.goldUntil;
+  },
 };
 
 /* ------------------------------------------------------------------ 📸 사진 찍기 */
@@ -7363,7 +7927,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208lf', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208lg', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
