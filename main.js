@@ -6465,9 +6465,9 @@ function updateContextUI() {
   const free = !state.riding && !roast.active;
   const nearGiant = world.giantSnowman && Math.hypot(player.pos.x - world.giantSnowman.pos.x, player.pos.z - world.giantSnowman.pos.z) < 6.8;
   /* 🎄 트리 꾸미기 버튼은 트리 울타리 근처에서만 — 평소엔 숨겨 화면 버튼을 덜어 낸다 (2026-12-11)
-     광장 울타리는 트리 중심에서 반지름 13.5m, 바깥에서 걸어와도 여유 있게 눌리도록 15m 까지 보여 준다.
-     멀리 있을 땐 상단 바의 🎄 트리 텔레포트로 트리 앞까지 날아오면 다시 나타난다. */
-  const TREE_DECO_R = 15.0;
+     광장 울타리는 트리 중심에서 반지름 13.5m, 바깥에서 걸어와도 편하게 눌리도록 여유를 둬 17.5m 까지 보여 준다.
+     멀리 있을 땐 상단 바의 🎄 트리로 를 눌러 트리 앞으로 날아오면 다시 나타난다. */
+  const TREE_DECO_R = 17.5;
   const nearMainTree = !!world.tree && Math.hypot(player.pos.x - world.tree.pos.x, player.pos.z - world.tree.pos.z) < TREE_DECO_R;
   const showDecoBtn = !state.intro && (nearMainTree || nearGiant);
   if (btnTree && btnTree._lastShown !== showDecoBtn) {
