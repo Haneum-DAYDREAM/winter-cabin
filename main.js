@@ -1141,7 +1141,8 @@ function removeBubblesOf(host) {
   }
 }
 
-/* 닉네임 라벨 바로 위에 말풍선을 띄운다 (내 캐릭터 · 다른 밤비 공통) */
+/* 닉네임 라벨 바로 위에 말풍선을 띄운다 (내 캐릭터 · 다른 밤비 공통)
+   dur 은 **초** 단위다 — 2500 처럼 ms 를 넣으면 41분 동안 떠 있다. */
 function showBubble(host, text, dur = BUBBLE_DUR) {
   if (!host) return null;
   removeBubblesOf(host);
@@ -2938,6 +2939,9 @@ const gift = {
   claimed: false,
   goldUntil: 0,
   hudEl: null,
+  hudTop: null,
+  hudSub: null,
+  hudHidden: false,
   bannerEl: null,
   lastHud: '',
   lastPoll: 0,
@@ -3007,12 +3011,21 @@ function ensureGiftUi() {
     st = document.createElement('style');
     st.id = 'gift-ui-style';
     st.textContent = `
-#gift-hud { position:fixed; left:max(10px, calc(var(--safe-l) + 8px)); bottom:calc(var(--safe-b) + 160px); z-index:72;
-  padding:8px 13px 9px; border-radius:15px; max-width:min(74vw, 320px);
+/* 왼쪽 위 — 상단 🎄 트리·🏠 버튼(top: safe-t+10, 높이 ~36px) 바로 아래에 겹치지 않게 놓는다 */
+#gift-hud { position:fixed; left:max(10px, calc(env(safe-area-inset-left, 0px) + 10px)); top:calc(env(safe-area-inset-top, 0px) + 58px); z-index:72;
+  padding:7px 30px 8px 13px; border-radius:15px; max-width:min(66vw, 272px);
   background:linear-gradient(160deg, rgba(10,32,52,.9), rgba(8,20,34,.92));
   border:1.5px solid rgba(140,216,255,.55); color:#eaf7ff; font-family:var(--ui); line-height:1.35;
   box-shadow:0 10px 26px rgba(0,0,0,.42), 0 0 18px rgba(120,210,255,.16); backdrop-filter:blur(6px);
   pointer-events:none; }
+#gift-hud.hidden { display:none; }
+#gift-hud .gh-x { position:absolute; top:3px; right:3px; width:19px; height:19px; padding:0; border-radius:50%;
+  border:1px solid rgba(180,220,255,.42); background:rgba(255,255,255,.1); color:#dceeff;
+  font-family:var(--ui); font-size:11px; line-height:1; display:grid; place-items:center; cursor:pointer;
+  pointer-events:auto; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+#gift-hud .gh-x:active { transform:scale(.9); }
+/* 손가락 터치 영역은 보이는 원보다 넓게 (약 40px) */
+#gift-hud .gh-x::before { content:''; position:absolute; inset:-10px; border-radius:50%; }
 #gift-hud .gh-top { font-size:12.5px; font-weight:800; letter-spacing:.2px; }
 #gift-hud .gh-sub { font-size:11px; color:#a9d8ef; margin-top:2px; font-weight:600; }
 #gift-hud.gold { border-color:rgba(255,214,110,.85); background:linear-gradient(160deg, rgba(58,42,10,.92), rgba(34,24,8,.94)); box-shadow:0 10px 26px rgba(0,0,0,.42), 0 0 22px rgba(255,200,80,.28); }
@@ -3020,6 +3033,8 @@ function ensureGiftUi() {
 #gift-hud.gold .gh-sub { color:#f0d79a; }
 #gift-hud.closed { border-color:rgba(170,190,210,.5); }
 #gift-hud.closed .gh-top { color:#d7e6f5; }
+/* 좁은 화면: 가운데 안내(‘드래그로 둘러보기’)·상단 두 줄과도 겹치지 않게 한 칸 내린다 */
+@media (max-width: 430px){ #gift-hud { top:calc(env(safe-area-inset-top, 0px) + 92px); max-width:min(64vw, 246px); } }
 #gift-round-banner { position:fixed; top:calc(var(--safe-t) + 190px); left:50%; transform:translate(-50%,-8px); z-index:92;
   width:max-content; max-width:92vw; padding:12px 20px; border-radius:18px; text-align:center;
   background:linear-gradient(160deg, rgba(12,34,56,.94), rgba(10,22,38,.95));
@@ -3032,14 +3047,31 @@ function ensureGiftUi() {
   }
   const hud = document.createElement('div');
   hud.id = 'gift-hud';
-  hud.innerHTML = '<div class="gh-top">🎁 정각 선물찾기</div><div class="gh-sub">준비 중…</div>';
+  hud.innerHTML = '<button class="gh-x" type="button" aria-label="선물찾기 접기">✕</button>'
+    + '<div class="gh-top">🎁 정각 선물찾기</div><div class="gh-sub">준비 중…</div>';
   document.body.appendChild(hud);
   gift.hudEl = hud;
+  gift.hudTop = hud.querySelector('.gh-top');
+  gift.hudSub = hud.querySelector('.gh-sub');
+  const hx = hud.querySelector('.gh-x');
+  if (hx) hx.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); hideGiftHud(); });
 
   const bn = document.createElement('div');
   bn.id = 'gift-round-banner';
   document.body.appendChild(bn);
   gift.bannerEl = bn;
+}
+
+/* × 로 접기 — 새 정각 라운드가 시작되거나 황금 버프를 새로 받으면 다시 펼친다 */
+function hideGiftHud() {
+  gift.hudHidden = true;
+  if (gift.hudEl) gift.hudEl.classList.add('hidden');
+}
+function showGiftHud() {
+  if (!gift.hudHidden) return;
+  gift.hudHidden = false;
+  if (gift.hudEl) gift.hudEl.classList.remove('hidden');
+  gift.lastHud = '';
 }
 
 let giftBannerTimer = null;
@@ -3084,10 +3116,13 @@ function paintGiftHud() {
     sub = `내 상자 ${gift.found.size > 0 ? 1 : 0}/1 · 남은 자리 ${left} · ${giftFmt(roundLeft)} 후 새 라운드`;
   }
   const sig = `${top}|${sub}|${cls}`;
-  if (sig === gift.lastHud) return;
-  gift.lastHud = sig;
-  gift.hudEl.className = cls;
-  gift.hudEl.innerHTML = `<div class="gh-top">${top}</div><div class="gh-sub">${sub}</div>`;
+  if (sig !== gift.lastHud) {
+    gift.lastHud = sig;
+    gift.hudEl.className = cls;
+    if (gift.hudTop) gift.hudTop.textContent = top;
+    if (gift.hudSub) gift.hudSub.textContent = sub;
+  }
+  gift.hudEl.classList.toggle('hidden', !!gift.hudHidden);
 }
 
 function announceGiftRound(isBoundary) {
@@ -3114,6 +3149,7 @@ function applyGoldFromRow(row) {
     gift.goldUntil = until;
     try { localStorage.setItem(LS_GIFT_GOLD, String(until)); } catch (e) {}
     gift.lastHud = '';
+    showGiftHud();            // 황금 버프를 새로 받으면 접어 두었던 HUD 도 다시 펼친다
     paintGiftHud();
     paintGoldSnowBtn();       // 눈덩이 버튼도 바로 금빛으로
     setMyNickLabel();     // 👑 이름표
@@ -3198,7 +3234,7 @@ async function claimGiftWin() {
     applyGoldFromRow(rows[rank]);
     bumpProfile('gifts');
     toast(`🎉 선착순 ${rank + 1}번 당첨! 10분 동안 황금 눈덩이 · 황금 눈사람!`, 4600);
-    showBubble(deer.root, `🎁 정각 선물 찾았다! (${rank + 1}/${MAX_GIFT_WINNERS})`, 2500);
+    showBubble(deer.root, `🎁 정각 선물 찾았다! (${rank + 1}/${MAX_GIFT_WINNERS})`, 2.5);   // dur 는 초 단위
     showGiftBanner(`🎉 선착순 ${rank + 1}번 당첨!\n지금부터 10분, 황금 눈덩이 · 황금 눈사람!`, 8000, 'win');
     const at = player.pos.clone(); at.y += 1.2;
     spawnGoldFx(at, 30);
@@ -3272,6 +3308,7 @@ function setupGiftRound(force) {
   gift.lastPoll = 0;
   gift.lastHud = '';
   gift.goldUntil = loadGoldUntil();
+  showGiftHud();            // 새 정각 라운드가 시작되면 다시 보인다
   buildGiftBoxes();
   paintGiftHud();
   paintGoldSnowBtn();
@@ -4553,7 +4590,7 @@ function handleRt(msg) {
           const n = Math.min(MAX_GIFT_WINNERS, gift.winners.length);
           /* 광장 채팅처럼 — 당첨자 머리 위 말풍선 + 시스템 안내 */
           const av = others.get(p.id);
-          if (av && av.root) showBubble(av.root, `🎁 정각 선물 찾았다! (${n}/${MAX_GIFT_WINNERS})`, 2500);
+          if (av && av.root) showBubble(av.root, `🎁 정각 선물 찾았다! (${n}/${MAX_GIFT_WINNERS})`, 2.5);
           toast(`🎁 ${String(p.nick || '어떤 밤비즈').slice(0, 12)}님이 정각 선물을 찾았습니다! (${n}/${MAX_GIFT_WINNERS})`, 3000);
         }
         if (gift.winners.length >= MAX_GIFT_WINNERS && !gift.closed) {
@@ -6401,7 +6438,7 @@ function updateOthers(dt, t) {
     a.speed = lerp(a.speed, a.moving ? Math.min(moved, 5) : 0, 1 - Math.exp(-8 * dt));
     if (a.hgState && (!a._hgBubAt || now - a._hgBubAt > 3200)) {
       a._hgBubAt = now;
-      showBubble(a.root, a.hgState === 'play' ? '🔔 게임 중...' : '🔔 대기 중...', 3800);
+      showBubble(a.root, a.hgState === 'play' ? '🔔 게임 중...' : '🔔 대기 중...', 3.8);
     }
     if (a.waveT != null) {
       a.waveT += dt;
@@ -7569,6 +7606,11 @@ window.__WT = {
     goldLeft: Math.max(0, gift.goldUntil - Date.now()),
     spots: GIFT_SPOTS,
     hud: gift.hudEl ? gift.hudEl.textContent : '',
+    hudHidden: !!gift.hudHidden,
+    hudRect: gift.hudEl ? (() => {
+      const r = gift.hudEl.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height, visible: r.width > 0 && r.height > 0 };
+    })() : null,
   }),
   giftSpots: () => GIFT_SPOTS,
   giftBubbleState: () => {
@@ -8969,10 +9011,10 @@ function clearDuckLobbyBubbles(teams = {}) {
 function showDkLobbyBubbles(lobby) {
   if (!lobby || !lobby.members) return;
   for (const m of lobby.members) {
-    if (m.id === myId) showBubble(deer.group, '🐥 2:2 참가 대기 중...', 9000);
+    if (m.id === myId) showBubble(deer.group, '🐥 2:2 참가 대기 중...', 9);
     else {
       const oa = others.get(m.id);
-      if (oa && oa.root) showBubble(oa.root, '🐥 2:2 참가 대기 중...', 9000);
+      if (oa && oa.root) showBubble(oa.root, '🐥 2:2 참가 대기 중...', 9);
     }
   }
 }
@@ -9330,7 +9372,7 @@ function enterHalliRoom(rno) {
   }
   broadcast('hg_join', { room: rno, id: myId, nick: myNick });
   broadcast('hg_presence', { id: myId, hg: 'wait' });
-  if (deer && deer.root) { myHgBubAt = performance.now(); showBubble(deer.root, '🔔 대기 중...', 3800); }
+  if (deer && deer.root) { myHgBubAt = performance.now(); showBubble(deer.root, '🔔 대기 중...', 3.8); }
   renderHgPill();
   toast(`🔔 ${rno}번 테이블 대기 중! (${rm.queue.length}/4명 · 2명 이상 모이면 시작할 수 있어요)`, 2600);
 }
@@ -9429,7 +9471,7 @@ function startHalliGame() {
   renderHgPill();
   renderHgBoard();
   broadcast('hg_presence', { id: myId, hg: 'play' });
-  if (deer && deer.root) { myHgBubAt = performance.now(); showBubble(deer.root, '🔔 게임 중...', 3800); }
+  if (deer && deer.root) { myHgBubAt = performance.now(); showBubble(deer.root, '🔔 게임 중...', 3.8); }
   broadcastHgState(rno);
   scheduleHgAutoFlip(rno);
 }
@@ -9934,7 +9976,7 @@ setInterval(() => {
     const now = performance.now();
     if (now - myHgBubAt > 3200) {
       myHgBubAt = now;
-      showBubble(deer.root, st === 'play' ? '🔔 게임 중...' : '🔔 대기 중...', 3800);
+      showBubble(deer.root, st === 'play' ? '🔔 게임 중...' : '🔔 대기 중...', 3.8);
     }
   }
 }, 2000);
