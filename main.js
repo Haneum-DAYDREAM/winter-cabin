@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lm';
+} from './world.js?v=20261208ln';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lm';
+} from './characters.js?v=20261208ln';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -2974,6 +2974,16 @@ function isGoldBuff() {
   return GIFT_EVENT && Date.now() < gift.goldUntil;
 }
 
+/* 황금 버프(10분) 동안 눈덩이 버튼 자체도 금빛 — 버프가 끝나면 원래 하늘색으로 돌아온다 */
+function paintGoldSnowBtn() {
+  if (!btnSnow) return;
+  const on = isGoldBuff();
+  if (btnSnow._gold !== on) {
+    btnSnow._gold = on;
+    btnSnow.classList.toggle('gold', on);
+  }
+}
+
 function loadGiftFound(key) {
   try {
     const raw = JSON.parse(localStorage.getItem(LS_GIFT_ROUND) || 'null');
@@ -3105,6 +3115,7 @@ function applyGoldFromRow(row) {
     try { localStorage.setItem(LS_GIFT_GOLD, String(until)); } catch (e) {}
     gift.lastHud = '';
     paintGiftHud();
+    paintGoldSnowBtn();       // 눈덩이 버튼도 바로 금빛으로
     setMyNickLabel();     // 👑 이름표
     broadcastPos();       // 다른 화면에도 곧바로 왕관
   }
@@ -3187,7 +3198,7 @@ async function claimGiftWin() {
     applyGoldFromRow(rows[rank]);
     bumpProfile('gifts');
     toast(`🎉 선착순 ${rank + 1}번 당첨! 10분 동안 황금 눈덩이 · 황금 눈사람!`, 4600);
-    showBubble(deer.root, `🎁 정각 선물 찾았다! (${rank + 1}/${MAX_GIFT_WINNERS})`, 4800);
+    showBubble(deer.root, `🎁 정각 선물 찾았다! (${rank + 1}/${MAX_GIFT_WINNERS})`, 2500);
     showGiftBanner(`🎉 선착순 ${rank + 1}번 당첨!\n지금부터 10분, 황금 눈덩이 · 황금 눈사람!`, 8000, 'win');
     const at = player.pos.clone(); at.y += 1.2;
     spawnGoldFx(at, 30);
@@ -3263,6 +3274,7 @@ function setupGiftRound(force) {
   gift.goldUntil = loadGoldUntil();
   buildGiftBoxes();
   paintGiftHud();
+  paintGoldSnowBtn();
   fetchGiftWinners();
   announceGiftRound(!!prev && prev !== key);
   if (gift.found.size > 0) setTimeout(() => claimGiftWin(), 700);
@@ -3277,6 +3289,7 @@ function giftTick() {
     try { localStorage.removeItem(LS_GIFT_GOLD); } catch (e) {}
     toast('✨ 황금 모드가 끝났어요 — 상자는 다음 정각에 다시 나타나요!', 3200);
     gift.lastHud = '';
+    paintGoldSnowBtn();
     setMyNickLabel();
     broadcastPos();
   }
@@ -3315,7 +3328,6 @@ function saveProfileStats() {
   try { localStorage.setItem(LS_PROFILE, JSON.stringify(profileStats)); } catch (e) {}
 }
 function bumpProfile(key, n = 1) {
-  if (!GIFT_EVENT) return;
   if (!PROFILE_KEYS.includes(key)) return;
   profileStats[key] = (Number(profileStats[key]) || 0) + n;
   saveProfileStats();
@@ -3328,7 +3340,7 @@ let pfStatsEl = null;
 let profileOpen = false;
 
 function ensureProfileUi() {
-  if (!GIFT_EVENT || pfModal) return;
+  if (pfModal) return;
   let st = document.getElementById('pf-style');
   if (!st) {
     st = document.createElement('style');
@@ -3409,10 +3421,10 @@ function ensureProfileUi() {
 }
 
 function paintProfile() {
-  if (!GIFT_EVENT || !pfMeEl) return;
+  if (!pfMeEl) return;
   const emoji = SPECIES_EMOJI[myStyleState.species] || '🦌';
   const kind = SPECIES_LABEL[myStyleState.species] || '밤비';
-  const crowned = isGoldBuff();
+  const crowned = GIFT_EVENT && isGoldBuff();   // 황금 버프는 정각 선물찾기가 열린 곳에서만
   pfMeEl.innerHTML = `
     <span class="pf-emoji">${emoji}</span>
     <div>
@@ -3422,10 +3434,10 @@ function paintProfile() {
     ${crowned ? '<span id="pf-crown">👑 황금 버프 중</span>' : ''}`;
   const st = profileStats;
   const rows = [
-    ['❄️', '던진 눈덩이', st.throws, `✨ 황금 눈덩이 ${st.goldThrows}`, ''],
-    ['⛄', '만든 눈사람', st.snowmen, `✨ 황금 눈사람 ${st.goldSnowmen}`, ''],
+    ['❄️', '던진 눈덩이', st.throws, GIFT_EVENT ? `✨ 황금 눈덩이 ${st.goldThrows}` : '', ''],
+    ['⛄', '만든 눈사람', st.snowmen, GIFT_EVENT ? `✨ 황금 눈사람 ${st.goldSnowmen}` : '', ''],
     ['🦆', '만든 눈오리', st.ducks, '', ''],
-    ['🎁', '정각 선물 찾기', st.gifts, '선착순 당첨', '회'],
+    ...(GIFT_EVENT ? [['🎁', '정각 선물 찾기', st.gifts, '선착순 당첨', '회']] : []),
     ['🏆', '미니게임 승리', st.wins, '1:1 눈싸움 · 눈오리 대결', '회'],
   ];
   pfStatsEl.innerHTML = rows.map(([em, lb, num, sb, unit]) => `
@@ -3437,7 +3449,6 @@ function paintProfile() {
 }
 
 function openProfile() {
-  if (!GIFT_EVENT) return;
   ensureProfileUi();
   if (!pfModal) return;
   profileOpen = true;
@@ -3452,7 +3463,7 @@ function closeProfile() {
 }
 
 const btnProfile = $('btn-profile');
-if (btnProfile && GIFT_EVENT) {
+if (btnProfile) {
   btnProfile.style.display = '';
   btnProfile.addEventListener('click', (e) => { e.stopPropagation(); openProfile(); });
 }
@@ -4302,7 +4313,7 @@ whoSave.addEventListener('click', () => {
   closeWho();
 });
 
-onlinePill.addEventListener('click', () => { if (GIFT_EVENT) openProfile(); else openWho(); });
+onlinePill.addEventListener('click', () => { openProfile(); });
 ornPill.addEventListener('click', () => openList('all'));
 btnTree.addEventListener('click', (e) => { e.stopPropagation(); const nearG = world.giantSnowman && Math.hypot(player.pos.x - world.giantSnowman.pos.x, player.pos.z - world.giantSnowman.pos.z) < 6.8; openDeco(nearG ? 'snowman' : 'tree'); });
 
@@ -4489,7 +4500,7 @@ function handleRt(msg) {
           const n = Math.min(MAX_GIFT_WINNERS, gift.winners.length);
           /* 광장 채팅처럼 — 당첨자 머리 위 말풍선 + 시스템 안내 */
           const av = others.get(p.id);
-          if (av && av.root) showBubble(av.root, `🎁 정각 선물 찾았다! (${n}/${MAX_GIFT_WINNERS})`, 4200);
+          if (av && av.root) showBubble(av.root, `🎁 정각 선물 찾았다! (${n}/${MAX_GIFT_WINNERS})`, 2500);
           toast(`🎁 ${String(p.nick || '어떤 밤비즈').slice(0, 12)}님이 정각 선물을 찾았습니다! (${n}/${MAX_GIFT_WINNERS})`, 3000);
         }
         if (gift.winners.length >= MAX_GIFT_WINNERS && !gift.closed) {
@@ -4998,6 +5009,47 @@ setInterval(() => {
 function hideContext(id) { if (id) id.classList.remove('show'); }
 function hideContexts() {
   [ctxFire, ctxSled, ctxSign, ctxMusic, ctxTiktok, ctxGift].forEach((el) => el && el.classList.remove('show'));
+  if (ctxGift) { ctxGift._shown = false; ctxGift._lastIdx = -1; }
+}
+
+/* -------------------------------------------------- 정각 선물찾기 '찾았다!' 말풍선
+   오른쪽 버튼 줄에서 빼서, 가까운 선물상자 머리 위 1.35m 지점을 카메라로 화면 좌표에 투영해
+   매 프레임 따라다니는 말풍선(position:fixed)으로 띄운다.
+   상자가 카메라 뒤 · 화면 밖 · 4.2m 밖 · 이미 1개 수집 · 선착순 3명 마감이면 숨긴다. */
+const giftBubbleV = new THREE.Vector3();
+function hideGiftBubble() {
+  if (!ctxGift) return;
+  if (ctxGift._shown || ctxGift._lastIdx !== -1) {
+    ctxGift.classList.remove('show');
+    ctxGift._shown = false;
+    ctxGift._lastIdx = -1;
+  }
+}
+function updateGiftBubble() {
+  const btn = ctxGift;
+  if (!btn) return;
+  const free = !state.riding && !roast.active;
+  const box = (GIFT_EVENT && state.started && free && !state.inCabin && !state.intro)
+    ? nearestGiftBox(GIFT_NEAR) : null;
+  if (!box || !box.group) { hideGiftBubble(); return; }
+  const p = box.group.position;
+  giftBubbleV.set(p.x, p.y + 1.35, p.z).project(camera);
+  const sx = (giftBubbleV.x * 0.5 + 0.5) * window.innerWidth;
+  const sy = (-giftBubbleV.y * 0.5 + 0.5) * window.innerHeight;
+  const behind = Math.abs(giftBubbleV.z) > 1;   // 카메라 뒤쪽 · 클립 평면 밖
+  if (behind || sx < -40 || sx > window.innerWidth + 40 || sy < 0 || sy > window.innerHeight + 80) {
+    hideGiftBubble();
+    return;
+  }
+  btn.style.left = sx.toFixed(1) + 'px';
+  btn.style.top = sy.toFixed(1) + 'px';
+  if (!btn._shown || btn._lastIdx !== box.idx) {
+    btn._lastIdx = box.idx;
+    btn._shown = true;
+    btn.classList.remove('show');
+    void btn.offsetWidth;
+    btn.classList.add('show');
+  }
 }
 
 function contextAction() {
@@ -5485,19 +5537,6 @@ function updateContextUI() {
     if (ctxTiktok._lastShow !== nextTk) {
       ctxTiktok._lastShow = nextTk;
       if (nextTk) ctxTiktok.classList.add('show'); else hideContext(ctxTiktok);
-    }
-  }
-  if (ctxGift) {
-    /* 하늘색 선물상자 가까이 갔을 때만 '찾았다!' — 관리자 테스트 모드 전용 */
-    const nearBox = (GIFT_EVENT && free && !state.inCabin) ? nearestGiftBox(GIFT_NEAR) : null;
-    const gIdx = nearBox ? nearBox.idx : -1;
-    if (ctxGift._lastIdx !== gIdx) {
-      ctxGift._lastIdx = gIdx;
-      if (gIdx >= 0) {
-        ctxGift.classList.remove('show');
-        void ctxGift.offsetWidth;
-        ctxGift.classList.add('show');
-      } else hideContext(ctxGift);
     }
   }
   if (ctxRoomFire && !state.inCabin && ctxRoomFire._lastMode !== 'none') {
@@ -6759,7 +6798,7 @@ function startTree() {
   state.intro = false;
   setTimeout(() => {
     if (typeof showAdminBanner === 'function') {
-      showAdminBanner('📢 12/10 업데이트 안내\n1. 캠프파이어 모닥불이 새로 생겼어요 🔥\n2. 머리색 취향 투표판(사진 5종)이 열렸어요 🗳️\n3. 오두막 테이블이 넓어졌어요 🖼️\n4. 매일 00:21 · 12:21 한음시에 별똥별이 내려요 🌠\n5. 채팅창을 꾹 누르면 위치 이동, 캐릭터 연타 시 눈천사가 돼요 👼', 6500, true);
+      showAdminBanner('📢 12/10 업데이트 안내\n1. 캠프파이어 모닥불이 새로 생겼어요 🔥\n2. 머리색 취향 투표판(사진 5종)이 열렸어요 🗳️\n3. 오두막 테이블이 넓어졌어요 🖼️', 6500, true);
     }
   }, 700);
   window.__wcPendingEnter = false;
@@ -6874,6 +6913,7 @@ if (dk.active) {
   updateOthers(dt, elapsed);
   updateContextUI();
   updateCamera(dt);
+  updateGiftBubble();
   world.update(dt, elapsed, player.pos, camera.position);
   if (decoSheet.classList.contains('open')) updatePreview(dt);
 
@@ -6881,6 +6921,7 @@ if (dk.active) {
   if (uiTick > 0.3) {
     uiTick = 0;
     btnSnow.classList.toggle('cool', state.throwCooldown > 0.02);
+    paintGoldSnowBtn();      // 황금 버프가 끝나면 하늘색으로 돌아온다
   }
 
   if (!hgModal || !hgModal.classList.contains('on')) renderer.render(scene, camera);
@@ -7446,6 +7487,7 @@ window.__WT = {
       updateOthers(dt, elapsed);
       updateContextUI();
       updateCamera(dt);
+      updateGiftBubble();
       world.update(dt, elapsed, player.pos, camera.position);
     }
   },
@@ -7476,6 +7518,16 @@ window.__WT = {
     hud: gift.hudEl ? gift.hudEl.textContent : '',
   }),
   giftSpots: () => GIFT_SPOTS,
+  giftBubbleState: () => {
+    const el = ctxGift;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return {
+      shown: !!el._shown, on: el.classList.contains('show'), idx: el._lastIdx,
+      left: el.style.left, top: el.style.top, x: r.x, y: r.y, w: r.width, h: r.height,
+      display: getComputedStyle(el).display,
+    };
+  },
   giftCollect: (idx) => collectGiftBox(idx),
   giftNearest: () => { const b = nearestGiftBox(999); return b ? b.idx : -1; },
   giftResetLocal: () => { gift.found = new Set(); gift.claimed = false; gift.lastHud = ''; saveGiftFound(); buildGiftBoxes(); paintGiftHud(); },
@@ -7487,6 +7539,7 @@ window.__WT = {
     try { localStorage.setItem(LS_GIFT_GOLD, String(gift.goldUntil)); } catch (e) {}
     gift.lastHud = '';
     paintGiftHud();
+    paintGoldSnowBtn();
     return gift.goldUntil;
   },
 };
@@ -8128,7 +8181,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208lm', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208ln', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
