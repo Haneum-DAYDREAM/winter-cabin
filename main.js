@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ln';
+} from './world.js?v=20261208lo';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ln';
+} from './characters.js?v=20261208lo';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -3390,7 +3390,7 @@ function ensureProfileUi() {
     <div id="pf-card">
       <div id="pf-head">
         <div>
-          <div id="pf-title">📊 내 활동 기록</div>
+          <div id="pf-title">👤 내 프로필</div>
           <div id="pf-sub">광장에서 쌓은 나의 겨울 기록</div>
         </div>
         <button id="pf-x" type="button" aria-label="닫기">✕</button>
@@ -4280,6 +4280,54 @@ function paintWhoList() {
     </div>`).join('');
   const c = whoBody.querySelector('#who-count');
   if (c) c.textContent = String(rows.length);
+  paintBuddyList();          // 🦌 목록 창이 열려 있으면 함께 갱신
+}
+
+/* -------------------------------------------------- 🦌 함께 꾸미는 밤비즈 목록
+   프로필 창과 별개로, 상단 🦌 N명 버튼은 지금 접속한 밤비즈 목록만 보여 준다. */
+var buddySheet = null, buddyListEl = null, buddyCountEl = null;   // (var: 초기 로딩 중 paintWhoList 가 먼저 돌아도 안전)
+function ensureBuddyUi() {
+  if (buddySheet) return;
+  const el = document.createElement('div');
+  el.id = 'buddy-sheet';
+  el.className = 'sheet';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-label', '함께 꾸미는 밤비즈');
+  el.innerHTML = `
+    <div class="who-card">
+      <div class="sheet-head" style="padding:0 0 8px">
+        <div>
+          <h2 style="font-size:20px">🦌 함께 꾸미는 밤비즈 <em id="buddy-count" style="font-style:normal;font-size:14px;color:#ffd782">1</em></h2>
+          <p>지금 이 광장에서 함께 꾸미는 밤비즈예요</p>
+        </div>
+        <button class="xbtn" id="buddy-close" aria-label="닫기">✕</button>
+      </div>
+      <div class="who-list" id="buddy-list"></div>
+    </div>`;
+  document.body.appendChild(el);
+  buddySheet = el;
+  buddyListEl = el.querySelector('#buddy-list');
+  buddyCountEl = el.querySelector('#buddy-count');
+  el.querySelector('#buddy-close').addEventListener('click', closeBuddies);
+  el.addEventListener('click', (e) => { if (e.target === el) closeBuddies(); });
+}
+function openBuddies() {
+  ensureBuddyUi();
+  paintBuddyList();
+  if (buddySheet) buddySheet.classList.add('open');
+}
+function closeBuddies() { if (buddySheet) buddySheet.classList.remove('open'); }
+function paintBuddyList() {
+  if (!buddyListEl) return;
+  const rows = [{ nick: myNick, me: true }];
+  others.forEach((a) => rows.push({ nick: a.nick, me: false }));
+  buddyListEl.innerHTML = rows.map((r) => `
+    <div class="who-row ${r.me ? 'me' : ''}">
+      <span class="dot" style="--sw:${r.me ? '#ffd479' : '#9fd8ff'}"></span>
+      <b>${escapeHtml(r.nick || '밤비즈')}</b>${r.me ? '<i>나</i>' : ''}
+    </div>`).join('');
+  if (buddyCountEl) buddyCountEl.textContent = String(rows.length);
 }
 
 let myDeerRoot = deer.root;
@@ -4316,7 +4364,7 @@ whoSave.addEventListener('click', () => {
   closeWho();
 });
 
-onlinePill.addEventListener('click', () => { openProfile(); });
+onlinePill.addEventListener('click', () => { openBuddies(); });
 ornPill.addEventListener('click', () => openList('all'));
 btnTree.addEventListener('click', (e) => { e.stopPropagation(); const nearG = world.giantSnowman && Math.hypot(player.pos.x - world.giantSnowman.pos.x, player.pos.z - world.giantSnowman.pos.z) < 6.8; openDeco(nearG ? 'snowman' : 'tree'); });
 
@@ -7415,7 +7463,7 @@ window.__WT = {
     hideContexts();
     snapCamera();
   },
-  throwSnowball, startRoast, finishRoast, startSled, endSled, openDeco, closeDeco, openList, openMemo, openWho,
+  throwSnowball, startRoast, finishRoast, startSled, endSled, openDeco, closeDeco, openList, openMemo, openWho, openBuddies, openProfile,
   openTiktok, closeTiktok,
   eatMarshmallow, eat, pickOrnamentAt,
   screenOf(obj) {
@@ -8184,7 +8232,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208ln', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208lo', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
