@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208me';
+} from './world.js?v=20261208mf';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208me';
+} from './characters.js?v=20261208mf';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -6190,7 +6190,7 @@ function standFromCampStool() {
 }
 
 /* ---------------------------------------------- 전광판 앞 관람용 소파 앉기 (2026-12-10)
-   world.sofaSeats(3채 × 3좌석 = 9자리)의 좌표·방향을 그대로 쓴다.
+   world.sofaSeats(7채 × 3좌석 = 21자리, 1열 3채 + 2열 4채)의 좌표·방향을 그대로 쓴다.
    통나무 스툴과 똑같이 앉기/일어서기 효과음 + 자세(pos·act=sit) 방송으로 같이 본다. */
 function isSittingOutside() {
   return state.outSeat != null || state.outSofa != null;
