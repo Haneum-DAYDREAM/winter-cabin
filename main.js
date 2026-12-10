@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lu';
+} from './world.js?v=20261208lv';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lu';
+} from './characters.js?v=20261208lv';
 
 /* ------------------------------------------- @official_haneum 장한음 유튜브 8편
    3D 전광판 01~08 타일(4열 × 2행)에 그대로 올라간다.
@@ -131,7 +131,7 @@ const isAdminUser = (() => {
 const IS_ADMIN = (() => {
   try { return new URLSearchParams(location.search).get('admin') === 'seung'; } catch { return false; }
 })();
-/* 정각 선물찾기(하늘색 상자 5개 · 선착순 3명 · 10분 황금 버프)의 단일 스위치.
+/* 정각 선물찾기(하늘색 상자 3개 · 선착순 3명 · 10분 황금 버프)의 단일 스위치.
    2026-12-10 윤승 님 지시로 본섭 공개 — 일반 링크에서도 상자·HUD·공지가 나온다.
    (선물찾기를 다시 감출 때는 이 줄만 `const GIFT_EVENT = IS_ADMIN;` 으로) */
 const GIFT_EVENT = true;
@@ -2927,29 +2927,27 @@ function sweepOldSnow(now = Date.now()) {
 setInterval(() => { sweepOldSnow(); }, 60 * 1000);
 
 /* ══════════════════════════════════════════════════════════════════════════
-   [관리자 테스트] 정각 선물찾기 · 하늘색 선물상자 5개 · 선착순 3명 · 10분 황금 버프
+   [관리자 테스트] 정각 선물찾기 · 하늘색 선물상자 3개 · 선착순 3명 · 10분 황금 버프
   -------------------- 한 라운드에서 한 사람은 딱 1개만 찾는다 (선착순 3명) --------------------
-   ─ 매시 정각(KST HH:00)마다 새 라운드(YYYYMMDDHH)가 열리고 상자 5개가 다시 나타난다.
+   ─ 매시 정각(KST HH:00)마다 새 라운드(YYYYMMDDHH)가 열리고 상자 3개가 다시 나타난다.
    ─ 상자 1개를 찾는 즉시 선착순 순번이 매겨지고, 3명 안에 들면 10분 황금 눈덩이·황금 눈사람.
    ─ 이미 1개를 찾은 사람에게는 다른 상자가 보여도 '찾았다!'가 뜨지 않고 수집되지 않는다.
    ─ 당첨 기록은 winter_snow_creations 의 kind='gift_win', species=라운드키, owner_id=기기 id.
      id 를 giftwin_<라운드키>_<owner_id> 로 고정해 같은 라운드 중복 당첨을 기본키로 막는다.
    ─ 지금은 GIFT_EVENT(= 관리자 URL) 에서만 동작하고, 일반 링크에서는 아무것도 그리지 않는다.
    ══════════════════════════════════════════════════════════════════════════ */
-const GIFT_BOX_COUNT = 5;
+const GIFT_BOX_COUNT = 3;
 const MAX_GIFT_WINNERS = 3;   // 정각 라운드당 당첨 인원
 const GIFT_GOLD_MS = 10 * 60 * 1000;
 const GIFT_NEAR = 4.2;
 const LS_GIFT_ROUND = 'wc_gift_round_v1';
 const LS_GIFT_GOLD = 'wc_gift_gold_v1';
 
-/* 상자 5곳 — 광장을 걸어 다니며 만나는 보행 구역 안쪽, 콜라이더·지붕·맵 밖은 피했다.
-   ① 큰 트리 뒤편 ② 오두막 옆·뒷벽 ③ 썰매 언덕 옆 설원 ④ 눈오리 경기장 주변 ⑤ 캠프파이어 바깥 설원 */
+/* 상자 3곳 — 광장을 걸어 다니며 만나는 보행 구역 안쪽, 콜라이더·지붕·맵 밖은 피했다.
+   ① 큰 트리 뒤편 ② 썰매 언덕 옆 설원 ③ 캠프파이어 바깥 설원 — 광장 동선을 크게 세 갈래로 나눈 자리 */
 const GIFT_SPOTS = [
   { x: 0.0, z: -9.6, rot: 0.4 },
-  { x: -24.0, z: -21.0, rot: -0.6 },
   { x: -25.5, z: 7.5, rot: 1.1 },
-  { x: 34.5, z: 13.2, rot: -0.3 },
   { x: 16.5, z: 41.0, rot: 0.8 },
 ];
 
@@ -8614,7 +8612,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208lu', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208lv', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
