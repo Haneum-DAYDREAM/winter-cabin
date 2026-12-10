@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ly';
+} from './world.js?v=20261208lz';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ly';
+} from './characters.js?v=20261208lz';
 
 /* ------------------------------------------- @official_haneum 장한음 유튜브 8편
    3D 전광판 01~08 타일(4열 × 2행)에 그대로 올라간다.
@@ -162,6 +162,7 @@ function sendChatMsg() {
   }
   lastChatAt = now;
   showBubble(deer.root, msg, 4.2);
+  playChatSfx(true);
   broadcast('chat', { nick: myNick, msg, style: myStyleState });
   pushChatRemote(myNick, msg);   // 관리자 로그용 — 서버 저장 실패는 채팅에 영향 없음
   chatInput.value = '';
@@ -1259,7 +1260,7 @@ function playWaveSfx() {
     osc.frequency.setValueAtTime(f, t0);
     osc.frequency.exponentialRampToValueAtTime(f * 1.004, t0 + 0.34);
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(i === 0 ? 0.05 : i === 1 ? 0.038 : 0.026, t0 + 0.012);
+    g.gain.linearRampToValueAtTime(i === 0 ? 0.10 : i === 1 ? 0.075 : 0.052, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.52);
     osc.connect(g);
     g.connect(sfxBusOf(ctx));
@@ -1346,7 +1347,7 @@ function playDanceSfx() {
     osc.frequency.setValueAtTime(f, t0);
     osc.frequency.exponentialRampToValueAtTime(f * 1.002, t0 + 0.22);
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(i === 3 ? 0.055 : 0.042, t0 + 0.012);
+    g.gain.linearRampToValueAtTime(i === 3 ? 0.11 : 0.085, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.30);
     osc.connect(g);
     g.connect(sfxBusOf(ctx));
@@ -2114,6 +2115,7 @@ function startRoast() {
   ctxFire.querySelector('.lbl').textContent = '그만 굽기';
   ctxFire.classList.remove('ready');
   toast('모닥불 앞에서 마시멜로 꼬치를 손에 들고 구워요 🔥🍡', 2600);
+  playRoastStartSfx();
 }
 
 function finishRoast(auto = false) {
@@ -2972,6 +2974,8 @@ const gift = {
   lastPoll: 0,
   announcedKey: '',
   whistleKey: '',        // 정각 시작 휘슬을 울린 라운드 키 (한 라운드 1회)
+  pendingWhistle: false, // 마감 여부를 확인한 뒤 울릴 휘슬
+  winnersChecked: false, // 이번 라운드 당첨자 조회가 끝났는가
 };
 try { gift.goldUntil = loadGoldUntil(); } catch (e) {}
 
@@ -3157,20 +3161,35 @@ function paintGiftHud() {
   gift.hudEl.classList.toggle('hidden', !!gift.hudHidden);
 }
 
-/* 정각 휘슬 — 라운드가 실제로 열린 사람에게만, 한 라운드에 정확히 1번.
-   늦게 접속한 사람: 라운드 키가 바뀌지 않으므로 경계 알림이 아니고,
-   정각에서 조금 지난 접속(GIFT_WHISTLE_GRACE_MS 이내)만 겸사 울린다.
-   이미 마감(선착순 3명 종료)된 라운드에서는 절대 울리지 않는다. */
-const GIFT_WHISTLE_GRACE_MS = 60 * 1000;
+/* 정각 휘슬 — 라운드가 실제로 열린 순간에 한 번.
+   ─ 접속 중 :00 (라운드 키 경계): 새 라운드는 반드시 열려 있으니 즉시 울린다.
+   ─ 새로고칠·늦게 들어온 사람: 정각 +20초 창에서만, 그리고 "아직 마감 전"일 때만.
+     마감 여부는 서버 당첨자 조회가 끝난 뒤에 판단한다(늦은 접속이 이미 끝난
+     라운드에서 울리지 않게).
+   ─ 화면을 보지 않는 탭, 소리 끔(🔇), 인트로 화면에서는 울리지 않는다. */
+const GIFT_WHISTLE_GRACE_MS = 20 * 1000;
+function giftRoundAge() {
+  return Date.now() - (giftNextHourAt() - 60 * 60 * 1000);
+}
 function maybeGiftWhistle(isBoundary) {
   if (!GIFT_EVENT || !state.started || state.intro) return;
-  if (gift.closed) return;                       // 마감된 라운드엔 울리지 않는다
   if (!musicOn) return;                          // 상단 소리 끔(🔇)이면 조용히
-  if (gift.whistleKey === gift.key) return;      // 이번 라운드에 이미 울림
-  if (!isBoundary) {
-    const startedAt = giftNextHourAt() - 60 * 60 * 1000;
-    if (Date.now() - startedAt > GIFT_WHISTLE_GRACE_MS) return;   // 한참 지난 뒤 접속엔 조용히
-  }
+  if (gift.whistleKey && gift.whistleKey === gift.key) return;   // 이번 라운드에 이미 울림
+  if (document.hidden) return;
+  const age = giftRoundAge();
+  if (age < 0 || age > GIFT_WHISTLE_GRACE_MS) return;           // 정각 직후가 아니면 조용히
+  if (isBoundary) { gift.whistleKey = gift.key; playWhistleSfx(); return; }
+  if (gift.closed || gift.winners.length >= MAX_GIFT_WINNERS) return;   // 이미 마감
+  if (gift.winnersChecked) { gift.whistleKey = gift.key; playWhistleSfx(); return; }
+  gift.pendingWhistle = true;      // 첫 당첨자 조회가 끝나면 그때 판단한다
+}
+function flushGiftWhistle() {
+  if (!gift.pendingWhistle) return;
+  gift.pendingWhistle = false;
+  if (!GIFT_EVENT || !state.started || state.intro || !musicOn) return;
+  if (gift.whistleKey && gift.whistleKey === gift.key) return;
+  if (gift.closed || gift.winners.length >= MAX_GIFT_WINNERS) return;   // 마감 — 울리지 않는다
+  if (giftRoundAge() > GIFT_WHISTLE_GRACE_MS) return;
   gift.whistleKey = gift.key;
   playWhistleSfx();
 }
@@ -3240,6 +3259,8 @@ function applyGiftWinners(rows) {
   }
   gift.lastHud = '';
   paintGiftHud();
+  gift.winnersChecked = true;      // 당첨자 조회 결과를 알았으니 미뤄 둔 휘슬을 판단한다
+  flushGiftWhistle();
 }
 
 async function fetchGiftWinners() {
@@ -3370,6 +3391,8 @@ function setupGiftRound(force) {
   gift.claimed = false;
   gift.lastPoll = 0;
   gift.lastHud = '';
+  gift.winnersChecked = false;   // 새 라운드 — 당첨자 조회 전
+  gift.pendingWhistle = false;
   gift.goldUntil = loadGoldUntil();
   showGiftHud();            // 새 정각 라운드가 시작되면 다시 보인다
   buildGiftBoxes();
@@ -4760,6 +4783,7 @@ function handleRt(msg) {
       const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
       const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비즈', st);
       if (a) { a.last = performance.now(); showBubble(a.root, raw, 4.2); }
+      playChatSfx(false);
     } else if (ev === 'wave') {
       /* 다른 밤비가 인사 — 그 아바타도 팔을 흔들고 머리 위에 같은 말풍선 */
       const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
@@ -6232,6 +6256,7 @@ function sitOnCampStool(i) {
   view.yaw = st.yaw + Math.PI;
   view.pitch = 0.26;
   snapCamera();
+  playSitSfx(false);
   toast('🔥 모닥불 옆 통나무에 앉았어요');
   updateContextUI();
 }
@@ -6250,6 +6275,7 @@ function standFromCampStool() {
     player.baseY = player.pos.y;
     deer.root.position.copy(player.pos);
   }
+  playSitSfx(true);
   toast('일어났어요!');
   updateContextUI();
 }
@@ -6405,6 +6431,7 @@ function handlePoseTap(e) {
           broadcast('piano_play', { id: myId, nick: myNick, active: false });
         }
         toast('일어났어요!');
+        playSitSfx(true);
         updateContextUI();
         return;
       }
@@ -6416,6 +6443,7 @@ function handlePoseTap(e) {
         player.yaw = 0; player.targetYaw = 0;
         frameRoomPose('bed');
         toast('🛏️ 포근한 침대에 누웠어요');
+        playSitSfx(true);
       } else if (world.roomSofaSeats ? world.roomSofaSeats.some((s) => dist2(player.pos, s) < 4.2) : (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5)) {
         state.roomPose = 'sofa';
         let pickSeat = world.roomSofaPos;
@@ -6434,6 +6462,7 @@ function handlePoseTap(e) {
         player.yaw = -Math.PI / 2; player.targetYaw = -Math.PI / 2;
         frameRoomPose('sofa');
         toast('🛋️ 소파에 편하게 앉았어요');
+        playSitSfx(true);
       } else if (world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.8) {
         state.roomPose = 'piano';
         state._poseSatAt = performance.now();
@@ -6448,6 +6477,7 @@ function handlePoseTap(e) {
         startPianoRoomEffect(myNick);
         broadcast('piano_play', { id: myId, nick: myNick, active: true });
         toast('🎹 피아노 의자에 앉았어요! 오두막에 오르골이 울려요 🎶');
+        playSitSfx(false);
       } else {
         const ch = nearestRoomChair(4.0);
         if (ch) {
@@ -6457,6 +6487,7 @@ function handlePoseTap(e) {
           player.baseY = world.roomOriginY + 0.54;
           player.yaw = ch.yaw; player.targetYaw = ch.yaw;
           toast('🪑 테이블 의자에 앉았어요! 다 같이 채팅해 보세요');
+          playSitSfx(false);
         } else {
           state._prePosePos = null;
         }
@@ -6569,7 +6600,8 @@ function doJump() {
     ride.flyMax = 3.0;
     ride.boostT = 1.6;
     ride.speed = Math.max(ride.speed, 11.5);
-    playStepSfx(1.55);
+    playJumpSfx();
+    playStepSfx(1.2);
     burst(player.pos.clone(), 16, 2.4, 2.8);
     if (!ride.shownFlyBubble) {
       ride.shownFlyBubble = true;
@@ -6582,7 +6614,7 @@ function doJump() {
   if ((player.jumpY || 0) > 0.02) return;
   player.vy = 7.6;
   player.jumpY = 0.01;
-  playStepSfx(1.35);
+  playJumpSfx();
   broadcast('jump', {});
 }
 
@@ -6918,11 +6950,12 @@ function updatePlayer(dt, t) {
     player.vy -= 22 * dt;
     player.jumpY += player.vy * dt;
     if (player.jumpY <= 0) {
+      const impact = Math.abs(player.vy);        // 착지 충격 — 높이 뛴 만큼 조금 더 묵직하게
       player.jumpY = 0;
       player.vy = 0;
       const lp = player.pos.clone(); lp.y = player.baseY + 0.06;
       burst(lp, 6, 1.3, 0.9);
-      playStepSfx(1.05);
+      playLandSfx(clamp(impact / 7.6, 0.45, 1.15));
     }
   }
   player.pos.y = player.baseY + (player.jumpY || 0);
@@ -7022,6 +7055,7 @@ function updateSnowballs(dt) {
         state.score += pts;
         floatText(`+${pts}`, headHit ? s.head : s.center);
         burst(pos.clone(), headHit ? 26 : 18, 3.6, 2.6);
+        playSnowHitSfx(headHit);      // 눈사람 명중 — 통통 튀는 타격음
         if (!state.firstHit) {
           state.firstHit = true;
           toast('명중! 눈사람이 휘청했어요 ❄️', 2200);
@@ -8078,7 +8112,7 @@ function playFlySfx() {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, t + i * 0.055);
       gain.gain.setValueAtTime(0.0001, t + i * 0.055);
-      gain.gain.linearRampToValueAtTime(0.055, t + i * 0.055 + 0.01);
+      gain.gain.linearRampToValueAtTime(0.12, t + i * 0.055 + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.055 + 0.18);
       osc.connect(gain); gain.connect(sfxBusOf(ctx));
       osc.start(t + i * 0.055); osc.stop(t + i * 0.055 + 0.20);
@@ -8097,7 +8131,7 @@ function playSleighBellSfx() {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(idx ? 1760 : 1318.5, t + d);
       gain.gain.setValueAtTime(0.0001, t + d);
-      gain.gain.linearRampToValueAtTime(0.05, t + d + 0.008);
+      gain.gain.linearRampToValueAtTime(0.115, t + d + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.16);
       osc.connect(gain); gain.connect(sfxBusOf(ctx));
       osc.start(t + d); osc.stop(t + d + 0.18);
@@ -8116,7 +8150,7 @@ function playChatSfx(isMine = true) {
     osc.frequency.setValueAtTime(isMine ? 740 : 620, t);
     osc.frequency.exponentialRampToValueAtTime(isMine ? 980 : 780, t + 0.06);
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.048, t + 0.008);
+    gain.gain.linearRampToValueAtTime(0.10, t + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
     osc.connect(gain); gain.connect(sfxBusOf(ctx));
     osc.start(t); osc.stop(t + 0.09);
@@ -8180,7 +8214,7 @@ function playUiClickSfx() {
     osc.frequency.setValueAtTime(660, t);
     osc.frequency.exponentialRampToValueAtTime(480, t + 0.045);
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.04, t + 0.006);
+    gain.gain.linearRampToValueAtTime(0.085, t + 0.006);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
     osc.connect(gain); gain.connect(sfxBusOf(ctx));
     osc.start(t); osc.stop(t + 0.055);
@@ -8198,7 +8232,7 @@ function playOrnChime() {
     osc.type = i === 3 ? 'sine' : 'triangle';
     osc.frequency.setValueAtTime(f, t0);
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(i === 3 ? 0.05 : 0.038, t0 + 0.015);
+    g.gain.linearRampToValueAtTime(i === 3 ? 0.11 : 0.08, t0 + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.62);
     osc.connect(g);
     g.connect(sfxBusOf(ctx));
@@ -8218,7 +8252,7 @@ function playPickSfx() {
   osc.frequency.setValueAtTime(1568, now);
   osc.frequency.exponentialRampToValueAtTime(2350, now + 0.07);
   g.gain.setValueAtTime(0.0001, now);
-  g.gain.linearRampToValueAtTime(0.045, now + 0.01);
+  g.gain.linearRampToValueAtTime(0.095, now + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0004, now + 0.16);
   osc.connect(g);
   g.connect(sfxBusOf(ctx));
@@ -8237,7 +8271,7 @@ function playPopSfx() {
   osc.frequency.setValueAtTime(420, now);
   osc.frequency.exponentialRampToValueAtTime(1180, now + 0.12);
   g.gain.setValueAtTime(0.0001, now);
-  g.gain.linearRampToValueAtTime(0.085, now + 0.014);
+  g.gain.linearRampToValueAtTime(0.17, now + 0.014);
   g.gain.exponentialRampToValueAtTime(0.0005, now + 0.26);
   osc.connect(g);
   g.connect(sfxBusOf(ctx));
@@ -8258,7 +8292,7 @@ function playQuackSfx() {
     osc.frequency.setValueAtTime(f, now + off);
     osc.frequency.exponentialRampToValueAtTime(f * 0.7, now + off + 0.075);
     g.gain.setValueAtTime(0.0001, now + off);
-    g.gain.linearRampToValueAtTime(0.03, now + off + 0.008);
+    g.gain.linearRampToValueAtTime(0.08, now + off + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0004, now + off + 0.1);
     osc.connect(g);
     g.connect(sfxBusOf(ctx));
@@ -8293,7 +8327,7 @@ function playEatSfx() {
   spark.frequency.setValueAtTime(1318.5, now + 0.42);
   spark.frequency.exponentialRampToValueAtTime(1975.5, now + 0.55);
   sg.gain.setValueAtTime(0.0001, now + 0.42);
-  sg.gain.linearRampToValueAtTime(0.06, now + 0.45);
+  sg.gain.linearRampToValueAtTime(0.08, now + 0.45);
   sg.gain.exponentialRampToValueAtTime(0.0008, now + 0.68);
   spark.connect(sg);
   sg.connect(sfxBusOf(ctx));
@@ -8313,7 +8347,7 @@ function playGoldenSfx() {
     const f = i === 0 ? 1046.5 : 1568;
     osc.frequency.setValueAtTime(f, now + off);
     g.gain.setValueAtTime(0.0001, now + off);
-    g.gain.linearRampToValueAtTime(0.07, now + off + 0.014);
+    g.gain.linearRampToValueAtTime(0.15, now + off + 0.014);
     g.gain.exponentialRampToValueAtTime(0.0006, now + off + 0.32);
     osc.connect(g);
     g.connect(sfxBusOf(ctx));
@@ -9364,7 +9398,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       saveRoomStateRemote('room_frame_' + fi, 'room_frame', nextIdx);
       broadcast('room_frame', { frameIdx: fi, photoIdx: nextIdx });
     }
-    playStepSfx(1.55);
+    playPhotoSfx();
   }
   window.__saveRoomFramesLocal = saveFramePhotos;
   window.__applyRoomFrameByIdx = (fi, photoIdx) => {
@@ -9429,6 +9463,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       a.root.visible = true;
     });
     broadcastPos();
+    playDoorSfx(false);
     toast('🏠 집에 들어왔어요! 사물들을 눌러보세요');
     updateContextUI();
   }
@@ -9462,6 +9497,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     view.dist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 15.5 : 12.2;
     view.target.set(player.pos.x, player.pos.y + 1.15, player.pos.z);
     snapCamera();
+    playDoorSfx(true);
     toast('🌲 광장으로 나왔어요');
     updateContextUI();
   }
