@@ -5241,7 +5241,13 @@ setInterval(() => {
 }, 2500);
 
 /* ------------------------------------------------------------------ 상황 버튼 */
-function hideContext(id) { if (id) id.classList.remove('show'); }
+function hideContext(id) {
+  if (!id) return;
+  id.classList.remove('show');
+  /* 캐시된 '지금 보임' 상태도 지운다 — 전광판을 닫은 뒤 📺 유튜브 보기 버튼이
+     다시 뜨지 않던 문제(2026-12-10). 조건이 맞으면 다음 프레임에 곧바로 다시 보인다. */
+  if (id._lastShow !== undefined) id._lastShow = false;
+}
 function hideContexts() {
   [ctxFire, ctxSled, ctxSign, ctxMusic, ctxTiktok, ctxGift].forEach((el) => el && el.classList.remove('show'));
   if (ctxGift) { ctxGift._shown = false; ctxGift._lastIdx = -1; }
@@ -6317,6 +6323,7 @@ function closeTiktok() {
   tvBgmPaused = false;
   tvPaintSound();
   if (bgmShouldResume && !musicOn) setMusic(true, true);   // 영상을 닫으면 광장 BGM 이 다시 이어진다
+  updateContextUI();                                       // 📺 유튜브 보기 버튼을 곧바로 되돌린다
 }
 /* ---------------------------------------------- 캠프파이어 통나무 스툴 앉기 */
 function nearestCampStool(maxD = 2.6) {
@@ -6508,8 +6515,10 @@ function updateContextUI() {
     if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
   }
   if (ctxTiktok) {
-    /* 전광판은 2026-12-10 부터 본섭 공개 — 가까이 가면 누구나 📺 유튜브 보기 버튼이 뜬다 */
-    const nextTk = !!(TV_PUBLIC && free && !state.inCabin && world.tiktokBoard && dist2(player.pos, world.tiktokBoard.pos) < 12.5);
+    /* 전광판은 2026-12-10 부터 본섭 공개 — 가까이 가면 누구나 📺 유튜브 보기 버튼이 뜬다.
+       플레이어 창이 떠 있는 동안은 버튼을 숨기고, 닫으면 다시 뜬다. */
+    const tkOpen = !!(tkModalEl && tkModalEl.style.display === 'flex');
+    const nextTk = !!(TV_PUBLIC && free && !tkOpen && !state.inCabin && world.tiktokBoard && dist2(player.pos, world.tiktokBoard.pos) < 12.5);
     if (ctxTiktok._lastShow !== nextTk) {
       ctxTiktok._lastShow = nextTk;
       if (nextTk) ctxTiktok.classList.add('show'); else hideContext(ctxTiktok);
