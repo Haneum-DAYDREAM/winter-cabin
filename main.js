@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lv';
+} from './world.js?v=20261208lw';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lv';
+} from './characters.js?v=20261208lw';
 
 /* ------------------------------------------- @official_haneum 장한음 유튜브 8편
    3D 전광판 01~08 타일(4열 × 2행)에 그대로 올라간다.
@@ -131,7 +131,7 @@ const isAdminUser = (() => {
 const IS_ADMIN = (() => {
   try { return new URLSearchParams(location.search).get('admin') === 'seung'; } catch { return false; }
 })();
-/* 정각 선물찾기(하늘색 상자 3개 · 선착순 3명 · 10분 황금 버프)의 단일 스위치.
+/* 정각 선물찾기(하늘색 상자 3개 · 선착순 3명 · 21분 황금 버프)의 단일 스위치.
    2026-12-10 윤승 님 지시로 본섭 공개 — 일반 링크에서도 상자·HUD·공지가 나온다.
    (선물찾기를 다시 감출 때는 이 줄만 `const GIFT_EVENT = IS_ADMIN;` 으로) */
 const GIFT_EVENT = true;
@@ -881,7 +881,7 @@ function meltMySnowman(s) {
 /* ------------------------------------------------ 눈오리 — 빈 눈밭을 톡 누르면 뿅 */
 const SNOWMAN_CAP = 5;
 const DUCK_CAP = 5;
-/* 황금 버프(10분) 동안에는 눈사람을 1개까지만 — 지우면 다시 1개 만들 수 있다.
+/* 황금 버프(21분) 동안에는 눈사람을 1개까지만 — 지우면 다시 1개 만들 수 있다.
    눈오리는 따로 세지 않고 기존 눈오리 최대 5마리 규칙만 따른다(버프 중에 만드는 눈오리는 모두 황금). */
 const GOLD_SNOWMAN_MAX = 1;
 const isGoldSpecies = (sp) => /_gold$/.test(String(sp || ''));
@@ -1431,7 +1431,7 @@ function updateDance(dt) {
 /* ------------------------------------------------------------------ 눈덩이 */
 const snowballGeo = new THREE.SphereGeometry(0.105, 12, 10);
 const snowballMat = new THREE.MeshStandardMaterial({ color: 0xfcfdff, roughness: 0.55 });
-/* 황금 눈덩이 — 정각 선물찾기 당첨 버프 10분 동안 이 재질로 날아간다 */
+/* 황금 눈덩이 — 정각 선물찾기 당첨 버프 21분 동안 이 재질로 날아간다 */
 const snowballGoldMat = new THREE.MeshStandardMaterial({
   color: 0xffd45e, roughness: 0.24, metalness: 0.85,
   emissive: new THREE.Color(0xffab1f), emissiveIntensity: 0.55,
@@ -2927,10 +2927,10 @@ function sweepOldSnow(now = Date.now()) {
 setInterval(() => { sweepOldSnow(); }, 60 * 1000);
 
 /* ══════════════════════════════════════════════════════════════════════════
-   [관리자 테스트] 정각 선물찾기 · 하늘색 선물상자 3개 · 선착순 3명 · 10분 황금 버프
+   [관리자 테스트] 정각 선물찾기 · 하늘색 선물상자 3개 · 선착순 3명 · 21분 황금 버프
   -------------------- 한 라운드에서 한 사람은 딱 1개만 찾는다 (선착순 3명) --------------------
    ─ 매시 정각(KST HH:00)마다 새 라운드(YYYYMMDDHH)가 열리고 상자 3개가 다시 나타난다.
-   ─ 상자 1개를 찾는 즉시 선착순 순번이 매겨지고, 3명 안에 들면 10분 황금 눈덩이·황금 눈사람.
+   ─ 상자 1개를 찾는 즉시 선착순 순번이 매겨지고, 3명 안에 들면 21분 황금 눈덩이·황금 눈사람.
    ─ 이미 1개를 찾은 사람에게는 다른 상자가 보여도 '찾았다!'가 뜨지 않고 수집되지 않는다.
    ─ 당첨 기록은 winter_snow_creations 의 kind='gift_win', species=라운드키, owner_id=기기 id.
      id 를 giftwin_<라운드키>_<owner_id> 로 고정해 같은 라운드 중복 당첨을 기본키로 막는다.
@@ -2938,7 +2938,7 @@ setInterval(() => { sweepOldSnow(); }, 60 * 1000);
    ══════════════════════════════════════════════════════════════════════════ */
 const GIFT_BOX_COUNT = 3;
 const MAX_GIFT_WINNERS = 3;   // 정각 라운드당 당첨 인원
-const GIFT_GOLD_MS = 10 * 60 * 1000;
+const GIFT_GOLD_MS = 21 * 60 * 1000;   // 21분 (2026-12-10 윤승 님 지시로 10분 → 21분 연장)
 const GIFT_NEAR = 4.2;
 const LS_GIFT_ROUND = 'wc_gift_round_v1';
 const LS_GIFT_GOLD = 'wc_gift_gold_v1';
@@ -2999,7 +2999,7 @@ function isGoldBuff() {
   return GIFT_EVENT && Date.now() < gift.goldUntil;
 }
 
-/* 황금 버프(10분) 동안 눈덩이 버튼 자체도 금빛 — 버프가 끝나면 원래 하늘색으로 돌아온다 */
+/* 황금 버프(21분) 동안 눈덩이 버튼 자체도 금빛 — 버프가 끝나면 원래 하늘색으로 돌아온다 */
 function paintGoldSnowBtn() {
   if (!btnSnow) return;
   const on = isGoldBuff();
@@ -3162,7 +3162,7 @@ function announceGiftRound(isBoundary) {
     if (Date.now() - startedAt > 10 * 60 * 1000) return;
   }
   gift.announcedKey = gift.key;
-  showGiftBanner('🎁 정각 선물찾기 오픈!\n하늘색 선물상자 중 1개를 찾은 선착순 3명에게\n황금 눈덩이 · 황금 눈사람 · 황금 눈오리 10분!', 7000);
+  showGiftBanner('🎁 정각 선물찾기 오픈!\n하늘색 선물상자 중 1개를 찾은 선착순 3명에게\n황금 눈덩이 · 황금 눈사람 · 황금 눈오리 21분!', 7000);
 }
 
 /* ---------------- 서버: 라운드 당첨자 ---------------- */
@@ -3260,9 +3260,9 @@ async function claimGiftWin() {
   if (rank >= 0 && rank < MAX_GIFT_WINNERS) {
     applyGoldFromRow(rows[rank]);
     bumpProfile('gifts');
-    toast(`🎉 선착순 ${rank + 1}번 당첨! 10분 동안 황금 눈덩이 · 황금 눈사람 · 황금 눈오리!`, 4600);
+    toast(`🎉 선착순 ${rank + 1}번 당첨! 21분 동안 황금 눈덩이 · 황금 눈사람 · 황금 눈오리!`, 4600);
     showBubble(deer.root, `🎁 정각 선물 찾았다! (${rank + 1}/${MAX_GIFT_WINNERS})`, 2.5);   // dur 는 초 단위
-    showGiftBanner(`🎉 선착순 ${rank + 1}번 당첨!\n지금부터 10분, 황금 눈덩이 · 황금 눈사람 · 황금 눈오리!`, 8000, 'win');
+    showGiftBanner(`🎉 선착순 ${rank + 1}번 당첨!\n지금부터 21분, 황금 눈덩이 · 황금 눈사람 · 황금 눈오리!`, 8000, 'win');
     const at = player.pos.clone(); at.y += 1.2;
     spawnGoldFx(at, 30);
     playPopSfx();
@@ -4974,7 +4974,7 @@ function setMyNickLabel() {
     if (myLabel.parent) myLabel.parent.remove(myLabel);
     try { myLabel.material.map.dispose(); myLabel.material.dispose(); } catch (e) {}
   }
-  /* 황금 버프 10분 동안은 이름 앞에 👑 */
+  /* 황금 버프 21분 동안은 이름 앞에 👑 */
   const crowned = isGoldBuff();
   myLabel = makeLabel(crowned ? `👑 ${myNick}` : myNick, { maxLen: 18, gold: crowned });
   myLabel.position.y = 2.85;
@@ -8612,7 +8612,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208lv', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208lw', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
