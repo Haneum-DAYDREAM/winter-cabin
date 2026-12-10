@@ -4657,13 +4657,16 @@ function createSticker(data) {
     world.colliders.push({ type: 'box', x: VX, z: VZ, hw: BOARD_W / 2 + 0.7, hd: 0.45, rot: yaw });
   }
 
-  /* ---------------------------------- 장한음 유튜브 전광판 (-2, 44) — 본섭 전체 공개
-     2026-12-10 윤승 님 지시로 관리자 URL 전용에서 본섭 공개로 전환했다.
-     opts.billboard(유튜브 8개) 또는 예전 이름 opts.tiktok 을 받는다.
-     (전광판을 다시 감출 때는 main.js 의 buildWorld 호출에서 billboard 를 빼면 된다) */
+  /* ---------------------------------- 장한음 TV 전광판 (-2, 44) — MP4 직접 재생
+     2026-12-11 윤승 님 지시: 유튜브 iframe 창 대신 진짜 3D 전광판 화면에 MP4 를
+     THREE.VideoTexture 로 입혀 광장 안에서 그대로 재생한다(폴라로이드 사진에도 찍힌다).
+     옵션 opts.tvChannels([{ n, title, sub, src, poster }]) 를 받는다(예전 이름 billboard·tiktok 호환).
+     · 화면은 처음엔 채널 카드(캔버스), 재생이 시작되면 main.js 가 VideoTexture 로 갈아 끼운다
+     · 기둥 양옆에 ◀ ▶ 화살표 판을 세워 둔다 — main.js 가 클릭·채널 전환을 맡는다
+     (전광판을 다시 감출 때는 main.js 의 buildWorld 호출에서 tvChannels 를 빼면 된다) */
   const TKX = -2, TKZ = 44;                     // 전광판 중심 — 관람용 소파도 이 기준으로 놓는다
   const TK_YAW = Math.atan2(0 - TKX, -4 - TKZ); // 광장 중심(0, -4) 쪽을 정면으로 바라본다
-  const BILLBOARD_LIST = opts.billboard || opts.tiktok;
+  const BILLBOARD_LIST = opts.tvChannels || opts.billboard || opts.tiktok;
   if (Array.isArray(BILLBOARD_LIST) && BILLBOARD_LIST.length) {
     const TK_LIST = BILLBOARD_LIST;
     const TX = TKX, TZ = TKZ;   // 투표판(20,53) 옆 · 모닥불(10,35) 뒤쪽 평지
@@ -4676,9 +4679,7 @@ function createSticker(data) {
 
     const FONT = 'Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
     const SW = 1536, SH = 864;
-    const SCREEN_W = 11.2, SCREEN_H = 6.3, SCREEN_CY = 4.6;
-    const TILE_N = Math.min(8, TK_LIST.length);
-    const COLS = 4, ROWS = Math.ceil(TILE_N / COLS);
+    const SCREEN_W = 11.2, SCREEN_H = 6.3, SCREEN_CY = 4.6;   // 16:9 — 영상 비율과 똑같다
 
     function roundRect(c, x, y, w, h, r) {
       c.beginPath();
@@ -4700,7 +4701,7 @@ function createSticker(data) {
       return s;
     }
 
-    /* --------- LED 판 바탕 (틀·헤더·꼬리말은 한 번만 그리고 매번 복사한다) */
+    /* --------- LED 판 바탕 (헤더·꼬리말·점 격자는 한 번만 그리고 매번 복사한다) */
     const baseCv = makeCanvas(SW, SH);
     const bctx = baseCv.getContext('2d');
     function buildBase() {
@@ -4718,31 +4719,31 @@ function createSticker(data) {
       c.strokeStyle = 'rgba(52,132,220,.42)'; c.lineWidth = 2;
       c.strokeRect(32, 32, SW - 64, SH - 64);
 
-      /* 헤더 — 계정 · LIVE · YOUTUBE */
+      /* 헤더 — 채널 · ON AIR · HANEUM TV */
       c.textBaseline = 'middle';
       c.textAlign = 'left';
       c.fillStyle = '#7fe3ff';
-      fitFont(c, '@official_haneum', 720, 700, 54);
-      c.fillText('@official_haneum', 62, 94);
-      const handleW = c.measureText('@official_haneum').width;
+      fitFont(c, 'HANEUM TV', 640, 700, 54);
+      c.fillText('HANEUM TV', 62, 94);
+      const handleW = c.measureText('HANEUM TV').width;
       c.font = `700 30px ${FONT}`;
       c.fillStyle = '#ff2f4a';
-      roundRect(c, 62 + handleW + 22, 70, 96, 46, 23);
+      roundRect(c, 62 + handleW + 22, 70, 136, 46, 23);
       c.fill();
       c.fillStyle = '#fff';
-      c.fillText('LIVE', 62 + handleW + 46, 94);
+      c.fillText('ON AIR', 62 + handleW + 44, 94);
       c.textAlign = 'right';
       c.fillStyle = '#ff5a6e';
       c.font = `700 46px ${FONT}`;
-      c.fillText('YOUTUBE ▶', SW - 64, 94);
+      c.fillText('LIVE ▶', SW - 64, 94);
       c.fillStyle = 'rgba(96,214,255,.38)';
       c.fillRect(62, 140, SW - 124, 3);
 
       /* 꼬리말 */
       c.textAlign = 'center';
       c.fillStyle = '#9fd8ff';
-      fitFont(c, `최신 영상 ${TK_LIST.length}개 · 원하는 칸을 눌러 같이 보기 ▶`, SW - 200, 400, 34);
-      c.fillText(`최신 영상 ${TK_LIST.length}개 · 원하는 칸을 눌러 같이 보기 ▶`, SW / 2, SH - 46);
+      fitFont(c, `◀ ▶ 로 채널 바꾸기 · 화면을 누르면 재생/일시정지 · 채널 ${TK_LIST.length}개`, SW - 200, 400, 34);
+      c.fillText(`◀ ▶ 로 채널 바꾸기 · 화면을 누르면 재생/일시정지 · 채널 ${TK_LIST.length}개`, SW / 2, SH - 46);
 
       /* LED 점 격자 */
       c.fillStyle = 'rgba(140,225,255,.10)';
@@ -4753,141 +4754,104 @@ function createSticker(data) {
       }
     }
 
-    /* --------- 영상 타일 (현재 재생분은 노랗게 강조) */
+    /* --------- 채널 포스터 (assets/tv_ch0N_poster.jpg) — 대기 화면 카드에 쓴다 */
+    const posterImgs = TK_LIST.map((ch) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => { try { drawIdle(lastIdle); scrTex.needsUpdate = true; } catch (err) {} };
+      img.onerror = () => {};
+      img.src = ch.poster || '';
+      return img;
+    });
+
+    /* --------- 대기 화면 (아직 영상이 올라오기 전 / 재생이 멈춘 채 처음 열었을 때)
+       지금 채널의 포스터를 크게 깔고 [▶ ] 와 채널 이름을 얹는다. */
     const scrCv = makeCanvas(SW, SH);
     const sctx = scrCv.getContext('2d');
     const scrTex = tex(scrCv);
     scrTex.anisotropy = 8;
-    const PALETTES = [
-      ['#1d4ed8', '#38bdf8'], ['#7c3aed', '#f472b6'], ['#0e7490', '#22d3ee'], ['#be123c', '#fb7185'],
-      ['#166534', '#4ade80'], ['#a16207', '#fbbf24'], ['#1e40af', '#60a5fa'], ['#6b21a8', '#c084fc'],
-    ];
-    const padX = 62, gap = 22;
-    const tileW = (SW - padX * 2 - gap * (COLS - 1)) / COLS;
-    const gridTop = 168, gridBottom = SH - 100;
-    const tileH = (gridBottom - gridTop - gap * (ROWS - 1)) / ROWS;
-    const TILE_R = 22;
-    let lastActive = 0;                 // 썸네일이 늦게 도착해도 지금 강조 중인 칸을 다시 그린다
+    let lastIdle = 0;                   // 지금 카드로 그려 둔 채널 번호
 
-    /* --------- 실제 유튜브 썸네일 8장 (assets/yt_thumb_01.jpg ~ 08.jpg)
-       로드가 끝나는 즉시 보드 텍스처를 다시 그려 needsUpdate 로 화면에 올린다. */
-    const thumbImgs = TK_LIST.slice(0, TILE_N).map((v, i) => {
-      const img = new Image();
-      img.decoding = 'async';
-      img.onload = () => { try { drawScreen(lastActive); scrTex.needsUpdate = true; } catch (err) {} };
-      img.onerror = () => { /* 실패하면 그 칸은 그라데이션 카드로 남는다 */ };
-      img.src = v.thumb || `assets/yt_thumb_${String(i + 1).padStart(2, '0')}.jpg`;
-      return img;
-    });
-
-    function drawScreen(active) {
-      lastActive = Number(active) || 0;
+    function drawIdle(i) {
+      lastIdle = Math.max(0, Number(i) || 0);
+      const ch = TK_LIST[lastIdle] || TK_LIST[0];
       const c = sctx;
       c.clearRect(0, 0, SW, SH);
       c.drawImage(baseCv, 0, 0);
-      TK_LIST.slice(0, TILE_N).forEach((v, i) => {
-        const cx = padX + (i % COLS) * (tileW + gap);
-        const cy = gridTop + Math.floor(i / COLS) * (tileH + gap);
-        const on = i === active;
-        const pal = PALETTES[i % PALETTES.length];
-        const img = thumbImgs[i];
-        const hasImg = !!(img && img.complete && img.naturalWidth > 0);
 
-        /* 1) 카드 바탕 — 썸네일이 아직 없을 때만 보이는 그라데이션 */
-        const g = c.createLinearGradient(cx, cy, cx + tileW, cy + tileH);
-        g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]);
-        roundRect(c, cx, cy, tileW, tileH, TILE_R);
-        c.fillStyle = g; c.fill();
+      const padX = 62, padY = 168;
+      const cardW = SW - padX * 2, cardH = SH - padY - 100;
+      const cx = padX, cy = padY;
+      const img = posterImgs[lastIdle];
 
-        /* 2) 유튜브 썸네일 — 타일을 꽉 채운다(비율 유지 · 가운데 크롭) */
-        if (hasImg) {
-          c.save();
-          roundRect(c, cx, cy, tileW, tileH, TILE_R);
-          c.clip();
-          const iw = img.naturalWidth, ih = img.naturalHeight;
-          const sc = Math.max(tileW / iw, tileH / ih);
-          const dw = iw * sc, dh = ih * sc;
-          c.drawImage(img, cx + (tileW - dw) / 2, cy + (tileH - dh) / 2, dw, dh);
-          c.restore();
-        }
+      /* 카드 바탕 */
+      const g = c.createLinearGradient(cx, cy, cx + cardW, cy + cardH);
+      g.addColorStop(0, '#173a6e'); g.addColorStop(1, '#0b1b38');
+      roundRect(c, cx, cy, cardW, cardH, 26);
+      c.fillStyle = g; c.fill();
 
-        /* 3) 위·아래를 어둡게 — 번호·제목 가독성 */
+      /* 포스터 — 비율 유지 · 가운데 크롭 */
+      if (img && img.complete && img.naturalWidth > 0) {
         c.save();
-        roundRect(c, cx, cy, tileW, tileH, TILE_R);
+        roundRect(c, cx, cy, cardW, cardH, 26);
         c.clip();
-        const sh = c.createLinearGradient(cx, cy, cx, cy + tileH);
-        sh.addColorStop(0, 'rgba(4,10,22,.42)');
-        sh.addColorStop(0.30, 'rgba(4,10,22,0)');
-        sh.addColorStop(0.62, 'rgba(4,10,22,.04)');
-        sh.addColorStop(1, 'rgba(4,10,22,.62)');
-        c.fillStyle = sh;
-        c.fillRect(cx, cy, tileW, tileH);
-
-        /* 4) 반투명 하단 제목 바 */
-        const barH = Math.round(tileH * 0.24);
-        c.fillStyle = 'rgba(6,12,24,.72)';
-        c.fillRect(cx, cy + tileH - barH, tileW, barH);
-        c.fillStyle = 'rgba(160,215,255,.22)';
-        c.fillRect(cx, cy + tileH - barH, tileW, 2);
+        const iw = img.naturalWidth, ih = img.naturalHeight;
+        const sc = Math.max(cardW / iw, cardH / ih);
+        const dw = iw * sc, dh = ih * sc;
+        c.drawImage(img, cx + (cardW - dw) / 2, cy + (cardH - dh) / 2, dw, dh);
         c.restore();
+      }
 
-        /* 5) 테두리 — 고른 칸은 노랗게 */
-        roundRect(c, cx, cy, tileW, tileH, TILE_R);
-        c.lineWidth = on ? 7 : 3;
-        c.strokeStyle = on ? '#ffe066' : 'rgba(160,225,255,.42)';
-        c.stroke();
+      /* 아래쪽을 어둡게 — 채널 이름 가독성 */
+      c.save();
+      roundRect(c, cx, cy, cardW, cardH, 26);
+      c.clip();
+      const sh = c.createLinearGradient(cx, cy + cardH * 0.45, cx, cy + cardH);
+      sh.addColorStop(0, 'rgba(4,10,22,0)');
+      sh.addColorStop(1, 'rgba(4,10,22,.86)');
+      c.fillStyle = sh;
+      c.fillRect(cx, cy + cardH * 0.45, cardW, cardH * 0.55);
+      c.restore();
 
-        /* 6) 번호 01~08 — 왼쪽 위 어두운 알약 */
-        const numTxt = String(i + 1).padStart(2, '0');
-        c.font = `700 32px ${FONT}`;
-        const nw = c.measureText(numTxt).width;
-        roundRect(c, cx + 12, cy + 12, nw + 24, 46, 12);
-        c.fillStyle = on ? 'rgba(255,224,102,.92)' : 'rgba(4,10,22,.68)';
-        c.fill();
-        c.textAlign = 'left'; c.textBaseline = 'middle';
-        c.fillStyle = on ? '#0b1730' : '#ffffff';
-        c.fillText(numTxt, cx + 24, cy + 36);
+      /* 테두리 */
+      roundRect(c, cx, cy, cardW, cardH, 26);
+      c.lineWidth = 6;
+      c.strokeStyle = 'rgba(160,225,255,.5)';
+      c.stroke();
 
-        /* 7) 빨간 유튜브 로고 배지 — 오른쪽 위 */
-        const bw = 68, bh = 46, bx = cx + tileW - bw - 14, by = cy + 12;
-        roundRect(c, bx, by, bw, bh, 13);
-        c.fillStyle = on ? '#ff1130' : '#e51b35';
-        c.fill();
-        c.beginPath();
-        c.moveTo(bx + bw / 2 - 6, by + bh / 2 - 11);
-        c.lineTo(bx + bw / 2 + 15, by + bh / 2);
-        c.lineTo(bx + bw / 2 - 6, by + bh / 2 + 11);
-        c.closePath();
-        c.fillStyle = '#fff';
-        c.fill();
+      /* ▶ 재생 배지 — 가운데 */
+      const pr = 74, px = cx + cardW / 2, py = cy + cardH * 0.44;
+      c.beginPath(); c.arc(px, py, pr, 0, Math.PI * 2);
+      c.fillStyle = 'rgba(6,14,28,.55)';
+      c.fill();
+      c.lineWidth = 5; c.strokeStyle = 'rgba(255,224,102,.9)'; c.stroke();
+      c.beginPath();
+      c.moveTo(px - 18, py - 30);
+      c.lineTo(px + 32, py);
+      c.lineTo(px - 18, py + 30);
+      c.closePath();
+      c.fillStyle = '#ffe066';
+      c.fill();
 
-        /* 8) 제목 — 하단 바 안, 오른쪽은 빨간 재생 아이콘 자리 */
-        const playR = 16, playX = cx + tileW - playR - 16, playY = cy + tileH - barH / 2;
-        c.textAlign = 'left'; c.textBaseline = 'middle';
-        c.fillStyle = '#ffffff';
-        const titleMaxW = tileW - 32 - (playR * 2 + 26);
-        fitFont(c, String(v.title || ''), titleMaxW, 700, 28, 15);
-        c.fillText(String(v.title || ''), cx + 16, playY + 1);
+      /* 채널 이름 */
+      c.textAlign = 'left'; c.textBaseline = 'middle';
+      const numTxt = `CH ${String((ch && ch.n) || lastIdle + 1).padStart(2, '0')}`;
+      c.font = `700 34px ${FONT}`;
+      const nw = c.measureText(numTxt).width;
+      roundRect(c, cx + 26, cy + cardH - 92, nw + 30, 54, 14);
+      c.fillStyle = '#ffe066';
+      c.fill();
+      c.fillStyle = '#0b1730';
+      c.fillText(numTxt, cx + 41, cy + cardH - 64);
 
-        /* 9) 빨간 재생 아이콘 — 하단 바 오른쪽 끝 */
-        c.beginPath(); c.arc(playX, playY, playR, 0, Math.PI * 2);
-        c.fillStyle = on ? '#ffe066' : '#ff1130';
-        c.fill();
-        c.beginPath();
-        c.moveTo(playX - 5, playY - 8);
-        c.lineTo(playX + 8, playY);
-        c.lineTo(playX - 5, playY + 8);
-        c.closePath();
-        c.fillStyle = on ? '#0b1730' : '#ffffff';
-        c.fill();
-
-        if (on) {
-          c.textAlign = 'left'; c.textBaseline = 'top';
-          c.font = `700 24px ${FONT}`;
-          c.fillStyle = '#ffe066';
-          c.fillText('● NOW', cx + 22 + nw + 24, cy + 25);
-        }
-      });
+      fitFont(c, String((ch && ch.title) || ''), cardW - 60 - nw - 40, 700, 40, 20);
+      c.fillStyle = '#ffffff';
+      c.fillText(String((ch && ch.title) || ''), cx + 26 + nw + 40, cy + cardH - 64);
+      if (ch && ch.sub) {
+        c.font = `400 26px ${FONT}`;
+        c.fillStyle = '#9fd8ff';
+        c.fillText(String(ch.sub), cx + 26, cy + cardH - 24);
+      }
       scrTex.needsUpdate = true;
     }
 
@@ -4922,13 +4886,12 @@ function createSticker(data) {
     halo.position.set(0, SCREEN_CY, -0.34);
     tkGrp.add(halo);
 
-    /* 화면 */
+    /* 화면 — 처음엔 채널 카드 캔버스, 재생이 시작되면 VideoTexture 로 갈아 끼운다 */
     buildBase();
-    const screen = new THREE.Mesh(
-      new THREE.PlaneGeometry(SCREEN_W, SCREEN_H),
-      new THREE.MeshBasicMaterial({ map: scrTex })
-    );
+    const screenMat = new THREE.MeshBasicMaterial({ map: scrTex });
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN_W, SCREEN_H), screenMat);
     screen.position.set(0, SCREEN_CY, 0.235);
+    screen.userData.isTvScreen = true;
     tkGrp.add(screen);
 
     /* 설원에 비치는 화면 빛 */
@@ -4967,7 +4930,50 @@ function createSticker(data) {
     snowTop.position.set(0, SCREEN_CY + (SCREEN_H + 0.9) / 2 + 0.05, 0.0);
     tkGrp.add(snowTop);
 
-    /* --------- 상단 노란 간판 HANEUM YOUTUBE ON AIR */
+    /* --------- 채널 전환 화살표 ◀ ▶ — 기둥 앞면에 다는 발광 표지판 */
+    function makeArrowTex(dir) {
+      const cv = makeCanvas(256, 256);
+      const c = cv.getContext('2d');
+      c.clearRect(0, 0, 256, 256);
+      /* 둥근 판 */
+      roundRect(c, 16, 16, 224, 224, 52);
+      const g = c.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0, 'rgba(18,42,78,.94)');
+      g.addColorStop(1, 'rgba(8,18,36,.94)');
+      c.fillStyle = g;
+      c.fill();
+      c.lineWidth = 10;
+      c.strokeStyle = '#67d8ff';
+      c.stroke();
+      /* 셰브론 */
+      c.strokeStyle = '#ffe066';
+      c.lineWidth = 22;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      const cx = 128, cy = 128, s = dir < 0 ? -1 : 1;
+      c.beginPath();
+      c.moveTo(cx - 26 * s, cy - 52);
+      c.lineTo(cx + 26 * s, cy);
+      c.lineTo(cx - 26 * s, cy + 52);
+      c.stroke();
+      const t = tex(cv);
+      return t;
+    }
+    const arrowGeo = new THREE.PlaneGeometry(1.42, 1.42);
+    const arrowPrev = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({
+      map: makeArrowTex(-1), transparent: true, depthWrite: false,
+    }));
+    arrowPrev.position.set(-POST_X, SCREEN_CY, 0.1);
+    arrowPrev.userData.tvArrow = -1;
+    tkGrp.add(arrowPrev);
+    const arrowNext = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({
+      map: makeArrowTex(1), transparent: true, depthWrite: false,
+    }));
+    arrowNext.position.set(POST_X, SCREEN_CY, 0.1);
+    arrowNext.userData.tvArrow = 1;
+    tkGrp.add(arrowNext);
+
+    /* --------- 상단 노란 간판 HANEUM TV ON AIR */
     const signCv = makeCanvas(1280, 220);
     const gctx = signCv.getContext('2d');
     function drawSign() {
@@ -4983,8 +4989,8 @@ function createSticker(data) {
       c.fillStyle = '#ffe066';
       c.shadowColor = 'rgba(255,208,56,.9)';
       c.shadowBlur = 30;
-      fitFont(c, 'HANEUM YOUTUBE ON AIR', 1100, 700, 100, 40);
-      c.fillText('HANEUM YOUTUBE ON AIR', 640, 112);
+      fitFont(c, 'HANEUM TV ON AIR', 1100, 700, 100, 40);
+      c.fillText('HANEUM TV ON AIR', 640, 112);
       c.shadowBlur = 0;
     }
     drawSign();
@@ -5008,55 +5014,84 @@ function createSticker(data) {
     bulb.position.set(-4.32, 9.2, 0.2);
     tkGrp.add(bulb);
 
+    /* --------- 화면 아래 채널 명판 (지금 재생 중인 채널 이름) */
+    const plateCv = makeCanvas(1024, 150);
+    const plctx = plateCv.getContext('2d');
+    const plateTex = tex(plateCv);
+    function drawPlate(ch) {
+      const c = plctx;
+      c.clearRect(0, 0, 1024, 150);
+      roundRect(c, 6, 6, 1012, 138, 26);
+      c.fillStyle = 'rgba(8,18,38,.92)';
+      c.fill();
+      c.lineWidth = 5;
+      c.strokeStyle = 'rgba(96,214,255,.7)';
+      c.stroke();
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      const num = ch ? `CH ${String(ch.n).padStart(2, '0')}  ·  ` : '';
+      const label = `${num}${ch ? ch.title : 'HANEUM TV'}`;
+      c.fillStyle = '#ffe066';
+      fitFont(c, label, 900, 700, 62, 26);
+      c.fillText(label, 512, 76);
+      plateTex.needsUpdate = true;
+    }
+    drawPlate(TK_LIST[0]);
+    const plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.4, 0.79),
+      new THREE.MeshBasicMaterial({ map: plateTex, transparent: true })
+    );
+    plate.position.set(0, SCREEN_CY - SCREEN_H / 2 - 0.75, 0.1);
+    tkGrp.add(plate);
+
     const tkRef = {
       group: tkGrp,
       pos: new THREE.Vector3(TX, ty, TZ),
       yaw: tkYaw,
       playlist: TK_LIST,
       active: 0,
-      pinActive: false,      // 누군가 고른 영상이 있으면 타일 자동 넘김이 멈춘다
+      pinActive: false,
       _swap: 0,
       screenTex: scrTex,
-      screenMesh: screen,    // main.js가 클릭한 지점(UV)으로 타일을 찾을 때 쓴다
-      drawScreen,
+      screenMesh: screen,    // main.js가 '전광판 화면을 눌렀는지' 판별할 때 쓴다
+      drawScreen: drawIdle,
+      arrows: { prev: arrowPrev, next: arrowNext },
       ledMat,
       glowMat,
       bulbMat,
+      videoOn: false,        // 지금 화면에 영상이 올라가 있는지 (main.js 가 관리)
+      /* MP4 프레임(VideoTexture)을 전광판 화면에 입힌다 */
+      setVideoTexture(texture, ch) {
+        if (!texture) return;
+        screenMat.map = texture;
+        screenMat.color.setHex(0xffffff);
+        screenMat.needsUpdate = true;
+        tkRef.videoOn = true;
+        if (ch) drawPlate(ch);
+      },
+      /* 영상이 없을 때(대기·정지) 채널 카드로 되돌린다 */
+      useIdleScreen(i) {
+        screenMat.map = scrTex;
+        screenMat.color.setHex(0xffffff);
+        screenMat.needsUpdate = true;
+        tkRef.videoOn = false;
+        drawIdle(i == null ? tkRef.active : i);
+      },
+      setChannelPlate(ch) { drawPlate(ch); },
     };
 
-    /* --------- 타일 → UV 매핑
-       화면 텍스처는 1536×864 캔버스를 그대로 덮으므로 캔버스 픽셀 rect를 UV로 바꾼다.
-       three.js 텍스처는 캔버스 위쪽이 v=1 이라 v = 1 - y/SH. */
-    const tileRects = [];
-    for (let i = 0; i < TILE_N; i++) {
-      const left = padX + (i % COLS) * (tileW + gap);
-      const top = gridTop + Math.floor(i / COLS) * (tileH + gap);
-      tileRects.push({
-        i, left, top, right: left + tileW, bottom: top + tileH,
-        u0: left / SW, u1: (left + tileW) / SW,
-        v0: 1 - (top + tileH) / SH, v1: 1 - top / SH,
-      });
-    }
-    tkRef.tileRects = tileRects;
+    /* --------- 화면 → 채널 카드 매핑
+       대기 화면에서는 화면 어디를 눌러도 그 채널 카드를 고른 것으로 본다.
+       (재생 중에는 main.js 가 '재생/일시정지'로 처리한다) */
+    tkRef.tileRects = [{ i: 0, left: 0, top: 0, right: SW, bottom: SH, u0: 0, u1: 1, v0: 0, v1: 1 }];
     tkRef.tileAtUV = (u, v) => {
       if (typeof u !== 'number' || typeof v !== 'number' || !isFinite(u) || !isFinite(v)) return -1;
-      for (const r of tileRects) {
-        if (u >= r.u0 && u <= r.u1 && v >= r.v0 && v <= r.v1) return r.i;
-      }
-      return -1;
+      if (u < 0 || u > 1 || v < 0 || v > 1) return -1;
+      return tkRef.active || 0;
     };
-    /* 그 타일 한가운데의 월드 좌표 — 검증·테스트에서 화면 좌표를 계산할 때 */
-    tkRef.tileCenterWorld = (i) => {
-      const r = tileRects[i];
-      if (!r) return null;
-      const lx = (r.left + r.right) / 2 / SW * SCREEN_W - SCREEN_W / 2;
-      const ly = SCREEN_CY + SCREEN_H / 2 - ((r.top + r.bottom) / 2 / SH) * SCREEN_H;
-      const p = new THREE.Vector3(lx, ly, 0.235);
-      tkGrp.localToWorld(p);
-      return p;
-    };
+    /* 화면 한가운데의 월드 좌표 — 검증·테스트에서 화면 좌표를 계산할 때 */
+    tkRef.tileCenterWorld = () => tkGrp.localToWorld(new THREE.Vector3(0, SCREEN_CY, 0.235));
     /* 화면(영상이 그려지는 판)의 네 꼭짓점 — 좌상·우상·우하·좌하 순서의 월드 좌표.
-       main.js가 카메라로 투영해 유튜브 플레이어 창을 전광판 위치에 딱 맞춘다. */
+       main.js가 카메라로 투영해 화살표·소리 버튼을 전광판 양옆에 붙인다. */
     tkRef.screenQuadWorld = () => {
       const hw = SCREEN_W / 2, hh = SCREEN_H / 2;
       return [
@@ -5065,12 +5100,14 @@ function createSticker(data) {
       ].map(([x, y]) => tkGrp.localToWorld(new THREE.Vector3(x, y, 0.235)));
     };
     tkRef.screenWorldSize = { w: SCREEN_W, h: SCREEN_H, cy: SCREEN_CY };
+    /* 화살표 판의 월드 좌표 — DOM 버튼 위치 검증용 */
+    tkRef.arrowWorld = (dir) => tkGrp.localToWorld(new THREE.Vector3(dir < 0 ? -POST_X : POST_X, SCREEN_CY, 0.1));
     world.tiktokBoard = tkRef;
     world.colliders.push({ type: 'box', x: TX, z: TZ, hw: SCREEN_W / 2 + 0.85, hd: 0.55, rot: tkYaw });
 
     /* Jua 폰트가 늦게 도착하면 글자가 기본 폰트로 굳는다 — 준비되면 다시 그린다 */
     const redrawAll = () => {
-      try { buildBase(); drawSign(); tkRef.drawScreen(tkRef.active); } catch (err) {}
+      try { buildBase(); drawSign(); drawPlate(TK_LIST[tkRef.active] || TK_LIST[0]); if (!tkRef.videoOn) drawIdle(tkRef.active); } catch (err) {}
     };
     redrawAll();
     try {
@@ -5243,19 +5280,21 @@ function createSticker(data) {
   }
 
   world.update = (dt, t, playerPos, cameraPos) => {
-    /* [관리자 전용] 틱톡 전광판 — LED 깜빡임 + 2.4초마다 다음 영상 타일로 */
+    /* 장한음 TV 전광판 — LED 깜빡임 + 양옆 ◀ ▶ 표지판이 살아 있는 듯 은은하게 숨쉬기 */
     if (world.tiktokBoard) {
       const tb = world.tiktokBoard;
       const pulse = 0.7 + 0.3 * Math.sin(t * 2.6);
       if (tb.ledMat) tb.ledMat.color.setRGB(0.30 * pulse + 0.22, 0.72 * pulse + 0.16, 0.95 * pulse + 0.05);
       if (tb.glowMat) tb.glowMat.opacity = 0.22 + 0.07 * Math.sin(t * 2.2);
       if (tb.bulbMat) tb.bulbMat.color.setHex(Math.sin(t * 3.4) > -0.3 ? 0xff4d5e : 0x4a1a24);
-      tb._swap += dt;
-      if (!tb.pinActive && tb._swap > 2.4) {
-        tb._swap = 0;
-        const n = Math.min(8, tb.playlist.length) || 1;
-        tb.active = (tb.active + 1) % n;
-        tb.drawScreen(tb.active);
+      if (tb.arrows) {
+        const k = 1 + Math.sin(t * 2.4) * 0.045;
+        for (const key of ['prev', 'next']) {
+          const a = tb.arrows[key];
+          if (!a) continue;
+          a.scale.setScalar(k);
+          if (a.material) a.material.opacity = 0.82 + 0.18 * Math.sin(t * 2.4 + 0.6);
+        }
       }
     }
     if (world.arena && world.arena.bots) {

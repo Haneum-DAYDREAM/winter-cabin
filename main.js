@@ -1,8 +1,8 @@
 // iOS Safari / X 인앱 브라우저 강제 확대(핀치·더블탭·입력창 줌) 완전 차단
-// (2026-12-10) 유튜브 플레이어 iframe 안쪽만 예외 — 그 안은 유튜브가 직접 다룬다.
+// (2026-12-11) 전광판은 3D VideoTexture 라 iframe 예외가 필요 없다 — 채널 목록만 예외.
 if (typeof document !== 'undefined') {
   const inVideoFrame = (t) => {
-    try { return !!(t && t.closest && t.closest('#tk-player-wrap, #tk-player, iframe, #tiktok-modal iframe')); } catch { return false; }
+    try { return !!(t && t.closest && t.closest('#tiktok-modal')); } catch { return false; }
   };
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => {
     document.addEventListener(ev, (e) => { if (inVideoFrame(e.target)) return; e.preventDefault(); }, { passive: false });
@@ -47,28 +47,35 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ma';
+} from './world.js?v=20261208mb';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ma';
+} from './characters.js?v=20261208mb';
 
-/* ------------------------------------------- @official_haneum 장한음 유튜브 8편
-   3D 전광판 01~08 타일(4열 × 2행)에 그대로 올라간다.
-   새 영상을 바꾸려면 이 배열만 고치면 된다.
-   (2026-12-10 부터 전광판은 본섭 전체 공개 — TV_PUBLIC 스위치) */
-const YOUTUBE_PLAYLIST = [
-  { id: 'Gk3sKhxTN74', title: 'WANNA Official MV',            ch: '장한음 JANGHANEUM' },
-  { id: 'km_4nE-IWcM', title: '엠카 MPD직캠 WANNA',           ch: 'MCOUNTDOWN 260402' },
-  { id: 'swJbM1hrRVc', title: '음중 풀캠 WANNA',              ch: '쇼! 음악중심 260404' },
-  { id: 'EytvO_S0aSc', title: '뮤뱅 친구에게 떨릴 수는…',     ch: 'KBS 260717' },
-  { id: 'tqpvvUQ1PXU', title: '쇼챔 i&i 최초 공개',           ch: '쇼! 챔피언 260722' },
-  { id: 'jUdF2uFRRfg', title: '쇼챔 Florist 무대',            ch: '쇼! 챔피언 240327' },
-  { id: '1Xi3VlTG0bE', title: '음중 풀캠 Omnibus',            ch: '쇼! 음악중심 251213' },
-  { id: 'pbQlA_Px0RE', title: '쇼챔 원픽캠 CARTOON',          ch: '쇼! 챔피언 251029' },
-].map((v, i) => ({ ...v, thumb: `assets/yt_thumb_${String(i + 1).padStart(2, '0')}.jpg` }));
-const YOUTUBE_URL = (id) => `https://www.youtube.com/watch?v=${id}`;
+/* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
+   유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
+   · 01 WANNA Official MV — 1280×720 · 3분 13초 · 24.1MB (장한음 JANGHANEUM)
+   · 02 i&i 최초 공개 무대 — 쇼! 챔피언 · 1280×720 · 3분 00초 · 23.5MB
+   채널을 더하려면 여기에 한 줄만 추가하면 전광판 ◀ ▶ · 목록이 자동으로 따라온다.
+   (전광판은 2026-12-10 부터 본섭 전체 공개 — TV_PUBLIC 스위치) */
+const TV_CHANNELS = [
+  {
+    n: 1,
+    title: 'WANNA Official MV',
+    sub: '장한음 JANGHANEUM · 3:14',
+    src: 'assets/tv_ch01.mp4',
+    poster: 'assets/tv_ch01_poster.jpg',
+  },
+  {
+    n: 2,
+    title: 'i&i 최초 공개 무대',
+    sub: '쇼! 챔피언 · 3:00',
+    src: 'assets/tv_ch02.mp4',
+    poster: 'assets/tv_ch02_poster.jpg',
+  },
+];
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -128,15 +135,15 @@ const isAdminUser = (() => {
   } catch { return false; }
 })();
 /* 관리자 전용 기능(공지 배너 · #전체 채팅)의 스위치 — ?admin=seung URL 에서만.
-   (유튜브 전광판은 2026-12-10 부로 아래 TV_PUBLIC 으로 분리해 본섭 공개했다.)
+   (TV 전광판은 2026-12-10 부로 아래 TV_PUBLIC 으로 분리해 본섭 공개했다.)
    기존 isAdminUser는 ?admin=seung 방문을 localStorage에 남겨 두므로, 그 값을 그대로 쓰면
    한 번 admin으로 들어온 기기에서는 일반 URL(?admin 없음)에서도 true가 되어 전광판이 보인다.
    "?admin=seung 이 붙은 URL에서만" 을 지키려고 이 기능은 URL 쿼리를 직접 확인한다. */
 const IS_ADMIN = (() => {
   try { return new URLSearchParams(location.search).get('admin') === 'seung'; } catch { return false; }
 })();
-/* 유튜브 전광판 공개 스위치.
-   2026-12-10 윤승 님 지시로 본섭 전체 공개 — 일반 링크에서도 타일 클릭·📺 유튜브 보기·
+/* TV 전광판 공개 스위치.
+   2026-12-10 윤승 님 지시로 본섭 전체 공개 — 일반 링크에서도 채널 전환(◀ ▶)·📺 전광판 보기·
    같이 보기(tv_sync)·BGM 일시정지가 모두 동작한다. 다시 감출 때는 이 줄만 `false` 로. */
 const TV_PUBLIC = true;
 /* 정각 선물찾기(하늘색 상자 3개 · 선착순 3명 · 21분 황금 버프)의 단일 스위치.
@@ -279,7 +286,7 @@ scene.fog = new THREE.FogExp2(0x17263f, 0.0105);
 
 const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 480);
 
-const world = buildWorld(scene, renderer, { admin: IS_ADMIN, billboard: YOUTUBE_PLAYLIST });
+const world = buildWorld(scene, renderer, { admin: IS_ADMIN, tvChannels: TV_CHANNELS });
 stopAt(1);
 
 /* 그림자는 큰 오브제(트리·오두막·눈사람)만 — 모바일에서도 가볍게 */
@@ -826,13 +833,15 @@ function handleTap(x, y) {
     if (!TV_PUBLIC) return;
     const tb = world.tiktokBoard;
     if (dist2(player.pos, tb.pos) >= 13) { toast('전광판 가까이 가서 눌러 보세요 📺'); return; }
-    /* 전광판 화면을 눌렀으면 레이캐스트가 준 UV 로 01~08 중 어느 칸인지 찾는다 */
-    const ih = hits[0];
-    const tileIdx = (ih && ih.object === tb.screenMesh && ih.uv && typeof tb.tileAtUV === 'function')
-      ? tb.tileAtUV(ih.uv.x, ih.uv.y)
-      : -1;
-    if (tileIdx >= 0) tvSelect(tileIdx);
-    else openTiktok(null);          // 틀·간판을 눌렀으면 지금 보는 영상으로 연다
+    /* 3D 화살표 판(◀ ▶ = 기둥 앞면)을 직접 누른 경우 */
+    let arrowEl = hit;
+    while (arrowEl && arrowEl.userData && arrowEl.userData.tvArrow == null) arrowEl = arrowEl.parent;
+    if (arrowEl && arrowEl.userData && arrowEl.userData.tvArrow) {
+      tvStep(arrowEl.userData.tvArrow);
+      return;
+    }
+    /* 화면·틀·간판 — 소리가 잠겨 있으면 켜고, 아니면 재생/일시정지 */
+    tvBoardTap();
     return;
   }
   const gs = world.giantSnowman;
@@ -4743,16 +4752,17 @@ function handleRt(msg) {
         window.__saveRoomFramesLocal();
       }
     } else if (ev === 'tv_sync' && TV_PUBLIC) {
-      /* 누군가 전광판에서 영상을 골랐다 — 같은 시작시각으로 맞춰 같이 본다 */
+      /* 누군가 전광판 채널을 골랐다 — 같은 채널·같은 시작시각으로 맞춰 같이 본다 */
       const ti = Number(p.videoIdx);
-      if (!(Number.isInteger(ti) && ti >= 0 && ti < YOUTUBE_PLAYLIST.length)) return;
+      if (!(Number.isInteger(ti) && ti >= 0 && ti < TV_CHANNELS.length)) return;
       const tStart = Number(p.startedAt) || Date.now();
       tvLatest = { idx: ti, startedAt: tStart };
-      const tb2 = world.tiktokBoard;
-      if (tb2) { tb2.active = ti; tb2.pinActive = true; tb2.drawScreen(ti); }
-      const wasOpen = !!(tkModalEl && tkModalEl.style.display === 'flex');
-      tvJoin(ti, tStart);
-      if (!wasOpen) toast(`📺 ${String(p.nick || '어떤 밤비즈').slice(0, 12)}님이 튼 영상 — 같이 보는 중!`, 2600);
+      const wasOn = tv.idx != null;
+      tvJoin(ti, tStart, { paused: !!p.paused, at: p.at });
+      if (!wasOn) {
+        const nick = String(p.nick || '어떤 밤비즈').slice(0, 12);
+        toast(`📺 ${nick}님과 같이 보는 중 — CH ${String(ti + 1).padStart(2, '0')}`, 2600);
+      }
     } else if (ev === 'dk_lobby') {
       const inc = p.lobby || null;
       if (!inc) { dkLobby = null; paintDkLobby(); }
@@ -5244,7 +5254,7 @@ setInterval(() => {
 function hideContext(id) {
   if (!id) return;
   id.classList.remove('show');
-  /* 캐시된 '지금 보임' 상태도 지운다 — 전광판을 닫은 뒤 📺 유튜브 보기 버튼이
+  /* 캐시된 '지금 보임' 상태도 지운다 — 전광판을 닫은 뒤 📺 전광판 보기 버튼이
      다시 뜨지 않던 문제(2026-12-10). 조건이 맞으면 다음 프레임에 곧바로 다시 보인다. */
   if (id._lastShow !== undefined) id._lastShow = false;
 }
@@ -5557,191 +5567,407 @@ function closeVoteSheet() {
   if (voteSheetEl) voteSheetEl.style.display = 'none';
 }
 
-/* ---------------------------------------------- 장한음 유튜브 전광판 (관리자 전용)
-   전광판 타일(01~08)을 누르면 그 영상이 모두에게 '같은 장면'으로 재생된다 (Watch Party · 방법 A).
-   · 누가 고르면: tv_sync 방송 + winter_snow_creations(kind='tv_sync') 행에 { videoIdx, startedAt } 저장
-   · 들어온 사람은: Math.max(0, Math.floor((Date.now() - startedAt) / 1000)) 초로 seekTo → 늦게 와도 같은 장면
-   · 아이폰 자동재생 정책: 처음엔 mute=1 로 시작하고 [🔊 소리] 한 번 누르면 소리가 켜진다.
-     (소리를 켜면 광장 BGM 은 잠시 멈추고, 음소거·닫기에서 다시 이어진다) */
+/* ---------------------------------------------- 장한음 TV 전광판 — MP4 직접 재생 (2026-12-11)
+   유튜브 iframe 플로팅 창을 걷어 내고, 진짜 3D 전광판(world.tiktokBoard) 화면에 <video> 를
+   THREE.VideoTexture 로 입혀 광장 안에서 그대로 재생한다.
+   · 카메라를 어떻게 돌려도 3D 공간에 딱 붙어 있고, 폴라로이드(📸) 사진에도 화면이 그대로 찍힌다
+   · 전광판 양옆 ◀ / ▶ 로 채널 전환 (지금 2개 · 채널이 늘면 TV_CHANNELS 에만 추가하면 된다)
+   · tv_sync 방송 + winter_snow_creations(kind='tv_sync') 행에 { videoIdx, startedAt } 를 남겨
+     들어온 사람 모두가 같은 채널·같은 장면을 본다
+   · 전광판 13m 안에서 소리와 함께 재생되면 광장 캐롤 BGM 은 잠시 멈추고, 16m 밖으로 나가거나
+     끄면 다시 이어진다. 아이폰 자동재생 정책 때문에 처음엔 무음 —
+     [🔊 소리 켜기] 한 번으로 언뮤트된다. */
 const TV_SYNC_ID = 'tv_sync_state';                // DB 에는 이 한 행만 최신 상태로 덮어쓴다
-const TV_SYNC_FRESH_MS = 6 * 60 * 60 * 1000;       // 6시간 안에 고른 영상만 '지금 같이 보는 중'
-const YT_IFRAME_API = 'https://www.youtube.com/iframe_api';
+const TV_SYNC_FRESH_MS = 6 * 60 * 60 * 1000;       // 6시간 안에 고른 채널만 '지금 같이 보는 중'
 
-let ytApiPromise = null;
-function loadYouTubeApi() {
-  if (window.YT && typeof window.YT.Player === 'function') return Promise.resolve(window.YT);
-  if (ytApiPromise) return ytApiPromise;
-  ytApiPromise = new Promise((resolve, reject) => {
-    const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = function () {
-      try { if (typeof prev === 'function') prev(); } catch (err) {}
-      resolve(window.YT);
-    };
-    const s = document.createElement('script');
-    s.src = YT_IFRAME_API;
-    s.async = true;
-    s.onerror = () => { ytApiPromise = null; reject(new Error('youtube_iframe_api_failed')); };
-    document.head.appendChild(s);
-  });
-  return ytApiPromise;
-}
-
-let tkModalEl = null, tkListEl = null, tkNowEl = null, tkOpenEl = null;
-let tkSoundEl = null, tkPlayerWrap = null, tkStageEl = null;
-let tkRowsBuilt = false;
-let tvLatest = null;             // 서버에서 읽은 마지막 선택 { idx, startedAt }
 const tv = {
-  idx: null,                     // 지금 같이 보고 있는 영상 번호 (0~7)
-  startedAt: 0,                  // 그 영상이 시작된 시각 (ms)
-  player: null,
-  ready: false,
+  idx: null,                     // 지금 전광판에 올라간 채널 번호 (0부터)
+  startedAt: 0,                  // 그 채널이 시작된 시각 (ms) — 같은 장면 맞추기 기준
+  paused: false,                 // 사용자가 직접 일시정지했는지
   muted: true,                   // 처음엔 무음 — 전광판 앞에서 소리와 함께 켠다
   soundByUser: false,            // 사용자가 직접 🔇 을 눌렀으면 자동으로 켜지 않는다
   autoplayBlocked: false,        // 소리 자동재생이 막혀 음소거로 대체된 상태
-  guardProbe: null,              // 자동재생 판정용 재생 시간 메모
-  lastCur: null,                 // 소리 처리 판정용 재생 시간 메모
+  ready: false,                  // 첫 프레임이 실제로 올라왔는지
   lastPlayingAt: 0,              // 마지막으로 '재생 중'이던 시각 (BGM 끼어들기 방지)
-  nearPaused: false,             // 직접 정한 게 아니라 '멀어져서' 잠시 멈춘 상태
-  guardTimer: 0,
+  els: [],                       // 채널별 <video>
+  textures: [],                  // 채널별 THREE.VideoTexture
+  failed: [],                    // 채널별 로드 실패 표시
   driftTimer: 0,
 };
+let tvLatest = null;             // 서버에서 읽은 마지막 선택 { idx, startedAt }
+let tvSheetOpen = false;         // 채널 목록 창이 떠 있는지
+let tvBooted = false;            // 입장 직후 첫 채널을 올렸는지
+let tkModalEl = null, tkListEl = null, tkNowEl = null, tkSoundEl = null, tkRowsBuilt = false;
 
-function tvVideo() { return tv.idx == null ? null : (YOUTUBE_PLAYLIST[tv.idx] || null); }
+const tvPad = (i) => String((Number(i) || 0) + 1).padStart(2, '0');
+function tvChannel(i) { return TV_CHANNELS[i] || null; }
+function tvElOf(i) { return i == null ? null : (tv.els[i] || null); }
+function tvCurEl() { return tvElOf(tv.idx); }
+
 function tvElapsedSec() {
   if (!tv.startedAt) return 0;
-  return Math.max(0, Math.floor((Date.now() - tv.startedAt) / 1000));
+  return Math.max(0, (Date.now() - tv.startedAt) / 1000);
+}
+function tvDuration() {
+  const el = tvCurEl();
+  return (el && isFinite(el.duration) && el.duration > 0) ? el.duration : 0;
+}
+/* 지금쯤 보여야 하는 재생 시각 (영상은 loop 로 계속 돈다) */
+function tvTargetTime() {
+  const dur = tvDuration();
+  if (!(dur > 0)) return 0;          // 아직 길이를 모르면 처음부터 (metadata 뒤 맞춘다)
+  return tvElapsedSec() % dur;
 }
 
-function buildTvModal() {
+/* ---------------------------------------------- <video> · VideoTexture
+   iOS Safari 는 playsinline + muted 로 시작해야 WebGL 텍스처가 검게 뜨지 않는다. */
+function tvMakeVideo(i) {
+  const ch = tvChannel(i);
+  if (!ch) return null;
+  if (tv.els[i]) return tv.els[i];
+  const el = document.createElement('video');
+  el.id = `tv-src-${tvPad(i)}`;
+  el.className = 'tv-src';
+  el.setAttribute('playsinline', '');
+  el.setAttribute('webkit-playsinline', '');
+  el.setAttribute('crossorigin', 'anonymous');
+  el.setAttribute('preload', 'metadata');
+  el.setAttribute('aria-hidden', 'true');
+  el.setAttribute('disablepictureinpicture', '');
+  el.crossOrigin = 'anonymous';
+  el.playsInline = true;
+  el.loop = true;
+  el.muted = true;
+  el.volume = 1;
+  el.poster = ch.poster || '';
+  el.src = ch.src;
+  /* 화면에는 안 보이지만 DOM 안에 두어야 iOS 가 재생을 허락한다 */
+  el.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1;';
+  el.addEventListener('playing', () => { tv.ready = true; });
+  /* 첫 프레임이 실제로 준비되면 그때 전광판 화면을 영상으로 갈아 끼운다 (검은 화면 방지) */
+  el.addEventListener('loadeddata', () => {
+    if (tv.idx !== i) return;
+    tv.ready = true;
+    tvApplyBoard();
+  });
+  el.addEventListener('canplay', () => {
+    if (tv.idx !== i || tv.paused) return;
+    if (el.paused) el.play().catch(() => {});
+  });
+  /* 길이(metadata)가 늦게 오면 그때 '지금쯤 장면'으로 한 번 맞춰 준다 */
+  el.addEventListener('loadedmetadata', () => {
+    if (tv.idx !== i || tv.paused) return;
+    const t = tvTargetTime();
+    if (Number.isFinite(t) && t > 0.2) { try { el.currentTime = t; } catch (err) {} }
+    if (el.paused) el.play().catch(() => {});
+  });
+  el.addEventListener('error', () => {
+    tv.failed[i] = true;
+    if (tv.idx === i) toast('전광판 영상을 불러오지 못했어요 📺', 2600);
+  });
+  document.body.appendChild(el);
+  tv.els[i] = el;
+  return el;
+}
+
+function tvTextureOf(i) {
+  const el = tvMakeVideo(i);
+  if (!el) return null;
+  if (!tv.textures[i]) {
+    const t = new THREE.VideoTexture(el);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.minFilter = THREE.LinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.generateMipmaps = false;
+    t.needsUpdate = true;
+    tv.textures[i] = t;
+  }
+  return tv.textures[i];
+}
+
+/* 지금 채널의 영상 프레임을 3D 전광판 화면에 입힌다 */
+function tvApplyBoard() {
+  const tb = world.tiktokBoard;
+  if (!tb) return;
+  const ch = tvChannel(tv.idx);
+  if (!ch) { if (tb.useIdleScreen) tb.useIdleScreen(0); return; }
+  const el = tvElOf(tv.idx);
+  /* 아직 첫 프레임이 안 왔으면 채널 카드를 그대로 — 검은 화면·이전 채널 잔상 대신 포스터가 보인다 */
+  if (!el || el.readyState < 2) {
+    if (tb.useIdleScreen) tb.useIdleScreen(tv.idx);
+    return;
+  }
+  const tex = tvTextureOf(tv.idx);
+  if (!tex) return;
+  tb.active = tv.idx;
+  if (tb.setVideoTexture) tb.setVideoTexture(tex, ch);
+  if (tb.setChannelPlate) tb.setChannelPlate(ch);
+}
+
+/* 재생 시작 — seek=true 면 '지금쯤 보여야 하는 장면'으로 맞춘 뒤 튼다 */
+function tvPlayEl({ seek = false } = {}) {
+  const el = tvCurEl();
+  if (!el) return;
+  el.muted = tv.muted;
+  if (seek) {
+    const t = tvTargetTime();
+    if (Number.isFinite(t) && Math.abs((el.currentTime || 0) - t) > 0.6) {
+      try { el.currentTime = t; } catch (err) {}
+    }
+  }
+  const p = el.play();
+  if (p && p.catch) {
+    p.catch(() => {
+      /* 소리 때문에 막혔으면 음소거로 한 번 더 — 화면이라도 나오게 */
+      if (!tv.muted) {
+        el.muted = true;
+        tv.muted = true;
+        tv.autoplayBlocked = true;
+        tvPaintSound();
+        el.play().catch(() => {});
+      }
+    });
+  }
+}
+
+/* 같은 채널·같은 시작시각으로 전광판을 맞춘다 (방송 수신·새로 입장·직접 선택 모두 여기로) */
+function tvJoin(idx, startedAt, opts = {}) {
+  const ch = tvChannel(idx);
+  if (!ch) return;
+  tv.idx = idx;
+  tv.startedAt = Number(startedAt) || Date.now();
+  tv.paused = !!opts.paused;
+  tvBooted = true;
+  tvMakeVideo(idx);
+  tvApplyBoard();
+  if (tv.paused) {
+    const el = tvCurEl();
+    if (el) {
+      try { el.pause(); } catch (err) {}
+      if (opts.at != null) { try { el.currentTime = Number(opts.at) || 0; } catch (err) {} }
+    }
+  } else {
+    tvPlayEl({ seek: true });
+  }
+  tvPaintNow();
+  tvPaintSheet();
+  tvDriftStart();
+}
+
+/* 채널 목록 창에서도, ◀ ▶ 로도, 전광판을 눌러서도 모두 이 길로 들어온다 */
+function tvSelect(idx) {
+  const ch = tvChannel(idx);
+  if (!ch || !TV_PUBLIC) return;
+  /* 내가 직접 누른 것 = 사용자 제스처 — 이때는 소리를 켜고 틀어 본다 */
+  tv.muted = false;
+  tv.soundByUser = false;
+  tv.autoplayBlocked = false;
+  const same = tv.idx === idx && !tv.paused && tv.startedAt && (Date.now() - tv.startedAt) < TV_SYNC_FRESH_MS;
+  const startedAt = same ? tv.startedAt : Date.now();
+  tvJoin(idx, startedAt);
+  tvPaintSound();
+  if (same) return;                 // 같은 채널을 다시 눌렀으면 그 장면 그대로 이어 본다
+  tvLatest = { idx, startedAt };
+  broadcast('tv_sync', { videoIdx: idx, startedAt, paused: false, nick: myNick });
+  pushTvSyncRemote(idx, startedAt);
+  toast(`📺 CH ${tvPad(idx)} · ${ch.title} — 다 같이 보는 중!`, 2200);
+}
+
+/* ◀ ▶ 로 채널을 넘긴다 (마지막 → 처음으로 순환) */
+function tvStep(dir) {
+  const n = TV_CHANNELS.length;
+  if (!TV_PUBLIC || !n || !dir) return;
+  const cur = tv.idx == null ? (dir > 0 ? -1 : 0) : tv.idx;
+  const next = ((cur + Math.sign(dir)) % n + n) % n;
+  tvSelect(next);
+}
+function tvNext() { tvStep(1); }
+function tvPrev() { tvStep(-1); }
+
+/* 전광판 화면을 톡 눌렀을 때 — 소리가 잠겨 있으면 켜고, 아니면 재생/일시정지 */
+function tvBoardTap() {
+  if (!TV_PUBLIC || !world.tiktokBoard) return false;
+  if (tv.idx == null) { tvSelect(tvLatest ? tvLatest.idx : 0); return true; }
+  const el = tvCurEl();
+  if (!el) return false;
+  if (tv.muted) {
+    tvSetSound(true);
+    toast('🔊 전광판 소리를 켰어요', 1200);
+    return true;
+  }
+  if (el.paused || tv.paused) {
+    tv.paused = false;
+    tv.startedAt = Date.now() - (el.currentTime || 0) * 1000;
+    tvPlayEl();
+    broadcast('tv_sync', { videoIdx: tv.idx, startedAt: tv.startedAt, paused: false, nick: myNick });
+    pushTvSyncRemote(tv.idx, tv.startedAt);
+    toast('▶ 전광판 다시 재생', 1000);
+  } else {
+    try { el.pause(); } catch (err) {}
+    tv.paused = true;
+    broadcast('tv_sync', { videoIdx: tv.idx, startedAt: tv.startedAt, paused: true, at: el.currentTime || 0, nick: myNick });
+    toast('⏸ 전광판 일시정지', 1000);
+  }
+  tvPaintNow();
+  return true;
+}
+
+/* 소리 켜기/음소거 — 켜면 광장 BGM 은 잠시 멈추고, 끄면 다시 이어진다 */
+function tvSetSound(on) {
+  tv.muted = !on;
+  if (on) { tv.soundByUser = false; tv.autoplayBlocked = false; }
+  else tv.soundByUser = true;
+  const el = tvCurEl();
+  if (el) {
+    el.muted = tv.muted;
+    if (on && el.paused && !tv.paused) tvPlayEl({ seek: true });
+  }
+  if (on) {
+    /* 소리를 켜면 광장 캐롤 BGM 은 잠시 멈춘다 — 원래 켜져 있었을 때만 */
+    if (musicOn && !tvBgmPaused) { setMusic(false); tvBgmPaused = true; }
+  } else if (tvBgmPaused) {
+    tvBgmPaused = false;
+    if (!musicOn) setMusic(true, true);        // 원래 BGM 을 꺼뒀던 사람에겐 켜지 않는다
+  }
+  tvPaintSound();
+}
+
+function tvPaintSound() {
+  if (tkSoundEl) {
+    tkSoundEl.textContent = tv.muted ? '🔊 소리 켜기' : '🔇 음소거';
+    tkSoundEl.setAttribute('aria-label', tv.muted ? '전광판 소리 켜기' : '전광판 음소거');
+    tkSoundEl.classList.toggle('on', !tv.muted);
+    tkSoundEl.classList.toggle('prompt', !!(tv.muted && tv.autoplayBlocked));
+  }
+  const pill = document.getElementById('tv-sound-pill');
+  if (pill) {
+    pill.classList.toggle('on', !tv.muted);
+    pill.textContent = tv.muted ? '🔊 소리 켜기' : '🔇 소리 끄기';
+    pill._muted = tv.muted;
+  }
+}
+
+/* 지금 재생 중인 채널 정보를 목록 머리에 반영 */
+function tvPaintNow() {
+  const ch = tvChannel(tv.idx);
+  if (tkNowEl) {
+    tkNowEl.textContent = ch ? `CH ${tvPad(tv.idx)} · ${ch.title}${tv.paused ? ' (일시정지)' : ''}` : '—';
+  }
+  if (tkModalEl) tkModalEl.classList.toggle('paused', !!tv.paused);
+}
+
+function tvPaintSheet() {
+  if (!tkListEl) return;
+  Array.from(tkListEl.querySelectorAll('[data-tv-i]')).forEach((row) => {
+    const i = Number(row.dataset.tvI);
+    row.classList.toggle('on', i === tv.idx && !tv.paused);
+    row.classList.toggle('paused', i === tv.idx && !!tv.paused);
+    const badge = row.querySelector('.tk-play');
+    if (badge) badge.textContent = i === tv.idx ? (tv.paused ? '⏸' : '▶') : '›';
+  });
+}
+
+/* 4초마다 '지금쯤 이 장면이어야 한다'와 비교해 크게 벌어지면 다시 맞춘다 */
+function tvDriftStart() {
+  clearInterval(tv.driftTimer);
+  tv.driftTimer = setInterval(tvDriftTick, 4000);
+  tvDriftTick();
+}
+function tvDriftTick() {
+  if (tv.idx == null || tv.paused) return;
+  const el = tvCurEl();
+  if (!el || el.paused) return;
+  const dur = tvDuration();
+  if (!dur) return;
+  const exp = tvElapsedSec() % dur;
+  const cur = el.currentTime || 0;
+  let diff = Math.abs(cur - exp);
+  if (diff > dur / 2) diff = dur - diff;      // 반 바퀴 넘게 차이 나면 반대쪽이 가깝다
+  if (diff > 2.5) { try { el.currentTime = exp; } catch (err) {} }
+}
+
+/* ---------------------------------------------- 채널 목록 창 (📺 전광판 보기) */
+function buildTvSheet() {
   if (tkModalEl) return true;
   tkModalEl = document.getElementById('tiktok-modal');
   if (!tkModalEl) return false;
   tkListEl = document.getElementById('tk-list');
   tkNowEl = document.getElementById('tk-now');
-  tkOpenEl = document.getElementById('tk-open');
   tkSoundEl = document.getElementById('tk-sound');
-  tkPlayerWrap = document.getElementById('tk-player-wrap');
-  tkStageEl = document.getElementById('tk-stage');
-  document.getElementById('tk-close')?.addEventListener('click', closeTiktok);
-  document.getElementById('tk-mini')?.addEventListener('click', (e) => { e.stopPropagation(); setTiktokMode(true); });
-  document.getElementById('tk-listbtn')?.addEventListener('click', (e) => { e.stopPropagation(); setTiktokMode(false); });
-  /* 📌 전광판 위치로 되돌리기 */
-  document.getElementById('tk-pin')?.addEventListener('click', (e) => { e.stopPropagation(); tkDockSnapToBoard(); });
-  bindTvDockGestures();
+  document.getElementById('tk-close')?.addEventListener('click', (e) => { e.stopPropagation(); closeTvSheet(); });
   tkSoundEl?.addEventListener('click', (e) => { e.stopPropagation(); tvSetSound(tv.muted); });
-  tkModalEl.addEventListener('click', (e) => { if (e.target === tkModalEl) closeTiktok(); });
+  tkModalEl.addEventListener('click', (e) => { if (e.target === tkModalEl) closeTvSheet(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !tkModalEl || tkModalEl.style.display !== 'flex') return;
-    /* 미니에서는 닫기, 큰 모달에서는 미니로 — 영상은 그대로 이어진다 */
-    if (tkModalEl.classList.contains('mini')) closeTiktok();
-    else setTiktokMode(true);
+    closeTvSheet();
   });
   if (tkListEl && !tkRowsBuilt) {
     tkRowsBuilt = true;
     tkListEl.addEventListener('click', (e) => {
-      if (e.target.closest('.tk-go')) return;
-      const row = e.target.closest('[data-tk-i]');
+      const row = e.target.closest('[data-tv-i]');
       if (!row) return;
-      const i = Number(row.dataset.tkI);
-      if (Number.isInteger(i)) tvSelect(i);
+      const i = Number(row.dataset.tvI);
+      if (Number.isInteger(i)) { tvSelect(i); tvPaintSheet(); }
     });
     tkListEl.innerHTML = '';
-    YOUTUBE_PLAYLIST.forEach((v, i) => {
-      const row = document.createElement('div');
+    TV_CHANNELS.forEach((ch, i) => {
+      const row = document.createElement('button');
+      row.type = 'button';
       row.className = 'tk-row';
-      row.dataset.tkI = String(i);
-      row.setAttribute('role', 'button');
-      row.tabIndex = 0;
+      row.dataset.tvI = String(i);
       const num = document.createElement('span');
       num.className = 'tk-num';
-      num.textContent = String(i + 1).padStart(2, '0');
-      const title = document.createElement('span');
-      title.className = 'tk-title';
-      title.textContent = v.title || '(제목 없음)';
-      const go = document.createElement('a');
-      go.className = 'tk-go';
-      go.href = YOUTUBE_URL(v.id);
-      go.target = '_blank';
-      go.rel = 'noopener noreferrer';
-      go.textContent = '↗';
-      go.title = '유튜브에서 열기';
-      row.append(num, title, go);
+      num.textContent = `CH ${tvPad(i)}`;
+      const thumb = document.createElement('img');
+      thumb.className = 'tk-thumb';
+      thumb.src = ch.poster || '';
+      thumb.alt = '';
+      thumb.loading = 'lazy';
+      const info = document.createElement('span');
+      info.className = 'tk-info';
+      const name = document.createElement('b');
+      name.className = 'tk-name';
+      name.textContent = ch.title || '';
+      const sub = document.createElement('small');
+      sub.className = 'tk-sub2';
+      sub.textContent = ch.sub || '';
+      info.append(name, sub);
+      const play = document.createElement('span');
+      play.className = 'tk-play';
+      play.textContent = '›';
+      row.append(num, thumb, info, play);
       tkListEl.appendChild(row);
     });
   }
   tvPaintSound();
+  tvPaintNow();
+  tvPaintSheet();
   return true;
 }
 
-/* 지금 재생 중인 영상 정보를 미니 플레이어 머리·목록에 반영 */
-function tvPaintNow() {
-  const v = tvVideo();
-  if (tkNowEl) tkNowEl.textContent = v ? `${String(tv.idx + 1).padStart(2, '0')} · ${v.title}` : '—';
-  if (tkOpenEl) {
-    tkOpenEl.href = v ? YOUTUBE_URL(v.id) : 'https://www.youtube.com/@official_haneum';
-    tkOpenEl.textContent = '유튜브에서 열기 ↗';
-  }
-  if (tkListEl) {
-    Array.from(tkListEl.children).forEach((row, k) => row.classList.toggle('on', k === tv.idx));
-    const on = tv.idx != null ? tkListEl.children[tv.idx] : null;
-    if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: 'nearest' }); } catch (err) {} }
-  }
+function openTvSheet() {
+  if (!TV_PUBLIC) return;
+  if (!buildTvSheet()) return;
+  tvSheetOpen = true;
+  tkModalEl.style.display = 'flex';
+  hideContext(ctxTiktok);
+  tvPaintNow();
+  tvPaintSheet();
+  tvPaintSound();
 }
+function closeTvSheet() {
+  tvSheetOpen = false;
+  if (tkModalEl) tkModalEl.style.display = 'none';
+  updateContextUI();
+}
+/* 예전 이름 — 다른 코드·검증 스크립트가 그대로 부를 수 있게 남겨 둔다 */
+function openTiktok() { openTvSheet(); }
+function closeTiktok() { closeTvSheet(); }
 
-/* 전광판 3D 화면도 같은 번호를 노랗게 강조하고, 자동 넘김을 멈춘다 */
-function tvPaintBoard() {
-  const tb = world.tiktokBoard;
-  if (!tb || typeof tb.drawScreen !== 'function') return;
-  if (tv.idx != null && tv.idx < 8) {
-    tb.active = tv.idx;
-    tb.pinActive = true;
-    tb._swap = 0;
-    tb.drawScreen(tv.idx);
-  } else {
-    tb.pinActive = false;
-  }
-}
-
-function tvPaintSound() {
-  if (!tkSoundEl) return;
-  const mini = !!(tkModalEl && tkModalEl.classList.contains('mini'));
-  tkSoundEl.textContent = tv.muted ? (mini ? '🔊' : '🔊 소리 켜기') : (mini ? '🔇' : '🔇 음소거');
-  tkSoundEl.setAttribute('aria-label', tv.muted ? '소리 켜기' : '음소거');
-  tkSoundEl.classList.toggle('on', !tv.muted);
-  /* 자동재생이 막혀 음소거로 틀어진 상태 — 버튼을 알송달송하게 두드려 준다 */
-  tkSoundEl.classList.toggle('prompt', !!(tv.muted && tv.autoplayBlocked));
-}
-
-/* ---------------------------------------------- 전광판 위치에 딱 맞는 플로팅 창
-   3D 전광판 화면의 네 꼭짓점을 카메라로 투영해, 그 사각형 자리에 유튜브 창을 올린다.
-   · 사용자가 직접 끌거나 크기를 바꾸기 전(userMoved=false)에는 카메라를 돌려도 부드럽게 따라간다
-   · 한 번이라도 끌면 그 자리·크기를 그대로 지킨다 (📌 을 누르면 다시 전광판에 붙는다)
-   · 한 손가락/마우스 드래그 = 이동, 오른쪽 아래 손잡이 + 두 손가락 핀치 = 16:9 크기 조절 */
-const tkDock = {
-  userMoved: false,
-  left: 0, top: 0, w: 220,
-  tLeft: 0, tTop: 0, tW: 220,
-  headH: 34,
-  primed: false,
-  minW: 186,
-  maxW: 820,
-  lastRect: null,
-  lastRectAt: 0,
-};
-const TK_DOCK_PAD = 6;
-
-function tkHeadHeight() {
-  const h = document.getElementById('tk-head');
-  const v = h ? h.offsetHeight : 0;
-  return v > 10 ? v : 34;
-}
-function tkHudBottom() {
-  const bar = document.querySelector('#hud .topbar');
-  if (!bar) return 58;
-  const r = bar.getBoundingClientRect();
-  return Math.max(56, r.bottom + 6);
-}
-/* 전광판 화면의 화면 좌표 사각형 — 등 뒤면 null */
+/* ---------------------------------------------- 전광판 양옆 ◀ ▶ 버튼 · 🔊 소리 버튼
+   전광판 화면 네 꼭짓점을 카메라로 투영해, 그 양옆에 버튼을 붙인다.
+   전광판이 등 뒤로 가면 조용히 사라진다. */
+/* 3D 전광판 화면이 화면(뷰포트) 어디에 그려지는지 — 네 꼭짓점을 투영한 사각형 */
 function tkBoardScreenRect() {
   const tb = world.tiktokBoard;
   if (!tb || typeof tb.screenQuadWorld !== 'function') return null;
@@ -5757,142 +5983,83 @@ function tkBoardScreenRect() {
   if (!(w > 24 && h > 14)) return null;
   return { left, top, right, bottom, w, h, cx: (left + right) / 2, cy: (top + bottom) / 2 };
 }
-function tkDockTarget() {
-  const vw = innerWidth, vh = innerHeight;
-  const headH = tkDock.headH || 34;
-  const minW = Math.min(tkDock.minW, vw * 0.55);
-  const maxW = Math.min(tkDock.maxW, vw * 0.96);
-  const hudB = tkHudBottom();
-  const bottomB = vh - TK_DOCK_PAD - 6;
-  let rect = tkBoardScreenRect();
-  const nowMs = performance.now();
-  if (rect) {
-    tkDock.lastRect = rect;
-    tkDock.lastRectAt = nowMs;
-  } else if (tkDock.lastRect && nowMs - (tkDock.lastRectAt || 0) < 900) {
-    /* 전광판이 잠깐 화면 밖으로 나가도(시선을 돌리는 중) 마지막 자리를 잡고 있는다 —
-       창이 갑자기 오른쪽 위로 튀었다 돌아오던 현상 방지 */
-    rect = tkDock.lastRect;
+function tvArrowsTick() {
+  const tb = world.tiktokBoard;
+  const prevEl = document.getElementById('tv-prev');
+  const nextEl = document.getElementById('tv-next');
+  const pill = document.getElementById('tv-sound-pill');
+  if (!tb || !prevEl || !nextEl) return;
+  const rect = (typeof tkBoardScreenRect === 'function') ? tkBoardScreenRect() : null;
+  const d = Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
+  const show = !!rect && !state.intro && !state.inCabin && d < 32 && TV_PUBLIC;
+  const paint = (el, on) => {
+    if (!el) return;
+    el.classList.toggle('on', !!on);
+    if (!on) el.style.visibility = 'hidden';
+    else el.style.visibility = 'visible';
+  };
+  if (!show) {
+    paint(prevEl, false); paint(nextEl, false); paint(pill, false);
+    return;
   }
-  if (!rect) {
-    /* 전광판이 등 뒤·화면 밖일 때: 오른쪽 위 기본 자리 (상단 HUD 를 가리지 않게 아래에) */
-    const w = clamp(Math.min(240, vw * 0.52), minW, maxW);
-    return { left: clamp(vw - w - 10, TK_DOCK_PAD, vw - TK_DOCK_PAD - w), top: hudB, w };
+  const size = clamp(rect.w * 0.105, 30, 52);
+  const gap = Math.round(size * 0.5);
+  const y = clamp(rect.cy - size / 2, 64, innerHeight - size - 96);
+  const leftEdge = clamp(rect.left - gap - size, 8, Math.max(8, innerWidth - size * 2 - 16));
+  const rightEdge = clamp(rect.right + gap, 8 + size + 8, innerWidth - size - 8);
+  const cache = (prevEl._tvPos || (prevEl._tvPos = {}));
+  const same = Math.abs((cache.size || 0) - size) < 0.6
+    && Math.abs((cache.l || 0) - leftEdge) < 0.6
+    && Math.abs((cache.r || 0) - rightEdge) < 0.6
+    && Math.abs((cache.y || 0) - y) < 0.6;
+  if (!same) {
+    cache.size = size; cache.l = leftEdge; cache.r = rightEdge; cache.y = y;
+    for (const [el, x] of [[prevEl, leftEdge], [nextEl, rightEdge]]) {
+      el.style.width = `${Math.round(size)}px`;
+      el.style.height = `${Math.round(size)}px`;
+      el.style.left = `${Math.round(x)}px`;
+      el.style.top = `${Math.round(y)}px`;
+      el.style.fontSize = `${Math.round(size * 0.42)}px`;
+    }
   }
-  let w = clamp(rect.w, minW, maxW);
-  const roomH = bottomB - hudB - headH;
-  if (roomH > 90) w = Math.min(w, roomH * 16 / 9);   // 상단 HUD·바닥 사이에 들어갈 만큼
-  w = clamp(w, minW, maxW);
-  const stageH = w * 9 / 16;
-  let left = rect.cx - w / 2;
-  let top = rect.top - headH;                       // 영상 영역이 전광판 화면과 겹치게
-  left = clamp(left, TK_DOCK_PAD, Math.max(TK_DOCK_PAD, vw - TK_DOCK_PAD - w));
-  top = clamp(top, hudB, Math.max(hudB, bottomB - stageH - headH));
-  return { left, top, w };
-}
-function tkDockApply() {
-  const p = document.getElementById('tk-panel');
-  if (!p) return;
-  p.style.left = Math.round(tkDock.left) + 'px';
-  p.style.top = Math.round(tkDock.top) + 'px';
-  p.style.width = Math.round(tkDock.w) + 'px';
-}
-function tkDockClearInline() {
-  const p = document.getElementById('tk-panel');
-  if (!p) return;
-  p.style.left = ''; p.style.top = ''; p.style.width = '';
-  tkDock.primed = false;
-}
-/* 사용자가 끌거나·리사이즈·핀치한 결과를 그대로 고정 */
-function tkDockSetFromUser(left, top, w) {
-  const vw = innerWidth, vh = innerHeight;
-  const maxW = Math.min(tkDock.maxW, vw * 0.96);
-  const minW = Math.min(tkDock.minW, vw * 0.55);
-  w = clamp(w, minW, maxW);
-  const headH = tkDock.headH || 34;
-  const stageH = w * 9 / 16;
-  left = clamp(left, TK_DOCK_PAD, Math.max(TK_DOCK_PAD, vw - TK_DOCK_PAD - w));
-  top = clamp(top, TK_DOCK_PAD, Math.max(TK_DOCK_PAD, vh - TK_DOCK_PAD - stageH - headH));
-  tkDock.left = tkDock.tLeft = left;
-  tkDock.top = tkDock.tTop = top;
-  tkDock.w = tkDock.tW = w;
-  tkDock.userMoved = true;
-  tkDock.primed = true;
-  tkDockApply();
-}
-function tkDockSnapToBoard() {
-  tkDock.userMoved = false;
-  tkDock.primed = false;
-  const t = tkDockTarget();
-  tkDock.left = t.left; tkDock.top = t.top; tkDock.w = t.w;
-  tkDock.tLeft = t.left; tkDock.tTop = t.top; tkDock.tW = t.w;
-  tkDock.primed = true;
-  tkDockApply();
-}
-/* 영상을 바꿀 때마다 전광판 3D 화면 자리로 확실히 다시 붙인다.
-   2026-12-10 제보: 다른 영상을 틀면 창이 전광판에 안 맞고 엇나갔다.
-   → 첫 재생과 똑같이, 사용자가 직접 끌어 옮긴 게 아니면 무조건 스냅한다. */
-function tkDockReassert(force = false) {
-  if (!force && tkDock.userMoved) return;
-  tkDock.userMoved = false;
-  tkDock.headH = tkHeadHeight();
-  tkDock.primed = false;             // 다음 프레임에 새 자리로 '바로' 붙게
-  const t = tkDockTarget();
-  tkDock.left = t.left; tkDock.top = t.top; tkDock.w = t.w;
-  tkDock.tLeft = t.left; tkDock.tTop = t.top; tkDock.tW = t.w;
-  tkDock.primed = true;
-  tkDockApply();
+  paint(prevEl, true);
+  paint(nextEl, true);
+  /* 소리 버튼 — 전광판 앞(20m 안)에서 영상이 도는데 소리가 잠겨 있을 때만 */
+  const nearSound = d < 20 && tv.idx != null && tv.muted;
+  if (pill) {
+    const pl = Math.round(clamp(rect.cx, 90, innerWidth - 90));
+    const pt = Math.round(clamp(rect.bottom + 10, 64, innerHeight - 120));
+    if (pill._tvL !== pl || pill._tvT !== pt) {
+      pill._tvL = pl; pill._tvT = pt;
+      pill.style.left = `${pl}px`;
+      pill.style.top = `${pt}px`;
+    }
+    paint(pill, nearSound);
+  }
 }
 
-/* 매 프레임 — 창 위치·크기 추적 + 전광판 주변 소리 처리 */
+/* 매 프레임 — 화살표·소리 버튼 자리 추적 + 전광판 주변 소리 처리 */
 let tvAudioAt = 0;
 function tvFrameTick(dt, nowMs) {
   if (!TV_PUBLIC) return;
-  const open = !!(tkModalEl && tkModalEl.style.display === 'flex');
-  if (open && tkModalEl.classList.contains('mini')) {
-    if (!tkDock.headH || tkDock.headH < 10) tkDock.headH = tkHeadHeight();
-    if (!tkDock.userMoved) {
-      const t = tkDockTarget();
-      tkDock.tLeft = t.left; tkDock.tTop = t.top; tkDock.tW = t.w;
-      if (!tkDock.primed) {
-        tkDock.left = t.left; tkDock.top = t.top; tkDock.w = t.w;
-        tkDock.primed = true;
-      }
-    }
-    const k = tkDock.primed ? (1 - Math.exp(-Math.max(0.001, dt) * 12)) : 1;
-    tkDock.left += (tkDock.tLeft - tkDock.left) * k;
-    tkDock.top += (tkDock.tTop - tkDock.top) * k;
-    tkDock.w += (tkDock.tW - tkDock.w) * k;
-    tkDockApply();
-  }
-  if (open && nowMs - tvAudioAt > 350) {
+  tvArrowsTick();
+  if (nowMs - tvAudioAt > 350) {
     tvAudioAt = nowMs;
     tvAudioTick();
   }
 }
 
-/* 전광판 주변에서 영상이 돌면: 캐롤 BGM 일시정지 + 영상 소리 켜기 · 멀어지면 잠시 정지 후 복귀 */
+/* 전광판 주변에서 영상이 돌면: 캐롤 BGM 일시정지 · 멀어지면 다시 이어 준다 */
 function tvAudioTick() {
   const tb = world.tiktokBoard;
-  if (!tb) return;
-  const open = !!(tkModalEl && tkModalEl.style.display === 'flex');
-  if (!open) return;
+  if (!tb || tv.idx == null) return;
+  const el = tvCurEl();
+  if (!el) return;
   const d = Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
   const near = !state.inCabin && d < 13.0;
-  let st = -1, cur = 0;
-  try {
-    if (tv.player && tv.player.getPlayerState) {
-      st = tv.player.getPlayerState();
-      cur = tv.player.getCurrentTime() || 0;
-    }
-  } catch (err) { st = -1; }
-  /* 광고는 상태가 -1 로 오기도 한다 — 재생 시간이 늘었으면 '소리가 나고 있다' */
-  const advancing = tv.lastCur != null && cur - tv.lastCur > 0.08 && st !== 3;
-  tv.lastCur = cur;
-  const playing = tv.idx != null && (st === 1 || (advancing && st !== 2 && st !== 0 && st !== 5));
-
-  /* 1) 전광판 앞에서 영상이 '소리와 함께' 돌면 광장 캐롤 BGM 은 잠시 멈춘다.
-     광고 전환처럼 잠깐 멈칫하는 순간에 BGM 이 끼어들지 않게 1.5초 여유를 둔다 */
+  const playing = !el.paused && !el.ended && el.readyState >= 2;
+  /* 1) 전광판 앞에서 '소리와 함께' 돌면 광장 캐롤 BGM 은 잠시 멈춘다.
+     버퍼링처럼 잠깐 멈칫하는 순간에 BGM 이 끼어들지 않게 1.5초 여유를 둔다 */
   if (playing) tv.lastPlayingAt = Date.now();
   const steadyPlaying = playing || !!(tv.lastPlayingAt && Date.now() - tv.lastPlayingAt < 1500);
   const wantPause = steadyPlaying && near && !tv.muted;
@@ -5903,290 +6070,10 @@ function tvAudioTick() {
     tvBgmPaused = false;
     if (!musicOn) setMusic(true, true);            // 원래 BGM 을 꺼뒀던 사람에겐 켜지 않는다
   }
-
-  /* 2) 전광판 반경(13m)에 들어오면 영상 소리도 함께 (직접 끈 경우·자동재생 차단은 제외) */
-  if (playing && near && tv.muted && !tv.soundByUser && !tv.autoplayBlocked) tvSetSound(true);
-
-  /* 3) 전광판에서 멀어지면(16m↑) 잠시 멈추고, 다시 들어오면 그 자리에서 이어 본다 */
-  if (playing && d > 16 && !tkDock.userMoved) {
-    try { tv.player.pauseVideo(); tv.nearPaused = true; } catch (err) {}
-  } else if (tv.nearPaused && near && st !== 1) {
-    tv.nearPaused = false;
-    try {
-      const cur = tv.player.getCurrentTime() || 0;
-      tv.startedAt = Date.now() - cur * 1000;
-      tv.player.playVideo();
-    } catch (err) {}
-  }
-}
-
-/* 창 끌기 · 핀치 · 손잡이 리사이즈 */
-function bindTvDockGestures() {
-  const panel = document.getElementById('tk-panel');
-  const head = document.getElementById('tk-head');
-  const grip = document.getElementById('tk-grip');
-  const handle = document.getElementById('tk-resize');
-  if (!panel || panel._dockBound) return;
-  panel._dockBound = true;
-  const isMini = () => !!(tkModalEl && tkModalEl.style.display === 'flex' && tkModalEl.classList.contains('mini'));
-  const touchDist = (a, b) => Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
-  let drag = null, pinch = null;
-
-  /* ---- 마우스: 제목줄 드래그 · 모서리 손잡이 리사이즈 */
-  const onMove = (e) => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved) {                       // 살짝 스친 누름은 '옮김'으로 치지 않는다
-      if (Math.abs(dx) + Math.abs(dy) < 4) return;
-      drag.moved = true;
-    }
-    if (drag.mode === 'resize') tkDockSetFromUser(drag.left, drag.top, drag.w + (dx + dy * 16 / 9) / 2);
-    else tkDockSetFromUser(drag.left + dx, drag.top + dy, drag.w);
-  };
-  const onUp = () => {
-    drag = null;
-    window.removeEventListener('pointermove', onMove);
-  };
-  panel.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch' || !isMini()) return;
-    if (e.button != null && e.button !== 0) return;
-    const onHandle = !!(handle && handle.contains(e.target));
-    const onHead = !!(head && head.contains(e.target)) && !e.target.closest('button, a');
-    if (!onHandle && !onHead) return;
-    e.preventDefault(); e.stopPropagation();
-    /* 여기서 바로 userMoved=true 로 만들면, 그냥 콕 눌렀기만 해도 전광판 고정이 풀렸다.
-       실제로 끌기 시작한 뒤에만 '옮긴 창'으로 본다 (2026-12-10). */
-    drag = { mode: onHandle ? 'resize' : 'move', x: e.clientX, y: e.clientY, left: tkDock.left, top: tkDock.top, w: tkDock.w, moved: false };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp, { once: true });
-    window.addEventListener('pointercancel', onUp, { once: true });
-  });
-
-  /* ---- 손가락: 한 손가락 드래그 · 두 손가락 핀치(거리 비율) */
-  panel.addEventListener('touchstart', (e) => {
-    if (!isMini()) return;
-    if (e.touches.length >= 2) {
-      e.preventDefault(); e.stopPropagation();
-      drag = null;
-      pinch = { d: touchDist(e.touches[0], e.touches[1]), w: tkDock.w, cx: tkDock.left + tkDock.w / 2, top: tkDock.top, moved: false };
-      return;
-    }
-    if (e.touches.length !== 1) return;
-    const t = e.target;
-    const onHandle = !!(handle && handle.contains(t));
-    const canDrag = (head && head.contains(t) && !t.closest('button, a')) || (grip && grip.contains(t));
-    if (!onHandle && !canDrag) return;
-    e.stopPropagation();
-    const p = e.touches[0];
-    drag = { mode: onHandle ? 'resize' : 'move', x: p.clientX, y: p.clientY, left: tkDock.left, top: tkDock.top, w: tkDock.w, moved: false };
-  }, { passive: false });
-
-  panel.addEventListener('touchmove', (e) => {
-    if (!isMini()) return;
-    if (pinch && e.touches.length >= 2) {
-      e.preventDefault(); e.stopPropagation();
-      const w = pinch.w * (touchDist(e.touches[0], e.touches[1]) / pinch.d);
-      if (!pinch.moved) {
-        if (Math.abs(w - pinch.w) < 2) return;      // 손대기만 한 핀치는 무시
-        pinch.moved = true;
-      }
-      tkDockSetFromUser(pinch.cx - w / 2, pinch.top, w);
-      return;
-    }
-    if (drag && e.touches.length === 1) {
-      e.preventDefault(); e.stopPropagation();
-      const p = e.touches[0];
-      const dx = p.clientX - drag.x, dy = p.clientY - drag.y;
-      if (!drag.moved) {
-        if (Math.abs(dx) + Math.abs(dy) < 4) return;
-        drag.moved = true;
-      }
-      if (drag.mode === 'resize') tkDockSetFromUser(drag.left, drag.top, drag.w + (dx + dy * 16 / 9) / 2);
-      else tkDockSetFromUser(drag.left + dx, drag.top + dy, drag.w);
-    }
-  }, { passive: false });
-
-  const endTouch = (e) => {
-    if (e.touches && e.touches.length >= 2) return;
-    pinch = null;
-    if (!e.touches || e.touches.length === 0) drag = null;
-  };
-  panel.addEventListener('touchend', endTouch, { passive: true });
-  panel.addEventListener('touchcancel', endTouch, { passive: true });
-}
-
-/* 유튜브 플레이어 — 처음 만들 때 한 번만 API 를 불러오고, 이후엔 loadVideoById 로 갈아 끼운다 */
-function tvMountPlayerNode() {
-  if (!tkPlayerWrap) return null;
-  tkPlayerWrap.innerHTML = '';
-  const el = document.createElement('div');
-  el.id = 'tk-player';
-  tkPlayerWrap.appendChild(el);
-  return el;
-}
-
-async function tvLoadPlayer() {
-  const v = tvVideo();
-  if (!v || !tkPlayerWrap) return;
-  const startSec = tvElapsedSec();
-  if (tv.player && typeof tv.player.loadVideoById === 'function') {
-    try {
-      tv.player.loadVideoById({ videoId: v.id, startSeconds: startSec });
-      if (tv.muted) tv.player.mute(); else { tv.player.unMute(); tv.player.setVolume(100); }
-      tvDriftStart();
-      tvAutoplayGuard();
-    } catch (err) {}
-    return;
-  }
-  const node = tvMountPlayerNode();
-  if (!node) return;
-  try {
-    const YT = await loadYouTubeApi();
-    if (!tkPlayerWrap || tkModalEl && tkModalEl.style.display !== 'flex') return;   // 그새 닫혔다
-    tv.player = new YT.Player(node, {
-      width: '100%',
-      height: '100%',
-      videoId: v.id,
-      playerVars: {
-        autoplay: 1, mute: tv.muted ? 1 : 0, controls: 1, rel: 0,
-        playsinline: 1, modestbranding: 1, iv_load_policy: 3, fs: 1,
-        origin: location.origin, start: startSec,
-      },
-      events: {
-        onReady: (e) => {
-          tv.ready = true;
-          try {
-            if (tv.muted) { e.target.mute(); } else { e.target.unMute(); e.target.setVolume(100); }
-            e.target.seekTo(tvElapsedSec(), true);
-            e.target.playVideo();
-          } catch (err) {}
-          tvDriftStart();
-          tvAutoplayGuard();
-        },
-        onStateChange: (e) => {
-          /* 유튜브가 광고·버퍼로 멈췄다 돌아오면 다시 같은 장면으로 */
-          if (e.data === 1 && tv.ready) {
-            try {
-              const cur = e.target.getCurrentTime() || 0;
-              const exp = tvElapsedSec();
-              if (Math.abs(cur - exp) > 2.5) e.target.seekTo(exp, true);
-            } catch (err) {}
-          }
-        },
-      },
-    });
-  } catch (err) {
-    toast('유튜브 플레이어를 불러오지 못했어요 📺', 2600);
-  }
-}
-
-/* 소리 자동재생이 막혔는지 살핀다 — 광고·버퍼링은 '재생 중'으로 본다.
-   여섯 초 동안 재생 시간이 꿈적도 안 할 때만 음소거로 틀고 🔇 버튼을 강조한다. */
-const TV_GUARD_PASSES = 3;
-function tvAutoplayGuard() {
-  clearTimeout(tv.guardTimer);
-  tv.guardProbe = null;
-  tv.guardPass = 0;
-  tv.guardTimer = setTimeout(() => tvGuardCheck(0), 2000);
-}
-function tvGuardCheck(pass) {
-  tv.guardTimer = 0;
-  if (!tv.player || tv.idx == null) return;
-  if (!tkModalEl || tkModalEl.style.display !== 'flex') return;
-  let st = -1, cur = 0;
-  try { st = tv.player.getPlayerState(); cur = tv.player.getCurrentTime() || 0; } catch (err) { return; }
-  if (st === 1) return;                                   // 재생 중
-  if (st === 3) {                                         // 버퍼링 — 조금 더 기다린다
-    tv.guardTimer = setTimeout(() => tvGuardCheck(pass), 900);
-    return;
-  }
-  if (tv.guardProbe == null) tv.guardProbe = cur;
-  /* 광고는 상태가 -1 로 오기도 한다 — 재생 시간이 늘었으면 정상 재생 */
-  if (cur - tv.guardProbe > 0.2) return;
-  if (pass < TV_GUARD_PASSES) {                           // 아직은 유튜브가 준비 중일 수 있다
-    tv.guardTimer = setTimeout(() => tvGuardCheck(pass + 1), 2000);
-    return;
-  }
-  /* 마지막 확인 — 1.6초 뒤에도 시간이 멈춰 있을 때만 음소거로 넘어간다 (광고 시작이 늦는 경우 보호) */
-  tv.guardTimer = setTimeout(() => tvGuardFinal(cur), 1600);
-}
-function tvGuardFinal(prevCur) {
-  tv.guardTimer = 0;
-  if (!tv.player || !tkModalEl || tkModalEl.style.display !== 'flex') return;
-  let st = -1, cur = 0;
-  try { st = tv.player.getPlayerState(); cur = tv.player.getCurrentTime() || 0; } catch (err) { return; }
-  if (st === 1 || cur - prevCur > 0.3) return;
-  if (tv.muted) return;
-  try {
-    tv.player.mute(); tv.player.playVideo();
-    tv.muted = true;
-    tv.autoplayBlocked = true;
-  } catch (err) {}
-  tvPaintSound();
-  toast('🔇 자동재생은 소리 없이 시작됐어요 — 위의 소리 버튼을 눌러 주세요', 3200);
-}
-
-/* 4초마다 '지금쯤 이 장면이어야 한다'와 비교해 크게 벌어지면 다시 맞춘다 */
-function tvDriftStart() {
-  clearInterval(tv.driftTimer);
-  tv.driftTimer = setInterval(tvDriftTick, 4000);
-  tvDriftTick();
-}
-function tvDriftTick() {
-  if (!tv.player || tv.idx == null) return;
-  if (!tkModalEl || tkModalEl.style.display !== 'flex') return;
-  let st = -1, cur = 0;
-  try {
-    st = tv.player.getPlayerState();
-    if (st !== 1) return;                     // 재생 중일 때만 (끝·일시정지·버퍼 제외)
-    cur = tv.player.getCurrentTime() || 0;
-  } catch (err) { return; }
-  const exp = tvElapsedSec();
-  if (Math.abs(cur - exp) > 2.5) {
-    try { tv.player.seekTo(exp, true); } catch (err) {}
-  }
-}
-
-/* 같은 영상·같은 시작시각으로 플레이어를 맞춘다 (방송 수신·새로 입장·직접 선택 모두 여기로) */
-function tvJoin(idx, startedAt) {
-  const v = YOUTUBE_PLAYLIST[idx];
-  if (!v) return;
-  tv.idx = idx;
-  tv.startedAt = Number(startedAt) || Date.now();
-  tv.nearPaused = false;
-  tv.lastCur = null;
-  if (!buildTvModal()) return;
-  const wasOpen = tkModalEl.style.display === 'flex';
-  tkModalEl.style.display = 'flex';
-  if (!wasOpen) {
-    setTiktokMode(true);                  // 처음 열 땐 미니로 — 큰 모달에서 고를 땐 그 모양 그대로
-    tkDock.userMoved = false;             // 새로 연 창은 늘 전광판 자리에서 시작
-  }
-  hideContext(ctxTiktok);
-  tvPaintNow();
-  tvPaintBoard();
-  /* 영상을 바꿀 때마다(타일 클릭·목록 선택·원격 tv_sync) 전광판 화면 자리로 다시 스냅.
-     사용자가 직접 끌어 옮긴 창(userMoved)은 존중해 그대로 둔다. */
-  tkDockReassert();
-  tvLoadPlayer();
-}
-
-/* 내가 직접 골랐을 때 — 모두에게 알리고 서버에도 남긴다 */
-function tvSelect(idx) {
-  const v = YOUTUBE_PLAYLIST[idx];
-  if (!v || !TV_PUBLIC) return;
-  /* 내가 직접 누른 것 = 사용자 제스쳬 — 이때는 소리를 켜고 틀어 본다 */
-  tv.muted = false;
-  tv.soundByUser = false;
-  tv.autoplayBlocked = false;
-  const same = tv.idx === idx && tv.startedAt && (Date.now() - tv.startedAt) < TV_SYNC_FRESH_MS;
-  const startedAt = same ? tv.startedAt : Date.now();
-  tvJoin(idx, startedAt);
-  if (same) return;                 // 같은 칸을 다시 눌렀으면 지금 장면 그대로 이어 본다
-  tvLatest = { idx, startedAt };
-  broadcast('tv_sync', { videoIdx: idx, startedAt, nick: myNick });
-  pushTvSyncRemote(idx, startedAt);
-  toast(`📺 ${String(idx + 1).padStart(2, '0')} · ${v.title} — 다 같이 보는 중!`, 2200);
+  /* 2) iOS 자동재생 때문에 무음인 채면, 전광판 앞에서 [🔊] 버튼을 반짝여 알려 준다 */
+  const pill = document.getElementById('tv-sound-pill');
+  if (pill && tv.muted && near) pill.classList.add('prompt');
+  else if (pill) pill.classList.remove('prompt');
 }
 
 /* 서버(winter_snow_creations)에 마지막 선택을 한 행으로 남긴다 — 새로 들어온 사람이 이걸로 맞춘다 */
@@ -6203,7 +6090,7 @@ async function pushTvSyncRemote(videoIdx, startedAt) {
       body: JSON.stringify({
         id: TV_SYNC_ID,
         kind: 'tv_sync',
-        x: Number(videoIdx) || 0,                 // 영상 번호 0~7
+        x: Number(videoIdx) || 0,                 // 채널 번호 (0부터)
         z: Number(startedAt) || Date.now(),       // 시작 시각(ms) — double precision 이라 정확히 들어간다
         rot: 0,
         scarf: 0,
@@ -6217,114 +6104,65 @@ async function pushTvSyncRemote(videoIdx, startedAt) {
   } catch (err) { /* 서버가 없어도 방송으로는 동기화된다 */ }
 }
 
-/* 입장 직후 서버에서 마지막 선택을 읽는다 (없거나 오래됐으면 null) */
+/* 입장 직후 서버에서 마지막 선택을 읽어 전광판을 켠다 (없거나 오래됐으면 1번 채널 새로 시작) */
 async function loadTvSyncRemote() {
   if (!TV_PUBLIC) return null;
+  if (tvBooted) return tvLatest;
+  let latest = null;
   try {
     const res = await fetch(
       `${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(TV_SYNC_ID)}&select=id,kind,x,z,nickname,created_at`,
       { headers: SB_HEADERS, cache: 'no-store' }
     );
-    if (!res.ok) return null;
-    const rows = await res.json();
-    const r = Array.isArray(rows) ? rows[0] : null;
-    if (!r || r.kind !== 'tv_sync') return null;
-    const idx = Number(r.x);
-    const startedAt = Number(r.z);
-    const age = Date.now() - startedAt;
-    if (!(idx >= 0 && idx < YOUTUBE_PLAYLIST.length)) return null;
-    if (!(startedAt > 0) || age > TV_SYNC_FRESH_MS || age < -60000) return null;
-    tvLatest = { idx, startedAt };
-    const tb = world.tiktokBoard;
-    if (tb) {
-      tb.active = idx;
-      tb.pinActive = true;
-      tb.drawScreen(idx);
+    if (res.ok) {
+      const rows = await res.json();
+      const r = Array.isArray(rows) ? rows[0] : null;
+      if (r && r.kind === 'tv_sync') {
+        const idx = Number(r.x);
+        const startedAt = Number(r.z);
+        const age = Date.now() - startedAt;
+        if (idx >= 0 && idx < TV_CHANNELS.length && startedAt > 0 && age <= TV_SYNC_FRESH_MS && age > -60000) {
+          latest = { idx, startedAt };
+        }
+      }
     }
-    return tvLatest;
-  } catch (err) { return null; }
+  } catch (err) { latest = null; }
+  if (tvBooted) return latest;            // 읽는 사이에 누가 골랐다
+  tvLatest = latest;
+  tvJoin(latest ? latest.idx : 0, latest ? latest.startedAt : Date.now());
+  return latest;
 }
 
-/* 미니 플레이어(PIP) ↔ 큰 모달. 미니일 때는 모달 판이 pointer-events:none 이라
-   작은 플레이어 박스만 입력을 받고, 광장 조이스틱·걷기·점프는 그대로 동작한다. */
-function setTiktokMode(mini) {
-  if (!tkModalEl) return;
-  tkModalEl.classList.toggle('mini', !!mini);
-  /* 미니로 돌아올 때는 전광판 위치부터 다시 잡는다 (한 프레임 깜박임 없이 바로) */
-  if (mini) {
-    tkDock.primed = false;
-    tkDock.headH = tkHeadHeight();
-    if (!tkDock.userMoved) tkDockReassert();
-  } else tkDockClearInline();
-  tvPaintSound();
-}
-
-/* i 를 주지 않으면 '지금 같이 보는 영상'을 이어서, 아무도 안 골랐으면 01번을 새로 시작한다 */
-function openTiktok(i = null, mini = true) {
-  if (!TV_PUBLIC) return;
-  if (!buildTvModal()) return;
-  tkModalEl.style.display = 'flex';
-  /* 전광판를 직접 눌러 연 것도 사용자 제스쳬 — 소리를 켜고 시도한다 */
-  tv.muted = false;
-  tv.soundByUser = false;
-  tv.autoplayBlocked = false;
-  setTiktokMode(mini);
-  hideContext(ctxTiktok);
-  if (i != null && Number.isInteger(i)) {
-    if (tv.idx === i && tv.startedAt) tvJoin(i, tv.startedAt);
-    else tvJoin(i, Date.now());
-    return;
+/* 화살표·소리 버튼 한 번만 연결 */
+(function bindTvUi() {
+  const prevEl = document.getElementById('tv-prev');
+  const nextEl = document.getElementById('tv-next');
+  const pill = document.getElementById('tv-sound-pill');
+  const tap = (el, fn) => el && el.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation(); fn();
+  });
+  tap(prevEl, tvPrev);
+  tap(nextEl, tvNext);
+  tap(pill, () => tvSetSound(pill && pill._muted === false ? false : true));
+  if (prevEl) prevEl.textContent = '◀';
+  if (nextEl) nextEl.textContent = '▶';
+  /* 탭이 화면 조작(시점 회전·이동)으로 새어 나가지 않게 */
+  for (const el of [prevEl, nextEl, pill]) {
+    if (!el) continue;
+    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
   }
-  if (tv.idx != null) { tvJoin(tv.idx, tv.startedAt); return; }
-  if (tvLatest) { tvJoin(tvLatest.idx, tvLatest.startedAt); return; }
-  tvSelect(0);
-}
-
-/* 소리 켜기/음소거 — 켜면 광장 BGM 은 잠시 멈추고, 끄면 다시 이어진다 */
-function tvSetSound(on) {
-  tv.muted = !on;
-  if (on) { tv.soundByUser = false; tv.autoplayBlocked = false; }
-  else tv.soundByUser = true;
-  if (tv.player) {
-    try {
-      if (on) { tv.player.unMute(); tv.player.setVolume(100); tv.player.playVideo(); }
-      else tv.player.mute();
-    } catch (err) {}
-  }
-  if (on) {
-    /* 소리를 켜면 광장 캐롤 BGM 은 잠시 멈춘다 — 원래 켜져 있었을 때만 */
-    if (musicOn && !tvBgmPaused) {
-      setMusic(false);
-      tvBgmPaused = true;
-    }
-  } else if (tvBgmPaused) {
-    tvBgmPaused = false;
-    if (!musicOn) setMusic(true, true);
-  }
+  /* 다른 탭으로 가면 잠시 멈추고, 돌아오면 같은 장면으로 이어서 */
+  document.addEventListener('visibilitychange', () => {
+    if (!TV_PUBLIC || tv.idx == null) return;
+    const el = tvCurEl();
+    if (!el) return;
+    if (document.hidden) { try { el.pause(); } catch (err) {} }
+    else if (!tv.paused) tvPlayEl({ seek: true });
+  });
   tvPaintSound();
-}
+})();
 
-function closeTiktok() {
-  if (tkModalEl) { tkModalEl.style.display = 'none'; tkModalEl.classList.remove('mini'); }
-  clearInterval(tv.driftTimer);
-  clearTimeout(tv.guardTimer);
-  tv.guardTimer = 0;
-  tv.driftTimer = 0;
-  try { if (tv.player && typeof tv.player.destroy === 'function') tv.player.destroy(); } catch (err) {}
-  tv.player = null;
-  tv.ready = false;
-  tv.nearPaused = false;
-  if (tkPlayerWrap) tkPlayerWrap.innerHTML = '';
-  tkDockClearInline();
-  const bgmShouldResume = tvBgmPaused;
-  tv.muted = true;
-  tv.soundByUser = false;
-  tv.autoplayBlocked = false;
-  tvBgmPaused = false;
-  tvPaintSound();
-  if (bgmShouldResume && !musicOn) setMusic(true, true);   // 영상을 닫으면 광장 BGM 이 다시 이어진다
-  updateContextUI();                                       // 📺 유튜브 보기 버튼을 곧바로 되돌린다
-}
 /* ---------------------------------------------- 캠프파이어 통나무 스툴 앉기 */
 function nearestCampStool(maxD = 2.6) {
   if (!world.campStools || !world.campStools.length) return -1;
@@ -6515,8 +6353,8 @@ function updateContextUI() {
     if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
   }
   if (ctxTiktok) {
-    /* 전광판은 2026-12-10 부터 본섭 공개 — 가까이 가면 누구나 📺 유튜브 보기 버튼이 뜬다.
-       플레이어 창이 떠 있는 동안은 버튼을 숨기고, 닫으면 다시 뜬다. */
+    /* 전광판은 본섭 공개 — 가까이 가면 누구나 📺 전광판 보기(채널 목록) 버튼이 뜬다.
+       채널 목록이 떠 있는 동안은 버튼을 숨기고, 닫으면 다시 뜬다. */
     const tkOpen = !!(tkModalEl && tkModalEl.style.display === 'flex');
     const nextTk = !!(TV_PUBLIC && free && !tkOpen && !state.inCabin && world.tiktokBoard && dist2(player.pos, world.tiktokBoard.pos) < 12.5);
     if (ctxTiktok._lastShow !== nextTk) {
@@ -6761,7 +6599,7 @@ roastEl.addEventListener('click', (e) => {
 });
 ctxSled.addEventListener('click', (e) => { e.stopPropagation(); startSled(); });
 if (ctxVote) ctxVote.addEventListener('click', (e) => { e.stopPropagation(); openVoteSheet(); });
-if (ctxTiktok) ctxTiktok.addEventListener('click', (e) => { e.stopPropagation(); openTiktok(0); });
+if (ctxTiktok) ctxTiktok.addEventListener('click', (e) => { e.stopPropagation(); openTvSheet(); });
 ctxSign.addEventListener('click', (e) => { e.stopPropagation(); openList('all'); });
 if (ctxGift) {
   ctxGift.addEventListener('click', (e) => {
@@ -7930,7 +7768,7 @@ if (dk.active) {
   updateOthers(dt, elapsed);
   updateContextUI();
   updateCamera(dt);
-  tvFrameTick(dt, performance.now());   // 전광판 자리에 유튜브 창 붙이기 + 주변 소리 처리
+  tvFrameTick(dt, performance.now());   // 전광판 ◀ ▶ 자리 잡기 + 주변 BGM 처리
   updateGiftBubble();
   world.update(dt, elapsed, player.pos, camera.position);
   if (decoSheet.classList.contains('open')) updatePreview(dt);
@@ -8622,52 +8460,44 @@ window.__WT = {
   tapAt: (x, y) => handleTap(x, y),
   nearestSofaSeat: (d) => nearestSofaSeat(d == null ? 3 : d),
   standUp: () => standUpOutside(),
-  /* 전광판 검증용 — 타일 UV 판별·선택·현재 동기화 상태 */
-  tvSelect, tvJoin, tvSetSound, loadTvSyncRemote,
+  /* 전광판 검증용 — 채널 선택·화살표·현재 동기화 상태 */
+  tvSelect, tvJoin, tvSetSound, loadTvSyncRemote, tvNext, tvPrev, tvBoardTap,
+  openTvSheet, closeTvSheet,
   tvTileAtUV: (u, v) => (world.tiktokBoard && world.tiktokBoard.tileAtUV ? world.tiktokBoard.tileAtUV(u, v) : -1),
-  tvTilePoint(i) {
+  tvTilePoint() {
     const tb = world.tiktokBoard;
     if (!tb || typeof tb.tileCenterWorld !== 'function') return null;
-    const p = tb.tileCenterWorld(i);
+    const p = tb.tileCenterWorld();
     if (!p) return null;
     const sp = p.clone().project(camera);
     return { x: (sp.x * 0.5 + 0.5) * window.innerWidth, y: (-sp.y * 0.5 + 0.5) * window.innerHeight, z: sp.z };
   },
-  tvState: () => ({
-    idx: tv.idx, startedAt: tv.startedAt, muted: tv.muted, ready: tv.ready,
-    soundByUser: tv.soundByUser, autoplayBlocked: tv.autoplayBlocked, nearPaused: tv.nearPaused,
-    bgmPausedByTv: tvBgmPaused, musicOn,
-    elapsed: tvElapsedSec(), currentTime: tv.player && tv.player.getCurrentTime ? tv.player.getCurrentTime() : null,
-    playerState: tv.player && tv.player.getPlayerState ? tv.player.getPlayerState() : null,
-    open: !!(tkModalEl && tkModalEl.style.display === 'flex'),
-    mini: !!(tkModalEl && tkModalEl.classList.contains('mini')),
-    playlist: YOUTUBE_PLAYLIST.map((v) => ({ id: v.id, title: v.title, thumb: v.thumb })),
-    tileRects: world.tiktokBoard && world.tiktokBoard.tileRects ? world.tiktokBoard.tileRects.map((r) => ({ i: r.i, u0: r.u0, u1: r.u1, v0: r.v0, v1: r.v1 })) : [],
-  }),
-  tvDockState: () => {
-    const p = document.getElementById('tk-panel');
-    const stg = document.getElementById('tk-stage');
-    const pr = p ? p.getBoundingClientRect() : null;
-    const sr = stg ? stg.getBoundingClientRect() : null;
-    return {
-      userMoved: tkDock.userMoved, primed: tkDock.primed, headH: tkDock.headH,
-      dock: { left: tkDock.left, top: tkDock.top, w: tkDock.w },
-      panel: pr ? { x: pr.x, y: pr.y, w: pr.width, h: pr.height } : null,
-      stage: sr ? { x: sr.x, y: sr.y, w: sr.width, h: sr.height } : null,
-      board: tkBoardScreenRect(),
-      hudBottom: tkHudBottom(),
-      viewport: { w: innerWidth, h: innerHeight },
+  /* 전광판 양옆 화살표 버튼·소리 버튼의 화면 자리 */
+  tvArrowRect() {
+    const r = (id) => {
+      const el = document.getElementById(id);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), visible: getComputedStyle(el).visibility !== 'hidden' };
     };
+    return { prev: r('tv-prev'), next: r('tv-next'), sound: r('tv-sound-pill'), board: tkBoardScreenRect() };
   },
-  tvDockSnap: () => tkDockSnapToBoard(),
-  tvDockDrag: (dx, dy) => tkDockSetFromUser(tkDock.left + dx, tkDock.top + dy, tkDock.w),
-  tvDockResize: (w) => tkDockSetFromUser(tkDock.left, tkDock.top, w),
-  /* 두 손가락 핀치와 같은 계산 경로(거리 비율 → 16:9 폭 → 화면 안 클램프) */
-  tvDockPinch: (ratio) => {
-    const w = tkDock.w * (Number(ratio) || 1);
-    tkDockSetFromUser(tkDock.left + tkDock.w / 2 - w / 2, tkDock.top, w);
-    return tkDock.w;
-  },
+  tvState: () => ({
+    idx: tv.idx, startedAt: tv.startedAt, muted: tv.muted, ready: tv.ready, paused: tv.paused,
+    soundByUser: tv.soundByUser, autoplayBlocked: tv.autoplayBlocked,
+    bgmPausedByTv: tvBgmPaused, musicOn,
+    elapsed: +tvElapsedSec().toFixed(2),
+    duration: +tvDuration().toFixed(2),
+    currentTime: tvCurEl() ? +Number(tvCurEl().currentTime || 0).toFixed(2) : null,
+    videoWidth: tvCurEl() ? tvCurEl().videoWidth : null,
+    videoHeight: tvCurEl() ? tvCurEl().videoHeight : null,
+    readyState: tvCurEl() ? tvCurEl().readyState : null,
+    elPaused: tvCurEl() ? tvCurEl().paused : null,
+    textureReady: !!(tv.idx != null && tv.textures[tv.idx] && tv.textures[tv.idx].image === tvCurEl()),
+    boardShowsVideo: !!(world.tiktokBoard && world.tiktokBoard.videoOn),
+    open: !!(tkModalEl && tkModalEl.style.display === 'flex'),
+    channels: TV_CHANNELS.map((c) => ({ n: c.n, title: c.title, src: c.src, poster: c.poster })),
+  }),
   giftNoticeState: () => ({ open: giftNoticeOpen, dismissed: giftNoticeDismissed(), event: GIFT_EVENT }),
   eatMarshmallow, eat, pickOrnamentAt,
   screenOf(obj) {
