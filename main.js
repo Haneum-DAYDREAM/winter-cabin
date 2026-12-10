@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lh';
+} from './world.js?v=20261208li';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lh';
+} from './characters.js?v=20261208li';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -6584,7 +6584,7 @@ function startTree() {
   state.intro = false;
   setTimeout(() => {
     if (typeof showAdminBanner === 'function') {
-      showAdminBanner('📢 안내\n1. 채팅창을 꾹 누르면 위치를 이동할 수 있어요\n2. 오두막 안에서 할리갈리 게임을 즐겨보세요 🔔\n3. 오두막 안의 액자를 눌러 보세요 🖼️\n4. 매일 하루 2번 한음시에 별똥별이 내려요 🌠\n5. 내 캐릭터를 두 번 연타하면 눈천사를 만들 수 있어요 👼', 6500, true);
+      showAdminBanner('📢 12/10 업데이트 안내\n1. 캠프파이어 모닥불이 새로 생겼어요 🔥\n2. 머리색 취향 투표판(사진 5종)이 열렸어요 🗳️\n3. 오두막 테이블이 넓어졌어요 🖼️\n4. 매일 00:21 · 12:21 한음시에 별똥별이 내려요 🌠\n5. 채팅창을 꾹 누르면 위치 이동, 캐릭터 연타 시 눈천사가 돼요 👼', 6500, true);
     }
   }, 700);
   window.__wcPendingEnter = false;
@@ -7953,7 +7953,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208lh', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208li', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
