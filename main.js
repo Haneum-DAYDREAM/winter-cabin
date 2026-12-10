@@ -4535,9 +4535,14 @@ function buildTiktokModal() {
   tkNowEl = document.getElementById('tk-now');
   tkOpenEl = document.getElementById('tk-open');
   document.getElementById('tk-close')?.addEventListener('click', closeTiktok);
+  document.getElementById('tk-mini')?.addEventListener('click', (e) => { e.stopPropagation(); setTiktokMode(true); });
+  document.getElementById('tk-listbtn')?.addEventListener('click', (e) => { e.stopPropagation(); setTiktokMode(false); });
   tkModalEl.addEventListener('click', (e) => { if (e.target === tkModalEl) closeTiktok(); });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && tkModalEl && tkModalEl.style.display === 'flex') closeTiktok();
+    if (e.key !== 'Escape' || !tkModalEl || tkModalEl.style.display !== 'flex') return;
+    /* 미니에서는 닫기, 큰 모달에서는 미니로 — 영상은 그대로 이어진다 */
+    if (tkModalEl.classList.contains('mini')) closeTiktok();
+    else setTiktokMode(true);
   });
   if (tkListEl && !tkRowsBuilt) {
     tkRowsBuilt = true;
@@ -4596,19 +4601,28 @@ function selectTiktok(i) {
   }
 }
 
-function openTiktok(i = 0) {
+/* 미니 플레이어(PIP) ↔ 큰 모달. 미니일 때는 모달 판이 pointer-events:none 이라
+   작은 플레이어 박스만 입력을 받고, 광장 조이스틱·걷기·점프는 그대로 동작한다. */
+function setTiktokMode(mini) {
+  if (!tkModalEl) return;
+  tkModalEl.classList.toggle('mini', !!mini);
+}
+
+function openTiktok(i = 0, mini = true) {
   if (!IS_ADMIN) return;
   if (!buildTiktokModal()) return;
   /* 광장 BGM이 켜져 있었을 때만 멈췄다가, 닫으면 그때 되살린다 */
   if (tkWasPlaying == null) tkWasPlaying = !!(audio && !audio.paused);
   if (audio && !audio.paused) audio.pause();
   tkModalEl.style.display = 'flex';
+  /* 기본은 미니 플레이어 — 걸어 다니면서 본다. 📋 목록 을 누르면 큰 모달로 */
+  setTiktokMode(mini);
   hideContext(ctxTiktok);
   selectTiktok(i);
 }
 
 function closeTiktok() {
-  if (tkModalEl) tkModalEl.style.display = 'none';
+  if (tkModalEl) { tkModalEl.style.display = 'none'; tkModalEl.classList.remove('mini'); }
   if (tkFrame) tkFrame.src = 'about:blank';
   const resume = tkWasPlaying;
   tkWasPlaying = null;
@@ -5910,6 +5924,26 @@ const clock = new THREE.Clock();
 let elapsed = 0;
 let uiTick = 0;
 window.__wcLoopErr = null;   // 프레임 루프에서 던진 에러 기록용 (없으면 null)
+
+/* [검증용·임시] 관리자 URL에서만 ?tp=x,z[,yaw] 로 한 번 위치를 옮긴다 — 검증이 끝나면 이 블록은 지운다 */
+if (IS_ADMIN) {
+  try {
+    const tp = new URLSearchParams(location.search).get('tp');
+    if (tp) {
+      const [tx, tz, tyaw] = tp.split(',').map(Number);
+      if (Number.isFinite(tx) && Number.isFinite(tz)) {
+        player.pos.set(tx, groundHeight(tx, tz), tz);
+        player.baseY = player.pos.y;
+        player.yaw = Number.isFinite(tyaw) ? tyaw : player.yaw;
+        player.targetYaw = player.yaw;
+        view.yaw = player.yaw + Math.PI;
+        deer.root.position.copy(player.pos);
+        deer.root.rotation.y = player.yaw;
+        snapCamera();
+      }
+    }
+  } catch (err) {}
+}
 
 renderer.setAnimationLoop(() => {
   try {

@@ -32,9 +32,8 @@ const FLATS = [
   { x: 34, z: 24, r: 13.0, y: 0.05 },
   { x: 10, z: 35, r: 12, y: 0.02 },
   { x: 18, z: 45, r: 10, y: 0.02 },
-  /* 틱톡 전광판 자리 — (-16, 20)은 썰매 언덕 비탈(≈3.5m)에 걸쳐 있어서
-     y를 0.02로 두면 언덕에 3.5m 구덩이가 파인다. 비탈의 원래 높이에 맞춰 고른다. */
-  { x: -16, z: 20, r: 9, y: 3.52 },
+  /* 틱톡 전광판 자리 — 투표판(18,45) 옆·모닥불(10,35) 뒤쪽 평지. */
+  { x: -2, z: 44, r: 9, y: 0.02 },
 ];
 
 export function groundHeight(x, z) {
@@ -4403,7 +4402,7 @@ function createSticker(data) {
   /* ---------------------------------- [관리자 전용] @official_haneum 틱톡 전광판 (-16, 20) */
   if (opts.admin && Array.isArray(opts.tiktok) && opts.tiktok.length) {
     const TK_LIST = opts.tiktok;
-    const TX = -16, TZ = 20;
+    const TX = -2, TZ = 44;   // 투표판(18,45) 옆 · 모닥불(10,35) 뒤쪽 평지
     const ty = groundHeight(TX, TZ);
     const tkGrp = new THREE.Group();
     tkGrp.position.set(TX, ty, TZ);

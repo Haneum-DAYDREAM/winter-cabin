@@ -898,6 +898,25 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 .tk-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tk-go { flex:0 0 auto; color:#7fe3ff; text-decoration:none; font-size:13px; padding:2px 4px; border-radius:6px; }
 @media (max-width:780px){ #tk-body { flex-direction:column; } #tk-side { width:auto; flex:1 1 auto; min-height:0; border-left:0; border-top:1px solid rgba(120,190,255,.2); } #tk-stage-wrap { flex:0 0 auto; padding:8px; } #tk-stage { height:min(46svh,430px); width:auto; } }
+/* ---------- [관리자 전용] 틱톡 미니 플레이어(PIP) — 광장을 걸으면서 그대로 본다 ----------
+   미니일 때는 모달 판(backdrop)이 투명하고 pointer-events:none 이라 조이스틱·걷기가 그대로 먹고,
+   작은 플레이어 박스만 pointer-events:auto 로 떠 있다. */
+#tiktok-modal.mini { background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; padding:0; pointer-events:none; align-items:flex-start; justify-content:flex-end; }
+#tiktok-modal.mini #tk-panel { pointer-events:auto; position:fixed; top:calc(var(--safe-t) + 58px); right:8px; width:min(178px,44vw); height:auto; border-radius:14px; box-shadow:0 10px 26px rgba(0,0,0,.5), 0 0 16px rgba(62,180,255,.28); }
+#tiktok-modal.mini #tk-head { padding:5px 6px 5px 8px; gap:4px; border-radius:14px 14px 0 0; }
+#tiktok-modal.mini #tk-title { font-size:10.5px; letter-spacing:0; }
+#tiktok-modal.mini #tk-sub { display:none; }
+#tiktok-modal.mini #tk-body { display:block; }
+#tiktok-modal.mini #tk-side { display:none; }
+#tiktok-modal.mini #tk-stage-wrap { padding:0; background:#050b16; display:block; }
+#tiktok-modal.mini #tk-stage { width:100%; height:auto; aspect-ratio:0.645; border-radius:0 0 12px 12px; box-shadow:none; }
+#tiktok-modal.mini #tk-close { width:24px; height:24px; font-size:12px; }
+#tk-head-btns { display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+#tk-mini, #tk-listbtn { height:32px; padding:0 11px; border-radius:999px; border:1px solid rgba(160,210,255,.35); background:rgba(255,255,255,.07); color:#dff1ff; font-size:12px; cursor:pointer; white-space:nowrap; }
+#tk-listbtn:hover, #tk-mini:hover { background:rgba(120,200,255,.18); }
+#tiktok-modal.mini #tk-listbtn { height:24px; padding:0 8px; font-size:10.5px; border-radius:8px; }
+#tiktok-modal.mini #tk-mini { display:none; }
+#tiktok-modal:not(.mini) #tk-listbtn { display:none; }
 @media (hover: hover) and (pointer: fine){ #ctx-cabin.show{ position:fixed; left:50%; bottom:110px; transform:translateX(-50%); z-index:60; padding:15px 30px; font-size:17px; font-weight:800; border:2px solid rgba(255,214,120,.95); background:linear-gradient(135deg,rgba(45,26,12,.95),rgba(92,52,22,.95)); box-shadow:0 10px 30px rgba(0,0,0,.6), 0 0 22px rgba(255,205,100,.55); border-radius:999px; cursor:pointer; } }
 html,body,#hud,#stick,.actions,.actbtn,.snowbtn{ touch-action:none; -webkit-user-select:none; user-select:none; }
 </style>
@@ -1306,7 +1325,11 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn{ touch-action:none; -webkit-user
         <div id="tk-title">📺 @official_haneum 틱톡 전광판</div>
         <div id="tk-sub">최신 영상 16개 · 목록을 누르면 바로 바뀌어요</div>
       </div>
-      <button type="button" id="tk-close" aria-label="닫기">✕</button>
+      <div id="tk-head-btns">
+        <button type="button" id="tk-mini" aria-label="미니 플레이어로 줄이기">🔽 미니로</button>
+        <button type="button" id="tk-listbtn" aria-label="영상 목록 펼치기">📋 목록</button>
+        <button type="button" id="tk-close" aria-label="닫기">✕</button>
+      </div>
     </div>
     <div id="tk-body">
       <div id="tk-stage-wrap">
