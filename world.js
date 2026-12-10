@@ -5306,13 +5306,14 @@ function createSticker(data) {
         arm.add(snowArm);
         /* 접어 둔 담요 — 한쪽 끝 팔걸이에만 */
         if (side < 0) {
-          /* 팔걸이에 걸쳐 접어 둔 담요 — 좌판 높이에 앉힌다 */
-          const throwA = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.26, 0.58), throwMat);
-          throwA.position.set(0.02, 0.70, 0.0);
+          /* 방석 위에 가지런히 접어 둔 담요 (두 겹) */
+          const throwA = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.09, 0.56), throwMat);
+          throwA.position.set(0.26, 0.585, 0.02);
           throwA.castShadow = true;
           arm.add(throwA);
-          const throwB = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.62), throwMat);
-          throwB.position.set(0.02, 0.86, 0.0);
+          const throwB = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.07, 0.46), throwMat);
+          throwB.position.set(0.24, 0.655, 0.02);
+          throwB.castShadow = true;
           arm.add(throwB);
         }
       }
