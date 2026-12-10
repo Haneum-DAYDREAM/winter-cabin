@@ -7447,10 +7447,10 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       }
     }
   } catch (_) {}
-  /* 액자 랜덤: 쥐양이 사진(solo_099)은 다른 사진보다 3배 자주 나오게 한다.
-     후보 풀에 3번 넣되, 이미 다른 액자에 걸린 사진은 빼서 같은 사진이 겹치지 않게 한다. */
-  const FRAME_FEATURED_IDX = CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes('solo_099'));
-  const FRAME_FEATURED_WEIGHT = 3;
+  /* 액자 랜덤: 윤승 님이 찾는 쥐양이 사진(solo_ex161, '장한음 #99 (야구장)')은 다른 사진보다 4배 자주 나오게 한다.
+     후보 풀에 4번 넣되, 이미 다른 액자에 걸린 사진은 빼서 같은 사진이 겹치지 않게 한다. */
+  const FRAME_FEATURED_IDX = CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes('solo_ex161'));
+  const FRAME_FEATURED_WEIGHT = 4;
   function pickFramePhotoIdx(used) {
     const pool = [];
     for (let i = 0; i < CABIN_PHOTOS.length; i++) {
