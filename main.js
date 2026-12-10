@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208kz';
+} from './world.js?v=20261208la';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208kz';
+} from './characters.js?v=20261208la';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -339,6 +339,22 @@ const view = {
 let manualCamT = 0;
 camera.position.set(0, 9, 30);
 camera.lookAt(view.target);
+/* [검증용 임시] ?tp=x,z,yaw도 — 투표판 앞에서 확인할 때만 쓴다. 확인 뒤 이 블록은 지운다. */
+{
+  const tp = QS.get('tp');
+  if (tp) {
+    const [tx, tz, ty] = tp.split(',').map(Number);
+    if (Number.isFinite(tx) && Number.isFinite(tz)) {
+      player.pos.set(tx, groundHeight(tx, tz), tz);
+      player.baseY = player.pos.y;
+      if (Number.isFinite(ty)) {
+        const r = (ty * Math.PI) / 180;
+        player.yaw = r; player.targetYaw = r; view.yaw = r;
+      }
+      deer.root.position.copy(player.pos);
+    }
+  }
+}
 
 /* ------------------------------------------------------------------ 이름 */
 let myNick = (() => {
