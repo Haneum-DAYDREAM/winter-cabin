@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lg';
+} from './world.js?v=20261208lh';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lg';
+} from './characters.js?v=20261208lh';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -1411,7 +1411,20 @@ const snowballGoldMat = new THREE.MeshStandardMaterial({
   color: 0xffd45e, roughness: 0.24, metalness: 0.85,
   emissive: new THREE.Color(0xffab1f), emissiveIntensity: 0.55,
 });
-const snowballGoldGeo = new THREE.SphereGeometry(0.125, 14, 12);
+const snowballGoldGeo = new THREE.SphereGeometry(0.15, 14, 12);
+/* 황금 눈덩이 메시 — 금빛 구슬 + 주위에 금빛 후광 */
+function makeGoldBallMesh() {
+  const mesh = new THREE.Mesh(snowballGoldGeo, snowballGoldMat);
+  try {
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: goldTex, color: 0xffd479, transparent: true, opacity: 0.9,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    halo.scale.set(1.05, 1.05, 1);
+    mesh.add(halo);
+  } catch (e) {}
+  return mesh;
+}
 const snowballs = [];
 const throwDir = new THREE.Vector3();
 
@@ -1437,7 +1450,7 @@ function throwSnowball() {
 
   const vel = throwDir.clone().multiplyScalar(state.riding ? 21.0 : 17.5);
   const goldBall = isGoldBuff();
-  const mesh = new THREE.Mesh(goldBall ? snowballGoldGeo : snowballGeo, goldBall ? snowballGoldMat : snowballMat);
+  const mesh = goldBall ? makeGoldBallMesh() : new THREE.Mesh(snowballGeo, snowballMat);
   mesh.position.copy(start);
   mesh.castShadow = true;
   scene.add(mesh);
@@ -1460,7 +1473,7 @@ function throwSnowball() {
 function spawnRemoteSnowball(p) {
   if (typeof p.x !== 'number' || typeof p.y !== 'number' || typeof p.z !== 'number') return;
   const goldBall = !!p.gold;
-  const mesh = new THREE.Mesh(goldBall ? snowballGoldGeo : snowballGeo, goldBall ? snowballGoldMat : snowballMat);
+  const mesh = goldBall ? makeGoldBallMesh() : new THREE.Mesh(snowballGeo, snowballMat);
   mesh.position.set(p.x, p.y, p.z);
   scene.add(mesh);
   snowballs.push({
@@ -1583,7 +1596,18 @@ function updateSnowfall(dt) {
 
 /* ------------------------------------------------------------------ 눈송이 모으기 · 눈사람 */
 const SNOW_MAX = 30;
-let snowCount = 5;
+/* 모은 눈송이 수 — 새로고침·재접속해도 그대로 이어진다 (wc_snowflakes_v1) */
+const LS_SNOWFLAKES = 'wc_snowflakes_v1';
+let snowCount = (() => {
+  try {
+    const v = Number(localStorage.getItem(LS_SNOWFLAKES));
+    if (Number.isFinite(v) && v >= 0) return Math.min(30, Math.max(0, Math.round(v)));
+  } catch (e) {}
+  return 5;
+})();
+function saveSnowCount() {
+  try { localStorage.setItem(LS_SNOWFLAKES, String(snowCount)); } catch (e) {}
+}
 const snowPillEl = $('snow-pill');
 const snowCountEl = $('snow-count');
 const snowBadgeEl = $('snow-badge');
@@ -1701,6 +1725,7 @@ function collectFlake(f) {
 function addSnow(n, at) {
   const before = snowCount;
   snowCount = clamp(snowCount + n, 0, SNOW_MAX);
+  saveSnowCount();
   if (at && n > 0) {
     burst(at, 6, 1.3, 1.6);
     floatText('+1 ❄️', at);
@@ -1975,6 +2000,7 @@ function buildMySnowman() {
   const rot = player.yaw;
   const scarf = SCARF_COLORS[myStyleState.scarf];
   snowCount -= SNOW_MAX;
+  saveSnowCount();
   paintSnow();
   const speciesOut = goldBuff ? myStyleState.species + '_gold' : myStyleState.species;
   const rec = makePlayerSnowman(x, z, rot, scarf, myNick, true, speciesOut, { gold: goldBuff });
@@ -7185,7 +7211,7 @@ window.__WT = {
   getStyle: () => ({ ...myStyleState }),
   setStyle(s) { myStyleState = normalizeStyle(s); applyMyStyle(); paintCharRow(); },
   getSnow: () => snowCount,
-  setSnow(n) { snowCount = clamp(Number(n) || 0, 0, SNOW_MAX); paintSnow(); },
+  setSnow(n) { snowCount = clamp(Number(n) || 0, 0, SNOW_MAX); saveSnowCount(); paintSnow(); },
   buildSnowman: buildMySnowman,
   makePlayerSnowman,
   meltMySnowman, pickSnowmanAt,
@@ -7927,7 +7953,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208lg', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208lh', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
