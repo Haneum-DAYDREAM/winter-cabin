@@ -5931,16 +5931,22 @@ if (IS_ADMIN) {
     const tp = new URLSearchParams(location.search).get('tp');
     if (tp) {
       const [tx, tz, tyaw] = tp.split(',').map(Number);
-      if (Number.isFinite(tx) && Number.isFinite(tz)) {
+      const applyTp = () => {
+        if (!Number.isFinite(tx) || !Number.isFinite(tz)) return;
         player.pos.set(tx, groundHeight(tx, tz), tz);
         player.baseY = player.pos.y;
+        player.jumpY = 0; player.vy = 0;
         player.yaw = Number.isFinite(tyaw) ? tyaw : player.yaw;
         player.targetYaw = player.yaw;
         view.yaw = player.yaw + Math.PI;
+        view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
         deer.root.position.copy(player.pos);
         deer.root.rotation.y = player.yaw;
         snapCamera();
-      }
+      };
+      applyTp();
+      /* 시작 화면(startTree)이 나중에 카메라를 되돌리므로 잠깐 몇 번 다시 맞춘다 */
+      [400, 1200, 2400].forEach((ms) => setTimeout(applyTp, ms));
     }
   } catch (err) {}
 }
