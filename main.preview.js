@@ -132,9 +132,9 @@ const IS_ADMIN = (() => {
   try { return new URLSearchParams(location.search).get('admin') === 'seung'; } catch { return false; }
 })();
 /* 정각 선물찾기(하늘색 상자 5개 · 선착순 3명 · 10분 황금 버프)의 단일 스위치.
-   지금은 관리자 테스트 URL(?admin=seung)에서만 동작한다 — 일반 링크에서는 상자·HUD·공지가 하나도 보이지 않는다.
-   본섭에 공개할 때는 아래 한 줄만 `const GIFT_EVENT = true;` 로 바꾸면 된다. */
-const GIFT_EVENT = IS_ADMIN;
+   2026-12-10 윤승 님 지시로 본섭 공개 — 일반 링크에서도 상자·HUD·공지가 나온다.
+   (선물찾기를 다시 감출 때는 이 줄만 `const GIFT_EVENT = IS_ADMIN;` 으로) */
+const GIFT_EVENT = true;
 let lastChatAt = 0;
 function sendChatMsg() {
   if (!chatInput || state.intro) return;
@@ -7828,6 +7828,9 @@ window.__WT = {
     playlist: YOUTUBE_PLAYLIST.map((v) => v.id),
     tileRects: world.tiktokBoard && world.tiktokBoard.tileRects ? world.tiktokBoard.tileRects.map((r) => ({ i: r.i, u0: r.u0, u1: r.u1, v0: r.v0, v1: r.v1 })) : [],
   }),
+  /* 정각 선물찾기 공지 팝업 검증용 (한 번 닫힌 상태를 지워 '처음 접속'을 다시 만든다) */
+  giftNoticeState: () => ({ open: giftNoticeOpen, dismissed: giftNoticeDismissed(), event: GIFT_EVENT }),
+  resetGiftNotice: () => { try { localStorage.removeItem(GIFT_NOTICE_KEY); } catch (e) {} return giftNoticeDismissed(); },
   eatMarshmallow, eat, pickOrnamentAt,
   screenOf(obj) {
     const v = new THREE.Vector3();
@@ -10397,11 +10400,19 @@ setInterval(() => {
 })();
 
 /* ══════════════════════════════════════════════════════════════════════════
-   [테스트 모드] 정각 선물찾기 공지 이미지 팝업
-   ─ GIFT_EVENT(관리자 URL)로 접속하면 화면 가운데에 공지 이미지를 먼저 띄운다.
-   ─ 배경을 눌러도 실수로 닫히지 않고, 우측 상단 ✕ 를 눌러야 닫혀 광장으로 들어갈 수 있다.
-   ─ 일반 URL(GIFT_EVENT === false)에서는 이 팝업이 아예 뜨지 않는다.
+   정각 선물찾기 공지 이미지 팝업 (본섭 공개)
+   ─ GIFT_EVENT 면 접속할 때 화면 가운데에 공지 이미지를 먼저 띄운다.
+   ─ 배경을 눌러도 실수로 닫히지 않고, 우측 상단 ✕ 를 눌러야 닫힌다.
+   ─ ✕ 로 한 번 닫은 브라우저는 localStorage(wc_gift_notice_v1_dismissed)에 남겨
+     새로고침·재접속해도 다시 뜨지 않는다.
    ══════════════════════════════════════════════════════════════════════════ */
+const GIFT_NOTICE_KEY = 'wc_gift_notice_v1_dismissed';
+function giftNoticeDismissed() {
+  try { return localStorage.getItem(GIFT_NOTICE_KEY) === '1'; } catch (e) { return false; }
+}
+function markGiftNoticeDismissed() {
+  try { localStorage.setItem(GIFT_NOTICE_KEY, '1'); } catch (e) {}
+}
 let giftNoticeOpen = false;
 function closeGiftNotice() {
   const el = document.getElementById('gift-notice');
@@ -10409,9 +10420,11 @@ function closeGiftNotice() {
   giftNoticeOpen = false;
   el.classList.remove('on');
   el.setAttribute('aria-hidden', 'true');
+  markGiftNoticeDismissed();     // 한 번 닫은 공지는 다시 띄우지 않는다
 }
 function showGiftNotice() {
   if (!GIFT_EVENT) return;
+  if (giftNoticeDismissed()) return;
   const el = document.getElementById('gift-notice');
   if (!el || giftNoticeOpen) return;
   giftNoticeOpen = true;
