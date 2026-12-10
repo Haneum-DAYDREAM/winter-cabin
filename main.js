@@ -43,27 +43,27 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lw';
+} from './world.js?v=20261208lx';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lw';
+} from './characters.js?v=20261208lx';
 
 /* ------------------------------------------- @official_haneum 장한음 유튜브 8편
    3D 전광판 01~08 타일(4열 × 2행)에 그대로 올라간다.
    새 영상을 바꾸려면 이 배열만 고치면 된다.
    (3D 전광판은 관리자 전용 — ?admin=seung 으로 들어왔을 때만 세워진다) */
 const YOUTUBE_PLAYLIST = [
-  { id: 'Gk3sKhxTN74', title: 'WANNA Official MV' },
-  { id: 'DJloA_MbzAQ', title: '첫사랑 Official MV' },
-  { id: 'swJbM1hrRVc', title: '음중 풀캠 WANNA' },
-  { id: 'km_4nE-IWcM', title: 'MPD 직캠 WANNA' },
-  { id: 'KPe1k8Ooaog', title: '돌터뷰 장한음 편' },
-  { id: 'vixJfPI1sMQ', title: 'BAMBIZ 선물 영상' },
-  { id: 'Dnm-QF7CdG0', title: 'TWENTY THREE' },
-  { id: 'YAOILCFl2RI', title: '아릴랑 라디오' },
-];
+  { id: 'Gk3sKhxTN74', title: 'WANNA Official MV',            ch: '장한음 JANGHANEUM' },
+  { id: 'km_4nE-IWcM', title: '엠카 MPD직캠 WANNA',           ch: 'MCOUNTDOWN 260402' },
+  { id: 'swJbM1hrRVc', title: '음중 풀캠 WANNA',              ch: '쇼! 음악중심 260404' },
+  { id: 'EytvO_S0aSc', title: '뮤뱅 친구에게 떨릴 수는…',     ch: 'KBS 260717' },
+  { id: 'tqpvvUQ1PXU', title: '쇼챔 i&i 최초 공개',           ch: '쇼! 챔피언 260722' },
+  { id: 'jUdF2uFRRfg', title: '쇼챔 Florist 무대',            ch: '쇼! 챔피언 240327' },
+  { id: '1Xi3VlTG0bE', title: '음중 풀캠 Omnibus',            ch: '쇼! 음악중심 251213' },
+  { id: 'pbQlA_Px0RE', title: '쇼챔 원픽캠 CARTOON',          ch: '쇼! 챔피언 251029' },
+].map((v, i) => ({ ...v, thumb: `assets/yt_thumb_${String(i + 1).padStart(2, '0')}.jpg` }));
 const YOUTUBE_URL = (id) => `https://www.youtube.com/watch?v=${id}`;
 
 
@@ -2534,6 +2534,8 @@ if (audio) {
 }
 let musicOn = false;
 let musicFailed = false;
+/* 전광판 영상 소리 때문에 우리가 잠시 멈춰 둔 BGM 인지 (영상이 끝나면 다시 이어 준다) */
+let tvBgmPaused = false;
 
 let pendingAutoMusic = false;
 function resumeAutoMusic() {
@@ -2544,6 +2546,7 @@ function resumeAutoMusic() {
 }
 
 function setMusic(on, isAuto = false) {
+  if (!isAuto) tvBgmPaused = false;     // 사람이 직접 소리를 만졌으면 '영상 때문에 멈춤' 상태는 풀린다
   if (!audio) { musicOn = false; world.setMusicPlaying(false); paintSound(); return; }
   if (on && !musicFailed) {
     audio.play().then(() => {
@@ -5483,8 +5486,11 @@ const tv = {
   startedAt: 0,                  // 그 영상이 시작된 시각 (ms)
   player: null,
   ready: false,
-  muted: true,                   // 처음엔 무음 자동재생
-  bgmWasPlaying: false,          // 소리 켜기 전에 BGM 이 켜져 있었는지
+  muted: true,                   // 처음엔 무음 — 전광판 앞에서 소리와 함께 켠다
+  soundByUser: false,            // 사용자가 직접 🔇 을 눌렀으면 자동으로 켜지 않는다
+  autoplayBlocked: false,        // 소리 자동재생이 막혀 음소거로 대체된 상태
+  nearPaused: false,             // 직접 정한 게 아니라 '멀어져서' 잠시 멈춘 상태
+  guardTimer: 0,
   driftTimer: 0,
 };
 
@@ -5507,6 +5513,9 @@ function buildTvModal() {
   document.getElementById('tk-close')?.addEventListener('click', closeTiktok);
   document.getElementById('tk-mini')?.addEventListener('click', (e) => { e.stopPropagation(); setTiktokMode(true); });
   document.getElementById('tk-listbtn')?.addEventListener('click', (e) => { e.stopPropagation(); setTiktokMode(false); });
+  /* 📌 전광판 위치로 되돌리기 */
+  document.getElementById('tk-pin')?.addEventListener('click', (e) => { e.stopPropagation(); tkDockSnapToBoard(); });
+  bindTvDockGestures();
   tkSoundEl?.addEventListener('click', (e) => { e.stopPropagation(); tvSetSound(tv.muted); });
   tkModalEl.addEventListener('click', (e) => { if (e.target === tkModalEl) closeTiktok(); });
   document.addEventListener('keydown', (e) => {
@@ -5587,6 +5596,264 @@ function tvPaintSound() {
   tkSoundEl.textContent = tv.muted ? (mini ? '🔊' : '🔊 소리 켜기') : (mini ? '🔇' : '🔇 음소거');
   tkSoundEl.setAttribute('aria-label', tv.muted ? '소리 켜기' : '음소거');
   tkSoundEl.classList.toggle('on', !tv.muted);
+  /* 자동재생이 막혀 음소거로 틀어진 상태 — 버튼을 알송달송하게 두드려 준다 */
+  tkSoundEl.classList.toggle('prompt', !!(tv.muted && tv.autoplayBlocked));
+}
+
+/* ---------------------------------------------- 전광판 위치에 딱 맞는 플로팅 창
+   3D 전광판 화면의 네 꼭짓점을 카메라로 투영해, 그 사각형 자리에 유튜브 창을 올린다.
+   · 사용자가 직접 끌거나 크기를 바꾸기 전(userMoved=false)에는 카메라를 돌려도 부드럽게 따라간다
+   · 한 번이라도 끌면 그 자리·크기를 그대로 지킨다 (📌 을 누르면 다시 전광판에 붙는다)
+   · 한 손가락/마우스 드래그 = 이동, 오른쪽 아래 손잡이 + 두 손가락 핀치 = 16:9 크기 조절 */
+const tkDock = {
+  userMoved: false,
+  left: 0, top: 0, w: 220,
+  tLeft: 0, tTop: 0, tW: 220,
+  headH: 34,
+  primed: false,
+  minW: 186,
+  maxW: 820,
+};
+const TK_DOCK_PAD = 6;
+
+function tkHeadHeight() {
+  const h = document.getElementById('tk-head');
+  const v = h ? h.offsetHeight : 0;
+  return v > 10 ? v : 34;
+}
+function tkHudBottom() {
+  const bar = document.querySelector('#hud .topbar');
+  if (!bar) return 58;
+  const r = bar.getBoundingClientRect();
+  return Math.max(56, r.bottom + 6);
+}
+/* 전광판 화면의 화면 좌표 사각형 — 등 뒤면 null */
+function tkBoardScreenRect() {
+  const tb = world.tiktokBoard;
+  if (!tb || typeof tb.screenQuadWorld !== 'function') return null;
+  const quad = tb.screenQuadWorld();
+  if (!quad || quad.length !== 4) return null;
+  const pts = quad.map((p) => p.clone().project(camera));
+  if (pts.some((p) => !isFinite(p.x) || !isFinite(p.y) || p.z > 1)) return null;
+  const xs = pts.map((p) => (p.x * 0.5 + 0.5) * innerWidth);
+  const ys = pts.map((p) => (-p.y * 0.5 + 0.5) * innerHeight);
+  const left = Math.min(...xs), right = Math.max(...xs);
+  const top = Math.min(...ys), bottom = Math.max(...ys);
+  const w = right - left, h = bottom - top;
+  if (!(w > 24 && h > 14)) return null;
+  return { left, top, right, bottom, w, h, cx: (left + right) / 2, cy: (top + bottom) / 2 };
+}
+function tkDockTarget() {
+  const vw = innerWidth, vh = innerHeight;
+  const headH = tkDock.headH || 34;
+  const minW = Math.min(tkDock.minW, vw * 0.55);
+  const maxW = Math.min(tkDock.maxW, vw * 0.96);
+  const hudB = tkHudBottom();
+  const bottomB = vh - TK_DOCK_PAD - 6;
+  const rect = tkBoardScreenRect();
+  if (!rect) {
+    /* 전광판이 등 뒤·화면 밖일 때: 오른쪽 위 기본 자리 (상단 HUD 를 가리지 않게 아래에) */
+    const w = clamp(Math.min(240, vw * 0.52), minW, maxW);
+    return { left: clamp(vw - w - 10, TK_DOCK_PAD, vw - TK_DOCK_PAD - w), top: hudB, w };
+  }
+  let w = clamp(rect.w, minW, maxW);
+  const roomH = bottomB - hudB - headH;
+  if (roomH > 90) w = Math.min(w, roomH * 16 / 9);   // 상단 HUD·바닥 사이에 들어갈 만큼
+  w = clamp(w, minW, maxW);
+  const stageH = w * 9 / 16;
+  let left = rect.cx - w / 2;
+  let top = rect.top - headH;                       // 영상 영역이 전광판 화면과 겹치게
+  left = clamp(left, TK_DOCK_PAD, Math.max(TK_DOCK_PAD, vw - TK_DOCK_PAD - w));
+  top = clamp(top, hudB, Math.max(hudB, bottomB - stageH - headH));
+  return { left, top, w };
+}
+function tkDockApply() {
+  const p = document.getElementById('tk-panel');
+  if (!p) return;
+  p.style.left = Math.round(tkDock.left) + 'px';
+  p.style.top = Math.round(tkDock.top) + 'px';
+  p.style.width = Math.round(tkDock.w) + 'px';
+}
+function tkDockClearInline() {
+  const p = document.getElementById('tk-panel');
+  if (!p) return;
+  p.style.left = ''; p.style.top = ''; p.style.width = '';
+  tkDock.primed = false;
+}
+/* 사용자가 끌거나·리사이즈·핀치한 결과를 그대로 고정 */
+function tkDockSetFromUser(left, top, w) {
+  const vw = innerWidth, vh = innerHeight;
+  const maxW = Math.min(tkDock.maxW, vw * 0.96);
+  const minW = Math.min(tkDock.minW, vw * 0.55);
+  w = clamp(w, minW, maxW);
+  const headH = tkDock.headH || 34;
+  const stageH = w * 9 / 16;
+  left = clamp(left, TK_DOCK_PAD, Math.max(TK_DOCK_PAD, vw - TK_DOCK_PAD - w));
+  top = clamp(top, TK_DOCK_PAD, Math.max(TK_DOCK_PAD, vh - TK_DOCK_PAD - stageH - headH));
+  tkDock.left = tkDock.tLeft = left;
+  tkDock.top = tkDock.tTop = top;
+  tkDock.w = tkDock.tW = w;
+  tkDock.userMoved = true;
+  tkDock.primed = true;
+  tkDockApply();
+}
+function tkDockSnapToBoard() {
+  tkDock.userMoved = false;
+  tkDock.primed = false;
+  const t = tkDockTarget();
+  tkDock.left = t.left; tkDock.top = t.top; tkDock.w = t.w;
+  tkDock.tLeft = t.left; tkDock.tTop = t.top; tkDock.tW = t.w;
+  tkDock.primed = true;
+  tkDockApply();
+}
+
+/* 매 프레임 — 창 위치·크기 추적 + 전광판 주변 소리 처리 */
+let tvAudioAt = 0;
+function tvFrameTick(dt, nowMs) {
+  if (!IS_ADMIN) return;
+  const open = !!(tkModalEl && tkModalEl.style.display === 'flex');
+  if (open && tkModalEl.classList.contains('mini')) {
+    if (!tkDock.headH || tkDock.headH < 10) tkDock.headH = tkHeadHeight();
+    if (!tkDock.userMoved) {
+      const t = tkDockTarget();
+      tkDock.tLeft = t.left; tkDock.tTop = t.top; tkDock.tW = t.w;
+      if (!tkDock.primed) {
+        tkDock.left = t.left; tkDock.top = t.top; tkDock.w = t.w;
+        tkDock.primed = true;
+      }
+    }
+    const k = tkDock.primed ? (1 - Math.exp(-Math.max(0.001, dt) * 12)) : 1;
+    tkDock.left += (tkDock.tLeft - tkDock.left) * k;
+    tkDock.top += (tkDock.tTop - tkDock.top) * k;
+    tkDock.w += (tkDock.tW - tkDock.w) * k;
+    tkDockApply();
+  }
+  if (open && nowMs - tvAudioAt > 350) {
+    tvAudioAt = nowMs;
+    tvAudioTick();
+  }
+}
+
+/* 전광판 주변에서 영상이 돌면: 캐롤 BGM 일시정지 + 영상 소리 켜기 · 멀어지면 잠시 정지 후 복귀 */
+function tvAudioTick() {
+  const tb = world.tiktokBoard;
+  if (!tb) return;
+  const open = !!(tkModalEl && tkModalEl.style.display === 'flex');
+  if (!open) return;
+  const d = Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
+  const near = !state.inCabin && d < 13.0;
+  let st = -1;
+  try { if (tv.player && tv.player.getPlayerState) st = tv.player.getPlayerState(); } catch (err) { st = -1; }
+  const playing = tv.idx != null && st === 1;
+
+  /* 1) 전광판 앞에서 영상이 '소리와 함께' 돌면 광장 캐롤 BGM 은 잠시 멈춘다 */
+  const wantPause = playing && near && !tv.muted;
+  if (wantPause && musicOn && !tvBgmPaused) {
+    setMusic(false);
+    tvBgmPaused = true;
+  } else if (!wantPause && tvBgmPaused) {
+    tvBgmPaused = false;
+    if (!musicOn) setMusic(true, true);            // 원래 BGM 을 꺼뒀던 사람에겐 켜지 않는다
+  }
+
+  /* 2) 전광판 반경(13m)에 들어오면 영상 소리도 함께 (직접 끈 경우·자동재생 차단은 제외) */
+  if (playing && near && tv.muted && !tv.soundByUser && !tv.autoplayBlocked) tvSetSound(true);
+
+  /* 3) 전광판에서 멀어지면(16m↑) 잠시 멈추고, 다시 들어오면 그 자리에서 이어 본다 */
+  if (playing && d > 16 && !tkDock.userMoved) {
+    try { tv.player.pauseVideo(); tv.nearPaused = true; } catch (err) {}
+  } else if (tv.nearPaused && near && st !== 1) {
+    tv.nearPaused = false;
+    try {
+      const cur = tv.player.getCurrentTime() || 0;
+      tv.startedAt = Date.now() - cur * 1000;
+      tv.player.playVideo();
+    } catch (err) {}
+  }
+}
+
+/* 창 끌기 · 핀치 · 손잡이 리사이즈 */
+function bindTvDockGestures() {
+  const panel = document.getElementById('tk-panel');
+  const head = document.getElementById('tk-head');
+  const grip = document.getElementById('tk-grip');
+  const handle = document.getElementById('tk-resize');
+  if (!panel || panel._dockBound) return;
+  panel._dockBound = true;
+  const isMini = () => !!(tkModalEl && tkModalEl.style.display === 'flex' && tkModalEl.classList.contains('mini'));
+  const touchDist = (a, b) => Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
+  let drag = null, pinch = null;
+
+  /* ---- 마우스: 제목줄 드래그 · 모서리 손잡이 리사이즈 */
+  const onMove = (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (drag.mode === 'resize') tkDockSetFromUser(drag.left, drag.top, drag.w + (dx + dy * 16 / 9) / 2);
+    else tkDockSetFromUser(drag.left + dx, drag.top + dy, drag.w);
+  };
+  const onUp = () => {
+    drag = null;
+    window.removeEventListener('pointermove', onMove);
+  };
+  panel.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || !isMini()) return;
+    if (e.button != null && e.button !== 0) return;
+    const onHandle = !!(handle && handle.contains(e.target));
+    const onHead = !!(head && head.contains(e.target)) && !e.target.closest('button, a');
+    if (!onHandle && !onHead) return;
+    e.preventDefault(); e.stopPropagation();
+    drag = { mode: onHandle ? 'resize' : 'move', x: e.clientX, y: e.clientY, left: tkDock.left, top: tkDock.top, w: tkDock.w };
+    tkDock.userMoved = true;
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp, { once: true });
+    window.addEventListener('pointercancel', onUp, { once: true });
+  });
+
+  /* ---- 손가락: 한 손가락 드래그 · 두 손가락 핀치(거리 비율) */
+  panel.addEventListener('touchstart', (e) => {
+    if (!isMini()) return;
+    if (e.touches.length >= 2) {
+      e.preventDefault(); e.stopPropagation();
+      drag = null;
+      pinch = { d: touchDist(e.touches[0], e.touches[1]), w: tkDock.w, cx: tkDock.left + tkDock.w / 2, top: tkDock.top };
+      tkDock.userMoved = true;
+      return;
+    }
+    if (e.touches.length !== 1) return;
+    const t = e.target;
+    const onHandle = !!(handle && handle.contains(t));
+    const canDrag = (head && head.contains(t) && !t.closest('button, a')) || (grip && grip.contains(t));
+    if (!onHandle && !canDrag) return;
+    e.stopPropagation();
+    const p = e.touches[0];
+    drag = { mode: onHandle ? 'resize' : 'move', x: p.clientX, y: p.clientY, left: tkDock.left, top: tkDock.top, w: tkDock.w };
+    tkDock.userMoved = true;
+  }, { passive: false });
+
+  panel.addEventListener('touchmove', (e) => {
+    if (!isMini()) return;
+    if (pinch && e.touches.length >= 2) {
+      e.preventDefault(); e.stopPropagation();
+      const w = pinch.w * (touchDist(e.touches[0], e.touches[1]) / pinch.d);
+      tkDockSetFromUser(pinch.cx - w / 2, pinch.top, w);
+      return;
+    }
+    if (drag && e.touches.length === 1) {
+      e.preventDefault(); e.stopPropagation();
+      const p = e.touches[0];
+      const dx = p.clientX - drag.x, dy = p.clientY - drag.y;
+      if (drag.mode === 'resize') tkDockSetFromUser(drag.left, drag.top, drag.w + (dx + dy * 16 / 9) / 2);
+      else tkDockSetFromUser(drag.left + dx, drag.top + dy, drag.w);
+    }
+  }, { passive: false });
+
+  const endTouch = (e) => {
+    if (e.touches && e.touches.length >= 2) return;
+    pinch = null;
+    if (!e.touches || e.touches.length === 0) drag = null;
+  };
+  panel.addEventListener('touchend', endTouch, { passive: true });
+  panel.addEventListener('touchcancel', endTouch, { passive: true });
 }
 
 /* 유튜브 플레이어 — 처음 만들 때 한 번만 API 를 불러오고, 이후엔 loadVideoById 로 갈아 끼운다 */
@@ -5606,8 +5873,9 @@ async function tvLoadPlayer() {
   if (tv.player && typeof tv.player.loadVideoById === 'function') {
     try {
       tv.player.loadVideoById({ videoId: v.id, startSeconds: startSec });
-      if (tv.muted) tv.player.mute(); else tv.player.unMute();
+      if (tv.muted) tv.player.mute(); else { tv.player.unMute(); tv.player.setVolume(100); }
       tvDriftStart();
+      tvAutoplayGuard();
     } catch (err) {}
     return;
   }
@@ -5629,11 +5897,12 @@ async function tvLoadPlayer() {
         onReady: (e) => {
           tv.ready = true;
           try {
-            if (tv.muted) e.target.mute(); else e.target.unMute();
+            if (tv.muted) { e.target.mute(); } else { e.target.unMute(); e.target.setVolume(100); }
             e.target.seekTo(tvElapsedSec(), true);
             e.target.playVideo();
           } catch (err) {}
           tvDriftStart();
+          tvAutoplayGuard();
         },
         onStateChange: (e) => {
           /* 유튜브가 광고·버퍼로 멈췄다 돌아오면 다시 같은 장면으로 */
@@ -5650,6 +5919,26 @@ async function tvLoadPlayer() {
   } catch (err) {
     toast('유튜브 플레이어를 불러오지 못했어요 📺', 2600);
   }
+}
+
+/* 소리 자동재생이 막혔는지 1.4초 뒤에 살핀다 — 막혔으면 음소거로 틀고 🔇 버튼을 강조한다 */
+function tvAutoplayGuard() {
+  clearTimeout(tv.guardTimer);
+  tv.guardTimer = setTimeout(() => {
+    tv.guardTimer = 0;
+    if (!tv.player || tv.idx == null) return;
+    if (!tkModalEl || tkModalEl.style.display !== 'flex') return;
+    let st = -1;
+    try { st = tv.player.getPlayerState(); } catch (err) { return; }
+    if (st === 1 || tv.muted) return;                     // 잘 돌고 있거나 이미 무음
+    try {
+      tv.player.mute(); tv.player.playVideo();
+      tv.muted = true;
+      tv.autoplayBlocked = true;
+    } catch (err) {}
+    tvPaintSound();
+    toast('🔇 자동재생은 소리 없이 시작됐어요 — 위의 소리 버튼을 눌러 주세요', 3200);
+  }, 1400);
 }
 
 /* 4초마다 '지금쯤 이 장면이어야 한다'와 비교해 크게 벌어지면 다시 맞춘다 */
@@ -5679,6 +5968,7 @@ function tvJoin(idx, startedAt) {
   if (!v) return;
   tv.idx = idx;
   tv.startedAt = Number(startedAt) || Date.now();
+  tv.nearPaused = false;
   if (!buildTvModal()) return;
   const wasOpen = tkModalEl.style.display === 'flex';
   tkModalEl.style.display = 'flex';
@@ -5693,6 +5983,10 @@ function tvJoin(idx, startedAt) {
 function tvSelect(idx) {
   const v = YOUTUBE_PLAYLIST[idx];
   if (!v || !IS_ADMIN) return;
+  /* 내가 직접 누른 것 = 사용자 제스쳬 — 이때는 소리를 켜고 틀어 본다 */
+  tv.muted = false;
+  tv.soundByUser = false;
+  tv.autoplayBlocked = false;
   const same = tv.idx === idx && tv.startedAt && (Date.now() - tv.startedAt) < TV_SYNC_FRESH_MS;
   const startedAt = same ? tv.startedAt : Date.now();
   tvJoin(idx, startedAt);
@@ -5764,6 +6058,9 @@ async function loadTvSyncRemote() {
 function setTiktokMode(mini) {
   if (!tkModalEl) return;
   tkModalEl.classList.toggle('mini', !!mini);
+  /* 미니로 돌아올 때는 전광판 위치부터 다시 잡는다 */
+  if (mini) { tkDock.primed = false; tkDock.headH = tkHeadHeight(); }
+  else tkDockClearInline();
   tvPaintSound();
 }
 
@@ -5772,6 +6069,10 @@ function openTiktok(i = null, mini = true) {
   if (!IS_ADMIN) return;
   if (!buildTvModal()) return;
   tkModalEl.style.display = 'flex';
+  /* 전광판를 직접 눌러 연 것도 사용자 제스쳬 — 소리를 켜고 시도한다 */
+  tv.muted = false;
+  tv.soundByUser = false;
+  tv.autoplayBlocked = false;
   setTiktokMode(mini);
   hideContext(ctxTiktok);
   if (i != null && Number.isInteger(i)) {
@@ -5787,6 +6088,8 @@ function openTiktok(i = null, mini = true) {
 /* 소리 켜기/음소거 — 켜면 광장 BGM 은 잠시 멈추고, 끄면 다시 이어진다 */
 function tvSetSound(on) {
   tv.muted = !on;
+  if (on) { tv.soundByUser = false; tv.autoplayBlocked = false; }
+  else tv.soundByUser = true;
   if (tv.player) {
     try {
       if (on) { tv.player.unMute(); tv.player.setVolume(100); tv.player.playVideo(); }
@@ -5794,11 +6097,14 @@ function tvSetSound(on) {
     } catch (err) {}
   }
   if (on) {
-    /* 소리를 켜면 광장 BGM 은 잠시 멈춘다 (버튼 표시·상태까지 같이) */
-    if (musicOn) { tv.bgmWasPlaying = true; setMusic(false); }
-  } else if (tv.bgmWasPlaying) {
-    tv.bgmWasPlaying = false;
-    setMusic(true, true);
+    /* 소리를 켜면 광장 캐롤 BGM 은 잠시 멈춘다 — 원래 켜져 있었을 때만 */
+    if (musicOn && !tvBgmPaused) {
+      setMusic(false);
+      tvBgmPaused = true;
+    }
+  } else if (tvBgmPaused) {
+    tvBgmPaused = false;
+    if (!musicOn) setMusic(true, true);
   }
   tvPaintSound();
 }
@@ -5806,16 +6112,22 @@ function tvSetSound(on) {
 function closeTiktok() {
   if (tkModalEl) { tkModalEl.style.display = 'none'; tkModalEl.classList.remove('mini'); }
   clearInterval(tv.driftTimer);
+  clearTimeout(tv.guardTimer);
+  tv.guardTimer = 0;
   tv.driftTimer = 0;
   try { if (tv.player && typeof tv.player.destroy === 'function') tv.player.destroy(); } catch (err) {}
   tv.player = null;
   tv.ready = false;
+  tv.nearPaused = false;
   if (tkPlayerWrap) tkPlayerWrap.innerHTML = '';
-  const bgmShouldResume = tv.bgmWasPlaying;
+  tkDockClearInline();
+  const bgmShouldResume = tvBgmPaused;
   tv.muted = true;
-  tv.bgmWasPlaying = false;
+  tv.soundByUser = false;
+  tv.autoplayBlocked = false;
+  tvBgmPaused = false;
   tvPaintSound();
-  if (bgmShouldResume) setMusic(true, true);   // 영상을 닫으면 광장 BGM 이 다시 이어진다
+  if (bgmShouldResume && !musicOn) setMusic(true, true);   // 영상을 닫으면 광장 BGM 이 다시 이어진다
 }
 /* ---------------------------------------------- 캠프파이어 통나무 스툴 앉기 */
 function nearestCampStool(maxD = 2.6) {
@@ -7305,6 +7617,7 @@ if (dk.active) {
   updateOthers(dt, elapsed);
   updateContextUI();
   updateCamera(dt);
+  tvFrameTick(dt, performance.now());   // 전광판 자리에 유튜브 창 붙이기 + 주변 소리 처리
   updateGiftBubble();
   world.update(dt, elapsed, player.pos, camera.position);
   if (decoSheet.classList.contains('open')) updatePreview(dt);
@@ -7820,13 +8133,33 @@ window.__WT = {
   },
   tvState: () => ({
     idx: tv.idx, startedAt: tv.startedAt, muted: tv.muted, ready: tv.ready,
+    soundByUser: tv.soundByUser, autoplayBlocked: tv.autoplayBlocked, nearPaused: tv.nearPaused,
+    bgmPausedByTv: tvBgmPaused, musicOn,
     elapsed: tvElapsedSec(), currentTime: tv.player && tv.player.getCurrentTime ? tv.player.getCurrentTime() : null,
     playerState: tv.player && tv.player.getPlayerState ? tv.player.getPlayerState() : null,
     open: !!(tkModalEl && tkModalEl.style.display === 'flex'),
     mini: !!(tkModalEl && tkModalEl.classList.contains('mini')),
-    playlist: YOUTUBE_PLAYLIST.map((v) => v.id),
+    playlist: YOUTUBE_PLAYLIST.map((v) => ({ id: v.id, title: v.title, thumb: v.thumb })),
     tileRects: world.tiktokBoard && world.tiktokBoard.tileRects ? world.tiktokBoard.tileRects.map((r) => ({ i: r.i, u0: r.u0, u1: r.u1, v0: r.v0, v1: r.v1 })) : [],
   }),
+  tvDockState: () => {
+    const p = document.getElementById('tk-panel');
+    const stg = document.getElementById('tk-stage');
+    const pr = p ? p.getBoundingClientRect() : null;
+    const sr = stg ? stg.getBoundingClientRect() : null;
+    return {
+      userMoved: tkDock.userMoved, primed: tkDock.primed, headH: tkDock.headH,
+      dock: { left: tkDock.left, top: tkDock.top, w: tkDock.w },
+      panel: pr ? { x: pr.x, y: pr.y, w: pr.width, h: pr.height } : null,
+      stage: sr ? { x: sr.x, y: sr.y, w: sr.width, h: sr.height } : null,
+      board: tkBoardScreenRect(),
+      hudBottom: tkHudBottom(),
+      viewport: { w: innerWidth, h: innerHeight },
+    };
+  },
+  tvDockSnap: () => tkDockSnapToBoard(),
+  tvDockDrag: (dx, dy) => tkDockSetFromUser(tkDock.left + dx, tkDock.top + dy, tkDock.w),
+  tvDockResize: (w) => tkDockSetFromUser(tkDock.left, tkDock.top, w),
   giftNoticeState: () => ({ open: giftNoticeOpen, dismissed: giftNoticeDismissed(), event: GIFT_EVENT }),
   eatMarshmallow, eat, pickOrnamentAt,
   screenOf(obj) {
@@ -8612,7 +8945,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208lw', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208lx', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },

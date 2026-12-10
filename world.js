@@ -4747,7 +4747,22 @@ function createSticker(data) {
     const tileW = (SW - padX * 2 - gap * (COLS - 1)) / COLS;
     const gridTop = 168, gridBottom = SH - 100;
     const tileH = (gridBottom - gridTop - gap * (ROWS - 1)) / ROWS;
+    const TILE_R = 22;
+    let lastActive = 0;                 // 썸네일이 늦게 도착해도 지금 강조 중인 칸을 다시 그린다
+
+    /* --------- 실제 유튜브 썸네일 8장 (assets/yt_thumb_01.jpg ~ 08.jpg)
+       로드가 끝나는 즉시 보드 텍스처를 다시 그려 needsUpdate 로 화면에 올린다. */
+    const thumbImgs = TK_LIST.slice(0, TILE_N).map((v, i) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => { try { drawScreen(lastActive); scrTex.needsUpdate = true; } catch (err) {} };
+      img.onerror = () => { /* 실패하면 그 칸은 그라데이션 카드로 남는다 */ };
+      img.src = v.thumb || `assets/yt_thumb_${String(i + 1).padStart(2, '0')}.jpg`;
+      return img;
+    });
+
     function drawScreen(active) {
+      lastActive = Number(active) || 0;
       const c = sctx;
       c.clearRect(0, 0, SW, SH);
       c.drawImage(baseCv, 0, 0);
@@ -4756,67 +4771,102 @@ function createSticker(data) {
         const cy = gridTop + Math.floor(i / COLS) * (tileH + gap);
         const on = i === active;
         const pal = PALETTES[i % PALETTES.length];
+        const img = thumbImgs[i];
+        const hasImg = !!(img && img.complete && img.naturalWidth > 0);
 
+        /* 1) 카드 바탕 — 썸네일이 아직 없을 때만 보이는 그라데이션 */
         const g = c.createLinearGradient(cx, cy, cx + tileW, cy + tileH);
         g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]);
-        roundRect(c, cx, cy, tileW, tileH, 22);
+        roundRect(c, cx, cy, tileW, tileH, TILE_R);
         c.fillStyle = g; c.fill();
 
-        /* 아래쪽을 어둡게 — 제목 가독성 */
-        const sh = c.createLinearGradient(cx, cy + tileH * 0.3, cx, cy + tileH);
-        sh.addColorStop(0, 'rgba(4,10,22,0)');
-        sh.addColorStop(1, 'rgba(4,10,22,.82)');
-        roundRect(c, cx, cy, tileW, tileH, 22);
-        c.fillStyle = sh; c.fill();
+        /* 2) 유튜브 썸네일 — 타일을 꽉 채운다(비율 유지 · 가운데 크롭) */
+        if (hasImg) {
+          c.save();
+          roundRect(c, cx, cy, tileW, tileH, TILE_R);
+          c.clip();
+          const iw = img.naturalWidth, ih = img.naturalHeight;
+          const sc = Math.max(tileW / iw, tileH / ih);
+          const dw = iw * sc, dh = ih * sc;
+          c.drawImage(img, cx + (tileW - dw) / 2, cy + (tileH - dh) / 2, dw, dh);
+          c.restore();
+        }
 
-        roundRect(c, cx, cy, tileW, tileH, 22);
+        /* 3) 위·아래를 어둡게 — 번호·제목 가독성 */
+        c.save();
+        roundRect(c, cx, cy, tileW, tileH, TILE_R);
+        c.clip();
+        const sh = c.createLinearGradient(cx, cy, cx, cy + tileH);
+        sh.addColorStop(0, 'rgba(4,10,22,.42)');
+        sh.addColorStop(0.30, 'rgba(4,10,22,0)');
+        sh.addColorStop(0.62, 'rgba(4,10,22,.04)');
+        sh.addColorStop(1, 'rgba(4,10,22,.62)');
+        c.fillStyle = sh;
+        c.fillRect(cx, cy, tileW, tileH);
+
+        /* 4) 반투명 하단 제목 바 */
+        const barH = Math.round(tileH * 0.24);
+        c.fillStyle = 'rgba(6,12,24,.72)';
+        c.fillRect(cx, cy + tileH - barH, tileW, barH);
+        c.fillStyle = 'rgba(160,215,255,.22)';
+        c.fillRect(cx, cy + tileH - barH, tileW, 2);
+        c.restore();
+
+        /* 5) 테두리 — 고른 칸은 노랗게 */
+        roundRect(c, cx, cy, tileW, tileH, TILE_R);
         c.lineWidth = on ? 7 : 3;
-        c.strokeStyle = on ? '#ffe066' : 'rgba(160,225,255,.38)';
+        c.strokeStyle = on ? '#ffe066' : 'rgba(160,225,255,.42)';
         c.stroke();
 
-        /* 번호 */
-        c.textAlign = 'left'; c.textBaseline = 'top';
-        c.fillStyle = 'rgba(255,255,255,.86)';
-        c.font = `700 40px ${FONT}`;
-        c.fillText(String(i + 1).padStart(2, '0'), cx + 18, cy + 14);
+        /* 6) 번호 01~08 — 왼쪽 위 어두운 알약 */
+        const numTxt = String(i + 1).padStart(2, '0');
+        c.font = `700 32px ${FONT}`;
+        const nw = c.measureText(numTxt).width;
+        roundRect(c, cx + 12, cy + 12, nw + 24, 46, 12);
+        c.fillStyle = on ? 'rgba(255,224,102,.92)' : 'rgba(4,10,22,.68)';
+        c.fill();
+        c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.fillStyle = on ? '#0b1730' : '#ffffff';
+        c.fillText(numTxt, cx + 24, cy + 36);
 
-        /* 유튜브 아이콘 — 오른쪽 위 빨간 배지 */
-        const bw = 76, bh = 52, bx = cx + tileW - bw - 16, by = cy + 16;
-        roundRect(c, bx, by, bw, bh, 14);
+        /* 7) 빨간 유튜브 로고 배지 — 오른쪽 위 */
+        const bw = 68, bh = 46, bx = cx + tileW - bw - 14, by = cy + 12;
+        roundRect(c, bx, by, bw, bh, 13);
         c.fillStyle = on ? '#ff1130' : '#e51b35';
         c.fill();
         c.beginPath();
-        c.moveTo(bx + bw / 2 - 7, by + bh / 2 - 12);
-        c.lineTo(bx + bw / 2 + 17, by + bh / 2);
-        c.lineTo(bx + bw / 2 - 7, by + bh / 2 + 12);
+        c.moveTo(bx + bw / 2 - 6, by + bh / 2 - 11);
+        c.lineTo(bx + bw / 2 + 15, by + bh / 2);
+        c.lineTo(bx + bw / 2 - 6, by + bh / 2 + 11);
         c.closePath();
         c.fillStyle = '#fff';
         c.fill();
 
-        /* 재생 버튼 */
-        const pcx = cx + tileW / 2, pcy = cy + tileH * 0.44;
-        c.beginPath(); c.arc(pcx, pcy, on ? 42 : 33, 0, Math.PI * 2);
-        c.fillStyle = on ? 'rgba(255,224,102,.95)' : 'rgba(255,255,255,.32)';
+        /* 8) 제목 — 하단 바 안, 오른쪽은 빨간 재생 아이콘 자리 */
+        const playR = 16, playX = cx + tileW - playR - 16, playY = cy + tileH - barH / 2;
+        c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.fillStyle = '#ffffff';
+        const titleMaxW = tileW - 32 - (playR * 2 + 26);
+        const ts = fitFont(c, String(v.title || ''), titleMaxW, 700, 28, 15);
+        c.fillText(String(v.title || ''), cx + 16, playY + 1);
+
+        /* 9) 빨간 재생 아이콘 — 하단 바 오른쪽 끝 */
+        c.beginPath(); c.arc(playX, playY, playR, 0, Math.PI * 2);
+        c.fillStyle = on ? '#ffe066' : '#ff1130';
         c.fill();
         c.beginPath();
-        c.moveTo(pcx - 11, pcy - 17);
-        c.lineTo(pcx + 19, pcy);
-        c.lineTo(pcx - 11, pcy + 17);
+        c.moveTo(playX - 5, playY - 8);
+        c.lineTo(playX + 8, playY);
+        c.lineTo(playX - 5, playY + 8);
         c.closePath();
-        c.fillStyle = on ? '#0b1730' : 'rgba(255,255,255,.92)';
+        c.fillStyle = on ? '#0b1730' : '#ffffff';
         c.fill();
-
-        /* 제목 */
-        c.textAlign = 'left'; c.textBaseline = 'bottom';
-        c.fillStyle = '#ffffff';
-        fitFont(c, String(v.title || ''), tileW - 36, 700, 34, 18);
-        c.fillText(String(v.title || ''), cx + 18, cy + tileH - 22);
 
         if (on) {
           c.textAlign = 'left'; c.textBaseline = 'top';
-          c.font = `700 26px ${FONT}`;
+          c.font = `700 24px ${FONT}`;
           c.fillStyle = '#ffe066';
-          c.fillText('● NOW', cx + 82, cy + 24);
+          c.fillText('● NOW', cx + 22 + nw + 24, cy + 25);
         }
       });
       scrTex.needsUpdate = true;
@@ -4986,6 +5036,16 @@ function createSticker(data) {
       tkGrp.localToWorld(p);
       return p;
     };
+    /* 화면(영상이 그려지는 판)의 네 꼭짓점 — 좌상·우상·우하·좌하 순서의 월드 좌표.
+       main.js가 카메라로 투영해 유튜브 플레이어 창을 전광판 위치에 딱 맞춘다. */
+    tkRef.screenQuadWorld = () => {
+      const hw = SCREEN_W / 2, hh = SCREEN_H / 2;
+      return [
+        [-hw, SCREEN_CY + hh], [hw, SCREEN_CY + hh],
+        [hw, SCREEN_CY - hh], [-hw, SCREEN_CY - hh],
+      ].map(([x, y]) => tkGrp.localToWorld(new THREE.Vector3(x, y, 0.235)));
+    };
+    tkRef.screenWorldSize = { w: SCREEN_W, h: SCREEN_H, cy: SCREEN_CY };
     world.tiktokBoard = tkRef;
     world.colliders.push({ type: 'box', x: TX, z: TZ, hw: SCREEN_W / 2 + 0.85, hd: 0.55, rot: tkYaw });
 
