@@ -115,8 +115,13 @@ function showAdminBanner(text, ms = 6000, raw = false) {
   if (!el) { toast(raw ? text : `📢 [공지] ${text}`, ms); return; }
   el.textContent = raw ? text : `📢 [공지] ${text}`;
   el.classList.add('on');
+  /* 공지가 상단을 차지하는 동안은 왼쪽 위 선물찾기 HUD 를 아래로 비켜 둔다 */
+  document.body.classList.add('ab-on');
   clearTimeout(adminBannerTimer);
-  adminBannerTimer = setTimeout(() => el.classList.remove('on'), ms);
+  adminBannerTimer = setTimeout(() => {
+    el.classList.remove('on');
+    document.body.classList.remove('ab-on');
+  }, ms);
 }
 const isAdminUser = (() => {
   try {
@@ -3035,7 +3040,7 @@ function ensureGiftUi() {
   background:linear-gradient(160deg, rgba(10,32,52,.9), rgba(8,20,34,.92));
   border:1.5px solid rgba(140,216,255,.55); color:#eaf7ff; font-family:var(--ui); line-height:1.35;
   box-shadow:0 10px 26px rgba(0,0,0,.42), 0 0 18px rgba(120,210,255,.16); backdrop-filter:blur(6px);
-  pointer-events:none; }
+  pointer-events:none; transition:top .25s ease; }
 #gift-hud.hidden { display:none; }
 #gift-hud .gh-x { position:absolute; top:3px; right:3px; width:19px; height:19px; padding:0; border-radius:50%;
   border:1px solid rgba(180,220,255,.42); background:rgba(255,255,255,.1); color:#dceeff;
@@ -3053,7 +3058,9 @@ function ensureGiftUi() {
 #gift-hud.closed .gh-top { color:#d7e6f5; }
 /* 좁은 화면: 가운데 안내(‘드래그로 둘러보기’)·상단 두 줄과도 겹치지 않게 한 칸 내린다 */
 @media (max-width: 430px){ #gift-hud { top:calc(env(safe-area-inset-top, 0px) + 92px); max-width:min(64vw, 246px); } }
-#gift-round-banner { position:fixed; top:calc(var(--safe-t) + 190px); left:50%; transform:translate(-50%,-8px); z-index:92;
+/* 상단 공지 배너('업데이트 안내' 등)가 떠 있는 동안은 그 아래로 비켜 준다 */
+body.ab-on #gift-hud { top:calc(env(safe-area-inset-top, 0px) + 186px); }
+@media (max-width: 430px){ body.ab-on #gift-hud { top:calc(env(safe-area-inset-top, 0px) + 196px); } }#gift-round-banner { position:fixed; top:calc(var(--safe-t) + 190px); left:50%; transform:translate(-50%,-8px); z-index:92;
   width:max-content; max-width:92vw; padding:12px 20px; border-radius:18px; text-align:center;
   background:linear-gradient(160deg, rgba(12,34,56,.94), rgba(10,22,38,.95));
   border:2px solid rgba(140,220,255,.9); color:#eaf9ff; font-family:var(--ui); font-size:13px; font-weight:800; line-height:1.5;
