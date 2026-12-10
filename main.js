@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208mn';
+} from './world.js?v=20261208mo';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208mn';
+} from './characters.js?v=20261208mo';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -2629,12 +2629,14 @@ const IS_BGM_TEST = (() => {
     return q.get('test') === '1' || q.get('admin') === 'seung';
   } catch { return false; }
 })();
-/* ------------------------------------------------------------------ 광장 BGM (사운드클라우드 12곡 MP3 · 본섭 공통)
+/* ------------------------------------------------------------------ 광장 BGM (사운드클라우드 · 본섭 공통)
    2026-12-11 윤승 님 요청 — "지금 나오는 하느미(iTunes 프리뷰) 노래 대신에 배경음악으로 쓸 거라서… MP3로",
    이어서 "[#81236] 난 사운드 클럽에서 11번, 12번 빼고 올려줘" — 사운드클라우드 추출 MP3 14곡 중
    11번(Halo)·12번(서쪽하늘)을 빼고 12곡을 저장소(assets/bgm_sc)에 넣었다.
    같은 날 "[#81271] BGM 본섭에도 적용해 주고… 모든 사람이 같은 노래를 듣게" 로 테스트 전용에서
    본섭 전체로 넓히고, 아래 라디오 동기화(모두 같은 곡·같은 위치)를 붙였다.
+   13~15번은 같은 날 추가 추출분 — 사계(태연 커버) · 친구에게 떨릴 수는 없는 거잖아 · 여보세요? EP.1-3.
+   16번 WANNA 는 그 뒤 추가(린스 추출본), 17~21번 0+0·입춘·Florist·And July·소녀(릴스)도 같은 날 추가.
    dur = ffprobe 로 잰 실제 길이(초) — 라디오 위치 계산((Date.now()/1000) % 총길이)에 쓴다. */
 const REELS_BGM_TRACKS = [
   { src: './assets/bgm_sc/01_sc_i_do.mp3', title: '장한음 - I DO (원곡: 비)', dur: 110.52, lockSrc: true },
@@ -2649,6 +2651,15 @@ const REELS_BGM_TRACKS = [
   { src: './assets/bgm_sc/10_sc_fox_rain.mp3', title: '장한음 - 여우비', dur: 232.10, lockSrc: true },
   { src: './assets/bgm_sc/11_sc_girl.mp3', title: '장한음 - 소녀', dur: 216.01, lockSrc: true },
   { src: './assets/bgm_sc/12_sc_kirari.mp3', title: '장한음 - Kirari', dur: 67.52, lockSrc: true },
+  { src: './assets/bgm_sc/13_sc_four_seasons.mp3', title: '장한음 - 사계 (태연 커버)', dur: 102.03, lockSrc: true },
+  { src: './assets/bgm_sc/14_sc_is_it_love.mp3', title: '장한음 - 친구에게 떨릴 수는 없는 거잖아', dur: 103.07, lockSrc: true },
+  { src: './assets/bgm_sc/15_sc_muniverse_hello.mp3', title: '장한음 - 여보세요? EP.1-3 (Muniverse)', dur: 60.70, lockSrc: true },
+  { src: './assets/bgm_sc/16_sc_wanna.mp3', title: '장한음 - WANNA', dur: 85.63, lockSrc: true },
+  { src: './assets/bgm_sc/17_sc_0plus0.mp3', title: '장한음 - 0+0 (한로로 커버)', dur: 63.18, lockSrc: true },
+  { src: './assets/bgm_sc/18_sc_ipchun.mp3', title: '장한음 - 입춘 (한로로 무반주 라이브)', dur: 110.57, lockSrc: true },
+  { src: './assets/bgm_sc/19_sc_florist.mp3', title: '장한음 - Florist', dur: 71.91, lockSrc: true },
+  { src: './assets/bgm_sc/20_sc_and_july.mp3', title: '장한음 - And July (헤이즈 커버)', dur: 37.52, lockSrc: true },
+  { src: './assets/bgm_sc/21_sc_girl_reel.mp3', title: '장한음 - 소녀 (릴스 커버)', dur: 62.88, lockSrc: true },
 ];
 const MIX_TRACKS = [];
 HANEUM_TRACKS.forEach((t, i) => {
@@ -6589,7 +6600,7 @@ function standFromCampStool() {
 }
 
 /* ---------------------------------------------- 전광판 앞 관람용 소파 앉기 (2026-12-10)
-   world.sofaSeats(12채 × 3좌석 = 36자리, 1열 3채 + 2열 4채 + 3열 5채)의 좌표·방향을 그대로 쓴다.
+   world.sofaSeats(긴 소파 3줄 = 27자리, 1열 7인 + 2열 9인 + 3열 11인)의 좌표·방향을 그대로 쓴다.
    통나무 스툴과 똑같이 앉기/일어서기 효과음 + 자세(pos·act=sit) 방송으로 같이 본다. */
 function isSittingOutside() {
   return state.outSeat != null || state.outSofa != null;
