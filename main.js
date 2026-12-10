@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208lb';
+} from './world.js?v=20261208lc';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208lb';
+} from './characters.js?v=20261208lc';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -7447,6 +7447,19 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       }
     }
   } catch (_) {}
+  /* 액자 랜덤: 쥐양이 사진(solo_099)은 다른 사진보다 3배 자주 나오게 한다.
+     후보 풀에 3번 넣되, 이미 다른 액자에 걸린 사진은 빼서 같은 사진이 겹치지 않게 한다. */
+  const FRAME_FEATURED_IDX = CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes('solo_099'));
+  const FRAME_FEATURED_WEIGHT = 3;
+  function pickFramePhotoIdx(used) {
+    const pool = [];
+    for (let i = 0; i < CABIN_PHOTOS.length; i++) {
+      if (used.has(i)) continue;
+      const weight = i === FRAME_FEATURED_IDX ? FRAME_FEATURED_WEIGHT : 1;
+      for (let k = 0; k < weight; k++) pool.push(i);
+    }
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : -1;
+  }
   function randomizeFramePhoto(frameGroup) {
     if (!frameGroup) return;
     /* 사진판 메시를 눌렀을 때도 선택이 프레임 그룹에 남도록 그룹으로 맞춘다 */
@@ -7466,11 +7479,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
         }
       }
     }
-    const pool = [];
-    for (let i = 0; i < CABIN_PHOTOS.length; i++) {
-      if (!used.has(i)) pool.push(i);
-    }
-    const nextIdx = pool.length ? pool[Math.floor(Math.random() * pool.length)] : (curIdx + 1) % CABIN_PHOTOS.length;
+    const pickedIdx = pickFramePhotoIdx(used);
+    const nextIdx = pickedIdx >= 0 ? pickedIdx : (curIdx + 1) % CABIN_PHOTOS.length;
     applyFramePhoto(frameGroup, nextIdx);
     saveFramePhotos();
     const fi = frameGroup.userData.frameIdx;
