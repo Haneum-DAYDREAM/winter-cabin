@@ -100,6 +100,28 @@ Three.js r160(로컬 번들)만 쓰고, GitHub Pages / 피클 미니앱 어디�
 - 압축 규격: `ffmpeg -c:v libx264 -preset medium -b:v <목표> -maxrate <1.25×> -bufsize <2.5×> -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 128k` 2-pass (720p · 원본 48MB 미만이면 그 이상 깎지 않기 · **파일당 42~46MB, 48MB 미만 유지**)
 - **전광판 화면 노출(2026-12-11)**: `world.js` 의 `screenMat` 은 `toneMapped: false` — ACES 톤매핑(exposure 1.15)이 영상에 걸리면 무대 밝은 부분이 하얗게 날아갑니다. 영상일 때만 `color 0xf0f0f0` 으로 아주 살짝 낮추고, 대기용 채널 카드는 지금까지의 밝기를 그대로 둡니다
 
+## 🎤 BGM (2026-12-11 사운드클라우드 12곡 · 테스트 서버)
+
+| 파일 | 내용 |
+| --- | --- |
+| `assets/bgm_sc/01_sc_i_do.mp3` | I DO (원곡: 비) — 1분 50초 |
+| `assets/bgm_sc/02_sc_firefly.mp3` | 반딧불 (원곡: 도영) — 1분 00초 |
+| `assets/bgm_sc/03_sc_little_star.mp3` | Little Star (스탠딩 에그) — 3분 28초 |
+| `assets/bgm_sc/04_sc_gobaek.mp3` | 고백 (박혜경 커버) — 0분 30초 |
+| `assets/bgm_sc/05_sc_seishun_sick.mp3` | 청춘병 (青春病) Seishun Sick — 4분 27초 |
+| `assets/bgm_sc/06_sc_like_you.mp3` | 좋아해.. — 0분 41초 |
+| `assets/bgm_sc/07_sc_moonlight.mp3` | 달빛에 그려지는 녹음 ver. — 0분 49초 |
+| `assets/bgm_sc/08_sc_day1.mp3` | Day 1 — 1분 07초 |
+| `assets/bgm_sc/09_sc_oort_cloud.mp3` | 오르트구름 — 1분 08초 |
+| `assets/bgm_sc/10_sc_fox_rain.mp3` | 여우비 — 3분 52초 |
+| `assets/bgm_sc/11_sc_girl.mp3` | 소녀 — 3분 36초 |
+| `assets/bgm_sc/12_sc_kirari.mp3` | Kirari — 1분 08초 |
+
+- **쓰는 곳**: `?test=1` · `?admin=seung` 이 붙은 테스트 URL 만(`main.js` 의 `IS_BGM_TEST` → `REELS_BGM_TRACKS`). 일반 본섭 URL 은 지금처럼 `HANEUM_TRACKS`(iTunes 프리뷰 25곡) 를 씀
+- **곡 순서**: 페이지에 들어올 때마다 Fisher-Yates(`shuffledTracks`)로 섞습니다 — 새로고침하면 시작 곡이 바뀌고, ⏭️ 다음 곡은 그 섞인 순서를 따라갑니다(로드당 1회, 모드 전환에도 같은 순서 유지). 원본 배열은 건드리지 않아 한음시 '별자리'(`assets/bgm_constellation.m4a`) 우선 재생은 그대로
+- **빠진 곡**: 사운드클라우드 원본 14곡 중 11번 Halo · 12번 서쪽하늘은 윤승 님 지시로 제외(파일은 `downloads/sc_mp3/` 에만 있음)
+- **검증**: 콘솔에서 `__wcBgm.state()` (현재 곡·재생시간) · `__wcBgm.tracks()` (섞인 순서) · `__wcBgm.sourceTracks()` (원래 순서)
+
 ## 배포 (GitHub Pages)
 
 `index.html` `main.js` `world.js` `characters.js` `three.module.min.js` `bgm_minihome.mp3` `.nojekyll`

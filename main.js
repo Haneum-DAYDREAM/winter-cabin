@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ml';
+} from './world.js?v=20261208mm';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ml';
+} from './characters.js?v=20261208mm';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -2615,11 +2615,11 @@ const HANEUM_TRACKS = [
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/53/68/35/53683570-a963-f777-c7df-45e6da4a385e/mzaf_17678383985465113702.plus.aac.p.m4a', title: '장한음 - 친구에게 떨릴 수는 없는 거잖아', match: 'is it love?' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/93/7c/5f/937c5f92-8c05-9dde-c85f-b5ba71b1ce83/mzaf_3090136895298907927.plus.aac.p.m4a', title: '장한음 - Hatsukoi', match: 'hatsukoi' },
 ];
-/* ------------------------------------------------------------------ 테스트 서버 전용 BGM (6곡 MP3)
+/* ------------------------------------------------------------------ 테스트 서버 전용 BGM (사운드클라우드 12곡 MP3)
    2026-12-11 윤승 님 요청 — "지금 나오는 하느미(iTunes 프리뷰) 노래 대신에 배경음악으로 쓸 거라서… MP3로",
-   "그리고 테스트 서버에 일단 적용해 줘". 인스타 릴스 커버 6곡을 저장소(assets/bgm_reels)에
-   넣고, 아래 두 쿼리가 붙은 URL 에서만 이 목록을 쓴다. 일반 본섭 URL 은 HANEUM_TRACKS 그대로.
-   같은 날 2차 지시로 Golden(1번)·현장 라이브 6곡(8~13번)은 빼고 2~7번 6곡만 남김.
+   "그리고 테스트 서버에 일단 적용해 줘". 이어서 "[#81236] 난 사운드 클럽에서 11번, 12번 빼고 올려줘" —
+   사운드클라우드 추출 MP3 14곡 중 11번(Halo)·12번(서쪽하늘)을 빼고 12곡을 저장소(assets/bgm_sc)에
+   넣어 아래 두 쿼리가 붙은 URL 에서만 이 목록을 쓴다. 일반 본섭 URL 은 HANEUM_TRACKS 그대로.
    · ?test=1
    · ?admin=seung
    isAdminUser 처럼 localStorage 에 남기지 않고 URL 쿼리만 본다 — 한 번 테스트로 들어온 기기에서
@@ -2631,12 +2631,18 @@ const IS_BGM_TEST = (() => {
   } catch { return false; }
 })();
 const REELS_BGM_TRACKS = [
-  { src: './assets/bgm_reels/02_gobaek.mp3', title: '장한음 - 고백 (박혜경 커버)', lockSrc: true },
-  { src: './assets/bgm_reels/03_darling.mp3', title: '장한음 - Darling (도경수 커버)', lockSrc: true },
-  { src: './assets/bgm_reels/04_to_my_boyfriend.mp3', title: '장한음 - 내 남자친구에게 (핑클 커버)', lockSrc: true },
-  { src: './assets/bgm_reels/05_like_you.mp3', title: '장한음 - 좋아해.. (라이징스타 커버)', lockSrc: true },
-  { src: './assets/bgm_reels/06_little_star.mp3', title: '장한음 - Little Star (스탠딩에그 커버)', lockSrc: true },
-  { src: './assets/bgm_reels/07_omnibus_dingo.mp3', title: '장한음 - Omnibus (딩고 라이브)', lockSrc: true },
+  { src: './assets/bgm_sc/01_sc_i_do.mp3', title: '장한음 - I DO (원곡: 비)', lockSrc: true },
+  { src: './assets/bgm_sc/02_sc_firefly.mp3', title: '장한음 - 반딧불 (원곡: 도영)', lockSrc: true },
+  { src: './assets/bgm_sc/03_sc_little_star.mp3', title: '장한음 - Little Star (스탠딩 에그)', lockSrc: true },
+  { src: './assets/bgm_sc/04_sc_gobaek.mp3', title: '장한음 - 고백 (박혜경 커버)', lockSrc: true },
+  { src: './assets/bgm_sc/05_sc_seishun_sick.mp3', title: '장한음 - 청춘병 (青春病) Seishun Sick', lockSrc: true },
+  { src: './assets/bgm_sc/06_sc_like_you.mp3', title: '장한음 - 좋아해..', lockSrc: true },
+  { src: './assets/bgm_sc/07_sc_moonlight.mp3', title: '장한음 - 달빛에 그려지는 녹음 ver.', lockSrc: true },
+  { src: './assets/bgm_sc/08_sc_day1.mp3', title: '장한음 - Day 1', lockSrc: true },
+  { src: './assets/bgm_sc/09_sc_oort_cloud.mp3', title: '장한음 - 오르트구름', lockSrc: true },
+  { src: './assets/bgm_sc/10_sc_fox_rain.mp3', title: '장한음 - 여우비', lockSrc: true },
+  { src: './assets/bgm_sc/11_sc_girl.mp3', title: '장한음 - 소녀', lockSrc: true },
+  { src: './assets/bgm_sc/12_sc_kirari.mp3', title: '장한음 - Kirari', lockSrc: true },
 ];
 const MIX_TRACKS = [];
 HANEUM_TRACKS.forEach((t, i) => {
@@ -2644,15 +2650,31 @@ HANEUM_TRACKS.forEach((t, i) => {
   MIX_TRACKS.push(CAROL_TRACKS[i % CAROL_TRACKS.length]);
 });
 let bgmMode = localStorage.getItem('wc_bgm_mode') === 'carol' ? 'carol' : 'haneum';
-if (IS_BGM_TEST) bgmMode = 'haneum';   // 테스트 서버는 6곡 재생부터 시작 (캐롤은 버튼으로)
+if (IS_BGM_TEST) bgmMode = 'haneum';   // 테스트 서버는 사운드클라우드 12곡부터 (캐롤은 버튼으로)
+/* 들어올 때마다 BGM 순서를 섞는다 (2026-12-11 "순서 들어올 때마다 랜덤으로 바뀌게 해줘").
+   원본 배열(HANEUM_TRACKS 등)은 건드리지 않고 복사본만 Fisher-Yates 로 섞는다 —
+   한음시(00:21/12:21) '별자리' 찾기(haneumSiTrack)는 HANEUM_TRACKS 를 그대로 보므로 영향 없다.
+   페이지 로드당 1회만 섞고(같은 목록이면 캐시 재사용) 이후 [다음 곡] 은 그 순서를 따라간다. */
+const BGM_SHUFFLE_CACHE = new Map();
+function shuffledTracks(list) {
+  if (!Array.isArray(list)) return list;
+  if (BGM_SHUFFLE_CACHE.has(list)) return BGM_SHUFFLE_CACHE.get(list);
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  BGM_SHUFFLE_CACHE.set(list, a);
+  return a;
+}
 function getActiveTracks() {
   if (bgmMode === 'carol') return CAROL_TRACKS;
-  if (IS_BGM_TEST) return REELS_BGM_TRACKS;   // 테스트 서버 = 릴스 커버 6곡
-  return HANEUM_TRACKS;
+  if (IS_BGM_TEST) return shuffledTracks(REELS_BGM_TRACKS);   // 테스트 서버 = 사운드클라우드 12곡(로드마다 섞임)
+  return shuffledTracks(HANEUM_TRACKS);
 }
 let BGM_TRACKS = getActiveTracks();
 /* 테스트 서버(?test=1 · ?admin=seung)에서는 iTunes 목록을 아예 새로 받지 않는다 —
-   6곡 MP3 로 재생 중인데 fetch 결과가 같은 곡을 다시 걸어 처음으로 되감기는 일을 막는다 */
+   12곡 MP3 로 재생 중인데 fetch 결과가 같은 곡을 다시 걸어 처음으로 되감기는 일을 막는다 */
 (async () => {
   if (IS_BGM_TEST) return;
   try {
@@ -2749,7 +2771,7 @@ function nextBgmTrack(showToast = true) {
 }
 
 function toggleMusic() { if (!musicOn) musicFailed = false; setMusic(!musicOn); }
-/* 테스트 서버에서는 시트의 모드 버튼 문구도 6곡 목록으로 바꿔 둔다 (본섭은 index.html 그대로) */
+/* 테스트 서버에서는 시트의 모드 버튼 문구도 12곡 목록으로 바꿔 둔다 (본섭은 index.html 그대로) */
 if (IS_BGM_TEST) {
   const bh = document.getElementById('bgm-mode-haneum');
   if (bh) bh.textContent = `🎤 한음이 노래 (${REELS_BGM_TRACKS.length}곡 무한 반복)`;
@@ -2761,6 +2783,8 @@ window.__wcBgm = {
   mode: () => bgmMode,
   tracks: () => BGM_TRACKS.map((t) => t.title),
   count: () => BGM_TRACKS.length,
+  /* 검증용 — 섞이기 전 원래 목록(설정 파일 순서) */
+  sourceTracks: () => (IS_BGM_TEST ? REELS_BGM_TRACKS : HANEUM_TRACKS).map((t) => t.title),
   state: () => ({
     isTest: IS_BGM_TEST, mode: bgmMode, idx: bgmIdx, musicOn,
     title: (BGM_TRACKS[bgmIdx] || {}).title || null,
