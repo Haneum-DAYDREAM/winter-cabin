@@ -126,8 +126,13 @@ const isAdminUser = (() => {
   } catch { return false; }
 })();
 /* 관리자 전용 기능(틱톡 전광판)의 단일 스위치.
-   승인 뒤 일반 라이브로 열 때는 이 줄을 `const IS_ADMIN = true;` 로 바꾸면 된다. */
-const IS_ADMIN = isAdminUser;
+   승인 뒤 일반 라이브로 열 때는 이 줄을 `const IS_ADMIN = true;` 로 바꾸면 된다.
+   기존 isAdminUser는 ?admin=seung 방문을 localStorage에 남겨 두므로, 그 값을 그대로 쓰면
+   한 번 admin으로 들어온 기기에서는 일반 URL(?admin 없음)에서도 true가 되어 전광판이 보인다.
+   "?admin=seung 이 붙은 URL에서만" 을 지키려고 이 기능은 URL 쿼리를 직접 확인한다. */
+const IS_ADMIN = (() => {
+  try { return new URLSearchParams(location.search).get('admin') === 'seung'; } catch { return false; }
+})();
 let lastChatAt = 0;
 function sendChatMsg() {
   if (!chatInput || state.intro) return;
