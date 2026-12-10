@@ -958,25 +958,7 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 .tk-play { flex:0 0 auto; color:#ffe066; font-size:15px; width:18px; text-align:center; }
 @media (max-width:430px){ .tk-thumb { width:64px; height:36px; } .tk-name { font-size:12.5px; } }
 
-/* ---------- 전광판 양옆 ◀ ▶ 채널 화살표 · 🔊 소리 버튼 (3D 전광판 자리에 붙어 움직인다) ---------- */
-#tv-prev, #tv-next {
-  position:fixed; z-index:70; visibility:hidden; display:flex; align-items:center; justify-content:center;
-  padding:0; border-radius:50%; border:2px solid rgba(127,227,255,.78);
-  background:radial-gradient(circle at 50% 34%, rgba(28,64,112,.94), rgba(8,18,36,.94));
-  color:#ffe066; font-family:'Jua','Gaegu','Apple SD Gothic Neo',sans-serif; line-height:1;
-  box-shadow:0 6px 18px rgba(0,0,0,.5), 0 0 14px rgba(62,180,255,.35);
-  cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:none; user-select:none;
-}
-#tv-prev:active, #tv-next:active { transform:scale(.9); background:radial-gradient(circle at 50% 34%, rgba(255,224,102,.32), rgba(8,18,36,.94)); }
-#tv-sound-pill {
-  position:fixed; z-index:70; visibility:hidden; transform:translateX(-50%);
-  padding:8px 15px; border-radius:999px; border:1.5px solid rgba(255,224,102,.85);
-  background:rgba(9,19,36,.92); color:#ffe066; font-family:'Jua','Gaegu','Apple SD Gothic Neo',sans-serif;
-  font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:none;
-  box-shadow:0 6px 18px rgba(0,0,0,.5), 0 0 16px rgba(255,205,80,.35);
-}
-#tv-sound-pill.on { border-color:rgba(160,210,255,.55); color:#dff1ff; box-shadow:0 6px 18px rgba(0,0,0,.5); }
-#tv-sound-pill.prompt { animation: tkpinpulse 1.6s ease-in-out infinite; }
+/* 화면 위에 떠 있는 전광판 버튼은 없다 — 채널 전환·재생은 3D 전광판을 직접 터치 (2026-12-11 윤승 님 지시) */
 @keyframes tkpinpulse { 0%,100%{ box-shadow:0 0 0 0 rgba(255,224,102,.55); } 50%{ box-shadow:0 0 0 7px rgba(255,224,102,0); } }
 @media (hover: hover) and (pointer: fine){ #ctx-cabin.show{ position:fixed; left:50%; bottom:110px; transform:translateX(-50%); z-index:60; padding:15px 30px; font-size:17px; font-weight:800; border:2px solid rgba(255,214,120,.95); background:linear-gradient(135deg,rgba(45,26,12,.95),rgba(92,52,22,.95)); box-shadow:0 10px 30px rgba(0,0,0,.6), 0 0 22px rgba(255,205,100,.55); border-radius:999px; cursor:pointer; } }
 html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; -webkit-user-select:none; user-select:none; }
@@ -1302,7 +1284,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208mb" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208mc" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1388,7 +1370,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
     <div id="tk-head">
       <div style="min-width:0;">
         <div id="tk-title">📺 전광판 채널</div>
-        <div id="tk-sub">고르면 광장 전광판에서 다 같이 재생돼요 · 양옆 ◀ ▶ 로도 전환</div>
+        <div id="tk-sub">고르면 광장 전광판에서 다 같이 재생돼요 · 전광판 좌·우를 눌러도 전환</div>
       </div>
       <div id="tk-head-btns">
         <button type="button" id="tk-sound" aria-label="전광판 소리 켜기">🔊 소리 켜기</button>
@@ -1401,10 +1383,6 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
     </div>
   </div>
 </div>
-<!-- 전광판 양옆 채널 전환 화살표 · 소리 버튼 (3D 전광판 화면 양옆에 붙어 움직인다) -->
-<button type="button" id="tv-prev" aria-label="이전 채널">◀</button>
-<button type="button" id="tv-next" aria-label="다음 채널">▶</button>
-<button type="button" id="tv-sound-pill" aria-label="전광판 소리 켜기">🔊 소리 켜기</button>
 <div id="admin-banner"></div>
 
 <!-- [테스트 모드] 정각 선물찾기 공지 팝업 — GIFT_EVENT(관리자 URL)에서만 열리고 ✕ 로 닫는다 -->
