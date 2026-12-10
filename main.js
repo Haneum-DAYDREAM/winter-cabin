@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208mt';
+} from './world.js?v=20261208mu';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208mt';
+} from './characters.js?v=20261208mu';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -2817,8 +2817,15 @@ if (audio) {
     radioSeekPending = false;
     radioSeekNow();          // 지금 시각의 라디오 위치로 (로드 지연만큼 앞당겨서)
   });
-  /* 실제로 소리가 난 곡은 정상 — 오류로 건너뛴 카운트를 푼다 */
-  audio.addEventListener('playing', () => { radioErrSkip = 0; });
+  /* 실제로 소리가 난 곡은 정상 — 오류로 건너뛴 카운트를 푼다.
+     재생이 막혔다가(자동재생·탭) 늦게 시작한 경우 여기서 바로 라디오 위치로 맞춘다 */
+  audio.addEventListener('playing', () => {
+    radioErrSkip = 0;
+    if (bgmMode !== 'haneum' || !radioSync || haneumSiActive) return;
+    const r = radioNow();
+    if (r.idx !== bgmIdx) { radioApply(false, false); return; }
+    if (Math.abs((audio.currentTime || 0) - r.off) > 1.5) { try { audio.currentTime = r.off; } catch (_) {} }
+  });
   audio.addEventListener('ended', () => {
     if (musicOn) nextBgmTrack(false);
   });
