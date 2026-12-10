@@ -4311,6 +4311,7 @@ whoSave.addEventListener('click', () => {
   setMyNickLabel();
   rtHello();
   paintWhoList();
+  paintWho();                          // 카드 안의 내 이름·미리보기도 바로 갱신
   if (profileOpen) paintProfile();      // 프로필 창의 이름·캐릭터 줄도 바로 갱신
   closeWho();
 });
