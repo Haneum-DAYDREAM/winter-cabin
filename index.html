@@ -945,30 +945,6 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn{ touch-action:none; -webkit-user
   </div>
 </div>
 
-<!-- [관리자 전용] @official_haneum 틱톡 전광판 모달 -->
-<div id="tiktok-modal">
-  <div id="tk-panel">
-    <div id="tk-head">
-      <div style="min-width:0;">
-        <div id="tk-title">📺 @official_haneum 틱톡 전광판</div>
-        <div id="tk-sub">최신 영상 16개 · 목록을 누르면 바로 바뀌어요</div>
-      </div>
-      <button type="button" id="tk-close" aria-label="닫기">✕</button>
-    </div>
-    <div id="tk-body">
-      <div id="tk-stage-wrap">
-        <div id="tk-stage">
-          <iframe id="tk-frame" src="about:blank" title="틱톡 영상" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-        </div>
-      </div>
-      <div id="tk-side">
-        <div id="tk-now-wrap">재생 중 <b id="tk-now">—</b><a id="tk-open" href="https://www.tiktok.com/@official_haneum" target="_blank" rel="noopener noreferrer">틱톡에서 열기 ↗</a></div>
-        <div id="tk-list"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- 한음시♡ 12:21 팝업 -->
 <div id="haneum-si-banner" style="display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:80;width:min(82vw,280px);padding:14px 18px;border-radius:18px;background:rgba(24,20,42,.92);border:2px solid #ff9ec9;color:#fff;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.48),0 0 18px rgba(255,158,201,.28);backdrop-filter:blur(8px);pointer-events:none;">
   <div style="display:inline-block;padding:3px 11px;border-radius:999px;background:rgba(255,158,201,.18);border:1px solid rgba(255,215,130,.65);color:#ffd782;font-size:11.5px;font-weight:700;letter-spacing:.8px;margin-bottom:6px;">✨ 12 : 21</div>
@@ -1313,6 +1289,29 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn{ touch-action:none; -webkit-user
           </div>
         </div>
         <button class="hg-flip" id="hg-flip">카드 뒤집기</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- [관리자 전용] @official_haneum 틱톡 전광판 모달 -->
+<div id="tiktok-modal">
+  <div id="tk-panel">
+    <div id="tk-head">
+      <div style="min-width:0;">
+        <div id="tk-title">📺 @official_haneum 틱톡 전광판</div>
+        <div id="tk-sub">최신 영상 16개 · 목록을 누르면 바로 바뀌어요</div>
+      </div>
+      <button type="button" id="tk-close" aria-label="닫기">✕</button>
+    </div>
+    <div id="tk-body">
+      <div id="tk-stage-wrap">
+        <div id="tk-stage">
+          <iframe id="tk-frame" src="about:blank" title="틱톡 영상" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+      </div>
+      <div id="tk-side">
+        <div id="tk-now-wrap">재생 중 <b id="tk-now">—</b><a id="tk-open" href="https://www.tiktok.com/@official_haneum" target="_blank" rel="noopener noreferrer">틱톡에서 열기 ↗</a></div>
+        <div id="tk-list"></div>
       </div>
     </div>
   </div>
