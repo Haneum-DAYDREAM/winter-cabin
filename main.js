@@ -4297,6 +4297,7 @@ function applyMyStyle() {
   try { localStorage.setItem('wt_style', JSON.stringify(myStyleState)); } catch (e) {}
   paintOnline();
   rtHello();
+  if (profileOpen) paintProfile();      // 열려 있는 프로필 창의 내 캐릭터 줄도 바로 갱신
 }
 
 whoClose.addEventListener('click', closeWho);
@@ -4310,6 +4311,7 @@ whoSave.addEventListener('click', () => {
   setMyNickLabel();
   rtHello();
   paintWhoList();
+  if (profileOpen) paintProfile();      // 프로필 창의 이름·캐릭터 줄도 바로 갱신
   closeWho();
 });
 
