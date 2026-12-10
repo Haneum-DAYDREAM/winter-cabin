@@ -43,7 +43,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208kv';
+} from './world.js?v=20261208kw';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -4304,6 +4304,14 @@ const VOTE_LS = 'haneum_hair_vote_v1';
 const VOTE_KEYS = ['blonde', 'silver', 'brown', 'black', 'pink'];
 const VOTE_LABEL = { blonde: '금발', silver: '은발', brown: '갈발', black: '흑발', pink: '핑크' };
 const VOTE_COLOR = { blonde: '#f2c85a', silver: '#cfd8ea', brown: '#8a5a34', black: '#2b2530', pink: '#ff8fc0' };
+/* [관리자 전용] 투표 시트에서 함께 보여 줄 인기순 대표 사진 5종 */
+const VOTE_PHOTO = {
+  blonde: './assets/top_02.jpg',
+  silver: './assets/top_10.jpg',
+  brown: './assets/top_16.jpg',
+  black: './assets/top_12.jpg',
+  pink: './assets/top_19.jpg',
+};
 let voteServerMap = {};      // 서버에 남아 있는 투표 (ownerId -> key)
 let voteCounts = {};         // key -> 득표수
 let voteMine = null;         // 내가 고른 key
@@ -4404,6 +4412,51 @@ function buildVoteSheet() {
   panel.querySelector('#vote-close').addEventListener('click', closeVoteSheet);
   return wrap;
 }
+/* ---------------------------------------------- 투표 사진 크게 보기 (관리자 전용)
+   시트의 사진 썸네일을 누르면 이 라이트박스가 뜬다. 시트(#vote-sheet)보다 위에 뜨고,
+   바깥(배경)·✕·Esc 로 닫는다. 썸네일 클릭은 stopPropagation 으로 투표를 건드리지 않는다. */
+let votePhotoEl = null;
+let votePhotoKey = null;
+function buildVotePhoto() {
+  const wrap = document.createElement('div');
+  wrap.id = 'vote-photo';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(4,7,14,.88);backdrop-filter:blur(4px);font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;';
+  const img = document.createElement('img');
+  img.alt = '';
+  img.style.cssText = 'max-width:92vw;max-height:80vh;border:3px solid rgba(255,220,170,.55);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);background:#1a1208;';
+  const cap = document.createElement('div');
+  cap.style.cssText = 'color:#ffe9c2;font-size:15px;opacity:.9;';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = '✕';
+  close.setAttribute('aria-label', '사진 닫기');
+  close.style.cssText = 'position:absolute;top:14px;right:16px;width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,220,170,.5);background:rgba(30,20,12,.8);color:#ffe9c2;font-size:20px;cursor:pointer;';
+  wrap.appendChild(img);
+  wrap.appendChild(cap);
+  wrap.appendChild(close);
+  document.body.appendChild(wrap);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) closeVotePhoto(); });
+  close.addEventListener('click', (e) => { e.stopPropagation(); closeVotePhoto(); });
+  return wrap;
+}
+function openVotePhoto(key) {
+  if (!VOTE_PHOTO[key]) return;
+  if (!votePhotoEl) votePhotoEl = buildVotePhoto();
+  const img = votePhotoEl.querySelector('img');
+  const cap = votePhotoEl.querySelector('div');
+  if (img) img.src = VOTE_PHOTO[key];
+  if (cap) cap.textContent = `${VOTE_LABEL[key]} 머리 사진`;
+  votePhotoEl.style.display = 'flex';
+  if (!votePhotoKey) {
+    votePhotoKey = (e) => { if (e.key === 'Escape') closeVotePhoto(); };
+    document.addEventListener('keydown', votePhotoKey);
+  }
+}
+function closeVotePhoto() {
+  if (votePhotoEl) votePhotoEl.style.display = 'none';
+  if (votePhotoKey) { document.removeEventListener('keydown', votePhotoKey); votePhotoKey = null; }
+}
+
 function paintVoteSheet() {
   if (!voteSheetEl) return;
   const box = voteSheetEl.querySelector('#vote-opts');
@@ -4414,19 +4467,43 @@ function paintVoteSheet() {
     const n = voteCounts[key] || 0;
     const pct = total ? Math.round((n / total) * 100) : 0;
     const picked = voteMine === key;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.style.cssText = 'display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:14px;cursor:pointer;'
+    /* 사진 썸네일을 나란히 두려면 행이 버튼이면 안 된다(버튼 안에 버튼 금지) —
+       관리자 판에서는 행을 div 로 만들고, 일반 URL 은 지금처럼 button 한 덩어리로 둔다. */
+    const withPhoto = !!(IS_ADMIN && VOTE_PHOTO[key]);
+    const row = document.createElement(withPhoto ? 'div' : 'button');
+    if (row.tagName === 'BUTTON') row.type = 'button';
+    else { row.setAttribute('role', 'button'); row.tabIndex = 0; }
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;cursor:pointer;box-sizing:border-box;'
+      + (withPhoto ? 'flex:1 1 auto;min-width:0;' : 'width:100%;')
       + `border:2px solid ${picked ? '#ffd98a' : 'rgba(255,220,170,.25)'};`
       + `background:${picked ? 'rgba(255,217,138,.18)' : 'rgba(255,255,255,.06)'};color:#ffe9c2;font-size:15px;text-align:left;`;
-    btn.innerHTML = `<span style="width:22px;height:22px;border-radius:50%;background:${VOTE_COLOR[key]};border:2px solid #2b1c12;flex:0 0 auto;"></span>`
+    row.innerHTML = `<span style="width:22px;height:22px;border-radius:50%;background:${VOTE_COLOR[key]};border:2px solid #2b1c12;flex:0 0 auto;"></span>`
       + `<b style="flex:0 0 44px;">${VOTE_LABEL[key]}</b>`
       + `<span style="flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;">`
       + `<i style="display:block;height:100%;width:${pct}%;background:${VOTE_COLOR[key]};"></i></span>`
       + `<span style="flex:0 0 auto;font-size:13px;opacity:.9;">${n}표</span>`
       + (picked ? '<span style="flex:0 0 auto;">🌟</span>' : '');
-    btn.addEventListener('click', () => castHairVote(key));
-    box.appendChild(btn);
+    row.addEventListener('click', () => castHairVote(key));
+    if (row.tagName !== 'BUTTON') {
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); castHairVote(key); }
+      });
+    }
+    if (!withPhoto) { box.appendChild(row); continue; }
+    /* 행 오른쪽에 사진 썸네일 — 누르면 투표 대신 큰 사진이 뜬다 */
+    const thumb = document.createElement('button');
+    thumb.type = 'button';
+    thumb.title = `${VOTE_LABEL[key]} 사진 크게 보기`;
+    thumb.setAttribute('aria-label', `${VOTE_LABEL[key]} 사진 크게 보기`);
+    thumb.style.cssText = 'flex:0 0 auto;align-self:center;position:relative;width:36px;height:46px;padding:0;border-radius:9px;overflow:hidden;cursor:zoom-in;border:2px solid rgba(255,220,170,.5);background:#1a1208;';
+    thumb.innerHTML = `<img src="${VOTE_PHOTO[key]}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;">`
+      + '<span style="position:absolute;right:1px;bottom:1px;font-size:11px;line-height:1;background:rgba(12,8,4,.72);border-radius:5px;padding:1px 2px;">🔍</span>';
+    thumb.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openVotePhoto(key); });
+    const line = document.createElement('div');
+    line.style.cssText = 'display:flex;align-items:stretch;gap:8px;';
+    line.appendChild(row);
+    line.appendChild(thumb);
+    box.appendChild(line);
   }
   const foot = voteSheetEl.querySelector('#vote-foot');
   if (foot) foot.textContent = total ? `지금까지 ${total}명이 투표했어요` : '아직 아무도 투표하지 않았어요 — 첫 스티커를 붙여 보세요!';
@@ -4438,6 +4515,7 @@ function openVoteSheet() {
   loadVotesRemote();
 }
 function closeVoteSheet() {
+  closeVotePhoto();
   if (voteSheetEl) voteSheetEl.style.display = 'none';
 }
 

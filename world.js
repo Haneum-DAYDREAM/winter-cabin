@@ -4177,6 +4177,19 @@ function createSticker(data) {
       { key: 'pink', label: '핑크', color: '#ff8fc0' },
     ];
 
+    /* [관리자 전용] 인기순 대표 사진 5종 — ?admin=seung 으로 들어왔을 때만 판에 붙는다.
+       일반 URL에서는 SHOW_PHOTOS 가 false 라 판 그림·스티커 배치가 예전과 완전히 같다. */
+    const SHOW_PHOTOS = !!opts.admin;
+    const VOTE_PHOTOS = {
+      blonde: './assets/top_02.jpg',
+      silver: './assets/top_10.jpg',
+      brown: './assets/top_16.jpg',
+      black: './assets/top_12.jpg',
+      pink: './assets/top_19.jpg',
+    };
+    const votePhotoImgs = {};
+    let voteLastCounts = {};
+
     const BOARD_W = 11.8, BOARD_H = 5.8, BOARD_CY = 4.35;
     const postMat = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.95 });
     // 기둥은 판 너비 바깥 양옆에 세운다 — 앞면 글씨(갈발·핑크 쪽)를 하나도 가리지 않게
@@ -4208,6 +4221,7 @@ function createSticker(data) {
     texV.anisotropy = 4;
     function drawBoard(counts) {
       const c = ctx2d;
+      voteLastCounts = counts || {};
       c.fillStyle = '#6c4526'; c.fillRect(0, 0, 2048, 1024);
       for (let i = 0; i < 70; i++) {
         c.strokeStyle = `rgba(0,0,0,${0.03 + (i % 5) * 0.012})`;
@@ -4248,9 +4262,62 @@ function createSticker(data) {
         c.fillStyle = '#ffd98a';
         c.fillText(`${n}표`, cx, 392);
       });
+      /* 각 칸 하단의 대표 사진 카드 (관리자 전용) */
+      if (SHOW_PHOTOS) drawPhotoCards(c, x0, colW);
       texV.needsUpdate = true;
     }
+
+    /* [관리자 전용] 칸 바닥(968px)에 붙는 3:4 폴라로이드 카드.
+       위쪽 글씨(112·186·306·392)와 스티커 영역(약 459~702px)을 건드리지 않는 자리다. */
+    function drawPhotoCards(c, x0, colW) {
+      const CARD_W = 204, CARD_H = 266, CARD_BOTTOM = 968;
+      VOTE_OPTS.forEach((op, i) => {
+        const cx = x0 + colW * (i + 0.5);
+        const x = cx - CARD_W / 2, y = CARD_BOTTOM - CARD_H;
+        c.save();
+        c.shadowColor = 'rgba(0,0,0,0.42)';
+        c.shadowBlur = 16; c.shadowOffsetY = 7;
+        c.fillStyle = '#f6ecda';
+        voteRoundRect(c, x, y, CARD_W, CARD_H, 12);
+        c.fill();
+        c.restore();
+        const ix = x + 9, iy = y + 9, iw = CARD_W - 18, ih = CARD_H - 18;
+        const img = votePhotoImgs[op.key];
+        c.save();
+        voteRoundRect(c, ix, iy, iw, ih, 7);
+        c.clip();
+        if (img && img.complete && img.naturalWidth > 0) {
+          const s = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
+          const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+          c.drawImage(img, ix + (iw - dw) / 2, iy + (ih - dh) / 2, dw, dh);
+        } else {
+          /* 아직 도착하지 않은 사진 자리 — 빈 카드로 두고 도착하면 다시 그린다 */
+          c.fillStyle = '#e7d9c2';
+          c.fillRect(ix, iy, iw, ih);
+        }
+        c.restore();
+      });
+    }
+    function voteRoundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
     drawBoard({});
+    /* 사진은 비동기로 도착한다 — 도착하는 대로 판을 다시 그린다 */
+    if (SHOW_PHOTOS) {
+      VOTE_OPTS.forEach((op) => {
+        const img = new Image();
+        img.onload = () => { try { drawBoard(voteLastCounts); } catch (e) {} };
+        img.onerror = () => {};
+        img.src = VOTE_PHOTOS[op.key];
+        votePhotoImgs[op.key] = img;
+      });
+    }
 
     const face = new THREE.Mesh(
       new THREE.PlaneGeometry(BOARD_W, BOARD_H),
@@ -4294,7 +4361,9 @@ function createSticker(data) {
       while (stickerLayer.children.length) stickerLayer.remove(stickerLayer.children[0]);
       VOTE_OPTS.forEach((op, i) => {
         if (!stickerMats[op.key]) stickerMats[op.key] = new THREE.MeshBasicMaterial({ map: stickerTex(op.color), transparent: true });
-        const n = Math.min(counts && counts[op.key] ? counts[op.key] : 0, COLS * ROWS);
+        /* 사진 카드가 붙는 관리자 판에서는 스티커를 5줄까지만 — 카드 위에서 멈춘다 */
+        const maxRows = SHOW_PHOTOS ? 5 : ROWS;
+        const n = Math.min(counts && counts[op.key] ? counts[op.key] : 0, COLS * maxRows);
         const cx = colCenterX(i);
         for (let k = 0; k < n; k++) {
           const cc = k % COLS, rr = Math.floor(k / COLS);
