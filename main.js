@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208kw';
+} from './world.js?v=20261208kx';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208kv';
+} from './characters.js?v=20261208kx';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -161,6 +161,7 @@ function sendChatMsg() {
   lastChatAt = now;
   showBubble(deer.root, msg, 4.2);
   broadcast('chat', { nick: myNick, msg, style: myStyleState });
+  pushChatRemote(myNick, msg);   // 관리자 로그용 — 서버 저장 실패는 채팅에 영향 없음
   chatInput.value = '';
   chatInput.blur();
 }
@@ -2640,6 +2641,34 @@ function pushSnowRemote(kind, e) {
     }).then((res) => {
       if (res.ok) { snowRemoteOK = true; return; }
       if (res.status === 404) snowRemoteOK = false;   // 테이블이 아직 없음 — 조용히 기기 저장으로
+    }).catch(() => {});
+  } catch (err) { /* 네트워크 오류는 그냥 넘긴다 */ }
+}
+
+/* 채팅 한 줄을 서버(winter_snow_creations)에 kind='chat' 으로 남긴다 — 관리자 로그 조회용.
+   테이블의 scarf 는 integer 라 글자를 담을 수 없어서, 글자 칸인 nickname 에 닉네임,
+   species 에 채팅 내용을 담는다(눈사람·방·투표 행은 kind·id 로 구분되므로 이 행과 섞이지 않는다).
+   실패해도 화면에는 아무 일도 일어나지 않도록 조용히 넘긴다. */
+function pushChatRemote(nick, text) {
+  const msg = String(text || '').slice(0, 40);
+  if (!msg) return;
+  const row = {
+    id: 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    kind: 'chat',
+    x: 0,
+    z: 0,
+    rot: 0,
+    scarf: 0,
+    nickname: String(nick || '').slice(0, 12),
+    species: msg,
+    owner_id: myOwnerId,
+  };
+  try {
+    fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST',
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+      body: JSON.stringify(row),
+      keepalive: true,
     }).catch(() => {});
   } catch (err) { /* 네트워크 오류는 그냥 넘긴다 */ }
 }
