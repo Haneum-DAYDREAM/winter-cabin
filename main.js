@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ll';
+} from './world.js?v=20261208lm';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ll';
+} from './characters.js?v=20261208lm';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -3359,14 +3359,15 @@ function ensureProfileUi() {
   border-radius:999px; padding:4px 9px; box-shadow:0 0 12px rgba(255,200,80,.45); }
 .pf-sec { font-size:11px; font-weight:800; color:#88b6d6; letter-spacing:.06em; margin:14px 0 6px; }
 #pf-stats { display:flex; flex-direction:column; gap:6px; }
-.pf-row { display:flex; align-items:center; gap:9px; padding:8px 11px; border-radius:12px;
+.pf-row { display:flex; align-items:center; gap:9px; padding:6px 11px; border-radius:12px;
   background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.07); }
 .pf-row .pf-em { font-size:17px; width:22px; text-align:center; }
 .pf-row .pf-lb { font-size:12.5px; font-weight:700; }
 .pf-row .pf-sb { font-size:10.5px; color:#9dc2df; margin-top:1px; }
 .pf-row .pf-num { margin-left:auto; font-size:16px; font-weight:900; color:#ffd782; }
 .pf-row .pf-num small { font-size:10px; color:#9dc2df; font-weight:600; margin-left:2px; }
-#pf-card .who-members, #pf-card .who-members-title, #pf-card .who-card .sheet-head { display:none !important; }
+#pf-card .who-members, #pf-card .who-members-title, #pf-card .who-card .sheet-head, #pf-card .who-card .who-note { display:none !important; }
+#pf-card .who-card .who-nick-row { margin-top:8px !important; }
 #pf-note { margin-top:12px; font-size:10.5px; color:#7fa3bf; text-align:center; line-height:1.5; }
 `;
     document.head.appendChild(st);
@@ -3440,6 +3441,7 @@ function openProfile() {
   ensureProfileUi();
   if (!pfModal) return;
   profileOpen = true;
+  if (whoNick) whoNick.value = myNick;
   if (typeof paintWho === 'function') paintWho();
   paintProfile();
   pfModal.style.display = 'flex';
@@ -8126,7 +8128,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208ll', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208lm', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
