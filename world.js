@@ -4641,9 +4641,11 @@ function createSticker(data) {
     world.colliders.push({ type: 'box', x: VX, z: VZ, hw: BOARD_W / 2 + 0.7, hd: 0.45, rot: yaw });
   }
 
-  /* ---------------------------------- [관리자 전용] @official_haneum 틱톡 전광판 (-16, 20) */
-  if (opts.admin && Array.isArray(opts.tiktok) && opts.tiktok.length) {
-    const TK_LIST = opts.tiktok;
+  /* ---------------------------------- [관리자 전용] 장한음 유튜브 전광판 (-2, 44)
+     opts.billboard(유튜브 8개) 또는 예전 이름 opts.tiktok 을 받는다. */
+  const BILLBOARD_LIST = opts.billboard || opts.tiktok;
+  if (opts.admin && Array.isArray(BILLBOARD_LIST) && BILLBOARD_LIST.length) {
+    const TK_LIST = BILLBOARD_LIST;
     const TX = -2, TZ = 44;   // 투표판(18,45) 옆 · 모닥불(10,35) 뒤쪽 평지
     const ty = groundHeight(TX, TZ);
     const tkGrp = new THREE.Group();
@@ -4697,7 +4699,7 @@ function createSticker(data) {
       c.strokeStyle = 'rgba(52,132,220,.42)'; c.lineWidth = 2;
       c.strokeRect(32, 32, SW - 64, SH - 64);
 
-      /* 헤더 — 계정 · LIVE · TIKTOK */
+      /* 헤더 — 계정 · LIVE · YOUTUBE */
       c.textBaseline = 'middle';
       c.textAlign = 'left';
       c.fillStyle = '#7fe3ff';
@@ -4705,23 +4707,23 @@ function createSticker(data) {
       c.fillText('@official_haneum', 62, 94);
       const handleW = c.measureText('@official_haneum').width;
       c.font = `700 30px ${FONT}`;
-      c.fillStyle = '#ff4d5e';
+      c.fillStyle = '#ff2f4a';
       roundRect(c, 62 + handleW + 22, 70, 96, 46, 23);
       c.fill();
       c.fillStyle = '#fff';
       c.fillText('LIVE', 62 + handleW + 46, 94);
       c.textAlign = 'right';
-      c.fillStyle = '#ffe066';
+      c.fillStyle = '#ff5a6e';
       c.font = `700 46px ${FONT}`;
-      c.fillText('TIKTOK ♪', SW - 64, 94);
+      c.fillText('YOUTUBE ▶', SW - 64, 94);
       c.fillStyle = 'rgba(96,214,255,.38)';
       c.fillRect(62, 140, SW - 124, 3);
 
       /* 꼬리말 */
       c.textAlign = 'center';
       c.fillStyle = '#9fd8ff';
-      fitFont(c, `최신 영상 ${TK_LIST.length}개 · 전광판을 눌러 바로 재생 ♪`, SW - 200, 400, 34);
-      c.fillText(`최신 영상 ${TK_LIST.length}개 · 전광판을 눌러 바로 재생 ♪`, SW / 2, SH - 46);
+      fitFont(c, `최신 영상 ${TK_LIST.length}개 · 원하는 칸을 눌러 같이 보기 ▶`, SW - 200, 400, 34);
+      c.fillText(`최신 영상 ${TK_LIST.length}개 · 원하는 칸을 눌러 같이 보기 ▶`, SW / 2, SH - 46);
 
       /* LED 점 격자 */
       c.fillStyle = 'rgba(140,225,255,.10)';
@@ -4778,6 +4780,19 @@ function createSticker(data) {
         c.font = `700 40px ${FONT}`;
         c.fillText(String(i + 1).padStart(2, '0'), cx + 18, cy + 14);
 
+        /* 유튜브 아이콘 — 오른쪽 위 빨간 배지 */
+        const bw = 76, bh = 52, bx = cx + tileW - bw - 16, by = cy + 16;
+        roundRect(c, bx, by, bw, bh, 14);
+        c.fillStyle = on ? '#ff1130' : '#e51b35';
+        c.fill();
+        c.beginPath();
+        c.moveTo(bx + bw / 2 - 7, by + bh / 2 - 12);
+        c.lineTo(bx + bw / 2 + 17, by + bh / 2);
+        c.lineTo(bx + bw / 2 - 7, by + bh / 2 + 12);
+        c.closePath();
+        c.fillStyle = '#fff';
+        c.fill();
+
         /* 재생 버튼 */
         const pcx = cx + tileW / 2, pcy = cy + tileH * 0.44;
         c.beginPath(); c.arc(pcx, pcy, on ? 42 : 33, 0, Math.PI * 2);
@@ -4798,10 +4813,10 @@ function createSticker(data) {
         c.fillText(String(v.title || ''), cx + 18, cy + tileH - 22);
 
         if (on) {
-          c.textAlign = 'right'; c.textBaseline = 'top';
+          c.textAlign = 'left'; c.textBaseline = 'top';
           c.font = `700 26px ${FONT}`;
           c.fillStyle = '#ffe066';
-          c.fillText('▶ NOW', cx + tileW - 16, cy + 22);
+          c.fillText('● NOW', cx + 82, cy + 24);
         }
       });
       scrTex.needsUpdate = true;
@@ -4883,7 +4898,7 @@ function createSticker(data) {
     snowTop.position.set(0, SCREEN_CY + (SCREEN_H + 0.9) / 2 + 0.05, 0.0);
     tkGrp.add(snowTop);
 
-    /* --------- 상단 노란 간판 HANEUM TIKTOK ON AIR */
+    /* --------- 상단 노란 간판 HANEUM YOUTUBE ON AIR */
     const signCv = makeCanvas(1280, 220);
     const gctx = signCv.getContext('2d');
     function drawSign() {
@@ -4899,8 +4914,8 @@ function createSticker(data) {
       c.fillStyle = '#ffe066';
       c.shadowColor = 'rgba(255,208,56,.9)';
       c.shadowBlur = 30;
-      fitFont(c, 'HANEUM TIKTOK ON AIR', 1100, 700, 100, 40);
-      c.fillText('HANEUM TIKTOK ON AIR', 640, 112);
+      fitFont(c, 'HANEUM YOUTUBE ON AIR', 1100, 700, 100, 40);
+      c.fillText('HANEUM YOUTUBE ON AIR', 640, 112);
       c.shadowBlur = 0;
     }
     drawSign();
@@ -4930,12 +4945,46 @@ function createSticker(data) {
       yaw: tkYaw,
       playlist: TK_LIST,
       active: 0,
+      pinActive: false,      // 누군가 고른 영상이 있으면 타일 자동 넘김이 멈춘다
       _swap: 0,
       screenTex: scrTex,
+      screenMesh: screen,    // main.js가 클릭한 지점(UV)으로 타일을 찾을 때 쓴다
       drawScreen,
       ledMat,
       glowMat,
       bulbMat,
+    };
+
+    /* --------- 타일 → UV 매핑
+       화면 텍스처는 1536×864 캔버스를 그대로 덮으므로 캔버스 픽셀 rect를 UV로 바꾼다.
+       three.js 텍스처는 캔버스 위쪽이 v=1 이라 v = 1 - y/SH. */
+    const tileRects = [];
+    for (let i = 0; i < TILE_N; i++) {
+      const left = padX + (i % COLS) * (tileW + gap);
+      const top = gridTop + Math.floor(i / COLS) * (tileH + gap);
+      tileRects.push({
+        i, left, top, right: left + tileW, bottom: top + tileH,
+        u0: left / SW, u1: (left + tileW) / SW,
+        v0: 1 - (top + tileH) / SH, v1: 1 - top / SH,
+      });
+    }
+    tkRef.tileRects = tileRects;
+    tkRef.tileAtUV = (u, v) => {
+      if (typeof u !== 'number' || typeof v !== 'number' || !isFinite(u) || !isFinite(v)) return -1;
+      for (const r of tileRects) {
+        if (u >= r.u0 && u <= r.u1 && v >= r.v0 && v <= r.v1) return r.i;
+      }
+      return -1;
+    };
+    /* 그 타일 한가운데의 월드 좌표 — 검증·테스트에서 화면 좌표를 계산할 때 */
+    tkRef.tileCenterWorld = (i) => {
+      const r = tileRects[i];
+      if (!r) return null;
+      const lx = (r.left + r.right) / 2 / SW * SCREEN_W - SCREEN_W / 2;
+      const ly = SCREEN_CY + SCREEN_H / 2 - ((r.top + r.bottom) / 2 / SH) * SCREEN_H;
+      const p = new THREE.Vector3(lx, ly, 0.235);
+      tkGrp.localToWorld(p);
+      return p;
     };
     world.tiktokBoard = tkRef;
     world.colliders.push({ type: 'box', x: TX, z: TZ, hw: SCREEN_W / 2 + 0.85, hd: 0.55, rot: tkYaw });
@@ -4962,7 +5011,7 @@ function createSticker(data) {
       if (tb.glowMat) tb.glowMat.opacity = 0.22 + 0.07 * Math.sin(t * 2.2);
       if (tb.bulbMat) tb.bulbMat.color.setHex(Math.sin(t * 3.4) > -0.3 ? 0xff4d5e : 0x4a1a24);
       tb._swap += dt;
-      if (tb._swap > 2.4) {
+      if (!tb.pinActive && tb._swap > 2.4) {
         tb._swap = 0;
         const n = Math.min(8, tb.playlist.length) || 1;
         tb.active = (tb.active + 1) % n;
