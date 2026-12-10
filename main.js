@@ -47,20 +47,24 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208mg';
+} from './world.js?v=20261208mh';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208mg';
+} from './characters.js?v=20261208mh';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
    · 01 WANNA Official MV — 1280×720 · 3분 13초 · 24.1MB (장한음 JANGHANEUM)
    · 02 i&i 최초 공개 무대 — 쇼! 챔피언 · 1280×720 · 3분 00초 · 23.5MB
    · 03 내일에서 기다릴게 풀직캠 — 계급 결정전(BOYS PLANET) · 1280×720 · 1분 26초 · 18.1MB
-   · 04 WANNA · 뮤직뱅크 — KBS 뮤직뱅크 무대 · 1280×720 · 3분 00초 · 23.5MB
-   · 05 WANNA · 쇼! 음악중심 — MBC 260404 방송 · 1280×720 · 3분 04초 · 24.0MB
+   · 04 WANNA · 뮤직뱅크 — KBS 뮤직뱅크 무대 · 1280×720 · 3분 00초 · 43.9MB (2026-12-11 고화질 1.8Mbps)
+   · 05 WANNA · 쇼! 음악중심 — MBC 260404 방송 · 1280×720 · 3분 04초 · 44.7MB (2026-12-11 고화질 1.8Mbps)
+   · 06 친구에게 떨릴 수는 없는 거잖아 · 뮤직뱅크 — KBS 260717 방송 · 1280×720 · 3분 41초 · 44.2MB
+   · 07 Florist · 엠카운트다운 — Mnet 240328 방송 · 1280×720 · 3분 00초 · 43.7MB
+   · 08 Little Star · Cover — 원곡 스탠딩 에그 · 1280×720 · 3분 28초 · 43.9MB
+   · 09 Omnibus · 쇼! 음악중심 — MBC 251213 방송 · 1280×720 · 3분 40초 · 44.0MB
    채널을 더하려면 여기에 한 줄만 추가하면 전광판 ◀ ▶ · 목록이 자동으로 따라온다.
    (전광판은 2026-12-10 부터 본섭 전체 공개 — TV_PUBLIC 스위치) */
 const TV_CHANNELS = [
@@ -89,15 +93,43 @@ const TV_CHANNELS = [
     n: 4,
     title: 'WANNA · 뮤직뱅크',
     sub: 'KBS 뮤직뱅크 무대 · 3:00',
-    src: 'assets/tv_ch04.mp4',
+    src: 'assets/tv_ch04.mp4?v=20261208mh',   // 고화질로 갈아 끼운 파일 — 캐시에 옛 저화질이 남지 않게 버전을 붙인다
     poster: 'assets/tv_ch04_poster.jpg',
   },
   {
     n: 5,
     title: 'WANNA · 쇼! 음악중심',
     sub: 'MBC 쇼! 음악중심 260404 방송 · 3:04',
-    src: 'assets/tv_ch05.mp4',
+    src: 'assets/tv_ch05.mp4?v=20261208mh',
     poster: 'assets/tv_ch05_poster.jpg',
+  },
+  {
+    n: 6,
+    title: '친구에게 떨릴 수는 없는 거잖아 · 뮤직뱅크',
+    sub: 'KBS 뮤직뱅크 260717 방송 · 3:41',
+    src: 'assets/tv_ch06.mp4?v=20261208mh',
+    poster: 'assets/tv_ch06_poster.jpg',
+  },
+  {
+    n: 7,
+    title: 'Florist · 엠카운트다운',
+    sub: 'Mnet 엠카운트다운 240328 방송 · 3:00',
+    src: 'assets/tv_ch07.mp4?v=20261208mh',
+    poster: 'assets/tv_ch07_poster.jpg',
+  },
+  {
+    n: 8,
+    title: 'Little Star · Cover',
+    sub: '원곡: 스탠딩 에그 · 공식 커버 · 3:28',
+    src: 'assets/tv_ch08.mp4?v=20261208mh',
+    poster: 'assets/tv_ch08_poster.jpg',
+  },
+  {
+    n: 9,
+    title: 'Omnibus · 쇼! 음악중심',
+    sub: 'MBC 쇼! 음악중심 251213 방송 · 3:40',
+    src: 'assets/tv_ch09.mp4?v=20261208mh',
+    poster: 'assets/tv_ch09_poster.jpg',
   },
 ];
 
@@ -965,7 +997,8 @@ const SNOWMAN_CAP = 5;
 const DUCK_CAP = 5;
 /* 황금 버프(21분) 동안에는 눈사람을 1개까지만 — 지우면 다시 1개 만들 수 있다.
    눈오리는 따로 세지 않고 기존 눈오리 최대 5마리 규칙만 따른다(버프 중에 만드는 눈오리는 모두 황금). */
-const GOLD_SNOWMAN_MAX = 1;
+const GOLD_SNOWMAN_MAX = 1;   // 한 판(정각 라운드) 안에서 1개 — 판이 바뀌면 또 1개 (2026-12-11 윤승 님 지시)
+const LS_GOLD_ROUND_USED = 'wc_gold_snow_rounds_v1';   // { [giftRoundKey]: 만든 시각 } — 최근 8판만 보관
 const isGoldSpecies = (sp) => /_gold$/.test(String(sp || ''));
 function trimSnowmen() {
   const live = (world.snowmen || []).filter((s) => s.melting == null && s.mine);
@@ -2096,13 +2129,13 @@ function buildMySnowman() {
   }
   const hadMaxSnowmen = (world.snowmen || []).filter((s) => s.melting == null && s.mine).length >= SNOWMAN_CAP;
   const goldBuff = isGoldBuff();
-  /* 황금 버프 중에는 눈사람을 1개까지만 — 일반 눈사람도 더 만들 수 없고, 지우면 다시 1개 */
-  if (goldBuff) {
-    const goldOwned = (world.snowmen || []).filter((s) => s.melting == null && s.mine && s.gold).length;
-    if (goldOwned >= GOLD_SNOWMAN_MAX) {
-      toast('✨ 황금 버프 중에는 눈사람을 1개까지만 만들 수 있어요! 내 황금 눈사람을 지우면 다시 만들 수 있어요', 3000);
-      return;
-    }
+  /* 황금 눈사람은 '이번 판(라운드)'당 1개 — 예전엔 광장에 내 황금 눈사람이 있으면 막았는데,
+     이제는 몇 시간 뒤 새 정각 판에서 또 당첨되면 이전 황금 눈사람이 아직 남아 있어도 하나 더 만들 수 있다.
+     (전체 눈사람 5개 상한은 makePlayerSnowman · trimSnowmen 이 그대로 지킨다) */
+  const goldRound = goldBuff ? goldBuffRoundKey() : '';
+  if (goldBuff && goldRoundUsed(goldRound)) {
+    toast('✨ 황금 눈사람은 한 판에 1개까지! 다음 정각 판에서 또 당첨되면 하나 더 만들 수 있어요', 3600);
+    return;
   }
   const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
   const x = player.pos.x + fx * 2.1;
@@ -2115,6 +2148,7 @@ function buildMySnowman() {
   const speciesOut = goldBuff ? myStyleState.species + '_gold' : myStyleState.species;
   const rec = makePlayerSnowman(x, z, rot, scarf, myNick, true, speciesOut, { gold: goldBuff });
   if (rec) {
+    if (goldBuff) { rec.goldRound = goldRound; markGoldRoundUsed(goldRound); }   // 이번 판 황금 눈사람 몫 사용
     bumpProfile('snowmen');
     if (goldBuff) bumpProfile('goldSnowmen');
     const entry = rememberSnowman(rec, { x, z, rot, scarf, nick: myNick, species: speciesOut });
@@ -3092,6 +3126,36 @@ function loadGoldUntil() {
 
 function isGoldBuff() {
   return GIFT_EVENT && Date.now() < gift.goldUntil;
+}
+
+/* ---------------------------------------------- 황금 눈사람 '한 판 1개' (2026-12-11)
+   판 = 황금 버프가 시작된 정각 라운드(giftRoundKey). 버프는 21분이라 보통 한 판 안에서 끝나고,
+   몇 시간 뒤 새 정각 판에서 또 당첨되면 goldUntil 이 새로 잡혀 판 키가 바뀐다 → 그 판 몫으로 하나 더. */
+function goldBuffRoundKey() {
+  if (!isGoldBuff()) return '';
+  return giftRoundKey(Math.max(0, gift.goldUntil - GIFT_GOLD_MS));
+}
+function goldRoundUsedRounds() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_GOLD_ROUND_USED) || '{}');
+    return (raw && typeof raw === 'object') ? raw : {};
+  } catch (e) { return {}; }
+}
+function goldRoundUsed(roundKey) {
+  if (!roundKey) return false;
+  if (goldRoundUsedRounds()[roundKey]) return true;          // 이 기기에서 이번 판 몫을 이미 씀
+  /* 같은 판에 만든 황금 눈사람이 아직 광장에 서 있어도 그 판은 이미 쓴 것으로 본다 */
+  return (world.snowmen || []).some((s) => s && s.melting == null && s.mine && s.gold && s.goldRound === roundKey);
+}
+function markGoldRoundUsed(roundKey) {
+  if (!roundKey) return;
+  try {
+    const map = goldRoundUsedRounds();
+    map[roundKey] = Date.now();
+    const kept = {};
+    Object.keys(map).sort().slice(-8).forEach((k) => { kept[k] = map[k]; });   // 최근 8판만
+    localStorage.setItem(LS_GOLD_ROUND_USED, JSON.stringify(kept));
+  } catch (e) {}
 }
 
 /* 황금 버프(21분) 동안 눈덩이 버튼 자체도 금빛 — 버프가 끝나면 원래 하늘색으로 돌아온다 */
@@ -4579,6 +4643,31 @@ onlinePill.addEventListener('click', () => { openBuddies(); });
 ornPill.addEventListener('click', () => openList('all'));
 btnTree.addEventListener('click', (e) => { e.stopPropagation(); const nearG = world.giantSnowman && Math.hypot(player.pos.x - world.giantSnowman.pos.x, player.pos.z - world.giantSnowman.pos.z) < 6.8; openDeco(nearG ? 'snowman' : 'tree'); });
 
+/* 상단 바 🎄 트리로 — 트리 앞으로 날아간다 (2026-12-11)
+   트리 꾸미기 버튼은 이제 트리 울타리 근처에서만 보이므로, 멀리 있어도 한 번에 돌아와
+   버튼을 띄울 수 있는 길을 남겨 둔다. */
+function jumpToTreeFront() {
+  if (state.intro) return;
+  if (state.riding) { toast('🛷 썰매에서 내린 뒤에 움직일 수 있어요', 1800); return; }
+  if (state.inCabin) { toast('🚪 오두막 밖으로 나간 뒤에 이동할 수 있어요', 1800); return; }
+  if (state.outSofa != null || state.outSeat != null) standUpOutside();
+  const tx = 0, tz = 2.6;                       // 트리(0,-4) 정면 · 울타리 안쪽
+  player.pos.set(tx, groundHeight(tx, tz), tz);
+  player.baseY = groundHeight(tx, tz);
+  player.yaw = Math.PI;                         // 트리를 바라보게
+  deer.root.position.copy(player.pos);
+  deer.root.rotation.y = player.yaw;
+  view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
+  view.yaw = 0;
+  view.pitch = 0.16;
+  snapCamera();
+  updateContextUI();
+  broadcastPos();
+  toast('🎄 트리 앞으로 왔어요', 1400);
+}
+const btnTreeJump = $('btn-tree-jump');
+btnTreeJump?.addEventListener('click', (e) => { e.stopPropagation(); jumpToTreeFront(); });
+
 function closeTopSheet() {
   if (memoPop.classList.contains('open')) { closeMemo(); return; }
   if (decoSheet.classList.contains('open')) { closeDeco(); return; }
@@ -5632,6 +5721,9 @@ let tvLatest = null;             // 서버에서 읽은 마지막 선택 { idx, 
 let tvSheetOpen = false;         // 채널 목록 창이 떠 있는지
 let tvBooted = false;            // 입장 직후 첫 채널을 올렸는지
 let tkModalEl = null, tkListEl = null, tkNowEl = null, tkSoundEl = null, tkRowsBuilt = false;
+let tkSeekEl = null, tkTimeEl = null;      // 📺 전광판 보기 창 안 재생바 (2026-12-11)
+let tkSeeking = false;                    // 사용자가 시크바를 드래그하는 중인지 (그동안은 시간을 덮어쓰지 않는다)
+let tkSeekRaf = 0;
 
 const tvPad = (i) => String((Number(i) || 0) + 1).padStart(2, '0');
 function tvChannel(i) { return TV_CHANNELS[i] || null; }
@@ -5915,6 +6007,65 @@ function tvPaintSheet() {
   });
 }
 
+/* ---------------------------------------------- 재생바(시크바) — 📺 전광판 보기 창 안
+   · 열려 있는 동안 requestAnimationFrame 으로 지금 재생 위치를 부드럽게 따라간다
+   · 드래그/터치 중에는 덮어쓰지 않고, 놓는 순간(currentTime 이동)에 tv_sync 로 광장 전체를 맞춘다 */
+function tvFmtTime(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const m = Math.floor(s / 60);
+  return `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function tvPaintSeek() {
+  if (!tkSeekEl || !tkTimeEl) return;
+  const el = tvCurEl();
+  const dur = (el && isFinite(el.duration) && el.duration > 0) ? el.duration : 0;
+  const cur = el ? Math.max(0, Math.min(Number(el.currentTime) || 0, dur || 0)) : 0;
+  if (tkSeeking) return;                    // 사용자가 잡고 있는 동안은 시간 표시를 방해하지 않는다
+  const frac = dur > 0 ? cur / dur : 0;
+  const v = String(Math.round(frac * 1000));
+  if (tkSeekEl.value !== v) tkSeekEl.value = v;
+  tkSeekEl.style.setProperty('--p', (frac * 100).toFixed(2) + '%');
+  if (tkSeekEl.disabled !== !(dur > 0)) tkSeekEl.disabled = !(dur > 0);
+  const txt = `${tvFmtTime(cur)} / ${dur > 0 ? tvFmtTime(dur) : '--:--'}`;
+  if (tkTimeEl.textContent !== txt) tkTimeEl.textContent = txt;
+}
+
+function tvSeekStart() { tkSeekRaf && cancelAnimationFrame(tkSeekRaf); tkSeekRaf = 0; }
+function tvSeekStep() {
+  if (!tvSheetOpen) { tkSeekRaf = 0; return; }
+  tvPaintSeek();
+  tkSeekRaf = requestAnimationFrame(tvSeekStep);
+}
+function tvSeekLoop() {
+  tvSeekStart();
+  if (!tvSheetOpen) return;
+  tkSeekRaf = requestAnimationFrame(tvSeekStep);
+}
+
+/* 시크바로 고른 지점으로 실제 영상을 옮기고, 시작 시각을 역산해 광장 전체(tv_sync)를 같이 맞춘다 */
+function tvSeekTo(sec) {
+  const el = tvCurEl();
+  if (!el || tv.idx == null) return false;
+  const dur = tvDuration();
+  if (!(dur > 0)) return false;
+  const t = Math.max(0, Math.min(Number(sec) || 0, dur - 0.15));
+  try { el.currentTime = t; } catch (err) {}
+  /* 흔들림 보정(tvDriftTick)이 같은 장면을 기준으로 삼도록 시작 시각도 같이 옮긴다 */
+  tv.startedAt = Date.now() - t * 1000;
+  tvLatest = { idx: tv.idx, startedAt: tv.startedAt };
+  if (tv.paused) {
+    broadcast('tv_sync', { videoIdx: tv.idx, startedAt: tv.startedAt, paused: true, at: t, nick: myNick });
+  } else {
+    if (el.paused) tvPlayEl();
+    broadcast('tv_sync', { videoIdx: tv.idx, startedAt: tv.startedAt, paused: false, nick: myNick });
+  }
+  pushTvSyncRemote(tv.idx, tv.startedAt);
+  tkSeeking = false;
+  tvPaintSeek();
+  return true;
+}
+
 /* 4초마다 '지금쯤 이 장면이어야 한다'와 비교해 크게 벌어지면 다시 맞춘다 */
 function tvDriftStart() {
   clearInterval(tv.driftTimer);
@@ -5942,6 +6093,34 @@ function buildTvSheet() {
   tkListEl = document.getElementById('tk-list');
   tkNowEl = document.getElementById('tk-now');
   tkSoundEl = document.getElementById('tk-sound');
+  tkSeekEl = document.getElementById('tk-seek');
+  tkTimeEl = document.getElementById('tk-time');
+  if (tkSeekEl && !tkSeekEl._bound) {
+    tkSeekEl._bound = true;
+    /* 드래그하는 동안에는 내가 고른 위치를 그대로 보여 준다 */
+    tkSeekEl.addEventListener('input', () => {
+      tkSeeking = true;
+      const dur = tvDuration();
+      const frac = Math.min(1, Math.max(0, (Number(tkSeekEl.value) || 0) / 1000));
+      tkSeekEl.style.setProperty('--p', (frac * 100).toFixed(2) + '%');
+      if (tkTimeEl) tkTimeEl.textContent = `${tvFmtTime(frac * dur)} / ${dur > 0 ? tvFmtTime(dur) : '--:--'}`;
+    });
+    /* 놓은 순간(change · 포인터 해제)에 한 번만 이동 — 여러 이벤트가 겹쳐도 tkSeeking 검사로 한 번만 돈다 */
+    const endSeek = () => {
+      if (!tkSeeking) return;
+      const dur = tvDuration();
+      const frac = Math.min(1, Math.max(0, (Number(tkSeekEl.value) || 0) / 1000));
+      if (!(dur > 0)) { tkSeeking = false; return; }
+      tvSeekTo(frac * dur);
+    };
+    tkSeekEl.addEventListener('change', endSeek);
+    tkSeekEl.addEventListener('pointerup', endSeek);
+    tkSeekEl.addEventListener('pointercancel', endSeek);
+    tkSeekEl.addEventListener('touchend', endSeek);
+    tkSeekEl.addEventListener('keyup', endSeek);
+    /* 시크바에서 시작한 터치가 전광판 화면 탭·모달 닫기로 새지 않게 */
+    ['pointerdown', 'touchstart', 'click'].forEach((ev) => tkSeekEl.addEventListener(ev, (e) => e.stopPropagation()));
+  }
   document.getElementById('tk-close')?.addEventListener('click', (e) => { e.stopPropagation(); closeTvSheet(); });
   tkSoundEl?.addEventListener('click', (e) => { e.stopPropagation(); tvSetSound(tv.muted); });
   tkModalEl.addEventListener('click', (e) => { if (e.target === tkModalEl) closeTvSheet(); });
@@ -6002,9 +6181,13 @@ function openTvSheet() {
   tvPaintNow();
   tvPaintSheet();
   tvPaintSound();
+  tvPaintSeek();
+  tvSeekLoop();          // 창이 열려 있는 동안 재생 위치를 부드럽게 따라간다
 }
 function closeTvSheet() {
   tvSheetOpen = false;
+  tvSeeking = false;
+  tvSeekStart();         // 재생바 갱신 루프 정지
   if (tkModalEl) tkModalEl.style.display = 'none';
   updateContextUI();
 }
@@ -6281,6 +6464,16 @@ function updateContextUI() {
   const nearMusic = dist2(player.pos, world.gramophone.pos) < 3.4;
   const free = !state.riding && !roast.active;
   const nearGiant = world.giantSnowman && Math.hypot(player.pos.x - world.giantSnowman.pos.x, player.pos.z - world.giantSnowman.pos.z) < 6.8;
+  /* 🎄 트리 꾸미기 버튼은 트리 울타리 근처에서만 — 평소엔 숨겨 화면 버튼을 덜어 낸다 (2026-12-11)
+     광장 울타리는 트리 중심에서 반지름 13.5m, 바깥에서 걸어와도 여유 있게 눌리도록 15m 까지 보여 준다.
+     멀리 있을 땐 상단 바의 🎄 트리 텔레포트로 트리 앞까지 날아오면 다시 나타난다. */
+  const TREE_DECO_R = 15.0;
+  const nearMainTree = !!world.tree && Math.hypot(player.pos.x - world.tree.pos.x, player.pos.z - world.tree.pos.z) < TREE_DECO_R;
+  const showDecoBtn = !state.intro && (nearMainTree || nearGiant);
+  if (btnTree && btnTree._lastShown !== showDecoBtn) {
+    btnTree._lastShown = showDecoBtn;
+    btnTree.classList.toggle('away', !showDecoBtn);
+  }
   if (btnTree && btnTree._lastGiant !== nearGiant) {
     btnTree._lastGiant = nearGiant;
     const btTxt = btnTree.querySelector('.txt');
@@ -8440,7 +8633,7 @@ window.__WT = {
   standUp: () => standUpOutside(),
   /* 전광판 검증용 — 채널 선택·화살표·현재 동기화 상태 */
   tvSelect, tvJoin, tvSetSound, loadTvSyncRemote, tvNext, tvPrev, tvBoardTap,
-  openTvSheet, closeTvSheet,
+  openTvSheet, closeTvSheet, tvSeekTo,
   tvTileAtUV: (u, v) => (world.tiktokBoard && world.tiktokBoard.tileAtUV ? world.tiktokBoard.tileAtUV(u, v) : -1),
   tvTilePoint() {
     const tb = world.tiktokBoard;
@@ -8468,6 +8661,11 @@ window.__WT = {
     textureReady: !!(tv.idx != null && tv.textures[tv.idx] && tv.textures[tv.idx].image === tvCurEl()),
     boardShowsVideo: !!(world.tiktokBoard && world.tiktokBoard.videoOn),
     open: !!(tkModalEl && tkModalEl.style.display === 'flex'),
+    seekLabel: tkTimeEl ? tkTimeEl.textContent : null,
+    seekValue: tkSeekEl ? Number(tkSeekEl.value) : null,
+    seekDragging: tkSeeking,
+    screenToneMapped: !!(world.tiktokBoard && world.tiktokBoard.screenMesh && world.tiktokBoard.screenMesh.material && world.tiktokBoard.screenMesh.material.toneMapped),
+    decoBtnShown: !!(btnTree && !btnTree.classList.contains('away')),
     channels: TV_CHANNELS.map((c) => ({ n: c.n, title: c.title, src: c.src, poster: c.poster })),
   }),
   giftNoticeState: () => ({ open: giftNoticeOpen, dismissed: giftNoticeDismissed(), event: GIFT_EVENT }),
@@ -8612,6 +8810,9 @@ window.__WT = {
   /* 황금 눈사람·황금 눈오리 검증용 */
   goldState: () => ({
     goldBuff: isGoldBuff(),
+    goldRound: goldBuffRoundKey(),
+    goldRoundUsed: goldRoundUsed(goldBuffRoundKey()),
+    goldRounds: goldRoundUsedRounds(),
     live: (world.snowmen || []).filter((s) => s.melting == null && s.mine).length,
     goldSnowmen: (world.snowmen || []).filter((s) => s.melting == null && s.mine && s.gold).length,
     ducks: (world.ducks || []).filter((d) => d.melting == null && d.mine).length,

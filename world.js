@@ -4888,7 +4888,9 @@ function createSticker(data) {
 
     /* 화면 — 처음엔 채널 카드 캔버스, 재생이 시작되면 VideoTexture 로 갈아 끼운다 */
     buildBase();
-    const screenMat = new THREE.MeshBasicMaterial({ map: scrTex });
+    /* toneMapped:false — 영상이 ACES 톤매핑(exposure 1.15)에 함께 걸리면 밝은 무대가 하얗게 날아간다.
+       화면 재질만 톤매핑에서 빼고, 영상이 올라올 때는 색을 살짝 낮춰(0xf0f0f0) 원본 명암에 가깝게 보여 준다. */
+    const screenMat = new THREE.MeshBasicMaterial({ map: scrTex, toneMapped: false });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN_W, SCREEN_H), screenMat);
     screen.position.set(0, SCREEN_CY, 0.235);
     screen.userData.isTvScreen = true;
@@ -5048,7 +5050,8 @@ function createSticker(data) {
       setVideoTexture(texture, ch) {
         if (!texture) return;
         screenMat.map = texture;
-        screenMat.color.setHex(0xffffff);
+        screenMat.toneMapped = false;            // 영상은 톤매핑 없이 원본 색·명암 그대로
+        screenMat.color.setHex(0xf0f0f0);        // 1.15 노출 보정이 빠진 만큼만 아주 살짝 낮춰 눈부심 방지
         screenMat.needsUpdate = true;
         tkRef.videoOn = true;
         if (ch) { tkRef.active = Math.max(0, (Number(ch.n) || 1) - 1); drawSign(ch); }
@@ -5056,6 +5059,7 @@ function createSticker(data) {
       /* 영상이 없을 때(대기·정지) 채널 카드로 되돌린다 */
       useIdleScreen(i) {
         screenMat.map = scrTex;
+        screenMat.toneMapped = true;             // 채널 카드(캔버스)는 지금까지 보던 밝기 그대로
         screenMat.color.setHex(0xffffff);
         screenMat.needsUpdate = true;
         tkRef.videoOn = false;
