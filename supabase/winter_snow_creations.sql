@@ -23,7 +23,7 @@ create index if not exists winter_snow_creations_created_at_idx
   on public.winter_snow_creations (created_at desc);
 
 -- ── 행 종류별로 어떤 칸에 무엇을 담는지 (관리자 로그 조회)
---   snowman / duck : x, z, rot, scarf, nickname, species(캐릭터), owner_id
+--   snowman / duck : x, z, rot, scarf, nickname, species(캐릭터 · 황금은 deer_gold / duck_gold), owner_id
 --   vote_…         : species = 투표한 머리색 키, owner_id = 투표자
 --   room_tree_…    : scarf = 트리 색 인덱스 / room_fire : scarf = 1(켜짐) · 0(꺼짐) / room_frame_… : scarf = 사진 번호
 --   chat_…         : nickname = 보낸 사람 닉네임, species = 채팅 내용(최대 40자), created_at = 보낸 시각

@@ -876,6 +876,10 @@ function meltMySnowman(s) {
 /* ------------------------------------------------ 눈오리 — 빈 눈밭을 톡 누르면 뿅 */
 const SNOWMAN_CAP = 5;
 const DUCK_CAP = 5;
+/* 황금 버프(10분) 동안에는 눈사람을 1개까지만 — 지우면 다시 1개 만들 수 있다.
+   눈오리는 따로 세지 않고 기존 눈오리 최대 5마리 규칙만 따른다(버프 중에 만드는 눈오리는 모두 황금). */
+const GOLD_SNOWMAN_MAX = 1;
+const isGoldSpecies = (sp) => /_gold$/.test(String(sp || ''));
 function trimSnowmen() {
   const live = (world.snowmen || []).filter((s) => s.melting == null && s.mine);
   if (live.length <= SNOWMAN_CAP) return;
@@ -938,9 +942,14 @@ function meltSnowDuckByTap(d) {
 }
 
 function spawnSnowDuck(x, z, rot, mine = true, remember = true, shared = false, opt = {}) {
-  const rec = world.addSnowDuck({ x, z, rot, mine });
+  /* species 'duck_gold' = 황금 눈오리 — DB·방송 모두 이 문자열 그대로 오간다.
+     옛 클라이언트는 이 값을 모르고 그냥 눈오리로 그리므로 이전 화면도 깨지지 않는다. */
+  const gold = !!opt.gold || isGoldSpecies(opt.species);
+  const species = gold ? 'duck_gold' : String(opt.species || 'duck');
+  const rec = world.addSnowDuck({ x, z, rot, mine, gold, species });
   if (!rec) return null;
-  rec.info = { x: +Number(x).toFixed(2), z: +Number(z).toFixed(2), rot: +Number(rot || 0).toFixed(3) };
+  rec.info = { x: +Number(x).toFixed(2), z: +Number(z).toFixed(2), rot: +Number(rot || 0).toFixed(3), species };
+  rec.gold = gold;
   rec.shared = shared;
   if (!opt.silent) burst(new THREE.Vector3(x, groundHeight(x, z) + 0.28, z), 12, 1.7, 1.3);
   trimDucks();
@@ -972,14 +981,23 @@ function tapSnowDuckGround(x, y) {
     return true;
   }
   const rot = Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
-  const rec = spawnSnowDuck(p.x, p.z, rot, true, true, !!rtJoined);
-  if (rec) bumpProfile('ducks');
+  /* 황금 버프 중에는 만드는 눈오리가 모두 황금 눈오리 — 수량은 기존 눈오리 최대 5마리 규칙 그대로 */
+  const goldBuff = isGoldBuff();
+  const speciesOut = goldBuff ? 'duck_gold' : 'duck';
+  const rec = spawnSnowDuck(p.x, p.z, rot, true, true, !!rtJoined, { gold: goldBuff, species: speciesOut });
+  if (rec) {
+    bumpProfile('ducks');
+    if (goldBuff) bumpProfile('goldDucks');
+  }
   playQuackSfx();
   broadcast('snowduck', {
     ...(rec && rec.duckId ? { id: rec.duckId } : {}), ownerId: myOwnerId,
-    x: +p.x.toFixed(2), z: +p.z.toFixed(2), rot: +rot.toFixed(3),
+    x: +p.x.toFixed(2), z: +p.z.toFixed(2), rot: +rot.toFixed(3), species: speciesOut,
   });
-  if (!state.duckTip) {
+  if (goldBuff) {
+    spawnGoldFx(new THREE.Vector3(p.x, groundHeight(p.x, p.z) + 0.45, p.z), 12);
+    toast('✨ 황금 눈오리를 만들었어요!', 3200);
+  } else if (!state.duckTip) {
     state.duckTip = true;
     toast('🦆 눈오리가 뿅! 눈오리를 다시 톡 누르면 살며시 녹아요', 2800);
   }
@@ -1884,6 +1902,7 @@ function rememberDuck(rec, data) {
     id: newSnowId('d'),
     x: +Number(data.x).toFixed(2), z: +Number(data.z).toFixed(2),
     rot: +Number(data.rot || 0).toFixed(3),
+    species: data.species || (rec.gold ? 'duck_gold' : 'duck'),
     ownerId: myOwnerId,
     createdAt: now,
   };
@@ -1944,7 +1963,7 @@ function restoreMySnow(opt = {}) {
     if (!e.createdAt) e.createdAt = now;
     if (now - Number(e.createdAt) >= SNOW_TTL_MS) return;
     if (e.id && knownSnowIds.has(e.id)) { keptD.push(e); return; }
-    const rec = spawnSnowDuck(Number(e.x), Number(e.z), Number(e.rot) || 0, true, false, false, { silent: true });
+    const rec = spawnSnowDuck(Number(e.x), Number(e.z), Number(e.rot) || 0, true, false, false, { silent: true, species: e.species });
     if (!rec) return;
     rec.duckId = e.id;
     rec.createdAt = Number(e.createdAt);
@@ -1990,11 +2009,11 @@ function buildMySnowman() {
   }
   const hadMaxSnowmen = (world.snowmen || []).filter((s) => s.melting == null && s.mine).length >= SNOWMAN_CAP;
   const goldBuff = isGoldBuff();
-  /* 황금 눈사람 도배 방지 — 버프 10분에 2개까지 */
+  /* 황금 버프 중에는 눈사람을 1개까지만 — 일반 눈사람도 더 만들 수 없고, 지우면 다시 1개 */
   if (goldBuff) {
     const goldOwned = (world.snowmen || []).filter((s) => s.melting == null && s.mine && s.gold).length;
-    if (goldOwned >= 2) {
-      toast('✨ 황금 눈사람은 황금 버프 한 번에 2개까지 만들 수 있어요!', 2800);
+    if (goldOwned >= GOLD_SNOWMAN_MAX) {
+      toast('✨ 황금 버프 중에는 눈사람을 1개까지만 만들 수 있어요! 내 황금 눈사람을 지우면 다시 만들 수 있어요', 3000);
       return;
     }
   }
@@ -2830,7 +2849,7 @@ function spawnSnowRow(row, id, mine, createdMs) {
 function spawnDuckRow(row, id, mine, createdMs) {
   const x = Number(row.x), z = Number(row.z);
   if (!isFinite(x) || !isFinite(z)) return null;
-  const rec = spawnSnowDuck(x, z, Number(row.rot) || 0, mine, false, true, { silent: true });
+  const rec = spawnSnowDuck(x, z, Number(row.rot) || 0, mine, false, true, { silent: true, species: row.species });
   if (!rec) return null;
   rec.duckId = id;
   rec.createdAt = createdMs;
@@ -3026,7 +3045,7 @@ function ensureGiftUi() {
 /* 손가락 터치 영역은 보이는 원보다 넓게 (약 40px) */
 #gift-hud .gh-x::before { content:''; position:absolute; inset:-10px; border-radius:50%; }
 #gift-hud .gh-top { font-size:12.5px; font-weight:800; letter-spacing:.2px; }
-#gift-hud .gh-sub { font-size:11px; color:#a9d8ef; margin-top:2px; font-weight:600; }
+#gift-hud .gh-sub { font-size:11px; color:#a9d8ef; margin-top:2px; font-weight:600; word-break:keep-all; overflow-wrap:break-word; }
 #gift-hud.gold { border-color:rgba(255,214,110,.85); background:linear-gradient(160deg, rgba(58,42,10,.92), rgba(34,24,8,.94)); box-shadow:0 10px 26px rgba(0,0,0,.42), 0 0 22px rgba(255,200,80,.28); }
 #gift-hud.gold .gh-top { color:#ffe9a8; }
 #gift-hud.gold .gh-sub { color:#f0d79a; }
@@ -3101,7 +3120,7 @@ function paintGiftHud() {
   const left = Math.max(0, MAX_GIFT_WINNERS - nWin);
   const goldLeft = Math.max(0, gift.goldUntil - Date.now());
   const roundLeft = Math.max(0, giftNextHourAt() - Date.now());
-  let top, sub, cls = '';
+  let top, sub, subHtml = '', cls = '';
   if (goldLeft > 0) {
     top = `✨ 황금 눈 ${giftFmt(goldLeft)}`;
     sub = `🎁 ${nWin}/${MAX_GIFT_WINNERS}명 완료 · ${nWin >= MAX_GIFT_WINNERS ? '이번 시간 마감' : '남은 자리 ' + left}`;
@@ -3109,17 +3128,21 @@ function paintGiftHud() {
   } else if (nWin >= MAX_GIFT_WINNERS) {
     top = '🎁 이번 시간 마감';
     sub = `다음 정각에 다시 오픈! · ${giftFmt(roundLeft)} 남음`;
+    subHtml = `다음 정각에 다시 오픈!<br>${giftFmt(roundLeft)} 남음`;
     cls = 'closed';
   } else {
     top = `🎁 정각 선물찾기 · ${nWin}/${MAX_GIFT_WINNERS}명 완료`;
-    sub = `내 상자 ${gift.found.size > 0 ? 1 : 0}/1 · 남은 자리 ${left} · ${giftFmt(roundLeft)} 후 새 라운드`;
+    /* '새 라운드'가 좁은 화면에서 '새 라 / 운드'로 쪼개지지 않도록 시간 앞에서 줄을 바꾼다 */
+    const line1 = `내 상자 ${gift.found.size > 0 ? 1 : 0}/1 · 남은 자리 ${left}`;
+    sub = `${line1} · ${giftFmt(roundLeft)} 후 새 라운드`;
+    subHtml = `${line1}<br>${giftFmt(roundLeft)} 후 새 라운드`;
   }
   const sig = `${top}|${sub}|${cls}`;
   if (sig !== gift.lastHud) {
     gift.lastHud = sig;
     gift.hudEl.className = cls;
     if (gift.hudTop) gift.hudTop.textContent = top;
-    if (gift.hudSub) gift.hudSub.textContent = sub;
+    if (gift.hudSub) gift.hudSub.innerHTML = subHtml || escapeHtml(sub);
   }
   gift.hudEl.classList.toggle('hidden', !!gift.hudHidden);
 }
@@ -3134,7 +3157,7 @@ function announceGiftRound(isBoundary) {
     if (Date.now() - startedAt > 10 * 60 * 1000) return;
   }
   gift.announcedKey = gift.key;
-  showGiftBanner('🎁 정각 선물찾기 오픈!\n하늘색 선물상자 중 1개를 찾은 선착순 3명에게\n황금 눈덩이 · 황금 눈사람 10분!', 7000);
+  showGiftBanner('🎁 정각 선물찾기 오픈!\n하늘색 선물상자 중 1개를 찾은 선착순 3명에게\n황금 눈덩이 · 황금 눈사람 · 황금 눈오리 10분!', 7000);
 }
 
 /* ---------------- 서버: 라운드 당첨자 ---------------- */
@@ -3232,9 +3255,9 @@ async function claimGiftWin() {
   if (rank >= 0 && rank < MAX_GIFT_WINNERS) {
     applyGoldFromRow(rows[rank]);
     bumpProfile('gifts');
-    toast(`🎉 선착순 ${rank + 1}번 당첨! 10분 동안 황금 눈덩이 · 황금 눈사람!`, 4600);
+    toast(`🎉 선착순 ${rank + 1}번 당첨! 10분 동안 황금 눈덩이 · 황금 눈사람 · 황금 눈오리!`, 4600);
     showBubble(deer.root, `🎁 정각 선물 찾았다! (${rank + 1}/${MAX_GIFT_WINNERS})`, 2.5);   // dur 는 초 단위
-    showGiftBanner(`🎉 선착순 ${rank + 1}번 당첨!\n지금부터 10분, 황금 눈덩이 · 황금 눈사람!`, 8000, 'win');
+    showGiftBanner(`🎉 선착순 ${rank + 1}번 당첨!\n지금부터 10분, 황금 눈덩이 · 황금 눈사람 · 황금 눈오리!`, 8000, 'win');
     const at = player.pos.clone(); at.y += 1.2;
     spawnGoldFx(at, 30);
     playPopSfx();
@@ -3348,7 +3371,7 @@ document.addEventListener('visibilitychange', () => {
    ─ GIFT_EVENT(= 관리자 URL) 에서만 버튼·창이 생기고, 일반 링크는 기존 그대로다.
    ══════════════════════════════════════════════════════════════════════════ */
 const LS_PROFILE = 'wc_profile_stats_v1';
-const PROFILE_KEYS = ['throws', 'goldThrows', 'snowmen', 'goldSnowmen', 'ducks', 'gifts', 'wins'];
+const PROFILE_KEYS = ['throws', 'goldThrows', 'snowmen', 'goldSnowmen', 'ducks', 'goldDucks', 'gifts', 'wins'];
 const profileStats = (() => {
   const out = {};
   PROFILE_KEYS.forEach((k) => { out[k] = 0; });
@@ -3472,7 +3495,7 @@ function paintProfile() {
   const rows = [
     ['❄️', '던진 눈덩이', st.throws, GIFT_EVENT ? `✨ 황금 눈덩이 ${st.goldThrows}` : '', ''],
     ['⛄', '만든 눈사람', st.snowmen, GIFT_EVENT ? `✨ 황금 눈사람 ${st.goldSnowmen}` : '', ''],
-    ['🦆', '만든 눈오리', st.ducks, '', ''],
+    ['🦆', '만든 눈오리', st.ducks, GIFT_EVENT ? `✨ 황금 눈오리 ${st.goldDucks}` : '', ''],
     ...(GIFT_EVENT ? [['🎁', '정각 선물 찾기', st.gifts, '선착순 당첨', '회']] : []),
     ['🏆', '미니게임 승리', st.wins, '1:1 눈싸움 · 눈오리 대결', '회'],
   ];
@@ -4753,7 +4776,7 @@ function handleRt(msg) {
       if (typeof p.x === 'number' && typeof p.z === 'number') {
         const rid = p.id != null ? String(p.id) : '';
         if (rid && knownSnowIds.has(rid)) return;
-        const rec = spawnSnowDuck(p.x, p.z, Number(p.rot) || 0, false, false, true);
+        const rec = spawnSnowDuck(p.x, p.z, Number(p.rot) || 0, false, false, true, { species: p.species });
         if (rec) {
           rec.createdAt = Date.now();
           if (rid) { rec.duckId = rid; knownSnowIds.add(rid); }
@@ -7612,6 +7635,18 @@ window.__WT = {
     })() : null,
   }),
   giftSpots: () => GIFT_SPOTS,
+  /* 황금 눈사람·황금 눈오리 검증용 */
+  goldState: () => ({
+    goldBuff: isGoldBuff(),
+    live: (world.snowmen || []).filter((s) => s.melting == null && s.mine).length,
+    goldSnowmen: (world.snowmen || []).filter((s) => s.melting == null && s.mine && s.gold).length,
+    ducks: (world.ducks || []).filter((d) => d.melting == null && d.mine).length,
+    goldDucks: (world.ducks || []).filter((d) => d.melting == null && d.mine && d.gold).length,
+    goldDucksAll: (world.ducks || []).filter((d) => d.melting == null && d.gold).length,
+    ducksAll: (world.ducks || []).filter((d) => d.melting == null).length,
+    caps: { snowman: GOLD_SNOWMAN_MAX, duck: DUCK_CAP },
+    stats: { ...profileStats },
+  }),
   giftBubbleState: () => {
     const el = ctxGift;
     if (!el) return null;
@@ -10057,4 +10092,48 @@ setInterval(() => {
   bar.addEventListener('mousedown', (e) => { startX = e.clientX; startY = e.clientY; onDown(startX, startY); });
   window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY, e));
   window.addEventListener('mouseup', onUp);
+})();
+
+/* ══════════════════════════════════════════════════════════════════════════
+   [테스트 모드] 정각 선물찾기 공지 이미지 팝업
+   ─ GIFT_EVENT(관리자 URL)로 접속하면 화면 가운데에 공지 이미지를 먼저 띄운다.
+   ─ 배경을 눌러도 실수로 닫히지 않고, 우측 상단 ✕ 를 눌러야 닫혀 광장으로 들어갈 수 있다.
+   ─ 일반 URL(GIFT_EVENT === false)에서는 이 팝업이 아예 뜨지 않는다.
+   ══════════════════════════════════════════════════════════════════════════ */
+let giftNoticeOpen = false;
+function closeGiftNotice() {
+  const el = document.getElementById('gift-notice');
+  if (!el || !giftNoticeOpen) return;
+  giftNoticeOpen = false;
+  el.classList.remove('on');
+  el.setAttribute('aria-hidden', 'true');
+}
+function showGiftNotice() {
+  if (!GIFT_EVENT) return;
+  const el = document.getElementById('gift-notice');
+  if (!el || giftNoticeOpen) return;
+  giftNoticeOpen = true;
+  el.classList.add('on');
+  el.setAttribute('aria-hidden', 'false');
+  const x = document.getElementById('gift-notice-x');
+  if (x) { try { x.focus({ preventScroll: true }); } catch (e) {} }
+}
+(function initGiftNotice() {
+  const el = document.getElementById('gift-notice');
+  if (!el) return;
+  const x = document.getElementById('gift-notice-x');
+  if (x) x.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeGiftNotice(); });
+  el.addEventListener('click', (e) => { e.stopPropagation(); });   // 배경 탭으로는 닫히지 않는다
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && giftNoticeOpen) closeGiftNotice(); });
+  if (!GIFT_EVENT) return;
+  const img = el.querySelector('img');
+  if (img && !img.complete) {
+    let shown = false;
+    const go = () => { if (shown) return; shown = true; showGiftNotice(); };
+    img.addEventListener('load', go, { once: true });
+    img.addEventListener('error', go, { once: true });
+    setTimeout(go, 1200);
+  } else {
+    showGiftNotice();
+  }
 })();

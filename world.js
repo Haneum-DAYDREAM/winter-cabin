@@ -645,6 +645,53 @@ export function createOrnamentPreview(shape, colorKey, pattern) {
    좁은 미간 + 작은 코·미소 + 분홍 볼터치)을 눈 질감으로 옮겼다. */
 export const SNOWMAN_HEAD_Y = 1.20;
 
+/* 황금 눈사람·황금 눈오리 몸 둘레에 띄우는 반짝이 스프라이트 텍스처 (한 번만 만든다) */
+let _goldSparkTex = null;
+function goldSparkTex() {
+  if (_goldSparkTex) return _goldSparkTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g2 = c.getContext('2d');
+  const gr = g2.createRadialGradient(32, 32, 0, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.32, 'rgba(255,238,180,.9)');
+  gr.addColorStop(1, 'rgba(255,200,90,0)');
+  g2.fillStyle = gr;
+  g2.beginPath(); g2.arc(32, 32, 30, 0, Math.PI * 2); g2.fill();
+  g2.strokeStyle = 'rgba(255,252,230,.95)';
+  g2.lineWidth = 2.4;
+  g2.beginPath();
+  g2.moveTo(32, 6); g2.lineTo(32, 58); g2.moveTo(6, 32); g2.lineTo(58, 32);
+  g2.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  _goldSparkTex = t;
+  return t;
+}
+
+/* 금빛 메탈릭 머티리얼 3종 — 눈사람·눈오리가 같은 것을 나눠 쓴다 */
+const _goldSnowMats = (() => {
+  let cache = null;
+  return () => {
+    if (cache) return cache;
+    cache = {
+      goldA: ornGeoMat('goldSnowA', () => new THREE.MeshStandardMaterial({
+        color: 0xffd45e, roughness: 0.24, metalness: 0.86,
+        emissive: new THREE.Color(0xffb020), emissiveIntensity: 0.38,
+      })),
+      goldB: ornGeoMat('goldSnowB', () => new THREE.MeshStandardMaterial({
+        color: 0xffc23f, roughness: 0.3, metalness: 0.9,
+        emissive: new THREE.Color(0xd98a00), emissiveIntensity: 0.32,
+      })),
+      goldDrift: ornGeoMat('goldSnowDrift', () => new THREE.MeshStandardMaterial({
+        color: 0xf7d98a, roughness: 0.5, metalness: 0.55,
+        emissive: new THREE.Color(0x8a5c00), emissiveIntensity: 0.22,
+      })),
+    };
+    return cache;
+  };
+})();
+
 const _smRes = (() => {
   let cache = null;
   return () => {
@@ -920,18 +967,8 @@ export function buildSnowman(opt = {}) {
      눈 질감 머티리얼만 금빛으로 갈아 끼우고, 몸 둘레에 반짝이 스프라이트를 몇 개 띄운다.
      조약돌 눈·코·목도리는 그대로 두어 눈사람 실루엣이 유지된다. */
   if (opt.gold) {
-    const goldA = ornGeoMat('goldSnowA', () => new THREE.MeshStandardMaterial({
-      color: 0xffd45e, roughness: 0.24, metalness: 0.86,
-      emissive: new THREE.Color(0xffb020), emissiveIntensity: 0.38,
-    }));
-    const goldB = ornGeoMat('goldSnowB', () => new THREE.MeshStandardMaterial({
-      color: 0xffc23f, roughness: 0.3, metalness: 0.9,
-      emissive: new THREE.Color(0xd98a00), emissiveIntensity: 0.32,
-    }));
-    const goldDrift = ornGeoMat('goldSnowDrift', () => new THREE.MeshStandardMaterial({
-      color: 0xf7d98a, roughness: 0.5, metalness: 0.55,
-      emissive: new THREE.Color(0x8a5c00), emissiveIntensity: 0.22,
-    }));
+    const gm = _goldSnowMats();
+    const goldA = gm.goldA, goldB = gm.goldB, goldDrift = gm.goldDrift;
     out.traverse((o) => {
       if (!o.isMesh || !o.material) return;
       if (o.material === M.snow || o.material === M.snowBright) o.material = goldA;
@@ -939,25 +976,7 @@ export function buildSnowman(opt = {}) {
       else if (o === drift) o.material = goldDrift;
     });
 
-    const sparkTex = (() => {
-      const c = document.createElement('canvas');
-      c.width = c.height = 64;
-      const g2 = c.getContext('2d');
-      const gr = g2.createRadialGradient(32, 32, 0, 32, 32, 30);
-      gr.addColorStop(0, 'rgba(255,255,255,1)');
-      gr.addColorStop(0.32, 'rgba(255,238,180,.9)');
-      gr.addColorStop(1, 'rgba(255,200,90,0)');
-      g2.fillStyle = gr;
-      g2.beginPath(); g2.arc(32, 32, 30, 0, Math.PI * 2); g2.fill();
-      g2.strokeStyle = 'rgba(255,252,230,.95)';
-      g2.lineWidth = 2.4;
-      g2.beginPath();
-      g2.moveTo(32, 6); g2.lineTo(32, 58); g2.moveTo(6, 32); g2.lineTo(58, 32);
-      g2.stroke();
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      return t;
-    })();
+    const sparkTex = goldSparkTex();
     const sparks = [];
     const spots = [
       [0.42, 1.02, 0.34], [-0.44, 0.86, 0.22], [0.38, 1.52, 0.16],
@@ -1041,7 +1060,39 @@ export function buildSnowDuck(opt = {}) {
     ball(0.010, M.glint, sx * 0.075 + 0.008, 0.470, 0.283, 1, 1, 1, 6);
   }
 
+  /* ---------- 황금 눈오리 (정각 선물찾기 당첨 버프) ----------
+     황금 눈사람과 같은 금빛 메탈릭 머티리얼로 눈 질감만 갈아 끼우고(부리·까만 눈은 그대로),
+     몸 둘레에 작은 반짝이 스프라이트를 몇 개 띄운다. */
+  if (opt.gold) {
+    const gm = _goldSnowMats();
+    out.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      if (o.material === M.snow) o.material = gm.goldA;
+      else if (o.material === M.snowCool) o.material = gm.goldB;
+      else if (o === drift) o.material = gm.goldDrift;
+    });
+    const sparkTex = goldSparkTex();
+    const sparks = [];
+    const spots = [
+      [0.20, 0.30, 0.14], [-0.22, 0.24, -0.06], [0.06, 0.52, -0.02],
+      [-0.16, 0.46, 0.16], [0.24, 0.10, -0.16], [-0.10, 0.14, 0.22],
+    ];
+    for (const [sx2, sy2, sz2] of spots) {
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: sparkTex, color: 0xfff2c8, transparent: true, opacity: 0.85,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      spr.position.set(sx2, sy2, sz2);
+      const sc = 0.075 + Math.random() * 0.05;
+      spr.scale.set(sc, sc, 1);
+      g.add(spr);
+      sparks.push({ spr, base: sc, phase: Math.random() * Math.PI * 2 });
+    }
+    out.userData.goldSparkles = sparks;
+  }
+
   out.userData.snowduck = true;
+  out.userData.duckGold = !!opt.gold;
   return out;
 }
 
@@ -2107,13 +2158,14 @@ function createSticker(data) {
     return g;
   };
 
-  /* 눈오리 — 빈 눈밭을 톡 누르면 그 자리에 뿅 */
+  /* 눈오리 — 빈 눈밭을 톡 누르면 그 자리에 뿅 (황금 버프 중이면 금빛 눈오리) */
   world.addSnowDuck = (opt = {}) => {
     const x = Number(opt.x) || 0;
     const z = Number(opt.z) || 0;
     const y = groundHeight(x, z);
     const s = opt.scale || 1;
-    const g = buildSnowDuck({ scale: s });
+    const gold = !!opt.gold;
+    const g = buildSnowDuck({ scale: s, gold });
     g.position.set(x, y, z);
     g.rotation.y = opt.rot || 0;
     g.scale.setScalar(0.001);
@@ -2122,6 +2174,7 @@ function createSticker(data) {
       group: g, scale: s, baseY: y, homeRot: g.rotation.y,
       center: new THREE.Vector3(x, y + 0.3 * s, z),
       pop: 0, phase: Math.random() * Math.PI * 2, mine: !!opt.mine,
+      gold, species: opt.species || (gold ? 'duck_gold' : 'duck'),
     };
     world.ducks.push(rec);
     return rec;
@@ -5157,6 +5210,15 @@ function createSticker(data) {
       }
       d.group.rotation.y = d.homeRot;
       d.group.rotation.z = Math.sin(t * 1.7 + d.phase) * 0.022;
+      const dgs = d.group.userData && d.group.userData.goldSparkles;
+      if (dgs) {
+        for (const sp of dgs) {
+          const k = 0.72 + Math.sin(t * 2.8 + sp.phase) * 0.28;
+          sp.spr.material.opacity = 0.35 + 0.55 * Math.max(0, k);
+          const sc = sp.base * (0.85 + 0.35 * k);
+          sp.spr.scale.set(sc, sc, 1);
+        }
+      }
     });
     if (world.ducks.some((d) => d.dead)) world.ducks = world.ducks.filter((d) => !d.dead);
     // 축음기
