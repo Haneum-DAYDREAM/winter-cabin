@@ -75,6 +75,22 @@ Three.js r160(로컬 번들)만 쓰고, GitHub Pages / 피클 미니앱 어디�
 테이블이 아직 없거나 조회가 실패하면(404/401) **기본 샘플 오너먼트 + 이 기기 저장(localStorage)** 으로
 자동 폴백되므로, SQL을 실행하기 전에도 그대로 시연할 수 있습니다.
 
+## 📺 TV 전광판 (MP4 직접 재생 · 2026-12-11)
+
+광장 (-2, 44)의 3D 전광판은 유튜브 iframe 창이 아니라 **화면 메쉬에 MP4 를 `THREE.VideoTexture` 로 입혀** 그 자리에서 재생합니다(카메라를 돌려도 3D 공간에 고정, 📸 폴라로이드에도 화면이 그대로 찍힘).
+
+| 파일 | 내용 |
+| --- | --- |
+| `assets/tv_ch01.mp4` | CH 01 · WANNA Official MV — 1280×720 H.264, 3분 13초, 24.1MB |
+| `assets/tv_ch02.mp4` | CH 02 · i&i 최초 공개 무대(쇼! 챔피언) — 1280×720, 3분 00초, 23.5MB |
+| `assets/tv_ch01_poster.jpg` · `tv_ch02_poster.jpg` | 대기 카드·채널 목록 썸네일 |
+
+- **채널 바꾸기**: 전광판 양옆 `◀` `▶`(화면에 붙어 따라다니는 버튼 + 기둥에 달린 3D 표지판) · `📺 전광판 보기` 의 채널 목록 · 전광판을 탭하면 소리 켜기/재생·일시정지
+- **같이 보기**: 채널을 고르면 `tv_sync` 방송 + `winter_snow_creations`(`id='tv_sync_state'`, `x`=채널·`z`=시작시각 ms) 로 모두 같은 채널·같은 장면(`video.currentTime`)을 봅니다
+- **소리**: iOS 자동재생 정책 때문에 처음엔 무음 — 전광판 20m 안에서 `🔊 소리 켜기` 가 뜨고, 누르면 언뮤트되며 광장 BGM 은 잠시 멈춥니다(16m 밖으로 나가거나 음소거하면 BGM 재개)
+- **채널 추가**: `main.js` 의 `TV_CHANNELS` 에 `{ n, title, sub, src, poster }` 한 줄만 넣고 mp4/poster 를 `assets/` 에 올리면 ◀ ▶ · 목록이 자동으로 따라옵니다
+- 압축 규격: `ffmpeg -c:v libx264 -preset slow -crf 26 -maxrate 900k -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 128k` (720p, 파일당 25MB 이하)
+
 ## 배포 (GitHub Pages)
 
 `index.html` `main.js` `world.js` `characters.js` `three.module.min.js` `bgm_minihome.mp3` `.nojekyll`
