@@ -43,12 +43,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ld';
+} from './world.js?v=20261208le';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ld';
+} from './characters.js?v=20261208le';
 
 /* ------------------------------------------- @official_haneum 틱톡 최신 영상
    docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
@@ -7363,7 +7363,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208ld', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208le', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
@@ -7447,10 +7447,10 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       }
     }
   } catch (_) {}
-  /* 액자 랜덤: 윤승 님이 찾는 쥐양이 사진(solo_ex161, '장한음 #99 (야구장)')은 다른 사진보다 4배 자주 나오게 한다.
-     후보 풀에 4번 넣되, 이미 다른 액자에 걸린 사진은 빼서 같은 사진이 겹치지 않게 한다. */
+  /* 액자 랜덤: 윤승 님이 찾는 쥐양이 사진(solo_ex161, '장한음 #99 (야구장)')은 다른 사진보다 10배 자주 나오게 한다.
+     후보 풀에 10번 넣되, 이미 다른 액자에 걸린 사진은 빼서 같은 사진이 겹치지 않게 한다. */
   const FRAME_FEATURED_IDX = CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes('solo_ex161'));
-  const FRAME_FEATURED_WEIGHT = 4;
+  const FRAME_FEATURED_WEIGHT = 10;
   function pickFramePhotoIdx(used) {
     const pool = [];
     for (let i = 0; i < CABIN_PHOTOS.length; i++) {
