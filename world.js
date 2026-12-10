@@ -32,6 +32,9 @@ const FLATS = [
   { x: 34, z: 24, r: 13.0, y: 0.05 },
   { x: 10, z: 35, r: 12, y: 0.02 },
   { x: 18, z: 45, r: 10, y: 0.02 },
+  /* 틱톡 전광판 자리 — (-16, 20)은 썰매 언덕 비탈(≈3.5m)에 걸쳐 있어서
+     y를 0.02로 두면 언덕에 3.5m 구덩이가 파인다. 비탈의 원래 높이에 맞춰 고른다. */
+  { x: -16, z: 20, r: 9, y: 3.52 },
 ];
 
 export function groundHeight(x, z) {
@@ -983,7 +986,7 @@ export function buildSnowDuck(opt = {}) {
 }
 
 /* --------------------------------------------------------------- 월드 */
-export function buildWorld(scene, renderer) {
+export function buildWorld(scene, renderer, opts = {}) {
   const world = {
     interactives: {},
     snowmen: [],
@@ -4328,7 +4331,334 @@ function createSticker(data) {
     world.colliders.push({ type: 'box', x: VX, z: VZ, hw: BOARD_W / 2 + 0.7, hd: 0.45, rot: yaw });
   }
 
+  /* ---------------------------------- [관리자 전용] @official_haneum 틱톡 전광판 (-16, 20) */
+  if (opts.admin && Array.isArray(opts.tiktok) && opts.tiktok.length) {
+    const TK_LIST = opts.tiktok;
+    const TX = -16, TZ = 20;
+    const ty = groundHeight(TX, TZ);
+    const tkGrp = new THREE.Group();
+    tkGrp.position.set(TX, ty, TZ);
+    /* 광장 중심(0, -4) 쪽을 정면으로 바라본다 */
+    const tkYaw = Math.atan2(0 - TX, -4 - TZ);
+    tkGrp.rotation.y = tkYaw;
+    scene.add(tkGrp);
+
+    const FONT = 'Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    const SW = 1536, SH = 864;
+    const SCREEN_W = 11.2, SCREEN_H = 6.3, SCREEN_CY = 4.6;
+    const TILE_N = Math.min(8, TK_LIST.length);
+    const COLS = 4, ROWS = Math.ceil(TILE_N / COLS);
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+    /* 칸 너비에 맞춰 글자를 줄인다 */
+    function fitFont(c, text, maxW, weight, size, min = 16) {
+      let s = size;
+      do {
+        c.font = `${weight} ${s}px ${FONT}`;
+        if (c.measureText(text).width <= maxW) break;
+        s -= 2;
+      } while (s > min);
+      return s;
+    }
+
+    /* --------- LED 판 바탕 (틀·헤더·꼬리말은 한 번만 그리고 매번 복사한다) */
+    const baseCv = makeCanvas(SW, SH);
+    const bctx = baseCv.getContext('2d');
+    function buildBase() {
+      const c = bctx;
+      c.clearRect(0, 0, SW, SH);
+      const bg = c.createLinearGradient(0, 0, 0, SH);
+      bg.addColorStop(0, '#0a1730');
+      bg.addColorStop(0.55, '#0b1b38');
+      bg.addColorStop(1, '#050e20');
+      c.fillStyle = bg;
+      c.fillRect(0, 0, SW, SH);
+      /* 스카이블루 LED 안쪽 테두리 */
+      c.strokeStyle = 'rgba(96,214,255,.78)'; c.lineWidth = 9;
+      c.strokeRect(14, 14, SW - 28, SH - 28);
+      c.strokeStyle = 'rgba(52,132,220,.42)'; c.lineWidth = 2;
+      c.strokeRect(32, 32, SW - 64, SH - 64);
+
+      /* 헤더 — 계정 · LIVE · TIKTOK */
+      c.textBaseline = 'middle';
+      c.textAlign = 'left';
+      c.fillStyle = '#7fe3ff';
+      fitFont(c, '@official_haneum', 720, 700, 54);
+      c.fillText('@official_haneum', 62, 94);
+      const handleW = c.measureText('@official_haneum').width;
+      c.font = `700 30px ${FONT}`;
+      c.fillStyle = '#ff4d5e';
+      roundRect(c, 62 + handleW + 22, 70, 96, 46, 23);
+      c.fill();
+      c.fillStyle = '#fff';
+      c.fillText('LIVE', 62 + handleW + 46, 94);
+      c.textAlign = 'right';
+      c.fillStyle = '#ffe066';
+      c.font = `700 46px ${FONT}`;
+      c.fillText('TIKTOK ♪', SW - 64, 94);
+      c.fillStyle = 'rgba(96,214,255,.38)';
+      c.fillRect(62, 140, SW - 124, 3);
+
+      /* 꼬리말 */
+      c.textAlign = 'center';
+      c.fillStyle = '#9fd8ff';
+      fitFont(c, `최신 영상 ${TK_LIST.length}개 · 전광판을 눌러 바로 재생 ♪`, SW - 200, 400, 34);
+      c.fillText(`최신 영상 ${TK_LIST.length}개 · 전광판을 눌러 바로 재생 ♪`, SW / 2, SH - 46);
+
+      /* LED 점 격자 */
+      c.fillStyle = 'rgba(140,225,255,.10)';
+      for (let y = 10; y < SH; y += 12) {
+        for (let x = 10; x < SW; x += 12) {
+          c.beginPath(); c.arc(x, y, 1.7, 0, Math.PI * 2); c.fill();
+        }
+      }
+    }
+
+    /* --------- 영상 타일 (현재 재생분은 노랗게 강조) */
+    const scrCv = makeCanvas(SW, SH);
+    const sctx = scrCv.getContext('2d');
+    const scrTex = tex(scrCv);
+    scrTex.anisotropy = 8;
+    const PALETTES = [
+      ['#1d4ed8', '#38bdf8'], ['#7c3aed', '#f472b6'], ['#0e7490', '#22d3ee'], ['#be123c', '#fb7185'],
+      ['#166534', '#4ade80'], ['#a16207', '#fbbf24'], ['#1e40af', '#60a5fa'], ['#6b21a8', '#c084fc'],
+    ];
+    const padX = 62, gap = 22;
+    const tileW = (SW - padX * 2 - gap * (COLS - 1)) / COLS;
+    const gridTop = 168, gridBottom = SH - 100;
+    const tileH = (gridBottom - gridTop - gap * (ROWS - 1)) / ROWS;
+    function drawScreen(active) {
+      const c = sctx;
+      c.clearRect(0, 0, SW, SH);
+      c.drawImage(baseCv, 0, 0);
+      TK_LIST.slice(0, TILE_N).forEach((v, i) => {
+        const cx = padX + (i % COLS) * (tileW + gap);
+        const cy = gridTop + Math.floor(i / COLS) * (tileH + gap);
+        const on = i === active;
+        const pal = PALETTES[i % PALETTES.length];
+
+        const g = c.createLinearGradient(cx, cy, cx + tileW, cy + tileH);
+        g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]);
+        roundRect(c, cx, cy, tileW, tileH, 22);
+        c.fillStyle = g; c.fill();
+
+        /* 아래쪽을 어둡게 — 제목 가독성 */
+        const sh = c.createLinearGradient(cx, cy + tileH * 0.3, cx, cy + tileH);
+        sh.addColorStop(0, 'rgba(4,10,22,0)');
+        sh.addColorStop(1, 'rgba(4,10,22,.82)');
+        roundRect(c, cx, cy, tileW, tileH, 22);
+        c.fillStyle = sh; c.fill();
+
+        roundRect(c, cx, cy, tileW, tileH, 22);
+        c.lineWidth = on ? 7 : 3;
+        c.strokeStyle = on ? '#ffe066' : 'rgba(160,225,255,.38)';
+        c.stroke();
+
+        /* 번호 */
+        c.textAlign = 'left'; c.textBaseline = 'top';
+        c.fillStyle = 'rgba(255,255,255,.86)';
+        c.font = `700 40px ${FONT}`;
+        c.fillText(String(i + 1).padStart(2, '0'), cx + 18, cy + 14);
+
+        /* 재생 버튼 */
+        const pcx = cx + tileW / 2, pcy = cy + tileH * 0.44;
+        c.beginPath(); c.arc(pcx, pcy, on ? 42 : 33, 0, Math.PI * 2);
+        c.fillStyle = on ? 'rgba(255,224,102,.95)' : 'rgba(255,255,255,.32)';
+        c.fill();
+        c.beginPath();
+        c.moveTo(pcx - 11, pcy - 17);
+        c.lineTo(pcx + 19, pcy);
+        c.lineTo(pcx - 11, pcy + 17);
+        c.closePath();
+        c.fillStyle = on ? '#0b1730' : 'rgba(255,255,255,.92)';
+        c.fill();
+
+        /* 제목 */
+        c.textAlign = 'left'; c.textBaseline = 'bottom';
+        c.fillStyle = '#ffffff';
+        fitFont(c, String(v.title || ''), tileW - 36, 700, 34, 18);
+        c.fillText(String(v.title || ''), cx + 18, cy + tileH - 22);
+
+        if (on) {
+          c.textAlign = 'right'; c.textBaseline = 'top';
+          c.font = `700 26px ${FONT}`;
+          c.fillStyle = '#ffe066';
+          c.fillText('▶ NOW', cx + tileW - 16, cy + 22);
+        }
+      });
+      scrTex.needsUpdate = true;
+    }
+
+    /* --------- 틀 · 테두리 · 발광 */
+    const bezel = new THREE.Mesh(
+      new THREE.BoxGeometry(SCREEN_W + 0.9, SCREEN_H + 0.9, 0.44),
+      new THREE.MeshStandardMaterial({ color: 0x132444, roughness: 0.5, metalness: 0.4, emissive: 0x0a1d3a, emissiveIntensity: 1.0 })
+    );
+    bezel.position.set(0, SCREEN_CY, 0);
+    bezel.castShadow = true; bezel.receiveShadow = true;
+    tkGrp.add(bezel);
+
+    const ledMat = new THREE.MeshBasicMaterial({ color: 0x67d8ff });
+    const barT = 0.14;
+    const ledBars = [
+      [SCREEN_W + 0.24, barT, 0, SCREEN_CY + SCREEN_H / 2 + 0.16],
+      [SCREEN_W + 0.24, barT, 0, SCREEN_CY - SCREEN_H / 2 - 0.16],
+      [barT, SCREEN_H + 0.24, -(SCREEN_W / 2 + 0.16), SCREEN_CY],
+      [barT, SCREEN_H + 0.24, SCREEN_W / 2 + 0.16, SCREEN_CY],
+    ];
+    ledBars.forEach(([w, h, x, y]) => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), ledMat);
+      bar.position.set(x, y, 0.23);
+      tkGrp.add(bar);
+    });
+
+    const glowMat = new THREE.MeshBasicMaterial({
+      map: glowTex, color: 0x4fb8ff, transparent: true, opacity: 0.26,
+      blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+    });
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN_W + 4.4, SCREEN_H + 4.4), glowMat);
+    halo.position.set(0, SCREEN_CY, -0.34);
+    tkGrp.add(halo);
+
+    /* 화면 */
+    buildBase();
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(SCREEN_W, SCREEN_H),
+      new THREE.MeshBasicMaterial({ map: scrTex })
+    );
+    screen.position.set(0, SCREEN_CY, 0.235);
+    tkGrp.add(screen);
+
+    /* 설원에 비치는 화면 빛 */
+    const spill = new THREE.Mesh(
+      new THREE.PlaneGeometry(SCREEN_W + 3.0, 7.4),
+      new THREE.MeshBasicMaterial({ map: glowTex, color: 0x2f8fe0, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    spill.rotation.x = -Math.PI / 2;
+    spill.position.set(0, 0.06, 4.0);
+    tkGrp.add(spill);
+
+    /* --------- 기둥은 화면 좌우 바깥에 세운다 (화면을 절대 가리지 않게) */
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x22314f, roughness: 0.58, metalness: 0.45 });
+    const POST_TOP = 8.6, POST_X = SCREEN_W / 2 + 0.75;
+    for (const px of [-POST_X, POST_X]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, POST_TOP, 12), postMat);
+      post.position.set(px, POST_TOP / 2, -0.24);
+      post.castShadow = true; post.receiveShadow = true;
+      tkGrp.add(post);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), matSnowFlat);
+      cap.position.set(px, POST_TOP, -0.24);
+      cap.scale.y = 0.5;
+      tkGrp.add(cap);
+      /* 눈더미 받침 */
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.78, 12, 8), matSnowFlat);
+      foot.position.set(px, 0.06, -0.18);
+      foot.scale.set(1.15, 0.34, 1.15);
+      foot.receiveShadow = true;
+      tkGrp.add(foot);
+    }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(POST_X * 2, 0.3, 0.34), postMat);
+    beam.position.set(0, 8.35, -0.16);
+    beam.castShadow = true;
+    tkGrp.add(beam);
+    const snowTop = new THREE.Mesh(new THREE.BoxGeometry(SCREEN_W + 1.1, 0.14, 0.52), matSnowFlat);
+    snowTop.position.set(0, SCREEN_CY + (SCREEN_H + 0.9) / 2 + 0.05, 0.0);
+    tkGrp.add(snowTop);
+
+    /* --------- 상단 노란 간판 HANEUM TIKTOK ON AIR */
+    const signCv = makeCanvas(1280, 220);
+    const gctx = signCv.getContext('2d');
+    function drawSign() {
+      const c = gctx;
+      c.clearRect(0, 0, 1280, 220);
+      roundRect(c, 10, 10, 1260, 200, 30);
+      c.fillStyle = '#0a1430';
+      c.fill();
+      c.lineWidth = 9;
+      c.strokeStyle = '#ffe066';
+      c.stroke();
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#ffe066';
+      c.shadowColor = 'rgba(255,208,56,.9)';
+      c.shadowBlur = 30;
+      fitFont(c, 'HANEUM TIKTOK ON AIR', 1100, 700, 100, 40);
+      c.fillText('HANEUM TIKTOK ON AIR', 640, 112);
+      c.shadowBlur = 0;
+    }
+    drawSign();
+    const signTex = tex(signCv);
+    const signBody = new THREE.Mesh(
+      new THREE.BoxGeometry(7.9, 1.36, 0.16),
+      new THREE.MeshStandardMaterial({ color: 0x0b1730, roughness: 0.55, metalness: 0.35, emissive: 0x1a2b50, emissiveIntensity: 0.8 })
+    );
+    signBody.position.set(0, 9.2, 0.02);
+    signBody.castShadow = true;
+    tkGrp.add(signBody);
+    const signFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.9, 1.36),
+      new THREE.MeshBasicMaterial({ map: signTex, transparent: true })
+    );
+    signFace.position.set(0, 9.2, 0.11);
+    tkGrp.add(signFace);
+    /* ON AIR 빨간 램프 */
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xff4d5e });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), bulbMat);
+    bulb.position.set(-4.32, 9.2, 0.2);
+    tkGrp.add(bulb);
+
+    const tkRef = {
+      group: tkGrp,
+      pos: new THREE.Vector3(TX, ty, TZ),
+      yaw: tkYaw,
+      playlist: TK_LIST,
+      active: 0,
+      _swap: 0,
+      screenTex: scrTex,
+      drawScreen,
+      ledMat,
+      glowMat,
+      bulbMat,
+    };
+    world.tiktokBoard = tkRef;
+    world.colliders.push({ type: 'box', x: TX, z: TZ, hw: SCREEN_W / 2 + 0.85, hd: 0.55, rot: tkYaw });
+
+    /* Jua 폰트가 늦게 도착하면 글자가 기본 폰트로 굳는다 — 준비되면 다시 그린다 */
+    const redrawAll = () => {
+      try { buildBase(); drawSign(); tkRef.drawScreen(tkRef.active); } catch (err) {}
+    };
+    redrawAll();
+    try {
+      if (document.fonts) {
+        document.fonts.load('700 54px Jua').then(redrawAll).catch(() => {});
+        document.fonts.ready.then(redrawAll).catch(() => {});
+      }
+    } catch (err) {}
+  }
+
   world.update = (dt, t, playerPos, cameraPos) => {
+    /* [관리자 전용] 틱톡 전광판 — LED 깜빡임 + 2.4초마다 다음 영상 타일로 */
+    if (world.tiktokBoard) {
+      const tb = world.tiktokBoard;
+      const pulse = 0.7 + 0.3 * Math.sin(t * 2.6);
+      if (tb.ledMat) tb.ledMat.color.setRGB(0.30 * pulse + 0.22, 0.72 * pulse + 0.16, 0.95 * pulse + 0.05);
+      if (tb.glowMat) tb.glowMat.opacity = 0.22 + 0.07 * Math.sin(t * 2.2);
+      if (tb.bulbMat) tb.bulbMat.color.setHex(Math.sin(t * 3.4) > -0.3 ? 0xff4d5e : 0x4a1a24);
+      tb._swap += dt;
+      if (tb._swap > 2.4) {
+        tb._swap = 0;
+        const n = Math.min(8, tb.playlist.length) || 1;
+        tb.active = (tb.active + 1) % n;
+        tb.drawScreen(tb.active);
+      }
+    }
     if (world.arena && world.arena.bots) {
       for (const b of world.arena.bots) {
         const sway = Math.sin(t * 1.45 + b.phase) * 1.8;

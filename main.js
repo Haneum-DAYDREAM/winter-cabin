@@ -43,12 +43,35 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208ku';
+} from './world.js?v=20261208kv';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208ku';
+} from './characters.js?v=20261208kv';
+
+/* ------------------------------------------- @official_haneum 틱톡 최신 영상
+   docs/haneum-tiktok-playlist.json 의 16개 목록 그대로.
+   새 영상이 올라오면 이 배열만 위에 추가하면 된다.
+   (3D 전광판은 관리자 전용 — ?admin=seung 으로 들어왔을 때만 세워진다) */
+const TIKTOK_PLAYLIST = [
+  { id: '7716855031458303239', title: 'No hands', url: 'https://www.tiktok.com/@official_haneum/video/7716855031458303239' },
+  { id: '7716506916003859720', title: 'Delete me🔥', url: 'https://www.tiktok.com/@official_haneum/video/7716506916003859720' },
+  { id: '7715353297611246856', title: '흥💢', url: 'https://www.tiktok.com/@official_haneum/video/7715353297611246856' },
+  { id: '7714944962672168210', title: '아 진짜?', url: 'https://www.tiktok.com/@official_haneum/video/7714944962672168210' },
+  { id: '7714590130278829319', title: '내향형이라 미안…', url: 'https://www.tiktok.com/@official_haneum/video/7714590130278829319' },
+  { id: '7713881296677686548', title: '밤비즈! 체포하겠어🚨', url: 'https://www.tiktok.com/@official_haneum/video/7713881296677686548' },
+  { id: '7713461605081648402', title: '같이 놀아줄게🔥', url: 'https://www.tiktok.com/@official_haneum/video/7713461605081648402' },
+  { id: '7713237308996160776', title: '해 쩌는 짓', url: 'https://www.tiktok.com/@official_haneum/video/7713237308996160776' },
+  { id: '7709831161685593350', title: '말해야 하는데…', url: 'https://www.tiktok.com/@official_haneum/video/7709831161685593350' },
+  { id: '7710129551166147847', title: '야 탈래? 🕶️', url: 'https://www.tiktok.com/@official_haneum/video/7710129551166147847' },
+  { id: '7709495508791774471', title: '2027학년도 수능 화이팅❗️', url: 'https://www.tiktok.com/@official_haneum/video/7709495508791774471' },
+  { id: '7708351337087388946', title: '우리 사이 닿을 듯 말 듯', url: 'https://www.tiktok.com/@official_haneum/video/7708351337087388946' },
+  { id: '7708266375843695890', title: '그럴 때마다 네 생각', url: 'https://www.tiktok.com/@official_haneum/video/7708266375843695890' },
+  { id: '7706464955708574983', title: '끼부리지마', url: 'https://www.tiktok.com/@official_haneum/video/7706464955708574983' },
+  { id: '7705392708256271623', title: '밤비즈 넌 밝게 빛나⭐️', url: 'https://www.tiktok.com/@official_haneum/video/7705392708256271623' },
+  { id: '7703140781950848264', title: '咁講你不知我愛的只有你 你啊你啊', url: 'https://www.tiktok.com/@official_haneum/video/7703140781950848264' },
+];
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -102,6 +125,9 @@ const isAdminUser = (() => {
     return localStorage.getItem('wc_admin') === 'seung';
   } catch { return false; }
 })();
+/* 관리자 전용 기능(틱톡 전광판)의 단일 스위치.
+   승인 뒤 일반 라이브로 열 때는 이 줄을 `const IS_ADMIN = true;` 로 바꾸면 된다. */
+const IS_ADMIN = isAdminUser;
 let lastChatAt = 0;
 function sendChatMsg() {
   if (!chatInput || state.intro) return;
@@ -153,6 +179,7 @@ const ctxSign = $('ctx-sign');
 const ctxCabin = $('ctx-cabin');
 const ctxPose = $('ctx-pose');
 const ctxVote = $('ctx-vote');
+const ctxTiktok = $('ctx-tiktok');
 const ctxRoomFire = $('ctx-roomfire');
 const ctxMusic = $('ctx-music');
 const roastEl = $('roast');
@@ -234,7 +261,7 @@ scene.fog = new THREE.FogExp2(0x17263f, 0.0105);
 
 const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 480);
 
-const world = buildWorld(scene, renderer);
+const world = buildWorld(scene, renderer, { admin: IS_ADMIN, tiktok: TIKTOK_PLAYLIST });
 stopAt(1);
 
 /* 그림자는 큰 오브제(트리·오두막·눈사람)만 — 모바일에서도 가볍게 */
@@ -698,6 +725,7 @@ function handleTap(x, y) {
 
   const targets = [world.tree.group, world.tree2.group];
   if (world.voteBoard && world.voteBoard.group) targets.push(world.voteBoard.group);
+  if (world.tiktokBoard && world.tiktokBoard.group) targets.push(world.tiktokBoard.group);
   if (world.giantSnowman && world.giantSnowman.group) targets.push(world.giantSnowman.group);
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
@@ -732,6 +760,13 @@ function handleTap(x, y) {
   if (isVoteBoard) {
     if (dist2(player.pos, world.voteBoard.pos) < 9.5) openVoteSheet();
     else toast('투표판 가까이 가서 스티커를 붙여 보세요 🗳️');
+    return;
+  }
+  const isTiktok = world.tiktokBoard && world.tiktokBoard.group && (() => { let p = hit; while (p) { if (p === world.tiktokBoard.group) return true; p = p.parent; } return false; })();
+  if (isTiktok) {
+    if (!IS_ADMIN) return;
+    if (dist2(player.pos, world.tiktokBoard.pos) < 13) openTiktok(0);
+    else toast('전광판 가까이 가서 눌러 보세요 📺');
     return;
   }
   const gs = world.giantSnowman;
@@ -4208,7 +4243,7 @@ setInterval(() => {
 /* ------------------------------------------------------------------ 상황 버튼 */
 function hideContext(id) { if (id) id.classList.remove('show'); }
 function hideContexts() {
-  [ctxFire, ctxSled, ctxSign, ctxMusic].forEach((el) => el && el.classList.remove('show'));
+  [ctxFire, ctxSled, ctxSign, ctxMusic, ctxTiktok].forEach((el) => el && el.classList.remove('show'));
 }
 
 function contextAction() {
@@ -4400,6 +4435,102 @@ function openVoteSheet() {
 function closeVoteSheet() {
   if (voteSheetEl) voteSheetEl.style.display = 'none';
 }
+
+/* ---------------------------------------------- @official_haneum 틱톡 전광판 (관리자 전용)
+   전광판에 다가가면 뜨는 '📺 틱톡 보기' 버튼이나 전광판 클릭으로 연다.
+   왼쪽은 틱톡 공식 임베드 재생, 오른쪽은 최신 16개 목록 — 누르면 그 영상으로 바로 바뀐다. */
+const TK_EMBED = (id) => `https://www.tiktok.com/embed/v2/${id}?lang=ko-KR`;
+let tkModalEl = null, tkFrame = null, tkListEl = null, tkNowEl = null, tkOpenEl = null;
+let tkIndex = 0, tkWasPlaying = null, tkRowsBuilt = false;
+
+function buildTiktokModal() {
+  if (tkModalEl) return true;
+  tkModalEl = document.getElementById('tiktok-modal');
+  if (!tkModalEl) return false;
+  tkFrame = document.getElementById('tk-frame');
+  tkListEl = document.getElementById('tk-list');
+  tkNowEl = document.getElementById('tk-now');
+  tkOpenEl = document.getElementById('tk-open');
+  document.getElementById('tk-close')?.addEventListener('click', closeTiktok);
+  tkModalEl.addEventListener('click', (e) => { if (e.target === tkModalEl) closeTiktok(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && tkModalEl && tkModalEl.style.display === 'flex') closeTiktok();
+  });
+  if (tkListEl && !tkRowsBuilt) {
+    tkRowsBuilt = true;
+    tkListEl.addEventListener('click', (e) => {
+      if (e.target.closest('.tk-go')) return;
+      const row = e.target.closest('[data-tk-i]');
+      if (!row) return;
+      const i = Number(row.dataset.tkI);
+      if (Number.isInteger(i)) selectTiktok(i);
+    });
+    tkListEl.innerHTML = '';
+    TIKTOK_PLAYLIST.forEach((v, i) => {
+      const row = document.createElement('div');
+      row.className = 'tk-row';
+      row.dataset.tkI = String(i);
+      row.setAttribute('role', 'button');
+      row.tabIndex = 0;
+      const num = document.createElement('span');
+      num.className = 'tk-num';
+      num.textContent = String(i + 1).padStart(2, '0');
+      const title = document.createElement('span');
+      title.className = 'tk-title';
+      title.textContent = v.title || '(제목 없음)';
+      const go = document.createElement('a');
+      go.className = 'tk-go';
+      go.href = v.url;
+      go.target = '_blank';
+      go.rel = 'noopener noreferrer';
+      go.textContent = '↗';
+      go.title = '틱톡에서 열기';
+      row.append(num, title, go);
+      tkListEl.appendChild(row);
+    });
+  }
+  return true;
+}
+
+function selectTiktok(i) {
+  const v = TIKTOK_PLAYLIST[i];
+  if (!v) return;
+  tkIndex = i;
+  if (tkFrame) tkFrame.src = TK_EMBED(v.id);
+  if (tkNowEl) tkNowEl.textContent = `${String(i + 1).padStart(2, '0')} · ${v.title}`;
+  if (tkOpenEl) tkOpenEl.href = v.url;
+  if (tkListEl) {
+    Array.from(tkListEl.children).forEach((row, k) => row.classList.toggle('on', k === i));
+    const on = tkListEl.children[i];
+    if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: 'nearest' }); } catch (err) {} }
+  }
+  /* 모달에서 고른 영상이 전광판 화면 타일에도 바로 반영된다 */
+  const tb = world.tiktokBoard;
+  if (tb && typeof tb.drawScreen === 'function' && i < 8) {
+    tb.active = i;
+    tb._swap = 0;
+    tb.drawScreen(i);
+  }
+}
+
+function openTiktok(i = 0) {
+  if (!IS_ADMIN) return;
+  if (!buildTiktokModal()) return;
+  /* 광장 BGM이 켜져 있었을 때만 멈췄다가, 닫으면 그때 되살린다 */
+  if (tkWasPlaying == null) tkWasPlaying = !!(audio && !audio.paused);
+  if (audio && !audio.paused) audio.pause();
+  tkModalEl.style.display = 'flex';
+  hideContext(ctxTiktok);
+  selectTiktok(i);
+}
+
+function closeTiktok() {
+  if (tkModalEl) tkModalEl.style.display = 'none';
+  if (tkFrame) tkFrame.src = 'about:blank';
+  const resume = tkWasPlaying;
+  tkWasPlaying = null;
+  if (resume && audio && audio.paused && typeof setMusic === 'function') setMusic(true, true);
+}
 /* ---------------------------------------------- 캠프파이어 통나무 스툴 앉기 */
 function nearestCampStool(maxD = 2.6) {
   if (!world.campStools || !world.campStools.length) return -1;
@@ -4505,6 +4636,14 @@ function updateContextUI() {
   if (ctxSign._lastShow !== free) {
     ctxSign._lastShow = free;
     if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
+  }
+  if (ctxTiktok) {
+    /* 틱톡 전광판은 관리자에게만 — 일반 방문자에게는 버튼 자체가 뜨지 않는다 */
+    const nextTk = !!(IS_ADMIN && free && !state.inCabin && world.tiktokBoard && dist2(player.pos, world.tiktokBoard.pos) < 12.5);
+    if (ctxTiktok._lastShow !== nextTk) {
+      ctxTiktok._lastShow = nextTk;
+      if (nextTk) ctxTiktok.classList.add('show'); else hideContext(ctxTiktok);
+    }
   }
   if (ctxRoomFire && !state.inCabin && ctxRoomFire._lastMode !== 'none') {
     hideContext(ctxRoomFire); ctxRoomFire._lastMode = 'none';
@@ -4734,6 +4873,7 @@ roastEl.addEventListener('click', (e) => {
 });
 ctxSled.addEventListener('click', (e) => { e.stopPropagation(); startSled(); });
 if (ctxVote) ctxVote.addEventListener('click', (e) => { e.stopPropagation(); openVoteSheet(); });
+if (ctxTiktok) ctxTiktok.addEventListener('click', (e) => { e.stopPropagation(); openTiktok(0); });
 ctxSign.addEventListener('click', (e) => { e.stopPropagation(); openList('all'); });
 btnSnow.addEventListener('click', (e) => { e.stopPropagation(); throwSnowball(); });
 if (btnSnowman) {
@@ -6242,6 +6382,7 @@ window.__WT = {
     snapCamera();
   },
   throwSnowball, startRoast, finishRoast, startSled, endSled, openDeco, closeDeco, openList, openMemo, openWho,
+  openTiktok, closeTiktok,
   eatMarshmallow, eat, pickOrnamentAt,
   screenOf(obj) {
     const v = new THREE.Vector3();

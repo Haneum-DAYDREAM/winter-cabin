@@ -869,6 +869,30 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 
 #admin-banner { position:fixed; top:calc(var(--safe-t) + 86px); left:50%; transform:translate(-50%,-10px); z-index:95; width:max-content; max-width:94vw; padding:8px 14px; border-radius:14px; background:linear-gradient(135deg,rgba(15,23,42,.95),rgba(30,41,59,.95)); border:2px solid #fde047; color:#fef08a; font-size:12px; line-height:1.45; font-weight:700; text-align:center; white-space:pre-line; box-shadow:0 10px 28px rgba(0,0,0,.55); opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; }
 #admin-banner.on { opacity:1; transform:translate(-50%,0); }
+
+/* ---------- [관리자 전용] @official_haneum 틱톡 전광판 모달 ---------- */
+#tiktok-modal { display:none; position:fixed; inset:0; z-index:96; background:rgba(4,8,18,.9); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:calc(var(--safe-t) + 10px) 10px calc(var(--safe-b) + 10px); }
+#tk-panel { width:min(1080px,96vw); height:min(92svh,760px); display:flex; flex-direction:column; background:linear-gradient(180deg,#0b1730,#08101f); border:2px solid rgba(102,224,255,.5); border-radius:20px; box-shadow:0 24px 60px rgba(0,0,0,.66), 0 0 28px rgba(62,180,255,.22); overflow:hidden; font-family:'Jua','Gaegu','Apple SD Gothic Neo','Malgun Gothic',sans-serif; }
+#tk-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-bottom:1px solid rgba(120,190,255,.22); background:linear-gradient(90deg,rgba(15,32,64,.96),rgba(10,18,36,.96)); }
+#tk-title { font-size:15px; color:#9fe6ff; font-weight:700; letter-spacing:.4px; }
+#tk-sub { font-size:11px; color:#8fb4d8; margin-top:2px; }
+#tk-close { width:32px; height:32px; border-radius:50%; border:1px solid rgba(160,210,255,.35); background:rgba(255,255,255,.07); color:#dff1ff; font-size:14px; cursor:pointer; flex:0 0 auto; }
+#tk-body { flex:1; display:flex; min-height:0; }
+#tk-stage-wrap { flex:1.1; min-width:0; display:flex; align-items:center; justify-content:center; padding:10px; background:radial-gradient(circle at 50% 40%,rgba(30,70,130,.5),rgba(4,8,18,.9) 70%); }
+#tk-stage { position:relative; height:100%; aspect-ratio:9/16; max-width:100%; border-radius:14px; overflow:hidden; background:#000; box-shadow:0 0 0 2px rgba(102,224,255,.35), 0 12px 30px rgba(0,0,0,.6); }
+#tk-frame { width:100%; height:100%; border:0; display:block; }
+#tk-side { width:min(340px,38vw); flex:0 0 auto; display:flex; flex-direction:column; min-height:0; border-left:1px solid rgba(120,190,255,.2); background:rgba(6,13,26,.6); }
+#tk-now-wrap { padding:9px 12px; border-bottom:1px solid rgba(120,190,255,.16); font-size:12px; color:#d9ecff; }
+#tk-now { color:#ffe066; }
+#tk-open { margin-left:8px; color:#7fe3ff; text-decoration:none; border-bottom:1px solid rgba(127,227,255,.5); white-space:nowrap; }
+#tk-list { flex:1; overflow-y:auto; padding:6px; -webkit-overflow-scrolling:touch; touch-action:pan-y !important; }
+.tk-row { display:flex; align-items:center; gap:8px; width:100%; padding:8px 9px; border-radius:11px; border:1.5px solid transparent; background:rgba(255,255,255,.045); color:#dceaf9; font-size:13px; text-align:left; cursor:pointer; margin-bottom:5px; }
+.tk-row:hover { background:rgba(120,200,255,.12); }
+.tk-row.on { border-color:#ffe066; background:rgba(255,224,102,.14); color:#fff; }
+.tk-num { flex:0 0 22px; color:#7fb6e6; font-size:11.5px; font-variant-numeric:tabular-nums; }
+.tk-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tk-go { flex:0 0 auto; color:#7fe3ff; text-decoration:none; font-size:13px; padding:2px 4px; border-radius:6px; }
+@media (max-width:780px){ #tk-body { flex-direction:column; } #tk-side { width:auto; flex:1 1 auto; min-height:0; border-left:0; border-top:1px solid rgba(120,190,255,.2); } #tk-stage-wrap { flex:0 0 auto; padding:8px; } #tk-stage { height:min(46svh,430px); width:auto; } }
 @media (hover: hover) and (pointer: fine){ #ctx-cabin.show{ position:fixed; left:50%; bottom:110px; transform:translateX(-50%); z-index:60; padding:15px 30px; font-size:17px; font-weight:800; border:2px solid rgba(255,214,120,.95); background:linear-gradient(135deg,rgba(45,26,12,.95),rgba(92,52,22,.95)); box-shadow:0 10px 30px rgba(0,0,0,.6), 0 0 22px rgba(255,205,100,.55); border-radius:999px; cursor:pointer; } }
 html,body,#hud,#stick,.actions,.actbtn,.snowbtn{ touch-action:none; -webkit-user-select:none; user-select:none; }
 </style>
@@ -921,6 +945,30 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn{ touch-action:none; -webkit-user
   </div>
 </div>
 
+<!-- [관리자 전용] @official_haneum 틱톡 전광판 모달 -->
+<div id="tiktok-modal">
+  <div id="tk-panel">
+    <div id="tk-head">
+      <div style="min-width:0;">
+        <div id="tk-title">📺 @official_haneum 틱톡 전광판</div>
+        <div id="tk-sub">최신 영상 16개 · 목록을 누르면 바로 바뀌어요</div>
+      </div>
+      <button type="button" id="tk-close" aria-label="닫기">✕</button>
+    </div>
+    <div id="tk-body">
+      <div id="tk-stage-wrap">
+        <div id="tk-stage">
+          <iframe id="tk-frame" src="about:blank" title="틱톡 영상" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+      </div>
+      <div id="tk-side">
+        <div id="tk-now-wrap">재생 중 <b id="tk-now">—</b><a id="tk-open" href="https://www.tiktok.com/@official_haneum" target="_blank" rel="noopener noreferrer">틱톡에서 열기 ↗</a></div>
+        <div id="tk-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- 한음시♡ 12:21 팝업 -->
 <div id="haneum-si-banner" style="display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:80;width:min(82vw,280px);padding:14px 18px;border-radius:18px;background:rgba(24,20,42,.92);border:2px solid #ff9ec9;color:#fff;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.48),0 0 18px rgba(255,158,201,.28);backdrop-filter:blur(8px);pointer-events:none;">
   <div style="display:inline-block;padding:3px 11px;border-radius:999px;background:rgba(255,158,201,.18);border:1px solid rgba(255,215,130,.65);color:#ffd782;font-size:11.5px;font-weight:700;letter-spacing:.8px;margin-bottom:6px;">✨ 12 : 21</div>
@@ -943,6 +991,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn{ touch-action:none; -webkit-user
     <button class="ctx" id="ctx-pose"><span class="emo">🛏️</span><span class="lbl">눕기</span></button>
     <button class="ctx" id="ctx-cabin"><span class="emo">🚪</span><span class="lbl">들어가기</span></button>
     <button class="ctx" id="ctx-vote"><span class="emo">🗳️</span><span class="lbl">머리색 투표</span></button>
+    <button class="ctx" id="ctx-tiktok"><span class="emo">📺</span><span class="lbl">틱톡 보기</span></button>
     <button class="ctx" id="ctx-sign"><span class="emo">📜</span><span class="lbl">트리 편지함</span></button>
     <button class="ctx" id="ctx-music"><span class="emo">🎵</span><span class="lbl">축음기 켜기</span></button>
     <button id="dismount-btn" class="dismountbtn" aria-label="썰매에서 내리기"><span class="emo">🛷</span>내리기</button>
@@ -1188,7 +1237,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn{ touch-action:none; -webkit-user
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208ku" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208kv" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
