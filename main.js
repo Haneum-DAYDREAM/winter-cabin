@@ -47,18 +47,19 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208mc';
+} from './world.js?v=20261208md';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208mc';
+} from './characters.js?v=20261208md';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
    · 01 WANNA Official MV — 1280×720 · 3분 13초 · 24.1MB (장한음 JANGHANEUM)
    · 02 i&i 최초 공개 무대 — 쇼! 챔피언 · 1280×720 · 3분 00초 · 23.5MB
    · 03 내일에서 기다릴게 풀직캠 — 계급 결정전(BOYS PLANET) · 1280×720 · 1분 26초 · 18.1MB
+   · 04 WANNA · 뮤직뱅크 — KBS 뮤직뱅크 무대 · 1280×720 · 3분 00초 · 23.5MB
    채널을 더하려면 여기에 한 줄만 추가하면 전광판 ◀ ▶ · 목록이 자동으로 따라온다.
    (전광판은 2026-12-10 부터 본섭 전체 공개 — TV_PUBLIC 스위치) */
 const TV_CHANNELS = [
@@ -82,6 +83,13 @@ const TV_CHANNELS = [
     sub: '계급 결정전 · BOYS PLANET · 1:26',
     src: 'assets/tv_ch03.mp4',
     poster: 'assets/tv_ch03_poster.jpg',
+  },
+  {
+    n: 4,
+    title: 'WANNA · 뮤직뱅크',
+    sub: 'KBS 뮤직뱅크 무대 · 3:00',
+    src: 'assets/tv_ch04.mp4',
+    poster: 'assets/tv_ch04_poster.jpg',
   },
 ];
 
@@ -2538,7 +2546,9 @@ const CAROL_TRACKS = [
 ];
 const HANEUM_TRACKS = [
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2c/a4/1c/2ca41c88-5828-3e29-ce3d-07382155c084/mzaf_9378101650266828387.plus.aac.p.m4a', title: '장한음 - Omnibus', match: 'omnibus' },
-  { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/78/f4/cb/78f4cbff-6367-e16a-f5eb-6a8281416c8f/mzaf_3231513262977394955.plus.aac.p.m4a', title: '장한음 - 별자리 (Constellation)', match: 'constellation' },
+  /* 별자리 — 한음시(00:21/12:21) 전용. 외부 iTunes 프리뷰는 로드가 늦거나 막혀서
+     30초 미리듣기를 저장소에 함께 두고(local) 이 곡만 iTunes 목록으로 덮어쓰지 않는다 */
+  { src: './assets/bgm_constellation.m4a', title: '장한음 - 별자리 (Constellation)', match: 'constellation', lockSrc: true },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ad/12/7b/ad127bfa-0a87-a60f-137d-a3b8a369ee77/mzaf_6441890773825497956.plus.aac.p.m4a', title: '장한음 - i&i', match: 'i&i' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c7/af/ec/c7afec6c-2d39-19b4-2346-30cf62765df0/mzaf_3965081115831611843.plus.aac.p.m4a', title: '장한음 - CARTOON', match: 'cartoon' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/20/07/ed/2007eda4-1b04-bb6c-81d2-397cc551fbf3/mzaf_2105301224738420265.plus.aac.p.m4a', title: '장한음 - Imagine', match: 'imagine' },
@@ -2583,7 +2593,7 @@ let BGM_TRACKS = getActiveTracks();
     for (const tr of HANEUM_TRACKS) {
       if (!tr.match) continue;
       const found = list.find((it) => (it.trackName || '').toLowerCase() === tr.match && it.previewUrl);
-      if (found) tr.src = found.previewUrl;
+      if (found && !tr.lockSrc) tr.src = found.previewUrl;
     }
     if (audio && !musicOn && audio.paused && BGM_TRACKS[bgmIdx]) { audio.src = BGM_TRACKS[bgmIdx].src; audio.load(); }
   } catch {}
@@ -2603,6 +2613,8 @@ let musicOn = false;
 let musicFailed = false;
 /* 전광판 영상 소리 때문에 우리가 잠시 멈춰 둔 BGM 인지 (영상이 끝나면 다시 이어 준다) */
 let tvBgmPaused = false;
+/* 한음시(00:21 / 12:21) 30초 — 별자리 BGM 이 우선이라 전광판 덕킹에서 빼고, 영상 소리는 조용히 */
+let haneumSiActive = false;
 
 let pendingAutoMusic = false;
 function resumeAutoMusic() {
@@ -5750,7 +5762,7 @@ function tvApplyMute() {
   if (!el) return;
   const tb = world.tiktokBoard;
   const far = !!state.inCabin || !tb || Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z) > 16;
-  el.muted = !!tv.muted || far;
+  el.muted = !!tv.muted || far || haneumSiActive;
 }
 
 /* 같은 채널·같은 시작시각으로 전광판을 맞춘다 (방송 수신·새로 입장·직접 선택 모두 여기로) */
@@ -6029,9 +6041,11 @@ function tvAudioTick() {
   if (!tb || tv.idx == null) return;
   const el = tvCurEl();
   if (!el) return;
+  tvApplyMute();                       // 오두막 안·멀리·한음시에는 영상 소리는 조용히
+  /* 한음시 30초 동안은 별자리 BGM 이 우선 — 전광판이 BGM 을 멈추거나 되살리지 않는다 */
+  if (haneumSiActive) return;
   const d = Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
   const near = !state.inCabin && d < 13.0;
-  tvApplyMute();                       // 오두막 안·멀리 있으면 영상 소리는 조용히
   const playing = !el.paused && !el.ended && el.readyState >= 2;
   /* 1) 전광판 앞에서 '소리와 함께' 돌면 광장 캐롤 BGM 은 잠시 멈춘다.
      버퍼링처럼 잠깐 멈칫하는 순간에 BGM 이 끼어들지 않게 1.5초 여유를 둔다 */
@@ -9077,32 +9091,73 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     };
     meteorRaf = requestAnimationFrame(step);
   }
+  /* 한음시 별자리 BGM — 배너의 [🎵 별자리 듣기] 는 iOS 자동재생이 막혔을 때의 한 번짜리 탭 */
+  function haneumSiTrack() {
+    return HANEUM_TRACKS.find((t) => t.match === 'constellation') || HANEUM_TRACKS[1];
+  }
+  function paintHaneumSiBtn(show) {
+    const b = document.getElementById('haneum-si-play');
+    if (!b) return;
+    b.style.display = show ? 'inline-block' : 'none';
+    b.style.pointerEvents = 'auto';
+  }
+  function startHaneumSiTrack() {
+    const tr = haneumSiTrack();
+    if (!audio || !tr || !tr.src) return false;
+    try {
+      /* 외부 URL 이 아니라 로컬 assets/bgm_constellation.m4a — 로드 지연 없이 바로 튼다 */
+      if (!audio.src || audio.src.indexOf(tr.src) < 0) { audio.src = tr.src; try { audio.load(); } catch (_) {} }
+      audio.muted = false;
+      if (!audio.volume) audio.volume = 0.32;
+      audio.currentTime = 0;
+      const p = audio.play();
+      if (p && p.then) {
+        p.then(() => {
+          musicOn = true;
+          world.setMusicPlaying(true);
+          paintSound();
+          paintHaneumSiBtn(false);
+        }).catch(() => {
+          /* iOS 자동재생 차단 — 배너의 [🎵 별자리 듣기] 한 번으로 재생 */
+          paintHaneumSiBtn(true);
+          paintSound();
+        });
+      }
+      return true;
+    } catch (_) { paintHaneumSiBtn(true); return false; }
+  }
   function showHaneumSiPopup() {
     const el = document.getElementById('haneum-si-banner');
     if (el) {
       el.style.display = 'block';
       clearTimeout(haneumSiTimer);
-      haneumSiTimer = setTimeout(() => { el.style.display = 'none'; }, 8000);
+      haneumSiTimer = setTimeout(() => { el.style.display = 'none'; }, 12000);
     }
     if (typeof world.setHaneumSiSky === 'function') world.setHaneumSiSky(true);
     startMeteorShower();
     const prevMode = bgmMode;
     const prevWasPlaying = musicOn;
-    const starTrack = HANEUM_TRACKS.find((t) => t.match === 'constellation') || HANEUM_TRACKS[1];
-    if (audio && starTrack && starTrack.src) {
-      try {
-        audio.src = starTrack.src;
-        audio.currentTime = 0;
-        audio.play().then(() => {
-          musicOn = true;
-          world.setMusicPlaying(true);
-          paintSound();
-        }).catch(() => {});
-      } catch (_) {}
+    /* 이 30초는 별자리 BGM 이 우선 — 전광판 덕킹(tvBgmPaused)도 여기서 풀어 둔다 */
+    haneumSiActive = true;
+    tvBgmPaused = false;
+    paintHaneumSiBtn(false);
+    /* 배너의 [🎵 별자리 듣기] — iOS 가 자동재생을 막았을 때 이 한 번의 탭으로 재생 */
+    const playBtn = document.getElementById('haneum-si-play');
+    if (playBtn && !playBtn._siBound) {
+      playBtn._siBound = true;
+      playBtn.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        haneumSiActive = true;
+        tvBgmPaused = false;
+        startHaneumSiTrack();
+      });
     }
+    startHaneumSiTrack();
     toast('🌠 한음시♡ · 🎵 장한음 - 별자리', 4000);
     clearTimeout(haneumSiEndTimer);
     haneumSiEndTimer = setTimeout(() => {
+      haneumSiActive = false;
+      paintHaneumSiBtn(false);
       if (typeof world.setHaneumSiSky === 'function') world.setHaneumSiSky(false);
       stopMeteorShower();
       if (prevWasPlaying) {
@@ -9129,6 +9184,18 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   }
   checkHaneumSiTime();
   setInterval(checkHaneumSiTime, 5000);
+  /* 검증용 — 한음시 BGM 상태 확인/수동 실행 (콘솔·자동 테스트에서만 쓴다) */
+  window.__wcSi = {
+    popup: () => showHaneumSiPopup(),
+    state: () => ({
+      active: haneumSiActive, bgmPausedByTv: tvBgmPaused, musicOn,
+      src: audio ? String(audio.src).split('/').pop() : null,
+      local: !!(audio && audio.src && audio.src.indexOf('assets/bgm_constellation.m4a') >= 0),
+      paused: audio ? audio.paused : null,
+      currentTime: audio ? +Number(audio.currentTime || 0).toFixed(2) : null,
+      btnShown: (() => { const b = document.getElementById('haneum-si-play'); return !!(b && b.style.display !== 'none'); })(),
+    }),
+  };
 
   
   // 오두막 한음이 방 들어가기 / 나가기 & 액자 슬라이드 뷰어
