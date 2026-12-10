@@ -83,7 +83,8 @@ Three.js r160(로컬 번들)만 쓰고, GitHub Pages / 피클 미니앱 어디�
 | --- | --- |
 | `assets/tv_ch01.mp4` | CH 01 · WANNA Official MV — 1280×720 H.264, 3분 13초, 24.1MB |
 | `assets/tv_ch02.mp4` | CH 02 · i&i 최초 공개 무대(쇼! 챔피언) — 1280×720, 3분 00초, 23.5MB |
-| `assets/tv_ch01_poster.jpg` · `tv_ch02_poster.jpg` | 대기 카드·채널 목록 썸네일 |
+| `assets/tv_ch03.mp4` | CH 03 · 내일에서 기다릴게 풀직캠(계급 결정전 · BOYS PLANET) — 1280×720, 1분 26초, 18.1MB |
+| `assets/tv_ch01_poster.jpg` · `tv_ch02_poster.jpg` · `tv_ch03_poster.jpg` | 대기 카드·채널 목록 썸네일 |
 
 - **채널 바꾸기(직접 터치 · 화면 위에 뜨는 버튼 없음)**: 전광판 **화면 좌 20% / 우 20%를 탭** → 이전·다음 채널, **가운데 60% 탭** → 재생·일시정지(소리가 잠겨 있으면 소리 켜기) · 기둥에 달린 3D `◀` `▶` 표지판도 탭 가능 · `📺 전광판 보기` 채널 목록에서도 선택
 - **같이 보기**: 채널을 고르면 `tv_sync` 방송 + `winter_snow_creations`(`id='tv_sync_state'`, `x`=채널·`z`=시작시각 ms) 로 모두 같은 채널·같은 장면(`video.currentTime`)을 봅니다

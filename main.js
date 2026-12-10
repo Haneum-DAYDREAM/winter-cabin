@@ -58,6 +58,7 @@ import {
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
    · 01 WANNA Official MV — 1280×720 · 3분 13초 · 24.1MB (장한음 JANGHANEUM)
    · 02 i&i 최초 공개 무대 — 쇼! 챔피언 · 1280×720 · 3분 00초 · 23.5MB
+   · 03 내일에서 기다릴게 풀직캠 — 계급 결정전(BOYS PLANET) · 1280×720 · 1분 26초 · 18.1MB
    채널을 더하려면 여기에 한 줄만 추가하면 전광판 ◀ ▶ · 목록이 자동으로 따라온다.
    (전광판은 2026-12-10 부터 본섭 전체 공개 — TV_PUBLIC 스위치) */
 const TV_CHANNELS = [
@@ -74,6 +75,13 @@ const TV_CHANNELS = [
     sub: '쇼! 챔피언 · 3:00',
     src: 'assets/tv_ch02.mp4',
     poster: 'assets/tv_ch02_poster.jpg',
+  },
+  {
+    n: 3,
+    title: '내일에서 기다릴게 풀직캠',
+    sub: '계급 결정전 · BOYS PLANET · 1:26',
+    src: 'assets/tv_ch03.mp4',
+    poster: 'assets/tv_ch03_poster.jpg',
   },
 ];
 
