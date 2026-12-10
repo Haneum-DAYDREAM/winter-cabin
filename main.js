@@ -2026,9 +2026,8 @@ function buildMySnowman() {
   const madeCnt = (world.snowmen || []).filter((s) => s.melting == null && s.mine).length;
   const leftCnt = Math.max(0, SNOWMAN_CAP - madeCnt);
   if (hadMaxSnowmen) {
-    const msg = '⛄ 눈사람은 최대 5개까지만 만들 수 있어요! 처음 만든 눈사람은 자동으로 녹아요';
-    toast(msg, 3600);
-    if (typeof showAdminBanner === 'function') showAdminBanner(msg, 3600, true);
+    /* 예전에는 같은 문구를 위쪽 관리자 배너와 아래 토스트에 두 번 띄워 중복이었다 — 아래 토스트 한 곳에만 */
+    toast('⛄ 눈사람은 최대 5개까지만 만들 수 있어요! 처음 만든 눈사람은 자동으로 녹아요', 3600);
   } else {
     if (goldBuff) {
       toast('✨ 황금 눈사람을 만들었어요!', 3400);
