@@ -4976,7 +4976,8 @@ function createSticker(data) {
     /* --------- 상단 노란 간판 HANEUM TV ON AIR */
     const signCv = makeCanvas(1280, 220);
     const gctx = signCv.getContext('2d');
-    function drawSign() {
+    /* 간판 오른쪽에 지금 채널(CH 01 · WANNA Official MV)을 작게 — 군중에 가려지지 않게 */
+    function drawSign(ch) {
       const c = gctx;
       c.clearRect(0, 0, 1280, 220);
       roundRect(c, 10, 10, 1260, 200, 30);
@@ -4989,11 +4990,21 @@ function createSticker(data) {
       c.fillStyle = '#ffe066';
       c.shadowColor = 'rgba(255,208,56,.9)';
       c.shadowBlur = 30;
-      fitFont(c, 'HANEUM TV ON AIR', 1100, 700, 100, 40);
-      c.fillText('HANEUM TV ON AIR', 640, 112);
+      fitFont(c, 'HANEUM TV ON AIR', 880, 700, 92, 40);
+      c.fillText('HANEUM TV ON AIR', 560, 112);
       c.shadowBlur = 0;
+      if (ch) {
+        const label = `CH ${String(ch.n).padStart(2, '0')}`;
+        c.font = `700 44px ${FONT}`;
+        const lw = c.measureText(label).width + 40;
+        roundRect(c, 1270 - 60 - lw, 70, lw, 80, 20);
+        c.fillStyle = '#ffe066';
+        c.fill();
+        c.fillStyle = '#0b1730';
+        c.fillText(label, 1270 - 60 - lw / 2, 112);
+      }
     }
-    drawSign();
+    drawSign(TK_LIST[0]);
     const signTex = tex(signCv);
     const signBody = new THREE.Mesh(
       new THREE.BoxGeometry(7.9, 1.36, 0.16),
@@ -5013,35 +5024,6 @@ function createSticker(data) {
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), bulbMat);
     bulb.position.set(-4.32, 9.2, 0.2);
     tkGrp.add(bulb);
-
-    /* --------- 화면 아래 채널 명판 (지금 재생 중인 채널 이름) */
-    const plateCv = makeCanvas(1024, 150);
-    const plctx = plateCv.getContext('2d');
-    const plateTex = tex(plateCv);
-    function drawPlate(ch) {
-      const c = plctx;
-      c.clearRect(0, 0, 1024, 150);
-      roundRect(c, 6, 6, 1012, 138, 26);
-      c.fillStyle = 'rgba(8,18,38,.92)';
-      c.fill();
-      c.lineWidth = 5;
-      c.strokeStyle = 'rgba(96,214,255,.7)';
-      c.stroke();
-      c.textAlign = 'center'; c.textBaseline = 'middle';
-      const num = ch ? `CH ${String(ch.n).padStart(2, '0')}  ·  ` : '';
-      const label = `${num}${ch ? ch.title : 'HANEUM TV'}`;
-      c.fillStyle = '#ffe066';
-      fitFont(c, label, 900, 700, 62, 26);
-      c.fillText(label, 512, 76);
-      plateTex.needsUpdate = true;
-    }
-    drawPlate(TK_LIST[0]);
-    const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.4, 0.79),
-      new THREE.MeshBasicMaterial({ map: plateTex, transparent: true })
-    );
-    plate.position.set(0, SCREEN_CY - SCREEN_H / 2 - 0.75, 0.1);
-    tkGrp.add(plate);
 
     const tkRef = {
       group: tkGrp,
@@ -5066,7 +5048,7 @@ function createSticker(data) {
         screenMat.color.setHex(0xffffff);
         screenMat.needsUpdate = true;
         tkRef.videoOn = true;
-        if (ch) drawPlate(ch);
+        if (ch) { tkRef.active = Math.max(0, (Number(ch.n) || 1) - 1); drawSign(ch); }
       },
       /* 영상이 없을 때(대기·정지) 채널 카드로 되돌린다 */
       useIdleScreen(i) {
@@ -5076,7 +5058,7 @@ function createSticker(data) {
         tkRef.videoOn = false;
         drawIdle(i == null ? tkRef.active : i);
       },
-      setChannelPlate(ch) { drawPlate(ch); },
+      setChannelPlate(ch) { drawSign(ch); },
     };
 
     /* --------- 화면 → 채널 카드 매핑
@@ -5107,7 +5089,7 @@ function createSticker(data) {
 
     /* Jua 폰트가 늦게 도착하면 글자가 기본 폰트로 굳는다 — 준비되면 다시 그린다 */
     const redrawAll = () => {
-      try { buildBase(); drawSign(); drawPlate(TK_LIST[tkRef.active] || TK_LIST[0]); if (!tkRef.videoOn) drawIdle(tkRef.active); } catch (err) {}
+      try { buildBase(); drawSign(TK_LIST[tkRef.active] || TK_LIST[0]); if (!tkRef.videoOn) drawIdle(tkRef.active); } catch (err) {}
     };
     redrawAll();
     try {

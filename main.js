@@ -6046,6 +6046,10 @@ function tvFrameTick(dt, nowMs) {
   if (nowMs - tvAudioAt > 350) {
     tvAudioAt = nowMs;
     tvAudioTick();
+    /* 화면이 영상으로 안 바뀌어 있으면(첫 로딩 경합) 여기서 한 번 더 올린다 */
+    const tb = world.tiktokBoard;
+    const el = tvCurEl();
+    if (tb && tv.idx != null && !tb.videoOn && el && el.readyState >= 2) tvApplyBoard();
   }
 }
 
