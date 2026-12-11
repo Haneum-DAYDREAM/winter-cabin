@@ -1566,17 +1566,17 @@ function updateDance(dt) {
   }
 }
 
-/* ------------------------------------------------------------------ 🐭 장한음 NPC (마을 호스트)
-   · 외형: 쥐양이 몸에 1.45배 키 · 산타 차림(빨간 니트 + 흰 털 트리밍 · 흰 털 목도리 · 산타모자 · 반짝이는 루돌프 코)
-   · 머리 위: 다른 밤비와 같은 둥근 틀에 금빛 테두리 + 파란 [NPC] 배지 + '장한음'
+/* ------------------------------------------------------------------ 🦌 장한음 NPC (마을 호스트)
+   · 외형: 갈색 사슴(밤비) 몸에 밤비보다 살짝 큰 키 · 산타 차림(빨간 니트 + 흰 털 트리밍 · 흰 털 목도리 · 산타모자 · 반짝이는 루돌프 코)
+   · 머리 위: 다른 밤비와 같은 둥근 틀에 금빛 테두리 + 파란 [NPC] 배지 + '장한음' (말풍선 대사는 관리자 모드에서만)
    · 마을을 순찰하고(걷기·잠깐 구경·충돌 회피), 사람이 적으면 곁에서 따라다니며
      곁에서 하는 행동(마시멜로 굽기·눈사람 만들기·춤)을 흉내 낸다.
    · 인사/춤에 같이 반응하고, 눈덩이를 던지면 같이 던지고(사람과 비슷한 명중률) 맞으면 받아친다.
    · 혼자일 때 할리갈리 테이블에 1:1 상대로 앉는다. 대사는 전부 다정한 반말. */
 const NPC_ID = 'npc-haneum';
 const NPC_NAME = '장한음';
-const NPC_STYLE = { species: 'mouse', fur: 3, scarf: 0, hat: 1 };   // 쥐양이 몸 + 빨간 목도리 + 산타모자
-const NPC_SCALE = 1.45;              // 다른 밤비(0.72~0.86)보다 확실히 큰 키 — 한눈에 주인공으로
+const NPC_STYLE = { species: 'deer', fur: 0, scarf: 0, hat: 1 };    // 갈색 사슴(밤비) 몸 + 빨간 목도리 + 산타모자
+const NPC_SCALE = 0.96;              // 밤비 0.82·쥐양이 0.72 보다 살짝 큰 정도 (2026-12-12 윤승 님 지시)
 const NPC_HOME_X = -3.1;             // 처음 서 있는 자리 — 광장 입구 안쪽 왼편
 const NPC_HOME_Z = 5.3;
 const NPC_NEAR_WAVE = 5.5;           // 인사에 반응하는 거리(m)
@@ -1599,20 +1599,26 @@ const NPC_FOLLOW_MAX = 4.0;
 const NPC_FEW_USERS = 2;             // 다른 밤비가 이 수 이하면 곁으로 온다
 const NPC_RADIUS = 0.62;             // 충돌 반경
 
-const NPC_WAVE_MSGS = ['안녕! 와줘서 고마워 🩵', '반가워! 메리 크리스마스 🎄', '어서 와, 같이 트리 꾸미자 ✨'];
-const NPC_DANCE_MSGS = ['같이 춤추자! 💃', '신난다~ 🎶', '박자 맞춰 봐 ✨'];
+/* 말풍선 대사는 관리자 모드(?admin=seung)에서만 — 일반 모드에서는 모션/게임만 */
+const NPC_TALK = (() => {
+  try { return !!(typeof IS_ADMIN !== 'undefined' ? IS_ADMIN : false) || !!(typeof isAdminUser !== 'undefined' ? isAdminUser : false); } catch (e) { return false; }
+})();
+const NPC_BUBBLE_LIFT = 0.5;         // NPC 이름표를 가리지 않게 띄우는 높이
+const NPC_WAVE_MSGS = ['왔어~? 기다렸어 ㅎㅎ', '안녕! 만나서 반가워 🩵', '어서 와~ 트리 같이 꾸밀래? 🎄'];
+const NPC_DANCE_MSGS = ['같이 춤추자 ㅋㅋ', '신난다~ 너도 따라 해 봐 🎶', '박자 맞춰 봐 ㅎㅎ'];
 const NPC_IDLE_MSGS = [
+  '뭐해 ㅎㅎ',
   '추운데 따뜻하게 입고 왔어? 🧣',
   '트리 예쁘지? 마음껏 꾸며 🎄',
-  '여기서 잠깐 쉬다 가도 좋아 ☕',
+  '여기서 잠깐 쉬다 가~ ☕',
   '눈사람이랑 눈오리도 구경해 봐 ⛄',
 ];
 const NPC_IDLE_EVERY = 45;           // 대기 대사 간격(초) — 가까이 있을 때만
 const NPC_IDLE_NEAR = 6.5;
-const NPC_HIT_MSGS = ['앗 차가워! ❄️', '야~ 잘 맞히네 ㅋㅋ', '이거 받아! ❄️', '하하, 한 번 더 해 봐 😆'];
-const NPC_THROW_TEASE = ['받아라~ ❄️', '한 대 맞아 봐! ❄️', '슝~ ❄️'];
-const NPC_ROAST_MSGS = ['같이 구워 먹자 🍡', '마시멜로 노릇노릇하게 구워 볼까? 🔥', '이 자리 따뜻하다~ 🔥'];
-const NPC_SNOWMAN_MSGS = ['나도 같이 만들어도 돼? ⛄', '눈사람 눈이 크다! ⛄', '옆에서 도와줄게 ⛄'];
+const NPC_HIT_MSGS = ['앗 차가워 ㅋㅋ', '야~ 잘 맞히네!', '이거 받아! ❄️', '한 번 더 해 볼래? 😆'];
+const NPC_THROW_TEASE = ['나랑 눈싸움 할래? ❄️', '받아라~ ❄️', '슝~ 맞혀 봐 ㅎㅎ'];
+const NPC_ROAST_MSGS = ['같이 구워 먹자 ㅎㅎ 🍡', '마시멜로 노릇노릇하게 구워 볼까? 🔥', '이 자리 따뜻하다~ 🔥'];
+const NPC_SNOWMAN_MSGS = ['나도 같이 만들어도 돼? ⛄', '눈사람 눈이 크다 ㅋㅋ ⛄', '옆에서 도와줄게 ⛄'];
 
 /* 발밑·코 은은한 광원용 부드러운 원형 텍스처 */
 const npcGlowTex = (() => {
@@ -1758,6 +1764,12 @@ const npc = {
   hgRoom: null, hgBellAt: 0,
 };
 
+/* 장한음의 말풍선 — 관리자 모드에서만 뜬다 (일반 모드에서는 모션·게임만) */
+function npcSay(text, dur = 2.6) {
+  if (!NPC_TALK || !npc.root) return;
+  showBubble(npc.root, text, dur, NPC_BUBBLE_LIFT);
+}
+
 function buildNpc() {
   const d = buildPet(NPC_STYLE);
   const root = d.root;
@@ -1796,7 +1808,7 @@ function buildNpc() {
   d.head.add(noseGlow);
   /* 머리 위 라벨 — 커진 몸집(1.45배)에 맞춰 높이를 올리고 크기는 그대로 보이게 */
   const label = makeNpcLabel(NPC_NAME);
-  label.position.y = 2.98;
+  label.position.y = 3.05;
   root.add(label);
   /* 발밑 광원 */
   const halo = new THREE.Mesh(
@@ -1857,7 +1869,7 @@ function npcStartReact(kind) {
     msg = NPC_WAVE_MSGS[npc.msgIdx.wave % NPC_WAVE_MSGS.length];
     npc.msgIdx.wave += 1;
   }
-  showBubble(npc.root, msg, 2.6, 0.32);
+  npcSay(msg, 2.6);
   npc.reactIn = 0;
   npc.reactKind = '';
   npc.reactFrom = null;
@@ -1879,7 +1891,7 @@ function npcStartMimic(kind, srcPos) {
     const list = kind === 'roast' ? NPC_ROAST_MSGS : NPC_SNOWMAN_MSGS;
     const k = kind === 'roast' ? 'roast' : 'snowman';
     npc.msgIdx[k] = (npc.msgIdx[k] || 0) + 1;
-    showBubble(npc.root, list[(npc.msgIdx[k] - 1) % list.length], 2.6, 0.32);
+    npcSay(list[(npc.msgIdx[k] - 1) % list.length], 2.6);
   }
 }
 
@@ -1986,7 +1998,7 @@ function npcThrowSnowball(target) {
   npc.throwCd = 1.15;
   npc.throwT = 0.34;
   playThrowSfx();
-  if (Math.random() < 0.35) showBubble(npc.root, NPC_THROW_TEASE[Math.floor(Math.random() * NPC_THROW_TEASE.length)], 1.6, 0.32);
+  if (Math.random() < 0.35) npcSay(NPC_THROW_TEASE[Math.floor(Math.random() * NPC_THROW_TEASE.length)], 1.6);
   return true;
 }
 
@@ -2009,7 +2021,7 @@ function npcOnHit() {
   npc.throwCd = Math.max(npc.throwCd, 0.5);
   npc.throwIn = 0.9 + Math.random() * 0.6;
   npc.throwTarget = player.pos.clone();
-  showBubble(npc.root, NPC_HIT_MSGS[Math.floor(Math.random() * NPC_HIT_MSGS.length)], 2.2, 0.32);
+  npcSay(NPC_HIT_MSGS[Math.floor(Math.random() * NPC_HIT_MSGS.length)], 2.2);
   playSnowHitSfx(true);
 }
 
@@ -2237,7 +2249,7 @@ function updateNpc(dt, t) {
       npc.idleT = 0;
       const m = NPC_IDLE_MSGS[npc.msgIdx.idle % NPC_IDLE_MSGS.length];
       npc.msgIdx.idle += 1;
-      showBubble(npc.root, m, 3.0, 0.32);
+      npcSay(m, 3.0);
     }
   } else if (!nearForIdle) {
     npc.idleT = 0;
@@ -8959,7 +8971,7 @@ function startTree() {
   state.intro = false;
   setTimeout(() => {
     if (typeof showAdminBanner === 'function') {
-      showAdminBanner('📢 12/12 업데이트 안내\n1. 광장에 장한음 NPC가 왔어요 🐭 — 인사·춤에 같이 반응해요\n2. 새 캐릭터 \'아기돼지\'가 추가됐어요 🐷\n3. 전광판에서 장한음 영상을 같이 봐요 📺', 6500, true);
+      showAdminBanner('📢 12/12 업데이트 안내\n1. 광장에 장한음 NPC가 왔어요 🦌 — 인사·춤에 같이 반응해요\n2. 새 캐릭터 \'아기돼지\'가 추가됐어요 🐷\n3. 전광판에서 장한음 영상을 같이 봐요 📺', 6500, true);
     }
   }, 700);
   window.__wcPendingEnter = false;
