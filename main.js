@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208mv';
+} from './world.js?v=20261208mw';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208mv';
+} from './characters.js?v=20261208mw';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -7083,11 +7083,15 @@ if (btnDismount) {
   });
 }
 
-function resolveWorldCollision(pos, pr = 0.48) {
+/* 2026-12-11 윤승 님 지시 "[#82080] 점프해서 의자뛰어넘을수잇게" — 낮은 가구(소파·통나무 스툴)는
+   몸통 충돌에 clear 높이를 두고, 점프해 발이 그 위로 올라가면 이번 프레임은 충돌을 건너뛴다.
+   lift 는 플레이어의 점프 높이(player.jumpY) — 걸어 다닐 때(0)는 예전처럼 막힌다. */
+function resolveWorldCollision(pos, pr = 0.48, lift = 0) {
   const cols = world.colliders;
   if (!cols || !cols.length) return;
   for (let i = 0; i < cols.length; i++) {
     const c = cols[i];
+    if (c.clear != null && lift > c.clear) continue;
     if (c.type === 'circle') {
       const dx = pos.x - c.x;
       const dz = pos.z - c.z;
@@ -7272,7 +7276,7 @@ function updatePlayer(dt, t) {
         player.pos.x *= k;
         player.pos.z = (player.pos.z + 4) * k - 4;
       }
-      resolveWorldCollision(player.pos, 0.48);
+      resolveWorldCollision(player.pos, 0.48, player.jumpY || 0);
     }
   } else {
     player.speed = lerp(player.speed, 0, 1 - Math.exp(-12 * dt));

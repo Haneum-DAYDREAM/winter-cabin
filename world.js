@@ -4391,7 +4391,8 @@ function createSticker(data) {
           pos: new THREE.Vector3(CX + sx, cy, CZ + sz),
           yaw,
         });
-        world.colliders.push({ type: 'circle', x: CX + sx, z: CZ + sz, r: 0.55 });
+        // clear: 점프로 발이 0.45m 위에 있으면 통나무 스툴도 뛰어넘을 수 있다 (걸어서는 그대로 막힘)
+        world.colliders.push({ type: 'circle', x: CX + sx, z: CZ + sz, r: 0.55, clear: 0.45 });
       }
     }
 
@@ -5288,7 +5289,7 @@ function createSticker(data) {
 
         /* 몸통 충돌 — 조각마다. 좌판 깊이만큼만 막아 앞뒤로 걸어 다닐 틈을 남긴다 */
         const [cx, cz] = arcWorld(t, 0.06);
-        world.colliders.push({ type: 'box', x: cx, z: cz, hw: (segW * SOFA_SCALE) / 2, hd: (SNOW_D / 2 - 0.06) * SOFA_SCALE, rot: yaw + t });
+        world.colliders.push({ type: 'box', x: cx, z: cz, hw: (segW * SOFA_SCALE) / 2, hd: (SNOW_D / 2 - 0.06) * SOFA_SCALE, rot: yaw + t, clear: 0.45 });
       }
 
       /* 팔걸이 — 줄 양 끝에만 하나씩 (가운데는 이어져 있다) */
