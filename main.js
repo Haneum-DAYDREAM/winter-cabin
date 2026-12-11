@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208mx';
+} from './world.js?v=20261208my';
 import {
-  SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, SCARF_COLORS, SCARF_NAMES,
+  SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208mx';
+} from './characters.js?v=20261208my';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -4680,7 +4680,8 @@ function closeWho() { whoSheet.classList.remove('open'); }
 
 function petHeadSVG(style, size = 96) {
   const st = normalizeStyle(style);
-  const fur = FUR_TONES[st.fur];
+  const tones = furTones(st.species);
+  const fur = tones[st.fur];
   const furHex = '#' + fur.body.toString(16).padStart(6, '0');
   const lightHex = '#' + fur.light.toString(16).padStart(6, '0');
   const darkHex = '#' + fur.dark.toString(16).padStart(6, '0');
@@ -4701,6 +4702,12 @@ function petHeadSVG(style, size = 96) {
   } else if (sp === 'dog') {
     back = `<ellipse cx="24" cy="70" rx="11" ry="22" fill="${darkHex}" transform="rotate(14 24 70)"/>
       <ellipse cx="96" cy="70" rx="11" ry="22" fill="${darkHex}" transform="rotate(-14 96 70)"/>`;
+  } else if (sp === 'pig') {
+    // 아기돼지: 앞으로 살짝 접힌 넓은 귀 (바깥 뽀얀 피부 + 안쪽 진분홍)
+    back = `<ellipse cx="25" cy="40" rx="14" ry="17" fill="${furHex}" transform="rotate(-22 25 40)"/>
+      <ellipse cx="95" cy="40" rx="14" ry="17" fill="${furHex}" transform="rotate(22 95 40)"/>
+      <ellipse cx="26" cy="42" rx="8" ry="10.5" fill="#f19dab" transform="rotate(-22 26 42)"/>
+      <ellipse cx="94" cy="42" rx="8" ry="10.5" fill="#f19dab" transform="rotate(22 94 42)"/>`;
   } else {
     back = `<circle cx="26" cy="44" r="19" fill="${furHex}"/><circle cx="94" cy="44" r="19" fill="${furHex}"/>
       <circle cx="26" cy="44" r="11" fill="#f6bcc0"/><circle cx="94" cy="44" r="11" fill="#f6bcc0"/>`;
@@ -4725,6 +4732,17 @@ function petHeadSVG(style, size = 96) {
         <line x1="34" y1="76" x2="14" y2="72"/><line x1="34" y1="82" x2="14" y2="84"/>
         <line x1="86" y1="76" x2="106" y2="72"/><line x1="86" y1="82" x2="106" y2="84"/></g>`
     : '';
+  // 얼굴 아래쪽 — 아기돼지는 작은 입매 대신 동그란 돼지코 + 콧구멍
+  const faceMarkup = sp === 'pig'
+    ? `<ellipse cx="60" cy="81" rx="13.5" ry="9.5" fill="#f6a6b6"/>
+      <ellipse cx="56" cy="81" rx="2.1" ry="3.1" fill="#5c2b35"/>
+      <ellipse cx="64" cy="81" rx="2.1" ry="3.1" fill="#5c2b35"/>
+      <path d="M55 95 q5 3.6 10 0" stroke="#6b3e47" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+    : `<path d="M53 80 q3.5 4 7 0 M60 80 q3.5 4 7 0" stroke="#3a2a20" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  const blush = sp === 'pig'
+    ? ''
+    : `<ellipse cx="36" cy="78" rx="7" ry="4" fill="#f6a4b0" opacity="0.45"/>
+    <ellipse cx="84" cy="78" rx="7" ry="4" fill="#f6a4b0" opacity="0.45"/>`;
 
   return `<svg viewBox="0 0 120 128" width="${size}" height="${Math.round(size * 1.08)}" aria-hidden="true">
     ${back}
@@ -4735,9 +4753,8 @@ function petHeadSVG(style, size = 96) {
     <circle cx="73" cy="66" r="4.8" fill="#221a15"/>
     <circle cx="45.4" cy="64" r="1.7" fill="#ffffff"/>
     <circle cx="71.4" cy="64" r="1.7" fill="#ffffff"/>
-    <path d="M53 80 q3.5 4 7 0 M60 80 q3.5 4 7 0" stroke="#3a2a20" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    <ellipse cx="36" cy="78" rx="7" ry="4" fill="#f6a4b0" opacity="0.45"/>
-    <ellipse cx="84" cy="78" rx="7" ry="4" fill="#f6a4b0" opacity="0.45"/>
+    ${faceMarkup}
+    ${blush}
     ${whiskers}
     ${hatMarkup}
     <path d="M38 100 Q60 112 82 100" stroke="${scarfHex}" stroke-width="9" fill="none" stroke-linecap="round"/>
@@ -4746,10 +4763,11 @@ function petHeadSVG(style, size = 96) {
 }
 
 function paintWho() {
-  const fur = FUR_TONES[myStyleState.fur];
+  const species = myStyleState.species;
+  const tones = furTones(species);
+  const fur = tones[myStyleState.fur];
   const scarf = SCARF_COLORS[myStyleState.scarf];
   const hat = HAT_TYPES[myStyleState.hat];
-  const species = myStyleState.species;
   const hatName = species === 'deer' ? HAT_NAMES_DEER[hat] : HAT_NAMES[hat];
   whoBody.innerHTML = `
     <div class="who-preview">
@@ -4766,7 +4784,7 @@ function paintWho() {
     </div>
     <div class="pick-label">털 색</div>
     <div class="row-picks" id="fur-row">
-      ${FUR_TONES.map((f, i) => `<button type="button" class="swatch ${i === myStyleState.fur ? 'on' : ''}" data-fur="${i}" style="--sw:#${f.body.toString(16).padStart(6, '0')}"></button>`).join('')}
+      ${tones.map((f, i) => `<button type="button" class="swatch ${i === myStyleState.fur ? 'on' : ''}" data-fur="${i}" style="--sw:#${f.body.toString(16).padStart(6, '0')}"></button>`).join('')}
     </div>
     <div class="pick-label">목도리</div>
     <div class="row-picks" id="scarf-row">
@@ -8293,7 +8311,7 @@ function playCharPickSfx(species) {
     const ctx = ensureSfx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const base = { deer: 587.33, cat: 659.25, dog: 523.25, mouse: 739.99 }[species] || 620;
+    const base = { deer: 587.33, cat: 659.25, dog: 523.25, mouse: 739.99, pig: 622.25 }[species] || 620;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = 'triangle';

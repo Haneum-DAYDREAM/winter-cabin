@@ -643,7 +643,7 @@ export function createOrnamentPreview(shape, colorKey, pattern) {
 }
 
 /* ------------------------------------------------------------------ 눈사람
-   밤비·고양이·강아지·쥐양이를 눈으로 그대로 빚은 2등신 눈사람.
+   밤비·고양이·강아지·쥐양이·아기돼지를 눈으로 그대로 빚은 2등신 눈사람.
    characters.js 의 캐릭터 비율(큰 머리 + 아담한 몸통)과 얼굴(까만 조약돌 눈 +
    좁은 미간 + 작은 코·미소 + 분홍 볼터치)을 눈 질감으로 옮겼다. */
 export const SNOWMAN_HEAD_Y = 1.20;
@@ -763,7 +763,7 @@ const C_GEO = {
 };
 
 export function buildSnowman(opt = {}) {
-  const sp = ['deer', 'cat', 'dog', 'mouse'].includes(opt.species) ? opt.species : 'deer';
+  const sp = ['deer', 'cat', 'dog', 'mouse', 'pig'].includes(opt.species) ? opt.species : 'deer';
   const s = opt.scale || 1;
   const scarfHex = opt.scarf != null ? opt.scarf : 0xc2463c;
   const M = _smRes();
@@ -818,14 +818,15 @@ export function buildSnowman(opt = {}) {
     g2.castShadow = false;
   }
 
-  // ---- 작은 까만 코 + 소곤한 미소 ----
-  const nose = ball(0.041, M.dark, 0, HEAD_Y - 0.052, 0.576, 1.2, 0.82, 0.68, 14);
-  nose.rotation.x = 0.1;
-  const smile = put(
+  // ---- 작은 까만 코 + 소곤한 미소 (아기돼지는 돼지코로 대신한다) ----
+  const showMuzzle = sp !== 'pig';
+  const nose = showMuzzle ? ball(0.041, M.dark, 0, HEAD_Y - 0.052, 0.576, 1.2, 0.82, 0.68, 14) : null;
+  if (nose) nose.rotation.x = 0.1;
+  const smile = showMuzzle ? put(
     C_GEO.torus(0.05, 0.0095, 6, 18, Math.PI - 0.5),
     M.dark, 0, HEAD_Y - 0.083, 0.552
-  );
-  smile.rotation.set(-0.16, 0, Math.PI + 0.25);
+  ) : null;
+  if (smile) smile.rotation.set(-0.16, 0, Math.PI + 0.25);
 
   // ---- 연한 분홍 볼터치 (살짝 얹은 눈 위 물감) ----
   for (const sx of [-1, 1]) {
@@ -940,6 +941,23 @@ export function buildSnowman(opt = {}) {
       const flap = new THREE.Mesh(earGeo, M.snowCool);
       flap.scale.set(1.08, 1.22, 0.52);
       ear.add(flap);
+    }
+  } else if (sp === 'pig') {
+    // 눈으로 빚은 아기돼지 — 앞으로 살짝 접힌 넓은 눈 귀 + 동글 납작 돼지코
+    for (const sx of [-1, 1]) {
+      const earG = new THREE.Group();
+      earG.position.set(sx * 0.40, HEAD_Y + 0.325, 0.02);
+      earG.rotation.set(0, sx * -0.18, sx * 0.46);
+      g.add(earG);
+      ball(0.25, M.snow, 0, 0.075, 0, 0.95, 1.05, 0.30, 18, earG);
+      const flap = ball(0.185, M.snowCool, 0, 0.155, 0.10, 0.92, 0.72, 0.28, 16, earG);
+      flap.rotation.x = 0.85;
+      ball(0.14, M.pink, 0, 0.075, 0.048, 0.85, 0.7, 0.16, 14, earG);
+    }
+    // 동글 납작 돼지코 + 세로 콧구멍 2개
+    ball(0.155, M.snowBright, 0, HEAD_Y - 0.098, 0.525, 1.24, 0.84, 0.56, 22);
+    for (const sx of [-1, 1]) {
+      ball(0.026, M.dark, sx * 0.055, HEAD_Y - 0.096, 0.596, 0.75, 1.25, 0.6, 12);
     }
   } else {
     // 동글동글 크고 둥근 눈 귀

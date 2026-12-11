@@ -1,13 +1,13 @@
 /*
- * 캐릭터 — 밤비(아기사슴)·고양이·강아지·쥐양이 3D 모델과 애니메이션
+ * 캐릭터 — 밤비(아기사슴)·고양이·강아지·쥐양이·아기돼지 3D 모델과 애니메이션
  */
 import * as THREE from './three.module.min.js';
 
-/* ------------------------------------------------------------------ 캐릭터(밤비·고양이·강아지·쥐양이) */
-export const SPECIES = ['deer', 'cat', 'dog', 'mouse'];
-export const SPECIES_LABEL = { deer: '밤비', cat: '고양이', dog: '강아지', mouse: '쥐양이' };
-export const SPECIES_EMOJI = { deer: '🦌', cat: '🐱', dog: '🐶', mouse: '🐭' };
-export const SPECIES_SCALE = { deer: 0.82, cat: 0.78, dog: 0.86, mouse: 0.72 };
+/* ------------------------------------------------------------------ 캐릭터(밤비·고양이·강아지·쥐양이·아기돼지) */
+export const SPECIES = ['deer', 'cat', 'dog', 'mouse', 'pig'];
+export const SPECIES_LABEL = { deer: '밤비', cat: '고양이', dog: '강아지', mouse: '쥐양이', pig: '아기돼지' };
+export const SPECIES_EMOJI = { deer: '🦌', cat: '🐱', dog: '🐶', mouse: '🐭', pig: '🐷' };
+export const SPECIES_SCALE = { deer: 0.82, cat: 0.78, dog: 0.86, mouse: 0.72, pig: 0.78 };
 
 export const FUR_TONES = [
   { body: 0xbf8853, light: 0xf7e5cb, spot: 0xfff6e6, dark: 0xa06f41, name: '연갈색' },
@@ -15,6 +15,17 @@ export const FUR_TONES = [
   { body: 0xe6d3b3, light: 0xfdf6e8, spot: 0xffffff, dark: 0xc9ae86, name: '크림' },
   { body: 0xc9c3bb, light: 0xf8f4ec, spot: 0xffffff, dark: 0xa9a29a, name: '회색' },
 ];
+/* 아기돼지 털색 — 기본 0번이 확정 시안의 뽀얀 딸기우유빛(#fce2e6) */
+export const PIG_TONES = [
+  { body: 0xfce2e6, light: 0xfff2f4, spot: 0xfff8f9, dark: 0xf5ccd4, name: '딸기우유' },
+  { body: 0xf7c9d3, light: 0xffeaf0, spot: 0xfff4f7, dark: 0xefb0bf, name: '분홍' },
+  { body: 0xf8dfd2, light: 0xfff3ec, spot: 0xfffaf6, dark: 0xedc5b2, name: '살구우유' },
+  { body: 0xe8d8ee, light: 0xf8eefc, spot: 0xfdf8ff, dark: 0xd6bfe0, name: '라벤더' },
+];
+/* 종마다 털색 팔레트가 다르다 — fur 인덱스는 어느 종에서든 0~3 그대로 쓴다 */
+export function furTones(species) {
+  return species === 'pig' ? PIG_TONES : FUR_TONES;
+}
 export const SCARF_COLORS = [0xc84a3e, 0x3d7c60, 0x40699e, 0xd98bb0, 0x8b6bb1, 0xd9a13f, 0x1f6b3d];
 export const SCARF_NAMES = ['빨강', '초록', '파랑', '핑크', '보라', '노랑', '트리옷'];
 export const HAT_TYPES = ['none', 'santa', 'beanie', 'earmuff', 'ribbon', 'rudolph'];
@@ -34,7 +45,7 @@ export function normalizeStyle(s) {
   const mod = (v, n, d) => (Number.isFinite(v) ? ((Math.round(v) % n) + n) % n : d);
   return {
     species: SPECIES.includes(s.species) ? s.species : 'deer',
-    fur: mod(s.fur, FUR_TONES.length, 0),
+    fur: mod(s.fur, furTones(s.species).length, 0),
     scarf: mod(s.scarf, SCARF_COLORS.length, 0),
     hat: mod(s.hat, HAT_TYPES.length, 0),
   };
@@ -46,6 +57,7 @@ export const PRESETS = [
   { species: 'cat', fur: 2, scarf: 3, hat: 4, label: '고양이' },
   { species: 'dog', fur: 1, scarf: 2, hat: 1, label: '강아지' },
   { species: 'mouse', fur: 3, scarf: 4, hat: 2, label: '쥐양이' },
+  { species: 'pig', fur: 0, scarf: 3, hat: 0, label: '아기돼지' },
 ];
 
 /* 마시멜로 김이·노릇 빛용 부드러운 원형 텍스처 */
@@ -98,7 +110,7 @@ const _faceCache = new Map();
 function faceTexture(species, furIdx) {
   const key = species + '|' + furIdx;
   if (_faceCache.has(key)) return _faceCache.get(key);
-  const fur = FUR_TONES[furIdx];
+  const fur = furTones(species)[furIdx];
   const hex = (n) => '#' + n.toString(16).padStart(6, '0');
   const W = 512, H = 512;
   const c = document.createElement('canvas');
@@ -111,18 +123,18 @@ function faceTexture(species, furIdx) {
   const cy = H * 0.5;
   const YS = 1.5;          // 구체 UV 보정 — 세로를 1.5배로 그려야 3D에서 동그랗게 보인다
 
-  // 밝은 얼굴 패치
-  const pg = g.createRadialGradient(cx, cy + 10, 20, cx, cy + 10, 126);
+  // 밝은 얼굴 패치 (아기돼지는 경계선이 보이지 않게 피부색으로 부드럽게 이어 준다)
+  const pg = g.createRadialGradient(cx, cy + 10, 20, cx, cy + 10, species === 'pig' ? 170 : 126);
   pg.addColorStop(0, hex(fur.light));
   pg.addColorStop(0.7, hex(fur.light));
-  pg.addColorStop(1, 'rgba(0,0,0,0)');
+  pg.addColorStop(1, species === 'pig' ? hex(fur.body) : 'rgba(0,0,0,0)');
   g.fillStyle = pg;
   g.beginPath();
-  g.ellipse(cx, cy + 10, 126, 118 * YS * 0.62, 0, 0, Math.PI * 2);
+  g.ellipse(cx, cy + 10, species === 'pig' ? 170 : 126, (species === 'pig' ? 170 : 118) * YS * 0.62, 0, 0, Math.PI * 2);
   g.fill();
 
-  // 볼터치
-  for (const s2 of [-1, 1]) {
+  // 볼터치 (아기돼지는 확정 시안대로 발그레 없이 뽀얗게)
+  if (species !== 'pig') for (const s2 of [-1, 1]) {
     const bx = cx + s2 * 86;
     const by = cy + 44;
     const bg = g.createRadialGradient(bx, by, 2, bx, by, 42);
@@ -141,7 +153,14 @@ function faceTexture(species, furIdx) {
   g.lineCap = 'round';
 
   // 입매 · 볼 · 점박이 · 수염만 텍스처로 (눈·코는 3D 구슬)
-  if (species === 'deer') {
+  if (species === 'pig') {
+    /* 아기돼지 — 수염·점박이 없이 작은 미소 입매만 (돼지코는 3D) */
+    g.strokeStyle = '#6b3e47';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.arc(cx, noseY + 30, 14, 0.15 * Math.PI, 0.85 * Math.PI);
+    g.stroke();
+  } else if (species === 'deer') {
     g.strokeStyle = '#4a362a';
     g.lineWidth = 4;
     g.beginPath();
@@ -251,6 +270,21 @@ function sweaterTexture(species, scarfIdx) {
     g.fillRect(0, H - 18, W, 6);
     g.fillStyle = 'rgba(255,255,255,0.12)';
     for (let y = 30; y < H; y += 30) g.fillRect(0, y, W, 8);
+  } else if (species === 'pig') {
+    // 아기돼지: 딸기우유 니트 — 크림 바탕에 연분홍 줄무니와 콩콩 점
+    g.fillStyle = '#fdf1f4';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#f8d9e0';
+    for (let y = 22; y < H; y += 56) g.fillRect(0, y, W, 14);
+    g.fillStyle = 'rgba(240,170,186,0.8)';
+    for (let y = 44; y < H; y += 56) {
+      for (let x = (Math.round(y / 56) % 2) * 24; x < W; x += 48) {
+        g.beginPath(); g.arc(x, y, 4.5, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.fillStyle = 'rgba(241,157,171,0.55)';
+    g.fillRect(0, 0, W, 12);
+    g.fillRect(0, H - 12, W, 12);
   } else {
     g.fillStyle = '#efe8fa';
     g.fillRect(0, 0, W, H);
@@ -276,7 +310,7 @@ function sweaterTexture(species, scarfIdx) {
 export function buildPet(style) {
   const st = normalizeStyle(style);
   const species = st.species;
-  const fur = FUR_TONES[st.fur];
+  const fur = furTones(species)[st.fur];
   const sweaterBase = SCARF_COLORS[st.scarf];
   const hatType = HAT_TYPES[st.hat];
 
@@ -290,6 +324,10 @@ export function buildPet(style) {
   const matSpot = soft(fur.spot, 0.96);
   const matDark = soft(0x3a2a20, 0.62);
   const matPink = soft(0xf6bcc0, 0.9);
+  /* 아기돼지 전용 — 귀 안쪽·돼지코·콧구멍 (확정 시안 색) */
+  const matEarIn = species === 'pig' ? soft(0xf19dab, 0.75) : matPink;
+  const matSnout = soft(0xf6a6b6, 0.48);
+  const matNostril = soft(0x5c2b35, 0.4);
   const matNose = soft(0x9a6a51, 0.8);
   const matCream = soft(0xfdf6e7, 0.95);
   const matAntler = soft(0xece0c6, 0.92);
@@ -397,8 +435,8 @@ export function buildPet(style) {
     const cheek = ball(0.2, matBody, sx * 0.3, -0.19, 0.27, head, 16);
     cheek.scale.set(1.0, 0.82, 0.7);
   }
-  // 작은 주둥이
-  const muzzle = ball(0.185, matLight, 0, -0.165, 0.41, head, 18);
+  // 작은 주둥이 (아기돼지는 얼굴과 같은 뽀얀 피부색)
+  const muzzle = ball(0.185, species === 'pig' ? matBody : matLight, 0, -0.165, 0.41, head, 18);
   muzzle.scale.set(1.08, 0.62, 0.82);
 
   // 아주 조그만 3D 코 방울
@@ -414,16 +452,56 @@ export function buildPet(style) {
   const rudolphMat = isRudolph
     ? new THREE.MeshStandardMaterial({ color: 0xe6202a, emissive: 0xd91824, emissiveIntensity: 0.68, roughness: 0.22, metalness: 0.05 })
     : noseMat;
-  const noseBall = ball(isRudolph ? 0.088 : noseSpec.r, rudolphMat, 0, isRudolph ? -0.105 : noseSpec.y, isRudolph ? 0.635 : noseSpec.z, head, 16);
-  noseBall.scale.set(isRudolph ? 1.05 : 1.25, isRudolph ? 1.0 : noseSpec.sy, isRudolph ? 1.0 : 0.7);
-  if (isRudolph) {
-    const ng = ball(0.022, new THREE.MeshBasicMaterial({ color: 0xffd6d8 }), -0.028, -0.075, 0.705, head, 8);
-    ng.castShadow = false;
+  if (species !== 'pig') {
+    /* 아기돼지는 코 방울 대신 아래에서 만드는 둥근 돼지코가 달린다 */
+    const noseBall = ball(isRudolph ? 0.088 : noseSpec.r, rudolphMat, 0, isRudolph ? -0.105 : noseSpec.y, isRudolph ? 0.635 : noseSpec.z, head, 16);
+    noseBall.scale.set(isRudolph ? 1.05 : 1.25, isRudolph ? 1.0 : noseSpec.sy, isRudolph ? 1.0 : 0.7);
+    if (isRudolph) {
+      const ng = ball(0.022, new THREE.MeshBasicMaterial({ color: 0xffd6d8 }), -0.028, -0.075, 0.705, head, 8);
+      ng.castShadow = false;
+    }
+  } else if (isRudolph) {
+    /* 아기돼지 + 루돌프 코: 돼지코 앞에 작은 빨간 코 방울 */
+    const rud = ball(0.082, rudolphMat, 0, -0.098, 0.705, head, 16);
+    rud.scale.set(1.05, 1.0, 0.9);
+    const rg = ball(0.02, new THREE.MeshBasicMaterial({ color: 0xffd6d8 }), -0.026, -0.07, 0.772, head, 8);
+    rg.castShadow = false;
   }
 
   let tailKind = 'deer';
 
-  if (species === 'deer') {
+  if (species === 'pig') {
+    /* 아기돼지(확정 시안) — 앞으로 살짝 접힌 넓은 귀 + 둥근 납작 돼지코 */
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Group();
+      ear.position.set(sx * 0.42, 0.36, 0.04);
+      ear.rotation.z = sx * 0.46;
+      ear.rotation.y = sx * -0.18;
+      head.add(ear);
+      const base = ball(0.24, matBody, 0, 0.08, 0, ear, 16);
+      base.scale.set(0.95, 1.05, 0.30);
+      const flap = ball(0.18, matBody, 0, 0.16, 0.10, ear, 14);
+      flap.scale.set(0.92, 0.72, 0.28);
+      flap.rotation.x = 0.85;
+      const inner = ball(0.14, matEarIn, 0, 0.08, 0.045, ear, 14);
+      inner.scale.set(0.85, 0.7, 0.16);
+      ears.push(ear);
+    }
+    // 둥근 납작 타원 돼지코 + 세로 콧구멍 2개
+    const snoutGroup = new THREE.Group();
+    snoutGroup.position.set(0, -0.115, 0.595);
+    head.add(snoutGroup);
+    const snout = new THREE.Mesh(new THREE.SphereGeometry(0.155, 22, 16), matSnout);
+    snout.scale.set(1.24, 0.84, 0.56);
+    snoutGroup.add(snout);
+    for (const sx of [-1, 1]) {
+      const hole = new THREE.Mesh(new THREE.SphereGeometry(0.027, 12, 10), matNostril);
+      hole.scale.set(0.75, 1.25, 0.6);
+      hole.position.set(sx * 0.056, 0.004, 0.076);
+      snoutGroup.add(hole);
+    }
+    tailKind = 'pig';
+  } else if (species === 'deer') {
     for (const sx of [-1, 1]) {
       const ear = new THREE.Group();
       ear.position.set(sx * 0.5, 0.2, 0.06);
@@ -611,6 +689,13 @@ export function buildPet(style) {
     t.castShadow = true;
     tail.add(t);
     ball(0.068, matPink, 0.11, 0.56, -0.33, tail, 12);
+  } else if (tailKind === 'pig') {
+    /* 돌돌 말린 돼지 꼬리 — 스웨터 엉덩이 바같면에 닿도록 두고, 뒤에서 봐도(게임 카메라)
+       링이 보이게 세운다. tail 그룹(0,0.42,-0.3) 안에서 월드 (0, 0.48, -0.505). */
+    const curl = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.026, 10, 20, Math.PI * 1.65), matSnout);
+    curl.position.set(0, 0.06, -0.205);
+    curl.rotation.set(0.12, 0.38, -0.18);
+    tail.add(curl);
   } else {
     const b = ball(0.115, matLight, 0, 0.02, -0.02, tail, 12);
     b.scale.set(1, 1, 0.78);
@@ -942,6 +1027,11 @@ export function animateDeer(deer, dt, t, opts) {
   } else if (kind === 'mouse') {
     deer.tail.rotation.y = Math.sin(t * 2.0) * 0.22;
     deer.tail.rotation.x = Math.sin(t * 1.4) * 0.08;
+  } else if (kind === 'pig') {
+    /* 돌돌 만 꼬리를 살랑살랑 — 좌우로 꼬리를 흔들며 살짝 감긴다 */
+    deer.tail.rotation.z = Math.sin(t * 2.8 + ph * 0.6) * 0.30 * (moving ? 1.5 : 1);
+    deer.tail.rotation.y = Math.sin(t * 1.9) * 0.10;
+    deer.tail.rotation.x = 0;
   } else {
     deer.tail.rotation.y = Math.sin(t * 4.4 + ph * 0.6) * 0.5 * (moving ? 1.3 : 1);
     deer.tail.rotation.x = Math.sin(t * 2.6) * 0.14 - 0.06;
@@ -954,9 +1044,15 @@ export function animateDeer(deer, dt, t, opts) {
   if (deer._earT < 0.25) twitch = Math.sin((0.25 - deer._earT) * 30) * 0.1;
   if (deer._earT < 0) deer._earT = 2.4 + Math.random() * 3.5;
   if (deer.ears && deer.ears.length === 2) {
-    const base = deer.species === 'deer' ? 0.62 : deer.species === 'cat' ? 0.28 : deer.species === 'dog' ? 0.52 : 0.2;
+    const base = deer.species === 'deer' ? 0.62 : deer.species === 'cat' ? 0.28 : deer.species === 'dog' ? 0.52 : deer.species === 'pig' ? 0.46 : 0.2;
     const sgn = deer.species === 'dog' ? -1 : 1;
-    deer.ears[0].rotation.z = sgn * (base + twitch);
-    deer.ears[1].rotation.z = -sgn * (base + twitch);
+    if (deer.species === 'pig') {
+      /* 아기돼지 — 확정 시안의 좌우 대칭 접힌 귀(±0.46)를 그대로 두고 잔떨림만 */
+      deer.ears[0].rotation.z = -base - twitch;
+      deer.ears[1].rotation.z = base + twitch;
+    } else {
+      deer.ears[0].rotation.z = sgn * (base + twitch);
+      deer.ears[1].rotation.z = -sgn * (base + twitch);
+    }
   }
 }
