@@ -1301,14 +1301,14 @@ function removeBubblesOf(host) {
 
 /* 닉네임 라벨 바로 위에 말풍선을 띄운다 (내 캐릭터 · 다른 밤비 공통)
    dur 은 **초** 단위다 — 2500 처럼 ms 를 넣으면 41분 동안 떠 있다. */
-function showBubble(host, text, dur = BUBBLE_DUR) {
+function showBubble(host, text, dur = BUBBLE_DUR, lift = 0) {
   if (!host) return null;
   removeBubblesOf(host);
   const art = bubbleArt(text);
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: art.tex, transparent: true, depthWrite: false, depthTest: false }));
   spr.renderOrder = 999;
   spr.scale.set(art.w, art.h, 1);
-  const baseY = 2.82 + art.h / 2;
+  const baseY = 2.82 + lift + art.h / 2;   // lift — 이름표가 더 큰 NPC 처럼 라벨을 비켜 띄울 때
   spr.position.set(0, baseY, 0);
   spr.material.opacity = 0;
   host.add(spr);
@@ -1377,6 +1377,7 @@ function doWave(silent = false) {
     playWaveSfx();
     broadcast('wave', { nick: myNick, msg, style: myStyleState });
   }
+  npcReact('wave', player.pos);        // 장한음 NPC 근처면 같이 인사해 준다
   return true;
 }
 
@@ -1545,6 +1546,7 @@ function doDance(silent = false) {
       toast('💃 신나는 춤! 머리 위로 음표가 퐁퐁~', 2400);
     }
   }
+  npcReact('dance', player.pos);       // 장한음 NPC 근처면 같이 춤춘다
   return true;
 }
 
@@ -1562,6 +1564,221 @@ function updateDance(dt) {
     if (Math.random() < 0.5) spawnGoldFx(new THREE.Vector3(player.pos.x, player.pos.y + 1.1, player.pos.z), 1);
   }
 }
+
+/* ------------------------------------------------------------------ 🐭 장한음 NPC (광장 호스트)
+   · 외형: 쥐양이(프리셋 mouse/3/4/2) 그대로, 다른 밤비보다 조금 큰 2등신
+   · 머리 위: 다른 밤비와 같은 어두운 둥근 틀에 금빛 테두리 + 파란 [NPC] 배지 + '장한음'
+   · 근처(인사 5.5m · 춤 6m)에서 인사하면 한 박자(0.34초) 늦게 같이 인사하고 따뜻한 말풍선,
+     춤추면 박자에 맞춰 같이 춘다. 쿨다운을 두어 연속 발동을 막고, 끝나면 조용히 대기로 돌아온다. */
+const NPC_STYLE = { species: 'mouse', fur: 3, scarf: 4, hat: 2 };   // 쥐양이 프리셋 그대로
+const NPC_SCALE = 0.98;              // 밤비 0.82 · 쥐양이 0.72 보다 조금 큰 키 — 한눈에 주인공으로
+const NPC_HOME_X = -3.1;             // 광장 입구(0, 9.5) 안쪽 왼편 — 트리도 보이고 걷는 길을 가리지 않는 자리
+const NPC_HOME_Z = 5.3;
+const NPC_NEAR_WAVE = 5.5;           // 인사에 반응하는 거리(m)
+const NPC_NEAR_DANCE = 6.0;          // 춤에 반응하는 거리(m)
+const NPC_DELAY = 0.34;              // 부르면 한 박자 늦게 반응 — 같이 하는 느낌
+const NPC_WAVE_CD = 3.6;             // 연속 인사 방지
+const NPC_DANCE_CD = 2.0;
+const NPC_WAVE_MSGS = ['안녕! 와줘서 고마워 🩵', '반가워요! 메리 크리스마스 🎄', '어서 와요, 같이 트리 꾸며요 ✨'];
+const NPC_DANCE_MSGS = ['같이 춤춰요! 💃', '신난다~ 🎶', '박자 맞춰 봐요 ✨'];
+
+/* 발밑 은은한 광원 — 눈사람·눈오리가 쌓인 광장에서도 장한음 자리를 한눈에 찾게 */
+const npcGlowTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 2, 64, 64, 63);
+  gr.addColorStop(0, 'rgba(255,232,186,.85)');
+  gr.addColorStop(0.42, 'rgba(255,206,132,.42)');
+  gr.addColorStop(1, 'rgba(255,190,110,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
+/* 머리 위 라벨 — 어두운 둥근 틀 + 금빛 테두리에 [NPC] 배지와 이름을 나란히 */
+function makeNpcLabel(name) {
+  const fontFor = (px, w) => `${w || 600} ${px}px "Jua", "Apple SD Gothic Neo", "Apple Color Emoji", "Segoe UI Emoji", system-ui, sans-serif`;
+  const c = document.createElement('canvas');
+  const g0 = c.getContext('2d');
+  g0.font = fontFor(30, 800);
+  const badgeW = Math.ceil(g0.measureText('NPC').width) + 26;
+  g0.font = fontFor(44, 600);
+  const nameW = Math.ceil(g0.measureText(name).width);
+  const PADX = 14, GAP = 12, H = 96, BADGE_H = 46;
+  const W = PADX * 2 + badgeW + GAP + nameW;
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  /* 둥근 틀 — 다른 밤비 라벨과 같은 결에 금빛 테두리로 NPC 를 구분 */
+  const pillY = 14, pillH = 68;
+  g.fillStyle = 'rgba(9,16,30,.74)';
+  g.beginPath();
+  g.roundRect(1, pillY, W - 2, pillH, 30);
+  g.fill();
+  g.strokeStyle = 'rgba(255,214,120,.85)';
+  g.lineWidth = 2.6;
+  g.stroke();
+  /* [NPC] 배지 */
+  const bx = PADX, by = (H - BADGE_H) / 2;
+  const bgr = g.createLinearGradient(bx, by, bx, by + BADGE_H);
+  bgr.addColorStop(0, '#9bd8ff');
+  bgr.addColorStop(1, '#54a4ee');
+  g.fillStyle = bgr;
+  g.beginPath();
+  g.roundRect(bx, by, badgeW, BADGE_H, 15);
+  g.fill();
+  g.fillStyle = '#08243c';
+  g.font = fontFor(30, 800);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('NPC', bx + badgeW / 2, by + BADGE_H / 2 + 1);
+  /* 이름 */
+  g.fillStyle = '#fff2d2';
+  g.font = fontFor(44, 600);
+  g.textAlign = 'left';
+  g.fillText(name, bx + badgeW + GAP, H / 2 + 1);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  sp.userData.aspect = W / H;
+  sp.scale.set((W / H) * 0.78, 0.78, 1);
+  return sp;
+}
+
+const npc = {
+  root: null, deer: null, label: null,
+  homeYaw: 0, yaw: 0, targetYaw: 0,
+  waveT: -1, waveCd: 0, danceT: -1, danceCd: 0,
+  reactIn: 0, reactKind: '', reactFrom: null, faceT: 0,
+  noteAcc: 0, msgIdx: { wave: 0, dance: 0 },
+};
+
+function buildNpc() {
+  const d = buildPet(NPC_STYLE);
+  const root = d.root;
+  const gy = groundHeight(NPC_HOME_X, NPC_HOME_Z);
+  root.position.set(NPC_HOME_X, gy + 0.01, NPC_HOME_Z);
+  root.scale.setScalar(NPC_SCALE);
+  root.userData.baseScale = NPC_SCALE;
+  root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+  const homeYaw = Math.atan2(0 - NPC_HOME_X, 9.5 - NPC_HOME_Z);   // 광장으로 들어오는 밤비 쪽을 바라본다
+  root.rotation.y = homeYaw;
+  const label = makeNpcLabel('장한음');
+  label.position.y = 2.86;          // 다른 밤비 라벨과 같은 높이(라벨은 몸집 배율을 함께 따라간다)
+  root.add(label);
+  /* 발밑 광원 */
+  const halo = new THREE.Mesh(
+    new THREE.CircleGeometry(1.15, 28),
+    new THREE.MeshBasicMaterial({ map: npcGlowTex, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.y = 0.02;
+  halo.renderOrder = 2;
+  root.add(halo);
+  npc.halo = halo;
+  scene.add(root);
+  npc.root = root;
+  npc.deer = d;
+  npc.label = label;
+  npc.homeYaw = homeYaw;
+  npc.yaw = homeYaw;
+  npc.targetYaw = homeYaw;
+}
+
+/* 인사·춤을 건넨 밤비가 NPC 근처인지 보고, 한 박자 뒤에 반응을 예약한다 */
+function npcReact(kind, fromPos) {
+  if (!npc.root) return false;
+  const p = fromPos || player.pos;
+  const dx = p.x - npc.root.position.x;
+  const dz = p.z - npc.root.position.z;
+  if (Math.hypot(dx, dz) > (kind === 'dance' ? NPC_NEAR_DANCE : NPC_NEAR_WAVE)) return false;
+  if (npc.reactIn > 0) return false;                    // 이미 반응을 예약했다
+  if (kind === 'dance') {
+    if (npc.danceCd > 0 || npc.danceT >= 0) return false;
+  } else if (npc.waveCd > 0) return false;
+  npc.reactIn = NPC_DELAY;                              // 초 단위 — 게임 시간으로 한 박자
+  npc.reactKind = kind;
+  npc.reactFrom = p.clone();
+  return true;
+}
+
+function npcStartReact(kind) {
+  const from = npc.reactFrom;
+  if (from && npc.root) {
+    npc.targetYaw = Math.atan2(from.x - npc.root.position.x, from.z - npc.root.position.z);
+    npc.faceT = 4.6;                                   // 반응 끝나고 잠시 더 그쪽을 본다
+  }
+  let msg = '';
+  if (kind === 'dance') {
+    npc.danceT = 0;
+    npc.danceCd = NPC_DANCE_CD;
+    npc.noteAcc = 0;
+    spawnDanceNotes(npc.root.position.clone(), 2);
+    msg = NPC_DANCE_MSGS[npc.msgIdx.dance % NPC_DANCE_MSGS.length];
+    npc.msgIdx.dance += 1;
+  } else {
+    npc.waveT = 0;
+    npc.waveCd = NPC_WAVE_CD;
+    msg = NPC_WAVE_MSGS[npc.msgIdx.wave % NPC_WAVE_MSGS.length];
+    npc.msgIdx.wave += 1;
+  }
+  showBubble(npc.root, msg, 2.6, 0.52);   // NPC 라벨([NPC] 장한음)을 가리지 않게 조금 위에
+  npc.reactIn = 0;
+  npc.reactKind = '';
+  npc.reactFrom = null;
+}
+
+function updateNpc(dt, t) {
+  if (!npc.root) return;
+  if (npc.waveCd > 0) npc.waveCd = Math.max(0, npc.waveCd - dt);
+  if (npc.danceCd > 0) npc.danceCd = Math.max(0, npc.danceCd - dt);
+  if (npc.reactIn > 0) {
+    npc.reactIn -= dt;
+    if (npc.reactIn <= 0) npcStartReact(npc.reactKind);
+  }
+  if (npc.faceT > 0) npc.faceT = Math.max(0, npc.faceT - dt);
+  if (npc.waveT >= 0) {
+    npc.waveT += dt;
+    if (npc.waveT >= WAVE_DUR) npc.waveT = -1;
+  }
+  if (npc.danceT >= 0) {
+    npc.danceT += dt;
+    npc.noteAcc += dt;
+    if (npc.noteAcc >= 0.3) {
+      npc.noteAcc = 0;
+      spawnDanceNotes(npc.root.position.clone(), 1);
+    }
+    if (npc.danceT >= DANCE_DUR) npc.danceT = -1;
+  }
+  /* 시선 — 인사·춤을 건넨 쪽을 잠시 바라보고, 끝나면 광장 쪽으로 돌아온다 */
+  if (npc.faceT <= 0) npc.targetYaw = npc.homeYaw;
+  npc.yaw = angleLerp(npc.yaw, npc.targetYaw, 1 - Math.exp(-6 * dt));
+  npc.root.rotation.y = npc.yaw;
+  if (npc.halo) npc.halo.material.opacity = 0.40 + Math.sin(t * 1.5) * 0.10;   // 발밑 광원이 살랑살랑
+  animateDeer(npc.deer, dt, t, {
+    moving: false, speed: 0,
+    waving: waveAmountOf(npc.waveT),
+    dancing: npc.danceT >= 0 ? Math.min(1, npc.danceT / DANCE_DUR) : 0,
+  });
+  /* 가까이 온 밤비를 고개만 살짝 돌려 본다 (인사·춤 중에는 모션 우선) */
+  let headWant = 0;
+  if (npc.waveT < 0 && npc.danceT < 0) {
+    const pdx = player.pos.x - npc.root.position.x;
+    const pdz = player.pos.z - npc.root.position.z;
+    if (Math.hypot(pdx, pdz) < 3.6) {
+      const rel = Math.atan2(pdx, pdz) - npc.yaw;
+      headWant = Math.max(-0.55, Math.min(0.55, Math.atan2(Math.sin(rel), Math.cos(rel))));
+    }
+  }
+  npc.deer.head.rotation.y += (headWant - npc.deer.head.rotation.y) * (1 - Math.exp(-7 * dt));
+}
+
+buildNpc();
 
 /* ------------------------------------------------------------------ 눈덩이 */
 const snowballGeo = new THREE.SphereGeometry(0.105, 12, 10);
@@ -5285,6 +5502,7 @@ function handleRt(msg) {
         a.last = performance.now();
         a.waveT = 0;
         showBubble(a.root, p.msg || WAVE_MSGS[0]);
+        npcReact('wave', a.root.position);   // 근처 밤비의 인사면 장한음 NPC도 같이
       }
     } else if (ev === 'dance') {
       /* 다른 밤비가 춤 — 그 아바타도 3.6초 신나게 */
@@ -5303,6 +5521,7 @@ function handleRt(msg) {
         } else {
           av.discoUntil = 0;
         }
+        npcReact('dance', av.root.position);   // 근처 밤비의 춤이면 장한음 NPC도 같이
       }
     } else if (ev === 'dance-stop') {
       const av = others.get(p.id);
@@ -8248,7 +8467,7 @@ function startTree() {
   state.intro = false;
   setTimeout(() => {
     if (typeof showAdminBanner === 'function') {
-      showAdminBanner('📢 12/11 업데이트 안내\n1. 새 캐릭터 \'아기돼지\'가 추가됐어요 🐷\n2. 전광판에서 장한음 영상을 같이 봐요 📺\n3. 전광판 앞 관람용 소파 · 캠프파이어 모닥불 🔥', 6500, true);
+      showAdminBanner('📢 12/12 업데이트 안내\n1. 광장에 장한음 NPC가 왔어요 🐭 — 인사·춤에 같이 반응해요\n2. 새 캐릭터 \'아기돼지\'가 추가됐어요 🐷\n3. 전광판에서 장한음 영상을 같이 봐요 📺', 6500, true);
     }
   }, 700);
   window.__wcPendingEnter = false;
@@ -8361,6 +8580,7 @@ if (dk.active) {
   updateParticles(dt);
   updateGoldFx(dt);
   updateOthers(dt, elapsed);
+  updateNpc(dt, elapsed);
   updateContextUI();
   updateCamera(dt);
   tvFrameTick(dt, performance.now());   // 전광판 ◀ ▶ 자리 잡기 + 주변 BGM 처리
@@ -9037,6 +9257,17 @@ try {
 window.__WT = {
   player, state, world, view, camera, scene, renderer, deer, roast, ride,
   others, roster, ornamentList,
+  /* 2026-12-12 — 장한음 NPC 검증용 (위치·반응 상태·직접 반응 요청) */
+  npc,
+  npcState: () => (npc.root ? {
+    x: +npc.root.position.x.toFixed(2), y: +npc.root.position.y.toFixed(2), z: +npc.root.position.z.toFixed(2),
+    scale: +npc.root.scale.x.toFixed(3), yaw: +npc.yaw.toFixed(3), homeYaw: +npc.homeYaw.toFixed(3),
+    waveT: +npc.waveT.toFixed(2), danceT: +npc.danceT.toFixed(2),
+    waveCd: +npc.waveCd.toFixed(2), danceCd: +npc.danceCd.toFixed(2),
+    pending: npc.reactKind || '', labelY: npc.label ? +npc.label.position.y.toFixed(2) : null,
+    bubbles: bubbles.filter((b) => b.host === npc.root).length,
+  } : null),
+  npcReact,
   /* 2026-12-11 — 걷기/점프 입력 홀드 검증용 (점프로 소파 넘기 QA가 방향키를 계속 누른 상태를 만든다) */
   keys, stick,
   myId,
@@ -9185,6 +9416,7 @@ window.__WT = {
       updateParticles(dt);
       updateGoldFx(dt);
       updateOthers(dt, elapsed);
+      updateNpc(dt, elapsed);
       updateContextUI();
       updateCamera(dt);
       updateGiftBubble();
