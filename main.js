@@ -1874,6 +1874,13 @@ function npcStartMimic(kind, srcPos) {
   npc._mimicDanced = false;
   npc.mimicT = 0;
   npc.holdT = 0;
+  /* 다가가면서 한 마디 — 모닥불/눈사람 */
+  if (kind === 'roast' || kind === 'snowman') {
+    const list = kind === 'roast' ? NPC_ROAST_MSGS : NPC_SNOWMAN_MSGS;
+    const k = kind === 'roast' ? 'roast' : 'snowman';
+    npc.msgIdx[k] = (npc.msgIdx[k] || 0) + 1;
+    showBubble(npc.root, list[(npc.msgIdx[k] - 1) % list.length], 2.6, 0.32);
+  }
 }
 
 /* 지금 곁에서 따라 할 만한 행동이 있는지 */
