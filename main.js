@@ -65,6 +65,7 @@ import {
    · 07 Florist · 엠카운트다운 — Mnet 240328 방송 · 1280×720 · 3분 00초 · 43.7MB
    · 08 Little Star · Cover — 원곡 스탠딩 에그 · 1280×720 · 3분 28초 · 43.9MB
    · 09 Omnibus · 쇼! 음악중심 — MBC 251213 방송 · 1280×720 · 3분 40초 · 44.0MB
+   · 10 Seishun Sick · Cover — 원곡 Fujii Kaze · 1280×720 · 4분 30초 · 50.0MB
    채널을 더하려면 여기에 한 줄만 추가하면 전광판 ◀ ▶ · 목록이 자동으로 따라온다.
    (전광판은 2026-12-10 부터 본섭 전체 공개 — TV_PUBLIC 스위치) */
 const TV_CHANNELS = [
@@ -130,6 +131,13 @@ const TV_CHANNELS = [
     sub: 'MBC 쇼! 음악중심 251213 방송 · 3:40',
     src: 'assets/tv_ch09.mp4?v=20261208mh',
     poster: 'assets/tv_ch09_poster.jpg',
+  },
+  {
+    n: 10,
+    title: 'Seishun Sick · Cover',
+    sub: '원곡: Fujii Kaze · 공식 커버 · 4:30',
+    src: 'assets/tv_ch10.mp4?v=20261208ne',
+    poster: 'assets/tv_ch10_poster.jpg',
   },
 ];
 
