@@ -924,6 +924,10 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 #gift-notice.on { display:flex; animation:giftNoticeIn .22s ease; }
 @keyframes giftNoticeIn { from { opacity:0; } to { opacity:1; } }
 #gift-notice .gn-card { position:relative; flex:0 0 auto; margin:auto; }
+#gift-notice .gn-rule { margin:8px auto 0; max-width:min(92vw, 440px); padding:9px 13px; border-radius:12px;
+  background:rgba(9,20,34,.9); border:1.5px solid rgba(140,216,255,.4); color:#e8f6ff;
+  font-family:var(--ui); font-size:12.5px; line-height:1.5; font-weight:700; text-align:center; }
+#gift-notice .gn-rule b { color:#ffe08a; }
 #gift-notice img { display:block; max-width:min(92vw, 440px); max-height:84vh; max-height:84svh; width:auto; height:auto;
   border-radius:18px; border:1.5px solid rgba(140,216,255,.45);
   box-shadow:0 24px 60px rgba(0,0,0,.66), 0 0 28px rgba(120,200,255,.22); }
@@ -1297,7 +1301,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261212npc" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261212npc2" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1406,7 +1410,8 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
 <!-- [테스트 모드] 정각 선물찾기 공지 팝업 — GIFT_EVENT(관리자 URL)에서만 열리고 ✕ 로 닫는다 -->
 <div id="gift-notice" role="dialog" aria-modal="true" aria-label="정각 선물찾기 안내" aria-hidden="true">
   <div class="gn-card">
-    <img src="./assets/gift_event_notice.webp" alt="매시 정각 하늘색 선물찾기 안내" decoding="async">
+    <img src="./assets/gift_event_notice.webp" alt="매시 정각 하늘색 선물찾기 안내 — 가장 먼저 찾은 선착 1명 당첨" decoding="async">
+    <p class="gn-rule">🎁 상자는 3개, 당첨은 <b>가장 먼저 찾은 선착 1명</b>! 1명이 찾는 즉시 이번 회차는 마감돼요</p>
     <button id="gift-notice-x" type="button" aria-label="공지 닫고 들어가기">✕</button>
   </div>
 </div>

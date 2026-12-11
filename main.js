@@ -210,7 +210,7 @@ const IS_ADMIN = (() => {
    2026-12-10 윤승 님 지시로 본섭 전체 공개 — 일반 링크에서도 채널 전환(◀ ▶)·📺 전광판 보기·
    같이 보기(tv_sync)·BGM 일시정지가 모두 동작한다. 다시 감출 때는 이 줄만 `false` 로. */
 const TV_PUBLIC = true;
-/* 정각 선물찾기(하늘색 상자 3개 · 선착순 3명 · 21분 황금 버프)의 단일 스위치.
+/* 정각 선물찾기(하늘색 상자 3개 · 가장 먼저 찾은 선착 1명 · 21분 황금 버프)의 단일 스위치.
    2026-12-10 윤승 님 지시로 본섭 공개 — 일반 링크에서도 상자·HUD·공지가 나온다.
    (선물찾기를 다시 감출 때는 이 줄만 `const GIFT_EVENT = IS_ADMIN;` 으로) */
 const GIFT_EVENT = true;
@@ -1547,6 +1547,7 @@ function doDance(silent = false) {
     }
   }
   npcReact('dance', player.pos);       // 장한음 NPC 근처면 같이 춤춘다
+  npcStartMimic('dance', player.pos);  // 곁에 있으면 슬쩍 다가와 같이 추는다
   return true;
 }
 
@@ -1565,24 +1566,55 @@ function updateDance(dt) {
   }
 }
 
-/* ------------------------------------------------------------------ 🐭 장한음 NPC (광장 호스트)
-   · 외형: 쥐양이(프리셋 mouse/3/4/2) 그대로, 다른 밤비보다 조금 큰 2등신
-   · 머리 위: 다른 밤비와 같은 어두운 둥근 틀에 금빛 테두리 + 파란 [NPC] 배지 + '장한음'
-   · 근처(인사 5.5m · 춤 6m)에서 인사하면 한 박자(0.34초) 늦게 같이 인사하고 따뜻한 말풍선,
-     춤추면 박자에 맞춰 같이 춘다. 쿨다운을 두어 연속 발동을 막고, 끝나면 조용히 대기로 돌아온다. */
-const NPC_STYLE = { species: 'mouse', fur: 3, scarf: 4, hat: 2 };   // 쥐양이 프리셋 그대로
-const NPC_SCALE = 0.98;              // 밤비 0.82 · 쥐양이 0.72 보다 조금 큰 키 — 한눈에 주인공으로
-const NPC_HOME_X = -3.1;             // 광장 입구(0, 9.5) 안쪽 왼편 — 트리도 보이고 걷는 길을 가리지 않는 자리
+/* ------------------------------------------------------------------ 🐭 장한음 NPC (마을 호스트)
+   · 외형: 쥐양이 몸에 1.45배 키 · 산타 차림(빨간 니트 + 흰 털 트리밍 · 흰 털 목도리 · 산타모자 · 반짝이는 루돌프 코)
+   · 머리 위: 다른 밤비와 같은 둥근 틀에 금빛 테두리 + 파란 [NPC] 배지 + '장한음'
+   · 마을을 순찰하고(걷기·잠깐 구경·충돌 회피), 사람이 적으면 곁에서 따라다니며
+     곁에서 하는 행동(마시멜로 굽기·눈사람 만들기·춤)을 흉내 낸다.
+   · 인사/춤에 같이 반응하고, 눈덩이를 던지면 같이 던지고(사람과 비슷한 명중률) 맞으면 받아친다.
+   · 혼자일 때 할리갈리 테이블에 1:1 상대로 앉는다. 대사는 전부 다정한 반말. */
+const NPC_ID = 'npc-haneum';
+const NPC_NAME = '장한음';
+const NPC_STYLE = { species: 'mouse', fur: 3, scarf: 0, hat: 1 };   // 쥐양이 몸 + 빨간 목도리 + 산타모자
+const NPC_SCALE = 1.45;              // 다른 밤비(0.72~0.86)보다 확실히 큰 키 — 한눈에 주인공으로
+const NPC_HOME_X = -3.1;             // 처음 서 있는 자리 — 광장 입구 안쪽 왼편
 const NPC_HOME_Z = 5.3;
 const NPC_NEAR_WAVE = 5.5;           // 인사에 반응하는 거리(m)
 const NPC_NEAR_DANCE = 6.0;          // 춤에 반응하는 거리(m)
-const NPC_DELAY = 0.34;              // 부르면 한 박자 늦게 반응 — 같이 하는 느낌
-const NPC_WAVE_CD = 3.6;             // 연속 인사 방지
+const NPC_DELAY = 0.34;              // 부르면 한 박자 늦게 반응
+const NPC_WAVE_CD = 3.6;
 const NPC_DANCE_CD = 2.0;
-const NPC_WAVE_MSGS = ['안녕! 와줘서 고마워 🩵', '반가워요! 메리 크리스마스 🎄', '어서 와요, 같이 트리 꾸며요 ✨'];
-const NPC_DANCE_MSGS = ['같이 춤춰요! 💃', '신난다~ 🎶', '박자 맞춰 봐요 ✨'];
 
-/* 발밑 은은한 광원 — 눈사람·눈오리가 쌓인 광장에서도 장한음 자리를 한눈에 찾게 */
+/* 마을 순찰 길 — 광장 입구 · 트리 앞뒤 · 모닥불 · 캠프파이어 · 전광판 · 오두막 문 앞 */
+const NPC_WAYPOINTS = [
+  [-3.1, 5.3], [4.2, 6.4], [9.4, 3.2], [12.4, 27.0], [-1.6, 39.0],
+  [6.4, 12.6], [-9.6, 9.6], [-12.8, -10.4],
+];
+const NPC_WALK_SPEED = 2.0;          // 평소 순찰 속도
+const NPC_TROT_SPEED = 2.9;          // 따라갈 때
+const NPC_PAUSE_MIN = 2.4;           // 한 자리에서 구경하는 시간
+const NPC_PAUSE_MAX = 5.6;
+const NPC_FOLLOW_MIN = 2.6;          // 따라다닐 때 유지 거리
+const NPC_FOLLOW_MAX = 4.0;
+const NPC_FEW_USERS = 2;             // 다른 밤비가 이 수 이하면 곁으로 온다
+const NPC_RADIUS = 0.62;             // 충돌 반경
+
+const NPC_WAVE_MSGS = ['안녕! 와줘서 고마워 🩵', '반가워! 메리 크리스마스 🎄', '어서 와, 같이 트리 꾸미자 ✨'];
+const NPC_DANCE_MSGS = ['같이 춤추자! 💃', '신난다~ 🎶', '박자 맞춰 봐 ✨'];
+const NPC_IDLE_MSGS = [
+  '추운데 따뜻하게 입고 왔어? 🧣',
+  '트리 예쁘지? 마음껏 꾸며 🎄',
+  '여기서 잠깐 쉬다 가도 좋아 ☕',
+  '눈사람이랑 눈오리도 구경해 봐 ⛄',
+];
+const NPC_IDLE_EVERY = 45;           // 대기 대사 간격(초) — 가까이 있을 때만
+const NPC_IDLE_NEAR = 6.5;
+const NPC_HIT_MSGS = ['앗 차가워! ❄️', '야~ 잘 맞히네 ㅋㅋ', '이거 받아! ❄️', '하하, 한 번 더 해 봐 😆'];
+const NPC_THROW_TEASE = ['받아라~ ❄️', '한 대 맞아 봐! ❄️', '슝~ ❄️'];
+const NPC_ROAST_MSGS = ['같이 구워 먹자 🍡', '마시멜로 노릇노릇하게 구워 볼까? 🔥', '이 자리 따뜻하다~ 🔥'];
+const NPC_SNOWMAN_MSGS = ['나도 같이 만들어도 돼? ⛄', '눈사람 눈이 크다! ⛄', '옆에서 도와줄게 ⛄'];
+
+/* 발밑·코 은은한 광원용 부드러운 원형 텍스처 */
 const npcGlowTex = (() => {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -1595,6 +1627,60 @@ const npcGlowTex = (() => {
   g.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
+/* 산타복 니트 (256×256) — 빨간 바탕 + 위·아래 흰 털 트리밍. 장한음 NPC 재질에만 쓴다 */
+const santaKnitTex = (() => {
+  const W = 256, H = 256;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c8342c';
+  g.fillRect(0, 0, W, H);
+  /* 니트 세로 결 */
+  g.lineWidth = 3;
+  for (let x = -H; x < W + H; x += 14) {
+    g.strokeStyle = 'rgba(120,18,14,.28)';
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x + H, H); g.stroke();
+    g.strokeStyle = 'rgba(255,158,146,.16)';
+    g.beginPath(); g.moveTo(x + 7, 0); g.lineTo(x + H + 7, H); g.stroke();
+  }
+  /* 작은 눈송이 자수 */
+  g.fillStyle = 'rgba(255,246,238,.92)';
+  for (let i = 0; i < 10; i++) {
+    const x = 20 + (i % 5) * 48 + (i > 4 ? 16 : 0);
+    const y = 78 + Math.floor(i / 5) * 62;
+    for (let k = 0; k < 3; k++) {
+      g.save();
+      g.translate(x, y);
+      g.rotate((k / 3) * Math.PI);
+      g.fillRect(-1.6, -6, 3.2, 12);
+      g.restore();
+    }
+  }
+  /* 위·아래 흰 털 트리밍 */
+  const trim = (y0, y1) => {
+    g.fillStyle = '#fdf6ec';
+    g.fillRect(0, y0, W, y1 - y0);
+    for (let i = 0; i < 120; i++) {
+      const x = Math.random() * W;
+      const y = y0 + Math.random() * (y1 - y0);
+      const r = 5 + Math.random() * 7;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(255,255,255,.95)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+  };
+  trim(0, 28);
+  trim(H - 30, H);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 1);   // 기본 니트와 같은 결
   return t;
 })();
 
@@ -1646,16 +1732,30 @@ function makeNpcLabel(name) {
   t.anisotropy = 4;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
   sp.userData.aspect = W / H;
-  sp.scale.set((W / H) * 0.78, 0.78, 1);
+  /* 라벨은 몸집 배율과 무관하게 같은 크기로 보이게 — 1/배율 만큼 줄여 단다 */
+  sp.scale.set((W / H) * 0.78 / NPC_SCALE, 0.78 / NPC_SCALE, 1);
   return sp;
 }
 
+var npcBuilt = false;   // paintOnline/paintWhoList 가 NPC 를 목록에 넣을지 (var: 로딩 중 먼저 불려도 안전)
+
 const npc = {
-  root: null, deer: null, label: null,
+  root: null, deer: null, label: null, halo: null,
   homeYaw: 0, yaw: 0, targetYaw: 0,
   waveT: -1, waveCd: 0, danceT: -1, danceCd: 0,
   reactIn: 0, reactKind: '', reactFrom: null, faceT: 0,
-  noteAcc: 0, msgIdx: { wave: 0, dance: 0 },
+  noteAcc: 0, msgIdx: { wave: 0, dance: 0, idle: 0 }, idleT: 0,
+  noseMat: null, noseGlow: null,
+  /* 이동·AI */
+  mode: 'patrol', moving: false, speed: 0,
+  wp: 0, pauseT: 1.2, holdT: 0, detourT: 0, detourSign: 1, stuckT: 0, travelT: 0,
+  followId: null, pickT: 0, lookT: 0,
+  /* 흉내내기 */
+  mimicKind: '', mimicUntil: 0, mimicSrc: null, performing: false,
+  /* 눈덩이 */
+  throwCd: 0, throwIn: 0, throwTarget: null, throwT: 0, hitT: 0,
+  /* 할리갈리 */
+  hgRoom: null, hgBellAt: 0,
 };
 
 function buildNpc() {
@@ -1668,29 +1768,59 @@ function buildNpc() {
   root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   const homeYaw = Math.atan2(0 - NPC_HOME_X, 9.5 - NPC_HOME_Z);   // 광장으로 들어오는 밤비 쪽을 바라본다
   root.rotation.y = homeYaw;
-  const label = makeNpcLabel('장한음');
-  label.position.y = 2.86;          // 다른 밤비 라벨과 같은 높이(라벨은 몸집 배율을 함께 따라간다)
+  /* ---- 장한음만의 산타 차림 (이 캐릭터의 재질만 바꾼다 — 다른 밤비는 그대로) ---- */
+  if (d.body && d.body.material) {
+    d.body.material.map = santaKnitTex;
+    d.body.material.color.set(0xffffff);
+    d.body.material.roughness = 0.95;
+    d.body.material.needsUpdate = true;
+  }
+  if (d.scarf && d.scarf.material) d.scarf.material.color.set(0xfdf6ec);   // 흰 털 목도리
+  /* 루돌프 빨간 코 — 원래 작은 코 앞을 덮도록 조금 크게 */
+  const noseMat = new THREE.MeshStandardMaterial({
+    color: 0xe6202a, emissive: 0xd91824, emissiveIntensity: 0.85, roughness: 0.22, metalness: 0.05,
+  });
+  const redNose = new THREE.Mesh(new THREE.SphereGeometry(0.082, 18, 14), noseMat);
+  redNose.position.set(0, -0.108, 0.652);
+  redNose.scale.set(1.04, 0.96, 0.9);
+  d.head.add(redNose);
+  const noseGlint = new THREE.Mesh(new THREE.SphereGeometry(0.019, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd9d4 }));
+  noseGlint.position.set(-0.026, -0.068, 0.722);
+  d.head.add(noseGlint);
+  const noseGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: npcGlowTex, color: 0xff5a4a, transparent: true, opacity: 0.5,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  noseGlow.position.set(0, -0.055, 0.70);
+  noseGlow.scale.set(0.52, 0.52, 1);
+  d.head.add(noseGlow);
+  /* 머리 위 라벨 — 커진 몸집(1.45배)에 맞춰 높이를 올리고 크기는 그대로 보이게 */
+  const label = makeNpcLabel(NPC_NAME);
+  label.position.y = 2.98;
   root.add(label);
   /* 발밑 광원 */
   const halo = new THREE.Mesh(
-    new THREE.CircleGeometry(1.15, 28),
+    new THREE.CircleGeometry(1.45, 30),
     new THREE.MeshBasicMaterial({ map: npcGlowTex, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })
   );
   halo.rotation.x = -Math.PI / 2;
   halo.position.y = 0.02;
   halo.renderOrder = 2;
   root.add(halo);
-  npc.halo = halo;
   scene.add(root);
   npc.root = root;
   npc.deer = d;
   npc.label = label;
+  npc.halo = halo;
+  npc.noseMat = noseMat;
+  npc.noseGlow = noseGlow;
   npc.homeYaw = homeYaw;
   npc.yaw = homeYaw;
   npc.targetYaw = homeYaw;
+  npcBuilt = true;
 }
 
-/* 인사·춤을 건넨 밤비가 NPC 근처인지 보고, 한 박자 뒤에 반응을 예약한다 */
+/* ============================================ 인사 · 춤 반응 (가까이서 부르면 같이) */
 function npcReact(kind, fromPos) {
   if (!npc.root) return false;
   const p = fromPos || player.pos;
@@ -1711,7 +1841,7 @@ function npcStartReact(kind) {
   const from = npc.reactFrom;
   if (from && npc.root) {
     npc.targetYaw = Math.atan2(from.x - npc.root.position.x, from.z - npc.root.position.z);
-    npc.faceT = 4.6;                                   // 반응 끝나고 잠시 더 그쪽을 본다
+    npc.faceT = 4.6;
   }
   let msg = '';
   if (kind === 'dance') {
@@ -1727,16 +1857,202 @@ function npcStartReact(kind) {
     msg = NPC_WAVE_MSGS[npc.msgIdx.wave % NPC_WAVE_MSGS.length];
     npc.msgIdx.wave += 1;
   }
-  showBubble(npc.root, msg, 2.6, 0.52);   // NPC 라벨([NPC] 장한음)을 가리지 않게 조금 위에
+  showBubble(npc.root, msg, 2.6, 0.32);
   npc.reactIn = 0;
   npc.reactKind = '';
   npc.reactFrom = null;
 }
 
+/* ============================================ 흉내내기 (곁에서 같이) */
+function npcStartMimic(kind, srcPos) {
+  if (!npc.root || state.inCabin) return;
+  const src = srcPos || player.pos;
+  npc.mimicKind = kind;
+  npc.mimicUntil = performance.now() + (kind === 'roast' ? 16000 : kind === 'snowman' ? 9000 : 6000);
+  npc.mimicSrc = new THREE.Vector3(src.x, src.y || 0, src.z);
+  npc.performing = false;
+  npc._mimicDanced = false;
+  npc.mimicT = 0;
+  npc.holdT = 0;
+}
+
+/* 지금 곁에서 따라 할 만한 행동이 있는지 */
+function npcFindMimicSource() {
+  if (state.inCabin) return null;
+  if (roast.active) return { kind: 'roast', pos: player.pos };
+  for (const a of others.values()) {
+    if (!a || !a.root || a.inCabin) continue;
+    if (a.act === 'roast') {
+      const d = Math.hypot(a.root.position.x - npc.root.position.x, a.root.position.z - npc.root.position.z);
+      if (d < 14) return { kind: 'roast', pos: a.root.position };
+    }
+  }
+  return null;
+}
+
+/* ============================================ 이동 */
+function npcWalkTo(tx, tz, dt, speed) {
+  const p = npc.root.position;
+  let dx = tx - p.x, dz = tz - p.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 0.05) {
+    npc.moving = false;
+    npc.speed = 0;
+    return 0;
+  }
+  if (npc.detourT > 0) {                    // 막혔을 때 옆으로 비켜 걷기
+    const a = Math.atan2(dx, dz) + npc.detourSign * 1.05;
+    dx = Math.sin(a);
+    dz = Math.cos(a);
+    npc.targetYaw = a;
+  } else {
+    dx /= d;
+    dz /= d;
+    npc.targetYaw = Math.atan2(dx, dz);
+  }
+  const step = Math.min(d, speed * dt);
+  const probe = new THREE.Vector3(p.x + dx * step, p.y, p.z + dz * step);
+  /* 다른 밤비와 겹치지 않게 살짝 밀어내기 */
+  for (const a of others.values()) {
+    if (!a || !a.root || a.inCabin) continue;
+    const ax = probe.x - a.root.position.x;
+    const az = probe.z - a.root.position.z;
+    const ad = Math.hypot(ax, az);
+    const minD = 1.15;
+    if (ad > 1e-4 && ad < minD) {
+      probe.x += (ax / ad) * (minD - ad) * 0.6;
+      probe.z += (az / ad) * (minD - ad) * 0.6;
+    }
+  }
+  resolveWorldCollision(probe, NPC_RADIUS, 0);
+  const moved = Math.hypot(probe.x - p.x, probe.z - p.z);
+  p.x = probe.x;
+  p.z = probe.z;
+  p.y = groundHeight(p.x, p.z) + 0.01;
+  npc.moving = moved > 0.002;
+  npc.speed = npc.moving ? Math.min(speed, moved / Math.max(dt, 1e-4)) : 0;
+  /* 막혀 있으면 잠시 옆으로 돌아 간다 */
+  if (moved < step * 0.35) npc.stuckT += dt;
+  else npc.stuckT = Math.max(0, npc.stuckT - dt * 2.5);
+  if (npc.stuckT > 0.6 && npc.detourT <= 0) {
+    npc.detourT = 1.5;
+    npc.detourSign = Math.random() < 0.5 ? -1 : 1;
+    npc.stuckT = 0;
+  }
+  return d;
+}
+
+function npcStop() {
+  npc.moving = false;
+  npc.speed = 0;
+}
+
+/* ============================================ 눈덩이 주고받기 */
+function npcThrowSnowball(target) {
+  if (!npc.root || npc.throwCd > 0) return false;
+  const p = npc.root.position;
+  const start = new THREE.Vector3(p.x, p.y + 1.02 * NPC_SCALE, p.z);
+  if (npc.deer && npc.deer.hand) {
+    npc.deer.hand.updateWorldMatrix(true, false);
+    npc.deer.hand.getWorldPosition(start);
+  }
+  const to = (target ? target.clone() : player.pos.clone());
+  to.y += 0.74;
+  const dist = start.distanceTo(to) || 1;
+  const speed = 17.5;
+  const tFly = dist / speed;
+  to.y += 0.5 * 15 * tFly * tFly;                        // 낙차만큼 위로 겨눈다
+  /* 사람처럼 정확하지 않게 — 가까우면 잘 맞고 멀면 흔들린다 */
+  const spread = 0.55 + Math.min(0.55, dist * 0.035);
+  to.x += (Math.random() - 0.5) * 2 * spread;
+  to.z += (Math.random() - 0.5) * 2 * spread;
+  to.y += (Math.random() - 0.5) * 0.8;
+  const vel = to.sub(start).normalize().multiplyScalar(speed);
+  const mesh = new THREE.Mesh(snowballGeo, snowballMat);
+  mesh.position.copy(start);
+  scene.add(mesh);
+  snowballs.push({ mesh, vel, life: 3.2, remote: true, gold: false, trail: 0, fromNpc: true });
+  if (snowballs.length > 20) {
+    const old = snowballs.shift();
+    scene.remove(old.mesh);
+  }
+  npc.throwCd = 1.15;
+  npc.throwT = 0.34;
+  playThrowSfx();
+  if (Math.random() < 0.35) showBubble(npc.root, NPC_THROW_TEASE[Math.floor(Math.random() * NPC_THROW_TEASE.length)], 1.6, 0.32);
+  return true;
+}
+
+/* 누가 눈덩이를 던지면 같이 던져 본다 (사람과 비슷한 확률·정확도) */
+function npcMaybeThrow(fromPos) {
+  if (!npc.root || state.inCabin) return false;
+  const src = fromPos || player.pos;
+  const d = Math.hypot(src.x - npc.root.position.x, src.z - npc.root.position.z);
+  if (d > 15 || d < 1.2) return false;
+  if (npc.throwCd > 0) return false;
+  if (Math.random() > 0.8) return false;                 // 가끔은 구경만
+  npc.throwIn = 0.45 + Math.random() * 0.75;             // 사람처럼 살짝 늦게
+  npc.throwTarget = (src === player.pos) ? player.pos.clone() : src.clone();
+  return true;
+}
+
+function npcOnHit() {
+  if (!npc.root) return;
+  npc.hitT = 0.8;
+  npc.throwCd = Math.max(npc.throwCd, 0.5);
+  npc.throwIn = 0.9 + Math.random() * 0.6;
+  npc.throwTarget = player.pos.clone();
+  showBubble(npc.root, NPC_HIT_MSGS[Math.floor(Math.random() * NPC_HIT_MSGS.length)], 2.2, 0.32);
+  playSnowHitSfx(true);
+}
+
+/* ============================================ 할리갈리 — 혼자면 1:1 상대로 앉는다 */
+function npcHgJoinIfAlone(rno) {
+  if (!npc.root) return;
+  const rm = hg.rooms[rno];
+  if (!rm || rm.active || rm.finished) return;
+  if (others.size > NPC_FEW_USERS) return;
+  if (rm.queue.length !== 1) return;                     // 나 혼자일 때만
+  if (rm.queue.some((u) => u.id === NPC_ID)) return;
+  rm.queue.push({ id: NPC_ID, nick: NPC_NAME });
+  if (!Array.isArray(rm.readyIds)) rm.readyIds = [];
+  if (!rm.readyIds.includes(NPC_ID)) rm.readyIds.push(NPC_ID);
+  npc.hgRoom = rno;
+  renderHgPill();
+  renderHgRoomList();
+  toast('🐭 장한음이 같이 앉았어요! 준비되면 시작하기를 눌러 줘 🎉', 3200);
+}
+
+function npcHgLeave(rno) {
+  const rm = hg.rooms[rno || npc.hgRoom];
+  npc.hgRoom = null;
+  npc.hgBellAt = 0;
+  if (!rm) return;
+  rm.queue = rm.queue.filter((u) => u.id !== NPC_ID);
+  if (Array.isArray(rm.readyIds)) rm.readyIds = rm.readyIds.filter((id) => id !== NPC_ID);
+  renderHgPill();
+  renderHgRoomList();
+}
+
+/* NPC 차례는 사람보다 조금 빠르게 넘긴다 */
+function npcHgTuneTurn(rm) {
+  if (!rm || !rm.active) return;
+  const cur = rm.players[rm.turnIdx];
+  if (cur && cur.id === NPC_ID && !cur.out) {
+    const want = Date.now() + 2100;
+    if (!rm.turnEndsAt || rm.turnEndsAt > want) rm.turnEndsAt = want;
+  }
+}
+
+/* ============================================ 매 프레임 */
 function updateNpc(dt, t) {
   if (!npc.root) return;
+  const now = performance.now();
   if (npc.waveCd > 0) npc.waveCd = Math.max(0, npc.waveCd - dt);
   if (npc.danceCd > 0) npc.danceCd = Math.max(0, npc.danceCd - dt);
+  if (npc.throwCd > 0) npc.throwCd = Math.max(0, npc.throwCd - dt);
+  if (npc.throwT > 0) npc.throwT = Math.max(0, npc.throwT - dt);
+  if (npc.hitT > 0) npc.hitT = Math.max(0, npc.hitT - dt);
   if (npc.reactIn > 0) {
     npc.reactIn -= dt;
     if (npc.reactIn <= 0) npcStartReact(npc.reactKind);
@@ -1755,27 +2071,170 @@ function updateNpc(dt, t) {
     }
     if (npc.danceT >= DANCE_DUR) npc.danceT = -1;
   }
-  /* 시선 — 인사·춤을 건넨 쪽을 잠시 바라보고, 끝나면 광장 쪽으로 돌아온다 */
-  if (npc.faceT <= 0) npc.targetYaw = npc.homeYaw;
-  npc.yaw = angleLerp(npc.yaw, npc.targetYaw, 1 - Math.exp(-6 * dt));
-  npc.root.rotation.y = npc.yaw;
-  if (npc.halo) npc.halo.material.opacity = 0.40 + Math.sin(t * 1.5) * 0.10;   // 발밑 광원이 살랑살랑
-  animateDeer(npc.deer, dt, t, {
-    moving: false, speed: 0,
-    waving: waveAmountOf(npc.waveT),
-    dancing: npc.danceT >= 0 ? Math.min(1, npc.danceT / DANCE_DUR) : 0,
-  });
-  /* 가까이 온 밤비를 고개만 살짝 돌려 본다 (인사·춤 중에는 모션 우선) */
-  let headWant = 0;
-  if (npc.waveT < 0 && npc.danceT < 0) {
-    const pdx = player.pos.x - npc.root.position.x;
-    const pdz = player.pos.z - npc.root.position.z;
-    if (Math.hypot(pdx, pdz) < 3.6) {
-      const rel = Math.atan2(pdx, pdz) - npc.yaw;
-      headWant = Math.max(-0.55, Math.min(0.55, Math.atan2(Math.sin(rel), Math.cos(rel))));
+  /* 예약해 둔 눈덩이 던지기 */
+  if (npc.throwIn > 0) {
+    npc.throwIn -= dt;
+    if (npc.throwIn <= 0) {
+      npc.throwIn = 0;
+      npcThrowSnowball(npc.throwTarget);
+      npc.throwTarget = null;
     }
   }
-  npc.deer.head.rotation.y += (headWant - npc.deer.head.rotation.y) * (1 - Math.exp(-7 * dt));
+
+  const p = npc.root.position;
+  const crowd = others.size;
+  const busy = npc.waveT >= 0 || npc.danceT >= 0;
+
+  /* --- 흉내내기 시작/종료 판단 --- */
+  if (!busy && crowd <= 3 && !state.inCabin && npc.mimicKind === '') {
+    const src = npcFindMimicSource();
+    if (src) npcStartMimic(src.kind, src.pos);
+  }
+  const mimicking = !!(npc.mimicKind && now < npc.mimicUntil);
+  if (!mimicking && npc.mimicKind) {
+    npc.mimicKind = '';
+    npc.mimicSrc = null;
+    npc.performing = false;
+    if (npc.deer.skewer) npc.deer.skewer.visible = false;
+  }
+
+  /* --- 모드별 이동 --- */
+  let wantYaw = npc.targetYaw;
+  if (mimicking) {
+    npc.mode = 'mimic';
+    const src = npc.mimicSrc;
+    if (src) {
+      const side = npc.mimicKind === 'roast' ? 1.9 : 1.7;
+      const dx = p.x - src.x, dz = p.z - src.z;
+      const d = Math.hypot(dx, dz) || 1;
+      const tx = src.x + (dx / d) * side;
+      const tz = src.z + (dz / d) * side;
+      const dist = Math.hypot(tx - p.x, tz - p.z);
+      if (dist > 0.4) {
+        npcWalkTo(tx, tz, dt, dist > 8 ? NPC_TROT_SPEED * 1.3 : NPC_TROT_SPEED);
+        npc.performing = false;
+        npc.mimicT += dt;
+        /* 가구·불가림에 막혀 정확바 위치까지 못 가도, 가까이 왔으면 옆에서 같이 하는 것으로 */
+        if (npc.mimicT > 4.5 && Math.hypot(src.x - p.x, src.z - p.z) < 6.5) {
+          npc.performing = true;
+          npcStop();
+        }
+      } else {
+        npcStop();
+        npc.performing = true;
+        npc.mimicT = 0;
+        wantYaw = Math.atan2(src.x - p.x, src.z - p.z);
+        /* 춤 흉내 — 도착하면 옆에서 같이 춤춘다 */
+        if (npc.mimicKind === 'dance' && !npc._mimicDanced) {
+          npc._mimicDanced = true;
+          if (npc.danceT < 0) { npc.danceT = 0; npc.noteAcc = 0; spawnDanceNotes(npc.root.position.clone(), 2); }
+        }
+      }
+    }
+  } else if (!state.inCabin && crowd <= NPC_FEW_USERS) {
+    /* 사람이 적다 — 플레이어 곁에서 슬슬 따라다닌다 */
+    npc.mode = 'follow';
+    npc.pickT -= dt;
+    if (npc.pickT <= 0 || !npc.followId) {
+      npc.pickT = 12 + Math.random() * 9;
+      const cands = [{ id: 'me', x: player.pos.x, z: player.pos.z }];
+      for (const a of others.values()) {
+        if (!a || !a.root || a.inCabin) continue;
+        cands.push({ id: a.id, x: a.root.position.x, z: a.root.position.z });
+      }
+      cands.sort((aa, bb) => Math.hypot(aa.x - p.x, aa.z - p.z) - Math.hypot(bb.x - p.x, bb.z - p.z));
+      /* 가장 가까운 사람 위주로, 가끔은 다른 밤비를 골라 따라간다 */
+      const pick = cands.length > 1 && Math.random() < 0.3
+        ? cands[1 + Math.floor(Math.random() * (cands.length - 1))]
+        : cands[0];
+      npc.followId = pick.id;
+    }
+    let fx2 = player.pos.x, fz2 = player.pos.z;
+    if (npc.followId !== 'me') {
+      const a = others.get(npc.followId);
+      if (a && a.root && !a.inCabin) { fx2 = a.root.position.x; fz2 = a.root.position.z; }
+      else npc.followId = 'me';
+    }
+    const px = fx2, pz = fz2;
+    const dx = p.x - px, dz = p.z - pz;
+    const d = Math.hypot(dx, dz) || 0.001;
+    const wantX = px + (dx / d) * 3.1;
+    const wantZ = pz + (dz / d) * 3.1;
+    if (d > NPC_FOLLOW_MAX - 0.4) {
+      npcWalkTo(wantX, wantZ, dt, d > 8 ? NPC_TROT_SPEED * 1.15 : NPC_TROT_SPEED);
+    } else if (d < NPC_FOLLOW_MIN - 0.2) {
+      /* 너무 붙었으면 살짝 물러난다 */
+      npcWalkTo(wantX, wantZ, dt, NPC_WALK_SPEED * 0.8);
+    } else {
+      npcStop();
+      wantYaw = Math.atan2(px - p.x, pz - p.z);
+      npc.travelT = 0;
+    }
+  } else {
+    /* 순찰 — 마을 곳곳을 걷고, 도착하면 잠깐 구경 */
+    npc.mode = 'patrol';
+    if (npc.pauseT > 0) {
+      npc.pauseT -= dt;
+      npcStop();
+      if (!state.inCabin) wantYaw = Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
+    } else {
+      const wp = NPC_WAYPOINTS[npc.wp % NPC_WAYPOINTS.length];
+      const dist = npcWalkTo(wp[0], wp[1], dt, NPC_WALK_SPEED);
+      npc.travelT += dt;
+      if (dist < 0.7) {
+        npc.wp = (npc.wp + 1) % NPC_WAYPOINTS.length;
+        npc.pauseT = NPC_PAUSE_MIN + Math.random() * (NPC_PAUSE_MAX - NPC_PAUSE_MIN);
+        npc.travelT = 0;
+        npcStop();
+      } else if (npc.travelT > 14) {
+        /* 오래 못 가면(막힘·길 잃음) 다음 자리로 */
+        npc.wp = (npc.wp + 1) % NPC_WAYPOINTS.length;
+        npc.travelT = 0;
+        npc.pauseT = 0.6;
+      }
+    }
+  }
+  if (npc.detourT > 0) npc.detourT = Math.max(0, npc.detourT - dt);
+
+  /* --- 시선 --- */
+  if (npc.faceT > 0) npc.faceT = Math.max(0, npc.faceT - dt);
+  if (npc.faceT <= 0 && npc.mode !== 'patrol') wantYaw = wantYaw;
+  npc.yaw = angleLerp(npc.yaw, npc.faceT > 0 ? npc.targetYaw : wantYaw, 1 - Math.exp(-8 * dt));
+  npc.root.rotation.y = npc.yaw;
+
+  /* --- 애니메이션 --- */
+  const roastingNow = npc.performing && npc.mimicKind === 'roast';
+  const sittingNow = npc.performing && npc.mimicKind === 'snowman';
+  if (npc.deer.skewer) npc.deer.skewer.visible = roastingNow;
+  if (npc.deer.snowInHand) npc.deer.snowInHand.visible = false;
+  animateDeer(npc.deer, dt, t, {
+    moving: npc.moving, speed: npc.speed,
+    roasting: roastingNow, roastT: roastingNow ? 0.55 : 0,
+    sitting: sittingNow,
+    throwing: npc.throwT,
+    waving: waveAmountOf(npc.waveT),
+    dancing: npc.danceT >= 0 ? Math.min(1, npc.danceT / DANCE_DUR) : 0,
+    hit: npc.hitT > 0 ? npc.hitT / HIT_DUR : 0,
+  });
+
+  /* --- 코·광원 반짝임 --- */
+  if (npc.halo) npc.halo.material.opacity = 0.40 + Math.sin(t * 1.5) * 0.10;
+  if (npc.noseGlow) npc.noseGlow.material.opacity = 0.36 + Math.sin(t * 3.1) * 0.16;
+  if (npc.noseMat) npc.noseMat.emissiveIntensity = 0.78 + Math.sin(t * 3.1) * 0.18;
+
+  /* --- 대기 대사: 가까이 머무는 밤비에게 이따금 먼저 --- */
+  const nearForIdle = Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < NPC_IDLE_NEAR;
+  if (nearForIdle && npc.reactIn <= 0 && npc.waveT < 0 && npc.danceT < 0 && !bubbles.some((b) => b.host === npc.root)) {
+    npc.idleT += dt;
+    if (npc.idleT >= NPC_IDLE_EVERY) {
+      npc.idleT = 0;
+      const m = NPC_IDLE_MSGS[npc.msgIdx.idle % NPC_IDLE_MSGS.length];
+      npc.msgIdx.idle += 1;
+      showBubble(npc.root, m, 3.0, 0.32);
+    }
+  } else if (!nearForIdle) {
+    npc.idleT = 0;
+  }
 }
 
 buildNpc();
@@ -1844,6 +2303,7 @@ function throwSnowball() {
     const old = snowballs.shift();
     scene.remove(old.mesh);
   }
+  if (typeof npcMaybeThrow === 'function') npcMaybeThrow(player.pos);   // 장한음도 같이 던져 본다
   deer.snowInHand.visible = true;
   setTimeout(() => { if (!roast.active) deer.snowInHand.visible = false; }, 120);
 }
@@ -2393,6 +2853,8 @@ function buildMySnowman() {
   const speciesOut = goldBuff ? myStyleState.species + '_gold' : myStyleState.species;
   const rec = makePlayerSnowman(x, z, rot, scarf, myNick, true, speciesOut, { gold: goldBuff });
   if (rec) {
+    /* 장한음도 옆에서 같이 눈사람을 만든다 */
+    if (typeof npcStartMimic === 'function') npcStartMimic('snowman', player.pos);
     if (goldBuff) { rec.goldRound = goldRound; markGoldRoundUsed(goldRound); }   // 이번 판 황금 눈사람 몫 사용
     bumpProfile('snowmen');
     if (goldBuff) bumpProfile('goldSnowmen');
@@ -2475,6 +2937,8 @@ function startRoast() {
   ctxFire.classList.remove('ready');
   toast('모닥불 앞에서 마시멜로 꼬치를 손에 들고 구워요 🔥🍡', 2600);
   playRoastStartSfx();
+  /* 장한음도 옆에 와서 같이 구워 먹는다 */
+  if (typeof npcStartMimic === 'function') npcStartMimic('roast', player.pos);
 }
 
 function finishRoast(auto = false) {
@@ -3569,8 +4033,8 @@ function sweepOldSnow(now = Date.now()) {
 setInterval(() => { sweepOldSnow(); }, 60 * 1000);
 
 /* ══════════════════════════════════════════════════════════════════════════
-   [관리자 테스트] 정각 선물찾기 · 하늘색 선물상자 3개 · 선착순 3명 · 21분 황금 버프
-  -------------------- 한 라운드에서 한 사람은 딱 1개만 찾는다 (선착순 3명) --------------------
+   [관리자 테스트] 정각 선물찾기 · 하늘색 선물상자 3개 · 선착 1명 · 21분 황금 버프
+  -------------------- 한 라운드에서 한 사람은 딱 1개만 찾는다 (가장 먼저 찾은 1명) --------------------
    ─ 매시 정각(KST HH:00)마다 새 라운드(YYYYMMDDHH)가 열리고 상자 3개가 다시 나타난다.
    ─ 상자 1개를 찾는 즉시 선착순 순번이 매겨지고, 3명 안에 들면 21분 황금 눈덩이·황금 눈사람.
    ─ 이미 1개를 찾은 사람에게는 다른 상자가 보여도 '찾았다!'가 뜨지 않고 수집되지 않는다.
@@ -3579,7 +4043,7 @@ setInterval(() => { sweepOldSnow(); }, 60 * 1000);
    ─ 지금은 GIFT_EVENT(= 관리자 URL) 에서만 동작하고, 일반 링크에서는 아무것도 그리지 않는다.
    ══════════════════════════════════════════════════════════════════════════ */
 const GIFT_BOX_COUNT = 3;
-const MAX_GIFT_WINNERS = 3;   // 정각 라운드당 당첨 인원
+const MAX_GIFT_WINNERS = 1;   // 정각 라운드당 당첨 인원 — 가장 먼저 찾은 1명 (상자는 3개 그대로)
 const GIFT_GOLD_MS = 21 * 60 * 1000;   // 21분 (2026-12-10 윤승 님 지시로 10분 → 21분 연장)
 const GIFT_NEAR = 4.2;
 const LS_GIFT_ROUND = 'wc_gift_round_v1';
@@ -3803,7 +4267,7 @@ function paintGiftHud() {
   let top, sub, subHtml = '', cls = '';
   if (goldLeft > 0) {
     top = `✨ 황금 눈 ${giftFmt(goldLeft)}`;
-    sub = `🎁 ${nWin}/${MAX_GIFT_WINNERS}명 완료 · ${nWin >= MAX_GIFT_WINNERS ? '이번 시간 마감' : '남은 자리 ' + left}`;
+    sub = `🎁 선물찾기 마감 · 21분 황금 버프 중`;
     cls = 'gold';
   } else if (nWin >= MAX_GIFT_WINNERS) {
     top = '🎁 이번 시간 마감';
@@ -3811,7 +4275,7 @@ function paintGiftHud() {
     subHtml = `다음 정각에 다시 오픈!<br>${giftFmt(roundLeft)} 남음`;
     cls = 'closed';
   } else {
-    top = `🎁 정각 선물찾기 · ${nWin}/${MAX_GIFT_WINNERS}명 완료`;
+    top = `🎁 정각 선물찾기 · 아직 아무도 못 찾음`;
     /* '새 라운드'가 좁은 화면에서 '새 라 / 운드'로 쪼개지지 않도록 시간 앞에서 줄을 바꾼다 */
     const line1 = `내 상자 ${gift.found.size > 0 ? 1 : 0}/1 · 남은 자리 ${left}`;
     sub = `${line1} · ${giftFmt(roundLeft)} 후 새 라운드`;
@@ -3871,7 +4335,7 @@ function announceGiftRound(isBoundary) {
     if (Date.now() - startedAt > 10 * 60 * 1000) return;
   }
   gift.announcedKey = gift.key;
-  showGiftBanner('🎁 정각 선물찾기 오픈!\n하늘색 선물상자 중 1개를 찾은 선착순 3명에게\n황금 눈덩이 · 황금 눈사람 · 황금 눈오리 21분!', 7000);
+  showGiftBanner('🎁 정각 선물찾기 오픈!\n하늘색 선물상자 중 1개를 가장 먼저 찾은 1명에게\n황금 눈덩이 · 황금 눈사람 · 황금 눈오리 21분!', 7000);
 }
 
 /* ---------------- 서버: 라운드 당첨자 ---------------- */
@@ -3893,7 +4357,7 @@ function applyGoldFromRow(row) {
   }
 }
 
-/* 라운드가 마감(선착순 3명)되면 광장의 하늘색 상자 3개를 숨기고, 다음 정각에 다시 보인다 */
+/* 라운드가 마감(가장 먼저 찾은 1명)되면 광장의 하늘색 상자 3개를 숨기고, 다음 정각에 다시 보인다 */
 function applyGiftBoxVisibility() {
   if (!GIFT_EVENT || !world || typeof world.setGiftBoxesVisible !== 'function') return;
   const hidden = !!gift.closed;
@@ -3921,7 +4385,7 @@ function applyGiftWinners(rows) {
   if (mine) applyGoldFromRow(mine);
   if (gift.closed && !wasClosed) {
     /* 마감 — 광장의 상자도 함께 사라진다(다음 정각에 다시) */
-    toast(`🎁 이번 정각 ${MAX_GIFT_WINNERS}자리가 모두 찼어요! 다음 정각에 다시 오픈 🎁`, 3600);
+    toast(`🎁 이번 정각 선물찾기는 마감됐어요! 가장 먼저 찾은 1명이 당첨 🎁 다음 정각에 다시 오픈!`, 3600);
   }
   gift.lastHud = '';
   paintGiftHud();
@@ -3981,16 +4445,16 @@ async function claimGiftWin() {
   if (rank >= 0 && rank < MAX_GIFT_WINNERS) {
     applyGoldFromRow(rows[rank]);
     bumpProfile('gifts');
-    toast(`🎉 선착순 ${rank + 1}번 당첨! 21분 동안 황금 눈덩이 · 황금 눈사람 · 황금 눈오리!`, 4600);
-    showBubble(deer.root, `🎁 정각 선물 찾았다! (${rank + 1}/${MAX_GIFT_WINNERS})`, 2.5);   // dur 는 초 단위
-    showGiftBanner(`🎉 선착순 ${rank + 1}번 당첨!\n지금부터 21분, 황금 눈덩이 · 황금 눈사람 · 황금 눈오리!`, 8000, 'win');
+    toast(`🎉 가장 먼저 찾았다! 21분 동안 황금 눈덩이 · 황금 눈사람 · 황금 눈오리!`, 4600);
+    showBubble(deer.root, `🎁 정각 선물 찾았다! (선착 1명)`, 2.5);   // dur 는 초 단위
+    showGiftBanner(`🎉 선착 1명 당첨!\n지금부터 21분, 황금 눈덩이 · 황금 눈사람 · 황금 눈오리!`, 8000, 'win');
     const at = player.pos.clone(); at.y += 1.2;
     spawnGoldFx(at, 30);
     playPopSfx();
   } else {
     gift.closed = true;
     applyGiftBoxVisibility();
-    toast(`아쉽지만 ${MAX_GIFT_WINNERS}자리가 먼저 찼어요 — 다음 정각에 다시 도전! 🎁`, 4000);
+    toast(`아쉽지만 이번 회차는 이미 마감됐어요 (선착 1명) — 다음 정각에 다시 도전! 🎁`, 4000);
   }
   gift.lastHud = '';
   paintGiftHud();
@@ -4025,7 +4489,7 @@ function nearestGiftBox(maxDist = GIFT_NEAR) {
 function collectGiftBox(idx) {
   if (!GIFT_EVENT) return false;
   if (gift.found.size > 0) { toast('이번 정각에는 이미 선물상자를 찾았어요 — 다음 정각에 다시! 🎁', 2600); return false; }
-  if (gift.closed) { toast(`이번 정각 ${MAX_GIFT_WINNERS}자리가 모두 찼어요 — 다음 정각에 다시! 🎁`, 2800); return false; }
+  if (gift.closed) { toast('이번 정각 선물찾기는 이미 마감됐어요 (선착 1명) — 다음 정각에 다시! 🎁', 2800); return false; }
   const rec = (world.giftBoxes || []).find((b) => b.idx === idx && !b.taken);
   if (!rec) return false;
   world.collectGiftBox(rec);
@@ -5081,11 +5545,12 @@ function paintWhoList() {
   const el = whoBody.querySelector('#who-list2') || whoList;
   if (!el) return;
   const rows = [{ id: myId, nick: myNick, me: true, style: myStyleState }];
+  if (typeof npcBuilt !== 'undefined' && npcBuilt) rows.push({ id: NPC_ID, nick: NPC_NAME, me: false, npc: true, style: NPC_STYLE });
   others.forEach((a) => rows.push({ id: a.id, nick: a.nick, me: false, style: a.style }));
   el.innerHTML = rows.map((r) => `
     <div class="who-row ${r.me ? 'me' : ''}">
-      <span class="dot" style="--sw:${r.me ? '#ffd479' : '#9fd8ff'}"></span>
-      <b>${escapeHtml(r.nick)}</b>${r.me ? '<i>나</i>' : ''}
+      <span class="dot" style="--sw:${r.me ? '#ffd479' : r.npc ? '#ff8b7a' : '#9fd8ff'}"></span>
+      <b>${escapeHtml(r.nick)}</b>${r.me ? '<i>나</i>' : r.npc ? '<i>NPC</i>' : ''}
     </div>`).join('');
   const c = whoBody.querySelector('#who-count');
   if (c) c.textContent = String(rows.length);
@@ -5130,11 +5595,12 @@ function closeBuddies() { if (buddySheet) buddySheet.classList.remove('open'); }
 function paintBuddyList() {
   if (!buddyListEl) return;
   const rows = [{ nick: myNick, me: true }];
+  if (typeof npcBuilt !== 'undefined' && npcBuilt) rows.push({ nick: NPC_NAME, me: false, npc: true });
   others.forEach((a) => rows.push({ nick: a.nick, me: false }));
   buddyListEl.innerHTML = rows.map((r) => `
     <div class="who-row ${r.me ? 'me' : ''}">
-      <span class="dot" style="--sw:${r.me ? '#ffd479' : '#9fd8ff'}"></span>
-      <b>${escapeHtml(r.nick || '밤비즈')}</b>${r.me ? '<i>나</i>' : ''}
+      <span class="dot" style="--sw:${r.me ? '#ffd479' : r.npc ? '#ff8b7a' : '#9fd8ff'}"></span>
+      <b>${escapeHtml(r.nick || '밤비즈')}</b>${r.me ? '<i>나</i>' : r.npc ? '<i>NPC</i>' : ''}
     </div>`).join('');
   if (buddyCountEl) buddyCountEl.textContent = String(rows.length);
 }
@@ -5388,13 +5854,13 @@ function handleRt(msg) {
           const n = Math.min(MAX_GIFT_WINNERS, gift.winners.length);
           /* 광장 채팅처럼 — 당첨자 머리 위 말풍선 + 시스템 안내 */
           const av = others.get(p.id);
-          if (av && av.root) showBubble(av.root, `🎁 정각 선물 찾았다! (${n}/${MAX_GIFT_WINNERS})`, 2.5);
-          toast(`🎁 ${String(p.nick || '어떤 밤비즈').slice(0, 12)}님이 정각 선물을 찾았습니다! (${n}/${MAX_GIFT_WINNERS})`, 3000);
+          if (av && av.root) showBubble(av.root, `🎁 정각 선물 찾았다! (선착 1명)`, 2.5);
+          toast(`🎁 ${String(p.nick || '어떤 밤비즈').slice(0, 12)}님이 정각 선물을 찾았습니다! (이번 회차 마감)`, 3000);
         }
         if (gift.winners.length >= MAX_GIFT_WINNERS && !gift.closed) {
           gift.closed = true;
           applyGiftBoxVisibility();
-          toast(`🎁 이번 정각 ${MAX_GIFT_WINNERS}자리가 모두 찼어요! 다음 정각에 다시 오픈 🎁`, 3600);
+          toast(`🎁 이번 정각 선물찾기 마감! 가장 먼저 찾은 밤비가 당첨됐어요 🎁`, 3600);
         }
         gift.lastHud = '';
         paintGiftHud();
@@ -5467,6 +5933,9 @@ function handleRt(msg) {
       removeFromTree(p.id);
     } else if (ev === 'snowball') {
       spawnRemoteSnowball(p);
+      if (typeof p.x === 'number' && typeof p.z === 'number') {
+        npcMaybeThrow(new THREE.Vector3(p.x, p.y || 0, p.z));   // 다른 밤비가 던지면 장한음도 한 번
+      }
     } else if (ev === 'snowball-hit' && p.targetId != null) {
       if (p.targetId === myId) {
         if (state.hitCooldown <= 0) {
@@ -5735,7 +6204,7 @@ function setRoster(id, nick, style) {
 }
 
 function paintOnline() {
-  const n = Math.max(1, roster.size + 1);
+  const n = Math.max(1, roster.size + 1 + ((typeof npcBuilt !== 'undefined' && npcBuilt) ? 1 : 0));
   if (onlineCount) onlineCount.textContent = String(n);
   onlinePill.classList.toggle('offline', !rtJoined);
   onlinePill.title = rtJoined ? '함께 꾸미는 밤비즈 목록' : '지금은 혼자 꾸미는 중이에요';
@@ -5963,7 +6432,7 @@ function hideContexts() {
 /* -------------------------------------------------- 정각 선물찾기 '찾았다!' 말풍선
    오른쪽 버튼 줄에서 빼서, 가까운 선물상자 머리 위 1.35m 지점을 카메라로 화면 좌표에 투영해
    매 프레임 따라다니는 말풍선(position:fixed)으로 띄운다.
-   상자가 카메라 뒤 · 화면 밖 · 4.2m 밖 · 이미 1개 수집 · 선착순 3명 마감이면 숨긴다. */
+   상자가 카메라 뒤 · 화면 밖 · 4.2m 밖 · 이미 1개 수집 · 선착 1명 마감이면 숨긴다. */
 const giftBubbleV = new THREE.Vector3();
 function hideGiftBubble() {
   if (!ctxGift) return;
@@ -7907,6 +8376,22 @@ function updateSnowballs(dt) {
     }
 
     if (!hitSomething && !b.remote) {
+      /* 장한음 NPC 맞히기 — 맞히면 받아친다 */
+      if (npc.root) {
+        const np = npc.root.position;
+        const ncx = pos.x - np.x;
+        const ncy = pos.y - (np.y + 0.95 * NPC_SCALE);
+        const ncz = pos.z - np.z;
+        const nR = 0.85 * NPC_SCALE;
+        if (ncx * ncx + ncy * ncy + ncz * ncz < nR * nR) {
+          burst(pos.clone(), 22, 3.2, 2.4);
+          floatText('❄️ 퍽!', pos.clone());
+          npcOnHit();
+          hitSomething = true;
+        }
+      }
+    }
+    if (!hitSomething && !b.remote) {
       for (const a of others.values()) {
         if ((a.hitCooldown || 0) > 0) continue;
         const dx = pos.x - a.root.position.x;
@@ -9268,6 +9753,10 @@ window.__WT = {
     bubbles: bubbles.filter((b) => b.host === npc.root).length,
   } : null),
   npcReact,
+  npcThrowSnowball,
+  npcOnHit,
+  npcMimic: (kind) => npcStartMimic(kind, player.pos),
+  hgRef: () => hg, enterHalliRoom, toggleHalliReady, leaveHalliQueue, joinHalliQueue, doHgFlip, doHgBell, getHgFiveMatch,
   /* 2026-12-11 — 걷기/점프 입력 홀드 검증용 (점프로 소파 넘기 QA가 방향키를 계속 누른 상태를 만든다) */
   keys, stick,
   myId,
@@ -11357,6 +11846,7 @@ function enterHalliRoom(rno) {
   }
   broadcast('hg_join', { room: rno, id: myId, nick: myNick });
   broadcast('hg_presence', { id: myId, hg: 'wait' });
+  if (typeof npcHgJoinIfAlone === 'function') npcHgJoinIfAlone(rno);   // 혼자면 장한음이 상대로 앉는다
   if (deer && deer.root) { myHgBubAt = performance.now(); showBubble(deer.root, '🔔 대기 중...', 3.8); }
   renderHgPill();
   toast(`🔔 ${rno}번 테이블 대기 중! (${rm.queue.length}/4명 · 2명 이상 모이면 시작할 수 있어요)`, 2600);
@@ -11378,6 +11868,7 @@ function leaveHalliQueue() {
   stopHgOrgel();
   const rno = hg.myRoom;
   const rm = getMyHgRoom();
+  if (typeof npcHgLeave === 'function') npcHgLeave(rno);   // 장한음 자리도 같이 빼 준다
   hg.myRoom = null;
   try {
   if (rm) {
@@ -11563,7 +12054,19 @@ setInterval(() => {
     }
   }
   const cur = rm.players[rm.turnIdx];
-  // 이중 안전장치 1: 내 차례인데 turnEndsAt 지나면 자동 뒤집기 전송
+  /* 장한음의 종치기 — 5개가 모이면 잠시 고민하다가(1.1~2.0초) 종을 친다 */
+  if (rm.active && rm.hostId === myId && !rm.bellLock) {
+    const npcSeat = rm.players.find((pl) => pl.id === NPC_ID && !pl.out);
+    if (npcSeat && getHgFiveMatch(rm)) {
+      if (!npc.hgBellAt) npc.hgBellAt = now + 1100 + Math.random() * 900;
+      else if (now >= npc.hgBellAt) {
+        npc.hgBellAt = 0;
+        if (getHgFiveMatch(rm)) doHgBell(rno, NPC_ID);
+      }
+    } else if (npc.hgBellAt) {
+      npc.hgBellAt = 0;
+    }
+  }
   if (cur && cur.id === myId && !cur.out && rm.turnEndsAt && now > rm.turnEndsAt + 200) {
     if (now - (rm.selfAutoSentAt || 0) > 1200) {
       rm.selfAutoSentAt = now;
@@ -11666,6 +12169,7 @@ function scheduleHgAutoFlip(rno) {
   if (!rm) return;
   clearTimeout(rm.turnTimer);
   if (!rm.active || rm.hostId !== myId) return;
+  if (typeof npcHgTuneTurn === 'function') npcHgTuneTurn(rm);   // 장한음 차례는 사람보다 빠르게
   const cur = rm.players[rm.turnIdx];
   if (!cur || cur.out || cur.deck.length === 0) {
     if (advanceHgTurn(rm)) {
@@ -11727,6 +12231,7 @@ function doHgFlip(rno, actorId, isAuto = false) {
   rm.msg = isAuto
     ? `⏱️ ${cur.nick}님 시간초과 자동 뒤집기! (${card ? card.icon + '×' + card.c : ''})`
     : `${cur.nick}님이 ${card ? card.icon + '×' + card.c : ''} 카드를 뒤집었어요!`;
+  if (cur.id === NPC_ID) rm.msg = `🐭 장한음이 ${card ? card.icon + '×' + card.c : ''} 카드를 뒤집었어!`;
   if (hg.myRoom === rno) playHgSfx('flip');
   if (!checkHgEliminationAndWin(rno)) {
     if (!advanceHgTurn(rm)) {
