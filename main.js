@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208na';
+} from './world.js?v=20261208nb';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208na';
+} from './characters.js?v=20261208nb';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -2842,6 +2842,7 @@ let musicOn = false;
 let musicFailed = false;
 /* 전광판 영상 소리 때문에 우리가 잠시 멈춰 둔 BGM 인지 (영상이 끝나면 다시 이어 준다) */
 let tvBgmPaused = false;
+let tvBgmResumeAt = 0;      // 마지막으로 BGM 을 되살리려 play() 를 건 시각 (연속 재시도 간격)
 /* 한음시(00:21 / 12:21) 30초 — 별자리 BGM 이 우선이라 전광판 덕킹에서 빼고, 영상 소리는 조용히 */
 let haneumSiActive = false;
 
@@ -2854,7 +2855,12 @@ function resumeAutoMusic() {
 }
 
 function setMusic(on, isAuto = false) {
-  if (!isAuto) tvBgmPaused = false;     // 사람이 직접 소리를 만졌으면 '영상 때문에 멈춤' 상태는 풀린다
+  if (!isAuto) {
+    /* 사람이 직접 '광장 노래'를 켜려 하면 전광판 소리를 먼저 끈다 — 두 소리가 겹치지 않게,
+       그리고 버튼을 눌렀는데 아무 일도 일어나지 않는 것처럼 보이지 않게 (안내 토스트까지). */
+    if (on) plazaMusicTakesOverTv();
+    tvBgmPaused = false;     // 사람이 직접 소리를 만졌으면 '영상 때문에 멈춤' 상태는 풀린다
+  }
   if (!audio) { musicOn = false; world.setMusicPlaying(false); paintSound(); return; }
   if (on && !musicFailed) {
     /* 첫 화면에서는 metadata 만 받아 두고(preload), 실제 재생을 시작하는 이때부터 곡을 받는다 */
@@ -2869,7 +2875,11 @@ function setMusic(on, isAuto = false) {
     }).catch((err) => {
       musicOn = false;
       world.setMusicPlaying(false);
-      if (isAuto || (err && err.name === 'NotAllowedError')) {
+      const name = err && err.name;
+      /* AbortError = 재생을 거는 도중 pause() 가 겹쳐 끊긴 것 (전광판 소리 때문에 비켜 주거나
+         곡을 바꾸는 순간). 실패가 아니므로 '재생 불가'로 굳히지 않는다 — 다음에 다시 이어 붙인다. */
+      if (name === 'AbortError') { paintSound(); return; }
+      if (isAuto || name === 'NotAllowedError') {
         if (!pendingAutoMusic) {
           pendingAutoMusic = true;
           window.addEventListener('pointerdown', resumeAutoMusic, { once: true, capture: true });
@@ -2892,6 +2902,9 @@ function setMusic(on, isAuto = false) {
 function paintSound() {
   btnSound.textContent = musicOn ? '🔊' : '🔇';
   btnSound.classList.toggle('off', !musicOn);
+  /* 전광판 소리 때문에 잠시 멈춰 둔 상태면 그 이유를 버튼에 적어 둔다 */
+  btnSound.title = musicOn ? '광장 노래 끄기'
+    : (tvBgmPaused ? '전광판 소리가 켜져 있어요 — 누르면 전광판을 끄고 광장 노래를 켭니다' : '광장 노래 켜기');
   if (ctxMusic) ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
 }
 
@@ -6158,6 +6171,9 @@ function tvPlayEl({ seek = false } = {}) {
   const el = tvCurEl();
   if (!el) return;
   tvApplyMute();
+  /* 소리가 들리는 상태로 재생을 거는 순간부터 '방금 재생 중'으로 본다 — 
+     play() 가 붙는 사이에 광장 BGM 이 끼어들지 않게 */
+  if (!el.muted) tv.lastPlayingAt = Date.now();
   if (seek) {
     const t = tvTargetTime();
     if (Number.isFinite(t) && Math.abs((el.currentTime || 0) - t) > 0.6) {
@@ -6173,19 +6189,85 @@ function tvPlayEl({ seek = false } = {}) {
         tv.muted = true;
         tv.autoplayBlocked = true;
         tvPaintSound();
+        bgmDuckTick();               // 소리가 안 나게 됐으니 광장 BGM 을 되살린다
         el.play().catch(() => {});
       }
     });
   }
+  bgmDuckTick();
 }
 
-/* 실제 <video> 의 음소거 — 사용자가 켠 소리라도 오두막 안·16m 밖에서는 조용히 끈다 */
-function tvApplyMute() {
-  const el = tvCurEl();
-  if (!el) return;
+/* 전광판 소리가 들리는 거리 — 이 밖으로 나가면 영상 소리는 저절로 꺼진다 */
+const TV_AUDIBLE_RANGE = 16;
+function tvIsFar() {
   const tb = world.tiktokBoard;
-  const far = !!state.inCabin || !tb || Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z) > 16;
-  el.muted = !!tv.muted || far || haneumSiActive;
+  if (!tb) return true;
+  return !!state.inCabin || Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z) > TV_AUDIBLE_RANGE;
+}
+
+/* 실제 <video> 의 음소거 — 사용자가 켠 소리라도 오두막 안·16m 밖에서는 조용히 끈다.
+   지금 채널이 아닌 영상(채널을 바꾸며 남은 것)은 언제나 음소거 — 뒤에서 소리가 겹치지 않게 */
+function tvApplyMute() {
+  const cur = tvCurEl();
+  const m = !!tv.muted || tvIsFar() || haneumSiActive;
+  (tv.els || []).forEach((e) => { if (e && e !== cur) e.muted = true; });
+  if (cur) cur.muted = m;
+}
+
+/* 지금 전광판이 실제로 소리를 내고 있는가 — 음소거·일시정지·멀리·한음시면 아니다.
+   광장 BGM 을 멈출지는 이 값 하나로만 정한다: '사용자가 켠 소리'가 아니라 '지금 들리는 소리'. */
+function tvAudibleNow() {
+  const el = tvCurEl();
+  if (!el || tv.idx == null) return false;
+  if (el.muted || haneumSiActive) return false;
+  if (tv.paused) return false;                        // 직접 일시정지 — 바로 조용해진다
+  if (!el.paused && !el.ended) return true;
+  /* 버퍼링처럼 잠깐 멈칫하는 사이에 BGM 이 끼어들지 않게 1.5초 여유 */
+  return !!(tv.lastPlayingAt && Date.now() - tv.lastPlayingAt < 1500);
+}
+
+/* ---------------------------------------------- 전광판 소리 ↔ 광장 BGM (절대 겹치지 않게)
+   두 소리의 우선순위는 이 한 곳(bgmDuckTick)에서만 정한다. 켜고 끄는 모든 길
+   (소리 버튼·전광판 터치·채널 전환·걸어서 멀어짐/가까워짐·오두막·일시정지)이 여기로 모인다.
+   · 전광판이 소리를 내고 있으면        → 광장 BGM 을 잠시 멈춘다 (tvBgmPaused = '영상 때문에 멈춤')
+   · 전광판이 조용해지면(음소거·일시정지·16m 밖·오두막·한음시)
+       → 원래 BGM 을 켜 두었던 사람에게만, 지금 라디오 위치(Date.now()%총길이)로 이어서 튼다 */
+function bgmDuckTick() {
+  if (!TV_PUBLIC || haneumSiActive) return;
+  if (tvAudibleNow()) {
+    if (musicOn) {                      // 광장 노래가 나오고 있으면 무조건 멈춘다
+      tvBgmPaused = true;
+      setMusic(false, true);            // isAuto=true — 사람이 만진 것으로 치지 않는다
+      paintSound();
+    }
+    return;
+  }
+  if (!tvBgmPaused) return;
+  /* 되살리기 — 원래 BGM 을 켜 두었던 사람에게만. 곡을 새로 거는 중이라 첫 시도가 끊길 수 있어
+     아직 안 켜졌으면 0.9초 간격으로 다음 tick 에서 다시 이어 붙는다 (사용자가 끄면 바로 멈춤) */
+  if (!musicOn && audio && !musicFailed) {
+    if (Date.now() - tvBgmResumeAt > 900) {
+      tvBgmResumeAt = Date.now();
+      setMusic(true, true);
+    }
+    return;
+  }
+  tvBgmPaused = false;
+  paintSound();
+}
+
+/* 사람이 직접 광장 노래를 켤 때 — 전광판이 소리를 내고 있으면 전광판을 음소거하고 안내한다.
+   (전광판이 이미 조용하면 사용자의 소리 설정은 건드리지 않는다) */
+function plazaMusicTakesOverTv() {
+  if (!TV_PUBLIC) return false;
+  if (!tvAudibleNow()) return false;
+  tv.muted = true;
+  tv.soundByUser = true;
+  tv.autoplayBlocked = false;
+  tvApplyMute();
+  tvPaintSound();
+  toast('🔇 전광판 소리를 끄고 광장 노래를 켰어요', 2400);
+  return true;
 }
 
 /* 같은 채널·같은 시작시각으로 전광판을 맞춘다 (방송 수신·새로 입장·직접 선택 모두 여기로) */
@@ -6197,6 +6279,13 @@ function tvJoin(idx, startedAt, opts = {}) {
   tv.paused = !!opts.paused;
   tvBooted = true;
   tvMakeVideo(idx);
+  /* 채널을 바꾸면 이전 채널 영상은 멈추고 음소거한다 — 화면 뒤에서 소리가 계속 나거나
+     두 채널 소리가 겹치지 않게 (지금 채널만 광장에 들린다) */
+  (tv.els || []).forEach((e, i) => {
+    if (!e || i === idx) return;
+    e.muted = true;
+    if (!e.paused) { try { e.pause(); } catch (err) {} }
+  });
   /* 첫 프레임이 아직 안 왔더라도 간판의 CH 표시는 바로 새 채널로 — 잠깐 옛 채널 번호가 남지 않게 */
   if (world.tiktokBoard && world.tiktokBoard.setChannelPlate) world.tiktokBoard.setChannelPlate(ch);
   tvApplyBoard();
@@ -6274,6 +6363,7 @@ function tvBoardTap() {
   } else {
     try { el.pause(); } catch (err) {}
     tv.paused = true;
+    bgmDuckTick();                 // 영상이 멈추면 광장 BGM 을 이어서
     broadcast('tv_sync', { videoIdx: tv.idx, startedAt: tv.startedAt, paused: true, at: el.currentTime || 0, nick: myNick });
     toast('⏸ 전광판 일시정지', 1000);
   }
@@ -6291,14 +6381,9 @@ function tvSetSound(on) {
     tvApplyMute();
     if (on && el.paused && !tv.paused) tvPlayEl({ seek: true });
   }
-  if (on) {
-    /* 소리를 켜면 광장 캐롤 BGM 은 잠시 멈춘다 — 원래 켜져 있었을 때만 */
-    if (musicOn && !tvBgmPaused) { setMusic(false); tvBgmPaused = true; }
-  } else if (tvBgmPaused) {
-    tvBgmPaused = false;
-    if (!musicOn) setMusic(true, true);        // 원래 BGM 을 꺼뒀던 사람에겐 켜지 않는다
-  }
   tvPaintSound();
+  /* 켜면 즉시 광장 BGM 정지, 끄면 즉시 라디오 위치로 이어 재생 (판단은 bgmDuckTick 한 곳에서) */
+  bgmDuckTick();
 }
 
 function tvPaintSound() {
@@ -6554,27 +6639,14 @@ function tvFrameTick(dt, nowMs) {
 /* 전광판 주변에서 영상이 돌면: 캐롤 BGM 일시정지 · 멀어지면 다시 이어 준다 */
 function tvAudioTick() {
   const tb = world.tiktokBoard;
-  if (!tb || tv.idx == null) return;
+  if (!tb || tv.idx == null) { bgmDuckTick(); return; }   // 전광판이 없거나 꺼져 있으면 BGM 을 되살린다
   const el = tvCurEl();
-  if (!el) return;
-  tvApplyMute();                       // 오두막 안·멀리·한음시에는 영상 소리는 조용히
-  /* 한음시 30초 동안은 별자리 BGM 이 우선 — 전광판이 BGM 을 멈추거나 되살리지 않는다 */
-  if (haneumSiActive) return;
-  const d = Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
-  const near = !state.inCabin && d < 13.0;
-  const playing = !el.paused && !el.ended && el.readyState >= 2;
-  /* 1) 전광판 앞에서 '소리와 함께' 돌면 광장 캐롤 BGM 은 잠시 멈춘다.
-     버퍼링처럼 잠깐 멈칫하는 순간에 BGM 이 끼어들지 않게 1.5초 여유를 둔다 */
-  if (playing) tv.lastPlayingAt = Date.now();
-  const steadyPlaying = playing || !!(tv.lastPlayingAt && Date.now() - tv.lastPlayingAt < 1500);
-  const wantPause = steadyPlaying && near && !tv.muted;
-  if (wantPause && musicOn && !tvBgmPaused) {
-    setMusic(false);
-    tvBgmPaused = true;
-  } else if (!wantPause && tvBgmPaused) {
-    tvBgmPaused = false;
-    if (!musicOn) setMusic(true, true);            // 원래 BGM 을 꺼뒀던 사람에겐 켜지 않는다
-  }
+  if (!el) { bgmDuckTick(); return; }
+  tvApplyMute();                       // 오두막 안·16m 밖·한음시에는 영상 소리는 조용히
+  /* 실제로 소리가 나고 있는 시각을 적어 둔 뒤, 겹침 방지 판단은 bgmDuckTick 에 맡긴다.
+     (한음시 30초 동안은 bgmDuckTick 이 스스로 비켜 준다 — 별자리 BGM 이 우선) */
+  if (!el.muted && !el.paused && !el.ended) tv.lastPlayingAt = Date.now();
+  bgmDuckTick();
 }
 
 /* 서버(winter_snow_creations)에 마지막 선택을 한 행으로 남긴다 — 새로 들어온 사람이 이걸로 맞춘다 */
@@ -9685,7 +9757,9 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (typeof world.setHaneumSiSky === 'function') world.setHaneumSiSky(true);
     startMeteorShower();
     const prevMode = bgmMode;
-    const prevWasPlaying = musicOn;
+    /* 전광판 소리 때문에 잠시 멈춰 둔 사람(tvBgmPaused)도 '음악을 켜 둔 사람'으로 본다 —
+       한음시가 끝난 뒤 전광판 소리를 끄면 광장 노래가 다시 이어지도록 */
+    const prevWasPlaying = musicOn || tvBgmPaused;
     /* 이 30초는 별자리 BGM 이 우선 — 전광판 덕킹(tvBgmPaused)도 여기서 풀어 둔다 */
     haneumSiActive = true;
     tvBgmPaused = false;
@@ -9717,6 +9791,9 @@ const sfInvOk = document.getElementById('sf-inv-ok');
         world.setMusicPlaying(false);
         paintSound();
       }
+      /* 30초가 끝난 뒤 전광판에 소리가 남아 있으면 다시 BGM 을 비켜 준다 (겹침 방지 한 곳) */
+      tvApplyMute();
+      bgmDuckTick();
     }, 30000);
   }
   function checkHaneumSiTime() {
