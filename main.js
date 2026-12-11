@@ -1764,10 +1764,9 @@ const npc = {
   hgRoom: null, hgBellAt: 0,
 };
 
-/* 장한음의 말풍선 — 관리자 모드에서만 뜬다 (일반 모드에서는 모션·게임만) */
-function npcSay(text, dur = 2.6) {
-  if (!NPC_TALK || !npc.root) return;
-  showBubble(npc.root, text, dur, NPC_BUBBLE_LIFT);
+/* 장한음의 말풍선 — 대화 없이 행동·게임만 */
+function npcSay() {
+  return;
 }
 
 function buildNpc() {
