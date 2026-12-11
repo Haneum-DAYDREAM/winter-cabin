@@ -1017,7 +1017,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
       <button type="button" id="pm-close" style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:14px;cursor:pointer;">✕</button>
     </div>
     <div id="pm-stage" style="position:relative;width:100%;aspect-ratio:3/4;max-height:62dvh;border-radius:14px;overflow:hidden;background:#0a0e1a;display:flex;align-items:center;justify-content:center;touch-action:pan-y !important;">
-      <img id="pm-img" src="./assets/ig_2.jpg" alt="한음이 사진" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;">
+      <img id="pm-img" alt="한음이 사진" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;">
       <button type="button" id="pm-prev" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:none;background:rgba(10,14,26,.65);color:#fff;font-size:18px;cursor:pointer;">‹</button>
       <button type="button" id="pm-next" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:none;background:rgba(10,14,26,.65);color:#fff;font-size:18px;cursor:pointer;">›</button>
     </div>
@@ -1297,7 +1297,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261208mz" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261208na" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1406,7 +1406,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
 <!-- [테스트 모드] 정각 선물찾기 공지 팝업 — GIFT_EVENT(관리자 URL)에서만 열리고 ✕ 로 닫는다 -->
 <div id="gift-notice" role="dialog" aria-modal="true" aria-label="정각 선물찾기 안내" aria-hidden="true">
   <div class="gn-card">
-    <img src="./assets/gift_event_notice.png" alt="매시 정각 하늘색 선물찾기 안내" decoding="async">
+    <img src="./assets/gift_event_notice.webp" alt="매시 정각 하늘색 선물찾기 안내" decoding="async">
     <button id="gift-notice-x" type="button" aria-label="공지 닫고 들어가기">✕</button>
   </div>
 </div>

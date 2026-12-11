@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208mz';
+} from './world.js?v=20261208na';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208mz';
+} from './characters.js?v=20261208na';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -2818,7 +2818,7 @@ if (audio) {
   if (first) audio.src = first.src;
   audio.loop = false;
   audio.volume = 0.32;        // 효과음과 겹쳐도 찢어지지 않게 낮게 (화면 녹화 대비)
-  audio.preload = 'auto';
+  audio.preload = 'metadata';   // 2026-12-11 로딩 최적화 — 첫 화면에서 곡을 통째로 받지 않는다(입장 탭 뒤 play()가 받는다)
   /* 라디오 위치로 옮기는 작업은 메타데이터가 온 뒤에 한다 (currentTime 은 그 전에 못 씀) */
   audio.addEventListener('loadedmetadata', () => {
     if (!radioSeekPending) return;
@@ -6000,6 +6000,7 @@ function paintVoteSheet() {
   if (foot) foot.textContent = total ? `지금까지 ${total}명이 투표했어요` : '아직 아무도 투표하지 않았어요 — 첫 스티커를 붙여 보세요!';
 }
 function openVoteSheet() {
+  if (world.loadVotePhotos) { try { world.loadVotePhotos(); } catch (_) {} }
   if (!voteSheetEl) voteSheetEl = buildVoteSheet();
   voteSheetEl.style.display = 'flex';
   paintVoteSheet();
@@ -6821,6 +6822,12 @@ function updateContextUI() {
     if (nextSled) ctxSled.classList.add('show'); else hideContext(ctxSled);
   }
   const nearArena = world.arena && dist2(player.pos, world.arena.pos) < 12.5;
+  /* 2026-12-11 로딩 최적화 — 오두막·투표판 사진은 가까워질 때 미리 받아 둔다(첫 화면에는 안 받음) */
+  if (!cabinPhotoWarm && world.cabinDoorPos && !state.inCabin && dist2(player.pos, world.cabinDoorPos) < 22) warmCabinFrames();
+  if (world.voteBoard && world.loadVotePhotos && !world._votePhotosAsked && !state.inCabin && dist2(player.pos, world.voteBoard.pos) < 30) {
+    world._votePhotosAsked = true;
+    try { world.loadVotePhotos(); } catch (_) {}
+  }
   if (ctxArena) {
     const nextArena = !!(nearArena && free);
     if (ctxArena._lastShow !== nextArena) {
@@ -9867,7 +9874,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_097.jpg', title: '장한음 #97' },
     { src: './assets/solo_098.jpg', title: '장한음 #98' },
     { src: './assets/solo_099.jpg', title: '장한음 #99' },
-    { src: './assets/solo_ex161.jpg?v=20261208lx', title: '장한음 #99 (야구장)' },
+    { src: './assets/solo_ex161.jpg?v=20261208na', title: '장한음 #99 (야구장)' },
     { src: './assets/solo_100.jpg', title: '장한음 #100' },
     { src: './assets/solo_101.jpg', title: '장한음 #101' },
     { src: './assets/solo_102.jpg', title: '장한음 #102' },
@@ -9911,6 +9918,10 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   ];
   const frameTexLoader = new THREE.TextureLoader();
   const FRAME_LS_KEY = 'wc_room_frames_v1';
+  /* 2026-12-11 로딩 최적화 — 액자 사진(28장 풀 · 기본 8장)은 광장 첫 화면에 보이지 않는다.
+     저장된 선택만 기억해 두고, 오두막에 다가가거나 들어갈 때 실제 이미지를 받아 건다. */
+  let cabinPhotoWarm = false;
+  const pendingFramePhoto = new Map();
   function saveFramePhotos() {
     if (!world.roomFrames) return;
     const saved = {};
@@ -9923,6 +9934,15 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   }
   function applyFramePhoto(frameGroup, photoIdx) {
     if (!frameGroup || !CABIN_PHOTOS[photoIdx]) return;
+    const frameIdx = frameGroup.userData ? frameGroup.userData.frameIdx : undefined;
+    if (!cabinPhotoWarm) {
+      /* 아직 안 보이는 실내 액자 — 선택만 기억하고 이미지는 나중에 */
+      if (typeof frameIdx === 'number') {
+        frameGroup.userData.curPhotoIdx = photoIdx;
+        pendingFramePhoto.set(frameIdx, photoIdx);
+      }
+      return;
+    }
     if (frameGroup.userData.curPhotoIdx === photoIdx) return;
     let pic = null;
     frameGroup.traverse((c) => { if (c.isMesh && c.geometry && c.geometry.type === 'PlaneGeometry') pic = c; });
@@ -9939,18 +9959,58 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       pic.material.needsUpdate = true;
     });
   }
-  try {
-    const raw = localStorage.getItem(FRAME_LS_KEY);
-    if (raw && world.roomFrames) {
-      const saved = JSON.parse(raw);
-      for (const rf of world.roomFrames) {
-        const fi = rf.userData.frameIdx;
-        if (typeof fi === 'number' && typeof saved[fi] === 'number' && CABIN_PHOTOS[saved[fi]]) {
-          applyFramePhoto(rf, saved[fi]);
-        }
-      }
+  /* 오두막에 다가가거나 들어갈 때 액자 사진을 한꺼번에 건다.
+     저장된 선택(localStorage·서버)이 있으면 그 사진, 없으면 world.js 가 들고 있던 기본 사진.
+     서버 상태는 이때 처음 읽는다(첫 화면에서는 실내용 요청을 보내지 않는다).
+     immediate=true 면 서버 응답을 기다리지 않고 기본 사진부터 바로 건다(문으로 들어갈 때). */
+  function warmCabinFrames(immediate) {
+    if (cabinPhotoWarm || !world.roomFrames) return;
+    cabinPhotoWarm = true;
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(FRAME_LS_KEY);
+      if (raw) saved = JSON.parse(raw);
+    } catch (_) {}
+    const applyOne = (rf, idx) => {
+      rf.userData.curPhotoIdx = -1;      // 한 번 더 걸리도록
+      applyFramePhoto(rf, idx);
+    };
+    const defaultIdxFor = (rf) => {
+      const fi = rf.userData.frameIdx;
+      const def = String(rf.userData.defaultPhotoSrc || '');
+      const tail = def ? def.split('/').pop() : '';
+      let idx = tail ? CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes(tail)) : -1;
+      if (idx < 0) idx = fi % CABIN_PHOTOS.length;
+      return idx;
+    };
+    /* 1) 기기 저장값 먼저 */
+    for (const rf of world.roomFrames) {
+      const fi = rf.userData.frameIdx;
+      const idx = pendingFramePhoto.has(fi) ? pendingFramePhoto.get(fi)
+        : (saved && typeof saved[fi] === 'number' ? saved[fi] : null);
+      if (idx != null && CABIN_PHOTOS[idx]) applyOne(rf, idx);
     }
-  } catch (_) {}
+    pendingFramePhoto.clear();
+    /* 2) 서버 상태를 읽고 나서도 남은 액자는 기본 사진으로 */
+    let filled = false;
+    const fillDefaults = () => {
+      if (filled) return;
+      filled = true;
+      for (const rf of world.roomFrames) {
+        if (typeof rf.userData.curPhotoIdx === 'number' && rf.userData.curPhotoIdx >= 0) continue;
+        applyOne(rf, defaultIdxFor(rf));
+      }
+    };
+    if (immediate) fillDefaults();
+    else {
+      Promise.race([
+        Promise.resolve().then(() => loadRoomStateRemote()).catch(() => {}),
+        new Promise((r) => setTimeout(r, 1200)),
+      ]).then(fillDefaults).catch(fillDefaults);
+    }
+  }
+  window.__warmCabinFrames = warmCabinFrames;
+  /* 첫 화면에서는 사진을 받지 않는다 — 저장값은 기억만 (실제 적용은 warmCabinFrames) */
   /* 액자 랜덤: 윤승 님이 찾는 쥐양이 사진(solo_ex161, '장한음 #99 (야구장)')은 다른 사진보다 20배 자주 나오게 한다.
      후보 풀에 20번 넣되, 이미 다른 액자에 걸린 사진은 빼서 같은 사진이 겹치지 않게 한다. */
   const FRAME_FEATURED_IDX = CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes('solo_ex161'));
@@ -10002,7 +10062,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     applyFramePhoto(rf, photoIdx);
     return true;
   };
-  loadRoomStateRemote();
+  /* 서버의 액자 상태는 오두막에 들어갈 때(enterCabin → loadRoomStateRemote) 읽는다 —
+     첫 화면에서는 실내용 요청을 보내지 않는다 (2026-12-11 로딩 최적화) */
   let pmIdx = 0;
   function openPhotoModal(idx) {
     pmIdx = ((idx % CABIN_PHOTOS.length) + CABIN_PHOTOS.length) % CABIN_PHOTOS.length;
@@ -10039,6 +10100,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (isSittingOutside()) standUpOutside();
     if (!world.roomOriginY) return;
     state.inCabin = true;
+    if (typeof warmCabinFrames === 'function') warmCabinFrames(true);
     if (world.cabinRoom) world.cabinRoom.visible = true;
     /* 실내에서는 그림자 맵을 새로 그리지 않는다 (enabled 를 끄면 모든 재질이 다시 컴파일되어 멈칫한다) */
     renderer.shadowMap.autoUpdate = false;

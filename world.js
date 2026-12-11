@@ -3110,7 +3110,9 @@ function createSticker(data) {
     room.add(rKnob);
 
     // 한음이 인스타 사진 액자 4개 (벽난로 좌/우, 침대 위, 소파 위)
-    const texLoader = new THREE.TextureLoader();
+    /* 2026-12-11 로딩 최적화 — 사진 텍스처는 첫 화면에 보이지 않는다(실내는 숨김 상태).
+       여기서 바로 받지 않고, 오두막에 들어갈 때 main.js 가 액자별 사진을 걸어 준다.
+       (예전 기본 사진은 userData.defaultPhotoSrc 에 남겨 두고 그대로 쓴다) */
     const frameSpecs = [
       { img: './assets/top_01.jpg', pos: [-9.0, 4.3, -RD / 2 + 0.25], rotY: 0, title: '금발 블랙 재킷 한음이' },
       { img: './assets/top_02.jpg', pos: [9.0, 4.3, -RD / 2 + 0.25], rotY: 0, title: '오렌지 조명 차 안 셀카' },
@@ -3142,16 +3144,13 @@ function createSticker(data) {
       const inner = new THREE.Mesh(fInnerGeo, rCreamMat);
       inner.position.z = 0.025;
       fg.add(inner);
-      const tex = texLoader.load(fs.img);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.minFilter = THREE.LinearFilter;
-      tex.magFilter = THREE.LinearFilter;
-      tex.anisotropy = 8;
-      const picMat = new THREE.MeshBasicMaterial({ map: tex });
+      const picMat = new THREE.MeshBasicMaterial({ color: 0xe9d8bd });
       const pic = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 4.1), picMat);
       pic.position.z = 0.12;
       fg.add(pic);
       fg.userData.frameIdx = idx;
+      fg.userData.defaultPhotoSrc = fs.img;
+      fg.userData.photoTitle = fs.title;
       room.add(fg);
       world.roomFrames.push(fg);
     });
@@ -4582,8 +4581,12 @@ function createSticker(data) {
       c.closePath();
     }
     drawBoard({});
-    /* 사진은 비동기로 도착한다 — 도착하는 대로 판을 다시 그린다 */
-    if (SHOW_PHOTOS) {
+    /* 사진은 필요할 때(투표판 근처에 갈 때·창을 열 때) 비동기로 받는다 —
+       광장 첫 화면 로딩을 막지 않게 2026-12-11 분리. 도착하는 대로 판을 다시 그린다 */
+    let votePhotosLoaded = false;
+    world.loadVotePhotos = () => {
+      if (votePhotosLoaded || !SHOW_PHOTOS) return;
+      votePhotosLoaded = true;
       VOTE_OPTS.forEach((op) => {
         const img = new Image();
         img.onload = () => { try { drawBoard(voteLastCounts); } catch (e) {} };
@@ -4591,7 +4594,7 @@ function createSticker(data) {
         img.src = VOTE_PHOTOS[op.key];
         votePhotoImgs[op.key] = img;
       });
-    }
+    };
 
     const face = new THREE.Mesh(
       new THREE.PlaneGeometry(BOARD_W, BOARD_H),
@@ -4789,15 +4792,25 @@ function createSticker(data) {
       }
     }
 
-    /* --------- 채널 포스터 (assets/tv_ch0N_poster.jpg) — 대기 화면 카드에 쓴다 */
-    const posterImgs = TK_LIST.map((ch) => {
+    /* --------- 채널 포스터 (assets/tv_ch0N_poster.jpg) — 대기 화면 카드에 쓴다
+       2026-12-11 로딩 최적화: 처음에는 지금 채널 것만 받고, 나머지 8장은
+       채널을 넘길 때·목록 창을 열 때 받는다(광장 첫 화면에서 9장을 한꺼번에 받지 않게) */
+    const posterImgs = new Array(TK_LIST.length).fill(null);
+    function posterImgFor(i) {
+      const k = Math.max(0, Math.min(TK_LIST.length - 1, Number(i) || 0));
+      if (posterImgs[k]) return posterImgs[k];
+      const ch = TK_LIST[k];
       const img = new Image();
       img.decoding = 'async';
-      img.onload = () => { try { drawIdle(lastIdle); scrTex.needsUpdate = true; } catch (err) {} };
+      img.onload = () => { try { if (lastIdle === k) drawIdle(k); } catch (err) {} };
       img.onerror = () => {};
-      img.src = ch.poster || '';
+      img.src = (ch && ch.poster) || '';
+      posterImgs[k] = img;
       return img;
-    });
+    }
+    function warmTvPosters() {
+      for (let k = 0; k < TK_LIST.length; k++) posterImgFor(k);
+    }
 
     /* --------- 대기 화면 (아직 영상이 올라오기 전 / 재생이 멈춘 채 처음 열었을 때)
        지금 채널의 포스터를 크게 깔고 [▶ ] 와 채널 이름을 얹는다. */
@@ -4817,7 +4830,7 @@ function createSticker(data) {
       const padX = 62, padY = 168;
       const cardW = SW - padX * 2, cardH = SH - padY - 100;
       const cx = padX, cy = padY;
-      const img = posterImgs[lastIdle];
+      const img = posterImgFor(lastIdle);
 
       /* 카드 바탕 */
       const g = c.createLinearGradient(cx, cy, cx + cardW, cy + cardH);
@@ -5101,6 +5114,8 @@ function createSticker(data) {
         drawIdle(i == null ? tkRef.active : i);
       },
       setChannelPlate(ch) { drawSign(ch); },
+      warmPosters: warmTvPosters,
+      posterFor: posterImgFor,
     };
 
     /* --------- 화면 → 채널 카드 매핑
