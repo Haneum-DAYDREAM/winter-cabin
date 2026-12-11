@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208nb';
+} from './world.js?v=20261208nc';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208nb';
+} from './characters.js?v=20261208nc';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -539,8 +539,10 @@ canvas.addEventListener('pointerdown', (e) => {
     tapStart = performance.now();
   } else if (pointers.size === 2) {
     /* 왼손이 조이스틱을 잡고 있으면 두 손가락은 '시선 회전'일 뿐 — 줌으로 보지 않는다.
-       (엄지로 걷다가 손가락이 하나 더 닿아 화면이 멋대로 줌되던 문제, 2026-12-10) */
-    if (stick.id !== null || stickPointers.size > 0) {
+       (엄지로 걷다가 손가락이 하나 더 닿아 화면이 멋대로 줌되던 문제, 2026-12-10)
+       단 앉아 있을 때는 조이스틱을 밀어도 걷지 않고 일어서기만 하므로 엄지가 조이스틱에
+       얹혀 있어도 줌을 막지 않는다 — 2026-12-11 윤승 님 "전광판 앞에 앉았더니 줌아웃이 안 돼". */
+    if (stickBlocksPinch()) {
       pinchStart = 0;
       pinchDist = 0;
     } else {
@@ -563,12 +565,19 @@ canvas.addEventListener('pointermove', (e) => {
     view.pitch = clamp(view.pitch + dy * 0.0042, 0.02, 1.2);
     dragMoved += Math.abs(dx) + Math.abs(dy);
     if (dragMoved > 8) manualCamT = 1.4;
-  } else if (pointers.size === 2 && pinchStart > 0 && stick.id === null && stickPointers.size === 0) {
+  } else if (pointers.size === 2 && pinchStart > 0 && !stickBlocksPinch()) {
     const [a, b] = [...pointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
     if (d > 0) view.dist = clamp(pinchDist * (pinchStart / d), 5, 34);
   }
 });
+
+/* 조이스틱에 얹힌 손가락이 핀치(줌)를 막을지 — 걷는 중이면 막고(2026-12-10),
+   앉아서 구경 중이면 막지 않는다(2026-12-11). */
+function stickBlocksPinch() {
+  if (isSittingOutside()) return false;
+  return stick.id !== null || stickPointers.size > 0;
+}
 
 function endPointer(e) {
   const wasSingle = pointers.size === 1;
@@ -915,6 +924,9 @@ function handleTap(x, y) {
     if (sofaIdx >= 0) {
       const fi = nearestSofaSeat(6.0, sofaIdx);
       if (fi < 0) { toast('소파 가까이 가서 눌러 보세요 🛋️'); return; }
+      /* 이미 앉아 있는 그 자리를 다시 톡했다면 그대로 둔다 — 일어났다 앉으며
+         카메라 줌이 처음 값으로 되돌아가던 문제(2026-12-11). */
+      if (state.outSofa === fi) return;
       if (isSittingOutside()) standUpOutside();
       sitOnSofa(fi);
       return;
@@ -6817,13 +6829,16 @@ function sitOnSofa(i) {
   player.moving = false; player.speed = 0;
   deer.root.position.copy(player.pos);
   deer.root.rotation.y = player.yaw;
-  /* 앉은 자리에서 전광판 화면이 한눈에 들어오게 */
+  /* 앉은 자리에서 전광판 화면이 한눈에 들어오게 — 처음 앉을 때만 시점을 잡고,
+     그 뒤로는 사용자가 핀치·휠로 조절한 줌을 그대로 둔다(2026-12-11).
+     (예전엔 9 였는데, 그 거리에서는 화면 위아래가 잘리고 캐릭터가 화면 밖으로 나갔다) */
   view.yaw = s.yaw + Math.PI;
   view.pitch = 0.22;
-  if (view.dist < 9) view.dist = 9;
+  const seatDist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 14 : 12;
+  if (view.dist < seatDist) view.dist = seatDist;
   snapCamera();
   playSitSfx(false);
-  toast('🛋️ 전광판 앞 소파에 포근하게 앉았어요 📺');
+  toast('🛋️ 전광판 앞 소파에 포근하게 앉았어요 📺 두 손가락으로 줌');
   updateContextUI();
   broadcastPos();          // 다른 밤비 화면에도 곧바로 앉은 자세
 }
@@ -7326,7 +7341,9 @@ function updatePlayer(dt, t) {
   const ml = Math.hypot(mx, mz);
   player.moving = ml > 0.06;
   if (isSittingOutside()) {
-    if (player.moving) standUpOutside();   // 조이스틱을 밀면 자동으로 일어난다
+    /* 실제로 밀었을 때만 일어선다 — 앉아서 핀치하려고 엄지를 조이스틱에 얹기만 해도
+       캐릭터가 툭 일어나던 문제(2026-12-11 윤승 님 "전광판 앞에 앉았더니 줌아웃이 안 돼"). */
+    if (mag > 0.3) standUpOutside();
     player.moving = false;
     player.speed = 0;
     mx = 0; mz = 0;
