@@ -4780,8 +4780,8 @@ function createSticker(data) {
       /* 꼬리말 */
       c.textAlign = 'center';
       c.fillStyle = '#9fd8ff';
-      fitFont(c, `화면 왼쪽·오른쪽을 누르면 채널 전환 · 가운데는 재생/일시정지 · 채널 ${TK_LIST.length}개`, SW - 200, 400, 34);
-      c.fillText(`화면 왼쪽·오른쪽을 누르면 채널 전환 · 가운데는 재생/일시정지 · 채널 ${TK_LIST.length}개`, SW / 2, SH - 46);
+      fitFont(c, `화면 왼쪽·오른쪽을 누르면 채널 전환 · 채널 ${TK_LIST.length}개`, SW - 200, 400, 34);
+      c.fillText(`화면 왼쪽·오른쪽을 누르면 채널 전환 · 채널 ${TK_LIST.length}개`, SW / 2, SH - 46);
 
       /* LED 점 격자 */
       c.fillStyle = 'rgba(140,225,255,.10)';

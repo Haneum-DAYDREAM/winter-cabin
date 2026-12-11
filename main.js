@@ -6354,7 +6354,7 @@ function tvStep(dir) {
 function tvNext() { tvStep(1); }
 function tvPrev() { tvStep(-1); }
 
-/* 전광판 화면을 톡 눌렀을 때 — 소리가 잠겨 있으면 켜고, 아니면 재생/일시정지 */
+/* 전광판 화면을 톡 눌렀을 때 — 소리가 잠겨 있으면 켜고, 이미 재생 중이면 일시정지하지 않는다 */
 function tvBoardTap() {
   if (!TV_PUBLIC || !world.tiktokBoard) return false;
   if (tv.idx == null) { tvSelect(tvLatest ? tvLatest.idx : 0); return true; }
@@ -6372,14 +6372,8 @@ function tvBoardTap() {
     broadcast('tv_sync', { videoIdx: tv.idx, startedAt: tv.startedAt, paused: false, nick: myNick });
     pushTvSyncRemote(tv.idx, tv.startedAt);
     toast('▶ 전광판 다시 재생', 1000);
-  } else {
-    try { el.pause(); } catch (err) {}
-    tv.paused = true;
-    bgmDuckTick();                 // 영상이 멈추면 광장 BGM 을 이어서
-    broadcast('tv_sync', { videoIdx: tv.idx, startedAt: tv.startedAt, paused: true, at: el.currentTime || 0, nick: myNick });
-    toast('⏸ 전광판 일시정지', 1000);
+    tvPaintNow();
   }
-  tvPaintNow();
   return true;
 }
 
