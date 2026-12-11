@@ -1855,21 +1855,15 @@ function npcStartReact(kind) {
     npc.targetYaw = Math.atan2(from.x - npc.root.position.x, from.z - npc.root.position.z);
     npc.faceT = 4.6;
   }
-  let msg = '';
   if (kind === 'dance') {
     npc.danceT = 0;
     npc.danceCd = NPC_DANCE_CD;
     npc.noteAcc = 0;
     spawnDanceNotes(npc.root.position.clone(), 2);
-    msg = NPC_DANCE_MSGS[npc.msgIdx.dance % NPC_DANCE_MSGS.length];
-    npc.msgIdx.dance += 1;
   } else {
     npc.waveT = 0;
     npc.waveCd = NPC_WAVE_CD;
-    msg = NPC_WAVE_MSGS[npc.msgIdx.wave % NPC_WAVE_MSGS.length];
-    npc.msgIdx.wave += 1;
   }
-  npcSay(msg, 2.6);
   npc.reactIn = 0;
   npc.reactKind = '';
   npc.reactFrom = null;
