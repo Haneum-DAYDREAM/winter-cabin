@@ -47,12 +47,12 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208my';
+} from './world.js?v=20261208mz';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208my';
+} from './characters.js?v=20261208mz';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -1932,14 +1932,22 @@ function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
     rec.shared = !!opt.shared;
     rec.gold = isGold;
   }
+  /* 눈사람 이름표는 사람 이름표와 달리 주변 네모 틀을 두지 않는다(2026-12-11)
+     — 눈사람이 많을 때 사람 이름표와 헷갈리지 않게, 이모지를 붙인 글씨만 외곽선 위에 띄운다. */
+  const nickTx = String(nick || '밤비즈').slice(0, 12);
   const label = isGold
-    ? makeLabel(`✨ ${String(nick || '밤비즈').slice(0, 12)}의 황금 눈사람`, { wide: true, gold: true, maxLen: 22 })
-    : makeLabel(String(nick || '밤비즈').slice(0, 12));
+    ? makeLabel(`✨ ${nickTx}의 황금 눈사람`, { wide: true, gold: true, plain: true, maxLen: 22 })
+    : makeLabel(`⛄ ${nickTx}`, { plain: true, snowman: true, maxLen: 15 });
   if (isGold) {
-    label.scale.set(3.2, 0.58, 1);
+    /* 이름이 길어도 이름표가 지나치게 넓어지지 않게 폭을 4.4m 로 묶는다 */
+    const asp = label.userData.aspect || 5.4;
+    const h = Math.min(0.58, 4.4 / asp);
+    label.scale.set(h * asp, h, 1);
     label.position.y = 2.42;
   } else {
-    label.scale.set(1.95, 0.52, 1);
+    const asp = label.userData.aspect || 3.8;
+    const h = Math.min(0.52, 2.9 / asp);
+    label.scale.set(h * asp, h, 1);
     label.position.y = 2.16;
   }
   g.add(label);
@@ -5498,32 +5506,70 @@ function setMyNickLabel() {
 /* ---- 다른 밤비 아바타 ---- */
 function makeLabel(text, opt = {}) {
   const wide = !!opt.wide;
-  const c = document.createElement('canvas');
-  c.width = wide ? 460 : 320;
-  c.height = 84;
-  const g = c.getContext('2d');
-  g.clearRect(0, 0, c.width, c.height);
+  const plain = !!opt.plain;          /* 눈사람 이름표 — 틀 없이 글씨 외곽선만 */
   const maxLen = opt.maxLen || 12;
   const label = String(text || '밤비즈').slice(0, maxLen);
   const fs = wide ? 26 : 34;
-  g.font = `600 ${fs}px "Jua", "Apple SD Gothic Neo", "Apple Color Emoji", "Segoe UI Emoji", system-ui, sans-serif`;
-  const w = Math.min(c.width - 12, g.measureText(label).width + 44);
-  g.fillStyle = opt.gold ? 'rgba(46,30,4,.74)' : 'rgba(9,16,30,.62)';
-  g.beginPath();
-  g.roundRect((c.width - w) / 2, 12, w, 56, 26);
-  g.fill();
-  g.strokeStyle = opt.gold ? 'rgba(255,214,120,.9)' : 'rgba(200,225,255,.35)';
-  g.lineWidth = opt.gold ? 2.6 : 2;
-  g.stroke();
-  g.fillStyle = opt.gold ? '#ffe9a8' : '#eef6ff';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText(label, c.width / 2, 41);
+  const fontFor = (px) => `600 ${px}px "Jua", "Apple SD Gothic Neo", "Apple Color Emoji", "Segoe UI Emoji", system-ui, sans-serif`;
+  const c = document.createElement('canvas');
+  c.height = 84;
+  let g = c.getContext('2d');
+  let useFs = fs;
+  if (plain) {
+    /* 글자 폭에 맞춰 캔버스를 잡는다. 너무 길면 글자 크기를 줄여 폭을 묶는다 */
+    const maxW = wide ? 620 : 470;
+    g.font = fontFor(fs);
+    let tw = g.measureText(label).width;
+    if (tw > maxW) {
+      useFs = Math.max(20, Math.floor(fs * maxW / tw));
+      g.font = fontFor(useFs);
+      tw = g.measureText(label).width;
+    }
+    c.width = Math.ceil(Math.min(maxW, tw) + 56);
+  } else {
+    c.width = wide ? 460 : 320;
+  }
+  g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  g.font = fontFor(useFs);
+  if (plain) {
+    /* 하얀 설원에서도 또렷하게: 짙은 남색(금빛은 짙은 갈색) 외곽선 + 은은한 그림자 위에 밝은 글씨 */
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.miterLimit = 2;
+    const cx = c.width / 2;
+    const cy = c.height / 2 + 2;
+    g.save();
+    g.shadowColor = 'rgba(8, 14, 28, .45)';
+    g.shadowBlur = 8;
+    g.strokeStyle = opt.gold ? 'rgba(30, 18, 2, .9)' : 'rgba(14, 24, 44, .85)';
+    g.lineWidth = 6;
+    g.strokeText(label, cx, cy);
+    g.restore();
+    g.fillStyle = opt.gold ? '#ffe694' : '#eef6ff';
+    g.fillText(label, cx, cy);
+  } else {
+    const w = Math.min(c.width - 12, g.measureText(label).width + 44);
+    g.fillStyle = opt.gold ? 'rgba(46,30,4,.74)' : 'rgba(9,16,30,.62)';
+    g.beginPath();
+    g.roundRect((c.width - w) / 2, 12, w, 56, 26);
+    g.fill();
+    g.strokeStyle = opt.gold ? 'rgba(255,214,120,.9)' : 'rgba(200,225,255,.35)';
+    g.lineWidth = opt.gold ? 2.6 : 2;
+    g.stroke();
+    g.fillStyle = opt.gold ? '#ffe9a8' : '#eef6ff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(label, c.width / 2, 41);
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
-  sp.scale.set((c.width / c.height) * (wide ? 0.7 : 0.76), wide ? 0.7 : 0.76, 1);
+  const baseH = plain ? 0.52 : (wide ? 0.7 : 0.76);
+  sp.userData.aspect = c.width / c.height;
+  sp.scale.set((c.width / c.height) * baseH, baseH, 1);
   return sp;
 }
 
@@ -8102,7 +8148,7 @@ function startTree() {
   state.intro = false;
   setTimeout(() => {
     if (typeof showAdminBanner === 'function') {
-      showAdminBanner('📢 12/10 업데이트 안내\n1. 전광판에서 장한음 영상을 같이 봐요 📺\n2. 전광판 앞에 관람용 소파가 생겼어요 🛋️\n3. 캠프파이어 모닥불 🔥 · 머리색 투표판 🗳️', 6500, true);
+      showAdminBanner('📢 12/11 업데이트 안내\n1. 새 캐릭터 \'아기돼지\'가 추가됐어요 🐷\n2. 전광판에서 장한음 영상을 같이 봐요 📺\n3. 전광판 앞 관람용 소파 · 캠프파이어 모닥불 🔥', 6500, true);
     }
   }, 700);
   window.__wcPendingEnter = false;
