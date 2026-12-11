@@ -2150,46 +2150,24 @@ function updateNpc(dt, t) {
         }
       }
     }
-  } else if (!state.inCabin && crowd <= NPC_FEW_USERS) {
-    /* 사람이 적다 — 플레이어 곁에서 슬슬 따라다닌다 */
-    npc.mode = 'follow';
-    npc.pickT -= dt;
-    if (npc.pickT <= 0 || !npc.followId) {
-      npc.pickT = 12 + Math.random() * 9;
-      const cands = [{ id: 'me', x: player.pos.x, z: player.pos.z }];
-      for (const a of others.values()) {
-        if (!a || !a.root || a.inCabin) continue;
-        cands.push({ id: a.id, x: a.root.position.x, z: a.root.position.z });
-      }
-      cands.sort((aa, bb) => Math.hypot(aa.x - p.x, aa.z - p.z) - Math.hypot(bb.x - p.x, bb.z - p.z));
-      /* 가장 가까운 사람 위주로, 가끔은 다른 밤비를 골라 따라간다 */
-      const pick = cands.length > 1 && Math.random() < 0.3
-        ? cands[1 + Math.floor(Math.random() * (cands.length - 1))]
-        : cands[0];
-      npc.followId = pick.id;
-    }
-    let fx2 = player.pos.x, fz2 = player.pos.z;
-    if (npc.followId !== 'me') {
-      const a = others.get(npc.followId);
-      if (a && a.root && !a.inCabin) { fx2 = a.root.position.x; fz2 = a.root.position.z; }
-      else npc.followId = 'me';
-    }
-    const px = fx2, pz = fz2;
-    const dx = p.x - px, dz = p.z - pz;
-    const d = Math.hypot(dx, dz) || 0.001;
-    const wantX = px + (dx / d) * 3.1;
-    const wantZ = pz + (dz / d) * 3.1;
-    if (d > NPC_FOLLOW_MAX - 0.4) {
-      npcWalkTo(wantX, wantZ, dt, d > 8 ? NPC_TROT_SPEED * 1.15 : NPC_TROT_SPEED);
-    } else if (d < NPC_FOLLOW_MIN - 0.2) {
-      /* 너무 붙었으면 살짝 물러난다 */
-      npcWalkTo(wantX, wantZ, dt, NPC_WALK_SPEED * 0.8);
+  } else if (!state.inCabin && isSittingOutside() && Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 16) {
+    /* 유저가 바깥 벤치·소파에 앉아 있을 때만 가끔 슬쩍 옆에 와서 같이 앉는다 */
+    npc.mode = 'sit';
+    const sideYaw = (player.yaw || 0) + Math.PI / 2;
+    const wantX = player.pos.x + Math.sin(sideYaw) * 1.5;
+    const wantZ = player.pos.z + Math.cos(sideYaw) * 1.5;
+    const d = Math.hypot(wantX - p.x, wantZ - p.z);
+    if (d > 0.7) {
+      npcWalkTo(wantX, wantZ, dt, NPC_WALK_SPEED);
+      npc.sitNext = false;
     } else {
       npcStop();
-      wantYaw = Math.atan2(px - p.x, pz - p.z);
+      npc.sitNext = true;
+      wantYaw = player.yaw || Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
       npc.travelT = 0;
     }
   } else {
+    npc.sitNext = false;
     /* 순찰 — 마을 곳곳을 걷고, 도착하면 잠깐 구경 */
     npc.mode = 'patrol';
     if (npc.pauseT > 0) {
@@ -2223,7 +2201,7 @@ function updateNpc(dt, t) {
 
   /* --- 애니메이션 --- */
   const roastingNow = npc.performing && npc.mimicKind === 'roast';
-  const sittingNow = npc.performing && npc.mimicKind === 'snowman';
+  const sittingNow = (npc.performing && npc.mimicKind === 'snowman') || !!npc.sitNext;
   if (npc.deer.skewer) npc.deer.skewer.visible = roastingNow;
   if (npc.deer.snowInHand) npc.deer.snowInHand.visible = false;
   animateDeer(npc.deer, dt, t, {
