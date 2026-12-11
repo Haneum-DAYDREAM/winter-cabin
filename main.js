@@ -1859,9 +1859,13 @@ function npcStartReact(kind) {
     npc.danceCd = NPC_DANCE_CD;
     npc.noteAcc = 0;
     spawnDanceNotes(npc.root.position.clone(), 2);
+    showBubble(npc.root, '🎶', BUBBLE_DUR, NPC_BUBBLE_LIFT);
   } else {
     npc.waveT = 0;
     npc.waveCd = NPC_WAVE_CD;
+    const wm = (typeof WAVE_MSGS !== 'undefined' && WAVE_MSGS.length) ? WAVE_MSGS[npc.msgIdx.wave % WAVE_MSGS.length] : '안녕! 👋';
+    npc.msgIdx.wave += 1;
+    showBubble(npc.root, wm, BUBBLE_DUR, NPC_BUBBLE_LIFT);
   }
   npc.reactIn = 0;
   npc.reactKind = '';
@@ -2014,7 +2018,7 @@ function npcOnHit() {
   npc.throwCd = Math.max(npc.throwCd, 0.5);
   npc.throwIn = 0.9 + Math.random() * 0.6;
   npc.throwTarget = player.pos.clone();
-  npcSay(NPC_HIT_MSGS[Math.floor(Math.random() * NPC_HIT_MSGS.length)], 2.2);
+  showBubble(npc.root, '앗 차거! ❄️', BUBBLE_DUR, NPC_BUBBLE_LIFT);
   playSnowHitSfx(true);
 }
 
