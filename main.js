@@ -2857,6 +2857,8 @@ function setMusic(on, isAuto = false) {
   if (!isAuto) tvBgmPaused = false;     // 사람이 직접 소리를 만졌으면 '영상 때문에 멈춤' 상태는 풀린다
   if (!audio) { musicOn = false; world.setMusicPlaying(false); paintSound(); return; }
   if (on && !musicFailed) {
+    /* 첫 화면에서는 metadata 만 받아 두고(preload), 실제 재생을 시작하는 이때부터 곡을 받는다 */
+    if (audio.preload !== 'auto') audio.preload = 'auto';
     /* 광장 라디오 — 켜는 순간 모두가 같은 곡의 같은 지점으로 들어간다 */
     if (bgmMode === 'haneum' && radioSync && !haneumSiActive) radioApply(false, false);
     audio.play().then(() => {
