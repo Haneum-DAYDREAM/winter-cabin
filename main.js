@@ -2565,7 +2565,6 @@ function buildNpc() {
   /* 머리 위 라벨 — 커진 몸집(1.45배)에 맞춰 높이를 올리고 크기는 그대로 보이게 */
   const label = makeNpcLabel(NPC_NAME);
   label.position.y = 3.05;
-  label.raycast = () => {};        // 이름표를 눌러도 대결 창이 뜨지 않게 (몸만 누른다)
   root.add(label);
   /* 발밑 광원 */
   const halo = new THREE.Mesh(
