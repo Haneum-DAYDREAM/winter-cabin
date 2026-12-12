@@ -84,16 +84,22 @@ Three.js r160(로컬 번들)만 쓰고, GitHub Pages / 피클 미니앱 어디�
 
 | 파일 | 내용 |
 | --- | --- |
-| `assets/tv_ch01.mp4` | CH 01 · WANNA Official MV — 1280×720 H.264, 3분 13초, 24.1MB |
-| `assets/tv_ch02.mp4` | CH 02 · i&i 최초 공개 무대(쇼! 챔피언) — 1280×720, 3분 00초, 23.5MB |
-| `assets/tv_ch03.mp4` | CH 03 · 내일에서 기다릴게 풀직캠(계급 결정전 · BOYS PLANET) — 1280×720, 1분 26초, 18.1MB |
-| `assets/tv_ch04.mp4` | CH 04 · WANNA · 뮤직뱅크(KBS 뮤직뱅크 무대) — 1280×720, 3분 00초, 43.9MB (2026-12-11 고화질 재인코딩, 1.8Mbps) |
-| `assets/tv_ch05.mp4` | CH 05 · WANNA · 쇼! 음악중심(MBC 260404) — 1280×720, 3분 04초, 44.7MB (2026-12-11 고화질 재인코딩, 1.8Mbps) |
-| `assets/tv_ch06.mp4` | CH 06 · 친구에게 떨릴 수는 없는 거잖아 · 뮤직뱅크(KBS 260717) — 1280×720, 3분 41초, 44.2MB |
-| `assets/tv_ch07.mp4` | CH 07 · Florist · 엠카운트다운(Mnet 240328) — 1280×720, 3분 00초, 43.7MB |
-| `assets/tv_ch08.mp4` | CH 08 · Little Star · Cover(원곡 스탠딩 에그) — 1280×720, 3분 28초, 43.9MB |
-| `assets/tv_ch09.mp4` | CH 09 · Omnibus · 쇼! 음악중심(MBC 251213) — 1280×720, 3분 40초, 44.0MB |
-| `assets/tv_ch01_poster.jpg` … `tv_ch09_poster.jpg` | 대기 카드·채널 목록 썸네일 |
+| `assets/tv_ch01.mp4` | WANNA Official MV — 1280×720 H.264, 3분 13초, 24.1MB |
+| `assets/tv_ch02.mp4` | i&i 최초 공개 무대(쇼! 챔피언) — 1280×720, 3분 00초, 23.5MB |
+| `assets/tv_ch03.mp4` | 내일에서 기다릴게 풀직캠(계급 결정전 · BOYS PLANET) — 1280×720, 1분 26초, 18.1MB |
+| `assets/tv_ch04.mp4` | WANNA · 뮤직뱅크(KBS 뮤직뱅크 무대) — 1280×720, 3분 00초, 43.9MB (2026-12-11 고화질 재인코딩, 1.8Mbps) |
+| `assets/tv_ch05.mp4` | WANNA · 쇼! 음악중심(MBC 260404) — 1280×720, 3분 04초, 44.7MB (2026-12-11 고화질 재인코딩, 1.8Mbps) |
+| `assets/tv_ch06.mp4` | 친구에게 떨릴 수는 없는 거잖아 · 뮤직뱅크(KBS 260717) — 1280×720, 3분 41초, 44.2MB |
+| `assets/tv_ch07.mp4` | Florist · 엠카운트다운(Mnet 240328) — 1280×720, 3분 00초, 43.7MB |
+| `assets/tv_ch08.mp4` | Little Star · Cover(원곡 스탠딩 에그) — 1280×720, 3분 28초, 43.9MB |
+| `assets/tv_ch09.mp4` | Omnibus · 쇼! 음악중심(MBC 251213) — 1280×720, 3분 40초, 44.0MB |
+| `assets/tv_ch10.mp4` | Seishun Sick · Cover(원곡 Fujii Kaze) — 1280×720, 4분 30초, 50.0MB |
+| `assets/tv_ch11.mp4` | WANNA · 엠카운트다운(Mnet 260409) — 1280×720, 3분 03초, 50.1MB (2026-12-12 추가, 원본 그대로 +faststart) |
+| `assets/tv_ch12.mp4` | 첫사랑 Official MV(한음 HANEUM) — 1280×720, 3분 30초, 22.6MB (2026-12-12 추가) |
+| `assets/tv_ch13.mp4` | SHINE Official MV(장한음 JANGHANEUM) — 1280×720, 2분 56초, 16.0MB (2026-12-12 추가) |
+| `assets/tv_ch01_poster.jpg` … `tv_ch13_poster.jpg` | 대기 카드·채널 목록 썸네일 |
+
+- **채널 순서(2026-12-12)**: 13개 채널의 배열 순서를 랜덤으로 다시 섞고 `n` 을 1~13 으로 재정렬했습니다(파일 이름은 그대로). 전광판 `◀ ▶`·`📺 전광판 보기` 목록·`CH 01~13` 표시는 배열 순서를 그대로 따르므로 코드 수정 없이 함께 따라옵니다.
 
 - **채널 바꾸기(직접 터치 · 화면 위에 뜨는 버튼 없음)**: 전광판 **화면 좌 20% / 우 20%를 탭** → 이전·다음 채널, **가운데 60% 탭** → 재생·일시정지(소리가 잠겨 있으면 소리 켜기) · 기둥에 달린 3D `◀` `▶` 표지판도 탭 가능 · `📺 전광판 보기` 채널 목록에서도 선택
 - **같이 보기**: 채널을 고르면 `tv_sync` 방송 + `winter_snow_creations`(`id='tv_sync_state'`, `x`=채널·`z`=시작시각 ms) 로 모두 같은 채널·같은 장면(`video.currentTime`)을 봅니다
