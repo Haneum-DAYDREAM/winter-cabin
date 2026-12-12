@@ -135,7 +135,7 @@ const TV_CHANNELS = [
   },
   {
     n: 9,
-    title: '친구에게 떨릴 수는 없는 거잖아 · 부산 버스킹',
+    title: '친구에게 떨릴 수는 없는 거잖아 · 부산 페스티벌',
     sub: 'BEAT ON STREET VOL.2 IN BUSAN · 3:35',
     src: 'assets/tv_ch15.mp4',
     poster: 'assets/tv_ch15_poster.jpg',
@@ -156,7 +156,7 @@ const TV_CHANNELS = [
   },
   {
     n: 12,
-    title: 'Only1 · 부산 버스킹',
+    title: 'Only1 · 부산 페스티벌',
     sub: 'BEAT ON STREET VOL.2 IN BUSAN · 3:27',
     src: 'assets/tv_ch16.mp4',
     poster: 'assets/tv_ch16_poster.jpg',
@@ -184,7 +184,7 @@ const TV_CHANNELS = [
   },
   {
     n: 16,
-    title: 'i&i · 부산 버스킹',
+    title: 'i&i · 부산 페스티벌',
     sub: 'BEAT ON STREET VOL.2 IN BUSAN · 2:56',
     src: 'assets/tv_ch14.mp4',
     poster: 'assets/tv_ch14_poster.jpg',
