@@ -818,6 +818,7 @@ export function animateDeer(deer, dt, t, opts) {
   const hit = opts.hit || 0;                // 1~0 (❄️ 눈덩이 맞음 — 0이면 평소)
   const jumping = !!opts.jumping;
   const angel = !!opts.angel;           // ⬆️ 점프 중
+  const crouch = opts.crouch || 0;      // 0~1 (🦆 눈오리 만들기 — 몸을 낮춰 눈을 다독인다)
   if (!deer._phase) deer._phase = 0;
   deer._phase += dt * (3.2 + speed * 1.6) * (moving ? 1 : 0.35);
   const ph = deer._phase;
@@ -956,6 +957,25 @@ export function animateDeer(deer, dt, t, opts) {
     deer.arms.R.rotation.z = 0.22 + 1.3 * recoil;
     deer.arms.L.rotation.x = -0.42 * recoil;
     deer.arms.R.rotation.x = -0.42 * recoil;
+  }
+
+  /* ---- 🦆 눈오리 만들기 — 몸을 낮추고 앞으로 숙여 두 손으로 눈을 다독인다 (crouch 0~1) ---- */
+  if (crouch > 0.001) {
+    const c = Math.min(1, crouch);
+    const work = Math.sin(t * 5.2) * 0.5 + 0.5;         // 눈을 조물조물 다독이는 손놀림
+    deer.rig.position.y = bob - 0.27 * c;
+    deer.rig.rotation.x = 0.34 * c;
+    deer.rig.rotation.z = Math.sin(t * 2.6) * 0.03 * c;
+    deer.legs.L.rotation.x = -1.02 * c;
+    deer.legs.R.rotation.x = -1.02 * c;
+    deer.legs.L.rotation.z = 0.16 * c;
+    deer.legs.R.rotation.z = -0.16 * c;
+    deer.arms.L.rotation.x = -0.82 * c + work * 0.30 * c;
+    deer.arms.R.rotation.x = -0.82 * c + (1 - work) * 0.30 * c;
+    deer.arms.L.rotation.z = -0.30 * c;
+    deer.arms.R.rotation.z = 0.30 * c;
+    deer.head.rotation.x = 0.20 * c + work * 0.05 * c;
+    deer.head.rotation.z = Math.sin(t * 3.4) * 0.03 * c;
   }
 
   /* ---- 손에 든 마시멜로: 김 · 노릇 빛 · 냠냠 ---- */

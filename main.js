@@ -52,7 +52,7 @@ import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261208nc';
+} from './characters.js?v=20261212npc11';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -1585,53 +1585,207 @@ const NPC_DELAY = 0.34;              // 부르면 한 박자 늦게 반응
 const NPC_WAVE_CD = 3.6;
 const NPC_DANCE_CD = 2.0;
 
-/* 마을 순찰 길 — 광장 입구 · 트리 앞뒤 · 모닥불 · 캠프파이어 · 전광판 · 오두막 문 앞 */
-const NPC_WAYPOINTS = [
-  [-3.1, 5.3], [4.2, 6.4], [9.4, 3.2], [12.4, 27.0], [-1.6, 39.0],
-  [6.4, 12.6], [-9.6, 9.6], [-12.8, -10.4],
-];
+/* 마을 순찰 + 행동 타임라인 — 걷기만 하지 않고 다른 밤비들이 하는 행동을 똑같이 한다 (2026-12-12 윤승 님 지시)
+   "NPC도 다른 유저들이랑 똑같이 걸어다니는 거 외에도 눈오리도 만들고, 의자도 앉고,
+    의자도 점프해서 넘어다니고, 그 춤출 때나 눈싸움할 때도 모션이 똑같이 들어갔으면 좋겠어."
+   · 광장 → 모닥불: 바깥 통나무 의자를 폴짝 뛰어넘고, 안쪽 통나무에 실제로 올라가 모닥불을 보며 앉는다.
+   · 눈오리 경기장(34,24) 부근: 서서 눈덩이를 몇 번 던진다(팔 모션 + 실제 눈뭉치).
+   · 전광판 소파: 0열 소파 앞으로 걸어가 폴짝 올라가 앉아 전광판을 보고, 2열 소파 한 줄을 뛰어넘어 나온다.
+   · 트리 앞 광장: 다른 밤비와 같은 세 가지 춤(빙글빙글·콩콩·흔들)을 추고, 빈 눈밭에서 눈오리를 만든다.
+   위치·자세·행동이 시작되는 시각은 전부 Date.now() 로만 계산해, 어떤 기기에서 언제 접속하든 같은 시각에
+   같은 자리에서 같은 모션을 본다. 대사·말풍선은 이 타임라인에서 절대 띄우지 않는다(무발화 유지). */
 const NPC_WALK_SPEED = 2.0;          // 평소 순찰 속도
 const NPC_TROT_SPEED = 2.9;          // 따라갈 때
-const NPC_PAUSE_SEC = 3.5;           // 모든 접속자에게 동일하게 보이는 정지 구경 시간(초)
+const NPC_JUMP_H = 0.78;             // 통나무 의자를 뛰어넘는 높이(m)
+const NPC_SOFA_JUMP_H = 1.06;        // 소파 등받이를 넘는 높이(m)
+const NPC_MOUNT_SEC = 0.5;           // 의자 위로 폴짝 올라가는 시간
 
-/* 모든 접속자의 기기에서 동일한 시각에 동일한 위치·방향으로 보이도록 시간(ms) 기반 결정적 순찰 */
-const _npcSegs = (() => {
-  const segs = [];
-  let acc = 0;
-  for (let i = 0; i < NPC_WAYPOINTS.length; i++) {
-    const a = NPC_WAYPOINTS[i];
-    const b = NPC_WAYPOINTS[(i + 1) % NPC_WAYPOINTS.length];
-    const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const walkSec = dist / NPC_WALK_SPEED;
-    segs.push({ ax: a[0], az: a[1], bx: b[0], bz: b[1], start: acc, walkSec, pauseSec: NPC_PAUSE_SEC, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) });
-    acc += walkSec + NPC_PAUSE_SEC;
-  }
-  return { segs, totalSec: acc };
-})();
+let _npcTimeline = null;
 
-function npcPoseAt(ms) {
-  const t = ((ms / 1000) % _npcSegs.totalSec + _npcSegs.totalSec) % _npcSegs.totalSec;
-  for (let i = 0; i < _npcSegs.segs.length; i++) {
-    const s = _npcSegs.segs[i];
-    const endWalk = s.start + s.walkSec;
-    const endSeg = endWalk + s.pauseSec;
-    if (t < endSeg || i === _npcSegs.segs.length - 1) {
-      if (t < endWalk && s.walkSec > 0.001) {
-        const u = (t - s.start) / s.walkSec;
-        return {
-          x: s.ax + (s.bx - s.ax) * u,
-          z: s.az + (s.bz - s.az) * u,
-          yaw: s.yaw,
-          moving: true,
-          speed: NPC_WALK_SPEED,
-        };
-      }
-      return { x: s.bx, z: s.bz, yaw: s.yaw, moving: false, speed: 0 };
-    }
+/* world.js 가 만든 실제 좌표에서 가까운 통나무 의자·소파 자리를 그대로 찾아 쓴다 */
+function npcStoolNear(tx, tz) {
+  const list = world.campStools || [];
+  let best = null, bd = 1e9;
+  for (const st of list) {
+    const d = Math.hypot(st.pos.x - tx, st.pos.z - tz);
+    if (d < bd) { bd = d; best = st; }
   }
-  const f = NPC_WAYPOINTS[0];
-  return { x: f[0], z: f[1], yaw: 0, moving: false, speed: 0 };
+  if (!best) return { x: tx, z: tz, yaw: 0, lift: 0.5 };
+  return { x: best.pos.x, z: best.pos.z, yaw: best.yaw, lift: 0.5 };
 }
+function npcSofaSeatNear(sofaIdx, tx, tz) {
+  const list = world.sofaSeats || [];
+  let best = null, bd = 1e9;
+  for (const s of list) {
+    if (s.sofa !== sofaIdx) continue;
+    const d = Math.hypot(s.pos.x - tx, s.pos.z - tz);
+    if (d < bd) { bd = d; best = s; }
+  }
+  if (!best) return { x: tx, z: tz, yaw: 0, lift: 0.62 };
+  const sitY = best.sitY != null ? best.sitY : best.pos.y + 0.62;
+  return { x: best.pos.x, z: best.pos.z, yaw: best.yaw, lift: Math.max(0.2, sitY - groundHeight(best.pos.x, best.pos.z)) };
+}
+
+/* 타임라인 한 바퀴 — 위치·방향·행동 시간을 모두 적어 두고 시간으로만 재생한다 */
+function npcBuildTimeline() {
+  const beats = [];
+  let cx = NPC_HOME_X, cz = NPC_HOME_Z;
+  const push = (b) => {
+    b.start = beats.length ? beats[beats.length - 1].start + beats[beats.length - 1].dur : 0;
+    b.i = beats.length;
+    beats.push(b);
+    return b;
+  };
+  const walk = (x, z, speed) => {
+    const sp = speed || NPC_WALK_SPEED;
+    const d = Math.hypot(x - cx, z - cz);
+    if (d < 0.05) return;
+    push({ kind: 'walk', fx: cx, fz: cz, tx: x, tz: z, dur: d / sp, speed: sp, yaw: Math.atan2(x - cx, z - cz) });
+    cx = x; cz = z;
+  };
+  const hop = (x, z, h, dur) => {
+    const d = Math.hypot(x - cx, z - cz);
+    if (d < 0.05) return;
+    push({ kind: 'jump', fx: cx, fz: cz, tx: x, tz: z, dur, h, speed: d / Math.max(dur, 0.1), yaw: Math.atan2(x - cx, z - cz) });
+    cx = x; cz = z;
+  };
+  const look = (dur, yaw) => push({ kind: 'look', fx: cx, fz: cz, tx: cx, tz: cz, dur, yaw });
+  const sitDown = (seat, dur) => {
+    push({ kind: 'sit', fx: cx, fz: cz, tx: seat.x, tz: seat.z, dur, yaw: seat.yaw, lift: seat.lift });
+    cx = seat.x; cz = seat.z;
+  };
+  const dance = (dur) => push({ kind: 'dance', fx: cx, fz: cz, tx: cx, tz: cz, dur, yaw: Math.atan2(0 - cx, -4 - cz) });
+  const makeDuck = (dur, popAt) => push({ kind: 'duck', fx: cx, fz: cz, tx: cx, tz: cz, dur, popAt, yaw: Math.atan2(6 - cx, 3 - cz) });
+  const snowfight = (dur, throws) => push({ kind: 'snowfight', fx: cx, fz: cz, tx: cx, tz: cz, dur, throws, yaw: Math.atan2(34 - cx, 24 - cz) });
+
+  /* ① 광장 입구 → 광장 동쪽 → 모닥불 남쪽 */
+  walk(4.2, 6.4);
+  walk(9.4, 3.2);
+  walk(12.4, 26.2);
+  /* ② 모닥불 — 바깥 통나무(7.4,33.4)를 뛰어넘고 안쪽 통나무에 앉는다 */
+  walk(8.0, 33.2);
+  walk(6.1, 34.2);
+  hop(8.7, 32.6, NPC_JUMP_H, 0.9);
+  walk(10.2, 30.5);
+  const stool = npcStoolNear(10.6, 28.8);
+  sitDown(stool, 5.0);
+  const awayX = stool.x - 13, awayZ = stool.z - 32;             // 모닥불 반대쪽으로 내려선다
+  const awayD = Math.hypot(awayX, awayZ) || 1;
+  hop(stool.x + (awayX / awayD) * 1.35, stool.z + (awayZ / awayD) * 1.35, 0.34, 0.5);
+  /* ③ 눈오리 경기장 서쪽 가장자리 — 눈싸움 */
+  walk(13.8, 26.4);
+  walk(20.0, 22.5);
+  walk(27.4, 21.0);
+  look(1.6, Math.atan2(34 - 27.4, 24 - 21.0));
+  snowfight(11.0, [0.9, 2.9, 4.7, 7.2, 9.4]);
+  /* ④ 전광판 소파 — 0열 소파에 앉았다가 2열 소파를 뛰어넘어 나온다 */
+  walk(20.0, 24.5);
+  walk(11.0, 26.0);
+  walk(4.4, 29.0);
+  walk(3.9, 34.0);
+  walk(3.9, 37.4);
+  const sofa = npcSofaSeatNear(0, 1.1, 36.3);
+  walk(sofa.x + Math.sin(sofa.yaw) * 1.9, sofa.z + Math.cos(sofa.yaw) * 1.9);
+  sitDown(sofa, 6.5);
+  hop(sofa.x + Math.sin(sofa.yaw) * 1.35, sofa.z + Math.cos(sofa.yaw) * 1.35, 0.32, 0.5);
+  walk(3.6, 37.3);
+  walk(3.6, 29.0);
+  walk(-3.6, 28.5);
+  hop(-3.85, 24.4, NPC_SOFA_JUMP_H, 1.05);
+  /* ⑤ 트리 앞 광장 — 춤 · 빈 눈밭 — 눈오리 */
+  walk(-3.6, 16.0);
+  walk(2.0, 5.4);
+  walk(3.2, 2.5);
+  dance(16.0);
+  walk(10.6, 2.2);
+  makeDuck(7.0, 2.6);
+  /* ⑥ 다시 광장 입구로 (한 바퀴 닫기) */
+  walk(3.0, 5.6);
+  walk(NPC_HOME_X, NPC_HOME_Z);
+  return beats;
+}
+
+function npcTimelineGet() {
+  if (!_npcTimeline) {
+    const beats = npcBuildTimeline();
+    const total = beats.length ? beats[beats.length - 1].start + beats[beats.length - 1].dur : 1;
+    _npcTimeline = { beats, total: Math.max(total, 1) };
+  }
+  return _npcTimeline;
+}
+
+const _npcEase = (x) => {
+  const k = Math.max(0, Math.min(1, x));
+  return k * k * (3 - 2 * k);
+};
+
+/* 지금(ms) 장한음이 어디서 무엇을 하고 있는지 — 모든 기기에서 같은 답이 나온다 */
+function npcPoseAt(ms) {
+  const tl = npcTimelineGet();
+  const secs = ms / 1000;
+  const cycle = Math.floor(secs / tl.total);
+  const t = ((secs % tl.total) + tl.total) % tl.total;
+  let b = tl.beats[0];
+  for (let i = 0; i < tl.beats.length; i++) {
+    const q = tl.beats[i];
+    if (t < q.start + q.dur || i === tl.beats.length - 1) { b = q; break; }
+  }
+  const at = Math.max(0, Math.min(b.dur, t - b.start));
+  const u = b.dur > 1e-4 ? at / b.dur : 1;
+  const pose = {
+    kind: b.kind, cycle, beatIdx: b.i, actT: at, dur: b.dur,
+    x: b.tx, z: b.tz, y: 0, yaw: b.yaw || 0,
+    moving: false, speed: 0, sitting: false, jumping: false, crouch: 0,
+    dance: 0, danceUp: 0, danceStyle: 0, danceSpin: 0,
+    throwT: 0, throws: b.throws || null, duckPopAt: b.popAt || 0,
+  };
+  if (b.kind === 'walk') {
+    pose.x = b.fx + (b.tx - b.fx) * u;
+    pose.z = b.fz + (b.tz - b.fz) * u;
+    pose.moving = true;
+    pose.speed = b.speed;
+  } else if (b.kind === 'jump') {
+    pose.x = b.fx + (b.tx - b.fx) * u;
+    pose.z = b.fz + (b.tz - b.fz) * u;
+    pose.y = 4 * b.h * u * (1 - u);
+    pose.jumping = pose.y > 0.05;
+    pose.moving = true;
+    pose.speed = b.speed;
+  } else if (b.kind === 'sit') {
+    /* 앞에서 폴짝 올라가 앉고(0.5초), 일어설 때는 살짝 미끄러져 내려온다 */
+    const mount = _npcEase(at / NPC_MOUNT_SEC);
+    const unmount = _npcEase((b.dur - at) / 0.4);
+    const k = Math.min(mount, unmount);
+    pose.x = b.fx + (b.tx - b.fx) * mount;
+    pose.z = b.fz + (b.tz - b.fz) * mount;
+    pose.y = b.lift * k + 4 * 0.2 * mount * (1 - mount);
+    pose.sitting = k > 0.28;
+    pose.y = Math.max(pose.y, 0);
+  } else if (b.kind === 'dance') {
+    const up = Math.max(0, Math.min(1, at / 0.6, (b.dur - at) / 0.7));
+    pose.dance = Math.max(0, Math.min(1, u));
+    pose.danceUp = up;
+    pose.danceStyle = ((cycle % 3) + 3) % 3;      // 실제 밤비의 세 가지 춤을 한 바퀴마다 번갈아
+    pose.danceSpin = at * 5.2;
+    const hopT = at % 4.2;                        // 가끔 크게 콩 — 실제 밤비가 추는 동안 뛰는 것과 같다
+    const bigHop = hopT < 0.75 ? 4 * 0.55 * (hopT / 0.75) * (1 - hopT / 0.75) : 0;
+    const bobY = pose.danceStyle === 1 ? Math.abs(Math.sin(at * 9.5)) * 0.24 : Math.abs(Math.sin(at * 6.8)) * 0.06;
+    pose.y = (bobY + bigHop) * up;
+    pose.jumping = pose.y > 0.16;
+  } else if (b.kind === 'duck') {
+    const up = Math.max(0, Math.min(1, at / 0.8, (b.dur - at) / 0.7));
+    pose.crouch = up * (0.84 + 0.16 * Math.sin(at * 4.6));   // 웅크려 눈을 다독인다
+  } else if (b.kind === 'snowfight') {
+    let since = -1;
+    for (let i = 0; i < b.throws.length; i++) {
+      const d = at - b.throws[i];
+      if (d >= 0 && d < 0.34 && (since < 0 || d < since)) since = d;
+    }
+    pose.throwT = since >= 0 ? 0.34 - since : 0;
+  }
+  return pose;
+}
+
 const NPC_FOLLOW_MIN = 2.6;          // 따라다닐 때 유지 거리
 const NPC_FOLLOW_MAX = 4.0;
 const NPC_FEW_USERS = 2;             // 다른 밤비가 이 수 이하면 곁으로 온다
@@ -1790,8 +1944,9 @@ const npc = {
   reactIn: 0, reactKind: '', reactFrom: null, faceT: 0,
   noteAcc: 0, msgIdx: { wave: 0, dance: 0, idle: 0 }, idleT: 0,
   noseMat: null, noseGlow: null,
-  /* 이동·AI */
-  mode: 'patrol', moving: false, speed: 0,
+  /* 이동·AI · 타임라인 */
+  mode: 'patrol', kind: '', moving: false, speed: 0, sitting: false,
+  fxKey: '', duckKey: '', noteKey: '',
   wp: 0, pauseT: 1.2, holdT: 0, detourT: 0, detourSign: 1, stuckT: 0, travelT: 0,
   followId: null, pickT: 0, lookT: 0,
   /* 흉내내기 */
@@ -2003,7 +2158,7 @@ function npcStop() {
 }
 
 /* ============================================ 눈덩이 주고받기 */
-function npcThrowSnowball(target) {
+function npcThrowSnowball(target, deterministic) {
   if (!npc.root || npc.throwCd > 0) return false;
   const p = npc.root.position;
   const start = new THREE.Vector3(p.x, p.y + 1.02 * NPC_SCALE, p.z);
@@ -2017,11 +2172,14 @@ function npcThrowSnowball(target) {
   const speed = 17.5;
   const tFly = dist / speed;
   to.y += 0.5 * 15 * tFly * tFly;                        // 낙차만큼 위로 겨눈다
-  /* 사람처럼 정확하지 않게 — 가까우면 잘 맞고 멀면 흔들린다 */
-  const spread = 0.55 + Math.min(0.55, dist * 0.035);
-  to.x += (Math.random() - 0.5) * 2 * spread;
-  to.z += (Math.random() - 0.5) * 2 * spread;
-  to.y += (Math.random() - 0.5) * 0.8;
+  /* 사람처럼 정확하지 않게 — 가까우면 잘 맞고 멀면 흔들린다.
+     타임라인 눈싸움(deterministic)은 모든 기기에서 같은 궤적이 되도록 흔들림을 넣지 않는다. */
+  if (!deterministic) {
+    const spread = 0.55 + Math.min(0.55, dist * 0.035);
+    to.x += (Math.random() - 0.5) * 2 * spread;
+    to.z += (Math.random() - 0.5) * 2 * spread;
+    to.y += (Math.random() - 0.5) * 0.8;
+  }
   const vel = to.sub(start).normalize().multiplyScalar(speed);
   const mesh = new THREE.Mesh(snowballGeo, snowballMat);
   mesh.position.copy(start);
@@ -2139,30 +2297,55 @@ function updateNpc(dt, t) {
   const p = npc.root.position;
   const pose = npcPoseAt(Date.now());
   const gy = groundHeight(pose.x, pose.z);
-  p.set(pose.x, gy + 0.01, pose.z);
+  p.set(pose.x, gy + (pose.y || 0) + 0.01, pose.z);
   npc.moving = pose.moving;
   npc.speed = pose.speed;
   npc.sitNext = false;
-  npc.mode = 'patrol';
+  npc.sitting = !!pose.sitting;
+  npc.kind = pose.kind;
+  npc.mode = pose.kind === 'walk' || pose.kind === 'jump' ? 'patrol' : 'act';
   const wantYaw = pose.yaw;
 
-  /* --- 시선 --- */
+  /* --- 시선 (앉거나 출 때는 조금 더 빨리 몸을 돌린다) --- */
   if (npc.faceT > 0) npc.faceT = Math.max(0, npc.faceT - dt);
-  npc.yaw = angleLerp(npc.yaw, npc.faceT > 0 ? npc.targetYaw : wantYaw, 1 - Math.exp(-8 * dt));
+  const yawRate = (pose.kind === 'sit' || pose.kind === 'dance' || pose.kind === 'duck' || pose.kind === 'snowfight') ? 11 : 8;
+  npc.yaw = angleLerp(npc.yaw, npc.faceT > 0 ? npc.targetYaw : wantYaw, 1 - Math.exp(-yawRate * dt));
   npc.root.rotation.y = npc.yaw;
 
-  /* --- 애니메이션 --- */
+  /* --- 타임라인 행동에서 생기는 효과: 눈덩이 던지기 · 눈오리 완성 · 춤 박자 --- */
+  npcRunScheduledFx(pose, dt);
+
+  /* --- 애니메이션 (다른 밤비와 같은 animateDeer 옵션을 그대로 쓴다) --- */
   if (npc.deer.skewer) npc.deer.skewer.visible = false;
   if (npc.deer.snowInHand) npc.deer.snowInHand.visible = false;
+  const scheduledDance = pose.kind === 'dance' ? pose.dance : 0;
+  const triggeredDance = npc.danceT >= 0 ? Math.min(1, npc.danceT / DANCE_DUR) : 0;
   animateDeer(npc.deer, dt, t, {
     moving: npc.moving, speed: npc.speed,
     roasting: false, roastT: 0,
-    sitting: false,
-    throwing: npc.throwT,
+    sitting: !!pose.sitting,
+    throwing: Math.max(npc.throwT, pose.throwT || 0),
     waving: waveAmountOf(npc.waveT),
-    dancing: npc.danceT >= 0 ? Math.min(1, npc.danceT / DANCE_DUR) : 0,
+    dancing: scheduledDance > 0 ? scheduledDance : triggeredDance,
     hit: npc.hitT > 0 ? npc.hitT / HIT_DUR : 0,
+    jumping: !!pose.jumping,
+    crouch: pose.crouch || 0,
   });
+  /* 춤 종류별 몸통 회전 — 실제 밤비의 dance.style 0·1·2 와 같은 세 가지 춤 */
+  if (pose.kind === 'dance' && pose.danceUp > 0.001) {
+    const rig = npc.deer.rig;
+    const up = pose.danceUp;
+    if (pose.danceStyle === 0) {              // 빙글빙글 도는 춤
+      rig.rotation.y = pose.danceSpin;
+      rig.rotation.z = Math.sin(t * 10) * 0.14 * up;
+    } else if (pose.danceStyle === 1) {       // 좌우로 흔들며 콩콩
+      rig.rotation.z = Math.sin(t * 9.5) * 0.36 * up;
+    } else {                                  // 앞뒤로 까딱이며 흔드는 춤
+      rig.rotation.x = Math.sin(t * 11.0) * 0.28 * up;
+      rig.rotation.y = Math.sin(t * 5.5) * 0.45 * up;
+    }
+  }
+  npcUpdateDuckProp(dt);
 
   /* --- 코·광원 반짝임 --- */
   if (npc.halo) npc.halo.material.opacity = 0.40 + Math.sin(t * 1.5) * 0.10;
@@ -2181,6 +2364,113 @@ function updateNpc(dt, t) {
     }
   } else if (!nearForIdle) {
     npc.idleT = 0;
+  }
+}
+
+
+/* ============================================ 타임라인 행동 효과 (모든 기기에서 같은 시각에 같은 모습)
+   · 눈싸움: 정해진 시각마다 실제 눈덩이를 경기장 쪽으로 던진다
+   · 눈오리: 웅크려 눈을 다독인 뒤 앞에 눈오리가 뿅 나타났다가 잠시 뒤 사르르
+   · 춤: 박자마다 음가(♪)가 실제 밤비와 같은 간격으로 톡톡 */
+function npcArenaThrowTarget(i) {
+  const base = world.duckArenaPos || new THREE.Vector3(34, 0, 24);
+  const a = -0.55 + (i % 3) * 0.55;
+  return new THREE.Vector3(base.x + Math.sin(a) * 4.4, base.y + 0.25, base.z + Math.cos(a) * 3.4);
+}
+
+function npcRunScheduledFx(pose) {
+  if (pose.kind === 'snowfight' && pose.throws) {
+    let ti = -1;
+    for (let i = 0; i < pose.throws.length; i++) if (pose.actT >= pose.throws[i]) ti = i;
+    if (ti >= 0) {
+      const key = pose.cycle + ':' + pose.beatIdx + ':' + ti;
+      if (npc.fxKey !== key) {
+        npc.fxKey = key;
+        npcThrowSnowball(npcArenaThrowTarget(ti), true);
+      }
+    }
+  }
+  if (pose.kind === 'duck' && pose.actT >= pose.duckPopAt) {
+    const key = 'd:' + pose.cycle + ':' + pose.beatIdx;
+    if (npc.duckKey !== key) {
+      npc.duckKey = key;
+      const fx = Math.sin(npc.yaw), fz = Math.cos(npc.yaw);
+      npcSpawnDuckProp(pose.x + fx * 0.8, pose.z + fz * 0.8, npc.yaw + Math.PI);
+    }
+  }
+  if (pose.kind === 'dance' && pose.danceUp > 0.5) {
+    const beat = Math.floor(pose.actT / 0.4);
+    const key = 'n:' + pose.cycle + ':' + pose.beatIdx + ':' + beat;
+    if (npc.noteKey !== key) {
+      npc.noteKey = key;
+      spawnDanceNotes(npc.root.position.clone(), beat % 3 === 0 ? 2 : 1);
+    }
+  }
+}
+
+/* 장한음이 만든 눈오리 — world 레코드를 건드리지 않는 장식용 소품(모든 기기에서 같은 자리) */
+let npcDuckProp = null;
+const npcDuckFx = { t: -1, baseY: 0 };
+
+function npcBuildDuckProp() {
+  const g = new THREE.Group();
+  const snow = new THREE.MeshStandardMaterial({ color: 0xfbfdff, roughness: 0.78 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.225, 16, 12), snow);
+  body.position.set(0, 0.19, -0.02);
+  body.scale.set(1, 0.86, 1.3);
+  body.castShadow = true;
+  g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.152, 14, 12), snow);
+  head.position.set(0, 0.41, 0.13);
+  head.castShadow = true;
+  g.add(head);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0xffa63c, roughness: 0.55 }));
+  beak.position.set(0, 0.392, 0.28);
+  beak.rotation.x = Math.PI / 2;
+  g.add(beak);
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x2a2a33, roughness: 0.45 });
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), eyeMat);
+    eye.position.set(sx * 0.066, 0.44, 0.23);
+    g.add(eye);
+  }
+  for (const sx of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), snow);
+    wing.position.set(sx * 0.2, 0.21, -0.02);
+    wing.scale.set(0.5, 0.7, 1.15);
+    g.add(wing);
+  }
+  g.visible = false;
+  scene.add(g);
+  return g;
+}
+
+function npcSpawnDuckProp(x, z, rot) {
+  if (!npcDuckProp) npcDuckProp = npcBuildDuckProp();
+  const y = groundHeight(x, z);
+  npcDuckProp.position.set(x, y, z);
+  npcDuckProp.rotation.set(0, rot, 0);
+  npcDuckProp.visible = true;
+  npcDuckProp.scale.setScalar(0.001);
+  npcDuckFx.t = 0;
+  npcDuckFx.baseY = y;
+}
+
+function npcUpdateDuckProp(dt) {
+  if (!npcDuckProp || npcDuckFx.t < 0) return;
+  npcDuckFx.t += dt;
+  const t = npcDuckFx.t;
+  if (t < 9.5) {
+    const pop = t < 0.42 ? 0.25 + 0.75 * (1 - Math.pow(1 - t / 0.42, 3)) : 1;
+    npcDuckProp.scale.setScalar(pop);
+    npcDuckProp.position.y = npcDuckFx.baseY + Math.sin(Math.min(1, t / 0.42) * Math.PI) * 0.12;
+  } else if (t < 10.6) {
+    const k = 1 - (t - 9.5) / 1.1;
+    npcDuckProp.scale.set(Math.max(0.01, k), Math.max(0.01, k * 0.55), Math.max(0.01, k));
+    npcDuckProp.position.y = npcDuckFx.baseY - 0.04 * (1 - k);
+  } else {
+    npcDuckProp.visible = false;
+    npcDuckFx.t = -1;
   }
 }
 
@@ -9698,7 +9988,11 @@ window.__WT = {
     waveCd: +npc.waveCd.toFixed(2), danceCd: +npc.danceCd.toFixed(2),
     pending: npc.reactKind || '', labelY: npc.label ? +npc.label.position.y.toFixed(2) : null,
     bubbles: bubbles.filter((b) => b.host === npc.root).length,
+    kind: npc.kind, sitting: !!npc.sitting, mode: npc.mode,
   } : null),
+  npcPoseAt,
+  npcTimeline: () => { const tl = npcTimelineGet(); return { total: +tl.total.toFixed(2), beats: tl.beats.map((b) => ({ i: b.i, kind: b.kind, start: +b.start.toFixed(2), dur: +b.dur.toFixed(2), x: +b.tx.toFixed(2), z: +b.tz.toFixed(2) })) }; },
+  npcDuckPropVisible: () => !!(npcDuckProp && npcDuckProp.visible),
   npcReact,
   npcThrowSnowball,
   npcOnHit,
