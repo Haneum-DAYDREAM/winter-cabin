@@ -231,7 +231,43 @@ const TV_CHANNELS = [
     src: 'assets/tv_ch22.mp4',
     poster: 'assets/tv_ch22_poster.jpg',
   },
+  {
+    n: 23,
+    bundle: 'camping-diary',
+    title: '한음 (HANEUM) - 캠핑 다이어리 1편',
+    sub: '장한음 JANGHANEUM · 8:23',
+    src: 'assets/tv_ch23.mp4',
+    poster: 'assets/tv_ch23_poster.jpg',
+  },
+  {
+    n: 24,
+    bundle: 'camping-diary',
+    title: '한음 (HANEUM) - 캠핑 다이어리 2편',
+    sub: '장한음 JANGHANEUM · 7:45',
+    src: 'assets/tv_ch24.mp4',
+    poster: 'assets/tv_ch24_poster.jpg',
+  },
 ];
+
+/* 랜덤 순서로 섞을 때도 같은 bundle(예: 캠핑 다이어리 1·2편)은 한 묶음으로 같이 이동한다 */
+function shuffleTvChannels(list) {
+  const units = [];
+  const byBundle = new Map();
+  for (const ch of list) {
+    if (ch.bundle) {
+      let arr = byBundle.get(ch.bundle);
+      if (!arr) { arr = []; byBundle.set(ch.bundle, arr); units.push(arr); }
+      arr.push(ch);
+    } else {
+      units.push([ch]);
+    }
+  }
+  for (let i = units.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [units[i], units[j]] = [units[j], units[i]];
+  }
+  return units.flat().map((ch, idx) => ({ ...ch, n: idx + 1 }));
+}
 
 
 /* ------------------------------------------------------------------ DOM */
@@ -7818,8 +7854,8 @@ function tvPlayEl({ seek = false } = {}) {
   bgmDuckTick();
 }
 
-/* 전광판 소리가 들리는 거리 — 이 밖으로 나가면 영상 소리는 저절로 꺼진다 */
-const TV_AUDIBLE_RANGE = 16;
+/* 전광판 소리가 들리는 거리 — 3번째 소파 줄(17.6m)까지 넉넉히 들리도록 22m, 이 밖으로 나가면 저절로 꺼진다 */
+const TV_AUDIBLE_RANGE = 22;
 function tvIsFar() {
   const tb = world.tiktokBoard;
   if (!tb) return true;
