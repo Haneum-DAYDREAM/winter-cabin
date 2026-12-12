@@ -56,8 +56,8 @@ import {
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
-   지금 13개 채널 — 2026-12-12 윤승 님 지시로 3개(WANNA 엠카운트다운 · 첫사랑 MV · SHINE MV)를 더하고
-   전체 순서를 랜덤으로 다시 섞었다(파일 이름은 그대로 두고 배열 순서·n 만 1~13 으로 재정렬).
+   지금 16개 채널 — 2026-12-12 윤승 님 지시로 6개(WANNA 엠카운트다운 · 첫사랑 MV · SHINE MV ·
+   부산 버스킹 3곡)를 더하고 전체 순서를 랜덤으로 다시 섞었다(파일 이름은 그대로 두고 배열 순서·n 만 1~16 재정렬).
    · WANNA Official MV — 1280×720 · 3분 13초 · 24.1MB (장한음 JANGHANEUM)
    · i&i 최초 공개 무대 — 쇼! 챔피언 · 1280×720 · 3분 00초 · 23.5MB
    · 내일에서 기다릴게 풀직캠 — 계급 결정전(BOYS PLANET) · 1280×720 · 1분 26초 · 18.1MB
@@ -71,36 +71,39 @@ import {
    · WANNA · 엠카운트다운 — Mnet 260409 방송 · 1280×720 · 3분 03초 · 50.1MB (2026-12-12 추가)
    · 첫사랑 Official MV — 한음 HANEUM · 1280×720 · 3분 30초 · 22.6MB (2026-12-12 추가)
    · SHINE Official MV — 장한음 JANGHANEUM · 1280×720 · 2분 56초 · 16.0MB (2026-12-12 추가)
+   · i&i · 부산 버스킹 — BEAT ON STREET VOL.2 IN BUSAN · 1280×720 · 2분 56초 · 25.0MB (2026-12-12 추가, .mov 리먹싱)
+   · 친구에게 떨릴 수는 없는 거잖아 · 부산 버스킹 — BEAT ON STREET VOL.2 IN BUSAN · 1280×720 · 3분 35초 · 38.4MB
+   · Only1 · 부산 버스킹 — BEAT ON STREET VOL.2 IN BUSAN · 1280×720 · 3분 27초 · 44.5MB
    채널을 더하려면 여기에 한 줄만 추가하면 전광판 ◀ ▶ · 목록이 자동으로 따라온다.
    (전광판은 2026-12-10 부터 본섭 전체 공개 — TV_PUBLIC 스위치) */
 const TV_CHANNELS = [
   {
     n: 1,
-    title: 'Seishun Sick · Cover',
-    sub: '원곡: Fujii Kaze · 공식 커버 · 4:30',
-    src: 'assets/tv_ch10.mp4?v=20261208ne',
-    poster: 'assets/tv_ch10_poster.jpg',
+    title: 'Little Star · Cover',
+    sub: '원곡: 스탠딩 에그 · 공식 커버 · 3:28',
+    src: 'assets/tv_ch08.mp4?v=20261208mh',
+    poster: 'assets/tv_ch08_poster.jpg',
   },
   {
     n: 2,
-    title: 'Omnibus · 쇼! 음악중심',
-    sub: 'MBC 쇼! 음악중심 251213 방송 · 3:40',
-    src: 'assets/tv_ch09.mp4?v=20261208mh',
-    poster: 'assets/tv_ch09_poster.jpg',
+    title: 'WANNA · 엠카운트다운',
+    sub: 'Mnet 엠카운트다운 260409 방송 · 3:03',
+    src: 'assets/tv_ch11.mp4',
+    poster: 'assets/tv_ch11_poster.jpg',
   },
   {
     n: 3,
-    title: 'WANNA · 뮤직뱅크',
-    sub: 'KBS 뮤직뱅크 무대 · 3:00',
-    src: 'assets/tv_ch04.mp4?v=20261208mh',   // 영상 파일 자체는 mh 때 그대로 — 코드 버전(mi)만 올리고 다시 44MB를 받지 않게 둔다
-    poster: 'assets/tv_ch04_poster.jpg',
+    title: '친구에게 떨릴 수는 없는 거잖아 · 뮤직뱅크',
+    sub: 'KBS 뮤직뱅크 260717 방송 · 3:41',
+    src: 'assets/tv_ch06.mp4?v=20261208mh',
+    poster: 'assets/tv_ch06_poster.jpg',
   },
   {
     n: 4,
-    title: 'WANNA Official MV',
-    sub: '장한음 JANGHANEUM · 3:14',
-    src: 'assets/tv_ch01.mp4',
-    poster: 'assets/tv_ch01_poster.jpg',
+    title: 'i&i 최초 공개 무대',
+    sub: '쇼! 챔피언 · 3:00',
+    src: 'assets/tv_ch02.mp4',
+    poster: 'assets/tv_ch02_poster.jpg',
   },
   {
     n: 5,
@@ -111,59 +114,80 @@ const TV_CHANNELS = [
   },
   {
     n: 6,
-    title: 'WANNA · 엠카운트다운',
-    sub: 'Mnet 엠카운트다운 260409 방송 · 3:03',
-    src: 'assets/tv_ch11.mp4',
-    poster: 'assets/tv_ch11_poster.jpg',
+    title: 'WANNA · 쇼! 음악중심',
+    sub: 'MBC 쇼! 음악중심 260404 방송 · 3:04',
+    src: 'assets/tv_ch05.mp4?v=20261208mh',
+    poster: 'assets/tv_ch05_poster.jpg',
   },
   {
     n: 7,
-    title: '친구에게 떨릴 수는 없는 거잖아 · 뮤직뱅크',
-    sub: 'KBS 뮤직뱅크 260717 방송 · 3:41',
-    src: 'assets/tv_ch06.mp4?v=20261208mh',
-    poster: 'assets/tv_ch06_poster.jpg',
-  },
-  {
-    n: 8,
-    title: 'Little Star · Cover',
-    sub: '원곡: 스탠딩 에그 · 공식 커버 · 3:28',
-    src: 'assets/tv_ch08.mp4?v=20261208mh',
-    poster: 'assets/tv_ch08_poster.jpg',
-  },
-  {
-    n: 9,
     title: '내일에서 기다릴게 풀직캠',
     sub: '계급 결정전 · BOYS PLANET · 1:26',
     src: 'assets/tv_ch03.mp4',
     poster: 'assets/tv_ch03_poster.jpg',
   },
   {
-    n: 10,
-    title: 'i&i 최초 공개 무대',
-    sub: '쇼! 챔피언 · 3:00',
-    src: 'assets/tv_ch02.mp4',
-    poster: 'assets/tv_ch02_poster.jpg',
-  },
-  {
-    n: 11,
-    title: '첫사랑 Official MV',
-    sub: '한음 HANEUM · 3:30',
-    src: 'assets/tv_ch12.mp4',
-    poster: 'assets/tv_ch12_poster.jpg',
-  },
-  {
-    n: 12,
+    n: 8,
     title: 'SHINE Official MV',
     sub: '장한음 JANGHANEUM · 2:56',
     src: 'assets/tv_ch13.mp4',
     poster: 'assets/tv_ch13_poster.jpg',
   },
   {
+    n: 9,
+    title: '친구에게 떨릴 수는 없는 거잖아 · 부산 버스킹',
+    sub: 'BEAT ON STREET VOL.2 IN BUSAN · 3:35',
+    src: 'assets/tv_ch15.mp4',
+    poster: 'assets/tv_ch15_poster.jpg',
+  },
+  {
+    n: 10,
+    title: 'Omnibus · 쇼! 음악중심',
+    sub: 'MBC 쇼! 음악중심 251213 방송 · 3:40',
+    src: 'assets/tv_ch09.mp4?v=20261208mh',
+    poster: 'assets/tv_ch09_poster.jpg',
+  },
+  {
+    n: 11,
+    title: 'WANNA · 뮤직뱅크',
+    sub: 'KBS 뮤직뱅크 무대 · 3:00',
+    src: 'assets/tv_ch04.mp4?v=20261208mh',   // 영상 파일 자체는 mh 때 그대로 — 코드 버전(mi)만 올리고 다시 44MB를 받지 않게 둔다
+    poster: 'assets/tv_ch04_poster.jpg',
+  },
+  {
+    n: 12,
+    title: 'Only1 · 부산 버스킹',
+    sub: 'BEAT ON STREET VOL.2 IN BUSAN · 3:27',
+    src: 'assets/tv_ch16.mp4',
+    poster: 'assets/tv_ch16_poster.jpg',
+  },
+  {
     n: 13,
-    title: 'WANNA · 쇼! 음악중심',
-    sub: 'MBC 쇼! 음악중심 260404 방송 · 3:04',
-    src: 'assets/tv_ch05.mp4?v=20261208mh',
-    poster: 'assets/tv_ch05_poster.jpg',
+    title: '첫사랑 Official MV',
+    sub: '한음 HANEUM · 3:30',
+    src: 'assets/tv_ch12.mp4',
+    poster: 'assets/tv_ch12_poster.jpg',
+  },
+  {
+    n: 14,
+    title: 'WANNA Official MV',
+    sub: '장한음 JANGHANEUM · 3:14',
+    src: 'assets/tv_ch01.mp4',
+    poster: 'assets/tv_ch01_poster.jpg',
+  },
+  {
+    n: 15,
+    title: 'Seishun Sick · Cover',
+    sub: '원곡: Fujii Kaze · 공식 커버 · 4:30',
+    src: 'assets/tv_ch10.mp4?v=20261208ne',
+    poster: 'assets/tv_ch10_poster.jpg',
+  },
+  {
+    n: 16,
+    title: 'i&i · 부산 버스킹',
+    sub: 'BEAT ON STREET VOL.2 IN BUSAN · 2:56',
+    src: 'assets/tv_ch14.mp4',
+    poster: 'assets/tv_ch14_poster.jpg',
   },
 ];
 
@@ -7001,7 +7025,7 @@ function closeVoteSheet() {
    유튜브 iframe 플로팅 창을 걷어 내고, 진짜 3D 전광판(world.tiktokBoard) 화면에 <video> 를
    THREE.VideoTexture 로 입혀 광장 안에서 그대로 재생한다.
    · 카메라를 어떻게 돌려도 3D 공간에 딱 붙어 있고, 폴라로이드(📸) 사진에도 화면이 그대로 찍힌다
-   · 전광판 양옆 ◀ / ▶ 로 채널 전환 (지금 13개 · 채널이 늘면 TV_CHANNELS 에만 추가하면 된다)
+   · 전광판 양옆 ◀ / ▶ 로 채널 전환 (지금 16개 · 채널이 늘면 TV_CHANNELS 에만 추가하면 된다)
    · tv_sync 방송 + winter_snow_creations(kind='tv_sync') 행에 { videoIdx, startedAt } 를 남겨
      들어온 사람 모두가 같은 채널·같은 장면을 본다
    · 전광판 13m 안에서 소리와 함께 재생되면 광장 캐롤 BGM 은 잠시 멈추고, 16m 밖으로 나가거나
