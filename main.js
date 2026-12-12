@@ -203,6 +203,20 @@ const TV_CHANNELS = [
     src: 'assets/tv_ch18.mp4',
     poster: 'assets/tv_ch18_poster.jpg',
   },
+  {
+    n: 19,
+    title: "2027 SEASON'S GREETINGS BEHIND",
+    sub: '장한음 JANGHANEUM · 5:27',
+    src: 'assets/tv_ch19.mp4',
+    poster: 'assets/tv_ch19_poster.jpg',
+  },
+  {
+    n: 20,
+    title: '장말랑님이 선물을 보내셨습니다 🎁',
+    sub: '"밤비즈~ 내가 행복하게 해주께" · 8:27',
+    src: 'assets/tv_ch20.mp4',
+    poster: 'assets/tv_ch20_poster.jpg',
+  },
 ];
 
 
