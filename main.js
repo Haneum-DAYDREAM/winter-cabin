@@ -1842,6 +1842,7 @@ function npcTravelTo(x, z, speed, kind, act) {
   npcB.travelKind = kind || '';
   npcB.act = act || '';
   npcB.travelT = 0;
+  npc.detourT = 0; npc.stuckT = 0;          // 새 목적지 — 비켜 걷기 상태를 물려받지 않는다
   const d = Math.hypot(x - npc.root.position.x, z - npc.root.position.z);
   npcB.travelMax = d / Math.max(0.6, npcB.speed) + 6;
 }
@@ -2855,6 +2856,7 @@ function updateNpc(dt, t) {
   if (npc.waveCd > 0) npc.waveCd = Math.max(0, npc.waveCd - dt);
   if (npc.danceCd > 0) npc.danceCd = Math.max(0, npc.danceCd - dt);
   if (npc.throwCd > 0) npc.throwCd = Math.max(0, npc.throwCd - dt);
+  if (npc.detourT > 0) npc.detourT = Math.max(0, npc.detourT - dt);   // 막혀서 비켜 걷는 시간
   if (npc.throwT > 0) npc.throwT = Math.max(0, npc.throwT - dt);
   if (npc.hitT > 0) npc.hitT = Math.max(0, npc.hitT - dt);
   if (npc.reactIn > 0) {
