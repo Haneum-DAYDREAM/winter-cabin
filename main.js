@@ -921,6 +921,7 @@ function handleTap(x, y) {
   if (world.duckSignGroup) targets.push(world.duckSignGroup);
   if (dk.active && world.gameDucks) for (const gd of world.gameDucks) targets.push(gd.group);
   for (const oa of others.values()) targets.push(oa.root);
+  if (npc.root) targets.push(npc.root);          // 장한음도 다른 밤비처럼 눌러서 대결 신청
   const hits = raycaster.intersectObjects(targets, true);
   if (!hits.length) {
     /* 아무것도 없는 빈 눈밭 — 짧은 톡이면 눈오리 */
@@ -988,6 +989,14 @@ function handleTap(x, y) {
       if (isSittingOutside()) standUpOutside();
       sitOnSofa(fi);
       return;
+    }
+  }
+  /* 장한음 NPC — 다른 밤비와 똑같이 대결 신청 창 */
+  if (npc.root) {
+    let q = hit;
+    while (q) {
+      if (q === npc.root) { askChallengePlayer(NPC_ID, NPC_NAME); return; }
+      q = q.parent;
     }
   }
   for (const [oid, oa] of others.entries()) {
@@ -1635,22 +1644,17 @@ const NPC_DELAY = 0.34;              // 부르면 한 박자 늦게 반응
 const NPC_WAVE_CD = 3.6;
 const NPC_DANCE_CD = 2.0;
 
-/* 마을 순찰 + 행동 타임라인 — 걷기만 하지 않고 다른 밤비들이 하는 행동을 똑같이 한다 (2026-12-12 윤승 님 지시)
+/* 랜덤 행동 AI — 걷기만 하지 않고 다른 밤비들이 하는 행동을 똑같이 한다 (2026-12-12 윤승 님 지시)
    "NPC도 다른 유저들이랑 똑같이 걸어다니는 거 외에도 눈오리도 만들고, 의자도 앉고,
     의자도 점프해서 넘어다니고, 그 춤출 때나 눈싸움할 때도 모션이 똑같이 들어갔으면 좋겠어."
-   · 광장 → 모닥불: 바깥 통나무 의자를 폴짝 뛰어넘고, 안쪽 통나무에 실제로 올라가 모닥불을 보며 앉는다.
-   · 눈오리 경기장(34,24) 부근: 서서 눈덩이를 몇 번 던진다(팔 모션 + 실제 눈뭉치).
-   · 전광판 소파: 0열 소파 앞으로 걸어가 폴짝 올라가 앉아 전광판을 보고, 2열 소파 한 줄을 뛰어넘어 나온다.
-   · 트리 앞 광장: 다른 밤비와 같은 세 가지 춤(빙글빙글·콩콩·흔들)을 추고, 빈 눈밭에서 눈오리를 만든다.
-   위치·자세·행동이 시작되는 시각은 전부 Date.now() 로만 계산해, 어떤 기기에서 언제 접속하든 같은 시각에
-   같은 자리에서 같은 모션을 본다. 대사·말풍선은 이 타임라인에서 절대 띄우지 않는다(무발화 유지). */
+   행동 하나하나(앉기·뛰어넘기·춤 3종·눈오리·눈싸움·유저 따라다니기)는 아래 랜덤 AI(npcB)가
+   끝날 때마다 새로 골라 이어 간다. 말풍선은 이 AI 에서 띄우지 않는다(무발화 유지). */
 const NPC_WALK_SPEED = 2.0;          // 평소 순찰 속도
 const NPC_TROT_SPEED = 2.9;          // 따라갈 때
+const NPC_RUN_SPEED = 4.9;           // 대결장으로 달려갈 때(일반 밤비 달리기 4.7)
 const NPC_JUMP_H = 0.78;             // 통나무 의자를 뛰어넘는 높이(m)
 const NPC_SOFA_JUMP_H = 1.06;        // 소파 등받이를 넘는 높이(m)
 const NPC_MOUNT_SEC = 0.5;           // 의자 위로 폴짝 올라가는 시간
-
-let _npcTimeline = null;
 
 /* world.js 가 만든 실제 좌표에서 가까운 통나무 의자·소파 자리를 그대로 찾아 쓴다 */
 function npcStoolNear(tx, tz) {
@@ -1676,164 +1680,650 @@ function npcSofaSeatNear(sofaIdx, tx, tz) {
   return { x: best.pos.x, z: best.pos.z, yaw: best.yaw, lift: Math.max(0.2, sitY - groundHeight(best.pos.x, best.pos.z)) };
 }
 
-/* 타임라인 한 바퀴 — 위치·방향·행동 시간을 모두 적어 두고 시간으로만 재생한다 */
-function npcBuildTimeline() {
-  const beats = [];
-  let cx = NPC_HOME_X, cz = NPC_HOME_Z;
-  const push = (b) => {
-    b.start = beats.length ? beats[beats.length - 1].start + beats[beats.length - 1].dur : 0;
-    b.i = beats.length;
-    beats.push(b);
-    return b;
-  };
-  const walk = (x, z, speed) => {
-    const sp = speed || NPC_WALK_SPEED;
-    const d = Math.hypot(x - cx, z - cz);
-    if (d < 0.05) return;
-    push({ kind: 'walk', fx: cx, fz: cz, tx: x, tz: z, dur: d / sp, speed: sp, yaw: Math.atan2(x - cx, z - cz) });
-    cx = x; cz = z;
-  };
-  const hop = (x, z, h, dur) => {
-    const d = Math.hypot(x - cx, z - cz);
-    if (d < 0.05) return;
-    push({ kind: 'jump', fx: cx, fz: cz, tx: x, tz: z, dur, h, speed: d / Math.max(dur, 0.1), yaw: Math.atan2(x - cx, z - cz) });
-    cx = x; cz = z;
-  };
-  const look = (dur, yaw) => push({ kind: 'look', fx: cx, fz: cz, tx: cx, tz: cz, dur, yaw });
-  const sitDown = (seat, dur) => {
-    push({ kind: 'sit', fx: cx, fz: cz, tx: seat.x, tz: seat.z, dur, yaw: seat.yaw, lift: seat.lift });
-    cx = seat.x; cz = seat.z;
-  };
-  const dance = (dur) => push({ kind: 'dance', fx: cx, fz: cz, tx: cx, tz: cz, dur, yaw: Math.atan2(0 - cx, -4 - cz) });
-  const makeDuck = (dur, popAt) => push({ kind: 'duck', fx: cx, fz: cz, tx: cx, tz: cz, dur, popAt, yaw: Math.atan2(6 - cx, 3 - cz) });
-  const snowfight = (dur, throws) => push({ kind: 'snowfight', fx: cx, fz: cz, tx: cx, tz: cz, dur, throws, yaw: Math.atan2(34 - cx, 24 - cz) });
+/* ============================================ 랜덤 행동 AI (2026-12-12 윤승 님 지시)
+   "NPC 장한음 움직임이 뭔가 저장돼 있는 걸 계속 반복되는 것 같아서 완전 랜덤으로 하게 해주고,
+    최대한 그래도 유저들 자연스럽게 따라다니게 해주고 …"
+   · 예전의 134.59초 고정 타임라인을 없앴다. 행동이 끝날 때마다 주사위를 굴려 다음 행동을 고른다.
+   · 곁(16m)에 밤비가 있으면 절반 남짓 확률로 그쪽으로 슬슬 다가가 잠깐 어울린다
+     (같이 춤 · 두리번 · 눈덩이 한두 발 · 눈오리 · 손 흔들기). 2.4~4.2m 거리를 두고,
+     한 번 어울리면 9~18초는 다시 제멋대로 돌아다닌다 — 끈적하게 붙어 다니지 않는다.
+   · 아무도 없으면 광장 입구·트리 앞뒤·모닥불·전광판 소파·눈싸움 대회장·눈오리 경기장·
+     투표판·오두막 앞을 오가며 통나무 앉기, 소파 앉기, 통나무·소파 뛰어넘기, 춤 3종,
+     눈오리 만들기, 눈싸움, 두리번거리기를 마음대로 한다.
+   · 이동·충돌은 일반 밤비와 같은 규칙(resolveWorldCollision + 눈사람 회피, 0.48 반경).
+   · 이 AI 는 말풍선을 띄우지 않는다(인사·춤·피격·대결 같은 상호작용 리액션만 그대로). */
 
-  /* ① 광장 입구 → 광장 동쪽 → 모닥불 남쪽 */
-  walk(4.2, 6.4);
-  walk(9.4, 3.2);
-  walk(12.4, 26.2);
-  /* ② 모닥불 — 바깥 통나무(7.4,33.4)를 뛰어넘고 안쪽 통나무에 앉는다 */
-  walk(8.0, 33.2);
-  walk(6.1, 34.2);
-  hop(8.7, 32.6, NPC_JUMP_H, 0.9);
-  walk(10.2, 30.5);
-  const stool = npcStoolNear(10.6, 28.8);
-  sitDown(stool, 5.0);
-  const awayX = stool.x - 13, awayZ = stool.z - 32;             // 모닥불 반대쪽으로 내려선다
-  const awayD = Math.hypot(awayX, awayZ) || 1;
-  hop(stool.x + (awayX / awayD) * 1.35, stool.z + (awayZ / awayD) * 1.35, 0.34, 0.5);
-  /* ③ 눈오리 경기장 서쪽 가장자리 — 눈싸움 */
-  walk(13.8, 26.4);
-  walk(20.0, 22.5);
-  walk(27.4, 21.0);
-  look(1.6, Math.atan2(34 - 27.4, 24 - 21.0));
-  snowfight(11.0, [0.9, 2.9, 4.7, 7.2, 9.4]);
-  /* ④ 전광판 소파 — 0열 소파에 앉았다가 2열 소파를 뛰어넘어 나온다 */
-  walk(20.0, 24.5);
-  walk(11.0, 26.0);
-  walk(4.4, 29.0);
-  walk(3.9, 34.0);
-  walk(3.9, 37.4);
-  const sofa = npcSofaSeatNear(0, 1.1, 36.3);
-  walk(sofa.x + Math.sin(sofa.yaw) * 1.9, sofa.z + Math.cos(sofa.yaw) * 1.9);
-  sitDown(sofa, 6.5);
-  hop(sofa.x + Math.sin(sofa.yaw) * 1.35, sofa.z + Math.cos(sofa.yaw) * 1.35, 0.32, 0.5);
-  walk(3.6, 37.3);
-  walk(3.6, 29.0);
-  walk(-3.6, 28.5);
-  hop(-3.85, 24.4, NPC_SOFA_JUMP_H, 1.05);
-  /* ⑤ 트리 앞 광장 — 춤 · 빈 눈밭 — 눈오리 */
-  walk(-3.6, 16.0);
-  walk(2.0, 5.4);
-  walk(3.2, 2.5);
-  dance(16.0);
-  walk(10.6, 2.2);
-  makeDuck(7.0, 2.6);
-  /* ⑥ 다시 광장 입구로 (한 바퀴 닫기) */
-  walk(3.0, 5.6);
-  walk(NPC_HOME_X, NPC_HOME_Z);
-  return beats;
-}
+const npcB = {
+  phase: 'think',            // think → 다음 행동 고르기 · travel → 이동 · act → 행동
+  act: '',                   // 지금(또는 도착하면 할) 행동
+  t: 0, dur: 0,
+  tx: NPC_HOME_X, tz: NPC_HOME_Z, speed: NPC_WALK_SPEED,
+  travelT: 0, travelMax: 8, travelKind: '',
+  seat: null, sitFrom: null, jump: null,
+  throws: null, throwIdx: 0, throwTarget: null,
+  danceStyle: 0, noteAcc: 0, duckPopped: false, duckPopAt: 2.4,
+  lookFocus: 0, lookYawT: 0,
+  hasBuddy: false, buddyId: null, buddyUntil: 0, socialCd: 0, inWar: false,
+};
 
-function npcTimelineGet() {
-  if (!_npcTimeline) {
-    const beats = npcBuildTimeline();
-    const total = beats.length ? beats[beats.length - 1].start + beats[beats.length - 1].dur : 1;
-    _npcTimeline = { beats, total: Math.max(total, 1) };
-  }
-  return _npcTimeline;
-}
+const npcPose = {
+  kind: 'idle', y: 0, yaw: 0, moving: false, speed: 0, sitting: false, jumping: false,
+  crouch: 0, dance: 0, danceUp: 0, danceStyle: 0, danceSpin: 0, throwT: 0,
+};
 
-const _npcEase = (x) => {
+const npcDuel = { nextThrow: 0.8 };
+const npcDk = { t: 0, mode: 'make', target: null, popped: false };
+
+const npcEase = (x) => {
   const k = Math.max(0, Math.min(1, x));
   return k * k * (3 - 2 * k);
 };
+const npcDist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/* 지금(ms) 장한음이 어디서 무엇을 하고 있는지 — 모든 기기에서 같은 답이 나온다 */
-function npcPoseAt(ms) {
-  const tl = npcTimelineGet();
-  const secs = ms / 1000;
-  const cycle = Math.floor(secs / tl.total);
-  const t = ((secs % tl.total) + tl.total) % tl.total;
-  let b = tl.beats[0];
-  for (let i = 0; i < tl.beats.length; i++) {
-    const q = tl.beats[i];
-    if (t < q.start + q.dur || i === tl.beats.length - 1) { b = q; break; }
+/* 지금 곁에 있는 밤비(나 + 다른 유저) — 가까운 순서 */
+function npcUsersNear(maxD) {
+  const list = [];
+  if (!npc.root) return list;
+  const p = npc.root.position;
+  if (!state.inCabin) {
+    const d = npcDist(p, player.pos);
+    if (d <= maxD) list.push({ id: null, pos: player.pos, d });
   }
-  const at = Math.max(0, Math.min(b.dur, t - b.start));
-  const u = b.dur > 1e-4 ? at / b.dur : 1;
-  const pose = {
-    kind: b.kind, cycle, beatIdx: b.i, actT: at, dur: b.dur,
-    x: b.tx, z: b.tz, y: 0, yaw: b.yaw || 0,
-    moving: false, speed: 0, sitting: false, jumping: false, crouch: 0,
-    dance: 0, danceUp: 0, danceStyle: 0, danceSpin: 0,
-    throwT: 0, throws: b.throws || null, duckPopAt: b.popAt || 0,
-  };
-  if (b.kind === 'walk') {
-    pose.x = b.fx + (b.tx - b.fx) * u;
-    pose.z = b.fz + (b.tz - b.fz) * u;
-    pose.moving = true;
-    pose.speed = b.speed;
-  } else if (b.kind === 'jump') {
-    pose.x = b.fx + (b.tx - b.fx) * u;
-    pose.z = b.fz + (b.tz - b.fz) * u;
-    pose.y = 4 * b.h * u * (1 - u);
-    pose.jumping = pose.y > 0.05;
-    pose.moving = true;
-    pose.speed = b.speed;
-  } else if (b.kind === 'sit') {
-    /* 앞에서 폴짝 올라가 앉고(0.5초), 일어설 때는 살짝 미끄러져 내려온다 */
-    const mount = _npcEase(at / NPC_MOUNT_SEC);
-    const unmount = _npcEase((b.dur - at) / 0.4);
-    const k = Math.min(mount, unmount);
-    pose.x = b.fx + (b.tx - b.fx) * mount;
-    pose.z = b.fz + (b.tz - b.fz) * mount;
-    pose.y = b.lift * k + 4 * 0.2 * mount * (1 - mount);
-    pose.sitting = k > 0.28;
-    pose.y = Math.max(pose.y, 0);
-  } else if (b.kind === 'dance') {
-    const up = Math.max(0, Math.min(1, at / 0.6, (b.dur - at) / 0.7));
-    pose.dance = Math.max(0, Math.min(1, u));
-    pose.danceUp = up;
-    pose.danceStyle = ((cycle % 3) + 3) % 3;      // 실제 밤비의 세 가지 춤을 한 바퀴마다 번갈아
-    pose.danceSpin = at * 5.2;
-    const hopT = at % 4.2;                        // 가끔 크게 콩 — 실제 밤비가 추는 동안 뛰는 것과 같다
-    const bigHop = hopT < 0.75 ? 4 * 0.55 * (hopT / 0.75) * (1 - hopT / 0.75) : 0;
-    const bobY = pose.danceStyle === 1 ? Math.abs(Math.sin(at * 9.5)) * 0.24 : Math.abs(Math.sin(at * 6.8)) * 0.06;
-    pose.y = (bobY + bigHop) * up;
-    pose.jumping = pose.y > 0.16;
-  } else if (b.kind === 'duck') {
-    const up = Math.max(0, Math.min(1, at / 0.8, (b.dur - at) / 0.7));
-    pose.crouch = up * (0.84 + 0.16 * Math.sin(at * 4.6));   // 웅크려 눈을 다독인다
-  } else if (b.kind === 'snowfight') {
-    let since = -1;
-    for (let i = 0; i < b.throws.length; i++) {
-      const d = at - b.throws[i];
-      if (d >= 0 && d < 0.34 && (since < 0 || d < since)) since = d;
+  for (const a of others.values()) {
+    if (!a || !a.root || a.inCabin) continue;
+    const d = npcDist(p, a.root.position);
+    if (d <= maxD) list.push({ id: a.id, pos: a.root.position, d });
+  }
+  list.sort((a, b) => a.d - b.d);
+  return list;
+}
+function npcBuddyPos(id) {
+  if (id === null) return state.inCabin ? null : player.pos;
+  const a = others.get(id);
+  if (!a || !a.root || a.inCabin) return null;
+  return a.root.position;
+}
+
+/* 구경·춤·눈오리를 할 수 있는 빈 눈밭 자리 */
+function npcGroundSpots() {
+  const out = [];
+  const push = (x, z) => { if (Number.isFinite(x) && Number.isFinite(z)) out.push({ x, z }); };
+  push(NPC_HOME_X + 3.0, NPC_HOME_Z + 1.2);        // 광장 입구
+  push(2.6, 2.4);                                  // 트리 앞
+  push(9.8, 3.6);                                  // 광장 동쪽
+  push(-6.8, 12.5);                                // 트리 뒤편 눈밭
+  if (world.tree && world.tree.pos) {
+    push(world.tree.pos.x + 6.6, world.tree.pos.z + 4.8);
+    push(world.tree.pos.x - 6.4, world.tree.pos.z + 5.2);
+  }
+  if (world.campFirePos) push(world.campFirePos.x - 4.8, world.campFirePos.z - 4.6);
+  if (world.duckArenaPos) push(world.duckArenaPos.x - 5.8, world.duckArenaPos.z - 3.6);
+  if (world.arena && world.arena.pos) push(world.arena.pos.x + 5.2, world.arena.pos.z + 4.4);
+  if (world.voteBoard && world.voteBoard.pos) push(world.voteBoard.pos.x - 3.6, world.voteBoard.pos.z - 3.2);
+  if (world.cabinDoorPos) push(world.cabinDoorPos.x + 2.8, world.cabinDoorPos.z + 2.8);
+  if (world.tiktokBoard && world.tiktokBoard.pos) push(world.tiktokBoard.pos.x - 3.4, world.tiktokBoard.pos.z + 5.6);
+  return out.length ? out : [{ x: NPC_HOME_X, z: NPC_HOME_Z }];
+}
+
+function npcSeatBusy(x, z) {
+  if (!state.inCabin && Math.hypot(player.pos.x - x, player.pos.z - z) < 1.2) return true;
+  for (const a of others.values()) {
+    if (a && a.root && !a.inCabin && Math.hypot(a.root.position.x - x, a.root.position.z - z) < 1.2) return true;
+  }
+  return false;
+}
+
+/* 앉을 자리 — 모닥불 통나무 / 전광판 소파 (가까운 자리를 먼저 고른다) */
+function npcPickSeat(kind, maxD) {
+  const p = npc.root.position;
+  if (kind === 'stool') {
+    const list = (world.campStools || []).filter((s) => s && s.pos && !npcSeatBusy(s.pos.x, s.pos.z));
+    if (!list.length) return null;
+    let pool = list;
+    if (maxD) {
+      const close = list.filter((s) => npcDist(p, s.pos) <= maxD);
+      if (close.length) pool = close;
+      else pool = [list.reduce((a, b) => (npcDist(p, a.pos) < npcDist(p, b.pos) ? a : b))];
     }
-    pose.throwT = since >= 0 ? 0.34 - since : 0;
+    const s = pool[Math.floor(Math.random() * pool.length)];
+    const cf = world.campFirePos || { x: s.pos.x, z: s.pos.z - 1 };
+    let ox = s.pos.x - cf.x, oz = s.pos.z - cf.z;
+    const d = Math.hypot(ox, oz) || 1;
+    ox /= d; oz /= d;
+    return {
+      x: s.pos.x, z: s.pos.z, lift: 0.52, yaw: s.yaw,
+      ax: s.pos.x + ox * 1.2, az: s.pos.z + oz * 1.2,
+    };
   }
-  return pose;
+  const seats = (world.sofaSeats || []).filter((s) => s && s.pos && !npcSeatBusy(s.pos.x, s.pos.z));
+  if (!seats.length) return null;
+  let pool = seats;
+  if (maxD) {
+    const close = seats.filter((s) => npcDist(p, s.pos) <= maxD);
+    if (close.length) pool = close;
+    else pool = [seats.reduce((a, b) => (npcDist(p, a.pos) < npcDist(p, b.pos) ? a : b))];
+  }
+  const s = pool[Math.floor(Math.random() * pool.length)];
+  const sitY = s.sitY != null ? s.sitY : s.pos.y + 0.6;
+  return {
+    x: s.pos.x, z: s.pos.z, yaw: s.yaw,
+    lift: Math.max(0.2, sitY - groundHeight(s.pos.x, s.pos.z)),
+    ax: s.pos.x + Math.sin(s.yaw) * 1.2, az: s.pos.z + Math.cos(s.yaw) * 1.2,
+  };
+}
+
+function npcTravelTo(x, z, speed, kind, act) {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) { npcB.phase = 'think'; return; }
+  npcB.phase = 'travel';
+  npcB.tx = x; npcB.tz = z;
+  npcB.speed = speed || NPC_WALK_SPEED;
+  npcB.travelKind = kind || '';
+  npcB.act = act || '';
+  npcB.travelT = 0;
+  const d = Math.hypot(x - npc.root.position.x, z - npc.root.position.z);
+  npcB.travelMax = d / Math.max(0.6, npcB.speed) + 6;
+}
+
+/* 행동 시작 — 지금 자리에서 바로 */
+function npcActStart(kind) {
+  npcB.phase = 'act';
+  npcB.act = kind;
+  npcB.t = 0;
+  npcB.throws = null;
+  npcB.throwIdx = 0;
+  npcB.duckPopped = false;
+  if (kind === 'look') {
+    npcB.dur = 2.0 + Math.random() * 3.2;
+    npcB.lookFocus = npc.yaw;
+    npcB.lookYawT = 0.6 + Math.random() * 1.2;
+  } else if (kind === 'dance') {
+    npcB.dur = 5.0 + Math.random() * 9.0;
+    npcB.danceStyle = Math.floor(Math.random() * 3);
+    npcB.noteAcc = 0;
+    const u = npcUsersNear(13)[0];
+    if (u) { npc.targetYaw = Math.atan2(u.pos.x - npc.root.position.x, u.pos.z - npc.root.position.z); npc.faceT = 0.5; }
+    else if (world.tree && world.tree.pos) { npc.targetYaw = Math.atan2(world.tree.pos.x - npc.root.position.x, world.tree.pos.z - npc.root.position.z); npc.faceT = 0.5; }
+  } else if (kind === 'duck') {
+    npcB.dur = 5.0 + Math.random() * 3.0;
+    npcB.duckPopAt = 2.2 + Math.random() * 0.8;
+  } else if (kind === 'sit') {
+    npcB.dur = 4.5 + Math.random() * 4.5;
+  } else if (kind === 'jump') {
+    npcB.dur = npcB.jump ? npcB.jump.dur : 0.9;
+  } else if (kind === 'snowfight') {
+    const n = 3 + Math.floor(Math.random() * 3);
+    npcB.throws = [];
+    let tt = 0.7;
+    for (let i = 0; i < n; i++) { npcB.throws.push(tt); tt += 1.15 + Math.random() * 1.5; }
+    npcB.dur = tt + 0.5;
+    if (world.duckArenaPos) { npc.targetYaw = Math.atan2(world.duckArenaPos.x - npc.root.position.x, world.duckArenaPos.z - npc.root.position.z); npc.faceT = 0.6; }
+  } else if (kind === 'snowthrow') {
+    const n = 1 + Math.floor(Math.random() * 3);
+    npcB.throws = [];
+    let tt = 0.35;
+    for (let i = 0; i < n; i++) { npcB.throws.push(tt); tt += 0.9 + Math.random() * 0.7; }
+    npcB.dur = tt + 0.4;
+  } else if (kind === 'wave') {
+    npcB.dur = 1.5;
+    if (npc.waveT < 0) npc.waveT = 0;
+  }
+}
+
+/* 이동이 끝났을 때 — 도착한 자리에서 할 행동을 정한다 */
+function npcArrive() {
+  const want = npcB.act;
+  const p = npc.root.position;
+  npcB.act = '';
+  if (want === 'seat') {
+    const seat = npcB.seat;
+    /* 자리까지 못 갔으면(막혔다·시간 초과) 앉지 않고 다음 행동으로 */
+    if (!seat || Math.hypot(p.x - seat.ax, p.z - seat.az) > 1.7) { npcB.phase = 'think'; return; }
+    npcB.sitFrom = { x: p.x, z: p.z };
+    npc.targetYaw = seat.yaw;
+    npcActStart('sit');
+    return;
+  }
+  if (want === 'jump') {
+    const j = npcB.jump;
+    if (!j || Math.hypot(p.x - j.fx, p.z - j.fz) > 1.7) { npcB.phase = 'think'; return; }
+    npcActStart('jump');
+    return;
+  }
+  if (want === 'snowfight') { npcActStart('snowfight'); return; }
+  if (want === 'buddy') { npcBeginSocial(); return; }
+  /* 빈 눈밭에 도착 — 두리번 / 춤 / 눈오리 중 하나 */
+  const r = Math.random();
+  npcActStart(r < 0.42 ? 'look' : r < 0.78 ? 'dance' : 'duck');
+}
+
+/* 곁에 있는 밤비에게 다가가기 (다가갔으면 곁에서 어울린다) */
+function npcBuddyStep(bp) {
+  const p = npc.root.position;
+  const d = npcDist(p, bp);
+  if (d > 4.2) {
+    /* 정면으로 들이대지 않고 옆으로 비껴 선다 */
+    const a = Math.atan2(p.x - bp.x, p.z - bp.z) + (Math.random() - 0.5) * 0.85;
+    const r = 2.8 + Math.random() * 1.1;
+    npcTravelTo(bp.x + Math.sin(a) * r, bp.z + Math.cos(a) * r, d > 11 ? NPC_RUN_SPEED : d > 7 ? NPC_TROT_SPEED : NPC_WALK_SPEED, 'buddy', 'buddy');
+    return true;
+  }
+  if (d < 2.3) {
+    const a = Math.atan2(p.x - bp.x, p.z - bp.z);
+    npcTravelTo(bp.x + Math.sin(a) * 2.9, bp.z + Math.cos(a) * 2.9, NPC_WALK_SPEED, 'buddy', 'buddy');
+    return true;
+  }
+  return false;
+}
+
+/* 곁에서 잠깐 어울리기 — 앉아 있으면 옆자리에 같이 앉는다 */
+function npcBeginSocial() {
+  const bp = npcBuddyPos(npcB.buddyId);
+  if (!bp) { npcB.hasBuddy = false; npcB.phase = 'think'; return; }
+  const p = npc.root.position;
+  const d = npcDist(p, bp);
+  npc.targetYaw = Math.atan2(bp.x - p.x, bp.z - p.z);
+  npc.faceT = 1.4;
+  /* 내가 앉아 있으면 곁의 빈자리에 따라 앉는다 */
+  if (npcB.buddyId === null && isSittingOutside() && d < 8) {
+    const seat = npcPickSeat(state.outSofa != null ? 'sofa' : 'stool');
+    if (seat && Math.hypot(seat.x - bp.x, seat.z - bp.z) < 4.2) {
+      npcB.seat = seat;
+      npcTravelTo(seat.ax, seat.az, NPC_WALK_SPEED, 'seat', 'seat');
+      return;
+    }
+  }
+  const r = Math.random();
+  if (d < 8 && r < 0.32) { npcActStart('dance'); return; }
+  if (d < 9 && r < 0.52) { npcActStart('look'); return; }
+  if (d < 13 && r < 0.72) { npcB.throwTarget = bp.clone(); npcActStart('snowthrow'); return; }
+  if (r < 0.86) { npcActStart('duck'); return; }
+  npcActStart('wave');
+}
+
+/* 다음 행동 고르기 */
+function npcChooseNext() {
+  npcB.phase = 'think';
+  npcB.act = '';
+  npcB.seat = null;
+  npcB.jump = null;
+  npcB.throws = null;
+  const now = performance.now();
+  const p = npc.root.position;
+
+  /* 1) 어울리던 밤비가 아직 곁에 있으면 계속 */
+  if (npcB.hasBuddy) {
+    const bp = npcBuddyPos(npcB.buddyId);
+    if (bp && now < npcB.buddyUntil && npcDist(p, bp) < 20) {
+      if (npcBuddyStep(bp)) return;
+      npcBeginSocial();
+      return;
+    }
+    npcB.hasBuddy = false;
+    npcB.socialCd = 9000 + Math.random() * 9000;
+  }
+
+  /* 2) 곁에 있는 밤비에게 새로 다가가 볼까 */
+  const users = npcUsersNear(16);
+  if (users.length && npcB.socialCd <= 0 && Math.random() < 0.5) {
+    const u = Math.random() < 0.7 ? users[0] : users[Math.floor(Math.random() * users.length)];
+    npcB.hasBuddy = true;
+    npcB.buddyId = u.id;
+    npcB.buddyUntil = now + 12000 + Math.random() * 12000;
+    if (npcBuddyStep(u.pos)) return;
+    npcBeginSocial();
+    return;
+  }
+  npcB.hasBuddy = false;
+  npcPickWander();
+}
+
+/* 아무도 없을 때 — 제멋대로 돌아다니기 (멀리 있는 자리일수록 고를 확률이 낮다) */
+function npcPickWander() {
+  const p = npc.root.position;
+  const spots = npcGroundSpots();
+  let groundSpot = spots[Math.floor(Math.random() * spots.length)];
+  for (let i = 0; i < 3; i++) {
+    const s = spots[Math.floor(Math.random() * spots.length)];
+    if (npcDist(p, s) < npcDist(p, groundSpot)) groundSpot = s;
+  }
+  const stool = npcPickSeat('stool', 26);
+  const sofa = npcPickSeat('sofa', 26);
+  const logD = stool ? npcDist(p, stool) : 99;
+  const sofaD = sofa ? npcDist(p, sofa) : 99;
+  const da = world.duckArenaPos || { x: 34, z: 24 };
+  const arenaD = Math.hypot(p.x - (da.x - 5.6), p.z - (da.z - 3.8));
+  const decay = (d) => Math.max(0.15, 1 - d / 46);
+  const cand = [
+    { kind: 'ground', w: 26 * decay(npcDist(p, groundSpot)) },
+    { kind: 'stool', w: stool ? 13 * decay(logD) : 0 },
+    { kind: 'sofa', w: sofa ? 11 * decay(sofaD) : 0 },
+    { kind: 'log', w: logD < 99 ? 12 * decay(logD) : 0 },
+    { kind: 'sofaHop', w: sofaD < 99 ? 7 * decay(sofaD) : 0 },
+    { kind: 'snowfight', w: 10 * decay(arenaD) },
+    { kind: 'look', w: 9 },
+    { kind: 'duck', w: 6 },
+  ];
+  let total = 0;
+  for (const c of cand) total += c.w;
+  let pick = Math.random() * total;
+  let kind = 'look';
+  for (const c of cand) { pick -= c.w; if (pick <= 0) { kind = c.kind; break; } }
+  if (kind === 'ground') {
+    npcTravelTo(groundSpot.x, groundSpot.z, NPC_WALK_SPEED, 'ground', 'ground');
+    return;
+  }
+  if (kind === 'stool' && stool) { npcB.seat = stool; npcTravelTo(stool.ax, stool.az, NPC_WALK_SPEED, 'seat', 'seat'); return; }
+  if (kind === 'sofa' && sofa) { npcB.seat = sofa; npcTravelTo(sofa.ax, sofa.az, NPC_WALK_SPEED, 'seat', 'seat'); return; }
+  if (kind === 'log') { if (npcStartHop('log')) return; npcActStart('look'); return; }
+  if (kind === 'sofaHop') { if (npcStartHop('sofa')) return; npcActStart('look'); return; }
+  if (kind === 'snowfight') {
+    if (arenaD < 9) { npcActStart('snowfight'); return; }
+    npcTravelTo(da.x - 5.6, da.z - 3.8, NPC_WALK_SPEED, 'ground', 'snowfight');
+    return;
+  }
+  if (kind === 'duck') { npcActStart('duck'); return; }
+  npcActStart('look');
+}
+
+/* 통나무·소파를 폴짝 뛰어넘기 */
+function npcStartHop(kind) {
+  const p = npc.root.position;
+  if (kind === 'log') {
+    const stools = world.campStools || [];
+    let best = null, bd = 1e9;
+    for (let i = 0; i < stools.length; i++) {
+      const s = stools[i];
+      if (!s || !s.pos || npcSeatBusy(s.pos.x, s.pos.z)) continue;
+      const d = npcDist(p, s.pos);
+      if (d < bd && d < 24) { bd = d; best = s; }
+    }
+    if (!best) return false;
+    const cf = world.campFirePos || { x: best.pos.x, z: best.pos.z - 1 };
+    let ox = best.pos.x - cf.x, oz = best.pos.z - cf.z;
+    const d = Math.hypot(ox, oz) || 1;
+    ox /= d; oz /= d;
+    npcB.jump = {
+      fx: best.pos.x - ox * 1.3, fz: best.pos.z - oz * 1.3,
+      tx: best.pos.x + ox * 1.3, tz: best.pos.z + oz * 1.3,
+      h: NPC_JUMP_H, dur: 0.9,
+    };
+    npcTravelTo(npcB.jump.fx, npcB.jump.fz, NPC_TROT_SPEED, 'log', 'jump');
+    return true;
+  }
+  const sofas = world.sofas || [];
+  let best = null, bd = 1e9;
+  for (let i = 0; i < sofas.length; i++) {
+    const s = sofas[i];
+    if (!s || !s.pos) continue;
+    const d = npcDist(p, s.pos);
+    if (d < bd && d < 26) { bd = d; best = s; }
+  }
+  if (!best) return false;
+  const fx = Math.sin(best.yaw), fz = Math.cos(best.yaw);
+  npcB.jump = {
+    fx: best.pos.x + fx * 1.6, fz: best.pos.z + fz * 1.6,
+    tx: best.pos.x - fx * 1.6, tz: best.pos.z - fz * 1.6,
+    h: NPC_SOFA_JUMP_H, dur: 1.05,
+  };
+  npcTravelTo(npcB.jump.fx, npcB.jump.fz, NPC_TROT_SPEED, 'sofa', 'jump');
+  return true;
+}
+
+/* 지금 하는 행동의 자세·효과 */
+function npcRunAct(dt, t) {
+  const p = npc.root.position;
+  const kind = npcB.act;
+  if (kind === 'look') {
+    npcPose.kind = 'look';
+    npcB.lookYawT -= dt;
+    if (npcB.lookYawT <= 0) {
+      npcB.lookYawT = 0.9 + Math.random() * 1.4;
+      npcB.lookFocus = (npcB.lookFocus || npc.yaw) + (Math.random() - 0.5) * 2.2;
+      if (Math.random() < 0.4) {
+        const u = npcUsersNear(11)[0];
+        if (u) npcB.lookFocus = Math.atan2(u.pos.x - p.x, u.pos.z - p.z);
+      }
+    }
+    npcPose.yaw = npcB.lookFocus;
+    return;
+  }
+  if (kind === 'dance') {
+    const up = Math.max(0, Math.min(1, npcB.t / 0.6, (npcB.dur - npcB.t) / 0.7));
+    npcPose.kind = 'dance';
+    npcPose.dance = Math.max(0, Math.min(1, npcB.t / npcB.dur));
+    npcPose.danceUp = up;
+    npcPose.danceStyle = npcB.danceStyle;
+    npcPose.danceSpin = npcB.t * 5.2;
+    const bobY = npcB.danceStyle === 1 ? Math.abs(Math.sin(npcB.t * 9.5)) * 0.24 : Math.abs(Math.sin(npcB.t * 6.8)) * 0.06;
+    const hopT = npcB.t % 4.2;
+    const bigHop = hopT < 0.75 ? 4 * 0.55 * (hopT / 0.75) * (1 - hopT / 0.75) : 0;
+    npcPose.y = (bobY + bigHop) * up;
+    npcPose.jumping = npcPose.y > 0.16;
+    npcB.noteAcc += dt;
+    if (npcB.noteAcc >= 0.4) {
+      npcB.noteAcc = 0;
+      spawnDanceNotes(p.clone(), Math.random() < 0.4 ? 2 : 1);
+    }
+    return;
+  }
+  if (kind === 'duck') {
+    const up = Math.max(0, Math.min(1, npcB.t / 0.8, (npcB.dur - npcB.t) / 0.7));
+    npcPose.kind = 'duck';
+    npcPose.crouch = up * (0.84 + 0.16 * Math.sin(npcB.t * 4.6));
+    if (!npcB.duckPopped && npcB.t >= npcB.duckPopAt) {
+      npcB.duckPopped = true;
+      const fx = Math.sin(npc.yaw), fz = Math.cos(npc.yaw);
+      npcSpawnDuckProp(p.x + fx * 0.8, p.z + fz * 0.8, npc.yaw + Math.PI);
+    }
+    return;
+  }
+  if (kind === 'snowfight' || kind === 'snowthrow') {
+    npcPose.kind = 'snowfight';
+    const aim = kind === 'snowthrow' ? npcB.throwTarget : (world.duckArenaPos || null);
+    if (aim) npcPose.yaw = Math.atan2(aim.x - p.x, aim.z - p.z);
+    const throws = npcB.throws || [];
+    while (npcB.throwIdx < throws.length && npcB.t >= throws[npcB.throwIdx]) {
+      const i = npcB.throwIdx++;
+      let target = null;
+      if (kind === 'snowthrow') target = npcB.throwTarget ? npcB.throwTarget.clone() : null;
+      else target = npcArenaThrowTarget(i);
+      if (npc.throwCd <= 0) npcThrowSnowball(target);
+    }
+    return;
+  }
+  if (kind === 'sit') {
+    const seat = npcB.seat;
+    if (!seat) return;
+    const from = npcB.sitFrom || { x: seat.x, z: seat.z };
+    const mount = npcEase(npcB.t / NPC_MOUNT_SEC);
+    const unmount = npcEase((npcB.dur - npcB.t) / 0.45);
+    const k = Math.min(mount, unmount);
+    p.x = from.x + (seat.x - from.x) * k;
+    p.z = from.z + (seat.z - from.z) * k;
+    npcPose.kind = 'sit';
+    npcPose.sitting = k > 0.28;
+    npcPose.y = Math.max(0, seat.lift * k + 4 * 0.18 * k * (1 - k));
+    npcPose.yaw = seat.yaw;
+    return;
+  }
+  if (kind === 'jump') {
+    const j = npcB.jump;
+    if (!j) return;
+    const u = Math.max(0, Math.min(1, npcB.t / j.dur));
+    p.x = j.fx + (j.tx - j.fx) * u;
+    p.z = j.fz + (j.tz - j.fz) * u;
+    npcPose.kind = 'jump';
+    npcPose.y = 4 * j.h * u * (1 - u);
+    npcPose.jumping = npcPose.y > 0.05;
+    npcPose.moving = true;
+    npcPose.speed = 2.4;
+    npcPose.yaw = Math.atan2(j.tx - j.fx, j.tz - j.fz);
+    return;
+  }
+  if (kind === 'wave') {
+    npcPose.kind = 'wave';
+    if (npc.waveT < 0) npc.waveT = 0;
+    return;
+  }
+}
+
+/* ============================ 1:1 대결 — 내가 신청하면 장한음이 상대로 나선다 */
+function npcSfOpponent() {
+  try { return !!(sf.active && sf.oppId === NPC_ID); } catch (e) { return false; }
+}
+function npcDkOpponent() {
+  try { return !!(dk.active && dk.teams && dk.teams[NPC_ID]); } catch (e) { return false; }
+}
+function npcDuelSpot() {
+  const a = (world.arena && world.arena.pos) || { x: -2, z: -32 };
+  return { x: a.x - 4.3, z: a.z + 0.4 };
+}
+
+function npcSfDuelStep(dt) {
+  const spot = npcDuelSpot();
+  const p = npc.root.position;
+  if (npcDist(p, spot) > 1.4) {
+    npcWalkTo(spot.x, spot.z, dt, NPC_RUN_SPEED, 0);
+    npcPose.kind = 'walk';
+    npcPose.moving = npc.moving;
+    npcPose.speed = npc.speed;
+    npcPose.yaw = npc.targetYaw;
+    npcDuel.nextThrow = 0.7;
+    return true;
+  }
+  npcPose.kind = 'snowfight';
+  npcPose.yaw = Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
+  if (npc.faceT > 0) npc.targetYaw = npcPose.yaw;
+  npcDuel.nextThrow -= dt;
+  if (npcDuel.nextThrow <= 0) {
+    npcDuel.nextThrow = 0.85 + Math.random() * 0.95;
+    if (npc.throwCd <= 0) npcThrowSnowball(player.pos.clone());
+  }
+  return true;
+}
+
+function npcDkStep(dt) {
+  const base = world.duckArenaPos || { x: 34, z: 24 };
+  const p = npc.root.position;
+  const start = { x: base.x - 3.4, z: base.z + 1.2 };
+  if (npcDist(p, start) > 2.2) {
+    npcWalkTo(start.x, start.z, dt, NPC_RUN_SPEED, 0);
+    npcPose.kind = 'walk';
+    npcPose.moving = npc.moving;
+    npcPose.speed = npc.speed;
+    npcPose.yaw = npc.targetYaw;
+    return true;
+  }
+  npc.faceT = 0;
+  if (npcDk.mode === 'make') {
+    npcDk.t += dt;
+    const up = Math.max(0, Math.min(1, npcDk.t / 0.7, (1.6 - npcDk.t) / 0.5));
+    npcPose.kind = 'duck';
+    npcPose.crouch = Math.max(0, up) * (0.84 + 0.16 * Math.sin(npcDk.t * 4.6));
+    npcPose.yaw = Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
+    if (npcDk.t > 0.9 && !npcDk.popped) {
+      npcDk.popped = true;
+      const fx = Math.sin(npcPose.yaw), fz = Math.cos(npcPose.yaw);
+      npcSpawnDuckProp(p.x + fx * 0.8, p.z + fz * 0.8, npcPose.yaw + Math.PI);
+    }
+    if (npcDk.t >= 1.6) { npcDk.mode = 'move'; npcDk.t = 0; npcDk.target = null; npcDk.popped = false; }
+    return true;
+  }
+  if (!npcDk.target) {
+    npcDk.target = { x: base.x + (Math.random() - 0.5) * 7.5, z: base.z + (Math.random() - 0.5) * 7.5 };
+  }
+  if (npcDist(p, npcDk.target) > 0.9) {
+    npcWalkTo(npcDk.target.x, npcDk.target.z, dt, 2.8, 0);
+    npcPose.kind = 'walk';
+    npcPose.moving = npc.moving;
+    npcPose.speed = npc.speed;
+    npcPose.yaw = npc.targetYaw;
+  } else {
+    npcDk.mode = 'make';
+    npcDk.t = 0;
+    npcDk.popped = false;
+  }
+  return true;
+}
+
+/* 장한음이 대결을 수락했을 때 */
+function npcAcceptSnowfight() {
+  if (!npc.root || sf.active || dk.active) return;
+  npcDuel.nextThrow = 0.8;
+  startDuel(NPC_ID, NPC_NAME, true, Date.now() + 30000);
+}
+function npcAcceptDuckWar() {
+  if (!npc.root || sf.active || dk.active) return;
+  const myTeam = Math.random() < 0.5 ? 'pink' : 'sky';
+  const oppTeam = myTeam === 'pink' ? 'sky' : 'pink';
+  startDuckWar({
+    matchId: `dk_npc_${Date.now()}`,
+    mode: `1:1 · ${NPC_NAME}`,
+    teams: { [myId]: myTeam, [NPC_ID]: oppTeam },
+    names: { [myId]: myNick, [NPC_ID]: NPC_NAME },
+    isHost: true,
+    isBot: true,
+  });
+}
+
+/* 매 프레임 — 위치·자세를 정한다 */
+function npcBrainStep(dt, t) {
+  npcPose.kind = 'idle';
+  npcPose.y = 0;
+  npcPose.moving = false;
+  npcPose.speed = 0;
+  npcPose.sitting = false;
+  npcPose.jumping = false;
+  npcPose.crouch = 0;
+  npcPose.dance = 0;
+  npcPose.danceUp = 0;
+  npcPose.throwT = 0;
+  npcPose.yaw = npc.yaw;
+  npcB.socialCd = Math.max(0, npcB.socialCd - dt);
+
+  /* 대결 중에는 그 대결만 한다 (끝나면 하던 행동을 버리고 새로 시작한다) */
+  if (npcSfOpponent() || npcDkOpponent()) {
+    if (!npcB.inWar) {
+      npcB.inWar = true;
+      npcB.phase = 'think';
+      npcB.act = '';
+      npcB.t = 0; npcB.dur = 0;
+      npcB.seat = null; npcB.jump = null; npcB.throws = null;
+      npcB.hasBuddy = false;
+    }
+    if (npcSfOpponent()) npcSfDuelStep(dt);
+    else npcDkStep(dt);
+    return;
+  }
+  if (npcB.inWar) {
+    npcB.inWar = false;
+    npcB.phase = 'think';
+    npcB.act = '';
+    npcB.seat = null; npcB.jump = null; npcB.throws = null;
+    npcB.hasBuddy = false;
+    npcB.socialCd = 1200;
+  }
+
+  npcPose.kind = 'idle';
+  if (npcB.phase === 'think') npcChooseNext();
+  if (npcB.phase === 'travel') {
+    npcB.travelT += dt;
+    const d = npcWalkTo(npcB.tx, npcB.tz, dt, npcB.speed, 0);
+    npcPose.kind = 'walk';
+    npcPose.moving = npc.moving;
+    npcPose.speed = npc.speed;
+    npcPose.yaw = npc.targetYaw;
+    if (d < 0.5 || npcB.travelT > npcB.travelMax) npcArrive();
+    return;
+  }
+
+  if (npcB.phase === 'act') {
+    npcB.t += dt;
+    npcRunAct(dt, t);
+    if (npcB.t >= npcB.dur) { npcB.phase = 'think'; npcB.act = ''; }
+    return;
+  }
+  npcB.phase = 'think';
 }
 
 const NPC_FOLLOW_MIN = 2.6;          // 따라다닐 때 유지 거리
@@ -2015,9 +2505,9 @@ function npcSay() {
 function buildNpc() {
   const d = buildPet(NPC_STYLE);
   const root = d.root;
-  const pose = npcPoseAt(Date.now());
-  const gy = groundHeight(pose.x, pose.z);
-  root.position.set(pose.x, gy + 0.01, pose.z);
+  const gy = groundHeight(NPC_HOME_X, NPC_HOME_Z);
+  root.position.set(NPC_HOME_X, gy + 0.01, NPC_HOME_Z);
+  npcB.tx = NPC_HOME_X; npcB.tz = NPC_HOME_Z;
   root.scale.setScalar(NPC_SCALE);
   root.userData.baseScale = NPC_SCALE;
   root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
@@ -2052,6 +2542,7 @@ function buildNpc() {
   /* 머리 위 라벨 — 커진 몸집(1.45배)에 맞춰 높이를 올리고 크기는 그대로 보이게 */
   const label = makeNpcLabel(NPC_NAME);
   label.position.y = 3.05;
+  label.raycast = () => {};        // 이름표를 눌러도 대결 창이 뜨지 않게 (몸만 누른다)
   root.add(label);
   /* 발밑 광원 */
   const halo = new THREE.Mesh(
@@ -2061,6 +2552,7 @@ function buildNpc() {
   halo.rotation.x = -Math.PI / 2;
   halo.position.y = 0.02;
   halo.renderOrder = 2;
+  halo.raycast = () => {};         // 발밑 광원은 눌러도 반응하지 않는다 (주변 눈밭을 눌렀을 때 오작동 방지)
   root.add(halo);
   scene.add(root);
   npc.root = root;
@@ -2150,8 +2642,8 @@ function npcFindMimicSource() {
   return null;
 }
 
-/* ============================================ 이동 */
-function npcWalkTo(tx, tz, dt, speed) {
+/* ============================================ 이동 (일반 밤비와 같은 충돌 규칙) */
+function npcWalkTo(tx, tz, dt, speed, lift) {
   const p = npc.root.position;
   let dx = tx - p.x, dz = tz - p.z;
   const d = Math.hypot(dx, dz);
@@ -2184,11 +2676,31 @@ function npcWalkTo(tx, tz, dt, speed) {
       probe.z += (az / ad) * (minD - ad) * 0.6;
     }
   }
-  resolveWorldCollision(probe, NPC_RADIUS, 0);
+  resolveWorldCollision(probe, NPC_RADIUS, lift || 0);
+  /* 설치된 눈사람도 뚫고 지나가지 않는다(updateNpc 와 같은 규칙) */
+  if ((lift || 0) <= 0.45 && world.snowmen && world.snowmen.length) {
+    for (let i = 0; i < world.snowmen.length; i++) {
+      const s = world.snowmen[i];
+      if (!s || s.melting != null || !s.center) continue;
+      const sx = probe.x - s.center.x;
+      const sz = probe.z - s.center.z;
+      const minR = 0.72 + NPC_RADIUS;
+      const sd = Math.hypot(sx, sz);
+      if (sd < minR) {
+        if (sd > 1e-5) {
+          const push = (minR - sd) / sd;
+          probe.x += sx * push;
+          probe.z += sz * push;
+        } else {
+          probe.z += minR;
+        }
+      }
+    }
+  }
   const moved = Math.hypot(probe.x - p.x, probe.z - p.z);
   p.x = probe.x;
   p.z = probe.z;
-  p.y = groundHeight(p.x, p.z) + 0.01;
+  if (!lift) p.y = groundHeight(p.x, p.z) + 0.01;
   npc.moving = moved > 0.002;
   npc.speed = npc.moving ? Math.min(speed, moved / Math.max(dt, 1e-4)) : 0;
   /* 막혀 있으면 잠시 옆으로 돌아 간다 */
@@ -2242,8 +2754,12 @@ function npcThrowSnowball(target, deterministic) {
   }
   npc.throwCd = 0.34;
   npc.throwT = 0.34;
+  /* 던지는 순간에는 반드시 던지는 방향을 바라본다 — 즉시 몬을 돌리고 0.7초 고정 */
   npc.targetYaw = Math.atan2(vel.x, vel.z);
-  npc.faceT = 0.45;
+  npc.yaw = npc.targetYaw;
+  npc.root.rotation.y = npc.yaw;
+  npc.faceT = 0.7;
+  npc.lastThrow = { yaw: +npc.yaw.toFixed(3), aim: +npc.targetYaw.toFixed(3), at: Date.now() };
   playThrowSfx();
   if (Math.random() < 0.35) npcSay(NPC_THROW_TEASE[Math.floor(Math.random() * NPC_THROW_TEASE.length)], 1.6);
   return true;
@@ -2347,74 +2863,48 @@ function updateNpc(dt, t) {
     }
   }
 
+  /* --- 랜덤 행동 AI: 위치·자세를 여기서 정한다 (이동·충돌은 npcWalkTo 안에서) --- */
+  npcBrainStep(dt, t);
   const p = npc.root.position;
-  const pose = npcPoseAt(Date.now());
-  const probe = { x: pose.x, z: pose.z };
-  if (pose.kind !== 'sit') {
-    resolveWorldCollision(probe, 0.48, pose.y || 0);
-    if ((pose.y || 0) <= 0.45 && world.snowmen && world.snowmen.length) {
-      for (let i = 0; i < world.snowmen.length; i++) {
-        const s = world.snowmen[i];
-        if (!s || s.melting != null || !s.center) continue;
-        const dx = probe.x - s.center.x;
-        const dz = probe.z - s.center.z;
-        const minR = 0.72 + 0.48;
-        const d = Math.hypot(dx, dz);
-        if (d < minR) {
-          if (d > 1e-5) {
-            const push = (minR - d) / d;
-            probe.x += dx * push;
-            probe.z += dz * push;
-          } else {
-            probe.z += minR;
-          }
-        }
-      }
-    }
-  }
-  const gy = groundHeight(probe.x, probe.z);
-  p.set(probe.x, gy + (pose.y || 0) + 0.01, probe.z);
-  npc.moving = pose.moving;
-  npc.speed = pose.speed;
-  npc.sitNext = false;
-  npc.sitting = !!pose.sitting;
-  npc.kind = pose.kind;
-  npc.mode = pose.kind === 'walk' || pose.kind === 'jump' ? 'patrol' : 'act';
-  const wantYaw = pose.yaw;
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) { p.set(NPC_HOME_X, groundHeight(NPC_HOME_X, NPC_HOME_Z) + 0.01, NPC_HOME_Z); }
+  p.y = groundHeight(p.x, p.z) + (npcPose.y || 0) + 0.01;
+  npc.moving = !!npcPose.moving;
+  npc.speed = npcPose.speed || 0;
+  npc.sitting = !!npcPose.sitting;
+  npc.kind = npcPose.kind;
+  npc.mode = npcPose.moving ? 'patrol' : 'act';
 
   /* --- 시선 (앉거나 출 때는 조금 더 빨리 몸을 돌린다) --- */
   if (npc.faceT > 0) npc.faceT = Math.max(0, npc.faceT - dt);
-  const yawRate = (pose.kind === 'sit' || pose.kind === 'dance' || pose.kind === 'duck' || pose.kind === 'snowfight') ? 11 : 8;
-  npc.yaw = angleLerp(npc.yaw, npc.faceT > 0 ? npc.targetYaw : wantYaw, 1 - Math.exp(-yawRate * dt));
+  const yawRate = (npcPose.kind === 'sit' || npcPose.kind === 'dance' || npcPose.kind === 'duck' || npcPose.kind === 'snowfight') ? 11 : 8;
+  if (npcPose.kind === 'jump') npc.yaw = npcPose.yaw;
+  else npc.yaw = angleLerp(npc.yaw, npc.faceT > 0 ? npc.targetYaw : npcPose.yaw, 1 - Math.exp(-yawRate * dt));
   npc.root.rotation.y = npc.yaw;
-
-  /* --- 타임라인 행동에서 생기는 효과: 눈덩이 던지기 · 눈오리 완성 · 춤 박자 --- */
-  npcRunScheduledFx(pose, dt);
 
   /* --- 애니메이션 (다른 밤비와 같은 animateDeer 옵션을 그대로 쓴다) --- */
   if (npc.deer.skewer) npc.deer.skewer.visible = false;
-  if (npc.deer.snowInHand) npc.deer.snowInHand.visible = (Math.max(npc.throwT, pose.throwT || 0) > 0.22);
-  const scheduledDance = pose.kind === 'dance' ? pose.dance : 0;
+  if (npc.deer.snowInHand) npc.deer.snowInHand.visible = (Math.max(npc.throwT, npcPose.throwT || 0) > 0.22);
   const triggeredDance = npc.danceT >= 0 ? Math.min(1, npc.danceT / DANCE_DUR) : 0;
+  const dancing = Math.max(npcPose.dance || 0, triggeredDance);
   animateDeer(npc.deer, dt, t, {
     moving: npc.moving, speed: npc.speed,
     roasting: false, roastT: 0,
-    sitting: !!pose.sitting,
-    throwing: Math.max(npc.throwT, pose.throwT || 0),
+    sitting: !!npcPose.sitting,
+    throwing: Math.max(npc.throwT, npcPose.throwT || 0),
     waving: waveAmountOf(npc.waveT),
-    dancing: scheduledDance > 0 ? scheduledDance : triggeredDance,
+    dancing,
     hit: npc.hitT > 0 ? npc.hitT / HIT_DUR : 0,
-    jumping: !!pose.jumping,
-    crouch: pose.crouch || 0,
+    jumping: !!npcPose.jumping,
+    crouch: npcPose.crouch || 0,
   });
   /* 춤 종류별 몸통 회전 — 실제 밤비의 dance.style 0·1·2 와 같은 세 가지 춤 */
-  if (pose.kind === 'dance' && pose.danceUp > 0.001) {
+  if (npcPose.kind === 'dance' && npcPose.danceUp > 0.001) {
     const rig = npc.deer.rig;
-    const up = pose.danceUp;
-    if (pose.danceStyle === 0) {              // 빙글빙글 도는 춤
-      rig.rotation.y = pose.danceSpin;
+    const up = npcPose.danceUp;
+    if (npcPose.danceStyle === 0) {              // 빙글빙글 도는 춤
+      rig.rotation.y = npcPose.danceSpin;
       rig.rotation.z = Math.sin(t * 10) * 0.14 * up;
-    } else if (pose.danceStyle === 1) {       // 좌우로 흔들며 콩콩
+    } else if (npcPose.danceStyle === 1) {       // 좌우로 흔들며 콩콩
       rig.rotation.z = Math.sin(t * 9.5) * 0.36 * up;
     } else {                                  // 앞뒤로 까딱이며 흔드는 춤
       rig.rotation.x = Math.sin(t * 11.0) * 0.28 * up;
@@ -2444,45 +2934,13 @@ function updateNpc(dt, t) {
 }
 
 
-/* ============================================ 타임라인 행동 효과 (모든 기기에서 같은 시각에 같은 모습)
-   · 눈싸움: 정해진 시각마다 실제 눈덩이를 경기장 쪽으로 던진다
-   · 눈오리: 웅크려 눈을 다독인 뒤 앞에 눈오리가 뿅 나타났다가 잠시 뒤 사르르
-   · 춤: 박자마다 음가(♪)가 실제 밤비와 같은 간격으로 톡톡 */
+/* 눈오리 경기장 쪽으로 눈덩이를 던질 때의 조준점 (던질 때마다 조금씩 다른 자리) */
 function npcArenaThrowTarget(i) {
   const base = world.duckArenaPos || new THREE.Vector3(34, 0, 24);
   const a = -0.55 + (i % 3) * 0.55;
   return new THREE.Vector3(base.x + Math.sin(a) * 4.4, base.y + 0.25, base.z + Math.cos(a) * 3.4);
 }
 
-function npcRunScheduledFx(pose) {
-  if (pose.kind === 'snowfight' && pose.throws) {
-    let ti = -1;
-    for (let i = 0; i < pose.throws.length; i++) if (pose.actT >= pose.throws[i]) ti = i;
-    if (ti >= 0) {
-      const key = pose.cycle + ':' + pose.beatIdx + ':' + ti;
-      if (npc.fxKey !== key) {
-        npc.fxKey = key;
-        npcThrowSnowball(npcArenaThrowTarget(ti), true);
-      }
-    }
-  }
-  if (pose.kind === 'duck' && pose.actT >= pose.duckPopAt) {
-    const key = 'd:' + pose.cycle + ':' + pose.beatIdx;
-    if (npc.duckKey !== key) {
-      npc.duckKey = key;
-      const fx = Math.sin(npc.yaw), fz = Math.cos(npc.yaw);
-      npcSpawnDuckProp(pose.x + fx * 0.8, pose.z + fz * 0.8, npc.yaw + Math.PI);
-    }
-  }
-  if (pose.kind === 'dance' && pose.danceUp > 0.5) {
-    const beat = Math.floor(pose.actT / 0.4);
-    const key = 'n:' + pose.cycle + ':' + pose.beatIdx + ':' + beat;
-    if (npc.noteKey !== key) {
-      npc.noteKey = key;
-      spawnDanceNotes(npc.root.position.clone(), beat % 3 === 0 ? 2 : 1);
-    }
-  }
-}
 
 /* 장한음이 만든 눈오리 — world 레코드를 건드리지 않는 장식용 소품(모든 기기에서 같은 자리) */
 let npcDuckProp = null;
@@ -8699,6 +9157,7 @@ function updateSnowballs(dt) {
         if (ncx * ncx + ncy * ncy + ncz * ncz < nR * nR) {
           burst(pos.clone(), 22, 3.2, 2.4);
           floatText('❄️ 퍽!', pos.clone());
+          if (npcSfOpponent()) sfOnHit(myId, myNick, NPC_ID, NPC_NAME);   // 장한음과의 1:1 눈싸움 점수
           npcOnHit();
           hitSomething = true;
         }
@@ -8732,6 +9191,7 @@ function updateSnowballs(dt) {
       if (dx * dx + dy * dy + dz * dz < 0.78 * 0.78) {
         state.hitT = HIT_DUR;
         state.hitCooldown = 0.5;
+        if (npcSfOpponent()) sfOnHit(NPC_ID, NPC_NAME, myId, myNick);   // 장한음이 맞혔을 때 상대 점수
         burst(pos.clone(), 20, 3.2, 2.4);
         showBubble(deer.root, '앗 차거! ❄️');
         playSnowHitSfx(true);
@@ -10057,6 +10517,7 @@ window.__WT = {
   others, roster, ornamentList,
   /* 2026-12-12 — 장한음 NPC 검증용 (위치·반응 상태·직접 반응 요청) */
   npc,
+  npcB,
   npcState: () => (npc.root ? {
     x: +npc.root.position.x.toFixed(2), y: +npc.root.position.y.toFixed(2), z: +npc.root.position.z.toFixed(2),
     scale: +npc.root.scale.x.toFixed(3), yaw: +npc.yaw.toFixed(3), homeYaw: +npc.homeYaw.toFixed(3),
@@ -10065,9 +10526,27 @@ window.__WT = {
     pending: npc.reactKind || '', labelY: npc.label ? +npc.label.position.y.toFixed(2) : null,
     bubbles: bubbles.filter((b) => b.host === npc.root).length,
     kind: npc.kind, sitting: !!npc.sitting, mode: npc.mode,
+    lastThrow: npc.lastThrow || null, snowInHand: !!(npc.deer && npc.deer.snowInHand && npc.deer.snowInHand.visible),
   } : null),
-  npcPoseAt,
-  npcTimeline: () => { const tl = npcTimelineGet(); return { total: +tl.total.toFixed(2), beats: tl.beats.map((b) => ({ i: b.i, kind: b.kind, start: +b.start.toFixed(2), dur: +b.dur.toFixed(2), x: +b.tx.toFixed(2), z: +b.tz.toFixed(2) })) }; },
+  npcBrain: () => ({
+    phase: npcB.phase, act: npcB.act, t: +npcB.t.toFixed(2), dur: +npcB.dur.toFixed(2),
+    travel: npcB.travelKind, buddy: npcB.hasBuddy ? String(npcB.buddyId) : null,
+    socialCd: +(npcB.socialCd / 1000).toFixed(1), seat: !!npcB.seat, jump: !!npcB.jump,
+    duel: npcSfOpponent(), duckwar: npcDkOpponent(),
+  }),
+  /* QA: 화면 좌표에 톡하면 무엇이 먼저 잡히는지 */
+  tapHit: (x, y) => {
+    ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    return raycaster.intersectObjects(scene.children, true).slice(0, 4).map((h) => {
+      const names = [];
+      let o = h.object;
+      while (o) { names.push(o.name || o.type); if (o === npc.root) { names.push('NPC-ROOT'); break; } o = o.parent; }
+      return { d: +h.distance.toFixed(2), path: names.join('<') };
+    });
+  },
+  npcStep: (dt) => { elapsed += Math.max(0.001, Math.min(0.1, dt)); updateNpc(Math.max(0.001, Math.min(0.1, dt)), elapsed); },
+  npcActStart, npcAcceptSnowfight, npcAcceptDuckWar, askChallengePlayer,
   npcDuckPropVisible: () => !!(npcDuckProp && npcDuckProp.visible),
   npcReact,
   npcThrowSnowball,
@@ -11470,15 +11949,19 @@ if (sfInvMid) sfInvMid.addEventListener('click', () => { const fn = pendingInvit
 if (sfInvNo) sfInvNo.addEventListener('click', () => { const fn = pendingInvite && pendingInvite.onNo; hideSfInvite(); if (fn) fn(); });
 
 function askChallengePlayer(oid, onick) {
-  if (sf.active || dk.active) return;
+  if (sf.active || dk.active) { toast('지금은 대결 중이에요! 잠시 뒤 다시 걸어 주세요 ❄️', 1800); return; }
+  /* 장한음 NPC — 일반 밤비를 눌렀을 때와 똑같은 창을 띄우고, 장한음이 바로 수락한다 */
+  const isNpc = oid === NPC_ID;
+  if (isNpc && !npc.root) return;
   showSfInvite(
     `🎮 ${onick}님에게 대결을 신청할까요?`,
     '❄️ 눈싸움',
     '취소',
-    () => { sendSnowfightRequest(oid, onick); },
+    () => { if (isNpc) npcAcceptSnowfight(); else sendSnowfightRequest(oid, onick); },
     null,
     '🐥 눈오리',
     () => {
+      if (isNpc) { npcAcceptDuckWar(); return; }
       broadcast('dk_req', { toId: oid, fromId: myId, fromNick: myNick });
       toast(`🐥 ${onick} 님에게 눈오리 대결 신청을 보냈어요!`, 2200);
     }
@@ -11554,11 +12037,11 @@ function finishSnowfight() {
     created_at: new Date().toISOString(),
   };
   if (sf.myScore > sf.oppScore) bumpProfile('wins');   // 1:1 눈싸움 승리
-  if (sf.isHost && sf.oppId !== '__bot__') {
+  if (sf.isHost && sf.oppId !== '__bot__' && sf.oppId !== NPC_ID) {
     saveSfRecord(rec);
     broadcast('sf_result', rec);
-  } else if (sf.oppId === '__bot__') {
-    saveSfRecord(rec);
+  } else if (sf.oppId === '__bot__' || sf.oppId === NPC_ID) {
+    saveSfRecord(rec);                                   // 장한음과의 대결도 기록에 남긴다
   } else {
     setTimeout(fetchSfRecords, 800);
   }
