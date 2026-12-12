@@ -6937,7 +6937,7 @@ function tvAudibleNow() {
 function bgmDuckTick() {
   if (!TV_PUBLIC || haneumSiActive) return;
   if (tvAudibleNow()) {
-    if (musicOn) {                      // 광장 노래가 나오고 있으면 무조건 멈춘다
+    if (musicOn || pendingAutoMusic) {  // 재생 중이거나 자동재생 대기 중일 때도 '영상 때문에 멈춤' 기록
       tvBgmPaused = true;
       setMusic(false, true);            // isAuto=true — 사람이 만진 것으로 치지 않는다
       paintSound();
