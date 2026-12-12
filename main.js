@@ -191,6 +191,7 @@ const TV_CHANNELS = [
   },
   {
     n: 17,
+    cat: 'vlog',
     title: '너네는 무슨 양꼬치 집에서 이런 얘기를',
     sub: '자체 콘텐츠 · 9:16',
     src: 'assets/tv_ch17.mp4',
@@ -198,6 +199,7 @@ const TV_CHANNELS = [
   },
   {
     n: 18,
+    cat: 'vlog',
     title: '미공개로 어디까지 푸는데',
     sub: '자체 콘텐츠 · 6:27',
     src: 'assets/tv_ch18.mp4',
@@ -205,6 +207,7 @@ const TV_CHANNELS = [
   },
   {
     n: 19,
+    cat: 'vlog',
     title: "2027 SEASON'S GREETINGS BEHIND",
     sub: '장한음 JANGHANEUM · 5:27',
     src: 'assets/tv_ch19.mp4',
@@ -212,6 +215,7 @@ const TV_CHANNELS = [
   },
   {
     n: 20,
+    cat: 'vlog',
     title: '장말랑님이 선물을 보내셨습니다 🎁',
     sub: '"밤비즈~ 내가 행복하게 해주께" · 8:27',
     src: 'assets/tv_ch20.mp4',
@@ -219,6 +223,7 @@ const TV_CHANNELS = [
   },
   {
     n: 21,
+    cat: 'vlog',
     title: "한음 (HANEUM) - 'VLOG' Video #Lotte world",
     sub: '장한음 JANGHANEUM · 3:56',
     src: 'assets/tv_ch21.mp4',
@@ -226,6 +231,7 @@ const TV_CHANNELS = [
   },
   {
     n: 22,
+    cat: 'vlog',
     title: "‘WANNA' 음악방송 비하인드 🫧🤍",
     sub: '댄스 가수 한음이의 음악방송 정복기 · 10:38',
     src: 'assets/tv_ch22.mp4',
@@ -233,6 +239,7 @@ const TV_CHANNELS = [
   },
   {
     n: 23,
+    cat: 'vlog',
     bundle: 'camping-diary',
     title: '한음 (HANEUM) - 캠핑 다이어리 1편',
     sub: '장한음 JANGHANEUM · 8:23',
@@ -241,6 +248,7 @@ const TV_CHANNELS = [
   },
   {
     n: 24,
+    cat: 'vlog',
     bundle: 'camping-diary',
     title: '한음 (HANEUM) - 캠핑 다이어리 2편',
     sub: '장한음 JANGHANEUM · 7:45',
@@ -248,6 +256,13 @@ const TV_CHANNELS = [
     poster: 'assets/tv_ch24_poster.jpg',
   },
 ];
+
+/* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) */
+function tvChannelCat(ch) {
+  if (!ch) return 'music';
+  if (ch.cat === 'vlog' || ch.cat === 'music') return ch.cat;
+  return /자체 콘텐츠|비하인드|BEHIND|VLOG|선물|캠핑|다이어리/i.test(`${ch.title || ''} ${ch.sub || ''}`) ? 'vlog' : 'music';
+}
 
 /* 랜덤 순서로 섞을 때도 같은 bundle(예: 캠핑 다이어리 1·2편)은 한 묶음으로 같이 이동한다 */
 function shuffleTvChannels(list) {
@@ -8189,6 +8204,8 @@ function buildTvSheet() {
   });
   if (tkListEl && !tkRowsBuilt) {
     tkRowsBuilt = true;
+    let tvTab = 'music';
+    const tkTabsEl = document.getElementById('tk-tabs');
     const syncTkBar = () => {
       const bar = document.getElementById('tk-scrollbar');
       const thumb = document.getElementById('tk-scrollthumb');
@@ -8202,43 +8219,75 @@ function buildTvSheet() {
       thumb.style.height = th + 'px';
       thumb.style.transform = `translateY(${top}px)`;
     };
+    const renderTkTabs = () => {
+      if (!tkTabsEl) return;
+      const musicCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'music').length;
+      const vlogCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'vlog').length;
+      tkTabsEl.querySelectorAll('[data-tv-tab]').forEach((btn) => {
+        const key = btn.dataset.tvTab;
+        const active = key === tvTab;
+        btn.classList.toggle('on', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        const label = key === 'music' ? `🎵 음악방송 <span class="tk-cnt">(${musicCnt})</span>` : `🎬 자컨 브이로그 <span class="tk-cnt">(${vlogCnt})</span>`;
+        btn.innerHTML = label;
+      });
+    };
+    const renderTkList = (keepScroll = false) => {
+      tkListEl.innerHTML = '';
+      TV_CHANNELS.forEach((ch, i) => {
+        if (tvChannelCat(ch) !== tvTab) return;
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'tk-row';
+        row.dataset.tvI = String(i);
+        const num = document.createElement('span');
+        num.className = 'tk-num';
+        num.textContent = `CH ${tvPad(i)}`;
+        const thumb = document.createElement('img');
+        thumb.className = 'tk-thumb';
+        thumb.src = ch.poster || '';
+        thumb.alt = '';
+        thumb.loading = 'lazy';
+        const info = document.createElement('span');
+        info.className = 'tk-info';
+        const name = document.createElement('b');
+        name.className = 'tk-name';
+        name.textContent = ch.title || '';
+        const sub = document.createElement('small');
+        sub.className = 'tk-sub2';
+        sub.textContent = ch.sub || '';
+        info.append(name, sub);
+        const play = document.createElement('span');
+        play.className = 'tk-play';
+        play.textContent = '›';
+        row.append(num, thumb, info, play);
+        tkListEl.appendChild(row);
+      });
+      if (!keepScroll) tkListEl.scrollTop = 0;
+      tvPaintSheet();
+      requestAnimationFrame(syncTkBar);
+    };
     tkListEl._syncBar = syncTkBar;
+    tkListEl._setTab = (tab) => {
+      tvTab = tab === 'vlog' ? 'vlog' : 'music';
+      renderTkTabs();
+      renderTkList(false);
+    };
     tkListEl.addEventListener('scroll', syncTkBar, { passive: true });
+    tkTabsEl?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tv-tab]');
+      if (!btn) return;
+      e.stopPropagation();
+      tkListEl._setTab(btn.dataset.tvTab);
+    });
     tkListEl.addEventListener('click', (e) => {
       const row = e.target.closest('[data-tv-i]');
       if (!row) return;
       const i = Number(row.dataset.tvI);
       if (Number.isInteger(i)) { tvSelect(i); tvPaintSheet(); }
     });
-    tkListEl.innerHTML = '';
-    TV_CHANNELS.forEach((ch, i) => {
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'tk-row';
-      row.dataset.tvI = String(i);
-      const num = document.createElement('span');
-      num.className = 'tk-num';
-      num.textContent = `CH ${tvPad(i)}`;
-      const thumb = document.createElement('img');
-      thumb.className = 'tk-thumb';
-      thumb.src = ch.poster || '';
-      thumb.alt = '';
-      thumb.loading = 'lazy';
-      const info = document.createElement('span');
-      info.className = 'tk-info';
-      const name = document.createElement('b');
-      name.className = 'tk-name';
-      name.textContent = ch.title || '';
-      const sub = document.createElement('small');
-      sub.className = 'tk-sub2';
-      sub.textContent = ch.sub || '';
-      info.append(name, sub);
-      const play = document.createElement('span');
-      play.className = 'tk-play';
-      play.textContent = '›';
-      row.append(num, thumb, info, play);
-      tkListEl.appendChild(row);
-    });
+    renderTkTabs();
+    renderTkList(false);
   }
   tvPaintSound();
   tvPaintNow();
@@ -8249,6 +8298,9 @@ function buildTvSheet() {
 function openTvSheet() {
   if (!TV_PUBLIC) return;
   if (!buildTvSheet()) return;
+  if (tkListEl && tkListEl._setTab && tv.idx >= 0 && TV_CHANNELS[tv.idx]) {
+    tkListEl._setTab(tvChannelCat(TV_CHANNELS[tv.idx]));
+  }
   tvSheetOpen = true;
   tkModalEl.style.display = 'flex';
   hideContext(ctxTiktok);

@@ -996,6 +996,10 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 #tk-seek::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:16px; height:16px; border-radius:50%; border:2px solid #08101f; background:#ffe066; box-shadow:0 0 10px rgba(255,224,102,.75); cursor:pointer; }
 #tk-seek::-moz-range-thumb { width:14px; height:14px; border-radius:50%; border:2px solid #08101f; background:#ffe066; box-shadow:0 0 10px rgba(255,224,102,.75); cursor:pointer; }
 #tk-seek:disabled { opacity:.45; cursor:default; }
+#tk-tabs { display:flex; gap:6px; padding:8px 12px; border-bottom:1px solid rgba(120,190,255,.16); background:rgba(8,20,40,.28); }
+.tk-tab { flex:1; padding:7px 10px; border-radius:999px; border:1px solid rgba(120,190,255,.26); background:rgba(255,255,255,.05); color:#bfe3ff; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .15s, border-color .15s, color .15s; }
+.tk-tab.on { background:rgba(102,224,255,.2); border-color:#66e0ff; color:#fff; box-shadow:0 0 10px rgba(102,224,255,.25); }
+.tk-tab .tk-cnt { font-size:11px; font-weight:600; opacity:.82; margin-left:2px; }
 #tk-list-wrap { position:relative; flex:1; min-height:0; display:flex; }
 #tk-list { flex:1; min-height:0; overflow-y:auto; padding:8px 16px 8px 8px; -webkit-overflow-scrolling:touch; touch-action:pan-y !important; scrollbar-width:none; }
 #tk-list::-webkit-scrollbar { display:none; }
@@ -1341,7 +1345,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261213ch24" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261213tabs1" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1440,6 +1444,10 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
       <div id="tk-seek-wrap" aria-label="전광판 재생 위치">
         <span id="tk-time">00:00 / 00:00</span>
         <input type="range" id="tk-seek" min="0" max="1000" step="1" value="0" aria-label="전광판 재생 위치 이동" />
+      </div>
+      <div id="tk-tabs" role="tablist" aria-label="전광판 카테고리">
+        <button type="button" class="tk-tab on" data-tv-tab="music" role="tab" aria-selected="true">🎵 음악방송</button>
+        <button type="button" class="tk-tab" data-tv-tab="vlog" role="tab" aria-selected="false">🎬 자컨 브이로그</button>
       </div>
       <div id="tk-list-wrap">
         <div id="tk-list"></div>
