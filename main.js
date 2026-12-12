@@ -7770,7 +7770,7 @@ function tvMakeVideo(i) {
   el.setAttribute('disablepictureinpicture', '');
   el.crossOrigin = 'anonymous';
   el.playsInline = true;
-  el.loop = true;
+  el.loop = false;
   el.muted = true;
   el.volume = 1;
   el.poster = ch.poster || '';
@@ -7798,6 +7798,10 @@ function tvMakeVideo(i) {
   el.addEventListener('error', () => {
     tv.failed[i] = true;
     if (tv.idx === i) toast('전광판 영상을 불러오지 못했어요 📺', 2600);
+  });
+  el.addEventListener('ended', () => {
+    if (tv.idx !== i || tv.paused || !TV_PUBLIC) return;
+    tvAutoNext();
   });
   document.body.appendChild(el);
   tv.els[i] = el;
@@ -8013,6 +8017,22 @@ function tvStep(dir) {
 }
 function tvNext() { tvStep(1); }
 function tvPrev() { tvStep(-1); }
+
+/* 영상이 끝까지 재생되면 현재 음소거 설정을 유지한 채 다음 채널로 자동 전환 */
+function tvAutoNext() {
+  const n = TV_CHANNELS.length;
+  if (!TV_PUBLIC || !n) return;
+  const cur = tv.idx == null ? -1 : tv.idx;
+  const next = ((cur + 1) % n + n) % n;
+  const ch = tvChannel(next);
+  if (!ch) return;
+  const startedAt = Date.now();
+  tvJoin(next, startedAt);
+  tvPaintSound();
+  tvLatest = { idx: next, startedAt };
+  broadcast('tv_sync', { videoIdx: next, startedAt, paused: false, nick: myNick });
+  pushTvSyncRemote(next, startedAt);
+}
 
 /* 전광판 화면을 톡 눌렀을 때 — 소리가 잠겨 있으면 켜고, 이미 재생 중이면 일시정지하지 않는다 */
 function tvBoardTap() {
