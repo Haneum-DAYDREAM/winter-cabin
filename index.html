@@ -524,8 +524,13 @@
   .list-head p{ margin:3px 0 0; font-size:11.5px; color:#b7d3c2; }
   .list-body{
     flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y;
-    display:flex; flex-direction:column; gap:8px; padding:12px 2px 6px; min-height:100px;
+    display:flex; flex-direction:column; gap:8px; padding:12px 6px 6px 2px; min-height:0;
+    scrollbar-width:thin; scrollbar-color:rgba(232,194,122,.72) rgba(255,255,255,.08);
   }
+  .list-body::-webkit-scrollbar{ width:5px; }
+  .list-body::-webkit-scrollbar-track{ background:rgba(255,255,255,.08); border-radius:999px; }
+  .list-body::-webkit-scrollbar-thumb{ background:rgba(232,194,122,.72); border-radius:999px; }
+  #mg-panel-sf, #mg-panel-dk{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
   .list-empty{ text-align:center; color:#cfe4d6; font-family:var(--hand); font-size:16px; line-height:1.6; padding:26px 10px; }
   .memo-card{
     display:flex; gap:10px; align-items:flex-start; text-align:left; width:100%;
@@ -1305,13 +1310,13 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261212npc21" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261212npc22" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
   document.addEventListener('dblclick', function(e){ e.preventDefault(); }, { passive: false, capture: true });
   document.addEventListener('touchend', function(e){
-    if (e.target && (/^(INPUT|TEXTAREA|SELECT)$/i.test(e.target.tagName) || (e.target.closest && e.target.closest('.list-body, .deco-scroll, .sheet-scroll, .memo-body, .who-card')))) return;
+    if (e.target && (/^(INPUT|TEXTAREA|SELECT)$/i.test(e.target.tagName) || (e.target.closest && e.target.closest('.list-body, .deco-scroll, .sheet-scroll, .memo-body, .who-card, #tk-list')))) return;
     var now = Date.now();
     if (now - lastEnd < 550) {
       e.preventDefault();

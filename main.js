@@ -2273,10 +2273,27 @@ function npcDkStep(dt) {
 function npcAcceptSnowfight() {
   if (!npc.root || sf.active || dk.active) return;
   npcDuel.nextThrow = 0.8;
+  const spot = npcDuelSpot();
+  npc.root.position.set(spot.x, groundHeight(spot.x, spot.z), spot.z);
+  npc.targetYaw = Math.PI * 0.5;
+  npc.root.rotation.y = npc.targetYaw;
+  npcB.mode = 'wander';
+  npcB.action = null;
+  npcB.target = null;
+  npc.detourT = 0;
   startDuel(NPC_ID, NPC_NAME, true, Date.now() + 30000);
 }
 function npcAcceptDuckWar() {
   if (!npc.root || sf.active || dk.active) return;
+  const base = world.duckArenaPos || { x: 34, z: 24 };
+  const nx = base.x - 2.0, nz = base.z - 2.2;
+  npc.root.position.set(nx, groundHeight(nx, nz), nz);
+  npc.targetYaw = 0;
+  npc.root.rotation.y = 0;
+  npcB.mode = 'wander';
+  npcB.action = null;
+  npcB.target = null;
+  npc.detourT = 0;
   const myTeam = Math.random() < 0.5 ? 'pink' : 'sky';
   const oppTeam = myTeam === 'pink' ? 'sky' : 'pink';
   startDuckWar({
@@ -12365,13 +12382,13 @@ function paintDkBoard() {
 document.getElementById('mg-tab-sf')?.addEventListener('click', () => {
   document.getElementById('mg-tab-sf')?.classList.add('on');
   document.getElementById('mg-tab-dk')?.classList.remove('on');
-  document.getElementById('mg-panel-sf').style.display = 'block';
+  document.getElementById('mg-panel-sf').style.display = 'flex';
   document.getElementById('mg-panel-dk').style.display = 'none';
 });
 document.getElementById('mg-tab-dk')?.addEventListener('click', () => {
   document.getElementById('mg-tab-dk')?.classList.add('on');
   document.getElementById('mg-tab-sf')?.classList.remove('on');
-  document.getElementById('mg-panel-dk').style.display = 'block';
+  document.getElementById('mg-panel-dk').style.display = 'flex';
   document.getElementById('mg-panel-sf').style.display = 'none';
   paintDkPlayers();
   paintDkLobby();
