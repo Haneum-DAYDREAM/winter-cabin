@@ -2352,7 +2352,7 @@ function npcBrainStep(dt, t) {
 const NPC_FOLLOW_MIN = 2.6;          // 따라다닐 때 유지 거리
 const NPC_FOLLOW_MAX = 4.0;
 const NPC_FEW_USERS = 2;             // 다른 밤비가 이 수 이하면 곁으로 온다
-const NPC_RADIUS = 0.62;             // 충돌 반경
+const NPC_RADIUS = 0.48;             // 충돌 반경 — 일반 밤비(resolveWorldCollision 0.48)와 같게
 
 /* 말풍선 대사는 관리자 모드(?admin=seung)에서만 — 일반 모드에서는 모션/게임만 */
 const NPC_TALK = (() => {
