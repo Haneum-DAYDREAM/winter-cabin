@@ -883,7 +883,8 @@ function handleTap(x, y) {
   const sm = nearChar ? null : pickSnowmanAt(x, y);
   if (sm) {
     if (sm.mine) {
-      meltMySnowman(sm);
+      if (sm.gold) openGoldSnowmanConfirm(sm);
+      else meltMySnowman(sm);
     } else if (sm.mine === false) {
       toast('다른 밤비즈가 만든 눈사람이에요 ⛄');
     } else {
@@ -1077,6 +1078,33 @@ function pickSnowmanAt(x, y) {
 }
 
 /* 눈사람이 눈보라와 함께 사르르 - 내 화면과 다른 밤비 화면에서도 */
+let pendingGoldSnowman = null;
+const goldSnowConfirmEl = document.getElementById('gold-snow-confirm');
+const goldSnowCancelBtn = document.getElementById('gsc-cancel');
+const goldSnowOkBtn = document.getElementById('gsc-ok');
+function closeGoldSnowmanConfirm() {
+  pendingGoldSnowman = null;
+  if (!goldSnowConfirmEl) return;
+  goldSnowConfirmEl.classList.remove('on');
+  goldSnowConfirmEl.setAttribute('aria-hidden', 'true');
+}
+function openGoldSnowmanConfirm(s) {
+  if (!s || s.melting != null) return;
+  if (!goldSnowConfirmEl) { meltMySnowman(s); return; }
+  pendingGoldSnowman = s;
+  goldSnowConfirmEl.classList.add('on');
+  goldSnowConfirmEl.setAttribute('aria-hidden', 'false');
+}
+if (goldSnowCancelBtn) goldSnowCancelBtn.addEventListener('click', closeGoldSnowmanConfirm);
+if (goldSnowOkBtn) goldSnowOkBtn.addEventListener('click', () => {
+  const target = pendingGoldSnowman;
+  closeGoldSnowmanConfirm();
+  if (target && target.melting == null) meltMySnowman(target);
+});
+if (goldSnowConfirmEl) goldSnowConfirmEl.addEventListener('click', (e) => {
+  if (e.target === goldSnowConfirmEl) closeGoldSnowmanConfirm();
+});
+
 function meltMySnowman(s) {
   if (!s || s.melting != null) return;
   const c = s.center.clone();

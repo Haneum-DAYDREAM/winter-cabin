@@ -944,6 +944,23 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 #gift-notice-x:active { transform:scale(.92); background:linear-gradient(180deg,#fff0b8,#ffd469); }
 @media (max-width: 430px){ #gift-notice-x { width:38px; height:38px; font-size:16px; top:6px; right:6px; } }
 
+/* ---------- 황금 눈사람 삭제 확인 팝업 ---------- */
+#gold-snow-confirm { position:fixed; inset:0; z-index:130; display:none; align-items:center; justify-content:center;
+  background:rgba(6,12,24,.72); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); padding:18px; }
+#gold-snow-confirm.on { display:flex; animation:giftNoticeIn .18s ease; }
+.gsc-card { width:min(330px,90vw); background:linear-gradient(170deg,rgba(44,32,12,.96),rgba(22,16,8,.98));
+  border:2px solid rgba(255,214,110,.78); border-radius:20px; padding:20px 18px 16px; color:#fff7df; text-align:center;
+  box-shadow:0 20px 48px rgba(0,0,0,.62), 0 0 26px rgba(255,204,90,.28); font-family:var(--ui); }
+.gsc-title { font-size:17px; font-weight:800; color:#ffe694; margin-bottom:8px; }
+.gsc-desc { font-size:14px; line-height:1.48; color:#fff2cf; }
+.gsc-sub { font-size:12px; line-height:1.4; color:#e6cb88; opacity:.92; margin-top:6px; }
+.gsc-btns { display:flex; gap:10px; margin-top:16px; }
+.gsc-btn { flex:1; height:42px; border-radius:12px; border:0; font-family:var(--ui); font-size:14px; font-weight:700;
+  cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+.gsc-cancel { background:rgba(255,255,255,.12); color:#eef5ff; border:1px solid rgba(255,255,255,.22); }
+.gsc-ok { background:linear-gradient(180deg,#ff7676,#d93b3b); color:#fff; box-shadow:0 6px 16px rgba(217,59,59,.35); }
+.gsc-btn:active { transform:scale(.97); }
+
 /* ---------- 장한음 TV 전광판 — 채널 목록 (2026-12-11 · MP4 직접 재생) ---------- */
 #tiktok-modal { display:none; position:fixed; inset:0; z-index:96; background:rgba(4,8,18,.84); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:calc(var(--safe-t) + 10px) 12px calc(var(--safe-b) + 10px); }
 #tk-panel { width:min(560px,96vw); max-height:min(82svh,590px); display:flex; flex-direction:column; background:linear-gradient(180deg,#0b1730,#08101f); border:2px solid rgba(102,224,255,.5); border-radius:20px; box-shadow:0 24px 60px rgba(0,0,0,.66), 0 0 28px rgba(62,180,255,.22); overflow:hidden; font-family:'Jua','Gaegu','Apple SD Gothic Neo','Malgun Gothic',sans-serif; }
@@ -1310,7 +1327,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261212npc22" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261212gsc1" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1425,6 +1442,19 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
     <img src="./assets/gift_event_notice.webp" alt="매시 정각 하늘색 선물찾기 안내 — 가장 먼저 찾은 선착 1명 당첨" decoding="async">
     <p class="gn-rule">🎁 상자는 3개, 당첨은 <b>가장 먼저 찾은 선착 1명</b>! 1명이 찾는 즉시 이번 회차는 마감돼요</p>
     <button id="gift-notice-x" type="button" aria-label="공지 닫고 들어가기">✕</button>
+  </div>
+</div>
+
+<!-- 황금 눈사람 삭제 확인 팝업 -->
+<div id="gold-snow-confirm" role="dialog" aria-modal="true" aria-label="황금 눈사람 삭제 확인" aria-hidden="true">
+  <div class="gsc-card">
+    <div class="gsc-title">✨ 황금 눈사람</div>
+    <div class="gsc-desc">황금 눈사람을 없앨까요?</div>
+    <div class="gsc-sub">없애면 이번 판에서는 다시 만들 수 없어요</div>
+    <div class="gsc-btns">
+      <button id="gsc-cancel" class="gsc-btn gsc-cancel" type="button">유지하기</button>
+      <button id="gsc-ok" class="gsc-btn gsc-ok" type="button">없애기</button>
+    </div>
   </div>
 </div>
 </body>
