@@ -217,6 +217,13 @@ const TV_CHANNELS = [
     src: 'assets/tv_ch20.mp4',
     poster: 'assets/tv_ch20_poster.jpg',
   },
+  {
+    n: 21,
+    title: "한음 (HANEUM) - 'VLOG' Video #Lotte world",
+    sub: '장한음 JANGHANEUM · 3:56',
+    src: 'assets/tv_ch21.mp4',
+    poster: 'assets/tv_ch21_poster.jpg',
+  },
 ];
 
 
