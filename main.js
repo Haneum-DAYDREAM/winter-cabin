@@ -2623,20 +2623,20 @@ function makeNpcLabel(name) {
   c.height = H;
   const g = c.getContext('2d');
   g.clearRect(0, 0, W, H);
-  /* 둥근 틀 — 다른 밤비 라벨과 같은 결에 금빛 테두리로 NPC 를 구분 */
+  /* 둥근 틀 — 거의 투명한 연한 회색 바탕 + 은은한 테두리 (2026-12-13) */
   const pillY = 14, pillH = 68;
-  g.fillStyle = 'rgba(9,16,30,.74)';
+  g.fillStyle = 'rgba(28,34,46,.16)';
   g.beginPath();
   g.roundRect(1, pillY, W - 2, pillH, 30);
   g.fill();
-  g.strokeStyle = 'rgba(255,214,120,.85)';
-  g.lineWidth = 2.6;
+  g.strokeStyle = 'rgba(255,214,120,.38)';
+  g.lineWidth = 1.6;
   g.stroke();
   /* [NPC] 배지 */
   const bx = PADX, by = (H - BADGE_H) / 2;
   const bgr = g.createLinearGradient(bx, by, bx, by + BADGE_H);
-  bgr.addColorStop(0, '#9bd8ff');
-  bgr.addColorStop(1, '#54a4ee');
+  bgr.addColorStop(0, 'rgba(155,216,255,.78)');
+  bgr.addColorStop(1, 'rgba(84,164,238,.78)');
   g.fillStyle = bgr;
   g.beginPath();
   g.roundRect(bx, by, badgeW, BADGE_H, 15);
@@ -2647,7 +2647,7 @@ function makeNpcLabel(name) {
   g.textBaseline = 'middle';
   g.fillText('NPC', bx + badgeW / 2, by + BADGE_H / 2 + 1);
   /* 이름 */
-  g.fillStyle = '#fff2d2';
+  g.fillStyle = 'rgba(255,244,218,.92)';
   g.font = fontFor(44, 600);
   g.textAlign = 'left';
   g.fillText(name, bx + badgeW + GAP, H / 2 + 1);
@@ -2656,8 +2656,8 @@ function makeNpcLabel(name) {
   t.anisotropy = 4;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
   sp.userData.aspect = W / H;
-  /* 라벨은 몸집 배율과 무관하게 같은 크기로 보이게 — 1/배율 만큼 줄여 단다 */
-  sp.scale.set((W / H) * 0.78 / NPC_SCALE, 0.78 / NPC_SCALE, 1);
+  /* 라벨은 보통 크기로 줄이고 몸집 배율과 무관하게 일정하게 보이게 단다 */
+  sp.scale.set((W / H) * 0.58 / NPC_SCALE, 0.58 / NPC_SCALE, 1);
   return sp;
 }
 
