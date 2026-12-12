@@ -8034,6 +8034,21 @@ function buildTvSheet() {
   });
   if (tkListEl && !tkRowsBuilt) {
     tkRowsBuilt = true;
+    const syncTkBar = () => {
+      const bar = document.getElementById('tk-scrollbar');
+      const thumb = document.getElementById('tk-scrollthumb');
+      if (!bar || !thumb || !tkListEl) return;
+      const sh = tkListEl.scrollHeight, ch = tkListEl.clientHeight;
+      if (sh <= ch + 2) { bar.style.display = 'none'; return; }
+      bar.style.display = 'block';
+      const th = Math.max(28, Math.round((ch / sh) * bar.clientHeight));
+      const maxTop = Math.max(1, bar.clientHeight - th);
+      const top = Math.round((tkListEl.scrollTop / Math.max(1, sh - ch)) * maxTop);
+      thumb.style.height = th + 'px';
+      thumb.style.transform = `translateY(${top}px)`;
+    };
+    tkListEl._syncBar = syncTkBar;
+    tkListEl.addEventListener('scroll', syncTkBar, { passive: true });
     tkListEl.addEventListener('click', (e) => {
       const row = e.target.closest('[data-tv-i]');
       if (!row) return;
@@ -8087,6 +8102,7 @@ function openTvSheet() {
   tvPaintSound();
   tvPaintSeek();
   tvSeekLoop();          // 창이 열려 있는 동안 재생 위치를 부드럽게 따라간다
+  requestAnimationFrame(() => { if (tkListEl && tkListEl._syncBar) tkListEl._syncBar(); });
 }
 function closeTvSheet() {
   tvSheetOpen = false;
