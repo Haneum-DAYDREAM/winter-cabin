@@ -196,6 +196,13 @@ const TV_CHANNELS = [
     src: 'assets/tv_ch17.mp4',
     poster: 'assets/tv_ch17_poster.jpg',
   },
+  {
+    n: 18,
+    title: '미공개로 어디까지 푸는데',
+    sub: '자체 콘텐츠 · 6:27',
+    src: 'assets/tv_ch18.mp4',
+    poster: 'assets/tv_ch18_poster.jpg',
+  },
 ];
 
 
