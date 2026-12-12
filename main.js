@@ -189,6 +189,13 @@ const TV_CHANNELS = [
     src: 'assets/tv_ch14.mp4',
     poster: 'assets/tv_ch14_poster.jpg',
   },
+  {
+    n: 17,
+    title: '너네는 무슨 양꼬치 집에서 이런 얘기를',
+    sub: '자체 콘텐츠 · 9:16',
+    src: 'assets/tv_ch17.mp4',
+    poster: 'assets/tv_ch17_poster.jpg',
+  },
 ];
 
 
