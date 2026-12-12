@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261208nc';
+} from './world.js?v=20261212noarrow1';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -998,20 +998,6 @@ function handleTap(x, y) {
     if (!TV_PUBLIC) return;
     const tb = world.tiktokBoard;
     if (dist2(player.pos, tb.pos) >= 13) { toast('전광판 가까이 가서 눌러 보세요 📺'); return; }
-    /* 3D 화살표 판(◀ ▶ = 기둥 앞면)을 직접 누른 경우 */
-    let arrowEl = hit;
-    while (arrowEl && arrowEl.userData && arrowEl.userData.tvArrow == null) arrowEl = arrowEl.parent;
-    if (arrowEl && arrowEl.userData && arrowEl.userData.tvArrow) {
-      tvStep(arrowEl.userData.tvArrow);
-      return;
-    }
-    /* 화면을 눌렀으면 좌 20% = 이전 채널 · 우 20% = 다음 채널 · 가운데 60% = 재생/일시정지
-       (틀·간판을 눌렀으면 가운데와 똑같이) */
-    const ih = hits[0];
-    const uv = (ih && ih.object === tb.screenMesh && ih.uv) ? ih.uv : null;
-    const zone = uv ? tvZoneAtUV(uv.x) : 'center';
-    if (zone === 'prev') { tvStep(-1); return; }
-    if (zone === 'next') { tvStep(1); return; }
     tvBoardTap();
     return;
   }

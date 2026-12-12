@@ -4980,49 +4980,6 @@ function createSticker(data) {
     snowTop.position.set(0, SCREEN_CY + (SCREEN_H + 0.9) / 2 + 0.05, 0.0);
     tkGrp.add(snowTop);
 
-    /* --------- 채널 전환 화살표 ◀ ▶ — 기둥 앞면에 다는 발광 표지판 */
-    function makeArrowTex(dir) {
-      const cv = makeCanvas(256, 256);
-      const c = cv.getContext('2d');
-      c.clearRect(0, 0, 256, 256);
-      /* 둥근 판 */
-      roundRect(c, 16, 16, 224, 224, 52);
-      const g = c.createLinearGradient(0, 0, 0, 256);
-      g.addColorStop(0, 'rgba(18,42,78,.94)');
-      g.addColorStop(1, 'rgba(8,18,36,.94)');
-      c.fillStyle = g;
-      c.fill();
-      c.lineWidth = 10;
-      c.strokeStyle = '#67d8ff';
-      c.stroke();
-      /* 셰브론 */
-      c.strokeStyle = '#ffe066';
-      c.lineWidth = 22;
-      c.lineCap = 'round';
-      c.lineJoin = 'round';
-      const cx = 128, cy = 128, s = dir < 0 ? -1 : 1;
-      c.beginPath();
-      c.moveTo(cx - 26 * s, cy - 52);
-      c.lineTo(cx + 26 * s, cy);
-      c.lineTo(cx - 26 * s, cy + 52);
-      c.stroke();
-      const t = tex(cv);
-      return t;
-    }
-    const arrowGeo = new THREE.PlaneGeometry(1.42, 1.42);
-    const arrowPrev = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({
-      map: makeArrowTex(-1), transparent: true, depthWrite: false,
-    }));
-    arrowPrev.position.set(-POST_X, SCREEN_CY, 0.1);
-    arrowPrev.userData.tvArrow = -1;
-    tkGrp.add(arrowPrev);
-    const arrowNext = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({
-      map: makeArrowTex(1), transparent: true, depthWrite: false,
-    }));
-    arrowNext.position.set(POST_X, SCREEN_CY, 0.1);
-    arrowNext.userData.tvArrow = 1;
-    tkGrp.add(arrowNext);
-
     /* --------- 상단 노란 간판 HANEUM TV ON AIR */
     const signCv = makeCanvas(1280, 220);
     const gctx = signCv.getContext('2d');
@@ -5089,7 +5046,7 @@ function createSticker(data) {
       screenTex: scrTex,
       screenMesh: screen,    // main.js가 '전광판 화면을 눌렀는지' 판별할 때 쓴다
       drawScreen: drawIdle,
-      arrows: { prev: arrowPrev, next: arrowNext },
+      arrows: null,
       ledMat,
       glowMat,
       bulbMat,
