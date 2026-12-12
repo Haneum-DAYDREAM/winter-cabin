@@ -145,6 +145,19 @@
     cursor:pointer; white-space:nowrap;
   }
   .chat-send:active{ transform:scale(.95); }
+  .chat-log{
+    position:absolute; left:4px; right:4px; bottom:calc(100% + 7px);
+    display:flex; flex-direction:column; gap:3px;
+    pointer-events:none !important; user-select:none; -webkit-user-select:none;
+  }
+  .chat-log *{ pointer-events:none !important; }
+  .chat-log-line{
+    font-family:var(--ui); font-size:11.5px; line-height:1.32;
+    color:rgba(255,255,255,.94);
+    text-shadow:0 1px 3px rgba(0,0,0,.92), 0 0 6px rgba(0,0,0,.65);
+    word-break:break-word;
+  }
+  .chat-log-line b{ font-weight:700; color:#fff; margin-right:4px; }
 
   /* ---------------- 조이스틱 ---------------- */
   .stick{
@@ -1030,6 +1043,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
 
 
   <form id="chat-bar" class="chat-bar" autocomplete="off">
+    <div id="chat-log" class="chat-log" aria-live="polite" aria-hidden="true"></div>
     <input id="chat-input" class="chat-input" type="text" maxlength="64" placeholder="한마디 말하기…" enterkeyhint="send" aria-label="실시간 말풍선 채팅 입력" />
     <button id="chat-send" class="chat-send" type="submit" aria-label="말풍선 전송">전송</button>
   </form>
@@ -1327,7 +1341,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261212gsc1" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261212chatlog1" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

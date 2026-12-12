@@ -209,6 +209,44 @@ const btnSnow = $('btn-snow');
 const btnWave = $('btn-wave');
 
 const chatBar = $('chat-bar');
+const chatLogEl = $('chat-log');
+const CHAT_LOG_TTL = 180000;   // 근처 말풍선 채팅 기록 3분 유지
+const CHAT_LOG_RANGE = 28;     // 같은 공간(실내/실외) 내 말풍선이 보이는 거리(m)
+const CHAT_LOG_MAX = 6;
+const chatLogItems = [];
+let chatLogTimer = null;
+function renderChatLog() {
+  const now = Date.now();
+  while (chatLogItems.length && now - chatLogItems[0].at >= CHAT_LOG_TTL) {
+    chatLogItems.shift();
+  }
+  if (chatLogEl) {
+    chatLogEl.innerHTML = '';
+    for (const item of chatLogItems) {
+      const row = document.createElement('div');
+      row.className = 'chat-log-line';
+      const b = document.createElement('b');
+      b.textContent = item.nick;
+      row.appendChild(b);
+      row.appendChild(document.createTextNode(item.msg));
+      chatLogEl.appendChild(row);
+    }
+    chatLogEl.setAttribute('aria-hidden', chatLogItems.length ? 'false' : 'true');
+  }
+  if (chatLogTimer) { clearTimeout(chatLogTimer); chatLogTimer = null; }
+  if (chatLogItems.length) {
+    const wait = Math.max(500, CHAT_LOG_TTL - (Date.now() - chatLogItems[0].at) + 50);
+    chatLogTimer = setTimeout(renderChatLog, wait);
+  }
+}
+function pushChatLog(nick, msg) {
+  const n = String(nick || '').trim();
+  const m = String(msg || '').trim();
+  if (!n || !m) return;
+  chatLogItems.push({ nick: n, msg: m, at: Date.now() });
+  while (chatLogItems.length > CHAT_LOG_MAX) chatLogItems.shift();
+  renderChatLog();
+}
 const chatInput = $('chat-input');
 const BAD_WORDS = [
   '시발','씨발','씨팔','씨바','시바','시벌','씨벌','ㅅㅂ','ㅆㅂ','ㅆㅃ',
@@ -291,6 +329,7 @@ function sendChatMsg() {
   }
   lastChatAt = now;
   showBubble(deer.root, msg, 4.2);
+  pushChatLog(myNick, msg);
   playChatSfx(true);
   broadcast('chat', { nick: myNick, msg, style: myStyleState });
   pushChatRemote(myNick, msg);   // 관리자 로그용 — 서버 저장 실패는 채팅에 영향 없음
@@ -6800,7 +6839,14 @@ function handleRt(msg) {
       if (!raw || hasProfanity(raw)) return;
       const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
       const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비즈', st);
-      if (a) { a.last = performance.now(); showBubble(a.root, raw, 4.2); }
+      if (a) {
+        a.last = performance.now();
+        showBubble(a.root, raw, 4.2);
+        if (deer && deer.root && (a.root.position.y > 50) === (deer.root.position.y > 50)) {
+          const d = Math.hypot(a.root.position.x - deer.root.position.x, a.root.position.z - deer.root.position.z);
+          if (d <= CHAT_LOG_RANGE) pushChatLog(a.nick || p.nick || '밤비즈', raw);
+        }
+      }
       playChatSfx(false);
     } else if (ev === 'wave') {
       /* 다른 밤비가 인사 — 그 아바타도 팔을 흔들고 머리 위에 같은 말풍선 */
