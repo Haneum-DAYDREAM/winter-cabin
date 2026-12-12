@@ -1592,8 +1592,46 @@ const NPC_WAYPOINTS = [
 ];
 const NPC_WALK_SPEED = 2.0;          // 평소 순찰 속도
 const NPC_TROT_SPEED = 2.9;          // 따라갈 때
-const NPC_PAUSE_MIN = 2.4;           // 한 자리에서 구경하는 시간
-const NPC_PAUSE_MAX = 5.6;
+const NPC_PAUSE_SEC = 3.5;           // 모든 접속자에게 동일하게 보이는 정지 구경 시간(초)
+
+/* 모든 접속자의 기기에서 동일한 시각에 동일한 위치·방향으로 보이도록 시간(ms) 기반 결정적 순찰 */
+const _npcSegs = (() => {
+  const segs = [];
+  let acc = 0;
+  for (let i = 0; i < NPC_WAYPOINTS.length; i++) {
+    const a = NPC_WAYPOINTS[i];
+    const b = NPC_WAYPOINTS[(i + 1) % NPC_WAYPOINTS.length];
+    const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const walkSec = dist / NPC_WALK_SPEED;
+    segs.push({ ax: a[0], az: a[1], bx: b[0], bz: b[1], start: acc, walkSec, pauseSec: NPC_PAUSE_SEC, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) });
+    acc += walkSec + NPC_PAUSE_SEC;
+  }
+  return { segs, totalSec: acc };
+})();
+
+function npcPoseAt(ms) {
+  const t = ((ms / 1000) % _npcSegs.totalSec + _npcSegs.totalSec) % _npcSegs.totalSec;
+  for (let i = 0; i < _npcSegs.segs.length; i++) {
+    const s = _npcSegs.segs[i];
+    const endWalk = s.start + s.walkSec;
+    const endSeg = endWalk + s.pauseSec;
+    if (t < endSeg || i === _npcSegs.segs.length - 1) {
+      if (t < endWalk && s.walkSec > 0.001) {
+        const u = (t - s.start) / s.walkSec;
+        return {
+          x: s.ax + (s.bx - s.ax) * u,
+          z: s.az + (s.bz - s.az) * u,
+          yaw: s.yaw,
+          moving: true,
+          speed: NPC_WALK_SPEED,
+        };
+      }
+      return { x: s.bx, z: s.bz, yaw: s.yaw, moving: false, speed: 0 };
+    }
+  }
+  const f = NPC_WAYPOINTS[0];
+  return { x: f[0], z: f[1], yaw: 0, moving: false, speed: 0 };
+}
 const NPC_FOLLOW_MIN = 2.6;          // 따라다닐 때 유지 거리
 const NPC_FOLLOW_MAX = 4.0;
 const NPC_FEW_USERS = 2;             // 다른 밤비가 이 수 이하면 곁으로 온다
@@ -1772,8 +1810,9 @@ function npcSay() {
 function buildNpc() {
   const d = buildPet(NPC_STYLE);
   const root = d.root;
-  const gy = groundHeight(NPC_HOME_X, NPC_HOME_Z);
-  root.position.set(NPC_HOME_X, gy + 0.01, NPC_HOME_Z);
+  const pose = npcPoseAt(Date.now());
+  const gy = groundHeight(pose.x, pose.z);
+  root.position.set(pose.x, gy + 0.01, pose.z);
   root.scale.setScalar(NPC_SCALE);
   root.userData.baseScale = NPC_SCALE;
   root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
@@ -2098,113 +2137,27 @@ function updateNpc(dt, t) {
   }
 
   const p = npc.root.position;
-  const crowd = others.size;
-  const busy = npc.waveT >= 0 || npc.danceT >= 0;
-
-  /* --- 흉내내기 시작/종료 판단 --- */
-  if (!busy && crowd <= 3 && !state.inCabin && npc.mimicKind === '') {
-    const src = npcFindMimicSource();
-    if (src) npcStartMimic(src.kind, src.pos);
-  }
-  const mimicking = !!(npc.mimicKind && now < npc.mimicUntil);
-  if (!mimicking && npc.mimicKind) {
-    npc.mimicKind = '';
-    npc.mimicSrc = null;
-    npc.performing = false;
-    if (npc.deer.skewer) npc.deer.skewer.visible = false;
-  }
-
-  /* --- 모드별 이동 --- */
-  let wantYaw = npc.targetYaw;
-  if (mimicking) {
-    npc.mode = 'mimic';
-    const src = npc.mimicSrc;
-    if (src) {
-      const side = npc.mimicKind === 'roast' ? 1.9 : 1.7;
-      const dx = p.x - src.x, dz = p.z - src.z;
-      const d = Math.hypot(dx, dz) || 1;
-      const tx = src.x + (dx / d) * side;
-      const tz = src.z + (dz / d) * side;
-      const dist = Math.hypot(tx - p.x, tz - p.z);
-      if (dist > 0.4) {
-        npcWalkTo(tx, tz, dt, dist > 8 ? NPC_TROT_SPEED * 1.3 : NPC_TROT_SPEED);
-        npc.performing = false;
-        npc.mimicT += dt;
-        /* 가구·불가림에 막혀 정확바 위치까지 못 가도, 가까이 왔으면 옆에서 같이 하는 것으로 */
-        if (npc.mimicT > 4.5 && Math.hypot(src.x - p.x, src.z - p.z) < 6.5) {
-          npc.performing = true;
-          npcStop();
-        }
-      } else {
-        npcStop();
-        npc.performing = true;
-        npc.mimicT = 0;
-        wantYaw = Math.atan2(src.x - p.x, src.z - p.z);
-        /* 춤 흉내 — 도착하면 옆에서 같이 춤춘다 */
-        if (npc.mimicKind === 'dance' && !npc._mimicDanced) {
-          npc._mimicDanced = true;
-          if (npc.danceT < 0) { npc.danceT = 0; npc.noteAcc = 0; spawnDanceNotes(npc.root.position.clone(), 2); }
-        }
-      }
-    }
-  } else if (!state.inCabin && isSittingOutside() && Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 16) {
-    /* 유저가 바깥 벤치·소파에 앉아 있을 때만 가끔 슬쩍 옆에 와서 같이 앉는다 */
-    npc.mode = 'sit';
-    const sideYaw = (player.yaw || 0) + Math.PI / 2;
-    const wantX = player.pos.x + Math.sin(sideYaw) * 1.5;
-    const wantZ = player.pos.z + Math.cos(sideYaw) * 1.5;
-    const d = Math.hypot(wantX - p.x, wantZ - p.z);
-    if (d > 0.7) {
-      npcWalkTo(wantX, wantZ, dt, NPC_WALK_SPEED);
-      npc.sitNext = false;
-    } else {
-      npcStop();
-      npc.sitNext = true;
-      wantYaw = player.yaw || Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
-      npc.travelT = 0;
-    }
-  } else {
-    npc.sitNext = false;
-    /* 순찰 — 마을 곳곳을 걷고, 도착하면 잠깐 구경 */
-    npc.mode = 'patrol';
-    if (npc.pauseT > 0) {
-      npc.pauseT -= dt;
-      npcStop();
-      if (!state.inCabin) wantYaw = Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
-    } else {
-      const wp = NPC_WAYPOINTS[npc.wp % NPC_WAYPOINTS.length];
-      const dist = npcWalkTo(wp[0], wp[1], dt, NPC_WALK_SPEED);
-      npc.travelT += dt;
-      if (dist < 0.7) {
-        npc.wp = (npc.wp + 1) % NPC_WAYPOINTS.length;
-        npc.pauseT = NPC_PAUSE_MIN + Math.random() * (NPC_PAUSE_MAX - NPC_PAUSE_MIN);
-        npc.travelT = 0;
-        npcStop();
-      } else if (npc.travelT > 14) {
-        /* 오래 못 가면(막힘·길 잃음) 다음 자리로 */
-        npc.wp = (npc.wp + 1) % NPC_WAYPOINTS.length;
-        npc.travelT = 0;
-        npc.pauseT = 0.6;
-      }
-    }
-  }
-  if (npc.detourT > 0) npc.detourT = Math.max(0, npc.detourT - dt);
+  const pose = npcPoseAt(Date.now());
+  const gy = groundHeight(pose.x, pose.z);
+  p.set(pose.x, gy + 0.01, pose.z);
+  npc.moving = pose.moving;
+  npc.speed = pose.speed;
+  npc.sitNext = false;
+  npc.mode = 'patrol';
+  const wantYaw = pose.yaw;
 
   /* --- 시선 --- */
   if (npc.faceT > 0) npc.faceT = Math.max(0, npc.faceT - dt);
-  if (npc.faceT <= 0 && npc.mode !== 'patrol') wantYaw = wantYaw;
   npc.yaw = angleLerp(npc.yaw, npc.faceT > 0 ? npc.targetYaw : wantYaw, 1 - Math.exp(-8 * dt));
   npc.root.rotation.y = npc.yaw;
 
   /* --- 애니메이션 --- */
-  const roastingNow = npc.performing && npc.mimicKind === 'roast';
-  const sittingNow = (npc.performing && npc.mimicKind === 'snowman') || !!npc.sitNext;
-  if (npc.deer.skewer) npc.deer.skewer.visible = roastingNow;
+  if (npc.deer.skewer) npc.deer.skewer.visible = false;
   if (npc.deer.snowInHand) npc.deer.snowInHand.visible = false;
   animateDeer(npc.deer, dt, t, {
     moving: npc.moving, speed: npc.speed,
-    roasting: roastingNow, roastT: roastingNow ? 0.55 : 0,
-    sitting: sittingNow,
+    roasting: false, roastT: 0,
+    sitting: false,
     throwing: npc.throwT,
     waving: waveAmountOf(npc.waveT),
     dancing: npc.danceT >= 0 ? Math.min(1, npc.danceT / DANCE_DUR) : 0,
