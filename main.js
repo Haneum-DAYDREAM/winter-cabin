@@ -878,8 +878,9 @@ function handleTap(x, y) {
     }
   }
 
-  /* 2) 내가 만든 눈사람을 톡 — 치우기 */
-  const sm = pickSnowmanAt(x, y);
+  /* 2) 내가 만든 눈사람을 톡 — 치우기 (톡한 자리에 캐릭터가 있으면 캐릭터가 먼저) */
+  const nearChar = characterNearTap(x, y, 56);
+  const sm = nearChar ? null : pickSnowmanAt(x, y);
   if (sm) {
     if (sm.mine) {
       meltMySnowman(sm);
@@ -892,7 +893,7 @@ function handleTap(x, y) {
   }
 
   /* 2-1) 눈오리를 톡 — 녹아서 사라짐 */
-  const duck = pickDuckAt(x, y);
+  const duck = nearChar ? null : pickDuckAt(x, y);
   if (duck) {
     if (duck.mine === false) toast('다른 밤비즈가 만든 눈오리예요 🦆');
     else meltSnowDuckByTap(duck);
@@ -900,7 +901,7 @@ function handleTap(x, y) {
   }
 
   /* 3) 트리 위 오너먼트 — 넉넉한 히트박스 + 화면 거리 판정으로 먼저 잡는다 */
-  const rec = pickOrnamentAt(x, y);
+  const rec = nearChar ? null : pickOrnamentAt(x, y);
   if (rec) {
     if (dist2(player.pos, world.tree.pos) < 20) {
       world.highlightOrnament(rec.data.id, { dur: 1.5, rings: 2, sparks: 5 });
@@ -1032,6 +1033,27 @@ function handleTap(x, y) {
   }
   if (dist2(player.pos, world.tree.pos) < 19 || dist2(player.pos, world.tree2.pos) < 19) openDeco();
   else toast('가운데 트리 쪽으로 조금 더 가까이 가 볼까요? 🎄');
+}
+
+/* 톡한 자리에 캐릭터(장한음·다른 밤비)가 겹쳐 있으면 캐릭터를 먼저 고른다
+   — 눈사람·눈오리 화면거리 판정이 캐릭터 탭을 가로채지 않게 */
+function characterNearTap(x, y, maxPx) {
+  const v = new THREE.Vector3();
+  const near = (obj, h) => {
+    if (!obj) return false;
+    obj.getWorldPosition(v);
+    v.y += h;
+    const sp = v.clone().project(camera);
+    if (sp.z > 1) return false;
+    const sx = (sp.x * 0.5 + 0.5) * window.innerWidth;
+    const sy = (-sp.y * 0.5 + 0.5) * window.innerHeight;
+    return Math.hypot(sx - x, sy - y) < maxPx;
+  };
+  if (npc.root && near(npc.root, 1.0 * NPC_SCALE)) return true;
+  for (const a of others.values()) {
+    if (a && a.root && !a.inCabin && near(a.root, 0.85)) return true;
+  }
+  return false;
 }
 
 function pickSnowmanAt(x, y) {
