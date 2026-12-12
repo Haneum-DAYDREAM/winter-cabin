@@ -224,6 +224,13 @@ const TV_CHANNELS = [
     src: 'assets/tv_ch21.mp4',
     poster: 'assets/tv_ch21_poster.jpg',
   },
+  {
+    n: 22,
+    title: "‘WANNA' 음악방송 비하인드 🫧🤍",
+    sub: '댄스 가수 한음이의 음악방송 정복기 · 10:38',
+    src: 'assets/tv_ch22.mp4',
+    poster: 'assets/tv_ch22_poster.jpg',
+  },
 ];
 
 
