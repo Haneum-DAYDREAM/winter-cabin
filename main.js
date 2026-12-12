@@ -2233,14 +2233,17 @@ function npcThrowSnowball(target, deterministic) {
   const vel = to.sub(start).normalize().multiplyScalar(speed);
   const mesh = new THREE.Mesh(snowballGeo, snowballMat);
   mesh.position.copy(start);
+  mesh.castShadow = true;
   scene.add(mesh);
   snowballs.push({ mesh, vel, life: 3.2, remote: true, gold: false, trail: 0, fromNpc: true });
   if (snowballs.length > 20) {
     const old = snowballs.shift();
     scene.remove(old.mesh);
   }
-  npc.throwCd = 1.15;
+  npc.throwCd = 0.34;
   npc.throwT = 0.34;
+  npc.targetYaw = Math.atan2(vel.x, vel.z);
+  npc.faceT = 0.45;
   playThrowSfx();
   if (Math.random() < 0.35) npcSay(NPC_THROW_TEASE[Math.floor(Math.random() * NPC_THROW_TEASE.length)], 1.6);
   return true;
@@ -2346,8 +2349,31 @@ function updateNpc(dt, t) {
 
   const p = npc.root.position;
   const pose = npcPoseAt(Date.now());
-  const gy = groundHeight(pose.x, pose.z);
-  p.set(pose.x, gy + (pose.y || 0) + 0.01, pose.z);
+  const probe = { x: pose.x, z: pose.z };
+  if (pose.kind !== 'sit') {
+    resolveWorldCollision(probe, 0.48, pose.y || 0);
+    if ((pose.y || 0) <= 0.45 && world.snowmen && world.snowmen.length) {
+      for (let i = 0; i < world.snowmen.length; i++) {
+        const s = world.snowmen[i];
+        if (!s || s.melting != null || !s.center) continue;
+        const dx = probe.x - s.center.x;
+        const dz = probe.z - s.center.z;
+        const minR = 0.72 + 0.48;
+        const d = Math.hypot(dx, dz);
+        if (d < minR) {
+          if (d > 1e-5) {
+            const push = (minR - d) / d;
+            probe.x += dx * push;
+            probe.z += dz * push;
+          } else {
+            probe.z += minR;
+          }
+        }
+      }
+    }
+  }
+  const gy = groundHeight(probe.x, probe.z);
+  p.set(probe.x, gy + (pose.y || 0) + 0.01, probe.z);
   npc.moving = pose.moving;
   npc.speed = pose.speed;
   npc.sitNext = false;
@@ -2367,7 +2393,7 @@ function updateNpc(dt, t) {
 
   /* --- 애니메이션 (다른 밤비와 같은 animateDeer 옵션을 그대로 쓴다) --- */
   if (npc.deer.skewer) npc.deer.skewer.visible = false;
-  if (npc.deer.snowInHand) npc.deer.snowInHand.visible = false;
+  if (npc.deer.snowInHand) npc.deer.snowInHand.visible = (Math.max(npc.throwT, pose.throwT || 0) > 0.22);
   const scheduledDance = pose.kind === 'dance' ? pose.dance : 0;
   const triggeredDance = npc.danceT >= 0 ? Math.min(1, npc.danceT / DANCE_DUR) : 0;
   animateDeer(npc.deer, dt, t, {
