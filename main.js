@@ -87,7 +87,7 @@ const TV_CHANNELS = [
     n: 1,
     title: 'Little Star · Cover',
     sub: '원곡: 스탠딩 에그 · 공식 커버 · 3:28',
-    src: 'assets/tv_ch08.mp4?v=20261208mh',
+    src: 'assets/tv_ch08.mp4?v=20261213hq',
     poster: 'assets/tv_ch08_poster.jpg',
   },
   {
@@ -101,7 +101,7 @@ const TV_CHANNELS = [
     n: 3,
     title: '친구에게 떨릴 수는 없는 거잖아 · 뮤직뱅크',
     sub: 'KBS 뮤직뱅크 260717 방송 · 3:41',
-    src: 'assets/tv_ch06.mp4?v=20261208mh',
+    src: 'assets/tv_ch06.mp4?v=20261213hq',
     poster: 'assets/tv_ch06_poster.jpg',
   },
   {
@@ -115,14 +115,14 @@ const TV_CHANNELS = [
     n: 5,
     title: 'Florist · 엠카운트다운',
     sub: 'Mnet 엠카운트다운 240328 방송 · 3:00',
-    src: 'assets/tv_ch07.mp4?v=20261208mh',
+    src: 'assets/tv_ch07.mp4?v=20261213hq',
     poster: 'assets/tv_ch07_poster.jpg',
   },
   {
     n: 6,
     title: 'WANNA · 쇼! 음악중심',
     sub: 'MBC 쇼! 음악중심 260404 방송 · 3:04',
-    src: 'assets/tv_ch05.mp4?v=20261208mh',
+    src: 'assets/tv_ch05.mp4?v=20261213hq',
     poster: 'assets/tv_ch05_poster.jpg',
   },
   {
@@ -150,14 +150,14 @@ const TV_CHANNELS = [
     n: 10,
     title: 'Omnibus · 쇼! 음악중심',
     sub: 'MBC 쇼! 음악중심 251213 방송 · 3:40',
-    src: 'assets/tv_ch09.mp4?v=20261208mh',
+    src: 'assets/tv_ch09.mp4?v=20261213hq',
     poster: 'assets/tv_ch09_poster.jpg',
   },
   {
     n: 11,
     title: 'WANNA · 뮤직뱅크',
     sub: 'KBS 뮤직뱅크 무대 · 3:00',
-    src: 'assets/tv_ch04.mp4?v=20261208mh',   // 영상 파일 자체는 mh 때 그대로 — 코드 버전(mi)만 올리고 다시 44MB를 받지 않게 둔다
+    src: 'assets/tv_ch04.mp4?v=20261213hq',   // 영상 파일 자체는 mh 때 그대로 — 코드 버전(mi)만 올리고 다시 44MB를 받지 않게 둔다
     poster: 'assets/tv_ch04_poster.jpg',
   },
   {
@@ -185,7 +185,7 @@ const TV_CHANNELS = [
     n: 15,
     title: 'Seishun Sick · Cover',
     sub: '원곡: Fujii Kaze · 공식 커버 · 4:30',
-    src: 'assets/tv_ch10.mp4?v=20261208ne',
+    src: 'assets/tv_ch10.mp4?v=20261213hq',
     poster: 'assets/tv_ch10_poster.jpg',
   },
   {
