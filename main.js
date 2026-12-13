@@ -1124,7 +1124,11 @@ function handleTap(x, y) {
   if (isTiktok) {
     if (!TV_PUBLIC) return;
     const tb = world.tiktokBoard;
-    if (state.outSofa != null) { openTvSheet(); return; }
+    if (state.outSofa != null) {
+      if (tv.muted) tvSetSound(true);
+      openTvSheet();
+      return;
+    }
     if (dist2(player.pos, tb.pos) >= TV_AUDIBLE_RANGE) { toast('전광판 가까이 가서 눌러 보세요 📺'); return; }
     tvBoardTap();
     return;
