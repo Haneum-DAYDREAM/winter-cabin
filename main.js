@@ -84,6 +84,14 @@ const TV_MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
 
 const TV_CHANNELS = [
   {
+    n: 32,
+    cat: 'music',
+    title: '여보세요? · Day 1',
+    sub: '원곡: Red Velvet · MBC 뮤니버스 〈여보세요?〉 EP.3 · 1:08',
+    src: TV_MEDIA + 'tv_ch32.mp4',
+    poster: 'assets/tv_ch32_poster.jpg',
+  },
+  {
     n: 1,
     title: 'Little Star · Cover',
     sub: '원곡: 스탠딩 에그 · 공식 커버 · 3:28',
@@ -350,14 +358,6 @@ const TV_CHANNELS = [
     parts: [TV_MEDIA + 'tv_ch31_1.mp4', TV_MEDIA + 'tv_ch31_2.mp4'],
     partDur: [254.254, 230.464],
     poster: 'assets/tv_ch31_poster.jpg',
-  },
-  {
-    n: 32,
-    cat: 'music',
-    title: '여보세요? · Day 1',
-    sub: '원곡: Red Velvet · MBC 뮤니버스 〈여보세요?〉 EP.3 · 1:08',
-    src: TV_MEDIA + 'tv_ch32.mp4',
-    poster: 'assets/tv_ch32_poster.jpg',
   },
 ];
 
