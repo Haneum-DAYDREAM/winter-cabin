@@ -257,8 +257,9 @@
     <div id="gate-view">
       <div class="desc">
         <span class="badge" id="count-badge">📁 폴더 현황 불러오는 중...</span><br />
-        본인만의 <b>폴라로이드 폴더와 비밀번호</b>를 만들어 사진을 올려 주세요!<br />
-        나중에 같은 폴더 이름과 비밀번호를 입력하면 내가 올린 사진을 <b>추가·수정·삭제</b>할 수 있어요 ⛄
+        본인만의 <b>폴더 이름(닉네임)과 비밀번호</b>를 만들어 사진을 올려 주세요!<br />
+        · 닉네임은 자유롭게 겹쳐도 되지만, <b>같은 닉네임 안에서는 비밀번호 중복이 방지</b>됩니다.<br />
+        · 나중에 [내 폴더 열기]에서 닉네임과 비밀번호를 입력하면 내가 올린 사진을 <b>추가·수정·삭제</b>할 수 있어요 ⛄
       </div>
 
       <div class="tabs">
@@ -444,7 +445,7 @@
           if (mode === 'new') {
             if (existing.length > 0) {
               gateStatus.className = 'status err';
-              gateStatus.textContent = '같은 닉네임과 비밀번호로 된 폴더가 이미 있어요! 다른 비밀번호를 입력하거나 "내 폴더 열기"를 이용해 주세요.';
+              gateStatus.textContent = `⚠️ 이미 '${name}' 폴더에서 사용 중인 비밀번호예요! 다른 비밀번호를 입력해 주세요. (본인 폴더에 들어가시려면 상단의 '내 폴더 열기'를 눌러주세요)`;
               enterBtn.disabled = false;
               return;
             }
