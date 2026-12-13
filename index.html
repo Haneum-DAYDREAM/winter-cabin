@@ -1345,7 +1345,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261213pc10" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261213pc11" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1458,14 +1458,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
 </div>
 <div id="admin-banner"></div>
 
-<!-- [테스트 모드] 정각 선물찾기 공지 팝업 — GIFT_EVENT(관리자 URL)에서만 열리고 ✕ 로 닫는다 -->
-<div id="gift-notice" role="dialog" aria-modal="true" aria-label="정각 선물찾기 안내" aria-hidden="true">
-  <div class="gn-card">
-    <img src="./assets/gift_event_notice.webp" alt="매시 정각 하늘색 선물찾기 안내 — 가장 먼저 찾은 선착 1명 당첨" decoding="async">
-    <p class="gn-rule">🎁 상자는 3개, 당첨은 <b>가장 먼저 찾은 선착 1명</b>! 1명이 찾는 즉시 이번 회차는 마감돼요</p>
-    <button id="gift-notice-x" type="button" aria-label="공지 닫고 들어가기">✕</button>
-  </div>
-</div>
+<!-- [비활성화] 정각 선물찾기 공지 이미지 팝업 제거 -->
 
 <!-- 황금 눈사람 삭제 확인 팝업 -->
 <div id="gold-snow-confirm" role="dialog" aria-modal="true" aria-label="황금 눈사람 삭제 확인" aria-hidden="true">

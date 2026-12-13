@@ -14169,15 +14169,8 @@ function closeGiftNotice() {
   markGiftNoticeDismissed();     // 한 번 닫은 공지는 다시 띄우지 않는다
 }
 function showGiftNotice() {
-  if (!GIFT_EVENT) return;
-  if (giftNoticeDismissed()) return;
-  const el = document.getElementById('gift-notice');
-  if (!el || giftNoticeOpen) return;
-  giftNoticeOpen = true;
-  el.classList.add('on');
-  el.setAttribute('aria-hidden', 'false');
-  const x = document.getElementById('gift-notice-x');
-  if (x) { try { x.focus({ preventScroll: true }); } catch (e) {} }
+  /* 2026-12-13 윤승 님 요청으로 접속 시 공지 이미지 팝업 비활성화 */
+  return;
 }
 (function initGiftNotice() {
   const el = document.getElementById('gift-notice');
