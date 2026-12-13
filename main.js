@@ -4429,15 +4429,29 @@ function loadStartSrc() {
 }
 /* 지금 이 순간의 라디오 위치로 맞춘다 — 곡이 바뀌었으면 그 곡을 새로 건다.
    (로드가 늦어 처음 계산한 off 가 낡는 문제를 막으려고 옮기는 시점에 다시 계산한다) */
+let radioMuteTimer = null;
+function clearRadioSeekMute() {
+  if (radioMuteTimer) { clearTimeout(radioMuteTimer); radioMuteTimer = null; }
+  if (audio && !tvBgmPaused) audio.muted = false;
+}
+function trySeekRadio(off) {
+  if (!audio || audio.readyState < 1) { radioSeekPending = true; return false; }
+  if (Math.abs((audio.currentTime || 0) - off) <= 2) {
+    radioSeekPending = false;
+    clearRadioSeekMute();
+    return true;
+  }
+  try { audio.currentTime = off; } catch (_) {}
+  const ok = Math.abs((audio.currentTime || 0) - off) <= 2.5;
+  radioSeekPending = !ok;
+  if (ok) clearRadioSeekMute();
+  return ok;
+}
 function radioSeekNow() {
   if (!audio || bgmMode !== 'haneum' || !radioSync) return;
   const r = radioNow();
   if (r.idx !== bgmIdx) { radioApply(false, false); return; }
-  if (audio.readyState >= 1) {
-    try { audio.currentTime = r.off; } catch (_) {}
-  } else {
-    radioSeekPending = true;
-  }
+  trySeekRadio(r.off);
 }
 function radioApply(forceNext = false, allowPlay = false) {
   if (!audio || bgmMode !== 'haneum' || !radioSync) return false;
@@ -4454,7 +4468,8 @@ function radioApply(forceNext = false, allowPlay = false) {
   if (sameSong) {
     if (audio.readyState >= 1 && !audio.ended) {
       /* 같은 곡이면 2초 넘게 어긋났을 때만 다시 맞춘다 (자주 튀지 않게) */
-      if (Math.abs((audio.currentTime || 0) - off) > 2) { try { audio.currentTime = off; } catch (_) {} }
+      if (Math.abs((audio.currentTime || 0) - off) > 2) trySeekRadio(off);
+      else { radioSeekPending = false; clearRadioSeekMute(); }
     } else {
       radioSeekPending = true;
     }
@@ -4477,20 +4492,21 @@ if (audio) {
   audio.loop = false;
   audio.volume = 0.32;        // 효과음과 겹쳐도 찢어지지 않게 낮게 (화면 녹화 대비)
   audio.preload = 'metadata';   // 2026-12-11 로딩 최적화 — 첫 화면에서 곡을 통째로 받지 않는다(입장 탭 뒤 play()가 받는다)
-  /* 라디오 위치로 옮기는 작업은 메타데이터가 온 뒤에 한다 (currentTime 은 그 전에 못 씀) */
-  audio.addEventListener('loadedmetadata', () => {
-    if (!radioSeekPending) return;
-    radioSeekPending = false;
-    radioSeekNow();          // 지금 시각의 라디오 위치로 (로드 지연만큼 앞당겨서)
-  });
+  /* 라디오 위치로 옮기는 작업은 메타데이터·버퍼가 준비되는 대로 시도한다 (iOS 사파리는 loadedmetadata 직후 seek 가 무시될 수 있어 canplay·timeupdate 에서도 재시도) */
+  const onSeekReady = () => {
+    if (!radioSeekPending || bgmMode !== 'haneum' || !radioSync || haneumSiActive) return;
+    radioSeekNow();
+  };
+  audio.addEventListener('loadedmetadata', onSeekReady);
+  audio.addEventListener('loadeddata', onSeekReady);
+  audio.addEventListener('canplay', onSeekReady);
+  audio.addEventListener('timeupdate', onSeekReady);
   /* 실제로 소리가 난 곡은 정상 — 오류로 건너뛴 카운트를 푼다.
      재생이 막혔다가(자동재생·탭) 늦게 시작한 경우 여기서 바로 라디오 위치로 맞춘다 */
   audio.addEventListener('playing', () => {
     radioErrSkip = 0;
     if (bgmMode !== 'haneum' || !radioSync || haneumSiActive) return;
-    const r = radioNow();
-    if (r.idx !== bgmIdx) { radioApply(false, false); return; }
-    if (Math.abs((audio.currentTime || 0) - r.off) > 1.5) { try { audio.currentTime = r.off; } catch (_) {} }
+    radioSeekNow();
   });
   audio.addEventListener('ended', () => {
     if (musicOn) nextBgmTrack(false);
@@ -4524,7 +4540,19 @@ function setMusic(on, isAuto = false) {
     /* 첫 화면에서는 metadata 만 받아 두고(preload), 실제 재생을 시작하는 이때부터 곡을 받는다 */
     if (audio.preload !== 'auto') audio.preload = 'auto';
     /* 광장 라디오 — 켜는 순간 모두가 같은 곡의 같은 지점으로 들어간다 */
-    if (bgmMode === 'haneum' && radioSync && !haneumSiActive) radioApply(false, false);
+    if (bgmMode === 'haneum' && radioSync && !haneumSiActive) {
+      radioApply(false, false);
+      const r = radioNow();
+      if (radioSeekPending && r.off > 2.5 && !tvBgmPaused) {
+        audio.muted = true;
+        if (radioMuteTimer) clearTimeout(radioMuteTimer);
+        radioMuteTimer = setTimeout(() => { clearRadioSeekMute(); }, 1800);
+      } else if (!tvBgmPaused) {
+        audio.muted = false;
+      }
+    } else if (!tvBgmPaused) {
+      audio.muted = false;
+    }
     audio.play().then(() => {
       pendingAutoMusic = false;
       musicOn = true;
@@ -4558,10 +4586,11 @@ function setMusic(on, isAuto = false) {
 }
 
 function paintSound() {
-  btnSound.textContent = musicOn ? '🔊' : '🔇';
-  btnSound.classList.toggle('off', !musicOn);
+  const active = musicOn && !tvBgmPaused;
+  btnSound.textContent = active ? '🔊' : '🔇';
+  btnSound.classList.toggle('off', !active);
   /* 전광판 소리 때문에 잠시 멈춰 둔 상태면 그 이유를 버튼에 적어 둔다 */
-  btnSound.title = musicOn ? '광장 노래 끄기'
+  btnSound.title = active ? '광장 노래 끄기'
     : (tvBgmPaused ? '전광판 소리가 켜져 있어요 — 누르면 전광판을 끄고 광장 노래를 켭니다' : '광장 노래 켜기');
   if (ctxMusic) ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
 }
@@ -4599,7 +4628,16 @@ function nextBgmTrack(showToast = true, manual = false) {
   updateBgmSheetUI();
 }
 
-function toggleMusic() { if (!musicOn) musicFailed = false; setMusic(!musicOn); }
+function toggleMusic() {
+  if (tvBgmPaused) {
+    tvBgmPaused = false;
+    if (audio) audio.muted = false;
+    setMusic(true);
+    return;
+  }
+  if (!musicOn) musicFailed = false;
+  setMusic(!musicOn);
+}
 /* 시트의 모드 버튼 문구를 실제 목록 길이로 (본섭·테스트 모두 12곡) */
 {
   const bh = document.getElementById('bgm-mode-haneum');
@@ -7911,24 +7949,32 @@ function tvAudibleNow() {
 function bgmDuckTick() {
   if (!TV_PUBLIC || haneumSiActive) return;
   if (tvAudibleNow()) {
-    if (musicOn || pendingAutoMusic) {  // 재생 중이거나 자동재생 대기 중일 때도 '영상 때문에 멈춤' 기록
+    if ((musicOn && !tvBgmPaused) || pendingAutoMusic) {
       tvBgmPaused = true;
-      setMusic(false, true);            // isAuto=true — 사람이 만진 것으로 치지 않는다
+      if (audio && musicOn) {
+        /* pause() 대신 음소거를 걸어 iOS 사파리 오디오 재생 권한이 풀리지 않게 유지한다 */
+        audio.muted = true;
+      }
+      if (pendingAutoMusic) pendingAutoMusic = false;
       paintSound();
     }
     return;
   }
   if (!tvBgmPaused) return;
-  /* 되살리기 — 원래 BGM 을 켜 두었던 사람에게만. 곡을 새로 거는 중이라 첫 시도가 끊길 수 있어
-     아직 안 켜졌으면 0.9초 간격으로 다음 tick 에서 다시 이어 붙는다 (사용자가 끄면 바로 멈춤) */
+  /* 되살리기 — 원래 BGM 을 켜 두었던 사람에게만, 음소거만 풀고 지금 라디오 위치로 맞춘다 */
+  tvBgmPaused = false;
+  if (audio) audio.muted = false;
+  if (musicOn && audio && !audio.paused) {
+    if (bgmMode === 'haneum' && radioSync) radioApply(false, false);
+    paintSound();
+    return;
+  }
   if (!musicOn && audio && !musicFailed) {
     if (Date.now() - tvBgmResumeAt > 900) {
       tvBgmResumeAt = Date.now();
       setMusic(true, true);
     }
-    return;
   }
-  tvBgmPaused = false;
   paintSound();
 }
 
