@@ -7387,29 +7387,23 @@ function makeLabel(text, opt = {}) {
     g.fillText(label, cx, cy);
   } else {
     const w = Math.min(c.width - 12, g.measureText(label).width + 44);
-    g.fillStyle = opt.gold ? 'rgba(46,30,4,.74)' : 'rgba(255,255,255,.22)';
+    g.fillStyle = opt.gold ? 'rgba(46,30,4,.74)' : 'rgba(9,16,30,.62)';
     g.beginPath();
     g.roundRect((c.width - w) / 2, 12, w, 56, 26);
     g.fill();
-    g.strokeStyle = opt.gold ? 'rgba(255,214,120,.9)' : 'rgba(255,255,255,.52)';
-    g.lineWidth = opt.gold ? 2.6 : 1.8;
+    g.strokeStyle = opt.gold ? 'rgba(255,214,120,.9)' : 'rgba(200,225,255,.35)';
+    g.lineWidth = opt.gold ? 2.6 : 2;
     g.stroke();
-    g.save();
-    if (!opt.gold) {
-      g.shadowColor = 'rgba(15, 23, 42, .65)';
-      g.shadowBlur = 6;
-    }
-    g.fillStyle = opt.gold ? '#ffe9a8' : '#ffffff';
+    g.fillStyle = opt.gold ? '#ffe9a8' : '#eef6ff';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(label, c.width / 2, 41);
-    g.restore();
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
-  const baseH = plain ? 0.52 : (wide ? 0.54 : 0.56);
+  const baseH = plain ? 0.52 : (wide ? 0.7 : 0.76);
   sp.userData.aspect = c.width / c.height;
   const baseScaleX = (c.width / c.height) * baseH;
   sp.scale.set(baseScaleX, baseH, 1);
@@ -10347,6 +10341,24 @@ if (dk.active) {
         }
       });
     }
+  }
+
+  const zc = world.tvNoSnowZone;
+  if (zc) {
+    const seated = state.outSofa != null;
+    const hideCheck = (rec) => {
+      if (!rec || !rec.group) return;
+      if (!seated || !rec.center) { rec.group.visible = true; return; }
+      const dx = rec.center.x - zc.tkx, dz = rec.center.z - zc.tkz;
+      const lx = dx * zc.rx + dz * zc.rz;
+      const lz = dx * zc.nx + dz * zc.nz;
+      const d = Math.hypot(lx, lz);
+      const ang = Math.atan2(lx, lz);
+      const inViewCorridor = d >= 1.5 && d <= 36.0 && Math.abs(ang - zc.centerAng) <= zc.halfAngle * 1.45;
+      rec.group.visible = !inViewCorridor;
+    };
+    if (world.snowmen) for (const s of world.snowmen) hideCheck(s);
+    if (world.ducks) for (const d of world.ducks) hideCheck(d);
   }
 
   if (!hgModal || !hgModal.classList.contains('on')) renderer.render(scene, camera);
