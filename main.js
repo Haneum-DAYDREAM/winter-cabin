@@ -4657,6 +4657,13 @@ function resumeAutoMusic() {
   if (!musicOn) setMusic(true, false);
 }
 
+window.addEventListener('pointerdown', () => {
+  if (musicOn && !tvBgmPaused && !haneumSiActive && state.started && audio && audio.paused && !audio.ended) {
+    audio.muted = false;
+    audio.play().catch(() => {});
+  }
+}, { passive: true, capture: true });
+
 function setMusic(on, isAuto = false) {
   if (!isAuto) {
     /* 사람이 직접 '광장 노래'를 켜려 하면 전광판 소리를 먼저 끈다 — 두 소리가 겹치지 않게,
@@ -8092,22 +8099,38 @@ function bgmDuckTick() {
     }
     return;
   }
-  if (!tvBgmPaused) return;
-  /* 되살리기 — 원래 BGM 을 켜 두었던 사람에게만, 음소거만 풀고 지금 라디오 위치로 맞춘다 */
-  tvBgmPaused = false;
-  if (audio) audio.muted = false;
-  if (musicOn && audio && !audio.paused) {
-    if (bgmMode === 'haneum' && radioSync) radioApply(false, false);
+  if (tvBgmPaused) {
+    /* 되살리기 — 원래 BGM 을 켜 두었던 사람에게만, 음소거만 풀고 지금 라디오 위치로 맞춘다 */
+    tvBgmPaused = false;
+    if (audio) audio.muted = false;
+    if (musicOn && audio) {
+      if (bgmMode === 'haneum' && radioSync) radioApply(false, false);
+      if (audio.paused) {
+        tvBgmResumeAt = Date.now();
+        audio.play().catch(() => {});
+      }
+      paintSound();
+      return;
+    }
+    if (!musicOn && audio && !musicFailed) {
+      if (Date.now() - tvBgmResumeAt > 900) {
+        tvBgmResumeAt = Date.now();
+        setMusic(true, true);
+      }
+    }
     paintSound();
     return;
   }
-  if (!musicOn && audio && !musicFailed) {
-    if (Date.now() - tvBgmResumeAt > 900) {
-      tvBgmResumeAt = Date.now();
-      setMusic(true, true);
+  /* iOS 사파리·앱 전환 등으로 musicOn 상태인데 audio 가 잠깐 멈춰 있으면 자동으로 다시 이어 준다 */
+  if (musicOn && !haneumSiActive && state.started && !document.hidden && audio && audio.paused && !audio.ended) {
+    const now = Date.now();
+    if (now - tvBgmResumeAt > 1500) {
+      tvBgmResumeAt = now;
+      audio.muted = false;
+      if (bgmMode === 'haneum' && radioSync) radioApply(false, false);
+      audio.play().catch(() => {});
     }
   }
-  paintSound();
 }
 
 /* 사람이 직접 광장 노래를 켤 때 — 전광판이 소리를 내고 있으면 전광판을 음소거하고 안내한다.
