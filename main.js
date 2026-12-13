@@ -11795,7 +11795,13 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_136.jpg', title: '장한음 #136' },
     { src: './assets/solo_137.jpg', title: '장한음 #137' },
     { src: './assets/solo_138.jpg', title: '장한음 #138' },
-    { src: './assets/solo_139.jpg', title: '장한음 #139' }
+    { src: './assets/solo_139.jpg', title: '장한음 #139' },
+    { src: './assets/solo_140.jpg', title: '장한음 #140' },
+    { src: './assets/solo_141.jpg', title: '장한음 #141' },
+    { src: './assets/solo_142.jpg', title: '장한음 #142' },
+    { src: './assets/solo_143.jpg', title: '장한음 #143' },
+    { src: './assets/solo_144.jpg', title: '장한음 #144' },
+    { src: './assets/solo_145.jpg', title: '장한음 #145' }
   ];
   const frameTexLoader = new THREE.TextureLoader();
   const FRAME_LS_KEY = 'wc_room_frames_v1';
