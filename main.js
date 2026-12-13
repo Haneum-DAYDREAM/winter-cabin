@@ -2724,8 +2724,40 @@ const santaKnitTex = (() => {
 })();
 
 /* 머리 위 라벨 — 어두운 둥근 틀 + 금빛 테두리에 [NPC] 배지와 이름을 나란히 */
-function makeNpcLabel(name) {
+function makeNpcLabel(name, opt = {}) {
+  const plain = !!opt.plain;
   const fontFor = (px, w) => `${w || 600} ${px}px "Jua", "Apple SD Gothic Neo", "Apple Color Emoji", "Segoe UI Emoji", system-ui, sans-serif`;
+  if (plain) {
+    const label = `NPC ${name}`;
+    const c = document.createElement('canvas');
+    const g0 = c.getContext('2d');
+    g0.font = fontFor(34, 600);
+    const W = Math.ceil(g0.measureText(label).width + 56);
+    const H = 84;
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, W, H);
+    g.font = fontFor(34, 600);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.shadowColor = 'rgba(8, 14, 28, .35)';
+    g.shadowBlur = 4;
+    g.shadowOffsetY = 1;
+    g.fillStyle = '#eef6ff';
+    g.fillText(label, W / 2, H / 2 + 2);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+    const bh = 0.52 / NPC_SCALE;
+    const bw = (W / H) * bh;
+    sp.userData.aspect = W / H;
+    sp.userData.baseW = bw;
+    sp.userData.baseH = bh;
+    sp.scale.set(bw, bh, 1);
+    return sp;
+  }
   const c = document.createElement('canvas');
   const g0 = c.getContext('2d');
   g0.font = fontFor(30, 800);
@@ -2772,7 +2804,11 @@ function makeNpcLabel(name) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
   sp.userData.aspect = W / H;
   /* 라벨은 보통 크기로 줄이고 몸집 배율과 무관하게 일정하게 보이게 단다 */
-  sp.scale.set((W / H) * 0.58 / NPC_SCALE, 0.58 / NPC_SCALE, 1);
+  const bh = 0.58 / NPC_SCALE;
+  const bw = (W / H) * bh;
+  sp.userData.baseW = bw;
+  sp.userData.baseH = bh;
+  sp.scale.set(bw, bh, 1);
   return sp;
 }
 
@@ -7394,22 +7430,18 @@ function makeLabel(text, opt = {}) {
   g.clearRect(0, 0, c.width, c.height);
   g.font = fontFor(useFs);
   if (plain) {
-    /* 하얀 설원에서도 또렷하게: 짙은 남색(금빛은 짙은 갈색) 외곽선 + 은은한 그림자 위에 밝은 글씨 */
+    /* 검정 외곽선 없이 은은한 그림자만 남기고 깔끔한 글씨로 표시 */
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.lineJoin = 'round';
-    g.miterLimit = 2;
     const cx = c.width / 2;
     const cy = c.height / 2 + 2;
     g.save();
-    g.shadowColor = 'rgba(8, 14, 28, .45)';
-    g.shadowBlur = 8;
-    g.strokeStyle = opt.gold ? 'rgba(30, 18, 2, .9)' : 'rgba(14, 24, 44, .85)';
-    g.lineWidth = 6;
-    g.strokeText(label, cx, cy);
-    g.restore();
-    g.fillStyle = opt.gold ? '#ffe694' : '#eef6ff';
+    g.shadowColor = 'rgba(8, 14, 28, .35)';
+    g.shadowBlur = 4;
+    g.shadowOffsetY = 1;
+    g.fillStyle = opt.gold ? '#ffe694' : '#ffffff';
     g.fillText(label, cx, cy);
+    g.restore();
   } else {
     const w = Math.min(c.width - 12, g.measureText(label).width + 44);
     g.fillStyle = opt.gold ? 'rgba(46,30,4,.74)' : 'rgba(9,16,30,.62)';
@@ -7437,16 +7469,41 @@ function makeLabel(text, opt = {}) {
   return sp;
 }
 
+function refreshAllSitLabels() {
+  const isSit = state.outSofa != null;
+  setMyNickLabel();
+  others.forEach((a) => {
+    if (!a || !a.root) return;
+    if (a.label) {
+      a.root.remove(a.label);
+      try { a.label.material.map.dispose(); a.label.material.dispose(); } catch (e) {}
+    }
+    a.label = makeLabel(a.gold ? `👑 ${a.nick}` : a.nick, { maxLen: 18, gold: !!a.gold, plain: isSit });
+    a.label.position.y = 2.85;
+    a.root.add(a.label);
+  });
+  if (npc && npc.root) {
+    if (npc.label) {
+      npc.root.remove(npc.label);
+      try { npc.label.material.map.dispose(); npc.label.material.dispose(); } catch (e) {}
+    }
+    npc.label = makeNpcLabel(NPC_NAME, { plain: isSit });
+    npc.label.position.y = 3.05;
+    npc.root.add(npc.label);
+  }
+}
+
 function ensureAvatar(id, nick, style) {
   if (id === myId) return null;
   let a = others.get(id);
   const key = styleKey(style);
+  const isSit = state.outSofa != null;
   if (a) {
     a.last = performance.now();
     if (nick && nick !== a.nick) {
       a.nick = nick;
       a.root.remove(a.label);
-      a.label = makeLabel(a.gold ? `👑 ${nick}` : nick, { maxLen: 18, gold: !!a.gold });
+      a.label = makeLabel(a.gold ? `👑 ${nick}` : nick, { maxLen: 18, gold: !!a.gold, plain: isSit });
       a.label.position.y = 2.85;
       a.root.add(a.label);
     }
@@ -7460,7 +7517,7 @@ function ensureAvatar(id, nick, style) {
       a.deer = nd;
       a.styleKey = key;
       a.style = style;
-      a.label = makeLabel(a.gold ? `👑 ${a.nick}` : a.nick, { maxLen: 18, gold: !!a.gold });
+      a.label = makeLabel(a.gold ? `👑 ${a.nick}` : a.nick, { maxLen: 18, gold: !!a.gold, plain: isSit });
       a.label.position.y = 2.85;
       a.root.add(a.label);
     }
@@ -7475,7 +7532,7 @@ function ensureAvatar(id, nick, style) {
   );
   root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   scene.add(root);
-  const label = makeLabel(nick);
+  const label = makeLabel(nick, { plain: isSit });
   label.position.y = 2.85;
   root.add(label);
   a = {
@@ -8782,7 +8839,7 @@ function sitOnSofa(i) {
   snapCamera();
   playSitSfx(false);
   toast('🛋️ 전광판 앞 소파에 포근하게 앉았어요 📺 두 손가락으로 줌');
-  setMyNickLabel();
+  refreshAllSitLabels();
   updateContextUI();
   broadcastPos();          // 다른 밤비 화면에도 곧바로 앉은 자세
 }
@@ -8801,7 +8858,7 @@ function standFromSofa() {
   }
   playSitSfx(true);
   toast('일어났어요!');
-  setMyNickLabel();
+  refreshAllSitLabels();
   updateContextUI();
   broadcastPos();
 }
@@ -10337,17 +10394,21 @@ if (dk.active) {
     paintGoldSnowBtn();      // 황금 버프가 끝나면 하늘색으로 돌아온다
   }
 
-  if (myLabel && myLabel.visible && myLabel.userData.baseH) {
+  if (!window._myLabelWPos) window._myLabelWPos = new THREE.Vector3();
+  const scaleSitLabel = (sp) => {
+    if (!sp || !sp.visible || !sp.userData.baseH) return;
     if (state.outSofa != null) {
-      if (!window._myLabelWPos) window._myLabelWPos = new THREE.Vector3();
-      myLabel.getWorldPosition(window._myLabelWPos);
+      sp.getWorldPosition(window._myLabelWPos);
       const ld = camera.position.distanceTo(window._myLabelWPos);
       const k = Math.max(0.22, Math.min(1.5, ld / 9.0));
-      myLabel.scale.set(myLabel.userData.baseW * k, myLabel.userData.baseH * k, 1);
+      sp.scale.set(sp.userData.baseW * k, sp.userData.baseH * k, 1);
     } else {
-      myLabel.scale.set(myLabel.userData.baseW, myLabel.userData.baseH, 1);
+      sp.scale.set(sp.userData.baseW, sp.userData.baseH, 1);
     }
-  }
+  };
+  scaleSitLabel(myLabel);
+  others.forEach((a) => { if (a && a.label) scaleSitLabel(a.label); });
+  if (npc && npc.label) scaleSitLabel(npc.label);
 
   if (world.tiktokBoard && world.tiktokBoard.group) {
     const tb = world.tiktokBoard;
