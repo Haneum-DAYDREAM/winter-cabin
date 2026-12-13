@@ -916,7 +916,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'a' || k === 'arrowleft') keys.left = true;
   else if (k === 'd' || k === 'arrowright') keys.right = true;
   else if (k === ' ' || k === 'spacebar' || k === 'j' || k === 'shift') { doJump(); if (k === ' ' || k === 'spacebar') e.preventDefault(); }
-  else if (k === 'f') { throwSnowball(); }
+  else if (k === 'g') { throwSnowball(); }
   else if (k === 'e') { contextAction(); }
 });
 window.addEventListener('keyup', (e) => {
