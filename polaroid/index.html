@@ -344,6 +344,18 @@
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
+    function makeId(prefix) {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+    function parsePhoto(s) {
+      if (s && s.startsWith('{')) {
+        try { const o = JSON.parse(s); return { img: o.img || '', cap: o.cap || '' }; } catch {}
+      }
+      return { img: s || '', cap: '' };
+    }
+    function packPhoto(img, cap) {
+      return cap ? JSON.stringify({ img, cap }) : img;
+    }
 
     function compressImage(file, maxSide = 1400, quality = 0.88) {
       return new Promise((resolve, reject) => {
@@ -381,12 +393,13 @@
           const card = document.createElement('div');
           card.className = 'photo-card';
           const dt = (r.created_at || '').slice(0, 16).replace('T', ' ');
+          const ph = parsePhoto(r.species);
           card.innerHTML = `
-            <img src="${r.species}" alt="polaroid" />
+            <img src="${ph.img}" alt="polaroid" />
             <div style="font-size:11px;color:#767e92;margin:6px 0;line-height:1.4;">
-              <b>📁 ${esc(r.nickname || '밤비즈')}</b> · ${dt}<br/>${esc(r.scarf || '')}
+              <b>📁 ${esc(r.nickname || '밤비즈')}</b> · ${dt}<br/>${esc(ph.cap)}
             </div>
-            <a class="mini-btn mini-dl" style="display:block;" href="${r.species}" download="polaroid_${idx + 1}_${(r.nickname || 'bambiz').replace(/[^a-zA-Z0-9가-힣_-]/g, '')}.jpg">저장하기</a>
+            <a class="mini-btn mini-dl" style="display:block;" href="${ph.img}" download="polaroid_${idx + 1}_${(r.nickname || 'bambiz').replace(/[^a-zA-Z0-9가-힣_-]/g, '')}.jpg">저장하기</a>
           `;
           grid.appendChild(card);
         });
@@ -457,8 +470,10 @@
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
               body: JSON.stringify({
+                id: makeId('pf'),
                 kind: 'polaroid_folder',
                 x: 0, z: 0, rot: 0,
+                scarf: 0,
                 nickname: name,
                 owner_id: pwHash,
               }),
@@ -537,12 +552,13 @@
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
               body: JSON.stringify({
+                id: makeId('pu'),
                 kind: 'polaroid_upload',
                 x: w, z: h,
                 rot: Math.round(dataUrl.length / 1024),
                 nickname: activeFolder.name,
-                scarf: cap,
-                species: dataUrl,
+                scarf: 0,
+                species: packPhoto(dataUrl, cap),
                 owner_id: activeFolder.pwHash,
               }),
             });
@@ -575,9 +591,10 @@
         rows.forEach((r) => {
           const card = document.createElement('div');
           card.className = 'photo-card';
+          const ph = parsePhoto(r.species);
           card.innerHTML = `
-            <img src="${r.species}" alt="my polaroid" />
-            <input class="photo-cap" type="text" maxlength="80" value="${esc(r.scarf || '')}" placeholder="메모 입력" />
+            <img src="${ph.img}" alt="my polaroid" />
+            <input class="photo-cap" type="text" maxlength="80" value="${esc(ph.cap)}" placeholder="메모 입력" />
             <div class="photo-actions">
               <button class="mini-btn mini-save" type="button">메모 저장</button>
               <button class="mini-btn mini-del" type="button">삭제</button>
@@ -588,7 +605,7 @@
             await sbFetch(`winter_snow_creations?id=eq.${r.id}&owner_id=eq.${activeFolder.pwHash}`, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-              body: JSON.stringify({ scarf: capInput.value.trim() }),
+              body: JSON.stringify({ species: packPhoto(ph.img, capInput.value.trim()) }),
             });
             folderStatus.className = 'status ok';
             folderStatus.textContent = '메모를 수정했어요!';
