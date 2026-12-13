@@ -8383,8 +8383,23 @@ function buildTvSheet() {
     };
     const renderTkList = (keepScroll = false) => {
       tkListEl.innerHTML = '';
-      TV_CHANNELS.forEach((ch, i) => {
-        if (tvChannelCat(ch) !== tvTab) return;
+      const items = TV_CHANNELS.map((ch, i) => ({ ch, i })).filter((x) => tvChannelCat(x.ch) === tvTab);
+      if (tvTab === 'vlog') {
+        const units = [];
+        const byBundle = new Map();
+        for (const item of items) {
+          if (item.ch.bundle) {
+            let arr = byBundle.get(item.ch.bundle);
+            if (!arr) { arr = []; byBundle.set(item.ch.bundle, arr); units.push(arr); }
+            arr.push(item);
+          } else {
+            units.push([item]);
+          }
+        }
+        items.length = 0;
+        for (const u of units.reverse()) items.push(...u);
+      }
+      items.forEach(({ ch, i }) => {
         const row = document.createElement('button');
         row.type = 'button';
         row.className = 'tk-row';
