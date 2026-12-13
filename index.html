@@ -1068,6 +1068,14 @@ body.is-admin #admin-fab { display:flex; }
   font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.5);
   -webkit-tap-highlight-color:transparent; }
 #concert-song-btn.show { display:block; }
+
+/* ---------- 🍿 팝콘 먹기 버튼 ---------- */
+#popcorn-btn { position:fixed; top:calc(var(--safe-t) + 138px); left:12px; z-index:96; display:none;
+  padding:8px 13px; border-radius:999px; border:1.5px solid rgba(255,236,180,.9);
+  background:linear-gradient(135deg, rgba(96,26,32,.95), rgba(128,44,36,.95)); color:#ffe9c0;
+  font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.5);
+  -webkit-tap-highlight-color:transparent; }
+#popcorn-btn.show { display:block; }
 /* ---------- 🎤 떼창 연습 곡 고르기 ---------- */
 #concert-sheet { position:fixed; inset:0; z-index:130; display:none; align-items:flex-end; justify-content:center;
   background:rgba(6,8,18,.55); backdrop-filter:blur(3px); }
@@ -1413,7 +1421,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261214bday3" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261214mask2" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1545,6 +1553,14 @@ body.is-admin #admin-fab { display:flex; }
       <button type="button" id="ap-con-public" class="ap-btn">전체 공개 OFF</button>
     </div>
   </div>
+  <div class="ap-row">
+    <div class="ap-title">🍿 팝콘 아이템</div>
+    <div class="ap-sub" id="ap-pop-sub">손에 드는 팝콘 컵 · 다른 밤비즈에게도 보임</div>
+    <div class="ap-btns">
+      <button type="button" id="ap-pop-preview" class="ap-btn ghost">👁 미리보기 OFF</button>
+      <button type="button" id="ap-pop-public" class="ap-btn">전체 공개 OFF</button>
+    </div>
+  </div>
   <div class="ap-foot">
     <button type="button" id="ap-concert-go" class="ap-btn">🎤 콘서트장 가보기</button>
     <a class="ap-btn ghost" href="./?admin=1" target="_blank" rel="noopener">↗ 오픈 링크 확인</a>
@@ -1554,6 +1570,7 @@ body.is-admin #admin-fab { display:flex; }
 
 <button type="button" id="concert-btn">🎤 콘서트장</button>
 <button type="button" id="concert-song-btn">🎵 떼창 곡 고르기</button>
+<button type="button" id="popcorn-btn">🍿 팝콘 먹기</button>
 
 <div id="concert-sheet" role="dialog" aria-label="떼창 연습 곡 고르기">
   <div class="cs-card">

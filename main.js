@@ -47,13 +47,26 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214bday3';
+} from './world.js?v=20261214mask2';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty,
-} from './characters.js?v=20261214bday3';
+} from './characters.js?v=20261214mask2';
+
+/* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
+   윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
+   광장 전광판(TV_CHANNELS)과는 따로 가는 콘서트장 전용 화면이다.
+   2026-12-14 — 응원법 영상 2편(메들리 2조각 + 친구에게 떨릴 수는 없는 거잖아)을
+   winter-tv-media 저장소에 올려 무대 뒤 LED 에서 순서대로 무음 반복 재생한다.
+   (무대 위 떼창 노래 소리와 섞이지 않도록 muted 고정 — 소리는 콘서트장 노래가 맡는다) */
+const CONCERT_SCREEN_SRC = '';                  // 한 편만 틀 때 쓰는 칸 (전체 URL 또는 TV_MEDIA 기준 파일명)
+const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로 (없으면 위 한 편 / 기본 그래픽)
+  'fanchant_medley_1.mp4',
+  'fanchant_medley_2.mp4',
+  'fanchant_friend.mp4',
+];
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -7188,6 +7201,17 @@ function handleRt(msg) {
         }
       }
       playChatSfx(false);
+    } else if (ev === 'popcorn') {
+      /* 다른 밤비가 팝콘 냠냠 */
+      const av = others.get(p.id);
+      if (av) {
+        av.last = performance.now();
+        av.nibbleT = 0.9;
+        try {
+          const hp = av.deer.hand ? av.deer.hand.getWorldPosition(new THREE.Vector3()) : av.root.position.clone().add(new THREE.Vector3(0, 1, 0));
+          for (let i = 0; i < 4; i++) addSnow(1, hp.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.1 + Math.random() * 0.2, (Math.random() - 0.5) * 0.3)));
+        } catch (e) {}
+      }
     } else if (ev === 'wave') {
       /* 다른 밤비가 인사 — 그 아바타도 팔을 흔들고 머리 위에 같은 말풍선 */
       const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
@@ -7373,6 +7397,7 @@ function broadcastPos() {
     sit: isSittingOutside(),
     roastT: roast.active ? Math.min(1, roast.t / roast.limit) : 0,
     gold: isGoldBuff() || undefined,   // 황금 버프 — 다른 화면 이름표에 👑
+    pop: POP.applied || undefined,     // 🍿 팝콘을 들고 있음 — 다른 화면에도 같이 보임
   });
 }
 
@@ -7634,6 +7659,9 @@ function handlePos(p) {
   }
   if (p.dancing && a.danceT == null) a.danceT = 0;
   applyAvatarCrown(a, !!p.gold);
+  /* 🍿 팝콘 — 상대 화면에서도 손에 들려 보이게 */
+  a.pop = !!p.pop;
+  try { if (a.deer) setPetPopcorn(a.deer, a.pop); } catch (e) {}
 }
 
 /* 다른 밤비의 👑 표식 — 황금 버프가 켜지거나 꺼질 때 이름표를 다시 그린다 */
@@ -9600,11 +9628,25 @@ function updatePlayer(dt, t) {
         }
       }
     } else {
+      /* 12/14 — 콘서트장(58,30)은 광장 반경(63) 밖에 있어서 걸어서는 갈 수 없었다(걸어가면
+         경계로 되밀림). 콘서트장이 열려 있으면 그 자리 둘레도 걸을 수 있게 두 원의 합집합으로
+         판정한다 — 광장 원(0,-4)·r63 + 콘서트장 원·r27. 두 원은 서로 겹쳐서 길이 끊기지 않는다. */
       const rad = Math.hypot(player.pos.x, player.pos.z + 4);
-      if (rad > 63) {
-        const k = 63 / rad;
-        player.pos.x *= k;
-        player.pos.z = (player.pos.z + 4) * k - 4;
+      const hc = world.concertHallPos;
+      const HALL_WALK_R = 27;
+      const hd = hc ? Math.hypot(player.pos.x - hc.x, player.pos.z - hc.z) : Infinity;
+      const inHallRing = !!(world.concertOn && hc && hd <= HALL_WALK_R);
+      if (rad > 63 && !inHallRing) {
+        if (inHallRing === false && world.concertOn && hc && (hd - HALL_WALK_R) < (rad - 63)) {
+          /* 광장보다 콘서트장 원이 가깝다 — 콘서트장 원 안으로 되돌린다 */
+          const k = HALL_WALK_R / Math.max(1e-4, hd);
+          player.pos.x = hc.x + (player.pos.x - hc.x) * k;
+          player.pos.z = hc.z + (player.pos.z - hc.z) * k;
+        } else {
+          const k = 63 / rad;
+          player.pos.x *= k;
+          player.pos.z = (player.pos.z + 4) * k - 4;
+        }
       }
       resolveWorldCollision(player.pos, 0.48, player.jumpY || 0);
     }
@@ -9666,7 +9708,14 @@ function updatePlayer(dt, t) {
     deer.root.rotation.x = 0;
   } else {
     const onStage = state.inCabin && world.danceStagePos && dist2(player.pos, world.danceStagePos) < 4.5;
-    player.baseY = state.inCabin ? (world.roomOriginY + (onStage ? 0.26 : 0.04)) : (snowAngel.active ? groundHeight(player.pos.x, player.pos.z) + 0.44 : groundHeight(player.pos.x, player.pos.z));
+    /* 12/14 — 콘서트장 마당 원판(0.48m) 위로 걸어 올라간다. 원판 끝에서 부드럽게 오르내림 */
+    let deckLift = 0;
+    if (!state.inCabin && world.concertOn && world.concertHallPos && world.concertDeckR) {
+      const dh = dist2(player.pos, world.concertHallPos);
+      deckLift = (world.concertDeckH || 0) * clamp((world.concertDeckR + 0.45 - dh) / 0.9, 0, 1);
+    }
+    const gY = groundHeight(player.pos.x, player.pos.z) + deckLift;
+    player.baseY = state.inCabin ? (world.roomOriginY + (onStage ? 0.26 : 0.04)) : (snowAngel.active ? gY + 0.44 : gY);
     if (snowAngel.active) {
       deer.root.rotation.order = 'YXZ';
       deer.root.rotation.y = snowAngel.yaw;
@@ -9768,12 +9817,13 @@ function updatePlayer(dt, t) {
     roasting: roast.active, throwing: state.throwT,
     roastT: roast.active ? roast.t / roast.limit : 0,
     golden: roast.active && roast.ready,
-    eating: eat.active ? eat.t / eat.dur : 0,
+    eating: eat.active ? eat.t / eat.dur : (POP.nibbleT > 0 ? Math.min(1, POP.nibbleT / 0.9) : 0),
     waving: waveAmountOf(wave.t),
     dancing: danceAmount(),
     hit: state.hitT > 0 ? state.hitT / HIT_DUR : 0,
     jumping: (player.jumpY || 0) > 0.04,
   });
+  if (POP.nibbleT > 0) POP.nibbleT = Math.max(0, POP.nibbleT - dt);
 
   if (player.moving && Math.random() < dt * 5) {
     const p = player.pos.clone();
@@ -9994,10 +10044,12 @@ function updateOthers(dt, t) {
       moving: a.moving && !otherSitting, speed: otherSitting ? 0 : a.speed,
       riding: a.act === 'ride', roasting: otherRoasting, roastT: a.roastT || 0,
       sitting: otherSitting,
+      eating: a.nibbleT > 0 ? Math.min(1, a.nibbleT / 0.9) : 0,
       waving: waveAmountOf(a.waveT),
       dancing: a.danceT != null ? Math.min(1, a.danceT / DANCE_DUR) : 0,
       hit: a.hitT > 0 ? a.hitT / HIT_DUR : 0,
     });
+    if (a.nibbleT > 0) a.nibbleT = Math.max(0, a.nibbleT - dt);
   });
 }
 
@@ -11327,7 +11379,7 @@ try {
    · 미리보기 = 내 화면에만 / 전체 공개 = Supabase config 행으로 모든 밤비즈에게
    ================================================================================ */
 const BDAY = { on: false, preview: false, applied: false, anonNick: null, nickSaved: null };
-const CONC = { on: false, preview: false, applied: false, inHall: false, audio: null, idx: 0, playing: false, perf: null, label: null, aud: [], noteAcc: 0, resumeBgm: false, built: false };
+const CONC = { on: false, preview: false, applied: false, inHall: false, audio: null, idx: 0, playing: false, perf: null, label: null, aud: [], band: [], bandBuilt: false, noteAcc: 0, resumeBgm: false, built: false };
 const CONC_TRACKS = REELS_BGM_TRACKS;      // 광장 BGM 과 같은 '진짜 한음이 노래' 30곡
 
 function BDAY_NICK() {
@@ -11336,7 +11388,7 @@ function BDAY_NICK() {
 }
 
 /* ---------------------------------------------------------- Supabase config (스위치 저장) */
-const CFG_KEY = { bday: 'birthday_2026', conc: 'concert_2026' };
+const CFG_KEY = { bday: 'birthday_2026', conc: 'concert_2026', pop: 'popcorn_2026' };
 const SB_HDR = () => ({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY });
 
 async function cfgLoad() {
@@ -11347,7 +11399,7 @@ async function cfgLoad() {
     const row = (rows || []).find((r) => r.nickname === key);
     return !!(row && String(row.species).trim() === 'on');
   };
-  return { bday: pick(CFG_KEY.bday), conc: pick(CFG_KEY.conc) };
+  return { bday: pick(CFG_KEY.bday), conc: pick(CFG_KEY.conc), pop: pick(CFG_KEY.pop) };
 }
 async function cfgSave(key, on) {
   /* 이 테이블은 UPDATE 권한이 없어서(PATCH 401) 지웠다가 새로 넣는다 — winter-daydream 기록의 기존 방식 */
@@ -11396,18 +11448,246 @@ function applyAnon(on) {
   if (typeof paintWho === 'function' && whoSheet && whoSheet.classList.contains('open')) paintWho();
 }
 
+/* ---------------------------------------------------------- 🍿 팝콘 아이템 (2026-12-14 윤승 님 "팝콘아이템도 있음 좋겟어" · 1순위)
+   손에 드는 빨강·하양 줄무뉘 컵 + 노랑/하양 팝콘 알값이. 관리자 모드에서 바로 켜 보고
+   🌍 전체 공개로 오픈 링큰에도 내려간다(기본 OFF). 다른 밤비즈에게도 같이 보인다(pos 동기화). */
+const POP = { on: false, preview: false, applied: false, nibbleT: 0 };
+const popcornTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#fbf6ea' : '#d93a45'; g.fillRect(i * 8, 0, 8, 64); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const matPopStripe = new THREE.MeshStandardMaterial({ map: popcornTex, roughness: 0.62 });
+const matPopKernel = new THREE.MeshStandardMaterial({ color: 0xfff0c2, roughness: 0.55, emissive: 0x6a5218, emissiveIntensity: 0.18 });
+const matPopKernel2 = new THREE.MeshStandardMaterial({ color: 0xffd75e, roughness: 0.5, emissive: 0x7a5a10, emissiveIntensity: 0.22 });
+
+/* 손에 드는 팝콘 컵 한 벌 */
+function makePopcornBucket() {
+  const g = new THREE.Group();
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.072, 0.24, 18, 1, true), matPopStripe);
+  cup.position.y = 0.12;
+  cup.material.side = THREE.DoubleSide;
+  g.add(cup);
+  const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.012, 18), matPopStripe);
+  bottom.position.y = 0.006;
+  g.add(bottom);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.008, 6, 20), matPopKernel2);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.24;
+  g.add(rim);
+  /* 팝콘 알값이 — 컵 위에 옹기종기 */
+  const R = mulberry32(777);
+  for (let i = 0; i < 11; i++) {
+    const a = R() * Math.PI * 2;
+    const rr = Math.pow(R(), 0.6) * 0.095;
+    const k = new THREE.Mesh(new THREE.SphereGeometry(0.026 + R() * 0.016, 8, 6), i % 3 ? matPopKernel : matPopKernel2);
+    k.position.set(Math.cos(a) * rr, 0.245 + R() * 0.045, Math.sin(a) * rr);
+    k.scale.set(1, 0.85 + R() * 0.4, 1);
+    g.add(k);
+  }
+  g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+  return g;
+}
+
+/* 반려동물(밤비) 손에 팝콘을 쥐여 준다 — 이미 있으면 보이기만 */
+function setPetPopcorn(pet, on) {
+  if (!pet || !pet.hand) return;
+  if (!pet.popcorn) {
+    const b = makePopcornBucket();
+    b.position.set(0.0, 0.06, 0.05);
+    b.rotation.x = -0.18;
+    pet.hand.add(b);
+    pet.popcorn = b;
+  }
+  pet.popcorn.visible = !!on;
+}
+
+/* 내 화면의 팝콘 상태를 맞춘다 */
+function applyPopcorn(on) {
+  const v = !!on;
+  setPetPopcorn(deer, v);
+  const btn = $('popcorn-btn');
+  if (btn) btn.classList.toggle('show', v && !state.intro);
+  const row = $('popcorn-nibble');
+  if (row) row.classList.toggle('show', v && !state.intro);
+}
+
+/* 냠냠 — 팔을 살짝 들어 입으로, 알값이 톡톡 */
+function popcornNibble() {
+  if (!POP.applied) return;
+  POP.nibbleT = 0.9;
+  broadcast('popcorn', { nibble: 1 });
+  try {
+    const p = deer.hand ? deer.hand.getWorldPosition(new THREE.Vector3()) : player.pos.clone().add(new THREE.Vector3(0, 1, 0));
+    for (let i = 0; i < 5; i++) addSnow(1, p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.1 + Math.random() * 0.2, (Math.random() - 0.5) * 0.3)));
+  } catch (e) {}
+}
+
 /* ---------------------------------------------------------- 콘서트장 — 무대 위 장한음 · 관객 밤비즈 */
+/* ---------------------------------------------------------- 콘서트장 밴드 세션 (2026-12-14)
+   윤승 님 — "무대는 조금 키우고 대신 덜 비어보이게 밴드세션" · "한음이 뒤쪽(무대 안쪽)에".
+   무대 위 로컬 좌표(world.concertStageLocal)에 드럼·건반·기타·베이스와 귀여운 세션 밤비를 깔아
+   한음이 혼자 서 있어도 무대가 비어 보이지 않게 한다. 모두 world.concertHall 그룹의 자식이라
+   콘서트장 회전·숨김을 함께 따라간다. */
+function buildConcertBand() {
+  if (CONC.bandBuilt) return;
+  const hall = world.concertHall;
+  const ST = world.concertStageLocal;
+  if (!hall || !ST) return;
+  CONC.bandBuilt = true;
+  const SY = ST.y, Z0 = ST.z;
+  CONC.band = [];
+
+  const matMetal = new THREE.MeshStandardMaterial({ color: 0xc9cedb, metalness: 0.85, roughness: 0.28 });
+  const matSkin = new THREE.MeshStandardMaterial({ color: 0xf7f1e6, roughness: 0.6 });
+  const matGold = new THREE.MeshStandardMaterial({ color: 0xf1cf87, metalness: 0.9, roughness: 0.26, emissive: 0x7a5410, emissiveIntensity: 0.3 });
+  const matDrum = new THREE.MeshStandardMaterial({ color: 0x8e2338, roughness: 0.8 });
+  const matKey = new THREE.MeshStandardMaterial({ color: 0xf4f6fb, roughness: 0.45 });
+  const matBlack = new THREE.MeshStandardMaterial({ color: 0x14161f, roughness: 0.5 });
+  const matAmp = new THREE.MeshStandardMaterial({ color: 0x1b1f2a, roughness: 0.7 });
+
+  const cyl = (r1, r2, h, mat, seg = 18) => new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), mat);
+  const bxs = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const put = (o, x, z, ry = 0) => { o.position.set(x, SY, z); o.rotation.y = ry; hall.add(o); return o; };
+
+  /* ---------------- 드럼 세트 (무대 안쪽 가운데) ---------------- */
+  const DX = 0.2, DZ = Z0 - 3.1;
+  {
+    const g = new THREE.Group();
+    const bd = cyl(0.76, 0.76, 0.6, matDrum, 26);
+    bd.rotation.x = Math.PI / 2; bd.position.set(0, 0.76, 0); g.add(bd);
+    const bdHead = new THREE.Mesh(new THREE.CircleGeometry(0.7, 26), matSkin);
+    bdHead.position.set(0, 0.76, 0.31); g.add(bdHead);
+    const bdRim = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.05, 8, 30), matMetal);
+    bdRim.position.set(0, 0.76, 0.31); g.add(bdRim);
+    const bdBadge = new THREE.Mesh(new THREE.CircleGeometry(0.19, 20), matGold);
+    bdBadge.position.set(0, 0.76, 0.325); g.add(bdBadge);
+    const snare = cyl(0.29, 0.29, 0.19, matSkin, 20); snare.position.set(-0.66, 0.62, 0.4); g.add(snare);
+    const tom1 = cyl(0.26, 0.28, 0.32, matDrum, 20); tom1.position.set(-0.22, 1.06, -0.12); g.add(tom1);
+    const tom2 = cyl(0.3, 0.32, 0.34, matDrum, 20); tom2.position.set(0.3, 1.1, -0.1); g.add(tom2);
+    const floorTom = cyl(0.34, 0.36, 0.42, matDrum, 20); floorTom.position.set(0.78, 0.48, 0.06); g.add(floorTom);
+    const cymbal = (x, z, h, r) => {
+      const st2 = cyl(0.022, 0.026, h, matMetal, 8); st2.position.set(x, h / 2, z); g.add(st2);
+      const c2 = cyl(r, r, 0.035, matGold, 26); c2.position.set(x, h, z); c2.rotation.z = 0.13; g.add(c2);
+    };
+    cymbal(-0.98, 0.12, 1.0, 0.3);
+    cymbal(0.98, 0.02, 1.12, 0.34);
+    cymbal(-0.72, -0.4, 0.94, 0.22);
+    const stool = cyl(0.16, 0.18, 0.06, matBlack, 14); stool.position.set(0, 0.5, -0.95); g.add(stool);
+    const stoolLeg = cyl(0.04, 0.045, 0.5, matMetal, 8); stoolLeg.position.set(0, 0.25, -0.95); g.add(stoolLeg);
+    put(g, DX, DZ);
+  }
+
+  /* ---------------- 건반 (무대 안쪽 왼쪽) ---------------- */
+  const KX = -6.0, KZ = Z0 - 2.3;
+  {
+    const g = new THREE.Group();
+    for (const s of [-1, 1]) {
+      const leg = bxs(0.05, 0.86, 0.05, matMetal);
+      leg.position.set(s * 0.42, 0.43, 0.02); leg.rotation.z = s * 0.34; g.add(leg);
+      const leg2 = leg.clone(); leg2.rotation.z = -s * 0.34; leg2.position.z = 0.26; g.add(leg2);
+    }
+    const body = bxs(1.5, 0.1, 0.42, matKey); body.position.set(0, 0.88, 0); g.add(body);
+    for (let i = 0; i < 15; i++) {
+      if ([2, 6, 9, 13].includes(i % 7)) continue;
+      const kb = bxs(0.055, 0.028, 0.19, matBlack);
+      kb.position.set(-0.64 + i * 0.0915, 0.945, -0.09); g.add(kb);
+    }
+    const lip = bxs(1.52, 0.028, 0.05, matGold); lip.position.set(0, 0.9, 0.215); g.add(lip);
+    const panel = bxs(0.3, 0.12, 0.12, matBlack); panel.position.set(-0.62, 0.96, -0.06); g.add(panel);
+    put(g, KX, KZ, 0.18);
+  }
+
+  /* ---------------- 기타 · 베이스 (세션 밤비가 들고 선다) ---------------- */
+  const guitar = (color, len, scale = 1) => {
+    const g = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.25 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 14), bodyMat);
+    body.scale.set(1.0, 0.26, 1.25); g.add(body);
+    const neck = bxs(0.075, 0.05, len, matBlack); neck.position.set(0, 0.02, 0.12 + len / 2); g.add(neck);
+    const fret = bxs(0.09, 0.012, len * 0.92, matMetal); fret.position.set(0, 0.05, 0.12 + len / 2); g.add(fret);
+    const head = bxs(0.13, 0.04, 0.2, bodyMat); head.position.set(0, 0.03, 0.12 + len + 0.08); g.add(head);
+    g.scale.setScalar(scale);
+    return g;
+  };
+
+  /* ---------------- 앰프 두 대 (무대 뒤쪽 양옆) ---------------- */
+  const amp = (x, z, ry) => {
+    const g = new THREE.Group();
+    const cab = bxs(0.8, 0.9, 0.5, matAmp); cab.position.set(0, 0.45, 0); g.add(cab);
+    const face = bxs(0.7, 0.6, 0.03, matBlack); face.position.set(0, 0.5, 0.26); g.add(face);
+    const trim = bxs(0.82, 0.04, 0.52, matGold); trim.position.set(0, 0.92, 0); g.add(trim);
+    put(g, x, z, ry);
+  };
+  amp(-7.3, Z0 - 3.4, 0.35);
+  amp(7.3, Z0 - 3.2, -0.35);
+
+  /* ---------------- 세션 밤비 4명 ---------------- */
+  const mkMember = (lx, lz, ry, presetIdx, kind) => {
+    const base = PRESETS[presetIdx % PRESETS.length] || PRESETS[0];
+    const pet = buildPet(normalizeStyle(base));
+    const r = pet.root;
+    r.scale.setScalar(0.8);
+    r.userData.baseScale = 0.8;
+    r.position.set(lx, SY + 0.01, lz);
+    r.rotation.y = ry;
+    r.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+    hall.add(r);
+    /* 악기 연주 자세 — 양팔을 앞으로 내린다 */
+    if (pet.arms) {
+      const aL = pet.arms.L, aR = pet.arms.R;
+      if (aL) { aL.rotation.x = kind === 'drum' ? -0.85 : -1.05; aL.rotation.z = 0.5; }
+      if (aR) { aR.rotation.x = kind === 'drum' ? -0.85 : -1.05; aR.rotation.z = -0.5; }
+    }
+    /* 기타·베이스는 몸 앞에 비스듬히 */
+    if (kind === 'guitar' || kind === 'bass') {
+      const gtr = guitar(kind === 'bass' ? 0x2b3350 : 0xd8515f, kind === 'bass' ? 0.86 : 0.62, kind === 'bass' ? 1.05 : 0.95);
+      gtr.position.set(0.02, 0.52, 0.34);
+      gtr.rotation.set(-0.42, 0.22, 0.62);
+      r.add(gtr);
+    }
+    CONC.band.push({ pet, ph: CONC.band.length * 1.7, kind });
+    return pet;
+  };
+  /* 한음이 바로 뒤 — 드럼(가운데) · 건반(왼쪽) · 기타(왼앞) · 베이스(오른쪽) */
+  mkMember(DX + 0.05, DZ - 1.15, 0, 7, 'drum');
+  mkMember(KX, KZ - 1.0, 0.18, 3, 'key');
+  mkMember(-3.7, Z0 - 0.5, 0.12, 5, 'guitar');
+  mkMember(4.0, Z0 - 0.9, -0.14, 9, 'bass');
+}
+
 function buildConcertPerformers() {
   if (CONC.built) return;
   CONC.built = true;
+  /* 무대 뒤 LED — 응원법 영상 목록을 먼저 시도하고, 없으면 한 편 지정, 둘 다 없으면 기본 무대 그래픽 */
+  if (world.setConcertScreenPlaylist && CONCERT_SCREEN_PLAYLIST.length) {
+    const list = CONCERT_SCREEN_PLAYLIST.map((f) => /^https?:/i.test(f) ? f : TV_MEDIA + f);
+    try { world.setConcertScreenPlaylist(list, { loop: false, muted: true }); } catch (e) {}
+  } else if (CONCERT_SCREEN_SRC && world.setConcertScreenSource) {
+    const src = /^https?:/i.test(CONCERT_SCREEN_SRC) ? CONCERT_SCREEN_SRC : TV_MEDIA + CONCERT_SCREEN_SRC;
+    try { world.setConcertScreenSource(src, { loop: true, muted: true }); } catch (e) {}
+  }
   const stage = world.concertStagePos || new THREE.Vector3(58, 0, 22.5);
-  /* 무대 위 장한음 */
+  /* 콘서트장을 돌린 만큼(HALL.yaw) 무대 위 장한음·객석 좌표도 같이 돌린다 */
+  const HC = world.concertHallPos || new THREE.Vector3(58, 0, 30);
+  const HY = world.concertYaw || 0;
+  const hC = Math.cos(HY), hS = Math.sin(HY);
+  const hallPt = (lx, lz) => ({ x: HC.x + lx * hC + lz * hS, z: HC.z - lx * hS + lz * hC });
+  const stLocalZ = (stage.x - HC.x) * hS + (stage.z - HC.z) * hC;   // 무대의 로컬 z (보통 -7.5)
+  CONC.hallYaw = HY;
+  CONC.deckH = world.concertDeckH || 0;
+  /* 무대 위 장한음 — 2026-12-14 윤승 님 "한음이 크기는 평소처럼 줄여줘" → 광장 NPC 와 같은 크기 */
   const perf = buildPet(NPC_STYLE);
   const root = perf.root;
-  root.position.set(stage.x, stage.y + 0.02, stage.z + 3.4);
-  root.rotation.y = 0;                     // 관객(+z) 쪽을 바라본다
-  root.scale.setScalar(NPC_SCALE * 1.75);
-  root.userData.baseScale = NPC_SCALE * 1.75;
+  const perfPt = hallPt(0, stLocalZ + 4.0);
+  root.position.set(perfPt.x, stage.y + 0.02, perfPt.z);
+  root.rotation.y = HY;                    // 관객(로컬 +z) 쪽을 바라본다
+  root.scale.setScalar(NPC_SCALE);
+  root.userData.baseScale = NPC_SCALE;
   root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   scene.add(root);
   /* 손에 쥔 마이크 */
@@ -11423,25 +11703,28 @@ function buildConcertPerformers() {
     perf.hand.add(mic);
   }
   const label = makeNpcLabel(NPC_NAME);
-  label.position.y = 4.9;
+  label.position.y = 3.05;
   root.add(label);
   CONC.perf = perf;
   CONC.label = label;
 
-  /* 객석의 밤비즈들 — 무대를 바라보고 리듬 탄다 */
+  /* 밴드 세션 — 한음이 뒤쪽(무대 안쪽)에 드럼·건반·기타·베이스 */
+  buildConcertBand();
+
+  /* 객석의 밤비즈들 — 무대를 바라보고 리듬 탄다 (무대를 키워서 한 줄씩 밖으로) */
   const aud = [];
   const rows = [
-    { r: 10.4, n: 4, off: 0.0 },
-    { r: 12.9, n: 4, off: 0.16 },
-    { r: 15.2, n: 3, off: 0.3 },
+    { r: 11.6, n: 4, off: 0.0 },
+    { r: 14.0, n: 4, off: 0.16 },
+    { r: 16.3, n: 3, off: 0.3 },
   ];
   let k = 0;
   for (const row of rows) {
     for (let i = 0; i < row.n; i++) {
       const a = (row.n === 1 ? 0 : (i / (row.n - 1) - 0.5) * 1.02) + row.off * 0.1;
-      const x = stage.x + Math.sin(a) * row.r;
-      const z = stage.z + Math.cos(a) * row.r + 1.2;
-      const gy = groundHeight(x, z);
+      const pt = hallPt(Math.sin(a) * row.r, stLocalZ + Math.cos(a) * row.r + 1.2);
+      const x = pt.x, z = pt.z;
+      const gy = groundHeight(x, z) + CONC.deckH;
       const pet = buildPet(randomStyle());
       pet.root.position.set(x, gy + 0.62, z);
       pet.root.rotation.y = Math.atan2(stage.x - x, (stage.z + 3.4) - z);
@@ -11550,9 +11833,12 @@ function enterConcertHall() {
   const p = world.concertEntryPos;
   player.pos.set(p.x, groundHeight(p.x, p.z), p.z);
   player.baseY = groundHeight(p.x, p.z);
-  player.yaw = Math.PI; player.targetYaw = Math.PI;
+  /* 입구에서 무대 쪽을 바라본다 — 콘서트장을 돌린 만큼 방향도 같이 돌린다 */
+  const face = world.concertFacingYaw != null ? world.concertFacingYaw : Math.PI;
+  player.yaw = face; player.targetYaw = face;
   deer.root.position.copy(player.pos);
-  view.yaw = 0; view.pitch = 0.16;
+  deer.root.rotation.y = face;
+  view.yaw = face + Math.PI; view.pitch = 0.16;
   view.dist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 17 : 14;
   view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
   snapCamera();
@@ -11604,7 +11890,7 @@ function concertTick(dt, t) {
     const beat = Math.sin(t * 5.2);
     p.root.position.y = (world.concertStagePos ? world.concertStagePos.y : 0) + 0.02 + Math.abs(beat) * 0.05;
     p.root.rotation.z = Math.sin(t * 2.6) * 0.05;
-    p.root.rotation.y = Math.sin(t * 1.1) * 0.22;
+    p.root.rotation.y = (CONC.hallYaw || 0) + Math.sin(t * 1.1) * 0.22;
     /* 마이크 든 손은 입 쪽으로 */
     if (p.arms && p.arms.R) {
       p.arms.R.rotation.z = 0.22 + 1.15;
@@ -11621,7 +11907,19 @@ function concertTick(dt, t) {
   for (const a of CONC.aud) {
     if (!a.pet.root.visible) continue;
     animateDeer(a.pet, dt, t, { moving: false, dancing: CONC.playing ? ((t * 0.31 + a.ph) % 1) : 0 });
-    a.pet.root.position.y = groundHeight(a.pet.root.position.x, a.pet.root.position.z) + 0.62 + (CONC.playing ? Math.abs(Math.sin(t * 5 + a.ph)) * 0.05 : 0);
+    a.pet.root.position.y = groundHeight(a.pet.root.position.x, a.pet.root.position.z) + 0.62 + (CONC.deckH || 0) + (CONC.playing ? Math.abs(Math.sin(t * 5 + a.ph)) * 0.05 : 0);
+  }
+  /* 밴드 세션 — 리듬에 맞춰 살짝 흔들리고, 드럼은 팔을 빠르게 */
+  for (const b of (CONC.band || [])) {
+    const r = b.pet.root;
+    r.rotation.z = Math.sin(t * 1.7 + b.ph) * 0.035;
+    if (b.pet.arms) {
+      const fast = b.kind === 'drum' ? 7.2 : 3.1;
+      const k = Math.sin(t * fast + b.ph) * (CONC.playing ? 1 : 0.35);
+      const base = b.kind === 'drum' ? -0.85 : -1.05;
+      if (b.pet.arms.L) b.pet.arms.L.rotation.x = base + k * 0.2;
+      if (b.pet.arms.R) b.pet.arms.R.rotation.x = base - k * 0.2;
+    }
   }
 }
 
@@ -11638,6 +11936,10 @@ function paintAdmin() {
   setBtn('ap-bday-public', BDAY.on, '🌍 전체 공개 ON', '🌍 전체 공개 OFF');
   setBtn('ap-con-preview', CONC.preview, '👁 미리보기 ON', '👁 미리보기 OFF');
   setBtn('ap-con-public', CONC.on, '🌍 전체 공개 ON', '🌍 전체 공개 OFF');
+  setBtn('ap-pop-preview', POP.preview, '👁 미리보기 ON', '👁 미리보기 OFF');
+  setBtn('ap-pop-public', POP.on, '🌍 전체 공개 ON', '🌍 전체 공개 OFF');
+  const subPop = $('ap-pop-sub');
+  if (subPop) subPop.textContent = (POP.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '손에 드는 팝콘 컵 · 다른 밤비즈에게도 보임';
   const sub = $('ap-bday-sub');
   if (sub) sub.textContent = (BDAY.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '광장 케이크 · 전원 익명 · 사슴 가면 · 고깔모자';
   const sub2 = $('ap-con-sub');
@@ -11670,6 +11972,14 @@ function refreshParty() {
     paintConcertBtn();
     if (conc) toast('🎤 12/19 팬콘 떼창 연습장이 열렸어요' + (IS_ADMIN && concPreviewOnly() ? ' (미리보기)' : ''), 2600);
   }
+
+  /* 🍿 팝콘 — 관리자 미리보기 / 🌍 전체 공개 */
+  const pop = !!(POP.on || (IS_ADMIN && POP.preview));
+  if (pop !== POP.applied) {
+    POP.applied = pop;
+    applyPopcorn(pop);
+    if (pop) toast('🍿 팝콘 아이템이 켜졌어요 — 손에 들고 다니며 팝콘 먹기 버튼으로 냠냠' + (IS_ADMIN && POP.preview && !POP.on ? ' (미리보기)' : ''), 2800);
+  }
   paintAdmin();
 }
 function concPreviewOnly() { return !CONC.on && CONC.preview; }
@@ -11680,13 +11990,13 @@ function adminBusy(id, busy) {
 }
 
 async function togglePublic(which) {
-  const id = which === 'bday' ? 'ap-bday-public' : 'ap-con-public';
-  const cur = which === 'bday' ? BDAY.on : CONC.on;
+  const id = which === 'bday' ? 'ap-bday-public' : which === 'pop' ? 'ap-pop-public' : 'ap-con-public';
+  const cur = which === 'bday' ? BDAY.on : which === 'pop' ? POP.on : CONC.on;
   const next = !cur;
   adminBusy(id, true);
   try {
-    await cfgSave(which === 'bday' ? CFG_KEY.bday : CFG_KEY.conc, next);
-    if (which === 'bday') BDAY.on = next; else CONC.on = next;
+    await cfgSave(which === 'bday' ? CFG_KEY.bday : which === 'pop' ? CFG_KEY.pop : CFG_KEY.conc, next);
+    if (which === 'bday') BDAY.on = next; else if (which === 'pop') POP.on = next; else CONC.on = next;
     refreshParty();
     toast(next ? '🌍 전체 공개 ON — 오픈 링크에도 적용됐어요' : '전체 공개 OFF — 관리자 화면에만 보여요', 2600);
   } catch (e) {
@@ -11714,6 +12024,10 @@ function wireAdmin() {
   if (b('ap-bday-public')) b('ap-bday-public').addEventListener('click', () => togglePublic('bday'));
   if (b('ap-con-preview')) b('ap-con-preview').addEventListener('click', () => { CONC.preview = !CONC.preview; refreshParty(); });
   if (b('ap-con-public')) b('ap-con-public').addEventListener('click', () => togglePublic('conc'));
+  if (b('ap-pop-preview')) b('ap-pop-preview').addEventListener('click', () => { POP.preview = !POP.preview; refreshParty(); });
+  if (b('ap-pop-public')) b('ap-pop-public').addEventListener('click', () => togglePublic('pop'));
+  const popBtn = b('popcorn-btn');
+  if (popBtn) popBtn.addEventListener('click', (e) => { e.stopPropagation(); popcornNibble(); });
   if (b('ap-concert-go')) b('ap-concert-go').addEventListener('click', () => { if (!CONC.applied) { CONC.preview = true; refreshParty(); } enterConcertHall(); });
   openPanel(true);
   paintAdmin();
@@ -11745,6 +12059,7 @@ async function cfgSync(initial) {
     let changed = false;
     if (c.bday !== BDAY.on) { BDAY.on = c.bday; changed = true; }
     if (c.conc !== CONC.on) { CONC.on = c.conc; changed = true; }
+    if (c.pop !== undefined && c.pop !== POP.on) { POP.on = c.pop; changed = true; }
     if (changed || initial) refreshParty();
   } catch (e) {
     if (initial) refreshParty();
@@ -11759,8 +12074,9 @@ function cfgStart() {
 
 /* 검증용 훅 */
 window.__party = {
-  BDAY, CONC, refreshParty, enterConcertHall, leaveConcertHall, concertPlay,
+  BDAY, CONC, POP, refreshParty, enterConcertHall, leaveConcertHall, concertPlay,
   concertTogglePlay, openConcertSheet, closeConcertSheet, cfgSync, togglePublic,
+  popcornNibble, applyPopcorn,
   isAdmin: () => IS_ADMIN,
 };
 
@@ -11769,7 +12085,8 @@ cfgStart();
 
 /* 케이크 앞/무대 위에서 안내 (탭하면 콘서트장으로) */
 function nearBirthdayCake() {
-  return !!(world.birthdayCakeOn && world.birthdayCakePos && dist2(player.pos, world.birthdayCakePos) < 7.5);
+  if (!(world.birthdayCakeOn && world.birthdayCakePos)) return false;
+  return dist2(player.pos, world.birthdayCakePos) < (world.cakeNearR || 7.5);
 }
 
 /* ------------------------------------------------------------------ 테스트용 훅 */

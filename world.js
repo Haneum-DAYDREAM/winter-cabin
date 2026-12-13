@@ -5383,7 +5383,14 @@ function createSticker(data) {
   /* ================================================================ 12/21 생일 파티
      2026-12-14 윤승 님 — "관리자 모드에서만 광장 한가운데에 초대형 생일 케이크 배치한 게 보이게,
      실제로 ON 하면 오픈 링크에서도 볼 수 있게". 그래서 기본은 hidden, 스위치로만 보인다. */
-  const CAKE = { x: 15.2, z: -2.4 };
+  /* 2026-12-14 윤승 님 — "일단 지금 크기를 엄청나게 키워 줘. 한 5배 정도?"
+   * · 받침 반지름 3.95m × 5 = 반지름 약 20m · 높이 약 31m (지름 40m)짜리 초대형 케이크.
+   * · 12/21 에는 원래 콘서트장 자리로 옮길 예정. 지금 자리(15.2, -2.4)는 반지름 4m 짜리라
+   *   모닥불·제2의 마을과 딱 붙어 있어서 5배가 안 들어간다 → 광장 큰 트리 뒤 남쪽 빈 눈밭
+   *   (8, -24)로 옮겼다. 여기가 광장 안에서 반경 20m 원을 겹침 없이 그릴 수 있는 자리다
+   *   (충돌은 받침 바로 바깥까지 — 캐릭터는 케이크에 끼지 않고 둘레로만 다닌다).
+   * · CAKE.scale 하나로 등장 팝·충돌 반경·명판 크기가 모두 따라간다. */
+  const CAKE = { x: 8.0, z: -24.0, scale: 5.0 };
   {
     const gy = groundHeight(CAKE.x, CAKE.z);
     const cake = new THREE.Group();
@@ -5400,6 +5407,7 @@ function createSticker(data) {
     const matGoldCake = new THREE.MeshStandardMaterial({ color: 0xf1cf87, metalness: 0.92, roughness: 0.24, emissive: 0x7a5410, emissiveIntensity: 0.35 });
 
     /* 케이크 받침 — 금테 두른 흰 원판 + 짧은 기둥 */
+    /* 받침은 케이크 전체 크기에 함께 커진다 — 충돌 반경도 이 받침(3.95×scale) 기준 */
     const board = new THREE.Mesh(new THREE.CylinderGeometry(3.85, 3.95, 0.34, 40), matCream2);
     board.position.y = 0.17;
     cake.add(board);
@@ -5492,8 +5500,9 @@ function createSticker(data) {
         cake.add(gw);
         flames.push({ sprite: fl, glow: gw, ph: k * 1.7 });
       }
-      /* 촛불이 만드는 따뜻한 빛 */
-      const candleLight = new THREE.PointLight(0xffb057, 34, 16, 2);
+      /* 촛불이 만드는 따뜻한 빛 — 케이크가 커진 만큼 범위도 같이 (CAKE.scale 배) */
+      const candleLight = new THREE.PointLight(0xffb057, 34 * Math.min(9, CAKE.scale * 1.4), 16 * Math.min(6, CAKE.scale), 2);
+      candleLight.userData.baseIntensity = candleLight.intensity;
       candleLight.position.set(0, top.y + 1.1, 0);
       cake.add(candleLight);
 
@@ -5525,7 +5534,7 @@ function createSticker(data) {
       topper.add(starGlow);
       topper.position.set(0, top.y + 0.55, 0);
       cake.add(topper);
-      world.cakeFx = { flames, candleLight, starTop, starGlow, topper };
+      world.cakeFx = { flames, candleLight, lightBase: candleLight.intensity, starTop, starGlow, topper };
     }
 
     /* 앞면 1221 명패 */
@@ -5566,15 +5575,20 @@ function createSticker(data) {
 
     world.birthdayCake = cake;
     world.birthdayCakePos = new THREE.Vector3(CAKE.x, gy, CAKE.z);
+    /* 받침 바로 바깥까지 막는다 — 이 반경 안으로는 걸어 들어갈 수 없다 */
+    world.cakeColliderR = 3.95 * CAKE.scale + 0.35;
+    /* 케이크 가까이 왔는지 판단하는 거리 (main.js 안내 문구용) */
+    world.cakeNearR = 3.95 * CAKE.scale + 6.5;
+    world.cakeScale = CAKE.scale;
     world.birthdayCakeOn = false;
     world.setBirthdayCake = (on) => {
       const v = !!on;
       world.birthdayCakeOn = v;
       if (on) {
         cake.visible = true;
-        cake.scale.setScalar(0.86);
+        cake.scale.setScalar(CAKE.scale * 0.86);
         cake.userData.popT = 0;
-        if (!world.colliders.some((c2) => c2.cake)) world.colliders.push({ type: 'circle', x: CAKE.x, z: CAKE.z, r: 3.1, cake: true });
+        if (!world.colliders.some((c2) => c2.cake)) world.colliders.push({ type: 'circle', x: CAKE.x, z: CAKE.z, r: world.cakeColliderR, cake: true });
       } else {
         cake.visible = false;
         world.colliders = world.colliders.filter((c2) => !c2.cake);
@@ -5584,12 +5598,19 @@ function createSticker(data) {
 
   /* ================================================================ 12/19~ 팬콘 떼창 연습 콘서트장
      광장과 떨어진 곳(58,30)에 따로 지어 두고, 초대 링크에서 들어갈 때만 보인다.
-     무대 위 장한음 NPC 의 노래·춤과 음원 재생은 main.js 가 맡는다. */
-  const HALL = { x: 58, z: 30 };
+     무대 위 장한음 NPC 의 노래·춤과 음원 재생은 main.js 가 맡는다.
+     2026-12-14 윤승 님 — "팬 콘서트장 입구를 왼쪽으로 조금 더 돌려 줘. 좀 더 접속하기 편하게."
+     → 입구(마당 +z 쪽)가 광장 쪽(남서)을 향하도록 HALL.yaw 만큼 돌렸다. 무대·입장 좌표·
+       둘레 충돌·객석이 모두 같은 회전을 따라가도록 hallWorld() 하나로 계산한다. */
+  const HALL = { x: 58, z: 30, yaw: -1.15 };          // 입구를 왼쪽(광장 쪽)으로 약 66° 돌린다
   {
     const hy = groundHeight(HALL.x, HALL.z);
+    const HALL_C = Math.cos(HALL.yaw), HALL_S = Math.sin(HALL.yaw);
+    /* 콘서트장 로컬 좌표 → 월드 좌표 (Three.js Y축 회전과 같은 식) */
+    const hallWorld = (lx, lz) => [HALL.x + lx * HALL_C + lz * HALL_S, HALL.z - lx * HALL_S + lz * HALL_C];
     const hall = new THREE.Group();
     hall.position.set(HALL.x, hy, HALL.z);
+    hall.rotation.y = HALL.yaw;
     hall.visible = false;
     hall.name = 'concertHall';
     scene.add(hall);
@@ -5618,24 +5639,33 @@ function createSticker(data) {
       hall.add(ring);
     }
 
-    /* 무대 — 마당 북쪽(로컬 -z), 관객은 +z 쪽 */
+    /* 무대 — 마당 북쪽(로컬 -z), 관객은 +z 쪽
+       2026-12-14 윤승 님 — "무대는 조금 키우고" · "무대높이도 좀 키워줘"
+       · 반지름 8.6 → 9.8m, 높이 1.1 → 1.75m (객석에서 올려다보이게)
+       · 앞 계단은 4단으로 늘려 단높이를 0.35m 씩 맞췄다(계단이 어색하지 않게) */
     const STAGE_Z = -7.5;
-    const stage = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 9.0, 1.1, 56), matStage);
-    stage.position.set(0, 1.05, STAGE_Z);
+    const STAGE_R = 9.8;
+    const STAGE_H = 1.75;
+    const stage = new THREE.Mesh(new THREE.CylinderGeometry(STAGE_R, STAGE_R + 0.4, STAGE_H, 56), matStage);
+    stage.position.set(0, STAGE_H / 2, STAGE_Z);
     hall.add(stage);
     const stageTopMat = new THREE.MeshStandardMaterial({ color: 0x3a3f66, roughness: 0.42, metalness: 0.12 });
-    const stageTop = new THREE.Mesh(new THREE.CylinderGeometry(8.55, 8.55, 0.08, 56), stageTopMat);
-    stageTop.position.set(0, 1.62, STAGE_Z);
+    const stageTop = new THREE.Mesh(new THREE.CylinderGeometry(STAGE_R - 0.05, STAGE_R - 0.05, 0.08, 56), stageTopMat);
+    stageTop.position.set(0, STAGE_H - 0.03, STAGE_Z);
     hall.add(stageTop);
-    const stageRim = new THREE.Mesh(new THREE.TorusGeometry(8.58, 0.13, 10, 80), matGoldHall);
+    const stageRim = new THREE.Mesh(new THREE.TorusGeometry(STAGE_R - 0.02, 0.13, 10, 80), matGoldHall);
     stageRim.rotation.x = Math.PI / 2;
-    stageRim.position.set(0, 1.66, STAGE_Z);
+    stageRim.position.set(0, STAGE_H + 0.02, STAGE_Z);
     hall.add(stageRim);
-    /* 앞 계단 3단 */
-    for (let i = 0; i < 3; i++) {
-      const st = new THREE.Mesh(new THREE.CylinderGeometry(8.9, 9.1, 0.36, 48, 1, false, Math.PI * 0.42, Math.PI * 0.58), matStage);
-      st.position.set(0, 0.5 - i * 0.36, STAGE_Z);
-      hall.add(st);
+    /* 앞 계단 4단 — 무대 높이(1.75m)를 0.35m 씩 나눈다 */
+    {
+      const STEP_H = STAGE_H / 5;
+      for (let i = 0; i < 4; i++) {
+        const rr = STAGE_R + 0.3 + i * 0.34;
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr + 0.22, STEP_H, 48, 1, false, Math.PI * 0.40, Math.PI * 0.62), matStage);
+        st.position.set(0, STAGE_H - (i + 1) * STEP_H + STEP_H / 2, STAGE_Z);
+        hall.add(st);
+      }
     }
 
     /* 배경 — 별이 박힌 밤하늘 반원 벽 */
@@ -5666,83 +5696,204 @@ function createSticker(data) {
         g.closePath(); g.fill();
       }
       const t = tex(c);
-      /* 무대 뒤쪽만 감싸는 반원 배경 (관객 쪽은 열린다) */
+      /* 무대 뒤쪽만 감싸는 반원 배경 (관객 쪽은 열린다) — 전광판을 키우면서 높이도 9.6 → 11.2m */
       const wallArc = 2.5;
       const wall = new THREE.Mesh(
-        new THREE.CylinderGeometry(10.4, 10.4, 9.6, 48, 1, true, -Math.PI / 2 - wallArc / 2, wallArc),
+        new THREE.CylinderGeometry(10.4, 10.4, 11.2, 48, 1, true, -Math.PI / 2 - wallArc / 2, wallArc),
         new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })
       );
-      wall.position.set(0, 5.3, STAGE_Z);
+      wall.position.set(0, 6.1, STAGE_Z);
       hall.add(wall);
       world.hallWall = wall;
     }
 
-    /* 양옆 벨벳 커튼 */
+    /* 양옆 벨벳 커튼 — 무대를 키운 만큼 바깥으로 */
     for (const s of [-1, 1]) {
       const cur = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.25, 8.2, 16, 1, true, 0, Math.PI * 1.2), matVelvet);
-      cur.position.set(s * 8.5, 4.6, STAGE_Z - 2.6);
+      cur.position.set(s * 10.1, 4.6, STAGE_Z - 2.6);
       cur.rotation.y = s * 0.6;
       hall.add(cur);
     }
 
-    /* LED 전광판 — 지금 부르는 노래 제목 (main.js 가 갱신) */
+    /* ---------- 무대 뒤 대형 LED 스크린 — 콘서트장 전용 (2026-12-14 윤승 님)
+       "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
+       · 광장 전광판(TV_CHANNELS)과는 완전히 별개 — 콘서트장 전용 화면이다.
+       · 영상은 world.setConcertScreenSource('...mp4') 로 따로 지정한다(무음·반복 재생).
+         → main.js 의 CONCERT_SCREEN_SRC 한 줄만 채우면 그 영상이 올라간다.
+       · 아직 영상이 없으면 기본 무대 그래픽(12·21 HANEUM BIRTHDAY · 이퀄라이저)이 계속 흐른다.
+       · 무대를 감싸는 곡면 — 2026-12-14 윤승 님 "전광판도 크게"로 폭 15.8m · 높이 8.9m,
+         반지름 10.2m(별하늘 벽 10.4m 안쪽)으로 키웠다. 별이 테두리처럼 남는다.
+         소리는 내지 않는다(광장 BGM·떼창과 겹치지 않게). */
     {
-      const c = makeCanvas(1024, 384);
-      const g = c.getContext('2d');
-      const draw = (title, sub) => {
-        g.clearRect(0, 0, 1024, 384);
-        const grd = g.createLinearGradient(0, 0, 0, 384);
-        grd.addColorStop(0, '#0d1030'); grd.addColorStop(1, '#1b1440');
-        g.fillStyle = grd; g.fillRect(0, 0, 1024, 384);
-        g.strokeStyle = '#e8c07a'; g.lineWidth = 9;
-        g.strokeRect(10, 10, 1004, 364);
-        g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillStyle = '#ffd98a';
-        g.font = 'bold 44px "Noto Sans KR", sans-serif';
-        g.fillText('🎤 떼창 연습', 512, 74);
-        g.fillStyle = '#ffffff';
-        g.font = 'bold 62px "Noto Sans KR", sans-serif';
-        const tt = String(title || '노래를 골라 주세요');
-        g.fillText(tt.length > 22 ? tt.slice(0, 21) + '…' : tt, 512, 196);
-        g.fillStyle = '#f7b9c8';
-        g.font = 'bold 34px "Noto Sans KR", sans-serif';
-        g.fillText(sub || '12.19 ~ 팬콘 떼창 연습장', 512, 288);
+      const SW2 = 1024, SH2 = 576;
+      const scrC = makeCanvas(SW2, SH2);
+      const sg = scrC.getContext('2d');
+      const R2 = mulberry32(20261221);
+      const stars2 = [];
+      for (let i = 0; i < 90; i++) stars2.push({ x: R2(), y: R2() * 0.8, r: 0.6 + R2() * 1.9, ph: R2() * 6.283, sp: 0.35 + R2() * 1.3 });
+      const BARS = 36;
+      const drawConcertIdle = (tt = 0) => {
+        sg.clearRect(0, 0, SW2, SH2);
+        const grd = sg.createLinearGradient(0, 0, 0, SH2);
+        grd.addColorStop(0, '#0b1030'); grd.addColorStop(0.55, '#1a1447'); grd.addColorStop(1, '#2a1236');
+        sg.fillStyle = grd; sg.fillRect(0, 0, SW2, SH2);
+        /* 별이 천천히 깜빡인다 */
+        for (const s2 of stars2) {
+          const a = 0.20 + 0.75 * Math.abs(Math.sin(tt * s2.sp + s2.ph));
+          sg.fillStyle = `rgba(255,236,190,${a.toFixed(3)})`;
+          sg.beginPath(); sg.arc(s2.x * SW2, s2.y * SH2, s2.r, 0, 6.283); sg.fill();
+        }
+        /* 위에서 내려오는 조명 기둥 */
+        for (let i = 0; i < 5; i++) {
+          const x = ((i + 0.5) / 5) * SW2 + Math.sin(tt * 0.5 + i * 1.3) * 70;
+          const g2 = sg.createLinearGradient(x, 0, x, SH2);
+          g2.addColorStop(0, 'rgba(255,214,150,0.20)');
+          g2.addColorStop(1, 'rgba(255,214,150,0)');
+          sg.fillStyle = g2;
+          sg.beginPath(); sg.moveTo(x - 24, 0); sg.lineTo(x + 24, 0); sg.lineTo(x + 120, SH2); sg.lineTo(x - 120, SH2); sg.closePath(); sg.fill();
+        }
+        /* 가운데 문구 — 무대 이름만 (2026-12-14 윤승 님 "무대 이름은 HANEUM BIRTHDAY DREAM으로만") */
+        sg.textAlign = 'center'; sg.textBaseline = 'middle';
+        sg.fillStyle = 'rgba(255,230,176,0.97)';
+        let fs2 = 104;
+        sg.font = `bold ${fs2}px "Noto Sans KR", sans-serif`;
+        while (fs2 > 40 && sg.measureText('HANEUM BIRTHDAY DREAM').width > SW2 * 0.86) {
+          fs2 -= 3;
+          sg.font = `bold ${fs2}px "Noto Sans KR", sans-serif`;
+        }
+        sg.shadowColor = 'rgba(255,214,140,0.55)';
+        sg.shadowBlur = 26;
+        sg.fillText('HANEUM BIRTHDAY DREAM', SW2 / 2, SH2 * 0.44);
+        sg.shadowBlur = 0;
+        /* 아래 이퀄라이저 */
+        const bw = SW2 / BARS;
+        for (let i = 0; i < BARS; i++) {
+          const k = Math.abs(Math.sin(tt * 2.1 + i * 0.55)) * 0.6 + Math.abs(Math.sin(tt * 3.7 + i * 0.21)) * 0.4;
+          const h = 12 + k * SH2 * 0.24;
+          sg.fillStyle = `rgba(${200 + i * 1.4},${150 + i},${255 - i * 2},0.70)`;
+          sg.fillRect(i * bw + 2, SH2 - h, bw - 4, h);
+        }
       };
-      draw();
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      const screen = new THREE.Mesh(
-        new THREE.PlaneGeometry(11.4, 4.28),
-        new THREE.MeshBasicMaterial({ map: t, toneMapped: false })
-      );
-      screen.position.set(0, 8.5, STAGE_Z - 4.2);
-      hall.add(screen);
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(12.0, 4.85, 0.22), new THREE.MeshStandardMaterial({ color: 0x14182c, roughness: 0.6, metalness: 0.4 }));
-      frame.position.set(0, 8.5, STAGE_Z - 4.34);
-      hall.add(frame);
-      world.hallScreen = { canvas: c, ctx: g, tex: t, draw, title: '', sub: '' };
-      world.setConcertSong = (title, sub) => {
-        const s2 = world.hallScreen;
-        if (!s2) return;
-        if (s2.title === title && s2.sub === (sub || s2.sub)) return;
-        s2.title = title;
-        if (sub !== undefined) s2.sub = sub;
-        s2.draw(title, s2.sub);
-        s2.tex.needsUpdate = true;
+      drawConcertIdle(0);
+      const scrTex2 = new THREE.CanvasTexture(scrC);
+      scrTex2.colorSpace = THREE.SRGBColorSpace;
+      scrTex2.needsUpdate = true;
+
+      const SCR_W = 15.8, SCR_H = 8.9, SCR_R = 10.2, SCR_CY = 6.2;
+      const scrGeo = new THREE.PlaneGeometry(SCR_W, SCR_H, 40, 1);
+      {
+        /* 판을 무대를 감싸는 원호로 휜다 (양 끝이 관객 쪽으로 조금 나온다) */
+        const pos = scrGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const px = pos.getX(i);
+          const a = px / SCR_R;
+          pos.setXYZ(i, Math.sin(a) * SCR_R, pos.getY(i), -Math.cos(a) * SCR_R);
+        }
+        pos.needsUpdate = true;
+        scrGeo.computeVertexNormals();
+      }
+      const scrMat2 = new THREE.MeshBasicMaterial({ map: scrTex2, toneMapped: false });
+      const scrMesh = new THREE.Mesh(scrGeo, scrMat2);
+      scrMesh.position.set(0, SCR_CY, STAGE_Z);
+      scrMesh.name = 'concertStageScreen';
+      hall.add(scrMesh);
+
+      const scrRef = {
+        mesh: scrMesh, mat: scrMat2, canvas: scrC, ctx: sg, tex: scrTex2,
+        draw: drawConcertIdle, lastDraw: -1, usingVideo: false, video: null, videoTex: null, videoSrc: '',
+        playlist: [], plIdx: -1, plOpts: null,
+        /* 여러 편을 순서대로 반복 (응원법 영상처럼 나뉜 조각 포함) — 모두 무음 */
+        setPlaylist(list, opts) {
+          const arr = (list || []).filter(Boolean);
+          if (!arr.length) return false;
+          scrRef.playlist = arr.slice();
+          scrRef.plOpts = opts || {};
+          scrRef.plIdx = 0;
+          return scrRef.setVideoSource(arr[0], Object.assign({}, scrRef.plOpts, { loop: arr.length === 1 }));
+        },
+        /* 콘서트장 전용 영상 올리기 (무음·반복) — 광장 전광판과 상태를 섞지 않는다 */
+        setVideoSource(src, opts) {
+          const o = opts || {};
+          if (!src) return false;
+          if (scrRef.video && scrRef.videoSrc === src) { try { scrRef.video.play().catch(() => {}); } catch (e) {} return true; }
+          const old = scrRef.video;
+          const v = document.createElement('video');
+          v.src = src;
+          v.loop = o.loop !== false;
+          v.muted = true;
+          v.defaultMuted = true;
+          v.volume = 0;
+          v.playsInline = true;
+          v.setAttribute('playsinline', '');
+          v.setAttribute('webkit-playsinline', '');
+          v.setAttribute('aria-hidden', 'true');
+          v.setAttribute('preload', 'auto');
+          v.crossOrigin = 'anonymous';
+          v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1;';
+          document.body.appendChild(v);
+          v.addEventListener('loadeddata', () => {
+            if (scrRef.video !== v) return;
+            if (!scrRef.videoTex) {
+              const vt = new THREE.VideoTexture(v);
+              vt.colorSpace = THREE.SRGBColorSpace;
+              vt.minFilter = THREE.LinearFilter;
+              vt.magFilter = THREE.LinearFilter;
+              vt.generateMipmaps = false;
+              scrRef.videoTex = vt;
+            }
+            scrMat2.map = scrRef.videoTex;
+            scrMat2.needsUpdate = true;
+            scrRef.usingVideo = true;
+          });
+          /* 조각/목록 재생 — 끝나면 다음 영상으로, 마지막이면 처음으로 */
+          v.addEventListener('ended', () => {
+            if (scrRef.video !== v) return;
+            if (scrRef.playlist && scrRef.playlist.length > 1) {
+              const next = (scrRef.plIdx + 1) % scrRef.playlist.length;
+              scrRef.plIdx = next;
+              scrRef.setVideoSource(scrRef.playlist[next], Object.assign({}, scrRef.plOpts, { loop: false }));
+            } else {
+              try { v.currentTime = 0; v.play().catch(() => {}); } catch (e) {}
+            }
+          });
+          v.play().catch(() => {});
+          scrRef.video = v;
+          scrRef.videoSrc = src;
+          scrRef.usingVideo = false;              // 첫 프레임이 올 때까지는 기본 그래픽
+          if (old && old !== v) { try { old.pause(); } catch (e) {} if (old.parentNode) old.parentNode.removeChild(old); }
+          return true;
+        },
+        useIdle() {
+          if (scrRef.video) { try { scrRef.video.pause(); } catch (e) {} if (scrRef.video.parentNode) scrRef.video.parentNode.removeChild(scrRef.video); }
+          scrRef.video = null; scrRef.videoSrc = ''; scrRef.usingVideo = false;
+          scrMat2.map = scrTex2;
+          scrMat2.needsUpdate = true;
+          drawConcertIdle(0);
+          scrTex2.needsUpdate = true;
+        },
       };
+      world.concertScreen = scrRef;
+      world.setConcertScreenSource = (src, opts) => scrRef.setVideoSource(src, opts);
+      world.setConcertScreenPlaylist = (list, opts) => scrRef.setPlaylist(list, opts);
+      world.clearConcertScreenSource = () => scrRef.useIdle();
     }
+
+    /* 무대 위 곡 제목 판은 걷어냈다 (2026-12-14 윤승 님 — "무대 이름은 HANEUM BIRTHDAY DREAM 으로만").
+       지금 부르는 곡은 떼창 곡 시트(UI)에서만 보여 준다. main.js 가 부르는 setConcertSong 은
+       오류 없이 받아 두기만 한다(무대 전광판은 무대 이름 전용). */
+    world.setConcertSong = (title, sub) => { world.concertSongNow = { title, sub }; };
 
     /* 스피커 스택 — 무대 양옆 */
     for (const s of [-1, 1]) {
       for (let k = 0; k < 2; k++) {
         const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.9, 1.3), new THREE.MeshStandardMaterial({ color: 0x1a1c26, roughness: 0.65 }));
-        box.position.set(s * 9.6, 1.6 + k * 2.0, STAGE_Z + 1.2);
+        box.position.set(s * 10.9, 1.9 + k * 2.0, STAGE_Z + 1.2);
         hall.add(box);
         const cone = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshStandardMaterial({ color: 0x33384a, roughness: 0.5 }));
-        cone.position.set(s * 9.6, 1.6 + k * 2.0, STAGE_Z + 1.87);
+        cone.position.set(s * 10.9, 1.9 + k * 2.0, STAGE_Z + 1.87);
         hall.add(cone);
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 6, 20), matGoldHall);
-        ring.position.set(s * 9.6, 1.6 + k * 2.0, STAGE_Z + 1.88);
+        ring.position.set(s * 10.9, 1.9 + k * 2.0, STAGE_Z + 1.88);
         hall.add(ring);
       }
     }
@@ -5864,18 +6015,19 @@ function createSticker(data) {
       g.strokeStyle = '#e8c07a'; g.lineWidth = 7;
       g.beginPath(); g.roundRect(4, 4, 1016, 192, 26); g.stroke();
       g.textAlign = 'center'; g.textBaseline = 'middle';
+      /* 2026-12-14 윤승 님 — "무대 이름은 HANEUM BIRTHDAY DREAM 으로만" */
       g.fillStyle = '#ffe6b0';
-      g.font = 'bold 74px "Noto Sans KR", sans-serif';
-      g.fillText('🎤 팬콘 떼창 연습장', 512, 78);
-      g.fillStyle = '#f7b9c8';
-      g.font = 'bold 40px "Noto Sans KR", sans-serif';
-      g.fillText('12.19 ~ · HANEUM BIRTHDAY DREAM', 512, 146);
+      g.font = 'bold 76px "Noto Sans KR", sans-serif';
+      g.shadowColor = 'rgba(255,208,120,0.55)';
+      g.shadowBlur = 22;
+      g.fillText('HANEUM BIRTHDAY DREAM', 512, 100);
+      g.shadowBlur = 0;
       /* 현수막은 무대 위 높이 — 입구에서 올려다보면 보이고 시야는 가리지 않는다 */
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(15.0, 2.94), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: false }));
-      sign.position.set(0, 13.1, STAGE_Z + 1.5);
+      sign.position.set(0, 13.6, STAGE_Z + 1.5);
       hall.add(sign);
       const hang1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6), matTruss);
-      hang1.position.set(-6.6, 14.1, STAGE_Z + 1.5);
+      hang1.position.set(-6.6, 14.6, STAGE_Z + 1.5);
       hall.add(hang1);
       const hang2 = hang1.clone();
       hang2.position.x = 6.6;
@@ -5899,9 +6051,22 @@ function createSticker(data) {
     }
 
     world.concertHall = hall;
+    /* 무대 로컬 좌표 프레임 — main.js 가 밴드 세션·장한음을 무대 위에 올릴 때 쓴다 */
+    world.concertStageLocal = { x: 0, z: STAGE_Z, y: STAGE_H, r: STAGE_R };
+    world.concertStageR = STAGE_R;
     world.concertHallPos = new THREE.Vector3(HALL.x, hy, HALL.z);
-    world.concertStagePos = new THREE.Vector3(HALL.x, hy + 1.66, HALL.z + STAGE_Z);
-    world.concertEntryPos = new THREE.Vector3(HALL.x, hy, HALL.z + 4.2);
+    world.concertYaw = HALL.yaw;
+    /* 입구에서 무대로 향하는 방향 (main.js 가 플레이어·카메라 방향을 이 값으로 맞춘다) */
+    world.concertFacingYaw = HALL.yaw + Math.PI;
+    /* 마당 원판 — 이 반경 안은 원판 위(0.48m 높이)를 걷고, 이 반경 밖은 눈 위를 걷는다 */
+    world.concertDeckR = 19.5;
+    world.concertDeckH = 0.48;
+    {
+      const [sx, sz] = hallWorld(0, STAGE_Z);
+      world.concertStagePos = new THREE.Vector3(sx, hy + STAGE_H + 0.02, sz);
+      const [ex, ez] = hallWorld(0, 4.2);
+      world.concertEntryPos = new THREE.Vector3(ex, hy, ez);
+    }
     world.concertExitPos = new THREE.Vector3(2.0, groundHeight(2.0, 10.2), 10.2);
     world.concertOn = false;
     world.concertBeams = beams;
@@ -5912,11 +6077,18 @@ function createSticker(data) {
       hall.visible = v;
       world.colliders = world.colliders.filter((c2) => !c2.hall);
       if (v) {
-        /* 마당 둘레로는 못 나가게 둘러 세운다 (입구 쪽은 열어 둔다) */
-        for (let i = 0; i < 26; i++) {
-          const a = (i / 26) * Math.PI * 2;
-          const px = HALL.x + Math.cos(a) * 20.4, pz = HALL.z + Math.sin(a) * 20.4;
-          if (Math.abs(px - HALL.x) < 4 && pz > HALL.z + 12) continue;   // 입구
+        /* 무대 위로는 올라가지 않는다 — 무대 원판(r 8.6) + 여유. 걸어 들어온 밤비가
+           무대 안으로 빨려 들어가 다리가 파뭍히던 문제 방지 (2026-12-14) */
+        world.colliders.push({ type: 'circle', x: world.concertStagePos.x, z: world.concertStagePos.z, r: (world.concertStageLocal ? world.concertStageLocal.r : 9.8) + 0.15, hall: true });
+        /* 마당 둘레로는 못 나가게 둘러 세운다 (입구 쪽은 열어 둔다) — 회전해도 입구가 같은
+           로컬 자리(+z)에 있도록 로컬 좌표로 계산한 뒤 월드로 옮긴다.
+           2026-12-14 — 기둥 사이로 새어 나가던 틈이 남지 않게 26개 → 60개로 촘촘히. */
+        const RING_N = 60;
+        for (let i = 0; i < RING_N; i++) {
+          const a = (i / RING_N) * Math.PI * 2;
+          const lx = Math.cos(a) * 20.4, lz = Math.sin(a) * 20.4;
+          if (Math.abs(lx) < 4.4 && lz > 12) continue;   // 입구
+          const [px, pz] = hallWorld(lx, lz);
           world.colliders.push({ type: 'circle', x: px, z: pz, r: 1.1, hall: true });
         }
       }
@@ -5931,7 +6103,7 @@ function createSticker(data) {
       if (ck.userData.popT != null && ck.userData.popT < 1) {
         ck.userData.popT = Math.min(1, ck.userData.popT + dt * 2.2);
         const e = 1 - Math.pow(1 - ck.userData.popT, 3);
-        ck.scale.setScalar(0.86 + 0.14 * e + 0.035 * Math.sin(ck.userData.popT * Math.PI));
+        ck.scale.setScalar((world.cakeScale || 1) * (0.86 + 0.14 * e + 0.035 * Math.sin(ck.userData.popT * Math.PI)));
       }
       if (fx) {
         for (const f of fx.flames) {
@@ -5945,7 +6117,10 @@ function createSticker(data) {
             f.glow.scale.setScalar(0.7 + 0.22 * k);
           }
         }
-        if (fx.candleLight) fx.candleLight.intensity = 30 + Math.sin(t * 8.1) * 4.2 + Math.sin(t * 19.7) * 2.4;
+        if (fx.candleLight) {
+          const lb = fx.lightBase || 30;
+          fx.candleLight.intensity = lb + Math.sin(t * 8.1) * lb * 0.14 + Math.sin(t * 19.7) * lb * 0.08;
+        }
         if (fx.starGlow) {
           const p = 0.5 + 0.5 * Math.sin(t * 2.4);
           fx.starGlow.scale.set(1.7 + p * 0.7, 1.7 + p * 0.7, 1);
@@ -5960,6 +6135,15 @@ function createSticker(data) {
         b.mesh.material.opacity = b.base * (0.7 + 0.6 * s2);
         b.mesh.rotation.z = -b.x * 0.012 + Math.sin(t * 0.55 + b.ph) * 0.05;
         b.mesh.rotation.x = Math.PI + Math.sin(t * 0.42 + b.ph) * 0.035;
+      }
+    }
+    /* ---- 콘서트장 무대 뒤 LED : 기본 무대 그래픽 (전용 영상이 올라가기 전까지, 약 10fps) ---- */
+    if (world.concertOn && world.concertScreen && !world.concertScreen.usingVideo) {
+      const cs = world.concertScreen;
+      if (t - cs.lastDraw > 0.1) {
+        cs.lastDraw = t;
+        cs.draw(t);
+        cs.tex.needsUpdate = true;
       }
     }
 
