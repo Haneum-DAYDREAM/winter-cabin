@@ -1310,7 +1310,7 @@ function meltSnowDuckByTap(d) {
 }
 
 function spawnSnowDuck(x, z, rot, mine = true, remember = true, shared = false, opt = {}) {
-  if (isInTvNoSnowZone(x, z)) return null;
+  [x, z] = clampOutOfTvNoSnowZone(x, z);
   /* species 'duck_gold' = 황금 눈오리 — DB·방송 모두 이 문자열 그대로 오간다.
      옛 클라이언트는 이 값을 모르고 그냥 눈오리로 그리므로 이전 화면도 깨지지 않는다. */
   const gold = !!opt.gold || isGoldSpecies(opt.species);
@@ -1337,6 +1337,27 @@ function isInTvNoSnowZone(x, z) {
   if (d < zc.minD || d > zc.maxD) return false;
   const ang = Math.atan2(lx, lz);
   return Math.abs(ang - zc.centerAng) <= zc.halfAngle;
+}
+function clampOutOfTvNoSnowZone(x, z) {
+  const zc = world.tvNoSnowZone;
+  if (!zc || !isInTvNoSnowZone(x, z)) return [x, z];
+  const dx = x - zc.tkx, dz = z - zc.tkz;
+  const lx = dx * zc.rx + dz * zc.rz;
+  const lz = dx * zc.nx + dz * zc.nz;
+  const d = Math.hypot(lx, lz);
+  const ang = Math.atan2(lx, lz);
+  let lxOut, lzOut;
+  if (d >= 12.0) {
+    const dOut = zc.maxD + 0.6;
+    lxOut = Math.sin(ang) * dOut;
+    lzOut = Math.cos(ang) * dOut;
+  } else {
+    const side = ang >= zc.centerAng ? 1 : -1;
+    const angOut = zc.centerAng + side * (zc.halfAngle + 0.08);
+    lxOut = Math.sin(angOut) * d;
+    lzOut = Math.cos(angOut) * d;
+  }
+  return [zc.tkx + zc.rx * lxOut + zc.nx * lzOut, zc.tkz + zc.rz * lxOut + zc.nz * lzOut];
 }
 function tapSnowDuckGround(x, y) {
   if (!world.snowField) return false;
@@ -3590,7 +3611,7 @@ function paintSnow(bump = false) {
 }
 
 function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
-  if (isInTvNoSnowZone(x, z)) return null;
+  [x, z] = clampOutOfTvNoSnowZone(x, z);
   /* 종(species) 뒤에 _gold 가 붙어 있으면 황금 눈사람 — DB·방송 모두 이 문자열 그대로 오간다.
      기존 클라이언트는 모르는 값이면 밤비로 그리므로 이전 화면도 깨지지 않는다. */
   const rawSp = String(species || 'deer');
