@@ -1310,6 +1310,7 @@ function meltSnowDuckByTap(d) {
 }
 
 function spawnSnowDuck(x, z, rot, mine = true, remember = true, shared = false, opt = {}) {
+  if (isInTvNoSnowZone(x, z)) return null;
   /* species 'duck_gold' = 황금 눈오리 — DB·방송 모두 이 문자열 그대로 오간다.
      옛 클라이언트는 이 값을 모르고 그냥 눈오리로 그리므로 이전 화면도 깨지지 않는다. */
   const gold = !!opt.gold || isGoldSpecies(opt.species);
@@ -1326,6 +1327,17 @@ function spawnSnowDuck(x, z, rot, mine = true, remember = true, shared = false, 
 }
 
 /* 짧은 탭이 빈 눈밭에 닿으면 그 자리에 눈오리 */
+function isInTvNoSnowZone(x, z) {
+  const zc = world.tvNoSnowZone;
+  if (!zc) return false;
+  const dx = x - zc.tkx, dz = z - zc.tkz;
+  const lx = dx * zc.rx + dz * zc.rz;
+  const lz = dx * zc.nx + dz * zc.nz;
+  const d = Math.hypot(lx, lz);
+  if (d < zc.minD || d > zc.maxD) return false;
+  const ang = Math.atan2(lx, lz);
+  return Math.abs(ang - zc.centerAng) <= zc.halfAngle;
+}
 function tapSnowDuckGround(x, y) {
   if (!world.snowField) return false;
   ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
@@ -1346,6 +1358,10 @@ function tapSnowDuckGround(x, y) {
   if (d < 0.7) return false;
   if (d > 26) {
     toast('조금 더 가까운 눈밭을 살짝 눌러 볼까요? 🦆', 2000);
+    return true;
+  }
+  if (isInTvNoSnowZone(p.x, p.z)) {
+    toast('📺 전광판 관람석 구역에는 눈오리를 만들 수 없어요!', 2400);
     return true;
   }
   const rot = Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
@@ -3574,6 +3590,7 @@ function paintSnow(bump = false) {
 }
 
 function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
+  if (isInTvNoSnowZone(x, z)) return null;
   /* 종(species) 뒤에 _gold 가 붙어 있으면 황금 눈사람 — DB·방송 모두 이 문자열 그대로 오간다.
      기존 클라이언트는 모르는 값이면 밤비로 그리므로 이전 화면도 깨지지 않는다. */
   const rawSp = String(species || 'deer');
@@ -3803,6 +3820,10 @@ function buildMySnowman() {
   const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
   const x = player.pos.x + fx * 2.1;
   const z = player.pos.z + fz * 2.1;
+  if (isInTvNoSnowZone(x, z) || isInTvNoSnowZone(player.pos.x, player.pos.z)) {
+    toast('📺 전광판 관람석 구역에는 눈사람을 만들 수 없어요! 차단봉 밖에서 만들어 주세요 ⛄', 3000);
+    return;
+  }
   const rot = player.yaw;
   const scarf = SCARF_COLORS[myStyleState.scarf];
   snowCount -= SNOW_MAX;

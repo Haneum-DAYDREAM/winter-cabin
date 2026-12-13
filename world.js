@@ -5318,6 +5318,54 @@ function createSticker(data) {
 
       world.sofas.push({ group: grp, pos: new THREE.Vector3(sx, sy, sz), yaw, seats: seatIdx });
     });
+
+    /* 3번째 소파 뒤쪽 관람석 차단봉 (금빛 기둥 + 버건디 벨벳 로프) —
+       뒤쪽에 눈사람이 세워져 3열 카메라 시야를 가리는 걸 막는 경계 */
+    {
+      const BAR_D = 20.1;
+      const BAR_DEG = 8.0 * Math.PI / 180;
+      const BAR_SPAN = ((14 * SEAT_W) / 17.6) * 1.04;
+      const POST_CNT = 7;
+      const postPts = [];
+      for (let i = 0; i < POST_CNT; i++) {
+        const t = (i / (POST_CNT - 1) - 0.5) * BAR_SPAN;
+        const a = BAR_DEG + t;
+        const wx = TKX + RX * (Math.sin(a) * BAR_D) + NX * (Math.cos(a) * BAR_D);
+        const wz = TKZ + RZ * (Math.sin(a) * BAR_D) + NZ * (Math.cos(a) * BAR_D);
+        postPts.push(new THREE.Vector3(wx, groundHeight(wx, wz), wz));
+      }
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xd8b15a, roughness: 0.35, metalness: 0.72 });
+      const ropeMat = new THREE.MeshStandardMaterial({ color: 0x8f2234, roughness: 0.85 });
+      const barGrp = new THREE.Group();
+      scene.add(barGrp);
+      const baseGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.05, 14);
+      const poleGeo = new THREE.CylinderGeometry(0.032, 0.036, 0.76, 10);
+      const finialGeo = new THREE.SphereGeometry(0.055, 12, 10);
+      for (const pt of postPts) {
+        const post = new THREE.Group();
+        post.position.copy(pt);
+        const b = new THREE.Mesh(baseGeo, brassMat); b.position.y = 0.025; b.castShadow = true; post.add(b);
+        const p = new THREE.Mesh(poleGeo, brassMat); p.position.y = 0.40; p.castShadow = true; post.add(p);
+        const f = new THREE.Mesh(finialGeo, brassMat); f.position.y = 0.81; f.castShadow = true; post.add(f);
+        barGrp.add(post);
+      }
+      for (let i = 0; i < postPts.length - 1; i++) {
+        const a = postPts[i], b = postPts[i + 1];
+        const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+        const curve = new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(a.x, a.y + 0.70, a.z),
+          new THREE.Vector3(mid.x, mid.y + 0.52, mid.z),
+          new THREE.Vector3(b.x, b.y + 0.70, b.z)
+        );
+        const rope = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.024, 8, false), ropeMat);
+        rope.castShadow = true;
+        barGrp.add(rope);
+      }
+      world.tvNoSnowZone = {
+        tkx: TKX, tkz: TKZ, rx: RX, rz: RZ, nx: NX, nz: NZ,
+        minD: 1.5, maxD: 21.8, centerAng: BAR_DEG, halfAngle: BAR_SPAN * 0.56,
+      };
+    }
   }
 
   world.update = (dt, t, playerPos, cameraPos) => {
