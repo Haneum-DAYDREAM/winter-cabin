@@ -47,13 +47,13 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214bday2';
+} from './world.js?v=20261214bday3';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty,
-} from './characters.js?v=20261214bday1';
+} from './characters.js?v=20261214bday3';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -11536,6 +11536,8 @@ function paintConcertBtn() {
   if (!btn) return;
   btn.classList.toggle('show', !!((CONC.applied || CONC.inHall) && state.started) && !state.intro);
   btn.textContent = CONC.inHall ? '🌌 광장으로' : '🎤 콘서트장';
+  const song = $('concert-song-btn');
+  if (song) song.classList.toggle('show', !!CONC.inHall && !state.intro);
 }
 
 function enterConcertHall() {
@@ -11558,7 +11560,7 @@ function enterConcertHall() {
   closeConcertSheet();
   paintConcertBtn();
   if (!CONC.playing) concertPlay(CONC.idx, true);
-  toast('🎤 팬콘 떼창 연습장에 왔어요! 무대를 눌러 곡을 골라요', 3000);
+  toast('🎤 팬콘 떼창 연습장에 왔어요! 🎵 떼창 곡 고르기에서 노래를 골라요', 3000);
 }
 
 function leaveConcertHall() {
@@ -11721,6 +11723,8 @@ function wireAdmin() {
 (function wireConcertUI() {
   const btn = $('concert-btn');
   if (btn) btn.addEventListener('click', () => { if (CONC.inHall) leaveConcertHall(); else enterConcertHall(); });
+  const songBtn = $('concert-song-btn');
+  if (songBtn) songBtn.addEventListener('click', openConcertSheet);
   const csClose = $('cs-close');
   if (csClose) csClose.addEventListener('click', closeConcertSheet);
   const sheet = $('concert-sheet');
