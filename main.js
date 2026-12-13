@@ -255,6 +255,14 @@ const TV_CHANNELS = [
     src: 'assets/tv_ch24.mp4',
     poster: 'assets/tv_ch24_poster.jpg',
   },
+  {
+    n: 25,
+    cat: 'vlog',
+    title: '동방예대 23학번 장한음 모교 축제 비하인드',
+    sub: '동아방송예술대(DIMA) 축제 · 5:02',
+    src: 'assets/tv_ch25.mp4',
+    poster: 'assets/tv_ch25_poster.jpg',
+  },
 ];
 
 /* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) */
