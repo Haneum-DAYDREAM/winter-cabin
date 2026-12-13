@@ -5890,7 +5890,7 @@ function parseRow(r) {
   return {
     id: String(r.id != null ? r.id : 'row-' + Math.random().toString(36).slice(2)),
     nickname: String(r.nickname || '').slice(0, 12),
-    message: String(r.message || '').slice(0, 500),
+    message: String(r.message || '').slice(0, 200),
     shape: ORNAMENT_SHAPES.includes(r.shape) ? r.shape : 'ball',
     color: ORNAMENT_COLORS[r.color] ? r.color : 'red',
     pattern: ORNAMENT_PATTERNS.includes(r.pattern) ? r.pattern : 'plain',
@@ -6336,7 +6336,7 @@ function openDeco(forceTarget) {
   if (decoNick) decoNick.value = myNick;
   if (decoMsg) decoMsg.value = '';
   decoNickCount.textContent = `${(decoNick.value || '').length}/12`;
-  decoMsgCount.textContent = '0/500';
+  decoMsgCount.textContent = '0/200';
   if (decoPin) decoPin.value = '';
   decoStatus.textContent = remoteOK ? '' : '지금은 이 기기에 먼저 달아 둘게요';
   decoStatus.classList.remove('err');
@@ -6351,7 +6351,7 @@ function closeDeco() { decoSheet.classList.remove('open'); }
 decoClose.addEventListener('click', closeDeco);
 decoSheet.addEventListener('click', (e) => { if (e.target === decoSheet) closeDeco(); });
 if (decoNick) decoNick.addEventListener('input', () => { decoNickCount.textContent = `${decoNick.value.length}/12`; });
-if (decoMsg) decoMsg.addEventListener('input', () => { decoMsgCount.textContent = `${decoMsg.value.length}/500`; });
+if (decoMsg) decoMsg.addEventListener('input', () => { decoMsgCount.textContent = `${decoMsg.value.length}/200`; });
 
 let submitting = false;
 decoSubmit.addEventListener('click', async () => {
@@ -6370,7 +6370,7 @@ decoSubmit.addEventListener('click', async () => {
   decoSubmit.disabled = true;
   decoStatus.textContent = remoteOK ? '트리에 다는 중…' : '이 기기에 다는 중…';
   try {
-    const saved = await saveOrnament({ nickname: myNick, message: msg.slice(0, 500), shape: pick.shape, color: pick.color, pattern: pick.pattern, pin });
+    const saved = await saveOrnament({ nickname: myNick, message: msg.slice(0, 200), shape: pick.shape, color: pick.color, pattern: pick.pattern, pin });
     const rec = addToTree(saved, true);
     broadcast('ornament', saved);
     if (decoPin) decoPin.value = '';
