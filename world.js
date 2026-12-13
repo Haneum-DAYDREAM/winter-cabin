@@ -5789,6 +5789,16 @@ function createSticker(data) {
       const l2 = new THREE.PointLight(0xc9b2ff, 30, 24, 2);
       l2.position.set(3.8, 7.2, STAGE_Z + 2.6);
       hall.add(l2);
+      /* 객석 조명 — 12/21 밤 콘서트에서도 밤비즈 얼굴과 옷이 보이도록 (밤하늘 사이클과 무관하게) */
+      const a1 = new THREE.PointLight(0xffe2b8, 62, 38, 2);
+      a1.position.set(0, 8.4, STAGE_Z + 12.0);
+      hall.add(a1);
+      const a2 = new THREE.PointLight(0xffd9c0, 54, 34, 2);
+      a2.position.set(0, 7.4, STAGE_Z + 20.0);
+      hall.add(a2);
+      const a3 = new THREE.PointLight(0xffc9dc, 34, 26, 2);
+      a3.position.set(0, 4.4, STAGE_Z + 4.0);
+      hall.add(a3);
     }
 
     /* 무대 위 마이크 스탠드 */
