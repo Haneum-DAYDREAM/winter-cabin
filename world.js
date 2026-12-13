@@ -4717,7 +4717,7 @@ function createSticker(data) {
 
     const FONT = 'Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
     const SW = 1536, SH = 864;
-    const SCREEN_W = 11.2, SCREEN_H = 6.3, SCREEN_CY = 4.6;   // 16:9 — 영상 비율과 똑같다
+    const SCREEN_W = 13.6, SCREEN_H = 7.65, SCREEN_CY = 5.75;   // 16:9 — 조금 더 크고 높게 (2026-12-13)
 
     function roundRect(c, x, y, w, h, r) {
       c.beginPath();
@@ -4955,7 +4955,8 @@ function createSticker(data) {
 
     /* --------- 기둥은 화면 좌우 바깥에 세운다 (화면을 절대 가리지 않게) */
     const postMat = new THREE.MeshStandardMaterial({ color: 0x22314f, roughness: 0.58, metalness: 0.45 });
-    const POST_TOP = 8.6, POST_X = SCREEN_W / 2 + 1.15;
+    const TOP_EDGE = SCREEN_CY + SCREEN_H / 2;
+    const POST_TOP = TOP_EDGE + 0.85, POST_X = SCREEN_W / 2 + 1.15;
     for (const px of [-POST_X, POST_X]) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, POST_TOP, 12), postMat);
       post.position.set(px, POST_TOP / 2, -0.24);
@@ -4973,7 +4974,7 @@ function createSticker(data) {
       tkGrp.add(foot);
     }
     const beam = new THREE.Mesh(new THREE.BoxGeometry(POST_X * 2, 0.3, 0.34), postMat);
-    beam.position.set(0, 8.35, -0.16);
+    beam.position.set(0, TOP_EDGE + 0.60, -0.16);
     beam.castShadow = true;
     tkGrp.add(beam);
     const snowTop = new THREE.Mesh(new THREE.BoxGeometry(SCREEN_W + 1.1, 0.14, 0.52), matSnowFlat);
@@ -5016,23 +5017,24 @@ function createSticker(data) {
     const signTex = tex(signCv);
     signTexLive = signTex;
     drawSign(TK_LIST[0]);
+    const SIGN_Y = TOP_EDGE + 1.45;
     const signBody = new THREE.Mesh(
       new THREE.BoxGeometry(7.9, 1.36, 0.16),
       new THREE.MeshStandardMaterial({ color: 0x0b1730, roughness: 0.55, metalness: 0.35, emissive: 0x1a2b50, emissiveIntensity: 0.8 })
     );
-    signBody.position.set(0, 9.2, 0.02);
+    signBody.position.set(0, SIGN_Y, 0.02);
     signBody.castShadow = true;
     tkGrp.add(signBody);
     const signFace = new THREE.Mesh(
       new THREE.PlaneGeometry(7.9, 1.36),
       new THREE.MeshBasicMaterial({ map: signTex, transparent: true })
     );
-    signFace.position.set(0, 9.2, 0.11);
+    signFace.position.set(0, SIGN_Y, 0.11);
     tkGrp.add(signFace);
     /* ON AIR 빨간 램프 */
     const bulbMat = new THREE.MeshBasicMaterial({ color: 0xff4d5e });
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), bulbMat);
-    bulb.position.set(-4.32, 9.2, 0.2);
+    bulb.position.set(-4.32, SIGN_Y, 0.2);
     tkGrp.add(bulb);
 
     const tkRef = {
