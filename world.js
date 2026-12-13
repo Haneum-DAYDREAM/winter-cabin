@@ -37,6 +37,8 @@ const FLATS = [
   { x: 20, z: 53, r: 10, y: 0.02 },
   /* 틱톡 전광판 자리 — 투표판(18,45) 옆·모닥불(13,32) 뒤쪽 평지. */
   { x: -2, z: 44, r: 9, y: 0.02 },
+  /* 12/19 팬콘 떼창 연습 콘서트장 자리 (2026-12-14) — 광장에서 떨어진 빈 설원을 평평하게 */
+  { x: 58, z: 30, r: 25, y: 0.02 },
 ];
 
 export function groundHeight(x, z) {
@@ -1256,10 +1258,15 @@ export function buildWorld(scene, renderer, opts = {}) {
     const imSnow = new THREE.InstancedMesh(geo, matSnow, N);
     const d = new THREE.Object3D();
     for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 + R() * 0.1;
-      const r = 68 + R() * 12;
+      let a = (i / N) * Math.PI * 2 + R() * 0.1;
+      let r = 68 + R() * 12;
+      let x = Math.cos(a) * r, z = Math.sin(a) * r - 4;
+      /* 12/19 콘서트장(58,30) 자리에는 큰 전나무가 서지 않게 반대편으로 넘긴다 */
+      if (Math.hypot(x - 58, z - 30) < 34) {
+        a += Math.PI;
+        x = Math.cos(a) * r; z = Math.sin(a) * r - 4;
+      }
       const h = 9 + R() * 9;
-      const x = Math.cos(a) * r, z = Math.sin(a) * r - 4;
       const y = groundHeight(x, z);
       d.position.set(x, y + h / 2 - 0.4, z);
       d.scale.set(h * 0.34, h, h * 0.34);
@@ -4044,6 +4051,7 @@ function createSticker(data) {
       if (Math.hypot(x - 10, z - 35) < 20) continue;            // 캠프파이어 자리
       if (Math.hypot(x - 20, z - 53) < 14) continue;            // 투표판 앞 시야·동선
       if (Math.hypot(x - 8.6, z - 8.2) < 40) continue;          // 나무판 앞 시야 확보
+      if (Math.hypot(x - 58, z - 30) < 30) continue;            // 12/19 콘서트장 자리 (2026-12-14)
       if (segDist(x, z) < 26) continue;                         // 썰매 길
       if ((world.sleds || []).some((s) => Math.hypot(x - s.home.x, z - s.home.z) < 22)) continue;  // 썰매 자리
       if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 9)) continue;
@@ -5372,7 +5380,579 @@ function createSticker(data) {
     }
   }
 
+  /* ================================================================ 12/21 생일 파티
+     2026-12-14 윤승 님 — "관리자 모드에서만 광장 한가운데에 초대형 생일 케이크 배치한 게 보이게,
+     실제로 ON 하면 오픈 링크에서도 볼 수 있게". 그래서 기본은 hidden, 스위치로만 보인다. */
+  const CAKE = { x: 15.2, z: -2.4 };
+  {
+    const gy = groundHeight(CAKE.x, CAKE.z);
+    const cake = new THREE.Group();
+    cake.position.set(CAKE.x, gy, CAKE.z);
+    cake.visible = false;
+    cake.name = 'birthdayCake';
+    scene.add(cake);
+
+    const matCream = new THREE.MeshStandardMaterial({ color: 0xfff6e8, roughness: 0.82, metalness: 0.02 });
+    const matCream2 = new THREE.MeshStandardMaterial({ color: 0xfdeedd, roughness: 0.85 });
+    const matPink = new THREE.MeshStandardMaterial({ color: 0xf7b9c8, roughness: 0.78 });
+    const matBerry = new THREE.MeshStandardMaterial({ color: 0xd93a4a, roughness: 0.42, metalness: 0.05 });
+    const matLeaf = new THREE.MeshStandardMaterial({ color: 0x3f8a58, roughness: 0.7 });
+    const matGoldCake = new THREE.MeshStandardMaterial({ color: 0xf1cf87, metalness: 0.92, roughness: 0.24, emissive: 0x7a5410, emissiveIntensity: 0.35 });
+
+    /* 케이크 받침 — 금테 두른 흰 원판 + 짧은 기둥 */
+    const board = new THREE.Mesh(new THREE.CylinderGeometry(3.85, 3.95, 0.34, 40), matCream2);
+    board.position.y = 0.17;
+    cake.add(board);
+    const boardRim = new THREE.Mesh(new THREE.TorusGeometry(3.86, 0.075, 10, 60), matGoldCake);
+    boardRim.rotation.x = Math.PI / 2;
+    boardRim.position.y = 0.34;
+    cake.add(boardRim);
+
+    /* 3단 — 아래로 갈수록 넓은 크림 케이크 */
+    const tiers = [
+      { r: 3.10, h: 1.62, y: 0.34 },
+      { r: 2.34, h: 1.34, y: 1.96 },
+      { r: 1.58, h: 1.14, y: 3.30 },
+    ];
+    const tierTops = [];
+    tiers.forEach((t, i) => {
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(t.r, t.r * 1.012, t.h, 48), i % 2 ? matCream2 : matCream);
+      body.position.y = t.y + t.h / 2;
+      cake.add(body);
+      /* 윗면 크림 */
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(t.r * 0.995, t.r * 0.995, 0.1, 48), matCream);
+      top.position.y = t.y + t.h;
+      cake.add(top);
+      tierTops.push({ y: t.y + t.h, r: t.r });
+      /* 아래로 흘러내리는 크림 물결 */
+      const drip = new THREE.Mesh(new THREE.TorusGeometry(t.r * 0.995, 0.115, 8, 56), matCream);
+      drip.rotation.x = Math.PI / 2;
+      drip.position.y = t.y + t.h - 0.06;
+      cake.add(drip);
+      /* 분홍 크림 띠 */
+      const band = new THREE.Mesh(new THREE.TorusGeometry(t.r * 0.998, 0.072, 8, 56), matPink);
+      band.rotation.x = Math.PI / 2;
+      band.position.y = t.y + 0.16;
+      cake.add(band);
+      /* 금 장식 점 */
+      const dots = 9 + i * 2;
+      for (let k = 0; k < dots; k++) {
+        const a = (k / dots) * Math.PI * 2 + i * 0.3;
+        const d = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), matGoldCake);
+        d.position.set(Math.cos(a) * t.r * 0.995, t.y + t.h * 0.55, Math.sin(a) * t.r * 0.995);
+        cake.add(d);
+      }
+      /* 윗면을 따라 놓인 딸기 */
+      const berries = 8 - i * 2;
+      for (let k = 0; k < berries; k++) {
+        const a = (k / berries) * Math.PI * 2 + 0.4 + i * 0.5;
+        const rr = t.r * 0.72;
+        const berry = new THREE.Group();
+        const body2 = new THREE.Mesh(new THREE.ConeGeometry(0.135, 0.3, 10), matBerry);
+        body2.position.y = 0.13;
+        body2.rotation.x = Math.PI;
+        berry.add(body2);
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.1, 7), matLeaf);
+        leaf.position.y = 0.3;
+        berry.add(leaf);
+        berry.position.set(Math.cos(a) * rr, t.y + t.h + 0.04, Math.sin(a) * rr);
+        cake.add(berry);
+      }
+    });
+
+    /* 초 — 맨 위 단 위에 8개, 불꽃 스프라이트 */
+    {
+      const top = tierTops[2];
+      const flames = [];
+      const candleMat = new THREE.MeshStandardMaterial({ color: 0xfffdf6, roughness: 0.6, emissive: 0xffd9a0, emissiveIntensity: 0.18 });
+      const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf3a9bd, roughness: 0.6 });
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const rr = top.r * 0.62;
+        const cx = Math.cos(a) * rr, cz = Math.sin(a) * rr;
+        const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.52, 10), candleMat);
+        candle.position.set(cx, top.y + 0.3, cz);
+        cake.add(candle);
+        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.06, 10), stripeMat);
+        stripe.position.set(cx, top.y + 0.42, cz);
+        cake.add(stripe);
+        const fl = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: flameTex, color: 0xffd070, transparent: true, opacity: 0.95,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        }));
+        fl.position.set(cx, top.y + 0.66, cz);
+        fl.scale.set(0.2, 0.34, 1);
+        cake.add(fl);
+        const gw = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, color: 0xffbe6a, transparent: true, opacity: 0.55,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        }));
+        gw.position.set(cx, top.y + 0.64, cz);
+        gw.scale.set(0.78, 0.78, 1);
+        cake.add(gw);
+        flames.push({ sprite: fl, glow: gw, ph: k * 1.7 });
+      }
+      /* 촛불이 만드는 따뜻한 빛 */
+      const candleLight = new THREE.PointLight(0xffb057, 34, 16, 2);
+      candleLight.position.set(0, top.y + 1.1, 0);
+      cake.add(candleLight);
+
+      /* 꼭대기 금별 토퍼 */
+      const topper = new THREE.Group();
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.15, 6), matGoldCake);
+      stick.position.y = 0.58;
+      topper.add(stick);
+      const starShape = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const rr = i % 2 ? 0.17 : 0.4;
+        const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+        if (i === 0) starShape.moveTo(px, py); else starShape.lineTo(px, py);
+      }
+      starShape.closePath();
+      const starTop = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(starShape, { depth: 0.07, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1 }),
+        new THREE.MeshStandardMaterial({ color: 0xffe9ae, metalness: 0.95, roughness: 0.18, emissive: 0xcf9327, emissiveIntensity: 0.75 })
+      );
+      starTop.position.y = 1.35;
+      topper.add(starTop);
+      const starGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: 0xffd889, transparent: true, opacity: 0.6,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      starGlow.position.y = 1.35;
+      starGlow.scale.set(2.0, 2.0, 1);
+      topper.add(starGlow);
+      topper.position.set(0, top.y + 0.55, 0);
+      cake.add(topper);
+      world.cakeFx = { flames, candleLight, starTop, starGlow, topper };
+    }
+
+    /* 앞면 1221 명패 */
+    {
+      const c = makeCanvas(512, 192);
+      const g = c.getContext('2d');
+      g.clearRect(0, 0, 512, 192);
+      const grd = g.createLinearGradient(0, 0, 0, 192);
+      grd.addColorStop(0, '#2a1f39'); grd.addColorStop(1, '#171129');
+      g.fillStyle = grd;
+      g.beginPath(); g.roundRect(8, 8, 496, 176, 26); g.fill();
+      g.strokeStyle = '#e8c07a'; g.lineWidth = 7;
+      g.beginPath(); g.roundRect(8, 8, 496, 176, 26); g.stroke();
+      g.fillStyle = '#ffe6b0';
+      g.font = 'bold 92px "Noto Sans KR", sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('12 · 21', 256, 78);
+      g.font = 'bold 34px "Noto Sans KR", sans-serif';
+      g.fillStyle = '#f7b9c8';
+      g.fillText('HAPPY BIRTHDAY HANEUM', 256, 142);
+      const t = tex(c);
+      const plaque = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.5, 0.94),
+        new THREE.MeshBasicMaterial({ map: t, transparent: true })
+      );
+      plaque.position.set(0, 1.28, 3.09);
+      cake.add(plaque);
+    }
+
+    /* 바닥 은은한 빛무리 */
+    const floorGlow = new THREE.Mesh(
+      new THREE.CircleGeometry(6.4, 40),
+      new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffcf90, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    floorGlow.rotation.x = -Math.PI / 2;
+    floorGlow.position.y = 0.04;
+    cake.add(floorGlow);
+
+    world.birthdayCake = cake;
+    world.birthdayCakePos = new THREE.Vector3(CAKE.x, gy, CAKE.z);
+    world.birthdayCakeOn = false;
+    world.setBirthdayCake = (on) => {
+      const v = !!on;
+      world.birthdayCakeOn = v;
+      if (on) {
+        cake.visible = true;
+        cake.scale.setScalar(0.86);
+        cake.userData.popT = 0;
+        if (!world.colliders.some((c2) => c2.cake)) world.colliders.push({ type: 'circle', x: CAKE.x, z: CAKE.z, r: 3.1, cake: true });
+      } else {
+        cake.visible = false;
+        world.colliders = world.colliders.filter((c2) => !c2.cake);
+      }
+    };
+  }
+
+  /* ================================================================ 12/19~ 팬콘 떼창 연습 콘서트장
+     광장과 떨어진 곳(58,30)에 따로 지어 두고, 초대 링크에서 들어갈 때만 보인다.
+     무대 위 장한음 NPC 의 노래·춤과 음원 재생은 main.js 가 맡는다. */
+  const HALL = { x: 58, z: 30 };
+  {
+    const hy = groundHeight(HALL.x, HALL.z);
+    const hall = new THREE.Group();
+    hall.position.set(HALL.x, hy, HALL.z);
+    hall.visible = false;
+    hall.name = 'concertHall';
+    scene.add(hall);
+
+    const matDeck = new THREE.MeshStandardMaterial({ color: 0xeef4ff, roughness: 0.9 });
+    const matGoldHall = new THREE.MeshStandardMaterial({ color: 0xf1cf87, metalness: 0.9, roughness: 0.26, emissive: 0x7a5410, emissiveIntensity: 0.4 });
+    const matNight = new THREE.MeshStandardMaterial({ color: 0x1b1f3f, roughness: 0.9 });
+    const matStage = new THREE.MeshStandardMaterial({ color: 0x2a2f52, roughness: 0.72 });
+    const matVelvet = new THREE.MeshStandardMaterial({ color: 0x8e2338, roughness: 0.86, emissive: 0x350a14, emissiveIntensity: 0.55 });
+    const matTruss = new THREE.MeshStandardMaterial({ color: 0x30364a, roughness: 0.55, metalness: 0.45 });
+    const matFloor = new THREE.MeshStandardMaterial({ color: 0xdfe9f8, roughness: 0.55, metalness: 0.05 });
+
+    /* 원형 마당 — 눈 위에 놓인 흰 원판 */
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(19.5, 20.2, 0.5, 64), matDeck);
+    deck.position.y = 0.25;
+    hall.add(deck);
+    const deckRim = new THREE.Mesh(new THREE.TorusGeometry(19.6, 0.16, 10, 96), matGoldHall);
+    deckRim.rotation.x = Math.PI / 2;
+    deckRim.position.y = 0.5;
+    hall.add(deckRim);
+    /* 바닥 타일 링 */
+    for (let i = 1; i <= 3; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(6 + i * 3.6, 0.05, 6, 80), new THREE.MeshStandardMaterial({ color: 0xbcccec, roughness: 0.7 }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.52;
+      hall.add(ring);
+    }
+
+    /* 무대 — 마당 북쪽(로컬 -z), 관객은 +z 쪽 */
+    const STAGE_Z = -7.5;
+    const stage = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 9.0, 1.1, 56), matStage);
+    stage.position.set(0, 1.05, STAGE_Z);
+    hall.add(stage);
+    const stageTopMat = new THREE.MeshStandardMaterial({ color: 0x3a3f66, roughness: 0.42, metalness: 0.12 });
+    const stageTop = new THREE.Mesh(new THREE.CylinderGeometry(8.55, 8.55, 0.08, 56), stageTopMat);
+    stageTop.position.set(0, 1.62, STAGE_Z);
+    hall.add(stageTop);
+    const stageRim = new THREE.Mesh(new THREE.TorusGeometry(8.58, 0.13, 10, 80), matGoldHall);
+    stageRim.rotation.x = Math.PI / 2;
+    stageRim.position.set(0, 1.66, STAGE_Z);
+    hall.add(stageRim);
+    /* 앞 계단 3단 */
+    for (let i = 0; i < 3; i++) {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(8.9, 9.1, 0.36, 48, 1, false, Math.PI * 0.42, Math.PI * 0.58), matStage);
+      st.position.set(0, 0.5 - i * 0.36, STAGE_Z);
+      hall.add(st);
+    }
+
+    /* 배경 — 별이 박힌 밤하늘 반원 벽 */
+    {
+      const c = makeCanvas(1024, 512);
+      const g = c.getContext('2d');
+      const grd = g.createLinearGradient(0, 0, 0, 512);
+      grd.addColorStop(0, '#181b3a'); grd.addColorStop(0.6, '#241f4a'); grd.addColorStop(1, '#33234a');
+      g.fillStyle = grd; g.fillRect(0, 0, 1024, 512);
+      const R = mulberry32(2026);
+      for (let i = 0; i < 260; i++) {
+        const x = R() * 1024, y = R() * 512;
+        const r = 0.7 + R() * 1.9;
+        g.fillStyle = `rgba(255,${210 + Math.floor(R() * 45)},${170 + Math.floor(R() * 70)},${0.35 + R() * 0.6})`;
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      }
+      /* 큰 별 몇 개 */
+      for (let i = 0; i < 14; i++) {
+        const x = 60 + R() * 900, y = 40 + R() * 320, r = 5 + R() * 7;
+        g.fillStyle = 'rgba(255,236,180,0.9)';
+        g.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const a = -Math.PI / 2 + (k * Math.PI) / 5;
+          const rr = k % 2 ? r * 0.4 : r;
+          const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+          if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath(); g.fill();
+      }
+      const t = tex(c);
+      /* 무대 뒤쪽만 감싸는 반원 배경 (관객 쪽은 열린다) */
+      const wallArc = 2.5;
+      const wall = new THREE.Mesh(
+        new THREE.CylinderGeometry(10.4, 10.4, 9.6, 48, 1, true, -Math.PI / 2 - wallArc / 2, wallArc),
+        new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })
+      );
+      wall.position.set(0, 5.3, STAGE_Z);
+      hall.add(wall);
+      world.hallWall = wall;
+    }
+
+    /* 양옆 벨벳 커튼 */
+    for (const s of [-1, 1]) {
+      const cur = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.25, 8.2, 16, 1, true, 0, Math.PI * 1.2), matVelvet);
+      cur.position.set(s * 8.5, 4.6, STAGE_Z - 2.6);
+      cur.rotation.y = s * 0.6;
+      hall.add(cur);
+    }
+
+    /* LED 전광판 — 지금 부르는 노래 제목 (main.js 가 갱신) */
+    {
+      const c = makeCanvas(1024, 384);
+      const g = c.getContext('2d');
+      const draw = (title, sub) => {
+        g.clearRect(0, 0, 1024, 384);
+        const grd = g.createLinearGradient(0, 0, 0, 384);
+        grd.addColorStop(0, '#0d1030'); grd.addColorStop(1, '#1b1440');
+        g.fillStyle = grd; g.fillRect(0, 0, 1024, 384);
+        g.strokeStyle = '#e8c07a'; g.lineWidth = 9;
+        g.strokeRect(10, 10, 1004, 364);
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#ffd98a';
+        g.font = 'bold 44px "Noto Sans KR", sans-serif';
+        g.fillText('🎤 떼창 연습', 512, 74);
+        g.fillStyle = '#ffffff';
+        g.font = 'bold 62px "Noto Sans KR", sans-serif';
+        const tt = String(title || '노래를 골라 주세요');
+        g.fillText(tt.length > 22 ? tt.slice(0, 21) + '…' : tt, 512, 196);
+        g.fillStyle = '#f7b9c8';
+        g.font = 'bold 34px "Noto Sans KR", sans-serif';
+        g.fillText(sub || '12.19 ~ 팬콘 떼창 연습장', 512, 288);
+      };
+      draw();
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(11.4, 4.28),
+        new THREE.MeshBasicMaterial({ map: t, toneMapped: false })
+      );
+      screen.position.set(0, 8.5, STAGE_Z - 4.2);
+      hall.add(screen);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(12.0, 4.85, 0.22), new THREE.MeshStandardMaterial({ color: 0x14182c, roughness: 0.6, metalness: 0.4 }));
+      frame.position.set(0, 8.5, STAGE_Z - 4.34);
+      hall.add(frame);
+      world.hallScreen = { canvas: c, ctx: g, tex: t, draw, title: '', sub: '' };
+      world.setConcertSong = (title, sub) => {
+        const s2 = world.hallScreen;
+        if (!s2) return;
+        if (s2.title === title && s2.sub === (sub || s2.sub)) return;
+        s2.title = title;
+        if (sub !== undefined) s2.sub = sub;
+        s2.draw(title, s2.sub);
+        s2.tex.needsUpdate = true;
+      };
+    }
+
+    /* 스피커 스택 — 무대 양옆 */
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 2; k++) {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.9, 1.3), new THREE.MeshStandardMaterial({ color: 0x1a1c26, roughness: 0.65 }));
+        box.position.set(s * 9.6, 1.6 + k * 2.0, STAGE_Z + 1.2);
+        hall.add(box);
+        const cone = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshStandardMaterial({ color: 0x33384a, roughness: 0.5 }));
+        cone.position.set(s * 9.6, 1.6 + k * 2.0, STAGE_Z + 1.87);
+        hall.add(cone);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 6, 20), matGoldHall);
+        ring.position.set(s * 9.6, 1.6 + k * 2.0, STAGE_Z + 1.88);
+        hall.add(ring);
+      }
+    }
+
+    /* 무대 위 조명 트러스 + 스포트라이트 빔 */
+    const beams = [];
+    {
+      const trussY = 11.4;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(17, 0.28, 0.28), matTruss);
+      bar.position.set(0, trussY, STAGE_Z + 1.6);
+      hall.add(bar);
+      const bar2 = new THREE.Mesh(new THREE.BoxGeometry(17, 0.28, 0.28), matTruss);
+      bar2.position.set(0, trussY, STAGE_Z - 3.2);
+      hall.add(bar2);
+      const beamMat = new THREE.MeshBasicMaterial({
+        map: glowTex, color: 0xffe3a8, transparent: true, opacity: 0.3,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      });
+      const spots = [
+        [-6.2, 0xffd9a0], [-2.2, 0xd9c2ff], [2.2, 0xffc7dd], [6.2, 0xffe3b0],
+      ];
+      spots.forEach(([x, col], i) => {
+        const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 0.62, 12), matTruss);
+        lamp.position.set(x, trussY - 0.42, STAGE_Z + 1.6);
+        lamp.rotation.x = -0.28;
+        hall.add(lamp);
+        const gear = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: col, emissiveIntensity: 1.5, roughness: 0.4 }));
+        gear.position.set(x, trussY - 0.7, STAGE_Z + 1.72);
+        hall.add(gear);
+        /* 빛줄기 — 아래로 퍼지는 원뿔 */
+        const beam = new THREE.Mesh(new THREE.ConeGeometry(2.1, 8.6, 22, 1, true), beamMat.clone());
+        beam.material.color = new THREE.Color(col);
+        beam.material.opacity = 0.20;
+        beam.position.set(x * 0.92, trussY - 5.1, STAGE_Z + 1.9);
+        beam.rotation.x = Math.PI;
+        beam.rotation.z = -x * 0.012;
+        hall.add(beam);
+        beams.push({ mesh: beam, base: 0.2, ph: i * 1.3, x, col });
+      });
+      /* 따뜻한 무대 조명 2개 (성능 때문에 개수 제한) */
+      const l1 = new THREE.PointLight(0xffd9a0, 42, 26, 2);
+      l1.position.set(-3.4, 7.2, STAGE_Z + 2.0);
+      hall.add(l1);
+      const l2 = new THREE.PointLight(0xc9b2ff, 30, 24, 2);
+      l2.position.set(3.8, 7.2, STAGE_Z + 2.6);
+      hall.add(l2);
+    }
+
+    /* 무대 위 마이크 스탠드 */
+    {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.5, 8), matTruss);
+      pole.position.set(0, 2.35, STAGE_Z + 1.6);
+      hall.add(pole);
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), matTruss);
+      arm.position.set(0, 3.05, STAGE_Z + 1.8);
+      arm.rotation.x = Math.PI / 2 - 0.3;
+      hall.add(arm);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd8dce8, metalness: 0.8, roughness: 0.3 }));
+      head.position.set(0, 3.14, STAGE_Z + 2.05);
+      hall.add(head);
+    }
+
+    /* 관객석 — 무대를 감싸는 3겹 원호 벤치 (무대 앞쪽 +z 절반) */
+    for (let row = 0; row < 3; row++) {
+      const rad = 10.2 + row * 2.6;
+      const arcLen = Math.PI * 0.62;
+      const benchMat = new THREE.MeshStandardMaterial({ color: row % 2 ? 0xe9f0fb : 0xdae6f8, roughness: 0.78 });
+      const bench = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.34, 10, 64, arcLen), benchMat);
+      bench.rotation.x = Math.PI / 2;
+      bench.rotation.z = Math.PI * 0.5 - arcLen * 0.5;
+      bench.position.set(0, 0.86 + row * 0.04, STAGE_Z);
+      hall.add(bench);
+      const bRim = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.055, 6, 64, arcLen), matGoldHall);
+      bRim.rotation.x = Math.PI / 2;
+      bRim.rotation.z = Math.PI * 0.5 - arcLen * 0.5;
+      bRim.position.set(0, 1.2 + row * 0.04, STAGE_Z);
+      hall.add(bRim);
+      /* 벤치 다리 */
+      for (let k = 0; k <= 4; k++) {
+        const aa = (Math.PI * 0.5 - arcLen * 0.5) + (k / 4) * arcLen;
+        const lx = Math.cos(aa) * rad, lz = Math.sin(aa) * rad;
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.5, 6), matTruss);
+        leg.position.set(lx, 0.62, STAGE_Z + lz);
+        hall.add(leg);
+      }
+    }
+
+    /* 입구 쪽 금빛 기둥 + 객석 위로 걸린 현수막 (가운데 시야는 비워 둔다) */
+    {
+      const BZ = 11.0, BX = 12.6;
+      for (const sx of [-1, 1]) {
+        const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 7.0, 14), matDeck);
+        pil.position.set(sx * BX, 3.5, BZ);
+        hall.add(pil);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 10), matGoldHall);
+        cap.position.set(sx * BX, 7.06, BZ);
+        hall.add(cap);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.05, 6, 20), matGoldHall);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(sx * BX, 6.6, BZ);
+        hall.add(ring);
+      }
+
+      const c = makeCanvas(1024, 200);
+      const g = c.getContext('2d');
+      g.clearRect(0, 0, 1024, 200);
+      g.fillStyle = 'rgba(22,16,44,0.94)';
+      g.beginPath(); g.roundRect(4, 4, 1016, 192, 26); g.fill();
+      g.strokeStyle = '#e8c07a'; g.lineWidth = 7;
+      g.beginPath(); g.roundRect(4, 4, 1016, 192, 26); g.stroke();
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#ffe6b0';
+      g.font = 'bold 74px "Noto Sans KR", sans-serif';
+      g.fillText('🎤 팬콘 떼창 연습장', 512, 78);
+      g.fillStyle = '#f7b9c8';
+      g.font = 'bold 40px "Noto Sans KR", sans-serif';
+      g.fillText('12.19 ~ · HANEUM BIRTHDAY DREAM', 512, 146);
+      /* 현수막은 무대 위 높이 — 입구에서 올려다보면 보이고 시야는 가리지 않는다 */
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(15.0, 2.94), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: false }));
+      sign.position.set(0, 13.1, STAGE_Z + 1.5);
+      hall.add(sign);
+      const hang1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6), matTruss);
+      hang1.position.set(-6.6, 14.1, STAGE_Z + 1.5);
+      hall.add(hang1);
+      const hang2 = hang1.clone();
+      hang2.position.x = 6.6;
+      hall.add(hang2);
+    }
+
+    /* 마당 둘레 램프 6개 */
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.5;
+      const px = Math.cos(a) * 18.2, pz = Math.sin(a) * 18.2;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.6, 8), matLog);
+      post.position.set(px, 1.3, pz);
+      hall.add(post);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfff1cf, emissive: 0xffc978, emissiveIntensity: 1.7 }));
+      lamp.position.set(px, 2.72, pz);
+      hall.add(lamp);
+      const gw = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffcf90, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+      gw.position.set(px, 2.72, pz);
+      gw.scale.set(1.5, 1.5, 1);
+      hall.add(gw);
+    }
+
+    world.concertHall = hall;
+    world.concertHallPos = new THREE.Vector3(HALL.x, hy, HALL.z);
+    world.concertStagePos = new THREE.Vector3(HALL.x, hy + 1.66, HALL.z + STAGE_Z);
+    world.concertEntryPos = new THREE.Vector3(HALL.x, hy, HALL.z + 4.2);
+    world.concertExitPos = new THREE.Vector3(2.0, groundHeight(2.0, 10.2), 10.2);
+    world.concertOn = false;
+    world.concertBeams = beams;
+    world.setConcertMode = (on) => {
+      const v = !!on;
+      if (v === world.concertOn) { hall.visible = v; return; }
+      world.concertOn = v;
+      hall.visible = v;
+      world.colliders = world.colliders.filter((c2) => !c2.hall);
+      if (v) {
+        /* 마당 둘레로는 못 나가게 둘러 세운다 (입구 쪽은 열어 둔다) */
+        for (let i = 0; i < 26; i++) {
+          const a = (i / 26) * Math.PI * 2;
+          const px = HALL.x + Math.cos(a) * 20.4, pz = HALL.z + Math.sin(a) * 20.4;
+          if (Math.abs(px - HALL.x) < 4 && pz > HALL.z + 12) continue;   // 입구
+          world.colliders.push({ type: 'circle', x: px, z: pz, r: 1.1, hall: true });
+        }
+      }
+    };
+  }
+
   world.update = (dt, t, playerPos, cameraPos) => {
+    /* ---- 12/21 생일 케이크 : 촛불 일렁임 · 토퍼 반짝 · 등장 팝 ---- */
+    if (world.birthdayCake && world.birthdayCake.visible) {
+      const fx = world.cakeFx;
+      const ck = world.birthdayCake;
+      if (ck.userData.popT != null && ck.userData.popT < 1) {
+        ck.userData.popT = Math.min(1, ck.userData.popT + dt * 2.2);
+        const e = 1 - Math.pow(1 - ck.userData.popT, 3);
+        ck.scale.setScalar(0.86 + 0.14 * e + 0.035 * Math.sin(ck.userData.popT * Math.PI));
+      }
+      if (fx) {
+        for (const f of fx.flames) {
+          const k = 0.78 + Math.sin(t * 8.4 + f.ph) * 0.16 + Math.sin(t * 17.3 + f.ph * 2.1) * 0.06;
+          if (f.sprite) {
+            f.sprite.scale.set(0.2 * (0.92 + k * 0.12), 0.34 * k, 1);
+            f.sprite.material.opacity = 0.78 + 0.2 * k;
+          }
+          if (f.glow) {
+            f.glow.material.opacity = 0.32 + 0.26 * k;
+            f.glow.scale.setScalar(0.7 + 0.22 * k);
+          }
+        }
+        if (fx.candleLight) fx.candleLight.intensity = 30 + Math.sin(t * 8.1) * 4.2 + Math.sin(t * 19.7) * 2.4;
+        if (fx.starGlow) {
+          const p = 0.5 + 0.5 * Math.sin(t * 2.4);
+          fx.starGlow.scale.set(1.7 + p * 0.7, 1.7 + p * 0.7, 1);
+          fx.starGlow.material.opacity = 0.35 + p * 0.4;
+        }
+      }
+    }
+    /* ---- 콘서트장 : 스포트라이트 빔 흔들림 · 무대 조명 숨쉬기 ---- */
+    if (world.concertOn && world.concertBeams) {
+      for (const b of world.concertBeams) {
+        const s2 = 0.5 + 0.5 * Math.sin(t * 0.7 + b.ph);
+        b.mesh.material.opacity = b.base * (0.7 + 0.6 * s2);
+        b.mesh.rotation.z = -b.x * 0.012 + Math.sin(t * 0.55 + b.ph) * 0.05;
+        b.mesh.rotation.x = Math.PI + Math.sin(t * 0.42 + b.ph) * 0.035;
+      }
+    }
+
     /* 장한음 TV 전광판 — LED 깜빡임 + 양옆 ◀ ▶ 표지판이 살아 있는 듯 은은하게 숨쉬기 */
     if (world.tiktokBoard) {
       const tb = world.tiktokBoard;

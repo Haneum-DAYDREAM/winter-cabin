@@ -82,6 +82,13 @@
       gap: 8px;
       margin-bottom: 16px;
     }
+    .tabs.three { grid-template-columns: 1fr 1fr 1fr; }
+    .tabs.three .tab { font-size: 11.5px; padding: 9px 4px; }
+    .edit-card { border: 1.5px solid var(--border); border-radius: 14px; padding: 10px 11px; background: #fff; margin-top: 10px; }
+    .edit-title { font-size: 13px; font-weight: 700; color: var(--navy); }
+    .edit-meta { font-size: 11px; color: var(--muted); margin: 3px 0 6px; }
+    .edit-note { font-size: 12px; color: #465066; line-height: 1.5; white-space: pre-wrap; }
+    .edit-link { display: inline-block; margin-top: 8px; font-size: 11.5px; font-weight: 700; color: var(--green); word-break: break-all; }
     .tab {
       padding: 11px;
       border: 1.5px solid var(--border);
@@ -267,9 +274,10 @@
         · <b>업로드 이미지 외 다른 이미지 정보는 저장되지 않습니다.</b>
       </div>
 
-      <div class="tabs">
-        <button class="tab active" id="tab-new" type="button">📁 새 폴더 만들기</button>
-        <button class="tab" id="tab-open" type="button">🔑 내 폴더 열기</button>
+      <div class="tabs three">
+        <button class="tab active" id="tab-new" type="button">📁 새 폴더</button>
+        <button class="tab" id="tab-open" type="button">🔑 폴더 열기</button>
+        <button class="tab" id="tab-edit" type="button">🎬 생일 에딧</button>
       </div>
 
       <label for="folder-name">폴더 이름 (닉네임)</label>
@@ -280,6 +288,27 @@
 
       <button class="btn" id="enter-btn" type="button">새 폴더 만들고 입장하기</button>
       <div class="status" id="gate-status"></div>
+    </div>
+
+    <div id="edit-view" style="display:none;">
+      <div class="desc" style="margin-top:0;">
+        <b>🎬 12/21 생일 에딧 제보</b><br />
+        생일 파티에서 다 같이 볼 <b>팬메이드 에딧 영상</b>을 모아요.<br />
+        · <b>12/20(일) 밤 12시 마감</b> (늦어도 21일 낮까지 확인)<br />
+        · X(트위터)·유튜브·구글드라이브 등 <b>영상 링크 주소</b>를 그대로 붙여 주세요.<br />
+        · 제목과 한마디를 적어 주시면 전광판·상영 순서에 함께 담아요 🎂
+      </div>
+      <label for="edit-title">영상 제목 <span style="color:var(--red)">*</span></label>
+      <input id="edit-title" type="text" maxlength="60" placeholder="예: 한음이 12월의 첫눈 (에딧)" />
+      <label for="edit-url">영상 링크 <span style="color:var(--red)">*</span></label>
+      <input id="edit-url" type="text" maxlength="400" placeholder="https://x.com/...  ·  https://youtu.be/...  ·  https://drive.google.com/..." />
+      <label for="edit-note">한마디 (선택)</label>
+      <input id="edit-note" type="text" maxlength="120" placeholder="이 영상으로 모두 같이 울어요 🥲" />
+      <label for="edit-nick">닉네임 (선택)</label>
+      <input id="edit-nick" type="text" maxlength="12" placeholder="밤비즈" />
+      <button class="btn" id="edit-send" type="button">🎬 생일 에딧 제보 보내기</button>
+      <div class="status" id="edit-status"></div>
+      <div id="edit-list" style="margin-top:8px;"></div>
     </div>
 
     <div id="folder-view" style="display:none;">
@@ -311,6 +340,11 @@
         총 <span id="admin-folders">0</span>개 폴더 · <span id="admin-total">0</span>장의 사진이 모였어요.
       </div>
       <div class="grid" id="admin-grid"></div>
+      <div class="desc" style="margin-top:18px;">
+        <b>🎬 12/21 생일 에딧 제보 <em style="font-style:normal;color:var(--red);">(12/20 일요일 밤 12시 마감)</em></b><br />
+        총 <span id="admin-edits">0</span>건 · 관리자 화면에서만 보여요.
+      </div>
+      <div id="admin-edit-list"></div>
     </div>
 
     <div class="footer-link">
@@ -386,6 +420,30 @@
       document.getElementById('gate-view').style.display = 'none';
       document.getElementById('admin-view').style.display = 'block';
       (async () => {
+        /* 🎬 생일 에딧 제보 목록 (관리자 전용) */
+        try {
+          const edits = await sbFetch('winter_snow_creations?kind=eq.edit_submission&select=id,nickname,species,created_at&order=created_at.desc&limit=300');
+          document.getElementById('admin-edits').textContent = edits.length;
+          const box = document.getElementById('admin-edit-list');
+          if (!edits.length) {
+            box.innerHTML = '<div style="text-align:center;color:#767e92;font-size:12px;padding:14px 0;">아직 에딧 제보가 없어요.</div>';
+          } else {
+            edits.forEach((r) => {
+              let o = {};
+              try { o = JSON.parse(r.species || '{}'); } catch (e) {}
+              const dt = (r.created_at || '').slice(0, 16).replace('T', ' ');
+              const div = document.createElement('div');
+              div.className = 'edit-card';
+              div.innerHTML = `
+                <div class="edit-title">${esc(o.title || '(제목 없음)')}</div>
+                <div class="edit-meta">🎬 ${esc(r.nickname || '밤비즈')} · ${dt}</div>
+                ${o.note ? `<div class="edit-note">${esc(o.note)}</div>` : ''}
+                <a class="edit-link" href="${esc(o.url || '#')}" target="_blank" rel="noopener noreferrer">${esc(o.url || '')}</a>
+              `;
+              box.appendChild(div);
+            });
+          }
+        } catch (e) {}
         const rows = await sbFetch('winter_snow_creations?kind=eq.polaroid_upload&select=id,nickname,scarf,species,created_at&order=created_at.desc&limit=400');
         const folders = new Set(rows.map((r) => r.nickname));
         document.getElementById('admin-folders').textContent = folders.size;
@@ -432,19 +490,110 @@
       }
       refreshBadge();
 
+      const tabEdit = document.getElementById('tab-edit');
+      const folderForm = () => document.getElementById('folder-form-wrap');
+      const editView = document.getElementById('edit-view');
+      const gateIntro = document.querySelector('#gate-view .desc');
+      const editIntro = document.getElementById('edit-view').querySelector('.desc');
+      function showTab(which) {
+        const isEdit = which === 'edit';
+        tabNew.classList.toggle('active', !isEdit && mode === 'new');
+        tabOpen.classList.toggle('active', !isEdit && mode === 'open');
+        tabEdit.classList.toggle('active', isEdit);
+        ['folder-name', 'folder-pw', 'enter-btn', 'gate-status'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = isEdit ? 'none' : '';
+        });
+        const labels = document.querySelectorAll('#gate-view label');
+        labels.forEach((l) => { l.style.display = isEdit ? 'none' : ''; });
+        if (gateIntro) gateIntro.style.display = isEdit ? 'none' : '';
+        if (editView) editView.style.display = isEdit ? 'block' : 'none';
+        if (isEdit) loadEditBoard();
+      }
       tabNew.onclick = () => {
         mode = 'new';
-        tabNew.classList.add('active');
-        tabOpen.classList.remove('active');
         enterBtn.textContent = '새 폴더 만들고 입장하기';
         gateStatus.textContent = '';
+        showTab('new');
       };
       tabOpen.onclick = () => {
         mode = 'open';
-        tabOpen.classList.add('active');
-        tabNew.classList.remove('active');
         enterBtn.textContent = '비밀번호로 내 폴더 열기';
         gateStatus.textContent = '';
+        showTab('open');
+      };
+      tabEdit.onclick = () => { showTab('edit'); };
+
+      /* ---------- 🎬 12/21 생일 에딧 제보 ---------- */
+      const editStatus = document.getElementById('edit-status');
+      const editSend = document.getElementById('edit-send');
+      function escUrl(u) {
+        try { const url = new URL(u); return /^https?:$/.test(url.protocol) ? url.href : ''; } catch (e) { return ''; }
+      }
+      async function loadEditBoard() {
+        const box = document.getElementById('edit-list');
+        if (!box) return;
+        try {
+          const rows = await sbFetch('winter_snow_creations?kind=eq.edit_submission&select=id,nickname,species,created_at&order=created_at.desc&limit=60');
+          if (!rows.length) {
+            box.innerHTML = '<div style="text-align:center;color:#767e92;font-size:12px;padding:10px 0;">아직 제보가 없어요 — 첫 에딧을 올려 주세요! 🎬</div>';
+            return;
+          }
+          box.innerHTML = `<div style="font-size:12px;font-weight:700;margin:14px 0 2px;color:#3e6e54;">🎬 지금까지 ${rows.length}건이 모였어요</div>`;
+          rows.forEach((r) => {
+            let o = {};
+            try { o = JSON.parse(r.species || '{}'); } catch (e) {}
+            const div = document.createElement('div');
+            div.className = 'edit-card';
+            div.innerHTML = `
+              <div class="edit-title">${esc(o.title || '(제목 없음)')}</div>
+              <div class="edit-meta">🎬 ${esc(r.nickname || '밤비즈')}</div>
+              ${o.note ? `<div class="edit-note">${esc(o.note)}</div>` : ''}
+              <a class="edit-link" href="${esc(o.url || '#')}" target="_blank" rel="noopener noreferrer">▶ 영상 열기</a>
+            `;
+            box.appendChild(div);
+          });
+        } catch (e) {
+          box.innerHTML = '';
+        }
+      }
+      editSend.onclick = async () => {
+        const title = document.getElementById('edit-title').value.trim();
+        const rawUrl = document.getElementById('edit-url').value.trim();
+        const note = document.getElementById('edit-note').value.trim();
+        const nick = (document.getElementById('edit-nick').value.trim() || '밤비즈').slice(0, 12);
+        editStatus.className = 'status err';
+        if (!title) { editStatus.textContent = '영상 제목을 적어 주세요.'; return; }
+        const url = escUrl(rawUrl);
+        if (!url) { editStatus.textContent = '영상 링크 주소(http로 시작)를 정확히 붙여 주세요.'; return; }
+        editSend.disabled = true;
+        editStatus.className = 'status';
+        editStatus.textContent = '보내는 중...';
+        try {
+          await sbFetch('winter_snow_creations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+            body: JSON.stringify({
+              id: makeId('edit'),
+              kind: 'edit_submission',
+              x: 0, z: 0, rot: 0, scarf: 0,
+              nickname: nick,
+              species: JSON.stringify({ title: title.slice(0, 60), url, note: note.slice(0, 120) }),
+              owner_id: 'fan',
+            }),
+          });
+          editStatus.className = 'status ok';
+          editStatus.textContent = '✅ 제보 완료! 12/21 생일 파티에서 함께 볼게요 🎂';
+          document.getElementById('edit-title').value = '';
+          document.getElementById('edit-url').value = '';
+          document.getElementById('edit-note').value = '';
+          loadEditBoard();
+        } catch (e) {
+          editStatus.className = 'status err';
+          editStatus.textContent = '전송에 실패했어요. 잠시 뒤 다시 시도해 주세요.';
+        } finally {
+          editSend.disabled = false;
+        }
       };
 
       enterBtn.onclick = async () => {

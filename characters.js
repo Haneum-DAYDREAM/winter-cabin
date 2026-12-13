@@ -307,6 +307,304 @@ function sweaterTexture(species, scarfIdx) {
   return t;
 }
 
+/* ============================================================ 12/21 생일 파티 액세서리
+   2026-12-14 윤승 님 — "모두 사슴 느낌의 가면무도회처럼 가면을 쓰고 싶은데" + "꽃깔(고깔) 모자 너무 귀엽겠다"
+   · 🤍 화이트·골드 사슴 가면 : 아이보리 반가면 + 금빛 테두리·필리그리 + 눈 구멍 + 이마 별 + 작은 금빛 사슴 뿔
+   · 🎉 생일 고깔모자 : 파스텔·골드 줄무늬 원뿔 + 금띠 + 꼭대기 폼폼이
+   파티 모드(setPartyMode(true))면 buildPet 이 자동으로 붙이고, 이미 만든 캐릭터는 attachParty 로 붙였다 뗀다. */
+let PARTY_MODE = false;
+export function setPartyMode(on) { PARTY_MODE = !!on; }
+export function isPartyMode() { return PARTY_MODE; }
+
+const PARTY_GOLD = 0xe8bf70;
+function partyGoldMat(emissive = 0.30) {
+  return new THREE.MeshStandardMaterial({
+    color: 0xf3d18b, metalness: 0.9, roughness: 0.26,
+    emissive: 0x8a5f14, emissiveIntensity: emissive,
+  });
+}
+
+/* --- 가면 텍스처 (아이보리 + 금 테두리 + 눈 구멍 + 이마 별) ---
+   UV 를 쉘 지오메트리와 같은 식으로 계산해 눈 구멍이 눈 위에 정확히 오게 그린다.
+   shell: phi [PI/2-0.98, +1.96], theta [1.00, +0.80]  (v=0 이 이마, v=1 이 눈 아래) */
+const MASK_GEO = { phiStart: Math.PI / 2 - 0.76, phiLen: 1.52, thetaStart: 0.98, thetaLen: 0.86, R: 0.645 };
+function maskUV(x, y) {
+  const { R, phiStart, phiLen, thetaStart, thetaLen } = MASK_GEO;
+  const theta = Math.acos(Math.max(-1, Math.min(1, y / R)));
+  const z = Math.sqrt(Math.max(0, R * R - x * x - y * y));
+  let phi = Math.atan2(z, -x);
+  if (phi < 0) phi += Math.PI * 2;
+  return { u: (phi - phiStart) / phiLen, v: (theta - thetaStart) / thetaLen };
+}
+let _maskTexCache = null;
+function partyMaskTex() {
+  if (_maskTexCache) return _maskTexCache;
+  const W = 640, H = 320;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  const eL = maskUV(-0.175, 0.02), eR = maskUV(0.175, 0.02);
+  const ey = eL.v * H;                       // 눈 높이 (px)
+  const xL = eL.u * W, xR = eR.u * W;        // 두 눈 (px)
+  const cx = W / 2;
+
+  /* 도미노 반가면 — 두 눈을 감싸고 콧대에서 살짝 내려오는 나비형 실루엣.
+     실루엣이 캔버스 안쪽에서 끝나므로 잘린 단면이 보이지 않고 금 테두리가 그대로 윤곽이 된다. */
+  const sil = new Path2D();
+  sil.moveTo(xL - 176, ey + 6);
+  sil.bezierCurveTo(xL - 148, ey - 66, xL - 70, ey - 100, xL - 6, ey - 96);
+  sil.bezierCurveTo(cx - 36, ey - 94, cx - 16, ey - 74, cx, ey - 74);
+  sil.bezierCurveTo(cx + 16, ey - 74, cx + 36, ey - 94, cx + 46, ey - 96);
+  sil.bezierCurveTo(xR + 6, ey - 100, xR + 148, ey - 66, xR + 176, ey + 6);
+  sil.bezierCurveTo(xR + 192, ey + 58, xR + 140, ey + 108, xR + 58, ey + 98);
+  sil.bezierCurveTo(xR - 22, ey + 88, xR - 80, ey + 52, cx + 32, ey + 46);
+  sil.bezierCurveTo(cx + 15, ey + 44, cx + 9, ey + 60, cx, ey + 60);
+  sil.bezierCurveTo(cx - 9, ey + 60, cx - 15, ey + 44, cx - 32, ey + 46);
+  sil.bezierCurveTo(cx - 80, ey + 52, xL + 22, ey + 88, xL - 58, ey + 98);
+  sil.bezierCurveTo(xL - 140, ey + 108, xL - 192, ey + 58, xL - 176, ey + 6);
+  sil.closePath();
+
+  const fill = g.createLinearGradient(0, ey - 100, 0, ey + 90);
+  fill.addColorStop(0, '#ffffff');
+  fill.addColorStop(0.42, '#fdfaf2');
+  fill.addColorStop(1, '#efe6d4');
+  g.fillStyle = fill;
+  g.fill(sil);
+
+  /* 펄 하이라이트 */
+  const glow = g.createRadialGradient(cx, ey - 10, 8, cx, ey - 10, 250);
+  glow.addColorStop(0, 'rgba(255,255,255,0.92)');
+  glow.addColorStop(1, 'rgba(255,255,255,0)');
+  g.save(); g.clip(sil); g.globalAlpha = 0.55; g.fillStyle = glow; g.fillRect(0, 0, W, H); g.restore();
+
+  /* 눈 구멍 — 투명으로 뚫는다 */
+  const eyes = [[xL, ey], [xR, ey]];
+  g.save();
+  g.globalCompositeOperation = 'destination-out';
+  for (const [hx, hy] of eyes) {
+    g.beginPath(); g.ellipse(hx, hy, 53, 37, 0, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+
+  /* 눈 구멍 금테 + 바깥 깃 */
+  for (const [hx, hy] of eyes) {
+    g.beginPath(); g.ellipse(hx, hy, 53, 37, 0, 0, Math.PI * 2);
+    g.lineWidth = 10; g.strokeStyle = '#cf9f4d'; g.stroke();
+    g.beginPath(); g.ellipse(hx, hy, 58, 42, 0, 0, Math.PI * 2);
+    g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,240,200,0.95)'; g.stroke();
+    const s2 = hx < cx ? -1 : 1;
+    g.beginPath();
+    g.moveTo(hx + s2 * 60, hy - 20);
+    g.quadraticCurveTo(hx + s2 * 90, hy + 4, hx + s2 * 78, hy + 50);
+    g.lineWidth = 5; g.strokeStyle = 'rgba(206,161,72,0.95)'; g.stroke();
+  }
+
+  /* 바깥 그림자선 + 금 테두리 — 얼굴색과 구분되게 */
+  g.save();
+  g.lineJoin = 'round';
+  g.lineWidth = 19; g.strokeStyle = 'rgba(96,72,34,0.30)'; g.stroke(sil);
+  g.lineWidth = 13; g.strokeStyle = '#c99b45'; g.stroke(sil);
+  g.lineWidth = 6; g.strokeStyle = '#ffe7ad'; g.stroke(sil);
+  g.restore();
+
+  /* 이마 별 */
+  const star = (sx2, sy2, r, pts = 5) => {
+    g.beginPath();
+    for (let i = 0; i < pts * 2; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / pts;
+      const rr = i % 2 ? r * 0.44 : r;
+      const x = sx2 + Math.cos(a) * rr, y = sy2 + Math.sin(a) * rr;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.closePath();
+  };
+  star(cx, ey - 52, 19);
+  g.fillStyle = '#f0c368'; g.fill();
+  star(cx, ey - 52, 9);
+  g.fillStyle = '#fff8e2'; g.fill();
+
+  /* 콧대 세로 장식 */
+  g.beginPath();
+  g.moveTo(cx, ey - 30); g.lineTo(cx, ey + 40);
+  g.lineWidth = 4; g.strokeStyle = 'rgba(201,155,69,0.8)'; g.stroke();
+
+  /* 볼·눈 바깥 필리그리 */
+  for (const s2 of [-1, 1]) {
+    const hx = s2 < 0 ? xL : xR;
+    g.beginPath();
+    g.moveTo(hx + s2 * 30, ey + 58);
+    g.bezierCurveTo(hx + s2 * 74, ey + 56, hx + s2 * 92, ey + 34, hx + s2 * 80, ey + 12);
+    g.lineWidth = 3.6; g.strokeStyle = 'rgba(205,160,72,0.8)'; g.stroke();
+    g.beginPath();
+    g.moveTo(hx + s2 * 96, ey - 44);
+    g.quadraticCurveTo(hx + s2 * 128, ey - 30, hx + s2 * 126, ey - 2);
+    g.lineWidth = 3.2; g.strokeStyle = 'rgba(205,160,72,0.7)'; g.stroke();
+    /* 작은 금 점 */
+    g.fillStyle = 'rgba(233,190,104,0.95)';
+    g.beginPath(); g.arc(hx + s2 * 108, ey + 40, 3.4, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx + s2 * 52, ey - 44, 2.8, 0, Math.PI * 2); g.fill();
+  }
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  /* SphereGeometry 의 uv 는 위쪽이 v=1 이고, 텍스처 flipY(기본 true)가 그걸 캔버스 위쪽과 맞춰 준다
+     — 캔버스 y=0 이 가면 이마, y=H 가 눈 아래. */
+  t.anisotropy = 4;
+  _maskTexCache = t;
+  return t;
+}
+
+/* --- 고깔모자 텍스처 (아이보리·블러시·골드 사선 줄무늬) --- */
+let _coneTexCache = null;
+function partyConeTex() {
+  if (_coneTexCache) return _coneTexCache;
+  const W = 256, H = 256;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff8ee'; g.fillRect(0, 0, W, H);
+  const bands = ['#f6becb', '#f0cd80', '#dce9f6', '#f6becb', '#f0cd80', '#dce9f6'];
+  g.save();
+  g.translate(-W, 0);
+  for (let i = 0; i < 12; i++) {
+    g.fillStyle = bands[i % bands.length];
+    g.beginPath();
+    const x = i * 64;
+    g.moveTo(x, H); g.lineTo(x + 32, H); g.lineTo(x + 32 + H, 0); g.lineTo(x + H, 0);
+    g.closePath(); g.fill();
+  }
+  g.restore();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 1);
+  _coneTexCache = t;
+  return t;
+}
+
+/* --- 금빛 사슴 뿔 (한쪽) : 줄기 + 세 갈래 --- */
+function partyAntler(side) {
+  const g = new THREE.Group();
+  const mat = partyGoldMat(0.34);
+  const beam = (a, b, r1, r2) => {
+    const av = new THREE.Vector3(...a), bv = new THREE.Vector3(...b);
+    const dir = bv.clone().sub(av);
+    const len = dir.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, len, 7), mat);
+    m.position.copy(av).add(bv).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    g.add(m);
+    return m;
+  };
+  const s = side;
+  /* 왕관 뒤쪽에서 돋아 고깔모자 옆으로 우아하게 뻗는 사슴 뿔 */
+  beam([s * 0.175, 0.455, -0.055], [s * 0.285, 0.655, -0.085], 0.046, 0.034);
+  beam([s * 0.285, 0.655, -0.085], [s * 0.355, 0.860, -0.115], 0.034, 0.013);
+  /* 안쪽 갈래 */
+  beam([s * 0.245, 0.585, -0.075], [s * 0.175, 0.760, -0.030], 0.026, 0.010);
+  /* 바깥 갈래 */
+  beam([s * 0.315, 0.715, -0.095], [s * 0.455, 0.790, -0.075], 0.022, 0.009);
+  /* 끝 갈래 */
+  beam([s * 0.345, 0.815, -0.110], [s * 0.390, 0.960, -0.140], 0.016, 0.007);
+  return g;
+}
+
+/* --- 생일 고깔모자 : 원뿔 + 금띠 + 꼭대기 폼폼이 --- */
+function partyConeHat() {
+  const g = new THREE.Group();
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.335, 0.60, 30, 1, true),
+    new THREE.MeshStandardMaterial({ map: partyConeTex(), roughness: 0.72, metalness: 0.05, side: THREE.DoubleSide })
+  );
+  cone.position.y = 0.30;
+  g.add(cone);
+  const gold = partyGoldMat(0.22);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.026, 8, 34), gold);
+  band.rotation.x = Math.PI / 2;
+  band.position.y = 0.014;
+  g.add(band);
+  /* 폼폼이 — 폭신한 흰 공 여러 개 */
+  const pomMat = new THREE.MeshStandardMaterial({ color: 0xfffdf8, roughness: 0.95 });
+  const pom = new THREE.Group();
+  pom.position.y = 0.612;
+  for (const [x, y, z, r] of [[0, 0, 0, 0.072], [0.048, 0.03, 0.01, 0.05], [-0.046, 0.026, -0.012, 0.052], [0.012, -0.036, 0.038, 0.046], [-0.01, 0.045, -0.035, 0.044]]) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), pomMat);
+    b.position.set(x, y, z);
+    pom.add(b);
+  }
+  g.add(pom);
+  /* 머리에 얹히는 각도 — 뒤로 살짝 젖혀 사슴 뿔과 겹치지 않게 */
+  g.position.set(0, 0.455, -0.05);
+  g.rotation.x = -0.12;
+  g.rotation.z = 0.08;
+  return g;
+}
+
+/* --- 가면 + 이마 별 --- */
+function partyMask() {
+  const g = new THREE.Group();
+  const { phiStart, phiLen, thetaStart, thetaLen, R } = MASK_GEO;
+  const shell = new THREE.Mesh(
+    new THREE.SphereGeometry(R, 48, 26, phiStart, phiLen, thetaStart, thetaLen),
+    new THREE.MeshStandardMaterial({
+      map: partyMaskTex(), transparent: true, alphaTest: 0.42,
+      roughness: 0.38, metalness: 0.12, side: THREE.DoubleSide,
+      emissive: 0x3b3222, emissiveIntensity: 0.16,
+    })
+  );
+  g.add(shell);
+  /* 이마 별 — 텍스처 별 위에 살짝 입체로 (오각 별) */
+  const sy = 0.107, sz = Math.sqrt(Math.max(0.01, R * R - sy * sy));
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? 0.022 : 0.052;
+    const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+    if (i === 0) sh.moveTo(px, py); else sh.lineTo(px, py);
+  }
+  sh.closePath();
+  const star = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.005, bevelSegments: 1 }),
+    new THREE.MeshStandardMaterial({ color: 0xffe9b0, metalness: 0.85, roughness: 0.18, emissive: 0xd39a2a, emissiveIntensity: 0.7 })
+  );
+  star.position.set(0, sy, sz - 0.004);
+  star.scale.set(1, 1, 0.5);
+  g.add(star);
+  return g;
+}
+
+function buildPartyAccessory() {
+  const g = new THREE.Group();
+  g.name = 'partyLook';
+  g.add(partyMask());
+  g.add(partyAntler(-1));
+  g.add(partyAntler(1));
+  g.add(partyConeHat());
+  return g;
+}
+
+/* 이미 만들어진 캐릭터에 파티 액세서리를 붙인다/뗀다 (모자·뿔은 잠시 숨김) */
+export function attachParty(pet) {
+  if (!pet || !pet.head) return;
+  if (pet._party) return;
+  pet._party = buildPartyAccessory();
+  pet.head.add(pet._party);
+  if (pet.hatGroup) { pet._hatWasVisible = pet.hatGroup.visible; pet.hatGroup.visible = false; }
+  if (pet.antlers) { pet._antWasVisible = pet.antlers.visible; pet.antlers.visible = false; }
+}
+export function detachParty(pet) {
+  if (!pet || !pet._party) return;
+  const g = pet._party;
+  if (g.parent) g.parent.remove(g);
+  pet._party = null;
+  if (pet.hatGroup && pet._hatWasVisible) pet.hatGroup.visible = true;
+  if (pet.antlers && pet._antWasVisible) pet.antlers.visible = true;
+}
+export function applyParty(pet, on) {
+  if (on) attachParty(pet); else detachParty(pet);
+}
+
 export function buildPet(style) {
   const st = normalizeStyle(style);
   const species = st.species;
@@ -417,6 +715,7 @@ export function buildPet(style) {
 
   const ears = [];
   const spots = [];
+  let antlerGroup = null;
 
   // 반질반질 3D 구슬 눈 + 작은 하이라이트 2개
   const matEye = new THREE.MeshStandardMaterial({ color: 0x1b1512, roughness: 0.18, metalness: 0.05 });
@@ -514,15 +813,17 @@ export function buildPet(style) {
       inner.scale.set(0.52, 1.18, 0.26);
       ears.push(ear);
     }
+    antlerGroup = new THREE.Group();
+    head.add(antlerGroup);
     for (const sx of [-1, 1]) {
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.038, 0.22, 7), matAntler);
       base.position.set(sx * 0.25, 0.5, -0.08);
       base.rotation.z = sx * 0.28;
-      head.add(base);
+      antlerGroup.add(base);
       const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.12, 6), matAntler);
       branch.position.set(sx * 0.32, 0.56, -0.08);
       branch.rotation.z = sx * 1.0;
-      head.add(branch);
+      antlerGroup.add(branch);
     }
     tailKind = 'deer';
   } else if (species === 'cat') {
@@ -587,9 +888,10 @@ export function buildPet(style) {
   }
 
   // ---- 모자 ----
+  const hatGroup = new THREE.Group();
+  head.add(hatGroup);
   if (hatType !== 'none') {
-    const hat = new THREE.Group();
-    head.add(hat);
+    const hat = hatGroup;
     if (hatType === 'santa') {
       const red = soft(0xd4554c, 0.92);
       const cone = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.5, 16), red);
@@ -794,12 +1096,14 @@ export function buildPet(style) {
   root.scale.setScalar(_bs);
   root.userData.baseScale = _bs;
   root.traverse((o) => { if (o.isMesh) o.castShadow = false; });
-  return {
+  const pet = {
     root, rig, body, head, ears, legs, arms, tail, tailKind, spots,
-    antlers: null, hatGroup: null, scarf, snowInHand, skewer, marsh, hand,
+    antlers: antlerGroup, hatGroup, scarf, snowInHand, skewer, marsh, hand,
     marshMat, seam, marshGlow, steam, steamSprites, eatMarsh, skewDir,
     style: st, species,
   };
+  if (PARTY_MODE) attachParty(pet);
+  return pet;
 }
 
 

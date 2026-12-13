@@ -1021,6 +1021,68 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 @keyframes tkpinpulse { 0%,100%{ box-shadow:0 0 0 0 rgba(255,224,102,.55); } 50%{ box-shadow:0 0 0 7px rgba(255,224,102,0); } }
 @media (hover: hover) and (pointer: fine){ #ctx-cabin.show{ position:fixed; left:50%; bottom:110px; transform:translateX(-50%); z-index:60; padding:15px 30px; font-size:17px; font-weight:800; border:2px solid rgba(255,214,120,.95); background:linear-gradient(135deg,rgba(45,26,12,.95),rgba(92,52,22,.95)); box-shadow:0 10px 30px rgba(0,0,0,.6), 0 0 22px rgba(255,205,100,.55); border-radius:999px; cursor:pointer; } }
 html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; -webkit-user-select:none; user-select:none; }
+
+/* ---------- 🛠️ 관리자 모드 패널 (12/21 생일 파티 · 12/19 콘서트장) ---------- */
+#admin-fab { position:fixed; top:calc(var(--safe-t) + 54px); right:12px; z-index:118; width:38px; height:38px; border-radius:50%;
+  border:1.5px solid rgba(255,215,130,.75); background:rgba(20,16,38,.86); color:#ffe4a8; font-size:17px; line-height:1;
+  cursor:pointer; display:none; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,.45); }
+body.is-admin #admin-fab { display:flex; }
+#admin-fab.on { background:rgba(255,215,130,.22); }
+#admin-panel { position:fixed; top:calc(var(--safe-t) + 96px); right:10px; z-index:120; width:min(92vw,330px);
+  max-height:74dvh; overflow:auto; padding:12px 13px 13px; border-radius:16px;
+  background:linear-gradient(160deg, rgba(22,18,40,.97), rgba(36,28,58,.97));
+  border:1.5px solid rgba(255,215,130,.55); color:#f4ecff; display:none;
+  box-shadow:0 16px 40px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.04);
+  font-family:inherit; touch-action:pan-y; }
+#admin-panel.open { display:block; }
+#admin-panel .ap-head { display:flex; align-items:center; justify-content:space-between; font-size:13.5px; font-weight:800; color:#ffe4a8; margin-bottom:9px; }
+#admin-panel .ap-head button { width:26px; height:26px; border-radius:50%; border:1px solid rgba(255,255,255,.25);
+  background:rgba(255,255,255,.08); color:#fff; font-size:12px; cursor:pointer; }
+#admin-panel .ap-row { padding:9px 10px 10px; border-radius:12px; background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08); margin-bottom:8px; }
+#admin-panel .ap-title { font-size:12.8px; font-weight:800; color:#fff6e2; }
+#admin-panel .ap-sub { font-size:10.5px; color:#c9bfe0; margin:2px 0 8px; line-height:1.4; }
+#admin-panel .ap-btns { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+#admin-panel .ap-btn { padding:8px 6px; border-radius:10px; border:1.5px solid rgba(255,215,130,.6);
+  background:rgba(255,215,130,.16); color:#ffe9bd; font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer;
+  -webkit-tap-highlight-color:transparent; text-align:center; text-decoration:none; display:block; }
+#admin-panel .ap-btn.on { background:linear-gradient(135deg,#ffcf79,#ff9ec9); color:#251a2e; border-color:#ffe1a6; }
+#admin-panel .ap-btn.ghost { border-color:rgba(255,255,255,.28); background:rgba(255,255,255,.08); color:#e9e2ff; }
+#admin-panel .ap-btn.ghost.on { background:rgba(255,255,255,.22); color:#fff; }
+#admin-panel .ap-foot { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:2px; }
+#admin-panel .ap-foot .ap-btn { font-size:11px; }
+#admin-panel .ap-note { margin-top:9px; font-size:10px; line-height:1.5; color:#a99fc4; }
+#admin-panel .ap-busy { opacity:.55; pointer-events:none; }
+
+/* ---------- 🎤 콘서트장 이동 버튼 ---------- */
+#concert-btn { position:fixed; top:calc(var(--safe-t) + 54px); left:12px; z-index:96; display:none;
+  padding:8px 13px; border-radius:999px; border:1.5px solid rgba(255,215,130,.8);
+  background:linear-gradient(135deg, rgba(40,24,60,.94), rgba(70,36,72,.94)); color:#ffe6b0;
+  font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.5);
+  -webkit-tap-highlight-color:transparent; }
+#concert-btn.show { display:block; }
+
+/* ---------- 🎤 떼창 연습 곡 고르기 ---------- */
+#concert-sheet { position:fixed; inset:0; z-index:130; display:none; align-items:flex-end; justify-content:center;
+  background:rgba(6,8,18,.55); backdrop-filter:blur(3px); }
+#concert-sheet.open { display:flex; }
+#concert-sheet .cs-card { width:min(100%,480px); max-height:76dvh; margin-bottom:0; padding:14px 14px calc(14px + var(--safe-b));
+  border-radius:20px 20px 0 0; background:linear-gradient(170deg,#1d1734,#2a1f42); border:1.5px solid rgba(255,215,130,.5);
+  border-bottom:none; color:#f6eeff; display:flex; flex-direction:column; }
+#concert-sheet .cs-head { display:flex; align-items:center; justify-content:space-between; font-size:14px; font-weight:800; color:#ffe4a8; }
+#concert-sheet .cs-head button { width:30px; height:30px; border-radius:50%; border:1px solid rgba(255,255,255,.25);
+  background:rgba(255,255,255,.08); color:#fff; font-size:13px; cursor:pointer; }
+#concert-sheet .cs-now { margin:8px 0 10px; padding:9px 11px; border-radius:12px; background:rgba(255,215,130,.12);
+  border:1px solid rgba(255,215,130,.35); font-size:12px; color:#ffe9bd; }
+#concert-sheet .cs-list { overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; display:flex; flex-direction:column; gap:6px; }
+#concert-sheet .cs-item { display:flex; align-items:center; gap:8px; padding:10px 11px; border-radius:11px;
+  background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); color:#eee6ff; font-family:inherit;
+  font-size:12px; text-align:left; cursor:pointer; }
+#concert-sheet .cs-item.playing { background:rgba(255,215,130,.2); border-color:rgba(255,215,130,.6); color:#fff4d6; }
+#concert-sheet .cs-item i { font-style:normal; opacity:.6; font-size:10.5px; }
+#concert-sheet .cs-ctrl { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px; }
+#concert-sheet .cs-ctrl button { padding:10px; border-radius:11px; border:1.5px solid rgba(255,215,130,.55);
+  background:rgba(255,215,130,.14); color:#ffe9bd; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -1345,7 +1407,7 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261214pc4" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261214bday1" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1457,6 +1519,48 @@ html,body,#hud,#stick,.actions,.actbtn,.snowbtn,.giftbubble{ touch-action:none; 
   </div>
 </div>
 <div id="admin-banner"></div>
+
+<button type="button" id="admin-fab" aria-label="관리자 모드 열기">🛠️</button>
+<div id="admin-panel" role="dialog" aria-label="관리자 모드">
+  <div class="ap-head"><span>🛠️ 관리자 모드</span><button type="button" id="ap-close" aria-label="닫기">✕</button></div>
+  <div class="ap-row">
+    <div class="ap-title">🎂 12/21 생일 파티 모드</div>
+    <div class="ap-sub">광장 한가운데 초대형 케이크 · 전원 익명(밤비즈 #0000) · 화이트·골드 사슴 가면 · 고깔모자</div>
+    <div class="ap-btns">
+      <button type="button" id="ap-bday-preview" class="ap-btn ghost">👁 미리보기 OFF</button>
+      <button type="button" id="ap-bday-public" class="ap-btn">전체 공개 OFF</button>
+    </div>
+  </div>
+  <div class="ap-row">
+    <div class="ap-title">🎤 12/19 팬콘 콘서트장</div>
+    <div class="ap-sub">떼창 연습 무대 · 장한음 NPC 노래·춤 · 실제 한음이 노래 재생</div>
+    <div class="ap-btns">
+      <button type="button" id="ap-con-preview" class="ap-btn ghost">👁 미리보기 OFF</button>
+      <button type="button" id="ap-con-public" class="ap-btn">전체 공개 OFF</button>
+    </div>
+  </div>
+  <div class="ap-foot">
+    <button type="button" id="ap-concert-go" class="ap-btn">🎤 콘서트장 가보기</button>
+    <a class="ap-btn ghost" href="./?admin=1" target="_blank" rel="noopener">↗ 오픈 링크 확인</a>
+  </div>
+  <div class="ap-note" id="ap-note">관리자 링크(?admin=1)에서만 보이는 패널이에요. <b>미리보기</b>는 내 화면에만, <b>전체 공개</b>는 오픈 링크의 모든 밤비즈에게 적용됩니다.</div>
+</div>
+
+<button type="button" id="concert-btn">🎤 콘서트장</button>
+
+<div id="concert-sheet" role="dialog" aria-label="떼창 연습 곡 고르기">
+  <div class="cs-card">
+    <div class="cs-head"><span>🎤 떼창 연습 곡 고르기</span><button type="button" id="cs-close" aria-label="닫기">✕</button></div>
+    <div class="cs-now" id="cs-now">아직 노래를 고르지 않았어요</div>
+    <div class="cs-list" id="cs-list"></div>
+    <div class="cs-ctrl">
+      <button type="button" id="cs-prev">◀ 이전</button>
+      <button type="button" id="cs-play">▶ 재생</button>
+      <button type="button" id="cs-next">다음 ▶</button>
+    </div>
+  </div>
+</div>
+
 
 <!-- [비활성화] 정각 선물찾기 공지 이미지 팝업 제거 -->
 

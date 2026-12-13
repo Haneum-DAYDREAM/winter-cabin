@@ -47,12 +47,13 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261213pc9';
+} from './world.js?v=20261214bday1';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-} from './characters.js?v=20261212npc11';
+  setPartyMode, applyParty, attachParty, detachParty,
+} from './characters.js?v=20261214bday1';
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -487,7 +488,7 @@ function showAdminBanner(text, ms = 6000, raw = false) {
 const isAdminUser = (() => {
   try {
     const q = new URLSearchParams(location.search);
-    if (q.get('admin') === 'seung') localStorage.setItem('wc_admin', 'seung');
+    if (q.get('admin') === 'seung' || q.get('admin') === '1') localStorage.setItem('wc_admin', 'seung');
     return localStorage.getItem('wc_admin') === 'seung';
   } catch { return false; }
 })();
@@ -497,7 +498,7 @@ const isAdminUser = (() => {
    한 번 admin으로 들어온 기기에서는 일반 URL(?admin 없음)에서도 true가 되어 전광판이 보인다.
    "?admin=seung 이 붙은 URL에서만" 을 지키려고 이 기능은 URL 쿼리를 직접 확인한다. */
 const IS_ADMIN = (() => {
-  try { return new URLSearchParams(location.search).get('admin') === 'seung'; } catch { return false; }
+  try { const v = new URLSearchParams(location.search).get('admin'); return v === 'seung' || v === '1'; } catch { return false; }
 })();
 /* TV 전광판 공개 스위치.
    2026-12-10 윤승 님 지시로 본섭 전체 공개 — 일반 링크에서도 채널 전환(◀ ▶)·📺 전광판 보기·
@@ -718,6 +719,8 @@ camera.position.set(0, 9, 30);
 camera.lookAt(view.target);
 
 /* ------------------------------------------------------------------ 이름 */
+/* 12/21 생일 파티의 '모두 익명' 잠금 — 켜져 있으면 입장 화면·닉네임 변경이 막힌다 */
+var anonLocked = false;
 let myNick = (() => {
   try {
     const n = localStorage.getItem('wt_nick');
@@ -4509,7 +4512,7 @@ const HANEUM_TRACKS = [
 const IS_BGM_TEST = (() => {
   try {
     const q = new URLSearchParams(location.search);
-    return q.get('test') === '1' || q.get('admin') === 'seung';
+    return q.get('test') === '1' || q.get('admin') === 'seung' || q.get('admin') === '1';
   } catch { return false; }
 })();
 /* ------------------------------------------------------------------ 광장 BGM (사운드클라우드 · 본섭 공통)
@@ -4746,7 +4749,7 @@ function resumeAutoMusic() {
 }
 
 window.addEventListener('pointerdown', () => {
-  if (musicOn && !tvBgmPaused && !haneumSiActive && state.started && audio && audio.paused && !audio.ended) {
+  if (musicOn && !tvBgmPaused && !haneumSiActive && state.started && audio && audio.paused && !audio.ended && !CONC.inHall) {
     audio.muted = false;
     audio.play().catch(() => {});
   }
@@ -6840,6 +6843,7 @@ function applyMyStyle() {
 whoClose.addEventListener('click', closeWho);
 whoSheet.addEventListener('click', (e) => { if (e.target === whoSheet) closeWho(); });
 whoSave.addEventListener('click', () => {
+  if (anonLocked) { toast('오늘은 모두 익명이에요 🎭 닉네임은 바꿀 수 없어요', 2400); closeWho(); return; }
   const n = (whoNick.value || '').trim().slice(0, 12);
   if (n) {
     myNick = n;
@@ -10436,7 +10440,8 @@ function startTree() {
   }, 700);
   window.__wcPendingEnter = false;
   const n = (introNick && introNick.value ? introNick.value : '').trim().replace(/\s+/g, ' ').slice(0, 12);
-  if (n) myNick = n;
+  if (n && !anonLocked) myNick = n;
+  else if (anonLocked) { myNick = '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000)); }
   myStyleState = normalizeStyle(introStyle);
   applyMyStyle();
   try {
@@ -10545,6 +10550,7 @@ if (dk.active) {
   updateGoldFx(dt);
   updateOthers(dt, elapsed);
   updateNpc(dt, elapsed);
+  concertTick(dt, elapsed);
   updateContextUI();
   updateCamera(dt);
   tvFrameTick(dt, performance.now());   // 전광판 ◀ ▶ 자리 잡기 + 주변 BGM 처리
@@ -11309,6 +11315,458 @@ try {
     startTree();
   }
 } catch (e) {}
+
+/* ================================================================================
+   12/21 생일 파티 모드 + 12/19 팬콘 떼창 연습 콘서트장 + 관리자 모드 (2026-12-14)
+   윤승 님 지시 —
+     · "관리자 모드에서만(관리자 링크에서만) 광장 한가운데에 초대형 생일 케이크 배치한 게 보이게끔 하고,
+        실제로 온(ON) 하면 오픈 링크에서 볼 수 있게"
+     · "20일 밤 12시 마감 · 모두 익명으로 해주고, 랜덤 번호 붙여줘"
+     · "19일부터 떼창 연습할 수 있는 콘서트장 · 그 안에 NPC가 춤추면서 노래 부르고, 실제로 그 노래들이 나오게"
+   · 기본값은 둘 다 OFF. ?admin=1(또는 ?admin=seung)에서만 패널이 열린다.
+   · 미리보기 = 내 화면에만 / 전체 공개 = Supabase config 행으로 모든 밤비즈에게
+   ================================================================================ */
+const BDAY = { on: false, preview: false, applied: false, anonNick: null, nickSaved: null };
+const CONC = { on: false, preview: false, applied: false, inHall: false, audio: null, idx: 0, playing: false, perf: null, label: null, aud: [], noteAcc: 0, resumeBgm: false, built: false };
+const CONC_TRACKS = REELS_BGM_TRACKS;      // 광장 BGM 과 같은 '진짜 한음이 노래' 30곡
+
+function BDAY_NICK() {
+  if (!BDAY.anonNick) BDAY.anonNick = '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000));
+  return BDAY.anonNick;
+}
+
+/* ---------------------------------------------------------- Supabase config (스위치 저장) */
+const CFG_KEY = { bday: 'birthday_2026', conc: 'concert_2026' };
+const SB_HDR = () => ({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY });
+
+async function cfgLoad() {
+  const res = await fetch(`${SB_URL}/rest/v1/winter_snow_creations?kind=eq.config&select=id,nickname,species,created_at&order=created_at.desc&limit=40`, { headers: SB_HDR() });
+  if (!res.ok) throw new Error('config read ' + res.status);
+  const rows = await res.json();
+  const pick = (key) => {
+    const row = (rows || []).find((r) => r.nickname === key);
+    return !!(row && String(row.species).trim() === 'on');
+  };
+  return { bday: pick(CFG_KEY.bday), conc: pick(CFG_KEY.conc) };
+}
+async function cfgSave(key, on) {
+  /* 이 테이블은 UPDATE 권한이 없어서(PATCH 401) 지웠다가 새로 넣는다 — winter-daydream 기록의 기존 방식 */
+  await fetch(`${SB_URL}/rest/v1/winter_snow_creations?kind=eq.config&nickname=eq.${encodeURIComponent(key)}`, {
+    method: 'DELETE', headers: SB_HDR(),
+  }).catch(() => {});
+  const res = await fetch(`${SB_URL}/rest/v1/winter_snow_creations`, {
+    method: 'POST',
+    headers: { ...SB_HDR(), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({
+      id: `config_${key}_${Date.now()}`,
+      kind: 'config', x: 0, z: 0, rot: 0, scarf: 0,
+      nickname: key, species: on ? 'on' : 'off', owner_id: 'admin',
+    }),
+  });
+  if (!res.ok) throw new Error('config write ' + res.status);
+}
+
+/* ---------------------------------------------------------- 익명 모드 (밤비즈 #0000 · 닉변 잠금) */
+function applyAnon(on) {
+  const lock = !!on;
+  if (lock) {
+    if (!BDAY.nickSaved) { try { BDAY.nickSaved = localStorage.getItem('wt_nick') || ''; } catch (e) {} }
+    anonLocked = true;
+    if (!BDAY.anonNick) {
+      const cur = String(myNick || '');
+      BDAY.anonNick = /^밤비즈 #\d{4}$/.test(cur) ? cur : '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000));
+    }
+    myNick = BDAY.anonNick;
+  } else if (anonLocked) {
+    anonLocked = false;
+    const back = String(BDAY.nickSaved || '').trim();
+    myNick = back || ('밤비즈 #' + (1000 + Math.floor(Math.random() * 9000)));
+    BDAY.anonNick = null;
+  }
+  if (whoNick) { whoNick.disabled = anonLocked; whoNick.title = anonLocked ? '오늘은 모두 익명이에요' : ''; }
+  if (introNick) {
+    introNick.disabled = anonLocked;
+    introNick.placeholder = anonLocked ? BDAY_NICK() : '예: 밤비즈';
+  }
+  const whoTitle = document.querySelector('#who .who-nick-row .pick-label');
+  if (whoTitle) whoTitle.style.opacity = anonLocked ? '0.55' : '';
+  setMyNickLabel();
+  rtHello();
+  paintWhoList();
+  if (typeof paintWho === 'function' && whoSheet && whoSheet.classList.contains('open')) paintWho();
+}
+
+/* ---------------------------------------------------------- 콘서트장 — 무대 위 장한음 · 관객 밤비즈 */
+function buildConcertPerformers() {
+  if (CONC.built) return;
+  CONC.built = true;
+  const stage = world.concertStagePos || new THREE.Vector3(58, 0, 22.5);
+  /* 무대 위 장한음 */
+  const perf = buildPet(NPC_STYLE);
+  const root = perf.root;
+  root.position.set(stage.x, stage.y + 0.02, stage.z + 3.4);
+  root.rotation.y = 0;                     // 관객(+z) 쪽을 바라본다
+  root.scale.setScalar(NPC_SCALE * 1.75);
+  root.userData.baseScale = NPC_SCALE * 1.75;
+  root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+  scene.add(root);
+  /* 손에 쥔 마이크 */
+  {
+    const mic = new THREE.Group();
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.42, 10), new THREE.MeshStandardMaterial({ color: 0x2a2e3d, roughness: 0.5, metalness: 0.5 }));
+    mic.add(grip);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), new THREE.MeshStandardMaterial({ color: 0xdfe4f0, metalness: 0.8, roughness: 0.3 }));
+    ball.position.y = 0.26;
+    mic.add(ball);
+    mic.position.set(0, -0.1, 0.06);
+    mic.rotation.x = -0.5;
+    perf.hand.add(mic);
+  }
+  const label = makeNpcLabel(NPC_NAME);
+  label.position.y = 4.9;
+  root.add(label);
+  CONC.perf = perf;
+  CONC.label = label;
+
+  /* 객석의 밤비즈들 — 무대를 바라보고 리듬 탄다 */
+  const aud = [];
+  const rows = [
+    { r: 10.4, n: 4, off: 0.0 },
+    { r: 12.9, n: 4, off: 0.16 },
+    { r: 15.2, n: 3, off: 0.3 },
+  ];
+  let k = 0;
+  for (const row of rows) {
+    for (let i = 0; i < row.n; i++) {
+      const a = (row.n === 1 ? 0 : (i / (row.n - 1) - 0.5) * 1.02) + row.off * 0.1;
+      const x = stage.x + Math.sin(a) * row.r;
+      const z = stage.z + Math.cos(a) * row.r + 1.2;
+      const gy = groundHeight(x, z);
+      const pet = buildPet(randomStyle());
+      pet.root.position.set(x, gy + 0.62, z);
+      pet.root.rotation.y = Math.atan2(stage.x - x, (stage.z + 3.4) - z);
+      pet.root.scale.setScalar(0.82);
+      pet.root.userData.baseScale = 0.82;
+      pet.root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+      pet.root.visible = false;
+      scene.add(pet.root);
+      aud.push({ pet, ph: k * 0.9, row: row.r });
+      k += 1;
+    }
+  }
+  CONC.aud = aud;
+}
+
+function concertSetVisible(on) {
+  if (on && !CONC.built) buildConcertPerformers();
+  if (CONC.perf && CONC.perf.root) CONC.perf.root.visible = !!on;
+  for (const a of CONC.aud) a.pet.root.visible = !!on;
+}
+
+function liteSrc(tr) { return String(tr.title || '').replace(/^장한음\s*-\s*/, ''); }
+
+function concertPaintNow() {
+  const nowEl = $('cs-now');
+  const tr = CONC_TRACKS[CONC.idx];
+  if (!nowEl) return;
+  nowEl.innerHTML = tr
+    ? `${CONC.playing ? '🎶 재생 중' : '⏸ 멈춤'} · <b>${escapeHtml(liteSrc(tr))}</b>`
+    : '아직 노래를 고르지 않았어요';
+  const list = $('cs-list');
+  if (list) {
+    Array.from(list.children).forEach((el, i) => el.classList.toggle('playing', i === CONC.idx));
+  }
+  const playBtn = $('cs-play');
+  if (playBtn) playBtn.textContent = CONC.playing ? '⏸ 멈춤' : '▶ 재생';
+}
+
+function concertBuildList() {
+  const list = $('cs-list');
+  if (!list || list.childElementCount) return;
+  CONC_TRACKS.forEach((tr, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cs-item';
+    b.innerHTML = `<i>${String(i + 1).padStart(2, '0')}</i> ${escapeHtml(liteSrc(tr))}`;
+    b.addEventListener('click', () => { concertPlay(i); });
+    list.appendChild(b);
+  });
+}
+
+function concertAudioEl() {
+  if (CONC.audio) return CONC.audio;
+  const a = new Audio();
+  a.preload = 'auto';
+  a.volume = 0.55;
+  a.addEventListener('ended', () => concertPlay((CONC.idx + 1) % CONC_TRACKS.length, true, true));
+  a.addEventListener('play', () => { CONC.playing = true; concertPaintNow(); paintConcertBtn(); });
+  a.addEventListener('pause', () => { CONC.playing = false; concertPaintNow(); paintConcertBtn(); });
+  CONC.audio = a;
+  return a;
+}
+
+function concertPlay(i, autoplay = true, auto = false) {
+  const n = CONC_TRACKS.length;
+  if (!n) return;
+  CONC.idx = ((i % n) + n) % n;
+  const tr = CONC_TRACKS[CONC.idx];
+  const a = concertAudioEl();
+  const local = tr.src.replace(/^\.\//, '');
+  if (!a.src || a.src.indexOf(local) < 0) { a.src = tr.src; try { a.load(); } catch (e) {} }
+  world.setConcertSong(liteSrc(tr), '12.19 ~ 팬콘 떼창 연습');
+  if (autoplay) {
+    /* 콘서트장에서는 광장 라디오가 비켜 준다 */
+    if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
+    a.play().then(() => { CONC.playing = true; concertPaintNow(); })
+      .catch(() => { CONC.playing = false; concertPaintNow(); if (!auto) toast('노래를 재생하려면 한 번 더 눌러 주세요 🎵', 2000); });
+  } else {
+    try { a.pause(); } catch (e) {}
+  }
+  concertPaintNow();
+}
+
+function concertTogglePlay() {
+  const a = concertAudioEl();
+  if (CONC.playing) { try { a.pause(); } catch (e) {} }
+  else concertPlay(CONC.idx, true);
+}
+
+function paintConcertBtn() {
+  const btn = $('concert-btn');
+  if (!btn) return;
+  btn.classList.toggle('show', !!((CONC.applied || CONC.inHall) && state.started) && !state.intro);
+  btn.textContent = CONC.inHall ? '🌌 광장으로' : '🎤 콘서트장';
+}
+
+function enterConcertHall() {
+  if (!world.concertHallPos) { toast('콘서트장을 아직 준비 중이에요 🎤', 2200); return; }
+  if (state.riding) endSled();
+  if (state.inCabin) { try { if (typeof window.__exitCabinForGame === 'function') window.__exitCabinForGame(); } catch (e) {} }
+  if (state.outSofa != null || state.outSeat != null) standUpOutside();
+  buildConcertPerformers();
+  concertSetVisible(true);
+  const p = world.concertEntryPos;
+  player.pos.set(p.x, groundHeight(p.x, p.z), p.z);
+  player.baseY = groundHeight(p.x, p.z);
+  player.yaw = Math.PI; player.targetYaw = Math.PI;
+  deer.root.position.copy(player.pos);
+  view.yaw = 0; view.pitch = 0.16;
+  view.dist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 17 : 14;
+  view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
+  snapCamera();
+  CONC.inHall = true;
+  closeConcertSheet();
+  paintConcertBtn();
+  if (!CONC.playing) concertPlay(CONC.idx, true);
+  toast('🎤 팬콘 떼창 연습장에 왔어요! 무대를 눌러 곡을 골라요', 3000);
+}
+
+function leaveConcertHall() {
+  CONC.inHall = false;
+  const p = world.concertExitPos || new THREE.Vector3(58, 0, 47.6);
+  player.pos.set(p.x, groundHeight(p.x, p.z), p.z);
+  player.baseY = groundHeight(p.x, p.z);
+  player.yaw = 0; player.targetYaw = 0;
+  deer.root.position.copy(player.pos);
+  view.yaw = 0; view.pitch = 0.24;
+  view.dist = 13;
+  view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
+  snapCamera();
+  try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
+  if (CONC.resumeBgm && musicOn && audio) { CONC.resumeBgm = false; audio.play().catch(() => {}); }
+  paintConcertBtn();
+  toast('🌌 광장으로 돌아왔어요', 2000);
+}
+
+function openConcertSheet() {
+  const sheet = $('concert-sheet');
+  if (!sheet) return;
+  concertBuildList();
+  concertPaintNow();
+  sheet.classList.add('open');
+}
+function closeConcertSheet() {
+  const sheet = $('concert-sheet');
+  if (sheet) sheet.classList.remove('open');
+}
+
+/* 매 프레임 — 무대 위 장한음과 객석 밤비즈 */
+function concertTick(dt, t) {
+  if (!CONC.applied && !CONC.inHall) return;
+  if (!CONC.built) return;
+  const dancing = (t * 0.42) % 1;                       // 계속 이어지는 춤 사이클
+  if (CONC.perf && CONC.perf.root.visible) {
+    const p = CONC.perf;
+    animateDeer(p, dt, t, { moving: false, dancing: CONC.playing ? dancing : (t * 0.18) % 1 });
+    /* 노래에 맞춰 좌우로 크게 흔들기 */
+    const beat = Math.sin(t * 5.2);
+    p.root.position.y = (world.concertStagePos ? world.concertStagePos.y : 0) + 0.02 + Math.abs(beat) * 0.05;
+    p.root.rotation.z = Math.sin(t * 2.6) * 0.05;
+    p.root.rotation.y = Math.sin(t * 1.1) * 0.22;
+    /* 마이크 든 손은 입 쪽으로 */
+    if (p.arms && p.arms.R) {
+      p.arms.R.rotation.z = 0.22 + 1.15;
+      p.arms.R.rotation.x = -0.95 + Math.sin(t * 3.1) * 0.06;
+    }
+    if (CONC.playing) {
+      CONC.noteAcc += dt;
+      if (CONC.noteAcc > 0.75) {
+        CONC.noteAcc = 0;
+        spawnDanceNotes(p.root.position.clone().add(new THREE.Vector3(0, 2.2, 0.4)), 2);
+      }
+    }
+  }
+  for (const a of CONC.aud) {
+    if (!a.pet.root.visible) continue;
+    animateDeer(a.pet, dt, t, { moving: false, dancing: CONC.playing ? ((t * 0.31 + a.ph) % 1) : 0 });
+    a.pet.root.position.y = groundHeight(a.pet.root.position.x, a.pet.root.position.z) + 0.62 + (CONC.playing ? Math.abs(Math.sin(t * 5 + a.ph)) * 0.05 : 0);
+  }
+}
+
+/* ---------------------------------------------------------- 관리자 패널 */
+function paintAdmin() {
+  if (!IS_ADMIN) return;
+  const setBtn = (id, on, labelOn, labelOff) => {
+    const el = $(id);
+    if (!el) return;
+    el.classList.toggle('on', !!on);
+    el.textContent = on ? labelOn : labelOff;
+  };
+  setBtn('ap-bday-preview', BDAY.preview, '👁 미리보기 ON', '👁 미리보기 OFF');
+  setBtn('ap-bday-public', BDAY.on, '🌍 전체 공개 ON', '🌍 전체 공개 OFF');
+  setBtn('ap-con-preview', CONC.preview, '👁 미리보기 ON', '👁 미리보기 OFF');
+  setBtn('ap-con-public', CONC.on, '🌍 전체 공개 ON', '🌍 전체 공개 OFF');
+  const sub = $('ap-bday-sub');
+  if (sub) sub.textContent = (BDAY.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '광장 케이크 · 전원 익명 · 사슴 가면 · 고깔모자';
+  const sub2 = $('ap-con-sub');
+  if (sub2) sub2.textContent = (CONC.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '떼창 연습 무대 · 장한음 NPC 노래·춤';
+}
+
+function refreshParty() {
+  const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
+  const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
+
+  if (bday !== BDAY.applied) {
+    BDAY.applied = bday;
+    if (world.setBirthdayCake) world.setBirthdayCake(bday);
+    setPartyMode(bday);
+    const pets = [deer, npc.deer];
+    others.forEach((a) => pets.push(a.deer));
+    if (CONC.perf) pets.push(CONC.perf);
+    CONC.aud.forEach((a) => pets.push(a.pet));
+    for (const p of pets) { try { applyParty(p, bday); } catch (e) {} }
+    applyAnon(bday);
+    if (bday) toast('🎂 12/21 생일 파티 모드' + (IS_ADMIN && BDAY.preview && !BDAY.on ? ' (미리보기)' : '') + ' — 케이크·익명·가면 ON', 3000);
+  }
+
+  if (conc !== CONC.applied) {
+    CONC.applied = conc;
+    if (world.setConcertMode) world.setConcertMode(conc);
+    if (conc) buildConcertPerformers();
+    concertSetVisible(!!(conc || CONC.inHall));
+    if (!conc && CONC.inHall) leaveConcertHall();
+    paintConcertBtn();
+    if (conc) toast('🎤 12/19 팬콘 떼창 연습장이 열렸어요' + (IS_ADMIN && concPreviewOnly() ? ' (미리보기)' : ''), 2600);
+  }
+  paintAdmin();
+}
+function concPreviewOnly() { return !CONC.on && CONC.preview; }
+
+function adminBusy(id, busy) {
+  const el = $(id);
+  if (el) el.classList.toggle('ap-busy', !!busy);
+}
+
+async function togglePublic(which) {
+  const id = which === 'bday' ? 'ap-bday-public' : 'ap-con-public';
+  const cur = which === 'bday' ? BDAY.on : CONC.on;
+  const next = !cur;
+  adminBusy(id, true);
+  try {
+    await cfgSave(which === 'bday' ? CFG_KEY.bday : CFG_KEY.conc, next);
+    if (which === 'bday') BDAY.on = next; else CONC.on = next;
+    refreshParty();
+    toast(next ? '🌍 전체 공개 ON — 오픈 링크에도 적용됐어요' : '전체 공개 OFF — 관리자 화면에만 보여요', 2600);
+  } catch (e) {
+    toast('저장에 실패했어요 — 잠시 뒤 다시 시도해 주세요', 2600);
+  } finally {
+    adminBusy(id, false);
+  }
+}
+
+function wireAdmin() {
+  if (!IS_ADMIN) return;
+  document.body.classList.add('is-admin');
+  const panel = $('admin-panel');
+  const fab = $('admin-fab');
+  const openPanel = (on) => {
+    if (!panel) return;
+    panel.classList.toggle('open', on);
+    if (fab) fab.classList.toggle('on', on);
+  };
+  const closeBtn = $('ap-close');
+  if (closeBtn) closeBtn.addEventListener('click', () => openPanel(false));
+  if (fab) fab.addEventListener('click', () => openPanel(!panel.classList.contains('open')));
+  const b = (id) => $(id);
+  if (b('ap-bday-preview')) b('ap-bday-preview').addEventListener('click', () => { BDAY.preview = !BDAY.preview; if (BDAY.preview) openPanel(true); refreshParty(); });
+  if (b('ap-bday-public')) b('ap-bday-public').addEventListener('click', () => togglePublic('bday'));
+  if (b('ap-con-preview')) b('ap-con-preview').addEventListener('click', () => { CONC.preview = !CONC.preview; refreshParty(); });
+  if (b('ap-con-public')) b('ap-con-public').addEventListener('click', () => togglePublic('conc'));
+  if (b('ap-concert-go')) b('ap-concert-go').addEventListener('click', () => { if (!CONC.applied) { CONC.preview = true; refreshParty(); } enterConcertHall(); });
+  openPanel(true);
+  paintAdmin();
+}
+
+/* 콘서트장 버튼 · 곡 시트 */
+(function wireConcertUI() {
+  const btn = $('concert-btn');
+  if (btn) btn.addEventListener('click', () => { if (CONC.inHall) leaveConcertHall(); else enterConcertHall(); });
+  const csClose = $('cs-close');
+  if (csClose) csClose.addEventListener('click', closeConcertSheet);
+  const sheet = $('concert-sheet');
+  if (sheet) sheet.addEventListener('click', (e) => { if (e.target === sheet) closeConcertSheet(); });
+  const prev = $('cs-prev');
+  if (prev) prev.addEventListener('click', () => concertPlay(CONC.idx - 1));
+  const next = $('cs-next');
+  if (next) next.addEventListener('click', () => concertPlay(CONC.idx + 1));
+  const play = $('cs-play');
+  if (play) play.addEventListener('click', concertTogglePlay);
+})();
+
+/* 처음 한 번 + 20초마다 공개 스위치 확인 (관리자 미리보기 중에는 덮어쓰지 않는다) */
+let cfgTimer = null;
+async function cfgSync(initial) {
+  try {
+    const c = await cfgLoad();
+    let changed = false;
+    if (c.bday !== BDAY.on) { BDAY.on = c.bday; changed = true; }
+    if (c.conc !== CONC.on) { CONC.on = c.conc; changed = true; }
+    if (changed || initial) refreshParty();
+  } catch (e) {
+    if (initial) refreshParty();
+  }
+}
+function cfgStart() {
+  cfgSync(true);
+  if (cfgTimer) clearInterval(cfgTimer);
+  cfgTimer = setInterval(() => { if (!document.hidden) cfgSync(false); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) cfgSync(false); });
+}
+
+/* 검증용 훅 */
+window.__party = {
+  BDAY, CONC, refreshParty, enterConcertHall, leaveConcertHall, concertPlay,
+  concertTogglePlay, openConcertSheet, closeConcertSheet, cfgSync, togglePublic,
+  isAdmin: () => IS_ADMIN,
+};
+
+wireAdmin();
+cfgStart();
+
+/* 케이크 앞/무대 위에서 안내 (탭하면 콘서트장으로) */
+function nearBirthdayCake() {
+  return !!(world.birthdayCakeOn && world.birthdayCakePos && dist2(player.pos, world.birthdayCakePos) < 7.5);
+}
 
 /* ------------------------------------------------------------------ 테스트용 훅 */
 window.__WT = {
