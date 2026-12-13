@@ -7377,7 +7377,10 @@ function makeLabel(text, opt = {}) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
   const baseH = plain ? 0.52 : (wide ? 0.54 : 0.56);
   sp.userData.aspect = c.width / c.height;
-  sp.scale.set((c.width / c.height) * baseH, baseH, 1);
+  const baseScaleX = (c.width / c.height) * baseH;
+  sp.scale.set(baseScaleX, baseH, 1);
+  sp.userData.baseW = baseScaleX;
+  sp.userData.baseH = baseH;
   return sp;
 }
 
@@ -10261,6 +10264,18 @@ if (dk.active) {
     uiTick = 0;
     btnSnow.classList.toggle('cool', state.throwCooldown > 0.02);
     paintGoldSnowBtn();      // 황금 버프가 끝나면 하늘색으로 돌아온다
+  }
+
+  if (myLabel && myLabel.visible && myLabel.userData.baseH) {
+    if (state.outSofa != null) {
+      if (!window._myLabelWPos) window._myLabelWPos = new THREE.Vector3();
+      myLabel.getWorldPosition(window._myLabelWPos);
+      const ld = camera.position.distanceTo(window._myLabelWPos);
+      const k = Math.max(0.22, Math.min(1.5, ld / 9.0));
+      myLabel.scale.set(myLabel.userData.baseW * k, myLabel.userData.baseH * k, 1);
+    } else {
+      myLabel.scale.set(myLabel.userData.baseW, myLabel.userData.baseH, 1);
+    }
   }
 
   if (!hgModal || !hgModal.classList.contains('on')) renderer.render(scene, camera);
