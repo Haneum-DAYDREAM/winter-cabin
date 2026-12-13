@@ -5324,7 +5324,7 @@ function createSticker(data) {
     {
       const BAR_D = 20.1;
       const BAR_DEG = 8.0 * Math.PI / 180;
-      const BAR_SPAN = ((14 * SEAT_W) / 17.6) * 1.04;
+      const BAR_SPAN = (14 * SEAT_W * 1.04) / BAR_D;
       const POST_CNT = 7;
       const postPts = [];
       for (let i = 0; i < POST_CNT; i++) {

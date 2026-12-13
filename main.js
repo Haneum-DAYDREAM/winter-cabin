@@ -289,6 +289,14 @@ const TV_CHANNELS = [
     src: 'assets/tv_ch28.mp4',
     poster: 'assets/tv_ch28_poster.jpg',
   },
+  {
+    n: 29,
+    cat: 'vlog',
+    title: "'친구에게 떨릴 수는 없는 거잖아' MV Behind",
+    sub: '밤비즈, 그래서 우리 무슨 사이인데 · 4:11',
+    src: 'assets/tv_ch29.mp4',
+    poster: 'assets/tv_ch29_poster.jpg',
+  },
 ];
 
 /* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) */
@@ -2111,6 +2119,9 @@ function npcActStart(kind) {
   } else if (kind === 'wave') {
     npcB.dur = 1.5;
     if (npc.waveT < 0) npc.waveT = 0;
+  } else if (kind === 'angel') {
+    npcB.dur = 4.2;
+    npcB.angelStamped = false;
   }
 }
 
@@ -2178,10 +2189,11 @@ function npcBeginSocial() {
     }
   }
   const r = Math.random();
-  if (d < 8 && r < 0.32) { npcActStart('dance'); return; }
-  if (d < 9 && r < 0.52) { npcActStart('look'); return; }
-  if (d < 13 && r < 0.72) { npcB.throwTarget = bp.clone(); npcActStart('snowthrow'); return; }
-  if (r < 0.86) { npcActStart('duck'); return; }
+  if (d < 8 && r < 0.28) { npcActStart('dance'); return; }
+  if (d < 11 && r < 0.44) { npcActStart('angel'); return; }
+  if (d < 9 && r < 0.60) { npcActStart('look'); return; }
+  if (d < 13 && r < 0.76) { npcB.throwTarget = bp.clone(); npcActStart('snowthrow'); return; }
+  if (r < 0.88) { npcActStart('duck'); return; }
   npcActStart('wave');
 }
 
@@ -2408,6 +2420,15 @@ function npcRunAct(dt, t) {
   if (kind === 'wave') {
     npcPose.kind = 'wave';
     if (npc.waveT < 0) npc.waveT = 0;
+    return;
+  }
+  if (kind === 'angel') {
+    npcPose.kind = 'angel';
+    npcPose.y = 0.44;
+    if (!npcB.angelStamped && npcB.t >= 0.25) {
+      npcB.angelStamped = true;
+      spawnSnowAngelDecal(p.x, p.z, npc.yaw);
+    }
     return;
   }
 }
@@ -3141,7 +3162,15 @@ function updateNpc(dt, t) {
   const yawRate = (npcPose.kind === 'sit' || npcPose.kind === 'dance' || npcPose.kind === 'duck' || npcPose.kind === 'snowfight') ? 11 : 8;
   if (npcPose.kind === 'jump') npc.yaw = npcPose.yaw;
   else npc.yaw = angleLerp(npc.yaw, npc.faceT > 0 ? npc.targetYaw : npcPose.yaw, 1 - Math.exp(-yawRate * dt));
-  npc.root.rotation.y = npc.yaw;
+  if (npcPose.kind === 'angel') {
+    npc.root.rotation.order = 'YXZ';
+    npc.root.rotation.y = npc.yaw;
+    npc.root.rotation.x = -Math.PI / 2;
+    npc.root.rotation.z = 0;
+  } else {
+    if (npc.root.rotation.x !== 0) { npc.root.rotation.order = 'XYZ'; npc.root.rotation.x = 0; }
+    npc.root.rotation.y = npc.yaw;
+  }
 
   /* --- 애니메이션 (다른 밤비와 같은 animateDeer 옵션을 그대로 쓴다) --- */
   if (npc.deer.skewer) npc.deer.skewer.visible = false;
@@ -3152,6 +3181,7 @@ function updateNpc(dt, t) {
     moving: npc.moving, speed: npc.speed,
     roasting: false, roastT: 0,
     sitting: !!npcPose.sitting,
+    angel: npcPose.kind === 'angel',
     throwing: Math.max(npc.throwT, npcPose.throwT || 0),
     waving: waveAmountOf(npc.waveT),
     dancing,
@@ -7303,7 +7333,7 @@ function setMyNickLabel() {
   }
   /* 황금 버프 21분 동안은 이름 앞에 👑 */
   const crowned = isGoldBuff();
-  myLabel = makeLabel(crowned ? `👑 ${myNick}` : myNick, { maxLen: 18, gold: crowned });
+  myLabel = makeLabel(crowned ? `👑 ${myNick}` : myNick, { maxLen: 18, gold: crowned, plain: state.outSofa != null });
   myLabel.position.y = 2.85;
   myLabel.visible = state.started;
   deer.root.add(myLabel);
@@ -8717,6 +8747,7 @@ function sitOnSofa(i) {
   snapCamera();
   playSitSfx(false);
   toast('🛋️ 전광판 앞 소파에 포근하게 앉았어요 📺 두 손가락으로 줌');
+  setMyNickLabel();
   updateContextUI();
   broadcastPos();          // 다른 밤비 화면에도 곧바로 앉은 자세
 }
@@ -8735,6 +8766,7 @@ function standFromSofa() {
   }
   playSitSfx(true);
   toast('일어났어요!');
+  setMyNickLabel();
   updateContextUI();
   broadcastPos();
 }
@@ -10279,6 +10311,41 @@ if (dk.active) {
       myLabel.scale.set(myLabel.userData.baseW * k, myLabel.userData.baseH * k, 1);
     } else {
       myLabel.scale.set(myLabel.userData.baseW, myLabel.userData.baseH, 1);
+    }
+  }
+
+  if (world.tiktokBoard && world.tiktokBoard.group) {
+    const tb = world.tiktokBoard;
+    const grp = tb.group;
+    const ny = grp.rotation.y;
+    const nx = Math.sin(ny), nz = Math.cos(ny);
+    const vx = camera.position.x - tb.pos.x, vz = camera.position.z - tb.pos.z;
+    const dist = Math.hypot(vx, vz);
+    const dot = vx * nx + vz * nz;
+    const fadeBehind = (dot < 0.35 && dist < 17.5);
+    if (grp.userData._fadeState !== fadeBehind) {
+      grp.userData._fadeState = fadeBehind;
+      grp.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (m.userData._origOp == null) {
+            m.userData._origOp = m.opacity != null ? m.opacity : 1;
+            m.userData._origTr = !!m.transparent;
+            m.userData._origDw = m.depthWrite !== false;
+          }
+          if (fadeBehind) {
+            m.transparent = true;
+            m.opacity = Math.min(m.userData._origOp, 0.14);
+            m.depthWrite = false;
+          } else {
+            m.transparent = m.userData._origTr;
+            m.opacity = m.userData._origOp;
+            m.depthWrite = m.userData._origDw;
+          }
+          m.needsUpdate = true;
+        }
+      });
     }
   }
 
