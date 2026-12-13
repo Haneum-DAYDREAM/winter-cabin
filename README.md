@@ -92,20 +92,25 @@ Three.js r160(로컬 번들)만 쓰고, GitHub Pages / 피클 미니앱 어디�
 | `assets/tv_ch01.mp4` | WANNA Official MV — 1280×720 H.264, 3분 13초, 24.1MB |
 | `assets/tv_ch02.mp4` | i&i 최초 공개 무대(쇼! 챔피언) — 1280×720, 3분 00초, 23.5MB |
 | `assets/tv_ch03.mp4` | 내일에서 기다릴게 풀직캠(계급 결정전 · BOYS PLANET) — 1280×720, 1분 26초, 18.1MB |
-| `assets/tv_ch04.mp4` | WANNA · 뮤직뱅크(KBS 뮤직뱅크 무대) — 1280×720, 3분 00초, 43.9MB (2026-12-11 고화질 재인코딩, 1.8Mbps) |
-| `assets/tv_ch05.mp4` | WANNA · 쇼! 음악중심(MBC 260404) — 1280×720, 3분 04초, 44.7MB (2026-12-11 고화질 재인코딩, 1.8Mbps) |
-| `assets/tv_ch06.mp4` | 친구에게 떨릴 수는 없는 거잖아 · 뮤직뱅크(KBS 260717) — 1280×720, 3분 41초, 44.2MB |
-| `assets/tv_ch07.mp4` | Florist · 엠카운트다운(Mnet 240328) — 1280×720, 3분 00초, 43.7MB |
-| `assets/tv_ch08.mp4` | Little Star · Cover(원곡 스탠딩 에그) — 1280×720, 3분 28초, 43.9MB |
-| `assets/tv_ch09.mp4` | Omnibus · 쇼! 음악중심(MBC 251213) — 1280×720, 3분 40초, 44.0MB |
-| `assets/tv_ch10.mp4` | Seishun Sick · Cover(원곡 Fujii Kaze) — 1280×720, 4분 30초, 50.0MB |
-| `assets/tv_ch11.mp4` | WANNA · 엠카운트다운(Mnet 260409) — 1280×720, 3분 03초, 50.1MB (2026-12-12 추가, 원본 그대로 +faststart) |
+| `assets/tv_ch04.mp4` | WANNA · 뮤직뱅크(KBS 뮤직뱅크 무대) — 1280×720, 3분 00초, 41.3MB (2026-12-13 압축 전 원본급 1.7Mbps) |
+| `assets/tv_ch05.mp4` | WANNA · 쇼! 음악중심(MBC 260404) — 1280×720, 3분 04초, 41.1MB (2026-12-13 원본급 1.7Mbps) |
+| `assets/tv_ch06.mp4` | 친구에게 떨릴 수는 없는 거잖아 · 뮤직뱅크(KBS 260717) — 1280×720, 3분 41초, 41.1MB (2026-12-13 원본급) |
+| `assets/tv_ch07.mp4` | Florist · 엠카운트다운(Mnet 240328) — 1280×720, 3분 00초, 41.2MB (2026-12-13 원본급) |
+| `assets/tv_ch08.mp4` | Little Star · Cover(원곡 스탠딩 에그) — 1280×720, 3분 28초, 41.2MB (2026-12-13 원본급) |
+| `assets/tv_ch09.mp4` | Omnibus · 쇼! 음악중심(MBC 251213) — 1280×720, 3분 40초, 41.0MB (2026-12-13 원본급) |
+| `assets/tv_ch10.mp4` | Seishun Sick · Cover(원곡 Fujii Kaze) — 1280×720, 4분 30초, 41.3MB (2026-12-13 원본급) |
+| `assets/tv_ch11.mp4` | WANNA · 엠카운트다운(Mnet 260409) — 1280×720, 3분 03초, 41.3MB (2026-12-13 원본급) |
 | `assets/tv_ch12.mp4` | 첫사랑 Official MV(한음 HANEUM) — 1280×720, 3분 30초, 22.6MB (2026-12-12 추가) |
 | `assets/tv_ch13.mp4` | SHINE Official MV(장한음 JANGHANEUM) — 1280×720, 2분 56초, 16.0MB (2026-12-12 추가) |
 | `assets/tv_ch14.mp4` | i&i · 부산 버스킹(BEAT ON STREET VOL.2 IN BUSAN) — 1280×720, 2분 56초, 25.0MB (2026-12-12 추가, .mov 원본 리먹싱) |
-| `assets/tv_ch15.mp4` | 친구에게 떨릴 수는 없는 거잖아 · 부산 버스킹(BEAT ON STREET VOL.2 IN BUSAN) — 1280×720, 3분 35초, 38.4MB (2026-12-12 추가) |
-| `assets/tv_ch16.mp4` | Only1 · 부산 버스킹(BEAT ON STREET VOL.2 IN BUSAN) — 1280×720, 3분 27초, 44.5MB (2026-12-12 추가) |
-| `assets/tv_ch01_poster.jpg` … `tv_ch16_poster.jpg` | 대기 카드·채널 목록 썸네일 |
+| `assets/tv_ch15.mp4` | 친구에게 떨릴 수는 없는 거잖아 · 부산 버스킹(BEAT ON STREET VOL.2 IN BUSAN) — 1280×720, 3분 35초, 40.3MB (2026-12-12 추가, 2026-12-13 원본급) |
+| `assets/tv_ch16.mp4` | Only1 · 부산 버스킹(BEAT ON STREET VOL.2 IN BUSAN) — 1280×720, 3분 27초, 41.2MB (2026-12-12 추가, 2026-12-13 원본급) |
+| `assets/tv_ch01_poster.jpg` … `tv_ch31_poster.jpg` | 대기 카드·채널 목록 썸네일 (CH 17~31 포스터도 여기 있음) |
+
+- **CH 17~31 (자컨 브이로그 · 2026-12-13)**: 영상만 고화질 저장소 <https://github.com/Haneum-DAYDREAM/winter-tv-media> 로 옮겼습니다(포스터는 이 저장소 `assets/` 그대로). GitHub 은 파일 하나 100MB, 이 작업 환경은 업로드 한도가 40MB 라, 긴 영상은 **`tv_chXX_1.mp4`, `tv_chXX_2.mp4` … 조각**으로 나눠 두고 플레이어가 이어서 재생합니다(`TV_CHANNELS` 의 `parts`·`partDur`).
+  - 조각 채널도 `◀ ▶`·목록·재생바·같이 보기(`tv_sync`)·자동 다음 채널이 그대로 동작하고, 재생바는 조각을 이어 붙인 **전체 길이**를 보여 줍니다(`tvPartAt`·`tvUsePart`·`tvVirtualPos`).
+  - 조각 경계에서는 `ended` 뒤 다음 조각을 자동으로 틀고(`tvMakeVideo` 의 ended 처리), 4초마다 맞추는 `tvDriftTick` 도 조각을 넘나들며 위치를 잡습니다.
+  - **조각 채널을 추가할 때**: 원본을 40MB 이하로 잘라(`ffmpeg -c copy -f segment -segment_format mp4 -reset_timestamps 1 -segment_time <초>`) 올린 뒤 `TV_CHANNELS` 에 `src`(1조각)·`parts`·`partDur`(ffprobe 실측 초)를 적습니다.
 
 - **채널 순서(2026-12-12)**: 16개 채널의 배열 순서를 랜덤으로 다시 섞고 `n` 을 1~16 으로 재정렬했습니다(파일 이름은 그대로). 전광판 `◀ ▶`·`📺 전광판 보기` 목록·`CH 01~16` 표시는 배열 순서를 그대로 따르므로 코드 수정 없이 함께 따라옵니다.
 
@@ -114,7 +119,7 @@ Three.js r160(로컬 번들)만 쓰고, GitHub Pages / 피클 미니앱 어디�
 - **재생바(2026-12-11)**: `📺 전광판 보기` 창의 `지금 전광판` 아래 시크바로 재생 위치를 옮기면 로컬 `video.currentTime` 이 바로 이동하고, 그 지점으로 `startedAt` 을 역산해 `tv_sync` 로 광장 전체가 같이 따라옵니다(00:00 / 03:00 표시, 드래그 중에는 시간을 덮어쓰지 않음)
 - **소리**: iOS 자동재생 정책 때문에 처음엔 무음 — 전광판 가운데를 탭하거나 `📺 전광판 보기` 의 `🔊 소리 켜기` 로 언뮤트되고, 광장 BGM 은 잠시 멈춥니다. 영상 소리는 16m 밖이나 오두막 안에서 자동으로 조용해집니다
 - **소리 겹침 방지(2026-12-11 `v=20261208nb`)**: 두 소리의 우선순위는 `main.js` 의 `bgmDuckTick()` 한 곳에서만 정합니다. 기준은 '사용자가 켠 소리'가 아니라 **지금 실제로 들리는 소리**(`tvAudibleNow()` — 음소거 아님·재생 중·한음시 아님·일시정지 아님, 버퍼링 1.5초 여유)라서, 13~16m 처럼 전광판 소리가 남아 있는 구간에서도 BGM 이 끼어들지 않습니다. 전광판이 조용해지면(음소거·일시정지·16m 밖·오두막·한음시) 원래 BGM 을 켜 둔 사람에게만 **지금 라디오 위치**로 이어 재생합니다. 채널을 바꾸면 이전 채널 `<video>` 는 pause + 음소거. 전광판 소리가 켜진 상태에서 BGM 버튼을 누르면 전광판을 음소거하고 `🔇 전광판 소리를 끄고 광장 노래를 켰어요` 안내와 함께 BGM 이 재생됩니다
-- **채널 추가**: `main.js` 의 `TV_CHANNELS` 에 `{ n, title, sub, src, poster }` 한 줄만 넣고 mp4/poster 를 `assets/` 에 올리면 ◀ ▶ · 목록이 자동으로 따라옵니다
+- **채널 추가**: `main.js` 의 `TV_CHANNELS` 에 `{ n, title, sub, src, poster }` 한 줄만 넣고 mp4/poster 를 `assets/` 에 올리면 ◀ ▶ · 목록이 자동으로 따라옵니다 (40MB 넘는 영상은 위 조각 방식)
 - 압축 규격: `ffmpeg -c:v libx264 -preset medium -b:v <목표> -maxrate <1.25×> -bufsize <2.5×> -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 128k` 2-pass (720p · 원본 48MB 미만이면 그 이상 깎지 않기 · **파일당 42~46MB, 48MB 미만 유지**)
 - **전광판 화면 노출(2026-12-11)**: `world.js` 의 `screenMat` 은 `toneMapped: false` — ACES 톤매핑(exposure 1.15)이 영상에 걸리면 무대 밝은 부분이 하얗게 날아갑니다. 영상일 때만 `color 0xf0f0f0` 으로 아주 살짝 낮추고, 대기용 채널 카드는 지금까지의 밝기를 그대로 둡니다
 
