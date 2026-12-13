@@ -263,6 +263,32 @@ const TV_CHANNELS = [
     src: 'assets/tv_ch25.mp4',
     poster: 'assets/tv_ch25_poster.jpg',
   },
+  {
+    n: 26,
+    cat: 'vlog',
+    title: '무대 장인, 화보 장인 모셔왔습니다',
+    sub: 'BOF • @Style Behind · 8:25',
+    src: 'assets/tv_ch26.mp4',
+    poster: 'assets/tv_ch26_poster.jpg',
+  },
+  {
+    n: 27,
+    cat: 'vlog',
+    bundle: 'kstyle-2026',
+    title: 'Kstyle PARTY 2026 Behind 1편',
+    sub: '한음이와 밤비즈만의 별자리가 되어 ✨ · 6:11',
+    src: 'assets/tv_ch27.mp4',
+    poster: 'assets/tv_ch27_poster.jpg',
+  },
+  {
+    n: 28,
+    cat: 'vlog',
+    bundle: 'kstyle-2026',
+    title: 'Kstyle PARTY 2026 Behind 2편',
+    sub: '한음이와 밤비즈만의 별자리가 되어 ✨ · 5:35',
+    src: 'assets/tv_ch28.mp4',
+    poster: 'assets/tv_ch28_poster.jpg',
+  },
 ];
 
 /* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) */
@@ -7327,23 +7353,29 @@ function makeLabel(text, opt = {}) {
     g.fillText(label, cx, cy);
   } else {
     const w = Math.min(c.width - 12, g.measureText(label).width + 44);
-    g.fillStyle = opt.gold ? 'rgba(46,30,4,.74)' : 'rgba(9,16,30,.62)';
+    g.fillStyle = opt.gold ? 'rgba(46,30,4,.74)' : 'rgba(255,255,255,.22)';
     g.beginPath();
     g.roundRect((c.width - w) / 2, 12, w, 56, 26);
     g.fill();
-    g.strokeStyle = opt.gold ? 'rgba(255,214,120,.9)' : 'rgba(200,225,255,.35)';
-    g.lineWidth = opt.gold ? 2.6 : 2;
+    g.strokeStyle = opt.gold ? 'rgba(255,214,120,.9)' : 'rgba(255,255,255,.52)';
+    g.lineWidth = opt.gold ? 2.6 : 1.8;
     g.stroke();
-    g.fillStyle = opt.gold ? '#ffe9a8' : '#eef6ff';
+    g.save();
+    if (!opt.gold) {
+      g.shadowColor = 'rgba(15, 23, 42, .65)';
+      g.shadowBlur = 6;
+    }
+    g.fillStyle = opt.gold ? '#ffe9a8' : '#ffffff';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(label, c.width / 2, 41);
+    g.restore();
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
-  const baseH = plain ? 0.52 : (wide ? 0.7 : 0.76);
+  const baseH = plain ? 0.52 : (wide ? 0.54 : 0.56);
   sp.userData.aspect = c.width / c.height;
   sp.scale.set((c.width / c.height) * baseH, baseH, 1);
   return sp;

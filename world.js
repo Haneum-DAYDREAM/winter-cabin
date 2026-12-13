@@ -5132,9 +5132,9 @@ function createSticker(data) {
        d 는 전광판 화면에서 줄 좌석 중심까지의 거리(m), deg 는 판 오른쪽(+)~왼쪽(-) 각도.
        모닥불(13,32) 통나무 의자(반경 5.8m)·투표판(20,53)과 겹치지 않게 오른쪽(동쪽)은 비켜 놓았다. */
     const SOFA_ROWS = [
-      { deg: 3.5, d: 8.4, seats: 9, theme: 0 },    // 1열 (앞줄) · 9인
-      { deg: 8.5, d: 12.8, seats: 12, theme: 1 },  // 2열 · 12인
-      { deg: 8.0, d: 17.6, seats: 14, theme: 2 },  // 3열 · 14인
+      { deg: 3.5, d: 7.4, seats: 9, theme: 0 },    // 1열 (앞줄) · 9인
+      { deg: 8.5, d: 10.6, seats: 12, theme: 1 },  // 2열 · 12인
+      { deg: 8.0, d: 13.8, seats: 14, theme: 2 },  // 3열 · 14인
     ];
     const THEMES = [
       { body: 0x9c3542, cushion: 0xab4350, throw: 0xf1e3ca, leg: 0x4a2c1b },   // 베리 레드
