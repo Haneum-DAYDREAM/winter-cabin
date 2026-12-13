@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Winter Daydream · 폴라로이드 사진 폴더</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css" rel="stylesheet" />
+  <style>
+    :root {
+      --ivory: #fbf8f1;
+      --card: #fffdf9;
+      --border: #e0d6c4;
+      --navy: #1f2c48;
+      --muted: #767e92;
+      --red: #b6444c;
+      --green: #3e6e54;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--ivory);
+      color: var(--navy);
+      font-family: 'Galmuri11', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 48px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 24px;
+      padding: 26px 22px 28px;
+      box-shadow: 0 12px 32px rgba(31, 44, 72, 0.06);
+    }
+    .brand {
+      text-align: center;
+      font-family: 'Pixelify Sans', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: 0.04em;
+    }
+    .sub {
+      text-align: center;
+      color: var(--red);
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+    .desc {
+      margin: 16px 0 18px;
+      padding: 14px 16px;
+      background: #f5efe3;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #465066;
+    }
+    .badge {
+      display: inline-block;
+      background: #eaf1ec;
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab {
+      padding: 11px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #f9f5eb;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin: 12px 0 6px;
+    }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--navy);
+      outline: none;
+    }
+    input:focus { border-color: var(--green); }
+    .btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 13px;
+      border: none;
+      border-radius: 14px;
+      background: var(--navy);
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn.secondary {
+      background: #eee7d8;
+      color: var(--navy);
+      margin-top: 10px;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .drop {
+      display: block;
+      margin-top: 14px;
+      border: 2px dashed #cbbda3;
+      border-radius: 16px;
+      padding: 22px 16px;
+      text-align: center;
+      background: #fcfaf4;
+      cursor: pointer;
+    }
+    .drop input { display: none; }
+    .drop-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .drop-sub { font-size: 12px; color: var(--muted); }
+    .previews {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .prev-item {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+      aspect-ratio: 3/4;
+    }
+    .prev-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .prev-del {
+      position: absolute;
+      top: 4px; right: 4px;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(31, 44, 72, 0.8);
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .folder-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      background: #f5efe3;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+    .folder-name { font-size: 15px; font-weight: 700; }
+    .folder-out {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .photo-card {
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      background: #fff;
+    }
+    .photo-card img { width: 100%; border-radius: 8px; display: block; }
+    .photo-cap {
+      width: 100%;
+      margin-top: 8px;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .photo-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .mini-btn {
+      padding: 6px;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+    }
+    .mini-save { background: #eaf1ec; color: var(--green); }
+    .mini-del { background: #fbeaea; color: var(--red); }
+    .mini-dl { background: #f0ebe0; color: var(--navy); }
+    .status {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 20px;
+    }
+    .ok { color: var(--green); font-weight: 700; }
+    .err { color: var(--red); font-weight: 700; }
+    .footer-link {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .footer-link a { color: var(--green); text-decoration: none; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">WINTER DAYDREAM</div>
+    <div class="sub">한음이와 밤비즈의 겨울 동화 메시지북 · 폴더 제보함</div>
+
+    <div id="gate-view">
+      <div class="desc">
+        <span class="badge" id="count-badge">📁 폴더 현황 불러오는 중...</span><br />
+        본인만의 <b>폴라로이드 폴더와 비밀번호</b>를 만들어 사진을 올려 주세요!<br />
+        나중에 같은 폴더 이름과 비밀번호를 입력하면 내가 올린 사진을 <b>추가·수정·삭제</b>할 수 있어요 ⛄
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" id="tab-new" type="button">📁 새 폴더 만들기</button>
+        <button class="tab" id="tab-open" type="button">🔑 내 폴더 열기</button>
+      </div>
+
+      <label for="folder-name">폴더 이름 (닉네임 또는 X 아이디)</label>
+      <input id="folder-name" type="text" maxlength="30" placeholder="예: 승이 / @bambiz" />
+
+      <label for="folder-pw">비밀번호 (4자 이상 · 수정/삭제 시 필요)</label>
+      <input id="folder-pw" type="password" maxlength="30" placeholder="비밀번호를 입력해 주세요" />
+
+      <button class="btn" id="enter-btn" type="button">새 폴더 만들고 입장하기</button>
+      <div class="status" id="gate-status"></div>
+    </div>
+
+    <div id="folder-view" style="display:none;">
+      <div class="folder-head">
+        <div class="folder-name" id="active-folder-title">📁 내 폴더</div>
+        <button class="folder-out" id="logout-btn" type="button">다른 폴더 열기</button>
+      </div>
+
+      <label for="cap">새로 올릴 사진 메모 (선택)</label>
+      <input id="cap" type="text" maxlength="80" placeholder="예: 한음시 별똥별 구경하던 날!" />
+
+      <label class="drop" for="file-input">
+        <input id="file-input" type="file" accept="image/*" multiple />
+        <div class="drop-title">📸 이 폴더에 폴라로이드 사진 추가하기</div>
+        <div class="drop-sub">한 번에 최대 10장까지 고를 수 있어요 (JPG · PNG)</div>
+      </label>
+
+      <div class="previews" id="previews"></div>
+      <button class="btn" id="upload-btn" type="button" disabled>사진 업로드하기</button>
+      <div class="status" id="folder-status"></div>
+
+      <label style="margin-top:22px;">내 폴더에 담긴 사진 (<span id="my-count">0</span>장)</label>
+      <div class="grid" id="my-grid"></div>
+    </div>
+
+    <div id="admin-view" style="display:none;">
+      <div class="desc">
+        <b>📥 전체 폴라로이드 폴더 모아보기</b><br />
+        총 <span id="admin-folders">0</span>개 폴더 · <span id="admin-total">0</span>장의 사진이 모였어요.
+      </div>
+      <div class="grid" id="admin-grid"></div>
+    </div>
+
+    <div class="footer-link">
+      <a href="../">🎄 Winter Daydream 광장으로 돌아가기</a>
+    </div>
+  </div>
+
+  <script>
+    const SB_URL = 'https://poqisxptpkuurzfhsalm.supabase.co';
+    const SB_KEY = 'sb_publishable_1gnmXLFyKYTOwN3MdLoNzg_UYQqrilo';
+    const isAdmin = new URLSearchParams(location.search).get('admin') === '1';
+
+    async function sbFetch(path, opts = {}) {
+      const headers = {
+        apikey: SB_KEY,
+        Authorization: `Bearer ${SB_KEY}`,
+        ...(opts.headers || {}),
+      };
+      const res = await fetch(`${SB_URL}/rest/v1/${path}`, { ...opts, headers });
+      if (!res.ok) throw new Error(await res.text());
+      return res.status === 204 ? null : res.json();
+    }
+
+    async function sha256(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function compressImage(file, maxSide = 1400, quality = 0.88) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let { width: w, height: h } = img;
+          if (w > maxSide || h > maxSide) {
+            const s = maxSide / Math.max(w, h);
+            w = Math.round(w * s);
+            h = Math.round(h * s);
+          }
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve({ dataUrl: c.toDataURL('image/jpeg', quality), w, h });
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('이미지 읽기 실패')); };
+        img.src = url;
+      });
+    }
+
+    if (isAdmin) {
+      document.getElementById('gate-view').style.display = 'none';
+      document.getElementById('admin-view').style.display = 'block';
+      (async () => {
+        const rows = await sbFetch('winter_snow_creations?kind=eq.polaroid_upload&select=id,nickname,scarf,species,created_at&order=created_at.desc&limit=400');
+        const folders = new Set(rows.map((r) => r.nickname));
+        document.getElementById('admin-folders').textContent = folders.size;
+        document.getElementById('admin-total').textContent = rows.length;
+        const grid = document.getElementById('admin-grid');
+        rows.forEach((r, idx) => {
+          const card = document.createElement('div');
+          card.className = 'photo-card';
+          const dt = (r.created_at || '').slice(0, 16).replace('T', ' ');
+          card.innerHTML = `
+            <img src="${r.species}" alt="polaroid" />
+            <div style="font-size:11px;color:#767e92;margin:6px 0;line-height:1.4;">
+              <b>📁 ${esc(r.nickname || '밤비즈')}</b> · ${dt}<br/>${esc(r.scarf || '')}
+            </div>
+            <a class="mini-btn mini-dl" style="display:block;" href="${r.species}" download="polaroid_${idx + 1}_${(r.nickname || 'bambiz').replace(/[^a-zA-Z0-9가-힣_-]/g, '')}.jpg">저장하기</a>
+          `;
+          grid.appendChild(card);
+        });
+      })();
+    } else {
+      let mode = 'new'; // 'new' | 'open'
+      let activeFolder = null; // { name, pwHash }
+      let selected = [];
+
+      const tabNew = document.getElementById('tab-new');
+      const tabOpen = document.getElementById('tab-open');
+      const enterBtn = document.getElementById('enter-btn');
+      const gateStatus = document.getElementById('gate-status');
+      const gateView = document.getElementById('gate-view');
+      const folderView = document.getElementById('folder-view');
+      const folderStatus = document.getElementById('folder-status');
+
+      async function refreshBadge() {
+        try {
+          const [folders, photos] = await Promise.all([
+            sbFetch('winter_snow_creations?kind=eq.polaroid_folder&select=id&limit=1000'),
+            sbFetch('winter_snow_creations?kind=eq.polaroid_upload&select=id&limit=1000'),
+          ]);
+          document.getElementById('count-badge').textContent = `📁 ${folders.length}개 폴더 · 📷 ${photos.length}장의 사진이 모였어요`;
+        } catch {
+          document.getElementById('count-badge').textContent = '📁 폴라로이드 폴더 제보함';
+        }
+      }
+      refreshBadge();
+
+      tabNew.onclick = () => {
+        mode = 'new';
+        tabNew.classList.add('active');
+        tabOpen.classList.remove('active');
+        enterBtn.textContent = '새 폴더 만들고 입장하기';
+        gateStatus.textContent = '';
+      };
+      tabOpen.onclick = () => {
+        mode = 'open';
+        tabOpen.classList.add('active');
+        tabNew.classList.remove('active');
+        enterBtn.textContent = '비밀번호로 내 폴더 열기';
+        gateStatus.textContent = '';
+      };
+
+      enterBtn.onclick = async () => {
+        const name = document.getElementById('folder-name').value.trim();
+        const pw = document.getElementById('folder-pw').value;
+        gateStatus.className = 'status err';
+        if (!name) { gateStatus.textContent = '폴더 이름(닉네임)을 입력해 주세요.'; return; }
+        if (pw.length < 4) { gateStatus.textContent = '비밀번호는 4자 이상 입력해 주세요.'; return; }
+
+        enterBtn.disabled = true;
+        gateStatus.className = 'status';
+        gateStatus.textContent = '확인 중...';
+        try {
+          const pwHash = await sha256(`wd_folder:${name}:${pw}`);
+          const existing = await sbFetch(`winter_snow_creations?kind=eq.polaroid_folder&nickname=eq.${encodeURIComponent(name)}&select=id,owner_id&limit=1`);
+
+          if (mode === 'new') {
+            if (existing.length > 0) {
+              gateStatus.className = 'status err';
+              gateStatus.textContent = '이미 같은 이름의 폴더가 있어요! 본인 폴더면 "내 폴더 열기"를 이용해 주세요.';
+              enterBtn.disabled = false;
+              return;
+            }
+            await sbFetch('winter_snow_creations', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+              body: JSON.stringify({
+                kind: 'polaroid_folder',
+                x: 0, z: 0, rot: 0,
+                nickname: name,
+                owner_id: pwHash,
+              }),
+            });
+          } else {
+            if (existing.length === 0) {
+              gateStatus.className = 'status err';
+              gateStatus.textContent = '아직 없는 폴더 이름이에요. "새 폴더 만들기"로 먼저 만들어 주세요.';
+              enterBtn.disabled = false;
+              return;
+            }
+            if (existing[0].owner_id !== pwHash) {
+              gateStatus.className = 'status err';
+              gateStatus.textContent = '비밀번호가 맞지 않아요.';
+              enterBtn.disabled = false;
+              return;
+            }
+          }
+
+          activeFolder = { name, pwHash };
+          gateView.style.display = 'none';
+          folderView.style.display = 'block';
+          document.getElementById('active-folder-title').textContent = `📁 ${name} 님의 폴더`;
+          gateStatus.textContent = '';
+          loadMyPhotos();
+        } catch (err) {
+          gateStatus.className = 'status err';
+          gateStatus.textContent = '잠시 오류가 났어요. 다시 시도해 주세요.';
+        } finally {
+          enterBtn.disabled = false;
+        }
+      };
+
+      document.getElementById('logout-btn').onclick = () => {
+        activeFolder = null;
+        selected = [];
+        document.getElementById('previews').innerHTML = '';
+        folderView.style.display = 'none';
+        gateView.style.display = 'block';
+        refreshBadge();
+      };
+
+      const fileInput = document.getElementById('file-input');
+      const previews = document.getElementById('previews');
+      const uploadBtn = document.getElementById('upload-btn');
+
+      function renderPreviews() {
+        previews.innerHTML = '';
+        selected.forEach((item, idx) => {
+          const div = document.createElement('div');
+          div.className = 'prev-item';
+          div.innerHTML = `<img src="${item.url}" /><button class="prev-del" type="button">✕</button>`;
+          div.querySelector('.prev-del').onclick = () => {
+            URL.revokeObjectURL(item.url);
+            selected.splice(idx, 1);
+            renderPreviews();
+          };
+          previews.appendChild(div);
+        });
+        uploadBtn.disabled = selected.length === 0;
+        uploadBtn.textContent = selected.length ? `이 폴더에 ${selected.length}장 업로드하기` : '사진 업로드하기';
+      }
+
+      fileInput.onchange = (e) => {
+        const files = Array.from(e.target.files || []).slice(0, 10 - selected.length);
+        for (const f of files) selected.push({ file: f, url: URL.createObjectURL(f) });
+        fileInput.value = '';
+        renderPreviews();
+      };
+
+      uploadBtn.onclick = async () => {
+        if (!activeFolder || !selected.length) return;
+        uploadBtn.disabled = true;
+        folderStatus.className = 'status';
+        const cap = document.getElementById('cap').value.trim();
+        let done = 0;
+        try {
+          for (const item of selected) {
+            folderStatus.textContent = `업로드 중... (${done + 1}/${selected.length})`;
+            const { dataUrl, w, h } = await compressImage(item.file);
+            await sbFetch('winter_snow_creations', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+              body: JSON.stringify({
+                kind: 'polaroid_upload',
+                x: w, z: h,
+                rot: Math.round(dataUrl.length / 1024),
+                nickname: activeFolder.name,
+                scarf: cap,
+                species: dataUrl,
+                owner_id: activeFolder.pwHash,
+              }),
+            });
+            done++;
+          }
+          selected.forEach((it) => URL.revokeObjectURL(it.url));
+          selected = [];
+          renderPreviews();
+          document.getElementById('cap').value = '';
+          folderStatus.className = 'status ok';
+          folderStatus.textContent = `✅ ${done}장을 폴더에 저장했어요!`;
+          loadMyPhotos();
+        } catch {
+          folderStatus.className = 'status err';
+          folderStatus.textContent = '업로드 중 오류가 났어요. 다시 시도해 주세요.';
+          uploadBtn.disabled = false;
+        }
+      };
+
+      async function loadMyPhotos() {
+        if (!activeFolder) return;
+        const grid = document.getElementById('my-grid');
+        grid.innerHTML = '';
+        const rows = await sbFetch(`winter_snow_creations?kind=eq.polaroid_upload&nickname=eq.${encodeURIComponent(activeFolder.name)}&owner_id=eq.${activeFolder.pwHash}&select=id,scarf,species,created_at&order=created_at.desc&limit=100`);
+        document.getElementById('my-count').textContent = rows.length;
+        if (!rows.length) {
+          grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#767e92;font-size:12px;padding:18px 0;">아직 올린 사진이 없어요. 위에서 폴라로이드를 골라 올려 보세요!</div>';
+          return;
+        }
+        rows.forEach((r) => {
+          const card = document.createElement('div');
+          card.className = 'photo-card';
+          card.innerHTML = `
+            <img src="${r.species}" alt="my polaroid" />
+            <input class="photo-cap" type="text" maxlength="80" value="${esc(r.scarf || '')}" placeholder="메모 입력" />
+            <div class="photo-actions">
+              <button class="mini-btn mini-save" type="button">메모 저장</button>
+              <button class="mini-btn mini-del" type="button">삭제</button>
+            </div>
+          `;
+          const capInput = card.querySelector('.photo-cap');
+          card.querySelector('.mini-save').onclick = async () => {
+            await sbFetch(`winter_snow_creations?id=eq.${r.id}&owner_id=eq.${activeFolder.pwHash}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+              body: JSON.stringify({ scarf: capInput.value.trim() }),
+            });
+            folderStatus.className = 'status ok';
+            folderStatus.textContent = '메모를 수정했어요!';
+          };
+          card.querySelector('.mini-del').onclick = async () => {
+            await sbFetch(`winter_snow_creations?id=eq.${r.id}&owner_id=eq.${activeFolder.pwHash}`, {
+              method: 'DELETE',
+            });
+            folderStatus.className = 'status ok';
+            folderStatus.textContent = '사진을 삭제했어요.';
+            loadMyPhotos();
+          };
+          grid.appendChild(card);
+        });
+      }
+    }
+  </script>
+</body>
+</html>
