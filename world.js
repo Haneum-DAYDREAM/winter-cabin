@@ -5134,10 +5134,10 @@ function createSticker(data) {
        d 는 전광판 화면에서 줄 좌석 중심까지의 거리(m), deg 는 판 오른쪽(+)~왼쪽(-) 각도.
        모닥불(13,32) 통나무 의자(반경 5.8m)·투표판(20,53)과 겹치지 않게 오른쪽(동쪽)은 비켜 놓았다. */
     const SOFA_ROWS = [
-      { deg: 3.5, d: 7.4, seats: 9, theme: 0 },    // 1열 (앞줄) · 9인
-      { deg: 8.5, d: 10.6, seats: 12, theme: 1 },  // 2열 · 12인
-      { deg: 8.0, d: 13.8, seats: 14, theme: 2 },  // 3열 · 14인
-      { deg: 8.0, d: 17.0, seats: 16, theme: 3 },  // 4열 (뒷줄) · 16인
+      { deg: 0, d: 7.4, seats: 9, theme: 0 },     // 1열 (앞줄) · 9인
+      { deg: 0, d: 10.6, seats: 12, theme: 1 },   // 2열 · 12인
+      { deg: 0, d: 13.8, seats: 14, theme: 2 },   // 3열 · 14인
+      { deg: 0, d: 17.0, seats: 16, theme: 3 },   // 4열 (뒷줄) · 16인
     ];
     const THEMES = [
       { body: 0x9c3542, cushion: 0xab4350, throw: 0xf1e3ca, leg: 0x4a2c1b },   // 베리 레드
@@ -5159,11 +5159,12 @@ function createSticker(data) {
       const sy = groundHeight(sx, sz);
       const yaw = Math.atan2(TKX - sx, TKZ - sz);          // 줄 중심이 전광판을 바라본다
       const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
-      /* 호 위의 한 점(t = 줄 중심 기준 각도, toward = +면 전광판 쪽으로 그만큼) → 월드 좌표 */
+      /* 전광판과 나란한 일자형 배치 (어느 자리에 앉아도 전광판 정면이 잘 보이게) */
       const arcWorld = (t, toward = 0) => {
-        const a = aC + t, r = row.d - toward;
-        const wx = TKX + RX * (Math.sin(a) * r) + NX * (Math.cos(a) * r);
-        const wz = TKZ + RZ * (Math.sin(a) * r) + NZ * (Math.cos(a) * r);
+        const lat = t * row.d;
+        const r = row.d - toward;
+        const wx = TKX + RX * lat + NX * r;
+        const wz = TKZ + RZ * lat + NZ * r;
         return [wx, wz];
       };
       /* 줄 그룹 로컬 좌표 (그룹은 1.15 배율) */
@@ -5200,7 +5201,7 @@ function createSticker(data) {
         const [lx, lz] = arcLocal(t, 0.06);
         const seg = new THREE.Group();
         seg.position.set(lx, 0, lz);
-        seg.rotation.y = t;                       // 호를 따라 조금씩 돌려 붙인다
+        seg.rotation.y = 0;
         grp.add(seg);
 
         /* 다리 4개 */
@@ -5268,10 +5269,10 @@ function createSticker(data) {
           seatGrp.add(pil);
         }
 
-        /* 앉을 자리 — 좌석마다 전광판 화면 중심을 똑바로 바라본다 */
+        /* 앉을 자리 — 일자형 소파 모든 좌석이 전광판 정면을 바라본다 */
         const [wx, wz] = arcWorld(t, 0.06);
         const wy = groundHeight(wx, wz);
-        const seatYaw = Math.atan2(TKX - wx, TKZ - wz);
+        const seatYaw = yaw;
         seatIdx.push(world.sofaSeats.length);
         world.sofaSeats.push({
           pos: new THREE.Vector3(wx, wy, wz),
@@ -5283,7 +5284,7 @@ function createSticker(data) {
 
         /* 몸통 충돌 — 조각마다. 좌판 깊이만큼만 막아 앞뒤로 걸어 다닐 틈을 남긴다 */
         const [cx, cz] = arcWorld(t, 0.06);
-        world.colliders.push({ type: 'box', x: cx, z: cz, hw: (segW * SOFA_SCALE) / 2, hd: (SNOW_D / 2 - 0.06) * SOFA_SCALE, rot: yaw + t, clear: 0.45 });
+        world.colliders.push({ type: 'box', x: cx, z: cz, hw: (segW * SOFA_SCALE) / 2, hd: (SNOW_D / 2 - 0.06) * SOFA_SCALE, rot: yaw, clear: 0.45 });
       }
 
       /* 팔걸이 — 줄 양 끝에만 하나씩 (가운데는 이어져 있다) */
@@ -5292,7 +5293,7 @@ function createSticker(data) {
         const [lx, lz] = arcLocal(t, 0.02);
         const arm = new THREE.Group();
         arm.position.set(lx, 0, lz);
-        arm.rotation.y = t;
+        arm.rotation.y = 0;
         grp.add(arm);
         const armBody = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.46, SNOW_D), bodyMat);
         armBody.position.set(0, 0.58, 0.02);
