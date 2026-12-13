@@ -1305,8 +1305,8 @@ function meltMySnowman(s) {
 }
 
 /* ------------------------------------------------ 눈오리 — 빈 눈밭을 톡 누르면 뿅 */
-const SNOWMAN_CAP = 5;
-const DUCK_CAP = 5;
+const SNOWMAN_CAP = 10;
+const DUCK_CAP = 10;
 /* 황금 버프(21분) 동안에는 눈사람을 1개까지만 — 지우면 다시 1개 만들 수 있다.
    눈오리는 따로 세지 않고 기존 눈오리 최대 5마리 규칙만 따른다(버프 중에 만드는 눈오리는 모두 황금). */
 const GOLD_SNOWMAN_MAX = 1;   // 한 판(정각 라운드) 안에서 1개 — 판이 바뀌면 또 1개 (2026-12-11 윤승 님 지시)
@@ -3960,7 +3960,7 @@ function buildMySnowman() {
   const leftCnt = Math.max(0, SNOWMAN_CAP - madeCnt);
   if (hadMaxSnowmen) {
     /* 예전에는 같은 문구를 위쪽 관리자 배너와 아래 토스트에 두 번 띄워 중복이었다 — 아래 토스트 한 곳에만 */
-    toast('⛄ 눈사람은 최대 5개까지만 만들 수 있어요! 처음 만든 눈사람은 자동으로 녹아요', 3600);
+    toast('⛄ 눈사람은 최대 10개까지만 만들 수 있어요! 처음 만든 눈사람은 자동으로 녹아요', 3600);
   } else {
     if (goldBuff) {
       toast('✨ 황금 눈사람을 만들었어요!', 3400);
