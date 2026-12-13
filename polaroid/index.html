@@ -266,8 +266,8 @@
         <button class="tab" id="tab-open" type="button">🔑 내 폴더 열기</button>
       </div>
 
-      <label for="folder-name">폴더 이름 (닉네임 또는 X 아이디)</label>
-      <input id="folder-name" type="text" maxlength="30" placeholder="예: 승이 / @bambiz" />
+      <label for="folder-name">폴더 이름 (닉네임)</label>
+      <input id="folder-name" type="text" maxlength="30" placeholder="예: 밤비즈 / BAMBIZ" />
 
       <label for="folder-pw">비밀번호 (4자 이상 · 수정/삭제 시 필요)</label>
       <input id="folder-pw" type="password" maxlength="30" placeholder="비밀번호를 입력해 주세요" />
@@ -436,12 +436,12 @@
         gateStatus.textContent = '확인 중...';
         try {
           const pwHash = await sha256(`wd_folder:${name}:${pw}`);
-          const existing = await sbFetch(`winter_snow_creations?kind=eq.polaroid_folder&nickname=eq.${encodeURIComponent(name)}&select=id,owner_id&limit=1`);
+          const existing = await sbFetch(`winter_snow_creations?kind=eq.polaroid_folder&nickname=eq.${encodeURIComponent(name)}&owner_id=eq.${pwHash}&select=id&limit=1`);
 
           if (mode === 'new') {
             if (existing.length > 0) {
               gateStatus.className = 'status err';
-              gateStatus.textContent = '이미 같은 이름의 폴더가 있어요! 본인 폴더면 "내 폴더 열기"를 이용해 주세요.';
+              gateStatus.textContent = '같은 닉네임과 비밀번호로 된 폴더가 이미 있어요! 다른 비밀번호를 입력하거나 "내 폴더 열기"를 이용해 주세요.';
               enterBtn.disabled = false;
               return;
             }
@@ -458,13 +458,7 @@
           } else {
             if (existing.length === 0) {
               gateStatus.className = 'status err';
-              gateStatus.textContent = '아직 없는 폴더 이름이에요. "새 폴더 만들기"로 먼저 만들어 주세요.';
-              enterBtn.disabled = false;
-              return;
-            }
-            if (existing[0].owner_id !== pwHash) {
-              gateStatus.className = 'status err';
-              gateStatus.textContent = '비밀번호가 맞지 않아요.';
+              gateStatus.textContent = '폴더 이름 또는 비밀번호가 맞지 않아요. 처음이시면 "새 폴더 만들기"를 이용해 주세요.';
               enterBtn.disabled = false;
               return;
             }
