@@ -6039,26 +6039,20 @@ async function loadOrnaments() {
 async function saveOrnament(data) {
   const slot = world.freeSlotIndex(decoTarget);
   const payload = { ...data, slot_index: slot };
-  let saved = { ...payload, id: 'local-' + Date.now().toString(36), created_at: new Date().toISOString() };
-  if (remoteOK) {
-    try {
-      const res = await fetch(`${SB_URL}/rest/v1/${TABLE}`, {
-        method: 'POST',
-        headers: { ...SB_HEADERS, Prefer: 'return=representation' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error('status ' + res.status);
-      const rows = await res.json();
-      if (!Array.isArray(rows) || !rows.length) throw new Error('no row');
-      saved = parseRow(rows[0]);
-    } catch (err) {
-      remoteOK = false;
-      writeLocal([saved]);
-    }
-  } else {
-    writeLocal([saved]);
-  }
-  return saved;
+  /* 저장은 remoteOK 와 상관없이 항상 서버로 시도한다 (2026-12-14).
+     예전에는 remoteOK=false 일 때 POST 를 건너뛰고 이 기기(localStorage)에만 저장해,
+     다는 데는 성공한 것처럼 보이지만 남에게는 보이지 않는 오너먼트가 조용히 생겼다.
+     실패는 여기서 삼키지 않고 그대로 던져서 decoForm 쪽 catch 가 사용자에게 알린다. */
+  const res = await fetch(`${SB_URL}/rest/v1/${TABLE}`, {
+    method: 'POST',
+    headers: { ...SB_HEADERS, Prefer: 'return=representation' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error('status ' + res.status);
+  const rows = await res.json();
+  if (!Array.isArray(rows) || !rows.length) throw new Error('no row');
+  remoteOK = true;
+  return parseRow(rows[0]);
 }
 
 /* 오너먼트 삭제 — 비밀번호 확인 */
@@ -6466,7 +6460,8 @@ decoSubmit.addEventListener('click', async () => {
       }, 170);
     }
   } catch (err) {
-    decoStatus.textContent = '달지 못했어요. 잠시 뒤 다시 시도해 주세요';
+    /* 저장 실패는 서버에 남기지 못한 것이므로 조용히 이 기기 저장으로 넘기지 않고 그대로 알린다 */
+    decoStatus.textContent = '서버에 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요';
     decoStatus.classList.add('err');
   } finally {
     submitting = false;
