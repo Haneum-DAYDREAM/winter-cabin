@@ -848,7 +848,7 @@ canvas.addEventListener('pointermove', (e) => {
     dragLast = { x: e.clientX, y: e.clientY };
     if (state.intro) return;
     view.yaw -= dx * 0.0062;
-    view.pitch = clamp(view.pitch + dy * 0.0042, 0.02, 1.2);
+    view.pitch = clamp(view.pitch + dy * 0.0042, -0.38, 1.2);
     dragMoved += Math.abs(dx) + Math.abs(dy);
     if (dragMoved > 8) manualCamT = 1.4;
   } else if (pointers.size === 2 && pinchStart > 0 && !stickBlocksPinch()) {
@@ -8983,9 +8983,10 @@ function sitOnSofa(i) {
      (예전엔 9 였는데, 그 거리에서는 화면 위아래가 잘리고 캐릭터가 화면 밖으로 나갔다) */
   view.yaw = s.yaw + Math.PI;
   const isMobilePortrait = (window.innerWidth / Math.max(1, window.innerHeight)) < 0.72;
-  view.pitch = isMobilePortrait ? 0.18 : 0.14;
+  view.pitch = isMobilePortrait ? 0.04 : -0.04;
   const seatDist = isMobilePortrait ? 14.5 : 12.8;
   if (view.dist < seatDist) view.dist = seatDist;
+  view.target.copy(player.pos).add(new THREE.Vector3(0, isMobilePortrait ? 2.7 : 3.1, 0));
   snapCamera();
   playSitSfx(false);
   toast('🛋️ 전광판 앞 소파에 포근하게 앉았어요 📺 두 손가락으로 줌');
@@ -10334,11 +10335,14 @@ function updateCamera(dt) {
     view.dist = lerp(view.dist, 5.6, 1 - Math.exp(-2.2 * dt));
   }
 
+  const isMobilePortraitCam = (window.innerWidth / Math.max(1, window.innerHeight)) < 0.72;
   const targetPos = state.intro
     ? new THREE.Vector3(0, 5.0, -4)
     : ((roast.active || eat.active)
       ? player.pos.clone().lerp(nearestFirePos(), 0.34).add(new THREE.Vector3(0, 1.0, 0))
-      : player.pos.clone().add(new THREE.Vector3(0, 1.15, 0)));
+      : (state.outSofa != null
+        ? player.pos.clone().add(new THREE.Vector3(0, isMobilePortraitCam ? 2.7 : 3.1, 0))
+        : player.pos.clone().add(new THREE.Vector3(0, 1.15, 0))));
 
   if (state.intro) {
     view.target.lerp(targetPos, 1 - Math.exp(-2.2 * dt));
