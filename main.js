@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261212noarrow1';
+} from './world.js?v=20261213tvbig';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -74,8 +74,14 @@ import {
    · i&i · 부산 버스킹 — BEAT ON STREET VOL.2 IN BUSAN · 1280×720 · 2분 56초 · 25.0MB (2026-12-12 추가, .mov 리먹싱)
    · 친구에게 떨릴 수는 없는 거잖아 · 부산 버스킹 — BEAT ON STREET VOL.2 IN BUSAN · 1280×720 · 3분 35초 · 38.4MB
    · Only1 · 부산 버스킹 — BEAT ON STREET VOL.2 IN BUSAN · 1280×720 · 3분 27초 · 44.5MB
+   2026-12-13 — CH 17~31(자컨 브이로그)은 고화질 원본을 새 저장소(winter-tv-media)로 옮겼다.
+   긴 영상은 parts/partDur 로 조각을 나눠 두고 플레이어가 이어서 재생한다(포스터는 여기 assets 에 그대로).
    채널을 더하려면 여기에 한 줄만 추가하면 전광판 ◀ ▶ · 목록이 자동으로 따라온다.
    (전광판은 2026-12-10 부터 본섭 전체 공개 — TV_PUBLIC 스위치) */
+/* 고화질 영상 저장소 (2026-12-13) — GitHub 파일 업로드 한도 때문에 긴 영상은 조각으로 나뉘어 있고,
+   플레이어가 조각을 차례로 이어 붙여 하나의 영상처럼 재생한다(parts/partDur). */
+const TV_MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
+
 const TV_CHANNELS = [
   {
     n: 1,
@@ -194,7 +200,9 @@ const TV_CHANNELS = [
     cat: 'vlog',
     title: '너네는 무슨 양꼬치 집에서 이런 얘기를',
     sub: '자체 콘텐츠 · 9:16',
-    src: 'assets/tv_ch17.mp4',
+    src: TV_MEDIA + 'tv_ch17_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch17_1.mp4', TV_MEDIA + 'tv_ch17_2.mp4'],
+    partDur: [282.433, 273.904],
     poster: 'assets/tv_ch17_poster.jpg',
   },
   {
@@ -202,7 +210,9 @@ const TV_CHANNELS = [
     cat: 'vlog',
     title: '미공개로 어디까지 푸는데',
     sub: '자체 콘텐츠 · 6:27',
-    src: 'assets/tv_ch18.mp4',
+    src: TV_MEDIA + 'tv_ch18_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch18_1.mp4', TV_MEDIA + 'tv_ch18_2.mp4'],
+    partDur: [233.567, 154.147],
     poster: 'assets/tv_ch18_poster.jpg',
   },
   {
@@ -210,7 +220,9 @@ const TV_CHANNELS = [
     cat: 'vlog',
     title: "2027 SEASON'S GREETINGS BEHIND",
     sub: '장한음 JANGHANEUM · 5:27',
-    src: 'assets/tv_ch19.mp4',
+    src: TV_MEDIA + 'tv_ch19_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch19_1.mp4', TV_MEDIA + 'tv_ch19_2.mp4'],
+    partDur: [182.205, 145.113],
     poster: 'assets/tv_ch19_poster.jpg',
   },
   {
@@ -218,7 +230,9 @@ const TV_CHANNELS = [
     cat: 'vlog',
     title: '장말랑님이 선물을 보내셨습니다 🎁',
     sub: '"밤비즈~ 내가 행복하게 해주께" · 8:27',
-    src: 'assets/tv_ch20.mp4',
+    src: TV_MEDIA + 'tv_ch20_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch20_1.mp4', TV_MEDIA + 'tv_ch20_2.mp4'],
+    partDur: [256.022, 251.297],
     poster: 'assets/tv_ch20_poster.jpg',
   },
   {
@@ -226,7 +240,7 @@ const TV_CHANNELS = [
     cat: 'vlog',
     title: "한음 (HANEUM) - 'VLOG' Video #Lotte world",
     sub: '장한음 JANGHANEUM · 3:56',
-    src: 'assets/tv_ch21.mp4',
+    src: TV_MEDIA + 'tv_ch21.mp4',
     poster: 'assets/tv_ch21_poster.jpg',
   },
   {
@@ -234,7 +248,9 @@ const TV_CHANNELS = [
     cat: 'vlog',
     title: "‘WANNA' 음악방송 비하인드 🫧🤍",
     sub: '댄스 가수 한음이의 음악방송 정복기 · 10:38',
-    src: 'assets/tv_ch22.mp4',
+    src: TV_MEDIA + 'tv_ch22_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch22_1.mp4', TV_MEDIA + 'tv_ch22_2.mp4'],
+    partDur: [350.05, 288.114],
     poster: 'assets/tv_ch22_poster.jpg',
   },
   {
@@ -243,7 +259,9 @@ const TV_CHANNELS = [
     bundle: 'camping-diary',
     title: '한음 (HANEUM) - 캠핑 다이어리 1편',
     sub: '장한음 JANGHANEUM · 8:23',
-    src: 'assets/tv_ch23.mp4',
+    src: TV_MEDIA + 'tv_ch23_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch23_1.mp4', TV_MEDIA + 'tv_ch23_2.mp4'],
+    partDur: [277.644, 225.759],
     poster: 'assets/tv_ch23_poster.jpg',
   },
   {
@@ -252,7 +270,9 @@ const TV_CHANNELS = [
     bundle: 'camping-diary',
     title: '한음 (HANEUM) - 캠핑 다이어리 2편',
     sub: '장한음 JANGHANEUM · 7:45',
-    src: 'assets/tv_ch24.mp4',
+    src: TV_MEDIA + 'tv_ch24_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch24_1.mp4', TV_MEDIA + 'tv_ch24_2.mp4'],
+    partDur: [261.595, 205.607],
     poster: 'assets/tv_ch24_poster.jpg',
   },
   {
@@ -260,7 +280,9 @@ const TV_CHANNELS = [
     cat: 'vlog',
     title: '동방예대 23학번 장한음 모교 축제 비하인드',
     sub: '동아방송예술대(DIMA) 축제 · 5:02',
-    src: 'assets/tv_ch25.mp4',
+    src: TV_MEDIA + 'tv_ch25_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch25_1.mp4', TV_MEDIA + 'tv_ch25_2.mp4'],
+    partDur: [185.275, 116.386],
     poster: 'assets/tv_ch25_poster.jpg',
   },
   {
@@ -268,7 +290,9 @@ const TV_CHANNELS = [
     cat: 'vlog',
     title: '무대 장인, 화보 장인 모셔왔습니다',
     sub: 'BOF • @Style Behind · 8:25',
-    src: 'assets/tv_ch26.mp4',
+    src: TV_MEDIA + 'tv_ch26_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch26_1.mp4', TV_MEDIA + 'tv_ch26_2.mp4', TV_MEDIA + 'tv_ch26_3.mp4'],
+    partDur: [175.363, 165.966, 163.43],
     poster: 'assets/tv_ch26_poster.jpg',
   },
   {
@@ -277,7 +301,9 @@ const TV_CHANNELS = [
     bundle: 'kstyle-2026',
     title: 'Kstyle PARTY 2026 Behind 1편',
     sub: '한음이와 밤비즈만의 별자리가 되어 ✨ · 6:11',
-    src: 'assets/tv_ch27.mp4',
+    src: TV_MEDIA + 'tv_ch27_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch27_1.mp4', TV_MEDIA + 'tv_ch27_2.mp4'],
+    partDur: [200.557, 170.17],
     poster: 'assets/tv_ch27_poster.jpg',
   },
   {
@@ -286,7 +312,9 @@ const TV_CHANNELS = [
     bundle: 'kstyle-2026',
     title: 'Kstyle PARTY 2026 Behind 2편',
     sub: '한음이와 밤비즈만의 별자리가 되어 ✨ · 5:35',
-    src: 'assets/tv_ch28.mp4',
+    src: TV_MEDIA + 'tv_ch28_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch28_1.mp4', TV_MEDIA + 'tv_ch28_2.mp4'],
+    partDur: [187.544, 147.003],
     poster: 'assets/tv_ch28_poster.jpg',
   },
   {
@@ -294,7 +322,9 @@ const TV_CHANNELS = [
     cat: 'vlog',
     title: "'친구에게 떨릴 수는 없는 거잖아' MV Behind",
     sub: '밤비즈, 그래서 우리 무슨 사이인데 · 4:11',
-    src: 'assets/tv_ch29.mp4',
+    src: TV_MEDIA + 'tv_ch29_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch29_1.mp4', TV_MEDIA + 'tv_ch29_2.mp4'],
+    partDur: [138.595, 111.935],
     poster: 'assets/tv_ch29_poster.jpg',
   },
   {
@@ -303,7 +333,9 @@ const TV_CHANNELS = [
     bundle: 'chintteol-ep01',
     title: "'친.떨' 음방 비하인드 Ep.01 1편",
     sub: '몸보다 손이 더 바쁜 장말랑 · 7:03',
-    src: 'assets/tv_ch30.mp4',
+    src: TV_MEDIA + 'tv_ch30_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch30_1.mp4', TV_MEDIA + 'tv_ch30_2.mp4'],
+    partDur: [215.882, 206.783],
     poster: 'assets/tv_ch30_poster.jpg',
   },
   {
@@ -312,7 +344,9 @@ const TV_CHANNELS = [
     bundle: 'chintteol-ep01',
     title: "'친.떨' 음방 비하인드 Ep.01 2편",
     sub: '몸보다 손이 더 바쁜 장말랑 · 8:05',
-    src: 'assets/tv_ch31.mp4',
+    src: TV_MEDIA + 'tv_ch31_1.mp4',
+    parts: [TV_MEDIA + 'tv_ch31_1.mp4', TV_MEDIA + 'tv_ch31_2.mp4'],
+    partDur: [254.254, 230.464],
     poster: 'assets/tv_ch31_poster.jpg',
   },
 ];
@@ -7955,6 +7989,7 @@ const tv = {
   ready: false,                  // 첫 프레임이 실제로 올라왔는지
   lastPlayingAt: 0,              // 마지막으로 '재생 중'이던 시각 (BGM 끼어들기 방지)
   els: [],                       // 채널별 <video>
+  part: [],                      // 채널별 지금 재생 중인 조각 번호 (parts 가 있는 채널만)
   textures: [],                  // 채널별 THREE.VideoTexture
   failed: [],                    // 채널별 로드 실패 표시
   driftTimer: 0,
@@ -7972,11 +8007,79 @@ function tvChannel(i) { return TV_CHANNELS[i] || null; }
 function tvElOf(i) { return i == null ? null : (tv.els[i] || null); }
 function tvCurEl() { return tvElOf(tv.idx); }
 
+/* ---------------------------------------------- 조각으로 나뉜 채널 (2026-12-13)
+   GitHub 은 파일 하나 100MB(이 환경 업로드 한도 40MB)까지만 받아서, 긴 영상은 조각 여러 개로
+   나눠 두었다. 플레이어는 조각을 이어 붙인 '하나의 타임라인'으로 다룬다.
+   parts / partDur 가 없는 채널은 예전과 똑같이 동작한다. */
+function tvPartList(i) {
+  const ch = tvChannel(i);
+  return (ch && Array.isArray(ch.parts) && ch.parts.length) ? ch.parts : null;
+}
+function tvPartDurList(i) {
+  const ch = tvChannel(i);
+  return (ch && Array.isArray(ch.partDur) && ch.partDur.length) ? ch.partDur : null;
+}
+function tvPartStart(i, k) {
+  const d = tvPartDurList(i);
+  if (!d) return 0;
+  let s = 0;
+  for (let j = 0; j < k && j < d.length; j++) s += (Number(d[j]) || 0);
+  return s;
+}
+function tvVirtualDur(i) {
+  const d = tvPartDurList(i);
+  if (!d) return 0;
+  return d.reduce((a, b) => a + (Number(b) || 0), 0);
+}
+/* 이어 붙인 타임라인의 시각 t → { 몇 번째 조각, 그 조각의 몇 초 } */
+function tvPartAt(i, t) {
+  const d = tvPartDurList(i);
+  if (!d) return { k: 0, off: t };
+  const tt = Math.max(0, Number(t) || 0);
+  let acc = 0;
+  for (let k = 0; k < d.length; k++) {
+    const len = Number(d[k]) || 0;
+    if (tt < acc + len || k === d.length - 1) return { k, off: Math.max(0, tt - acc) };
+    acc += len;
+  }
+  return { k: 0, off: tt };
+}
+/* 이어 붙인 타임라인에서 지금 재생 위치 */
+function tvVirtualPos(i) {
+  const idx = (i == null) ? tv.idx : i;
+  const el = tvElOf(idx);
+  if (!el) return 0;
+  return tvPartStart(idx, tv.part[idx] || 0) + Math.max(0, Number(el.currentTime) || 0);
+}
+/* 조각 k 로 갈아 끼운다 (같은 조각이면 그대로). off 는 그 조각 안에서의 초. */
+function tvUsePart(i, k, { autoplay = false, off = null } = {}) {
+  const parts = tvPartList(i);
+  const el = tvElOf(i);
+  if (!parts || !el) return false;
+  const kk = Math.max(0, Math.min(Number(k) || 0, parts.length - 1));
+  const file = String(parts[kk]).split('/').pop();
+  const changed = (tv.part[i] !== kk) || !el.src || !String(el.src).includes(file);
+  if (changed) {
+    tv.part[i] = kk;
+    el.src = parts[kk];
+    try { el.load(); } catch (err) {}
+  }
+  if (off != null) {
+    const put = () => { try { el.currentTime = Math.max(0, Number(off) || 0); } catch (err) {} };
+    if (changed && el.readyState < 1) el.addEventListener('loadedmetadata', put, { once: true });
+    else put();
+  }
+  if (autoplay) { const p = el.play(); if (p && p.catch) p.catch(() => {}); }
+  return changed;
+}
+
 function tvElapsedSec() {
   if (!tv.startedAt) return 0;
   return Math.max(0, (Date.now() - tv.startedAt) / 1000);
 }
 function tvDuration() {
+  const vd = tvVirtualDur(tv.idx);          // 조각 채널 — 이어 붙인 전체 길이
+  if (vd > 0) return vd;
   const el = tvCurEl();
   return (el && isFinite(el.duration) && el.duration > 0) ? el.duration : 0;
 }
@@ -8008,6 +8111,7 @@ function tvMakeVideo(i) {
   el.muted = true;
   el.volume = 1;
   el.poster = ch.poster || '';
+  tv.part[i] = 0;
   el.src = ch.src;
   /* 화면에는 안 보이지만 DOM 안에 두어야 iOS 가 재생을 허락한다 */
   el.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1;';
@@ -8026,7 +8130,15 @@ function tvMakeVideo(i) {
   el.addEventListener('loadedmetadata', () => {
     if (tv.idx !== i || tv.paused) return;
     const t = tvTargetTime();
-    if (Number.isFinite(t) && t > 0.2) { try { el.currentTime = t; } catch (err) {} }
+    if (Number.isFinite(t) && t > 0.2) {
+      if (tvPartList(i)) {
+        const { k, off } = tvPartAt(i, t);
+        if ((tv.part[i] || 0) !== k) { tvUsePart(i, k, { off, autoplay: true }); return; }
+        try { el.currentTime = off; } catch (err) {}
+      } else {
+        try { el.currentTime = t; } catch (err) {}
+      }
+    }
     if (el.paused) el.play().catch(() => {});
   });
   el.addEventListener('error', () => {
@@ -8035,6 +8147,18 @@ function tvMakeVideo(i) {
   });
   el.addEventListener('ended', () => {
     if (tv.idx !== i || tv.paused || !TV_PUBLIC) return;
+    /* 조각이 남아 있으면 채널을 넘기지 않고 다음 조각을 이어 튼다 */
+    const parts = tvPartList(i);
+    if (parts) {
+      /* 이미 다음 조각으로 갈아 끼운 뒤 늦게 도착한 ended 는 무시한다 (그대로 두면 채널이 넘어간다) */
+      const file = String(parts[tv.part[i] || 0] || '').split('/').pop();
+      if (file && !String(el.currentSrc || el.src || '').includes(file)) return;
+      const k = (tv.part[i] || 0) + 1;
+      if (k < parts.length) {
+        tvUsePart(i, k, { off: 0, autoplay: true });
+        return;
+      }
+    }
     tvAutoNext();
   });
   document.body.appendChild(el);
@@ -8086,7 +8210,13 @@ function tvPlayEl({ seek = false } = {}) {
   if (!el.muted) tv.lastPlayingAt = Date.now();
   if (seek) {
     const t = tvTargetTime();
-    if (Number.isFinite(t) && Math.abs((el.currentTime || 0) - t) > 0.6) {
+    if (tvPartList(tv.idx)) {
+      const { k, off } = tvPartAt(tv.idx, t);
+      if ((tv.part[tv.idx] || 0) !== k) tvUsePart(tv.idx, k, { off });
+      else if (Number.isFinite(off) && Math.abs((el.currentTime || 0) - off) > 0.6) {
+        try { el.currentTime = off; } catch (err) {}
+      }
+    } else if (Number.isFinite(t) && Math.abs((el.currentTime || 0) - t) > 0.6) {
       try { el.currentTime = t; } catch (err) {}
     }
   }
@@ -8227,7 +8357,11 @@ function tvJoin(idx, startedAt, opts = {}) {
     const el = tvCurEl();
     if (el) {
       try { el.pause(); } catch (err) {}
-      if (opts.at != null) { try { el.currentTime = Number(opts.at) || 0; } catch (err) {} }
+      if (opts.at != null) {
+        const at = Number(opts.at) || 0;
+        if (tvPartList(idx)) { const { k, off } = tvPartAt(idx, at); tvUsePart(idx, k, { off }); }
+        else { try { el.currentTime = at; } catch (err) {} }
+      }
     }
   } else {
     tvPlayEl({ seek: true });
@@ -8305,7 +8439,7 @@ function tvBoardTap() {
   }
   if (el.paused || tv.paused) {
     tv.paused = false;
-    tv.startedAt = Date.now() - (el.currentTime || 0) * 1000;
+    tv.startedAt = Date.now() - tvVirtualPos() * 1000;
     tvPlayEl();
     broadcast('tv_sync', { videoIdx: tv.idx, startedAt: tv.startedAt, paused: false, nick: myNick });
     pushTvSyncRemote(tv.idx, tv.startedAt);
@@ -8371,8 +8505,8 @@ function tvFmtTime(sec) {
 function tvPaintSeek() {
   if (!tkSeekEl || !tkTimeEl) return;
   const el = tvCurEl();
-  const dur = (el && isFinite(el.duration) && el.duration > 0) ? el.duration : 0;
-  const cur = el ? Math.max(0, Math.min(Number(el.currentTime) || 0, dur || 0)) : 0;
+  const dur = tvDuration();
+  const cur = el ? Math.max(0, Math.min(tvVirtualPos(), dur || 0)) : 0;
   if (tkSeeking) return;                    // 사용자가 잡고 있는 동안은 시간 표시를 방해하지 않는다
   const frac = dur > 0 ? cur / dur : 0;
   const v = String(Math.round(frac * 1000));
@@ -8402,7 +8536,12 @@ function tvSeekTo(sec) {
   const dur = tvDuration();
   if (!(dur > 0)) return false;
   const t = Math.max(0, Math.min(Number(sec) || 0, dur - 0.15));
-  try { el.currentTime = t; } catch (err) {}
+  if (tvPartList(tv.idx)) {
+    const { k, off } = tvPartAt(tv.idx, t);
+    tvUsePart(tv.idx, k, { off, autoplay: !tv.paused });
+  } else {
+    try { el.currentTime = t; } catch (err) {}
+  }
   /* 흔들림 보정(tvDriftTick)이 같은 장면을 기준으로 삼도록 시작 시각도 같이 옮긴다 */
   tv.startedAt = Date.now() - t * 1000;
   tvLatest = { idx: tv.idx, startedAt: tv.startedAt };
@@ -8431,6 +8570,14 @@ function tvDriftTick() {
   const dur = tvDuration();
   if (!dur) return;
   const exp = tvElapsedSec() % dur;
+  if (tvPartList(tv.idx)) {
+    const { k, off } = tvPartAt(tv.idx, exp);
+    if ((tv.part[tv.idx] || 0) !== k) { tvUsePart(tv.idx, k, { off }); return; }
+    if (Math.abs((el.currentTime || 0) - off) > 2.5 && el.readyState >= 1) {
+      try { el.currentTime = off; } catch (err) {}
+    }
+    return;
+  }
   const cur = el.currentTime || 0;
   let diff = Math.abs(cur - exp);
   if (diff > dur / 2) diff = dur - diff;      // 반 바퀴 넘게 차이 나면 반대쪽이 가깝다
@@ -8833,8 +8980,9 @@ function sitOnSofa(i) {
      그 뒤로는 사용자가 핀치·휠로 조절한 줌을 그대로 둔다(2026-12-11).
      (예전엔 9 였는데, 그 거리에서는 화면 위아래가 잘리고 캐릭터가 화면 밖으로 나갔다) */
   view.yaw = s.yaw + Math.PI;
-  view.pitch = 0.22;
-  const seatDist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 14 : 12;
+  const isMobilePortrait = (window.innerWidth / Math.max(1, window.innerHeight)) < 0.72;
+  view.pitch = isMobilePortrait ? 0.18 : 0.14;
+  const seatDist = isMobilePortrait ? 14.5 : 12.8;
   if (view.dist < seatDist) view.dist = seatDist;
   snapCamera();
   playSitSfx(false);
