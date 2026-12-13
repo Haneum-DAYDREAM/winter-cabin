@@ -5135,11 +5135,13 @@ function createSticker(data) {
       { deg: 3.5, d: 7.4, seats: 9, theme: 0 },    // 1열 (앞줄) · 9인
       { deg: 8.5, d: 10.6, seats: 12, theme: 1 },  // 2열 · 12인
       { deg: 8.0, d: 13.8, seats: 14, theme: 2 },  // 3열 · 14인
+      { deg: 8.0, d: 17.0, seats: 16, theme: 3 },  // 4열 (뒷줄) · 16인
     ];
     const THEMES = [
       { body: 0x9c3542, cushion: 0xab4350, throw: 0xf1e3ca, leg: 0x4a2c1b },   // 베리 레드
       { body: 0xe3d3b6, cushion: 0xefe3cd, throw: 0xa83a49, leg: 0x5a3a22 },   // 크림
       { body: 0x35604f, cushion: 0x44705e, throw: 0xf1e3ca, leg: 0x3f2a19 },   // 파인 그린
+      { body: 0x2b4166, cushion: 0x39527a, throw: 0xf1e3ca, leg: 0x2d2219 },   // 미드나잇 블루
     ];
     const SNOW_D = 0.94;        // 소파 깊이 (로컬 단위 — 그룹 배율 1.15 로 광장 스케일에 맞춤)
     const SOFA_SCALE = 1.15;
