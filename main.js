@@ -351,6 +351,14 @@ const TV_CHANNELS = [
     partDur: [254.254, 230.464],
     poster: 'assets/tv_ch31_poster.jpg',
   },
+  {
+    n: 32,
+    cat: 'music',
+    title: '여보세요? · Day 1',
+    sub: '원곡: Red Velvet · MBC 뮤니버스 〈여보세요?〉 EP.3 · 1:08',
+    src: TV_MEDIA + 'tv_ch32.mp4',
+    poster: 'assets/tv_ch32_poster.jpg',
+  },
 ];
 
 /* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) */
