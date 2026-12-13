@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>🎂 한음이 생일 퀴즈</title>
+<title>💕 장한음 사랑해</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -66,8 +66,8 @@
     border-radius: 14px;
     border: 2px solid #d9ceba;
     background: #fffdf9;
-    font-size: 24px; font-weight: 700;
-    letter-spacing: 0.32em;
+    font-size: 19px; font-weight: 700;
+    letter-spacing: 0.02em;
     text-align: center;
     color: #1f2c48;
     outline: none;
@@ -99,11 +99,11 @@
 <body>
   <div class="card" id="card">
     <div class="badge"><span class="dot"></span>SPIN-SPIN →</div>
-    <div class="emoji">🎂</div>
-    <h1>한음이 생일은?</h1>
-    <p class="sub">숫자 4자리를 입력하면 이동해요</p>
+    <div class="emoji">💕</div>
+    <h1>"장한음 사랑해"</h1>
+    <p class="sub">위 문장을 그대로 따라 입력하면 이동해요</p>
     <form id="form" autocomplete="off">
-      <input id="ans" type="tel" inputmode="numeric" maxlength="4" placeholder="••••" autofocus />
+      <input id="ans" type="text" maxlength="20" placeholder="장한음 사랑해" autofocus />
       <button type="submit">입장하기</button>
     </form>
     <div class="msg" id="msg"></div>
@@ -116,20 +116,19 @@
   const card = document.getElementById('card');
 
   ans.addEventListener('input', () => {
-    ans.value = ans.value.replace(/\D/g, '').slice(0, 4);
     if (msg.textContent) msg.textContent = '';
   });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const v = ans.value.trim();
-    if (v === '1221') {
+    if (v.replace(/\s+/g, '') === '장한음사랑해') {
       msg.className = 'msg ok';
-      msg.textContent = '정답! 이동 중이에요 ✨';
+      msg.textContent = '이동 중이에요 💕';
       setTimeout(() => { window.location.replace(TARGET); }, 250);
     } else {
       msg.className = 'msg';
-      msg.textContent = '땡! 다시 입력해 주세요 🎂';
+      msg.textContent = '"장한음 사랑해"를 그대로 입력해 주세요 💕';
       card.classList.remove('shake');
       void card.offsetWidth;
       card.classList.add('shake');
