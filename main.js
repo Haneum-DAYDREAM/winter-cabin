@@ -84,6 +84,14 @@ const TV_MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
 
 const TV_CHANNELS = [
   {
+    n: 33,
+    cat: 'music',
+    title: '복면가왕 · 서커스 정체 공개',
+    sub: "MBC 복면가왕 251214 방송 · '내가 웃고 있나요~ 서커스' · 3:44",
+    src: TV_MEDIA + 'tv_ch33.mp4',
+    poster: 'assets/tv_ch33_poster.jpg',
+  },
+  {
     n: 32,
     cat: 'music',
     title: '여보세요? · Day 1',
