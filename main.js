@@ -1091,7 +1091,7 @@ function handleTap(x, y) {
     if (!TV_PUBLIC) return;
     const tb = world.tiktokBoard;
     if (state.outSofa != null) { openTvSheet(); return; }
-    if (dist2(player.pos, tb.pos) >= 13) { toast('전광판 가까이 가서 눌러 보세요 📺'); return; }
+    if (dist2(player.pos, tb.pos) >= TV_AUDIBLE_RANGE) { toast('전광판 가까이 가서 눌러 보세요 📺'); return; }
     tvBoardTap();
     return;
   }
@@ -8717,7 +8717,7 @@ function updateContextUI() {
     /* 전광판은 본섭 공개 — 가까이 가면 누구나 📺 전광판 보기(채널 목록) 버튼이 뜬다.
        채널 목록이 떠 있는 동안은 버튼을 숨기고, 닫으면 다시 뜬다. */
     const tkOpen = !!(tkModalEl && tkModalEl.style.display === 'flex');
-    const nextTk = !!(TV_PUBLIC && free && !tkOpen && !state.inCabin && world.tiktokBoard && dist2(player.pos, world.tiktokBoard.pos) < 12.5);
+    const nextTk = !!(TV_PUBLIC && free && !tkOpen && !state.inCabin && world.tiktokBoard && dist2(player.pos, world.tiktokBoard.pos) < TV_AUDIBLE_RANGE);
     if (ctxTiktok._lastShow !== nextTk) {
       ctxTiktok._lastShow = nextTk;
       if (nextTk) ctxTiktok.classList.add('show'); else hideContext(ctxTiktok);
