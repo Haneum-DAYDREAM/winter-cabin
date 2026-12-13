@@ -333,7 +333,8 @@
       };
       const res = await fetch(`${SB_URL}/rest/v1/${path}`, { ...opts, headers });
       if (!res.ok) throw new Error(await res.text());
-      return res.status === 204 ? null : res.json();
+      const txt = await res.text();
+      return txt ? JSON.parse(txt) : null;
     }
 
     async function sha256(str) {
