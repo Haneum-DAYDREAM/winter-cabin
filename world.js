@@ -6022,12 +6022,14 @@ function createSticker(data) {
       g.shadowBlur = 22;
       g.fillText('HANEUM BIRTHDAY DREAM', 512, 100);
       g.shadowBlur = 0;
-      /* 현수막은 무대 위 높이 — 입구에서 올려다보면 보이고 시야는 가리지 않는다 */
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(15.0, 2.94), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: false }));
-      sign.position.set(0, 13.6, STAGE_Z + 1.5);
+      /* 현수막은 무대 위 높이 — 입구에서 올려다보면 보이고 시야는 가리지 않는다.
+         2026-12-14 — 앞으로(관객 쪽) 당겨 무대·벽 그림자에 가리지 않게 */
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(15.0, 2.94), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: false, depthWrite: false }));
+      sign.position.set(0, 14.2, STAGE_Z + 4.6);
+      sign.renderOrder = 4;
       hall.add(sign);
       const hang1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6), matTruss);
-      hang1.position.set(-6.6, 14.6, STAGE_Z + 1.5);
+      hang1.position.set(-6.6, 15.2, STAGE_Z + 4.6);
       hall.add(hang1);
       const hang2 = hang1.clone();
       hang2.position.x = 6.6;
