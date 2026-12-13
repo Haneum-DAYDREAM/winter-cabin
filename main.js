@@ -11497,6 +11497,7 @@ window.__WT = {
     }
   },
   ready: true,
+  coverApi: () => ({ scene, camera, world, renderer, buildPet, groundHeight, player, others, showHaneumSiPopup }),
   isRealtime: () => rtJoined,
   rt: () => ({ joined: rtJoined, others: others.size, roster: roster.size }),
   /* 검증용: 실시간 수신 경로에 가짜 브로드캐스트 메시지를 넣는다 */
