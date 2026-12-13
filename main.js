@@ -10645,17 +10645,41 @@ function wakeRealtime() {
 }
 
 
+function resumeAllAudioAfterReturn() {
+  if (document.hidden) return;
+  if (sfxCtx && sfxCtx.state !== 'running') {
+    sfxCtx.resume().catch(() => {});
+  }
+  if (state.started && musicOn && !haneumSiActive && !tvBgmPaused && audio) {
+    audio.muted = false;
+    if (bgmMode === 'haneum' && radioSync) radioApply(false, false);
+    if (audio.paused && !audio.ended) {
+      tvBgmResumeAt = Date.now();
+      audio.play().catch(() => {});
+    }
+    paintSound();
+  }
+  if (TV_PUBLIC && tv.idx != null && !tv.paused) {
+    const el = tvCurEl();
+    if (el && el.paused) tvPlayEl({ seek: true });
+  }
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     broadcast('bye', {});
   } else {
     clock.getDelta();
     wakeRealtime();
+    resumeAllAudioAfterReturn();
   }
 });
 window.addEventListener('pagehide', () => { broadcast('bye', {}); });
 window.addEventListener('beforeunload', () => { broadcast('bye', {}); });
-window.addEventListener('pageshow', () => { if (!document.hidden) wakeRealtime(); });
+window.addEventListener('pageshow', () => { if (!document.hidden) { wakeRealtime(); resumeAllAudioAfterReturn(); } });
+window.addEventListener('focus', () => { if (!document.hidden) resumeAllAudioAfterReturn(); });
+window.addEventListener('pointerdown', () => { resumeAllAudioAfterReturn(); }, { passive: true });
+window.addEventListener('keydown', () => { resumeAllAudioAfterReturn(); }, { passive: true });
 window.addEventListener('online', wakeRealtime);
 
 /* ------------------------------------------------------------------ 시작 시 데이터 */
@@ -10685,7 +10709,7 @@ function ensureSfx() {
     if (!sfxCtx) return null;
     sfxOut = buildSfxBus(sfxCtx);
   }
-  if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
+  if (sfxCtx.state !== 'running') sfxCtx.resume().catch(() => {});
   return sfxCtx;
 }
 
