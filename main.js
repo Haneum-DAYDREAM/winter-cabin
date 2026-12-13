@@ -297,6 +297,24 @@ const TV_CHANNELS = [
     src: 'assets/tv_ch29.mp4',
     poster: 'assets/tv_ch29_poster.jpg',
   },
+  {
+    n: 30,
+    cat: 'vlog',
+    bundle: 'chintteol-ep01',
+    title: "'친.떨' 음방 비하인드 Ep.01 1편",
+    sub: '몸보다 손이 더 바쁜 장말랑 · 7:03',
+    src: 'assets/tv_ch30.mp4',
+    poster: 'assets/tv_ch30_poster.jpg',
+  },
+  {
+    n: 31,
+    cat: 'vlog',
+    bundle: 'chintteol-ep01',
+    title: "'친.떨' 음방 비하인드 Ep.01 2편",
+    sub: '몸보다 손이 더 바쁜 장말랑 · 8:05',
+    src: 'assets/tv_ch31.mp4',
+    poster: 'assets/tv_ch31_poster.jpg',
+  },
 ];
 
 /* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) */
