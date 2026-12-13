@@ -1090,6 +1090,7 @@ function handleTap(x, y) {
   if (isTiktok) {
     if (!TV_PUBLIC) return;
     const tb = world.tiktokBoard;
+    if (state.outSofa != null) { openTvSheet(); return; }
     if (dist2(player.pos, tb.pos) >= 13) { toast('전광판 가까이 가서 눌러 보세요 📺'); return; }
     tvBoardTap();
     return;
