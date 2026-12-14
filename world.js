@@ -4785,7 +4785,7 @@ function createSticker(data) {
 
     /* ---------------------------------------------------- 한음이 최애곡 투표판 (관리자 전용, 머리색 투표판 왼쪽) */
   if (opts && opts.admin) {
-    const SVX = 26.5, SVZ = 51.5;
+    const SVX = 8.5, SVZ = 57.0;
     const svy = groundHeight(SVX, SVZ);
     const sBoardGrp = new THREE.Group();
     sBoardGrp.position.set(SVX, svy, SVZ);
