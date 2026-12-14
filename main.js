@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm59';
+} from './world.js?v=20261214pm64';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -7238,6 +7238,7 @@ function handleRt(msg) {
       rtHello();
       paintOnline();
       if (TV_PUBLIC) setTimeout(() => loadTvSyncRemote(), 1200);   // 재접속 뒤 최신 '같이 보기' 반영
+      setTimeout(() => loadConcertTvSyncRemote(), 1400);
       setTimeout(shareMySnowOnce, 900);   // 입장 후 내 눈사람·눈오리를 한 번만 공유
     } else {
       try { rtWs.close(); } catch (e) {}
@@ -7362,6 +7363,13 @@ function handleRt(msg) {
       }
       if (typeof window.__saveRoomFramesLocal === 'function') {
         window.__saveRoomFramesLocal();
+      }
+    } else if (ev === 'conc_sync') {
+      /* 누군가 콘서트장 무대 전광판 채널을 골랐다 — 같은 채널·같은 타임스탬프로 같이 본다 */
+      const ci = Number(p.idx);
+      if (Number.isInteger(ci) && ci >= 0 && ci < CONCERT_SCREEN_PLAYLIST.length && world.concertScreen) {
+        world.concertScreen.setIndex(ci, p.startedAt);
+        paintConcertTvUI();
       }
     } else if (ev === 'tv_sync' && TV_PUBLIC) {
       /* 누군가 전광판 채널을 골랐다 — 같은 채널·같은 시작시각으로 맞춰 같이 본다 */
@@ -8734,6 +8742,55 @@ function closeSongVoteSheet() {
      [🔊 소리 켜기] 한 번으로 언뮤트된다. */
 const TV_SYNC_ID = 'tv_sync_state';                // DB 에는 이 한 행만 최신 상태로 덮어쓴다
 const TV_SYNC_FRESH_MS = 6 * 60 * 60 * 1000;       // 6시간 안에 고른 채널만 '지금 같이 보는 중'
+const CONC_SYNC_ID = 'conc_tv_sync_state';          // 콘서트 무대 전광판 동기화 행
+
+async function pushConcertTvSyncRemote(idx, startedAt) {
+  try {
+    await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(CONC_SYNC_ID)}`, {
+      method: 'DELETE',
+      headers: SB_HEADERS,
+      keepalive: true,
+    });
+    await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST',
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        id: CONC_SYNC_ID,
+        kind: 'conc_sync',
+        x: Number(idx) || 0,
+        z: Number(startedAt) || Date.now(),
+        rot: 0,
+        scarf: 0,
+        nickname: String(myNick || '').slice(0, 12),
+        species: 'play',
+        owner_id: String(myOwnerId || ''),
+        created_at: new Date().toISOString(),
+      }),
+      keepalive: true,
+    });
+  } catch (err) {}
+}
+
+async function loadConcertTvSyncRemote() {
+  try {
+    const res = await fetch(
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(CONC_SYNC_ID)}&select=id,kind,x,z,nickname,created_at`,
+      { headers: SB_HEADERS, cache: 'no-store' }
+    );
+    if (res.ok) {
+      const rows = await res.json();
+      const r = Array.isArray(rows) ? rows[0] : null;
+      if (r && r.kind === 'conc_sync') {
+        const idx = Number(r.x);
+        const startedAt = Number(r.z);
+        if (world.concertScreen && idx >= 0 && idx < CONCERT_SCREEN_PLAYLIST.length) {
+          world.concertScreen.setIndex(idx, startedAt);
+          paintConcertTvUI();
+        }
+      }
+    }
+  } catch (err) {}
+}
 
 const tv = {
   idx: null,                     // 지금 전광판에 올라간 채널 번호 (0부터)
@@ -12135,6 +12192,7 @@ loadRemoteSnow();          // 12시간 안에 다른 밤비가 만든 눈사람�
 loadVotesRemote();         // 머리색 투표판 스티커 (서버 + 이 기기)
 loadSongVotesRemote();   // 최애곡 투표판 전체 공개
 if (TV_PUBLIC) loadTvSyncRemote();   // 전광판에서 마지막으로 튼 영상(같이 보기) 복원
+loadConcertTvSyncRemote();           // 콘서트 무대 전광판 같이 보기 복원
 if (!SKIP.has('orn')) loadOrnaments();
 stopAt(4);
 if (introNick) {
@@ -12680,32 +12738,34 @@ function buildConcertPerformers() {
   /* 밴드 세션 — 한음이 뒤쪽(무대 안쪽)에 드럼·건반·기타·베이스 */
   buildConcertBand();
 
-  /* 객석의 밤비즈들 — 절반(7명)으로 줄이고, 가끔 신나게 춤추는 모션 부여 */
+  /* 객석의 밤비즈들 — 가운데 시야 통로를 완전히 열고 좌우 3명씩 부채꼴 배치 (총 6명) */
   const aud = [];
-  const rows = [
-    { r: 13.6, n: 3, off: 0.0 },
-    { r: 16.8, n: 2, off: 0.16 },
-    { r: 20.0, n: 2, off: 0.3 },
+  const audPositions = [
+    /* 왼쪽 열 3명 (각도 -0.72, -0.58, -0.42 rad) */
+    { r: 13.8, a: -0.48 },
+    { r: 17.2, a: -0.62 },
+    { r: 20.6, a: -0.75 },
+    /* 오른쪽 열 3명 (각도 +0.42, +0.58, +0.72 rad) */
+    { r: 13.8, a: 0.48 },
+    { r: 17.2, a: 0.62 },
+    { r: 20.6, a: 0.75 },
   ];
   let k = 0;
-  for (const row of rows) {
-    for (let i = 0; i < row.n; i++) {
-      const a = (row.n === 1 ? 0 : (i / (row.n - 1) - 0.5) * 1.18) + row.off * 0.1;
-      const pt = hallPt(Math.sin(a) * row.r, stLocalZ + Math.cos(a) * row.r + 1.2);
-      const x = pt.x, z = pt.z;
-      const gy = groundHeight(x, z) + CONC.deckH;
-      const pet = buildPet(randomStyle());
-      if (CONC.applied) applyAllWhite(pet, true);
-      pet.root.position.set(x, gy + 0.62, z);
-      pet.root.rotation.y = Math.atan2(stage.x - x, (stage.z + 3.4) - z);
-      pet.root.scale.setScalar(0.82);
-      pet.root.userData.baseScale = 0.82;
-      pet.root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
-      pet.root.visible = false;
-      scene.add(pet.root);
-      aud.push({ pet, ph: k * 0.9, row: row.r });
-      k += 1;
-    }
+  for (const pos of audPositions) {
+    const pt = hallPt(Math.sin(pos.a) * pos.r, stLocalZ + Math.cos(pos.a) * pos.r + 1.2);
+    const x = pt.x, z = pt.z;
+    const gy = groundHeight(x, z) + CONC.deckH;
+    const pet = buildPet(randomStyle());
+    if (CONC.applied) applyAllWhite(pet, true);
+    pet.root.position.set(x, gy + 0.62, z);
+    pet.root.rotation.y = Math.atan2(stage.x - x, (stage.z + 3.4) - z);
+    pet.root.scale.setScalar(0.82);
+    pet.root.userData.baseScale = 0.82;
+    pet.root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+    pet.root.visible = false;
+    scene.add(pet.root);
+    aud.push({ pet, ph: k * 0.9, row: pos.r });
+    k += 1;
   }
   CONC.aud = aud;
   if (CONC.applied && CONC.perf) applyAllWhite(CONC.perf, true);
@@ -12860,13 +12920,16 @@ function buildConcertTvList() {
       + `<span class="tk-play"></span>`;
     b.addEventListener('click', () => {
       if (world.concertScreen) {
-        world.concertScreen.setIndex(i);
+        const startedAt = Date.now();
+        world.concertScreen.setIndex(i, startedAt);
         if (world.concertScreen.muted) {
           world.concertScreen.setMuted(false);
           try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
           if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
         }
         paintConcertTvUI();
+        broadcast('conc_sync', { idx: i, startedAt, nick: myNick });
+        pushConcertTvSyncRemote(i, startedAt);
       }
     });
     list.appendChild(b);

@@ -6174,17 +6174,18 @@ function createSticker(data) {
           if (scrRef.video) {
             scrRef.video.muted = scrRef.muted;
             scrRef.video.defaultMuted = scrRef.muted;
-            scrRef.video.volume = scrRef.muted ? 0 : 0.85;
+            scrRef.video.volume = scrRef.muted ? 0 : 0.45;
             if (!scrRef.muted && scrRef.video.paused) { try { scrRef.video.play().catch(() => {}); } catch (e) {} }
           }
           if (scrRef.onChange) try { scrRef.onChange(); } catch (e) {}
         },
-        setIndex(idx) {
+        setIndex(idx, startedAt = Date.now()) {
           const n = scrRef.playlist ? scrRef.playlist.length : 0;
           if (!n) return false;
           const next = ((idx % n) + n) % n;
           scrRef.plIdx = next;
-          const ok = scrRef.setVideoSource(scrRef.playlist[next], Object.assign({}, scrRef.plOpts, { loop: n === 1 }));
+          scrRef.startedAt = Number(startedAt) || Date.now();
+          const ok = scrRef.setVideoSource(scrRef.playlist[next], Object.assign({}, scrRef.plOpts, { loop: n === 1, startedAt: scrRef.startedAt }));
           if (scrRef.onChange) try { scrRef.onChange(); } catch (e) {}
           return ok;
         },
@@ -6197,6 +6198,7 @@ function createSticker(data) {
           scrRef.plOpts = opts || {};
           if (opts && typeof opts.muted === 'boolean') scrRef.muted = opts.muted;
           scrRef.plIdx = 0;
+          scrRef.startedAt = Date.now();
           const ok = scrRef.setVideoSource(arr[0], Object.assign({}, scrRef.plOpts, { loop: arr.length === 1 }));
           if (scrRef.onChange) try { scrRef.onChange(); } catch (e) {}
           return ok;
@@ -6205,9 +6207,13 @@ function createSticker(data) {
         setVideoSource(src, opts) {
           const o = opts || {};
           if (!src) return false;
+          const seekOff = o.startedAt ? Math.max(0, (Date.now() - o.startedAt) / 1000) : 0;
           if (scrRef.video && scrRef.videoSrc === src) {
             scrRef.video.muted = scrRef.muted;
-            scrRef.video.volume = scrRef.muted ? 0 : 0.85;
+            scrRef.video.volume = scrRef.muted ? 0 : 0.45;
+            if (seekOff > 1 && isFinite(scrRef.video.duration) && scrRef.video.duration > 0) {
+              try { scrRef.video.currentTime = seekOff % scrRef.video.duration; } catch (e) {}
+            }
             try { scrRef.video.play().catch(() => {}); } catch (e) {}
             return true;
           }
@@ -6217,7 +6223,7 @@ function createSticker(data) {
           v.loop = o.loop !== false;
           v.muted = scrRef.muted;
           v.defaultMuted = scrRef.muted;
-          v.volume = scrRef.muted ? 0 : 0.85;
+          v.volume = scrRef.muted ? 0 : 0.45;
           v.playsInline = true;
           v.setAttribute('playsinline', '');
           v.setAttribute('webkit-playsinline', '');
@@ -6227,6 +6233,11 @@ function createSticker(data) {
           /* opacity:0 이면 iOS 사파리가 화면 디코딩을 멈춰 소리만 나오고 영상이 끊긴다 — 0.001 로 유지 */
           v.style.cssText = 'position:fixed;left:-9999px;top:0;width:16px;height:9px;opacity:0.001;pointer-events:none;';
           document.body.appendChild(v);
+          v.addEventListener('loadedmetadata', () => {
+            if (seekOff > 1 && isFinite(v.duration) && v.duration > 0) {
+              try { v.currentTime = seekOff % v.duration; } catch (e) {}
+            }
+          });
           v.addEventListener('loadeddata', () => {
             if (scrRef.video !== v) return;
             if (scrRef.videoTex) { try { scrRef.videoTex.dispose(); } catch (e) {} scrRef.videoTex = null; }
