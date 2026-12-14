@@ -9056,12 +9056,11 @@ function tvPlayEl({ seek = false } = {}) {
   bgmDuckTick();
 }
 
-/* 광장 어디서든 메인 전광판 소리가 들리도록 거리 제한 제거 (오두막·콘서트장 내부일 때만 조용히) */
-const TV_AUDIBLE_RANGE = 999;
+const TV_AUDIBLE_RANGE = 22;
 function tvIsFar() {
   const tb = world.tiktokBoard;
   if (!tb) return true;
-  return !!state.inCabin || !!CONC.inHall;
+  return !!state.inCabin || !!CONC.inHall || Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z) > TV_AUDIBLE_RANGE;
 }
 
 /* 실제 <video> 의 음소거 — 사용자가 켠 소리라도 오두막 안·16m 밖에서는 조용히 끈다.
@@ -9105,6 +9104,10 @@ function bgmDuckTick() {
   }
   if (!TV_PUBLIC || haneumSiActive) return;
   if (tvAudibleNow()) {
+    if (world.concertScreen && !world.concertScreen.muted) {
+      world.concertScreen.setMuted(true);
+      paintConcertTvUI();
+    }
     if (musicOn && !tvBgmPaused) {
       tvBgmPaused = true;
       if (audio) {
@@ -9114,6 +9117,10 @@ function bgmDuckTick() {
       paintSound();
     }
     return;
+  }
+  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !state.inCabin && !haneumSiActive) {
+    world.concertScreen.setMuted(false);
+    paintConcertTvUI();
   }
   if (tvBgmPaused) {
     tvBgmPaused = false;
