@@ -337,7 +337,6 @@ function maskUV(x, y) {
   return { u: (phi - phiStart) / phiLen, v: (theta - thetaStart) / thetaLen };
 }
 let _maskTexCache = null;
-let _maskTexCache = null;
 export function partyMaskTex(optVariant = 0) {
   if (_maskTexCache && !optVariant) return _maskTexCache;
   const W = 640, H = 320;
@@ -487,12 +486,6 @@ export function partyMaskTex(optVariant = 0) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   if (!optVariant) _maskTexCache = t;
-  return t;
-  t.colorSpace = THREE.SRGBColorSpace;
-  /* SphereGeometry 의 uv 는 위쪽이 v=1 이고, 텍스처 flipY(기본 true)가 그걸 캔버스 위쪽과 맞춰 준다
-     — 캔버스 y=0 이 가면 이마, y=H 가 눈 아래. */
-  t.anisotropy = 4;
-  _maskTexCache = t;
   return t;
 }
 

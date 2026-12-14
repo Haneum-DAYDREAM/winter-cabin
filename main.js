@@ -3648,21 +3648,30 @@ function updateParticles(dt) {
   updateSnowfall(dt);
 }
 
-/* ------------------------------------------------------------------ 광장 상시 눈내림 */
-const SNOWFALL_N = 460;
+/* ------------------------------------------------------------------ 광장 상시 눈내림 (12/19~21 집중 눈내림) */
+function heavySnowActive() {
+  try {
+    if (IS_ADMIN) return true;
+    const kst = new Date(Date.now() + 9 * 3600 * 1000);
+    const key = kst.getUTCFullYear() * 10000 + (kst.getUTCMonth() + 1) * 100 + kst.getUTCDate();
+    return key >= 20261219 && key <= 20261221;
+  } catch (e) { return false; }
+}
+const SNOWFALL_N = 960;
+const SNOWFALL_BASE = 460;
 const sfPos = new Float32Array(SNOWFALL_N * 3);
 const sfSpd = new Float32Array(SNOWFALL_N);
 const sfPh = new Float32Array(SNOWFALL_N);
 for (let i = 0; i < SNOWFALL_N; i++) {
-  sfPos[i * 3] = (Math.random() - 0.5) * 48;
+  sfPos[i * 3] = (Math.random() - 0.5) * 56;
   sfPos[i * 3 + 1] = 0.2 + Math.random() * 19;
-  sfPos[i * 3 + 2] = (Math.random() - 0.5) * 48;
-  sfSpd[i] = 1.05 + Math.random() * 1.15;
+  sfPos[i * 3 + 2] = (Math.random() - 0.5) * 56;
+  sfSpd[i] = 1.05 + Math.random() * 1.25;
   sfPh[i] = Math.random() * Math.PI * 2;
 }
 const sfGeo = new THREE.BufferGeometry();
 sfGeo.setAttribute('position', new THREE.BufferAttribute(sfPos, 3));
-const sfPoints = new THREE.Points(sfGeo, new THREE.PointsMaterial({
+const sfMat = new THREE.PointsMaterial({
   size: 0.24,
   map: flakeTexture(),
   color: 0xf4faff,
@@ -3670,22 +3679,30 @@ const sfPoints = new THREE.Points(sfGeo, new THREE.PointsMaterial({
   opacity: 0.85,
   depthWrite: false,
   alphaTest: 0.02,
-}));
+});
+const sfPoints = new THREE.Points(sfGeo, sfMat);
 sfPoints.frustumCulled = false;
 scene.add(sfPoints);
 
 let sfTime = 0;
 function updateSnowfall(dt) {
   sfTime += dt;
-  for (let i = 0; i < SNOWFALL_N; i++) {
+  const heavy = heavySnowActive();
+  const count = heavy ? SNOWFALL_N : SNOWFALL_BASE;
+  sfGeo.setDrawRange(0, count);
+  sfMat.size = heavy ? 0.32 : 0.24;
+  sfMat.opacity = heavy ? 0.94 : 0.85;
+  const px = (typeof player !== 'undefined' && player && player.pos) ? player.pos.x : 0;
+  const pz = (typeof player !== 'undefined' && player && player.pos) ? player.pos.z : 0;
+  for (let i = 0; i < count; i++) {
     const idx = i * 3;
-    sfPos[idx] += Math.sin(sfTime * 0.9 + sfPh[i]) * 0.35 * dt;
-    sfPos[idx + 1] -= sfSpd[i] * dt;
-    sfPos[idx + 2] += Math.cos(sfTime * 0.75 + sfPh[i]) * 0.28 * dt;
-    if (sfPos[idx + 1] < 0.08) {
-      sfPos[idx] = (Math.random() - 0.5) * 48;
-      sfPos[idx + 1] = 18.5 + Math.random() * 2;
-      sfPos[idx + 2] = (Math.random() - 0.5) * 48;
+    sfPos[idx] += Math.sin(sfTime * 0.9 + sfPh[i]) * (heavy ? 0.45 : 0.35) * dt;
+    sfPos[idx + 1] -= sfSpd[i] * (heavy ? 1.15 : 1.0) * dt;
+    sfPos[idx + 2] += Math.cos(sfTime * 0.75 + sfPh[i]) * (heavy ? 0.36 : 0.28) * dt;
+    if (sfPos[idx + 1] < 0.08 || Math.abs(sfPos[idx] - px) > 30 || Math.abs(sfPos[idx + 2] - pz) > 30) {
+      sfPos[idx] = px + (Math.random() - 0.5) * 54;
+      sfPos[idx + 1] = sfPos[idx + 1] < 0.08 ? (18.5 + Math.random() * 2) : (0.5 + Math.random() * 19);
+      sfPos[idx + 2] = pz + (Math.random() - 0.5) * 54;
     }
   }
   sfGeo.attributes.position.needsUpdate = true;
