@@ -1489,8 +1489,8 @@ export function buildLightstick() {
     glowMat.opacity = 0.42 + boost * 0.28;
   };
   g.userData.setColor(0xffffff);
-  /* 게임 화면에서는 캐릭터 키에 비해 작아 보여서 살짝만 키운다 */
-  g.scale.setScalar(1.12);
+  /* 게임 화면에서는 캐릭터 키에 비해 작아 보여서 키운다 (기존 1.12 -> 1.55로 확대) */
+  g.scale.setScalar(1.55);
   return g;
 }
 
