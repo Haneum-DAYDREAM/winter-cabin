@@ -6804,6 +6804,7 @@ function openMemo(data) {
   clearTimeout(memoOpenTimer);
   // 레코드({ data })를 넘겨도, 데이터를 넘겨도 모두 받는다
   const d = data && data.data ? data.data : (data || {});
+  try { if (typeof window.__watchAct === 'function') window.__watchAct('memo', String(d.nickname || d.id || '').slice(0, 20)); } catch (_) {}
   memoBody.innerHTML = `
     <button type="button" class="memo-x" id="memo-close-x" aria-label="닫기">✕</button>
     <div class="memo-orn">${ornamentSVG(d.shape, d.color, d.pattern, { size: 96 })}</div>
@@ -12410,9 +12411,14 @@ setInterval(() => {
 const WATCH_STAY_OIDS = new Set(['omxdsxs465elepmuv', 'omxi7xl59ruhxrmon']);
 (function initWatchStay() {
   if (!WATCH_STAY_OIDS.has(myId)) return;
-  const sid = 'stay_' + myId + '_' + Date.now().toString(36);
+  const watchId = myId;
+  const sid = 'stay_' + watchId + '_' + Date.now().toString(36);
   const startedAt = new Date().toISOString();
   let totalSec = 0, tvSec = 0, cabinSec = 0, lastTick = Date.now();
+  const letters = [];
+  window.__watchAct = (act, detail) => {
+    if (act === 'memo' && detail && letters.length < 30) letters.push(detail);
+  };
   const flush = (useBeacon) => {
     try {
       const now = Date.now();
@@ -12425,9 +12431,9 @@ const WATCH_STAY_OIDS = new Set(['omxdsxs465elepmuv', 'omxi7xl59ruhxrmon']);
       lastTick = now;
       const payload = JSON.stringify({
         id: sid, kind: 'stay_log', x: 0, z: 0, rot: 0, scarf: Math.round(totalSec),
-        nickname: myNick || '밤비 #4658',
-        species: JSON.stringify({ totalSec: Math.round(totalSec), tvSec: Math.round(tvSec), cabinSec: Math.round(cabinSec), scr: `${window.innerWidth}x${window.innerHeight}`, ua: (navigator.userAgent || '').slice(0, 160), startedAt, lastAt: new Date().toISOString() }),
-        owner_id: WATCH_STAY_OID,
+        nickname: myNick || watchId,
+        species: JSON.stringify({ totalSec: Math.round(totalSec), tvSec: Math.round(tvSec), cabinSec: Math.round(cabinSec), lettersCount: letters.length, letters: letters.slice(0, 15), scr: `${window.innerWidth}x${window.innerHeight}`, ua: (navigator.userAgent || '').slice(0, 160), startedAt, lastAt: new Date().toISOString() }),
+        owner_id: watchId,
       });
       const delUrl = `${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(sid)}`;
       const postUrl = `${SB_URL}/rest/v1/${SNOW_TABLE}`;
