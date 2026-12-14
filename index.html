@@ -1070,6 +1070,23 @@ body.is-admin #admin-fab { display:flex; }
 #admin-panel .ap-note { margin-top:9px; font-size:10px; line-height:1.5; color:#a99fc4; }
 #admin-panel .ap-busy { opacity:.55; pointer-events:none; }
 
+#update-notice-modal { position:fixed; inset:0; z-index:135; display:none; align-items:center; justify-content:center; padding:16px;
+  background:rgba(4,8,18,.78); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+#update-notice-modal.open { display:flex; }
+.un-card { width:min(410px,92vw); padding:20px 18px 18px; border-radius:22px;
+  background:linear-gradient(170deg,#0f1c38,#192347); border:2px solid rgba(255,224,130,.65);
+  box-shadow:0 24px 60px rgba(0,0,0,.65), 0 0 28px rgba(102,224,255,.18); color:#eef5ff; position:relative; }
+.un-close { position:absolute; top:12px; right:12px; width:28px; height:28px; border-radius:50%;
+  border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:#fff; font-size:13px; cursor:pointer; }
+.un-badge { display:inline-block; padding:3px 9px; border-radius:999px; background:rgba(255,224,102,.18);
+  border:1px solid rgba(255,224,102,.55); color:#ffe066; font-size:11px; font-weight:800; margin-bottom:6px; }
+.un-title { font-size:18px; font-weight:900; color:#fff; margin-bottom:12px; }
+.un-list { display:flex; flex-direction:column; gap:9px; margin-bottom:16px; }
+.un-item { padding:10px 12px; border-radius:14px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); }
+.un-item b { display:block; font-size:13.5px; color:#ffe694; margin-bottom:2px; }
+.un-item span { font-size:12px; color:#cfe2ff; line-height:1.45; display:block; }
+.un-ok { width:100%; height:42px; border-radius:12px; border:0; background:linear-gradient(135deg,#ffe066,#ffb84d);
+  color:#1f1608; font-family:inherit; font-size:14px; font-weight:900; cursor:pointer; }
 /* ---------- 🎤 콘서트장 이동 버튼 ---------- */
 #concert-btn { position:fixed; top:calc(var(--safe-t) + 54px); left:12px; z-index:96; display:none;
   padding:8px 13px; border-radius:999px; border:1.5px solid rgba(255,215,130,.8);
@@ -1512,7 +1529,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261214pm28" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261214pm29" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1729,6 +1746,33 @@ body.is-admin #admin-fab { display:flex; }
 
 
 <!-- [비활성화] 정각 선물찾기 공지 이미지 팝업 제거 -->
+
+<div id="update-notice-modal" role="dialog" aria-label="업데이트 공지">
+  <div class="un-card">
+    <button type="button" id="un-close" class="un-close" aria-label="닫기">✕</button>
+    <div class="un-badge">UPDATE · 12.14</div>
+    <div class="un-title">❄️ Winter Daydream 업데이트 공지</div>
+    <div class="un-list">
+      <div class="un-item">
+        <b>🎤 콘서트장 오픈</b>
+        <span>응원봉을 흔들며 올화이트 착장으로 무대 전광판을 감상해 보세요!</span>
+      </div>
+      <div class="un-item">
+        <b>🎵 최애곡 투표</b>
+        <span>9초 하이라이트를 듣고 1표를 남겨 보세요 (랭킹순 정렬 · 변경/수정/삭제 가능)</span>
+      </div>
+      <div class="un-item">
+        <b>✌️ 장한음 NPC와 가위바위보 가능</b>
+        <span>한음이를 눌러 가위바위보 대결을 하고 포토카드 확인 가능!</span>
+      </div>
+      <div class="un-item">
+        <b>🎭 매일 밤 22:00 – 23:00 익명 타임</b>
+        <span>오늘부터 매일 밤 10시~11시 1시간 동안은 익명으로만 참여할 수 있어요!</span>
+      </div>
+    </div>
+    <button type="button" id="un-ok" class="un-ok">확인하고 즐기기 ✨</button>
+  </div>
+</div>
 
 <!-- 황금 눈사람 삭제 확인 팝업 -->
 <div id="gold-snow-confirm" role="dialog" aria-modal="true" aria-label="황금 눈사람 삭제 확인" aria-hidden="true">

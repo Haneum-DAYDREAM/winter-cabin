@@ -12121,8 +12121,12 @@ async function cfgSave(key, on) {
 }
 
 /* ---------------------------------------------------------- 익명 모드 (밤비즈 #0000 · 닉변 잠금) */
+function isNightAnonTime() {
+  return new Date(Date.now() + 9 * 3600 * 1000).getUTCHours() === 22;
+}
 function applyAnon(on) {
   const lock = !!on;
+  if (lock === anonLocked) return;
   if (lock) {
     if (!BDAY.nickSaved) { try { BDAY.nickSaved = localStorage.getItem('wt_nick') || ''; } catch (e) {} }
     anonLocked = true;
@@ -13031,8 +13035,13 @@ function refreshParty() {
   if (bday !== BDAY.applied) {
     BDAY.applied = bday;
     if (world.setBirthdayCake) world.setBirthdayCake(bday);
-    applyAnon(bday);
     if (bday) toast('🎂 12/21 생일 파티 모드' + (IS_ADMIN && BDAY.preview && !BDAY.on ? ' (미리보기)' : '') + ' — 케이크·익명·고깔모자 ON', 3000);
+  }
+  const nightAnon = isNightAnonTime();
+  const anonNow = !!(bday || nightAnon);
+  if (anonNow !== anonLocked) {
+    applyAnon(anonNow);
+    if (anonNow && !bday) toast('🎭 22:00~23:00 익명 타임! 1시간 동안 익명으로 참여해요', 2800);
   }
 
   if (conc !== CONC.applied) {
@@ -13382,6 +13391,7 @@ function wireAdmin() {
   openPanel(true);
   paintAdmin();
 }
+setInterval(() => { try { refreshParty(); } catch (e) {} }, 15000);
 
 /* 콘서트장 버튼 · 곡 시트 */
 (function wireConcertUI() {
@@ -16435,6 +16445,23 @@ function closeGiftNotice() {
   el.setAttribute('aria-hidden', 'true');
   markGiftNoticeDismissed();     // 한 번 닫은 공지는 다시 띄우지 않는다
 }
+function showUpdateNotice() {
+  const KEY = 'wc_update_notice_20261214_v1';
+  try { if (localStorage.getItem(KEY) === '1') return; } catch (e) {}
+  const el = document.getElementById('update-notice-modal');
+  if (!el) return;
+  el.classList.add('open');
+  const close = () => {
+    el.classList.remove('open');
+    try { localStorage.setItem(KEY, '1'); } catch (e) {}
+  };
+  const ok = document.getElementById('un-ok');
+  const x = document.getElementById('un-close');
+  if (ok && !ok._b) { ok._b = true; ok.addEventListener('click', close); }
+  if (x && !x._b) { x._b = true; x.addEventListener('click', close); }
+  if (!el._b) { el._b = true; el.addEventListener('click', (e) => { if (e.target === el) close(); }); }
+}
+setTimeout(() => { if (state.started && !state.intro) showUpdateNotice(); }, 900);
 function showGiftNotice() {
   /* 2026-12-13 윤승 님 요청으로 접속 시 공지 이미지 팝업 비활성화 */
   return;
