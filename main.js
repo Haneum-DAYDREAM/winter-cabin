@@ -4767,7 +4767,7 @@ const IS_BGM_TEST = (() => {
    23번 2027 수능 응원 라이브 · 24번 Darling(도경수 커버) · 25번 Killer Joy(The Live Challenge)도 같은 날 추가.
    26~29번 CARTOON(Live Clip) · LUCKY BOY · SHINE MV 비하인드 · SHINE, 30번 SHINE Official MV 도 이어서 추가(총 30곡).
    dur = ffprobe 로 잰 실제 길이(초) — 라디오 위치 계산((Date.now()/1000) % 총길이)에 쓴다. */
-const CONSTELLATION_ONLY_UNTIL = Date.parse('2026-12-15T00:22:00+09:00');
+const CONSTELLATION_ONLY_UNTIL = 0;
 const CONSTELLATION_FULL_TRACK = { src: './assets/bgm_constellation_full.mp3', title: '장한음 - 별자리 (Full Ver.)', dur: 194.93, lockSrc: true };
 const REELS_BGM_TRACKS = [
   { src: './assets/bgm_sc/01_sc_i_do.mp3', title: '장한음 - I DO (원곡: 비)', dur: 110.52, lockSrc: true },
