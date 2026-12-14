@@ -7027,20 +7027,25 @@ function paintWho() {
     <div class="who-list who-members" id="who-list2"></div>
   `;
   whoBody.querySelector('#who-shuffle').addEventListener('click', () => {
+    if (anonLocked) { toast('익명 타임 중에는 캐릭터와 이름을 바꿀 수 없어요 🐭🎭', 2200); return; }
     myStyleState = randomStyle(myStyleState.species);
     paintWho();
     applyMyStyle();
   });
   whoBody.querySelectorAll('[data-species]').forEach((b) => b.addEventListener('click', () => {
+    if (anonLocked) { toast('익명 타임 중에는 캐릭터와 이름을 바꿀 수 없어요 🐭🎭', 2200); return; }
     myStyleState.species = b.dataset.species; paintWho(); applyMyStyle();
   }));
   whoBody.querySelectorAll('[data-fur]').forEach((b) => b.addEventListener('click', () => {
+    if (anonLocked) { toast('익명 타임 중에는 캐릭터와 이름을 바꿀 수 없어요 🐭🎭', 2200); return; }
     myStyleState.fur = Number(b.dataset.fur); paintWho(); applyMyStyle();
   }));
   whoBody.querySelectorAll('[data-scarf]').forEach((b) => b.addEventListener('click', () => {
+    if (anonLocked) { toast('익명 타임 중에는 캐릭터와 이름을 바꿀 수 없어요 🐭🎭', 2200); return; }
     myStyleState.scarf = Number(b.dataset.scarf); paintWho(); applyMyStyle();
   }));
   whoBody.querySelectorAll('[data-hat]').forEach((b) => b.addEventListener('click', () => {
+    if (anonLocked) { toast('익명 타임 중에는 캐릭터와 이름을 바꿀 수 없어요 🐭🎭', 2200); return; }
     myStyleState.hat = Number(b.dataset.hat); paintWho(); applyMyStyle();
   }));
   paintWhoList();
@@ -7911,15 +7916,16 @@ function refreshAllSitLabels() {
 function ensureAvatar(id, nick, style) {
   if (id === myId) return null;
   let a = others.get(id);
+  const effectiveNick = anonMaskNick(id, nick);
   const effectiveStyle = anonLocked ? ANON_MOUSE_STYLE : style;
   const key = styleKey(effectiveStyle);
   const isSit = state.outSofa != null || !!window.__concInHall;
   if (a) {
     a.last = performance.now();
-    if (nick && nick !== a.nick) {
-      a.nick = nick;
+    if (effectiveNick && effectiveNick !== a.nick) {
+      a.nick = effectiveNick;
       a.root.remove(a.label);
-      a.label = makeLabel(a.gold ? `👑 ${nick}` : nick, { maxLen: 18, gold: !!a.gold, plain: isSit });
+      a.label = makeLabel(a.gold ? `👑 ${effectiveNick}` : effectiveNick, { maxLen: 18, gold: !!a.gold, plain: isSit });
       a.label.position.y = 2.85;
       a.root.add(a.label);
     }
@@ -7949,11 +7955,11 @@ function ensureAvatar(id, nick, style) {
   );
   root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   scene.add(root);
-  const label = makeLabel(nick, { plain: isSit });
+  const label = makeLabel(effectiveNick, { plain: isSit });
   label.position.y = 2.85;
   root.add(label);
   a = {
-    id, nick: nick || '밤비즈', style, styleKey: key,
+    id, nick: effectiveNick || '밤비즈', style: effectiveStyle, styleKey: key,
     root, deer: d, label,
     target: root.position.clone(),
     yaw: 0, act: 'idle', last: performance.now(),
@@ -11449,14 +11455,22 @@ function startTree() {
   window.__wcPendingEnter = false;
   setTimeout(() => { try { paintConcertBtn(); } catch (e) {} }, 0);
   const n = (introNick && introNick.value ? introNick.value : '').trim().replace(/\s+/g, ' ').slice(0, 12);
-  if (n && !anonLocked) myNick = n;
-  else if (anonLocked) { myNick = '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000)); }
-  myStyleState = normalizeStyle(introStyle);
-  applyMyStyle();
-  try {
-    localStorage.setItem('wt_nick', myNick);
-    localStorage.setItem('wt_joined', '1');
-  } catch (e) {}
+  if (anonLocked) {
+    if (!BDAY.anonNick) BDAY.anonNick = '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000));
+    myNick = BDAY.anonNick;
+    if (!BDAY.styleSaved) BDAY.styleSaved = normalizeStyle(introStyle);
+    myStyleState = { ...ANON_MOUSE_STYLE };
+    applyMyStyle({ skipSave: true });
+    try { localStorage.setItem('wt_joined', '1'); } catch (e) {}
+  } else {
+    if (n) myNick = n;
+    myStyleState = normalizeStyle(introStyle);
+    applyMyStyle();
+    try {
+      localStorage.setItem('wt_nick', myNick);
+      localStorage.setItem('wt_joined', '1');
+    } catch (e) {}
+  }
   introEl.classList.add('hide');
   hud.classList.add('on');
   onResize();
@@ -12330,6 +12344,7 @@ if (introNick) {
   try { savedNick = localStorage.getItem('wt_nick') || ''; } catch (e) {}
   introNick.value = savedNick;
   introNick.addEventListener('input', () => {
+    if (anonLocked) return;
     const v = introNick.value.trim().slice(0, 12);
     if (v) myNick = v;
   });
@@ -12392,6 +12407,18 @@ async function cfgSave(key, on) {
 
 /* ---------------------------------------------------------- 익명 모드 (밤비즈 #0000 · 닉변 잠금 · 가면 착용 · 전원 쥐양이 변신) */
 const ANON_MOUSE_STYLE = { species: 'mouse', fur: 3, scarf: 4, hat: 2 };
+function anonMaskNick(id, nick) {
+  const s = String(nick || '').trim();
+  if (!anonLocked) return s;
+  if (/^밤비즈 #\d{4}$/.test(s)) return s;
+  let h = 2166136261;
+  const src = String(id || s || 'bambi');
+  for (let i = 0; i < src.length; i++) {
+    h ^= src.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return '밤비즈 #' + (1000 + (Math.abs(h) % 9000));
+}
 function isNightAnonTime() {
   const kst = new Date(Date.now() + 9 * 3600 * 1000);
   const y = kst.getUTCFullYear(), m = kst.getUTCMonth() + 1, d = kst.getUTCDate();
@@ -12432,13 +12459,23 @@ function applyAnon(on) {
     others.forEach((a, id) => {
       try {
         const r = roster.get(id);
-        if (r && r.style) ensureAvatar(id, a.nick, r.style);
+        ensureAvatar(id, (r && r.nick) || a.nick, (r && r.style) || a.style);
       } catch (e) {}
     });
   }
-  if (whoNick) { whoNick.disabled = anonLocked; whoNick.title = anonLocked ? '오늘은 모두 익명이에요' : ''; }
+  if (whoNick) {
+    whoNick.disabled = anonLocked;
+    whoNick.readOnly = anonLocked;
+    whoNick.value = myNick;
+    whoNick.title = anonLocked ? '오늘은 모두 익명이에요' : '';
+  }
+  if (whoSave) {
+    whoSave.disabled = anonLocked;
+    whoSave.style.opacity = anonLocked ? '0.45' : '';
+  }
   if (introNick) {
     introNick.disabled = anonLocked;
+    introNick.readOnly = anonLocked;
     introNick.placeholder = anonLocked ? BDAY_NICK() : '예: 밤비즈';
   }
   const whoTitle = document.querySelector('#who .who-nick-row .pick-label');
@@ -13950,10 +13987,10 @@ window.__WT = {
     return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight, z: v.z };
   },
   toggleMusic, snapCamera, focusOrnament, cancelFocus, ornamentWorldPos,
-  setNick(n) { myNick = String(n).slice(0, 12); if (whoNick) whoNick.value = myNick; setMyNickLabel(); rtHello(); },
+  setNick(n) { if (anonLocked) return; myNick = String(n).slice(0, 12); if (whoNick) whoNick.value = myNick; setMyNickLabel(); rtHello(); },
   getNick: () => myNick,
   getStyle: () => ({ ...myStyleState }),
-  setStyle(s) { myStyleState = normalizeStyle(s); applyMyStyle(); paintCharRow(); },
+  setStyle(s) { if (anonLocked) return; myStyleState = normalizeStyle(s); applyMyStyle(); paintCharRow(); },
   getSnow: () => snowCount,
   setSnow(n) { snowCount = clamp(Number(n) || 0, 0, SNOW_MAX); saveSnowCount(); paintSnow(); },
   buildSnowman: buildMySnowman,
