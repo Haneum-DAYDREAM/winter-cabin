@@ -64,21 +64,21 @@ import {
    winter-tv-media 저장소의 영상들을 무대 뒤 LED 에서 재생하고, 소리 ON 및 채널 변경 지원. */
 const CONCERT_SCREEN_SRC = '';                  // 한 편만 틀 때 쓰는 칸 (전체 URL 또는 TV_MEDIA 기준 파일명)
 const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로
-  { title: "Omnibus ㅣ O'CLOCK (딩고뮤직)", src: 'tv_dingo_omnibus.mp4' },
-  { title: "CARTOON Live Clip", src: 'tv_live_cartoon.mp4' },
-  { title: "CARTOON (아이돌 라디오 올라이브)", src: 'tv_idol_radio_cartoon.mp4' },
-  { title: "Omnibus Live Clip", src: 'tv_live_omnibus.mp4' },
-  { title: "i&i 최초 공개 무대 (쇼! 챔피언)", src: './assets/tv_ch02.mp4' },
-  { title: "i&i (더쇼 260728 방송)", src: 'tv_theshow_ii.mp4' },
-  { title: "Only 1 (3주년 스페셜 라이브)", src: 'tv_live_only1_3rd.mp4' },
-  { title: "Kingdom Come (3주년 스페셜 라이브)", src: 'tv_live_kingdom_3rd.mp4' },
-  { title: "Constellation (2026 Kstyle PARTY)", src: 'tv_kstyle_constellation.mp4' },
-  { title: "Only 1 (2026 Kstyle PARTY)", src: 'tv_kstyle_only1.mp4' },
-  { title: "CARTOON 응원법", src: 'fanchant_cartoon.mp4' },
-  { title: "Omnibus 응원법", src: 'fanchant_omnibus.mp4' },
-  { title: "SHINE 응원법", src: 'fanchant_shine.mp4' },
-  { title: "LUCKY BOY 응원법", src: 'fanchant_lucky_boy.mp4' },
-  { title: "친구에게 떨릴 수는 없는 거잖아 응원법", src: 'fanchant_friend.mp4' },
+  { title: "Omnibus ㅣ O'CLOCK (딩고뮤직)", src: 'tv_dingo_omnibus.mp4', poster: 'assets/tv_dingo_omnibus_poster.jpg' },
+  { title: "CARTOON Live Clip", src: 'tv_live_cartoon.mp4', poster: 'assets/tv_live_cartoon_poster.jpg' },
+  { title: "CARTOON (아이돌 라디오 올라이브)", src: 'tv_idol_radio_cartoon.mp4', poster: 'assets/tv_idol_radio_cartoon_poster.jpg' },
+  { title: "Omnibus Live Clip", src: 'tv_live_omnibus.mp4', poster: 'assets/tv_ch31_poster.jpg' },
+  { title: "i&i 최초 공개 무대 (쇼! 챔피언)", src: './assets/tv_ch02.mp4', poster: 'assets/tv_ch02_poster.jpg' },
+  { title: "i&i (더쇼 260728 방송)", src: 'tv_theshow_ii.mp4', poster: 'assets/tv_theshow_ii_poster.jpg' },
+  { title: "Only 1 (3주년 스페셜 라이브)", src: 'tv_live_only1_3rd.mp4', poster: 'assets/tv_live_only1_3rd_poster.jpg' },
+  { title: "Kingdom Come (3주년 스페셜 라이브)", src: 'tv_live_kingdom_3rd.mp4', poster: 'assets/tv_live_kingdom_3rd_poster.jpg' },
+  { title: "Constellation (2026 Kstyle PARTY)", src: 'tv_kstyle_constellation.mp4', poster: 'assets/tv_kstyle_constellation_poster.jpg' },
+  { title: "Only 1 (2026 Kstyle PARTY)", src: 'tv_kstyle_only1.mp4', poster: 'assets/tv_kstyle_only1_poster.jpg' },
+  { title: "CARTOON 응원법", src: 'fanchant_cartoon.mp4', poster: 'assets/tv_ch36_poster.jpg' },
+  { title: "Omnibus 응원법", src: 'fanchant_omnibus.mp4', poster: 'assets/tv_ch37_poster.jpg' },
+  { title: "SHINE 응원법", src: 'fanchant_shine.mp4', poster: 'assets/tv_ch39_poster.jpg' },
+  { title: "LUCKY BOY 응원법", src: 'fanchant_lucky_boy.mp4', poster: 'assets/tv_ch40_poster.jpg' },
+  { title: "친구에게 떨릴 수는 없는 거잖아 응원법", src: 'fanchant_friend.mp4', poster: 'assets/tv_ch06_poster.jpg' },
 ];
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
@@ -691,14 +691,26 @@ function sendChatMsg() {
   chatInput.value = '';
   chatInput.blur();
 }
+let _lastChatSendFire = 0;
+function triggerChatSend(e) {
+  if (e) { try { e.preventDefault(); e.stopPropagation(); } catch (_) {} }
+  const now = Date.now();
+  if (now - _lastChatSendFire < 250) return;
+  _lastChatSendFire = now;
+  sendChatMsg();
+}
 if (chatInput) {
+  chatInput.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
   chatInput.addEventListener('blur', () => { resetViewportZoom(); setTimeout(resetViewportZoom, 120); });
 }
+const chatSendBtn = $('chat-send');
+if (chatSendBtn) {
+  chatSendBtn.addEventListener('pointerdown', triggerChatSend);
+  chatSendBtn.addEventListener('click', triggerChatSend);
+}
 if (chatBar) {
-  chatBar.addEventListener('submit', (e) => {
-    e.preventDefault();
-    sendChatMsg();
-  });
+  chatBar.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+  chatBar.addEventListener('submit', triggerChatSend);
 }
 
 const btnDance = $('btn-dance');
@@ -9060,13 +9072,12 @@ function bgmDuckTick() {
   }
   if (!TV_PUBLIC || haneumSiActive) return;
   if (tvAudibleNow()) {
-    if ((musicOn && !tvBgmPaused) || pendingAutoMusic) {
+    if (musicOn && !tvBgmPaused) {
       tvBgmPaused = true;
-      if (audio && musicOn) {
+      if (audio) {
         /* pause() 대신 음소거를 걸어 iOS 사파리 오디오 재생 권한이 풀리지 않게 유지한다 */
         audio.muted = true;
       }
-      if (pendingAutoMusic) pendingAutoMusic = false;
       paintSound();
     }
     return;
@@ -12605,8 +12616,8 @@ function buildConcertBand() {
     const base = PRESETS[presetIdx % PRESETS.length] || PRESETS[0];
     const pet = buildPet(normalizeStyle(base));
     const r = pet.root;
-    r.scale.setScalar(0.8);
-    r.userData.baseScale = 0.8;
+    r.scale.setScalar(0.42);
+    r.userData.baseScale = 0.42;
     r.position.set(lx, SY + 0.01, lz);
     r.rotation.y = ry;
     r.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
@@ -12669,14 +12680,15 @@ function buildConcertPerformers() {
       [-4.8, 4.4], [0, 5.4], [4.8, 4.4], [2.4, 3.3], [-2.6, 3.4], [0, 4.3],
     ],
   };
-  /* 무대 위 장한음 — 2026-12-14 윤승 님 "한음이 크기는 평소처럼 줄여줘" → 광장 NPC 와 같은 크기 */
+  /* 무대 위 장한음 — 2026-12-14 윤승 님 "무대쪽 캐릭터는 반으오 줄여주ㅜ" */
   const perf = buildPet(NPC_STYLE);
   const root = perf.root;
   const perfPt = hallPt(0, stLocalZ + 4.0);
-  root.position.set(perfPt.x, stage.y + 0.02, perfPt.z);
+  root.position.set(perfPt.x, stage.y + 0.05, perfPt.z);
   root.rotation.y = HY;                    // 관객(로컬 +z) 쪽을 바라본다
-  root.scale.setScalar(NPC_SCALE);
-  root.userData.baseScale = NPC_SCALE;
+  const CONC_NPC_SCALE = NPC_SCALE * 0.52;
+  root.scale.setScalar(CONC_NPC_SCALE);
+  root.userData.baseScale = CONC_NPC_SCALE;
   root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   scene.add(root);
   /* 손에 쥔 마이크 */
@@ -12853,11 +12865,13 @@ function buildConcertTvList() {
   if (!list || list.childElementCount) return;
   CONCERT_SCREEN_PLAYLIST.forEach((item, i) => {
     const title = typeof item === 'string' ? item : item.title;
+    const poster = (typeof item === 'object' && item.poster) ? item.poster : 'assets/tv_ch02_poster.jpg';
     const chNum = 'CH ' + String(i + 1).padStart(2, '0');
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'tk-row';
     b.innerHTML = `<span class="tk-num">${chNum}</span>`
+      + `<span class="tk-thumb"><img src="${escapeHtml(poster)}" alt="" loading="lazy"/></span>`
       + `<span class="tk-info"><span class="tk-name">${escapeHtml(title)}</span>`
       + `<span class="tk-sub2">무대 뒤 LED 전광판</span></span>`
       + `<span class="tk-play"></span>`;
@@ -12920,7 +12934,10 @@ function enterConcertHall() {
   applyPopcorn(POP.applied);
   paintConcertBtn();
   /* 2026-12-14 윤승 님: "전광판 소리 들리게" — 콘서트장 입장 시 무대 전광판 소리를 켜고 떼창/라디오 BGM과 겹치지 않게 비켜 준다 */
-  if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
+  if (musicOn && audio) {
+    CONC.resumeBgm = true;
+    if (!audio.paused) { try { audio.pause(); } catch (e) {} }
+  }
   try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
   if (world.concertScreen) world.concertScreen.setMuted(false);
   paintConcertTvUI();
@@ -12946,7 +12963,12 @@ function leaveConcertHall() {
   view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
   snapCamera();
   try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
-  if (CONC.resumeBgm && musicOn && audio) { CONC.resumeBgm = false; audio.play().catch(() => {}); }
+  if (CONC.resumeBgm && musicOn && audio) {
+    CONC.resumeBgm = false;
+    tvBgmPaused = false;
+    audio.muted = false;
+    audio.play().catch(() => {});
+  }
   paintConcertBtn();
   toast('🌌 광장으로 돌아왔어요', 2000);
 }

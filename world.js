@@ -5989,6 +5989,20 @@ function createSticker(data) {
     const stageTop = new THREE.Mesh(new THREE.CylinderGeometry(STAGE_R - 0.05, STAGE_R - 0.05, 0.08, 56), stageTopMat);
     stageTop.position.set(0, STAGE_H - 0.03, STAGE_Z);
     hall.add(stageTop);
+    /* 무대 위 벨벳 카펫 + 금색 테두리 (2026-12-14 윤승 님 요청) */
+    const stageCarpet = new THREE.Mesh(
+      new THREE.CylinderGeometry(STAGE_R - 0.75, STAGE_R - 0.75, 0.05, 56),
+      new THREE.MeshStandardMaterial({ color: 0x8c1932, roughness: 0.92 })
+    );
+    stageCarpet.position.set(0, STAGE_H + 0.02, STAGE_Z);
+    hall.add(stageCarpet);
+    const stageCarpetRim = new THREE.Mesh(
+      new THREE.TorusGeometry(STAGE_R - 0.75, 0.055, 8, 60),
+      new THREE.MeshStandardMaterial({ color: 0xe6be6a, metalness: 0.78, roughness: 0.3 })
+    );
+    stageCarpetRim.rotation.x = Math.PI / 2;
+    stageCarpetRim.position.set(0, STAGE_H + 0.045, STAGE_Z);
+    hall.add(stageCarpetRim);
     const stageRim = new THREE.Mesh(new THREE.TorusGeometry(STAGE_R - 0.02, 0.13, 10, 80), matGoldHall);
     stageRim.rotation.x = Math.PI / 2;
     stageRim.position.set(0, STAGE_H + 0.02, STAGE_Z);
@@ -6115,15 +6129,15 @@ function createSticker(data) {
       scrTex2.colorSpace = THREE.SRGBColorSpace;
       scrTex2.needsUpdate = true;
 
-      const SCR_W = 17.8, SCR_H = 9.6, SCR_R = 11.7, SCR_CY = 6.5;
+      const SCR_W = 20.6, SCR_H = 11.0, SCR_R = 26.0, SCR_CY = 7.3;
       const scrGeo = new THREE.PlaneGeometry(SCR_W, SCR_H, 40, 1);
       {
-        /* 판을 무대를 감싸는 원호로 휜다 (양 끝이 관객 쪽으로 조금 나온다) */
+        /* 판을 무대 뒤쪽에서 완만한 곡선으로 휜다 (중심은 -11.7 유지, 양 끝이 완만하게 감싼다) */
         const pos = scrGeo.attributes.position;
         for (let i = 0; i < pos.count; i++) {
           const px = pos.getX(i);
           const a = px / SCR_R;
-          pos.setXYZ(i, Math.sin(a) * SCR_R, pos.getY(i), -Math.cos(a) * SCR_R);
+          pos.setXYZ(i, Math.sin(a) * SCR_R, pos.getY(i), (1 - Math.cos(a)) * SCR_R - 11.7);
         }
         pos.needsUpdate = true;
         scrGeo.computeVertexNormals();
@@ -6468,8 +6482,8 @@ function createSticker(data) {
     }
 
     world.concertHall = hall;
-    /* 무대 로컬 좌표 프레임 — main.js 가 밴드 세션·장한음을 무대 위에 올릴 때 쓴다 */
-    world.concertStageLocal = { x: 0, z: STAGE_Z * 0.88, y: STAGE_H * 0.88, r: STAGE_R * 0.88 };
+    /* 무대 로컬 좌표 프레임 — hall 의 자식(밴드 세션)은 hall.scale(0.88) 이 자동 적용되므로 unscaled 로컬 좌표를 넘긴다 */
+    world.concertStageLocal = { x: 0, z: STAGE_Z, y: STAGE_H + 0.05, r: STAGE_R };
     world.concertStageR = STAGE_R * 0.88;
     world.concertHallPos = new THREE.Vector3(HALL.x, hy, HALL.z);
     world.concertYaw = HALL.yaw;
