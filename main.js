@@ -4760,6 +4760,9 @@ const IS_BGM_TEST = (() => {
    26~29번 CARTOON(Live Clip) · LUCKY BOY · SHINE MV 비하인드 · SHINE, 30번 SHINE Official MV 도 이어서 추가(총 30곡).
    dur = ffprobe 로 잰 실제 길이(초) — 라디오 위치 계산((Date.now()/1000) % 총길이)에 쓴다. */
 const REELS_BGM_TRACKS = [
+  { src: './assets/bgm_constellation_full.mp3', title: '장한음 - 별자리 (Full Ver.)', dur: 194.93, lockSrc: true },
+];
+const _UNUSED_REELS_BGM_TRACKS = [
   { src: './assets/bgm_sc/01_sc_i_do.mp3', title: '장한음 - I DO (원곡: 비)', dur: 110.52, lockSrc: true },
   { src: './assets/bgm_sc/02_sc_firefly.mp3', title: '장한음 - 반딧불 (원곡: 도영)', dur: 59.86, lockSrc: true },
   { src: './assets/bgm_sc/03_sc_little_star.mp3', title: '장한음 - Little Star (스탠딩 에그)', dur: 208.05, lockSrc: true },
@@ -4975,15 +4978,22 @@ let haneumSiActive = false;
 let pendingAutoMusic = false;
 let concSoundByUser = false;
 function resumeAutoMusic() {
-  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && tv.muted) {
-    world.concertScreen.setMuted(false);
-    paintConcertTvUI();
+  if (CONC.inHall) {
+    if (world.concertScreen && world.concertScreen.muted && !concSoundByUser) {
+      world.concertScreen.setMuted(false);
+      paintConcertTvUI();
+    }
+  } else if (pendingAutoMusic && !musicOn && !tvAudibleNow()) {
+    setMusic(true, true);
   }
   pendingAutoMusic = false;
 }
 ['pointerdown', 'touchend', 'click'].forEach((ev) => {
   window.addEventListener(ev, () => {
-    if (state.started && CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && tv.muted) {
+    if (!state.started) return;
+    if (CONC.inHall && world.concertScreen && world.concertScreen.muted && !concSoundByUser) {
+      resumeAutoMusic();
+    } else if (pendingAutoMusic && !musicOn && !tvAudibleNow()) {
       resumeAutoMusic();
     }
   }, { passive: true, capture: true });
@@ -8395,6 +8405,7 @@ const SONG_VOTE_OPTS = [
   { key: 'shine', label: 'Shine', color: '#ff9fd0', clip: './assets/song_vote/shine.mp3?v=2' },
   { key: 'lucky', label: 'Lucky Boy', color: '#ffb07a', clip: './assets/song_vote/lucky.mp3?v=3' },
   { key: 'star', label: '별자리', color: '#9ec2ff', clip: './assets/song_vote/star.mp3' },
+  { key: 'imperfect', label: 'Imperfect', color: '#b7f5a3', clip: './assets/song_vote/imperfect.mp3' },
   { key: 'other', label: '기타 (주관식)', color: '#d8d4c8', clip: '' },
 ];
 const SONG_VOTE_KEYS = SONG_VOTE_OPTS.map((o) => o.key);
@@ -11494,8 +11505,7 @@ function startTree() {
   view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
   snapCamera();
   try {
-    musicOn = false;
-    paintSound();
+    setMusic(true, true);
   } catch (_) {}
   setTimeout(() => hintEl.classList.add('show'), 700);
   setTimeout(() => hintEl.classList.remove('show'), 11000);
@@ -13223,6 +13233,7 @@ function enterConcertHall() {
     if (!audio.paused) { try { audio.pause(); } catch (e) {} }
   }
   try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
+  if (musicOn && audio) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
   if (!tv.muted) tvSetSound(false);
   if (world.concertScreen) world.concertScreen.setMuted(false);
   paintConcertTvUI();
@@ -13237,7 +13248,12 @@ function leaveConcertHall() {
   refreshAllSitLabels();
   applyPopcorn(POP.applied);
   paintConcertBtn();
-  if (world.concertScreen && world.concertScreen.muted && !concSoundByUser) world.concertScreen.setMuted(false);
+  if (world.concertScreen) world.concertScreen.setMuted(true);
+  paintConcertTvUI();
+  if ((CONC.resumeBgm || musicOn) && !tvAudibleNow()) {
+    CONC.resumeBgm = false;
+    setMusic(true, true);
+  }
   const p = world.concertExitPos || new THREE.Vector3(58, 0, 47.6);
   player.pos.set(p.x, groundHeight(p.x, p.z), p.z);
   player.baseY = groundHeight(p.x, p.z);
