@@ -2917,12 +2917,14 @@ const NPC_BUBBLE_LIFT = 0.5;         // NPC 이름표를 가리지 않게 띄우
 const NPC_WAVE_MSGS = ['왔어~? 기다렸어 ㅎㅎ', '안녕! 만나서 반가워 🩵', '어서 와~ 트리 같이 꾸밀래? 🎄'];
 const NPC_DANCE_MSGS = ['같이 춤추자 ㅋㅋ', '신난다~ 너도 따라 해 봐 🎶', '박자 맞춰 봐 ㅎㅎ'];
 const NPC_IDLE_MSGS = [
-  '뭐해 ㅎㅎ',
-  '추운데 따뜻하게 입고 왔어? 🧣',
-  '트리 예쁘지? 마음껏 꾸며 🎄',
-  '여기서 잠깐 쉬다 가~ ☕',
-  '눈사람이랑 눈오리도 구경해 봐 ⛄',
+  '감기조심해애',
+  '오늘 좀 추웠어!!',
+  '오늘도 잘 보냈나아',
+  '밥은 먹었어?',
+  '안녀엉 뭐해',
+  '나랑 놀아줘서 고마워',
 ];
+const NPC_IDLE_NIGHT_MSG = '잘자아 너무 늦게 자지 마';
 const NPC_IDLE_EVERY = 45;           // 대기 대사 간격(초) — 가까이 있을 때만
 const NPC_IDLE_NEAR = 6.5;
 const NPC_HIT_MSGS = ['앗 차가워 ㅋㅋ', '야~ 잘 맞히네!', '이거 받아! ❄️', '한 번 더 해 볼래? 😆'];
@@ -3550,7 +3552,10 @@ function updateNpc(dt, t) {
     npc.idleT += dt;
     if (npc.idleT >= NPC_IDLE_EVERY) {
       npc.idleT = 0;
-      const m = NPC_IDLE_MSGS[npc.msgIdx.idle % NPC_IDLE_MSGS.length];
+      const kstHour = new Date(Date.now() + 9 * 3600000).getUTCHours();
+      const isNight = kstHour >= 22 || kstHour < 4;
+      const pool = isNight ? [...NPC_IDLE_MSGS, NPC_IDLE_NIGHT_MSG] : NPC_IDLE_MSGS;
+      const m = pool[npc.msgIdx.idle % pool.length];
       npc.msgIdx.idle += 1;
       npcSay(m, 3.0);
     }
