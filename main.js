@@ -47,13 +47,13 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214mask3';
+} from './world.js?v=20261214pm2';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty,
-} from './characters.js?v=20261214mask3';
+} from './characters.js?v=20261214pm2';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -97,6 +97,49 @@ const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로 (�
 const TV_MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
 
 const TV_CHANNELS = [
+  /* 2026-12-14 윤승 님 — "아까준영상 일반 퍼블릭전광판애도 올려줘" / "일반에만"
+     영상 방송 채널 맨 앞에 새로 올린 라이브 클립 2편 + 응원법 3편을 넣는다.
+     (콘서트장 무대 뒤 LED 는 CONCERT_SCREEN_PLAYLIST 로 따로 — 여기에는 넣지 않는다) */
+  {
+    n: 34,
+    cat: 'music',
+    title: "‘비(Rain) - I Do’ Live Clip",
+    sub: '한음 (HANEUM) · 라이브 클립 · 1:52',
+    src: TV_MEDIA + 'tv_live_ido.mp4',
+    poster: 'assets/tv_ch34_poster.jpg',
+  },
+  {
+    n: 35,
+    cat: 'music',
+    title: "‘Omnibus’ Live Clip",
+    sub: '장한음 (JANG HANEUM) · 라이브 클립 · 3:46',
+    src: TV_MEDIA + 'tv_live_omnibus.mp4',
+    poster: 'assets/tv_ch35_poster.jpg',
+  },
+  {
+    n: 36,
+    cat: 'music',
+    title: '응원법 가이드 메들리 1',
+    sub: '장한음 (JANG HANEUM) · Fanchant Guide Medley · 6:43',
+    src: TV_MEDIA + 'fanchant_medley_1.mp4',
+    poster: 'assets/tv_ch36_poster.jpg',
+  },
+  {
+    n: 37,
+    cat: 'music',
+    title: '응원법 가이드 메들리 2',
+    sub: '장한음 (JANG HANEUM) · Fanchant Guide Medley · 6:43',
+    src: TV_MEDIA + 'fanchant_medley_2.mp4',
+    poster: 'assets/tv_ch37_poster.jpg',
+  },
+  {
+    n: 38,
+    cat: 'music',
+    title: "‘친구에게 떨릴 수는 없는 거잖아’ 응원법",
+    sub: '장한음 (JANG HANEUM) · Cheering Guide · 4:16',
+    src: TV_MEDIA + 'fanchant_friend.mp4',
+    poster: 'assets/tv_ch38_poster.jpg',
+  },
   {
     n: 33,
     cat: 'music',
@@ -579,6 +622,8 @@ const ctxTiktok = $('ctx-tiktok');
 const ctxGift = $('ctx-gift');
 const ctxRoomFire = $('ctx-roomfire');
 const ctxMusic = $('ctx-music');
+const ctxCake = $('ctx-cake');          // 🕯️ 촛불 붙이기 / 끄기 (2026-12-14)
+const btnFw = $('firework-btn');        // 🎆 폭죽 1/1
 const roastEl = $('roast');
 const roastFill = $('roast-fill');
 const roastStage = $('roast-stage');
@@ -1373,6 +1418,22 @@ function meltMySnowman(s) {
 }
 
 /* ------------------------------------------------ 눈오리 — 빈 눈밭을 톡 누르면 뿅 */
+/* 2026-12-14 윤승 님 — "19-22일 이벤트기간동안에는 눈오리가 하트로 나오게할까" / "핑크랑 흰색 다양하게"
+   한국시간 2026-12-19 00:00 ~ 12-22 23:59 에는 빈 눈밭을 누르면 눈오리 대신 눈하트가 뿅.
+   (?admin=1 관리자 링크에서는 날짜와 상관없이 미리 볼 수 있다) */
+function heartSnowActive() {
+  try {
+    if (IS_ADMIN) return true;
+    const kst = new Date(Date.now() + 9 * 3600 * 1000);
+    const key = kst.getUTCFullYear() * 10000 + (kst.getUTCMonth() + 1) * 100 + kst.getUTCDate();
+    return key >= 20261219 && key <= 20261222;
+  } catch (e) { return false; }
+}
+const HEART_SPECIES = ['heart_pink', 'heart_rose', 'heart_white'];
+function pickHeartSpecies(gold) {
+  if (gold) return 'heart_gold';
+  return HEART_SPECIES[Math.floor(Math.random() * HEART_SPECIES.length)];
+}
 const SNOWMAN_CAP = 10;
 const DUCK_CAP = 10;
 /* 황금 버프(21분) 동안에는 눈사람을 1개까지만 — 지우면 다시 1개 만들 수 있다.
@@ -1438,7 +1499,7 @@ function meltSnowDuckByTap(d) {
     broadcast('snowduck-gone', { x: +c.x.toFixed(2), z: +c.z.toFixed(2) });
   }
   playPickSfx();
-  toast('🦆 눈오리가 사르르 녹았어요', 1700);
+  toast(d && d.heart ? '💗 눈하트가 사르르 녹았어요' : '🦆 눈오리가 사르르 녹았어요', 1700);
 }
 
 function spawnSnowDuck(x, z, rot, mine = true, remember = true, shared = false, opt = {}) {
@@ -1446,7 +1507,10 @@ function spawnSnowDuck(x, z, rot, mine = true, remember = true, shared = false, 
   /* species 'duck_gold' = 황금 눈오리 — DB·방송 모두 이 문자열 그대로 오간다.
      옛 클라이언트는 이 값을 모르고 그냥 눈오리로 그리므로 이전 화면도 깨지지 않는다. */
   const gold = !!opt.gold || isGoldSpecies(opt.species);
-  const species = gold ? 'duck_gold' : String(opt.species || 'duck');
+  /* 금빛 버프 중에도 눈하트 이벤트면 'heart_gold' — 눈오리로 바꾸지 않는다 (2026-12-14) */
+  const species = /^heart_/.test(String(opt.species || ''))
+    ? (gold ? 'heart_gold' : String(opt.species))
+    : (gold ? 'duck_gold' : String(opt.species || 'duck'));
   const rec = world.addSnowDuck({ x, z, rot, mine, gold, species });
   if (!rec) return null;
   rec.info = { x: +Number(x).toFixed(2), z: +Number(z).toFixed(2), rot: +Number(rot || 0).toFixed(3), species };
@@ -1510,7 +1574,7 @@ function tapSnowDuckGround(x, y) {
   const d = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
   if (d < 0.7) return false;
   if (d > 26) {
-    toast('조금 더 가까운 눈밭을 살짝 눌러 볼까요? 🦆', 2000);
+    toast(heartSnowActive() ? '조금 더 가까운 눈밭을 살짝 눌러 볼까요? 💗' : '조금 더 가까운 눈밭을 살짝 눌러 볼까요? 🦆', 2000);
     return true;
   }
   if (isInTvNoSnowZone(p.x, p.z)) {
@@ -1520,20 +1584,28 @@ function tapSnowDuckGround(x, y) {
   const rot = Math.atan2(player.pos.x - p.x, player.pos.z - p.z);
   /* 황금 버프 중에는 만드는 눈오리가 모두 황금 눈오리 — 수량은 기존 눈오리 최대 5마리 규칙 그대로 */
   const goldBuff = isGoldBuff();
-  const speciesOut = goldBuff ? 'duck_gold' : 'duck';
+  const heartMode = heartSnowActive();
+  const speciesOut = goldBuff
+    ? (heartMode ? 'heart_gold' : 'duck_gold')
+    : (heartMode ? pickHeartSpecies(false) : 'duck');
   const rec = spawnSnowDuck(p.x, p.z, rot, true, true, !!rtJoined, { gold: goldBuff, species: speciesOut });
   if (rec) {
     bumpProfile('ducks');
     if (goldBuff) bumpProfile('goldDucks');
   }
-  playQuackSfx();
+  if (heartMode) playPickSfx(); else playQuackSfx();
   broadcast('snowduck', {
     ...(rec && rec.duckId ? { id: rec.duckId } : {}), ownerId: myOwnerId,
     x: +p.x.toFixed(2), z: +p.z.toFixed(2), rot: +rot.toFixed(3), species: speciesOut,
   });
   if (goldBuff) {
     spawnGoldFx(new THREE.Vector3(p.x, groundHeight(p.x, p.z) + 0.45, p.z), 12);
-    toast('✨ 황금 눈오리를 만들었어요!', 3200);
+    toast(heartMode ? '✨ 금빛 눈하트를 만들었어요! 💛' : '✨ 황금 눈오리를 만들었어요!', 3200);
+  } else if (heartMode) {
+    if (!state.heartTip) {
+      state.heartTip = true;
+      toast('💗 눈하트가 뿅! 눈하트를 다시 톡 누르면 살며시 녹아요', 2800);
+    }
   } else if (!state.duckTip) {
     state.duckTip = true;
     toast('🦆 눈오리가 뿅! 눈오리를 다시 톡 누르면 살며시 녹아요', 2800);
@@ -2095,7 +2167,7 @@ function npcGroundSpots() {
     push(world.tree.pos.x - 6.4, world.tree.pos.z + 5.2);
   }
   if (world.campFirePos) push(world.campFirePos.x - 4.8, world.campFirePos.z - 4.6);
-  if (world.duckArenaPos) push(world.duckArenaPos.x - 5.8, world.duckArenaPos.z - 3.6);
+  if (world.duckArenaPos && !world.duckArenaHidden) push(world.duckArenaPos.x - 5.8, world.duckArenaPos.z - 3.6);
   if (world.arena && world.arena.pos) push(world.arena.pos.x + 5.2, world.arena.pos.z + 4.4);
   if (world.voteBoard && world.voteBoard.pos) push(world.voteBoard.pos.x - 3.6, world.voteBoard.pos.z - 3.2);
   if (world.cabinDoorPos) push(world.cabinDoorPos.x + 2.8, world.cabinDoorPos.z + 2.8);
@@ -2334,7 +2406,8 @@ function npcPickWander() {
   const logD = stool ? npcDist(p, stool) : 99;
   const sofaD = sofa ? npcDist(p, sofa) : 99;
   const da = world.duckArenaPos || { x: 34, z: 24 };
-  const arenaD = Math.hypot(p.x - (da.x - 5.6), p.z - (da.z - 3.8));
+  /* 콘서트장이 켜져 눈오리 경기장을 숨긴 동안에는 NPC 가 그 자리로 놀러 가지 않는다 */
+  const arenaD = world.duckArenaHidden ? 999 : Math.hypot(p.x - (da.x - 5.6), p.z - (da.z - 3.8));
   const decay = (d) => Math.max(0.15, 1 - d / 46);
   const cand = [
     { kind: 'ground', w: 26 * decay(npcDist(p, groundSpot)) },
@@ -4742,7 +4815,7 @@ if (audio) {
     radioSeekNow();
   });
   audio.addEventListener('ended', () => {
-    if (musicOn) nextBgmTrack(false);
+    if (musicOn) radioEndAdvance();
   });
 }
 let musicOn = false;
@@ -4833,6 +4906,33 @@ function paintSound() {
   btnSound.title = active ? '광장 노래 끄기'
     : (tvBgmPaused ? '전광판 소리가 켜져 있어요 — 누르면 전광판을 끄고 광장 노래를 켭니다' : '광장 노래 켜기');
   if (ctxMusic) ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
+}
+
+/* 곡이 끝났을 때 — 라디오 시계에 맞춰 다음 곡으로 넘긴다(끊지 않고, 곡이 다 끝난 뒤에만).
+   2026-12-14 윤승 님 "곡이 잘려서 넘어가는거같아" — 예전에는 20초마다 radioApply 가 시계를
+   따라가느라 재생 중인 곡을 중간에 끊었다. 이제 시계는 '곡이 끝난 뒤'에만 본다. */
+let radioAdvanceAt = 0;
+function radioEndAdvance() {
+  if (!audio) return;
+  const now = Date.now();
+  if (now - radioAdvanceAt < 900) return;      // ended 이벤트와 1.5초 폴링이 겹쳐도 두 번 넘어가지 않게
+  radioAdvanceAt = now;
+  if (bgmMode !== 'haneum' || !radioSync) { nextBgmTrack(false); return; }
+  const r = radioNow();
+  const n = r.order.length;
+  let idx = r.idx !== bgmIdx ? r.idx : (bgmIdx + 1) % n;   // 시계가 앞서 있으면 시계 곡의 지금 지점부터
+  let off = r.idx === idx ? r.off : 0;
+  if (radioErrSkip > 0) { idx = (idx + radioErrSkip) % n; off = 0; }
+  const tr = r.order[idx];
+  if (!tr) { nextBgmTrack(false); return; }
+  bgmIdx = idx;
+  radioSeekPending = true;
+  try { audio.src = tr.src; audio.load(); } catch (e) {}
+  if (musicOn) {
+    const p = audio.play();
+    if (p && p.catch) p.catch(() => { setTimeout(() => { if (musicOn && audio.paused) audio.play().catch(() => {}); }, 300); });
+  }
+  updateBgmSheetUI();
 }
 
 /* 곡 넘기기 — 기본은 라디오(시계 기준 다음 곡), [⏭️ 다음 곡] 을 직접 누른 사람(manual)만 개인 모드 */
@@ -4970,12 +5070,17 @@ if (audio) {
     if (bgmMode === 'haneum' && radioSync) radioErrSkip = Math.min(radioErrSkip + 1, BGM_TRACKS.length - 1);
     setTimeout(() => nextBgmTrack(false), 300);
   });
-  setInterval(() => { if (musicOn && audio.ended) nextBgmTrack(false); }, 1500);
-  /* 광장 라디오 어긋남 보정 — 소리가 나고 있을 때만 20초마다 2초 넘는 차이를 당긴다 */
+  setInterval(() => { if (musicOn && audio.ended) radioEndAdvance(); }, 1500);
+  /* 광장 라디오 어긋남 보정 — 2026-12-14 윤승 님 "노래가 잘려서 넘어가는거같아 / 안 끊기게 최대한 동기화".
+     곡이 정상 재생 중이면 절대 중간에 끊고 다음 곡으로 넘기지 않는다. 라디오 시계가 앞서 있어도
+     지금 곡을 끝까지 들려주고, 같은 곡 안에서 3초 넘게 어긋났을 때만 살짝 당긴다. */
   setInterval(() => {
     if (bgmMode !== 'haneum' || !radioSync || !musicOn) return;
     if (haneumSiActive || tvBgmPaused || audio.paused || audio.ended) return;
-    radioApply(false, false);
+    if (!(audio.currentTime > 0)) return;
+    const r = radioNow();
+    if (r.idx !== bgmIdx) return;
+    if (Math.abs((audio.currentTime || 0) - r.off) > 3) trySeekRadio(r.off);
   }, 20000);
 }
 
@@ -5304,6 +5409,10 @@ const gift = {
   hudTop: null,
   hudSub: null,
   hudHidden: false,
+  /* 2026-12-14 윤승 님 — "그리고 선물이벤트 공지팝업 이제 안떠도 될듯" / "문구팝업이랑 안내바"
+     첫 화면의 🎁 정각 선물찾기 안내 바(HUD)와 정각 오픈 문구 팝업을 숨긴다.
+     (상자는 그대로 돌아간다 — 당첨돼 황금 버프를 받으면 HUD 가 다시 펼쳐진다) */
+  hudQuiet: true,
   bannerEl: null,
   lastHud: '',
   lastPoll: 0,
@@ -5313,7 +5422,8 @@ const gift = {
   winnersChecked: false, // 이번 라운드 당첨자 조회가 끝났는가
 };
 try { gift.goldUntil = loadGoldUntil(); } catch (e) {}
-
+/* 2026-12-14 — 첫 화면에는 선물찾기 안내 바를 띄우지 않는다(접어 둔 상태로 시작) */
+gift.hudHidden = true;
 const KST_OFF = 9 * 60 * 60 * 1000;
 function giftKst(ts) { return new Date(ts + KST_OFF); }
 function giftRoundKey(ts = Date.now()) {
@@ -5561,6 +5671,8 @@ function flushGiftWhistle() {
 
 function announceGiftRound(isBoundary) {
   if (!GIFT_EVENT) return;
+  /* 첫 화면 정리(2026-12-14) — 안내 바를 접어 둔 상태면 정각 팝업·휘슬도 내보내지 않는다 */
+  if (gift.hudQuiet && gift.hudHidden) return;
   maybeGiftWhistle(isBoundary);      // 배너와 별개로 정각 시작 휘슬은 반드시 1회
   if (!isBoundary) {
     if (gift.announcedKey === gift.key) return;
@@ -5759,7 +5871,7 @@ function setupGiftRound(force) {
   gift.winnersChecked = false;   // 새 라운드 — 당첨자 조회 전
   gift.pendingWhistle = false;
   gift.goldUntil = loadGoldUntil();
-  showGiftHud();            // 새 정각 라운드가 시작되면 다시 보인다
+  if (prev && prev !== key && !gift.hudQuiet) showGiftHud();            // 새 정각 라운드가 시작되면 다시 보인다
   buildGiftBoxes();
   applyGiftBoxVisibility();
   paintGiftHud();
@@ -7201,16 +7313,20 @@ function handleRt(msg) {
         }
       }
       playChatSfx(false);
+    } else if (ev === 'firework') {
+      /* 다른 밤비가 터뜨린 폭죽 — 내 화면에도 같은 자리·같은 모양으로 */
+      if (typeof p.x === 'number' && typeof p.z === 'number') {
+        launchFireworks(p.x, p.z, Number(p.seed) || 1, false, typeof p.yaw === 'number' ? p.yaw : null);
+      }
+    } else if (ev === 'cake-candles') {
+      setCakeCandles(!!p.on, { toast: false });
     } else if (ev === 'popcorn') {
       /* 다른 밤비가 팝콘 냠냠 */
       const av = others.get(p.id);
       if (av) {
         av.last = performance.now();
-        av.nibbleT = 0.9;
-        try {
-          const hp = av.deer.hand ? av.deer.hand.getWorldPosition(new THREE.Vector3()) : av.root.position.clone().add(new THREE.Vector3(0, 1, 0));
-          for (let i = 0; i < 4; i++) addSnow(1, hp.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.1 + Math.random() * 0.2, (Math.random() - 0.5) * 0.3)));
-        } catch (e) {}
+        av.nibbleT = POP_NIBBLE_DUR;
+        spawnPopKernels(av.deer, 2);
       }
     } else if (ev === 'wave') {
       /* 다른 밤비가 인사 — 그 아바타도 팔을 흔들고 머리 위에 같은 말풍선 */
@@ -9113,6 +9229,18 @@ function updateContextUI() {
     world._votePhotosAsked = true;
     try { world.loadVotePhotos(); } catch (_) {}
   }
+  {
+    /* 🕯️ 케이크 촛불 — 케이크(파티 모드)가 켜져 있고 가까이 갔을 때만 */
+    const nextCake = !!(free && nearBirthdayCake());
+    if (ctxCake && ctxCake._lastShow !== nextCake) {
+      ctxCake._lastShow = nextCake;
+      if (nextCake) { ctxCake.classList.add('show'); paintCakeBtn(); } else hideContext(ctxCake);
+    }
+  }
+  if (btnFw) {
+    const showFw = fireworkAvailable() && !state.intro;
+    if (btnFw._lastShow !== showFw) { btnFw._lastShow = showFw; btnFw.classList.toggle('show', showFw); }
+  }
   if (ctxArena) {
     const nextArena = !!(nearArena && free);
     if (ctxArena._lastShow !== nextArena) {
@@ -9817,13 +9945,19 @@ function updatePlayer(dt, t) {
     roasting: roast.active, throwing: state.throwT,
     roastT: roast.active ? roast.t / roast.limit : 0,
     golden: roast.active && roast.ready,
-    eating: eat.active ? eat.t / eat.dur : (POP.nibbleT > 0 ? Math.min(1, POP.nibbleT / 0.9) : 0),
+    eating: eat.active ? eat.t / eat.dur : (POP.nibbleT > 0 ? 1 - Math.min(1, POP.nibbleT / POP_NIBBLE_DUR) : 0),
+    eatKind: eat.active ? '' : (POP.nibbleT > 0 ? 'popcorn' : ''),
     waving: waveAmountOf(wave.t),
     dancing: danceAmount(),
     hit: state.hitT > 0 ? state.hitT / HIT_DUR : 0,
     jumping: (player.jumpY || 0) > 0.04,
   });
   if (POP.nibbleT > 0) POP.nibbleT = Math.max(0, POP.nibbleT - dt);
+  /* 🍿 팝콘 컵은 손에 쥐어진 채 늘 세워 둔다 — 팔이 흔들려도 알갱이를 쏟지 않게 */
+  if (deer.popcorn) {
+    deer.popcorn.rotation.z = -deer.arms.R.rotation.z * 0.95;
+    deer.popcorn.rotation.x = 0.10 - deer.arms.R.rotation.x * 0.85;
+  }
 
   if (player.moving && Math.random() < dt * 5) {
     const p = player.pos.clone();
@@ -10044,7 +10178,8 @@ function updateOthers(dt, t) {
       moving: a.moving && !otherSitting, speed: otherSitting ? 0 : a.speed,
       riding: a.act === 'ride', roasting: otherRoasting, roastT: a.roastT || 0,
       sitting: otherSitting,
-      eating: a.nibbleT > 0 ? Math.min(1, a.nibbleT / 0.9) : 0,
+      eating: a.nibbleT > 0 ? 1 - Math.min(1, a.nibbleT / POP_NIBBLE_DUR) : 0,
+      eatKind: a.nibbleT > 0 ? 'popcorn' : '',
       waving: waveAmountOf(a.waveT),
       dancing: a.danceT != null ? Math.min(1, a.danceT / DANCE_DUR) : 0,
       hit: a.hitT > 0 ? a.hitT / HIT_DUR : 0,
@@ -10486,9 +10621,8 @@ function startTree() {
   state.started = true;
   state.intro = false;
   setTimeout(() => {
-    if (typeof showAdminBanner === 'function') {
-      showAdminBanner('📢 12/12 업데이트 안내\n1. 광장에 장한음 NPC가 왔어요 🦌 — 인사·춤에 같이 반응해요\n2. 새 캐릭터 \'아기돼지\'가 추가됐어요 🐷\n3. 전광판에서 장한음 영상을 같이 봐요 📺', 6500, true);
-    }
+    /* 2026-12-14 윤승 님 — "일반공지 1,2,3번 다 없애고 나중에 에딧공지 완성되면 그때띄워줘"
+       첫 화면의 12/12 업데이트 안내 문구 팝업은 걷어냈다(에딧 공지가 완성되면 그때 다시 올린다). */
   }, 700);
   window.__wcPendingEnter = false;
   const n = (introNick && introNick.value ? introNick.value : '').trim().replace(/\s+/g, ' ').slice(0, 12);
@@ -10560,6 +10694,7 @@ renderer.setAnimationLoop(() => {
   updateBubbles(dt);
   updateDance(dt);
   updateDanceNotes(dt);
+  updateFireworks(dt);
   updateSnowballs(dt);
   if (sf.active) {
     const remMs = sf.endsAt - Date.now();
@@ -10600,6 +10735,7 @@ if (dk.active) {
   updateFlakes(dt);
   updateParticles(dt);
   updateGoldFx(dt);
+  updatePopFly(dt);
   updateOthers(dt, elapsed);
   updateNpc(dt, elapsed);
   concertTick(dt, elapsed);
@@ -11451,7 +11587,8 @@ function applyAnon(on) {
 /* ---------------------------------------------------------- 🍿 팝콘 아이템 (2026-12-14 윤승 님 "팝콘아이템도 있음 좋겟어" · 1순위)
    손에 드는 빨강·하양 줄무뉘 컵 + 노랑/하양 팝콘 알값이. 관리자 모드에서 바로 켜 보고
    🌍 전체 공개로 오픈 링큰에도 내려간다(기본 OFF). 다른 밤비즈에게도 같이 보인다(pos 동기화). */
-const POP = { on: false, preview: false, applied: false, nibbleT: 0 };
+const POP = { on: false, preview: false, applied: false, nibbleT: 0, fly: [] };
+const POP_NIBBLE_DUR = 1.15;     // 냠냠 한 번 길이(초) — 팔을 올렸다 내리는 한 사이클
 const popcornTex = (() => {
   const c = document.createElement('canvas');
   c.width = 64; c.height = 64;
@@ -11468,24 +11605,24 @@ const matPopKernel2 = new THREE.MeshStandardMaterial({ color: 0xffd75e, roughnes
 /* 손에 드는 팝콘 컵 한 벌 */
 function makePopcornBucket() {
   const g = new THREE.Group();
-  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.072, 0.24, 18, 1, true), matPopStripe);
-  cup.position.y = 0.12;
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.086, 0.28, 18, 1, true), matPopStripe);
+  cup.position.y = 0.14;
   cup.material.side = THREE.DoubleSide;
   g.add(cup);
-  const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.012, 18), matPopStripe);
-  bottom.position.y = 0.006;
+  const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.086, 0.014, 18), matPopStripe);
+  bottom.position.y = 0.007;
   g.add(bottom);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.008, 6, 20), matPopKernel2);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.009, 6, 20), matPopKernel2);
   rim.rotation.x = Math.PI / 2;
-  rim.position.y = 0.24;
+  rim.position.y = 0.28;
   g.add(rim);
   /* 팝콘 알값이 — 컵 위에 옹기종기 */
   const R = mulberry32(777);
   for (let i = 0; i < 11; i++) {
     const a = R() * Math.PI * 2;
-    const rr = Math.pow(R(), 0.6) * 0.095;
-    const k = new THREE.Mesh(new THREE.SphereGeometry(0.026 + R() * 0.016, 8, 6), i % 3 ? matPopKernel : matPopKernel2);
-    k.position.set(Math.cos(a) * rr, 0.245 + R() * 0.045, Math.sin(a) * rr);
+    const rr = Math.pow(R(), 0.6) * 0.112;
+    const k = new THREE.Mesh(new THREE.SphereGeometry(0.030 + R() * 0.018, 8, 6), i % 3 ? matPopKernel : matPopKernel2);
+    k.position.set(Math.cos(a) * rr, 0.285 + R() * 0.05, Math.sin(a) * rr);
     k.scale.set(1, 0.85 + R() * 0.4, 1);
     g.add(k);
   }
@@ -11498,10 +11635,17 @@ function setPetPopcorn(pet, on) {
   if (!pet || !pet.hand) return;
   if (!pet.popcorn) {
     const b = makePopcornBucket();
-    b.position.set(0.0, 0.06, 0.05);
-    b.rotation.x = -0.18;
-    pet.hand.add(b);
-    pet.popcorn = b;
+    /* 2026-12-14 윤승 님 — "팝콘이 손에 묻혀잇고"
+       팔은 몸 옆에 붙어 내려와 있어서 컵을 손 위치 그대로 두면 몸통·소매 속에 파묻힌다.
+       → 손에서 바깥·앞쪽으로 꺼내고, 팔이 늘어진 각도(rotation.z 0.22)만큼 되돌려 컵은 세워 둔다. */
+    const hold = new THREE.Group();
+    hold.rotation.z = -0.22;
+    hold.rotation.x = 0.10;
+    b.position.set(0.085, 0.02, 0.02);
+    hold.add(b);
+    hold.position.set(0.145, -0.075, 0.135);
+    pet.hand.add(hold);
+    pet.popcorn = hold;
   }
   pet.popcorn.visible = !!on;
 }
@@ -11519,12 +11663,53 @@ function applyPopcorn(on) {
 /* 냠냠 — 팔을 살짝 들어 입으로, 알값이 톡톡 */
 function popcornNibble() {
   if (!POP.applied) return;
-  POP.nibbleT = 0.9;
+  POP.nibbleT = POP_NIBBLE_DUR;
   broadcast('popcorn', { nibble: 1 });
+  spawnPopKernels(deer, 3);
+}
+
+/* 🍿 팝콘 알갱이가 컵에서 입으로 톡 — 컵 위치에서 입 앞까지 포물선으로 날아가 사라짐.
+   로컬·다른 밤비 화면 모두 같은 방식(작은 노란구슬 2~3개)으로 보여 준다. */
+const popFlyGeo = new THREE.SphereGeometry(0.038, 8, 6);
+const popFlyMatA = new THREE.MeshStandardMaterial({ color: 0xfff1c8, roughness: 0.5, emissive: 0x6a5218, emissiveIntensity: 0.3 });
+const popFlyMatB = new THREE.MeshStandardMaterial({ color: 0xffd75e, roughness: 0.45, emissive: 0x7a5a10, emissiveIntensity: 0.34 });
+function spawnPopKernels(pet, n = 3) {
+  if (!pet || !pet.rig) return;
+  const from = new THREE.Vector3();
   try {
-    const p = deer.hand ? deer.hand.getWorldPosition(new THREE.Vector3()) : player.pos.clone().add(new THREE.Vector3(0, 1, 0));
-    for (let i = 0; i < 5; i++) addSnow(1, p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.1 + Math.random() * 0.2, (Math.random() - 0.5) * 0.3)));
-  } catch (e) {}
+    if (pet.popcorn && pet.popcorn.visible) pet.popcorn.getWorldPosition(from);
+    else pet.rig.getWorldPosition(from);
+  } catch (e) { return; }
+  pet.rig.worldToLocal(from);
+  from.y += 0.30;                                   // 컵 위 알값이 높이
+  const to = new THREE.Vector3(0, 1.17, 0.50);      // 입 앞 (rig 로컬)
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(popFlyGeo, i % 2 ? popFlyMatB : popFlyMatA);
+    m.position.copy(from);
+    m.position.x += (Math.random() - 0.5) * 0.09;
+    m.position.z += (Math.random() - 0.5) * 0.09;
+    m.position.y += Math.random() * 0.03;
+    m.scale.setScalar(0.85);
+    pet.rig.add(m);
+    POP.fly.push({ m, pet, t: -i * 0.10, dur: 0.52, from: m.position.clone(), to });
+  }
+}
+function updatePopFly(dt) {
+  if (!POP.fly.length) return;
+  for (let i = POP.fly.length - 1; i >= 0; i--) {
+    const f = POP.fly[i];
+    f.t += dt;
+    if (f.t < 0) continue;
+    const k = Math.min(1, f.t / f.dur);
+    const e = k * k * (3 - 2 * k);
+    f.m.position.lerpVectors(f.from, f.to, e);
+    f.m.position.y += Math.sin(k * Math.PI) * 0.15;      // 위로 살짝 떴다가 입으로
+    f.m.scale.setScalar(0.9 - 0.45 * Math.max(0, (k - 0.7) / 0.3));
+    if (k >= 1) {
+      try { if (f.pet && f.pet.rig) f.pet.rig.remove(f.m); } catch (err) {}
+      POP.fly.splice(i, 1);
+    }
+  }
 }
 
 /* ---------------------------------------------------------- 콘서트장 — 무대 위 장한음 · 관객 밤비즈 */
@@ -11984,6 +12169,222 @@ function refreshParty() {
 }
 function concPreviewOnly() { return !CONC.on && CONC.preview; }
 
+/* ================================================================ 🕯️ 케이크 촛불 · 🎆 폭죽 불꽃놀이 (2026-12-14)
+   윤승 님 — "촛불 붙이기 폭죽 터뜨리기잇으면 좋겟어 / 폭죽터뜨리면 불꽃놀이"
+            "케이크가서 누르는거야 보툰" / "인당 1번씩만 터뜨릴수있게 미리알려줘 / 1/1 이렇게"
+   · 케이크 가까이 걸어가면 컨텍스트 버튼 🕯️ 촛불 붙이기(켜져 있으면 촛불 끄기)가 뜬다.
+   · 폭죽은 화면 버튼 🎆 폭죽 1/1 — 한 사람당 한 번(localStorage). 누르면 하늘에 불꽃놀이가
+     터지고, 접속해 있는 모든 밤비 화면에도 같이 터진다(broadcast 'firework'). */
+const CAKE_FX = { lit: false };
+const FW = { queue: [], sparks: [], playing: false, t: 0 };
+const FW_LS = 'wc_firework_used_v1';
+const FW_PALETTE = [0xff2d6f, 0xffb300, 0x00b8ff, 0x8a5cff, 0xffffff, 0x39e08a, 0xff7a3d];
+
+function cakeCandlesLit() { return !!CAKE_FX.lit; }
+function paintCakeBtn() {
+  if (!ctxCake) return;
+  const lbl = ctxCake.querySelector('.lbl');
+  if (lbl) lbl.textContent = CAKE_FX.lit ? '촛불 끄기' : '촛불 붙이기';
+  ctxCake.classList.toggle('lit', !!CAKE_FX.lit);
+}
+function setCakeCandles(on, opts) {
+  const v = !!on;
+  const o = opts || {};
+  CAKE_FX.lit = v;
+  if (world.setCakeCandles) world.setCakeCandles(v);
+  paintCakeBtn();
+  if (o.toast !== false) {
+    toast(v ? '🕯️ 케이크 촛불이 환하게 켜졌어요!' : '🕯️ 케이크 촛불을 껐어요', 2200);
+  }
+  if (v) {
+    try { playPickSfx(); } catch (e) {}
+    const c = world.birthdayCakePos;
+    if (c) spawnGoldFx(new THREE.Vector3(c.x, c.y + (world.cakeScale || 5) * 5.6, c.z), 10);
+  }
+}
+
+function fireworkUsed() {
+  try { return localStorage.getItem(FW_LS) === '1'; } catch (e) { return false; }
+}
+function markFireworkUsed() {
+  try { localStorage.setItem(FW_LS, '1'); } catch (e) {}
+}
+function paintFireworkBtn() {
+  if (!btnFw) return;
+  const used = fireworkUsed();
+  btnFw.textContent = used ? '🎆 폭죽 0/1' : '🎆 폭죽 1/1';
+  btnFw.classList.toggle('used', used);
+  btnFw.setAttribute('aria-disabled', used ? 'true' : 'false');
+  btnFw.title = used ? '폭죽은 한 사람당 한 번만 터뜨릴 수 있어요' : '누르면 하늘에 불꽃놀이가 펑펑!';
+}
+function fireworkAvailable() {
+  /* 생일 케이크(파티 모드)가 켜졌을 때만 화면 버튼을 내보낸다 — 관리자 화면에서는 미리 보기 */
+  return !!(BDAY.applied || IS_ADMIN);
+}
+
+/* 폭죽 불꽃 알갱이용 — 가운데가 밝고 가장자리로 사라지는 작은 점 */
+const fwTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 15);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.42, 'rgba(255,255,255,0.92)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 32, 32);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
+/* 폭죽 한 발 — 하늘의 한 점에서 사방으로 퍼지는 불꽃 */
+function fwShell(sh) {
+  const R = mulberry32(Math.max(1, Math.floor(sh.seed || 1)));
+  const n = sh.n || 60;
+  for (let i = 0; i < n; i++) {
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: fwTex, color: sh.color, transparent: true, opacity: 1,
+      /* 하늘이 밝은 낮·저녁이라 가산 혼합(Additive)은 하얗게 날아간다 —
+         색이 그대로 보이도록 일반 혼합으로 그린다 (2026-12-14) */
+      blending: THREE.NormalBlending, depthWrite: false,
+    }));
+    const a = R() * Math.PI * 2;
+    const b = Math.acos(2 * R() - 1);
+    const sp = 4.2 + R() * 6.4;
+    const dir = new THREE.Vector3(Math.sin(b) * Math.cos(a), Math.cos(b) * 0.92, Math.sin(b) * Math.sin(a));
+    spr.position.set(sh.x + dir.x * 0.5, sh.y + dir.y * 0.5, sh.z + dir.z * 0.5);
+    const vel = dir.multiplyScalar(sp);
+    const s0 = 0.75 + R() * 0.55;
+    spr.scale.set(s0, s0, 1);
+    scene.add(spr);
+    FW.sparks.push({ spr, vel, t: 0, life: 1.15 + R() * 0.85, s0 });
+  }
+  const fl = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: fwTex, color: 0xfffdf4, transparent: true, opacity: 0.85,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  fl.position.set(sh.x, sh.y, sh.z);
+  fl.scale.set(1.9, 1.9, 1);
+  scene.add(fl);
+  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.42, s0: 1.9, flash: true });
+  try { playFireworkSfx(); } catch (e) {}
+}
+
+/* 불꽃놀이 시작 — 케이크(또는 내 발치) 하늘 위로 네 발 */
+function launchFireworks(cx, cz, seed, mine, yaw0) {
+  const R = mulberry32(Math.max(1, Math.floor(seed || 1)));
+  const baseY = groundHeight(cx, cz);
+  FW.playing = true;
+  FW.t = 0;
+  /* 케이크가 크면(5배) 불꽃도 그 바깥·꼭대기 위에서 터져야 보인다 — 케이크 몸통 안에서 터지지 않게.
+     (케이크가 안 켜져 있을 때는 광장 위 하늘에서 터진다)
+     2026-12-14 — 부른 사람이 바라보는 쪽(카메라 정면) 위로 네 발을 띄운다. 모두 같은 자리에서 보이도록
+     방향(yaw)도 방송에 함께 담는다. */
+  const onCake = !!world.birthdayCakeOn;
+  const cs = onCake ? (world.cakeScale || 5) : 1;
+  const ring = onCake ? 3.95 * cs * 1.25 : 26;
+  const topY = baseY + (onCake ? cs * 6.2 + 2 : 13);
+  /* 카메라가 바라보는 방향(전방)의 월드 각도 — x=cos(a), z=sin(a) 기준 */
+  const vy = (yaw0 != null ? yaw0 : view.yaw);
+  const baseAng = Math.atan2(-Math.cos(vy), -Math.sin(vy));
+  for (let i = 0; i < 4; i++) {
+    const a = baseAng + (i - 1.5) * 0.22 + (R() - 0.5) * 0.12;
+    const d = ring + R() * ring * 0.55;
+    FW.queue.push({
+      at: 0.08 + i * 0.52,
+      x: cx + Math.cos(a) * d,
+      z: cz + Math.sin(a) * d,
+      y: topY + R() * 6,
+      color: FW_PALETTE[Math.floor(R() * FW_PALETTE.length)],
+      n: 54 + Math.floor(R() * 20),
+      seed: Math.floor(R() * 1e6) + i * 7919,
+    });
+  }
+  if (mine) toast('🎆 폭죽이 펑펑 — 하늘을 봐요!', 2600);
+}
+
+function updateFireworks(dt) {
+  if (!FW.playing && !FW.sparks.length) return;
+  FW.t += dt;
+  for (let i = FW.queue.length - 1; i >= 0; i--) {
+    const sh = FW.queue[i];
+    if (FW.t >= sh.at) { fwShell(sh); FW.queue.splice(i, 1); }
+  }
+  for (let i = FW.sparks.length - 1; i >= 0; i--) {
+    const p = FW.sparks[i];
+    p.t += dt;
+    const k = p.t / p.life;
+    if (k >= 1) {
+      try { scene.remove(p.spr); if (p.spr.material) p.spr.material.dispose(); } catch (e) {}
+      FW.sparks.splice(i, 1);
+      continue;
+    }
+    if (!p.flash) {
+      p.vel.y -= 3.4 * dt;
+      p.vel.multiplyScalar(Math.max(0, 1 - 1.15 * dt));
+      p.spr.position.addScaledVector(p.vel, dt);
+      const s = p.s0 * (1 - 0.5 * k) * (1 + Math.sin(p.t * 22) * 0.08);
+      p.spr.scale.set(s, s, 1);
+      p.spr.material.opacity = Math.pow(1 - k, 1.5);
+    } else {
+      const s = p.s0 * (1 + 2.6 * k);
+      p.spr.scale.set(s, s, 1);
+      p.spr.material.opacity = 0.95 * (1 - k);
+    }
+  }
+  if (!FW.queue.length && !FW.sparks.length) FW.playing = false;
+}
+
+function playFireworkSfx() {
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  sfxNoiseBurst(ctx, now, { dur: 0.34, freq: 420, endFreq: 90, type: 'lowpass', Q: 0.7, gain: 0.16, attack: 0.004 });
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(120, now);
+  osc.frequency.exponentialRampToValueAtTime(46, now + 0.30);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.13, now + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+  osc.connect(g); g.connect(sfxBusOf(ctx));
+  osc.start(now); osc.stop(now + 0.36);
+}
+
+/* 화면 버튼 — 1인 1회 */
+if (btnFw) {
+  btnFw.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (fireworkUsed()) {
+      toast('🎆 폭죽은 한 사람당 한 번만 터뜨릴 수 있어요', 2400);
+      return;
+    }
+    if (state.intro) return;
+    markFireworkUsed();
+    paintFireworkBtn();
+    const c = (world.birthdayCakeOn && world.birthdayCakePos) ? world.birthdayCakePos : player.pos;
+    const seed = Math.floor(Math.random() * 900000) + 1;
+    launchFireworks(c.x, c.z, seed, true, view.yaw);
+    broadcast('firework', { x: +c.x.toFixed(2), z: +c.z.toFixed(2), seed, yaw: +view.yaw.toFixed(3) });
+  });
+}
+paintFireworkBtn();
+paintCakeBtn();
+
+/* 케이크 촛불 버튼 — 켜고 끄기 + 다른 밤비 화면에도 동기화 */
+if (ctxCake) {
+  ctxCake.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!nearBirthdayCake()) return;
+    const next = !CAKE_FX.lit;
+    setCakeCandles(next);
+    broadcast('cake-candles', { on: next });
+  });
+}
+
+
 function adminBusy(id, busy) {
   const el = $(id);
   if (el) el.classList.toggle('ap-busy', !!busy);
@@ -12078,6 +12479,9 @@ window.__party = {
   concertTogglePlay, openConcertSheet, closeConcertSheet, cfgSync, togglePublic,
   popcornNibble, applyPopcorn,
   isAdmin: () => IS_ADMIN,
+  /* 2026-12-14 검증용 — 촛불·폭죽·눈하트 */
+  setCakeCandles, cakeCandlesLit, launchFireworks, FIREWORK: FW, CAKE_FX,
+  heartSnowActive, pickHeartSpecies, tapSnowDuckGround, spawnSnowDuck,
 };
 
 wireAdmin();

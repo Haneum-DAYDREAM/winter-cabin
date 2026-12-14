@@ -1029,11 +1029,79 @@ export function buildSnowman(opt = {}) {
    동글 몸통 + 동글 머리 + 앙증맞은 주황 부리 · 꼬리 · 콕콕 까만 눈. */
 export const SNOWDUCK_MAX = 24;
 
-export function buildSnowDuck(opt = {}) {
+/* ============================================================ ❄️ ➜ 💗 눈하트 (2026-12-14)
+   윤승 님 — "19-22일 이벤트기간동안에는 눈오리가 하트로 나오게할까" / "핑크랑 흰색 다양하게"
+   빈 눈밭을 톡 누를 때 눈오리 대신 뿅 나오는 3D 입체 눈하트.
+   색은 파스텔 핑크 · 진핑크 · 하얀색 세 가지이고(황금 버프면 금빛 하트),
+   모양은 똑같이 둥글둥글한 하트라 어느 화면에서나 같은 것으로 보인다. */
+const HEART_TONES = {
+  heart_pink: { color: 0xffc3da, emissive: 0x8a3a5c, ei: 0.20, rough: 0.62 },
+  heart_rose: { color: 0xef6f9e, emissive: 0x7a1f45, ei: 0.24, rough: 0.55 },
+  heart_white: { color: 0xfdf7ff, emissive: 0x6a5f86, ei: 0.16, rough: 0.70 },
+};
+const _heartGeoCache = (() => {
+  let cache = null;
+  return () => {
+    if (cache) return cache;
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0.24);
+    sh.bezierCurveTo(0.02, 0.40, 0.16, 0.50, 0.30, 0.50);
+    sh.bezierCurveTo(0.56, 0.50, 0.62, 0.24, 0.62, 0.10);
+    sh.bezierCurveTo(0.62, -0.16, 0.38, -0.36, 0, -0.60);
+    sh.bezierCurveTo(-0.38, -0.36, -0.62, -0.16, -0.62, 0.10);
+    sh.bezierCurveTo(-0.62, 0.24, -0.56, 0.50, -0.30, 0.50);
+    sh.bezierCurveTo(-0.16, 0.50, -0.02, 0.40, 0, 0.24);
+    cache = new THREE.ExtrudeGeometry(sh, {
+      depth: 0.30, bevelEnabled: true, bevelSize: 0.10, bevelThickness: 0.10, bevelSegments: 3, curveSegments: 18,
+    });
+    cache.center();
+    return cache;
+  };
+})();
+
+export function buildSnowHeart(opt = {}) {
   const s = opt.scale || 1;
+  const out = new THREE.Group();
+  const g = new THREE.Group();
+  g.scale.setScalar(s);
+  out.add(g);
+
+  const toneKey = String(opt.species || 'heart_pink');
+  const tone = HEART_TONES[toneKey] || HEART_TONES.heart_pink;
+  const mat = new THREE.MeshStandardMaterial({
+    color: opt.gold ? 0xffd45e : tone.color,
+    roughness: opt.gold ? 0.24 : tone.rough,
+    metalness: opt.gold ? 0.86 : 0.04,
+    emissive: new THREE.Color(opt.gold ? 0xffb020 : tone.emissive),
+    emissiveIntensity: opt.gold ? 0.38 : tone.ei,
+  });
+  const heart = new THREE.Mesh(_heartGeoCache(), mat);
+  heart.position.y = 0.44;
+  heart.castShadow = false;
+  g.add(heart);
+
+  /* 발밑 눈더미 — 눈밭에 살포시 놓인 느낌 */
+  const driftMat = new THREE.MeshStandardMaterial({ color: 0xf2f8ff, roughness: 0.82, metalness: 0.02 });
+  const drift = new THREE.Mesh(C_GEO.sphere(0.34, 16, 10), driftMat);
+  drift.scale.set(1.1, 0.14, 1.05);
+  drift.position.y = 0.01;
+  g.add(drift);
+
+  /* 살짝 반짝이는 하이라이트 — 눈으로 만든 느낌 */
+  const glint = new THREE.Mesh(C_GEO.sphere(0.055, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  glint.position.set(-0.15, 0.62, 0.24);
+  glint.scale.set(1, 0.7, 0.5);
+  g.add(glint);
+
+  out.userData.heart = true;
+  return out;
+}
+
+export function buildSnowDuck(opt = {}) {
   const M = _smRes();
   const out = new THREE.Group();
   const g = new THREE.Group();
+  const s = opt.scale || 1;
   g.scale.setScalar(s);
   out.add(g);
 
@@ -2194,7 +2262,12 @@ function createSticker(data) {
     const y = groundHeight(x, z);
     const s = opt.scale || 1;
     const gold = !!opt.gold;
-    const g = buildSnowDuck({ scale: s, gold });
+    const spName = String(opt.species || (gold ? 'duck_gold' : 'duck'));
+    /* 12/19~22 이벤트 — 눈오리 대신 눈하트 (species 'heart_...') */
+    const heart = spName.indexOf('heart_') === 0;
+    const g = heart
+      ? buildSnowHeart({ scale: s, gold, species: spName })
+      : buildSnowDuck({ scale: s, gold });
     g.position.set(x, y, z);
     g.rotation.y = opt.rot || 0;
     g.scale.setScalar(0.001);
@@ -2203,7 +2276,7 @@ function createSticker(data) {
       group: g, scale: s, baseY: y, homeRot: g.rotation.y,
       center: new THREE.Vector3(x, y + 0.3 * s, z),
       pop: 0, phase: Math.random() * Math.PI * 2, mine: !!opt.mine,
-      gold, species: opt.species || (gold ? 'duck_gold' : 'duck'),
+      gold, heart, species: spName,
     };
     world.ducks.push(rec);
     return rec;
@@ -4239,17 +4312,25 @@ function createSticker(data) {
   world.setMusicPlaying = (on) => { musicPlaying = on; };
 
 
-  /* ---------------------------------------------------- 눈오리 땅따먹기 경기장 (오른쪽 앞 외진 설원 34, 24) */
+  /* ---------------------------------------------------- 눈오리 땅따먹기 경기장 (오른쪽 앞 외진 설원 34, 24)
+     2026-12-14 윤승 님 — "공연장 좀 키우고 눈오리 안보이게할까" / "잠깐 안보이게만 해줘 공연장 on되면"
+     → 콘서트장을 키우면서 이 자리와 겹치므로, 콘서트장(conc ON)이 켜져 있는 동안만 경기장을 통째로 숨긴다.
+       (일반 빈 눈밭을 톡 눌러 만드는 개인 눈오리는 그대로 — 이 경기장 표식만 사라진다) */
+  let duckArenaGrp = null;
   {
     const DX = 34, DZ = 24, DR = 8.4;
     const dy = groundHeight(DX, DZ);
+    const arenaG = new THREE.Group();
+    arenaG.name = 'duckArena';
+    scene.add(arenaG);
+    duckArenaGrp = arenaG;
     const dRing = new THREE.Mesh(
       new THREE.RingGeometry(DR - 0.22, DR, 48),
       new THREE.MeshBasicMaterial({ color: 0xffa6d0, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
     );
     dRing.rotation.x = -Math.PI / 2;
     dRing.position.set(DX, dy + 0.04, DZ);
-    scene.add(dRing);
+    arenaG.add(dRing);
 
     const dFill = new THREE.Mesh(
       new THREE.CircleGeometry(DR - 0.22, 48),
@@ -4258,11 +4339,11 @@ function createSticker(data) {
     dFill.rotation.x = -Math.PI / 2;
     dFill.position.set(DX, dy + 0.02, DZ);
     dFill.receiveShadow = true;
-    scene.add(dFill);
+    arenaG.add(dFill);
 
     const dLight = new THREE.PointLight(0xffcbe6, 26, 26, 1.5);
     dLight.position.set(DX, dy + 5.8, DZ);
-    scene.add(dLight);
+    arenaG.add(dLight);
 
     const poleMat2 = new THREE.MeshStandardMaterial({ color: 0x6b4a33, roughness: 0.85 });
     const flagCols = [0xff8fb8, 0x7fd4ff, 0xff8fb8, 0x7fd4ff];
@@ -4273,13 +4354,13 @@ function createSticker(data) {
       const fy = groundHeight(fx, fz);
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.3, 8), poleMat2);
       pole.position.set(fx, fy + 1.15, fz);
-      scene.add(pole);
+      arenaG.add(pole);
       const flag = new THREE.Mesh(
         new THREE.BoxGeometry(0.7, 0.42, 0.04),
         new THREE.MeshStandardMaterial({ color: flagCols[i], emissive: flagCols[i], emissiveIntensity: 0.28 })
       );
       flag.position.set(fx + 0.36, fy + 2.02, fz);
-      scene.add(flag);
+      arenaG.add(flag);
     }
 
     const sx = 28.0, sz = 18.5;
@@ -4307,10 +4388,17 @@ function createSticker(data) {
     dFace.position.set(sx - 0.04, sy + 1.55, sz + 0.05);
     dFace.rotation.y = -0.65;
     duckSign.add(dFace);
-    scene.add(duckSign);
+    arenaG.add(duckSign);
     world.duckSignGroup = duckSign;
 
     world.duckArenaPos = new THREE.Vector3(DX, dy, DZ);
+    world.duckArenaHidden = false;
+    /* 콘서트장이 켜지면 눈오리 경기장 표식(링·깃발·간판·조명)을 숨긴다 */
+    world.setDuckArenaVisible = (on) => {
+      const v = !!on;
+      world.duckArenaHidden = !v;
+      if (duckArenaGrp) duckArenaGrp.visible = v;
+    };
 
   }
 
@@ -5390,7 +5478,9 @@ function createSticker(data) {
    *   (8, -24)로 옮겼다. 여기가 광장 안에서 반경 20m 원을 겹침 없이 그릴 수 있는 자리다
    *   (충돌은 받침 바로 바깥까지 — 캐릭터는 케이크에 끼지 않고 둘레로만 다닌다).
    * · CAKE.scale 하나로 등장 팝·충돌 반경·명판 크기가 모두 따라간다. */
-  const CAKE = { x: 8.0, z: -24.0, scale: 5.0 };
+  /* 2026-12-14 윤승 님 — "광장케이크는 절반정도로 해주고" → 5배(지름 약 40m)에서 2.5배(지름 약 20m)로.
+     받침·충돌 반경·가까이 판단 거리·촛불 빛 범위가 모두 CAKE.scale 하나를 따라간다. */
+  const CAKE = { x: 8.0, z: -24.0, scale: 2.5 };
   {
     const gy = groundHeight(CAKE.x, CAKE.z);
     const cake = new THREE.Group();
@@ -5535,6 +5625,20 @@ function createSticker(data) {
       topper.position.set(0, top.y + 0.55, 0);
       cake.add(topper);
       world.cakeFx = { flames, candleLight, lightBase: candleLight.intensity, starTop, starGlow, topper };
+      /* 2026-12-14 윤승 님 — "촛불 붙이기" 버튼으로 켠다. 기본은 꺼진 촛불(불꽃·따뜻한 빛 없음).
+         main.js 가 setCakeCandles(true/false) 로 켜고 끄며, 다른 밤비 화면에도 방송으로 맞춘다. */
+      world.cakeCandlesOn = false;
+      world.setCakeCandles = (on) => {
+        const v = !!on;
+        world.cakeCandlesOn = v;
+        world.cakeFx.lit = v;
+        for (const f of flames) {
+          if (f.sprite) f.sprite.visible = v;
+          if (f.glow) f.glow.visible = v;
+        }
+        candleLight.intensity = v ? world.cakeFx.lightBase : 0;
+      };
+      world.setCakeCandles(false);
     }
 
     /* 앞면 1221 명패 */
@@ -5602,7 +5706,10 @@ function createSticker(data) {
      2026-12-14 윤승 님 — "팬 콘서트장 입구를 왼쪽으로 조금 더 돌려 줘. 좀 더 접속하기 편하게."
      → 입구(마당 +z 쪽)가 광장 쪽(남서)을 향하도록 HALL.yaw 만큼 돌렸다. 무대·입장 좌표·
        둘레 충돌·객석이 모두 같은 회전을 따라가도록 hallWorld() 하나로 계산한다. */
-  const HALL = { x: 58, z: 30, yaw: -1.15 };          // 입구를 왼쪽(광장 쪽)으로 약 66° 돌린다
+  /* 2026-12-14 윤승 님 — "입구는 더 돌려줘" (IMG_5275: 광장에서 보면 왼쪽 별빛 벽이 무대·전광판을 가림)
+     광장(−x·−z 쪽)에서 무대·전광판·한음이·밴드 세션이 가림막 없이 정면으로 보이도록 입구를 광장 쪽으로
+     더 돌린다(약 66° → 약 117°). 배경 별빛 벽은 무대 뒤로 옮겨 좌우 시야를 가리지 않게 했다. */
+  const HALL = { x: 58, z: 30, yaw: -2.05 };
   {
     const hy = groundHeight(HALL.x, HALL.z);
     const HALL_C = Math.cos(HALL.yaw), HALL_S = Math.sin(HALL.yaw);
@@ -5624,16 +5731,16 @@ function createSticker(data) {
     const matFloor = new THREE.MeshStandardMaterial({ color: 0xdfe9f8, roughness: 0.55, metalness: 0.05 });
 
     /* 원형 마당 — 눈 위에 놓인 흰 원판 */
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(19.5, 20.2, 0.5, 64), matDeck);
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(22.6, 23.3, 0.5, 64), matDeck);
     deck.position.y = 0.25;
     hall.add(deck);
-    const deckRim = new THREE.Mesh(new THREE.TorusGeometry(19.6, 0.16, 10, 96), matGoldHall);
+    const deckRim = new THREE.Mesh(new THREE.TorusGeometry(22.7, 0.16, 10, 96), matGoldHall);
     deckRim.rotation.x = Math.PI / 2;
     deckRim.position.y = 0.5;
     hall.add(deckRim);
     /* 바닥 타일 링 */
     for (let i = 1; i <= 3; i++) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(6 + i * 3.6, 0.05, 6, 80), new THREE.MeshStandardMaterial({ color: 0xbcccec, roughness: 0.7 }));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(7 + i * 4.2, 0.05, 6, 80), new THREE.MeshStandardMaterial({ color: 0xbcccec, roughness: 0.7 }));
       ring.rotation.x = Math.PI / 2;
       ring.position.y = 0.52;
       hall.add(ring);
@@ -5643,9 +5750,9 @@ function createSticker(data) {
        2026-12-14 윤승 님 — "무대는 조금 키우고" · "무대높이도 좀 키워줘"
        · 반지름 8.6 → 9.8m, 높이 1.1 → 1.75m (객석에서 올려다보이게)
        · 앞 계단은 4단으로 늘려 단높이를 0.35m 씩 맞췄다(계단이 어색하지 않게) */
-    const STAGE_Z = -7.5;
-    const STAGE_R = 9.8;
-    const STAGE_H = 1.75;
+    const STAGE_Z = -8.7;
+    const STAGE_R = 11.3;
+    const STAGE_H = 1.85;
     const stage = new THREE.Mesh(new THREE.CylinderGeometry(STAGE_R, STAGE_R + 0.4, STAGE_H, 56), matStage);
     stage.position.set(0, STAGE_H / 2, STAGE_Z);
     hall.add(stage);
@@ -5699,7 +5806,7 @@ function createSticker(data) {
       /* 무대 뒤쪽만 감싸는 반원 배경 (관객 쪽은 열린다) — 전광판을 키우면서 높이도 9.6 → 11.2m */
       const wallArc = 2.5;
       const wall = new THREE.Mesh(
-        new THREE.CylinderGeometry(10.4, 10.4, 11.2, 48, 1, true, -Math.PI / 2 - wallArc / 2, wallArc),
+        new THREE.CylinderGeometry(11.9, 11.9, 11.6, 48, 1, true, Math.PI - wallArc / 2, wallArc),
         new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })
       );
       wall.position.set(0, 6.1, STAGE_Z);
@@ -5710,7 +5817,7 @@ function createSticker(data) {
     /* 양옆 벨벳 커튼 — 무대를 키운 만큼 바깥으로 */
     for (const s of [-1, 1]) {
       const cur = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.25, 8.2, 16, 1, true, 0, Math.PI * 1.2), matVelvet);
-      cur.position.set(s * 10.1, 4.6, STAGE_Z - 2.6);
+      cur.position.set(s * 11.7, 4.8, STAGE_Z - 3.0);
       cur.rotation.y = s * 0.6;
       hall.add(cur);
     }
@@ -5779,7 +5886,7 @@ function createSticker(data) {
       scrTex2.colorSpace = THREE.SRGBColorSpace;
       scrTex2.needsUpdate = true;
 
-      const SCR_W = 15.8, SCR_H = 8.9, SCR_R = 10.2, SCR_CY = 6.2;
+      const SCR_W = 17.8, SCR_H = 9.6, SCR_R = 11.7, SCR_CY = 6.5;
       const scrGeo = new THREE.PlaneGeometry(SCR_W, SCR_H, 40, 1);
       {
         /* 판을 무대를 감싸는 원호로 휜다 (양 끝이 관객 쪽으로 조금 나온다) */
@@ -5887,13 +5994,13 @@ function createSticker(data) {
     for (const s of [-1, 1]) {
       for (let k = 0; k < 2; k++) {
         const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.9, 1.3), new THREE.MeshStandardMaterial({ color: 0x1a1c26, roughness: 0.65 }));
-        box.position.set(s * 10.9, 1.9 + k * 2.0, STAGE_Z + 1.2);
+        box.position.set(s * 12.5, 1.9 + k * 2.0, STAGE_Z + 1.2);
         hall.add(box);
         const cone = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshStandardMaterial({ color: 0x33384a, roughness: 0.5 }));
-        cone.position.set(s * 10.9, 1.9 + k * 2.0, STAGE_Z + 1.87);
+        cone.position.set(s * 12.5, 1.9 + k * 2.0, STAGE_Z + 1.87);
         hall.add(cone);
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 6, 20), matGoldHall);
-        ring.position.set(s * 10.9, 1.9 + k * 2.0, STAGE_Z + 1.88);
+        ring.position.set(s * 12.5, 1.9 + k * 2.0, STAGE_Z + 1.88);
         hall.add(ring);
       }
     }
@@ -5902,10 +6009,10 @@ function createSticker(data) {
     const beams = [];
     {
       const trussY = 11.4;
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(17, 0.28, 0.28), matTruss);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(19.4, 0.28, 0.28), matTruss);
       bar.position.set(0, trussY, STAGE_Z + 1.6);
       hall.add(bar);
-      const bar2 = new THREE.Mesh(new THREE.BoxGeometry(17, 0.28, 0.28), matTruss);
+      const bar2 = new THREE.Mesh(new THREE.BoxGeometry(19.4, 0.28, 0.28), matTruss);
       bar2.position.set(0, trussY, STAGE_Z - 3.2);
       hall.add(bar2);
       const beamMat = new THREE.MeshBasicMaterial({
@@ -5968,7 +6075,7 @@ function createSticker(data) {
 
     /* 관객석 — 무대를 감싸는 3겹 원호 벤치 (무대 앞쪽 +z 절반) */
     for (let row = 0; row < 3; row++) {
-      const rad = 10.2 + row * 2.6;
+      const rad = 11.7 + row * 3.0;
       const arcLen = Math.PI * 0.62;
       const benchMat = new THREE.MeshStandardMaterial({ color: row % 2 ? 0xe9f0fb : 0xdae6f8, roughness: 0.78 });
       const bench = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.34, 10, 64, arcLen), benchMat);
@@ -5993,7 +6100,7 @@ function createSticker(data) {
 
     /* 입구 쪽 금빛 기둥 + 객석 위로 걸린 현수막 (가운데 시야는 비워 둔다) */
     {
-      const BZ = 11.0, BX = 12.6;
+      const BZ = 12.6, BX = 14.2;
       for (const sx of [-1, 1]) {
         const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 7.0, 14), matDeck);
         pil.position.set(sx * BX, 3.5, BZ);
@@ -6038,8 +6145,9 @@ function createSticker(data) {
 
     /* 마당 둘레 램프 6개 */
     for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + 0.5;
-      const px = Math.cos(a) * 18.2, pz = Math.sin(a) * 18.2;
+      /* 입구(로컬 +z, 각도 π/2) 정면에 램프 기둥이 서지 않도록 살짝 돌린다 (2026-12-14) */
+      const a = (i / 6) * Math.PI * 2 + 1.05;
+      const px = Math.cos(a) * 21.2, pz = Math.sin(a) * 21.2;
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.6, 8), matLog);
       post.position.set(px, 1.3, pz);
       hall.add(post);
@@ -6061,12 +6169,12 @@ function createSticker(data) {
     /* 입구에서 무대로 향하는 방향 (main.js 가 플레이어·카메라 방향을 이 값으로 맞춘다) */
     world.concertFacingYaw = HALL.yaw + Math.PI;
     /* 마당 원판 — 이 반경 안은 원판 위(0.48m 높이)를 걷고, 이 반경 밖은 눈 위를 걷는다 */
-    world.concertDeckR = 19.5;
+    world.concertDeckR = 22.6;
     world.concertDeckH = 0.48;
     {
       const [sx, sz] = hallWorld(0, STAGE_Z);
       world.concertStagePos = new THREE.Vector3(sx, hy + STAGE_H + 0.02, sz);
-      const [ex, ez] = hallWorld(0, 4.2);
+      const [ex, ez] = hallWorld(0, 16.0);   // 무대 앞 객석(최대 z 9.0) 뒤 — 입구에서 무대가 한눈에 보이는 자리
       world.concertEntryPos = new THREE.Vector3(ex, hy, ez);
     }
     world.concertExitPos = new THREE.Vector3(2.0, groundHeight(2.0, 10.2), 10.2);
@@ -6074,6 +6182,8 @@ function createSticker(data) {
     world.concertBeams = beams;
     world.setConcertMode = (on) => {
       const v = !!on;
+      /* 콘서트장이 켜지면 자리가 겹치는 눈오리 경기장 표식을 잠시 숨긴다 (2026-12-14) */
+      if (world.setDuckArenaVisible) world.setDuckArenaVisible(!v);
       if (v === world.concertOn) { hall.visible = v; return; }
       world.concertOn = v;
       hall.visible = v;
@@ -6088,8 +6198,8 @@ function createSticker(data) {
         const RING_N = 60;
         for (let i = 0; i < RING_N; i++) {
           const a = (i / RING_N) * Math.PI * 2;
-          const lx = Math.cos(a) * 20.4, lz = Math.sin(a) * 20.4;
-          if (Math.abs(lx) < 4.4 && lz > 12) continue;   // 입구
+          const lx = Math.cos(a) * 23.5, lz = Math.sin(a) * 23.5;
+          if (Math.abs(lx) < 4.8 && lz > 13.6) continue;   // 입구
           const [px, pz] = hallWorld(lx, lz);
           world.colliders.push({ type: 'circle', x: px, z: pz, r: 1.1, hall: true });
         }
@@ -6108,7 +6218,7 @@ function createSticker(data) {
         ck.scale.setScalar((world.cakeScale || 1) * (0.86 + 0.14 * e + 0.035 * Math.sin(ck.userData.popT * Math.PI)));
       }
       if (fx) {
-        for (const f of fx.flames) {
+        if (fx.lit) for (const f of fx.flames) {
           const k = 0.78 + Math.sin(t * 8.4 + f.ph) * 0.16 + Math.sin(t * 17.3 + f.ph * 2.1) * 0.06;
           if (f.sprite) {
             f.sprite.scale.set(0.2 * (0.92 + k * 0.12), 0.34 * k, 1);
@@ -6119,7 +6229,7 @@ function createSticker(data) {
             f.glow.scale.setScalar(0.7 + 0.22 * k);
           }
         }
-        if (fx.candleLight) {
+        if (fx.candleLight && fx.lit) {
           const lb = fx.lightBase || 30;
           fx.candleLight.intensity = lb + Math.sin(t * 8.1) * lb * 0.14 + Math.sin(t * 19.7) * lb * 0.08;
         }

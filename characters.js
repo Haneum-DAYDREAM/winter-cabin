@@ -349,78 +349,66 @@ function partyMaskTex() {
   const xL = eL.u * W, xR = eR.u * W;        // 두 눈 (px)
   const cx = W / 2;
 
-  /* 가면무도회 반가면 — 눈을 감싸고 양 끝이 위로 치켜 올라간 날개형 실루엣.
-     2026-12-14 윤승 님 — "가면이 아래로 쳐져 있는데 위로 / 안대같다 / 진짜 가면무도회처럼 화려하게"
-     → 아래꼴을 눈 바로 밑(+58px)에서 끊어 주둥이를 덮지 않게 하고, 양끝은 위로 날개처럼 치켜 올렸다. */
+  /* 도미노 반가면 — 두 눈을 감싸고 콧대에서 살짝 내려오는 나비형 실루엣.
+     실루엣이 캔버스 안쪽에서 끝나므로 잘린 단면이 보이지 않고 금 테두리가 그대로 윤곽이 된다. */
   const sil = new Path2D();
-  sil.moveTo(xL - 190, ey - 40);
-  sil.bezierCurveTo(xL - 158, ey - 128, xL - 80, ey - 138, xL - 8, ey - 132);
-  sil.bezierCurveTo(cx - 44, ey - 130, cx - 20, ey - 96, cx, ey - 96);
-  sil.bezierCurveTo(cx + 20, ey - 96, cx + 44, ey - 130, cx + 8, ey - 132);
-  sil.bezierCurveTo(xR + 80, ey - 138, xR + 158, ey - 128, xR + 190, ey - 40);
-  sil.bezierCurveTo(xR + 196, ey + 16, xR + 120, ey + 62, xR + 52, ey + 60);
-  sil.bezierCurveTo(xR - 26, ey + 58, xR - 74, ey + 40, cx + 26, ey + 40);
-  sil.bezierCurveTo(cx + 14, ey + 40, cx + 8, ey + 54, cx, ey + 54);
-  sil.bezierCurveTo(cx - 8, ey + 54, cx - 14, ey + 40, cx - 26, ey + 40);
-  sil.bezierCurveTo(cx - 74, ey + 40, xL + 26, ey + 58, xL - 52, ey + 60);
-  sil.bezierCurveTo(xL - 120, ey + 62, xL - 196, ey + 16, xL - 190, ey - 34);
+  sil.moveTo(xL - 176, ey + 6);
+  sil.bezierCurveTo(xL - 148, ey - 66, xL - 70, ey - 100, xL - 6, ey - 96);
+  sil.bezierCurveTo(cx - 36, ey - 94, cx - 16, ey - 74, cx, ey - 74);
+  sil.bezierCurveTo(cx + 16, ey - 74, cx + 36, ey - 94, cx + 46, ey - 96);
+  sil.bezierCurveTo(xR + 6, ey - 100, xR + 148, ey - 66, xR + 176, ey + 6);
+  sil.bezierCurveTo(xR + 192, ey + 58, xR + 140, ey + 108, xR + 58, ey + 98);
+  sil.bezierCurveTo(xR - 22, ey + 88, xR - 80, ey + 52, cx + 32, ey + 46);
+  sil.bezierCurveTo(cx + 15, ey + 44, cx + 9, ey + 60, cx, ey + 60);
+  sil.bezierCurveTo(cx - 9, ey + 60, cx - 15, ey + 44, cx - 32, ey + 46);
+  sil.bezierCurveTo(cx - 80, ey + 52, xL + 22, ey + 88, xL - 58, ey + 98);
+  sil.bezierCurveTo(xL - 140, ey + 108, xL - 192, ey + 58, xL - 176, ey + 6);
   sil.closePath();
 
-  const fill = g.createLinearGradient(0, ey - 138, 0, ey + 60);
+  const fill = g.createLinearGradient(0, ey - 100, 0, ey + 90);
   fill.addColorStop(0, '#ffffff');
-  fill.addColorStop(0.30, '#f9efdc');
-  fill.addColorStop(0.75, '#f6e7cd');
-  fill.addColorStop(1, '#e9d6b6');
+  fill.addColorStop(0.42, '#fdfaf2');
+  fill.addColorStop(1, '#efe6d4');
   g.fillStyle = fill;
   g.fill(sil);
 
   /* 펄 하이라이트 */
-  const glow = g.createRadialGradient(cx, ey - 26, 8, cx, ey - 26, 250);
+  const glow = g.createRadialGradient(cx, ey - 10, 8, cx, ey - 10, 250);
   glow.addColorStop(0, 'rgba(255,255,255,0.92)');
   glow.addColorStop(1, 'rgba(255,255,255,0)');
   g.save(); g.clip(sil); g.globalAlpha = 0.55; g.fillStyle = glow; g.fillRect(0, 0, W, H); g.restore();
 
-  /* 눈 구멍 — 투명으로 뚫어 본래 눈이 그대로 보이게 */
-  const eyes = [[xL, ey + 2], [xR, ey + 2]];
+  /* 눈 구멍 — 투명으로 뚫는다 */
+  const eyes = [[xL, ey], [xR, ey]];
   g.save();
   g.globalCompositeOperation = 'destination-out';
   for (const [hx, hy] of eyes) {
-    g.beginPath(); g.ellipse(hx, hy, 64, 46, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(hx, hy, 53, 37, 0, 0, Math.PI * 2); g.fill();
   }
   g.restore();
 
-  /* 눈 구멍 금테 + 바깥으로 치켜 올라간 깃 */
+  /* 눈 구멍 금테 + 바깥 깃 */
   for (const [hx, hy] of eyes) {
-    g.beginPath(); g.ellipse(hx, hy, 64, 46, 0, 0, Math.PI * 2);
-    g.lineWidth = 11; g.strokeStyle = '#cfa04e'; g.stroke();
-    g.beginPath(); g.ellipse(hx, hy, 70, 52, 0, 0, Math.PI * 2);
+    g.beginPath(); g.ellipse(hx, hy, 53, 37, 0, 0, Math.PI * 2);
+    g.lineWidth = 10; g.strokeStyle = '#cf9f4d'; g.stroke();
+    g.beginPath(); g.ellipse(hx, hy, 58, 42, 0, 0, Math.PI * 2);
     g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,240,200,0.95)'; g.stroke();
     const s2 = hx < cx ? -1 : 1;
     g.beginPath();
-    g.moveTo(hx + s2 * 72, hy - 26);
-    g.quadraticCurveTo(hx + s2 * 108, hy + 2, hx + s2 * 94, hy + 60);
+    g.moveTo(hx + s2 * 60, hy - 20);
+    g.quadraticCurveTo(hx + s2 * 90, hy + 4, hx + s2 * 78, hy + 50);
     g.lineWidth = 5; g.strokeStyle = 'rgba(206,161,72,0.95)'; g.stroke();
-    /* 눈꼬리 쪽 금빛 날개 깃 세 줄 */
-    for (let k = 0; k < 3; k++) {
-      g.beginPath();
-      g.moveTo(hx + s2 * (58 + k * 6), hy - (30 + k * 10));
-      g.quadraticCurveTo(hx + s2 * (118 + k * 10), hy - (44 + k * 16), hx + s2 * (150 - k * 6), hy - (18 + k * 18));
-      g.lineWidth = 3.2 - k * 0.4; g.strokeStyle = `rgba(214,168,86,${0.85 - k * 0.16})`; g.stroke();
-    }
   }
 
   /* 바깥 그림자선 + 금 테두리 — 얼굴색과 구분되게 */
   g.save();
   g.lineJoin = 'round';
-  /* 가면 안쪽에 은은한 그림자를 깔아 흰 얼굴과 구분되게 (가면 깊이감) */
-  g.lineWidth = 34; g.strokeStyle = 'rgba(150,116,66,0.22)'; g.stroke(sil);
-  g.lineWidth = 21; g.strokeStyle = 'rgba(96,72,34,0.34)'; g.stroke(sil);
-  g.lineWidth = 17; g.strokeStyle = '#c1902f'; g.stroke(sil);
-  g.lineWidth = 9; g.strokeStyle = '#ffe9b4'; g.stroke(sil);
-  g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.stroke(sil);
+  g.lineWidth = 19; g.strokeStyle = 'rgba(96,72,34,0.30)'; g.stroke(sil);
+  g.lineWidth = 13; g.strokeStyle = '#c99b45'; g.stroke(sil);
+  g.lineWidth = 6; g.strokeStyle = '#ffe7ad'; g.stroke(sil);
   g.restore();
 
-  /* 이마 보석 + 별 */
+  /* 이마 별 */
   const star = (sx2, sy2, r, pts = 5) => {
     g.beginPath();
     for (let i = 0; i < pts * 2; i++) {
@@ -431,41 +419,31 @@ function partyMaskTex() {
     }
     g.closePath();
   };
-  /* 보석 — 다이아몬드 모양 금테 + 가운데 하이라이트 */
-  g.beginPath();
-  g.moveTo(cx, ey - 96); g.lineTo(cx + 30, ey - 58); g.lineTo(cx, ey - 20); g.lineTo(cx - 30, ey - 58);
-  g.closePath();
-  g.fillStyle = '#e9c07a'; g.fill();
-  g.lineWidth = 4; g.strokeStyle = '#fff4d6'; g.stroke();
-  g.beginPath();
-  g.moveTo(cx, ey - 84); g.lineTo(cx + 18, ey - 58); g.lineTo(cx, ey - 32); g.lineTo(cx - 18, ey - 58);
-  g.closePath();
-  const gem = g.createLinearGradient(cx - 18, ey - 84, cx + 18, ey - 32);
-  gem.addColorStop(0, '#ffd9e6'); gem.addColorStop(0.5, '#ffffff'); gem.addColorStop(1, '#f9b9d0');
-  g.fillStyle = gem; g.fill();
-  star(cx, ey - 58, 11);
-  g.fillStyle = 'rgba(255,255,255,0.95)'; g.fill();
+  star(cx, ey - 52, 19);
+  g.fillStyle = '#f0c368'; g.fill();
+  star(cx, ey - 52, 9);
+  g.fillStyle = '#fff8e2'; g.fill();
 
   /* 콧대 세로 장식 */
   g.beginPath();
-  g.moveTo(cx, ey - 14); g.lineTo(cx, ey + 34);
+  g.moveTo(cx, ey - 30); g.lineTo(cx, ey + 40);
   g.lineWidth = 4; g.strokeStyle = 'rgba(201,155,69,0.8)'; g.stroke();
 
   /* 볼·눈 바깥 필리그리 */
   for (const s2 of [-1, 1]) {
     const hx = s2 < 0 ? xL : xR;
     g.beginPath();
-    g.moveTo(hx + s2 * 40, ey + 50);
-    g.bezierCurveTo(hx + s2 * 84, ey + 44, hx + s2 * 104, ey + 22, hx + s2 * 92, ey + 2);
+    g.moveTo(hx + s2 * 30, ey + 58);
+    g.bezierCurveTo(hx + s2 * 74, ey + 56, hx + s2 * 92, ey + 34, hx + s2 * 80, ey + 12);
     g.lineWidth = 3.6; g.strokeStyle = 'rgba(205,160,72,0.8)'; g.stroke();
     g.beginPath();
-    g.moveTo(hx + s2 * 100, ey - 62);
-    g.quadraticCurveTo(hx + s2 * 136, ey - 44, hx + s2 * 132, ey - 6);
+    g.moveTo(hx + s2 * 96, ey - 44);
+    g.quadraticCurveTo(hx + s2 * 128, ey - 30, hx + s2 * 126, ey - 2);
     g.lineWidth = 3.2; g.strokeStyle = 'rgba(205,160,72,0.7)'; g.stroke();
     /* 작은 금 점 */
     g.fillStyle = 'rgba(233,190,104,0.95)';
-    g.beginPath(); g.arc(hx + s2 * 112, ey + 34, 3.4, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(cx + s2 * 58, ey - 66, 2.8, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(hx + s2 * 108, ey + 40, 3.4, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx + s2 * 52, ey - 44, 2.8, 0, Math.PI * 2); g.fill();
   }
 
   const t = new THREE.CanvasTexture(c);
@@ -563,7 +541,7 @@ function partyConeHat() {
   return g;
 }
 
-/* --- 가면 + 이마 보석 · 금빛 날개 장식 --- */
+/* --- 가면 + 이마 별 --- */
 function partyMask() {
   const g = new THREE.Group();
   const { phiStart, phiLen, thetaStart, thetaLen, R } = MASK_GEO;
@@ -571,44 +549,32 @@ function partyMask() {
     new THREE.SphereGeometry(R, 48, 26, phiStart, phiLen, thetaStart, thetaLen),
     new THREE.MeshStandardMaterial({
       map: partyMaskTex(), transparent: true, alphaTest: 0.42,
-      roughness: 0.34, metalness: 0.16, side: THREE.DoubleSide,
+      roughness: 0.38, metalness: 0.12, side: THREE.DoubleSide,
       emissive: 0x3b3222, emissiveIntensity: 0.16,
     })
   );
   g.add(shell);
-
-  const gold = new THREE.MeshStandardMaterial({ color: 0xffe1a0, metalness: 0.88, roughness: 0.2, emissive: 0xb07c1a, emissiveIntensity: 0.6 });
-
-  /* 이마 보석 — 가운데 다이아몬드 */
-  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), new THREE.MeshStandardMaterial({
-    color: 0xffe9f2, metalness: 0.7, roughness: 0.12, emissive: 0xff9fc4, emissiveIntensity: 0.45,
-  }));
-  gem.position.set(0, 0.122, 0.626);
-  gem.scale.set(1, 1.25, 0.65);
-  g.add(gem);
-  const gemRing = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.008, 6, 22), gold);
-  gemRing.position.set(0, 0.122, 0.622);
-  g.add(gemRing);
-
-  /* 양옆으로 치켜 올라간 금빛 날개 깃 (3장씩) */
-  for (const s2 of [-1, 1]) {
-    for (let k = 0; k < 3; k++) {
-      const len = 0.20 - k * 0.035;
-      const feather = new THREE.Mesh(new THREE.ConeGeometry(0.028, len, 8), gold);
-      const a = 0.42 + k * 0.30;                     // 위로 벌어지는 각도
-      feather.position.set(s2 * (0.545 + k * 0.028), 0.085 + Math.sin(a) * 0.10, 0.30 - k * 0.045);
-      feather.rotation.z = -s2 * (1.15 + k * 0.22);
-      feather.rotation.x = -0.55 + k * 0.10;
-      g.add(feather);
-    }
-    /* 가면 옆 끝 작은 금 구술 */
-    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), gold);
-    bead.position.set(s2 * 0.60, 0.02, 0.24);
-    g.add(bead);
+  /* 이마 별 — 텍스처 별 위에 살짝 입체로 (오각 별) */
+  const sy = 0.107, sz = Math.sqrt(Math.max(0.01, R * R - sy * sy));
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? 0.022 : 0.052;
+    const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+    if (i === 0) sh.moveTo(px, py); else sh.lineTo(px, py);
   }
-
-  /* 얼굴에 얹는 높이 — 2026-12-14 윤승 님 "가면이 아래로 쳐져 있는데 위로" */
-  g.position.y = 0.018;
+  sh.closePath();
+  const star = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.005, bevelSegments: 1 }),
+    new THREE.MeshStandardMaterial({ color: 0xffe9b0, metalness: 0.85, roughness: 0.18, emissive: 0xd39a2a, emissiveIntensity: 0.7 })
+  );
+  star.position.set(0, sy, sz - 0.004);
+  star.scale.set(1, 1, 0.5);
+  g.add(star);
+  /* 2026-12-14 윤승 님 — "가면은 그냥 원래디자인에서 위로만 올라가게가 나은거같아ㅠ"
+     → 화려하게 덧붙였던 분홍 보석·금빛 날개 깃은 걷어 내고 원래의 화이트·골드 반가면으로.
+     아래로 쳐져 주둥이를 덮지 않도록 가면만 눈 위쪽으로 5.5cm 올려 얼굴에 얹는다. */
+  g.position.y = 0.055;
   return g;
 }
 
@@ -1155,6 +1121,10 @@ export function animateDeer(deer, dt, t, opts) {
   const roastT = opts.roastT || 0;          // 0~1 (굽는 진행도)
   const golden = !!opts.golden;             // 노릇노릇 다 구워짐
   const eating = opts.eating || 0;          // 0~1 (냠냠 타임라인)
+  /* 2026-12-14 윤승 님 — "팝콘이 손에 묻혀잇고 먹는모션도 어색해"
+     같은 eating 값을 써도 팝콘은 컵을 든 팔을 얼굴 쪽으로 부드럽게 올렸다 내리는
+     다른 동작이 어울린다(eatKind 'popcorn'). 마시멜로 냠냠은 기존 그대로. */
+  const eatKind = opts.eatKind || '';
   const waving = opts.waving || 0;          // 0~1 (👋 인사 — 0이면 평소)
   const dancing = opts.dancing || 0;        // 0~1 (💃 춤 진행도)
   const hit = opts.hit || 0;                // 1~0 (❄️ 눈덩이 맞음 — 0이면 평소)
@@ -1206,14 +1176,31 @@ export function animateDeer(deer, dt, t, opts) {
   }
 
   if (eating > 0) {
-    /* 냠냠 — 팔을 입 쪽으로 올리고, 마시멜로를 입으로 가져가 오물오물 */
-    const k = eating > 1 ? 1 : eating;
-    const raise = smooth(0, 0.3, k);
-    deer.arms.R.rotation.x = -1.5 * (1 - raise) + -0.66 * raise;
-    deer.arms.R.rotation.z = 0.32 * (1 - raise) + 0.66 * raise;
-    const chew = k > 0.3 && k < 0.86 ? Math.sin((k - 0.3) * 46) : 0;
-    deer._eatChew = chew;
-    deer._eatRaise = raise;
+    if (eatKind === 'popcorn') {
+      /* 🍿 팝콘 냠냠 — 오른팔(팝콘 컵을 든 팔)을 입 쪽으로 천천히 들어 올렸다가
+         입 앞에서 두 번 냠 하고 다시 부드럽게 내린다. 위아래로 흔들리지 않게
+         종 모양(smooth in/out) 커브 하나로만 움직인다. */
+      const k = eating > 1 ? 1 : eating;
+      const up = smooth(0, 0.34, k) * (1 - smooth(0.68, 1, k));
+      const noms = up > 0.82 ? Math.sin((k - 0.34) * 34) * 0.075 : 0;
+      deer.arms.R.rotation.x = -0.04 - 1.32 * up + noms;
+      deer.arms.R.rotation.z = 0.22 + 0.14 * up;
+      deer.arms.L.rotation.x = 0;
+      deer.arms.L.rotation.z = -0.22;
+      deer._eatChew = up > 0.7 ? Math.sin(k * 62) * 0.5 : 0;
+      deer._eatRaise = up;
+      deer._eatKind = 'popcorn';
+    } else {
+      /* 냠냠 — 팔을 입 쪽으로 올리고, 마시멜로를 입으로 가져가 오물오물 */
+      const k = eating > 1 ? 1 : eating;
+      const raise = smooth(0, 0.3, k);
+      deer.arms.R.rotation.x = -1.5 * (1 - raise) + -0.66 * raise;
+      deer.arms.R.rotation.z = 0.32 * (1 - raise) + 0.66 * raise;
+      const chew = k > 0.3 && k < 0.86 ? Math.sin((k - 0.3) * 46) : 0;
+      deer._eatChew = chew;
+      deer._eatRaise = raise;
+      deer._eatKind = '';
+    }
   } else if (roasting) {
     deer.arms.R.rotation.x = -1.5 + Math.sin(t * 1.7) * 0.06;
     deer.arms.R.rotation.z = 0.32;
@@ -1237,7 +1224,13 @@ export function animateDeer(deer, dt, t, opts) {
   /* 냠냠 — 고개를 살짝 들고 오물오물 (보브 위에 덮어쓴다) */
   if (eating > 0) {
     const raise = deer._eatRaise || 0;
-    deer.head.rotation.x = 0.18 * (1 - raise) - 0.2 * raise + (deer._eatChew || 0) * 0.05;
+    if (deer._eatKind === 'popcorn') {
+      /* 팝콘은 고개를 살짝 숙여 손 쪽으로 (입으로 가져가는 느낌) */
+      deer.head.rotation.x = 0.20 * raise + (deer._eatChew || 0) * 0.03;
+      deer.head.rotation.z = -0.06 * raise;
+    } else {
+      deer.head.rotation.x = 0.18 * (1 - raise) - 0.2 * raise + (deer._eatChew || 0) * 0.05;
+    }
     deer.rig.position.y = bob + Math.abs(deer._eatChew || 0) * 0.02;
   }
 

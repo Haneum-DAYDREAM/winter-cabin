@@ -1076,6 +1076,15 @@ body.is-admin #admin-fab { display:flex; }
   font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.5);
   -webkit-tap-highlight-color:transparent; }
 #popcorn-btn.show { display:block; }
+
+/* ---------- 🎆 폭죽 1/1 (1인 1회) ---------- */
+#firework-btn { position:fixed; top:calc(var(--safe-t) + 180px); left:12px; z-index:94; display:none;
+  padding:8px 13px; border-radius:999px; border:1.5px solid rgba(190,215,255,.9);
+  background:linear-gradient(135deg, rgba(30,30,72,.95), rgba(58,40,96,.95)); color:#e8efff;
+  font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.5);
+  -webkit-tap-highlight-color:transparent; }
+#firework-btn.show { display:block; }
+#firework-btn.used { opacity:.55; border-color:rgba(160,175,205,.55); color:#b9c4da; }
 /* ---------- 🎤 떼창 연습 곡 고르기 ---------- */
 #concert-sheet { position:fixed; inset:0; z-index:130; display:none; align-items:flex-end; justify-content:center;
   background:rgba(6,8,18,.55); backdrop-filter:blur(3px); }
@@ -1175,6 +1184,7 @@ body.is-admin #admin-fab { display:flex; }
     <button class="ctx" id="ctx-tiktok"><span class="emo">📺</span><span class="lbl">전광판 보기</span></button>
     <button class="ctx" id="ctx-sign"><span class="emo">📜</span><span class="lbl">트리 편지함</span></button>
     <button class="ctx" id="ctx-music"><span class="emo">🎵</span><span class="lbl">축음기 켜기</span></button>
+    <button class="ctx" id="ctx-cake"><span class="emo">🕯️</span><span class="lbl">촛불 붙이기</span></button>
     <button id="dismount-btn" class="dismountbtn" aria-label="썰매에서 내리기"><span class="emo">🛷</span>내리기</button>
     <button id="btn-tree" class="treebtn"><span class="emo">🎄</span><span class="txt">트리 꾸미기</span></button>
     <button id="btn-snowman" class="snowmanbtn dim" aria-label="눈송이 30개로 눈사람 만들기"><span class="emo">⛄</span>눈사람 <b id="snowman-count" class="cnt">5/30</b></button>
@@ -1421,7 +1431,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261214mask3" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261214pm2" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1571,6 +1581,7 @@ body.is-admin #admin-fab { display:flex; }
 <button type="button" id="concert-btn">🎤 콘서트장</button>
 <button type="button" id="concert-song-btn">🎵 떼창 곡 고르기</button>
 <button type="button" id="popcorn-btn">🍿 팝콘 먹기</button>
+<button type="button" id="firework-btn" title="누르면 하늘에 불꽃놀이가 펑펑!">🎆 폭죽 1/1</button>
 
 <div id="concert-sheet" role="dialog" aria-label="떼창 연습 곡 고르기">
   <div class="cs-card">
