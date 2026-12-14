@@ -6192,20 +6192,20 @@ function createSticker(data) {
           v.setAttribute('aria-hidden', 'true');
           v.setAttribute('preload', 'auto');
           v.crossOrigin = 'anonymous';
-          v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1;';
+          /* opacity:0 이면 iOS 사파리가 화면 디코딩을 멈춰 소리만 나오고 영상이 끊긴다 — 0.001 로 유지 */
+          v.style.cssText = 'position:fixed;left:-9999px;top:0;width:16px;height:9px;opacity:0.001;pointer-events:none;';
           document.body.appendChild(v);
           v.addEventListener('loadeddata', () => {
             if (scrRef.video !== v) return;
-            if (!scrRef.videoTex) {
-              const vt = new THREE.VideoTexture(v);
-              vt.colorSpace = THREE.SRGBColorSpace;
-              vt.minFilter = THREE.LinearFilter;
-              vt.magFilter = THREE.LinearFilter;
-              vt.anisotropy = 8;
-              vt.generateMipmaps = false;
-              scrRef.videoTex = vt;
-            }
-            scrMat2.map = scrRef.videoTex;
+            if (scrRef.videoTex) { try { scrRef.videoTex.dispose(); } catch (e) {} scrRef.videoTex = null; }
+            const vt = new THREE.VideoTexture(v);
+            vt.colorSpace = THREE.SRGBColorSpace;
+            vt.minFilter = THREE.LinearFilter;
+            vt.magFilter = THREE.LinearFilter;
+            vt.anisotropy = 2;
+            vt.generateMipmaps = false;
+            scrRef.videoTex = vt;
+            scrMat2.map = vt;
             scrMat2.needsUpdate = true;
             scrRef.usingVideo = true;
           });

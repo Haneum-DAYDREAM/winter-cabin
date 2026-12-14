@@ -1546,6 +1546,9 @@ function spawnSnowDuck(x, z, rot, mine = true, remember = true, shared = false, 
 }
 
 /* 짧은 탭이 빈 눈밭에 닿으면 그 자리에 눈오리 */
+function isInConcertNoSnowZone(x, z) {
+  return Math.hypot(x - 58, z - 30) < 32;
+}
 function isInTvNoSnowZone(x, z) {
   const zc = world.tvNoSnowZone;
   if (!zc) return false;
@@ -1598,6 +1601,10 @@ function tapSnowDuckGround(x, y) {
   if (d < 0.7) return false;
   if (d > 26) {
     toast(heartSnowActive() ? '조금 더 가까운 눈밭을 살짝 눌러 볼까요? 💗' : '조금 더 가까운 눈밭을 살짝 눌러 볼까요? 🦆', 2000);
+    return true;
+  }
+  if (window.__concInHall || isInConcertNoSnowZone(p.x, p.z)) {
+    toast('🎤 콘서트장 안에는 눈오리를 만들 수 없어요!', 2200);
     return true;
   }
   if (isInTvNoSnowZone(p.x, p.z)) {
@@ -3880,7 +3887,7 @@ let snowmanLabel = '';
 /* 눈사람 버튼 — 늘 보이고, 모인 눈송이 수만큼 진행률을 보여 준다 */
 function refreshSnowmanBtn() {
   if (!btnSnowman) return;
-  const inCab = !!state.inCabin;
+  const inCab = !!state.inCabin || !!window.__concInHall;
   btnSnowman.disabled = inCab;
   btnSnowman.style.opacity = inCab ? '0.35' : '';
   btnSnowman.style.pointerEvents = inCab ? 'none' : '';
@@ -4144,6 +4151,10 @@ function buildMySnowman() {
   const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
   const x = player.pos.x + fx * 2.1;
   const z = player.pos.z + fz * 2.1;
+  if (window.__concInHall || isInConcertNoSnowZone(x, z) || isInConcertNoSnowZone(player.pos.x, player.pos.z)) {
+    toast('🎤 콘서트장 안에는 눈사람을 만들 수 없어요! 광장에서 만들어 주세요 ⛄', 2600);
+    return;
+  }
   if (isInTvNoSnowZone(x, z) || isInTvNoSnowZone(player.pos.x, player.pos.z)) {
     toast('📺 전광판 관람석 구역에는 눈사람을 만들 수 없어요! 차단봉 밖에서 만들어 주세요 ⛄', 3000);
     return;
@@ -12808,6 +12819,7 @@ function enterConcertHall() {
   snapCamera();
   CONC.inHall = true;
   window.__concInHall = true;
+  if (tv && tv.video && !tv.video.paused) { try { tv.video.pause(); } catch (e) {} }
   closeConcertSheet();
   closeConcertTvSheet();
   refreshAllSitLabels();
@@ -12824,6 +12836,7 @@ function enterConcertHall() {
 function leaveConcertHall() {
   CONC.inHall = false;
   window.__concInHall = false;
+  if (tv && tv.video && tv.video.paused && tv.idx >= 0) { try { tv.video.play().catch(() => {}); } catch (e) {} }
   closeConcertTvSheet();
   refreshAllSitLabels();
   applyPopcorn(POP.applied);
@@ -12864,6 +12877,7 @@ function concertTick(dt, t) {
     if (!CONC.inHall && dHall < 28) {
       CONC.inHall = true;
       window.__concInHall = true;
+      if (tv && tv.video && !tv.video.paused) { try { tv.video.pause(); } catch (e) {} }
       if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
       try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
       if (world.concertScreen) world.concertScreen.setMuted(false);
@@ -12874,6 +12888,7 @@ function concertTick(dt, t) {
     } else if (CONC.inHall && dHall > 32) {
       CONC.inHall = false;
       window.__concInHall = false;
+      if (tv && tv.video && tv.video.paused && tv.idx >= 0) { try { tv.video.play().catch(() => {}); } catch (e) {} }
       closeConcertTvSheet();
       closeConcertSheet();
       refreshAllSitLabels();
