@@ -9135,9 +9135,15 @@ function bgmDuckTick() {
     }
     return;
   }
-  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !state.inCabin && !haneumSiActive) {
+  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !haneumSiActive) {
     world.concertScreen.setMuted(false);
     paintConcertTvUI();
+  }
+  if (CONC.applied && world.concertScreen && world.concertScreen.video && !world.concertScreen.muted) {
+    const targetVol = state.inCabin ? 0.20 : 0.60;
+    if (Math.abs(world.concertScreen.video.volume - targetVol) > 0.02) {
+      world.concertScreen.video.volume = targetVol;
+    }
   }
   if (audio && !audio.paused && CONC.applied && world.concertScreen && !world.concertScreen.muted) {
     CONC.resumeBgm = true;
@@ -15040,6 +15046,9 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       if (a.target && a.target.y > 50) a.root.position.copy(a.target);
       a.root.visible = true;
     });
+    if (world.concertScreen && world.concertScreen.video && !world.concertScreen.muted) {
+      world.concertScreen.video.volume = 0.20;
+    }
     broadcastPos();
     playDoorSfx(false);
     toast('🏠 집에 들어왔어요! 사물들을 눌러보세요');
@@ -15056,6 +15065,9 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     state.roomPose = null;
     state._prePosePos = null;
     if (world.cabinRoom) world.cabinRoom.visible = false;
+    if (world.concertScreen && world.concertScreen.video && !world.concertScreen.muted) {
+      world.concertScreen.video.volume = 0.60;
+    }
     renderer.shadowMap.autoUpdate = true;
     deer.root.rotation.x = 0;
     deer.root.rotation.z = 0;
