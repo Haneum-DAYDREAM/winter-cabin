@@ -8475,9 +8475,9 @@ const SONG_VOTE_OPTS = [
   { key: 'daydream', label: 'Daydream', color: '#f4b8ff', clip: './assets/song_vote/daydream.mp3' },
   { key: 'kingdom', label: 'Kingdom Come', color: '#d4a8ff', clip: './assets/song_vote/kingdom.mp3' },
   { key: 'midsummer', label: 'MidsummerNight', color: '#9ff0d3', clip: './assets/song_vote/midsummer.mp3' },
-  { key: 'ii', label: 'i&i', color: '#8ee6ff', clip: './assets/song_vote/ii.mp3' },
+  { key: 'after_dream', label: 'After the dream', color: '#8ee6ff', clip: './assets/song_vote/after_dream.mp3' },
   { key: 'omnibus', label: 'Omnibus', color: '#ffd36e', clip: './assets/song_vote/omnibus.mp3' },
-  { key: 'shine', label: 'Shine', color: '#ff9fd0', clip: './assets/song_vote/shine.mp3?v=2' },
+  { key: 'shine', label: 'SHINE', color: '#ff9fd0', clip: './assets/song_vote/shine.mp3?v=2' },
   { key: 'star', label: '별자리', color: '#9ec2ff', clip: './assets/song_vote/star.mp3' },
   { key: 'imperfect', label: 'Imperfect', color: '#b7f5a3', clip: './assets/song_vote/imperfect.mp3' },
   { key: 'other', label: '기타 (주관식)', color: '#d8d4c8', clip: '' },
@@ -13640,7 +13640,7 @@ function refreshParty() {
     if (bday) toast('🎂 12/21 생일 파티 모드' + (IS_ADMIN && BDAY.preview && !BDAY.on ? ' (미리보기)' : '') + ' — 보랏빛 하늘·폭설·케이크·고깔모자 ON', 3000);
   }
   const nightAnon = isNightAnonTime();
-  const anonNow = !!(bday || nightAnon);
+  const anonNow = !!(!bday && nightAnon);
   if (anonNow !== anonLocked) {
     applyAnon(anonNow);
     syncPartyLooks();
