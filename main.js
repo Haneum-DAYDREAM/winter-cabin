@@ -10610,11 +10610,11 @@ function updateCamera(dt) {
     view.target.lerp(targetPos, 1 - Math.exp(-10 * dt));
   }
 
-  /* 2026-12-14 윤승 님 — "위로 드래그해서 하늘볼때 자동으로 줌인되는거가튼데 / 바닥 비중을 줄이고 하늘이잘보이게"
-     고개를 위로 치켜들 때(view.pitch < -0.04) 카메라가 땅속으로 파고들어 바닥에 막히면서 줌인되는 현상을 막기 위해,
-     카메라 위치용 피치는 -0.04에서 유지해 거리를 그대로 두고 시선 목표(skyLift)만 하늘 위로 시원하게 올린다. */
-  const camPitch = (!state.inCabin && view.pitch < -0.04) ? -0.04 : view.pitch;
-  const skyLift = (!state.inCabin && view.pitch < -0.04) ? (-view.pitch - 0.04) * view.dist * 1.35 : 0;
+  /* 2026-12-14 윤승 님 — "아직도 줌인쥼아웃이 자동으로되는거같애ㅠ"
+     위로 드래그해 하늘을 볼 때 카메라 위치(camPitch) 자체가 땅 근처까지 내려가면 바닥/트리와 가까워지며 줌인처럼 보인다.
+     camPitch는 0.14 아래로 내리지 않아 카메라 위치·거리를 완전히 고정하고, 시선 목표(skyLift)만 위로 틸트해 순수하게 고개만 들게 한다. */
+  const camPitch = (!state.inCabin && view.pitch < 0.14) ? 0.14 : view.pitch;
+  const skyLift = (!state.inCabin && view.pitch < 0.14) ? (0.14 - view.pitch) * view.dist * 1.15 : 0;
   const cp = Math.cos(camPitch);
   const desired = new THREE.Vector3(
     view.target.x + Math.sin(view.yaw) * cp * view.dist,
@@ -10651,8 +10651,8 @@ function updateCamera(dt) {
 }
 
 function snapCamera() {
-  const camPitch = (!state.inCabin && view.pitch < -0.04) ? -0.04 : view.pitch;
-  const skyLift = (!state.inCabin && view.pitch < -0.04) ? (-view.pitch - 0.04) * view.dist * 1.35 : 0;
+  const camPitch = (!state.inCabin && view.pitch < 0.14) ? 0.14 : view.pitch;
+  const skyLift = (!state.inCabin && view.pitch < 0.14) ? (0.14 - view.pitch) * view.dist * 1.15 : 0;
   const cp = Math.cos(camPitch);
   camera.position.set(
     view.target.x + Math.sin(view.yaw) * cp * view.dist,
