@@ -1126,8 +1126,8 @@ body.is-admin #admin-fab { display:flex; }
   -webkit-tap-highlight-color:transparent; }
 #firework-btn.show { display:block; }
 #firework-btn.used { opacity:.55; border-color:rgba(160,175,205,.55); color:#b9c4da; }
-/* ---------- 🪄 팬콘 응원봉 흔들기 (2026-12-14 윤승 님: 왼쪽 조이스틱 바로 위쪽 배치) ---------- */
-#lightstick-btn { position:fixed; left:16px; bottom:calc(var(--safe-b) + 152px); z-index:96; display:none;
+/* ---------- 🪄 팬콘 응원봉 흔들기 (2026-12-14 윤승 님: 왼쪽 조이스틱 위쪽 여유 있게 배치) ---------- */
+#lightstick-btn { position:fixed; left:16px; bottom:calc(var(--safe-b) + 178px); z-index:96; display:none;
   padding:8px 14px 9px 12px; border-radius:999px; border:1.5px solid rgba(230,214,255,.9);
   background:linear-gradient(135deg, rgba(58,36,86,.95), rgba(96,52,110,.95)); color:#f3ecff;
   font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.5);
@@ -1538,7 +1538,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261214pm59" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
+<script type="module" src="./main.js?v=20261214pm60" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
 <script>
 (function(){
   var lastEnd = 0;
