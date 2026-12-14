@@ -924,8 +924,11 @@ canvas.addEventListener('pointermove', (e) => {
     const dy = e.clientY - dragLast.y;
     dragLast = { x: e.clientX, y: e.clientY };
     if (state.intro) return;
+    /* 2026-12-14 윤승 님 — "위로 시점올렸을때 바딕 비중을 줄이고 하늘이잘보이게"
+       위로 올려다보는 pitch 하한을 -0.38에서 -0.72(-41도)까지 넓혀 하늘이 화면 대부분을 채우게 하고,
+       위에서 아래로 내려다보는 pitch 상한도 1.25까지 시원하게 허용한다. */
     view.yaw -= dx * 0.0062;
-    view.pitch = clamp(view.pitch + dy * 0.0042, -0.38, 1.2);
+    view.pitch = clamp(view.pitch + dy * 0.0042, -0.72, 1.25);
     dragMoved += Math.abs(dx) + Math.abs(dy);
     if (dragMoved > 8) manualCamT = 1.4;
   } else if (pointers.size === 2 && pinchStart > 0 && !stickBlocksPinch()) {
@@ -12355,20 +12358,23 @@ function launchFireworks(cx, cz, seed, mine, yaw0) {
   const baseY = groundHeight(cx, cz);
   FW.playing = true;
   FW.t = 0;
-  /* 부른 사람이 바라보는 앞쪽 밤하늘 높이(22~34m)에서 크게 터져 한눈에 들어오게 한다 */
+  /* 부른 사람이 바라보는 앞쪽 밤하늘 높이에서 크게 터져 한눈에 들어오게 한다.
+     2026-12-14 윤승 님 — "폭죽이 안보이는데"
+     폭죽 터지는 거리를 24m 앞 대신 12~18m 앞, 고도 14~20m(트리 상단 부근)로 시야 한가운데에 오게 하여
+     살짝만 올려다보아도 폭죽 다섯 발의 로켓 궤적과 거대한 불꽃 폭발이 화면 가득 터지게 한다. */
   const vy = (yaw0 != null ? yaw0 : view.yaw);
-  const baseAng = Math.atan2(-Math.cos(vy), -Math.sin(vy));
-  const distBase = 24;
-  const skyBase = baseY + 22;
+  const baseAng = Math.atan2(-Math.sin(vy), -Math.cos(vy)); // 카메라가 바라보는 전방
+  const distBase = 14.5;
+  const skyBase = baseY + 14.5;
   for (let i = 0; i < 5; i++) {
-    const a = baseAng + (i - 2) * 0.24 + (R() - 0.5) * 0.14;
-    const d = distBase + (R() - 0.3) * 10;
-    const tx = cx + Math.cos(a) * d;
-    const tz = cz + Math.sin(a) * d;
-    const ty = skyBase + R() * 10;
+    const a = baseAng + (i - 2) * 0.22 + (R() - 0.5) * 0.12;
+    const d = distBase + (R() - 0.3) * 6;
+    const tx = cx + Math.sin(a) * d;
+    const tz = cz + Math.cos(a) * d;
+    const ty = skyBase + R() * 6.5;
     const color = FW_PALETTE[Math.floor(R() * FW_PALETTE.length)];
-    const startAt = i * 0.38;
-    const riseDur = 0.48;
+    const startAt = i * 0.32;
+    const riseDur = 0.42;
     FW.rockets.push({
       startAt,
       dur: riseDur,
