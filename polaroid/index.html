@@ -333,8 +333,11 @@
       <label class="drop" for="file-input">
         <input id="file-input" type="file" accept="image/*,video/mp4,video/quicktime,video/webm" multiple />
         <div class="drop-title">📸 이 폴더에 사진 · 동영상 추가하기</div>
-        <div class="drop-sub">사진(JPG·PNG) 또는 짧은 동영상(MP4·MOV)을 골라 주세요 (최대 10개)</div>
+        <div class="drop-sub">사진(JPG·PNG) 또는 50MB 이하 동영상(MP4·MOV) · 최대 10개</div>
       </label>
+
+      <label for="video-link-input">🔗 50MB 이상 동영상 링크 (선택 · 구글 드라이브·유튜브·X)</label>
+      <input id="video-link-input" type="text" maxlength="500" placeholder="https://drive.google.com/... (사진/파일 첨부 없이 링크만 올려도 돼요!)" />
 
       <div class="previews" id="previews"></div>
       <button class="btn" id="upload-btn" type="button" disabled>사진 업로드하기</button>
@@ -825,8 +828,23 @@
       };
 
       const fileInput = document.getElementById('file-input');
+      const videoLinkInput = document.getElementById('video-link-input');
       const previews = document.getElementById('previews');
       const uploadBtn = document.getElementById('upload-btn');
+
+      function updateUploadBtnState() {
+        const hasLink = !!(videoLinkInput && escUrl(videoLinkInput.value.trim()));
+        const cnt = selected.length + (hasLink ? 1 : 0);
+        uploadBtn.disabled = cnt === 0;
+        if (cnt === 0) uploadBtn.textContent = '업로드하기';
+        else if (selected.length && hasLink) uploadBtn.textContent = `파일 ${selected.length}개 + 영상 링크 올리기`;
+        else if (hasLink) uploadBtn.textContent = '🔗 동영상 링크 올리기';
+        else uploadBtn.textContent = `이 폴더에 ${selected.length}개 업로드하기`;
+      }
+
+      if (videoLinkInput) {
+        videoLinkInput.oninput = updateUploadBtnState;
+      }
 
       function renderPreviews() {
         previews.innerHTML = '';
@@ -845,8 +863,7 @@
           };
           previews.appendChild(div);
         });
-        uploadBtn.disabled = selected.length === 0;
-        uploadBtn.textContent = selected.length ? `이 폴더에 ${selected.length}개 업로드하기` : '업로드하기';
+        updateUploadBtnState();
       }
 
       fileInput.onchange = (e) => {
@@ -857,7 +874,14 @@
       };
 
       uploadBtn.onclick = async () => {
-        if (!activeFolder || !selected.length) return;
+        const rawLink = videoLinkInput ? videoLinkInput.value.trim() : '';
+        const linkUrl = rawLink ? escUrl(rawLink) : '';
+        if (rawLink && !linkUrl) {
+          folderStatus.className = 'status err';
+          folderStatus.textContent = '올바른 https:// 링크 주소를 입력해 주세요.';
+          return;
+        }
+        if (!activeFolder || (!selected.length && !linkUrl)) return;
         uploadBtn.disabled = true;
         folderStatus.className = 'status';
         const fProgWrap = document.getElementById('folder-prog-wrap');
@@ -903,8 +927,26 @@
             });
             done++;
           }
+          if (linkUrl) {
+            folderStatus.textContent = '동영상 링크 저장 중...';
+            await sbFetch('winter_snow_creations', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+              body: JSON.stringify({
+                id: makeId('vl'),
+                kind: 'polaroid_upload',
+                x: 0, z: 0, rot: 0,
+                nickname: activeFolder.name,
+                scarf: 1,
+                species: packPhoto('', cap, true, 'link', linkUrl),
+                owner_id: activeFolder.pwHash,
+              }),
+            });
+            done++;
+          }
           selected.forEach((it) => URL.revokeObjectURL(it.url));
           selected = [];
+          if (videoLinkInput) videoLinkInput.value = '';
           renderPreviews();
           document.getElementById('cap').value = '';
           folderStatus.className = 'status ok';
@@ -913,9 +955,9 @@
         } catch (e) {
           folderStatus.className = 'status err';
           folderStatus.textContent = e && e.message === 'FILE_TOO_LARGE'
-            ? '동영상은 50MB 이하만 직접 올릴 수 있어요! (큰 파일은 생일 에딧 탭에 링크로 올려 주세요 🙏)'
+            ? '동영상은 50MB 이하만 직접 올릴 수 있어요! 위 링크 칸에 구글 드라이브·유튜브 링크로 올려 주세요 🙏'
             : '업로드 중 오류가 났어요. 다시 시도해 주세요.';
-          uploadBtn.disabled = false;
+          updateUploadBtnState();
         } finally {
           if (fProgWrap) setTimeout(() => { fProgWrap.style.display = 'none'; }, 1200);
         }
@@ -938,8 +980,8 @@
           const vidBadge = ph.isVideo ? `<span style="position:absolute;top:6px;left:6px;background:rgba(0,0,0,.7);color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;">🎥 동영상</span>` : '';
           card.innerHTML = `
             <div style="position:relative;">
-              <img src="${ph.img}" alt="my upload" />
-              ${vidBadge}
+              ${ph.img ? `<img src="${ph.img}" alt="my upload" />` : `<div style="height:105px;background:#1b2a22;color:#fff;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;gap:4px;"><span>🔗 동영상 링크</span><a href="${esc(ph.videoUrl || '#')}" target="_blank" rel="noopener noreferrer" style="color:#a7f3d0;font-size:11px;font-weight:700;">▶ 링크 열기</a></div>`}
+              ${ph.img ? vidBadge : ''}
             </div>
             <input class="photo-cap" type="text" maxlength="80" value="${esc(ph.cap)}" placeholder="메모 입력" />
             <div class="photo-actions">
@@ -952,7 +994,7 @@
             await sbFetch(`winter_snow_creations?id=eq.${r.id}&owner_id=eq.${activeFolder.pwHash}`, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-              body: JSON.stringify({ species: packPhoto(ph.img, capInput.value.trim(), ph.isVideo, ph.fileName) }),
+              body: JSON.stringify({ species: packPhoto(ph.img, capInput.value.trim(), ph.isVideo, ph.fileName, ph.videoUrl) }),
             });
             folderStatus.className = 'status ok';
             folderStatus.textContent = '메모를 수정했어요!';
