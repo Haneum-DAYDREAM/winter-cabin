@@ -1386,7 +1386,7 @@ export function animateDeer(deer, dt, t, opts) {
   }
 
   if (deer.eatMarsh) {
-    if (eating > 0) {
+    if (eating > 0 && eatKind !== 'popcorn') {
       const k = eating > 1 ? 1 : eating;
       if (!deer._eatFrom) {
         deer.root.updateMatrixWorld(true);

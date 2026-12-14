@@ -10610,10 +10610,15 @@ function updateCamera(dt) {
     view.target.lerp(targetPos, 1 - Math.exp(-10 * dt));
   }
 
-  const cp = Math.cos(view.pitch);
+  /* 2026-12-14 윤승 님 — "위로 드래그해서 하늘볼때 자동으로 줌인되는거가튼데 / 바닥 비중을 줄이고 하늘이잘보이게"
+     고개를 위로 치켜들 때(view.pitch < -0.04) 카메라가 땅속으로 파고들어 바닥에 막히면서 줌인되는 현상을 막기 위해,
+     카메라 위치용 피치는 -0.04에서 유지해 거리를 그대로 두고 시선 목표(skyLift)만 하늘 위로 시원하게 올린다. */
+  const camPitch = (!state.inCabin && view.pitch < -0.04) ? -0.04 : view.pitch;
+  const skyLift = (!state.inCabin && view.pitch < -0.04) ? (-view.pitch - 0.04) * view.dist * 1.35 : 0;
+  const cp = Math.cos(camPitch);
   const desired = new THREE.Vector3(
     view.target.x + Math.sin(view.yaw) * cp * view.dist,
-    view.target.y + Math.sin(view.pitch) * view.dist,
+    view.target.y + Math.sin(camPitch) * view.dist,
     view.target.z + Math.cos(view.yaw) * cp * view.dist
   );
 
@@ -10631,7 +10636,9 @@ function updateCamera(dt) {
 
   const k = state.started ? 1 - Math.exp(-6.5 * dt) : 1 - Math.exp(-2.4 * dt);
   camera.position.lerp(desired, k);
-  camera.lookAt(view.target);
+  lookTmp.copy(view.target);
+  lookTmp.y += skyLift;
+  camera.lookAt(lookTmp);
 
   // 오너먼트 스포트라이트 — 이번 프레임에만 카메라를 겹쳐 비춘다
   if (focus.w > 0.003) {
@@ -10644,14 +10651,18 @@ function updateCamera(dt) {
 }
 
 function snapCamera() {
-  const cp = Math.cos(view.pitch);
+  const camPitch = (!state.inCabin && view.pitch < -0.04) ? -0.04 : view.pitch;
+  const skyLift = (!state.inCabin && view.pitch < -0.04) ? (-view.pitch - 0.04) * view.dist * 1.35 : 0;
+  const cp = Math.cos(camPitch);
   camera.position.set(
     view.target.x + Math.sin(view.yaw) * cp * view.dist,
-    view.target.y + Math.sin(view.pitch) * view.dist,
+    view.target.y + Math.sin(camPitch) * view.dist,
     view.target.z + Math.cos(view.yaw) * cp * view.dist
   );
   clampCameraOffVoteBoard(camera.position, 1);
-  camera.lookAt(view.target);
+  lookTmp.copy(view.target);
+  lookTmp.y += skyLift;
+  camera.lookAt(lookTmp);
 }
 
 /* ------------------------------------------------------------------ 리사이즈 */
@@ -11717,12 +11728,12 @@ function popcornNibble() {
   if (!POP.applied) return;
   POP.nibbleT = POP_NIBBLE_DUR;
   broadcast('popcorn', { nibble: 1 });
-  spawnPopKernels(deer, 3);
+  spawnPopKernels(deer, 6);
 }
 
 /* 🍿 팝콘 알갱이가 컵에서 입으로 톡 — 컵 위치에서 입 앞까지 포물선으로 날아가 사라짐.
-   로컬·다른 밤비 화면 모두 같은 방식(작은 노란구슬 2~3개)으로 보여 준다. */
-const popFlyGeo = new THREE.SphereGeometry(0.038, 8, 6);
+   로컬·다른 밤비 화면 모두 같은 방식(버터색 노란·크림 알갱이 6개 통통!)으로 보여 준다. */
+const popFlyGeo = new THREE.SphereGeometry(0.052, 8, 6);
 const popFlyMatA = new THREE.MeshStandardMaterial({ color: 0xfff1c8, roughness: 0.5, emissive: 0x6a5218, emissiveIntensity: 0.3 });
 const popFlyMatB = new THREE.MeshStandardMaterial({ color: 0xffd75e, roughness: 0.45, emissive: 0x7a5a10, emissiveIntensity: 0.34 });
 function spawnPopKernels(pet, n = 3) {
