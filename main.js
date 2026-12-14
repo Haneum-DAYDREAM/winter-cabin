@@ -16848,9 +16848,15 @@ function closeGiftNotice() {
   el.setAttribute('aria-hidden', 'true');
   markGiftNoticeDismissed();     // 한 번 닫은 공지는 다시 띄우지 않는다
 }
+const UPDATE_NOTICE_KEY = 'wc_update_notice_cnt_20261214';
 function showUpdateNotice() {
   const el = document.getElementById('update-notice-modal');
   if (!el) return;
+  try {
+    const cnt = parseInt(localStorage.getItem(UPDATE_NOTICE_KEY) || '0', 10) || 0;
+    if (cnt >= 3) return;
+    localStorage.setItem(UPDATE_NOTICE_KEY, String(cnt + 1));
+  } catch (e) {}
   el.classList.add('open');
   const close = () => {
     el.classList.remove('open');
