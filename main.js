@@ -8338,7 +8338,7 @@ const SONG_VOTE_OPTS = [
   { key: 'ii', label: 'i&i', color: '#8ee6ff', clip: './assets/song_vote/ii.mp3' },
   { key: 'omnibus', label: 'Omnibus', color: '#ffd36e', clip: './assets/song_vote/omnibus.mp3' },
   { key: 'shine', label: 'Shine', color: '#ff9fd0', clip: './assets/song_vote/shine.mp3?v=2' },
-  { key: 'lucky', label: 'Lucky Boy', color: '#ffb07a', clip: './assets/song_vote/lucky.mp3?v=2' },
+  { key: 'lucky', label: 'Lucky Boy', color: '#ffb07a', clip: './assets/song_vote/lucky.mp3?v=3' },
   { key: 'star', label: '별자리', color: '#9ec2ff', clip: './assets/song_vote/star.mp3' },
   { key: 'other', label: '기타 (주관식)', color: '#d8d4c8', clip: '' },
 ];
