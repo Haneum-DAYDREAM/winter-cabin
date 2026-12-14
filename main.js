@@ -12666,12 +12666,20 @@ function paintConcertTvUI() {
   const tvBtn = $('concert-tv-btn');
   if (tvBtn) tvBtn.textContent = `📺 ${chNum} · 전광판 채널`;
   const nowEl = $('ctv-now');
-  if (nowEl) nowEl.innerHTML = `${muted ? '🔇 무음' : '🔊 소리 켜짐'} · <b>${chNum} ${escapeHtml(title)}</b>`;
+  if (nowEl) nowEl.textContent = `${chNum} · ${title}`;
   const soundBtn = $('ctv-sound');
-  if (soundBtn) soundBtn.textContent = muted ? '🔊 소리 켜기' : '🔇 소리 끄기';
+  if (soundBtn) {
+    soundBtn.textContent = muted ? '🔊 소리 켜기' : '🔇 소리 끄기';
+    soundBtn.classList.toggle('on', !muted);
+  }
   const list = $('ctv-list');
   if (list) {
-    Array.from(list.children).forEach((el, i) => el.classList.toggle('playing', i === idx));
+    Array.from(list.children).forEach((el, i) => {
+      const on = i === idx;
+      el.classList.toggle('on', on);
+      const pl = el.querySelector('.tk-play');
+      if (pl) pl.textContent = on ? '▶' : '';
+    });
   }
 }
 
@@ -12680,10 +12688,14 @@ function buildConcertTvList() {
   if (!list || list.childElementCount) return;
   CONCERT_SCREEN_PLAYLIST.forEach((item, i) => {
     const title = typeof item === 'string' ? item : item.title;
+    const chNum = 'CH ' + String(i + 1).padStart(2, '0');
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'cs-item';
-    b.innerHTML = `<i>CH ${String(i + 1).padStart(2, '0')}</i> ${escapeHtml(title)}`;
+    b.className = 'tk-row';
+    b.innerHTML = `<span class="tk-num">${chNum}</span>`
+      + `<span class="tk-info"><span class="tk-name">${escapeHtml(title)}</span>`
+      + `<span class="tk-sub2">무대 뒤 LED 전광판</span></span>`
+      + `<span class="tk-play"></span>`;
     b.addEventListener('click', () => {
       if (world.concertScreen) {
         world.concertScreen.setIndex(i);

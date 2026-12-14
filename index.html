@@ -1121,9 +1121,21 @@ body.is-admin #admin-fab { display:flex; }
 #concert-sheet.open, #concert-tv-sheet.open { display:flex; }
 #concert-tv-sheet { position:fixed; inset:0; z-index:130; display:none; align-items:center; justify-content:center; padding:calc(var(--safe-t) + 10px) 12px calc(var(--safe-b) + 10px);
   background:rgba(4,8,18,.84); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
-#concert-tv-sheet .cs-card { width:min(520px,96vw); max-height:min(80svh,560px); padding:14px 16px 16px;
-  border-radius:20px; background:linear-gradient(180deg,#0b1730,#08101f); border:2px solid rgba(102,224,255,.5);
-  box-shadow:0 24px 60px rgba(0,0,0,.66), 0 0 28px rgba(62,180,255,.22); color:#dff1ff; display:flex; flex-direction:column; }
+#concert-tv-sheet .ctv-panel { width:min(520px,96vw); max-height:min(82svh,560px); display:flex; flex-direction:column;
+  background:linear-gradient(180deg,#0b1730,#08101f); border:2px solid rgba(102,224,255,.5); border-radius:20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.66), 0 0 28px rgba(62,180,255,.22); overflow:hidden; font-family:'Jua','Gaegu','Apple SD Gothic Neo','Malgun Gothic',sans-serif; color:#dff1ff; }
+#ctv-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 14px; border-bottom:1px solid rgba(120,190,255,.22); background:linear-gradient(90deg,rgba(15,32,64,.96),rgba(10,18,36,.96)); }
+#ctv-title { font-size:15px; color:#9fe6ff; font-weight:700; letter-spacing:.4px; }
+#ctv-sub { font-size:11px; color:#8fb4d8; margin-top:3px; }
+#ctv-head-btns { display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+#ctv-sound { height:30px; padding:0 10px; border-radius:999px; border:1px solid rgba(160,210,255,.35); background:rgba(255,255,255,.07); color:#dff1ff; font-size:12px; cursor:pointer; white-space:nowrap; font-family:inherit; }
+#ctv-sound.on { border-color:rgba(255,224,102,.7); background:rgba(255,224,102,.16); color:#ffe066; }
+#ctv-close { width:30px; height:30px; border-radius:50%; border:1px solid rgba(160,210,255,.35); background:rgba(255,255,255,.07); color:#dff1ff; font-size:14px; cursor:pointer; flex:0 0 auto; }
+#ctv-now-wrap { padding:9px 14px; border-bottom:1px solid rgba(120,190,255,.16); font-size:12px; color:#d9ecff; }
+#ctv-now { color:#ffe066; }
+#ctv-list { flex:1; min-height:0; overflow-y:auto; padding:10px 12px; -webkit-overflow-scrolling:touch; touch-action:pan-y !important; }
+#ctv-ctrl { display:flex; gap:8px; padding:10px 12px 12px; border-top:1px solid rgba(120,190,255,.16); background:rgba(8,20,40,.4); }
+#ctv-ctrl button { flex:1; height:36px; border-radius:999px; border:1px solid rgba(120,190,255,.3); background:rgba(255,255,255,.06); color:#dff1ff; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; }
 /* ---------- ✌️ 장한음 3판 가위바위보 포토카드 게임 ---------- */
 #rps-modal { position:fixed; inset:0; z-index:140; display:none; align-items:center; justify-content:center; padding:16px;
   background:rgba(6,10,24,.68); backdrop-filter:blur(5px); }
@@ -1499,7 +1511,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261214pm23" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261214pm24" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1667,14 +1679,22 @@ body.is-admin #admin-fab { display:flex; }
 </div>
 
 <div id="concert-tv-sheet" role="dialog" aria-label="무대 전광판 채널 고르기">
-  <div class="cs-card">
-    <div class="cs-head"><span>📺 무대 전광판 채널</span><button type="button" id="ctv-close" aria-label="닫기">✕</button></div>
-    <div class="cs-now" id="ctv-now">재생 중인 영상이 없어요</div>
-    <div class="cs-list" id="ctv-list"></div>
-    <div class="cs-ctrl">
-      <button type="button" id="ctv-prev">◀ 이전</button>
-      <button type="button" id="ctv-sound">🔊 소리 켜기</button>
-      <button type="button" id="ctv-next">다음 ▶</button>
+  <div class="ctv-panel">
+    <div id="ctv-head">
+      <div style="min-width:0;">
+        <div id="ctv-title">📺 무대 전광판 채널</div>
+        <div id="ctv-sub">고르면 무대 뒤 전광판에서 바로 재생돼요</div>
+      </div>
+      <div id="ctv-head-btns">
+        <button type="button" id="ctv-sound" aria-label="전광판 소리 켜기">🔊 소리 켜기</button>
+        <button type="button" id="ctv-close" aria-label="닫기">✕</button>
+      </div>
+    </div>
+    <div id="ctv-now-wrap">지금 전광판 <b id="ctv-now">재생 중인 영상이 없어요</b></div>
+    <div id="ctv-list"></div>
+    <div id="ctv-ctrl">
+      <button type="button" id="ctv-prev">◀ 이전 채널</button>
+      <button type="button" id="ctv-next">다음 채널 ▶</button>
     </div>
   </div>
 </div>
