@@ -329,9 +329,9 @@
       <input id="cap" type="text" maxlength="80" placeholder="예: 한음시 별똥별 구경하던 날!" />
 
       <label class="drop" for="file-input">
-        <input id="file-input" type="file" accept="image/*" multiple />
-        <div class="drop-title">📸 이 폴더에 폴라로이드 사진 추가하기</div>
-        <div class="drop-sub">한 번에 최대 10장까지 고를 수 있어요 (JPG · PNG)</div>
+        <input id="file-input" type="file" accept="image/*,video/mp4,video/quicktime,video/webm" multiple />
+        <div class="drop-title">📸 이 폴더에 사진 · 동영상 추가하기</div>
+        <div class="drop-sub">사진(JPG·PNG) 또는 짧은 동영상(MP4·MOV)을 골라 주세요 (최대 10개)</div>
       </label>
 
       <div class="previews" id="previews"></div>
@@ -393,12 +393,51 @@
     }
     function parsePhoto(s) {
       if (s && s.startsWith('{')) {
-        try { const o = JSON.parse(s); return { img: o.img || '', cap: o.cap || '' }; } catch {}
+        try {
+          const o = JSON.parse(s);
+          return {
+            img: o.img || '',
+            cap: o.cap || '',
+            isVideo: !!o.isVideo,
+            fileName: o.fileName || '',
+          };
+        } catch {}
       }
-      return { img: s || '', cap: '' };
+      return { img: s || '', cap: '', isVideo: false };
     }
-    function packPhoto(img, cap) {
-      return cap ? JSON.stringify({ img, cap }) : img;
+    function packPhoto(img, cap, isVideo = false, fileName = '') {
+      return JSON.stringify({ img, cap, isVideo, fileName });
+    }
+
+    function extractVideoThumbnail(file) {
+      return new Promise((resolve) => {
+        const v = document.createElement('video');
+        v.preload = 'metadata';
+        v.muted = true;
+        v.playsInline = true;
+        const url = URL.createObjectURL(file);
+        v.src = url;
+        v.onloadeddata = () => {
+          v.currentTime = Math.min(1.0, (v.duration || 2) / 2);
+        };
+        v.onseeked = () => {
+          let w = v.videoWidth || 640, h = v.videoHeight || 360;
+          const maxSide = 1200;
+          if (Math.max(w, h) > maxSide) {
+            const s = maxSide / Math.max(w, h);
+            w = Math.round(w * s); h = Math.round(h * s);
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(v, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve({ dataUrl: c.toDataURL('image/jpeg', 0.85), w, h });
+        };
+        v.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve({ dataUrl: '', w: 640, h: 360 });
+        };
+      });
     }
 
     function compressImage(file, maxSide = 1400, quality = 0.88) {
@@ -723,7 +762,11 @@
         selected.forEach((item, idx) => {
           const div = document.createElement('div');
           div.className = 'prev-item';
-          div.innerHTML = `<img src="${item.url}" /><button class="prev-del" type="button">✕</button>`;
+          const isVid = item.file.type.startsWith('video/');
+          div.innerHTML = (isVid
+            ? `<div style="width:100%;height:100%;background:#1b2a22;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:10px;text-align:center;padding:4px;"><span style="font-size:16px;">🎥</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:56px;">${esc(item.file.name)}</span></div>`
+            : `<img src="${item.url}" />`)
+            + `<button class="prev-del" type="button">✕</button>`;
           div.querySelector('.prev-del').onclick = () => {
             URL.revokeObjectURL(item.url);
             selected.splice(idx, 1);
@@ -732,7 +775,7 @@
           previews.appendChild(div);
         });
         uploadBtn.disabled = selected.length === 0;
-        uploadBtn.textContent = selected.length ? `이 폴더에 ${selected.length}장 업로드하기` : '사진 업로드하기';
+        uploadBtn.textContent = selected.length ? `이 폴더에 ${selected.length}개 업로드하기` : '업로드하기';
       }
 
       fileInput.onchange = (e) => {
@@ -751,18 +794,28 @@
         try {
           for (const item of selected) {
             folderStatus.textContent = `업로드 중... (${done + 1}/${selected.length})`;
-            const { dataUrl, w, h } = await compressImage(item.file);
+            const isVid = item.file.type.startsWith('video/');
+            let dataUrl = '', w = 640, h = 360;
+            if (isVid) {
+              const thumb = await extractVideoThumbnail(item.file);
+              dataUrl = thumb.dataUrl;
+              w = thumb.w; h = thumb.h;
+            } else {
+              const imgRes = await compressImage(item.file);
+              dataUrl = imgRes.dataUrl;
+              w = imgRes.w; h = imgRes.h;
+            }
             await sbFetch('winter_snow_creations', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
               body: JSON.stringify({
-                id: makeId('pu'),
+                id: makeId(isVid ? 'vu' : 'pu'),
                 kind: 'polaroid_upload',
                 x: w, z: h,
                 rot: Math.round(dataUrl.length / 1024),
                 nickname: activeFolder.name,
-                scarf: 0,
-                species: packPhoto(dataUrl, cap),
+                scarf: isVid ? 1 : 0,
+                species: packPhoto(dataUrl, cap, isVid, item.file.name),
                 owner_id: activeFolder.pwHash,
               }),
             });
@@ -773,7 +826,7 @@
           renderPreviews();
           document.getElementById('cap').value = '';
           folderStatus.className = 'status ok';
-          folderStatus.textContent = `✅ ${done}장을 폴더에 저장했어요!`;
+          folderStatus.textContent = `✅ ${done}개 자료를 폴더에 저장했어요!`;
           loadMyPhotos();
         } catch {
           folderStatus.className = 'status err';
@@ -796,8 +849,12 @@
           const card = document.createElement('div');
           card.className = 'photo-card';
           const ph = parsePhoto(r.species);
+          const vidBadge = ph.isVideo ? `<span style="position:absolute;top:6px;left:6px;background:rgba(0,0,0,.7);color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;">🎥 동영상</span>` : '';
           card.innerHTML = `
-            <img src="${ph.img}" alt="my polaroid" />
+            <div style="position:relative;">
+              <img src="${ph.img}" alt="my upload" />
+              ${vidBadge}
+            </div>
             <input class="photo-cap" type="text" maxlength="80" value="${esc(ph.cap)}" placeholder="메모 입력" />
             <div class="photo-actions">
               <button class="mini-btn mini-save" type="button">메모 저장</button>
@@ -809,7 +866,7 @@
             await sbFetch(`winter_snow_creations?id=eq.${r.id}&owner_id=eq.${activeFolder.pwHash}`, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-              body: JSON.stringify({ species: packPhoto(ph.img, capInput.value.trim()) }),
+              body: JSON.stringify({ species: packPhoto(ph.img, capInput.value.trim(), ph.isVideo, ph.fileName) }),
             });
             folderStatus.className = 'status ok';
             folderStatus.textContent = '메모를 수정했어요!';
