@@ -5927,7 +5927,7 @@ function createSticker(data) {
 
     /* 2026-12-15 윤승 님 — 콘서트장 자리 4배 거대 케이크용 넓은 크림·골드 계단 (폭 5.4m, 24단)
        광장 중심(0,0)을 향해 뻗어 있어 누구나 걸어서 3단 꼭대기까지 편안하게 올라갈 수 있다 */
-    const STAIR_ANG = Math.atan2(-CAKE.x, -CAKE.z);
+    const STAIR_ANG = Math.atan2(-CAKE.x, -CAKE.z) + 0.51;
     const STAIR_UX = Math.sin(STAIR_ANG);
     const STAIR_UZ = Math.cos(STAIR_ANG);
     const STAIR_R_OUT = 18.6;
