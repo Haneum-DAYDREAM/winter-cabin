@@ -54,7 +54,7 @@ import {
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite,
-} from './characters.js?v=20261214pm16';
+} from './characters.js?v=20261214pm81';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -12483,7 +12483,7 @@ const LS_COLORS = [
   { hex: 0xffd36e, name: '골드' },
 ];
 const LIGHT = { on: false, idx: 0, shakeT: 0 };
-const LIGHT_SHAKE_DUR = 1.7;          // 한 번 흔드는 길이(초)
+const LIGHT_SHAKE_DUR = 4.5;          // 한 번 흔드는 길이(초 — 약 3회 길게)
 const LIGHT_HOLD = {                  // 손아귀 기준 위치·기울기 (손에 들고 바깥으로 살짝 기울게)
   R: { pos: [0.10, -0.02, 0.13], rot: [-0.10, 0, -0.66] },
   L: { pos: [-0.10, -0.02, 0.13], rot: [-0.10, 0, 0.66] },

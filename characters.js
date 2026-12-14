@@ -1674,7 +1674,7 @@ export function animateDeer(deer, dt, t, opts) {
      팔은 어깨 높이까지만 들어 올려(머리보다 크게 올리면 응원봉이 얼굴에 가린다) 빠르게 흔든다. */
   if (stickShake > 0.001) {
     const k = stickShake > 1 ? 1 : stickShake;
-    const up = Math.min(1, k / 0.16, (1 - k) / 0.20);
+    const up = Math.min(1, k / 0.07, (1 - k) / 0.09);
     const dir = stickSide === 'L' ? -1 : 1;
     const arm = stickSide === 'L' ? deer.arms.L : deer.arms.R;
     const other = stickSide === 'L' ? deer.arms.R : deer.arms.L;
