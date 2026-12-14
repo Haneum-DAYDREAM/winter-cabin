@@ -8246,14 +8246,14 @@ function closeVoteSheet() {
 /* ---------------------------------------------- 한음이 최애곡 투표판 (관리자 전용, 1인당 1회) */
 const SONG_VOTE_LS = 'haneum_song_vote_v1';
 const SONG_VOTE_OPTS = [
-  { key: 'shine', label: 'Shine', color: '#ff9fd0', clip: './assets/song_vote/shine.mp3' },
-  { key: 'kingdom', label: 'Kingdom Come', color: '#d4a8ff', clip: './assets/song_vote/kingdom.mp3' },
+  { key: 'daydream', label: 'Daydream', color: '#f4b8ff', clip: './assets/song_vote/daydream.mp3' },
   { key: 'ii', label: 'i&i', color: '#8ee6ff', clip: './assets/song_vote/ii.mp3' },
   { key: 'omnibus', label: 'Omnibus', color: '#ffd36e', clip: './assets/song_vote/omnibus.mp3' },
   { key: 'midsummer', label: 'Midsummer Night', color: '#9ff0d3', clip: './assets/song_vote/midsummer.mp3' },
   { key: 'lucky', label: 'Lucky Boy', color: '#ffb07a', clip: './assets/song_vote/lucky.mp3' },
   { key: 'star', label: '별자리', color: '#9ec2ff', clip: './assets/song_vote/star.mp3' },
-  { key: 'daydream', label: 'Daydream', color: '#f4b8ff', clip: './assets/song_vote/daydream.mp3' },
+  { key: 'kingdom', label: 'Kingdom Come', color: '#d4a8ff', clip: './assets/song_vote/kingdom.mp3' },
+  { key: 'shine', label: 'Shine', color: '#ff9fd0', clip: './assets/song_vote/shine.mp3' },
   { key: 'other', label: '기타 (주관식)', color: '#d8d4c8', clip: '' },
 ];
 const SONG_VOTE_KEYS = SONG_VOTE_OPTS.map((o) => o.key);
@@ -8430,11 +8430,8 @@ async function loadSongVotesRemote() {
 }
 async function castSongVote(key, customText = '') {
   if (!IS_ADMIN || !SONG_VOTE_KEYS.includes(key)) return;
+  const hadVote = !!songVoteMine;
   const isEditOther = !!(songVoteMine && songVoteMine.key === 'other' && key === 'other');
-  if (songVoteMine && !isEditOther) {
-    toast('최애곡 투표는 1인당 1회만 가능해요! 🎵', 2200);
-    return;
-  }
   const cleanText = key === 'other' ? String(customText || '').trim().slice(0, 30) : '';
   if (key === 'other' && !cleanText) {
     toast('기타 곡 제목을 입력해 주세요 ✍️', 2000);
@@ -8449,27 +8446,23 @@ async function castSongVote(key, customText = '') {
   applySongVotes();
   broadcast('song_vote_cast', { ownerId: owner, option: key, text: cleanText });
   playUiClickSfx();
-  toast(isEditOther ? `✍️ 주관식 곡을 '${cleanText}'(으)로 수정했어요!` : `🎵 '${SONG_VOTE_MAP[key].label}'에 소중한 1표를 남겼어요!`, 2400);
+  toast(
+    isEditOther ? `✍️ 주관식 곡을 '${cleanText}'(으)로 수정했어요!`
+      : hadVote ? `🔄 '${SONG_VOTE_MAP[key].label}'(으)로 투표를 변경했어요!`
+      : `🎵 '${SONG_VOTE_MAP[key].label}'에 소중한 1표를 남겼어요!`,
+    2400
+  );
   try {
-    if (isEditOther) {
-      await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(songVoteRowId())}`, {
-        method: 'PATCH',
-        headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
-        body: JSON.stringify({ nickname: cleanText }),
-        keepalive: true,
-      });
-    } else {
-      await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
-        method: 'POST',
-        headers: { ...SB_HEADERS, Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify({
-          id: songVoteRowId(), kind: 'song_vote', x: 0, z: 0, rot: 0, scarf: 0,
-          nickname: key === 'other' ? cleanText : String(myNick || '밤비즈').slice(0, 12),
-          species: key, owner_id: owner, created_at: new Date().toISOString(),
-        }),
-        keepalive: true,
-      });
-    }
+    await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST',
+      headers: { ...SB_HEADERS, Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({
+        id: songVoteRowId(), kind: 'song_vote', x: 0, z: 0, rot: 0, scarf: 0,
+        nickname: key === 'other' ? cleanText : String(myNick || '밤비즈').slice(0, 12),
+        species: key, owner_id: owner, created_at: new Date().toISOString(),
+      }),
+      keepalive: true,
+    });
   } catch (err) {}
   loadSongVotesRemote();
 }
@@ -8503,7 +8496,7 @@ function buildSongVoteSheet() {
   panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'
     + '<b style="font-size:19px;">🎵 한음이 최애곡 투표</b>'
     + '<button id="sv-close" style="background:none;border:none;color:#ffdca8;font-size:20px;cursor:pointer;">✕</button></div>'
-    + '<div style="font-size:12.5px;line-height:1.5;opacity:.88;margin-bottom:12px;">재생바를 누르면 9초 하이라이트가 재생돼요 · <b>1인당 1회 투표 가능</b> (변경 불가)</div>'
+    + '<div style="font-size:12.5px;line-height:1.5;opacity:.88;margin-bottom:12px;">재생바를 누르면 9초 하이라이트가 재생돼요 · <b>1인당 1표</b> (언제든 변경·삭제 가능)</div>'
     + '<div id="sv-opts" style="display:flex;flex-direction:column;gap:8px;"></div>'
     + '<div id="sv-foot" style="margin-top:12px;font-size:12px;opacity:.78;text-align:center;"></div>';
   wrap.appendChild(panel);
@@ -8519,8 +8512,10 @@ function paintSongVoteSheet() {
   const total = SONG_VOTE_KEYS.reduce((a, k) => a + (songVoteCounts[k] || 0), 0);
   const locked = !!songVoteMine;
   box.innerHTML = '';
+  /* 득표수 내림차순(랭킹순) 정렬 — 동점이면 기본 최신곡순 유지 */
+  const sortedOpts = [...SONG_VOTE_OPTS].sort((a, b) => (songVoteCounts[b.key] || 0) - (songVoteCounts[a.key] || 0));
 
-  for (const op of SONG_VOTE_OPTS) {
+  for (const op of sortedOpts) {
     const n = songVoteCounts[op.key] || 0;
     const pct = total ? Math.round((n / total) * 100) : 0;
     const picked = songVoteMine && songVoteMine.key === op.key;
@@ -8539,17 +8534,27 @@ function paintSongVoteSheet() {
     const canEditOther = !!(picked && op.key === 'other');
     const voteBtn = document.createElement('button');
     voteBtn.type = 'button';
-    voteBtn.disabled = locked && !canEditOther;
-    voteBtn.textContent = canEditOther ? '✏️ 수정' : (picked ? '✓ 내 선택' : (locked ? '마감' : '투표'));
-    voteBtn.style.cssText = 'flex:0 0 auto;padding:5px 11px;border-radius:10px;border:none;font-family:inherit;font-size:13px;font-weight:bold;'
-      + (canEditOther ? 'background:#ffd98a;color:#2b1c12;cursor:pointer;'
-        : picked ? 'background:#ffd98a;color:#2b1c12;cursor:default;'
-        : locked ? 'background:rgba(255,255,255,.1);color:rgba(255,233,194,.45);cursor:not-allowed;'
-        : 'background:rgba(255,217,138,.25);color:#ffe9c2;border:1px solid rgba(255,217,138,.55);cursor:pointer;');
+    voteBtn.disabled = false;
+    voteBtn.textContent = canEditOther ? '✏️ 수정' : (picked ? '✓ 내 선택' : (locked ? '변경' : '투표'));
+    voteBtn.style.cssText = 'flex:0 0 auto;padding:5px 11px;border-radius:10px;border:none;font-family:inherit;font-size:13px;font-weight:bold;cursor:pointer;'
+      + (picked ? 'background:#ffd98a;color:#2b1c12;'
+        : 'background:rgba(255,217,138,.25);color:#ffe9c2;border:1px solid rgba(255,217,138,.55);');
 
     if (op.key !== 'other') {
-      voteBtn.addEventListener('click', () => castSongVote(op.key));
+      voteBtn.addEventListener('click', () => {
+        if (picked) { toast('이미 선택한 곡이에요! 다른 곡을 누르면 변경돼요 🎵', 1800); return; }
+        castSongVote(op.key);
+      });
       top.appendChild(voteBtn);
+      if (picked) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '🗑️';
+        delBtn.title = '투표 삭제';
+        delBtn.style.cssText = 'flex:0 0 auto;padding:5px 8px;border-radius:10px;border:1px solid rgba(255,140,140,.55);background:rgba(220,70,70,.24);color:#ffd2d2;font-family:inherit;font-size:12px;cursor:pointer;';
+        delBtn.addEventListener('click', () => deleteSongVote());
+        top.appendChild(delBtn);
+      }
       card.appendChild(top);
 
       // 하이라이트 재생바 (▶ + 진행바 + 0:09)
@@ -8591,8 +8596,8 @@ function paintSongVoteSheet() {
       const inp = document.createElement('input');
       inp.type = 'text';
       inp.maxLength = 30;
-      inp.placeholder = (locked && !canEditOther) ? '이미 투표를 완료했어요' : '직접 곡 제목 입력 (최대 30자)';
-      inp.disabled = locked && !canEditOther;
+      inp.placeholder = '직접 곡 제목 입력 (최대 30자)';
+      inp.disabled = false;
       if (picked && songVoteMine.text) inp.value = songVoteMine.text;
       inp.style.cssText = 'flex:1;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,220,170,.35);background:rgba(0,0,0,.28);color:#fff6e2;font-family:inherit;font-size:13px;';
       voteBtn.addEventListener('click', () => castSongVote('other', inp.value));
