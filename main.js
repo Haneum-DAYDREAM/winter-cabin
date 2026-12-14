@@ -8878,8 +8878,8 @@ function tvMakeVideo(i) {
   el.poster = ch.poster || '';
   tv.part[i] = 0;
   el.src = ch.src;
-  /* 화면에는 안 보이지만 DOM 안에 두어야 iOS 가 재생을 허락한다 */
-  el.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1;';
+  /* iOS 사파리는 opacity:0 또는 z-index:-1 이면 프레임 디코딩을 아예 멈추거나 끊기게 렌더링한다 — 0.001로 둔다 */
+  el.style.cssText = 'position:fixed;left:-9999px;top:0;width:16px;height:9px;opacity:0.001;pointer-events:none;';
   el.addEventListener('playing', () => { tv.ready = true; });
   /* 첫 프레임이 실제로 준비되면 그때 전광판 화면을 영상으로 갈아 끼운다 (검은 화면 방지) */
   el.addEventListener('loadeddata', () => {
@@ -13547,8 +13547,18 @@ function wireAdmin() {
 }
 setInterval(() => { try { refreshParty(); } catch (e) {} }, 15000);
 
-/* 콘서트장 버튼 · 곡 시트 */
+/* 콘서트장 버튼 · 곡 시트 · 응원봉 */
 (function wireConcertUI() {
+  const stickBtn = $('lightstick-btn');
+  if (stickBtn) {
+    stickBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+    stickBtn.addEventListener('click', (e) => { e.stopPropagation(); lightstickShake(); });
+  }
+  const popBtn = $('popcorn-btn');
+  if (popBtn) {
+    popBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+    popBtn.addEventListener('click', (e) => { e.stopPropagation(); popcornNibble(); });
+  }
   const btn = $('concert-btn');
   if (btn) btn.addEventListener('click', () => { if (CONC.inHall) leaveConcertHall(); else enterConcertHall(); });
   const songBtn = $('concert-song-btn');
