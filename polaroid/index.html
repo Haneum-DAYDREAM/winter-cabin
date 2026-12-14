@@ -545,26 +545,38 @@
             });
           }
         } catch (e) {}
-        const rows = await sbFetch('winter_snow_creations?kind=eq.polaroid_upload&select=id,nickname,scarf,species,created_at&order=created_at.desc&limit=400');
-        const folders = new Set(rows.map((r) => r.nickname));
-        document.getElementById('admin-folders').textContent = folders.size;
-        document.getElementById('admin-total').textContent = rows.length;
         const grid = document.getElementById('admin-grid');
-        rows.forEach((r, idx) => {
-          const card = document.createElement('div');
-          card.className = 'photo-card';
-          const dt = (r.created_at || '').slice(0, 16).replace('T', ' ');
-          const ph = parsePhoto(r.species);
-          card.innerHTML = `
-            ${ph.img ? `<img src="${ph.img}" alt="polaroid" />` : '<div style="height:100px;background:#1b2a22;color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;">🎥 동영상</div>'}
-            <div style="font-size:11px;color:#767e92;margin:6px 0;line-height:1.4;">
-              <b>📁 ${esc(r.nickname || '밤비즈')}</b> · ${dt}<br/>${esc(ph.cap)}
-            </div>
-            ${ph.videoUrl ? `<a class="mini-btn mini-dl" style="display:block;margin-bottom:5px;background:#eaf1ec;color:#3e6e54;" href="${esc(ph.videoUrl)}" target="_blank" rel="noopener noreferrer">▶ 영상 열기/저장</a>` : ''}
-            ${ph.img ? `<a class="mini-btn mini-dl" style="display:block;" href="${ph.img}" download="polaroid_${idx + 1}_${(r.nickname || 'bambiz').replace(/[^a-zA-Z0-9가-힣_-]/g, '')}.jpg">저장하기</a>` : ''}
-          `;
-          grid.appendChild(card);
-        });
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#767e92;font-size:12px;padding:18px 0;">⏳ 폴더 자료를 불러오는 중이에요...</div>';
+        try {
+          let rows = [];
+          for (let off = 0; off < 400; off += 20) {
+            const batch = await sbFetch(`winter_snow_creations?kind=eq.polaroid_upload&select=id,nickname,scarf,species,created_at&order=created_at.desc&limit=20&offset=${off}`);
+            if (!batch || !batch.length) break;
+            rows = rows.concat(batch);
+            if (batch.length < 20) break;
+          }
+          grid.innerHTML = '';
+          const folders = new Set(rows.map((r) => r.nickname));
+          document.getElementById('admin-folders').textContent = folders.size;
+          document.getElementById('admin-total').textContent = rows.length;
+          rows.forEach((r, idx) => {
+            const card = document.createElement('div');
+            card.className = 'photo-card';
+            const dt = (r.created_at || '').slice(0, 16).replace('T', ' ');
+            const ph = parsePhoto(r.species);
+            card.innerHTML = `
+              ${ph.img ? `<img src="${ph.img}" alt="polaroid" />` : '<div style="height:100px;background:#1b2a22;color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;">🎥 동영상</div>'}
+              <div style="font-size:11px;color:#767e92;margin:6px 0;line-height:1.4;">
+                <b>📁 ${esc(r.nickname || '밤비즈')}</b> · ${dt}<br/>${esc(ph.cap)}
+              </div>
+              ${ph.videoUrl ? `<a class="mini-btn mini-dl" style="display:block;margin-bottom:5px;background:#eaf1ec;color:#3e6e54;" href="${esc(ph.videoUrl)}" target="_blank" rel="noopener noreferrer">▶ 영상 열기/저장</a>` : ''}
+              ${ph.img ? `<a class="mini-btn mini-dl" style="display:block;" href="${ph.img}" download="polaroid_${idx + 1}_${(r.nickname || 'bambiz').replace(/[^a-zA-Z0-9가-힣_-]/g, '')}.jpg">저장하기</a>` : ''}
+            `;
+            grid.appendChild(card);
+          });
+        } catch (e) {
+          grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#b4413e;font-size:12px;padding:18px 0;">⚠️ 불러오는 중 오류가 났어요. 새로고침해 주세요!</div>';
+        }
       })();
     } else {
       let mode = 'new'; // 'new' | 'open'
