@@ -5752,7 +5752,10 @@ function createSticker(data) {
       }
     });
 
-    /* 초 — 2단 12개 + 3단 12개 = 총 24개, 하나씩 켤 수 있게 */
+    /* 초 — 계단 통로(perp <= 3.15)는 비워 두고 1·2·3단에 배치 */
+    const STAIR_ANG_C = Math.atan2(-CAKE.x, -CAKE.z) + 0.51;
+    const STAIR_UX_C = Math.sin(STAIR_ANG_C);
+    const STAIR_UZ_C = Math.cos(STAIR_ANG_C);
     {
       const flames = [];
       const candleMat = new THREE.MeshStandardMaterial({ color: 0xfffdf6, roughness: 0.6, emissive: 0xffd9a0, emissiveIntensity: 0.18 });
@@ -5770,6 +5773,10 @@ function createSticker(data) {
           const a = (k / ring.count) * Math.PI * 2 + (ring === candleRings[0] ? 0.15 : 0);
           const rr = top.r * ring.ratio;
           const cx = Math.cos(a) * rr, cz = Math.sin(a) * rr;
+          const wx = cx * CAKE.scale, wz = cz * CAKE.scale;
+          const alongC = wx * STAIR_UX_C + wz * STAIR_UZ_C;
+          const perpC = Math.abs(-wx * STAIR_UZ_C + wz * STAIR_UX_C);
+          if (alongC > 0 && perpC <= 3.15) continue;
           const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.056, 0.5, 10), candleMat);
           candle.position.set(cx, top.y + 0.28, cz);
           cake.add(candle);
@@ -5875,7 +5882,7 @@ function createSticker(data) {
       g.fillStyle = '#f7b9c8';
       g.fillText('HAPPY BIRTHDAY HANEUM', 256, 142);
       const t = tex(c);
-      const PW = 2.6, PH = 0.98, PR = 3.16;
+      const PW = 2.6, PH = 0.92, PR = 3.24;
       const pGeo = new THREE.PlaneGeometry(PW, PH, 24, 1);
       const pos = pGeo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
@@ -5889,7 +5896,7 @@ function createSticker(data) {
         pGeo,
         new THREE.MeshBasicMaterial({ map: t, transparent: true })
       );
-      plaque.position.set(0, 1.28, 0);
+      plaque.position.set(0, 0.92, 0);
       cake.add(plaque);
     }
 
@@ -5985,8 +5992,13 @@ function createSticker(data) {
       const along = dx * STAIR_UX + dz * STAIR_UZ;
       const perp = Math.abs(-dx * STAIR_UZ + dz * STAIR_UX);
       if (perp <= STAIR_HALF_W + 0.35 && along >= STAIR_R_IN - 0.4 && along <= STAIR_R_OUT + 0.8) {
+        if (along > STAIR_R_OUT) {
+          const ramp = Math.max(0, 1 - (along - STAIR_R_OUT) / 0.8);
+          return ramp * ((1 / nSteps) * (topYLoc * CAKE.scale) + 0.04);
+        }
         const k = Math.max(0, Math.min(1, (STAIR_R_OUT - along) / (STAIR_R_OUT - STAIR_R_IN)));
-        return k * (topYLoc * CAKE.scale);
+        const stepTop = (Math.min(nSteps, Math.floor(k * nSteps) + 1) / nSteps) * (topYLoc * CAKE.scale) + 0.04;
+        return Math.min(topYLoc * CAKE.scale, stepTop);
       }
       const cd = Math.hypot(dx, dz);
       if (cd <= tiers[2].r * CAKE.scale) return (tiers[2].y + tiers[2].h) * CAKE.scale;

@@ -7566,6 +7566,7 @@ function handleRt(msg) {
       const cnt = typeof p.count === 'number' ? p.count : (p.on ? CAKE_FX.max : 0);
       setCakeCandles(cnt, { toast: false });
     } else if (ev === 'bday_blow_candles') {
+      myLitCandles = 0;
       setCakeCandles(0, { toast: false });
       const bp = world.birthdayCakePos || { x: 61, z: 27 };
       for (let k = 0; k < 3; k++) {
@@ -11490,13 +11491,14 @@ function updateCamera(dt) {
 
   const isMobilePortraitCam = (window.innerWidth / Math.max(1, window.innerHeight)) < 0.72;
   const inConcertZone = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
+  const inCakeZone = !!(!state.inCabin && world.birthdayCakeOn && world.birthdayCakePos && dist2(player.pos, world.birthdayCakePos) < 28 && (player.pos.y || 0) < 2.0);
   const targetPos = state.intro
     ? new THREE.Vector3(0, 5.0, -4)
     : ((roast.active || eat.active)
       ? player.pos.clone().lerp(nearestFirePos(), 0.34).add(new THREE.Vector3(0, 1.0, 0))
       : (state.outSofa != null
         ? player.pos.clone().add(new THREE.Vector3(0, isMobilePortraitCam ? 2.7 : 3.1, 0))
-        : player.pos.clone().add(new THREE.Vector3(0, (CONC.inHall || inConcertZone) ? (isMobilePortraitCam ? 2.65 : 2.35) : 1.15, 0))));
+        : player.pos.clone().add(new THREE.Vector3(0, inCakeZone ? (isMobilePortraitCam ? 5.2 : 4.2) : ((CONC.inHall || inConcertZone) ? (isMobilePortraitCam ? 2.65 : 2.35) : 1.15), 0))));
 
   if (state.intro) {
     view.target.lerp(targetPos, 1 - Math.exp(-2.2 * dt));
@@ -14007,12 +14009,19 @@ if (ctxCakeEat) {
   });
 }
 
-/* 케이크 촛불 버튼 — 켜고 끄기 + 다른 밤비 화면에도 동기화 */
+/* 케이크 촛불 버튼 — 인당 최대 3개까지 켜기 + 다른 밤비 화면에도 동기화 */
+let myLitCandles = 0;
 if (ctxCake) {
   ctxCake.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!nearBirthdayCake()) return;
-    const nextCnt = (CAKE_FX.count >= CAKE_FX.max) ? 0 : ((CAKE_FX.count || 0) + 1);
+    if ((CAKE_FX.count || 0) === 0) myLitCandles = 0;
+    if (myLitCandles >= 3) {
+      toast('🕯️ 촛불은 한 사람당 최대 3개까지 켤 수 있어요!', 2400);
+      return;
+    }
+    const nextCnt = (CAKE_FX.count >= CAKE_FX.max) ? CAKE_FX.max : ((CAKE_FX.count || 0) + 1);
+    myLitCandles += 1;
     setCakeCandles(nextCnt);
     broadcast('cake-candles', { count: nextCnt });
   });
@@ -14021,6 +14030,7 @@ if (ctxCakeBlow) {
   ctxCakeBlow.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!nearBirthdayCake() || !cakeCandlesLit()) return;
+    myLitCandles = 0;
     setCakeCandles(0, { toast: false });
     const bp = world.birthdayCakePos || { x: 61, z: 27 };
     for (let k = 0; k < 3; k++) {
@@ -14538,6 +14548,20 @@ if (window.visualViewport) {
 /* 현재 프레임을 PNG dataURL 로 — render 직후 동기 호출 */
 function captureSceneFrame() {
   try {
+    const onCakeTop = !state.inCabin && world.nearCakePhotoSpot && world.nearCakePhotoSpot(player.pos.x, player.pos.z, player.pos.y);
+    if (onCakeTop) {
+      const savedPos = camera.position.clone();
+      const savedQuat = camera.quaternion.clone();
+      const bp = world.birthdayCakePos || { x: 61, z: 27 };
+      const ang = Math.atan2(camera.position.x - bp.x, camera.position.z - bp.z);
+      camera.position.set(bp.x + Math.sin(ang) * 26.5, 5.2, bp.z + Math.cos(ang) * 26.5);
+      camera.lookAt(bp.x, 9.2, bp.z);
+      renderer.render(scene, camera);
+      const url = renderer.domElement.toDataURL('image/png');
+      camera.position.copy(savedPos);
+      camera.quaternion.copy(savedQuat);
+      return url;
+    }
     renderer.render(scene, camera);
     return renderer.domElement.toDataURL('image/png');
   } catch (e) {
