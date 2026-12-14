@@ -7111,7 +7111,8 @@ function paintBuddyList() {
 }
 
 let myDeerRoot = deer.root;
-function applyMyStyle() {
+function applyMyStyle(opts) {
+  const skipSave = !!(opts && opts.skipSave);
   const nd = buildPet(myStyleState);
   nd.root.position.copy(deer.root.position);
   nd.root.rotation.copy(deer.root.rotation);
@@ -7122,7 +7123,9 @@ function applyMyStyle() {
   Object.assign(deer, nd);
   deer.root = nd.root;
   setMyNickLabel();
-  try { localStorage.setItem('wt_style', JSON.stringify(myStyleState)); } catch (e) {}
+  if (!skipSave && !anonLocked) {
+    try { localStorage.setItem('wt_style', JSON.stringify(myStyleState)); } catch (e) {}
+  }
   paintOnline();
   rtHello();
   if (profileOpen) paintProfile();      // 열려 있는 프로필 창의 내 캐릭터 줄도 바로 갱신
@@ -7908,7 +7911,8 @@ function refreshAllSitLabels() {
 function ensureAvatar(id, nick, style) {
   if (id === myId) return null;
   let a = others.get(id);
-  const key = styleKey(style);
+  const effectiveStyle = anonLocked ? ANON_MOUSE_STYLE : style;
+  const key = styleKey(effectiveStyle);
   const isSit = state.outSofa != null || !!window.__concInHall;
   if (a) {
     a.last = performance.now();
@@ -7920,7 +7924,7 @@ function ensureAvatar(id, nick, style) {
       a.root.add(a.label);
     }
     if (key !== a.styleKey) {
-      const nd = buildPet(style);
+      const nd = buildPet(effectiveStyle);
       nd.root.position.copy(a.root.position);
       nd.root.rotation.copy(a.root.rotation);
       scene.add(nd.root);
@@ -7928,7 +7932,7 @@ function ensureAvatar(id, nick, style) {
       a.root = nd.root;
       a.deer = nd;
       a.styleKey = key;
-      a.style = style;
+      a.style = effectiveStyle;
       if (LIGHT.on) { try { setPetLightstick(a.deer, true); lightstickSetIdx(a.deer, LIGHT.idx); } catch (e) {} }
       a.label = makeLabel(a.gold ? `👑 ${a.nick}` : a.nick, { maxLen: 18, gold: !!a.gold, plain: isSit });
       a.label.position.y = 2.85;
@@ -7936,7 +7940,7 @@ function ensureAvatar(id, nick, style) {
     }
     return a;
   }
-  const d = buildPet(style);
+  const d = buildPet(effectiveStyle);
   const root = d.root;
   root.position.set(
     (Math.random() - 0.5) * 4,
@@ -7961,7 +7965,7 @@ function ensureAvatar(id, nick, style) {
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
   const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
   const pop = !!(POP.on || (IS_ADMIN && POP.preview));
-  try { applyPartyLook(d, { mask: pop && !conc, cone: bday }); } catch (e) {}
+  try { applyPartyLook(d, { mask: anonLocked || (pop && !conc), cone: bday }); } catch (e) {}
   paintOnline();
   return a;
 }
@@ -12386,7 +12390,8 @@ async function cfgSave(key, on) {
   if (!res.ok) throw new Error('config write ' + res.status);
 }
 
-/* ---------------------------------------------------------- 익명 모드 (밤비즈 #0000 · 닉변 잠금 · 가면 착용) */
+/* ---------------------------------------------------------- 익명 모드 (밤비즈 #0000 · 닉변 잠금 · 가면 착용 · 전원 쥐양이 변신) */
+const ANON_MOUSE_STYLE = { species: 'mouse', fur: 3, scarf: 4, hat: 2 };
 function isNightAnonTime() {
   const kst = new Date(Date.now() + 9 * 3600 * 1000);
   const y = kst.getUTCFullYear(), m = kst.getUTCMonth() + 1, d = kst.getUTCDate();
@@ -12400,16 +12405,36 @@ function applyAnon(on) {
   if (lock === anonLocked) return;
   if (lock) {
     if (!BDAY.nickSaved) { try { BDAY.nickSaved = localStorage.getItem('wt_nick') || ''; } catch (e) {} }
+    if (!BDAY.styleSaved) BDAY.styleSaved = { ...myStyleState };
     anonLocked = true;
     if (!BDAY.anonNick) {
       BDAY.anonNick = '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000));
     }
     myNick = BDAY.anonNick;
+    myStyleState = { ...ANON_MOUSE_STYLE };
+    applyMyStyle({ skipSave: true });
+    others.forEach((a, id) => { try { ensureAvatar(id, a.nick, ANON_MOUSE_STYLE); } catch (e) {} });
   } else if (anonLocked) {
     anonLocked = false;
     const back = String(BDAY.nickSaved || '').trim();
     myNick = back || ('밤비즈 #' + (1000 + Math.floor(Math.random() * 9000)));
     BDAY.anonNick = null;
+    if (BDAY.styleSaved) {
+      myStyleState = normalizeStyle(BDAY.styleSaved);
+      BDAY.styleSaved = null;
+    } else {
+      try {
+        const s = JSON.parse(localStorage.getItem('wt_style') || 'null');
+        if (s) myStyleState = normalizeStyle(s);
+      } catch (e) {}
+    }
+    applyMyStyle({ skipSave: true });
+    others.forEach((a, id) => {
+      try {
+        const r = roster.get(id);
+        if (r && r.style) ensureAvatar(id, a.nick, r.style);
+      } catch (e) {}
+    });
   }
   if (whoNick) { whoNick.disabled = anonLocked; whoNick.title = anonLocked ? '오늘은 모두 익명이에요' : ''; }
   if (introNick) {
