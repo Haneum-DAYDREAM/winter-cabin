@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm51';
+} from './world.js?v=20261214pm54';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1307,7 +1307,7 @@ function handleTap(x, y) {
 
   const targets = [world.tree.group, world.tree2.group];
   if (world.voteBoard && world.voteBoard.group && world.voteBoard.visible) targets.push(world.voteBoard.group);
-  if (IS_ADMIN && world.songVoteBoard && world.songVoteBoard.group && world.songVoteBoard.visible) targets.push(world.songVoteBoard.group);
+  if (world.songVoteBoard && world.songVoteBoard.group && world.songVoteBoard.visible) targets.push(world.songVoteBoard.group);
   if (world.tiktokBoard && world.tiktokBoard.group) targets.push(world.tiktokBoard.group);
   if (world.concertScreen && world.concertScreen.mesh && CONC.applied) targets.push(world.concertScreen.mesh);
   if (world.sofas) for (const sf of world.sofas) targets.push(sf.group);
@@ -1348,7 +1348,7 @@ function handleTap(x, y) {
     else toast('투표판 가까이 가서 스티커를 붙여 보세요 🗳️');
     return;
   }
-  const isSongVoteBoard = IS_ADMIN && world.songVoteBoard && world.songVoteBoard.group && (() => { let p = hit; while (p) { if (p === world.songVoteBoard.group) return true; p = p.parent; } return false; })();
+  const isSongVoteBoard = world.songVoteBoard && world.songVoteBoard.group && (() => { let p = hit; while (p) { if (p === world.songVoteBoard.group) return true; p = p.parent; } return false; })();
   if (isSongVoteBoard) {
     if (dist2(player.pos, world.songVoteBoard.pos) < 10.5) openSongVoteSheet();
     else toast('최애곡 투표판 가까이 가서 하이라이트를 들어 보세요 🎵');
@@ -4876,9 +4876,9 @@ function trySeekRadio(off) {
   return ok;
 }
 function radioSeekNow() {
-  if (!audio || bgmMode !== 'haneum' || !radioSync) return;
+  if (!audio || !radioSeekPending || bgmMode !== 'haneum' || !radioSync) return;
   const r = radioNow();
-  if (r.idx !== bgmIdx) { radioApply(false, false); return; }
+  if (r.idx !== bgmIdx) { radioSeekPending = false; clearRadioSeekMute(); return; }
   trySeekRadio(r.off);
 }
 function radioApply(forceNext = false, allowPlay = false) {
@@ -5056,7 +5056,10 @@ function radioEndAdvance() {
   const tr = r.order[idx];
   if (!tr) { nextBgmTrack(false); return; }
   bgmIdx = idx;
-  radioSeekPending = true;
+  /* 시계(r.idx)와 같은 곡으로 맞춘 경우에만 시계 오프셋으로 탐색한다.
+     실제 파일 길이 오차로 일찍 끝나 다음 곡(idx !== r.idx)으로 넘어갔을 때는 0초부터 재생해야
+     onSeekReady → radioSeekNow 가 방금 끝난 곡으로 되돌려 놓는 현상이 생기지 않는다. */
+  radioSeekPending = (r.idx === idx && off > 1.5);
   try { audio.src = tr.src; audio.load(); } catch (e) {}
   if (musicOn) {
     const p = audio.play();
@@ -8485,7 +8488,7 @@ function applySongVotes() {
   if (songVoteSheetEl && songVoteSheetEl.style.display !== 'none') paintSongVoteSheet();
 }
 async function loadSongVotesRemote() {
-  if (!IS_ADMIN || songVoteLoading) return false;
+  if (songVoteLoading) return false;
   songVoteLoading = true;
   try {
     const res = await fetch(
@@ -9865,7 +9868,7 @@ function updateContextUI() {
     }
   }
   if (ctxSongVote) {
-    const nextSV = !!(IS_ADMIN && free && !state.inCabin && world.songVoteBoard && dist2(player.pos, world.songVoteBoard.pos) < 10.5);
+    const nextSV = !!(free && !state.inCabin && world.songVoteBoard && dist2(player.pos, world.songVoteBoard.pos) < 10.5);
     if (ctxSongVote._lastShow !== nextSV) {
       ctxSongVote._lastShow = nextSV;
       if (nextSV) {
@@ -16590,7 +16593,6 @@ function closeGiftNotice() {
   markGiftNoticeDismissed();     // 한 번 닫은 공지는 다시 띄우지 않는다
 }
 function showUpdateNotice() {
-  if (!IS_ADMIN) return;
   const KEY = 'wc_update_notice_20261214_v1';
   try { if (localStorage.getItem(KEY) === '1') return; } catch (e) {}
   const el = document.getElementById('update-notice-modal');

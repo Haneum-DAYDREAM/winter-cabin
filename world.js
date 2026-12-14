@@ -1482,9 +1482,9 @@ export function buildWorld(scene, renderer, opts = {}) {
     }
     hemi.color.set(lerpHex(k0[9], k1[9], u));
     hemi.groundColor.set(lerpHex(k0[10], k1[10], u));
-    hemi.intensity = lerp(k0[11], k1[11], u);
+    hemi.intensity = Math.max(0.95, lerp(k0[11], k1[11], u) * 1.18);
     moonLight.color.set(lerpHex(k0[12], k1[12], u));
-    moonLight.intensity = lerp(k0[13], k1[13], u);
+    moonLight.intensity = Math.max(1.05, lerp(k0[13], k1[13], u) * 1.15);
 
     const night = lerp(k0[14], k1[14], u);
     if (starsMat) starsMat.opacity = 0.9 * night;
@@ -4042,31 +4042,41 @@ function createSticker(data) {
       world.colliders.push({ type: 'circle', x: fx3, z: fz3, r: 1.45 });
     }
 
-    // 랜턴 기둥
-    for (const [x, z] of [[3.2, 9.6], [-3.6, 9.4], [12.2, 4.2], [-12.0, 2.0], [2.6, -13.0]]) {
+    // 랜턴 기둥 (기존 5곳 + 광장 전역 가로등 10곳 — 2026-12-14 윤승 님 요청으로 밝기 보강)
+    const plazaLamps = [
+      [3.2, 9.6, false], [-3.6, 9.4, false], [12.2, 4.2, true], [-12.0, 2.0, true], [2.6, -13.0, false],
+      [-7.5, 22.0, true], [9.5, 25.5, false], [-15.5, 36.0, true], [2.5, 41.0, false], [19.5, 39.0, false],
+      [25.5, 19.0, true], [-19.5, 13.5, false], [17.0, 49.5, false], [-4.5, 53.5, true], [34.5, 31.0, false],
+    ];
+    for (const [x, z, withLight] of plazaLamps) {
       const y = groundHeight(x, z);
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.2, 6), matLog);
-      post.position.set(x, y + 1.05, z);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.0, 8), new THREE.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.85 }));
+      post.position.set(x, y + 1.45, z);
       post.castShadow = true;
       scene.add(post);
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, 0.06), matLog);
-      arm.position.set(x + 0.18, y + 2.12, z);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 0.07), new THREE.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.85 }));
+      arm.position.set(x + 0.22, y + 2.92, z);
       scene.add(arm);
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.22),
-        new THREE.MeshStandardMaterial({ color: 0x2a1a0e, emissive: 0xffb765, emissiveIntensity: 1.6 }));
-      lamp.position.set(x + 0.36, y + 1.9, z);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.28),
+        new THREE.MeshStandardMaterial({ color: 0xfff0c4, emissive: 0xffc86e, emissiveIntensity: 2.6, roughness: 0.25 }));
+      lamp.position.set(x + 0.42, y + 2.68, z);
       scene.add(lamp);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.14, 4), new THREE.MeshStandardMaterial({ color: 0x2a1c10, roughness: 0.9 }));
-      cap.position.set(x + 0.36, y + 2.11, z);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.16, 4), new THREE.MeshStandardMaterial({ color: 0x2a1c10, roughness: 0.9 }));
+      cap.position.set(x + 0.42, y + 2.93, z);
       cap.rotation.y = Math.PI / 4;
       scene.add(cap);
       const gl = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: glowTex, color: 0xffc27a, transparent: true, opacity: 0.7,
+        map: glowTex, color: 0xffd58e, transparent: true, opacity: 0.82,
         blending: THREE.AdditiveBlending, depthWrite: false,
       }));
-      gl.scale.set(1.9, 1.9, 1);
+      gl.scale.set(2.8, 2.8, 1);
       gl.position.copy(lamp.position);
       scene.add(gl);
+      if (withLight) {
+        const pt = new THREE.PointLight(0xffcf88, 3.2, 26, 1.35);
+        pt.position.set(x + 0.42, y + 2.6, z);
+        scene.add(pt);
+      }
     }
   }
 
@@ -4783,8 +4793,8 @@ function createSticker(data) {
     world.colliders.push({ type: 'box', x: VX, z: VZ, hw: BOARD_W / 2 + 0.7, hd: 0.45, rot: yaw });
   }
 
-    /* ---------------------------------------------------- 한음이 최애곡 투표판 (관리자 전용, 머리색 투표판 바로 왼쪽) */
-  if (opts && opts.admin) {
+    /* ---------------------------------------------------- 한음이 최애곡 투표판 (전체 공개, 머리색 투표판 바로 왼쪽) */
+  {
     const SVX = 6.2, SVZ = 56.5;
     const svy = groundHeight(SVX, SVZ);
     const sBoardGrp = new THREE.Group();
@@ -6231,13 +6241,14 @@ function createSticker(data) {
             scrMat2.needsUpdate = true;
             scrRef.usingVideo = true;
           });
-          /* 조각/목록 재생 — 끝나면 다음 영상으로, 마지막이면 처음으로 */
+          /* 조각/목록 재생 — 끝나면 자동으로 다음 영상으로 넘어가고 UI 도 갱신 */
           v.addEventListener('ended', () => {
             if (scrRef.video !== v) return;
             if (scrRef.playlist && scrRef.playlist.length > 1) {
               const next = (scrRef.plIdx + 1) % scrRef.playlist.length;
               scrRef.plIdx = next;
               scrRef.setVideoSource(scrRef.playlist[next], Object.assign({}, scrRef.plOpts, { loop: false }));
+              if (scrRef.onChange) try { scrRef.onChange(); } catch (e) {}
             } else {
               try { v.currentTime = 0; v.play().catch(() => {}); } catch (e) {}
             }
