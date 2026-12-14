@@ -16446,6 +16446,7 @@ function closeGiftNotice() {
   markGiftNoticeDismissed();     // 한 번 닫은 공지는 다시 띄우지 않는다
 }
 function showUpdateNotice() {
+  if (!IS_ADMIN) return;
   const KEY = 'wc_update_notice_20261214_v1';
   try { if (localStorage.getItem(KEY) === '1') return; } catch (e) {}
   const el = document.getElementById('update-notice-modal');
