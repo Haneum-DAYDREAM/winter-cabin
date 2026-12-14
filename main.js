@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261215am02';
+} from './world.js?v=20261215am05';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -8408,7 +8408,7 @@ const SONG_VOTE_LS = 'haneum_song_vote_v1';
 const SONG_VOTE_OPTS = [
   { key: 'daydream', label: 'Daydream', color: '#f4b8ff', clip: './assets/song_vote/daydream.mp3' },
   { key: 'kingdom', label: 'Kingdom Come', color: '#d4a8ff', clip: './assets/song_vote/kingdom.mp3' },
-  { key: 'midsummer', label: 'Midsummer Night', color: '#9ff0d3', clip: './assets/song_vote/midsummer.mp3' },
+  { key: 'midsummer', label: 'MidsummerNight', color: '#9ff0d3', clip: './assets/song_vote/midsummer.mp3' },
   { key: 'ii', label: 'i&i', color: '#8ee6ff', clip: './assets/song_vote/ii.mp3' },
   { key: 'omnibus', label: 'Omnibus', color: '#ffd36e', clip: './assets/song_vote/omnibus.mp3' },
   { key: 'shine', label: 'Shine', color: '#ff9fd0', clip: './assets/song_vote/shine.mp3?v=2' },

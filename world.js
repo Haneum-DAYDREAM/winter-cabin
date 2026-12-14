@@ -4815,7 +4815,7 @@ function createSticker(data) {
     const SONG_OPTS = [
       { key: 'daydream', label: 'Daydream', color: '#f4b8ff' },
       { key: 'kingdom', label: 'Kingdom Come', color: '#d4a8ff' },
-      { key: 'midsummer', label: 'Midsummer Night', color: '#9ff0d3' },
+      { key: 'midsummer', label: 'MidsummerNight', color: '#9ff0d3' },
       { key: 'ii', label: 'i&i', color: '#8ee6ff' },
       { key: 'omnibus', label: 'Omnibus', color: '#ffd36e' },
       { key: 'shine', label: 'Shine', color: '#ff9fd0' },
