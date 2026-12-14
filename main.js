@@ -12885,7 +12885,7 @@ function buildConcertBand() {
       gtr.rotation.set(-0.42, 0.22, 0.62);
       r.add(gtr);
     }
-    CONC.band.push({ pet, ph: CONC.band.length * 1.7, kind, baseX: x, baseY: r.position.y, baseZ: z, baseRy: ry });
+    CONC.band.push({ pet, ph: CONC.band.length * 1.7, kind, baseX: lx, baseY: r.position.y, baseZ: lz, baseRy: ry });
     return pet;
   };
   /* 한음이 바로 뒤 — 드럼(가운데) · 건반(왼쪽) · 기타(왼앞) · 베이스(오른쪽) */
