@@ -8545,7 +8545,7 @@ async function loadSongVotesRemote() {
   }
 }
 async function castSongVote(key, customText = '') {
-  if (!IS_ADMIN || !SONG_VOTE_KEYS.includes(key)) return;
+  if (!SONG_VOTE_KEYS.includes(key)) return;
   const hadVote = !!songVoteMine;
   const isEditOther = !!(songVoteMine && songVoteMine.key === 'other' && key === 'other');
   const cleanText = key === 'other' ? String(customText || '').trim().slice(0, 30) : '';
@@ -8583,7 +8583,7 @@ async function castSongVote(key, customText = '') {
   loadSongVotesRemote();
 }
 async function deleteSongVote() {
-  if (!IS_ADMIN || !songVoteMine) return;
+  if (!songVoteMine) return;
   const owner = myVoteOwnerId();
   const local = readSongVoteLocal();
   delete local[owner];
