@@ -8549,9 +8549,11 @@ function applySongVotes() {
   for (const k of SONG_VOTE_KEYS) counts[k] = 0;
   const customs = [];
   for (const v of Object.values(merged)) {
-    if (v && counts[v.key] != null) {
-      counts[v.key] += 1;
-      if (v.key === 'other' && v.text) customs.push(v.text);
+    if (!v) continue;
+    const normKey = (v.key === 'other' && /imperfect/i.test(v.text || '')) ? 'imperfect' : v.key;
+    if (counts[normKey] != null) {
+      counts[normKey] += 1;
+      if (normKey === 'other' && v.text) customs.push(v.text);
     }
   }
   songVoteCounts = counts;
