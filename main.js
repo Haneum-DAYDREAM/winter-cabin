@@ -65,7 +65,7 @@ import {
 const CONCERT_SCREEN_SRC = '';                  // 한 편만 틀 때 쓰는 칸 (전체 URL 또는 TV_MEDIA 기준 파일명)
 const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로
   { title: "Omnibus Live Clip", src: 'tv_live_omnibus.mp4' },
-  { title: "응원법 메들리 1 (카툰풍 응원법)", src: 'fanchant_medley_1.mp4' },
+  { title: "응원법 메들리 1 (카툰 응원법)", src: 'fanchant_medley_1.mp4' },
   { title: "응원법 메들리 2", src: 'fanchant_medley_2.mp4' },
   { title: "친구에게 떨릴 수는 없는 거잖아 응원법", src: 'fanchant_friend.mp4' },
 ];
