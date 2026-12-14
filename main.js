@@ -4945,6 +4945,9 @@ let haneumSiActive = false;
 
 let pendingAutoMusic = false;
 function resumeAutoMusic() {
+  if (TV_PUBLIC && tv.autoplayBlocked && !tv.soundByUser && !tvIsFar() && !CONC.inHall) {
+    tvSetSound(true);
+  }
   if (!pendingAutoMusic) return;
   try { if (localStorage.getItem('wt_music') === '0') { pendingAutoMusic = false; return; } } catch (_) {}
   if (CONC.inHall) return;
@@ -4953,7 +4956,9 @@ function resumeAutoMusic() {
 }
 ['pointerdown', 'touchend', 'click'].forEach((ev) => {
   window.addEventListener(ev, () => {
-    if (pendingAutoMusic && state.started) resumeAutoMusic();
+    if (state.started && (pendingAutoMusic || (TV_PUBLIC && tv.autoplayBlocked && !tv.soundByUser))) {
+      resumeAutoMusic();
+    }
   }, { passive: true, capture: true });
 });
 
@@ -8791,7 +8796,7 @@ const tv = {
   idx: null,                     // 지금 전광판에 올라간 채널 번호 (0부터)
   startedAt: 0,                  // 그 채널이 시작된 시각 (ms) — 같은 장면 맞추기 기준
   paused: false,                 // 사용자가 직접 일시정지했는지
-  muted: true,                   // 처음엔 무음 — 전광판 앞에서 소리와 함께 켠다
+  muted: false,                  // 기본 소리 ON (브라우저가 막으면 첫 터치 시 자동 해제)
   soundByUser: false,            // 사용자가 직접 🔇 을 눌렀으면 자동으로 켜지 않는다
   autoplayBlocked: false,        // 소리 자동재생이 막혀 음소거로 대체된 상태
   ready: false,                  // 첫 프레임이 실제로 올라왔는지
@@ -12481,7 +12486,6 @@ function lightstickShake() {
   if (deer && deer.root) {
     spawnDanceNotes(deer.root.position.clone().add(new THREE.Vector3(0, 2.05, 0)), 2);
   }
-  toast(`🪄 응원봉 ${LS_COLORS[LIGHT.idx].name} 빛!`, 1400);
 }
 
 /* 이번 프레임의 흔들기 진행도(0~1) — 팬콘 응원봉이 손에 없으면 0 */
