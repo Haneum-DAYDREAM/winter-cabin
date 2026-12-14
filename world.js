@@ -1061,40 +1061,29 @@ const _heartGeoCache = (() => {
 })();
 
 export function buildSnowHeart(opt = {}) {
+  const M = _smRes();
   const s = opt.scale || 1;
   const out = new THREE.Group();
   const g = new THREE.Group();
   g.scale.setScalar(s);
   out.add(g);
 
-  const toneKey = String(opt.species || 'heart_pink');
-  const tone = HEART_TONES[toneKey] || HEART_TONES.heart_pink;
-  const mat = new THREE.MeshStandardMaterial({
-    color: opt.gold ? 0xffd45e : tone.color,
-    roughness: opt.gold ? 0.24 : tone.rough,
-    metalness: opt.gold ? 0.86 : 0.04,
-    emissive: new THREE.Color(opt.gold ? 0xffb020 : tone.emissive),
-    emissiveIntensity: opt.gold ? 0.38 : tone.ei,
-  });
+  /* 2026-12-14 윤승 님 — "하트 눈오리는 좀 더 눈처럼 생기게 더 작게 / 그냥 눈오리에 모양만 하트느낌으로"
+     눈오리(buildSnowDuck)와 같은 보송한 하얀 눈 질감(M.snow) + 눈오리 크기(0.52)로 줄여 바닥에 눕힌다 */
+  const gm = opt.gold ? _goldSnowMats() : null;
+  const mat = gm ? gm.goldA : M.snow;
   const heart = new THREE.Mesh(_heartGeoCache(), mat);
-  /* 2026-12-14 윤승 님 — "하트 너무커서 찐하트말고 눕혀서 눈오리인데 모양만 하트인걸로" */
+  heart.scale.set(0.52, 0.52, 0.52);
   heart.rotation.x = -Math.PI / 2;
-  heart.position.y = 0.145;
+  heart.position.y = 0.088;
   heart.castShadow = false;
   g.add(heart);
 
   /* 발밑 눈더미 — 눈오리와 같은 아담한 발밑 눈 */
-  const driftMat = new THREE.MeshStandardMaterial({ color: 0xf2f8ff, roughness: 0.82, metalness: 0.02 });
-  const drift = new THREE.Mesh(C_GEO.sphere(0.28, 14, 8), driftMat);
-  drift.scale.set(1.05, 0.11, 1.05);
-  drift.position.y = 0.005;
+  const drift = new THREE.Mesh(C_GEO.sphere(0.24, 14, 8), gm ? gm.goldDrift : M.snowCool);
+  drift.scale.set(1.0, 0.10, 1.0);
+  drift.position.y = 0.004;
   g.add(drift);
-
-  /* 살짝 반짝이는 하이라이트 — 눈으로 만든 느낌 */
-  const glint = new THREE.Mesh(C_GEO.sphere(0.04, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  glint.position.set(-0.14, 0.28, -0.06);
-  glint.scale.set(1, 0.5, 1);
-  g.add(glint);
 
   out.userData.heart = true;
   return out;
@@ -5796,17 +5785,19 @@ function createSticker(data) {
     const matTruss = new THREE.MeshStandardMaterial({ color: 0x30364a, roughness: 0.55, metalness: 0.45 });
     const matFloor = new THREE.MeshStandardMaterial({ color: 0xdfe9f8, roughness: 0.55, metalness: 0.05 });
 
-    /* 원형 마당 — 눈 위에 놓인 흰 원판 */
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(22.6, 23.3, 0.5, 64), matDeck);
+    /* 원형 마당 — 눈 위에 놓인 흰 원판
+       2026-12-14 윤승 님: "응원장은 관객석을 좀더 넓혀줘"
+       반경 22.6m -> 27.5m 로 시원하게 넓혀 객석 벤치와 관객석 공간을 확장 */
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(27.5, 28.2, 0.5, 64), matDeck);
     deck.position.y = 0.25;
     hall.add(deck);
-    const deckRim = new THREE.Mesh(new THREE.TorusGeometry(22.7, 0.16, 10, 96), matGoldHall);
+    const deckRim = new THREE.Mesh(new THREE.TorusGeometry(27.6, 0.16, 10, 96), matGoldHall);
     deckRim.rotation.x = Math.PI / 2;
     deckRim.position.y = 0.5;
     hall.add(deckRim);
     /* 바닥 타일 링 */
-    for (let i = 1; i <= 3; i++) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(7 + i * 4.2, 0.05, 6, 80), new THREE.MeshStandardMaterial({ color: 0xbcccec, roughness: 0.7 }));
+    for (let i = 1; i <= 4; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(8 + i * 4.6, 0.05, 6, 80), new THREE.MeshStandardMaterial({ color: 0xbcccec, roughness: 0.7 }));
       ring.rotation.x = Math.PI / 2;
       ring.position.y = 0.52;
       hall.add(ring);
@@ -5974,28 +5965,56 @@ function createSticker(data) {
       const scrRef = {
         mesh: scrMesh, mat: scrMat2, canvas: scrC, ctx: sg, tex: scrTex2,
         draw: drawConcertIdle, lastDraw: -1, usingVideo: false, video: null, videoTex: null, videoSrc: '',
-        playlist: [], plIdx: -1, plOpts: null,
-        /* 여러 편을 순서대로 반복 (응원법 영상처럼 나뉜 조각 포함) — 모두 무음 */
+        playlist: [], plIdx: -1, plOpts: null, muted: true, onChange: null,
+        setMuted(m) {
+          scrRef.muted = !!m;
+          if (scrRef.video) {
+            scrRef.video.muted = scrRef.muted;
+            scrRef.video.defaultMuted = scrRef.muted;
+            scrRef.video.volume = scrRef.muted ? 0 : 0.85;
+            if (!scrRef.muted && scrRef.video.paused) { try { scrRef.video.play().catch(() => {}); } catch (e) {} }
+          }
+          if (scrRef.onChange) try { scrRef.onChange(); } catch (e) {}
+        },
+        setIndex(idx) {
+          const n = scrRef.playlist ? scrRef.playlist.length : 0;
+          if (!n) return false;
+          const next = ((idx % n) + n) % n;
+          scrRef.plIdx = next;
+          const ok = scrRef.setVideoSource(scrRef.playlist[next], Object.assign({}, scrRef.plOpts, { loop: n === 1 }));
+          if (scrRef.onChange) try { scrRef.onChange(); } catch (e) {}
+          return ok;
+        },
+        step(dir) { return scrRef.setIndex((scrRef.plIdx >= 0 ? scrRef.plIdx : 0) + (dir || 1)); },
+        /* 여러 편을 순서대로 반복 — 채널 전환·음소거 해제 지원 */
         setPlaylist(list, opts) {
           const arr = (list || []).filter(Boolean);
           if (!arr.length) return false;
           scrRef.playlist = arr.slice();
           scrRef.plOpts = opts || {};
+          if (opts && typeof opts.muted === 'boolean') scrRef.muted = opts.muted;
           scrRef.plIdx = 0;
-          return scrRef.setVideoSource(arr[0], Object.assign({}, scrRef.plOpts, { loop: arr.length === 1 }));
+          const ok = scrRef.setVideoSource(arr[0], Object.assign({}, scrRef.plOpts, { loop: arr.length === 1 }));
+          if (scrRef.onChange) try { scrRef.onChange(); } catch (e) {}
+          return ok;
         },
-        /* 콘서트장 전용 영상 올리기 (무음·반복) — 광장 전광판과 상태를 섞지 않는다 */
+        /* 콘서트장 전용 영상 올리기 — 광장 전광판과 상태를 섞지 않는다 */
         setVideoSource(src, opts) {
           const o = opts || {};
           if (!src) return false;
-          if (scrRef.video && scrRef.videoSrc === src) { try { scrRef.video.play().catch(() => {}); } catch (e) {} return true; }
+          if (scrRef.video && scrRef.videoSrc === src) {
+            scrRef.video.muted = scrRef.muted;
+            scrRef.video.volume = scrRef.muted ? 0 : 0.85;
+            try { scrRef.video.play().catch(() => {}); } catch (e) {}
+            return true;
+          }
           const old = scrRef.video;
           const v = document.createElement('video');
           v.src = src;
           v.loop = o.loop !== false;
-          v.muted = true;
-          v.defaultMuted = true;
-          v.volume = 0;
+          v.muted = scrRef.muted;
+          v.defaultMuted = scrRef.muted;
+          v.volume = scrRef.muted ? 0 : 0.85;
           v.playsInline = true;
           v.setAttribute('playsinline', '');
           v.setAttribute('webkit-playsinline', '');
@@ -6140,10 +6159,12 @@ function createSticker(data) {
       hall.add(head);
     }
 
-    /* 관객석 — 무대를 감싸는 3겹 원호 벤치 (무대 앞쪽 +z 절반) */
+    /* 관객석 — 무대를 감싸는 3겹 원호 벤치 (무대 앞쪽 +z 절반)
+       2026-12-14 윤승 님: "응원장은 관객석을 좀더 넓혀줘"
+       기존 rad 11.7/14.7/17.7 -> 13.5/17.2/21.0 으로 넓히고 호 폭(arcLen)도 0.62 -> 0.75PI 로 확장 */
     for (let row = 0; row < 3; row++) {
-      const rad = 11.7 + row * 3.0;
-      const arcLen = Math.PI * 0.62;
+      const rad = 13.5 + row * 3.7;
+      const arcLen = Math.PI * 0.75;
       const benchMat = new THREE.MeshStandardMaterial({ color: row % 2 ? 0xe9f0fb : 0xdae6f8, roughness: 0.78 });
       const bench = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.34, 10, 64, arcLen), benchMat);
       bench.rotation.x = Math.PI / 2;
@@ -6156,8 +6177,8 @@ function createSticker(data) {
       bRim.position.set(0, 1.2 + row * 0.04, STAGE_Z);
       hall.add(bRim);
       /* 벤치 다리 */
-      for (let k = 0; k <= 4; k++) {
-        const aa = (Math.PI * 0.5 - arcLen * 0.5) + (k / 4) * arcLen;
+      for (let k = 0; k <= 5; k++) {
+        const aa = (Math.PI * 0.5 - arcLen * 0.5) + (k / 5) * arcLen;
         const lx = Math.cos(aa) * rad, lz = Math.sin(aa) * rad;
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.5, 6), matTruss);
         leg.position.set(lx, 0.62, STAGE_Z + lz);
@@ -6167,37 +6188,66 @@ function createSticker(data) {
 
     /* 입구 쪽 금빛 기둥 + 객석 위로 걸린 현수막 (가운데 시야는 비워 둔다) */
     {
-      const BZ = 12.6, BX = 14.2;
+      const BZ = 17.5, BX = 18.5;
       for (const sx of [-1, 1]) {
-        const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 7.0, 14), matDeck);
-        pil.position.set(sx * BX, 3.5, BZ);
+        const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 7.2, 14), matDeck);
+        pil.position.set(sx * BX, 3.6, BZ);
         hall.add(pil);
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 10), matGoldHall);
-        cap.position.set(sx * BX, 7.06, BZ);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), matGoldHall);
+        cap.position.set(sx * BX, 7.26, BZ);
         hall.add(cap);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.05, 6, 20), matGoldHall);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.05, 6, 20), matGoldHall);
         ring.rotation.x = Math.PI / 2;
-        ring.position.set(sx * BX, 6.6, BZ);
+        ring.position.set(sx * BX, 6.8, BZ);
         hall.add(ring);
       }
 
       const c = makeCanvas(1024, 200);
       const g = c.getContext('2d');
-      g.clearRect(0, 0, 1024, 200);
-      g.fillStyle = 'rgba(22,16,44,0.94)';
-      g.beginPath(); g.roundRect(4, 4, 1016, 192, 26); g.fill();
-      g.strokeStyle = '#e8c07a'; g.lineWidth = 7;
-      g.beginPath(); g.roundRect(4, 4, 1016, 192, 26); g.stroke();
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      /* 2026-12-14 윤승 님 — "크기 10%만 줄이고 좀 더 가운데로 옮겨줘" */
-      g.fillStyle = '#ffe6b0';
-      g.font = 'bold 68px "Noto Sans KR", sans-serif';
-      g.shadowColor = 'rgba(255,208,120,0.55)';
-      g.shadowBlur = 20;
-      g.fillText('HANEUM BIRTHDAY DREAM', 512, 100);
-      g.shadowBlur = 0;
+      const signTex = tex(c);
+      function drawConcertBanner(titleText, chNum) {
+        g.clearRect(0, 0, 1024, 200);
+        g.fillStyle = 'rgba(22,16,44,0.94)';
+        g.beginPath(); g.roundRect(4, 4, 1016, 192, 26); g.fill();
+        g.strokeStyle = '#e8c07a'; g.lineWidth = 7;
+        g.beginPath(); g.roundRect(4, 4, 1016, 192, 26); g.stroke();
+        g.textBaseline = 'middle';
+        const label = titleText || 'HANEUM BIRTHDAY DREAM';
+        if (chNum) {
+          g.textAlign = 'left';
+          g.fillStyle = '#ffe6b0';
+          let fs = 54;
+          g.font = `bold ${fs}px "Noto Sans KR", sans-serif`;
+          while (fs > 32 && g.measureText(label).width > 730) {
+            fs -= 3;
+            g.font = `bold ${fs}px "Noto Sans KR", sans-serif`;
+          }
+          g.shadowColor = 'rgba(255,208,120,0.55)';
+          g.shadowBlur = 18;
+          g.fillText(label, 48, 100);
+          g.shadowBlur = 0;
+          /* CH 뱃지 — 광장 전광판 HANEUM TV ON AIR [CH XX] 와 동일 스타일 */
+          g.fillStyle = '#ffe6b0';
+          g.beginPath(); g.roundRect(810, 52, 174, 96, 20); g.fill();
+          g.fillStyle = '#181430';
+          g.textAlign = 'center';
+          g.font = 'bold 42px "Noto Sans KR", sans-serif';
+          g.fillText(String(chNum), 897, 102);
+        } else {
+          g.textAlign = 'center';
+          g.fillStyle = '#ffe6b0';
+          g.font = 'bold 68px "Noto Sans KR", sans-serif';
+          g.shadowColor = 'rgba(255,208,120,0.55)';
+          g.shadowBlur = 20;
+          g.fillText(label, 512, 100);
+          g.shadowBlur = 0;
+        }
+        signTex.needsUpdate = true;
+      }
+      drawConcertBanner('HANEUM BIRTHDAY DREAM', '');
+      world.setConcertBanner = drawConcertBanner;
       /* 현수막은 무대 위 높이 — 크기 10% 축소(13.5x2.65) 및 중앙 정렬 */
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 2.65), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: false, depthWrite: false }));
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 2.65), new THREE.MeshBasicMaterial({ map: signTex, transparent: true, toneMapped: false, depthWrite: false }));
       sign.position.set(0, 13.5, STAGE_Z + 4.6);
       sign.renderOrder = 4;
       hall.add(sign);
@@ -6235,12 +6285,12 @@ function createSticker(data) {
     /* 입구에서 무대로 향하는 방향 (main.js 가 플레이어·카메라 방향을 이 값으로 맞춘다) */
     world.concertFacingYaw = HALL.yaw + Math.PI;
     /* 마당 원판 — 이 반경 안은 원판 위(0.48m 높이)를 걷고, 이 반경 밖은 눈 위를 걷는다 */
-    world.concertDeckR = 22.6;
+    world.concertDeckR = 27.5;
     world.concertDeckH = 0.48;
     {
       const [sx, sz] = hallWorld(0, STAGE_Z);
       world.concertStagePos = new THREE.Vector3(sx, hy + STAGE_H + 0.02, sz);
-      const [ex, ez] = hallWorld(0, 16.0);   // 무대 앞 객석(최대 z 9.0) 뒤 — 입구에서 무대가 한눈에 보이는 자리
+      const [ex, ez] = hallWorld(0, 20.5);   // 무대 앞 객석(최대 z 13.0) 뒤 — 입구에서 무대가 한눈에 보이는 자리
       world.concertEntryPos = new THREE.Vector3(ex, hy, ez);
     }
     world.concertExitPos = new THREE.Vector3(2.0, groundHeight(2.0, 10.2), 10.2);
@@ -6269,9 +6319,9 @@ function createSticker(data) {
         });
         /* 3겹 객석 벤치 — 걸어가면 뚫리지 않고, 점프(clear: 0.45m)로 뛰어넘을 수 있다 */
         for (let row = 0; row < 3; row++) {
-          const rad = 11.7 + row * 3.0;
-          const arcLen = Math.PI * 0.62;
-          const segs = 12;
+          const rad = 13.5 + row * 3.7;
+          const arcLen = Math.PI * 0.75;
+          const segs = 14;
           const segLen = (rad * arcLen) / segs;
           for (let k = 0; k < segs; k++) {
             const aa = (Math.PI * 0.5 - arcLen * 0.5) + ((k + 0.5) / segs) * arcLen;

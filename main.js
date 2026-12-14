@@ -47,26 +47,28 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm12';
+} from './world.js?v=20261214pm16';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
-  buildLightstick,
-} from './characters.js?v=20261214pm14';
+  buildLightstick, applyAllWhite,
+} from './characters.js?v=20261214pm16';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
+   "콘서트장 스크린응 cartoon이랑 omnibus 라이브클립도 추가해줘"
+   "전광판 소리 들리게 / 조정할수있게 채널조종버튼이뜨게해줘"
    광장 전광판(TV_CHANNELS)과는 따로 가는 콘서트장 전용 화면이다.
-   2026-12-14 — 응원법 영상 2편(메들리 2조각 + 친구에게 떨릴 수는 없는 거잖아)을
-   winter-tv-media 저장소에 올려 무대 뒤 LED 에서 순서대로 무음 반복 재생한다.
-   (무대 위 떼창 노래 소리와 섞이지 않도록 muted 고정 — 소리는 콘서트장 노래가 맡는다) */
+   winter-tv-media 저장소의 영상들을 무대 뒤 LED 에서 재생하고, 소리 ON 및 채널 변경 지원. */
 const CONCERT_SCREEN_SRC = '';                  // 한 편만 틀 때 쓰는 칸 (전체 URL 또는 TV_MEDIA 기준 파일명)
-const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로 (없으면 위 한 편 / 기본 그래픽)
-  'fanchant_medley_1.mp4',
-  'fanchant_medley_2.mp4',
-  'fanchant_friend.mp4',
+const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로
+  { title: "CARTOON Live Clip (오사카 라이브)", src: 'tv_live_cartoon.mp4' },
+  { title: "Omnibus Live Clip", src: 'tv_live_omnibus.mp4' },
+  { title: "응원법 메들리 1 (카툰풍 응원법)", src: 'fanchant_medley_1.mp4' },
+  { title: "응원법 메들리 2", src: 'fanchant_medley_2.mp4' },
+  { title: "친구에게 떨릴 수는 없는 거잖아 응원법", src: 'fanchant_friend.mp4' },
 ];
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
@@ -12070,10 +12072,15 @@ function buildConcertBand() {
 function buildConcertPerformers() {
   if (CONC.built) return;
   CONC.built = true;
-  /* 무대 뒤 LED — 응원법 영상 목록을 먼저 시도하고, 없으면 한 편 지정, 둘 다 없으면 기본 무대 그래픽 */
+  /* 무대 뒤 LED — 응원법 + CARTOON + Omnibus 라이브 클립 */
   if (world.setConcertScreenPlaylist && CONCERT_SCREEN_PLAYLIST.length) {
-    const list = CONCERT_SCREEN_PLAYLIST.map((f) => /^https?:/i.test(f) ? f : TV_MEDIA + f);
+    const list = CONCERT_SCREEN_PLAYLIST.map((item) => {
+      const f = typeof item === 'string' ? item : item.src;
+      return /^https?:/i.test(f) ? f : TV_MEDIA + f;
+    });
     try { world.setConcertScreenPlaylist(list, { loop: false, muted: true }); } catch (e) {}
+    if (world.concertScreen) world.concertScreen.onChange = () => { try { paintConcertTvUI(); } catch (e) {} };
+    try { paintConcertTvUI(); } catch (e) {}
   } else if (CONCERT_SCREEN_SRC && world.setConcertScreenSource) {
     const src = /^https?:/i.test(CONCERT_SCREEN_SRC) ? CONCERT_SCREEN_SRC : TV_MEDIA + CONCERT_SCREEN_SRC;
     try { world.setConcertScreenSource(src, { loop: true, muted: true }); } catch (e) {}
@@ -12128,21 +12135,22 @@ function buildConcertPerformers() {
   /* 밴드 세션 — 한음이 뒤쪽(무대 안쪽)에 드럼·건반·기타·베이스 */
   buildConcertBand();
 
-  /* 객석의 밤비즈들 — 무대를 바라보고 리듬 탄다 (무대를 키워서 한 줄씩 밖으로) */
+  /* 객석의 밤비즈들 — 넓어진 관객석(13.6 / 16.8 / 20.0)에 맞춰 배치 */
   const aud = [];
   const rows = [
-    { r: 11.6, n: 4, off: 0.0 },
-    { r: 14.0, n: 4, off: 0.16 },
-    { r: 16.3, n: 3, off: 0.3 },
+    { r: 13.6, n: 5, off: 0.0 },
+    { r: 16.8, n: 5, off: 0.16 },
+    { r: 20.0, n: 4, off: 0.3 },
   ];
   let k = 0;
   for (const row of rows) {
     for (let i = 0; i < row.n; i++) {
-      const a = (row.n === 1 ? 0 : (i / (row.n - 1) - 0.5) * 1.02) + row.off * 0.1;
+      const a = (row.n === 1 ? 0 : (i / (row.n - 1) - 0.5) * 1.18) + row.off * 0.1;
       const pt = hallPt(Math.sin(a) * row.r, stLocalZ + Math.cos(a) * row.r + 1.2);
       const x = pt.x, z = pt.z;
       const gy = groundHeight(x, z) + CONC.deckH;
       const pet = buildPet(randomStyle());
+      if (CONC.applied) applyAllWhite(pet, true);
       pet.root.position.set(x, gy + 0.62, z);
       pet.root.rotation.y = Math.atan2(stage.x - x, (stage.z + 3.4) - z);
       pet.root.scale.setScalar(0.82);
@@ -12155,6 +12163,7 @@ function buildConcertPerformers() {
     }
   }
   CONC.aud = aud;
+  if (CONC.applied && CONC.perf) applyAllWhite(CONC.perf, true);
 }
 
 function concertSetVisible(on) {
@@ -12238,8 +12247,66 @@ function paintConcertBtn() {
   btn.textContent = CONC.inHall ? '🌌 광장으로' : '🎤 콘서트장';
   const song = $('concert-song-btn');
   if (song) song.classList.toggle('show', !!CONC.inHall && !state.intro);
+  const tvBtn = $('concert-tv-btn');
+  if (tvBtn) tvBtn.classList.toggle('show', !!CONC.inHall && !state.intro);
   const stick = $('lightstick-btn');
   if (stick) stick.classList.toggle('show', !!LIGHT.on && !!state.started && !state.intro);
+}
+
+function paintConcertTvUI() {
+  const scr = world.concertScreen;
+  const idx = scr && scr.plIdx >= 0 ? scr.plIdx : 0;
+  const item = CONCERT_SCREEN_PLAYLIST[idx] || CONCERT_SCREEN_PLAYLIST[0];
+  const title = item ? (typeof item === 'string' ? item : item.title) : '무대 전광판';
+  const chNum = 'CH ' + String(idx + 1).padStart(2, '0');
+  const muted = scr ? !!scr.muted : true;
+  if (world.setConcertBanner) world.setConcertBanner(title, chNum);
+  const tvBtn = $('concert-tv-btn');
+  if (tvBtn) tvBtn.textContent = `📺 ${chNum} · 채널/소리`;
+  const nowEl = $('ctv-now');
+  if (nowEl) nowEl.innerHTML = `${muted ? '🔇 무음' : '🔊 소리 켜짐'} · <b>${chNum} ${escapeHtml(title)}</b>`;
+  const soundBtn = $('ctv-sound');
+  if (soundBtn) soundBtn.textContent = muted ? '🔊 소리 켜기' : '🔇 소리 끄기';
+  const list = $('ctv-list');
+  if (list) {
+    Array.from(list.children).forEach((el, i) => el.classList.toggle('playing', i === idx));
+  }
+}
+
+function buildConcertTvList() {
+  const list = $('ctv-list');
+  if (!list || list.childElementCount) return;
+  CONCERT_SCREEN_PLAYLIST.forEach((item, i) => {
+    const title = typeof item === 'string' ? item : item.title;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cs-item';
+    b.innerHTML = `<i>CH ${String(i + 1).padStart(2, '0')}</i> ${escapeHtml(title)}`;
+    b.addEventListener('click', () => {
+      if (world.concertScreen) {
+        world.concertScreen.setIndex(i);
+        if (world.concertScreen.muted) {
+          world.concertScreen.setMuted(false);
+          try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
+          if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
+        }
+        paintConcertTvUI();
+      }
+    });
+    list.appendChild(b);
+  });
+}
+
+function openConcertTvSheet() {
+  const sheet = $('concert-tv-sheet');
+  if (!sheet) return;
+  buildConcertTvList();
+  paintConcertTvUI();
+  sheet.classList.add('open');
+}
+function closeConcertTvSheet() {
+  const sheet = $('concert-tv-sheet');
+  if (sheet) sheet.classList.remove('open');
 }
 
 function enterConcertHall() {
@@ -12267,13 +12334,20 @@ function enterConcertHall() {
   snapCamera();
   CONC.inHall = true;
   closeConcertSheet();
+  closeConcertTvSheet();
   paintConcertBtn();
-  if (!CONC.playing) concertPlay(CONC.idx, true);
-  toast('🎤 팬콘 떼창 연습장에 왔어요! 🎵 떼창 곡 고르기에서 노래를 골라요', 3000);
+  /* 2026-12-14 윤승 님: "전광판 소리 들리게" — 콘서트장 입장 시 무대 전광판 소리를 켜고 떼창/라디오 BGM과 겹치지 않게 비켜 준다 */
+  if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
+  try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
+  if (world.concertScreen) world.concertScreen.setMuted(false);
+  paintConcertTvUI();
+  toast('🎤 콘서트장 입장! 📺 무대 전광판 소리가 켜졌어요', 2800);
 }
 
 function leaveConcertHall() {
   CONC.inHall = false;
+  closeConcertTvSheet();
+  if (world.concertScreen) world.concertScreen.setMuted(true);
   const p = world.concertExitPos || new THREE.Vector3(58, 0, 47.6);
   player.pos.set(p.x, groundHeight(p.x, p.z), p.z);
   player.baseY = groundHeight(p.x, p.z);
@@ -12444,6 +12518,7 @@ function syncPartyLooks() {
   CONC.aud.forEach((a) => pets.push(a.pet));
   for (const p of pets) {
     try { applyPartyLook(p, { mask, cone }); } catch (e) {}
+    try { applyAllWhite(p, conc); } catch (e) {}
   }
 }
 
@@ -12822,6 +12897,33 @@ function wireAdmin() {
   if (next) next.addEventListener('click', () => concertPlay(CONC.idx + 1));
   const play = $('cs-play');
   if (play) play.addEventListener('click', concertTogglePlay);
+
+  /* 무대 전광판 채널 조종 UI */
+  const tvBtn = $('concert-tv-btn');
+  if (tvBtn) tvBtn.addEventListener('click', openConcertTvSheet);
+  const ctvClose = $('ctv-close');
+  if (ctvClose) ctvClose.addEventListener('click', closeConcertTvSheet);
+  const tvSheet = $('concert-tv-sheet');
+  if (tvSheet) tvSheet.addEventListener('click', (e) => { if (e.target === tvSheet) closeConcertTvSheet(); });
+  const ctvPrev = $('ctv-prev');
+  if (ctvPrev) ctvPrev.addEventListener('click', () => {
+    if (world.concertScreen) { world.concertScreen.step(-1); paintConcertTvUI(); }
+  });
+  const ctvNext = $('ctv-next');
+  if (ctvNext) ctvNext.addEventListener('click', () => {
+    if (world.concertScreen) { world.concertScreen.step(1); paintConcertTvUI(); }
+  });
+  const ctvSound = $('ctv-sound');
+  if (ctvSound) ctvSound.addEventListener('click', () => {
+    if (!world.concertScreen) return;
+    const nextMuted = !world.concertScreen.muted;
+    world.concertScreen.setMuted(nextMuted);
+    if (!nextMuted) {
+      try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
+      if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
+    }
+    paintConcertTvUI();
+  });
 })();
 
 /* 처음 한 번 + 20초마다 공개 스위치 확인 (관리자 미리보기 중에는 덮어쓰지 않는다) */
@@ -14318,7 +14420,7 @@ if (sfInvNo) sfInvNo.addEventListener('click', () => { const fn = pendingInvite 
 
 function askChallengePlayer(oid, onick) {
   if (sf.active || dk.active) { toast('지금은 대결 중이에요! 잠시 뒤 다시 걸어 주세요 ❄️', 1800); return; }
-  /* 장한음 NPC — 일반 밤비를 눌렀을 때와 똑같은 창을 띄우고, 장한음이 바로 수락한다 */
+  /* 장한음 NPC — 눈오리 대신 3판 가위바위보 포토카드 게임! */
   const isNpc = oid === NPC_ID;
   if (isNpc && !npc.root) return;
   showSfInvite(
@@ -14327,14 +14429,103 @@ function askChallengePlayer(oid, onick) {
     '취소',
     () => { if (isNpc) npcAcceptSnowfight(); else sendSnowfightRequest(oid, onick); },
     null,
-    '🐥 눈오리',
+    isNpc ? '✌️ 가위바위보' : '🐥 눈오리',
     () => {
-      if (isNpc) { npcAcceptDuckWar(); return; }
+      if (isNpc) { openRpsGame(); return; }
       broadcast('dk_req', { toId: oid, fromId: myId, fromNick: myNick });
       toast(`🐥 ${onick} 님에게 눈오리 대결 신청을 보냈어요!`, 2200);
     }
   );
 }
+
+/* ✌️ 장한음 3판 가위바위보 포토카드 게임 (2026-12-14 윤승 님) */
+const RPS_HANDS = ['✌️', '✊', '🖐️'];
+const RPS_NAMES = ['가위', '바위', '보'];
+const RPS_STATE = { round: 1, win: 0, draw: 0, lose: 0, done: false };
+
+function paintRpsUI() {
+  const s = RPS_STATE;
+  const sc = $('rps-score');
+  if (sc) sc.textContent = `${Math.min(3, s.round)}/3 라운드 · ${s.win}승 ${s.draw}무 ${s.lose}패`;
+}
+
+function openRpsGame() {
+  RPS_STATE.round = 1;
+  RPS_STATE.win = 0;
+  RPS_STATE.draw = 0;
+  RPS_STATE.lose = 0;
+  RPS_STATE.done = false;
+  const myH = $('rps-my-hand'), npcH = $('rps-npc-hand');
+  if (myH) myH.textContent = '❔';
+  if (npcH) npcH.textContent = '😊';
+  const msg = $('rps-msg');
+  if (msg) msg.textContent = '1라운드! 무엇을 낼까요?';
+  const btns = $('rps-btns');
+  if (btns) btns.style.display = 'flex';
+  const pw = $('rps-poca-wrap');
+  if (pw) pw.classList.remove('show');
+  paintRpsUI();
+  const modal = $('rps-modal');
+  if (modal) modal.classList.add('open');
+}
+
+function closeRpsGame() {
+  const modal = $('rps-modal');
+  if (modal) modal.classList.remove('open');
+}
+
+function playRpsRound(myPick) {
+  const s = RPS_STATE;
+  if (s.done) return;
+  const npcPick = Math.floor(Math.random() * 3);
+  const myH = $('rps-my-hand'), npcH = $('rps-npc-hand'), msg = $('rps-msg');
+  if (myH) myH.textContent = RPS_HANDS[myPick];
+  if (npcH) npcH.textContent = RPS_HANDS[npcPick];
+
+  const diff = (myPick - npcPick + 3) % 3;
+  let line = '';
+  if (diff === 1) { s.win++; line = `🎉 내가 ${RPS_NAMES[myPick]}로 이겼어요!`; }
+  else if (diff === 2) { s.lose++; line = `😅 장한음이 ${RPS_NAMES[npcPick]}로 이겼어요!`; }
+  else { s.draw++; line = `🤝 둘 다 ${RPS_NAMES[myPick]}! 비겼어요`; }
+
+  if (s.round >= 3) {
+    s.done = true;
+    paintRpsUI();
+    const n = 1 + Math.floor(Math.random() * 67);
+    const pocaSrc = `./assets/solo_${String(n).padStart(3, '0')}.jpg`;
+    const img = $('rps-poca');
+    if (img) img.src = pocaSrc;
+    const btns = $('rps-btns');
+    if (btns) btns.style.display = 'none';
+    const pw = $('rps-poca-wrap');
+    if (pw) pw.classList.add('show');
+    if (msg) {
+      if (s.win > s.lose) msg.textContent = `🏆 ${s.win}승 ${s.draw}무 ${s.lose}패 최종 승리! 스페셜 포토카드 🎁`;
+      else if (s.win === s.lose) msg.textContent = `✨ ${s.win}승 ${s.draw}무 ${s.lose}패 무승부! 기념 포토카드 🎁`;
+      else msg.textContent = `🩵 ${s.win}승 ${s.draw}무 ${s.lose}패 아쉽지만 한음이가 주는 포카 🎁`;
+    }
+    try { playPickSfx(); } catch (e) {}
+  } else {
+    s.round++;
+    paintRpsUI();
+    if (msg) msg.textContent = `${line} (${s.round}라운드 골라요!)`;
+  }
+}
+
+(function wireRpsUI() {
+  const modal = $('rps-modal');
+  if (!modal) return;
+  const close = $('rps-close');
+  if (close) close.addEventListener('click', closeRpsGame);
+  const done = $('rps-done');
+  if (done) done.addEventListener('click', closeRpsGame);
+  const again = $('rps-again');
+  if (again) again.addEventListener('click', openRpsGame);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeRpsGame(); });
+  modal.querySelectorAll('.rps-pick').forEach((b) => {
+    b.addEventListener('click', () => playRpsRound(Number(b.dataset.pick)));
+  });
+})();
 
 function sendSnowfightRequest(oid, onick) {
   if (sf.active) { toast('이미 눈싸움 대결 중이에요!', 2000); return; }

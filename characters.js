@@ -695,6 +695,63 @@ export function applyParty(pet, on) {
   }
 }
 
+/* 2026-12-14 윤승 님: "팬콘서트때 착장은 올화이트"
+   스웨터·팔 슬리브·목도리·모자를 깨끗하고 포근한 순백 올화이트로 전환 */
+const _whiteKnitMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  roughness: 0.88,
+  metalness: 0.02,
+});
+const _whiteScarfMat = new THREE.MeshStandardMaterial({
+  color: 0xfafcff,
+  roughness: 0.92,
+  metalness: 0.01,
+});
+
+export function applyAllWhite(pet, on = true) {
+  if (!pet) return;
+  const v = !!on;
+  if (v) {
+    if (!pet._origMats) {
+      pet._origMats = {
+        body: pet.body ? pet.body.material : null,
+        sleeves: [],
+        scarf: pet.scarf ? pet.scarf.material : null,
+      };
+      if (pet.arms) {
+        for (const k of ['L', 'R']) {
+          const arm = pet.arms[k];
+          if (arm && arm.children && arm.children[0]) {
+            pet._origMats.sleeves.push(arm.children[0].material);
+          }
+        }
+      }
+    }
+    if (pet.body) pet.body.material = _whiteKnitMat;
+    if (pet.arms) {
+      for (const k of ['L', 'R']) {
+        const arm = pet.arms[k];
+        if (arm && arm.children && arm.children[0]) arm.children[0].material = _whiteKnitMat;
+      }
+    }
+    if (pet.scarf) pet.scarf.material = _whiteScarfMat;
+  } else if (pet._origMats) {
+    if (pet.body && pet._origMats.body) pet.body.material = pet._origMats.body;
+    if (pet.arms) {
+      let idx = 0;
+      for (const k of ['L', 'R']) {
+        const arm = pet.arms[k];
+        if (arm && arm.children && arm.children[idx]) {
+          arm.children[0].material = pet._origMats.sleeves[idx] || pet._origMats.body;
+        }
+        idx++;
+      }
+    }
+    if (pet.scarf && pet._origMats.scarf) pet.scarf.material = pet._origMats.scarf;
+    pet._origMats = null;
+  }
+}
+
 export function buildPet(style) {
   const st = normalizeStyle(style);
   const species = st.species;
