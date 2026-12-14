@@ -12551,6 +12551,7 @@ function pickAnonNick() {
   return fresh;
 }
 function isNightAnonTime() {
+  if (typeof BDAY !== 'undefined' && (BDAY.applied || BDAY.on || (IS_ADMIN && BDAY.preview))) return false;
   const kst = new Date(Date.now() + 9 * 3600 * 1000);
   const h = kst.getUTCHours(), min = kst.getUTCMinutes();
   return h === 23 && min < 30;
