@@ -6619,6 +6619,7 @@ function openMemo(data) {
   // 레코드({ data })를 넘겨도, 데이터를 넘겨도 모두 받는다
   const d = data && data.data ? data.data : (data || {});
   memoBody.innerHTML = `
+    <button type="button" class="memo-x" id="memo-close-x" aria-label="닫기">✕</button>
     <div class="memo-orn">${ornamentSVG(d.shape, d.color, d.pattern, { size: 96 })}</div>
     <div class="memo-who">
       <b>${escapeHtml(d.nickname || '이름 없는 밤비즈')}</b>
@@ -6631,7 +6632,12 @@ function openMemo(data) {
       <button type="button" id="memo-del-btn">삭제</button>
     </div>
     <div class="memo-delmsg" id="memo-delmsg"></div>
+    <button type="button" class="memo-close-btn" id="memo-close-btn">닫기</button>
   `;
+  const closeX = memoBody.querySelector('#memo-close-x');
+  const closeBtn = memoBody.querySelector('#memo-close-btn');
+  if (closeX) closeX.addEventListener('click', (e) => { e.stopPropagation(); closeMemo(); });
+  if (closeBtn) closeBtn.addEventListener('click', (e) => { e.stopPropagation(); closeMemo(); });
   const pinEl = memoBody.querySelector('#memo-pin');
   const btn = memoBody.querySelector('#memo-del-btn');
   const msgEl = memoBody.querySelector('#memo-delmsg');
@@ -6658,6 +6664,7 @@ function openMemo(data) {
   memoPop.classList.add('open');
 }
 function closeMemo() { memoPop.classList.remove('open'); }
+memoPop.addEventListener('pointerdown', (e) => { if (e.target === memoPop) closeMemo(); });
 memoPop.addEventListener('click', (e) => { if (e.target === memoPop) closeMemo(); });
 
 function escapeHtml(s) {
@@ -7314,9 +7321,14 @@ function handleRt(msg) {
       }
       playChatSfx(false);
     } else if (ev === 'firework') {
-      /* 다른 밤비가 터뜨린 폭죽 — 내 화면에도 같은 자리·같은 모양으로 */
+      /* 다른 밤비가 터뜨린 폭죽 — 내 화면에도 같은 자리·같은 모양·같은 환호 모션 */
       if (typeof p.x === 'number' && typeof p.z === 'number') {
         launchFireworks(p.x, p.z, Number(p.seed) || 1, false, typeof p.yaw === 'number' ? p.yaw : null);
+      }
+      const av = others.get(p.id);
+      if (av) {
+        av.last = performance.now();
+        av.fireworkT = FIREWORK_DUR;
       }
     } else if (ev === 'cake-candles') {
       setCakeCandles(!!p.on, { toast: false });
@@ -9949,14 +9961,17 @@ function updatePlayer(dt, t) {
     eatKind: eat.active ? '' : (POP.nibbleT > 0 ? 'popcorn' : ''),
     waving: waveAmountOf(wave.t),
     dancing: danceAmount(),
+    firework: state.fireworkT > 0 ? 1 - Math.min(1, state.fireworkT / FIREWORK_DUR) : 0,
     hit: state.hitT > 0 ? state.hitT / HIT_DUR : 0,
     jumping: (player.jumpY || 0) > 0.04,
   });
+  if (state.fireworkT > 0) state.fireworkT = Math.max(0, state.fireworkT - dt);
   if (POP.nibbleT > 0) POP.nibbleT = Math.max(0, POP.nibbleT - dt);
-  /* 🍿 팝콘 컵은 손에 쥐어진 채 늘 세워 둔다 — 팔이 흔들려도 알갱이를 쏟지 않게 */
+  /* 🍿 팝콘 컵은 손에 쥐어진 채 늘 세워 둔다 — 먹을 땐 입 쪽으로 살짝 기울인다 */
   if (deer.popcorn) {
-    deer.popcorn.rotation.z = -deer.arms.R.rotation.z * 0.95;
-    deer.popcorn.rotation.x = 0.10 - deer.arms.R.rotation.x * 0.85;
+    const nibK = POP.nibbleT > 0 ? Math.sin((1 - POP.nibbleT / POP_NIBBLE_DUR) * Math.PI) : 0;
+    deer.popcorn.rotation.z = -deer.arms.R.rotation.z * 0.85;
+    deer.popcorn.rotation.x = 0.08 - deer.arms.R.rotation.x * 0.72 + nibK * 0.22;
   }
 
   if (player.moving && Math.random() < dt * 5) {
@@ -10182,12 +10197,14 @@ function updateOthers(dt, t) {
       eatKind: a.nibbleT > 0 ? 'popcorn' : '',
       waving: waveAmountOf(a.waveT),
       dancing: a.danceT != null ? Math.min(1, a.danceT / DANCE_DUR) : 0,
+      firework: a.fireworkT > 0 ? 1 - Math.min(1, a.fireworkT / FIREWORK_DUR) : 0,
       hit: a.hitT > 0 ? a.hitT / HIT_DUR : 0,
     });
+    if (a.fireworkT > 0) a.fireworkT = Math.max(0, a.fireworkT - dt);
     if (a.deer && a.deer.popcorn) {
-      /* 다른 밤비의 팝콘 컵도 늘 세워 든 채로 (팔이 흔들려도 알갱이가 쏟아지지 않게) */
-      a.deer.popcorn.rotation.z = -a.deer.arms.R.rotation.z * 0.95;
-      a.deer.popcorn.rotation.x = 0.10 - a.deer.arms.R.rotation.x * 0.85;
+      const nibK = a.nibbleT > 0 ? Math.sin((1 - a.nibbleT / POP_NIBBLE_DUR) * Math.PI) : 0;
+      a.deer.popcorn.rotation.z = -a.deer.arms.R.rotation.z * 0.85;
+      a.deer.popcorn.rotation.x = 0.08 - a.deer.arms.R.rotation.x * 0.72 + nibK * 0.22;
     }
     if (a.nibbleT > 0) a.nibbleT = Math.max(0, a.nibbleT - dt);
   });
@@ -11640,15 +11657,14 @@ function setPetPopcorn(pet, on) {
   if (!pet || !pet.hand) return;
   if (!pet.popcorn) {
     const b = makePopcornBucket();
-    /* 2026-12-14 윤승 님 — "팝콘이 손에 묻혀잇고"
-       팔은 몸 옆에 붙어 내려와 있어서 컵을 손 위치 그대로 두면 몸통·소매 속에 파묻힌다.
-       → 손에서 바깥·앞쪽으로 꺼내고, 팔이 늘어진 각도(rotation.z 0.22)만큼 되돌려 컵은 세워 둔다. */
+    /* 2026-12-14 윤승 님 — "팝콘 손이랑 좀더 가까이"
+       손(pet.hand)에 착 붙어 쥐고 있는 느낌이 나도록 오프셋을 최소화한다. */
     const hold = new THREE.Group();
     hold.rotation.z = -0.22;
     hold.rotation.x = 0.10;
-    b.position.set(0.085, 0.02, 0.02);
+    b.position.set(0.015, -0.02, 0.02);
     hold.add(b);
-    hold.position.set(0.145, -0.075, 0.135);
+    hold.position.set(0.045, -0.025, 0.065);
     pet.hand.add(hold);
     pet.popcorn = hold;
   }
@@ -12181,9 +12197,12 @@ function concPreviewOnly() { return !CONC.on && CONC.preview; }
    · 폭죽은 화면 버튼 🎆 폭죽 1/1 — 한 사람당 한 번(localStorage). 누르면 하늘에 불꽃놀이가
      터지고, 접속해 있는 모든 밤비 화면에도 같이 터진다(broadcast 'firework'). */
 const CAKE_FX = { lit: false };
-const FW = { queue: [], sparks: [], playing: false, t: 0 };
+const FIREWORK_DUR = 2.4;
+const FW = { queue: [], rockets: [], sparks: [], playing: false, t: 0 };
+const FW_MAX = 3;
 const FW_LS = 'wc_firework_used_v1';
-const FW_PALETTE = [0xff2d6f, 0xffb300, 0x00b8ff, 0x8a5cff, 0xffffff, 0x39e08a, 0xff7a3d];
+const FW_LS_COUNT = 'wc_firework_count_v2';
+const FW_PALETTE = [0xff2d6f, 0xffb300, 0x00b8ff, 0x8a5cff, 0xffffff, 0x39e08a, 0xff7a3d, 0xff85c0];
 
 function cakeCandlesLit() { return !!CAKE_FX.lit; }
 function paintCakeBtn() {
@@ -12208,19 +12227,32 @@ function setCakeCandles(on, opts) {
   }
 }
 
-function fireworkUsed() {
-  try { return localStorage.getItem(FW_LS) === '1'; } catch (e) { return false; }
+function fireworkUsedCount() {
+  try {
+    const v = localStorage.getItem(FW_LS_COUNT);
+    if (v != null) return Math.max(0, Math.min(FW_MAX, parseInt(v, 10) || 0));
+    if (localStorage.getItem(FW_LS) === '1') return FW_MAX;
+    return 0;
+  } catch (e) { return 0; }
+}
+function fireworkRemaining() {
+  return Math.max(0, FW_MAX - fireworkUsedCount());
 }
 function markFireworkUsed() {
-  try { localStorage.setItem(FW_LS, '1'); } catch (e) {}
+  try {
+    const next = Math.min(FW_MAX, fireworkUsedCount() + 1);
+    localStorage.setItem(FW_LS_COUNT, String(next));
+    localStorage.setItem(FW_LS, next >= FW_MAX ? '1' : '0');
+  } catch (e) {}
 }
 function paintFireworkBtn() {
   if (!btnFw) return;
-  const used = fireworkUsed();
-  btnFw.textContent = used ? '🎆 폭죽 0/1' : '🎆 폭죽 1/1';
+  const rem = fireworkRemaining();
+  const used = rem <= 0;
+  btnFw.textContent = `🎆 폭죽 ${rem}/${FW_MAX}`;
   btnFw.classList.toggle('used', used);
   btnFw.setAttribute('aria-disabled', used ? 'true' : 'false');
-  btnFw.title = used ? '폭죽은 한 사람당 한 번만 터뜨릴 수 있어요' : '누르면 하늘에 불꽃놀이가 펑펑!';
+  btnFw.title = used ? '폭죽은 한 사람당 3번까지 터뜨릴 수 있어요' : `누르면 하늘에 불꽃놀이가 펑펑! (남은 횟수 ${rem}회)`;
 }
 function fireworkAvailable() {
   /* 생일 케이크(파티 모드)가 켜졌을 때만 화면 버튼을 내보낸다 — 관리자 화면에서는 미리 보기 */
@@ -12243,75 +12275,99 @@ const fwTex = (() => {
   return t;
 })();
 
-/* 폭죽 한 발 — 하늘의 한 점에서 사방으로 퍼지는 불꽃 */
+/* 폭죽 한 발 — 하늘의 한 점에서 사방으로 퍼지는 크고 화려한 불꽃 */
 function fwShell(sh) {
   const R = mulberry32(Math.max(1, Math.floor(sh.seed || 1)));
-  const n = sh.n || 60;
+  const n = sh.n || 96;
   for (let i = 0; i < n; i++) {
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: fwTex, color: sh.color, transparent: true, opacity: 1,
-      /* 하늘이 밝은 낮·저녁이라 가산 혼합(Additive)은 하얗게 날아간다 —
-         색이 그대로 보이도록 일반 혼합으로 그린다 (2026-12-14) */
+      map: fwTex, color: i % 5 === 0 ? 0xfff8d6 : sh.color, transparent: true, opacity: 1,
       blending: THREE.NormalBlending, depthWrite: false,
     }));
     const a = R() * Math.PI * 2;
     const b = Math.acos(2 * R() - 1);
-    const sp = 4.2 + R() * 6.4;
-    const dir = new THREE.Vector3(Math.sin(b) * Math.cos(a), Math.cos(b) * 0.92, Math.sin(b) * Math.sin(a));
-    spr.position.set(sh.x + dir.x * 0.5, sh.y + dir.y * 0.5, sh.z + dir.z * 0.5);
+    const sp = 5.4 + R() * 8.2;
+    const dir = new THREE.Vector3(Math.sin(b) * Math.cos(a), Math.cos(b) * 0.94, Math.sin(b) * Math.sin(a));
+    spr.position.set(sh.x + dir.x * 0.4, sh.y + dir.y * 0.4, sh.z + dir.z * 0.4);
     const vel = dir.multiplyScalar(sp);
-    const s0 = 0.75 + R() * 0.55;
+    const s0 = 0.95 + R() * 0.72;
     spr.scale.set(s0, s0, 1);
     scene.add(spr);
-    FW.sparks.push({ spr, vel, t: 0, life: 1.15 + R() * 0.85, s0 });
+    FW.sparks.push({ spr, vel, t: 0, life: 1.45 + R() * 1.05, s0 });
   }
   const fl = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: fwTex, color: 0xfffdf4, transparent: true, opacity: 0.85,
+    map: fwTex, color: 0xfffdf4, transparent: true, opacity: 0.95,
     blending: THREE.AdditiveBlending, depthWrite: false,
   }));
   fl.position.set(sh.x, sh.y, sh.z);
-  fl.scale.set(1.9, 1.9, 1);
+  fl.scale.set(3.4, 3.4, 1);
   scene.add(fl);
-  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.42, s0: 1.9, flash: true });
+  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.48, s0: 3.4, flash: true });
   try { playFireworkSfx(); } catch (e) {}
 }
 
-/* 불꽃놀이 시작 — 케이크(또는 내 발치) 하늘 위로 네 발 */
+/* 불꽃놀이 시작 — 로켓이 하늘 높이 솟구쳐 오르며 다섯 발이 펑펑 터진다 */
 function launchFireworks(cx, cz, seed, mine, yaw0) {
   const R = mulberry32(Math.max(1, Math.floor(seed || 1)));
   const baseY = groundHeight(cx, cz);
   FW.playing = true;
   FW.t = 0;
-  /* 케이크가 크면(5배) 불꽃도 그 바깥·꼭대기 위에서 터져야 보인다 — 케이크 몸통 안에서 터지지 않게.
-     (케이크가 안 켜져 있을 때는 광장 위 하늘에서 터진다)
-     2026-12-14 — 부른 사람이 바라보는 쪽(카메라 정면) 위로 네 발을 띄운다. 모두 같은 자리에서 보이도록
-     방향(yaw)도 방송에 함께 담는다. */
-  const onCake = !!world.birthdayCakeOn;
-  const cs = onCake ? (world.cakeScale || 5) : 1;
-  const ring = onCake ? 3.95 * cs * 1.25 : 26;
-  const topY = baseY + (onCake ? cs * 6.2 + 2 : 13);
-  /* 카메라가 바라보는 방향(전방)의 월드 각도 — x=cos(a), z=sin(a) 기준 */
+  /* 부른 사람이 바라보는 앞쪽 밤하늘 높이(22~34m)에서 크게 터져 한눈에 들어오게 한다 */
   const vy = (yaw0 != null ? yaw0 : view.yaw);
   const baseAng = Math.atan2(-Math.cos(vy), -Math.sin(vy));
-  for (let i = 0; i < 4; i++) {
-    const a = baseAng + (i - 1.5) * 0.22 + (R() - 0.5) * 0.12;
-    const d = ring + R() * ring * 0.55;
-    FW.queue.push({
-      at: 0.08 + i * 0.52,
-      x: cx + Math.cos(a) * d,
-      z: cz + Math.sin(a) * d,
-      y: topY + R() * 6,
-      color: FW_PALETTE[Math.floor(R() * FW_PALETTE.length)],
-      n: 54 + Math.floor(R() * 20),
+  const distBase = 24;
+  const skyBase = baseY + 22;
+  for (let i = 0; i < 5; i++) {
+    const a = baseAng + (i - 2) * 0.24 + (R() - 0.5) * 0.14;
+    const d = distBase + (R() - 0.3) * 10;
+    const tx = cx + Math.cos(a) * d;
+    const tz = cz + Math.sin(a) * d;
+    const ty = skyBase + R() * 10;
+    const color = FW_PALETTE[Math.floor(R() * FW_PALETTE.length)];
+    const startAt = i * 0.38;
+    const riseDur = 0.48;
+    FW.rockets.push({
+      startAt,
+      dur: riseDur,
+      sx: cx + (R() - 0.5) * 1.6,
+      sy: baseY + 1.2,
+      sz: cz + (R() - 0.5) * 1.6,
+      tx, ty, tz,
+      color,
+      n: 86 + Math.floor(R() * 28),
       seed: Math.floor(R() * 1e6) + i * 7919,
     });
   }
-  if (mine) toast('🎆 폭죽이 펑펑 — 하늘을 봐요!', 2600);
+  if (mine) toast('🎆 폭죽이 밤하늘로! 위를 올려다봐요!', 2600);
 }
 
 function updateFireworks(dt) {
-  if (!FW.playing && !FW.sparks.length) return;
+  if (!FW.playing && !FW.sparks.length && !FW.rockets.length) return;
   FW.t += dt;
+  for (let i = FW.rockets.length - 1; i >= 0; i--) {
+    const rk = FW.rockets[i];
+    if (FW.t < rk.startAt) continue;
+    const p = (FW.t - rk.startAt) / rk.dur;
+    if (p >= 1) {
+      fwShell({ x: rk.tx, y: rk.ty, z: rk.tz, color: rk.color, n: rk.n, seed: rk.seed });
+      FW.rockets.splice(i, 1);
+      continue;
+    }
+    const e = 1 - Math.pow(1 - p, 2);
+    const rx = rk.sx + (rk.tx - rk.sx) * e;
+    const ry = rk.sy + (rk.ty - rk.sy) * e;
+    const rz = rk.sz + (rk.tz - rk.sz) * e;
+    if (Math.random() < dt * 45 + 0.35) {
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: fwTex, color: 0xffe49e, transparent: true, opacity: 0.9,
+        blending: THREE.NormalBlending, depthWrite: false,
+      }));
+      spr.position.set(rx + (Math.random() - 0.5) * 0.25, ry, rz + (Math.random() - 0.5) * 0.25);
+      spr.scale.set(0.55, 0.55, 1);
+      scene.add(spr);
+      FW.sparks.push({ spr, vel: new THREE.Vector3((Math.random() - 0.5) * 0.8, -1.2, (Math.random() - 0.5) * 0.8), t: 0, life: 0.38, s0: 0.55 });
+    }
+  }
   for (let i = FW.queue.length - 1; i >= 0; i--) {
     const sh = FW.queue[i];
     if (FW.t >= sh.at) { fwShell(sh); FW.queue.splice(i, 1); }
@@ -12338,7 +12394,7 @@ function updateFireworks(dt) {
       p.spr.material.opacity = 0.95 * (1 - k);
     }
   }
-  if (!FW.queue.length && !FW.sparks.length) FW.playing = false;
+  if (!FW.queue.length && !FW.rockets.length && !FW.sparks.length) FW.playing = false;
 }
 
 function playFireworkSfx() {
@@ -12358,21 +12414,23 @@ function playFireworkSfx() {
   osc.start(now); osc.stop(now + 0.36);
 }
 
-/* 화면 버튼 — 1인 1회 */
+/* 화면 버튼 — 1인 3회 + 캐릭터 환호 모션 + 하늘 불꽃놀이 */
 if (btnFw) {
   btnFw.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (fireworkUsed()) {
-      toast('🎆 폭죽은 한 사람당 한 번만 터뜨릴 수 있어요', 2400);
+    if (fireworkRemaining() <= 0) {
+      toast('🎆 폭죽은 한 사람당 3번까지 터뜨릴 수 있어요', 2400);
       return;
     }
     if (state.intro) return;
     markFireworkUsed();
     paintFireworkBtn();
-    const c = (world.birthdayCakeOn && world.birthdayCakePos) ? world.birthdayCakePos : player.pos;
+    state.fireworkT = FIREWORK_DUR;
+    try { spawnGoldFx(new THREE.Vector3(player.pos.x, player.pos.y + 1.4, player.pos.z), 10); } catch (e) {}
+    const c = player.pos;
     const seed = Math.floor(Math.random() * 900000) + 1;
     launchFireworks(c.x, c.z, seed, true, view.yaw);
-    broadcast('firework', { x: +c.x.toFixed(2), z: +c.z.toFixed(2), seed, yaw: +view.yaw.toFixed(3) });
+    broadcast('firework', { id: myId, x: +c.x.toFixed(2), z: +c.z.toFixed(2), seed, yaw: +view.yaw.toFixed(3) });
   });
 }
 paintFireworkBtn();

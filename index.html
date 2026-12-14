@@ -598,6 +598,21 @@
   .memo-del button:active{ transform:scale(.96); }
   .memo-delmsg{ min-height:13px; margin-top:5px; font-size:10px; color:#a3805a; }
   .memo-delmsg.err{ color:#c0553f; }
+  .memo-x{
+    position:absolute; top:10px; right:10px; width:32px; height:32px; border-radius:50%;
+    border:1px solid rgba(150,115,75,.35); background:rgba(255,248,232,.9); color:#6d4724;
+    font-family:var(--ui); font-size:16px; font-weight:800; line-height:1;
+    display:grid; place-items:center; cursor:pointer; z-index:5;
+    -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+  }
+  .memo-x:active{ transform:scale(.92); background:#efe0c4; }
+  .memo-close-btn{
+    width:100%; margin-top:8px; padding:8px 12px; border-radius:9px;
+    border:1px solid rgba(150,115,75,.4); background:rgba(138,90,52,.12); color:#5c3c1e;
+    font-family:var(--ui); font-size:12.5px; font-weight:700; cursor:pointer;
+    -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+  }
+  .memo-close-btn:active{ transform:scale(.98); background:rgba(138,90,52,.22); }
   .memo-pin{ display:flex; align-items:center; gap:6px; margin-top:6px; padding-top:6px; border-top:1px dashed rgba(170,140,100,.35); }
   .memo-pin span{ font-size:10px; color:#9a7d55; white-space:nowrap; }
   .memo-pin input{
@@ -1431,7 +1446,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261214pm2" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261214pm3" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1581,7 +1596,7 @@ body.is-admin #admin-fab { display:flex; }
 <button type="button" id="concert-btn">🎤 콘서트장</button>
 <button type="button" id="concert-song-btn">🎵 떼창 곡 고르기</button>
 <button type="button" id="popcorn-btn">🍿 팝콘 먹기</button>
-<button type="button" id="firework-btn" title="누르면 하늘에 불꽃놀이가 펑펑!">🎆 폭죽 1/1</button>
+<button type="button" id="firework-btn" title="누르면 하늘에 불꽃놀이가 펑펑!">🎆 폭죽 3/3</button>
 
 <div id="concert-sheet" role="dialog" aria-label="떼창 연습 곡 고르기">
   <div class="cs-card">

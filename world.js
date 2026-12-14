@@ -1044,15 +1044,16 @@ const _heartGeoCache = (() => {
   return () => {
     if (cache) return cache;
     const sh = new THREE.Shape();
-    sh.moveTo(0, 0.24);
-    sh.bezierCurveTo(0.02, 0.40, 0.16, 0.50, 0.30, 0.50);
-    sh.bezierCurveTo(0.56, 0.50, 0.62, 0.24, 0.62, 0.10);
-    sh.bezierCurveTo(0.62, -0.16, 0.38, -0.36, 0, -0.60);
-    sh.bezierCurveTo(-0.38, -0.36, -0.62, -0.16, -0.62, 0.10);
-    sh.bezierCurveTo(-0.62, 0.24, -0.56, 0.50, -0.30, 0.50);
-    sh.bezierCurveTo(-0.16, 0.50, -0.02, 0.40, 0, 0.24);
+    /* 눈오리집게로 바닥에 콩 찍어 놓은 크기 · 도톰한 둥글 하트 */
+    sh.moveTo(0, 0.16);
+    sh.bezierCurveTo(0.02, 0.28, 0.12, 0.36, 0.23, 0.36);
+    sh.bezierCurveTo(0.42, 0.36, 0.46, 0.17, 0.46, 0.08);
+    sh.bezierCurveTo(0.46, -0.10, 0.27, -0.26, 0, -0.44);
+    sh.bezierCurveTo(-0.27, -0.26, -0.46, -0.10, -0.46, 0.08);
+    sh.bezierCurveTo(-0.46, 0.17, -0.42, 0.36, -0.23, 0.36);
+    sh.bezierCurveTo(-0.12, 0.36, -0.02, 0.28, 0, 0.16);
     cache = new THREE.ExtrudeGeometry(sh, {
-      depth: 0.30, bevelEnabled: true, bevelSize: 0.10, bevelThickness: 0.10, bevelSegments: 3, curveSegments: 18,
+      depth: 0.14, bevelEnabled: true, bevelSize: 0.075, bevelThickness: 0.075, bevelSegments: 3, curveSegments: 16,
     });
     cache.center();
     return cache;
@@ -1076,21 +1077,23 @@ export function buildSnowHeart(opt = {}) {
     emissiveIntensity: opt.gold ? 0.38 : tone.ei,
   });
   const heart = new THREE.Mesh(_heartGeoCache(), mat);
-  heart.position.y = 0.44;
+  /* 2026-12-14 윤승 님 — "하트 너무커서 찐하트말고 눕혀서 눈오리인데 모양만 하트인걸로" */
+  heart.rotation.x = -Math.PI / 2;
+  heart.position.y = 0.145;
   heart.castShadow = false;
   g.add(heart);
 
-  /* 발밑 눈더미 — 눈밭에 살포시 놓인 느낌 */
+  /* 발밑 눈더미 — 눈오리와 같은 아담한 발밑 눈 */
   const driftMat = new THREE.MeshStandardMaterial({ color: 0xf2f8ff, roughness: 0.82, metalness: 0.02 });
-  const drift = new THREE.Mesh(C_GEO.sphere(0.34, 16, 10), driftMat);
-  drift.scale.set(1.1, 0.14, 1.05);
-  drift.position.y = 0.01;
+  const drift = new THREE.Mesh(C_GEO.sphere(0.28, 14, 8), driftMat);
+  drift.scale.set(1.05, 0.11, 1.05);
+  drift.position.y = 0.005;
   g.add(drift);
 
   /* 살짝 반짝이는 하이라이트 — 눈으로 만든 느낌 */
-  const glint = new THREE.Mesh(C_GEO.sphere(0.055, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  glint.position.set(-0.15, 0.62, 0.24);
-  glint.scale.set(1, 0.7, 0.5);
+  const glint = new THREE.Mesh(C_GEO.sphere(0.04, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  glint.position.set(-0.14, 0.28, -0.06);
+  glint.scale.set(1, 0.5, 1);
   g.add(glint);
 
   out.userData.heart = true;
@@ -5859,18 +5862,18 @@ function createSticker(data) {
           sg.fillStyle = g2;
           sg.beginPath(); sg.moveTo(x - 24, 0); sg.lineTo(x + 24, 0); sg.lineTo(x + 120, SH2); sg.lineTo(x - 120, SH2); sg.closePath(); sg.fill();
         }
-        /* 가운데 문구 — 무대 이름만 (2026-12-14 윤승 님 "무대 이름은 HANEUM BIRTHDAY DREAM으로만") */
+        /* 가운데 문구 — 무대 이름만 (2026-12-14 윤승 님 "크기 10%만 줄이고 좀 더 가운데로 옮겨줘") */
         sg.textAlign = 'center'; sg.textBaseline = 'middle';
         sg.fillStyle = 'rgba(255,230,176,0.97)';
-        let fs2 = 104;
+        let fs2 = 92;
         sg.font = `bold ${fs2}px "Noto Sans KR", sans-serif`;
-        while (fs2 > 40 && sg.measureText('HANEUM BIRTHDAY DREAM').width > SW2 * 0.86) {
+        while (fs2 > 36 && sg.measureText('HANEUM BIRTHDAY DREAM').width > SW2 * 0.78) {
           fs2 -= 3;
           sg.font = `bold ${fs2}px "Noto Sans KR", sans-serif`;
         }
         sg.shadowColor = 'rgba(255,214,140,0.55)';
-        sg.shadowBlur = 26;
-        sg.fillText('HANEUM BIRTHDAY DREAM', SW2 / 2, SH2 * 0.44);
+        sg.shadowBlur = 24;
+        sg.fillText('HANEUM BIRTHDAY DREAM', SW2 / 2, SH2 * 0.48);
         sg.shadowBlur = 0;
         /* 아래 이퀄라이저 */
         const bw = SW2 / BARS;
@@ -6122,24 +6125,23 @@ function createSticker(data) {
       g.strokeStyle = '#e8c07a'; g.lineWidth = 7;
       g.beginPath(); g.roundRect(4, 4, 1016, 192, 26); g.stroke();
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      /* 2026-12-14 윤승 님 — "무대 이름은 HANEUM BIRTHDAY DREAM 으로만" */
+      /* 2026-12-14 윤승 님 — "크기 10%만 줄이고 좀 더 가운데로 옮겨줘" */
       g.fillStyle = '#ffe6b0';
-      g.font = 'bold 76px "Noto Sans KR", sans-serif';
+      g.font = 'bold 68px "Noto Sans KR", sans-serif';
       g.shadowColor = 'rgba(255,208,120,0.55)';
-      g.shadowBlur = 22;
+      g.shadowBlur = 20;
       g.fillText('HANEUM BIRTHDAY DREAM', 512, 100);
       g.shadowBlur = 0;
-      /* 현수막은 무대 위 높이 — 입구에서 올려다보면 보이고 시야는 가리지 않는다.
-         2026-12-14 — 앞으로(관객 쪽) 당겨 무대·벽 그림자에 가리지 않게 */
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(15.0, 2.94), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: false, depthWrite: false }));
-      sign.position.set(0, 14.2, STAGE_Z + 4.6);
+      /* 현수막은 무대 위 높이 — 크기 10% 축소(13.5x2.65) 및 중앙 정렬 */
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 2.65), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: false, depthWrite: false }));
+      sign.position.set(0, 13.5, STAGE_Z + 4.6);
       sign.renderOrder = 4;
       hall.add(sign);
       const hang1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6), matTruss);
-      hang1.position.set(-6.6, 15.2, STAGE_Z + 4.6);
+      hang1.position.set(-5.9, 14.5, STAGE_Z + 4.6);
       hall.add(hang1);
       const hang2 = hang1.clone();
-      hang2.position.x = 6.6;
+      hang2.position.x = 5.9;
       hall.add(hang2);
     }
 
@@ -6189,20 +6191,12 @@ function createSticker(data) {
       hall.visible = v;
       world.colliders = world.colliders.filter((c2) => !c2.hall);
       if (v) {
-        /* 무대 위로는 올라가지 않는다 — 무대 원판(r 8.6) + 여유. 걸어 들어온 밤비가
+        /* 무대 위로는 올라가지 않는다 — 무대 원판(r 9.8) + 여유. 걸어 들어온 밤비가
            무대 안으로 빨려 들어가 다리가 파뭍히던 문제 방지 (2026-12-14) */
         world.colliders.push({ type: 'circle', x: world.concertStagePos.x, z: world.concertStagePos.z, r: (world.concertStageLocal ? world.concertStageLocal.r : 9.8) + 0.15, hall: true });
-        /* 마당 둘레로는 못 나가게 둘러 세운다 (입구 쪽은 열어 둔다) — 회전해도 입구가 같은
-           로컬 자리(+z)에 있도록 로컬 좌표로 계산한 뒤 월드로 옮긴다.
-           2026-12-14 — 기둥 사이로 새어 나가던 틈이 남지 않게 26개 → 60개로 촘촘히. */
-        const RING_N = 60;
-        for (let i = 0; i < RING_N; i++) {
-          const a = (i / RING_N) * Math.PI * 2;
-          const lx = Math.cos(a) * 23.5, lz = Math.sin(a) * 23.5;
-          if (Math.abs(lx) < 4.8 && lz > 13.6) continue;   // 입구
-          const [px, pz] = hallWorld(lx, lz);
-          world.colliders.push({ type: 'circle', x: px, z: pz, r: 1.1, hall: true });
-        }
+        /* 2026-12-14 윤승 님 — "공연장 바깥으로 안나가지네"
+           탁 트인 야외 공연장 마당이므로 보이지 않는 둘레 벽(RING_N)은 두지 않고 어느 방향으로든 자유롭게 드나들 수 있게 한다.
+           무대 뒤쪽 반원 벽 뒤로만 빠져나가지 않도록 무대 뒤쪽만 막아 둔다. */
       }
     };
   }
