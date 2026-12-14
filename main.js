@@ -12352,12 +12352,14 @@ async function cfgSave(key, on) {
   if (!res.ok) throw new Error('config write ' + res.status);
 }
 
-/* ---------------------------------------------------------- 익명 모드 (밤비즈 #0000 · 닉변 잠금) */
+/* ---------------------------------------------------------- 익명 모드 (밤비즈 #0000 · 닉변 잠금 · 가면 착용) */
 function isNightAnonTime() {
   const kst = new Date(Date.now() + 9 * 3600 * 1000);
   const y = kst.getUTCFullYear(), m = kst.getUTCMonth() + 1, d = kst.getUTCDate();
-  const started = (y > 2026) || (y === 2026 && (m > 12 || (m === 12 && d >= 15)));
-  return started && kst.getUTCHours() === 22;
+  const h = kst.getUTCHours(), min = kst.getUTCMinutes();
+  const tonightSpecial = (y === 2026 && m === 12 && d === 14 && h === 23 && min < 30);
+  const dailyRegular = ((y > 2026) || (y === 2026 && (m > 12 || (m === 12 && d >= 15)))) && h === 22;
+  return tonightSpecial || dailyRegular;
 }
 function applyAnon(on) {
   const lock = !!on;
@@ -13299,7 +13301,7 @@ function syncPartyLooks() {
   const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
   const pop = !!(POP.on || (IS_ADMIN && POP.preview));
 
-  const mask = pop && !conc;
+  const mask = anonLocked || (pop && !conc);
   const cone = bday;
 
   setPartyMode({ mask, cone });
@@ -13327,7 +13329,12 @@ function refreshParty() {
   const anonNow = !!(bday || nightAnon);
   if (anonNow !== anonLocked) {
     applyAnon(anonNow);
-    if (anonNow && !bday) toast('🎭 22:00~23:00 익명 타임! 1시간 동안 익명으로 참여해요', 2800);
+    syncPartyLooks();
+    if (anonNow && !bday) {
+      const kst = new Date(Date.now() + 9 * 3600 * 1000);
+      const isTonight = (kst.getUTCFullYear() === 2026 && kst.getUTCMonth() + 1 === 12 && kst.getUTCDate() === 14);
+      toast(isTonight ? '🎭 23:00~23:30 특별 익명 타임! 30분 동안 가면을 쓰고 익명으로 참여해요' : '🎭 22:00~23:00 익명 타임! 1시간 동안 가면을 쓰고 익명으로 참여해요', 3000);
+    }
   }
 
   if (conc !== CONC.applied) {
