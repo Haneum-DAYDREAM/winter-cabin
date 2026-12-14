@@ -112,6 +112,14 @@ const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로 (�
 const TV_MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
 
 const TV_CHANNELS = [
+  {
+    n: 51,
+    cat: 'music',
+    title: "한음 (HANEUM) - ‘별자리 (Constellation)’ Lyric Video",
+    sub: '장한음 (JANG HANEUM) · 별자리 Lyric Video · 3:15',
+    src: TV_MEDIA + 'tv_constellation_lyric.mp4',
+    poster: 'assets/tv_constellation_lyric_poster.jpg',
+  },
   /* 2026-12-14 윤승 님 — "아까준영상 일반 퍼블릭전광판애도 올려줘" / "일반에만"
      영상 방송 채널 맨 앞에 새로 올린 라이브 클립 2편 + 응원법 3편을 넣는다.
      (콘서트장 무대 뒤 LED 는 CONCERT_SCREEN_PLAYLIST 로 따로 — 여기에는 넣지 않는다) */
