@@ -9708,7 +9708,8 @@ function updateContextUI() {
     }
   }
   if (btnFw) {
-    const showFw = fireworkAvailable() && !state.intro;
+    const inHall = !!(CONC && CONC.inHall);
+    const showFw = fireworkAvailable() && !state.intro && !inHall;
     if (btnFw._lastShow !== showFw) { btnFw._lastShow = showFw; btnFw.classList.toggle('show', showFw); }
   }
   if (ctxArena) {
@@ -12169,10 +12170,11 @@ function applyPopcorn(on) {
   /* 팝콘 컵은 오른손, 응원봉은 왼손 — 둘이 겹치지 않게 손을 바꿔 쥔다 */
   if (deer && deer.lightstick && deer.lightstick.visible) placeLightstick(deer, v ? 'L' : 'R');
   if (typeof syncPartyLooks === 'function') syncPartyLooks();
+  const inHall = !!(CONC && CONC.inHall);
   const btn = $('popcorn-btn');
-  if (btn) btn.classList.toggle('show', v && !state.intro);
+  if (btn) btn.classList.toggle('show', v && !state.intro && !inHall);
   const row = $('popcorn-nibble');
-  if (row) row.classList.toggle('show', v && !state.intro);
+  if (row) row.classList.toggle('show', v && !state.intro && !inHall);
 }
 
 /* 냠냠 — 팔을 살짝 들어 입으로, 알값이 톡톡 */
@@ -12644,9 +12646,11 @@ function concertTogglePlay() {
 
 function paintConcertBtn() {
   const btn = $('concert-btn');
-  if (!btn) return;
-  btn.classList.toggle('show', !!((CONC.applied || CONC.inHall) && state.started) && !state.intro);
-  btn.textContent = CONC.inHall ? '🌌 광장으로' : '🎤 콘서트장';
+  if (btn) {
+    /* 콘서트장 안에 있을 때는 광장으로 버튼을 숨겨 시야를 가리지 않는다 */
+    btn.classList.toggle('show', !!(CONC.applied && !CONC.inHall && state.started && !state.intro));
+    btn.textContent = '🎤 콘서트장';
+  }
   const song = $('concert-song-btn');
   if (song) song.classList.remove('show');
   const tvBtn = $('concert-tv-btn');
@@ -12750,6 +12754,7 @@ function enterConcertHall() {
   closeConcertSheet();
   closeConcertTvSheet();
   refreshAllSitLabels();
+  applyPopcorn(POP.applied);
   paintConcertBtn();
   /* 2026-12-14 윤승 님: "전광판 소리 들리게" — 콘서트장 입장 시 무대 전광판 소리를 켜고 떼창/라디오 BGM과 겹치지 않게 비켜 준다 */
   if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
@@ -12763,6 +12768,8 @@ function leaveConcertHall() {
   CONC.inHall = false;
   closeConcertTvSheet();
   refreshAllSitLabels();
+  applyPopcorn(POP.applied);
+  paintConcertBtn();
   if (world.concertScreen) world.concertScreen.setMuted(true);
   const p = world.concertExitPos || new THREE.Vector3(58, 0, 47.6);
   player.pos.set(p.x, groundHeight(p.x, p.z), p.z);
@@ -12802,6 +12809,7 @@ function concertTick(dt, t) {
       try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
       if (world.concertScreen) world.concertScreen.setMuted(false);
       refreshAllSitLabels();
+      applyPopcorn(POP.applied);
       paintConcertBtn();
       paintConcertTvUI();
     } else if (CONC.inHall && dHall > 32) {
@@ -12809,6 +12817,8 @@ function concertTick(dt, t) {
       closeConcertTvSheet();
       closeConcertSheet();
       refreshAllSitLabels();
+      applyPopcorn(POP.applied);
+      paintConcertBtn();
       if (world.concertScreen) world.concertScreen.setMuted(true);
       if (CONC.resumeBgm && musicOn && audio) { CONC.resumeBgm = false; audio.play().catch(() => {}); }
       paintConcertBtn();

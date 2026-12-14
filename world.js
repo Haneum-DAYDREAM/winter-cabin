@@ -6378,28 +6378,59 @@ function createSticker(data) {
       const signTex = tex(c);
       function drawConcertBanner(titleText, chNum) {
         g.clearRect(0, 0, 1024, 200);
-        g.fillStyle = '#0a1430';
-        g.beginPath(); g.roundRect(6, 6, 1012, 188, 28); g.fill();
-        g.strokeStyle = '#ffe066'; g.lineWidth = 8;
-        g.beginPath(); g.roundRect(6, 6, 1012, 188, 28); g.stroke();
+        /* 네이비 밤하늘 그라데이션 바탕 */
+        const bgGrad = g.createLinearGradient(0, 0, 0, 200);
+        bgGrad.addColorStop(0, '#0d1832');
+        bgGrad.addColorStop(1, '#060a14');
+        g.fillStyle = bgGrad;
+        g.beginPath(); g.roundRect(6, 6, 1012, 188, 24); g.fill();
+        g.strokeStyle = 'rgba(255,230,160,0.85)'; g.lineWidth = 4;
+        g.beginPath(); g.roundRect(6, 6, 1012, 188, 24); g.stroke();
+
+        /* 반짝이는 별가루 · 눈송이 */
+        g.fillStyle = 'rgba(255,255,255,0.7)';
+        [[42, 40, 3], [82, 140, 2], [140, 60, 4], [880, 50, 3], [940, 130, 4], [970, 70, 2]].forEach(([x, y, r]) => {
+          g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+        });
+        /* ✦ 심볼 */
+        g.fillStyle = '#ffeaa7';
+        g.font = '22px sans-serif';
+        g.textAlign = 'center';
         g.textBaseline = 'middle';
+        g.fillText('✦', 110, 120);
+        g.fillText('✦', 910, 80);
+
+        /* 공식 타이틀: Haneum\'s (필기체) + Birthday Dream (클래식 세리프) */
+        g.textAlign = 'center';
+        g.fillStyle = '#ffffff';
+        g.shadowColor = 'rgba(255, 255, 255, 0.75)';
+        g.shadowBlur = 14;
+
+        /* Haneum\'s */
+        g.font = 'italic 400 68px "Great Vibes", cursive, serif';
+        g.fillText("Haneum's", 512, 70);
+
+        /* Birthday Dream */
+        g.font = 'bold 52px "Playfair Display", Georgia, serif';
+        g.fillText('Birthday Dream', 512, 138);
+
+        g.shadowBlur = 0; // 그림자 초기화
+
+        /* 작은 날짜 서브텍스트 */
+        g.font = '600 13px "Noto Sans KR", sans-serif';
+        g.fillStyle = 'rgba(255, 235, 180, 0.88)';
+        g.letterSpacing = '3px';
+        g.fillText('2026 JANG HANEUM FAN-CON · 12.20', 512, 178);
+        g.letterSpacing = '0px';
+
+        /* CH 번호가 있으면 우측 상단에 콤팩트한 골드 뱃지 */
         if (chNum) {
-          g.textAlign = 'left';
           g.fillStyle = '#ffe066';
-          g.font = 'bold 54px "Noto Sans KR", sans-serif';
-          g.fillText('HANEUM CONCERT ON AIR', 52, 102);
-          /* CH 뱃지 — 광장 전광판 HANEUM TV ON AIR [CH XX] 와 동일 심플 스타일 */
-          g.fillStyle = '#ffe066';
-          g.beginPath(); g.roundRect(806, 54, 170, 92, 20); g.fill();
+          g.beginPath(); g.roundRect(836, 18, 140, 44, 12); g.fill();
           g.fillStyle = '#0b1730';
           g.textAlign = 'center';
-          g.font = 'bold 42px "Noto Sans KR", sans-serif';
-          g.fillText(String(chNum), 891, 102);
-        } else {
-          g.textAlign = 'center';
-          g.fillStyle = '#ffe066';
-          g.font = 'bold 64px "Noto Sans KR", sans-serif';
-          g.fillText('HANEUM BIRTHDAY DREAM', 512, 102);
+          g.font = 'bold 22px "Noto Sans KR", sans-serif';
+          g.fillText(String(chNum), 906, 40);
         }
         signTex.needsUpdate = true;
       }
