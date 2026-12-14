@@ -4952,9 +4952,7 @@ let pendingAutoMusic = false;
 function resumeAutoMusic() {
   if (!pendingAutoMusic) return;
   try { if (localStorage.getItem('wt_music') === '0') { pendingAutoMusic = false; return; } } catch (_) {}
-  const nearConcert = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
-  if (CONC.inHall || nearConcert || tvAudibleNow()) return;
-  pendingAutoMusic = false;
+  if (CONC.inHall) return;
   if (audio) audio.muted = false;
   if (!musicOn) setMusic(true, false);
 }
@@ -8464,7 +8462,6 @@ function writeSongVoteLocal(map) {
   try { localStorage.setItem(SONG_VOTE_LS, JSON.stringify(map)); } catch (e) {}
 }
 function applySongVotes() {
-  if (!IS_ADMIN) return;
   const local = readSongVoteLocal();
   const merged = { ...songVoteServerMap };
   for (const [k, v] of Object.entries(local)) {
@@ -8715,7 +8712,6 @@ function paintSongVoteSheet() {
   }
 }
 function openSongVoteSheet() {
-  if (!IS_ADMIN) return;
   if (!songVoteSheetEl) songVoteSheetEl = buildSongVoteSheet();
   songVoteSheetEl.style.display = 'flex';
   paintSongVoteSheet();
@@ -12137,7 +12133,7 @@ buildFlakes();
 paintCharRow();
 loadRemoteSnow();          // 12시간 안에 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
 loadVotesRemote();         // 머리색 투표판 스티커 (서버 + 이 기기)
-if (IS_ADMIN) loadSongVotesRemote();   // 최애곡 투표판 (관리자 전용)
+loadSongVotesRemote();   // 최애곡 투표판 전체 공개
 if (TV_PUBLIC) loadTvSyncRemote();   // 전광판에서 마지막으로 튼 영상(같이 보기) 복원
 if (!SKIP.has('orn')) loadOrnaments();
 stopAt(4);
