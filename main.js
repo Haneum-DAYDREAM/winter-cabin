@@ -11643,6 +11643,15 @@ function resumeAllAudioAfterReturn() {
   if (sfxCtx && sfxCtx.state !== 'running') {
     sfxCtx.resume().catch(() => {});
   }
+  if (CONC.applied && world.concertScreen && world.concertScreen.video) {
+    const cv = world.concertScreen.video;
+    if (cv.paused && !cv.ended) {
+      try { cv.play().catch(() => {}); } catch (e) {}
+    }
+    if (world.concertScreen.videoTex) {
+      world.concertScreen.videoTex.needsUpdate = true;
+    }
+  }
   const nearConcert = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
   const concertAudioPlaying = !!((CONC.inHall || nearConcert) && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
   if (CONC.inHall || nearConcert || concertAudioPlaying || tvAudibleNow()) {
@@ -11671,6 +11680,7 @@ window.addEventListener('beforeunload', () => { broadcast('bye', {}); });
 window.addEventListener('pageshow', () => { if (!document.hidden) { wakeRealtime(); resumeAllAudioAfterReturn(); } });
 window.addEventListener('focus', () => { if (!document.hidden) resumeAllAudioAfterReturn(); });
 window.addEventListener('pointerdown', () => { resumeAllAudioAfterReturn(); }, { passive: true });
+window.addEventListener('touchend', () => { resumeAllAudioAfterReturn(); }, { passive: true });
 window.addEventListener('keydown', () => { resumeAllAudioAfterReturn(); }, { passive: true });
 window.addEventListener('online', wakeRealtime);
 
