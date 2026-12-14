@@ -12421,11 +12421,8 @@ function anonMaskNick(id, nick) {
 }
 function isNightAnonTime() {
   const kst = new Date(Date.now() + 9 * 3600 * 1000);
-  const y = kst.getUTCFullYear(), m = kst.getUTCMonth() + 1, d = kst.getUTCDate();
   const h = kst.getUTCHours(), min = kst.getUTCMinutes();
-  const tonightSpecial = (y === 2026 && m === 12 && d === 14 && h === 23 && min < 30);
-  const dailyRegular = ((y > 2026) || (y === 2026 && (m > 12 || (m === 12 && d >= 15)))) && h === 22;
-  return tonightSpecial || dailyRegular;
+  return h === 23 && min < 30;
 }
 function applyAnon(on) {
   const lock = !!on;
