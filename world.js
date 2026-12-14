@@ -4783,9 +4783,9 @@ function createSticker(data) {
     world.colliders.push({ type: 'box', x: VX, z: VZ, hw: BOARD_W / 2 + 0.7, hd: 0.45, rot: yaw });
   }
 
-  /* ---------------------------------------------------- 한음이 최애곡 투표판 (관리자 전용, 머리색 투표판 왼쪽) */
+    /* ---------------------------------------------------- 한음이 최애곡 투표판 (관리자 전용, 머리색 투표판 왼쪽) */
   if (opts && opts.admin) {
-    const SVX = 33.5, SVZ = 48.5;
+    const SVX = 26.5, SVZ = 51.5;
     const svy = groundHeight(SVX, SVZ);
     const sBoardGrp = new THREE.Group();
     sBoardGrp.position.set(SVX, svy, SVZ);
@@ -5935,7 +5935,7 @@ function createSticker(data) {
   /* 2026-12-14 윤승 님 — "입구는 더 돌려줘" (IMG_5275: 광장에서 보면 왼쪽 별빛 벽이 무대·전광판을 가림)
      광장(−x·−z 쪽)에서 무대·전광판·한음이·밴드 세션이 가림막 없이 정면으로 보이도록 입구를 광장 쪽으로
      더 돌린다(약 66° → 약 117°). 배경 별빛 벽은 무대 뒤로 옮겨 좌우 시야를 가리지 않게 했다. */
-  const HALL = { x: 58, z: 30, yaw: -2.05 };
+  const HALL = { x: 61, z: 27, yaw: -2.05 };
   {
     const hy = groundHeight(HALL.x, HALL.z);
     const HALL_C = Math.cos(HALL.yaw), HALL_S = Math.sin(HALL.yaw);
@@ -5944,6 +5944,7 @@ function createSticker(data) {
     const hall = new THREE.Group();
     hall.position.set(HALL.x, hy, HALL.z);
     hall.rotation.y = HALL.yaw;
+    hall.scale.setScalar(0.88);
     hall.visible = false;
     hall.name = 'concertHall';
     scene.add(hall);
@@ -6468,19 +6469,19 @@ function createSticker(data) {
 
     world.concertHall = hall;
     /* 무대 로컬 좌표 프레임 — main.js 가 밴드 세션·장한음을 무대 위에 올릴 때 쓴다 */
-    world.concertStageLocal = { x: 0, z: STAGE_Z, y: STAGE_H, r: STAGE_R };
-    world.concertStageR = STAGE_R;
+    world.concertStageLocal = { x: 0, z: STAGE_Z * 0.88, y: STAGE_H * 0.88, r: STAGE_R * 0.88 };
+    world.concertStageR = STAGE_R * 0.88;
     world.concertHallPos = new THREE.Vector3(HALL.x, hy, HALL.z);
     world.concertYaw = HALL.yaw;
     /* 입구에서 무대로 향하는 방향 (main.js 가 플레이어·카메라 방향을 이 값으로 맞춘다) */
     world.concertFacingYaw = HALL.yaw + Math.PI;
     /* 마당 원판 — 이 반경 안은 원판 위(0.48m 높이)를 걷고, 이 반경 밖은 눈 위를 걷는다 */
-    world.concertDeckR = 27.5;
-    world.concertDeckH = 0.48;
+    world.concertDeckR = 27.5 * 0.88;
+    world.concertDeckH = 0.48 * 0.88;
     {
-      const [sx, sz] = hallWorld(0, STAGE_Z);
-      world.concertStagePos = new THREE.Vector3(sx, hy + STAGE_H + 0.02, sz);
-      const [ex, ez] = hallWorld(0, 20.5);   // 무대 앞 객석(최대 z 13.0) 뒤 — 입구에서 무대가 한눈에 보이는 자리
+      const [sx, sz] = hallWorld(0, STAGE_Z * 0.88);
+      world.concertStagePos = new THREE.Vector3(sx, hy + STAGE_H * 0.88 + 0.02, sz);
+      const [ex, ez] = hallWorld(0, 20.5 * 0.88);   // 무대 앞 객석(최대 z 13.0) 뒤 — 입구에서 무대가 한눈에 보이는 자리
       world.concertEntryPos = new THREE.Vector3(ex, hy, ez);
     }
     world.concertExitPos = new THREE.Vector3(2.0, groundHeight(2.0, 10.2), 10.2);
@@ -6509,21 +6510,21 @@ function createSticker(data) {
         });
         /* 3겹 객석 벤치 — 걸어가면 뚫리지 않고, 점프(clear: 0.45m)로 뛰어넘을 수 있다 */
         for (let row = 0; row < 3; row++) {
-          const rad = 13.5 + row * 3.7;
+          const rad = (13.5 + row * 3.7) * 0.88;
           const arcLen = Math.PI * 0.75;
           const segs = 14;
           const segLen = (rad * arcLen) / segs;
           for (let k = 0; k < segs; k++) {
             const aa = (Math.PI * 0.5 - arcLen * 0.5) + ((k + 0.5) / segs) * arcLen;
             const lx = Math.cos(aa) * rad;
-            const lz = STAGE_Z + Math.sin(aa) * rad;
+            const lz = STAGE_Z * 0.88 + Math.sin(aa) * rad;
             const [wx, wz] = hallWorld(lx, lz);
             world.colliders.push({
               type: 'box',
               x: wx,
               z: wz,
               hw: segLen * 0.54,
-              hd: 0.42,
+              hd: 0.42 * 0.88,
               rot: HALL.yaw + (aa - Math.PI * 0.5),
               hall: true,
               clear: 0.45,

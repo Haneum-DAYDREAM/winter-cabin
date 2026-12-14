@@ -1547,7 +1547,7 @@ function spawnSnowDuck(x, z, rot, mine = true, remember = true, shared = false, 
 
 /* 짧은 탭이 빈 눈밭에 닿으면 그 자리에 눈오리 */
 function isInConcertNoSnowZone(x, z) {
-  return Math.hypot(x - 58, z - 30) < 32;
+  return Math.hypot(x - 61, z - 27) < 28;
 }
 function isInTvNoSnowZone(x, z) {
   const zc = world.tvNoSnowZone;
@@ -12874,7 +12874,7 @@ function concertTick(dt, t) {
   if (!CONC.applied && !CONC.inHall) return;
   if (CONC.applied && world.concertHallPos && !state.inCabin && !state.intro && state.started) {
     const dHall = dist2(player.pos, world.concertHallPos);
-    if (!CONC.inHall && dHall < 28) {
+    if (!CONC.inHall && dHall < 25) {
       CONC.inHall = true;
       window.__concInHall = true;
       if (tv && tv.video && !tv.video.paused) { try { tv.video.pause(); } catch (e) {} }
@@ -12885,7 +12885,7 @@ function concertTick(dt, t) {
       applyPopcorn(POP.applied);
       paintConcertBtn();
       paintConcertTvUI();
-    } else if (CONC.inHall && dHall > 32) {
+    } else if (CONC.inHall && dHall > 29) {
       CONC.inHall = false;
       window.__concInHall = false;
       if (tv && tv.video && tv.video.paused && tv.idx >= 0) { try { tv.video.play().catch(() => {}); } catch (e) {} }
