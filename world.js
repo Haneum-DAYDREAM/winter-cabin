@@ -4783,9 +4783,9 @@ function createSticker(data) {
     world.colliders.push({ type: 'box', x: VX, z: VZ, hw: BOARD_W / 2 + 0.7, hd: 0.45, rot: yaw });
   }
 
-    /* ---------------------------------------------------- 한음이 최애곡 투표판 (관리자 전용, 머리색 투표판 왼쪽) */
+    /* ---------------------------------------------------- 한음이 최애곡 투표판 (관리자 전용, 머리색 투표판 바로 왼쪽) */
   if (opts && opts.admin) {
-    const SVX = 8.5, SVZ = 57.0;
+    const SVX = 6.2, SVZ = 56.5;
     const svy = groundHeight(SVX, SVZ);
     const sBoardGrp = new THREE.Group();
     sBoardGrp.position.set(SVX, svy, SVZ);
@@ -5989,20 +5989,27 @@ function createSticker(data) {
     const stageTop = new THREE.Mesh(new THREE.CylinderGeometry(STAGE_R - 0.05, STAGE_R - 0.05, 0.08, 56), stageTopMat);
     stageTop.position.set(0, STAGE_H - 0.03, STAGE_Z);
     hall.add(stageTop);
-    /* 무대 위 벨벳 카펫 + 금색 테두리 (2026-12-14 윤승 님 요청) */
+    /* 무대 위 벨벳 카펫 + 2중 금색 테두리 (2026-12-14 윤승 님 요청) */
     const stageCarpet = new THREE.Mesh(
-      new THREE.CylinderGeometry(STAGE_R - 0.75, STAGE_R - 0.75, 0.05, 56),
-      new THREE.MeshStandardMaterial({ color: 0x8c1932, roughness: 0.92 })
+      new THREE.CylinderGeometry(STAGE_R - 0.72, STAGE_R - 0.72, 0.06, 60),
+      new THREE.MeshStandardMaterial({ color: 0xa11632, roughness: 0.90 })
     );
-    stageCarpet.position.set(0, STAGE_H + 0.02, STAGE_Z);
+    stageCarpet.position.set(0, STAGE_H + 0.025, STAGE_Z);
     hall.add(stageCarpet);
     const stageCarpetRim = new THREE.Mesh(
-      new THREE.TorusGeometry(STAGE_R - 0.75, 0.055, 8, 60),
-      new THREE.MeshStandardMaterial({ color: 0xe6be6a, metalness: 0.78, roughness: 0.3 })
+      new THREE.TorusGeometry(STAGE_R - 0.72, 0.065, 10, 64),
+      new THREE.MeshStandardMaterial({ color: 0xe8c266, metalness: 0.80, roughness: 0.28 })
     );
     stageCarpetRim.rotation.x = Math.PI / 2;
-    stageCarpetRim.position.set(0, STAGE_H + 0.045, STAGE_Z);
+    stageCarpetRim.position.set(0, STAGE_H + 0.055, STAGE_Z);
     hall.add(stageCarpetRim);
+    const stageCarpetInner = new THREE.Mesh(
+      new THREE.TorusGeometry(STAGE_R - 1.35, 0.032, 8, 60),
+      new THREE.MeshStandardMaterial({ color: 0xd9ae54, metalness: 0.75, roughness: 0.34 })
+    );
+    stageCarpetInner.rotation.x = Math.PI / 2;
+    stageCarpetInner.position.set(0, STAGE_H + 0.055, STAGE_Z);
+    hall.add(stageCarpetInner);
     const stageRim = new THREE.Mesh(new THREE.TorusGeometry(STAGE_R - 0.02, 0.13, 10, 80), matGoldHall);
     stageRim.rotation.x = Math.PI / 2;
     stageRim.position.set(0, STAGE_H + 0.02, STAGE_Z);

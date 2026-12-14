@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm16';
+} from './world.js?v=20261214pm45';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -74,6 +74,8 @@ const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로
   { title: "Kingdom Come (3주년 스페셜 라이브)", src: 'tv_live_kingdom_3rd.mp4', poster: 'assets/tv_live_kingdom_3rd_poster.jpg' },
   { title: "Constellation (2026 Kstyle PARTY)", src: 'tv_kstyle_constellation.mp4', poster: 'assets/tv_kstyle_constellation_poster.jpg' },
   { title: "Only 1 (2026 Kstyle PARTY)", src: 'tv_kstyle_only1.mp4', poster: 'assets/tv_kstyle_only1_poster.jpg' },
+  { title: "Kingdom Come (2026 Kstyle PARTY)", src: 'tv_kstyle_kingdom.mp4', poster: 'assets/tv_kstyle_kingdom_poster.jpg' },
+  { title: "WANNA (2026 Kstyle PARTY)", src: 'tv_kstyle_wanna.mp4', poster: 'assets/tv_kstyle_wanna_poster.jpg' },
   { title: "CARTOON 응원법", src: 'fanchant_cartoon.mp4', poster: 'assets/tv_ch36_poster.jpg' },
   { title: "Omnibus 응원법", src: 'fanchant_omnibus.mp4', poster: 'assets/tv_ch37_poster.jpg' },
   { title: "SHINE 응원법", src: 'fanchant_shine.mp4', poster: 'assets/tv_ch39_poster.jpg' },
@@ -113,6 +115,22 @@ const TV_CHANNELS = [
   /* 2026-12-14 윤승 님 — "아까준영상 일반 퍼블릭전광판애도 올려줘" / "일반에만"
      영상 방송 채널 맨 앞에 새로 올린 라이브 클립 2편 + 응원법 3편을 넣는다.
      (콘서트장 무대 뒤 LED 는 CONCERT_SCREEN_PLAYLIST 로 따로 — 여기에는 넣지 않는다) */
+  {
+    n: 50,
+    cat: 'music',
+    title: "‘WANNA’ · 2026 Kstyle PARTY",
+    sub: '장한음 (JANG HANEUM) · Kstyle PARTY 라이브 · 3:01',
+    src: TV_MEDIA + 'tv_kstyle_wanna.mp4',
+    poster: 'assets/tv_kstyle_wanna_poster.jpg',
+  },
+  {
+    n: 49,
+    cat: 'music',
+    title: "‘Kingdom Come’ · 2026 Kstyle PARTY",
+    sub: '장한음 (JANG HANEUM) · Kstyle PARTY 라이브 · 3:25',
+    src: TV_MEDIA + 'tv_kstyle_kingdom.mp4',
+    poster: 'assets/tv_kstyle_kingdom_poster.jpg',
+  },
   {
     n: 48,
     cat: 'music',
@@ -5130,7 +5148,7 @@ function nextBgmTrack(showToast = true, manual = false) {
 }
 
 function toggleMusic() {
-  if (tvBgmPaused) {
+  if (tvBgmPaused || (musicOn && audio && (audio.paused || audio.muted))) {
     tvBgmPaused = false;
     if (audio) audio.muted = false;
     setMusic(true);
@@ -12616,9 +12634,9 @@ function buildConcertBand() {
     const base = PRESETS[presetIdx % PRESETS.length] || PRESETS[0];
     const pet = buildPet(normalizeStyle(base));
     const r = pet.root;
-    r.scale.setScalar(0.42);
-    r.userData.baseScale = 0.42;
-    r.position.set(lx, SY + 0.01, lz);
+    r.scale.setScalar(0.8);
+    r.userData.baseScale = 0.8;
+    r.position.set(lx, SY + 0.02, lz);
     r.rotation.y = ry;
     r.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
     hall.add(r);
@@ -12680,15 +12698,14 @@ function buildConcertPerformers() {
       [-4.8, 4.4], [0, 5.4], [4.8, 4.4], [2.4, 3.3], [-2.6, 3.4], [0, 4.3],
     ],
   };
-  /* 무대 위 장한음 — 2026-12-14 윤승 님 "무대쪽 캐릭터는 반으오 줄여주ㅜ" */
+  /* 무대 위 장한음 — 2026-12-14 윤승 님 "세션들 크기는 그냥 원래대로 해 주고 바닥에 안 붙게만" */
   const perf = buildPet(NPC_STYLE);
   const root = perf.root;
   const perfPt = hallPt(0, stLocalZ + 4.0);
   root.position.set(perfPt.x, stage.y + 0.05, perfPt.z);
   root.rotation.y = HY;                    // 관객(로컬 +z) 쪽을 바라본다
-  const CONC_NPC_SCALE = NPC_SCALE * 0.52;
-  root.scale.setScalar(CONC_NPC_SCALE);
-  root.userData.baseScale = CONC_NPC_SCALE;
+  root.scale.setScalar(NPC_SCALE);
+  root.userData.baseScale = NPC_SCALE;
   root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   scene.add(root);
   /* 손에 쥔 마이크 */
@@ -12963,7 +12980,7 @@ function leaveConcertHall() {
   view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
   snapCamera();
   try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
-  if (CONC.resumeBgm && musicOn && audio) {
+  if ((CONC.resumeBgm || musicOn) && audio && !tvBgmPaused) {
     CONC.resumeBgm = false;
     tvBgmPaused = false;
     audio.muted = false;
@@ -13184,7 +13201,7 @@ function refreshParty() {
     paintConcertBtn();
     /* 🪄 팬콘 모드면 모두 손에 응원봉 — 꺼지면 같이 내린다 */
     applyLightstick(conc);
-    if (conc) toast('🎤 12/19 팬콘 떼창 연습장이 열렸어요' + (IS_ADMIN && concPreviewOnly() ? ' (미리보기)' : '') + ' — 손에 응원봉을 들고 가면을 벗습니다', 2800);
+    if (conc) toast('🎤 팬콘 모드가 켜졌어요' + (IS_ADMIN && concPreviewOnly() ? ' (미리보기)' : '') + ' — 손에 있는 응원봉을 흔들어 보세요!', 2800);
   }
 
   /* 🍿 팝콘 — 관리자 미리보기 / 🌍 전체 공개 */
