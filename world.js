@@ -6230,8 +6230,8 @@ function createSticker(data) {
           v.setAttribute('aria-hidden', 'true');
           v.setAttribute('preload', 'auto');
           v.crossOrigin = 'anonymous';
-          /* opacity:0 이면 iOS 사파리가 화면 디코딩을 멈춰 소리만 나오고 영상이 끊긴다 — 0.001 로 유지 */
-          v.style.cssText = 'position:fixed;left:-9999px;top:0;width:16px;height:9px;opacity:0.001;pointer-events:none;';
+          /* iOS 사파리는 뷰포트 밖(left:-9999px) 비디오를 저전력 쓰로틀하므로 뷰포트 안 2x2px 로 유지 */
+          v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
           document.body.appendChild(v);
           v.addEventListener('loadedmetadata', () => {
             if (seekOff > 1 && isFinite(v.duration) && v.duration > 0) {

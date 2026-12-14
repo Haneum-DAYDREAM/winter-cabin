@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm72';
+} from './world.js?v=20261214pm73';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2047,22 +2047,29 @@ function updateDanceNotes(dt) {
 function playDanceSfx() {
   const ctx = sfxReady();
   if (!ctx) return;
-  const now = ctx.currentTime + 0.005;
-  [1046.50, 1318.51, 1567.98, 2093.00, 2637.02].forEach((f, i) => {
-    const t0 = now + i * 0.055;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(f, t0);
-    osc.frequency.exponentialRampToValueAtTime(f * 1.02, t0 + 0.16);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(0.038, t0 + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
-    osc.connect(g);
-    g.connect(sfxBusOf(ctx));
-    osc.start(t0);
-    osc.stop(t0 + 0.20);
-  });
+  const fire = () => {
+    const now = ctx.currentTime + 0.008;
+    [1046.50, 1318.51, 1567.98, 2093.00, 2637.02].forEach((f, i) => {
+      const t0 = now + i * 0.055;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t0);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.02, t0 + 0.16);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.055, t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+      osc.connect(g);
+      g.connect(sfxBusOf(ctx));
+      osc.start(t0);
+      osc.stop(t0 + 0.20);
+    });
+  };
+  if (ctx.state === 'suspended') {
+    ctx.resume().then(fire).catch(() => {});
+  } else {
+    fire();
+  }
 }
 
 function danceAmount() {
@@ -16647,14 +16654,11 @@ function closeGiftNotice() {
   markGiftNoticeDismissed();     // 한 번 닫은 공지는 다시 띄우지 않는다
 }
 function showUpdateNotice() {
-  const KEY = 'wc_update_notice_20261214_v1';
-  try { if (localStorage.getItem(KEY) === '1') return; } catch (e) {}
   const el = document.getElementById('update-notice-modal');
   if (!el) return;
   el.classList.add('open');
   const close = () => {
     el.classList.remove('open');
-    try { localStorage.setItem(KEY, '1'); } catch (e) {}
   };
   const ok = document.getElementById('un-ok');
   const x = document.getElementById('un-close');
