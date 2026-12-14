@@ -12848,7 +12848,7 @@ function buildConcertBand() {
       gtr.rotation.set(-0.42, 0.22, 0.62);
       r.add(gtr);
     }
-    CONC.band.push({ pet, ph: CONC.band.length * 1.7, kind });
+    CONC.band.push({ pet, ph: CONC.band.length * 1.7, kind, baseX: x, baseY: r.position.y, baseZ: z, baseRy: ry });
     return pet;
   };
   /* 한음이 바로 뒤 — 드럼(가운데) · 건반(왼쪽) · 기타(왼앞) · 베이스(오른쪽) */
@@ -13346,16 +13346,28 @@ function concertTick(dt, t) {
     const bounce = isDancing ? Math.abs(Math.sin(t * 6.5 + a.ph)) * 0.14 : (CONC.playing ? Math.abs(Math.sin(t * 5 + a.ph)) * 0.05 : 0);
     a.pet.root.position.y = groundHeight(a.pet.root.position.x, a.pet.root.position.z) + 0.62 + (CONC.deckH || 0) + bounce;
   }
-  /* 밴드 세션 — 리듬에 맞춰 살짝 흔들리고, 드럼은 팔을 빠르게 */
+  /* 밴드 세션 — 리듬에 맞춰 통통 뛰고 좌우로 흔들며 춤·연주 */
   for (const b of (CONC.band || [])) {
     const r = b.pet.root;
-    r.rotation.z = Math.sin(t * 1.7 + b.ph) * 0.035;
+    const isDrum = b.kind === 'drum';
+    if (typeof b.baseY === 'number') {
+      r.position.y = b.baseY + Math.abs(Math.sin(t * 5.2 + b.ph)) * (isDrum ? 0.05 : 0.09);
+      r.position.x = b.baseX + Math.sin(t * 2.6 + b.ph) * (isDrum ? 0.04 : 0.14);
+    }
+    r.rotation.z = Math.sin(t * 2.6 + b.ph) * 0.11;
+    if (typeof b.baseRy === 'number') {
+      r.rotation.y = b.baseRy + Math.sin(t * 1.8 + b.ph) * 0.18;
+    }
+    if (b.pet.head) {
+      b.pet.head.rotation.x = Math.sin(t * 5.2 + b.ph) * 0.14;
+      b.pet.head.rotation.z = Math.sin(t * 2.6 + b.ph) * 0.10;
+    }
     if (b.pet.arms) {
-      const fast = b.kind === 'drum' ? 7.2 : 3.1;
-      const k = Math.sin(t * fast + b.ph) * (CONC.playing ? 1 : 0.35);
-      const base = b.kind === 'drum' ? -0.85 : -1.05;
-      if (b.pet.arms.L) b.pet.arms.L.rotation.x = base + k * 0.2;
-      if (b.pet.arms.R) b.pet.arms.R.rotation.x = base - k * 0.2;
+      const fast = isDrum ? 8.0 : 4.2;
+      const k = Math.sin(t * fast + b.ph);
+      const base = isDrum ? -0.85 : -1.05;
+      if (b.pet.arms.L) b.pet.arms.L.rotation.x = base + k * (isDrum ? 0.34 : 0.24);
+      if (b.pet.arms.R) b.pet.arms.R.rotation.x = base - k * (isDrum ? 0.34 : 0.24);
     }
   }
 }
