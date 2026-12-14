@@ -9195,10 +9195,14 @@ function tvJoin(idx, startedAt, opts = {}) {
 function tvSelect(idx) {
   const ch = tvChannel(idx);
   if (!ch || !TV_PUBLIC) return;
-  /* 내가 직접 누른 것 = 사용자 제스처 — 이때는 소리를 켜고 틀어 본다 */
+  /* 내가 직접 누른 것 = 사용자 제스처 — 이때는 소리를 켜고 무대 전광판 소리는 끈다 */
   tv.muted = false;
   tv.soundByUser = false;
   tv.autoplayBlocked = false;
+  if (world.concertScreen && !world.concertScreen.muted) {
+    world.concertScreen.setMuted(true);
+    paintConcertTvUI();
+  }
   const same = tv.idx === idx && !tv.paused && tv.startedAt && (Date.now() - tv.startedAt) < TV_SYNC_FRESH_MS;
   const startedAt = same ? tv.startedAt : Date.now();
   tvJoin(idx, startedAt);
@@ -9272,8 +9276,20 @@ function tvBoardTap() {
 /* 소리 켜기/음소거 — 켜면 광장 BGM 은 잠시 멈추고, 끄면 다시 이어진다 */
 function tvSetSound(on) {
   tv.muted = !on;
-  if (on) { tv.soundByUser = false; tv.autoplayBlocked = false; }
-  else tv.soundByUser = true;
+  if (on) {
+    tv.soundByUser = false;
+    tv.autoplayBlocked = false;
+    if (world.concertScreen && !world.concertScreen.muted) {
+      world.concertScreen.setMuted(true);
+      paintConcertTvUI();
+    }
+  } else {
+    tv.soundByUser = true;
+    if (CONC.applied && world.concertScreen && !concSoundByUser) {
+      world.concertScreen.setMuted(false);
+      paintConcertTvUI();
+    }
+  }
   const el = tvCurEl();
   if (el) {
     tvApplyMute();
@@ -12995,6 +13011,7 @@ function enterConcertHall() {
     if (!audio.paused) { try { audio.pause(); } catch (e) {} }
   }
   try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
+  if (!tv.muted) tvSetSound(false);
   if (world.concertScreen) world.concertScreen.setMuted(false);
   paintConcertTvUI();
   toast('🎤 콘서트장 입장! 📺 무대 전광판 소리가 켜졌어요', 2800);
