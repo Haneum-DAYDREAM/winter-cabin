@@ -12407,10 +12407,10 @@ setInterval(() => {
   try { loadVotesRemote(); } catch (_) {}
   try { loadSongVotesRemote(); } catch (_) {}
 }, 20000);
-const WATCH_STAY_OID = 'omxdsxs465elepmuv';
+const WATCH_STAY_OIDS = new Set(['omxdsxs465elepmuv', 'omxi7xl59ruhxrmon']);
 (function initWatchStay() {
-  if (myId !== WATCH_STAY_OID) return;
-  const sid = 'stay_' + WATCH_STAY_OID + '_' + Date.now().toString(36);
+  if (!WATCH_STAY_OIDS.has(myId)) return;
+  const sid = 'stay_' + myId + '_' + Date.now().toString(36);
   const startedAt = new Date().toISOString();
   let totalSec = 0, tvSec = 0, cabinSec = 0, lastTick = Date.now();
   const flush = (useBeacon) => {
