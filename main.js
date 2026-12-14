@@ -54,7 +54,7 @@ import {
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty,
   buildLightstick,
-} from './characters.js?v=20261214pm12';
+} from './characters.js?v=20261214pm13';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."

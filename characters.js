@@ -1204,26 +1204,36 @@ function lightstickBadgeTex(mirror) {
   const outer = [[10, 16], [246, 16], [168, 126], [246, 240], [10, 240], [88, 126]];
   /* 안쪽 구멍 — 밴드 두께만큼 안으로. 아래 밴드는 글자가 들어가게 더 두껍게 */
   const inner = [[56, 62], [200, 62], [140, 126], [200, 170], [56, 170], [116, 126]];
-  /* 캔버스는 진하게 한 벌만 그리고, 반투명은 재질(opacity)로 준다 —
-     같은 반투명을 두 번 칠하면 테두리만 짙어져 지저분해진다. */
+  /* 2026-12-14 윤승 님 피드백(#106170):
+     "아 회색부분은 응원봉 겉부분은 회색은 아니구 반투명하양이야"
+     배경이 어두워 회색처럼 보였던 케이스는 반투명 하얀 아크릴(프로스티드 화이트).
+     은은한 반투명 하양 바탕에 하얀 외곽 림, 안쪽 얇은 기하학 라인과 선명한 H Λ N E U M */
   g.lineJoin = 'round';
-  g.lineWidth = 26;
-  g.strokeStyle = 'rgba(126,133,148,1)';
-  g.fillStyle = 'rgba(126,133,148,1)';
-  bowtie(outer); g.fill(); g.stroke();            // 둥근 모서리로 부드럽게
+  g.lineWidth = 14;
+  g.strokeStyle = 'rgba(255,255,255,0.92)';
+  g.fillStyle = 'rgba(240,246,255,0.52)';
+  bowtie(outer); g.fill(); g.stroke();
+
   g.globalCompositeOperation = 'destination-out';
-  g.lineWidth = 10;
+  g.lineWidth = 8;
   g.strokeStyle = 'rgba(0,0,0,1)';
   g.fillStyle = 'rgba(0,0,0,1)';
   bowtie(inner); g.fill(); g.stroke();
   g.globalCompositeOperation = 'source-over';
+
+  /* 안쪽 구멍 테두리도 깔끔한 반투명 하양 림 */
+  g.lineJoin = 'round';
+  g.lineWidth = 3.5;
+  g.strokeStyle = 'rgba(255,255,255,0.85)';
+  bowtie(inner); g.stroke();
+
   /* 모래시계 발광 헤드 위를 지나는 얇은 X 자·허리 선 — 공식 응원봉의 디테일
-     (밴드 위에 겹쳐 그리면 알파가 쌓여 지저분하니 안쪽만 잘라 그린다) */
+     (발광 헤드가 밝은 흰색이므로 미세한 다크그레이 라인으로 또렷하게) */
   g.save();
   bowtie(inner);
   g.clip();
   g.lineCap = 'round';
-  g.strokeStyle = 'rgba(126,133,148,1)';
+  g.strokeStyle = 'rgba(75,80,92,0.82)';
   g.lineWidth = 3.2;
   g.beginPath();
   g.moveTo(14, 20); g.lineTo(242, 236);
@@ -1231,15 +1241,18 @@ function lightstickBadgeTex(mirror) {
   g.moveTo(10, 126); g.lineTo(246, 126);
   g.stroke();
   g.restore();
-  /* 아래 밴드의 H Λ N E U M — 자간 넓게, 얇고 또렷하게 */
+  /* 아래 밴드의 H Λ N E U M — 반투명 하양 바탕 위에서 선명하도록 부드러운 음영과 순백 글자 */
   const letters = ['H', 'Λ', 'N', 'E', 'U', 'M'];
-  g.fillStyle = 'rgba(252,253,255,1)';
-  g.font = '600 27px "Helvetica Neue", Arial, sans-serif';
+  g.font = '700 27px "Helvetica Neue", Arial, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   const step = 30;
   const x0 = 128 - step * (letters.length - 1) / 2;
+  g.shadowColor = 'rgba(20,30,50,0.55)';
+  g.shadowBlur = 6;
+  g.fillStyle = 'rgba(255,255,255,1)';
   letters.forEach((ch, i) => g.fillText(ch, x0 + i * step, 205));
+  g.shadowBlur = 0;
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
@@ -1277,8 +1290,8 @@ export function buildLightstick() {
     color: 0xffffff, roughness: 0.38, metalness: 0.03,
     emissive: 0x3a3d4c, emissiveIntensity: 0.34,
   });
-  const matGrey = new THREE.MeshStandardMaterial({
-    color: 0xa3aab8, roughness: 0.44, metalness: 0.18, transparent: true, opacity: 0.60,
+  const matTransWhite = new THREE.MeshStandardMaterial({
+    color: 0xffffff, roughness: 0.25, metalness: 0.04, transparent: true, opacity: 0.62,
   });
 
   /* ---- 하얀 손잡이 (아래로 갈수록 통통한 병 모양) ---- */
@@ -1302,19 +1315,19 @@ export function buildLightstick() {
     g.add(logo);
   }
 
-  /* ---- 배지와 손잡이를 잇는 반투명 회색 목(탭) ---- */
-  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.072, 0.026), matGrey);
+  /* ---- 배지와 손잡이를 잇는 반투명 하양 목(탭) ---- */
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.072, 0.026), matTransWhite);
   neck.position.y = 0.226;
   g.add(neck);
 
-  /* ---- 반투명 회색 테두리 배지 (모래시계 모양으로 뚫린 X 밴드 + H Λ N E U M) ---- */
+  /* ---- 반투명 하양 테두리 배지 (모래시계 모양으로 뚫린 X 밴드 + H Λ N E U M) ---- */
   const badgeGeo = new THREE.PlaneGeometry(LS_BADGE_S, LS_BADGE_S);
   const badgeMatF = new THREE.MeshStandardMaterial({
-    map: lightstickBadgeTex(false), transparent: true, opacity: 0.88, roughness: 0.40, metalness: 0.12,
+    map: lightstickBadgeTex(false), transparent: true, opacity: 0.94, roughness: 0.30, metalness: 0.06,
     depthWrite: false, side: THREE.FrontSide,
   });
   const badgeMatB = new THREE.MeshStandardMaterial({
-    map: lightstickBadgeTex(true), transparent: true, opacity: 0.88, roughness: 0.40, metalness: 0.12,
+    map: lightstickBadgeTex(true), transparent: true, opacity: 0.94, roughness: 0.30, metalness: 0.06,
     depthWrite: false, side: THREE.FrontSide,
   });
   const badgeF = new THREE.Mesh(badgeGeo, badgeMatF);
