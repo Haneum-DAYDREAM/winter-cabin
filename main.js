@@ -1778,7 +1778,7 @@ function floatText(text, worldPos) {
 
 /* ------------------------------------------------------------------ 👋 인사 (팔 흔들기 + 말풍선 + 띠링) */
 const WAVE_MSGS = ['안녕! 👋', '반가워요 ✨', '메리 크리스마스 🎄'];
-const BDAY_WAVE_MSGS = ['생일 축하해 🎂🤍', '해피 한음데이! 🥳🎂', '생일 축하해요 🎉'];
+const BDAY_WAVE_MSGS = ['생일 축하해 ♡', '해피 한음데이! ♡', '생일 축하해요 ♡'];
 const WAVE_DUR = 1.8;       // 인사 모션 길이(초)
 const WAVE_CD = 1.2;        // 연타 방지 쿨타임
 const BUBBLE_DUR = 2.5;     // 말풍선이 떠 있는 시간
@@ -3213,7 +3213,7 @@ function npcStartReact(kind) {
     npc.waveT = 0;
     npc.waveCd = NPC_WAVE_CD;
     const pool = (typeof BDAY !== 'undefined' && BDAY.applied)
-      ? ['고마워어 🤍', '진짜 행복하다아 🤍', '생일 축하해 줘서 고마워어 🤍']
+      ? ['고마워어 ♡', '진짜 행복하다아 ♡', '생일 축하해 줘서 고마워어 ♡']
       : ((typeof WAVE_MSGS !== 'undefined' && WAVE_MSGS.length) ? WAVE_MSGS : ['안녕! 👋']);
     const wm = pool[npc.msgIdx.wave % pool.length];
     npc.msgIdx.wave += 1;
@@ -15586,12 +15586,12 @@ function hideSfInvite() {
 /* 🎁 생일 모드 — 장한음 NPC에게 선물 주기 모션 (2026-12-15 윤승 님) */
 const BDAY_GIFTS = [];
 const BDAY_GIFT_MSGS = [
-  '고마워어 🤍',
-  '어, 맛있겠다아 🤍',
-  '진짜 행복하다아 🤍',
-  '잘 받을게에 🤍',
-  '덕분에 너무 행복한 생일이야아 🤍',
-  '고마워어 평생 기억할게 🤍',
+  '고마워어 ♡',
+  '어, 맛있겠다아 ♡',
+  '진짜 행복하다아 ♡',
+  '잘 받을게에 ♡',
+  '덕분에 너무 행복한 생일이야아 ♡',
+  '고마워어 평생 기억할게 ♡',
 ];
 let bdayGiftCd = 0;
 
