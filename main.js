@@ -4945,14 +4945,14 @@ let haneumSiActive = false;
 
 let pendingAutoMusic = false;
 function resumeAutoMusic() {
-  if (TV_PUBLIC && tv.autoplayBlocked && !tv.soundByUser && !tvIsFar() && !CONC.inHall) {
+  if (TV_PUBLIC && tv.muted && !tv.soundByUser && !tvIsFar() && !CONC.inHall) {
     tvSetSound(true);
   }
   pendingAutoMusic = false;
 }
 ['pointerdown', 'touchend', 'click'].forEach((ev) => {
   window.addEventListener(ev, () => {
-    if (state.started && (pendingAutoMusic || (TV_PUBLIC && tv.autoplayBlocked && !tv.soundByUser))) {
+    if (state.started && TV_PUBLIC && tv.muted && !tv.soundByUser && !tvIsFar() && !CONC.inHall) {
       resumeAutoMusic();
     }
   }, { passive: true, capture: true });
@@ -8916,6 +8916,7 @@ function tvMakeVideo(i) {
   el.setAttribute('disablepictureinpicture', '');
   el.crossOrigin = 'anonymous';
   el.playsInline = true;
+  el.volume = 0.35;
   el.loop = false;
   el.muted = true;
   el.volume = 1;
