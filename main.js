@@ -2048,25 +2048,25 @@ function updateDanceNotes(dt) {
   }
 }
 
-/* 경쾌한 짧은 띠링~ — 춤 시작 (상단 소리 끔이면 무음) */
+/* 귀엽고 조그마한 반짝반짝 팅클 소리 — 춤출 때 (2026-12-14 윤승 님: "원어 노래 말고 그냥 조그맣게 춤추는 반짝반짝 소리만") */
 function playDanceSfx() {
   const ctx = sfxReady();
   if (!ctx) return;
-  const now = ctx.currentTime + 0.01;
-  [659.25, 830.61, 987.77, 1318.51].forEach((f, i) => {
-    const t0 = now + i * 0.085;
+  const now = ctx.currentTime + 0.005;
+  [1046.50, 1318.51, 1567.98, 2093.00, 2637.02].forEach((f, i) => {
+    const t0 = now + i * 0.055;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
-    osc.type = 'triangle';
+    osc.type = 'sine';
     osc.frequency.setValueAtTime(f, t0);
-    osc.frequency.exponentialRampToValueAtTime(f * 1.002, t0 + 0.22);
+    osc.frequency.exponentialRampToValueAtTime(f * 1.02, t0 + 0.16);
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(i === 3 ? 0.11 : 0.085, t0 + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.30);
+    g.gain.linearRampToValueAtTime(0.038, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
     osc.connect(g);
     g.connect(sfxBusOf(ctx));
     osc.start(t0);
-    osc.stop(t0 + 0.32);
+    osc.stop(t0 + 0.20);
   });
 }
 
@@ -2107,19 +2107,8 @@ function doDance(silent = false) {
   dance.noteAcc = 0;
   dance.cd = 0.35;
   if (!silent) {
-    const onDiscoStage = !!(state.inCabin && world.danceStagePos && dist2(player.pos, world.danceStagePos) < 4.5);
-    if (!onDiscoStage) {
-      if (!state._wannaAudio) {
-        state._wannaAudio = new Audio('https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/41/f7/f7/41f7f7ac-b7ec-45c1-a74d-2320693d6525/mzaf_5436949511004222734.plus.aac.p.m4a');
-        state._wannaAudio.volume = 0.65;
-      }
-      state._wannaWasPlaying = !!musicOn;
-      if (musicOn && audio) audio.pause();
-      state._wannaAudio.currentTime = 0;
-      state._wannaAudio.play().catch(() => {});
-    } else {
-      playDanceSfx();
-    }
+    /* 2026-12-14 윤승 님: "원어 노래 말고 그냥 조그맣게 춤추는 반짝반짝 소리만 들리게 해 줘" */
+    playDanceSfx();
     broadcast('dance', { nick: myNick, style: myStyleState, disco: onDiscoStage });
     if (!state.danceTip) {
       state.danceTip = true;
@@ -2143,6 +2132,7 @@ function updateDance(dt) {
     dance.noteAcc = 0;
     spawnDanceNotes(player.pos.clone(), 2);
     if (Math.random() < 0.5) spawnGoldFx(new THREE.Vector3(player.pos.x, player.pos.y + 1.1, player.pos.z), 1);
+    if (Math.random() < 0.3) playDanceSfx();
   }
 }
 
