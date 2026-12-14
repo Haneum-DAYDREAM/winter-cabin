@@ -67,7 +67,7 @@ const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로
   { title: "Omnibus ㅣ O'CLOCK (딩고뮤직)", src: 'tv_dingo_omnibus.mp4', poster: 'assets/tv_dingo_omnibus_poster.jpg' },
   { title: "CARTOON Live Clip", src: 'tv_live_cartoon.mp4', poster: 'assets/tv_live_cartoon_poster.jpg' },
   { title: "CARTOON (아이돌 라디오 올라이브)", src: 'tv_idol_radio_cartoon.mp4', poster: 'assets/tv_idol_radio_cartoon_poster.jpg' },
-  { title: "Omnibus Live Clip", src: 'tv_live_omnibus.mp4', poster: 'assets/tv_ch31_poster.jpg' },
+  { title: "Omnibus Live Clip", src: 'tv_live_omnibus.mp4', poster: 'assets/tv_ch35_poster.jpg' },
   { title: "i&i 최초 공개 무대 (쇼! 챔피언)", src: './assets/tv_ch02.mp4', poster: 'assets/tv_ch02_poster.jpg' },
   { title: "i&i (더쇼 260728 방송)", src: 'tv_theshow_ii.mp4', poster: 'assets/tv_theshow_ii_poster.jpg' },
   { title: "Only 1 (3주년 스페셜 라이브)", src: 'tv_live_only1_3rd.mp4', poster: 'assets/tv_live_only1_3rd_poster.jpg' },
@@ -80,7 +80,7 @@ const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로
   { title: "Omnibus 응원법", src: 'fanchant_omnibus.mp4', poster: 'assets/tv_ch37_poster.jpg' },
   { title: "SHINE 응원법", src: 'fanchant_shine.mp4', poster: 'assets/tv_ch39_poster.jpg' },
   { title: "LUCKY BOY 응원법", src: 'fanchant_lucky_boy.mp4', poster: 'assets/tv_ch40_poster.jpg' },
-  { title: "친구에게 떨릴 수는 없는 거잖아 응원법", src: 'fanchant_friend.mp4', poster: 'assets/tv_ch06_poster.jpg' },
+  { title: "친구에게 떨릴 수는 없는 거잖아 응원법", src: 'fanchant_friend.mp4', poster: 'assets/tv_ch38_poster.jpg' },
 ];
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
@@ -12848,7 +12848,7 @@ function buildConcertTvList() {
     b.type = 'button';
     b.className = 'tk-row';
     b.innerHTML = `<span class="tk-num">${chNum}</span>`
-      + `<span class="tk-thumb"><img src="${escapeHtml(poster)}" alt="" loading="lazy"/></span>`
+      + `<img class="tk-thumb" src="${escapeHtml(poster)}" alt="" loading="lazy"/>`
       + `<span class="tk-info"><span class="tk-name">${escapeHtml(title)}</span>`
       + `<span class="tk-sub2">무대 뒤 LED 전광판</span></span>`
       + `<span class="tk-play"></span>`;
