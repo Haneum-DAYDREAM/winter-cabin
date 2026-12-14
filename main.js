@@ -10644,13 +10644,14 @@ function updateCamera(dt) {
   }
 
   const isMobilePortraitCam = (window.innerWidth / Math.max(1, window.innerHeight)) < 0.72;
+  const inConcertZone = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
   const targetPos = state.intro
     ? new THREE.Vector3(0, 5.0, -4)
     : ((roast.active || eat.active)
       ? player.pos.clone().lerp(nearestFirePos(), 0.34).add(new THREE.Vector3(0, 1.0, 0))
       : (state.outSofa != null
         ? player.pos.clone().add(new THREE.Vector3(0, isMobilePortraitCam ? 2.7 : 3.1, 0))
-        : player.pos.clone().add(new THREE.Vector3(0, 1.15, 0))));
+        : player.pos.clone().add(new THREE.Vector3(0, (CONC.inHall || inConcertZone) ? (isMobilePortraitCam ? 2.65 : 2.35) : 1.15, 0))));
 
   if (state.intro) {
     view.target.lerp(targetPos, 1 - Math.exp(-2.2 * dt));
@@ -12085,7 +12086,17 @@ function buildConcertPerformers() {
   const hallPt = (lx, lz) => ({ x: HC.x + lx * hC + lz * hS, z: HC.z - lx * hS + lz * hC });
   const stLocalZ = (stage.x - HC.x) * hS + (stage.z - HC.z) * hC;   // 무대의 로컬 z (보통 -7.5)
   CONC.hallYaw = HY;
+  CONC.hallPt = hallPt;
+  CONC.stLocalZ = stLocalZ;
   CONC.deckH = world.concertDeckH || 0;
+  CONC.walk = {
+    lx: 0, lz: stLocalZ + 4.2,
+    tx: 0, tz: stLocalZ + 4.2,
+    yaw: HY, wait: 1.8, idx: 0,
+    spots: [
+      [-4.8, 4.4], [0, 5.4], [4.8, 4.4], [2.4, 3.3], [-2.6, 3.4], [0, 4.3],
+    ],
+  };
   /* 무대 위 장한음 — 2026-12-14 윤승 님 "한음이 크기는 평소처럼 줄여줘" → 광장 NPC 와 같은 크기 */
   const perf = buildPet(NPC_STYLE);
   const root = perf.root;
@@ -12250,8 +12261,9 @@ function enterConcertHall() {
      콘서트장 입장 시 무대와 LED 전광판, 간판이 화면 정중앙에 시원하게 담기도록 구도 세팅 */
   view.yaw = face + Math.PI;
   view.pitch = 0.12;
-  view.dist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 19.5 : 15.5;
-  view.target.set(p.x, p.y + 2.2, p.z);
+  const isMob = window.innerWidth / Math.max(1, window.innerHeight) < 0.72;
+  view.dist = isMob ? 19.5 : 15.5;
+  view.target.set(p.x, p.y + (isMob ? 2.65 : 2.35), p.z);
   snapCamera();
   CONC.inHall = true;
   closeConcertSheet();
@@ -12289,20 +12301,62 @@ function closeConcertSheet() {
   if (sheet) sheet.classList.remove('open');
 }
 
-/* 매 프레임 — 무대 위 장한음과 객석 밤비즈 */
+/* 매 프레임 — 무대 위 장한음(무대 좌우·앞뒤로 걸어 다니며 노래)과 객석 밤비즈 */
 function concertTick(dt, t) {
   if (!CONC.applied && !CONC.inHall) return;
   if (!CONC.built) return;
   const dancing = (t * 0.42) % 1;                       // 계속 이어지는 춤 사이클
   if (CONC.perf && CONC.perf.root.visible) {
     const p = CONC.perf;
-    animateDeer(p, dt, t, { moving: false, dancing: CONC.playing ? dancing : (t * 0.18) % 1 });
-    /* 노래에 맞춰 좌우로 크게 흔들기 */
+    const w = CONC.walk;
+    const baseY = (world.concertStagePos ? world.concertStagePos.y : 0) + 0.02;
+    let isWalking = false;
+    if (w && CONC.hallPt) {
+      const dx = w.tx - w.lx, dz = w.tz - w.lz;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.14) {
+        isWalking = true;
+        const spd = 2.05;
+        const step = Math.min(dist, spd * dt);
+        w.lx += (dx / dist) * step;
+        w.lz += (dz / dist) * step;
+        const pt = CONC.hallPt(w.lx, w.lz);
+        p.root.position.x = pt.x;
+        p.root.position.z = pt.z;
+        const moveYaw = (CONC.hallYaw || 0) + Math.atan2(dx, dz);
+        let dYaw = moveYaw - w.yaw;
+        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+        w.yaw += dYaw * Math.min(1, dt * 6.5);
+      } else {
+        w.wait -= dt;
+        const fanYaw = (CONC.hallYaw || 0) + Math.sin(t * 1.1) * 0.24;
+        let dYaw = fanYaw - w.yaw;
+        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+        w.yaw += dYaw * Math.min(1, dt * 4.5);
+        if (w.wait <= 0) {
+          w.idx = (w.idx + 1) % w.spots.length;
+          const [sx, szOff] = w.spots[w.idx];
+          w.tx = sx;
+          w.tz = (CONC.stLocalZ || -7.5) + szOff;
+          w.wait = 2.2 + Math.random() * 1.8;
+        }
+      }
+      p.root.rotation.y = w.yaw;
+    } else {
+      p.root.rotation.y = (CONC.hallYaw || 0) + Math.sin(t * 1.1) * 0.22;
+    }
+
+    animateDeer(p, dt, t, {
+      moving: isWalking,
+      speed: isWalking ? 0.78 : 0,
+      dancing: isWalking ? 0 : (CONC.playing ? dancing : (t * 0.18) % 1),
+    });
     const beat = Math.sin(t * 5.2);
-    p.root.position.y = (world.concertStagePos ? world.concertStagePos.y : 0) + 0.02 + Math.abs(beat) * 0.05;
-    p.root.rotation.z = Math.sin(t * 2.6) * 0.05;
-    p.root.rotation.y = (CONC.hallYaw || 0) + Math.sin(t * 1.1) * 0.22;
-    /* 마이크 든 손은 입 쪽으로 */
+    p.root.position.y = baseY + (isWalking ? 0 : Math.abs(beat) * 0.04);
+    p.root.rotation.z = isWalking ? 0 : Math.sin(t * 2.6) * 0.04;
+    /* 마이크 든 손은 늘 입 쪽으로 */
     if (p.arms && p.arms.R) {
       p.arms.R.rotation.z = 0.22 + 1.15;
       p.arms.R.rotation.x = -0.95 + Math.sin(t * 3.1) * 0.06;
