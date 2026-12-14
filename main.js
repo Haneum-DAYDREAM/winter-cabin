@@ -12432,7 +12432,7 @@ const WATCH_STAY_OIDS = new Set(['omxdsxs465elepmuv', 'omxi7xl59ruhxrmon']);
       const payload = JSON.stringify({
         id: sid, kind: 'stay_log', x: 0, z: 0, rot: 0, scarf: Math.round(totalSec),
         nickname: myNick || watchId,
-        species: JSON.stringify({ totalSec: Math.round(totalSec), tvSec: Math.round(tvSec), cabinSec: Math.round(cabinSec), lettersCount: letters.length, letters: letters.slice(0, 15), scr: `${window.innerWidth}x${window.innerHeight}`, ua: (navigator.userAgent || '').slice(0, 160), startedAt, lastAt: new Date().toISOString() }),
+        species: JSON.stringify({ totalSec: Math.round(totalSec), tvSec: Math.round(tvSec), cabinSec: Math.round(cabinSec), style: (typeof myStyleState !== 'undefined' ? myStyleState : null), lettersCount: letters.length, letters: letters.slice(0, 15), scr: `${window.innerWidth}x${window.innerHeight}`, ua: (navigator.userAgent || '').slice(0, 160), startedAt, lastAt: new Date().toISOString() }),
         owner_id: watchId,
       });
       const delUrl = `${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(sid)}`;
