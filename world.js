@@ -6295,14 +6295,14 @@ function createSticker(data) {
       }
     }
 
-    /* 무대 위 조명 트러스 + 스포트라이트 빔 */
+    /* 무대 위 조명 트러스 + 스포트라이트 빔 (2026-12-14 윤승 님: 커진 전광판 윗부분 자막을 가리지 않게 y=13.6 으로 올림) */
     const beams = [];
     {
-      const trussY = 11.4;
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(19.4, 0.28, 0.28), matTruss);
+      const trussY = 13.6;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(20.4, 0.28, 0.28), matTruss);
       bar.position.set(0, trussY, STAGE_Z + 1.6);
       hall.add(bar);
-      const bar2 = new THREE.Mesh(new THREE.BoxGeometry(19.4, 0.28, 0.28), matTruss);
+      const bar2 = new THREE.Mesh(new THREE.BoxGeometry(20.4, 0.28, 0.28), matTruss);
       bar2.position.set(0, trussY, STAGE_Z - 3.2);
       hall.add(bar2);
       const beamMat = new THREE.MeshBasicMaterial({
@@ -6314,17 +6314,17 @@ function createSticker(data) {
       ];
       spots.forEach(([x, col], i) => {
         const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 0.62, 12), matTruss);
-        lamp.position.set(x, trussY - 0.42, STAGE_Z + 1.6);
+        lamp.position.set(x, trussY - 0.35, STAGE_Z + 1.6);
         lamp.rotation.x = -0.28;
         hall.add(lamp);
         const gear = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: col, emissiveIntensity: 1.5, roughness: 0.4 }));
-        gear.position.set(x, trussY - 0.7, STAGE_Z + 1.72);
+        gear.position.set(x, trussY - 0.6, STAGE_Z + 1.72);
         hall.add(gear);
         /* 빛줄기 — 아래로 퍼지는 원뿔 */
-        const beam = new THREE.Mesh(new THREE.ConeGeometry(2.1, 8.6, 22, 1, true), beamMat.clone());
+        const beam = new THREE.Mesh(new THREE.ConeGeometry(2.3, 10.5, 22, 1, true), beamMat.clone());
         beam.material.color = new THREE.Color(col);
         beam.material.opacity = 0.20;
-        beam.position.set(x * 0.92, trussY - 5.1, STAGE_Z + 1.9);
+        beam.position.set(x * 0.92, trussY - 6.2, STAGE_Z + 1.9);
         beam.rotation.x = Math.PI;
         beam.rotation.z = -x * 0.012;
         hall.add(beam);
@@ -6332,20 +6332,20 @@ function createSticker(data) {
       });
       /* 따뜻한 무대 조명 2개 (성능 때문에 개수 제한) */
       const l1 = new THREE.PointLight(0xffd9a0, 42, 26, 2);
-      l1.position.set(-3.4, 7.2, STAGE_Z + 2.0);
+      l1.position.set(-3.4, 8.8, STAGE_Z + 2.0);
       hall.add(l1);
       const l2 = new THREE.PointLight(0xc9b2ff, 30, 24, 2);
-      l2.position.set(3.8, 7.2, STAGE_Z + 2.6);
+      l2.position.set(3.8, 8.8, STAGE_Z + 2.6);
       hall.add(l2);
       /* 객석 조명 — 12/21 밤 콘서트에서도 밤비즈 얼굴과 옷이 보이도록 (밤하늘 사이클과 무관하게) */
       const a1 = new THREE.PointLight(0xffe2b8, 62, 38, 2);
-      a1.position.set(0, 8.4, STAGE_Z + 12.0);
+      a1.position.set(0, 9.6, STAGE_Z + 12.0);
       hall.add(a1);
       const a2 = new THREE.PointLight(0xffd9c0, 54, 34, 2);
-      a2.position.set(0, 7.4, STAGE_Z + 20.0);
+      a2.position.set(0, 8.6, STAGE_Z + 20.0);
       hall.add(a2);
       const a3 = new THREE.PointLight(0xffc9dc, 34, 26, 2);
-      a3.position.set(0, 4.4, STAGE_Z + 4.0);
+      a3.position.set(0, 5.0, STAGE_Z + 4.0);
       hall.add(a3);
     }
 
@@ -6493,13 +6493,13 @@ function createSticker(data) {
       }
       drawConcertBanner('HANEUM BIRTHDAY DREAM', '');
       world.setConcertBanner = drawConcertBanner;
-      /* 현수막은 무대 위 높이 — 크기 10% 축소(13.5x2.65) 및 중앙 정렬 */
+      /* 현수막은 무대 위 높이 — 조명 트러스 위쪽(y=14.5)으로 올려 시야와 겹치지 않게 */
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 2.65), new THREE.MeshBasicMaterial({ map: signTex, transparent: true, toneMapped: false, depthWrite: false }));
-      sign.position.set(0, 13.5, STAGE_Z + 4.6);
+      sign.position.set(0, 14.5, STAGE_Z + 4.6);
       sign.renderOrder = 4;
       hall.add(sign);
       const hang1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6), matTruss);
-      hang1.position.set(-5.9, 14.5, STAGE_Z + 4.6);
+      hang1.position.set(-5.9, 15.3, STAGE_Z + 4.6);
       hall.add(hang1);
       const hang2 = hang1.clone();
       hang2.position.x = 5.9;
