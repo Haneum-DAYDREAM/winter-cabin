@@ -353,19 +353,25 @@ export function partyMaskTex(optVariant = 0) {
   const xL = eL.u * W, xR = eR.u * W;        // 두 눈 (px)
   const cx = W / 2;
 
-  /* 도미노 반가면 — 두 눈을 감싸고 콧대에서 살짝 내려오는 나비형 실루엣 */
+  /* 도미노 반가면 — 두 눈을 감싸고 콧대에서 살짝 내려오며, 양쪽 눈꼬리 위쪽에 뾰족한 날개 포인트(M자 크라운 팁)가 솟은 나비형 실루엣 */
   const sil = new Path2D();
-  sil.moveTo(xL - 176, ey + 6);
-  sil.bezierCurveTo(xL - 148, ey - 66, xL - 70, ey - 100, xL - 6, ey - 96);
+  sil.moveTo(xL - 178, ey + 14);
+  sil.lineTo(xL - 200, ey - 48);              // 바깥쪽 뾰족 팁 1
+  sil.lineTo(xL - 156, ey - 32);              // 날개 사이 골
+  sil.lineTo(xL - 144, ey - 108);             // 위쪽 뾰족 팁 2
+  sil.bezierCurveTo(xL - 106, ey - 78, xL - 66, ey - 98, xL - 6, ey - 96);
   sil.bezierCurveTo(cx - 36, ey - 94, cx - 16, ey - 74, cx, ey - 74);
   sil.bezierCurveTo(cx + 16, ey - 74, cx + 36, ey - 94, cx + 46, ey - 96);
-  sil.bezierCurveTo(xR + 6, ey - 100, xR + 148, ey - 66, xR + 176, ey + 6);
-  sil.bezierCurveTo(xR + 192, ey + 58, xR + 140, ey + 108, xR + 58, ey + 98);
+  sil.bezierCurveTo(xR + 66, ey - 98, xR + 106, ey - 78, xR + 144, ey - 108);
+  sil.lineTo(xR + 156, ey - 32);              // 날개 사이 골
+  sil.lineTo(xR + 200, ey - 48);              // 바깥쪽 뾰족 팁 1
+  sil.lineTo(xR + 178, ey + 14);
+  sil.bezierCurveTo(xR + 190, ey + 62, xR + 140, ey + 108, xR + 58, ey + 98);
   sil.bezierCurveTo(xR - 22, ey + 88, xR - 80, ey + 52, cx + 32, ey + 46);
   sil.bezierCurveTo(cx + 15, ey + 44, cx + 9, ey + 60, cx, ey + 60);
   sil.bezierCurveTo(cx - 9, ey + 60, cx - 15, ey + 44, cx - 32, ey + 46);
   sil.bezierCurveTo(cx - 80, ey + 52, xL + 22, ey + 88, xL - 58, ey + 98);
-  sil.bezierCurveTo(xL - 140, ey + 108, xL - 192, ey + 58, xL - 176, ey + 6);
+  sil.bezierCurveTo(xL - 140, ey + 108, xL - 190, ey + 62, xL - 178, ey + 14);
   sil.closePath();
 
   const fill = g.createLinearGradient(0, ey - 100, 0, ey + 90);
@@ -398,12 +404,13 @@ export function partyMaskTex(optVariant = 0) {
     g.lineWidth = 2.4; g.strokeStyle = 'rgba(255,240,200,0.95)'; g.stroke();
   }
 
-  /* 바깥 그림자선 + 금 테두리 */
+  /* 바깥 그림자선 + 금 테두리 (뾰족한 날개 끝이 살아나도록 miter 처리) */
   g.save();
-  g.lineJoin = 'round';
-  g.lineWidth = 18; g.strokeStyle = 'rgba(96,72,34,0.28)'; g.stroke(sil);
-  g.lineWidth = 12; g.strokeStyle = '#c99b45'; g.stroke(sil);
-  g.lineWidth = 5.5; g.strokeStyle = '#ffe7ad'; g.stroke(sil);
+  g.lineJoin = 'miter';
+  g.miterLimit = 6;
+  g.lineWidth = 16; g.strokeStyle = 'rgba(96,72,34,0.28)'; g.stroke(sil);
+  g.lineWidth = 11; g.strokeStyle = '#c99b45'; g.stroke(sil);
+  g.lineWidth = 5.0; g.strokeStyle = '#ffe7ad'; g.stroke(sil);
   g.restore();
 
   const star = (sx2, sy2, r, pts = 5) => {
