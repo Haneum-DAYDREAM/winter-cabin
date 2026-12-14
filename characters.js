@@ -1043,6 +1043,11 @@ export function buildPet(style) {
   const hand = new THREE.Group();
   hand.position.set(0, -0.23, 0.03);
   arms.R.add(hand);
+  /* 2026-12-14 — 왼손 소품 자리. 오른손은 팝콘 컵·마시멜로 꼬치가 쓰고 있어서
+     응원봉처럼 같이 들어야 하는 소품은 왼손에 쥔다(buildLightstick). */
+  const handL = new THREE.Group();
+  handL.position.set(0, -0.23, 0.03);
+  arms.L.add(handL);
   const snowInHand = ball(0.085, soft(0xfbfeff, 0.6), 0, -0.02, 0.06, hand, 10);
   snowInHand.visible = false;
 
@@ -1134,7 +1139,7 @@ export function buildPet(style) {
   root.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   const pet = {
     root, rig, body, head, ears, legs, arms, tail, tailKind, spots,
-    antlers: antlerGroup, hatGroup, scarf, snowInHand, skewer, marsh, hand,
+    antlers: antlerGroup, hatGroup, scarf, snowInHand, skewer, marsh, hand, handL,
     marshMat, seam, marshGlow, steam, steamSprites, eatMarsh, skewDir,
     style: st, species,
   };
@@ -1142,6 +1147,228 @@ export function buildPet(style) {
   return pet;
 }
 
+
+/* ============================================================ 🪄 팬콘 응원봉 (2026-12-14)
+   윤승 님 — "팬콘모드에서는 응원봉을 들고잇어야대"
+   공식 응원봉 디자인(attachments/2026-12-14/IMG_5277) 그대로:
+     · 하얀 손잡이 — 아래로 갈수록 통통해지고, 맨 아래에 작은 모래시계 로고
+     · 반투명 회색 테두리 배지 — 모래시계 모양으로 파인 X자 밴드 + "H Λ N E U M"
+     · 모래시계 모양의 하얀 발광 헤드 (+ 빛 번짐)
+   group 원점이 '손아귀'다 — 손잡이는 −y, 헤드는 +y 로 뻗는다.
+   발광 색은 main.js 가 setColor 로 바꾼다(흔들 때마다 파스텔 색 순환). */
+const LS_HEAD_Y = 0.415;          // 모래시계 발광 헤드 중심 (손아귀 기준)
+const LS_BADGE_Y = 0.40;          // 반투명 배지 중심
+const LS_BADGE_S = 0.268;         // 배지 한 변
+const LS_GLOW_TEX = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0.5, 32, 32, 31);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.30, 'rgba(255,255,255,.62)');
+  gr.addColorStop(0.62, 'rgba(255,255,255,.18)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
+/* 모래시계 모양으로 뚫린 반투명 회색 배지 + 아래 밴드의 "H Λ N E U M" */
+const _lsBadgeTex = {};
+function lightstickBadgeTex(mirror) {
+  const key = mirror ? 'back' : 'front';
+  if (_lsBadgeTex[key]) return _lsBadgeTex[key];
+  if (mirror) {
+    /* 뒤에서 봐도 글자가 바로 읽히게 — repeat.x 를 뒤집은 사본 */
+    const t = lightstickBadgeTex(false).clone();
+    t.needsUpdate = true;
+    t.wrapS = THREE.RepeatWrapping;
+    t.repeat.x = -1;
+    t.offset.x = 1;
+    _lsBadgeTex[key] = t;
+    return t;
+  }
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const bowtie = (p) => {
+    g.beginPath();
+    g.moveTo(p[0][0], p[0][1]);
+    for (let i = 1; i < p.length; i++) g.lineTo(p[i][0], p[i][1]);
+    g.closePath();
+  };
+  /* 바깥 실루엣 — 모래시계(X) 프레임의 바깥쪽 모서리 */
+  const outer = [[10, 16], [246, 16], [168, 126], [246, 240], [10, 240], [88, 126]];
+  /* 안쪽 구멍 — 밴드 두께만큼 안으로. 아래 밴드는 글자가 들어가게 더 두껍게 */
+  const inner = [[56, 62], [200, 62], [140, 126], [200, 170], [56, 170], [116, 126]];
+  /* 캔버스는 진하게 한 벌만 그리고, 반투명은 재질(opacity)로 준다 —
+     같은 반투명을 두 번 칠하면 테두리만 짙어져 지저분해진다. */
+  g.lineJoin = 'round';
+  g.lineWidth = 26;
+  g.strokeStyle = 'rgba(126,133,148,1)';
+  g.fillStyle = 'rgba(126,133,148,1)';
+  bowtie(outer); g.fill(); g.stroke();            // 둥근 모서리로 부드럽게
+  g.globalCompositeOperation = 'destination-out';
+  g.lineWidth = 10;
+  g.strokeStyle = 'rgba(0,0,0,1)';
+  g.fillStyle = 'rgba(0,0,0,1)';
+  bowtie(inner); g.fill(); g.stroke();
+  g.globalCompositeOperation = 'source-over';
+  /* 모래시계 발광 헤드 위를 지나는 얇은 X 자·허리 선 — 공식 응원봉의 디테일
+     (밴드 위에 겹쳐 그리면 알파가 쌓여 지저분하니 안쪽만 잘라 그린다) */
+  g.save();
+  bowtie(inner);
+  g.clip();
+  g.lineCap = 'round';
+  g.strokeStyle = 'rgba(126,133,148,1)';
+  g.lineWidth = 3.2;
+  g.beginPath();
+  g.moveTo(14, 20); g.lineTo(242, 236);
+  g.moveTo(242, 20); g.lineTo(14, 236);
+  g.moveTo(10, 126); g.lineTo(246, 126);
+  g.stroke();
+  g.restore();
+  /* 아래 밴드의 H Λ N E U M — 자간 넓게, 얇고 또렷하게 */
+  const letters = ['H', 'Λ', 'N', 'E', 'U', 'M'];
+  g.fillStyle = 'rgba(252,253,255,1)';
+  g.font = '600 27px "Helvetica Neue", Arial, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const step = 30;
+  const x0 = 128 - step * (letters.length - 1) / 2;
+  letters.forEach((ch, i) => g.fillText(ch, x0 + i * step, 205));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  _lsBadgeTex[key] = t;
+  return t;
+}
+
+/* 손잡이 맨 아래 작은 모래시계 로고 */
+let _lsLogoTex = null;
+function lightstickLogoTex() {
+  if (_lsLogoTex) return _lsLogoTex;
+  const W = 96, H = 64;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(198,164,168,.95)';
+  g.beginPath();
+  g.moveTo(28, 6); g.lineTo(68, 6); g.lineTo(50, 32); g.lineTo(68, 58); g.lineTo(28, 58); g.lineTo(46, 32);
+  g.closePath();
+  g.fill();
+  g.fillStyle = 'rgba(232,214,216,.9)';      // 안쪽 빈 공간
+  g.beginPath();
+  g.moveTo(38, 16); g.lineTo(58, 16); g.lineTo(48, 30); g.lineTo(58, 48); g.lineTo(38, 48); g.lineTo(48, 34);
+  g.closePath();
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  _lsLogoTex = t;
+  return t;
+}
+
+export function buildLightstick() {
+  const g = new THREE.Group();
+  const matWhite = new THREE.MeshStandardMaterial({
+    color: 0xffffff, roughness: 0.38, metalness: 0.03,
+    emissive: 0x3a3d4c, emissiveIntensity: 0.34,
+  });
+  const matGrey = new THREE.MeshStandardMaterial({
+    color: 0xa3aab8, roughness: 0.44, metalness: 0.18, transparent: true, opacity: 0.60,
+  });
+
+  /* ---- 하얀 손잡이 (아래로 갈수록 통통한 병 모양) ---- */
+  const profile = [
+    [0.000, -0.150], [0.024, -0.148], [0.044, -0.136], [0.054, -0.112],
+    [0.055, -0.078], [0.051, -0.030], [0.044, 0.045], [0.040, 0.140],
+    [0.039, 0.240], [0.040, 0.300], [0.000, 0.302],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const handle = new THREE.Mesh(new THREE.LatheGeometry(profile, 24), matWhite);
+  g.add(handle);
+
+  /* ---- 손잡이 맨 아래 작은 모래시계 로고 ---- */
+  const logoMat = new THREE.MeshStandardMaterial({
+    map: lightstickLogoTex(), transparent: true, roughness: 0.5, metalness: 0.1, side: THREE.DoubleSide,
+  });
+  for (const sx of [1, -1]) {
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.046, 0.031), logoMat);
+    logo.position.set(0, -0.096, sx * 0.047);
+    if (sx < 0) logo.rotation.y = Math.PI;
+    logo.scale.x = sx;                      // 뒤집힌 사본도 글자가 맞게
+    g.add(logo);
+  }
+
+  /* ---- 배지와 손잡이를 잇는 반투명 회색 목(탭) ---- */
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.072, 0.026), matGrey);
+  neck.position.y = 0.226;
+  g.add(neck);
+
+  /* ---- 반투명 회색 테두리 배지 (모래시계 모양으로 뚫린 X 밴드 + H Λ N E U M) ---- */
+  const badgeGeo = new THREE.PlaneGeometry(LS_BADGE_S, LS_BADGE_S);
+  const badgeMatF = new THREE.MeshStandardMaterial({
+    map: lightstickBadgeTex(false), transparent: true, opacity: 0.88, roughness: 0.40, metalness: 0.12,
+    depthWrite: false, side: THREE.FrontSide,
+  });
+  const badgeMatB = new THREE.MeshStandardMaterial({
+    map: lightstickBadgeTex(true), transparent: true, opacity: 0.88, roughness: 0.40, metalness: 0.12,
+    depthWrite: false, side: THREE.FrontSide,
+  });
+  const badgeF = new THREE.Mesh(badgeGeo, badgeMatF);
+  badgeF.position.set(0, LS_BADGE_Y, 0.006);
+  g.add(badgeF);
+  const badgeB = new THREE.Mesh(badgeGeo, badgeMatB);
+  badgeB.position.set(0, LS_BADGE_Y, -0.006);
+  badgeB.rotation.y = Math.PI;
+  g.add(badgeB);
+
+  /* ---- 모래시계 모양의 하얀 발광 헤드 (위아래 원뿔을 꼭짓점끼리) ---- */
+  const headMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.35,
+    roughness: 0.28, metalness: 0.0,
+  });
+  const coneGeo = new THREE.ConeGeometry(0.072, 0.058, 20, 1, false);
+  const coneTop = new THREE.Mesh(coneGeo, headMat);
+  coneTop.rotation.x = Math.PI;             // 꼭짓점이 아래(허리)로
+  coneTop.position.y = LS_HEAD_Y + 0.029;
+  g.add(coneTop);
+  const coneBot = new THREE.Mesh(coneGeo, headMat);
+  coneBot.position.y = LS_HEAD_Y - 0.029;
+  g.add(coneBot);
+
+  /* ---- 빛 번짐 ---- */
+  const glowMat = new THREE.SpriteMaterial({
+    map: LS_GLOW_TEX, color: 0xffffff, transparent: true, opacity: 0.55,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const glow = new THREE.Sprite(glowMat);
+  glow.position.y = LS_HEAD_Y;
+  glow.scale.set(0.30, 0.30, 1);
+  g.add(glow);
+
+  g.traverse((o) => {
+    if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; }
+  });
+  g.userData.headMat = headMat;
+  g.userData.glowMat = glowMat;
+  g.userData.glow = glow;
+  /* 흔들 때 발광 색을 바꾼다 — 헤드·번짐 둘 다 같은 색 */
+  g.userData.setColor = (hex, boost = 0) => {
+    const col = new THREE.Color(hex);
+    headMat.color.copy(col);
+    headMat.emissive.copy(col);
+    headMat.emissiveIntensity = 1.1 + boost;
+    glowMat.color.copy(col);
+    glowMat.opacity = 0.42 + boost * 0.28;
+  };
+  g.userData.setColor(0xffffff);
+  /* 게임 화면에서는 캐릭터 키에 비해 작아 보여서 살짝만 키운다 */
+  g.scale.setScalar(1.12);
+  return g;
+}
 
 export function animateDeer(deer, dt, t, opts) {
   const moving = !!opts.moving;
@@ -1159,6 +1386,8 @@ export function animateDeer(deer, dt, t, opts) {
   const eatKind = opts.eatKind || '';
   const waving = opts.waving || 0;          // 0~1 (👋 인사 — 0이면 평소)
   const dancing = opts.dancing || 0;        // 0~1 (💃 춤 진행도)
+  const stickShake = opts.stickShake || 0;  // 0~1 (🪄 응원봉 흔들기 진행도)
+  const stickSide = opts.stickSide === 'L' ? 'L' : 'R';   // 응원봉을 쥔 손
   const firework = opts.firework || 0;      // 0~1 (🎆 폭죽 발사 환호 — 0이면 평소)
   const hit = opts.hit || 0;                // 1~0 (❄️ 눈덩이 맞음 — 0이면 평소)
   const jumping = !!opts.jumping;
@@ -1314,6 +1543,38 @@ export function animateDeer(deer, dt, t, opts) {
     deer.rig.rotation.y = (k * k * (3 - 2 * k)) * Math.PI * 2;   // 중반에 빙그르르
   } else {
     deer.rig.rotation.y = 0;
+  }
+
+  /* ---- 🪄 응원봉 흔들기 — 응원봉을 든 팔을 신나게 위아래로 흔든다 ----
+     main.js 가 0→1 로 넘겨 주는 진행도(stickShake)를 up 엔벨로프로 바꾼다.
+     팔은 어깨 높이까지만 들어 올려(머리보다 크게 올리면 응원봉이 얼굴에 가린다) 빠르게 흔든다. */
+  if (stickShake > 0.001) {
+    const k = stickShake > 1 ? 1 : stickShake;
+    const up = Math.min(1, k / 0.16, (1 - k) / 0.20);
+    const dir = stickSide === 'L' ? -1 : 1;
+    const arm = stickSide === 'L' ? deer.arms.L : deer.arms.R;
+    const other = stickSide === 'L' ? deer.arms.R : deer.arms.L;
+    const beat = Math.sin(t * 17.5);
+    const hop = Math.abs(Math.sin(t * 8.6));
+    arm.rotation.z = dir * (0.22 + (0.92 + beat * 0.52) * up);
+    arm.rotation.x = -0.22 * up + Math.sin(t * 17.5 + 1.0) * 0.10 * up;
+    arm.rotation.y = 0;
+    other.rotation.z = -dir * (0.22 + 0.50 * up);      // 반대팔은 살짝 들고 박자 타기
+    other.rotation.x = -0.18 * up;
+    deer.rig.position.y = bob + hop * 0.055 * up;
+    deer.rig.rotation.z = Math.sin(t * 8.6) * 0.055 * up;
+    deer.head.rotation.z = Math.sin(t * 8.6 + 0.6) * 0.10 * up;
+    deer.head.rotation.x = -0.10 * up;
+    /* 팔을 흔들어도 응원봉은 손목에서 바깥·위로 선 채로 좌우로 흔들린다
+       (팔 각도를 그대로 두면 봉이 머리 위로 넘어가 얼굴을 가린다) */
+    const ls = deer.lightstick;
+    if (ls && ls.visible) {
+      ls.rotation.z = -dir * 0.46 - arm.rotation.z + beat * 0.14 * up;
+      ls.rotation.x = -arm.rotation.x * 0.8;
+    }
+  } else if (deer.lightstick && deer.lightstick.visible && deer.lightstick.userData.homeRot) {
+    const h = deer.lightstick.userData.homeRot;
+    deer.lightstick.rotation.set(h[0], h[1], h[2]);
   }
 
   if (jumping && !riding) {

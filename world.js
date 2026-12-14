@@ -5481,9 +5481,10 @@ function createSticker(data) {
    *   (8, -24)로 옮겼다. 여기가 광장 안에서 반경 20m 원을 겹침 없이 그릴 수 있는 자리다
    *   (충돌은 받침 바로 바깥까지 — 캐릭터는 케이크에 끼지 않고 둘레로만 다닌다).
    * · CAKE.scale 하나로 등장 팝·충돌 반경·명판 크기가 모두 따라간다. */
-  /* 2026-12-14 윤승 님 — "광장케이크는 절반정도로 해주고" → 5배(지름 약 40m)에서 2.5배(지름 약 20m)로.
-     받침·충돌 반경·가까이 판단 거리·촛불 빛 범위가 모두 CAKE.scale 하나를 따라간다. */
-  const CAKE = { x: 8.0, z: -24.0, scale: 2.5 };
+  /* 2026-12-14 윤승 님 — "케이크에 잘 안올라가지네 크기를 줄이고 점프한번해서 올라갈수잇게해줘 / 눈사람도 안피묻히게"
+     CAKE.scale = 1.15(지름 약 9m)로 줄여 주변 눈사람이 파묻히지 않게 하고,
+     각 단 높이도 한 번의 점프(~1.3m)로 1단→2단→3단까지 가뿐히 올라갈 수 있게 맞춘다. */
+  const CAKE = { x: 8.0, z: -24.0, scale: 1.15 };
   {
     const gy = groundHeight(CAKE.x, CAKE.z);
     const cake = new THREE.Group();
@@ -5509,11 +5510,11 @@ function createSticker(data) {
     boardRim.position.y = 0.34;
     cake.add(boardRim);
 
-    /* 3단 — 아래로 갈수록 넓은 크림 케이크 */
+    /* 3단 — 아래로 갈수록 넓은 크림 케이크 (단별 높이 차 ~1.0m로 점프 한 번에 쏙 올라갈 수 있는 비율) */
     const tiers = [
-      { r: 3.10, h: 1.62, y: 0.34 },
-      { r: 2.34, h: 1.34, y: 1.96 },
-      { r: 1.58, h: 1.14, y: 3.30 },
+      { r: 3.10, h: 1.05, y: 0.34 },
+      { r: 2.34, h: 0.95, y: 1.39 },
+      { r: 1.58, h: 0.85, y: 2.34 },
     ];
     const tierTops = [];
     tiers.forEach((t, i) => {
@@ -5714,10 +5715,10 @@ function createSticker(data) {
     /* 2026-12-14 윤승 님 — "케이크위에 올라갈수있게 해주고 ㅎㅎ"
        케이크를 3단 원형 계단 충돌체(clear 높이 1단 1.96m, 2단 3.30m, 3단 4.44m × CAKE.scale)로 구성하여
        걸어가면 단상에 부딪혀 막히고, 점프(space/버튼)로 단마다 톡톡 뛰어올라갈 수 있게 한다! */
-    world.cakeTiers = tiers.map((t) => ({
+    world.cakeTiers = tiers.map((t, idx) => ({
       r: t.r * CAKE.scale,
       topY: (t.y + t.h) * CAKE.scale,
-      clearY: t.y * CAKE.scale + 0.35,
+      clearY: (idx === 0 ? 0.55 : t.y * CAKE.scale + 0.35),
     }));
     /* 받침 바로 바깥까지 막는다 — 점프하지 않고 걸어서 케이크 내부로 빨려 들어가지 않게 기본 턱 */
     world.cakeColliderR = 3.95 * CAKE.scale + 0.25;

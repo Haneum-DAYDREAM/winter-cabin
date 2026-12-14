@@ -47,13 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm2';
+} from './world.js?v=20261214pm12';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty,
-} from './characters.js?v=20261214pm2';
+  buildLightstick,
+} from './characters.js?v=20261214pm12';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -924,11 +925,11 @@ canvas.addEventListener('pointermove', (e) => {
     const dy = e.clientY - dragLast.y;
     dragLast = { x: e.clientX, y: e.clientY };
     if (state.intro) return;
-    /* 2026-12-14 윤승 님 — "위로 시점올렸을때 바딕 비중을 줄이고 하늘이잘보이게"
-       위로 올려다보는 pitch 하한을 -0.38에서 -0.72(-41도)까지 넓혀 하늘이 화면 대부분을 채우게 하고,
-       위에서 아래로 내려다보는 pitch 상한도 1.25까지 시원하게 허용한다. */
+    /* 2026-12-14 윤승 님 — "위로 시점올렸을때 바딕 비중을 줄이고 하늘이잘보이게" →
+       이어 "하늘이 과하게 꺾이지 않고 트리·케이크·폭죽이 한 화면에 예쁘게 담기는 정도까지만"(IMG_5286) —
+       위로 올려다보는 pitch 하한을 -0.30 으로 줄인다. 아래로 내려다보는 상한은 1.25 그대로. */
     view.yaw -= dx * 0.0062;
-    view.pitch = clamp(view.pitch + dy * 0.0042, -0.72, 1.25);
+    view.pitch = clamp(view.pitch + dy * 0.0042, -0.24, 1.2);
     dragMoved += Math.abs(dx) + Math.abs(dy);
     if (dragMoved > 8) manualCamT = 1.4;
   } else if (pointers.size === 2 && pinchStart > 0 && !stickBlocksPinch()) {
@@ -7361,6 +7362,20 @@ function handleRt(msg) {
         av.nibbleT = POP_NIBBLE_DUR;
         spawnPopKernels(av.deer, 2);
       }
+    } else if (ev === 'lightstick') {
+      /* 다른 밤비가 응원봉 흔들기 — 그 아바타도 같이 흔들고 같은 다음 색으로 */
+      const av = others.get(p.id);
+      if (av) {
+        av.last = performance.now();
+        av.stickT = LIGHT_SHAKE_DUR;
+        if (typeof p.c === 'number') av.stickIdx = p.c;
+        try { setPetLightstick(av.deer, true); } catch (e) {}
+        if (av.deer && av.deer.lightstick) {
+          lightstickSetIdx(av.deer, typeof p.c === 'number' ? p.c : ((av._stickIdx || 0) + 1));
+          placeLightstick(av.deer, av.pop ? 'L' : 'R');
+          av.deer.lightstick.visible = true;
+        }
+      }
     } else if (ev === 'wave') {
       /* 다른 밤비가 인사 — 그 아바타도 팔을 흔들고 머리 위에 같은 말풍선 */
       const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
@@ -7472,7 +7487,7 @@ function startRtTimers() {
     beforeHeartbeat();
     rtSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: 'hb' + (++rtRefSeq) });
   }, 25000);
-  rtPosTimer = setInterval(broadcastPos, 130);
+  rtPosTimer = setInterval(broadcastPos, 220);
 }
 
 function beforeHeartbeat() {
@@ -7531,26 +7546,45 @@ function broadcastPos() {
   const act = snowAngel.active ? 'angel' : state.mode === 'ride' ? 'ride' : roast.active ? 'roast'
     : isSittingOutside() ? 'sit'
     : (state.inCabin && state.roomPose === 'bed') ? 'bed' : player.moving ? 'walk' : 'idle';
+  const x = +player.pos.x.toFixed(2);
+  const y = +player.pos.y.toFixed(2);
+  const z = +player.pos.z.toFixed(2);
+  const yaw = +player.yaw.toFixed(2);
+  const hg = (typeof getMyHgRoom === 'function' && getMyHgRoom()) ? (getMyHgRoom().active ? 'play' : 'wait') : '';
+  const gold = isGoldBuff() || undefined;   // 황금 버프 — 다른 화면 이름표에 👑
+  const pop = POP.applied || undefined;     // 🍿 팝콘을 들고 있음 — 다른 화면에도 같이 보임
+  const disco = !!(dance.t >= 0 && dance.stageAuto);
+  const dancing = dance.t >= 0;
+  const inCabin = !!state.inCabin;
+  const sit = isSittingOutside();
+  const roastT = roast.active ? Math.min(1, roast.t / roast.limit) : 0;
+  /* 2026-12-14 윤승 님 승인 — Supabase Realtime 사용량을 아주 살짝만 줄이기.
+     가만히 서 있고(idle) 보낼 내용(x·z·yaw·상태)도 직전과 똑같으면 2.5초에 한 번만 보낸다.
+     걷거나 상태가 바뀌면 곧바로(220ms 간격) 그대로 보낸다 — 움직임은 그대로 부드럽다. */
+  const now = Date.now();
+  const key = [x, y, z, yaw, act, hg, disco, dancing, inCabin, sit, roastT, gold, pop, myNick, styleKey(myStyleState)].join('|');
+  const idleStill = act === 'idle' && !dancing && key === rtPosLast.key;
+  if (idleStill && now - rtPosLast.at < RT_POS_IDLE_MS) return;
+  rtPosLast = { key, at: now };
   broadcast('pos', {
-    hg: (typeof getMyHgRoom === 'function' && getMyHgRoom()) ? (getMyHgRoom().active ? 'play' : 'wait') : '',
+    hg,
     nick: myNick,
     style: myStyleState,
-    x: +player.pos.x.toFixed(2),
-    y: +player.pos.y.toFixed(2),
-    z: +player.pos.z.toFixed(2),
-    yaw: +player.yaw.toFixed(2),
-    act,
-    disco: !!(dance.t >= 0 && dance.stageAuto),
-    dancing: dance.t >= 0,
-    inCabin: !!state.inCabin,
-    sit: isSittingOutside(),
-    roastT: roast.active ? Math.min(1, roast.t / roast.limit) : 0,
-    gold: isGoldBuff() || undefined,   // 황금 버프 — 다른 화면 이름표에 👑
-    pop: POP.applied || undefined,     // 🍿 팝콘을 들고 있음 — 다른 화면에도 같이 보임
+    x, y, z, yaw, act,
+    disco,
+    dancing,
+    inCabin,
+    sit,
+    roastT,
+    gold,
+    pop,
   });
 }
 
 const deadIds = new Set();
+/* 직전에 보낸 pos 내용과 시각 — 유휴 시 전송 간격을 늘리는 판단에 쓴다 */
+const RT_POS_IDLE_MS = 2500;
+let rtPosLast = { key: '', at: 0 };
 function syncPresence(payload) {
   if (!payload || typeof payload !== 'object') return;
   const seen = new Set();
@@ -7742,6 +7776,7 @@ function ensureAvatar(id, nick, style) {
       a.deer = nd;
       a.styleKey = key;
       a.style = style;
+      if (LIGHT.on) { try { setPetLightstick(a.deer, true); lightstickSetIdx(a.deer, LIGHT.idx); } catch (e) {} }
       a.label = makeLabel(a.gold ? `👑 ${a.nick}` : a.nick, { maxLen: 18, gold: !!a.gold, plain: isSit });
       a.label.position.y = 2.85;
       a.root.add(a.label);
@@ -7768,6 +7803,8 @@ function ensureAvatar(id, nick, style) {
     moving: false, speed: 0,
   };
   others.set(id, a);
+  /* 팬콘 모드 중에 들어온 밤비도 응원봉을 들고 있다 */
+  if (LIGHT.on) { try { setPetLightstick(d, true); lightstickSetIdx(d, LIGHT.idx); } catch (e) {} }
   paintOnline();
   return a;
 }
@@ -7811,6 +7848,9 @@ function handlePos(p) {
   /* 🍿 팝콘 — 상대 화면에서도 손에 들려 보이게 */
   a.pop = !!p.pop;
   try { if (a.deer) setPetPopcorn(a.deer, a.pop); } catch (e) {}
+  try {
+    if (a.deer && a.deer.lightstick && a.deer.lightstick.visible) placeLightstick(a.deer, a.pop ? 'L' : 'R');
+  } catch (e) {}
 }
 
 /* 다른 밤비의 👑 표식 — 황금 버프가 켜지거나 꺼질 때 이름표를 다시 그린다 */
@@ -9992,12 +10032,15 @@ function updatePlayer(dt, t) {
     eatKind: eat.active ? '' : (POP.nibbleT > 0 ? 'popcorn' : ''),
     waving: waveAmountOf(wave.t),
     dancing: danceAmount(),
+    stickShake: lightShakeAmount(),
+    stickSide: deer._stickSide || 'R',
     firework: state.fireworkT > 0 ? 1 - Math.min(1, state.fireworkT / FIREWORK_DUR) : 0,
     hit: state.hitT > 0 ? state.hitT / HIT_DUR : 0,
     jumping: (player.jumpY || 0) > 0.04,
   });
   if (state.fireworkT > 0) state.fireworkT = Math.max(0, state.fireworkT - dt);
   if (POP.nibbleT > 0) POP.nibbleT = Math.max(0, POP.nibbleT - dt);
+  if (LIGHT.shakeT > 0) LIGHT.shakeT = Math.max(0, LIGHT.shakeT - dt);
   /* 🍿 팝콘 컵은 손에 쥐어진 채 늘 세워 둔다 — 먹을 땐 입 쪽으로 살짝 기울인다 */
   if (deer.popcorn) {
     const nibK = POP.nibbleT > 0 ? Math.sin((1 - POP.nibbleT / POP_NIBBLE_DUR) * Math.PI) : 0;
@@ -10228,10 +10271,13 @@ function updateOthers(dt, t) {
       eatKind: a.nibbleT > 0 ? 'popcorn' : '',
       waving: waveAmountOf(a.waveT),
       dancing: a.danceT != null ? Math.min(1, a.danceT / DANCE_DUR) : 0,
+      stickShake: a.stickT > 0 ? 1 - Math.min(1, a.stickT / LIGHT_SHAKE_DUR) : 0,
+      stickSide: (a.deer && a.deer._stickSide) || 'R',
       firework: a.fireworkT > 0 ? 1 - Math.min(1, a.fireworkT / FIREWORK_DUR) : 0,
       hit: a.hitT > 0 ? a.hitT / HIT_DUR : 0,
     });
     if (a.fireworkT > 0) a.fireworkT = Math.max(0, a.fireworkT - dt);
+    if (a.stickT > 0) a.stickT = Math.max(0, a.stickT - dt);
     if (a.deer && a.deer.popcorn) {
       const nibK = a.nibbleT > 0 ? Math.sin((1 - a.nibbleT / POP_NIBBLE_DUR) * Math.PI) : 0;
       a.deer.popcorn.rotation.z = -a.deer.arms.R.rotation.z * 0.85;
@@ -10610,15 +10656,12 @@ function updateCamera(dt) {
     view.target.lerp(targetPos, 1 - Math.exp(-10 * dt));
   }
 
-  /* 2026-12-14 윤승 님 — "아직도 줌인쥼아웃이 자동으로되는거같애ㅠ"
-     위로 드래그해 하늘을 볼 때 카메라 위치(camPitch) 자체가 땅 근처까지 내려가면 바닥/트리와 가까워지며 줌인처럼 보인다.
-     camPitch는 0.14 아래로 내리지 않아 카메라 위치·거리를 완전히 고정하고, 시선 목표(skyLift)만 위로 틸트해 순수하게 고개만 들게 한다. */
-  const camPitch = (!state.inCabin && view.pitch < 0.14) ? 0.14 : view.pitch;
-  const skyLift = (!state.inCabin && view.pitch < 0.14) ? (0.14 - view.pitch) * view.dist * 1.15 : 0;
-  const cp = Math.cos(camPitch);
+  /* 2026-12-14 윤승 님 — camPitch/skyLift 로 나누던 실험은 원래 구도와 달라 어색하다는 피드백(#105997)으로
+     완전히 되돌린다. 원래대로 view.pitch 하나로 카메라 위치·시선을 함께 움직인다. */
+  const cp = Math.cos(view.pitch);
   const desired = new THREE.Vector3(
     view.target.x + Math.sin(view.yaw) * cp * view.dist,
-    view.target.y + Math.sin(camPitch) * view.dist,
+    view.target.y + Math.sin(view.pitch) * view.dist,
     view.target.z + Math.cos(view.yaw) * cp * view.dist
   );
 
@@ -10636,9 +10679,7 @@ function updateCamera(dt) {
 
   const k = state.started ? 1 - Math.exp(-6.5 * dt) : 1 - Math.exp(-2.4 * dt);
   camera.position.lerp(desired, k);
-  lookTmp.copy(view.target);
-  lookTmp.y += skyLift;
-  camera.lookAt(lookTmp);
+  camera.lookAt(view.target);
 
   // 오너먼트 스포트라이트 — 이번 프레임에만 카메라를 겹쳐 비춘다
   if (focus.w > 0.003) {
@@ -10651,18 +10692,14 @@ function updateCamera(dt) {
 }
 
 function snapCamera() {
-  const camPitch = (!state.inCabin && view.pitch < 0.14) ? 0.14 : view.pitch;
-  const skyLift = (!state.inCabin && view.pitch < 0.14) ? (0.14 - view.pitch) * view.dist * 1.15 : 0;
-  const cp = Math.cos(camPitch);
+  const cp = Math.cos(view.pitch);
   camera.position.set(
     view.target.x + Math.sin(view.yaw) * cp * view.dist,
-    view.target.y + Math.sin(camPitch) * view.dist,
+    view.target.y + Math.sin(view.pitch) * view.dist,
     view.target.z + Math.cos(view.yaw) * cp * view.dist
   );
   clampCameraOffVoteBoard(camera.position, 1);
-  lookTmp.copy(view.target);
-  lookTmp.y += skyLift;
-  camera.lookAt(lookTmp);
+  camera.lookAt(view.target);
 }
 
 /* ------------------------------------------------------------------ 리사이즈 */
@@ -11717,6 +11754,8 @@ function setPetPopcorn(pet, on) {
 function applyPopcorn(on) {
   const v = !!on;
   setPetPopcorn(deer, v);
+  /* 팝콘 컵은 오른손, 응원봉은 왼손 — 둘이 겹치지 않게 손을 바꿔 쥔다 */
+  if (deer && deer.lightstick && deer.lightstick.visible) placeLightstick(deer, v ? 'L' : 'R');
   const btn = $('popcorn-btn');
   if (btn) btn.classList.toggle('show', v && !state.intro);
   const row = $('popcorn-nibble');
@@ -11729,6 +11768,116 @@ function popcornNibble() {
   POP.nibbleT = POP_NIBBLE_DUR;
   broadcast('popcorn', { nibble: 1 });
   spawnPopKernels(deer, 6);
+}
+
+/* ---------------------------------------------------------- 🪄 팬콘 응원봉 (2026-12-14)
+   윤승 님 — "팬콘모드에서는 응원봉을 들고잇어야대"
+   공식 응원봉(attachments/2026-12-14/IMG_5277) 디자인 그대로 3D 로 깎은 응원봉을
+   팬콘 모드(CONC.applied)가 켜지면 모두 손에 들고 다닌다.
+   · 오른손은 팝콘 컵·마시멜로 꼬치 몫이라 응원봉은 왼손에 쥔다(팝콘은 오른손에 그대로).
+   · 🪄 응원봉 흔들기 — 팔을 번쩍 들어 신나게 흔들고, 흔들 때마다 발광 색이
+     화이트 → 파스텔 핑크 → 하늘색 → 연보라 → 민트 → 골드 로 바뀐다.
+   · 다른 밤비 화면에서도 같이 흔들고 색이 바뀐다(broadcast 'lightstick'). */
+const LS_COLORS = [
+  { hex: 0xffffff, name: '화이트' },
+  { hex: 0xffb6d5, name: '파스텔 핑크' },
+  { hex: 0x9fd9ff, name: '하늘색' },
+  { hex: 0xcbb4ff, name: '연보라' },
+  { hex: 0x9ff0d3, name: '민트' },
+  { hex: 0xffd36e, name: '골드' },
+];
+const LIGHT = { on: false, idx: 0, shakeT: 0 };
+const LIGHT_SHAKE_DUR = 1.7;          // 한 번 흔드는 길이(초)
+const LIGHT_HOLD = {                  // 손아귀 기준 위치·기울기 (손에 들고 바깥으로 살짝 기울게)
+  R: { pos: [0.10, -0.02, 0.13], rot: [-0.10, 0, -0.66] },
+  L: { pos: [-0.10, -0.02, 0.13], rot: [-0.10, 0, 0.66] },
+};
+
+/* 반려동물(밤비) 손에 응원봉을 쥐여 준다 — 이미 있으면 보이기만 */
+function setPetLightstick(pet, on) {
+  if (!pet || !pet.hand) return;
+  const v = !!on;
+  if (v && !pet.lightstick) {
+    try { pet.lightstick = buildLightstick(); } catch (e) { return; }
+    placeLightstick(pet, pet.popcorn && pet.popcorn.visible ? 'L' : 'R');
+  }
+  if (!pet.lightstick) return;
+  if (v) placeLightstick(pet, pet.popcorn && pet.popcorn.visible ? 'L' : 'R');
+  pet.lightstick.visible = v;
+}
+
+/* 어느 손에 쥘지 — 팝콘이 보이면 왼손, 아니면 오른손 */
+function placeLightstick(pet, side) {
+  const ls = pet && pet.lightstick;
+  if (!ls) return;
+  const want = side === 'L' ? 'L' : 'R';
+  const hand = (want === 'L' ? (pet.handL || pet.hand) : pet.hand);
+  if (!hand) return;
+  const holding = ls.parent;
+  if (pet._stickSide === want && holding === hand) return;
+  if (holding) holding.remove(ls);
+  const h = LIGHT_HOLD[want];
+  ls.position.set(h.pos[0], h.pos[1], h.pos[2]);
+  ls.rotation.set(h.rot[0], h.rot[1], h.rot[2]);
+  ls.userData.homeRot = h.rot.slice();     // 평소 자세로 되돌릴 때 쓴다(animateDeer)
+  hand.add(ls);
+  pet._stickSide = want;
+}
+
+/* 들어 올린 팔에서 응원봉이 옆으로 눕지 않게 — 손목에서 위로 세운다 */
+function setStickUpright(pet, armZ, armX, extra = 0) {
+  const ls = pet && pet.lightstick;
+  if (!ls || !ls.visible) return;
+  const dir = pet._stickSide === 'L' ? -1 : 1;
+  ls.rotation.z = -dir * 0.40 - armZ + extra;
+  ls.rotation.x = -armX * 0.85;
+}
+function lightstickSetIdx(pet, idx) {
+  const ls = pet && pet.lightstick;
+  if (!ls || !ls.userData.setColor) return;
+  const n = LS_COLORS.length;
+  const i = ((idx % n) + n) % n;
+  pet._stickIdx = i;
+  ls.userData.setColor(LS_COLORS[i].hex, 0);
+}
+
+/* 화면에 보이는 모든 응원봉을 같은 색으로 — 흔들 때마다 다음 색 */
+function paintLightsticks() {
+  const list = [deer];
+  others.forEach((a) => list.push(a.deer));
+  for (const a of (CONC.aud || [])) list.push(a.pet);
+  for (const p of list) { if (p && p.lightstick) lightstickSetIdx(p, LIGHT.idx); }
+}
+
+/* 팬콘 모드 ON/OFF — 내 화면·다른 밤비·객석 밤비즈 모두 응원봉을 든다 */
+function applyLightstick(on) {
+  const v = !!on;
+  LIGHT.on = v;
+  try { setPetLightstick(deer, v); } catch (e) {}
+  others.forEach((a) => { try { setPetLightstick(a.deer, v); } catch (e) {} });
+  if (CONC.built) for (const a of (CONC.aud || [])) { try { setPetLightstick(a.pet, v); } catch (e) {} }
+  if (v) paintLightsticks();
+  const btn = $('lightstick-btn');
+  if (btn) btn.classList.toggle('show', v && !state.intro);
+}
+
+/* 🪄 응원봉 흔들기 — 오른팔(응원봉 든 팔)을 번쩍 들어 위아래로 흔들고 다음 색으로 */
+function lightstickShake() {
+  if (!LIGHT.on) return;
+  LIGHT.shakeT = LIGHT_SHAKE_DUR;
+  LIGHT.idx = (LIGHT.idx + 1) % LS_COLORS.length;
+  paintLightsticks();
+  broadcast('lightstick', { c: LIGHT.idx, shake: 1 });
+  if (deer && deer.root) {
+    spawnDanceNotes(deer.root.position.clone().add(new THREE.Vector3(0, 2.05, 0)), 2);
+  }
+  toast(`🪄 응원봉 ${LS_COLORS[LIGHT.idx].name} 빛!`, 1400);
+}
+
+/* 이번 프레임의 흔들기 진행도(0~1) — 팬콘 응원봉이 손에 없으면 0 */
+function lightShakeAmount() {
+  if (LIGHT.shakeT <= 0) return 0;
+  return 1 - Math.min(1, LIGHT.shakeT / LIGHT_SHAKE_DUR);
 }
 
 /* 🍿 팝콘 알갱이가 컵에서 입으로 톡 — 컵 위치에서 입 앞까지 포물선으로 날아가 사라짐.
@@ -12069,6 +12218,8 @@ function paintConcertBtn() {
   btn.textContent = CONC.inHall ? '🌌 광장으로' : '🎤 콘서트장';
   const song = $('concert-song-btn');
   if (song) song.classList.toggle('show', !!CONC.inHall && !state.intro);
+  const stick = $('lightstick-btn');
+  if (stick) stick.classList.toggle('show', !!LIGHT.on && !!state.started && !state.intro);
 }
 
 function enterConcertHall() {
@@ -12158,6 +12309,18 @@ function concertTick(dt, t) {
   for (const a of CONC.aud) {
     if (!a.pet.root.visible) continue;
     animateDeer(a.pet, dt, t, { moving: false, dancing: CONC.playing ? ((t * 0.31 + a.ph) % 1) : 0 });
+    /* 🪄 객석 밤비즈도 응원봉을 들고 리듬 타며 흔든다 */
+    if (a.pet.lightstick && a.pet.lightstick.visible) {
+      const side = a.pet._stickSide === 'L' ? 'L' : 'R';
+      const arm = a.pet.arms[side];
+      if (arm) {
+        const dir = side === 'L' ? -1 : 1;
+        const wave = Math.sin(t * 3.05 + a.ph);
+        arm.rotation.z = dir * (0.22 + 1.38 + wave * 0.34);
+        arm.rotation.x = -0.26 + Math.sin(t * 3.05 + a.ph + 0.8) * 0.10;
+        setStickUpright(a.pet, arm.rotation.z, arm.rotation.x, wave * 0.12);
+      }
+    }
     a.pet.root.position.y = groundHeight(a.pet.root.position.x, a.pet.root.position.z) + 0.62 + (CONC.deckH || 0) + (CONC.playing ? Math.abs(Math.sin(t * 5 + a.ph)) * 0.05 : 0);
   }
   /* 밴드 세션 — 리듬에 맞춰 살짝 흔들리고, 드럼은 팔을 빠르게 */
@@ -12221,6 +12384,8 @@ function refreshParty() {
     concertSetVisible(!!(conc || CONC.inHall));
     if (!conc && CONC.inHall) leaveConcertHall();
     paintConcertBtn();
+    /* 🪄 팬콘 모드면 모두 손에 응원봉 — 꺼지면 같이 내린다 */
+    applyLightstick(conc);
     if (conc) toast('🎤 12/19 팬콘 떼창 연습장이 열렸어요' + (IS_ADMIN && concPreviewOnly() ? ' (미리보기)' : ''), 2600);
   }
 
@@ -12398,7 +12563,7 @@ function launchFireworks(cx, cz, seed, mine, yaw0) {
       seed: Math.floor(R() * 1e6) + i * 7919,
     });
   }
-  if (mine) toast('🎆 폭죽이 밤하늘로! 위를 올려다봐요!', 2600);
+  if (mine) toast('🎆 폭죽이 하늘로! 위를 올려다봐요!', 2600);
 }
 
 function updateFireworks(dt) {
@@ -12552,6 +12717,8 @@ function wireAdmin() {
   if (b('ap-pop-public')) b('ap-pop-public').addEventListener('click', () => togglePublic('pop'));
   const popBtn = b('popcorn-btn');
   if (popBtn) popBtn.addEventListener('click', (e) => { e.stopPropagation(); popcornNibble(); });
+  const stickBtn = b('lightstick-btn');
+  if (stickBtn) stickBtn.addEventListener('click', (e) => { e.stopPropagation(); lightstickShake(); });
   if (b('ap-concert-go')) b('ap-concert-go').addEventListener('click', () => { if (!CONC.applied) { CONC.preview = true; refreshParty(); } enterConcertHall(); });
   openPanel(true);
   paintAdmin();
@@ -12601,6 +12768,7 @@ window.__party = {
   BDAY, CONC, POP, refreshParty, enterConcertHall, leaveConcertHall, concertPlay,
   concertTogglePlay, openConcertSheet, closeConcertSheet, cfgSync, togglePublic,
   popcornNibble, applyPopcorn,
+  LIGHT, lightstickShake, applyLightstick, setPetLightstick, paintLightsticks,
   isAdmin: () => IS_ADMIN,
   /* 2026-12-14 검증용 — 촛불·폭죽·눈하트 */
   setCakeCandles, cakeCandlesLit, launchFireworks, FIREWORK: FW, CAKE_FX,

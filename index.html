@@ -1100,6 +1100,13 @@ body.is-admin #admin-fab { display:flex; }
   -webkit-tap-highlight-color:transparent; }
 #firework-btn.show { display:block; }
 #firework-btn.used { opacity:.55; border-color:rgba(160,175,205,.55); color:#b9c4da; }
+/* ---------- 🪄 팬콘 응원봉 흔들기 ---------- */
+#lightstick-btn { position:fixed; top:calc(var(--safe-t) + 222px); left:12px; z-index:96; display:none;
+  padding:8px 13px; border-radius:999px; border:1.5px solid rgba(230,214,255,.9);
+  background:linear-gradient(135deg, rgba(58,36,86,.95), rgba(96,52,110,.95)); color:#f3ecff;
+  font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.5);
+  -webkit-tap-highlight-color:transparent; }
+#lightstick-btn.show { display:block; }
 /* ---------- 🎤 떼창 연습 곡 고르기 ---------- */
 #concert-sheet { position:fixed; inset:0; z-index:130; display:none; align-items:flex-end; justify-content:center;
   background:rgba(6,8,18,.55); backdrop-filter:blur(3px); }
@@ -1446,7 +1453,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261214pm10" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261214pm12" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1597,6 +1604,7 @@ body.is-admin #admin-fab { display:flex; }
 <button type="button" id="concert-song-btn">🎵 떼창 곡 고르기</button>
 <button type="button" id="popcorn-btn">🍿 팝콘 먹기</button>
 <button type="button" id="firework-btn" title="누르면 하늘에 불꽃놀이가 펑펑!">🎆 폭죽 3/3</button>
+<button type="button" id="lightstick-btn" title="누르면 응원봉을 흔들며 불빛 색이 바뀌어요!">🪄 응원봉 흔들기</button>
 
 <div id="concert-sheet" role="dialog" aria-label="떼창 연습 곡 고르기">
   <div class="cs-card">
