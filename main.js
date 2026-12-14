@@ -11512,10 +11512,19 @@ function resumeAllAudioAfterReturn() {
   if (sfxCtx && sfxCtx.state !== 'running') {
     sfxCtx.resume().catch(() => {});
   }
+  const nearConcert = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
+  const concertAudioPlaying = !!((CONC.inHall || nearConcert) && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
+  if (CONC.inHall || nearConcert || concertAudioPlaying || tvAudibleNow()) {
+    if (audio && !audio.paused) {
+      try { audio.pause(); } catch (e) {}
+    }
+    return;
+  }
   if (state.started && musicOn && !haneumSiActive && !tvBgmPaused && audio) {
-    audio.muted = false;
-    if (bgmMode === 'haneum' && radioSync) radioApply(false, false);
+    /* 이미 정상 재생 중이면 터치할 때마다 radioApply 로 끊지 않는다 */
     if (audio.paused && !audio.ended) {
+      audio.muted = false;
+      if (bgmMode === 'haneum' && radioSync) radioApply(false, false);
       tvBgmResumeAt = Date.now();
       audio.play().catch(() => {});
     }
