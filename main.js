@@ -52,9 +52,9 @@ import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
-  setPartyMode, applyParty, attachParty, detachParty,
+  setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick,
-} from './characters.js?v=20261214pm13';
+} from './characters.js?v=20261214pm14';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -7805,6 +7805,10 @@ function ensureAvatar(id, nick, style) {
   others.set(id, a);
   /* 팬콘 모드 중에 들어온 밤비도 응원봉을 들고 있다 */
   if (LIGHT.on) { try { setPetLightstick(d, true); lightstickSetIdx(d, LIGHT.idx); } catch (e) {} }
+  const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
+  const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
+  const pop = !!(POP.on || (IS_ADMIN && POP.preview));
+  try { applyPartyLook(d, { mask: pop && !conc, cone: bday }); } catch (e) {}
   paintOnline();
   return a;
 }
@@ -7851,6 +7855,9 @@ function handlePos(p) {
   try {
     if (a.deer && a.deer.lightstick && a.deer.lightstick.visible) placeLightstick(a.deer, a.pop ? 'L' : 'R');
   } catch (e) {}
+  const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
+  const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
+  try { if (a.deer) applyPartyLook(a.deer, { mask: a.pop && !conc, cone: bday }); } catch (e) {}
 }
 
 /* 다른 밤비의 👑 표식 — 황금 버프가 켜지거나 꺼질 때 이름표를 다시 그린다 */
@@ -11756,6 +11763,7 @@ function applyPopcorn(on) {
   setPetPopcorn(deer, v);
   /* 팝콘 컵은 오른손, 응원봉은 왼손 — 둘이 겹치지 않게 손을 바꿔 쥔다 */
   if (deer && deer.lightstick && deer.lightstick.visible) placeLightstick(deer, v ? 'L' : 'R');
+  if (typeof syncPartyLooks === 'function') syncPartyLooks();
   const btn = $('popcorn-btn');
   if (btn) btn.classList.toggle('show', v && !state.intro);
   const row = $('popcorn-nibble');
@@ -11857,6 +11865,7 @@ function applyLightstick(on) {
   others.forEach((a) => { try { setPetLightstick(a.deer, v); } catch (e) {} });
   if (CONC.built) for (const a of (CONC.aud || [])) { try { setPetLightstick(a.pet, v); } catch (e) {} }
   if (v) paintLightsticks();
+  if (typeof syncPartyLooks === 'function') syncPartyLooks();
   const btn = $('lightstick-btn');
   if (btn) btn.classList.toggle('show', v && !state.intro);
 }
@@ -12360,6 +12369,30 @@ function paintAdmin() {
   if (sub2) sub2.textContent = (CONC.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '떼창 연습 무대 · 장한음 NPC 노래·춤';
 }
 
+/* 2026-12-14 윤승 님:
+   "응원봉모드할땐 가면 빼는게좋겟어 / 팝콘이랑 가면이 세트"
+   · 🍿 팝콘 컵과 🎭 가면무도회 가면이 세트 (팝콘 모드가 켜져 있을 때 가면 착용)
+   · 🪄 응원봉 모드(팬콘 콘서트장)일 때는 무조건 가면 벗기 (응원봉에 집중)
+   · 🎂 생일 파티 모드일 때는 고깔모자 착용 */
+function syncPartyLooks() {
+  const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
+  const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
+  const pop = !!(POP.on || (IS_ADMIN && POP.preview));
+
+  const mask = pop && !conc;
+  const cone = bday;
+
+  setPartyMode({ mask, cone });
+
+  const pets = [deer, npc.deer];
+  others.forEach((a) => pets.push(a.deer));
+  if (CONC.perf) pets.push(CONC.perf);
+  CONC.aud.forEach((a) => pets.push(a.pet));
+  for (const p of pets) {
+    try { applyPartyLook(p, { mask, cone }); } catch (e) {}
+  }
+}
+
 function refreshParty() {
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
   const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
@@ -12367,14 +12400,8 @@ function refreshParty() {
   if (bday !== BDAY.applied) {
     BDAY.applied = bday;
     if (world.setBirthdayCake) world.setBirthdayCake(bday);
-    setPartyMode(bday);
-    const pets = [deer, npc.deer];
-    others.forEach((a) => pets.push(a.deer));
-    if (CONC.perf) pets.push(CONC.perf);
-    CONC.aud.forEach((a) => pets.push(a.pet));
-    for (const p of pets) { try { applyParty(p, bday); } catch (e) {} }
     applyAnon(bday);
-    if (bday) toast('🎂 12/21 생일 파티 모드' + (IS_ADMIN && BDAY.preview && !BDAY.on ? ' (미리보기)' : '') + ' — 케이크·익명·가면 ON', 3000);
+    if (bday) toast('🎂 12/21 생일 파티 모드' + (IS_ADMIN && BDAY.preview && !BDAY.on ? ' (미리보기)' : '') + ' — 케이크·익명·고깔모자 ON', 3000);
   }
 
   if (conc !== CONC.applied) {
@@ -12386,7 +12413,7 @@ function refreshParty() {
     paintConcertBtn();
     /* 🪄 팬콘 모드면 모두 손에 응원봉 — 꺼지면 같이 내린다 */
     applyLightstick(conc);
-    if (conc) toast('🎤 12/19 팬콘 떼창 연습장이 열렸어요' + (IS_ADMIN && concPreviewOnly() ? ' (미리보기)' : ''), 2600);
+    if (conc) toast('🎤 12/19 팬콘 떼창 연습장이 열렸어요' + (IS_ADMIN && concPreviewOnly() ? ' (미리보기)' : '') + ' — 손에 응원봉을 들고 가면을 벗습니다', 2800);
   }
 
   /* 🍿 팝콘 — 관리자 미리보기 / 🌍 전체 공개 */
@@ -12394,8 +12421,9 @@ function refreshParty() {
   if (pop !== POP.applied) {
     POP.applied = pop;
     applyPopcorn(pop);
-    if (pop) toast('🍿 팝콘 아이템이 켜졌어요 — 손에 들고 다니며 팝콘 먹기 버튼으로 냠냠' + (IS_ADMIN && POP.preview && !POP.on ? ' (미리보기)' : ''), 2800);
+    if (pop) toast('🍿 팝콘 & 🎭 가면무도회 세트가 켜졌어요' + (IS_ADMIN && POP.preview && !POP.on ? ' (미리보기)' : ''), 2800);
   }
+  syncPartyLooks();
   paintAdmin();
 }
 function concPreviewOnly() { return !CONC.on && CONC.preview; }

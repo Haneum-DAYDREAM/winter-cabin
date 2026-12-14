@@ -312,9 +312,17 @@ function sweaterTexture(species, scarfIdx) {
    · 🤍 화이트·골드 사슴 가면 : 아이보리 반가면 + 금빛 테두리·필리그리 + 눈 구멍 + 이마 별 + 작은 금빛 사슴 뿔
    · 🎉 생일 고깔모자 : 파스텔·골드 줄무늬 원뿔 + 금띠 + 꼭대기 폼폼이
    파티 모드(setPartyMode(true))면 buildPet 이 자동으로 붙이고, 이미 만든 캐릭터는 attachParty 로 붙였다 뗀다. */
-let PARTY_MODE = false;
-export function setPartyMode(on) { PARTY_MODE = !!on; }
-export function isPartyMode() { return PARTY_MODE; }
+let PARTY_LOOK = { mask: false, cone: false };
+export function setPartyMode(opts) {
+  if (typeof opts === 'boolean') {
+    PARTY_LOOK = { mask: opts, cone: opts };
+  } else if (opts) {
+    PARTY_LOOK = { mask: !!opts.mask, cone: !!opts.cone };
+  } else {
+    PARTY_LOOK = { mask: false, cone: false };
+  }
+}
+export function isPartyMode() { return PARTY_LOOK.mask || PARTY_LOOK.cone; }
 
 const PARTY_GOLD = 0xe8bf70;
 function partyGoldMat(emissive = 0.30) {
@@ -613,32 +621,78 @@ function partyMask() {
 function buildPartyAccessory() {
   const g = new THREE.Group();
   g.name = 'partyLook';
-  g.add(partyMask());
-  g.add(partyAntler(-1));
-  g.add(partyAntler(1));
-  g.add(partyConeHat());
+  const mask = partyMask();
+  const antlerL = partyAntler(-1);
+  const antlerR = partyAntler(1);
+  const cone = partyConeHat();
+  g.mask = mask;
+  g.antlerL = antlerL;
+  g.antlerR = antlerR;
+  g.cone = cone;
+  g.add(mask);
+  g.add(antlerL);
+  g.add(antlerR);
+  g.add(cone);
   return g;
+}
+
+/* 2026-12-14 윤승 님: "응원봉모드할땐 가면 빼는게좋겟어 / 팝콘이랑 가면이 세트"
+   가면(화이트·골드 사슴 가면 + 뿔)과 생일 고깔모자를 독립적으로 붙이고 뗀다. */
+export function applyPartyLook(pet, { mask = false, cone = false } = {}) {
+  if (!pet || !pet.head) return;
+  if (!mask && !cone) {
+    detachParty(pet);
+    return;
+  }
+  if (!pet._party) {
+    pet._party = buildPartyAccessory();
+    pet.head.add(pet._party);
+  }
+  const p = pet._party;
+  if (p.mask) p.mask.visible = !!mask;
+  if (p.antlerL) p.antlerL.visible = !!mask;
+  if (p.antlerR) p.antlerR.visible = !!mask;
+  if (p.cone) p.cone.visible = !!cone;
+
+  if (cone) {
+    if (pet.hatGroup) {
+      if (pet._hatWasVisible == null) pet._hatWasVisible = pet.hatGroup.visible;
+      pet.hatGroup.visible = false;
+    }
+  } else {
+    if (pet.hatGroup && pet._hatWasVisible != null) pet.hatGroup.visible = pet._hatWasVisible;
+  }
+
+  if (mask) {
+    if (pet.antlers) {
+      if (pet._antWasVisible == null) pet._antWasVisible = pet.antlers.visible;
+      pet.antlers.visible = false;
+    }
+  } else {
+    if (pet.antlers && pet._antWasVisible != null) pet.antlers.visible = pet._antWasVisible;
+  }
 }
 
 /* 이미 만들어진 캐릭터에 파티 액세서리를 붙인다/뗀다 (모자·뿔은 잠시 숨김) */
 export function attachParty(pet) {
-  if (!pet || !pet.head) return;
-  if (pet._party) return;
-  pet._party = buildPartyAccessory();
-  pet.head.add(pet._party);
-  if (pet.hatGroup) { pet._hatWasVisible = pet.hatGroup.visible; pet.hatGroup.visible = false; }
-  if (pet.antlers) { pet._antWasVisible = pet.antlers.visible; pet.antlers.visible = false; }
+  applyPartyLook(pet, { mask: true, cone: true });
 }
 export function detachParty(pet) {
   if (!pet || !pet._party) return;
   const g = pet._party;
   if (g.parent) g.parent.remove(g);
   pet._party = null;
-  if (pet.hatGroup && pet._hatWasVisible) pet.hatGroup.visible = true;
-  if (pet.antlers && pet._antWasVisible) pet.antlers.visible = true;
+  if (pet.hatGroup && pet._hatWasVisible != null) pet.hatGroup.visible = pet._hatWasVisible;
+  if (pet.antlers && pet._antWasVisible != null) pet.antlers.visible = pet._antWasVisible;
 }
 export function applyParty(pet, on) {
-  if (on) attachParty(pet); else detachParty(pet);
+  if (typeof on === 'object' && on !== null) {
+    applyPartyLook(pet, on);
+  } else if (on) {
+    applyPartyLook(pet, { mask: true, cone: true });
+  } else {
+    detachParty(pet);
+  }
 }
 
 export function buildPet(style) {
@@ -1143,7 +1197,7 @@ export function buildPet(style) {
     marshMat, seam, marshGlow, steam, steamSprites, eatMarsh, skewDir,
     style: st, species,
   };
-  if (PARTY_MODE) attachParty(pet);
+  if (isPartyMode()) applyPartyLook(pet, PARTY_LOOK);
   return pet;
 }
 
