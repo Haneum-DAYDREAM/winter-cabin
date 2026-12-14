@@ -351,16 +351,16 @@
     </div>
 
     <div id="admin-view" style="display:none;">
-      <div class="desc">
-        <b>📥 전체 폴라로이드 폴더 모아보기</b><br />
-        총 <span id="admin-folders">0</span>개 폴더 · <span id="admin-total">0</span>장의 사진이 모였어요.
-      </div>
-      <div class="grid" id="admin-grid"></div>
-      <div class="desc" style="margin-top:18px;">
+      <div class="desc" style="margin-top:0;">
         <b>🎬 12/21 생일 에딧 제보 <em style="font-style:normal;color:var(--red);">(12/20 일요일 밤 12시 마감)</em></b><br />
         총 <span id="admin-edits">0</span>건 · 관리자 화면에서만 보여요.
       </div>
       <div id="admin-edit-list"></div>
+      <div class="desc" style="margin-top:18px;">
+        <b>📥 전체 폴라로이드 폴더 모아보기</b><br />
+        총 <span id="admin-folders">0</span>개 폴더 · <span id="admin-total">0</span>장의 사진이 모였어요.
+      </div>
+      <div class="grid" id="admin-grid"></div>
     </div>
 
     <div class="footer-link">
@@ -546,36 +546,42 @@
           }
         } catch (e) {}
         const grid = document.getElementById('admin-grid');
-        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#767e92;font-size:12px;padding:18px 0;">⏳ 폴더 자료를 불러오는 중이에요...</div>';
+        grid.innerHTML = '<div id="admin-loading" style="grid-column:1/-1;text-align:center;color:#767e92;font-size:12px;padding:12px 0;">⏳ 폴더 자료를 불러오는 중이에요...</div>';
         try {
-          let rows = [];
-          for (let off = 0; off < 400; off += 20) {
-            const batch = await sbFetch(`winter_snow_creations?kind=eq.polaroid_upload&select=id,nickname,scarf,species,created_at&order=created_at.desc&limit=20&offset=${off}`);
+          const folders = new Set();
+          let total = 0;
+          for (let off = 0; off < 400; off += 5) {
+            const batch = await sbFetch(`winter_snow_creations?kind=eq.polaroid_upload&select=id,nickname,scarf,species,created_at&order=created_at.desc&limit=5&offset=${off}`);
             if (!batch || !batch.length) break;
-            rows = rows.concat(batch);
-            if (batch.length < 20) break;
+            const ld = document.getElementById('admin-loading');
+            if (ld) ld.remove();
+            batch.forEach((r) => {
+              total += 1;
+              folders.add(r.nickname);
+              const card = document.createElement('div');
+              card.className = 'photo-card';
+              const dt = (r.created_at || '').slice(0, 16).replace('T', ' ');
+              const ph = parsePhoto(r.species);
+              card.innerHTML = `
+                ${ph.img ? `<img src="${ph.img}" alt="polaroid" />` : '<div style="height:100px;background:#1b2a22;color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;">🎥 동영상</div>'}
+                <div style="font-size:11px;color:#767e92;margin:6px 0;line-height:1.4;">
+                  <b>📁 ${esc(r.nickname || '밤비즈')}</b> · ${dt}<br/>${esc(ph.cap)}
+                </div>
+                ${ph.videoUrl ? `<a class="mini-btn mini-dl" style="display:block;margin-bottom:5px;background:#eaf1ec;color:#3e6e54;" href="${esc(ph.videoUrl)}" target="_blank" rel="noopener noreferrer">▶ 영상 열기/저장</a>` : ''}
+                ${ph.img ? `<a class="mini-btn mini-dl" style="display:block;" href="${ph.img}" download="polaroid_${total}_${(r.nickname || 'bambiz').replace(/[^a-zA-Z0-9가-힣_-]/g, '')}.jpg">저장하기</a>` : ''}
+              `;
+              grid.appendChild(card);
+            });
+            document.getElementById('admin-folders').textContent = folders.size;
+            document.getElementById('admin-total').textContent = total;
+            if (batch.length < 5) break;
           }
-          grid.innerHTML = '';
-          const folders = new Set(rows.map((r) => r.nickname));
-          document.getElementById('admin-folders').textContent = folders.size;
-          document.getElementById('admin-total').textContent = rows.length;
-          rows.forEach((r, idx) => {
-            const card = document.createElement('div');
-            card.className = 'photo-card';
-            const dt = (r.created_at || '').slice(0, 16).replace('T', ' ');
-            const ph = parsePhoto(r.species);
-            card.innerHTML = `
-              ${ph.img ? `<img src="${ph.img}" alt="polaroid" />` : '<div style="height:100px;background:#1b2a22;color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;">🎥 동영상</div>'}
-              <div style="font-size:11px;color:#767e92;margin:6px 0;line-height:1.4;">
-                <b>📁 ${esc(r.nickname || '밤비즈')}</b> · ${dt}<br/>${esc(ph.cap)}
-              </div>
-              ${ph.videoUrl ? `<a class="mini-btn mini-dl" style="display:block;margin-bottom:5px;background:#eaf1ec;color:#3e6e54;" href="${esc(ph.videoUrl)}" target="_blank" rel="noopener noreferrer">▶ 영상 열기/저장</a>` : ''}
-              ${ph.img ? `<a class="mini-btn mini-dl" style="display:block;" href="${ph.img}" download="polaroid_${idx + 1}_${(r.nickname || 'bambiz').replace(/[^a-zA-Z0-9가-힣_-]/g, '')}.jpg">저장하기</a>` : ''}
-            `;
-            grid.appendChild(card);
-          });
+          const ld = document.getElementById('admin-loading');
+          if (ld) ld.textContent = '아직 올라온 자료가 없어요.';
         } catch (e) {
-          grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#b4413e;font-size:12px;padding:18px 0;">⚠️ 불러오는 중 오류가 났어요. 새로고침해 주세요!</div>';
+          if (!document.getElementById('admin-grid').querySelector('.photo-card')) {
+            grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#b4413e;font-size:12px;padding:18px 0;">⚠️ 불러오는 중 오류가 났어요. 새로고침해 주세요!</div>';
+          }
         }
       })();
     } else {
