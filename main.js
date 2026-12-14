@@ -4952,7 +4952,9 @@ let pendingAutoMusic = false;
 function resumeAutoMusic() {
   if (!pendingAutoMusic) return;
   try { if (localStorage.getItem('wt_music') === '0') { pendingAutoMusic = false; return; } } catch (_) {}
-  if (CONC.inHall || tvAudibleNow()) return;
+  const nearConcert = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
+  if (CONC.inHall || nearConcert || tvAudibleNow()) return;
+  pendingAutoMusic = false;
   if (audio) audio.muted = false;
   if (!musicOn) setMusic(true, false);
 }
@@ -4961,13 +4963,6 @@ function resumeAutoMusic() {
     if (pendingAutoMusic && state.started) resumeAutoMusic();
   }, { passive: true, capture: true });
 });
-
-window.addEventListener('pointerdown', () => {
-  if (musicOn && !tvBgmPaused && !haneumSiActive && state.started && audio && audio.paused && !audio.ended && !CONC.inHall) {
-    audio.muted = false;
-    audio.play().catch(() => {});
-  }
-}, { passive: true, capture: true });
 
 function setMusic(on, isAuto = false) {
   if (!isAuto) {
@@ -11519,16 +11514,6 @@ function resumeAllAudioAfterReturn() {
       try { audio.pause(); } catch (e) {}
     }
     return;
-  }
-  if (state.started && musicOn && !haneumSiActive && !tvBgmPaused && audio) {
-    /* 이미 정상 재생 중이면 터치할 때마다 radioApply 로 끊지 않는다 */
-    if (audio.paused && !audio.ended) {
-      audio.muted = false;
-      if (bgmMode === 'haneum' && radioSync) radioApply(false, false);
-      tvBgmResumeAt = Date.now();
-      audio.play().catch(() => {});
-    }
-    paintSound();
   }
   if (TV_PUBLIC && tv.idx != null && !tv.paused) {
     const el = tvCurEl();
