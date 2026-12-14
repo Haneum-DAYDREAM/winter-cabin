@@ -1184,8 +1184,13 @@ body.is-admin #admin-fab { display:flex; }
 .rps-pick:active { transform:scale(0.96); }
 .rps-poca-wrap { display:none; flex-direction:column; align-items:center; gap:10px; margin-top:4px; }
 .rps-poca-wrap.show { display:flex; }
-.rps-poca { width:164px; height:228px; object-fit:cover; border-radius:14px; border:2.5px solid #ffd982;
-  box-shadow:0 12px 28px rgba(0,0,0,.55); background:#111; }
+.rps-poca-deck { display:flex; gap:8px; justify-content:center; align-items:flex-start; width:100%; }
+.rps-poca-item { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.rps-poca-mini { width:92px; height:128px; object-fit:cover; border-radius:10px; border:2px solid #ffd982;
+  box-shadow:0 8px 18px rgba(0,0,0,.5); background:#111; }
+.rps-poca-tag { font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px;
+  background:rgba(255,217,130,.18); color:#ffe9b0; border:1px solid rgba(255,217,130,.45); }
+.rps-poca-tag.lose { background:rgba(130,185,255,.18); color:#bfe0ff; border-color:rgba(130,185,255,.45); }
 .rps-actions { display:flex; gap:8px; width:100%; margin-top:4px; }
 .rps-actions button { flex:1; padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,.25);
   background:rgba(255,255,255,.12); color:#fff; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; }
@@ -1533,7 +1538,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261214pm52" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261214pm53" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1742,7 +1747,7 @@ body.is-admin #admin-fab { display:flex; }
       <button type="button" class="rps-pick" data-pick="2">🖐️ 보</button>
     </div>
     <div class="rps-poca-wrap" id="rps-poca-wrap">
-      <img id="rps-poca" class="rps-poca" alt="장한음 포토카드" />
+      <div id="rps-poca-deck" class="rps-poca-deck"></div>
       <div class="rps-actions">
         <button type="button" id="rps-again" class="rps-again">🔄 다시 3판 하기</button>
         <button type="button" id="rps-done">닫기</button>

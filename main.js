@@ -15088,12 +15088,13 @@ function askChallengePlayer(oid, onick) {
 /* ✌️ 장한음 3판 가위바위보 포토카드 게임 (2026-12-14 윤승 님) */
 const RPS_HANDS = ['✌️', '✊', '🖐️'];
 const RPS_NAMES = ['가위', '바위', '보'];
-const RPS_STATE = { round: 1, win: 0, draw: 0, lose: 0, done: false };
+const RPS_STATE = { round: 1, win: 0, draw: 0, lose: 0, results: [], done: false };
 
 function paintRpsUI() {
   const s = RPS_STATE;
   const sc = $('rps-score');
-  if (sc) sc.textContent = (s.round > 3 ? `연장전(${s.round}R)` : `${s.round}/3 라운드`) + ` · ${s.win}승 ${s.draw}무 ${s.lose}패`;
+  const cur = s.done ? 3 : Math.min(3, s.win + s.lose + 1);
+  if (sc) sc.textContent = `${cur}/3 라운드 · ${s.win}승 ${s.draw}무 ${s.lose}패`;
 }
 
 function openRpsGame() {
@@ -15101,6 +15102,7 @@ function openRpsGame() {
   RPS_STATE.win = 0;
   RPS_STATE.draw = 0;
   RPS_STATE.lose = 0;
+  RPS_STATE.results = [];
   RPS_STATE.done = false;
   const myH = $('rps-my-hand'), npcH = $('rps-npc-hand');
   if (myH) myH.textContent = '❔';
@@ -15131,31 +15133,38 @@ function playRpsRound(myPick) {
 
   const diff = (myPick - npcPick + 3) % 3;
   let line = '';
-  if (diff === 1) { s.win++; line = `🎉 내가 ${RPS_NAMES[myPick]}로 이겼어요!`; }
-  else if (diff === 2) { s.lose++; line = `😅 장한음이 ${RPS_NAMES[npcPick]}로 이겼어요!`; }
-  else { s.draw++; line = `🤝 둘 다 ${RPS_NAMES[myPick]}! 비겼어요`; }
+  if (diff === 1) { s.win++; s.results.push('win'); line = `🎉 내가 ${RPS_NAMES[myPick]}로 이겼어요!`; }
+  else if (diff === 2) { s.lose++; s.results.push('lose'); line = `😅 장한음이 ${RPS_NAMES[npcPick]}로 이겼어요!`; }
+  else { s.draw++; line = `🤝 둘 다 ${RPS_NAMES[myPick]}! 무승부라 다시 대결`; }
 
-  if (s.round >= 3 && s.win !== s.lose) {
+  if (s.win + s.lose >= 3) {
     s.done = true;
     paintRpsUI();
-    const pocaSrc = (s.win > s.lose) ? './assets/rps_poca_win.jpg' : './assets/rps_poca_lose.jpg';
-    const img = $('rps-poca');
-    if (img) img.src = pocaSrc;
+    const majority = s.win > s.lose ? 'win' : 'lose';
+    const ordered = [...s.results].sort((a, b) => (a === majority ? -1 : 1) - (b === majority ? -1 : 1));
+    const deck = $('rps-poca-deck');
+    if (deck) {
+      deck.innerHTML = ordered.map((res, idx) => {
+        const src = res === 'win' ? './assets/rps_poca_win.jpg' : './assets/rps_poca_lose.jpg';
+        const tag = res === 'win' ? 'WIN 포카' : 'LOSE 포카';
+        return `<div class="rps-poca-item"><img class="rps-poca-mini" src="${src}" alt="장한음 포토카드 ${idx + 1}" /><span class="rps-poca-tag ${res}">${tag}</span></div>`;
+      }).join('');
+    }
     const btns = $('rps-btns');
     if (btns) btns.style.display = 'none';
     const pw = $('rps-poca-wrap');
     if (pw) pw.classList.add('show');
     if (msg) {
-      if (s.win > s.lose) msg.textContent = `🏆 ${s.win}승 ${s.draw}무 ${s.lose}패 최종 승리! 스페셜 포토카드 🎁`;
-      else msg.textContent = `🩵 ${s.win}승 ${s.draw}무 ${s.lose}패 아쉽지만 한음이가 주는 포카 🎁`;
+      if (s.win > s.lose) msg.textContent = `🏆 ${s.win}승 ${s.draw}무 ${s.lose}패 최종 승리! 포토카드 3장 획득 🎁`;
+      else msg.textContent = `🩵 ${s.win}승 ${s.draw}무 ${s.lose}패 아쉽지만 포토카드 3장 획득 🎁`;
     }
     try { playPickSfx(); } catch (e) {}
   } else {
-    s.round++;
+    s.round = s.win + s.lose + 1;
     paintRpsUI();
     if (msg) {
-      if (s.round > 3) msg.textContent = `${line} — 무승부! 승부 날 때까지 연장전 🔥`;
-      else msg.textContent = `${line} (${s.round}라운드 골라요!)`;
+      if (diff === 0) msg.textContent = `${line} (${s.round}/3 라운드 다시 골라요!)`;
+      else msg.textContent = `${line} (${s.round}/3 라운드 골라요!)`;
     }
   }
 }
