@@ -10745,7 +10745,7 @@ function startTree() {
        첫 화면의 12/12 업데이트 안내 문구 팝업은 걷어냈다(에딧 공지가 완성되면 그때 다시 올린다). */
   }, 700);
   window.__wcPendingEnter = false;
-  paintConcertBtn();
+  setTimeout(() => { try { paintConcertBtn(); } catch (e) {} }, 0);
   const n = (introNick && introNick.value ? introNick.value : '').trim().replace(/\s+/g, ' ').slice(0, 12);
   if (n && !anonLocked) myNick = n;
   else if (anonLocked) { myNick = '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000)); }
