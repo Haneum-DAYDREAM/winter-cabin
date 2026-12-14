@@ -7188,6 +7188,11 @@ function handleRt(msg) {
         songVoteServerMap[p.ownerId] = { key: p.option, text: String(p.text || '').slice(0, 30) };
         applySongVotes();
       }
+    } else if (ev === 'song_vote_del' && IS_ADMIN) {
+      if (p.ownerId) {
+        delete songVoteServerMap[p.ownerId];
+        applySongVotes();
+      }
     } else if (ev === 'piano_play') {
       if (p.id !== myId && state.inCabin) {
         if (p.active) startPianoRoomEffect(p.nick);
@@ -8425,7 +8430,8 @@ async function loadSongVotesRemote() {
 }
 async function castSongVote(key, customText = '') {
   if (!IS_ADMIN || !SONG_VOTE_KEYS.includes(key)) return;
-  if (songVoteMine) {
+  const isEditOther = !!(songVoteMine && songVoteMine.key === 'other' && key === 'other');
+  if (songVoteMine && !isEditOther) {
     toast('최애곡 투표는 1인당 1회만 가능해요! 🎵', 2200);
     return;
   }
@@ -8443,16 +8449,46 @@ async function castSongVote(key, customText = '') {
   applySongVotes();
   broadcast('song_vote_cast', { ownerId: owner, option: key, text: cleanText });
   playUiClickSfx();
-  toast(`🎵 '${SONG_VOTE_MAP[key].label}'에 소중한 1표를 남겼어요!`, 2400);
+  toast(isEditOther ? `✍️ 주관식 곡을 '${cleanText}'(으)로 수정했어요!` : `🎵 '${SONG_VOTE_MAP[key].label}'에 소중한 1표를 남겼어요!`, 2400);
   try {
-    await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
-      method: 'POST',
+    if (isEditOther) {
+      await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(songVoteRowId())}`, {
+        method: 'PATCH',
+        headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+        body: JSON.stringify({ nickname: cleanText }),
+        keepalive: true,
+      });
+    } else {
+      await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+        method: 'POST',
+        headers: { ...SB_HEADERS, Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({
+          id: songVoteRowId(), kind: 'song_vote', x: 0, z: 0, rot: 0, scarf: 0,
+          nickname: key === 'other' ? cleanText : String(myNick || '밤비즈').slice(0, 12),
+          species: key, owner_id: owner, created_at: new Date().toISOString(),
+        }),
+        keepalive: true,
+      });
+    }
+  } catch (err) {}
+  loadSongVotesRemote();
+}
+async function deleteSongVote() {
+  if (!IS_ADMIN || !songVoteMine) return;
+  const owner = myVoteOwnerId();
+  const local = readSongVoteLocal();
+  delete local[owner];
+  writeSongVoteLocal(local);
+  delete songVoteServerMap[owner];
+  songVoteMine = null;
+  applySongVotes();
+  broadcast('song_vote_del', { ownerId: owner });
+  playUiClickSfx();
+  toast('🗑️ 내 투표를 삭제했어요! 다시 고를 수 있어요', 2200);
+  try {
+    await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(songVoteRowId())}`, {
+      method: 'DELETE',
       headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
-      body: JSON.stringify({
-        id: songVoteRowId(), kind: 'song_vote', x: 0, z: 0, rot: 0, scarf: 0,
-        nickname: key === 'other' ? cleanText : String(myNick || '밤비즈').slice(0, 12),
-        species: key, owner_id: owner, created_at: new Date().toISOString(),
-      }),
       keepalive: true,
     });
   } catch (err) {}
@@ -8500,12 +8536,14 @@ function paintSongVoteSheet() {
       + `<b style="flex:1;font-size:15px;color:#fff6e2;">${escapeHtml(op.label)}</b>`
       + `<span style="font-size:12.5px;opacity:.9;">${n}표 (${pct}%)</span>`;
 
+    const canEditOther = !!(picked && op.key === 'other');
     const voteBtn = document.createElement('button');
     voteBtn.type = 'button';
-    voteBtn.disabled = locked;
-    voteBtn.textContent = picked ? '✓ 내 선택' : (locked ? '마감' : '투표');
+    voteBtn.disabled = locked && !canEditOther;
+    voteBtn.textContent = canEditOther ? '✏️ 수정' : (picked ? '✓ 내 선택' : (locked ? '마감' : '투표'));
     voteBtn.style.cssText = 'flex:0 0 auto;padding:5px 11px;border-radius:10px;border:none;font-family:inherit;font-size:13px;font-weight:bold;'
-      + (picked ? 'background:#ffd98a;color:#2b1c12;cursor:default;'
+      + (canEditOther ? 'background:#ffd98a;color:#2b1c12;cursor:pointer;'
+        : picked ? 'background:#ffd98a;color:#2b1c12;cursor:default;'
         : locked ? 'background:rgba(255,255,255,.1);color:rgba(255,233,194,.45);cursor:not-allowed;'
         : 'background:rgba(255,217,138,.25);color:#ffe9c2;border:1px solid rgba(255,217,138,.55);cursor:pointer;');
 
@@ -8553,12 +8591,21 @@ function paintSongVoteSheet() {
       const inp = document.createElement('input');
       inp.type = 'text';
       inp.maxLength = 30;
-      inp.placeholder = locked ? (picked && songVoteMine.text ? `내 주관식: ${songVoteMine.text}` : '이미 투표를 완료했어요') : '직접 곡 제목 입력 (최대 30자)';
-      inp.disabled = locked;
+      inp.placeholder = (locked && !canEditOther) ? '이미 투표를 완료했어요' : '직접 곡 제목 입력 (최대 30자)';
+      inp.disabled = locked && !canEditOther;
       if (picked && songVoteMine.text) inp.value = songVoteMine.text;
       inp.style.cssText = 'flex:1;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,220,170,.35);background:rgba(0,0,0,.28);color:#fff6e2;font-family:inherit;font-size:13px;';
       voteBtn.addEventListener('click', () => castSongVote('other', inp.value));
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); castSongVote('other', inp.value); } });
       inpRow.appendChild(inp);
+      if (canEditOther) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '🗑️ 삭제';
+        delBtn.style.cssText = 'flex:0 0 auto;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,140,140,.55);background:rgba(220,70,70,.24);color:#ffd2d2;font-family:inherit;font-size:12.5px;font-weight:bold;cursor:pointer;';
+        delBtn.addEventListener('click', () => deleteSongVote());
+        inpRow.appendChild(delBtn);
+      }
       card.appendChild(inpRow);
       if (songVoteCustomList.length) {
         const sub = document.createElement('div');
