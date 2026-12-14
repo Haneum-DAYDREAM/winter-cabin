@@ -7533,6 +7533,10 @@ function handleRt(msg) {
       if (typeof p.x === 'number' && typeof p.z === 'number') {
         launchFireworks(p.x, p.z, Number(p.seed) || 1, false, typeof p.yaw === 'number' ? p.yaw : null);
       }
+    } else if (ev === 'bday_gift') {
+      if (typeof p.x === 'number' && typeof p.z === 'number') {
+        launchBdayGift({ x: p.x, y: Number(p.y) || 0, z: p.z }, false);
+      }
       const av = others.get(p.id);
       if (av) {
         av.last = performance.now();
@@ -11570,6 +11574,7 @@ renderer.setAnimationLoop(() => {
   updateDance(dt);
   updateDanceNotes(dt);
   updateFireworks(dt);
+  updateBdayGifts(dt);
   updateSnowballs(dt);
   if (sf.active) {
     const remMs = sf.endsAt - Date.now();
@@ -13541,12 +13546,12 @@ function refreshParty() {
     try { tvJoin(0, Date.now(), { paused: false }); } catch (e) {}
   }
 
-  /* 🍿 팝콘 — 관리자 미리보기 / 🌍 전체 공개 */
-  const pop = !!(POP.on || (IS_ADMIN && POP.preview));
+  /* 🍿 팝콘 — 관리자 미리보기 / 🌍 전체 공개 / 🎂 생일 모드일 때도 고깔+팝콘 세트 */
+  const pop = !!(POP.on || (IS_ADMIN && POP.preview) || bday);
   if (pop !== POP.applied) {
     POP.applied = pop;
     applyPopcorn(pop);
-    if (pop) toast('🍿 팝콘 & 🎭 가면무도회 세트가 켜졌어요' + (IS_ADMIN && POP.preview && !POP.on ? ' (미리보기)' : ''), 2800);
+    if (pop && !bday) toast('🍿 팝콘 & 🎭 가면무도회 세트가 켜졌어요' + (IS_ADMIN && POP.preview && !POP.on ? ' (미리보기)' : ''), 2800);
   }
   syncPartyLooks();
   paintAdmin();
@@ -15498,15 +15503,147 @@ function hideSfInvite() {
   pendingInvite = null;
   if (sfInviteEl) sfInviteEl.classList.remove('on');
 }
+/* 🎁 생일 모드 — 장한음 NPC에게 선물 주기 모션 (2026-12-15 윤승 님) */
+const BDAY_GIFTS = [];
+const BDAY_GIFT_MSGS = [
+  '우와 고마워!! 최고의 생일 선물이야 🎂🤍',
+  '고마워!! 잊지 못할 생일이다 🎁✨',
+  '진짜 감동이야… 평생 간직할게 💗',
+  '생일 축하해 줘서 너무 고마워 🥳🎁',
+];
+let bdayGiftCd = 0;
+
+function makeBdayGiftMesh() {
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.40, 0.46),
+    new THREE.MeshStandardMaterial({ color: 0xfff8f0, roughness: 0.42, metalness: 0.06 })
+  );
+  g.add(box);
+  const lid = new THREE.Mesh(
+    new THREE.BoxGeometry(0.50, 0.11, 0.50),
+    new THREE.MeshStandardMaterial({ color: 0xffd1dc, roughness: 0.38, metalness: 0.12 })
+  );
+  lid.position.y = 0.21;
+  g.add(lid);
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0xf7b733, roughness: 0.30, metalness: 0.35 });
+  const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.43, 0.08), ribMat);
+  const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.43, 0.52), ribMat);
+  g.add(r1, r2);
+  const bowL = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.03, 8, 14), ribMat);
+  bowL.position.set(-0.07, 0.31, 0); bowL.rotation.y = Math.PI * 0.25;
+  const bowR = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.03, 8, 14), ribMat);
+  bowR.position.set(0.07, 0.31, 0); bowR.rotation.y = -Math.PI * 0.25;
+  g.add(bowL, bowR);
+  return g;
+}
+
+function playBdayGiftSfx() {
+  try {
+    const ctx = sfxReady();
+    if (!ctx) return;
+    const go = () => {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((hz, i) => {
+        const t = ctx.currentTime + i * 0.075;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(hz, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t + 0.30);
+      });
+    };
+    if (ctx.state === 'suspended') ctx.resume().then(go).catch(() => {});
+    else go();
+  } catch (e) {}
+}
+
+function launchBdayGift(fromPos, mine) {
+  if (!npc.root) return;
+  const sx = Number(fromPos && fromPos.x) || player.pos.x;
+  const sy = (Number(fromPos && fromPos.y) || player.pos.y) + 1.05;
+  const sz = Number(fromPos && fromPos.z) || player.pos.z;
+  const mesh = makeBdayGiftMesh();
+  mesh.position.set(sx, sy, sz);
+  scene.add(mesh);
+  BDAY_GIFTS.push({
+    mesh,
+    sx, sy, sz,
+    t: 0,
+    dur: 0.72,
+    mine: !!mine,
+    from: new THREE.Vector3(sx, 0, sz),
+  });
+  if (mine) {
+    player.targetYaw = Math.atan2(npc.root.position.x - player.pos.x, npc.root.position.z - player.pos.z);
+    if (typeof dance !== 'undefined') { dance.on = false; }
+    showBubble(deer.root, '🎁 생일 축하해!', 2.2);
+    playBdayGiftSfx();
+  }
+}
+
+function updateBdayGifts(dt) {
+  for (let i = BDAY_GIFTS.length - 1; i >= 0; i--) {
+    const g = BDAY_GIFTS[i];
+    g.t += dt;
+    const k = Math.min(1, g.t / g.dur);
+    const tx = npc.root ? npc.root.position.x : g.sx;
+    const ty = (npc.root ? npc.root.position.y : g.sy) + 1.15;
+    const tz = npc.root ? npc.root.position.z : g.sz;
+    g.mesh.position.x = g.sx + (tx - g.sx) * k;
+    g.mesh.position.z = g.sz + (tz - g.sz) * k;
+    g.mesh.position.y = g.sy + (ty - g.sy) * k + Math.sin(k * Math.PI) * 1.45;
+    g.mesh.rotation.y += dt * 7.5;
+    const sc = k < 0.85 ? 1 : Math.max(0.15, 1 - (k - 0.85) / 0.15);
+    g.mesh.scale.setScalar(sc);
+    if (k >= 1) {
+      scene.remove(g.mesh);
+      BDAY_GIFTS.splice(i, 1);
+      if (npc.root) {
+        npc.targetYaw = Math.atan2(g.from.x - npc.root.position.x, g.from.z - npc.root.position.z);
+        npc.faceT = 4.6;
+        npc.danceT = 0;
+        npc.noteAcc = 0;
+        spawnDanceNotes(npc.root.position.clone(), 4);
+        const msg = BDAY_GIFT_MSGS[Math.floor(Math.random() * BDAY_GIFT_MSGS.length)];
+        showBubble(npc.root, msg, 3.4, NPC_BUBBLE_LIFT);
+        if (g.mine) toast('🎁 한음이에게 생일 선물을 전했어요!', 2400);
+      }
+    }
+  }
+}
+
+function giveBirthdayGiftToHaneum() {
+  if (!npc.root) return;
+  const now = Date.now();
+  if (now - bdayGiftCd < 1600) return;
+  bdayGiftCd = now;
+  const d = Math.hypot(player.pos.x - npc.root.position.x, player.pos.z - npc.root.position.z);
+  if (d > 14) {
+    toast('🎁 한음이 조금 더 가까이 가서 선물을 건네 볼까요?', 2200);
+    return;
+  }
+  launchBdayGift(player.pos, true);
+  broadcast('bday_gift', { x: player.pos.x, y: player.pos.y, z: player.pos.z });
+}
+
 if (sfInvOk) sfInvOk.addEventListener('click', () => { const fn = pendingInvite && pendingInvite.onOk; hideSfInvite(); if (fn) fn(); });
 if (sfInvMid) sfInvMid.addEventListener('click', () => { const fn = pendingInvite && pendingInvite.onMid; hideSfInvite(); if (fn) fn(); });
 if (sfInvNo) sfInvNo.addEventListener('click', () => { const fn = pendingInvite && pendingInvite.onNo; hideSfInvite(); if (fn) fn(); });
 
 function askChallengePlayer(oid, onick) {
   if (sf.active || dk.active) { toast('지금은 대결 중이에요! 잠시 뒤 다시 걸어 주세요 ❄️', 1800); return; }
-  /* 장한음 NPC — 눈오리 대신 3판 가위바위보 포토카드 게임! */
+  /* 장한음 NPC — 생일 모드일 때는 대결 대신 생일 선물 주기 모션! */
   const isNpc = oid === NPC_ID;
   if (isNpc && !npc.root) return;
+  if (isNpc && BDAY.applied) {
+    giveBirthdayGiftToHaneum();
+    return;
+  }
   showSfInvite(
     `🎮 ${onick}님에게 대결을 신청할까요?`,
     '❄️ 눈싸움',
