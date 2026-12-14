@@ -716,6 +716,8 @@ const ctxRoomFire = $('ctx-roomfire');
 const ctxMusic = $('ctx-music');
 const ctxCake = $('ctx-cake');          // 🕯️ 촛불 붙이기 / 끄기 (2026-12-14)
 const ctxCakeEat = $('ctx-cake-eat');   // 🍰 케이크 먹기 (2026-12-15)
+const ctxCakeBlow = $('ctx-cake-blow'); // 🌬️ 후— 촛불 불기 (2026-12-15)
+const ctxCakePhoto = $('ctx-cake-photo'); // 📸 생일 포토존 찍기 (2026-12-15)
 const btnFw = $('firework-btn');        // 🎆 폭죽 1/1
 const roastEl = $('roast');
 const roastFill = $('roast-fill');
@@ -6219,7 +6221,7 @@ function paintProfile() {
       <div class="pf-name">${escapeHtml(myNick)}</div>
       <div class="pf-kind">${kind} · 지금 이 광장의 나</div>
     </div>
-    ${crowned ? '<span id="pf-crown">👑 황금 버프 중</span>' : ''}`;
+    ${crowned ? `<span id="pf-crown">👑 ${BDAY.applied ? '생일 왕관 버프 중' : '황금 버프 중'}</span>` : ''}`;
   const st = profileStats;
   const rows = [
     ['❄️', '던진 눈덩이', st.throws, GIFT_EVENT ? `✨ 황금 눈덩이 ${st.goldThrows}` : '', ''],
@@ -7563,6 +7565,14 @@ function handleRt(msg) {
     } else if (ev === 'cake-candles') {
       const cnt = typeof p.count === 'number' ? p.count : (p.on ? CAKE_FX.max : 0);
       setCakeCandles(cnt, { toast: false });
+    } else if (ev === 'bday_blow_candles') {
+      setCakeCandles(0, { toast: false });
+      const bp = world.birthdayCakePos || { x: 61, z: 27 };
+      for (let k = 0; k < 3; k++) {
+        spawnFirework(bp.x + (k - 1) * 3.5, bp.z + (k % 2 === 0 ? -2 : 2), Math.floor(Math.random() * 10000));
+      }
+      const av = others.get(p.id);
+      if (av && av.root) showBubble(av.root, '🌬️ 후— 생일 축하해!! 🎂', 2.6);
     } else if (ev === 'popcorn') {
       /* 다른 밤비가 팝콘 냠냠 */
       const av = others.get(p.id);
@@ -8078,9 +8088,43 @@ function handlePos(p) {
   try { if (a.deer) applyPartyLook(a.deer, { mask: a.pop && !conc, cone: bday }); } catch (e) {}
 }
 
-/* 다른 밤비의 👑 표식 — 황금 버프가 켜지거나 꺼질 때 이름표를 다시 그린다 */
+/* 다른 밤비의 👑 표식 — 황금 버프가 켜지거나 꺼질 때 이름표 + 3D 생일 왕관을 맞춘다 */
+function setPetBirthdayCrown(pet, on) {
+  if (!pet || !pet.root) return;
+  const host = pet.head || pet.root;
+  if (!pet.bdayCrown) {
+    const cg = new THREE.Group();
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd35c, emissive: 0x6b4500, emissiveIntensity: 0.35,
+      metalness: 0.65, roughness: 0.28,
+    });
+    const gemMat = new THREE.MeshStandardMaterial({
+      color: 0xd69eff, emissive: 0x9945ff, emissiveIntensity: 0.55,
+      roughness: 0.2,
+    });
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.14, 16, 1, true), goldMat);
+    band.material.side = THREE.DoubleSide;
+    cg.add(band);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const sx = Math.sin(a) * 0.21;
+      const sz = Math.cos(a) * 0.21;
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.19, 6), goldMat);
+      sp.position.set(sx, 0.14, sz);
+      cg.add(sp);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), gemMat);
+      gem.position.set(sx, 0.25, sz);
+      cg.add(gem);
+    }
+    cg.position.set(0, pet.head ? 0.52 : 1.72, 0);
+    host.add(cg);
+    pet.bdayCrown = cg;
+  }
+  pet.bdayCrown.visible = !!on;
+}
 function applyAvatarCrown(a, gold) {
   if (!a || !a.root) return;
+  try { setPetBirthdayCrown(a.deer, !!(gold && BDAY.applied)); } catch (e) {}
   if (!!a.gold === !!gold) return;
   a.gold = !!gold;
   if (!a.label) return;
@@ -10073,6 +10117,16 @@ function updateContextUI() {
     if (ctxCakeEat && ctxCakeEat._lastShow !== nextCake) {
       ctxCakeEat._lastShow = nextCake;
       if (nextCake) ctxCakeEat.classList.add('show'); else hideContext(ctxCakeEat);
+    }
+    const nextBlow = !!(free && nearBirthdayCake() && cakeCandlesLit());
+    if (ctxCakeBlow && ctxCakeBlow._lastShow !== nextBlow) {
+      ctxCakeBlow._lastShow = nextBlow;
+      if (nextBlow) ctxCakeBlow.classList.add('show'); else hideContext(ctxCakeBlow);
+    }
+    const nextPhotoSpot = !!(free && world.nearCakePhotoSpot && world.nearCakePhotoSpot(player.pos.x, player.pos.z, player.pos.y));
+    if (ctxCakePhoto && ctxCakePhoto._lastShow !== nextPhotoSpot) {
+      ctxCakePhoto._lastShow = nextPhotoSpot;
+      if (nextPhotoSpot) ctxCakePhoto.classList.add('show'); else hideContext(ctxCakePhoto);
     }
   }
   if (btnFw) {
@@ -13569,6 +13623,10 @@ function syncPartyLooks() {
     try { applyPartyLook(p, { mask, cone }); } catch (e) {}
     try { applyAllWhite(p, conc); } catch (e) {}
   }
+  try { setPetBirthdayCrown(deer, !!(bday && isGoldBuff())); } catch (e) {}
+  others.forEach((a) => {
+    try { setPetBirthdayCrown(a.deer, !!(bday && a.gold)); } catch (e) {}
+  });
 }
 
 function refreshParty() {
@@ -13578,7 +13636,8 @@ function refreshParty() {
   if (bday !== BDAY.applied) {
     BDAY.applied = bday;
     if (world.setBirthdayCake) world.setBirthdayCake(bday);
-    if (bday) toast('🎂 12/21 생일 파티 모드' + (IS_ADMIN && BDAY.preview && !BDAY.on ? ' (미리보기)' : '') + ' — 케이크·익명·고깔모자 ON', 3000);
+    if (world.setBirthdaySkySnow) world.setBirthdaySkySnow(bday);
+    if (bday) toast('🎂 12/21 생일 파티 모드' + (IS_ADMIN && BDAY.preview && !BDAY.on ? ' (미리보기)' : '') + ' — 보랏빛 하늘·폭설·케이크·고깔모자 ON', 3000);
   }
   const nightAnon = isNightAnonTime();
   const anonNow = !!(bday || nightAnon);
@@ -13958,6 +14017,40 @@ if (ctxCake) {
     broadcast('cake-candles', { count: nextCnt });
   });
 }
+if (ctxCakeBlow) {
+  ctxCakeBlow.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!nearBirthdayCake() || !cakeCandlesLit()) return;
+    setCakeCandles(0, { toast: false });
+    const bp = world.birthdayCakePos || { x: 61, z: 27 };
+    for (let k = 0; k < 3; k++) {
+      spawnFirework(bp.x + (k - 1) * 3.5, bp.z + (k % 2 === 0 ? -2 : 2), Math.floor(Math.random() * 10000));
+    }
+    showBubble(deer.root, '🌬️ 후— 생일 축하해!! 🎂', 2.6);
+    toast('🕯️ 후—!! 케이크 촛불을 끄고 축하 폭죽을 터뜨렸어요! 🎂✨', 2800);
+    broadcast('bday_blow_candles', {});
+  });
+}
+if (ctxCakePhoto) {
+  ctxCakePhoto.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openPhoto();
+  });
+}
+/* 매시 21분(:21) 촛불 72개 자동 점등 (생일 모드) */
+let lastBday21Key = '';
+setInterval(() => {
+  if (!state.started || state.intro || !BDAY.applied) return;
+  const kst = new Date(Date.now() + 9 * 3600 * 1000);
+  const hh = kst.getUTCHours();
+  const mm = kst.getUTCMinutes();
+  const key = `${kst.getUTCFullYear()}-${kst.getUTCMonth() + 1}-${kst.getUTCDate()}-${hh}`;
+  if (mm === 21 && lastBday21Key !== key) {
+    lastBday21Key = key;
+    setCakeCandles(CAKE_FX.max, { toast: false });
+    toast(`🕯️ ${String(hh).padStart(2, '0')}:21! 케이크 촛불 ${CAKE_FX.max}개가 한꺼번에 켜졌어요! 다 같이 후— 불어 볼까요? 🎂`, 4000);
+  }
+}, 1000);
 
 
 function adminBusy(id, busy) {
@@ -14548,11 +14641,18 @@ function composePhoto() {
   const g = photoComp.getContext('2d');
   g.clearRect(0, 0, cw, ch);
 
-  /* 폴라로이드 종이 — 살짝 따뜻한 흰색 */
+  /* 폴라로이드 종이 — 생일 모드면 12/21 한정 라벤더-골드 생일 프레임, 평소엔 따뜻한 흰색 */
+  const bdayFrame = !!(BDAY.applied);
   const paper = g.createLinearGradient(0, 0, cw * 0.35, ch);
-  paper.addColorStop(0, '#fffefa');
-  paper.addColorStop(0.55, '#fdf9ef');
-  paper.addColorStop(1, '#f6eedd');
+  if (bdayFrame) {
+    paper.addColorStop(0, '#fdf8ff');
+    paper.addColorStop(0.55, '#f4e8ff');
+    paper.addColorStop(1, '#ead6ff');
+  } else {
+    paper.addColorStop(0, '#fffefa');
+    paper.addColorStop(0.55, '#fdf9ef');
+    paper.addColorStop(1, '#f6eedd');
+  }
   g.fillStyle = paper;
   g.fillRect(0, 0, cw, ch);
 
@@ -14560,7 +14660,7 @@ function composePhoto() {
   g.imageSmoothingQuality = 'high';
   g.drawImage(img, 0, 0, iw, srcH, pad, pad, w, h);
 
-  g.strokeStyle = 'rgba(70,50,30,.16)';
+  g.strokeStyle = bdayFrame ? 'rgba(138,85,205,.38)' : 'rgba(70,50,30,.16)';
   g.lineWidth = Math.max(1, cw / 900);
   g.strokeRect(pad + 0.5, pad + 0.5, w - 1, h - 1);
 
@@ -14570,15 +14670,16 @@ function composePhoto() {
   /* 날짜 — 왼쪽 아래 */
   g.textAlign = 'left';
   g.textBaseline = 'alphabetic';
-  g.fillStyle = 'rgba(122,102,74,.9)';
+  g.fillStyle = bdayFrame ? 'rgba(107,63,160,.92)' : 'rgba(122,102,74,.9)';
   g.font = `${dateSize}px ${PHOTO_FONT}`;
-  if (photoStamp) g.fillText(photoStamp, pad, baseY);
+  const stampOut = bdayFrame ? '🎂 HAPPY HANEUM DAY · 2004.12.21' : photoStamp;
+  if (stampOut) g.fillText(stampOut, pad, baseY);
 
   /* 워드마크 — 오른쪽 아래, 아주 옅게 */
   g.textAlign = 'right';
-  g.fillStyle = 'rgba(150,128,96,.45)';
+  g.fillStyle = bdayFrame ? 'rgba(128,86,185,.58)' : 'rgba(150,128,96,.45)';
   g.font = `${Math.max(8, Math.round(dateSize * 0.78))}px ${PHOTO_FONT}`;
-  g.fillText(PHOTO_CFG.wordmark, cw - pad, baseY);
+  g.fillText(bdayFrame ? 'WINTER DAYDREAM · 1221' : PHOTO_CFG.wordmark, cw - pad, baseY);
 
   /* 메모 — 여백 가운데, 최대 두 줄 */
   const memo = (photoMemoEl ? photoMemoEl.value : '').replace(/\s+/g, ' ').trim();

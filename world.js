@@ -1426,8 +1426,10 @@ export function buildWorld(scene, renderer, opts = {}) {
   const lerpHex = (a, b, t) => '#' + _cA.set(a).lerp(_cB.set(b), t).getHexString();
   let lastSkyMinute = -1;
   let haneumSiSky = false;
+  let bdaySkyOn = false;
+  let bdaySnowHeavy = false;
   function updateSkyByTime(force) {
-    if (haneumSiSky) {
+    if (haneumSiSky || bdaySkyOn) {
       const g = skyCanvas.getContext('2d');
       const gr = g.createLinearGradient(0, 0, 0, 256);
       gr.addColorStop(0.0,  '#14062b');
@@ -1529,6 +1531,15 @@ export function buildWorld(scene, renderer, opts = {}) {
   world.setHaneumSiSky = (on) => {
     haneumSiSky = !!on;
     shootGroup.visible = haneumSiSky;
+    lastSkyMinute = -1;
+    updateSkyByTime(true);
+  };
+  world.setBirthdaySkySnow = (on) => {
+    bdaySkyOn = !!on;
+    bdaySnowHeavy = !!on;
+    if (snow.points && snow.points.material) {
+      snow.points.material.size = bdaySnowHeavy ? 0.23 : 0.14;
+    }
     lastSkyMinute = -1;
     updateSkyByTime(true);
   };
@@ -5891,6 +5902,29 @@ function createSticker(data) {
     floorGlow.position.y = 0.04;
     cake.add(floorGlow);
 
+    /* 📸 4단(꼭대기) 생일 포토존 링 (2026-12-15 윤승 님) */
+    const topPhotoY = tiers[2].y + tiers[2].h + 0.025;
+    const photoSpotRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.62, 0.80, 36),
+      new THREE.MeshBasicMaterial({ color: 0xe6b8ff, transparent: true, opacity: 0.88, side: THREE.DoubleSide })
+    );
+    photoSpotRing.rotation.x = -Math.PI / 2;
+    photoSpotRing.position.set(0, topPhotoY, 0);
+    cake.add(photoSpotRing);
+    const photoSpotGlow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.95, 32),
+      new THREE.MeshBasicMaterial({ map: glowTex, color: 0xd99eff, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    photoSpotGlow.rotation.x = -Math.PI / 2;
+    photoSpotGlow.position.set(0, topPhotoY - 0.005, 0);
+    cake.add(photoSpotGlow);
+    world.nearCakePhotoSpot = (px, pz, py) => {
+      if (!world.birthdayCakeOn) return false;
+      const dx = px - CAKE.x;
+      const dz = pz - CAKE.z;
+      return Math.hypot(dx, dz) <= 4.2 && (py || 0) >= (tiers[2].y + tiers[2].h) * CAKE.scale - 0.8;
+    };
+
     /* 2026-12-15 윤승 님 — 콘서트장 자리 4배 거대 케이크용 넓은 크림·골드 계단 (폭 5.4m, 24단)
        광장 중심(0,0)을 향해 뻗어 있어 누구나 걸어서 3단 꼭대기까지 편안하게 올라갈 수 있다 */
     const STAIR_ANG = Math.atan2(-CAKE.x, -CAKE.z);
@@ -7122,9 +7156,10 @@ function createSticker(data) {
     {
       const arr = snow.pos;
       const cx = cameraPos.x, cz = cameraPos.z;
+      const spMul = bdaySnowHeavy ? 2.15 : 1.0;
       for (let i = 0; i < snow.count; i++) {
         const iy = i * 3 + 1;
-        arr[iy] -= dt * snow.speed[i];
+        arr[iy] -= dt * snow.speed[i] * spMul;
         arr[i * 3] += Math.sin(t * 0.6 + snow.phase[i]) * dt * 0.5;
         arr[i * 3 + 2] += Math.cos(t * 0.45 + snow.phase[i] * 1.3) * dt * 0.25;
         if (arr[iy] < -3) arr[iy] = 28;
