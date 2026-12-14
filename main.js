@@ -4889,6 +4889,13 @@ function setMusic(on, isAuto = false) {
     tvBgmPaused = false;     // 사람이 직접 소리를 만졌으면 '영상 때문에 멈춤' 상태는 풀린다
   }
   if (!audio) { musicOn = false; world.setMusicPlaying(false); paintSound(); return; }
+  if (on && CONC.inHall) {
+    CONC.resumeBgm = true;
+    try { audio.pause(); } catch (e) {}
+    musicOn = true;
+    paintSound();
+    return;
+  }
   if (on && !musicFailed) {
     /* 첫 화면에서는 metadata 만 받아 두고(preload), 실제 재생을 시작하는 이때부터 곡을 받는다 */
     if (audio.preload !== 'auto') audio.preload = 'auto';
@@ -8890,6 +8897,13 @@ function tvAudibleNow() {
    · 전광판이 조용해지면(음소거·일시정지·16m 밖·오두막·한음시)
        → 원래 BGM 을 켜 두었던 사람에게만, 지금 라디오 위치(Date.now()%총길이)로 이어서 튼다 */
 function bgmDuckTick() {
+  if (CONC.inHall) {
+    if (audio && !audio.paused) {
+      CONC.resumeBgm = true;
+      try { audio.pause(); } catch (e) {}
+    }
+    return;
+  }
   if (!TV_PUBLIC || haneumSiActive) return;
   if (tvAudibleNow()) {
     if ((musicOn && !tvBgmPaused) || pendingAutoMusic) {
