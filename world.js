@@ -4819,8 +4819,8 @@ function createSticker(data) {
       { key: 'ii', label: 'i&i', color: '#8ee6ff' },
       { key: 'omnibus', label: 'Omnibus', color: '#ffd36e' },
       { key: 'shine', label: 'Shine', color: '#ff9fd0' },
-      { key: 'lucky', label: 'Lucky Boy', color: '#ffb07a' },
       { key: 'star', label: '별자리', color: '#9ec2ff' },
+      { key: 'imperfect', label: 'Imperfect', color: '#b7f5a3' },
       { key: 'other', label: '기타 (주관식)', color: '#d8d4c8' },
     ];
 

@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm88';
+} from './world.js?v=20261215am02';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -8412,7 +8412,6 @@ const SONG_VOTE_OPTS = [
   { key: 'ii', label: 'i&i', color: '#8ee6ff', clip: './assets/song_vote/ii.mp3' },
   { key: 'omnibus', label: 'Omnibus', color: '#ffd36e', clip: './assets/song_vote/omnibus.mp3' },
   { key: 'shine', label: 'Shine', color: '#ff9fd0', clip: './assets/song_vote/shine.mp3?v=2' },
-  { key: 'lucky', label: 'Lucky Boy', color: '#ffb07a', clip: './assets/song_vote/lucky.mp3?v=3' },
   { key: 'star', label: '별자리', color: '#9ec2ff', clip: './assets/song_vote/star.mp3' },
   { key: 'imperfect', label: 'Imperfect', color: '#b7f5a3', clip: './assets/song_vote/imperfect.mp3' },
   { key: 'other', label: '기타 (주관식)', color: '#d8d4c8', clip: '' },
