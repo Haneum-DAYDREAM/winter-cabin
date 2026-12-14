@@ -4948,11 +4948,7 @@ function resumeAutoMusic() {
   if (TV_PUBLIC && tv.autoplayBlocked && !tv.soundByUser && !tvIsFar() && !CONC.inHall) {
     tvSetSound(true);
   }
-  if (!pendingAutoMusic) return;
-  try { if (localStorage.getItem('wt_music') === '0') { pendingAutoMusic = false; return; } } catch (_) {}
-  if (CONC.inHall) return;
-  if (audio) audio.muted = false;
-  if (!musicOn) setMusic(true, false);
+  pendingAutoMusic = false;
 }
 ['pointerdown', 'touchend', 'click'].forEach((ev) => {
   window.addEventListener(ev, () => {
@@ -9050,12 +9046,12 @@ function tvPlayEl({ seek = false } = {}) {
   bgmDuckTick();
 }
 
-/* 전광판 소리가 들리는 거리 — 3번째 소파 줄(17.6m)까지 넉넉히 들리도록 22m, 이 밖으로 나가면 저절로 꺼진다 */
-const TV_AUDIBLE_RANGE = 22;
+/* 광장 어디서든 메인 전광판 소리가 들리도록 거리 제한 제거 (오두막·콘서트장 내부일 때만 조용히) */
+const TV_AUDIBLE_RANGE = 999;
 function tvIsFar() {
   const tb = world.tiktokBoard;
   if (!tb) return true;
-  return !!state.inCabin || Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z) > TV_AUDIBLE_RANGE;
+  return !!state.inCabin || !!CONC.inHall;
 }
 
 /* 실제 <video> 의 음소거 — 사용자가 켠 소리라도 오두막 안·16m 밖에서는 조용히 끈다.
@@ -9110,7 +9106,6 @@ function bgmDuckTick() {
     return;
   }
   if (tvBgmPaused) {
-    /* 되살리기 — 원래 BGM 을 켜 두었던 사람에게만, 음소거만 풀고 지금 라디오 위치로 맞춘다 */
     tvBgmPaused = false;
     if (audio) audio.muted = false;
     if (musicOn && audio) {
@@ -9118,14 +9113,6 @@ function bgmDuckTick() {
       if (audio.paused) {
         tvBgmResumeAt = Date.now();
         audio.play().catch(() => {});
-      }
-      paintSound();
-      return;
-    }
-    if (!musicOn && audio && !musicFailed) {
-      if (Date.now() - tvBgmResumeAt > 900) {
-        tvBgmResumeAt = Date.now();
-        setMusic(true, true);
       }
     }
     paintSound();
@@ -11348,9 +11335,8 @@ function startTree() {
   view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
   snapCamera();
   try {
-    const pref = localStorage.getItem('wt_music');
-    if (pref !== '0') setMusic(true, true);
-    else paintSound();
+    musicOn = false;
+    paintSound();
   } catch (_) {}
   setTimeout(() => hintEl.classList.add('show'), 700);
   setTimeout(() => hintEl.classList.remove('show'), 11000);
