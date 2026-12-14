@@ -7684,7 +7684,7 @@ function setMyNickLabel() {
   }
   /* 황금 버프 21분 동안은 이름 앞에 👑 */
   const crowned = isGoldBuff();
-  myLabel = makeLabel(crowned ? `👑 ${myNick}` : myNick, { maxLen: 18, gold: crowned, plain: state.outSofa != null || CONC.inHall });
+  myLabel = makeLabel(crowned ? `👑 ${myNick}` : myNick, { maxLen: 18, gold: crowned, plain: state.outSofa != null || !!window.__concInHall });
   myLabel.position.y = 2.85;
   myLabel.visible = state.started;
   deer.root.add(myLabel);
@@ -7760,7 +7760,7 @@ function makeLabel(text, opt = {}) {
 }
 
 function refreshAllSitLabels() {
-  const isSit = state.outSofa != null || CONC.inHall;
+  const isSit = state.outSofa != null || !!window.__concInHall;
   setMyNickLabel();
   others.forEach((a) => {
     if (!a || !a.root) return;
@@ -7787,7 +7787,7 @@ function ensureAvatar(id, nick, style) {
   if (id === myId) return null;
   let a = others.get(id);
   const key = styleKey(style);
-  const isSit = state.outSofa != null || CONC.inHall;
+  const isSit = state.outSofa != null || !!window.__concInHall;
   if (a) {
     a.last = performance.now();
     if (nick && nick !== a.nick) {
@@ -9708,7 +9708,7 @@ function updateContextUI() {
     }
   }
   if (btnFw) {
-    const inHall = !!(CONC && CONC.inHall);
+    const inHall = !!window.__concInHall;
     const showFw = fireworkAvailable() && !state.intro && !inHall;
     if (btnFw._lastShow !== showFw) { btnFw._lastShow = showFw; btnFw.classList.toggle('show', showFw); }
   }
@@ -11269,7 +11269,7 @@ if (dk.active) {
   if (!window._myLabelWPos) window._myLabelWPos = new THREE.Vector3();
   const scaleSitLabel = (sp) => {
     if (!sp || !sp.visible || !sp.userData.baseH) return;
-    if (state.outSofa != null || CONC.inHall) {
+    if (state.outSofa != null || !!window.__concInHall) {
       sp.getWorldPosition(window._myLabelWPos);
       const ld = camera.position.distanceTo(window._myLabelWPos);
       const k = Math.max(0.22, Math.min(1.5, ld / 9.0));
@@ -12170,7 +12170,7 @@ function applyPopcorn(on) {
   /* 팝콘 컵은 오른손, 응원봉은 왼손 — 둘이 겹치지 않게 손을 바꿔 쥔다 */
   if (deer && deer.lightstick && deer.lightstick.visible) placeLightstick(deer, v ? 'L' : 'R');
   if (typeof syncPartyLooks === 'function') syncPartyLooks();
-  const inHall = !!(CONC && CONC.inHall);
+  const inHall = !!window.__concInHall;
   const btn = $('popcorn-btn');
   if (btn) btn.classList.toggle('show', v && !state.intro && !inHall);
   const row = $('popcorn-nibble');
@@ -12751,6 +12751,7 @@ function enterConcertHall() {
   view.target.set(p.x, p.y + (isMob ? 2.65 : 2.35), p.z);
   snapCamera();
   CONC.inHall = true;
+  window.__concInHall = true;
   closeConcertSheet();
   closeConcertTvSheet();
   refreshAllSitLabels();
@@ -12766,6 +12767,7 @@ function enterConcertHall() {
 
 function leaveConcertHall() {
   CONC.inHall = false;
+  window.__concInHall = false;
   closeConcertTvSheet();
   refreshAllSitLabels();
   applyPopcorn(POP.applied);
@@ -12805,6 +12807,7 @@ function concertTick(dt, t) {
     const dHall = dist2(player.pos, world.concertHallPos);
     if (!CONC.inHall && dHall < 28) {
       CONC.inHall = true;
+      window.__concInHall = true;
       if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
       try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
       if (world.concertScreen) world.concertScreen.setMuted(false);
@@ -12814,6 +12817,7 @@ function concertTick(dt, t) {
       paintConcertTvUI();
     } else if (CONC.inHall && dHall > 32) {
       CONC.inHall = false;
+      window.__concInHall = false;
       closeConcertTvSheet();
       closeConcertSheet();
       refreshAllSitLabels();
