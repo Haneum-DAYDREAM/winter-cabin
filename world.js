@@ -5561,41 +5561,53 @@ function createSticker(data) {
       }
     });
 
-    /* 초 — 맨 위 단 위에 8개, 불꽃 스프라이트 */
+    /* 초 — 2단 12개 + 3단 12개 = 총 24개, 하나씩 켤 수 있게 */
     {
-      const top = tierTops[2];
       const flames = [];
       const candleMat = new THREE.MeshStandardMaterial({ color: 0xfffdf6, roughness: 0.6, emissive: 0xffd9a0, emissiveIntensity: 0.18 });
       const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf3a9bd, roughness: 0.6 });
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        const rr = top.r * 0.62;
-        const cx = Math.cos(a) * rr, cz = Math.sin(a) * rr;
-        const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.52, 10), candleMat);
-        candle.position.set(cx, top.y + 0.3, cz);
-        cake.add(candle);
-        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.06, 10), stripeMat);
-        stripe.position.set(cx, top.y + 0.42, cz);
-        cake.add(stripe);
-        const fl = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: flameTex, color: 0xffd070, transparent: true, opacity: 0.95,
-          blending: THREE.AdditiveBlending, depthWrite: false,
-        }));
-        fl.position.set(cx, top.y + 0.66, cz);
-        fl.scale.set(0.2, 0.34, 1);
-        cake.add(fl);
-        const gw = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: glowTex, color: 0xffbe6a, transparent: true, opacity: 0.55,
-          blending: THREE.AdditiveBlending, depthWrite: false,
-        }));
-        gw.position.set(cx, top.y + 0.64, cz);
-        gw.scale.set(0.78, 0.78, 1);
-        cake.add(gw);
-        flames.push({ sprite: fl, glow: gw, ph: k * 1.7 });
+      const candleRings = [
+        { top: tierTops[1], count: 12, ratio: 0.82 },
+        { top: tierTops[2], count: 12, ratio: 0.68 },
+      ];
+      let cIdx = 0;
+      for (const ring of candleRings) {
+        const top = ring.top;
+        for (let k = 0; k < ring.count; k++) {
+          const a = (k / ring.count) * Math.PI * 2 + (ring === candleRings[0] ? 0.15 : 0);
+          const rr = top.r * ring.ratio;
+          const cx = Math.cos(a) * rr, cz = Math.sin(a) * rr;
+          const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.056, 0.5, 10), candleMat);
+          candle.position.set(cx, top.y + 0.28, cz);
+          cake.add(candle);
+          const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 10), stripeMat);
+          stripe.position.set(cx, top.y + 0.40, cz);
+          cake.add(stripe);
+          const fl = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: flameTex, color: 0xffd070, transparent: true, opacity: 0.95,
+            blending: THREE.AdditiveBlending, depthWrite: false,
+          }));
+          fl.position.set(cx, top.y + 0.63, cz);
+          fl.scale.set(0.2, 0.34, 1);
+          fl.visible = false;
+          cake.add(fl);
+          const gw = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: glowTex, color: 0xffbe6a, transparent: true, opacity: 0.55,
+            blending: THREE.AdditiveBlending, depthWrite: false,
+          }));
+          gw.position.set(cx, top.y + 0.61, cz);
+          gw.scale.set(0.76, 0.76, 1);
+          gw.visible = false;
+          cake.add(gw);
+          flames.push({ sprite: fl, glow: gw, ph: cIdx * 1.37 });
+          cIdx++;
+        }
       }
-      /* 촛불이 만드는 따뜻한 빛 — 케이크가 커진 만큼 범위도 같이 (CAKE.scale 배) */
+      const top = tierTops[2];
+      /* 촛불이 만드는 따뜻한 빛 — 켜진 초 개수(0~24)에 비례해서 밝아진다 */
       const candleLight = new THREE.PointLight(0xffb057, 34 * Math.min(9, CAKE.scale * 1.4), 16 * Math.min(6, CAKE.scale), 2);
       candleLight.userData.baseIntensity = candleLight.intensity;
+      candleLight.intensity = 0;
       candleLight.position.set(0, top.y + 1.1, 0);
       cake.add(candleLight);
 
@@ -5628,23 +5640,30 @@ function createSticker(data) {
       topper.position.set(0, top.y + 0.55, 0);
       cake.add(topper);
       world.cakeFx = { flames, candleLight, lightBase: candleLight.intensity, starTop, starGlow, topper };
-      /* 2026-12-14 윤승 님 — "촛불 붙이기" 버튼으로 켠다. 기본은 꺼진 촛불(불꽃·따뜻한 빛 없음).
-         main.js 가 setCakeCandles(true/false) 로 켜고 끄며, 다른 밤비 화면에도 방송으로 맞춘다. */
-      world.cakeCandlesOn = false;
-      world.setCakeCandles = (on) => {
-        const v = !!on;
-        world.cakeCandlesOn = v;
-        world.cakeFx.lit = v;
-        for (const f of flames) {
-          if (f.sprite) f.sprite.visible = v;
-          if (f.glow) f.glow.visible = v;
-        }
-        candleLight.intensity = v ? world.cakeFx.lightBase : 0;
+      /* 2026-12-14 윤승 님 — "초도 하나씩 켤수있게 총 24개"
+         main.js 가 setCakeCandles(count: 0~24) 로 제어하며, count 에 따라 flames[0...count-1] 만 켜진다. */
+      world.cakeCandlesCount = 0;
+      world.setCakeCandles = (val) => {
+        let cnt = 0;
+        if (typeof val === 'number') cnt = Math.max(0, Math.min(flames.length, val));
+        else cnt = val ? flames.length : 0;
+        world.cakeCandlesCount = cnt;
+        world.cakeFx.lit = cnt > 0;
+        world.cakeFx.candleCount = cnt;
+        flames.forEach((f, idx) => {
+          const on = idx < cnt;
+          if (f.sprite) f.sprite.visible = on;
+          if (f.glow) f.glow.visible = on;
+        });
+        candleLight.intensity = (cnt / Math.max(1, flames.length)) * world.cakeFx.lightBase;
       };
-      world.setCakeCandles(false);
+      world.setCakeCandles(0);
     }
 
-    /* 앞면 1221 명패 */
+    /* 앞면 1221 명패
+       2026-12-14 윤승 님 — "중간에디자인 잘렸어"
+       1단 케이크 곡면(r=3.10)에 평면(PlaneGeometry) 명판이 파묻혀 양끝만 보이고 가운데가 잘리던 문제 해결!
+       곡면을 따라 자연스럽게 휘어지는 원호 메쉬로 바꾸고 반경 r=3.16으로 곡면 앞 6cm 앞으로 띄워 글자가 온전히 드러나게 한다. */
     {
       const c = makeCanvas(512, 192);
       const g = c.getContext('2d');
@@ -5663,11 +5682,21 @@ function createSticker(data) {
       g.fillStyle = '#f7b9c8';
       g.fillText('HAPPY BIRTHDAY HANEUM', 256, 142);
       const t = tex(c);
+      const PW = 2.6, PH = 0.98, PR = 3.16;
+      const pGeo = new THREE.PlaneGeometry(PW, PH, 24, 1);
+      const pos = pGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const px = pos.getX(i);
+        const a = px / PR;
+        pos.setXYZ(i, Math.sin(a) * PR, pos.getY(i), Math.cos(a) * PR);
+      }
+      pos.needsUpdate = true;
+      pGeo.computeVertexNormals();
       const plaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.5, 0.94),
+        pGeo,
         new THREE.MeshBasicMaterial({ map: t, transparent: true })
       );
-      plaque.position.set(0, 1.28, 3.09);
+      plaque.position.set(0, 1.28, 0);
       cake.add(plaque);
     }
 
@@ -5682,8 +5711,16 @@ function createSticker(data) {
 
     world.birthdayCake = cake;
     world.birthdayCakePos = new THREE.Vector3(CAKE.x, gy, CAKE.z);
-    /* 받침 바로 바깥까지 막는다 — 이 반경 안으로는 걸어 들어갈 수 없다 */
-    world.cakeColliderR = 3.95 * CAKE.scale + 0.35;
+    /* 2026-12-14 윤승 님 — "케이크위에 올라갈수있게 해주고 ㅎㅎ"
+       케이크를 3단 원형 계단 충돌체(clear 높이 1단 1.96m, 2단 3.30m, 3단 4.44m × CAKE.scale)로 구성하여
+       걸어가면 단상에 부딪혀 막히고, 점프(space/버튼)로 단마다 톡톡 뛰어올라갈 수 있게 한다! */
+    world.cakeTiers = tiers.map((t) => ({
+      r: t.r * CAKE.scale,
+      topY: (t.y + t.h) * CAKE.scale,
+      clearY: t.y * CAKE.scale + 0.35,
+    }));
+    /* 받침 바로 바깥까지 막는다 — 점프하지 않고 걸어서 케이크 내부로 빨려 들어가지 않게 기본 턱 */
+    world.cakeColliderR = 3.95 * CAKE.scale + 0.25;
     /* 케이크 가까이 왔는지 판단하는 거리 (main.js 안내 문구용) */
     world.cakeNearR = 3.95 * CAKE.scale + 6.5;
     world.cakeScale = CAKE.scale;
@@ -5695,7 +5732,32 @@ function createSticker(data) {
         cake.visible = true;
         cake.scale.setScalar(CAKE.scale * 0.86);
         cake.userData.popT = 0;
-        if (!world.colliders.some((c2) => c2.cake)) world.colliders.push({ type: 'circle', x: CAKE.x, z: CAKE.z, r: world.cakeColliderR, cake: true });
+        world.colliders = world.colliders.filter((c2) => !c2.cake);
+        /* 1단~3단 원형 계단 충돌체 (점프로 각 단마다 밟고 올라설 수 있도록 clear 부여) */
+        world.colliders.push({
+          type: 'circle',
+          x: CAKE.x,
+          z: CAKE.z,
+          r: 3.10 * CAKE.scale + 0.15,
+          cake: true,
+          clear: 0.85,
+        });
+        world.colliders.push({
+          type: 'circle',
+          x: CAKE.x,
+          z: CAKE.z,
+          r: 2.34 * CAKE.scale + 0.15,
+          cake: true,
+          clear: 1.96 * CAKE.scale * 0.55,
+        });
+        world.colliders.push({
+          type: 'circle',
+          x: CAKE.x,
+          z: CAKE.z,
+          r: 1.58 * CAKE.scale + 0.15,
+          cake: true,
+          clear: 3.30 * CAKE.scale * 0.65,
+        });
       } else {
         cake.visible = false;
         world.colliders = world.colliders.filter((c2) => !c2.cake);
@@ -5948,6 +6010,7 @@ function createSticker(data) {
               vt.colorSpace = THREE.SRGBColorSpace;
               vt.minFilter = THREE.LinearFilter;
               vt.magFilter = THREE.LinearFilter;
+              vt.anisotropy = 8;
               vt.generateMipmaps = false;
               scrRef.videoTex = vt;
             }
@@ -6191,9 +6254,41 @@ function createSticker(data) {
       hall.visible = v;
       world.colliders = world.colliders.filter((c2) => !c2.hall);
       if (v) {
-        /* 무대 위로는 올라가지 않는다 — 무대 원판(r 9.8) + 여유. 걸어 들어온 밤비가
-           무대 안으로 빨려 들어가 다리가 파뭍히던 문제 방지 (2026-12-14) */
-        world.colliders.push({ type: 'circle', x: world.concertStagePos.x, z: world.concertStagePos.z, r: (world.concertStageLocal ? world.concertStageLocal.r : 9.8) + 0.15, hall: true });
+        /* 무대 위로는 올라가지 않는다 — 무대 원판(r 11.3) + 여유.
+           2026-12-14 윤승 님 — "여기 안뚫리게 충돌방지해줘 점프해서 넘어가게"
+           단상 턱(clear: 0.85m)에 충돌을 걸어, 걸어갈 때는 몸이 안 뚫리고
+           스페이스바/점프로 발이 단상 위로 훌쩍 뜰 때만 무대로 넘어갈 수 있게 한다. */
+        world.colliders.push({
+          type: 'circle',
+          x: world.concertStagePos.x,
+          z: world.concertStagePos.z,
+          r: (world.concertStageLocal ? world.concertStageLocal.r : 11.3) + 0.15,
+          hall: true,
+          clear: 0.85,
+        });
+        /* 3겹 객석 벤치 — 걸어가면 뚫리지 않고, 점프(clear: 0.45m)로 뛰어넘을 수 있다 */
+        for (let row = 0; row < 3; row++) {
+          const rad = 11.7 + row * 3.0;
+          const arcLen = Math.PI * 0.62;
+          const segs = 12;
+          const segLen = (rad * arcLen) / segs;
+          for (let k = 0; k < segs; k++) {
+            const aa = (Math.PI * 0.5 - arcLen * 0.5) + ((k + 0.5) / segs) * arcLen;
+            const lx = Math.cos(aa) * rad;
+            const lz = STAGE_Z + Math.sin(aa) * rad;
+            const [wx, wz] = hallWorld(lx, lz);
+            world.colliders.push({
+              type: 'box',
+              x: wx,
+              z: wz,
+              hw: segLen * 0.54,
+              hd: 0.42,
+              rot: HALL.yaw + (aa - Math.PI * 0.5),
+              hall: true,
+              clear: 0.45,
+            });
+          }
+        }
         /* 2026-12-14 윤승 님 — "공연장 바깥으로 안나가지네"
            탁 트인 야외 공연장 마당이므로 보이지 않는 둘레 벽(RING_N)은 두지 않고 어느 방향으로든 자유롭게 드나들 수 있게 한다.
            무대 뒤쪽 반원 벽 뒤로만 빠져나가지 않도록 무대 뒤쪽만 막아 둔다. */

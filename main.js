@@ -7348,7 +7348,8 @@ function handleRt(msg) {
         av.fireworkT = FIREWORK_DUR;
       }
     } else if (ev === 'cake-candles') {
-      setCakeCandles(!!p.on, { toast: false });
+      const cnt = typeof p.count === 'number' ? p.count : (p.on ? 24 : 0);
+      setCakeCandles(cnt, { toast: false });
     } else if (ev === 'popcorn') {
       /* 다른 밤비가 팝콘 냠냠 */
       const av = others.get(p.id);
@@ -9871,7 +9872,17 @@ function updatePlayer(dt, t) {
       const dh = dist2(player.pos, world.concertHallPos);
       deckLift = (world.concertDeckH || 0) * clamp((world.concertDeckR + 0.45 - dh) / 0.9, 0, 1);
     }
-    const gY = groundHeight(player.pos.x, player.pos.z) + deckLift;
+    /* 12/14 — 케이크 3단 위로 점프해 올라가 밟고 설 수 있게 baseY 계산 */
+    let cakeLift = 0;
+    if (!state.inCabin && world.birthdayCakeOn && world.birthdayCakePos && world.cakeTiers) {
+      const cd = dist2(player.pos, world.birthdayCakePos);
+      const tiers = world.cakeTiers;
+      if (cd <= tiers[2].r) cakeLift = tiers[2].topY;
+      else if (cd <= tiers[1].r) cakeLift = tiers[1].topY;
+      else if (cd <= tiers[0].r) cakeLift = tiers[0].topY;
+      else if (cd <= (3.95 * (world.cakeScale || 2.5))) cakeLift = 0.34 * (world.cakeScale || 2.5);
+    }
+    const gY = groundHeight(player.pos.x, player.pos.z) + deckLift + cakeLift;
     player.baseY = state.inCabin ? (world.roomOriginY + (onStage ? 0.26 : 0.04)) : (snowAngel.active ? gY + 0.44 : gY);
     if (snowAngel.active) {
       deer.root.rotation.order = 'YXZ';
@@ -12061,9 +12072,12 @@ function enterConcertHall() {
   player.yaw = face; player.targetYaw = face;
   deer.root.position.copy(player.pos);
   deer.root.rotation.y = face;
-  view.yaw = face + Math.PI; view.pitch = 0.16;
-  view.dist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 17 : 14;
-  view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
+  /* 2026-12-14 윤승 님 — "좀 시야가 무대가 중앙에 가게안되나"
+     콘서트장 입장 시 무대와 LED 전광판, 간판이 화면 정중앙에 시원하게 담기도록 구도 세팅 */
+  view.yaw = face + Math.PI;
+  view.pitch = 0.12;
+  view.dist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 19.5 : 15.5;
+  view.target.set(p.x, p.y + 2.2, p.z);
   snapCamera();
   CONC.inHall = true;
   closeConcertSheet();
@@ -12213,7 +12227,7 @@ function concPreviewOnly() { return !CONC.on && CONC.preview; }
    · 케이크 가까이 걸어가면 컨텍스트 버튼 🕯️ 촛불 붙이기(켜져 있으면 촛불 끄기)가 뜬다.
    · 폭죽은 화면 버튼 🎆 폭죽 1/1 — 한 사람당 한 번(localStorage). 누르면 하늘에 불꽃놀이가
      터지고, 접속해 있는 모든 밤비 화면에도 같이 터진다(broadcast 'firework'). */
-const CAKE_FX = { lit: false };
+const CAKE_FX = { lit: false, count: 0, max: 24 };
 const FIREWORK_DUR = 2.4;
 const FW = { queue: [], rockets: [], sparks: [], playing: false, t: 0 };
 const FW_MAX = 3;
@@ -12221,31 +12235,43 @@ const FW_LS = 'wc_firework_used_v1';
 const FW_LS_COUNT = 'wc_firework_count_v2';
 const FW_PALETTE = [0xff2d6f, 0xffb300, 0x00b8ff, 0x8a5cff, 0xffffff, 0x39e08a, 0xff7a3d, 0xff85c0];
 
-function cakeCandlesLit() { return !!CAKE_FX.lit; }
+function cakeCandlesLit() { return (CAKE_FX.count || 0) > 0; }
 function paintCakeBtn() {
   if (!ctxCake) return;
   const lbl = ctxCake.querySelector('.lbl');
-  if (lbl) lbl.textContent = CAKE_FX.lit ? '촛불 끄기' : '촛불 붙이기';
-  ctxCake.classList.toggle('lit', !!CAKE_FX.lit);
+  const cnt = CAKE_FX.count || 0;
+  if (lbl) {
+    if (cnt >= CAKE_FX.max) lbl.textContent = `🕯️ 촛불 끄기 (${cnt}/${CAKE_FX.max})`;
+    else lbl.textContent = `🕯️ 촛불 켜기 (${cnt}/${CAKE_FX.max})`;
+  }
+  ctxCake.classList.toggle('lit', cnt > 0);
 }
-function setCakeCandles(on, opts) {
-  const v = !!on;
+function setCakeCandles(val, opts) {
   const o = opts || {};
-  CAKE_FX.lit = v;
-  if (world.setCakeCandles) world.setCakeCandles(v);
+  let nextCnt = 0;
+  if (typeof val === 'number') nextCnt = Math.max(0, Math.min(CAKE_FX.max, val));
+  else if (typeof val === 'boolean') nextCnt = val ? CAKE_FX.max : 0;
+  else nextCnt = (CAKE_FX.count >= CAKE_FX.max) ? 0 : ((CAKE_FX.count || 0) + 1);
+
+  CAKE_FX.count = nextCnt;
+  CAKE_FX.lit = nextCnt > 0;
+  if (world.setCakeCandles) world.setCakeCandles(nextCnt);
   paintCakeBtn();
   if (o.toast !== false) {
-    toast(v ? '🕯️ 케이크 촛불이 환하게 켜졌어요!' : '🕯️ 케이크 촛불을 껐어요', 2200);
+    if (nextCnt === 0) toast('🕯️ 케이크 촛불을 모두 껐어요', 2000);
+    else if (nextCnt >= CAKE_FX.max) toast(`🕯️ 24개 촛불이 모두 켜졌어요! 생일 축하해요! 🎂✨`, 2600);
+    else toast(`🕯️ 촛불을 켰어요! (${nextCnt}/${CAKE_FX.max})`, 1600);
   }
-  if (v) {
+  if (nextCnt > 0 && o.toast !== false) {
     try { playPickSfx(); } catch (e) {}
     const c = world.birthdayCakePos;
-    if (c) spawnGoldFx(new THREE.Vector3(c.x, c.y + (world.cakeScale || 5) * 5.6, c.z), 10);
+    if (c) spawnGoldFx(new THREE.Vector3(c.x, c.y + (world.cakeScale || 2.5) * 4.2, c.z), 8);
   }
 }
 
 function fireworkUsedCount() {
   try {
+    if (IS_ADMIN) return 0; // 관리자 모드에서는 언제나 3/3 가득 리필
     const v = localStorage.getItem(FW_LS_COUNT);
     if (v != null) return Math.max(0, Math.min(FW_MAX, parseInt(v, 10) || 0));
     if (localStorage.getItem(FW_LS) === '1') return FW_MAX;
@@ -12458,9 +12484,9 @@ if (ctxCake) {
   ctxCake.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!nearBirthdayCake()) return;
-    const next = !CAKE_FX.lit;
-    setCakeCandles(next);
-    broadcast('cake-candles', { on: next });
+    const nextCnt = (CAKE_FX.count >= CAKE_FX.max) ? 0 : ((CAKE_FX.count || 0) + 1);
+    setCakeCandles(nextCnt);
+    broadcast('cake-candles', { count: nextCnt });
   });
 }
 
@@ -13835,7 +13861,13 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     view.yaw = 0.0;
     view.pitch = 0.24;
     view.dist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 15.5 : 12.2;
-    view.target.set(player.pos.x, player.pos.y + 1.15, player.pos.z);
+    /* 카메라가 무대 정면을 바라보고 있을 때 조금 더 위쪽을 타겟팅해 무대와 전광판 전체를 담는다 */
+    let extraTargetY = 0;
+    if (CONC.inHall && world.concertStagePos) {
+      const distToStage = dist2(player.pos, world.concertStagePos);
+      if (distToStage < 32) extraTargetY = clamp((32 - distToStage) / 18, 0, 1) * 1.35;
+    }
+    view.target.set(player.pos.x, player.pos.y + 1.15 + extraTargetY, player.pos.z);
     snapCamera();
     playDoorSfx(true);
     toast('🌲 광장으로 나왔어요');
