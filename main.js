@@ -1777,6 +1777,7 @@ function floatText(text, worldPos) {
 
 /* ------------------------------------------------------------------ 👋 인사 (팔 흔들기 + 말풍선 + 띠링) */
 const WAVE_MSGS = ['안녕! 👋', '반가워요 ✨', '메리 크리스마스 🎄'];
+const BDAY_WAVE_MSGS = ['생일 축하해 🎂🤍', '해피 한음데이! 🥳🎂', '생일 축하해요 🎉'];
 const WAVE_DUR = 1.8;       // 인사 모션 길이(초)
 const WAVE_CD = 1.2;        // 연타 방지 쿨타임
 const BUBBLE_DUR = 2.5;     // 말풍선이 떠 있는 시간
@@ -1950,8 +1951,9 @@ function doWave(silent = false) {
   }
   wave.cd = WAVE_CD;
   stopDance();
-  let msg = WAVE_MSGS[Math.floor(Math.random() * WAVE_MSGS.length)];
-  if (msg === lastWaveMsg) msg = WAVE_MSGS[(WAVE_MSGS.indexOf(msg) + 1) % WAVE_MSGS.length];
+  const pool = (typeof BDAY !== 'undefined' && BDAY.applied) ? BDAY_WAVE_MSGS : WAVE_MSGS;
+  let msg = pool[Math.floor(Math.random() * pool.length)];
+  if (msg === lastWaveMsg) msg = pool[(pool.indexOf(msg) + 1) % pool.length];
   lastWaveMsg = msg;
   wave.msg = msg;
   wave.t = 0;
@@ -3209,7 +3211,10 @@ function npcStartReact(kind) {
   } else {
     npc.waveT = 0;
     npc.waveCd = NPC_WAVE_CD;
-    const wm = (typeof WAVE_MSGS !== 'undefined' && WAVE_MSGS.length) ? WAVE_MSGS[npc.msgIdx.wave % WAVE_MSGS.length] : '안녕! 👋';
+    const pool = (typeof BDAY !== 'undefined' && BDAY.applied)
+      ? ['고마워!! 진짜 행복하다 🎂🤍', '생일 축하해 줘서 고마워 🥳', '최고의 생일이야!! 🎉']
+      : ((typeof WAVE_MSGS !== 'undefined' && WAVE_MSGS.length) ? WAVE_MSGS : ['안녕! 👋']);
+    const wm = pool[npc.msgIdx.wave % pool.length];
     npc.msgIdx.wave += 1;
     showBubble(npc.root, wm, BUBBLE_DUR, NPC_BUBBLE_LIFT);
   }
