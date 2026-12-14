@@ -12914,16 +12914,23 @@ function buildConcertBand() {
   mkMember(4.0, Z0 - 0.9, -0.14, 9, 'bass');
 }
 
+function concertScreenListNow() {
+  const base = (Date.now() < CONSTELLATION_ONLY_UNTIL)
+    ? [{ src: TV_MEDIA + 'tv_constellation_lyric.mp4', title: '별자리 (Constellation) Lyric Video' }]
+    : CONCERT_SCREEN_PLAYLIST;
+  return base.map((item) => {
+    const f = typeof item === 'string' ? item : item.src;
+    return (/^https?:/i.test(f) || f.startsWith('./') || f.startsWith('assets/')) ? f : TV_MEDIA + f;
+  });
+}
 function buildConcertPerformers() {
   if (CONC.built) return;
   CONC.built = true;
-  /* 무대 뒤 LED — 응원법 + CARTOON + Omnibus 라이브 클립 */
+  /* 무대 뒤 LED — 00:22까지는 별자리 Lyric Video, 이후 원래 라이브 클립 */
+  CONC._constOnly = (Date.now() < CONSTELLATION_ONLY_UNTIL);
   if (world.setConcertScreenPlaylist && CONCERT_SCREEN_PLAYLIST.length) {
-    const list = CONCERT_SCREEN_PLAYLIST.map((item) => {
-      const f = typeof item === 'string' ? item : item.src;
-      return (/^https?:/i.test(f) || f.startsWith('./') || f.startsWith('assets/')) ? f : TV_MEDIA + f;
-    });
-    try { world.setConcertScreenPlaylist(list, { loop: false, muted: true }); } catch (e) {}
+    const list = concertScreenListNow();
+    try { world.setConcertScreenPlaylist(list, { loop: CONC._constOnly, muted: true }); } catch (e) {}
     if (world.concertScreen) world.concertScreen.onChange = () => { try { paintConcertTvUI(); } catch (e) {} };
     try { paintConcertTvUI(); } catch (e) {}
   } else if (CONCERT_SCREEN_SRC && world.setConcertScreenSource) {
@@ -13513,6 +13520,16 @@ function refreshParty() {
     /* 🪄 팬콘 모드면 모두 손에 응원봉 — 꺼지면 같이 내린다 */
     applyLightstick(conc);
     if (conc) toast('🎤 팬콘 모드가 켜졌어요' + (IS_ADMIN && concPreviewOnly() ? ' (미리보기)' : '') + ' — 손에 있는 응원봉을 흔들어 보세요!', 2800);
+  }
+  if (CONC.built && world.setConcertScreenPlaylist) {
+    const wantConst = (Date.now() < CONSTELLATION_ONLY_UNTIL);
+    if (wantConst !== CONC._constOnly) {
+      CONC._constOnly = wantConst;
+      try {
+        world.setConcertScreenPlaylist(concertScreenListNow(), { loop: wantConst, muted: !CONC.inHall });
+        paintConcertTvUI();
+      } catch (e) {}
+    }
   }
 
   /* 🍿 팝콘 — 관리자 미리보기 / 🌍 전체 공개 */
