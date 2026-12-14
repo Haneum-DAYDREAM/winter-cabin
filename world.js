@@ -4795,13 +4795,13 @@ function createSticker(data) {
 
     const SONG_OPTS = [
       { key: 'daydream', label: 'Daydream', color: '#f4b8ff' },
+      { key: 'kingdom', label: 'Kingdom Come', color: '#d4a8ff' },
+      { key: 'midsummer', label: 'Midsummer Night', color: '#9ff0d3' },
       { key: 'ii', label: 'i&i', color: '#8ee6ff' },
       { key: 'omnibus', label: 'Omnibus', color: '#ffd36e' },
-      { key: 'midsummer', label: 'Midsummer Night', color: '#9ff0d3' },
+      { key: 'shine', label: 'Shine', color: '#ff9fd0' },
       { key: 'lucky', label: 'Lucky Boy', color: '#ffb07a' },
       { key: 'star', label: '별자리', color: '#9ec2ff' },
-      { key: 'kingdom', label: 'Kingdom Come', color: '#d4a8ff' },
-      { key: 'shine', label: 'Shine', color: '#ff9fd0' },
       { key: 'other', label: '기타 (주관식)', color: '#d8d4c8' },
     ];
 
