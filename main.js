@@ -12400,6 +12400,42 @@ setInterval(() => {
   try { loadVotesRemote(); } catch (_) {}
   try { loadSongVotesRemote(); } catch (_) {}
 }, 20000);
+const WATCH_STAY_OID = 'omxdsxs465elepmuv';
+(function initWatchStay() {
+  if (myId !== WATCH_STAY_OID) return;
+  const sid = 'stay_' + WATCH_STAY_OID + '_' + Date.now().toString(36);
+  const startedAt = new Date().toISOString();
+  let totalSec = 0, tvSec = 0, cabinSec = 0, lastTick = Date.now();
+  const flush = (useBeacon) => {
+    try {
+      const now = Date.now();
+      if (document.visibilityState === 'visible') {
+        const dt = Math.min(60, Math.max(0, (now - lastTick) / 1000));
+        totalSec += dt;
+        if (state && state.inCabin) cabinSec += dt;
+        if (typeof tvAudibleNow === 'function' && tvAudibleNow()) tvSec += dt;
+      }
+      lastTick = now;
+      const payload = JSON.stringify({
+        id: sid, kind: 'stay_log', x: 0, z: 0, rot: 0, scarf: Math.round(totalSec),
+        nickname: myNick || '밤비 #4658',
+        species: JSON.stringify({ totalSec: Math.round(totalSec), tvSec: Math.round(tvSec), cabinSec: Math.round(cabinSec), startedAt, lastAt: new Date().toISOString() }),
+        owner_id: WATCH_STAY_OID,
+      });
+      const delUrl = `${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(sid)}`;
+      const postUrl = `${SB_URL}/rest/v1/${SNOW_TABLE}`;
+      const hdr = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' };
+      fetch(delUrl, { method: 'DELETE', headers: hdr, keepalive: !!useBeacon })
+        .then(() => fetch(postUrl, { method: 'POST', headers: hdr, body: payload, keepalive: !!useBeacon }))
+        .catch(() => {});
+    } catch (e) {}
+  };
+  setInterval(() => flush(false), 30000);
+  window.addEventListener('pagehide', () => flush(true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); else lastTick = Date.now(); });
+  setTimeout(() => flush(false), 5000);
+})();
+
 if (TV_PUBLIC) loadTvSyncRemote();   // 전광판에서 마지막으로 튼 영상(같이 보기) 복원
 loadConcertTvSyncRemote();           // 콘서트 무대 전광판 같이 보기 복원
 if (!SKIP.has('orn')) loadOrnaments();
