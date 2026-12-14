@@ -9264,6 +9264,7 @@ function plazaMusicTakesOverTv() {
 
 /* 같은 채널·같은 시작시각으로 전광판을 맞춘다 (방송 수신·새로 입장·직접 선택 모두 여기로) */
 function tvJoin(idx, startedAt, opts = {}) {
+  if (Date.now() < CONSTELLATION_ONLY_UNTIL) idx = 0;
   const ch = tvChannel(idx);
   if (!ch) return;
   tv.idx = idx;
@@ -9346,6 +9347,10 @@ function tvPrev() { tvStep(-1); }
 function tvAutoNext() {
   const n = TV_CHANNELS.length;
   if (!TV_PUBLIC || !n) return;
+  if (Date.now() < CONSTELLATION_ONLY_UNTIL) {
+    tvJoin(0, Date.now(), { paused: false });
+    return;
+  }
   const cur = tv.idx == null ? -1 : tv.idx;
   const next = ((cur + 1) % n + n) % n;
   const ch = tvChannel(next);
@@ -13530,6 +13535,9 @@ function refreshParty() {
         paintConcertTvUI();
       } catch (e) {}
     }
+  }
+  if (Date.now() < CONSTELLATION_ONLY_UNTIL && TV_PUBLIC && tvBooted && tv.idx !== 0) {
+    try { tvJoin(0, Date.now(), { paused: false }); } catch (e) {}
   }
 
   /* 🍿 팝콘 — 관리자 미리보기 / 🌍 전체 공개 */
