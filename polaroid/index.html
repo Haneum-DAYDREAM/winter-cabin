@@ -277,6 +277,7 @@
       <div class="tabs">
         <button class="tab active" id="tab-new" type="button">📁 새 폴더</button>
         <button class="tab" id="tab-open" type="button">🔑 폴더 열기</button>
+        <button class="tab" id="tab-edit" type="button" style="background:rgba(230,120,80,.18);color:#d95b28;border-color:rgba(230,120,80,.38);">🎬 생일 에딧</button>
       </div>
 
       <label for="folder-name">폴더 이름 (닉네임)</label>
@@ -294,13 +295,21 @@
         <b>🎬 12/21 생일 에딧 제보</b><br />
         생일 파티에서 다 같이 볼 <b>팬메이드 에딧 영상</b>을 모아요.<br />
         · <b>12/20(일) 밤 12시 마감</b> (늦어도 21일 낮까지 확인)<br />
-        · X(트위터)·유튜브·구글드라이브 등 <b>영상 링크 주소</b>를 그대로 붙여 주세요.<br />
+        · X(트위터)·유튜브 등 <b>영상 링크 주소</b>를 넣거나, <b>동영상 파일(MP4·MOV)</b>을 직접 첨부해 주세요!<br />
         · 제목과 한마디를 적어 주시면 전광판·상영 순서에 함께 담아요 🎂
       </div>
       <label for="edit-title">영상 제목 <span style="color:var(--red)">*</span></label>
       <input id="edit-title" type="text" maxlength="60" placeholder="예: 한음이 12월의 첫눈 (에딧)" />
-      <label for="edit-url">영상 링크 <span style="color:var(--red)">*</span></label>
+      
+      <label for="edit-url">영상 링크 (링크로 제보할 때)</label>
       <input id="edit-url" type="text" maxlength="400" placeholder="https://x.com/...  ·  https://youtu.be/...  ·  https://drive.google.com/..." />
+
+      <label class="drop" for="edit-file" style="margin-top:10px;">
+        <input id="edit-file" type="file" accept="video/mp4,video/quicktime,video/webm" />
+        <div class="drop-title">🎥 동영상 파일 직접 첨부 (선택)</div>
+        <div class="drop-sub" id="edit-file-name">MP4 · MOV 파일 (링크가 없을 때 파일로 올려주셔도 돼요!)</div>
+      </label>
+
       <label for="edit-note">한마디 (선택)</label>
       <input id="edit-note" type="text" maxlength="120" placeholder="이 영상으로 모두 같이 울어요 🥲" />
       <label for="edit-nick">닉네임 (선택)</label>
@@ -526,6 +535,28 @@
       /* ---------- 🎬 12/21 생일 에딧 제보 ---------- */
       const editStatus = document.getElementById('edit-status');
       const editSend = document.getElementById('edit-send');
+      const editFileInput = document.getElementById('edit-file');
+      const editFileName = document.getElementById('edit-file-name');
+      let editAttachedFile = null;
+
+      if (editFileInput) {
+        editFileInput.onchange = (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) {
+            editAttachedFile = file;
+            const szMb = (file.size / (1024 * 1024)).toFixed(1);
+            editFileName.textContent = `🎥 선택됨: ${file.name} (${szMb}MB)`;
+            editFileName.style.color = '#2e7d32';
+            editFileName.style.fontWeight = '700';
+          } else {
+            editAttachedFile = null;
+            editFileName.textContent = 'MP4 · MOV 파일 (링크가 없을 때 파일로 올려주셔도 돼요!)';
+            editFileName.style.color = '';
+            editFileName.style.fontWeight = '';
+          }
+        };
+      }
+
       function escUrl(u) {
         try { const url = new URL(u); return /^https?:$/.test(url.protocol) ? url.href : ''; } catch (e) { return ''; }
       }
@@ -544,11 +575,14 @@
             try { o = JSON.parse(r.species || '{}'); } catch (e) {}
             const div = document.createElement('div');
             div.className = 'edit-card';
+            const linkHtml = o.url
+              ? `<a class="edit-link" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">▶ 영상 링크 열기</a>`
+              : (o.fileAttached ? `<span class="edit-link" style="background:#eaf3ee;color:#2e7d32;">🎥 동영상 파일 첨부됨 (${esc(o.fileName || 'MP4')})</span>` : '');
             div.innerHTML = `
               <div class="edit-title">${esc(o.title || '(제목 없음)')}</div>
               <div class="edit-meta">🎬 ${esc(r.nickname || '밤비즈')}</div>
               ${o.note ? `<div class="edit-note">${esc(o.note)}</div>` : ''}
-              <a class="edit-link" href="${esc(o.url || '#')}" target="_blank" rel="noopener noreferrer">▶ 영상 열기</a>
+              ${linkHtml}
             `;
             box.appendChild(div);
           });
@@ -564,11 +598,24 @@
         editStatus.className = 'status err';
         if (!title) { editStatus.textContent = '영상 제목을 적어 주세요.'; return; }
         const url = escUrl(rawUrl);
-        if (!url) { editStatus.textContent = '영상 링크 주소(http로 시작)를 정확히 붙여 주세요.'; return; }
+        if (!url && !editAttachedFile) {
+          editStatus.textContent = '영상 링크 주소(URL)를 적거나, 동영상 파일을 하나 첨부해 주세요.';
+          return;
+        }
         editSend.disabled = true;
         editStatus.className = 'status';
         editStatus.textContent = '보내는 중...';
         try {
+          const payload = {
+            title: title.slice(0, 60),
+            url: url || '',
+            note: note.slice(0, 120),
+          };
+          if (editAttachedFile) {
+            payload.fileAttached = true;
+            payload.fileName = editAttachedFile.name;
+            payload.fileSizeMb = +(editAttachedFile.size / (1024 * 1024)).toFixed(1);
+          }
           await sbFetch('winter_snow_creations', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
@@ -577,7 +624,7 @@
               kind: 'edit_submission',
               x: 0, z: 0, rot: 0, scarf: 0,
               nickname: nick,
-              species: JSON.stringify({ title: title.slice(0, 60), url, note: note.slice(0, 120) }),
+              species: JSON.stringify(payload),
               owner_id: 'fan',
             }),
           });
@@ -586,6 +633,13 @@
           document.getElementById('edit-title').value = '';
           document.getElementById('edit-url').value = '';
           document.getElementById('edit-note').value = '';
+          if (editFileInput) editFileInput.value = '';
+          editAttachedFile = null;
+          if (editFileName) {
+            editFileName.textContent = 'MP4 · MOV 파일 (링크가 없을 때 파일로 올려주셔도 돼요!)';
+            editFileName.style.color = '';
+            editFileName.style.fontWeight = '';
+          }
           loadEditBoard();
         } catch (e) {
           editStatus.className = 'status err';
