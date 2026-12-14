@@ -4951,10 +4951,16 @@ let haneumSiActive = false;
 let pendingAutoMusic = false;
 function resumeAutoMusic() {
   if (!pendingAutoMusic) return;
-  pendingAutoMusic = false;
-  try { if (localStorage.getItem('wt_music') === '0') return; } catch (_) {}
+  try { if (localStorage.getItem('wt_music') === '0') { pendingAutoMusic = false; return; } } catch (_) {}
+  if (CONC.inHall || tvAudibleNow()) return;
+  if (audio) audio.muted = false;
   if (!musicOn) setMusic(true, false);
 }
+['pointerdown', 'touchend', 'click'].forEach((ev) => {
+  window.addEventListener(ev, () => {
+    if (pendingAutoMusic && state.started) resumeAutoMusic();
+  }, { passive: true, capture: true });
+});
 
 window.addEventListener('pointerdown', () => {
   if (musicOn && !tvBgmPaused && !haneumSiActive && state.started && audio && audio.paused && !audio.ended && !CONC.inHall) {
@@ -5009,10 +5015,7 @@ function setMusic(on, isAuto = false) {
          곡을 바꾸는 순간). 실패가 아니므로 '재생 불가'로 굳히지 않는다 — 다음에 다시 이어 붙인다. */
       if (name === 'AbortError') { paintSound(); return; }
       if (isAuto || name === 'NotAllowedError') {
-        if (!pendingAutoMusic) {
-          pendingAutoMusic = true;
-          window.addEventListener('pointerdown', resumeAutoMusic, { once: true, capture: true });
-        }
+        pendingAutoMusic = true;
       } else {
         musicFailed = true;
         toast('노래 파일을 재생하지 못했어요', 2400);
