@@ -314,6 +314,9 @@
       <label for="edit-nick">닉네임 (선택)</label>
       <input id="edit-nick" type="text" maxlength="12" placeholder="밤비즈" />
       <button class="btn" id="edit-send" type="button">🎬 생일 에딧 제보 보내기</button>
+      <div id="edit-prog-wrap" style="display:none;margin-top:10px;background:#e9e2d3;border-radius:999px;height:10px;overflow:hidden;">
+        <div id="edit-prog-bar" style="width:0%;height:100%;background:var(--green);transition:width .15s ease;"></div>
+      </div>
       <div class="status" id="edit-status"></div>
       <div id="edit-list" style="margin-top:8px;"></div>
     </div>
@@ -335,6 +338,9 @@
 
       <div class="previews" id="previews"></div>
       <button class="btn" id="upload-btn" type="button" disabled>사진 업로드하기</button>
+      <div id="folder-prog-wrap" style="display:none;margin-top:10px;background:#e9e2d3;border-radius:999px;height:10px;overflow:hidden;">
+        <div id="folder-prog-bar" style="width:0%;height:100%;background:var(--green);transition:width .15s ease;"></div>
+      </div>
       <div class="status" id="folder-status"></div>
 
       <label style="margin-top:22px;">내 폴더에 담긴 사진 (<span id="my-count">0</span>장)</label>
@@ -402,40 +408,85 @@
           };
         } catch {}
       }
-      return { img: s || '', cap: '', isVideo: false };
+      return { img: s || '', cap: '', isVideo: false, videoUrl: '' };
     }
-    function packPhoto(img, cap, isVideo = false, fileName = '') {
-      return JSON.stringify({ img, cap, isVideo, fileName });
+    function packPhoto(img, cap, isVideo = false, fileName = '', videoUrl = '') {
+      return JSON.stringify({ img, cap, isVideo, fileName, videoUrl });
+    }
+
+    function uploadToStorage(file, prefix, onProgress) {
+      const MAX_BYTES = 50 * 1024 * 1024;
+      if (file.size > MAX_BYTES) {
+        return Promise.reject(new Error('FILE_TOO_LARGE'));
+      }
+      const extMatch = (file.name || '').match(/\.([a-zA-Z0-9]{1,8})$/);
+      const ext = extMatch ? extMatch[1].toLowerCase() : 'mp4';
+      const safeKey = `${prefix}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const uploadUrl = `${SB_URL}/storage/v1/object/edits/${safeKey}`;
+      const publicUrl = `${SB_URL}/storage/v1/object/public/edits/${safeKey}`;
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', uploadUrl, true);
+        xhr.setRequestHeader('apikey', SB_KEY);
+        xhr.setRequestHeader('Authorization', `Bearer ${SB_KEY}`);
+        xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+        xhr.setRequestHeader('x-upsert', 'true');
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable && typeof onProgress === 'function') {
+            onProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100)), ev.loaded, ev.total);
+          }
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            if (typeof onProgress === 'function') onProgress(100, file.size, file.size);
+            resolve(publicUrl);
+          } else {
+            reject(new Error(`UPLOAD_${xhr.status}:${xhr.responseText || ''}`));
+          }
+        };
+        xhr.onerror = () => reject(new Error('NETWORK_ERROR'));
+        xhr.send(file);
+      });
     }
 
     function extractVideoThumbnail(file) {
       return new Promise((resolve) => {
         const v = document.createElement('video');
-        v.preload = 'metadata';
+        v.preload = 'auto';
         v.muted = true;
         v.playsInline = true;
         const url = URL.createObjectURL(file);
+        let settled = false;
+        const finish = (res) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          URL.revokeObjectURL(url);
+          resolve(res);
+        };
+        const timer = setTimeout(() => finish({ dataUrl: '', w: 640, h: 360 }), 2500);
         v.src = url;
         v.onloadeddata = () => {
-          v.currentTime = Math.min(1.0, (v.duration || 2) / 2);
+          try { v.currentTime = Math.min(1.0, (v.duration || 2) / 2); } catch { finish({ dataUrl: '', w: 640, h: 360 }); }
         };
         v.onseeked = () => {
-          let w = v.videoWidth || 640, h = v.videoHeight || 360;
-          const maxSide = 1200;
-          if (Math.max(w, h) > maxSide) {
-            const s = maxSide / Math.max(w, h);
-            w = Math.round(w * s); h = Math.round(h * s);
+          try {
+            let w = v.videoWidth || 640, h = v.videoHeight || 360;
+            const maxSide = 1200;
+            if (Math.max(w, h) > maxSide) {
+              const s = maxSide / Math.max(w, h);
+              w = Math.round(w * s); h = Math.round(h * s);
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(v, 0, 0, w, h);
+            finish({ dataUrl: c.toDataURL('image/jpeg', 0.85), w, h });
+          } catch {
+            finish({ dataUrl: '', w: 640, h: 360 });
           }
-          const c = document.createElement('canvas');
-          c.width = w; c.height = h;
-          c.getContext('2d').drawImage(v, 0, 0, w, h);
-          URL.revokeObjectURL(url);
-          resolve({ dataUrl: c.toDataURL('image/jpeg', 0.85), w, h });
         };
-        v.onerror = () => {
-          URL.revokeObjectURL(url);
-          resolve({ dataUrl: '', w: 640, h: 360 });
-        };
+        v.onerror = () => finish({ dataUrl: '', w: 640, h: 360 });
+        try { v.load(); } catch {}
       });
     }
 
@@ -480,11 +531,12 @@
               const dt = (r.created_at || '').slice(0, 16).replace('T', ' ');
               const div = document.createElement('div');
               div.className = 'edit-card';
+              const viewUrl = o.fileUrl || o.url || '#';
               div.innerHTML = `
                 <div class="edit-title">${esc(o.title || '(제목 없음)')}</div>
-                <div class="edit-meta">🎬 ${esc(r.nickname || '밤비즈')} · ${dt}</div>
+                <div class="edit-meta">🎬 ${esc(r.nickname || '밤비즈')} · ${dt}${o.fileSizeMb ? ` · ${o.fileSizeMb}MB` : ''}</div>
                 ${o.note ? `<div class="edit-note">${esc(o.note)}</div>` : ''}
-                <a class="edit-link" href="${esc(o.url || '#')}" target="_blank" rel="noopener noreferrer">${esc(o.url || '')}</a>
+                <a class="edit-link" href="${esc(viewUrl)}" target="_blank" rel="noopener noreferrer">${esc(viewUrl)}</a>
               `;
               box.appendChild(div);
             });
@@ -501,11 +553,12 @@
           const dt = (r.created_at || '').slice(0, 16).replace('T', ' ');
           const ph = parsePhoto(r.species);
           card.innerHTML = `
-            <img src="${ph.img}" alt="polaroid" />
+            ${ph.img ? `<img src="${ph.img}" alt="polaroid" />` : '<div style="height:100px;background:#1b2a22;color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;">🎥 동영상</div>'}
             <div style="font-size:11px;color:#767e92;margin:6px 0;line-height:1.4;">
               <b>📁 ${esc(r.nickname || '밤비즈')}</b> · ${dt}<br/>${esc(ph.cap)}
             </div>
-            <a class="mini-btn mini-dl" style="display:block;" href="${ph.img}" download="polaroid_${idx + 1}_${(r.nickname || 'bambiz').replace(/[^a-zA-Z0-9가-힣_-]/g, '')}.jpg">저장하기</a>
+            ${ph.videoUrl ? `<a class="mini-btn mini-dl" style="display:block;margin-bottom:5px;background:#eaf1ec;color:#3e6e54;" href="${esc(ph.videoUrl)}" target="_blank" rel="noopener noreferrer">▶ 영상 열기/저장</a>` : ''}
+            ${ph.img ? `<a class="mini-btn mini-dl" style="display:block;" href="${ph.img}" download="polaroid_${idx + 1}_${(r.nickname || 'bambiz').replace(/[^a-zA-Z0-9가-힣_-]/g, '')}.jpg">저장하기</a>` : ''}
           `;
           grid.appendChild(card);
         });
@@ -613,9 +666,11 @@
             try { o = JSON.parse(r.species || '{}'); } catch (e) {}
             const div = document.createElement('div');
             div.className = 'edit-card';
-            const linkHtml = o.url
-              ? `<a class="edit-link" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">▶ 영상 링크 열기</a>`
-              : (o.fileAttached ? `<span class="edit-link" style="background:#eaf3ee;color:#2e7d32;">🎥 동영상 파일 첨부됨 (${esc(o.fileName || 'MP4')})</span>` : '');
+            const linkHtml = o.fileUrl
+              ? `<a class="edit-link" href="${esc(o.fileUrl)}" target="_blank" rel="noopener noreferrer">🎥 업로드된 영상 보기 (${o.fileSizeMb ? o.fileSizeMb + 'MB' : esc(o.fileName || 'MP4')})</a>`
+              : (o.url
+                ? `<a class="edit-link" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">▶ 영상 링크 열기</a>`
+                : (o.fileAttached ? `<span class="edit-link" style="background:#eaf3ee;color:#2e7d32;">🎥 동영상 파일 첨부됨 (${esc(o.fileName || 'MP4')})</span>` : ''));
             div.innerHTML = `
               <div class="edit-title">${esc(o.title || '(제목 없음)')}</div>
               <div class="edit-meta">🎬 ${esc(r.nickname || '밤비즈')}</div>
@@ -640,9 +695,15 @@
           editStatus.textContent = '영상 링크 주소(URL)를 적거나, 동영상 파일을 하나 첨부해 주세요.';
           return;
         }
+        const progWrap = document.getElementById('edit-prog-wrap');
+        const progBar = document.getElementById('edit-prog-bar');
         editSend.disabled = true;
         editStatus.className = 'status';
-        editStatus.textContent = '보내는 중...';
+        editStatus.textContent = editAttachedFile ? '동영상 업로드 준비 중... 0%' : '보내는 중...';
+        if (progWrap && progBar && editAttachedFile) {
+          progWrap.style.display = 'block';
+          progBar.style.width = '0%';
+        }
         try {
           const payload = {
             title: title.slice(0, 60),
@@ -650,9 +711,17 @@
             note: note.slice(0, 120),
           };
           if (editAttachedFile) {
+            const totalMb = (editAttachedFile.size / (1024 * 1024)).toFixed(1);
+            const fileUrl = await uploadToStorage(editAttachedFile, 'edit_videos', (pct, loaded) => {
+              const curMb = (loaded / (1024 * 1024)).toFixed(1);
+              if (progBar) progBar.style.width = `${pct}%`;
+              editStatus.textContent = `동영상 업로드 중... ${pct}% (${curMb} / ${totalMb}MB)`;
+            });
             payload.fileAttached = true;
             payload.fileName = editAttachedFile.name;
-            payload.fileSizeMb = +(editAttachedFile.size / (1024 * 1024)).toFixed(1);
+            payload.fileSizeMb = +totalMb;
+            payload.fileUrl = fileUrl;
+            if (!payload.url) payload.url = fileUrl;
           }
           await sbFetch('winter_snow_creations', {
             method: 'POST',
@@ -681,8 +750,11 @@
           loadEditBoard();
         } catch (e) {
           editStatus.className = 'status err';
-          editStatus.textContent = '전송에 실패했어요. 잠시 뒤 다시 시도해 주세요.';
+          editStatus.textContent = e && e.message === 'FILE_TOO_LARGE'
+            ? '파일이 50MB를 넘어요! 구글 드라이브·유튜브·X 링크로 올려 주세요 🙏'
+            : '전송에 실패했어요. 잠시 뒤 다시 시도해 주세요.';
         } finally {
+          if (progWrap) setTimeout(() => { progWrap.style.display = 'none'; }, 1200);
           editSend.disabled = false;
         }
       };
@@ -788,14 +860,25 @@
         if (!activeFolder || !selected.length) return;
         uploadBtn.disabled = true;
         folderStatus.className = 'status';
+        const fProgWrap = document.getElementById('folder-prog-wrap');
+        const fProgBar = document.getElementById('folder-prog-bar');
         const cap = document.getElementById('cap').value.trim();
         let done = 0;
         try {
           for (const item of selected) {
-            folderStatus.textContent = `업로드 중... (${done + 1}/${selected.length})`;
             const isVid = item.file.type.startsWith('video/');
-            let dataUrl = '', w = 640, h = 360;
+            folderStatus.textContent = isVid
+              ? `동영상 업로드 중... (${done + 1}/${selected.length}) 0%`
+              : `사진 업로드 중... (${done + 1}/${selected.length})`;
+            let dataUrl = '', w = 640, h = 360, videoUrl = '';
             if (isVid) {
+              if (fProgWrap && fProgBar) { fProgWrap.style.display = 'block'; fProgBar.style.width = '0%'; }
+              const totalMb = (item.file.size / (1024 * 1024)).toFixed(1);
+              videoUrl = await uploadToStorage(item.file, 'folder_videos', (pct, loaded) => {
+                const curMb = (loaded / (1024 * 1024)).toFixed(1);
+                if (fProgBar) fProgBar.style.width = `${pct}%`;
+                folderStatus.textContent = `동영상 업로드 중 (${done + 1}/${selected.length})... ${pct}% (${curMb}/${totalMb}MB)`;
+              });
               const thumb = await extractVideoThumbnail(item.file);
               dataUrl = thumb.dataUrl;
               w = thumb.w; h = thumb.h;
@@ -814,7 +897,7 @@
                 rot: Math.round(dataUrl.length / 1024),
                 nickname: activeFolder.name,
                 scarf: isVid ? 1 : 0,
-                species: packPhoto(dataUrl, cap, isVid, item.file.name),
+                species: packPhoto(dataUrl, cap, isVid, item.file.name, videoUrl),
                 owner_id: activeFolder.pwHash,
               }),
             });
@@ -827,10 +910,14 @@
           folderStatus.className = 'status ok';
           folderStatus.textContent = `✅ ${done}개 자료를 폴더에 저장했어요!`;
           loadMyPhotos();
-        } catch {
+        } catch (e) {
           folderStatus.className = 'status err';
-          folderStatus.textContent = '업로드 중 오류가 났어요. 다시 시도해 주세요.';
+          folderStatus.textContent = e && e.message === 'FILE_TOO_LARGE'
+            ? '동영상은 50MB 이하만 직접 올릴 수 있어요! (큰 파일은 생일 에딧 탭에 링크로 올려 주세요 🙏)'
+            : '업로드 중 오류가 났어요. 다시 시도해 주세요.';
           uploadBtn.disabled = false;
+        } finally {
+          if (fProgWrap) setTimeout(() => { fProgWrap.style.display = 'none'; }, 1200);
         }
       };
 
