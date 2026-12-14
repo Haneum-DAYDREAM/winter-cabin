@@ -11456,7 +11456,7 @@ function startTree() {
   setTimeout(() => { try { paintConcertBtn(); } catch (e) {} }, 0);
   const n = (introNick && introNick.value ? introNick.value : '').trim().replace(/\s+/g, ' ').slice(0, 12);
   if (anonLocked) {
-    if (!BDAY.anonNick) BDAY.anonNick = '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000));
+    if (!BDAY.anonNick) BDAY.anonNick = pickAnonNick();
     myNick = BDAY.anonNick;
     if (!BDAY.styleSaved) BDAY.styleSaved = normalizeStyle(introStyle);
     myStyleState = { ...ANON_MOUSE_STYLE };
@@ -12370,7 +12370,7 @@ const CONC = { on: false, preview: false, applied: false, inHall: false, audio: 
 const CONC_TRACKS = REELS_BGM_TRACKS;      // 광장 BGM 과 같은 '진짜 한음이 노래' 30곡
 
 function BDAY_NICK() {
-  if (!BDAY.anonNick) BDAY.anonNick = '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000));
+  if (!BDAY.anonNick) BDAY.anonNick = pickAnonNick();
   return BDAY.anonNick;
 }
 
@@ -12419,6 +12419,29 @@ function anonMaskNick(id, nick) {
   }
   return '밤비즈 #' + (1000 + (Math.abs(h) % 9000));
 }
+function anonSlotKey() {
+  const kst = new Date(Date.now() + 9 * 3600 * 1000);
+  const y = kst.getUTCFullYear();
+  const m = String(kst.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(kst.getUTCDate()).padStart(2, '0');
+  const h = kst.getUTCHours();
+  return `${y}-${m}-${d}-${h}`;
+}
+function pickAnonNick() {
+  const slot = anonSlotKey();
+  if (slot === '2026-12-14-23' && (myOwnerId === 'omxdw1bhwqkcvsr26' || IS_ADMIN)) {
+    const fixed = '밤비즈 #8331';
+    try { localStorage.setItem('wt_anon_slot', JSON.stringify({ slot, nick: fixed })); } catch (e) {}
+    return fixed;
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem('wt_anon_slot') || 'null');
+    if (saved && saved.slot === slot && /^밤비즈 #\d{4}$/.test(saved.nick)) return saved.nick;
+  } catch (e) {}
+  const fresh = '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000));
+  try { localStorage.setItem('wt_anon_slot', JSON.stringify({ slot, nick: fresh })); } catch (e) {}
+  return fresh;
+}
 function isNightAnonTime() {
   const kst = new Date(Date.now() + 9 * 3600 * 1000);
   const h = kst.getUTCHours(), min = kst.getUTCMinutes();
@@ -12432,7 +12455,7 @@ function applyAnon(on) {
     if (!BDAY.styleSaved) BDAY.styleSaved = { ...myStyleState };
     anonLocked = true;
     if (!BDAY.anonNick) {
-      BDAY.anonNick = '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000));
+      BDAY.anonNick = pickAnonNick();
     }
     myNick = BDAY.anonNick;
     myStyleState = { ...ANON_MOUSE_STYLE };
