@@ -6400,7 +6400,7 @@ function createSticker(data) {
       }
     }
 
-    /* 관객석 — 무대를 감싸는 3겹 원호: 1·2열은 벤치, 3열(뒤쪽 열)은 개별 객석 의자 (2026-12-14 윤승 님 요청) */
+    /* 관객석 — 1~3열은 스탠딩 벤치(3겹 원호), 4열(뒤쪽 열)은 서로 다닥다닥 이어진 고급 벨벳 소파석 (2026-12-14 윤승 님 요청) */
     const concertChairGrp = new THREE.Group();
     const concertSofaIdx = world.sofas.length;
     concertChairGrp.userData.sofaIdx = concertSofaIdx;
@@ -6408,91 +6408,112 @@ function createSticker(data) {
     hall.add(concertChairGrp);
     const [stageWx, stageWz] = hallWorld(0, STAGE_Z * 0.88);
 
+    /* 1·2·3열 (스탠딩/벤치 구역 — 3겹) */
     for (let row = 0; row < 3; row++) {
-      const rad = 13.5 + row * 3.7;
+      const rad = 13.5 + row * 3.7;               // 1열: 13.5m, 2열: 17.2m, 3열: 20.9m
       const arcLen = Math.PI * 0.75;
-      if (row < 2) {
-        const benchMat = new THREE.MeshStandardMaterial({ color: row % 2 ? 0xe9f0fb : 0xdae6f8, roughness: 0.78 });
-        const bench = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.34, 10, 64, arcLen), benchMat);
-        bench.rotation.x = Math.PI / 2;
-        bench.rotation.z = Math.PI * 0.5 - arcLen * 0.5;
-        bench.position.set(0, 0.86 + row * 0.04, STAGE_Z);
-        hall.add(bench);
-        const bRim = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.055, 6, 64, arcLen), matGoldHall);
-        bRim.rotation.x = Math.PI / 2;
-        bRim.rotation.z = Math.PI * 0.5 - arcLen * 0.5;
-        bRim.position.set(0, 1.2 + row * 0.04, STAGE_Z);
-        hall.add(bRim);
-        /* 벤치 다리 */
-        for (let k = 0; k <= 5; k++) {
-          const aa = (Math.PI * 0.5 - arcLen * 0.5) + (k / 5) * arcLen;
-          const lx = Math.cos(aa) * rad, lz = Math.sin(aa) * rad;
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.5, 6), matTruss);
-          leg.position.set(lx, 0.62, STAGE_Z + lz);
-          hall.add(leg);
-        }
-      } else {
-        /* 3열(뒤쪽 열) — 16석 개별 콘서트 객석 의자 (앉기 가능) */
-        const chairCount = 16;
-        const chairSeatMat = new THREE.MeshStandardMaterial({ color: 0x9c243c, roughness: 0.78 });
-        const chairBackMat = new THREE.MeshStandardMaterial({ color: 0x841c32, roughness: 0.80 });
-        for (let ci = 0; ci < chairCount; ci++) {
-          const aa = (Math.PI * 0.5 - arcLen * 0.5) + ((ci + 0.5) / chairCount) * arcLen;
-          const lx = Math.cos(aa) * rad, lz = Math.sin(aa) * rad;
-          const chair = new THREE.Group();
-          chair.position.set(lx, 0.50, STAGE_Z + lz);
-          chair.rotation.y = Math.atan2(-lx, -lz);
-          chair.userData.sofaIdx = concertSofaIdx;
+      const benchMat = new THREE.MeshStandardMaterial({ color: row % 2 ? 0xe9f0fb : 0xdae6f8, roughness: 0.78 });
+      const bench = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.34, 10, 64, arcLen), benchMat);
+      bench.rotation.x = Math.PI / 2;
+      bench.rotation.z = Math.PI * 0.5 - arcLen * 0.5;
+      bench.position.set(0, 0.86 + row * 0.04, STAGE_Z);
+      hall.add(bench);
+      const bRim = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.055, 6, 64, arcLen), matGoldHall);
+      bRim.rotation.x = Math.PI / 2;
+      bRim.rotation.z = Math.PI * 0.5 - arcLen * 0.5;
+      bRim.position.set(0, 1.2 + row * 0.04, STAGE_Z);
+      hall.add(bRim);
+      /* 벤치 다리 */
+      for (let k = 0; k <= 5; k++) {
+        const aa = (Math.PI * 0.5 - arcLen * 0.5) + (k / 5) * arcLen;
+        const lx = Math.cos(aa) * rad, lz = Math.sin(aa) * rad;
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.5, 6), matTruss);
+        leg.position.set(lx, 0.62, STAGE_Z + lz);
+        hall.add(leg);
+      }
+    }
 
-          /* 다리 4개 */
-          for (const [dx, dz] of [[-0.36, -0.28], [0.36, -0.28], [-0.36, 0.28], [0.36, 0.28]]) {
-            const cLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.48, 6), matTruss);
-            cLeg.position.set(dx, 0.24, dz);
-            chair.add(cLeg);
-          }
-          /* 방석 */
-          const cSeat = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.16, 0.78), chairSeatMat);
-          cSeat.position.set(0, 0.52, 0.02);
-          chair.add(cSeat);
-          /* 등받이 */
-          const cBack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.82, 0.16), chairBackMat);
-          cBack.position.set(0, 0.96, -0.32);
-          chair.add(cBack);
-          const cTopRim = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.07, 0.19), matGoldHall);
-          cTopRim.position.set(0, 1.38, -0.32);
-          chair.add(cTopRim);
-          /* 팔걸이 좌우 */
-          for (const s of [-1, 1]) {
-            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.66), matGoldHall);
-            arm.position.set(s * 0.48, 0.76, -0.02);
-            chair.add(arm);
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.28, 6), matTruss);
-            post.position.set(s * 0.48, 0.60, 0.24);
-            chair.add(post);
-          }
-          concertChairGrp.add(chair);
+    /* 4열 (뒤로 한 줄 더 뺀 의자석 · 서로 다닥다닥 이어진 32석 원호 벨벳 소파 형태) */
+    {
+      const rad4 = 24.6;                          // 3열(20.9m)보다 한 줄 뒤로(24.6m, 마당 27.5m 안쪽)
+      const seatCount = 32;
+      const seatW = 0.94;                         // 좌석 1개 폭 (m)
+      const spanRad = (seatCount * seatW) / rad4; // 중앙 기준 호 각도 (약 70도)
+      const sofaBaseMat = new THREE.MeshStandardMaterial({ color: 0x5a1122, roughness: 0.92 });
+      const sofaCushMat = new THREE.MeshStandardMaterial({ color: 0x9b1d34, roughness: 0.88 });
+      const sofaBackMat = new THREE.MeshStandardMaterial({ color: 0x82162a, roughness: 0.86 });
 
-          const [wx, wz] = hallWorld(lx * 0.88, (STAGE_Z + lz) * 0.88);
-          const seatYaw = Math.atan2(stageWx - wx, stageWz - wz);
-          const idx = world.sofaSeats.length;
-          world.sofaSeats.push({
-            sofa: concertSofaIdx,
-            seat: ci,
-            pos: new THREE.Vector3(wx, hy + 0.48 * 0.88, wz),
-            sitY: hy + 1.06 * 0.88,
-            yaw: seatYaw,
-            concert: true,
-          });
-          concertSeatIndices.push(idx);
+      for (let ci = 0; ci < seatCount; ci++) {
+        const aa = (Math.PI * 0.5 - spanRad * 0.5) + ((ci + 0.5) / seatCount) * spanRad;
+        const lx = Math.cos(aa) * rad4, lz = Math.sin(aa) * rad4;
+        const seg = new THREE.Group();
+        seg.position.set(lx, 0.50, STAGE_Z + lz);
+        seg.rotation.y = Math.atan2(-lx, -lz);
+        seg.userData.sofaIdx = concertSofaIdx;
+
+        /* 다리 4개 */
+        for (const [dx, dz] of [[-0.40, -0.32], [0.40, -0.32], [-0.40, 0.32], [0.40, 0.32]]) {
+          const cLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.32, 6), matTruss);
+          cLeg.position.set(dx, 0.16, dz);
+          seg.add(cLeg);
         }
-        world.sofas.push({
-          group: concertChairGrp,
-          pos: new THREE.Vector3(stageWx, hy, stageWz),
-          yaw: HALL.yaw + Math.PI,
-          seats: concertSeatIndices,
+        /* 좌판 하부 베이스 (서로 빈틈없이 맞닿아 이어진다) */
+        const sBase = new THREE.Mesh(new THREE.BoxGeometry(seatW + 0.04, 0.24, 0.86), sofaBaseMat);
+        sBase.position.set(0, 0.40, 0.02);
+        seg.add(sBase);
+        /* 푹신한 벨벳 방석 쿠션 (도톰하고 부드러운 라운딩) */
+        const sCush = new THREE.Mesh(new THREE.BoxGeometry(seatW - 0.02, 0.18, 0.82), sofaCushMat);
+        sCush.position.set(0, 0.57, 0.03);
+        seg.add(sCush);
+        /* 등받이 (연속된 고급 영화관·오페라 극장 소파) */
+        const sBack = new THREE.Mesh(new THREE.BoxGeometry(seatW + 0.04, 0.86, 0.20), sofaBackMat);
+        sBack.position.set(0, 1.02, -0.34);
+        seg.add(sBack);
+        /* 등받이 상단 골드 라인 */
+        const sTopRim = new THREE.Mesh(new THREE.BoxGeometry(seatW + 0.05, 0.06, 0.22), matGoldHall);
+        sTopRim.position.set(0, 1.46, -0.34);
+        seg.add(sTopRim);
+
+        /* 양쪽 끝자리(0번·마지막 번)에만 우아한 소파 엔드 팔걸이 */
+        if (ci === 0 || ci === seatCount - 1) {
+          const side = ci === 0 ? -1 : 1;
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.32, 0.84), sofaBackMat);
+          arm.position.set(side * (seatW * 0.5 - 0.02), 0.76, 0.02);
+          seg.add(arm);
+          const armGold = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.86), matGoldHall);
+          armGold.position.set(side * (seatW * 0.5 - 0.02), 0.93, 0.02);
+          seg.add(armGold);
+        } else {
+          /* 좌석 사이 콤팩트 미니 팔걸이(골드 팁) */
+          const armMid = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.44), matGoldHall);
+          armMid.position.set(seatW * 0.5, 0.68, 0.04);
+          seg.add(armMid);
+        }
+
+        concertChairGrp.add(seg);
+
+        const [wx, wz] = hallWorld(lx * 0.88, (STAGE_Z + lz) * 0.88);
+        const seatYaw = Math.atan2(stageWx - wx, stageWz - wz);
+        const idx = world.sofaSeats.length;
+        world.sofaSeats.push({
+          sofa: concertSofaIdx,
+          seat: ci,
+          pos: new THREE.Vector3(wx, hy + 0.48 * 0.88, wz),
+          sitY: hy + 1.10 * 0.88,
+          yaw: seatYaw,
           concert: true,
         });
+        concertSeatIndices.push(idx);
       }
+      world.sofas.push({
+        group: concertChairGrp,
+        pos: new THREE.Vector3(stageWx, hy, stageWz),
+        yaw: HALL.yaw + Math.PI,
+        seats: concertSeatIndices,
+        concert: true,
+      });
+      world.concertSofaSeatCount = seatCount;
+      world.concertSofaSpanRad = spanRad;
     }
 
     /* 입구 쪽 금빛 기둥 + 객석 위로 걸린 현수막 (가운데 시야는 비워 둔다) */
@@ -6662,6 +6683,29 @@ function createSticker(data) {
               z: wz,
               hw: segLen * 0.54,
               hd: 0.42 * 0.88,
+              rot: HALL.yaw + (aa - Math.PI * 0.5),
+              hall: true,
+              clear: 0.45,
+            });
+          }
+        }
+        /* 4열 벨벳 소파석 — 걸어가면 뚫리지 않고, 점프(clear: 0.45m)로 뛰어넘을 수 있다 */
+        {
+          const rad4 = 24.6 * 0.88;
+          const spanRad4 = world.concertSofaSpanRad || ((32 * 0.94) / 24.6);
+          const segs4 = 16;
+          const segLen4 = (rad4 * spanRad4) / segs4;
+          for (let k = 0; k < segs4; k++) {
+            const aa = (Math.PI * 0.5 - spanRad4 * 0.5) + ((k + 0.5) / segs4) * spanRad4;
+            const lx = Math.cos(aa) * rad4;
+            const lz = STAGE_Z * 0.88 + Math.sin(aa) * rad4;
+            const [wx, wz] = hallWorld(lx, lz);
+            world.colliders.push({
+              type: 'box',
+              x: wx,
+              z: wz,
+              hw: segLen4 * 0.54,
+              hd: 0.52 * 0.88,
               rot: HALL.yaw + (aa - Math.PI * 0.5),
               hall: true,
               clear: 0.45,

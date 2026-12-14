@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm87';
+} from './world.js?v=20261214pm88';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -7293,12 +7293,12 @@ function handleRt(msg) {
         voteServerMap[p.ownerId] = p.option;
         applyVotes();
       }
-    } else if (ev === 'song_vote_cast' && IS_ADMIN) {
+    } else if (ev === 'song_vote_cast') {
       if (p.ownerId && SONG_VOTE_KEYS.includes(p.option)) {
         songVoteServerMap[p.ownerId] = { key: p.option, text: String(p.text || '').slice(0, 30) };
         applySongVotes();
       }
-    } else if (ev === 'song_vote_del' && IS_ADMIN) {
+    } else if (ev === 'song_vote_del') {
       if (p.ownerId) {
         delete songVoteServerMap[p.ownerId];
         applySongVotes();
@@ -8537,6 +8537,30 @@ async function loadSongVotesRemote() {
     songVoteServerMap = map;
     applySongVotes();
     songVoteLoading = false;
+
+    /* 로컬에 내 투표가 있는데 서버에 아직 안 올라갔다면 자동으로 복구 업로드 */
+    try {
+      const myOid = myVoteOwnerId();
+      const local = readSongVoteLocal();
+      const myLocal = local && local[myOid];
+      if (myLocal && myLocal.key && SONG_VOTE_KEYS.includes(myLocal.key) && (!map[myOid] || map[myOid].key !== myLocal.key)) {
+        await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(songVoteRowId())}`, {
+          method: 'DELETE', headers: SB_HEADERS, keepalive: true,
+        });
+        await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+          method: 'POST',
+          headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+          body: JSON.stringify({
+            id: songVoteRowId(), kind: 'song_vote', x: 0, z: 0, rot: 0, scarf: 0,
+            nickname: myLocal.key === 'other' ? String(myLocal.text || '').slice(0, 30) : String(myNick || '밤비즈').slice(0, 12),
+            species: myLocal.key, owner_id: myOid, created_at: new Date().toISOString(),
+          }),
+          keepalive: true,
+        });
+        songVoteServerMap[myOid] = myLocal;
+        applySongVotes();
+      }
+    } catch (_) {}
     return true;
   } catch (err) {
     songVoteLoading = false;
@@ -8569,9 +8593,14 @@ async function castSongVote(key, customText = '') {
     2400
   );
   try {
+    await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(songVoteRowId())}`, {
+      method: 'DELETE',
+      headers: SB_HEADERS,
+      keepalive: true,
+    });
     await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
       method: 'POST',
-      headers: { ...SB_HEADERS, Prefer: 'resolution=merge-duplicates,return=minimal' },
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
       body: JSON.stringify({
         id: songVoteRowId(), kind: 'song_vote', x: 0, z: 0, rot: 0, scarf: 0,
         nickname: key === 'other' ? cleanText : String(myNick || '밤비즈').slice(0, 12),
@@ -12284,6 +12313,10 @@ paintCharRow();
 loadRemoteSnow();          // 12시간 안에 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
 loadVotesRemote();         // 머리색 투표판 스티커 (서버 + 이 기기)
 loadSongVotesRemote();   // 최애곡 투표판 전체 공개
+setInterval(() => {
+  try { loadVotesRemote(); } catch (_) {}
+  try { loadSongVotesRemote(); } catch (_) {}
+}, 20000);
 if (TV_PUBLIC) loadTvSyncRemote();   // 전광판에서 마지막으로 튼 영상(같이 보기) 복원
 loadConcertTvSyncRemote();           // 콘서트 무대 전광판 같이 보기 복원
 if (!SKIP.has('orn')) loadOrnaments();
