@@ -6174,7 +6174,7 @@ function createSticker(data) {
           if (scrRef.video) {
             scrRef.video.muted = scrRef.muted;
             scrRef.video.defaultMuted = scrRef.muted;
-            scrRef.video.volume = scrRef.muted ? 0 : 0.45;
+            scrRef.video.volume = scrRef.muted ? 0 : 0.35;
             if (!scrRef.muted && scrRef.video.paused) { try { scrRef.video.play().catch(() => {}); } catch (e) {} }
           }
           if (scrRef.onChange) try { scrRef.onChange(); } catch (e) {}
@@ -6210,7 +6210,7 @@ function createSticker(data) {
           const seekOff = o.startedAt ? Math.max(0, (Date.now() - o.startedAt) / 1000) : 0;
           if (scrRef.video && scrRef.videoSrc === src) {
             scrRef.video.muted = scrRef.muted;
-            scrRef.video.volume = scrRef.muted ? 0 : 0.45;
+            scrRef.video.volume = scrRef.muted ? 0 : 0.35;
             if (seekOff > 1 && isFinite(scrRef.video.duration) && scrRef.video.duration > 0) {
               try { scrRef.video.currentTime = seekOff % scrRef.video.duration; } catch (e) {}
             }
@@ -6223,7 +6223,7 @@ function createSticker(data) {
           v.loop = o.loop !== false;
           v.muted = scrRef.muted;
           v.defaultMuted = scrRef.muted;
-          v.volume = scrRef.muted ? 0 : 0.45;
+          v.volume = scrRef.muted ? 0 : 0.35;
           v.playsInline = true;
           v.setAttribute('playsinline', '');
           v.setAttribute('webkit-playsinline', '');

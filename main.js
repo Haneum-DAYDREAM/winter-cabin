@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm64';
+} from './world.js?v=20261214pm72';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -4944,15 +4944,17 @@ let tvBgmResumeAt = 0;      // 마지막으로 BGM 을 되살리려 play() 를 �
 let haneumSiActive = false;
 
 let pendingAutoMusic = false;
+let concSoundByUser = false;
 function resumeAutoMusic() {
-  if (TV_PUBLIC && tv.muted && !tv.soundByUser && !tvIsFar() && !CONC.inHall) {
-    tvSetSound(true);
+  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && tv.muted) {
+    world.concertScreen.setMuted(false);
+    paintConcertTvUI();
   }
   pendingAutoMusic = false;
 }
 ['pointerdown', 'touchend', 'click'].forEach((ev) => {
   window.addEventListener(ev, () => {
-    if (state.started && TV_PUBLIC && tv.muted && !tv.soundByUser && !tvIsFar() && !CONC.inHall) {
+    if (state.started && CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && tv.muted) {
       resumeAutoMusic();
     }
   }, { passive: true, capture: true });
@@ -8792,7 +8794,7 @@ const tv = {
   idx: null,                     // 지금 전광판에 올라간 채널 번호 (0부터)
   startedAt: 0,                  // 그 채널이 시작된 시각 (ms) — 같은 장면 맞추기 기준
   paused: false,                 // 사용자가 직접 일시정지했는지
-  muted: false,                  // 기본 소리 ON (브라우저가 막으면 첫 터치 시 자동 해제)
+  muted: true,                   // 기본 무음 — 무대 전광판 소리가 기본으로 나온다
   soundByUser: false,            // 사용자가 직접 🔇 을 눌렀으면 자동으로 켜지 않는다
   autoplayBlocked: false,        // 소리 자동재생이 막혀 음소거로 대체된 상태
   ready: false,                  // 첫 프레임이 실제로 올라왔는지
@@ -12999,7 +13001,7 @@ function leaveConcertHall() {
   refreshAllSitLabels();
   applyPopcorn(POP.applied);
   paintConcertBtn();
-  if (world.concertScreen) world.concertScreen.setMuted(true);
+  if (world.concertScreen && world.concertScreen.muted && !concSoundByUser) world.concertScreen.setMuted(false);
   const p = world.concertExitPos || new THREE.Vector3(58, 0, 47.6);
   player.pos.set(p.x, groundHeight(p.x, p.z), p.z);
   player.baseY = groundHeight(p.x, p.z);
@@ -13010,12 +13012,7 @@ function leaveConcertHall() {
   view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
   snapCamera();
   try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
-  if ((CONC.resumeBgm || musicOn) && audio && !tvBgmPaused) {
-    CONC.resumeBgm = false;
-    tvBgmPaused = false;
-    audio.muted = false;
-    audio.play().catch(() => {});
-  }
+  CONC.resumeBgm = false;
   paintConcertBtn();
   toast('🌌 광장으로 돌아왔어요', 2000);
 }
@@ -13057,8 +13054,8 @@ function concertTick(dt, t) {
       refreshAllSitLabels();
       applyPopcorn(POP.applied);
       paintConcertBtn();
-      if (world.concertScreen) world.concertScreen.setMuted(true);
-      if (CONC.resumeBgm && musicOn && audio) { CONC.resumeBgm = false; audio.play().catch(() => {}); }
+      if (world.concertScreen && world.concertScreen.muted && !concSoundByUser) world.concertScreen.setMuted(false);
+      CONC.resumeBgm = false;
       paintConcertBtn();
     }
   }
@@ -13623,6 +13620,7 @@ setInterval(() => { try { refreshParty(); } catch (e) {} }, 15000);
   if (ctvSound) ctvSound.addEventListener('click', () => {
     if (!world.concertScreen) return;
     const nextMuted = !world.concertScreen.muted;
+    concSoundByUser = nextMuted;
     world.concertScreen.setMuted(nextMuted);
     if (!nextMuted) {
       try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
