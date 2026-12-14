@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261215am05';
+} from './world.js?v=20261215am09';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -715,6 +715,7 @@ const ctxGift = $('ctx-gift');
 const ctxRoomFire = $('ctx-roomfire');
 const ctxMusic = $('ctx-music');
 const ctxCake = $('ctx-cake');          // 🕯️ 촛불 붙이기 / 끄기 (2026-12-14)
+const ctxCakeEat = $('ctx-cake-eat');   // 🍰 케이크 먹기 (2026-12-15)
 const btnFw = $('firework-btn');        // 🎆 폭죽 1/1
 const roastEl = $('roast');
 const roastFill = $('roast-fill');
@@ -3212,7 +3213,7 @@ function npcStartReact(kind) {
     npc.waveT = 0;
     npc.waveCd = NPC_WAVE_CD;
     const pool = (typeof BDAY !== 'undefined' && BDAY.applied)
-      ? ['고마워!! 진짜 행복하다 🎂🤍', '생일 축하해 줘서 고마워 🥳', '최고의 생일이야!! 🎉']
+      ? ['고마워어 🤍', '진짜 행복하다아 🤍', '생일 축하해 줘서 고마워어 🤍']
       : ((typeof WAVE_MSGS !== 'undefined' && WAVE_MSGS.length) ? WAVE_MSGS : ['안녕! 👋']);
     const wm = pool[npc.msgIdx.wave % pool.length];
     npc.msgIdx.wave += 1;
@@ -7542,6 +7543,12 @@ function handleRt(msg) {
       if (typeof p.x === 'number' && typeof p.z === 'number') {
         launchBdayGift({ x: p.x, y: Number(p.y) || 0, z: p.z }, false);
       }
+    } else if (ev === 'cake_eat') {
+      const a = others.get(p.id);
+      if (a && a.root) {
+        a.nibbleT = 1.6;
+        showBubble(a.root, '🍰 맛있다', 2.2);
+      }
       const av = others.get(p.id);
       if (av) {
         av.last = performance.now();
@@ -10051,11 +10058,15 @@ function updateContextUI() {
     try { world.loadVotePhotos(); } catch (_) {}
   }
   {
-    /* 🕯️ 케이크 촛불 — 케이크(파티 모드)가 켜져 있고 가까이 갔을 때만 */
+    /* 🕯️ 케이크 촛불 & 🍰 케이크 먹기 — 케이크(파티 모드)가 켜져 있고 가까이 갔을 때만 */
     const nextCake = !!(free && nearBirthdayCake());
     if (ctxCake && ctxCake._lastShow !== nextCake) {
       ctxCake._lastShow = nextCake;
       if (nextCake) { ctxCake.classList.add('show'); paintCakeBtn(); } else hideContext(ctxCake);
+    }
+    if (ctxCakeEat && ctxCakeEat._lastShow !== nextCake) {
+      ctxCakeEat._lastShow = nextCake;
+      if (nextCake) ctxCakeEat.classList.add('show'); else hideContext(ctxCakeEat);
     }
   }
   if (btnFw) {
@@ -10423,6 +10434,7 @@ function resolveWorldCollision(pos, pr = 0.48, lift = 0) {
   if (!cols || !cols.length) return;
   for (let i = 0; i < cols.length; i++) {
     const c = cols[i];
+    if (c.cake && world.inCakeStairZone && world.inCakeStairZone(pos.x, pos.z)) continue;
     if (c.clear != null && lift > c.clear) continue;
     if (c.type === 'circle') {
       const dx = pos.x - c.x;
@@ -10608,12 +10620,13 @@ function updatePlayer(dt, t) {
          경계로 되밀림). 콘서트장이 열려 있으면 그 자리 둘레도 걸을 수 있게 두 원의 합집합으로
          판정한다 — 광장 원(0,-4)·r63 + 콘서트장 원·r27. 두 원은 서로 겹쳐서 길이 끊기지 않는다. */
       const rad = Math.hypot(player.pos.x, player.pos.z + 4);
-      const hc = world.concertHallPos;
+      const hc = world.concertHallPos || world.birthdayCakePos;
       const HALL_WALK_R = 27;
       const hd = hc ? Math.hypot(player.pos.x - hc.x, player.pos.z - hc.z) : Infinity;
-      const inHallRing = !!(world.concertOn && hc && hd <= HALL_WALK_R);
+      const ringOn = !!(world.concertOn || world.birthdayCakeOn);
+      const inHallRing = !!(ringOn && hc && hd <= HALL_WALK_R);
       if (rad > 63 && !inHallRing) {
-        if (inHallRing === false && world.concertOn && hc && (hd - HALL_WALK_R) < (rad - 63)) {
+        if (inHallRing === false && ringOn && hc && (hd - HALL_WALK_R) < (rad - 63)) {
           /* 광장보다 콘서트장 원이 가깝다 — 콘서트장 원 안으로 되돌린다 */
           const k = HALL_WALK_R / Math.max(1e-4, hd);
           player.pos.x = hc.x + (player.pos.x - hc.x) * k;
@@ -10690,9 +10703,11 @@ function updatePlayer(dt, t) {
       const dh = dist2(player.pos, world.concertHallPos);
       deckLift = (world.concertDeckH || 0) * clamp((world.concertDeckR + 0.45 - dh) / 0.9, 0, 1);
     }
-    /* 12/14 — 케이크 3단 위로 점프해 올라가 밟고 설 수 있게 baseY 계산 */
+    /* 12/15 — 4배 케이크 + 넓은 계단 높이 계산 */
     let cakeLift = 0;
-    if (!state.inCabin && world.birthdayCakeOn && world.birthdayCakePos && world.cakeTiers) {
+    if (!state.inCabin && world.birthdayCakeOn && world.cakeHeightAt) {
+      cakeLift = world.cakeHeightAt(player.pos.x, player.pos.z);
+    } else if (!state.inCabin && world.birthdayCakeOn && world.birthdayCakePos && world.cakeTiers) {
       const cd = dist2(player.pos, world.birthdayCakePos);
       const tiers = world.cakeTiers;
       if (cd <= tiers[2].r) cakeLift = tiers[2].topY;
@@ -10803,8 +10818,8 @@ function updatePlayer(dt, t) {
     roasting: roast.active, throwing: state.throwT,
     roastT: roast.active ? roast.t / roast.limit : 0,
     golden: roast.active && roast.ready,
-    eating: eat.active ? eat.t / eat.dur : (POP.nibbleT > 0 ? 1 - Math.min(1, POP.nibbleT / POP_NIBBLE_DUR) : 0),
-    eatKind: eat.active ? '' : (POP.nibbleT > 0 ? 'popcorn' : ''),
+    eating: eat.active ? eat.t / eat.dur : (CAKE_EAT.t > 0 ? 1 - Math.min(1, CAKE_EAT.t / CAKE_EAT_DUR) : (POP.nibbleT > 0 ? 1 - Math.min(1, POP.nibbleT / POP_NIBBLE_DUR) : 0)),
+    eatKind: eat.active ? '' : ((CAKE_EAT.t > 0 || POP.nibbleT > 0) ? 'popcorn' : ''),
     waving: waveAmountOf(wave.t),
     dancing: danceAmount(),
     stickShake: lightShakeAmount(),
@@ -11580,6 +11595,7 @@ renderer.setAnimationLoop(() => {
   updateDanceNotes(dt);
   updateFireworks(dt);
   updateBdayGifts(dt);
+  updateCakeEat(dt);
   updateSnowballs(dt);
   if (sf.active) {
     const remMs = sf.endsAt - Date.now();
@@ -13487,8 +13503,8 @@ function paintAdmin() {
    · 🎂 생일 파티 모드일 때는 고깔모자 착용 */
 function syncPartyLooks() {
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
-  const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
-  const pop = !!(POP.on || (IS_ADMIN && POP.preview));
+  const conc = !!(CONC.on || (IS_ADMIN && CONC.preview)) && !bday;
+  const pop = !!(POP.on || (IS_ADMIN && POP.preview) || bday);
 
   const mask = anonLocked || (pop && !conc);
   const cone = bday;
@@ -13507,7 +13523,7 @@ function syncPartyLooks() {
 
 function refreshParty() {
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
-  const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
+  const conc = !!(CONC.on || (IS_ADMIN && CONC.preview)) && !bday;
 
   if (bday !== BDAY.applied) {
     BDAY.applied = bday;
@@ -13823,6 +13839,65 @@ if (btnFw) {
 }
 paintFireworkBtn();
 paintCakeBtn();
+
+/* 🍰 케이크 먹기 모션 (2026-12-15 윤승 님) */
+const CAKE_EAT_DUR = 1.8;
+const CAKE_EAT = { t: 0, slice: null };
+function getCakeSliceMesh() {
+  if (CAKE_EAT.slice) return CAKE_EAT.slice;
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 0.16, 0.28),
+    new THREE.MeshStandardMaterial({ color: 0xfff6e8, roughness: 0.78 })
+  );
+  g.add(base);
+  const cream = new THREE.Mesh(
+    new THREE.BoxGeometry(0.25, 0.04, 0.29),
+    new THREE.MeshStandardMaterial({ color: 0xf7b9c8, roughness: 0.75 })
+  );
+  cream.position.y = 0.09;
+  g.add(cream);
+  const berry = new THREE.Mesh(
+    new THREE.ConeGeometry(0.055, 0.11, 8),
+    new THREE.MeshStandardMaterial({ color: 0xd93a4a, roughness: 0.45 })
+  );
+  berry.rotation.x = Math.PI;
+  berry.position.set(0, 0.15, 0.02);
+  g.add(berry);
+  CAKE_EAT.slice = g;
+  return g;
+}
+function eatBirthdayCake() {
+  if (CAKE_EAT.t > 0 || eat.active || roast.active) return;
+  CAKE_EAT.t = CAKE_EAT_DUR;
+  const sl = getCakeSliceMesh();
+  const hand = (deer && deer.armR) ? deer.armR : deer.root;
+  if (hand) {
+    sl.position.set(0, -0.32, 0.18);
+    sl.visible = true;
+    hand.add(sl);
+  }
+  playEatSfx();
+  const msgs = ['🍰 맛있다!', '생크림 최고 🍰', '달달해 🎂'];
+  showBubble(deer.root, msgs[Math.floor(Math.random() * msgs.length)], 2.4);
+  toast('🍰 생일 케이크를 한 입 냠냠!', 2000);
+  broadcast('cake_eat', {});
+}
+function updateCakeEat(dt) {
+  if (CAKE_EAT.t <= 0) return;
+  CAKE_EAT.t = Math.max(0, CAKE_EAT.t - dt);
+  if (CAKE_EAT.t <= 0 && CAKE_EAT.slice && CAKE_EAT.slice.parent) {
+    CAKE_EAT.slice.parent.remove(CAKE_EAT.slice);
+    CAKE_EAT.slice.visible = false;
+  }
+}
+if (ctxCakeEat) {
+  ctxCakeEat.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!nearBirthdayCake()) return;
+    eatBirthdayCake();
+  });
+}
 
 /* 케이크 촛불 버튼 — 켜고 끄기 + 다른 밤비 화면에도 동기화 */
 if (ctxCake) {
@@ -15511,10 +15586,12 @@ function hideSfInvite() {
 /* 🎁 생일 모드 — 장한음 NPC에게 선물 주기 모션 (2026-12-15 윤승 님) */
 const BDAY_GIFTS = [];
 const BDAY_GIFT_MSGS = [
-  '우와 고마워!! 최고의 생일 선물이야 🎂🤍',
-  '고마워!! 잊지 못할 생일이다 🎁✨',
-  '진짜 감동이야… 평생 간직할게 💗',
-  '생일 축하해 줘서 너무 고마워 🥳🎁',
+  '고마워어 🤍',
+  '어, 맛있겠다아 🤍',
+  '진짜 행복하다아 🤍',
+  '잘 받을게에 🤍',
+  '덕분에 너무 행복한 생일이야아 🤍',
+  '고마워어 평생 기억할게 🤍',
 ];
 let bdayGiftCd = 0;
 
@@ -15586,7 +15663,7 @@ function launchBdayGift(fromPos, mine) {
   if (mine) {
     player.targetYaw = Math.atan2(npc.root.position.x - player.pos.x, npc.root.position.z - player.pos.z);
     if (typeof dance !== 'undefined') { dance.on = false; }
-    showBubble(deer.root, '🎁 생일 축하해!', 2.2);
+    showBubble(deer.root, '생일 축하해', 2.2);
     playBdayGiftSfx();
   }
 }

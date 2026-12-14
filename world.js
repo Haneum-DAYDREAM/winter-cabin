@@ -5663,7 +5663,7 @@ function createSticker(data) {
   /* 2026-12-14 윤승 님 — "케이크에 잘 안올라가지네 크기를 줄이고 점프한번해서 올라갈수잇게해줘 / 눈사람도 안피묻히게"
      CAKE.scale = 1.15(지름 약 9m)로 줄여 주변 눈사람이 파묻히지 않게 하고,
      각 단 높이도 한 번의 점프(~1.3m)로 1단→2단→3단까지 가뿐히 올라갈 수 있게 맞춘다. */
-  const CAKE = { x: 8.0, z: -24.0, scale: 1.15 };
+  const CAKE = { x: 61, z: 27, scale: 4.2 };
   {
     const gy = groundHeight(CAKE.x, CAKE.z);
     const cake = new THREE.Group();
@@ -5889,8 +5889,76 @@ function createSticker(data) {
     floorGlow.position.y = 0.04;
     cake.add(floorGlow);
 
+    /* 2026-12-15 윤승 님 — 콘서트장 자리 4배 거대 케이크용 넓은 크림·골드 계단 (폭 5.4m, 24단)
+       광장 중심(0,0)을 향해 뻗어 있어 누구나 걸어서 3단 꼭대기까지 편안하게 올라갈 수 있다 */
+    const STAIR_ANG = Math.atan2(-CAKE.x, -CAKE.z);
+    const STAIR_UX = Math.sin(STAIR_ANG);
+    const STAIR_UZ = Math.cos(STAIR_ANG);
+    const STAIR_R_OUT = 18.6;
+    const STAIR_R_IN = 6.2;
+    const STAIR_HALF_W = 2.75;
+    const stairGroup = new THREE.Group();
+    stairGroup.rotation.y = STAIR_ANG;
+    const nSteps = 24;
+    const stepW = (STAIR_HALF_W * 2) / CAKE.scale;
+    const rOutLoc = STAIR_R_OUT / CAKE.scale;
+    const rInLoc = STAIR_R_IN / CAKE.scale;
+    const topYLoc = 3.19;
+    for (let si = 0; si < nSteps; si++) {
+      const f0 = si / nSteps;
+      const f1 = (si + 1) / nSteps;
+      const zMid = rOutLoc + (rInLoc - rOutLoc) * ((f0 + f1) * 0.5);
+      const stepD = Math.abs(rOutLoc - rInLoc) / nSteps * 1.18;
+      const hStep = topYLoc * f1;
+      const st = new THREE.Mesh(
+        new THREE.BoxGeometry(stepW, hStep, stepD),
+        si % 2 ? matCream2 : matCream
+      );
+      st.position.set(0, hStep * 0.5, zMid);
+      stairGroup.add(st);
+      const trim = new THREE.Mesh(
+        new THREE.BoxGeometry(stepW * 1.01, 0.035, 0.06),
+        matGoldCake
+      );
+      trim.position.set(0, hStep + 0.015, zMid + stepD * 0.42);
+      stairGroup.add(trim);
+    }
+    for (const side of [-1, 1]) {
+      const rail = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.14, Math.hypot(rOutLoc - rInLoc, topYLoc)),
+        matPink
+      );
+      rail.position.set(side * (stepW * 0.5 + 0.05), topYLoc * 0.5 + 0.12, (rOutLoc + rInLoc) * 0.5);
+      rail.rotation.x = Math.atan2(topYLoc, rOutLoc - rInLoc);
+      stairGroup.add(rail);
+    }
+    cake.add(stairGroup);
+
     world.birthdayCake = cake;
     world.birthdayCakePos = new THREE.Vector3(CAKE.x, gy, CAKE.z);
+    world.inCakeStairZone = (px, pz) => {
+      const dx = px - CAKE.x;
+      const dz = pz - CAKE.z;
+      const along = dx * STAIR_UX + dz * STAIR_UZ;
+      const perp = Math.abs(-dx * STAIR_UZ + dz * STAIR_UX);
+      return perp <= STAIR_HALF_W + 0.45 && along >= STAIR_R_IN - 0.8 && along <= STAIR_R_OUT + 1.2;
+    };
+    world.cakeHeightAt = (px, pz) => {
+      const dx = px - CAKE.x;
+      const dz = pz - CAKE.z;
+      const along = dx * STAIR_UX + dz * STAIR_UZ;
+      const perp = Math.abs(-dx * STAIR_UZ + dz * STAIR_UX);
+      if (perp <= STAIR_HALF_W + 0.35 && along >= STAIR_R_IN - 0.4 && along <= STAIR_R_OUT + 0.8) {
+        const k = Math.max(0, Math.min(1, (STAIR_R_OUT - along) / (STAIR_R_OUT - STAIR_R_IN)));
+        return k * (topYLoc * CAKE.scale);
+      }
+      const cd = Math.hypot(dx, dz);
+      if (cd <= tiers[2].r * CAKE.scale) return (tiers[2].y + tiers[2].h) * CAKE.scale;
+      if (cd <= tiers[1].r * CAKE.scale) return (tiers[1].y + tiers[1].h) * CAKE.scale;
+      if (cd <= tiers[0].r * CAKE.scale) return (tiers[0].y + tiers[0].h) * CAKE.scale;
+      if (cd <= 3.95 * CAKE.scale) return 0.34 * CAKE.scale;
+      return 0;
+    };
     /* 2026-12-14 윤승 님 — "케이크위에 올라갈수있게 해주고 ㅎㅎ"
        케이크를 3단 원형 계단 충돌체(clear 높이 1단 1.96m, 2단 3.30m, 3단 4.44m × CAKE.scale)로 구성하여
        걸어가면 단상에 부딪혀 막히고, 점프(space/버튼)로 단마다 톡톡 뛰어올라갈 수 있게 한다! */
