@@ -68,6 +68,7 @@ const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로
   { title: "CARTOON Live Clip", src: 'tv_live_cartoon.mp4' },
   { title: "CARTOON (아이돌 라디오 올라이브)", src: 'tv_idol_radio_cartoon.mp4' },
   { title: "Omnibus Live Clip", src: 'tv_live_omnibus.mp4' },
+  { title: "i&i 최초 공개 무대 (쇼! 챔피언)", src: './assets/tv_ch02.mp4' },
   { title: "CARTOON 응원법", src: 'fanchant_cartoon.mp4' },
   { title: "Omnibus 응원법", src: 'fanchant_omnibus.mp4' },
   { title: "SHINE 응원법", src: 'fanchant_shine.mp4' },
@@ -12595,7 +12596,7 @@ function buildConcertPerformers() {
   if (world.setConcertScreenPlaylist && CONCERT_SCREEN_PLAYLIST.length) {
     const list = CONCERT_SCREEN_PLAYLIST.map((item) => {
       const f = typeof item === 'string' ? item : item.src;
-      return /^https?:/i.test(f) ? f : TV_MEDIA + f;
+      return (/^https?:/i.test(f) || f.startsWith('./') || f.startsWith('assets/')) ? f : TV_MEDIA + f;
     });
     try { world.setConcertScreenPlaylist(list, { loop: false, muted: true }); } catch (e) {}
     if (world.concertScreen) world.concertScreen.onChange = () => { try { paintConcertTvUI(); } catch (e) {} };
