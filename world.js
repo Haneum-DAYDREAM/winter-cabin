@@ -4783,6 +4783,177 @@ function createSticker(data) {
     world.colliders.push({ type: 'box', x: VX, z: VZ, hw: BOARD_W / 2 + 0.7, hd: 0.45, rot: yaw });
   }
 
+  /* ---------------------------------------------------- 한음이 최애곡 투표판 (관리자 전용, 머리색 투표판 왼쪽) */
+  if (opts && opts.admin) {
+    const SVX = 33.5, SVZ = 48.5;
+    const svy = groundHeight(SVX, SVZ);
+    const sBoardGrp = new THREE.Group();
+    sBoardGrp.position.set(SVX, svy, SVZ);
+    const sYaw = Math.atan2(CAMP_FIRE_X - SVX, CAMP_FIRE_Z - SVZ);
+    sBoardGrp.rotation.y = sYaw;
+    scene.add(sBoardGrp);
+
+    const SONG_OPTS = [
+      { key: 'shine', label: 'Shine', color: '#ff9fd0' },
+      { key: 'kingdom', label: 'Kingdom Come', color: '#d4a8ff' },
+      { key: 'ii', label: 'i&i', color: '#8ee6ff' },
+      { key: 'omnibus', label: 'Omnibus', color: '#ffd36e' },
+      { key: 'midsummer', label: 'Midsummer Night', color: '#9ff0d3' },
+      { key: 'lucky', label: 'Lucky Boy', color: '#ffb07a' },
+      { key: 'star', label: '별자리', color: '#9ec2ff' },
+      { key: 'daydream', label: 'Daydream', color: '#f4b8ff' },
+      { key: 'other', label: '기타 (주관식)', color: '#d8d4c8' },
+    ];
+
+    const SB_W = 12.2, SB_H = 6.0, SB_CY = 4.45;
+    const sPostMat = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.95 });
+    const SB_TOP = SB_CY + (SB_H + 0.7) / 2;
+    for (const px of [-(SB_W / 2 + 0.62), SB_W / 2 + 0.62]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, SB_TOP + 0.15, 10), sPostMat);
+      post.position.set(px, (SB_TOP + 0.15) / 2, -0.16);
+      post.castShadow = true; post.receiveShadow = true;
+      sBoardGrp.add(post);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), matSnowFlat);
+      cap.position.set(px, SB_TOP + 0.15, -0.16);
+      cap.scale.y = 0.5;
+      sBoardGrp.add(cap);
+    }
+    const sSlab = new THREE.Mesh(new THREE.BoxGeometry(SB_W + 0.7, SB_H + 0.7, 0.34), sPostMat);
+    sSlab.position.set(0, SB_CY, 0);
+    sSlab.castShadow = true; sSlab.receiveShadow = true;
+    sBoardGrp.add(sSlab);
+    const sSnowTop = new THREE.Mesh(new THREE.BoxGeometry(SB_W + 0.9, 0.16, 0.5), matSnowFlat);
+    sSnowTop.position.set(0, SB_CY + (SB_H + 0.7) / 2, 0.02);
+    sBoardGrp.add(sSnowTop);
+
+    const scv = document.createElement('canvas');
+    scv.width = 2048; scv.height = 1024;
+    const sctx = scv.getContext('2d');
+    const sTex = new THREE.CanvasTexture(scv);
+    sTex.colorSpace = THREE.SRGBColorSpace;
+    sTex.anisotropy = 4;
+
+    function sRoundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    function drawSongBoard(counts) {
+      const c = sctx;
+      c.fillStyle = '#684225'; c.fillRect(0, 0, 2048, 1024);
+      c.fillStyle = '#7d5330'; c.fillRect(26, 26, 1996, 972);
+      c.strokeStyle = '#3f2614'; c.lineWidth = 10; c.strokeRect(26, 26, 1996, 972);
+      c.strokeStyle = 'rgba(255,226,180,0.35)'; c.lineWidth = 3; c.strokeRect(44, 44, 1960, 936);
+
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#ffe9c2';
+      c.font = 'bold 78px Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      c.fillText('🎵 한음이 최애곡 투표', 1024, 106);
+      c.font = '32px Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      c.fillStyle = '#f0d3a8';
+      c.fillText('1인당 1회 투표 가능  ·  가까이서 10초 하이라이트 미리듣고 골라 주세요!', 1024, 174);
+
+      const totalVotes = SONG_OPTS.reduce((a, op) => a + (counts && counts[op.key] ? counts[op.key] : 0), 0);
+      const cols = 3, rows = 3;
+      const gx0 = 64, gy0 = 222, gw = 1920, gh = 732;
+      const gapX = 28, gapY = 24;
+      const cellW = (gw - gapX * (cols - 1)) / cols;
+      const cellH = (gh - gapY * (rows - 1)) / rows;
+
+      SONG_OPTS.forEach((op, i) => {
+        const col = i % cols, row = Math.floor(i / cols);
+        const x = gx0 + col * (cellW + gapX);
+        const y = gy0 + row * (cellH + gapY);
+        const n = counts && counts[op.key] ? counts[op.key] : 0;
+        const pct = totalVotes ? Math.round((n / totalVotes) * 100) : 0;
+
+        c.fillStyle = 'rgba(42,24,12,0.56)';
+        sRoundRect(c, x, y, cellW, cellH, 22);
+        c.fill();
+        c.strokeStyle = 'rgba(255,220,168,0.28)';
+        c.lineWidth = 3;
+        c.stroke();
+
+        // 음표 색상 원
+        c.beginPath(); c.arc(x + 48, y + 66, 26, 0, Math.PI * 2);
+        c.fillStyle = op.color; c.fill();
+        c.lineWidth = 4; c.strokeStyle = '#3f2614'; c.stroke();
+        c.fillStyle = '#2b180c';
+        c.font = 'bold 26px sans-serif';
+        c.textAlign = 'center';
+        c.fillText('♪', x + 48, y + 68);
+
+        // 곡명
+        c.fillStyle = '#fff6e2';
+        c.textAlign = 'left';
+        let fs = 44;
+        c.font = `bold ${fs}px Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+        while (fs > 28 && c.measureText(op.label).width > cellW - 110) {
+          fs -= 2;
+          c.font = `bold ${fs}px Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+        }
+        c.fillText(op.label, x + 92, y + 68);
+
+        // 득표수 + %
+        c.fillStyle = '#ffd98a';
+        c.font = 'bold 36px Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+        c.fillText(`${n}표 (${pct}%)`, x + 32, y + 142);
+
+        // 게이지 바
+        const bx = x + 32, by = y + 182, bw = cellW - 64, bh = 22;
+        c.fillStyle = 'rgba(255,255,255,0.12)';
+        sRoundRect(c, bx, by, bw, bh, 11);
+        c.fill();
+        if (pct > 0) {
+          c.fillStyle = op.color;
+          sRoundRect(c, bx, by, Math.max(22, bw * (pct / 100)), bh, 11);
+          c.fill();
+        }
+      });
+      sTex.needsUpdate = true;
+    }
+    drawSongBoard({});
+
+    const sFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(SB_W, SB_H),
+      new THREE.MeshBasicMaterial({ map: sTex })
+    );
+    sFace.position.set(0, SB_CY, 0.185);
+    sBoardGrp.add(sFace);
+
+    const sBoardRef = {
+      group: sBoardGrp,
+      pos: new THREE.Vector3(SVX, svy, SVZ),
+      yaw: sYaw,
+      options: SONG_OPTS,
+      counts: {},
+      render(counts) {
+        this.counts = counts || {};
+        drawSongBoard(this.counts);
+      },
+    };
+    Object.defineProperty(sBoardRef, 'visible', {
+      get() { return sBoardGrp.visible; },
+      set(v) { sBoardGrp.visible = !!v; },
+      enumerable: true,
+      configurable: true,
+    });
+    world.songVoteBoard = sBoardRef;
+    try {
+      if (document.fonts) {
+        document.fonts.load('bold 78px Jua').then(() => sBoardRef.render(sBoardRef.counts)).catch(() => {});
+        document.fonts.ready.then(() => sBoardRef.render(sBoardRef.counts)).catch(() => {});
+      }
+    } catch (err) {}
+    sBoardGrp.userData.songVoteBoard = true;
+    world.colliders.push({ type: 'box', x: SVX, z: SVZ, hw: SB_W / 2 + 0.7, hd: 0.45, rot: sYaw });
+  }
+
   /* ---------------------------------- 장한음 TV 전광판 (-2, 44) — MP4 직접 재생
      2026-12-11 윤승 님 지시: 유튜브 iframe 창 대신 진짜 3D 전광판 화면에 MP4 를
      THREE.VideoTexture 로 입혀 광장 안에서 그대로 재생한다(폴라로이드 사진에도 찍힌다).

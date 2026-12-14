@@ -620,6 +620,7 @@ const ctxSign = $('ctx-sign');
 const ctxCabin = $('ctx-cabin');
 const ctxPose = $('ctx-pose');
 const ctxVote = $('ctx-vote');
+const ctxSongVote = $('ctx-songvote');
 const ctxTiktok = $('ctx-tiktok');
 const ctxGift = $('ctx-gift');
 const ctxRoomFire = $('ctx-roomfire');
@@ -1225,6 +1226,7 @@ function handleTap(x, y) {
 
   const targets = [world.tree.group, world.tree2.group];
   if (world.voteBoard && world.voteBoard.group && world.voteBoard.visible) targets.push(world.voteBoard.group);
+  if (IS_ADMIN && world.songVoteBoard && world.songVoteBoard.group && world.songVoteBoard.visible) targets.push(world.songVoteBoard.group);
   if (world.tiktokBoard && world.tiktokBoard.group) targets.push(world.tiktokBoard.group);
   if (world.concertScreen && world.concertScreen.mesh && CONC.applied) targets.push(world.concertScreen.mesh);
   if (world.sofas) for (const sf of world.sofas) targets.push(sf.group);
@@ -1263,6 +1265,12 @@ function handleTap(x, y) {
   if (isVoteBoard) {
     if (dist2(player.pos, world.voteBoard.pos) < 9.5) openVoteSheet();
     else toast('투표판 가까이 가서 스티커를 붙여 보세요 🗳️');
+    return;
+  }
+  const isSongVoteBoard = IS_ADMIN && world.songVoteBoard && world.songVoteBoard.group && (() => { let p = hit; while (p) { if (p === world.songVoteBoard.group) return true; p = p.parent; } return false; })();
+  if (isSongVoteBoard) {
+    if (dist2(player.pos, world.songVoteBoard.pos) < 10.5) openSongVoteSheet();
+    else toast('최애곡 투표판 가까이 가서 하이라이트를 들어 보세요 🎵');
     return;
   }
   const isTiktok = world.tiktokBoard && world.tiktokBoard.group && (() => { let p = hit; while (p) { if (p === world.tiktokBoard.group) return true; p = p.parent; } return false; })();
@@ -7168,6 +7176,11 @@ function handleRt(msg) {
         voteServerMap[p.ownerId] = p.option;
         applyVotes();
       }
+    } else if (ev === 'song_vote_cast' && IS_ADMIN) {
+      if (p.ownerId && SONG_VOTE_KEYS.includes(p.option)) {
+        songVoteServerMap[p.ownerId] = { key: p.option, text: String(p.text || '').slice(0, 30) };
+        applySongVotes();
+      }
     } else if (ev === 'piano_play') {
       if (p.id !== myId && state.inCabin) {
         if (p.active) startPianoRoomEffect(p.nick);
@@ -8216,6 +8229,358 @@ function openVoteSheet() {
 function closeVoteSheet() {
   closeVotePhoto();
   if (voteSheetEl) voteSheetEl.style.display = 'none';
+}
+
+/* ---------------------------------------------- 한음이 최애곡 투표판 (관리자 전용, 1인당 1회) */
+const SONG_VOTE_LS = 'haneum_song_vote_v1';
+const SONG_VOTE_OPTS = [
+  { key: 'shine', label: 'Shine', color: '#ff9fd0', clip: './assets/song_vote/shine.mp3' },
+  { key: 'kingdom', label: 'Kingdom Come', color: '#d4a8ff', clip: './assets/song_vote/kingdom.mp3' },
+  { key: 'ii', label: 'i&i', color: '#8ee6ff', clip: './assets/song_vote/ii.mp3' },
+  { key: 'omnibus', label: 'Omnibus', color: '#ffd36e', clip: './assets/song_vote/omnibus.mp3' },
+  { key: 'midsummer', label: 'Midsummer Night', color: '#9ff0d3', clip: './assets/song_vote/midsummer.mp3' },
+  { key: 'lucky', label: 'Lucky Boy', color: '#ffb07a', clip: './assets/song_vote/lucky.mp3' },
+  { key: 'star', label: '별자리', color: '#9ec2ff', clip: './assets/song_vote/star.mp3' },
+  { key: 'daydream', label: 'Daydream', color: '#f4b8ff', clip: './assets/song_vote/daydream.mp3' },
+  { key: 'other', label: '기타 (주관식)', color: '#d8d4c8', clip: '' },
+];
+const SONG_VOTE_KEYS = SONG_VOTE_OPTS.map((o) => o.key);
+const SONG_VOTE_MAP = Object.fromEntries(SONG_VOTE_OPTS.map((o) => [o.key, o]));
+let songVoteServerMap = {};      // ownerId -> { key, text }
+let songVoteCounts = {};
+let songVoteCustomList = [];     // 주관식 응답 목록
+let songVoteMine = null;         // { key, text } | null
+let songVoteSheetEl = null;
+let songVoteLoading = false;
+const songVoteRowId = () => 'songvote_' + myVoteOwnerId();
+
+/* 10초 이내 하이라이트 미리듣기 오디오 + 재생바 상태 */
+let songPreviewAudio = null;
+let songPreviewKey = null;
+let songPreviewWasBgm = false;
+let songPreviewRaf = 0;
+
+function stopSongPreview(restoreBgm = true) {
+  if (songPreviewRaf) { cancelAnimationFrame(songPreviewRaf); songPreviewRaf = 0; }
+  if (songPreviewAudio) {
+    try { songPreviewAudio.pause(); songPreviewAudio.currentTime = 0; } catch (_) {}
+  }
+  const hadKey = songPreviewKey;
+  songPreviewKey = null;
+  if (restoreBgm && songPreviewWasBgm) {
+    songPreviewWasBgm = false;
+    if (musicOn && audio && !CONC.inHall && !haneumSiActive) audio.play().catch(() => {});
+  }
+  if (hadKey && songVoteSheetEl && songVoteSheetEl.style.display !== 'none') updateSongPreviewBars();
+}
+function ensureSongPreviewAudio() {
+  if (songPreviewAudio) return songPreviewAudio;
+  const a = new Audio();
+  a.preload = 'auto';
+  a.volume = 0.85;
+  a.addEventListener('ended', () => stopSongPreview(true));
+  a.addEventListener('error', () => {
+    toast('하이라이트 음원을 불러오지 못했어요', 2000);
+    stopSongPreview(true);
+  });
+  songPreviewAudio = a;
+  return a;
+}
+function updateSongPreviewBars() {
+  if (!songVoteSheetEl) return;
+  const curKey = songPreviewKey;
+  const a = songPreviewAudio;
+  const playing = !!(curKey && a && !a.paused && !a.ended);
+  const dur = (a && isFinite(a.duration) && a.duration > 0) ? Math.min(10, a.duration) : 9;
+  const ct = (a && isFinite(a.currentTime)) ? Math.min(dur, a.currentTime) : 0;
+  const pct = dur > 0 ? Math.min(100, (ct / dur) * 100) : 0;
+  songVoteSheetEl.querySelectorAll('[data-sv-play]').forEach((btn) => {
+    const k = btn.dataset.svPlay;
+    btn.textContent = (playing && curKey === k) ? '⏸' : '▶';
+  });
+  songVoteSheetEl.querySelectorAll('[data-sv-bar-fill]').forEach((el) => {
+    const k = el.dataset.svBarFill;
+    el.style.width = (curKey === k ? pct : 0) + '%';
+  });
+  songVoteSheetEl.querySelectorAll('[data-sv-time]').forEach((el) => {
+    const k = el.dataset.svTime;
+    const sec = curKey === k ? Math.floor(ct) : 0;
+    const tot = Math.round(dur);
+    el.textContent = (curKey === k) ? `0:0${sec} / 0:0${tot}` : '0:09';
+  });
+}
+function tickSongPreviewBar() {
+  if (!songPreviewKey || !songPreviewAudio || songPreviewAudio.paused || songPreviewAudio.ended) {
+    songPreviewRaf = 0;
+    return;
+  }
+  if (songPreviewAudio.currentTime >= 9.5) {
+    stopSongPreview(true);
+    return;
+  }
+  updateSongPreviewBars();
+  songPreviewRaf = requestAnimationFrame(tickSongPreviewBar);
+}
+function toggleSongPreview(key, seekFrac = null) {
+  const opt = SONG_VOTE_MAP[key];
+  if (!opt || !opt.clip) return;
+  const a = ensureSongPreviewAudio();
+  if (songPreviewKey === key && !a.paused && seekFrac == null) {
+    stopSongPreview(true);
+    return;
+  }
+  if (!songPreviewKey && musicOn && audio && !audio.paused) {
+    songPreviewWasBgm = true;
+    try { audio.pause(); } catch (_) {}
+  }
+  const needLoad = (songPreviewKey !== key);
+  songPreviewKey = key;
+  if (needLoad) {
+    a.src = opt.clip;
+    try { a.load(); } catch (_) {}
+  }
+  const startPlay = () => {
+    if (seekFrac != null && isFinite(a.duration) && a.duration > 0) {
+      a.currentTime = Math.max(0, Math.min(a.duration - 0.2, seekFrac * Math.min(10, a.duration)));
+    } else if (needLoad) {
+      a.currentTime = 0;
+    }
+    a.play().then(() => {
+      updateSongPreviewBars();
+      if (!songPreviewRaf) songPreviewRaf = requestAnimationFrame(tickSongPreviewBar);
+    }).catch(() => {});
+  };
+  if (seekFrac != null && (!isFinite(a.duration) || a.duration <= 0)) {
+    a.addEventListener('loadedmetadata', startPlay, { once: true });
+    a.play().catch(() => {});
+  } else {
+    startPlay();
+  }
+}
+
+function readSongVoteLocal() {
+  try {
+    const j = JSON.parse(localStorage.getItem(SONG_VOTE_LS) || '{}');
+    return j && typeof j === 'object' ? j : {};
+  } catch (e) { return {}; }
+}
+function writeSongVoteLocal(map) {
+  try { localStorage.setItem(SONG_VOTE_LS, JSON.stringify(map)); } catch (e) {}
+}
+function applySongVotes() {
+  if (!IS_ADMIN) return;
+  const local = readSongVoteLocal();
+  const merged = { ...songVoteServerMap };
+  for (const [k, v] of Object.entries(local)) {
+    if (v && SONG_VOTE_KEYS.includes(v.key)) merged[k] = v;
+  }
+  const counts = {};
+  for (const k of SONG_VOTE_KEYS) counts[k] = 0;
+  const customs = [];
+  for (const v of Object.values(merged)) {
+    if (v && counts[v.key] != null) {
+      counts[v.key] += 1;
+      if (v.key === 'other' && v.text) customs.push(v.text);
+    }
+  }
+  songVoteCounts = counts;
+  songVoteCustomList = customs;
+  songVoteMine = merged[myVoteOwnerId()] || null;
+  if (world.songVoteBoard) world.songVoteBoard.render(counts);
+  if (songVoteSheetEl && songVoteSheetEl.style.display !== 'none') paintSongVoteSheet();
+}
+async function loadSongVotesRemote() {
+  if (!IS_ADMIN || songVoteLoading) return false;
+  songVoteLoading = true;
+  try {
+    const res = await fetch(
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?id=like.songvote_%25&select=id,species,nickname,owner_id,created_at&order=created_at.asc&limit=3000`,
+      { headers: SB_HEADERS, cache: 'no-store' }
+    );
+    if (!res.ok) throw new Error('status ' + res.status);
+    const rows = await res.json();
+    if (!Array.isArray(rows)) throw new Error('bad payload');
+    const map = {};
+    for (const r of rows) {
+      if (!r || !SONG_VOTE_KEYS.includes(r.species)) continue;
+      const oid = (r.owner_id || r.id || '').replace(/^songvote_/, '');
+      map[oid] = { key: r.species, text: r.species === 'other' ? String(r.nickname || '').slice(0, 30) : '' };
+    }
+    songVoteServerMap = map;
+    applySongVotes();
+    songVoteLoading = false;
+    return true;
+  } catch (err) {
+    songVoteLoading = false;
+    applySongVotes();
+    return false;
+  }
+}
+async function castSongVote(key, customText = '') {
+  if (!IS_ADMIN || !SONG_VOTE_KEYS.includes(key)) return;
+  if (songVoteMine) {
+    toast('최애곡 투표는 1인당 1회만 가능해요! 🎵', 2200);
+    return;
+  }
+  const cleanText = key === 'other' ? String(customText || '').trim().slice(0, 30) : '';
+  if (key === 'other' && !cleanText) {
+    toast('기타 곡 제목을 입력해 주세요 ✍️', 2000);
+    return;
+  }
+  const owner = myVoteOwnerId();
+  const entry = { key, text: cleanText };
+  const local = readSongVoteLocal();
+  local[owner] = entry;
+  writeSongVoteLocal(local);
+  songVoteServerMap[owner] = entry;
+  applySongVotes();
+  broadcast('song_vote_cast', { ownerId: owner, option: key, text: cleanText });
+  playUiClickSfx();
+  toast(`🎵 '${SONG_VOTE_MAP[key].label}'에 소중한 1표를 남겼어요!`, 2400);
+  try {
+    await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST',
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        id: songVoteRowId(), kind: 'song_vote', x: 0, z: 0, rot: 0, scarf: 0,
+        nickname: key === 'other' ? cleanText : String(myNick || '밤비즈').slice(0, 12),
+        species: key, owner_id: owner, created_at: new Date().toISOString(),
+      }),
+      keepalive: true,
+    });
+  } catch (err) {}
+  loadSongVotesRemote();
+}
+function buildSongVoteSheet() {
+  const wrap = document.createElement('div');
+  wrap.id = 'song-vote-sheet';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:62;display:none;align-items:center;justify-content:center;background:rgba(8,12,24,.66);backdrop-filter:blur(3px);font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;';
+  const panel = document.createElement('div');
+  panel.style.cssText = 'width:min(450px,93vw);max-height:86vh;overflow:auto;background:linear-gradient(180deg,#2b1c12,#3c2618);border:2px solid rgba(255,210,150,.45);border-radius:20px;padding:18px 16px 14px;color:#ffe9c2;box-shadow:0 18px 50px rgba(0,0,0,.55);';
+  panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'
+    + '<b style="font-size:19px;">🎵 한음이 최애곡 투표</b>'
+    + '<button id="sv-close" style="background:none;border:none;color:#ffdca8;font-size:20px;cursor:pointer;">✕</button></div>'
+    + '<div style="font-size:12.5px;line-height:1.5;opacity:.88;margin-bottom:12px;">재생바를 누르면 9초 하이라이트가 재생돼요 · <b>1인당 1회 투표 가능</b> (변경 불가)</div>'
+    + '<div id="sv-opts" style="display:flex;flex-direction:column;gap:8px;"></div>'
+    + '<div id="sv-foot" style="margin-top:12px;font-size:12px;opacity:.78;text-align:center;"></div>';
+  wrap.appendChild(panel);
+  document.body.appendChild(wrap);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) closeSongVoteSheet(); });
+  panel.querySelector('#sv-close').addEventListener('click', closeSongVoteSheet);
+  return wrap;
+}
+function paintSongVoteSheet() {
+  if (!songVoteSheetEl) return;
+  const box = songVoteSheetEl.querySelector('#sv-opts');
+  if (!box) return;
+  const total = SONG_VOTE_KEYS.reduce((a, k) => a + (songVoteCounts[k] || 0), 0);
+  const locked = !!songVoteMine;
+  box.innerHTML = '';
+
+  for (const op of SONG_VOTE_OPTS) {
+    const n = songVoteCounts[op.key] || 0;
+    const pct = total ? Math.round((n / total) * 100) : 0;
+    const picked = songVoteMine && songVoteMine.key === op.key;
+
+    const card = document.createElement('div');
+    card.style.cssText = 'display:flex;flex-direction:column;gap:6px;padding:9px 11px;border-radius:14px;'
+      + `border:2px solid ${picked ? '#ffd98a' : 'rgba(255,220,170,.24)'};`
+      + `background:${picked ? 'rgba(255,217,138,.17)' : 'rgba(255,255,255,.05)'};`;
+
+    const top = document.createElement('div');
+    top.style.cssText = 'display:flex;align-items:center;gap:8px;';
+    top.innerHTML = `<span style="width:12px;height:12px;border-radius:50%;background:${op.color};flex:0 0 auto;"></span>`
+      + `<b style="flex:1;font-size:15px;color:#fff6e2;">${escapeHtml(op.label)}</b>`
+      + `<span style="font-size:12.5px;opacity:.9;">${n}표 (${pct}%)</span>`;
+
+    const voteBtn = document.createElement('button');
+    voteBtn.type = 'button';
+    voteBtn.disabled = locked;
+    voteBtn.textContent = picked ? '✓ 내 선택' : (locked ? '마감' : '투표');
+    voteBtn.style.cssText = 'flex:0 0 auto;padding:5px 11px;border-radius:10px;border:none;font-family:inherit;font-size:13px;font-weight:bold;'
+      + (picked ? 'background:#ffd98a;color:#2b1c12;cursor:default;'
+        : locked ? 'background:rgba(255,255,255,.1);color:rgba(255,233,194,.45);cursor:not-allowed;'
+        : 'background:rgba(255,217,138,.25);color:#ffe9c2;border:1px solid rgba(255,217,138,.55);cursor:pointer;');
+
+    if (op.key !== 'other') {
+      voteBtn.addEventListener('click', () => castSongVote(op.key));
+      top.appendChild(voteBtn);
+      card.appendChild(top);
+
+      // 하이라이트 재생바 (▶ + 진행바 + 0:09)
+      const barRow = document.createElement('div');
+      barRow.style.cssText = 'display:flex;align-items:center;gap:8px;';
+      const playBtn = document.createElement('button');
+      playBtn.type = 'button';
+      playBtn.dataset.svPlay = op.key;
+      playBtn.textContent = '▶';
+      playBtn.style.cssText = 'width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,220,170,.45);background:rgba(255,255,255,.12);color:#ffe9c2;font-size:11px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;';
+      playBtn.addEventListener('click', () => toggleSongPreview(op.key));
+
+      const track = document.createElement('div');
+      track.style.cssText = 'position:relative;flex:1;height:10px;border-radius:6px;background:rgba(255,255,255,.14);cursor:pointer;overflow:hidden;';
+      const fill = document.createElement('div');
+      fill.dataset.svBarFill = op.key;
+      fill.style.cssText = `height:100%;width:0%;background:${op.color};border-radius:6px;pointer-events:none;`;
+      track.appendChild(fill);
+      track.addEventListener('click', (e) => {
+        const rect = track.getBoundingClientRect();
+        const frac = rect.width > 0 ? Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) : 0;
+        toggleSongPreview(op.key, frac);
+      });
+
+      const tm = document.createElement('span');
+      tm.dataset.svTime = op.key;
+      tm.textContent = '0:09';
+      tm.style.cssText = 'font-size:11px;opacity:.8;flex:0 0 56px;text-align:right;font-variant-numeric:tabular-nums;';
+
+      barRow.appendChild(playBtn);
+      barRow.appendChild(track);
+      barRow.appendChild(tm);
+      card.appendChild(barRow);
+    } else {
+      top.appendChild(voteBtn);
+      card.appendChild(top);
+      const inpRow = document.createElement('div');
+      inpRow.style.cssText = 'display:flex;gap:6px;align-items:center;';
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.maxLength = 30;
+      inp.placeholder = locked ? (picked && songVoteMine.text ? `내 주관식: ${songVoteMine.text}` : '이미 투표를 완료했어요') : '직접 곡 제목 입력 (최대 30자)';
+      inp.disabled = locked;
+      if (picked && songVoteMine.text) inp.value = songVoteMine.text;
+      inp.style.cssText = 'flex:1;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,220,170,.35);background:rgba(0,0,0,.28);color:#fff6e2;font-family:inherit;font-size:13px;';
+      voteBtn.addEventListener('click', () => castSongVote('other', inp.value));
+      inpRow.appendChild(inp);
+      card.appendChild(inpRow);
+      if (songVoteCustomList.length) {
+        const sub = document.createElement('div');
+        sub.style.cssText = 'font-size:11.5px;opacity:.78;line-height:1.4;';
+        sub.textContent = '주관식 응답: ' + songVoteCustomList.slice(-6).join(' · ');
+        card.appendChild(sub);
+      }
+    }
+    box.appendChild(card);
+  }
+
+  updateSongPreviewBars();
+  const foot = songVoteSheetEl.querySelector('#sv-foot');
+  if (foot) {
+    foot.textContent = songVoteMine
+      ? `투표 완료! (총 ${total}명 참여 · 내 선택: ${SONG_VOTE_MAP[songVoteMine.key].label}${songVoteMine.text ? ' - ' + songVoteMine.text : ''})`
+      : (total ? `지금까지 ${total}명이 투표했어요 · 1인당 1표!` : '아직 아무도 투표하지 않았어요 — 첫 1표를 남겨 보세요!');
+  }
+}
+function openSongVoteSheet() {
+  if (!IS_ADMIN) return;
+  if (!songVoteSheetEl) songVoteSheetEl = buildSongVoteSheet();
+  songVoteSheetEl.style.display = 'flex';
+  paintSongVoteSheet();
+  loadSongVotesRemote();
+}
+function closeSongVoteSheet() {
+  stopSongPreview(true);
+  if (songVoteSheetEl) songVoteSheetEl.style.display = 'none';
 }
 
 /* ---------------------------------------------- 장한음 TV 전광판 — MP4 직접 재생 (2026-12-11)
@@ -9350,6 +9715,17 @@ function updateContextUI() {
       } else hideContext(ctxVote);
     }
   }
+  if (ctxSongVote) {
+    const nextSV = !!(IS_ADMIN && free && !state.inCabin && world.songVoteBoard && dist2(player.pos, world.songVoteBoard.pos) < 10.5);
+    if (ctxSongVote._lastShow !== nextSV) {
+      ctxSongVote._lastShow = nextSV;
+      if (nextSV) {
+        ctxSongVote.classList.add('show');
+        const lbl = ctxSongVote.querySelector('.lbl');
+        if (lbl) lbl.textContent = songVoteMine ? `최애곡 · ${SONG_VOTE_MAP[songVoteMine.key].label}` : '최애곡 투표';
+      } else hideContext(ctxSongVote);
+    }
+  }
   if (ctxSign._lastShow !== free) {
     ctxSign._lastShow = free;
     if (free) ctxSign.classList.add('show'); else hideContext(ctxSign);
@@ -9601,6 +9977,7 @@ roastEl.addEventListener('click', (e) => {
 });
 ctxSled.addEventListener('click', (e) => { e.stopPropagation(); startSled(); });
 if (ctxVote) ctxVote.addEventListener('click', (e) => { e.stopPropagation(); openVoteSheet(); });
+if (ctxSongVote) ctxSongVote.addEventListener('click', (e) => { e.stopPropagation(); openSongVoteSheet(); });
 if (ctxTiktok) ctxTiktok.addEventListener('click', (e) => { e.stopPropagation(); openTvSheet(); });
 ctxSign.addEventListener('click', (e) => { e.stopPropagation(); openList('all'); });
 if (ctxGift) {
@@ -11607,6 +11984,7 @@ buildFlakes();
 paintCharRow();
 loadRemoteSnow();          // 12시간 안에 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
 loadVotesRemote();         // 머리색 투표판 스티커 (서버 + 이 기기)
+if (IS_ADMIN) loadSongVotesRemote();   // 최애곡 투표판 (관리자 전용)
 if (TV_PUBLIC) loadTvSyncRemote();   // 전광판에서 마지막으로 튼 영상(같이 보기) 복원
 if (!SKIP.has('orn')) loadOrnaments();
 stopAt(4);
@@ -14474,7 +14852,7 @@ const RPS_STATE = { round: 1, win: 0, draw: 0, lose: 0, done: false };
 function paintRpsUI() {
   const s = RPS_STATE;
   const sc = $('rps-score');
-  if (sc) sc.textContent = `${Math.min(3, s.round)}/3 라운드 · ${s.win}승 ${s.draw}무 ${s.lose}패`;
+  if (sc) sc.textContent = (s.round > 3 ? `연장전(${s.round}R)` : `${s.round}/3 라운드`) + ` · ${s.win}승 ${s.draw}무 ${s.lose}패`;
 }
 
 function openRpsGame() {
@@ -14516,7 +14894,7 @@ function playRpsRound(myPick) {
   else if (diff === 2) { s.lose++; line = `😅 장한음이 ${RPS_NAMES[npcPick]}로 이겼어요!`; }
   else { s.draw++; line = `🤝 둘 다 ${RPS_NAMES[myPick]}! 비겼어요`; }
 
-  if (s.round >= 3) {
+  if (s.round >= 3 && s.win !== s.lose) {
     s.done = true;
     paintRpsUI();
     const pocaSrc = (s.win > s.lose) ? './assets/rps_poca_win.jpg' : './assets/rps_poca_lose.jpg';
@@ -14528,14 +14906,16 @@ function playRpsRound(myPick) {
     if (pw) pw.classList.add('show');
     if (msg) {
       if (s.win > s.lose) msg.textContent = `🏆 ${s.win}승 ${s.draw}무 ${s.lose}패 최종 승리! 스페셜 포토카드 🎁`;
-      else if (s.win === s.lose) msg.textContent = `✨ ${s.win}승 ${s.draw}무 ${s.lose}패 무승부! 기념 포토카드 🎁`;
       else msg.textContent = `🩵 ${s.win}승 ${s.draw}무 ${s.lose}패 아쉽지만 한음이가 주는 포카 🎁`;
     }
     try { playPickSfx(); } catch (e) {}
   } else {
     s.round++;
     paintRpsUI();
-    if (msg) msg.textContent = `${line} (${s.round}라운드 골라요!)`;
+    if (msg) {
+      if (s.round > 3) msg.textContent = `${line} — 무승부! 승부 날 때까지 연장전 🔥`;
+      else msg.textContent = `${line} (${s.round}라운드 골라요!)`;
+    }
   }
 }
 
