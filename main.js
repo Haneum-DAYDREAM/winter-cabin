@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm85';
+} from './world.js?v=20261214pm87';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2330,7 +2330,7 @@ function npcPickSeat(kind, maxD) {
       ax: s.pos.x + ox * 1.2, az: s.pos.z + oz * 1.2,
     };
   }
-  const seats = (world.sofaSeats || []).filter((s) => s && s.pos && !npcSeatBusy(s.pos.x, s.pos.z));
+  const seats = (world.sofaSeats || []).filter((s) => s && s.pos && !s.concert && !npcSeatBusy(s.pos.x, s.pos.z));
   if (!seats.length) return null;
   let pool = seats;
   if (maxD) {
@@ -9880,7 +9880,7 @@ function sitOnSofa(i) {
   view.target.copy(player.pos).add(new THREE.Vector3(0, isMobilePortrait ? 2.7 : 3.1, 0));
   snapCamera();
   playSitSfx(false);
-  toast('🛋️ 전광판 앞 소파에 포근하게 앉았어요 📺 두 손가락으로 줌');
+  toast(s.concert ? '💺 콘서트장 객석 의자에 앉았어요 🎤 두 손가락으로 줌' : '🛋️ 전광판 앞 소파에 포근하게 앉았어요 📺 두 손가락으로 줌');
   refreshAllSitLabels();
   updateContextUI();
   broadcastPos();          // 다른 밤비 화면에도 곧바로 앉은 자세
@@ -9894,7 +9894,8 @@ function standFromSofa() {
     const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
     const nx = s.pos.x + fx * 1.2;
     const nz = s.pos.z + fz * 1.2;
-    player.pos.set(nx, groundHeight(nx, nz), nz);
+    const ny = groundHeight(nx, nz) + (s.concert ? (world.concertDeckH || 0) : 0);
+    player.pos.set(nx, ny, nz);
     player.baseY = player.pos.y;
     deer.root.position.copy(player.pos);
   }

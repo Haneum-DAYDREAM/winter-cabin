@@ -6400,30 +6400,98 @@ function createSticker(data) {
       }
     }
 
-    /* 관객석 — 무대를 감싸는 3겹 원호 벤치 (무대 앞쪽 +z 절반)
-       2026-12-14 윤승 님: "응원장은 관객석을 좀더 넓혀줘"
-       기존 rad 11.7/14.7/17.7 -> 13.5/17.2/21.0 으로 넓히고 호 폭(arcLen)도 0.62 -> 0.75PI 로 확장 */
+    /* 관객석 — 무대를 감싸는 3겹 원호: 1·2열은 벤치, 3열(뒤쪽 열)은 개별 객석 의자 (2026-12-14 윤승 님 요청) */
+    const concertChairGrp = new THREE.Group();
+    const concertSofaIdx = world.sofas.length;
+    concertChairGrp.userData.sofaIdx = concertSofaIdx;
+    const concertSeatIndices = [];
+    hall.add(concertChairGrp);
+    const [stageWx, stageWz] = hallWorld(0, STAGE_Z * 0.88);
+
     for (let row = 0; row < 3; row++) {
       const rad = 13.5 + row * 3.7;
       const arcLen = Math.PI * 0.75;
-      const benchMat = new THREE.MeshStandardMaterial({ color: row % 2 ? 0xe9f0fb : 0xdae6f8, roughness: 0.78 });
-      const bench = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.34, 10, 64, arcLen), benchMat);
-      bench.rotation.x = Math.PI / 2;
-      bench.rotation.z = Math.PI * 0.5 - arcLen * 0.5;
-      bench.position.set(0, 0.86 + row * 0.04, STAGE_Z);
-      hall.add(bench);
-      const bRim = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.055, 6, 64, arcLen), matGoldHall);
-      bRim.rotation.x = Math.PI / 2;
-      bRim.rotation.z = Math.PI * 0.5 - arcLen * 0.5;
-      bRim.position.set(0, 1.2 + row * 0.04, STAGE_Z);
-      hall.add(bRim);
-      /* 벤치 다리 */
-      for (let k = 0; k <= 5; k++) {
-        const aa = (Math.PI * 0.5 - arcLen * 0.5) + (k / 5) * arcLen;
-        const lx = Math.cos(aa) * rad, lz = Math.sin(aa) * rad;
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.5, 6), matTruss);
-        leg.position.set(lx, 0.62, STAGE_Z + lz);
-        hall.add(leg);
+      if (row < 2) {
+        const benchMat = new THREE.MeshStandardMaterial({ color: row % 2 ? 0xe9f0fb : 0xdae6f8, roughness: 0.78 });
+        const bench = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.34, 10, 64, arcLen), benchMat);
+        bench.rotation.x = Math.PI / 2;
+        bench.rotation.z = Math.PI * 0.5 - arcLen * 0.5;
+        bench.position.set(0, 0.86 + row * 0.04, STAGE_Z);
+        hall.add(bench);
+        const bRim = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.055, 6, 64, arcLen), matGoldHall);
+        bRim.rotation.x = Math.PI / 2;
+        bRim.rotation.z = Math.PI * 0.5 - arcLen * 0.5;
+        bRim.position.set(0, 1.2 + row * 0.04, STAGE_Z);
+        hall.add(bRim);
+        /* 벤치 다리 */
+        for (let k = 0; k <= 5; k++) {
+          const aa = (Math.PI * 0.5 - arcLen * 0.5) + (k / 5) * arcLen;
+          const lx = Math.cos(aa) * rad, lz = Math.sin(aa) * rad;
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.5, 6), matTruss);
+          leg.position.set(lx, 0.62, STAGE_Z + lz);
+          hall.add(leg);
+        }
+      } else {
+        /* 3열(뒤쪽 열) — 16석 개별 콘서트 객석 의자 (앉기 가능) */
+        const chairCount = 16;
+        const chairSeatMat = new THREE.MeshStandardMaterial({ color: 0x9c243c, roughness: 0.78 });
+        const chairBackMat = new THREE.MeshStandardMaterial({ color: 0x841c32, roughness: 0.80 });
+        for (let ci = 0; ci < chairCount; ci++) {
+          const aa = (Math.PI * 0.5 - arcLen * 0.5) + ((ci + 0.5) / chairCount) * arcLen;
+          const lx = Math.cos(aa) * rad, lz = Math.sin(aa) * rad;
+          const chair = new THREE.Group();
+          chair.position.set(lx, 0.50, STAGE_Z + lz);
+          chair.rotation.y = Math.atan2(-lx, -lz);
+          chair.userData.sofaIdx = concertSofaIdx;
+
+          /* 다리 4개 */
+          for (const [dx, dz] of [[-0.36, -0.28], [0.36, -0.28], [-0.36, 0.28], [0.36, 0.28]]) {
+            const cLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.48, 6), matTruss);
+            cLeg.position.set(dx, 0.24, dz);
+            chair.add(cLeg);
+          }
+          /* 방석 */
+          const cSeat = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.16, 0.78), chairSeatMat);
+          cSeat.position.set(0, 0.52, 0.02);
+          chair.add(cSeat);
+          /* 등받이 */
+          const cBack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.82, 0.16), chairBackMat);
+          cBack.position.set(0, 0.96, -0.32);
+          chair.add(cBack);
+          const cTopRim = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.07, 0.19), matGoldHall);
+          cTopRim.position.set(0, 1.38, -0.32);
+          chair.add(cTopRim);
+          /* 팔걸이 좌우 */
+          for (const s of [-1, 1]) {
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.66), matGoldHall);
+            arm.position.set(s * 0.48, 0.76, -0.02);
+            chair.add(arm);
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.28, 6), matTruss);
+            post.position.set(s * 0.48, 0.60, 0.24);
+            chair.add(post);
+          }
+          concertChairGrp.add(chair);
+
+          const [wx, wz] = hallWorld(lx * 0.88, (STAGE_Z + lz) * 0.88);
+          const seatYaw = Math.atan2(stageWx - wx, stageWz - wz);
+          const idx = world.sofaSeats.length;
+          world.sofaSeats.push({
+            sofa: concertSofaIdx,
+            seat: ci,
+            pos: new THREE.Vector3(wx, hy + 0.48 * 0.88, wz),
+            sitY: hy + 1.06 * 0.88,
+            yaw: seatYaw,
+            concert: true,
+          });
+          concertSeatIndices.push(idx);
+        }
+        world.sofas.push({
+          group: concertChairGrp,
+          pos: new THREE.Vector3(stageWx, hy, stageWz),
+          yaw: HALL.yaw + Math.PI,
+          seats: concertSeatIndices,
+          concert: true,
+        });
       }
     }
 
