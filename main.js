@@ -12419,7 +12419,7 @@ const WATCH_STAY_OID = 'omxdsxs465elepmuv';
       const payload = JSON.stringify({
         id: sid, kind: 'stay_log', x: 0, z: 0, rot: 0, scarf: Math.round(totalSec),
         nickname: myNick || '밤비 #4658',
-        species: JSON.stringify({ totalSec: Math.round(totalSec), tvSec: Math.round(tvSec), cabinSec: Math.round(cabinSec), startedAt, lastAt: new Date().toISOString() }),
+        species: JSON.stringify({ totalSec: Math.round(totalSec), tvSec: Math.round(tvSec), cabinSec: Math.round(cabinSec), scr: `${window.innerWidth}x${window.innerHeight}`, ua: (navigator.userAgent || '').slice(0, 160), startedAt, lastAt: new Date().toISOString() }),
         owner_id: WATCH_STAY_OID,
       });
       const delUrl = `${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(sid)}`;
