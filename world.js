@@ -3216,7 +3216,7 @@ function createSticker(data) {
       const inner = new THREE.Mesh(fInnerGeo, rCreamMat);
       inner.position.z = 0.025;
       fg.add(inner);
-      const picMat = new THREE.MeshBasicMaterial({ color: 0xe9d8bd });
+      const picMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
       const pic = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 4.1), picMat);
       pic.position.z = 0.12;
       fg.add(pic);
@@ -6264,10 +6264,11 @@ function createSticker(data) {
           /* 조각/목록 재생 — 끝나면 자동으로 다음 영상으로 넘어가고 UI 도 갱신 */
           v.addEventListener('ended', () => {
             if (scrRef.video !== v) return;
+            scrRef.startedAt = Date.now();
             if (scrRef.playlist && scrRef.playlist.length > 1) {
               const next = (scrRef.plIdx + 1) % scrRef.playlist.length;
               scrRef.plIdx = next;
-              scrRef.setVideoSource(scrRef.playlist[next], Object.assign({}, scrRef.plOpts, { loop: false }));
+              scrRef.setVideoSource(scrRef.playlist[next], Object.assign({}, scrRef.plOpts, { loop: false, startedAt: scrRef.startedAt }));
               if (scrRef.onChange) try { scrRef.onChange(); } catch (e) {}
             } else {
               try { v.currentTime = 0; v.play().catch(() => {}); } catch (e) {}

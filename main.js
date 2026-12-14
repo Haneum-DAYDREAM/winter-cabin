@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm78';
+} from './world.js?v=20261214pm79';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2045,47 +2045,53 @@ function updateDanceNotes(dt) {
 
 /* 귀엽고 조그마한 반짝반짝 팅클 소리 — 춤출 때 (2026-12-14 윤승 님: "원어 노래 말고 그냥 조그맣게 춤추는 반짝반짝 소리만") */
 function playDanceSfx() {
-  const ctx = sfxReady();
+  const ctx = ensureSfx();
   if (!ctx) return;
-  if (ctx.state === 'suspended') { try { ctx.resume().catch(() => {}); } catch (e) {} }
-  const now = ctx.currentTime + 0.018;
-  [1046.50, 1318.51, 1567.98, 2093.00, 2637.02].forEach((f, i) => {
-    const t0 = now + i * 0.055;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(f, t0);
-    osc.frequency.exponentialRampToValueAtTime(f * 1.02, t0 + 0.18);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(0.18, t0 + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
-    osc.connect(g);
-    g.connect(sfxBusOf(ctx));
-    osc.start(t0);
-    osc.stop(t0 + 0.22);
-  });
+  const play = () => {
+    const now = ctx.currentTime + 0.01;
+    [1046.50, 1318.51, 1567.98, 2093.00, 2637.02].forEach((f, i) => {
+      const t0 = now + i * 0.055;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t0);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.02, t0 + 0.18);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.24, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.22);
+    });
+  };
+  if (ctx.state === 'suspended') ctx.resume().then(play).catch(play);
+  else play();
 }
 
 function playLightstickSfx() {
-  const ctx = sfxReady();
+  const ctx = ensureSfx();
   if (!ctx) return;
-  if (ctx.state === 'suspended') { try { ctx.resume().catch(() => {}); } catch (e) {} }
-  const now = ctx.currentTime + 0.015;
-  [783.99, 1174.66, 1567.98].forEach((f, i) => {
-    const t0 = now + i * 0.042;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = i === 0 ? 'triangle' : 'sine';
-    osc.frequency.setValueAtTime(f, t0);
-    osc.frequency.exponentialRampToValueAtTime(f * 1.06, t0 + 0.14);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(0.17, t0 + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
-    osc.connect(g);
-    g.connect(sfxBusOf(ctx));
-    osc.start(t0);
-    osc.stop(t0 + 0.18);
-  });
+  const play = () => {
+    const now = ctx.currentTime + 0.01;
+    [783.99, 1174.66, 1567.98].forEach((f, i) => {
+      const t0 = now + i * 0.042;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = i === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f, t0);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.06, t0 + 0.14);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.24, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.18);
+    });
+  };
+  if (ctx.state === 'suspended') ctx.resume().then(play).catch(play);
+  else play();
 }
 
 function danceAmount() {
@@ -9084,8 +9090,11 @@ function tvIsFar() {
 function tvApplyMute() {
   const cur = tvCurEl();
   const m = !!tv.muted || tvIsFar() || haneumSiActive;
-  (tv.els || []).forEach((e) => { if (e && e !== cur) e.muted = true; });
-  if (cur) cur.muted = m;
+  (tv.els || []).forEach((e) => { if (e && e !== cur) { e.muted = true; e.volume = 0; } });
+  if (cur) {
+    cur.muted = m;
+    cur.volume = m ? 0 : 0.60;
+  }
 }
 
 /* 지금 전광판이 실제로 소리를 내고 있는가 — 음소거·일시정지·멀리·한음시면 아니다.
@@ -9097,9 +9106,10 @@ function tvAudibleNow() {
   if (tv.paused) return false;                        // 직접 일시정지 — 바로 조용해진다
   if (CONC.inHall) return false;
   if (CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28) return false;
+  if (tvIsFar()) return false;
   if (!el.paused && !el.ended) return true;
   /* 버퍼링처럼 잠깐 멈칫하는 사이에 BGM 이 끼어들지 않게 1.5초 여유 */
-  return !tvIsFar() && !!(tv.lastPlayingAt && Date.now() - tv.lastPlayingAt < 1500);
+  return !!(tv.lastPlayingAt && Date.now() - tv.lastPlayingAt < 1500);
 }
 
 /* ---------------------------------------------- 전광판 소리 ↔ 광장 BGM (절대 겹치지 않게)
@@ -9439,17 +9449,13 @@ function tvDriftTick() {
   if (diff > 0.8) { try { el.currentTime = exp; } catch (err) {} }
 }
 
-/* 콘서트 무대 전광판도 1.5초마다 전원 같은 타이밍으로 오차 보정(0.8초 이내) + 멀리 있을 땐 메인 전광판 디코딩 양보 */
+/* 콘서트 무대 전광판: 영상이 멈춰 있으면 이어서 play()만 해 준다 (재생 중에는 절대 강제 seek를 걸지 않아 끊김 방지) */
 setInterval(() => {
   const scr = world.concertScreen;
   if (CONC.applied && scr && scr.video) {
     const v = scr.video;
-    if (v.paused && !v.ended) { try { v.play().catch(() => {}); } catch (e) {} }
-    if (scr.startedAt && isFinite(v.duration) && v.duration > 0 && v.readyState >= 1) {
-      const exp = Math.max(0, (Date.now() - scr.startedAt) / 1000) % v.duration;
-      if (Math.abs((v.currentTime || 0) - exp) > 0.8) {
-        try { v.currentTime = exp; } catch (e) {}
-      }
+    if (v.paused && !v.ended && (!scr.muted || CONC.inHall)) {
+      try { v.play().catch(() => {}); } catch (e) {}
     }
   }
   /* 메인 전광판에서 멀리(28m 밖) 있을 때는 메인 전광판 디코더를 쉬게 해 무대 전광판 영상 끊김 방지 */
@@ -9463,7 +9469,7 @@ setInterval(() => {
       try { tvEl.play().catch(() => {}); } catch (e) {}
     }
   }
-}, 1500);
+}, 2000);
 
 /* ---------------------------------------------- 채널 목록 창 (📺 전광판 보기) */
 function buildTvSheet() {
@@ -10004,6 +10010,12 @@ function updateContextUI() {
       ctxTiktok._lastShow = nextTk;
       if (nextTk) ctxTiktok.classList.add('show'); else hideContext(ctxTiktok);
     }
+    if (nextTk) {
+      const lbl = ctxTiktok.querySelector('.lbl');
+      const emo = ctxTiktok.querySelector('.emo');
+      if (lbl) lbl.textContent = tv.muted ? '소리 켜기' : '채널 보기';
+      if (emo) emo.textContent = tv.muted ? '🔊' : '📺';
+    }
   }
   if (ctxRoomFire && !state.inCabin && ctxRoomFire._lastMode !== 'none') {
     hideContext(ctxRoomFire); ctxRoomFire._lastMode = 'none';
@@ -10243,7 +10255,15 @@ roastEl.addEventListener('click', (e) => {
 ctxSled.addEventListener('click', (e) => { e.stopPropagation(); startSled(); });
 if (ctxVote) ctxVote.addEventListener('click', (e) => { e.stopPropagation(); openVoteSheet(); });
 if (ctxSongVote) ctxSongVote.addEventListener('click', (e) => { e.stopPropagation(); openSongVoteSheet(); });
-if (ctxTiktok) ctxTiktok.addEventListener('click', (e) => { e.stopPropagation(); openTvSheet(); });
+if (ctxTiktok) ctxTiktok.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (tv.muted) {
+    tvSetSound(true);
+    toast('🔊 전광판 소리를 켰어요', 1200);
+    return;
+  }
+  openTvSheet();
+});
 ctxSign.addEventListener('click', (e) => { e.stopPropagation(); openList('all'); });
 if (ctxGift) {
   ctxGift.addEventListener('click', (e) => {
@@ -14826,6 +14846,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       tex.minFilter = THREE.LinearFilter;
       tex.magFilter = THREE.LinearFilter;
       tex.anisotropy = 8;
+      pic.material.color.setHex(0xffffff);
       pic.material.map = tex;
       pic.material.needsUpdate = true;
     });
@@ -14915,7 +14936,6 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       saveRoomStateRemote('room_frame_' + fi, 'room_frame', next);
       broadcast('room_frame', { frameIdx: fi, photoIdx: next });
       playPhotoSfx();
-      toast(`📸 @ihankm 인스타그램 (${next + 1}/${INSTA_PHOTOS.length})`, 1800);
       return;
     }
     const curIdx = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : (frameGroup.userData.frameIdx || 0);
