@@ -64,7 +64,6 @@ import {
    winter-tv-media 저장소의 영상들을 무대 뒤 LED 에서 재생하고, 소리 ON 및 채널 변경 지원. */
 const CONCERT_SCREEN_SRC = '';                  // 한 편만 틀 때 쓰는 칸 (전체 URL 또는 TV_MEDIA 기준 파일명)
 const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로
-  { title: "CARTOON Live Clip (오사카 라이브)", src: 'tv_live_cartoon.mp4' },
   { title: "Omnibus Live Clip", src: 'tv_live_omnibus.mp4' },
   { title: "응원법 메들리 1 (카툰풍 응원법)", src: 'fanchant_medley_1.mp4' },
   { title: "응원법 메들리 2", src: 'fanchant_medley_2.mp4' },
@@ -1227,6 +1226,7 @@ function handleTap(x, y) {
   const targets = [world.tree.group, world.tree2.group];
   if (world.voteBoard && world.voteBoard.group && world.voteBoard.visible) targets.push(world.voteBoard.group);
   if (world.tiktokBoard && world.tiktokBoard.group) targets.push(world.tiktokBoard.group);
+  if (world.concertScreen && world.concertScreen.mesh && CONC.applied) targets.push(world.concertScreen.mesh);
   if (world.sofas) for (const sf of world.sofas) targets.push(sf.group);
   if (world.giantSnowman && world.giantSnowman.group) targets.push(world.giantSnowman.group);
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
@@ -1276,6 +1276,15 @@ function handleTap(x, y) {
     }
     if (dist2(player.pos, tb.pos) >= TV_AUDIBLE_RANGE) { toast('전광판 가까이 가서 눌러 보세요 📺'); return; }
     tvBoardTap();
+    return;
+  }
+  if (world.concertScreen && world.concertScreen.mesh && hit === world.concertScreen.mesh) {
+    if (world.concertScreen.muted) {
+      world.concertScreen.setMuted(false);
+      if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
+      try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
+    }
+    openConcertTvSheet();
     return;
   }
   const gs = world.giantSnowman;
@@ -10736,6 +10745,7 @@ function startTree() {
        첫 화면의 12/12 업데이트 안내 문구 팝업은 걷어냈다(에딧 공지가 완성되면 그때 다시 올린다). */
   }, 700);
   window.__wcPendingEnter = false;
+  paintConcertBtn();
   const n = (introNick && introNick.value ? introNick.value : '').trim().replace(/\s+/g, ' ').slice(0, 12);
   if (n && !anonLocked) myNick = n;
   else if (anonLocked) { myNick = '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000)); }
@@ -12378,6 +12388,24 @@ function closeConcertSheet() {
 /* 매 프레임 — 무대 위 장한음(무대 좌우·앞뒤로 걸어 다니며 노래)과 객석 밤비즈 */
 function concertTick(dt, t) {
   if (!CONC.applied && !CONC.inHall) return;
+  if (CONC.applied && world.concertHallPos && !state.inCabin && !state.intro && state.started) {
+    const dHall = dist2(player.pos, world.concertHallPos);
+    if (!CONC.inHall && dHall < 28) {
+      CONC.inHall = true;
+      if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
+      try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
+      if (world.concertScreen) world.concertScreen.setMuted(false);
+      paintConcertBtn();
+      paintConcertTvUI();
+    } else if (CONC.inHall && dHall > 32) {
+      CONC.inHall = false;
+      closeConcertTvSheet();
+      closeConcertSheet();
+      if (world.concertScreen) world.concertScreen.setMuted(true);
+      if (CONC.resumeBgm && musicOn && audio) { CONC.resumeBgm = false; audio.play().catch(() => {}); }
+      paintConcertBtn();
+    }
+  }
   if (!CONC.built) return;
   const dancing = (t * 0.42) % 1;                       // 계속 이어지는 춤 사이클
   if (CONC.perf && CONC.perf.root.visible) {
@@ -14491,8 +14519,7 @@ function playRpsRound(myPick) {
   if (s.round >= 3) {
     s.done = true;
     paintRpsUI();
-    const n = 1 + Math.floor(Math.random() * 67);
-    const pocaSrc = `./assets/solo_${String(n).padStart(3, '0')}.jpg`;
+    const pocaSrc = (s.win > s.lose) ? './assets/rps_poca_win.jpg' : './assets/rps_poca_lose.jpg';
     const img = $('rps-poca');
     if (img) img.src = pocaSrc;
     const btns = $('rps-btns');
