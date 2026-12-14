@@ -337,8 +337,10 @@ function maskUV(x, y) {
   return { u: (phi - phiStart) / phiLen, v: (theta - thetaStart) / thetaLen };
 }
 let _maskTexCache = null;
+const _maskTexVariants = {};
 export function partyMaskTex(optVariant = 0) {
-  if (_maskTexCache && !optVariant) return _maskTexCache;
+  if (!optVariant && _maskTexCache) return _maskTexCache;
+  if (optVariant && _maskTexVariants[optVariant]) return _maskTexVariants[optVariant];
   const W = 640, H = 320;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
@@ -416,63 +418,68 @@ export function partyMaskTex(optVariant = 0) {
   };
 
   if (optVariant === 1) {
-    /* 🌟 1안: 클래식 골드 스타 (미니멀 심플 포인트)
-       이마 중심에 정교한 골드 스타 + 이마 림을 따라 흐르는 섬세한 골드 비드 라인 */
-    star(cx, ey - 54, 21);
+    /* 🌟 1안: 골드 스타 & 진주 비즈 (단정하고 클래식한 포인트) */
+    star(cx, ey - 52, 22);
     g.fillStyle = '#f0c368'; g.fill();
-    star(cx, ey - 54, 10);
-    g.fillStyle = '#fff8e2'; g.fill();
+    g.lineWidth = 2.5; g.strokeStyle = '#b98628'; g.stroke();
+    star(cx, ey - 52, 10);
+    g.fillStyle = '#fff9e6'; g.fill();
+    /* 양쪽 눈꼬리 아래 영롱한 진주 3알씩 */
     for (const s of [-1, 1]) {
-      for (let i = 1; i <= 3; i++) {
-        g.fillStyle = 'rgba(224,178,86,0.95)';
-        g.beginPath(); g.arc(cx + s * (32 + i * 26), ey - 68 + i * 3, 3.2 - i * 0.4, 0, Math.PI * 2); g.fill();
+      const hx = s < 0 ? xL : xR;
+      const pearls = [[hx + s * 78, ey + 28, 6.5], [hx + s * 64, ey + 48, 5.2], [hx + s * 46, ey + 60, 4.0]];
+      for (const [px, py, pr] of pearls) {
+        g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2);
+        g.fillStyle = '#ffffff'; g.fill();
+        g.lineWidth = 2.2; g.strokeStyle = '#cfa04c'; g.stroke();
       }
     }
   } else if (optVariant === 2) {
-    /* 🎀 2안: 골드 리본 & 스노우 사슴 뿔 (사랑스럽고 앙증맞은 포인트)
-       이마 중심에 아담한 골드 리본 매듭 + 양쪽 눈꼬리 위로 살짝 솟아오른 미니 금빛 사슴 뿔 실루엣 */
-    g.fillStyle = '#f0c368';
-    g.beginPath(); g.arc(cx, ey - 52, 6, 0, Math.PI * 2); g.fill();
+    /* 🎀 2안: 블러시 핑크 리본 & 골드 하트 (사랑스럽고 발랄한 포인트) */
     for (const s of [-1, 1]) {
       g.beginPath();
-      g.moveTo(cx, ey - 52);
-      g.bezierCurveTo(cx + s * 22, ey - 64, cx + s * 28, ey - 44, cx, ey - 52);
-      g.fillStyle = '#ffdf88'; g.fill();
-      g.lineWidth = 2.2; g.strokeStyle = '#c49638'; g.stroke();
+      g.moveTo(cx, ey - 50);
+      g.bezierCurveTo(cx + s * 30, ey - 72, cx + s * 38, ey - 32, cx, ey - 50);
+      g.fillStyle = '#f8a5bc'; g.fill();
+      g.lineWidth = 2.8; g.strokeStyle = '#c9728c'; g.stroke();
       g.beginPath();
-      g.moveTo(cx + s * 2, ey - 48);
-      g.lineTo(cx + s * 14, ey - 32);
-      g.lineWidth = 3; g.strokeStyle = '#e0b256'; g.stroke();
+      g.moveTo(cx + s * 3, ey - 44);
+      g.lineTo(cx + s * 18, ey - 22);
+      g.lineWidth = 4.5; g.strokeStyle = '#f8a5bc'; g.stroke();
     }
+    g.beginPath(); g.arc(cx, ey - 50, 7.5, 0, Math.PI * 2);
+    g.fillStyle = '#ffd573'; g.fill();
+    g.lineWidth = 2.2; g.strokeStyle = '#c49234'; g.stroke();
+    /* 양쪽 볼 옆 작은 핑크 젬 포인트 */
     for (const s of [-1, 1]) {
       const hx = s < 0 ? xL : xR;
-      g.beginPath();
-      g.moveTo(hx + s * 40, ey - 48);
-      g.quadraticCurveTo(hx + s * 64, ey - 78, hx + s * 80, ey - 88);
-      g.moveTo(hx + s * 62, ey - 74);
-      g.quadraticCurveTo(hx + s * 78, ey - 70, hx + s * 84, ey - 64);
-      g.lineWidth = 3.6; g.strokeStyle = '#deb058'; g.stroke();
+      g.beginPath(); g.arc(hx + s * 84, ey + 26, 6.5, 0, Math.PI * 2);
+      g.fillStyle = '#f8a5bc'; g.fill();
+      g.lineWidth = 2.2; g.strokeStyle = '#c49234'; g.stroke();
     }
   } else if (optVariant === 3) {
-    /* 💎 3안: 로열 크리스탈 드롭 (화려하고 우아한 왕실 무도회 포인트)
-       이마 중심의 마름모 로열 크리스탈 + 눈꼬리 끝으로 맺혀 흐르는 세련된 골드 필리그리와 물방울 주얼 */
+    /* 💎 3안: 아이스 블루 크리스탈 & 골드 윙 (우아한 겨울 왕실 포인트) */
     g.beginPath();
-    g.moveTo(cx, ey - 68); g.lineTo(cx + 12, ey - 52); g.lineTo(cx, ey - 36); g.lineTo(cx - 12, ey - 52);
+    g.moveTo(cx, ey - 74); g.lineTo(cx + 16, ey - 50); g.lineTo(cx, ey - 26); g.lineTo(cx - 16, ey - 50);
     g.closePath();
-    g.fillStyle = '#ffeaa6'; g.fill();
-    g.lineWidth = 2.8; g.strokeStyle = '#c89a3c'; g.stroke();
-    star(cx, ey - 52, 7, 4);
+    g.fillStyle = '#8bd3ff'; g.fill();
+    g.lineWidth = 3.2; g.strokeStyle = '#c49234'; g.stroke();
+    star(cx, ey - 50, 9, 4);
     g.fillStyle = '#ffffff'; g.fill();
+    /* 양쪽 눈꼬리 위로 뻗은 우아한 골드 윙 라인 + 작은 블루 보석 */
     for (const s of [-1, 1]) {
       const hx = s < 0 ? xL : xR;
       g.beginPath();
-      g.moveTo(hx + s * 68, ey);
-      g.bezierCurveTo(hx + s * 94, ey + 4, hx + s * 112, ey + 26, hx + s * 102, ey + 52);
-      g.lineWidth = 3.4; g.strokeStyle = 'rgba(212,168,76,0.95)'; g.stroke();
+      g.moveTo(hx + s * 74, ey - 26);
+      g.quadraticCurveTo(hx + s * 116, ey - 56, hx + s * 138, ey - 46);
+      g.lineWidth = 5.5; g.strokeStyle = '#cf9f4d'; g.stroke();
       g.beginPath();
-      g.ellipse(hx + s * 102, ey + 56, 4.5, 7, s * 0.3, 0, Math.PI * 2);
-      g.fillStyle = '#fff4ce'; g.fill();
-      g.lineWidth = 1.8; g.strokeStyle = '#be8e32'; g.stroke();
+      g.moveTo(hx + s * 80, ey - 8);
+      g.quadraticCurveTo(hx + s * 114, ey - 22, hx + s * 128, ey - 12);
+      g.lineWidth = 4; g.strokeStyle = '#f0c368'; g.stroke();
+      g.beginPath(); g.arc(hx + s * 96, ey + 20, 6.5, 0, Math.PI * 2);
+      g.fillStyle = '#8bd3ff'; g.fill();
+      g.lineWidth = 2.2; g.strokeStyle = '#c49234'; g.stroke();
     }
   } else {
     /* 기본 (1안 베이스) */
@@ -486,6 +493,7 @@ export function partyMaskTex(optVariant = 0) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   if (!optVariant) _maskTexCache = t;
+  else _maskTexVariants[optVariant] = t;
   return t;
 }
 
@@ -575,39 +583,22 @@ function partyConeHat() {
   return g;
 }
 
-/* --- 가면 + 이마 별 --- */
+/* --- 가면 (2안 블러시 핑크 리본 · 3안 아이스 블루 크리스탈 랜덤 배정) --- */
 function partyMask() {
   const g = new THREE.Group();
   const { phiStart, phiLen, thetaStart, thetaLen, R } = MASK_GEO;
+  const variant = Math.random() < 0.5 ? 2 : 3;
   const shell = new THREE.Mesh(
     new THREE.SphereGeometry(R, 48, 26, phiStart, phiLen, thetaStart, thetaLen),
     new THREE.MeshStandardMaterial({
-      map: partyMaskTex(), transparent: true, alphaTest: 0.42,
+      map: partyMaskTex(variant), transparent: true, alphaTest: 0.42,
       roughness: 0.38, metalness: 0.12, side: THREE.DoubleSide,
       emissive: 0x3b3222, emissiveIntensity: 0.16,
     })
   );
   g.add(shell);
-  /* 이마 별 — 텍스처 별 위에 살짝 입체로 (오각 별) */
-  const sy = 0.107, sz = Math.sqrt(Math.max(0.01, R * R - sy * sy));
-  const sh = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const rr = i % 2 ? 0.022 : 0.052;
-    const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
-    if (i === 0) sh.moveTo(px, py); else sh.lineTo(px, py);
-  }
-  sh.closePath();
-  const star = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.005, bevelSegments: 1 }),
-    new THREE.MeshStandardMaterial({ color: 0xffe9b0, metalness: 0.85, roughness: 0.18, emissive: 0xd39a2a, emissiveIntensity: 0.7 })
-  );
-  star.position.set(0, sy, sz - 0.004);
-  star.scale.set(1, 1, 0.5);
-  g.add(star);
   /* 2026-12-14 윤승 님 — "가면은 그냥 원래디자인에서 위로만 올라가게가 나은거같아ㅠ"
-     → 화려하게 덧붙였던 분홍 보석·금빛 날개 깃은 걷어 내고 원래의 화이트·골드 반가면으로.
-     아래로 쳐져 주둥이를 덮지 않도록 가면만 눈 위쪽으로 5.5cm 올려 얼굴에 얹는다. */
+     + "2,3안 랜덤으로하고싶고" → 깔끔한 화이트·골드 가면 위에 2안(핑크 리본)·3안(블루 크리스탈) 랜덤 적용 */
   g.position.y = 0.055;
   return g;
 }
@@ -1212,14 +1203,14 @@ export function animateDeer(deer, dt, t, opts) {
 
   if (eating > 0) {
     if (eatKind === 'popcorn') {
-      /* 🍿 팝콘 냠냠 — 오른팔(팝콘 컵을 든 팔)을 안쪽·입 쪽으로 부드럽게 들어 올려
-         입 앞에서 냠 하고 내린다. 머리를 숙이지 않고 손이 입으로 간다. */
+      /* 🍿 팝콘 냠냠 — 오른팔(팝콘 컵을 든 팔)을 입을 뚫지 않게 입 바로 앞까지 들어 올려
+         오물오물 먹는 모션. */
       const k = eating > 1 ? 1 : eating;
       const up = smooth(0, 0.34, k) * (1 - smooth(0.68, 1, k));
-      const noms = up > 0.80 ? Math.sin((k - 0.34) * 34) * 0.08 : 0;
-      deer.arms.R.rotation.x = -0.04 - 1.38 * up + noms;
-      deer.arms.R.rotation.z = 0.22 - 0.56 * up;
-      deer.arms.R.rotation.y = -0.45 * up;
+      const noms = up > 0.80 ? Math.sin((k - 0.34) * 34) * 0.07 : 0;
+      deer.arms.R.rotation.x = -0.04 - 0.96 * up + noms;
+      deer.arms.R.rotation.z = 0.22 - 0.32 * up;
+      deer.arms.R.rotation.y = -0.26 * up;
       deer.arms.L.rotation.x = 0;
       deer.arms.L.rotation.z = -0.22;
       deer._eatChew = up > 0.7 ? Math.sin(k * 62) * 0.5 : 0;
