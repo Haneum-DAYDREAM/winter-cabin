@@ -7684,7 +7684,7 @@ function setMyNickLabel() {
   }
   /* 황금 버프 21분 동안은 이름 앞에 👑 */
   const crowned = isGoldBuff();
-  myLabel = makeLabel(crowned ? `👑 ${myNick}` : myNick, { maxLen: 18, gold: crowned, plain: state.outSofa != null });
+  myLabel = makeLabel(crowned ? `👑 ${myNick}` : myNick, { maxLen: 18, gold: crowned, plain: state.outSofa != null || CONC.inHall });
   myLabel.position.y = 2.85;
   myLabel.visible = state.started;
   deer.root.add(myLabel);
@@ -7760,7 +7760,7 @@ function makeLabel(text, opt = {}) {
 }
 
 function refreshAllSitLabels() {
-  const isSit = state.outSofa != null;
+  const isSit = state.outSofa != null || CONC.inHall;
   setMyNickLabel();
   others.forEach((a) => {
     if (!a || !a.root) return;
@@ -7787,7 +7787,7 @@ function ensureAvatar(id, nick, style) {
   if (id === myId) return null;
   let a = others.get(id);
   const key = styleKey(style);
-  const isSit = state.outSofa != null;
+  const isSit = state.outSofa != null || CONC.inHall;
   if (a) {
     a.last = performance.now();
     if (nick && nick !== a.nick) {
@@ -11268,7 +11268,7 @@ if (dk.active) {
   if (!window._myLabelWPos) window._myLabelWPos = new THREE.Vector3();
   const scaleSitLabel = (sp) => {
     if (!sp || !sp.visible || !sp.userData.baseH) return;
-    if (state.outSofa != null) {
+    if (state.outSofa != null || CONC.inHall) {
       sp.getWorldPosition(window._myLabelWPos);
       const ld = camera.position.distanceTo(window._myLabelWPos);
       const k = Math.max(0.22, Math.min(1.5, ld / 9.0));
@@ -12737,6 +12737,7 @@ function enterConcertHall() {
   CONC.inHall = true;
   closeConcertSheet();
   closeConcertTvSheet();
+  refreshAllSitLabels();
   paintConcertBtn();
   /* 2026-12-14 윤승 님: "전광판 소리 들리게" — 콘서트장 입장 시 무대 전광판 소리를 켜고 떼창/라디오 BGM과 겹치지 않게 비켜 준다 */
   if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
@@ -12749,6 +12750,7 @@ function enterConcertHall() {
 function leaveConcertHall() {
   CONC.inHall = false;
   closeConcertTvSheet();
+  refreshAllSitLabels();
   if (world.concertScreen) world.concertScreen.setMuted(true);
   const p = world.concertExitPos || new THREE.Vector3(58, 0, 47.6);
   player.pos.set(p.x, groundHeight(p.x, p.z), p.z);
@@ -12787,12 +12789,14 @@ function concertTick(dt, t) {
       if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
       try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
       if (world.concertScreen) world.concertScreen.setMuted(false);
+      refreshAllSitLabels();
       paintConcertBtn();
       paintConcertTvUI();
     } else if (CONC.inHall && dHall > 32) {
       CONC.inHall = false;
       closeConcertTvSheet();
       closeConcertSheet();
+      refreshAllSitLabels();
       if (world.concertScreen) world.concertScreen.setMuted(true);
       if (CONC.resumeBgm && musicOn && audio) { CONC.resumeBgm = false; audio.play().catch(() => {}); }
       paintConcertBtn();
