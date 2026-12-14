@@ -14726,11 +14726,19 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (!audio || !tr || !tr.src) return false;
     radioSeekPending = false;  // 라디오 위치로 옮기던 대기값은 별자리 30초에는 쓰지 않는다
     try {
-      /* 외부 URL 이 아니라 로컬 assets/bgm_constellation.m4a — 로드 지연 없이 바로 튼다 */
-      if (!audio.src || audio.src.indexOf(tr.src) < 0) { audio.src = tr.src; try { audio.load(); } catch (_) {} }
+      if (world.concertScreen && !world.concertScreen.muted) world.concertScreen.setMuted(true);
+      const tvEl = tvCurEl();
+      if (tvEl && !tvEl.muted) { tvEl.muted = true; }
+    } catch (_) {}
+    try {
+      const fileKey = String(tr.src).replace(/^\.\//, '');
+      if (!audio.src || !String(audio.src).includes(fileKey)) {
+        audio.src = tr.src;
+        try { audio.load(); } catch (_) {}
+      }
       audio.muted = false;
-      if (!audio.volume) audio.volume = 0.32;
-      audio.currentTime = 0;
+      audio.volume = Math.max(audio.volume || 0, 0.45);
+      try { audio.currentTime = 0; } catch (_) {}
       const p = audio.play();
       if (p && p.then) {
         p.then(() => {
@@ -14739,9 +14747,16 @@ const sfInvOk = document.getElementById('sf-inv-ok');
           paintSound();
           paintHaneumSiBtn(false);
         }).catch(() => {
-          /* iOS 자동재생 차단 — 배너의 [🎵 별자리 듣기] 한 번으로 재생 */
+          /* iOS 자동재생 차단 — 배너의 [🎵 별자리 듣기] 또는 아무 화면 터치 시 즉시 재생 */
           paintHaneumSiBtn(true);
           paintSound();
+          const retry = () => {
+            window.removeEventListener('touchend', retry, true);
+            window.removeEventListener('pointerdown', retry, true);
+            if (haneumSiActive && audio && audio.paused) startHaneumSiTrack();
+          };
+          window.addEventListener('touchend', retry, { capture: true, once: true });
+          window.addEventListener('pointerdown', retry, { capture: true, once: true });
         });
       }
       return true;
@@ -14757,6 +14772,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (typeof world.setHaneumSiSky === 'function') world.setHaneumSiSky(true);
     startMeteorShower();
     const prevMode = bgmMode;
+    const prevConcUnmuted = !!(CONC.inHall && world.concertScreen && !world.concertScreen.muted);
     /* 전광판 소리 때문에 잠시 멈춰 둔 사람(tvBgmPaused)도 '음악을 켜 둔 사람'으로 본다 —
        한음시가 끝난 뒤 전광판 소리를 끄면 광장 노래가 다시 이어지도록 */
     const prevWasPlaying = musicOn || tvBgmPaused;
@@ -14783,7 +14799,10 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       paintHaneumSiBtn(false);
       if (typeof world.setHaneumSiSky === 'function') world.setHaneumSiSky(false);
       stopMeteorShower();
-      if (prevWasPlaying) {
+      if (prevConcUnmuted && CONC.inHall && world.concertScreen && !concSoundByUser) {
+        world.concertScreen.setMuted(false);
+        paintConcertTvUI();
+      } else if (prevWasPlaying) {
         setBgmMode(prevMode, true);
       } else if (audio) {
         audio.pause();
