@@ -65,8 +65,10 @@ import {
 const CONCERT_SCREEN_SRC = '';                  // 한 편만 틀 때 쓰는 칸 (전체 URL 또는 TV_MEDIA 기준 파일명)
 const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로
   { title: "Omnibus Live Clip", src: 'tv_live_omnibus.mp4' },
-  { title: "응원법 메들리 1 (카툰 응원법)", src: 'fanchant_medley_1.mp4' },
-  { title: "응원법 메들리 2", src: 'fanchant_medley_2.mp4' },
+  { title: "CARTOON 응원법", src: 'fanchant_cartoon.mp4' },
+  { title: "Omnibus 응원법", src: 'fanchant_omnibus.mp4' },
+  { title: "SHINE 응원법", src: 'fanchant_shine.mp4' },
+  { title: "LUCKY BOY 응원법", src: 'fanchant_lucky_boy.mp4' },
   { title: "친구에게 떨릴 수는 없는 거잖아 응원법", src: 'fanchant_friend.mp4' },
 ];
 
@@ -121,18 +123,34 @@ const TV_CHANNELS = [
   {
     n: 36,
     cat: 'music',
-    title: '응원법 가이드 메들리 1',
-    sub: '장한음 (JANG HANEUM) · Fanchant Guide Medley · 6:43',
-    src: TV_MEDIA + 'fanchant_medley_1.mp4',
+    title: "‘CARTOON’ 응원법",
+    sub: '장한음 (JANG HANEUM) · Cheering Guide · 3:47',
+    src: TV_MEDIA + 'fanchant_cartoon.mp4',
     poster: 'assets/tv_ch36_poster.jpg',
   },
   {
     n: 37,
     cat: 'music',
-    title: '응원법 가이드 메들리 2',
-    sub: '장한음 (JANG HANEUM) · Fanchant Guide Medley · 6:43',
-    src: TV_MEDIA + 'fanchant_medley_2.mp4',
+    title: "‘Omnibus’ 응원법",
+    sub: '장한음 (JANG HANEUM) · Cheering Guide · 3:44',
+    src: TV_MEDIA + 'fanchant_omnibus.mp4',
     poster: 'assets/tv_ch37_poster.jpg',
+  },
+  {
+    n: 39,
+    cat: 'music',
+    title: "‘SHINE’ 응원법",
+    sub: '장한음 (JANG HANEUM) · Cheering Guide · 2:48',
+    src: TV_MEDIA + 'fanchant_shine.mp4',
+    poster: 'assets/tv_ch39_poster.jpg',
+  },
+  {
+    n: 40,
+    cat: 'music',
+    title: "‘LUCKY BOY’ 응원법",
+    sub: '장한음 (JANG HANEUM) · Cheering Guide · 3:04',
+    src: TV_MEDIA + 'fanchant_lucky_boy.mp4',
+    poster: 'assets/tv_ch40_poster.jpg',
   },
   {
     n: 38,
@@ -12133,7 +12151,10 @@ async function cfgSave(key, on) {
 
 /* ---------------------------------------------------------- 익명 모드 (밤비즈 #0000 · 닉변 잠금) */
 function isNightAnonTime() {
-  return new Date(Date.now() + 9 * 3600 * 1000).getUTCHours() === 22;
+  const kst = new Date(Date.now() + 9 * 3600 * 1000);
+  const y = kst.getUTCFullYear(), m = kst.getUTCMonth() + 1, d = kst.getUTCDate();
+  const started = (y > 2026) || (y === 2026 && (m > 12 || (m === 12 && d >= 15)));
+  return started && kst.getUTCHours() === 22;
 }
 function applyAnon(on) {
   const lock = !!on;
