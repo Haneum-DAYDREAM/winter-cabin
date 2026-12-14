@@ -69,6 +69,7 @@ const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로
   { title: "CARTOON (아이돌 라디오 올라이브)", src: 'tv_idol_radio_cartoon.mp4' },
   { title: "Omnibus Live Clip", src: 'tv_live_omnibus.mp4' },
   { title: "i&i 최초 공개 무대 (쇼! 챔피언)", src: './assets/tv_ch02.mp4' },
+  { title: "i&i (더쇼 260728 방송)", src: 'tv_theshow_ii.mp4' },
   { title: "CARTOON 응원법", src: 'fanchant_cartoon.mp4' },
   { title: "Omnibus 응원법", src: 'fanchant_omnibus.mp4' },
   { title: "SHINE 응원법", src: 'fanchant_shine.mp4' },
@@ -108,6 +109,14 @@ const TV_CHANNELS = [
   /* 2026-12-14 윤승 님 — "아까준영상 일반 퍼블릭전광판애도 올려줘" / "일반에만"
      영상 방송 채널 맨 앞에 새로 올린 라이브 클립 2편 + 응원법 3편을 넣는다.
      (콘서트장 무대 뒤 LED 는 CONCERT_SCREEN_PLAYLIST 로 따로 — 여기에는 넣지 않는다) */
+  {
+    n: 44,
+    cat: 'music',
+    title: "i&i · 더쇼 (THE SHOW)",
+    sub: '장한음 (JANG HANEUM) · 260728 방송 · 3:07',
+    src: TV_MEDIA + 'tv_theshow_ii.mp4',
+    poster: 'assets/tv_theshow_ii_poster.jpg',
+  },
   {
     n: 43,
     cat: 'music',
