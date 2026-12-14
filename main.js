@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm45';
+} from './world.js?v=20261214pm49';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -12899,7 +12899,7 @@ function enterConcertHall() {
   view.yaw = face + Math.PI;
   view.pitch = 0.12;
   const isMob = window.innerWidth / Math.max(1, window.innerHeight) < 0.72;
-  view.dist = isMob ? 19.5 : 15.5;
+  view.dist = isMob ? 23.5 : 17.5;
   view.target.set(p.x, p.y + (isMob ? 2.65 : 2.35), p.z);
   snapCamera();
   CONC.inHall = true;

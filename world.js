@@ -6054,20 +6054,20 @@ function createSticker(data) {
       }
       const t = tex(c);
       /* 무대 뒤쪽만 감싸는 반원 배경 (관객 쪽은 열린다) — 전광판을 키우면서 높이도 9.6 → 11.2m */
-      const wallArc = 2.5;
+      const wallArc = 2.4;
       const wall = new THREE.Mesh(
-        new THREE.CylinderGeometry(11.9, 11.9, 11.6, 48, 1, true, Math.PI - wallArc / 2, wallArc),
+        new THREE.CylinderGeometry(15.2, 15.2, 12.4, 48, 1, true, Math.PI - wallArc / 2, wallArc),
         new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })
       );
-      wall.position.set(0, 6.1, STAGE_Z);
+      wall.position.set(0, 6.4, STAGE_Z);
       hall.add(wall);
       world.hallWall = wall;
     }
 
-    /* 양옆 벨벳 커튼 — 무대를 키운 만큼 바깥으로 */
+    /* 양옆 벨벳 커튼 — 전광판 바깥쪽으로 넓혀 가리지 않게 */
     for (const s of [-1, 1]) {
-      const cur = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.25, 8.2, 16, 1, true, 0, Math.PI * 1.2), matVelvet);
-      cur.position.set(s * 11.7, 4.8, STAGE_Z - 3.0);
+      const cur = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.25, 8.8, 16, 1, true, 0, Math.PI * 1.2), matVelvet);
+      cur.position.set(s * 12.6, 5.0, STAGE_Z - 3.0);
       cur.rotation.y = s * 0.6;
       hall.add(cur);
     }
@@ -6136,15 +6136,15 @@ function createSticker(data) {
       scrTex2.colorSpace = THREE.SRGBColorSpace;
       scrTex2.needsUpdate = true;
 
-      const SCR_W = 20.6, SCR_H = 11.0, SCR_R = 26.0, SCR_CY = 7.3;
+      const SCR_W = 20.2, SCR_H = 11.2, SCR_R = 26.0, SCR_CY = 7.4;
       const scrGeo = new THREE.PlaneGeometry(SCR_W, SCR_H, 40, 1);
       {
-        /* 판을 무대 뒤쪽에서 완만한 곡선으로 휜다 (중심은 -11.7 유지, 양 끝이 완만하게 감싼다) */
+        /* 판을 무대 뒤쪽에서 완만한 곡선으로 휜다 (중심은 -10.5, 별하늘 벽 r=15.2 보다 항상 앞쪽에 놓여 양옆이 절대 안 잘린다) */
         const pos = scrGeo.attributes.position;
         for (let i = 0; i < pos.count; i++) {
           const px = pos.getX(i);
           const a = px / SCR_R;
-          pos.setXYZ(i, Math.sin(a) * SCR_R, pos.getY(i), (1 - Math.cos(a)) * SCR_R - 11.7);
+          pos.setXYZ(i, Math.sin(a) * SCR_R, pos.getY(i), (1 - Math.cos(a)) * SCR_R - 10.5);
         }
         pos.needsUpdate = true;
         scrGeo.computeVertexNormals();
