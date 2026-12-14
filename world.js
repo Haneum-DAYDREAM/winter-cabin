@@ -5685,7 +5685,7 @@ function createSticker(data) {
 
     const matCream = new THREE.MeshStandardMaterial({ color: 0xfff6e8, roughness: 0.82, metalness: 0.02 });
     const matCream2 = new THREE.MeshStandardMaterial({ color: 0xfdeedd, roughness: 0.85 });
-    const matPink = new THREE.MeshStandardMaterial({ color: 0xf7b9c8, roughness: 0.78 });
+    const matPink = new THREE.MeshStandardMaterial({ color: 0x8fd3ff, roughness: 0.78 });
     const matBerry = new THREE.MeshStandardMaterial({ color: 0xd93a4a, roughness: 0.42, metalness: 0.05 });
     const matLeaf = new THREE.MeshStandardMaterial({ color: 0x3f8a58, roughness: 0.7 });
     const matGoldCake = new THREE.MeshStandardMaterial({ color: 0xf1cf87, metalness: 0.92, roughness: 0.24, emissive: 0x7a5410, emissiveIntensity: 0.35 });
@@ -5759,7 +5759,7 @@ function createSticker(data) {
     {
       const flames = [];
       const candleMat = new THREE.MeshStandardMaterial({ color: 0xfffdf6, roughness: 0.6, emissive: 0xffd9a0, emissiveIntensity: 0.18 });
-      const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf3a9bd, roughness: 0.6 });
+      const stripeMat = new THREE.MeshStandardMaterial({ color: 0x7ec6f7, roughness: 0.6 });
       const candleRings = [
         { top: tierTops[0], count: 28, ratio: 0.88 },
         { top: tierTops[1], count: 22, ratio: 0.84 },
@@ -5879,7 +5879,7 @@ function createSticker(data) {
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('12 · 21', 256, 78);
       g.font = 'bold 34px "Noto Sans KR", sans-serif';
-      g.fillStyle = '#f7b9c8';
+      g.fillStyle = '#9cd8ff';
       g.fillText('HAPPY BIRTHDAY HANEUM', 256, 142);
       const t = tex(c);
       const PW = 2.6, PH = 0.92, PR = 3.24;
