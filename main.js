@@ -4711,7 +4711,7 @@ const HANEUM_TRACKS = [
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2c/a4/1c/2ca41c88-5828-3e29-ce3d-07382155c084/mzaf_9378101650266828387.plus.aac.p.m4a', title: '장한음 - Omnibus', match: 'omnibus' },
   /* 별자리 — 한음시(00:21/12:21) 전용. 외부 iTunes 프리뷰는 로드가 늦거나 막혀서
      30초 미리듣기를 저장소에 함께 두고(local) 이 곡만 iTunes 목록으로 덮어쓰지 않는다 */
-  { src: './assets/bgm_constellation.m4a', title: '장한음 - 별자리 (Constellation)', match: 'constellation', lockSrc: true },
+  { src: './assets/bgm_constellation_full.mp3', title: '장한음 - 별자리 (Constellation)', match: 'constellation', lockSrc: true },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ad/12/7b/ad127bfa-0a87-a60f-137d-a3b8a369ee77/mzaf_6441890773825497956.plus.aac.p.m4a', title: '장한음 - i&i', match: 'i&i' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c7/af/ec/c7afec6c-2d39-19b4-2346-30cf62765df0/mzaf_3965081115831611843.plus.aac.p.m4a', title: '장한음 - CARTOON', match: 'cartoon' },
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/20/07/ed/2007eda4-1b04-bb6c-81d2-397cc551fbf3/mzaf_2105301224738420265.plus.aac.p.m4a', title: '장한음 - Imagine', match: 'imagine' },
@@ -4759,10 +4759,9 @@ const IS_BGM_TEST = (() => {
    23번 2027 수능 응원 라이브 · 24번 Darling(도경수 커버) · 25번 Killer Joy(The Live Challenge)도 같은 날 추가.
    26~29번 CARTOON(Live Clip) · LUCKY BOY · SHINE MV 비하인드 · SHINE, 30번 SHINE Official MV 도 이어서 추가(총 30곡).
    dur = ffprobe 로 잰 실제 길이(초) — 라디오 위치 계산((Date.now()/1000) % 총길이)에 쓴다. */
+const CONSTELLATION_ONLY_UNTIL = Date.parse('2026-12-15T00:22:00+09:00');
+const CONSTELLATION_FULL_TRACK = { src: './assets/bgm_constellation_full.mp3', title: '장한음 - 별자리 (Full Ver.)', dur: 194.93, lockSrc: true };
 const REELS_BGM_TRACKS = [
-  { src: './assets/bgm_constellation_full.mp3', title: '장한음 - 별자리 (Full Ver.)', dur: 194.93, lockSrc: true },
-];
-const _UNUSED_REELS_BGM_TRACKS = [
   { src: './assets/bgm_sc/01_sc_i_do.mp3', title: '장한음 - I DO (원곡: 비)', dur: 110.52, lockSrc: true },
   { src: './assets/bgm_sc/02_sc_firefly.mp3', title: '장한음 - 반딧불 (원곡: 도영)', dur: 59.86, lockSrc: true },
   { src: './assets/bgm_sc/03_sc_little_star.mp3', title: '장한음 - Little Star (스탠딩 에그)', dur: 208.05, lockSrc: true },
@@ -4818,6 +4817,7 @@ function shuffledTracks(list) {
   return a;
 }
 function getActiveTracks() {
+  if (Date.now() < CONSTELLATION_ONLY_UNTIL) return [CONSTELLATION_FULL_TRACK];
   if (bgmMode === 'carol') return CAROL_TRACKS;
   /* 하네음 모드 = 사운드클라우드 12곡. 라디오 모드면 모두 같은 결정토적 순서,
      [⏭️ 다음 곡] 으로 내려온 개인 모드면 로드당 1회 섞은 순서 */
@@ -4853,6 +4853,7 @@ function mulberry32(a) {
 }
 let radioOrderSeed = 0, radioOrderCache = null;
 function radioOrder() {
+  if (Date.now() < CONSTELLATION_ONLY_UNTIL) return [CONSTELLATION_FULL_TRACK];
   const seed = radioSeed();
   if (radioOrderCache && seed === radioOrderSeed) return radioOrderCache;
   const rnd = mulberry32(seed);
