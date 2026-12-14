@@ -12494,7 +12494,7 @@ const LS_COLORS = [
   { hex: 0xffd36e, name: '골드' },
 ];
 const LIGHT = { on: false, idx: 0, shakeT: 0 };
-const LIGHT_SHAKE_DUR = 4.5;          // 한 번 흔드는 길이(초 — 약 3회 길게)
+const LIGHT_SHAKE_DUR = 9.0;          // 한 번 흔드는 길이(초 — 기존 2배, 약 9초간 길게)
 const LIGHT_HOLD = {                  // 손아귀 기준 위치·기울기 (손에 들고 바깥으로 살짝 기울게)
   R: { pos: [0.10, -0.02, 0.13], rot: [-0.10, 0, -0.66] },
   L: { pos: [-0.10, -0.02, 0.13], rot: [-0.10, 0, 0.66] },
