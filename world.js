@@ -5747,8 +5747,10 @@ function createSticker(data) {
       const candleMat = new THREE.MeshStandardMaterial({ color: 0xfffdf6, roughness: 0.6, emissive: 0xffd9a0, emissiveIntensity: 0.18 });
       const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf3a9bd, roughness: 0.6 });
       const candleRings = [
-        { top: tierTops[1], count: 12, ratio: 0.82 },
-        { top: tierTops[2], count: 12, ratio: 0.68 },
+        { top: tierTops[0], count: 28, ratio: 0.88 },
+        { top: tierTops[1], count: 22, ratio: 0.84 },
+        { top: tierTops[2], count: 14, ratio: 0.78 },
+        { top: tierTops[2], count: 8, ratio: 0.44 },
       ];
       let cIdx = 0;
       for (const ring of candleRings) {
@@ -5895,7 +5897,7 @@ function createSticker(data) {
     const STAIR_UX = Math.sin(STAIR_ANG);
     const STAIR_UZ = Math.cos(STAIR_ANG);
     const STAIR_R_OUT = 18.6;
-    const STAIR_R_IN = 6.2;
+    const STAIR_R_IN = 5.6;
     const STAIR_HALF_W = 2.75;
     const stairGroup = new THREE.Group();
     stairGroup.rotation.y = STAIR_ANG;

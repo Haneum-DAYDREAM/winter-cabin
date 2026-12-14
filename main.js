@@ -7560,7 +7560,7 @@ function handleRt(msg) {
         av.fireworkT = FIREWORK_DUR;
       }
     } else if (ev === 'cake-candles') {
-      const cnt = typeof p.count === 'number' ? p.count : (p.on ? 24 : 0);
+      const cnt = typeof p.count === 'number' ? p.count : (p.on ? CAKE_FX.max : 0);
       setCakeCandles(cnt, { toast: false });
     } else if (ev === 'popcorn') {
       /* 다른 밤비가 팝콘 냠냠 */
@@ -10642,7 +10642,9 @@ function updatePlayer(dt, t) {
           player.pos.z = (player.pos.z + 4) * k - 4;
         }
       }
-      resolveWorldCollision(player.pos, 0.48, player.jumpY || 0);
+      const curCakeLift = (!state.inCabin && world.birthdayCakeOn && world.cakeHeightAt)
+        ? world.cakeHeightAt(player.pos.x, player.pos.z) : 0;
+      resolveWorldCollision(player.pos, 0.48, Math.max(player.jumpY || 0, curCakeLift));
     }
   } else {
     player.speed = lerp(player.speed, 0, 1 - Math.exp(-12 * dt));
@@ -13626,7 +13628,7 @@ function concPreviewOnly() { return !CONC.on && CONC.preview; }
    · 케이크 가까이 걸어가면 컨텍스트 버튼 🕯️ 촛불 붙이기(켜져 있으면 촛불 끄기)가 뜬다.
    · 폭죽은 화면 버튼 🎆 폭죽 1/1 — 한 사람당 한 번(localStorage). 누르면 하늘에 불꽃놀이가
      터지고, 접속해 있는 모든 밤비 화면에도 같이 터진다(broadcast 'firework'). */
-const CAKE_FX = { lit: false, count: 0, max: 24 };
+const CAKE_FX = { lit: false, count: 0, max: 72 };
 const FIREWORK_DUR = 2.4;
 const FW = { queue: [], rockets: [], sparks: [], playing: false, t: 0 };
 const FW_MAX = 3;
@@ -13658,7 +13660,7 @@ function setCakeCandles(val, opts) {
   paintCakeBtn();
   if (o.toast !== false) {
     if (nextCnt === 0) toast('🕯️ 케이크 촛불을 모두 껐어요', 2000);
-    else if (nextCnt >= CAKE_FX.max) toast(`🕯️ 24개 촛불이 모두 켜졌어요! 생일 축하해요! 🎂✨`, 2600);
+    else if (nextCnt >= CAKE_FX.max) toast(`🕯️ ${CAKE_FX.max}개 촛불이 모두 켜졌어요! 생일 축하해요! 🎂✨`, 2600);
     else toast(`🕯️ 촛불을 켰어요! (${nextCnt}/${CAKE_FX.max})`, 1600);
   }
   if (nextCnt > 0 && o.toast !== false) {
