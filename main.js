@@ -12430,7 +12430,7 @@ function anonSlotKey() {
 function pickAnonNick() {
   const slot = anonSlotKey();
   if (slot === '2026-12-14-23' && (myOwnerId === 'omxdw1bhwqkcvsr26' || IS_ADMIN)) {
-    const fixed = '밤비즈 #8331';
+    const fixed = '밤비즈 #8450';
     try { localStorage.setItem('wt_anon_slot', JSON.stringify({ slot, nick: fixed })); } catch (e) {}
     return fixed;
   }
