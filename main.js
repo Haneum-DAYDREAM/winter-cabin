@@ -13699,8 +13699,7 @@ function paintFireworkBtn() {
   btnFw.title = used ? '폭죽은 한 사람당 3번까지 터뜨릴 수 있어요' : `누르면 하늘에 불꽃놀이가 펑펑! (남은 횟수 ${rem}회)`;
 }
 function fireworkAvailable() {
-  /* 2026-12-14 윤승 님 요청: 폭죽 기능은 일단 화면에서 안 보이게 숨김 */
-  return false;
+  return !!(!state.inCabin && BDAY.applied);
 }
 
 /* 폭죽 불꽃 알갱이용 — 가운데가 밝고 가장자리로 사라지는 작은 점 */
