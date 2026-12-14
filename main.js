@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm79';
+} from './world.js?v=20261214pm85';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -12368,8 +12368,7 @@ function applyAnon(on) {
     if (!BDAY.nickSaved) { try { BDAY.nickSaved = localStorage.getItem('wt_nick') || ''; } catch (e) {} }
     anonLocked = true;
     if (!BDAY.anonNick) {
-      const cur = String(myNick || '');
-      BDAY.anonNick = /^밤비즈 #\d{4}$/.test(cur) ? cur : '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000));
+      BDAY.anonNick = '밤비즈 #' + (1000 + Math.floor(Math.random() * 9000));
     }
     myNick = BDAY.anonNick;
   } else if (anonLocked) {

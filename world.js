@@ -6341,15 +6341,7 @@ function createSticker(data) {
         const gear = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: col, emissiveIntensity: 1.5, roughness: 0.4 }));
         gear.position.set(x, trussY - 0.6, STAGE_Z + 1.72);
         hall.add(gear);
-        /* 빛줄기 — 아래로 퍼지는 원뿔 */
-        const beam = new THREE.Mesh(new THREE.ConeGeometry(2.3, 10.5, 22, 1, true), beamMat.clone());
-        beam.material.color = new THREE.Color(col);
-        beam.material.opacity = 0.20;
-        beam.position.set(x * 0.92, trussY - 6.2, STAGE_Z + 1.9);
-        beam.rotation.x = Math.PI;
-        beam.rotation.z = -x * 0.012;
-        hall.add(beam);
-        beams.push({ mesh: beam, base: 0.2, ph: i * 1.3, x, col });
+        /* 빛줄기 원뿔(beam)은 무대 전광판 화면을 가려서 제거함 (2026-12-14 윤승 님 요청) */
       });
       /* 따뜻한 무대 조명 2개 (성능 때문에 개수 제한) */
       const l1 = new THREE.PointLight(0xffd9a0, 42, 26, 2);
