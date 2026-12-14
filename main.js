@@ -1526,12 +1526,7 @@ function meltMySnowman(s) {
    한국시간 2026-12-19 00:00 ~ 12-22 23:59 에는 빈 눈밭을 누르면 눈오리 대신 눈하트가 뿅.
    (?admin=1 관리자 링크에서는 날짜와 상관없이 미리 볼 수 있다) */
 function heartSnowActive() {
-  try {
-    if (IS_ADMIN) return true;
-    const kst = new Date(Date.now() + 9 * 3600 * 1000);
-    const key = kst.getUTCFullYear() * 10000 + (kst.getUTCMonth() + 1) * 100 + kst.getUTCDate();
-    return key >= 20261219 && key <= 20261222;
-  } catch (e) { return false; }
+  return true;
 }
 const HEART_SPECIES = ['heart_pink', 'heart_rose', 'heart_white'];
 function pickHeartSpecies(gold) {
