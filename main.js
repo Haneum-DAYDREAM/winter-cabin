@@ -7131,6 +7131,13 @@ function applyMyStyle(opts) {
   if (!skipSave && !anonLocked) {
     try { localStorage.setItem('wt_style', JSON.stringify(myStyleState)); } catch (e) {}
   }
+  try {
+    if (typeof LIGHT !== 'undefined' && LIGHT.on) {
+      setPetLightstick(deer, true);
+      lightstickSetIdx(deer, LIGHT.idx);
+    }
+    if (typeof syncPartyLooks === 'function') syncPartyLooks();
+  } catch (e) {}
   paintOnline();
   rtHello();
   if (profileOpen) paintProfile();      // 열려 있는 프로필 창의 내 캐릭터 줄도 바로 갱신
@@ -7940,6 +7947,13 @@ function ensureAvatar(id, nick, style) {
       a.styleKey = key;
       a.style = effectiveStyle;
       if (LIGHT.on) { try { setPetLightstick(a.deer, true); lightstickSetIdx(a.deer, LIGHT.idx); } catch (e) {} }
+      try {
+        const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
+        const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
+        const pop = !!(POP.on || (IS_ADMIN && POP.preview));
+        applyPartyLook(a.deer, { mask: anonLocked || (pop && !conc), cone: bday });
+        applyAllWhite(a.deer, conc);
+      } catch (e) {}
       a.label = makeLabel(a.gold ? `👑 ${a.nick}` : a.nick, { maxLen: 18, gold: !!a.gold, plain: isSit });
       a.label.position.y = 2.85;
       a.root.add(a.label);
