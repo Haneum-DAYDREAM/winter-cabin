@@ -1359,7 +1359,7 @@ function handleTap(x, y) {
     if (!TV_PUBLIC) return;
     const tb = world.tiktokBoard;
     if (state.outSofa != null) {
-      if (tv.muted) tvSetSound(true);
+      if (tv.muted) { tvSetSound(true); toast('🔊 전광판 소리를 켰어요', 1200); return; }
       openTvSheet();
       return;
     }
@@ -2057,12 +2057,40 @@ function playDanceSfx() {
       osc.frequency.setValueAtTime(f, t0);
       osc.frequency.exponentialRampToValueAtTime(f * 1.02, t0 + 0.16);
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(0.055, t0 + 0.008);
+      g.gain.linearRampToValueAtTime(0.13, t0 + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
       osc.connect(g);
       g.connect(sfxBusOf(ctx));
       osc.start(t0);
       osc.stop(t0 + 0.20);
+    });
+  };
+  if (ctx.state === 'suspended') {
+    ctx.resume().then(fire).catch(() => {});
+  } else {
+    fire();
+  }
+}
+
+function playLightstickSfx() {
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const fire = () => {
+    const now = ctx.currentTime + 0.005;
+    [783.99, 1174.66, 1567.98].forEach((f, i) => {
+      const t0 = now + i * 0.04;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = i === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f, t0);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.06, t0 + 0.12);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.12, t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+      osc.connect(g);
+      g.connect(sfxBusOf(ctx));
+      osc.start(t0);
+      osc.stop(t0 + 0.15);
     });
   };
   if (ctx.state === 'suspended') {
@@ -9427,6 +9455,32 @@ function tvDriftTick() {
   if (diff > 2.5) { try { el.currentTime = exp; } catch (err) {} }
 }
 
+/* 콘서트 무대 전광판도 4초마다 전원 같은 타이밍으로 오차 보정 + 멀리 있을 땐 메인 전광판 디코딩 양보 */
+setInterval(() => {
+  const scr = world.concertScreen;
+  if (CONC.applied && scr && scr.video) {
+    const v = scr.video;
+    if (v.paused && !v.ended) { try { v.play().catch(() => {}); } catch (e) {} }
+    if (scr.startedAt && isFinite(v.duration) && v.duration > 0 && v.readyState >= 1) {
+      const exp = Math.max(0, (Date.now() - scr.startedAt) / 1000) % v.duration;
+      if (Math.abs((v.currentTime || 0) - exp) > 2.2) {
+        try { v.currentTime = exp; } catch (e) {}
+      }
+    }
+  }
+  /* 메인 전광판에서 멀리(28m 밖) 있을 때는 메인 전광판 디코더를 쉬게 해 무대 전광판 영상 끊김 방지 */
+  const tb = world.tiktokBoard;
+  const tvEl = tvCurEl();
+  if (CONC.applied && tb && tvEl && !tv.paused) {
+    const dTv = Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
+    if ((CONC.inHall || dTv > 28) && !tvEl.paused) {
+      try { tvEl.pause(); } catch (e) {}
+    } else if (!CONC.inHall && dTv <= 26 && tvEl.paused && tv.idx != null) {
+      try { tvEl.play().catch(() => {}); } catch (e) {}
+    }
+  }
+}, 4000);
+
 /* ---------------------------------------------- 채널 목록 창 (📺 전광판 보기) */
 function buildTvSheet() {
   if (tkModalEl) return true;
@@ -11669,7 +11723,6 @@ function playCharPickSfx(species) {
 
 function sfxReady() {
   try {
-    if (!musicOn) return null;   // 상단 소리 끔(🔇)이면 효과음도 울리지 않는다
     return ensureSfx();
   } catch (e) { return null; }
 }
@@ -12501,6 +12554,7 @@ function lightstickShake() {
   LIGHT.shakeT = LIGHT_SHAKE_DUR;
   LIGHT.idx = (LIGHT.idx + 1) % LS_COLORS.length;
   paintLightsticks();
+  playLightstickSfx();
   broadcast('lightstick', { c: LIGHT.idx, shake: 1 });
   if (deer && deer.root) {
     spawnDanceNotes(deer.root.position.clone().add(new THREE.Vector3(0, 2.05, 0)), 2);
