@@ -6338,7 +6338,7 @@ function createSticker(data) {
       hall.add(a3);
     }
 
-    /* 무대 위 마이크 스탠드 */
+    /* 무대 위 마이크 스탠드 + 바닥 무대 조명(스포트라이트 & 네온 엣지) */
     {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.5, 8), matTruss);
       pole.position.set(0, 2.35, STAGE_Z + 1.6);
@@ -6350,6 +6350,30 @@ function createSticker(data) {
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd8dce8, metalness: 0.8, roughness: 0.3 }));
       head.position.set(0, 3.14, STAGE_Z + 2.05);
       hall.add(head);
+
+      const floorSpotCols = [0xffd9a0, 0xd9c2ff, 0xffc7dd, 0x9fe6ff];
+      [-6.4, -2.4, 2.4, 6.4].forEach((sx, si) => {
+        const fBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.14, 12), matTruss);
+        fBase.position.set(sx, STAGE_H + 0.08, STAGE_Z + 8.6);
+        hall.add(fBase);
+        const fLens = new THREE.Mesh(
+          new THREE.SphereGeometry(0.18, 12, 10),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: floorSpotCols[si % floorSpotCols.length], emissiveIntensity: 1.8, roughness: 0.2 })
+        );
+        fLens.position.set(sx, STAGE_H + 0.18, STAGE_Z + 8.5);
+        hall.add(fLens);
+      });
+      for (let li = -4; li <= 4; li++) {
+        const ang = li * 0.24;
+        const lx = Math.sin(ang) * (STAGE_R - 0.18);
+        const lz = STAGE_Z + Math.cos(ang) * (STAGE_R - 0.18);
+        const led = new THREE.Mesh(
+          new THREE.SphereGeometry(0.11, 8, 8),
+          new THREE.MeshStandardMaterial({ color: 0xffeaa7, emissive: 0xffd269, emissiveIntensity: 1.6, roughness: 0.25 })
+        );
+        led.position.set(lx, STAGE_H + 0.06, lz);
+        hall.add(led);
+      }
     }
 
     /* 관객석 — 무대를 감싸는 3겹 원호 벤치 (무대 앞쪽 +z 절반)

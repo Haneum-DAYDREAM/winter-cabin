@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm49';
+} from './world.js?v=20261214pm51';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -63,7 +63,12 @@ import {
    광장 전광판(TV_CHANNELS)과는 따로 가는 콘서트장 전용 화면이다.
    winter-tv-media 저장소의 영상들을 무대 뒤 LED 에서 재생하고, 소리 ON 및 채널 변경 지원. */
 const CONCERT_SCREEN_SRC = '';                  // 한 편만 틀 때 쓰는 칸 (전체 URL 또는 TV_MEDIA 기준 파일명)
-const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로
+const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로 (응원법 영상 최상단 배치)
+  { title: "CARTOON 응원법", src: 'fanchant_cartoon.mp4', poster: 'assets/tv_ch36_poster.jpg' },
+  { title: "Omnibus 응원법", src: 'fanchant_omnibus.mp4', poster: 'assets/tv_ch37_poster.jpg' },
+  { title: "SHINE 응원법", src: 'fanchant_shine.mp4', poster: 'assets/tv_ch39_poster.jpg' },
+  { title: "LUCKY BOY 응원법", src: 'fanchant_lucky_boy.mp4', poster: 'assets/tv_ch40_poster.jpg' },
+  { title: "친구에게 떨릴 수는 없는 거잖아 응원법", src: 'fanchant_friend.mp4', poster: 'assets/tv_ch38_poster.jpg' },
   { title: "Omnibus ㅣ O'CLOCK (딩고뮤직)", src: 'tv_dingo_omnibus.mp4', poster: 'assets/tv_dingo_omnibus_poster.jpg' },
   { title: "CARTOON Live Clip", src: 'tv_live_cartoon.mp4', poster: 'assets/tv_live_cartoon_poster.jpg' },
   { title: "CARTOON (아이돌 라디오 올라이브)", src: 'tv_idol_radio_cartoon.mp4', poster: 'assets/tv_idol_radio_cartoon_poster.jpg' },
@@ -76,11 +81,6 @@ const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로
   { title: "Only 1 (2026 Kstyle PARTY)", src: 'tv_kstyle_only1.mp4', poster: 'assets/tv_kstyle_only1_poster.jpg' },
   { title: "Kingdom Come (2026 Kstyle PARTY)", src: 'tv_kstyle_kingdom.mp4', poster: 'assets/tv_kstyle_kingdom_poster.jpg' },
   { title: "WANNA (2026 Kstyle PARTY)", src: 'tv_kstyle_wanna.mp4', poster: 'assets/tv_kstyle_wanna_poster.jpg' },
-  { title: "CARTOON 응원법", src: 'fanchant_cartoon.mp4', poster: 'assets/tv_ch36_poster.jpg' },
-  { title: "Omnibus 응원법", src: 'fanchant_omnibus.mp4', poster: 'assets/tv_ch37_poster.jpg' },
-  { title: "SHINE 응원법", src: 'fanchant_shine.mp4', poster: 'assets/tv_ch39_poster.jpg' },
-  { title: "LUCKY BOY 응원법", src: 'fanchant_lucky_boy.mp4', poster: 'assets/tv_ch40_poster.jpg' },
-  { title: "친구에게 떨릴 수는 없는 거잖아 응원법", src: 'fanchant_friend.mp4', poster: 'assets/tv_ch38_poster.jpg' },
 ];
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
@@ -4991,14 +4991,15 @@ function setMusic(on, isAuto = false) {
   if (on && !musicFailed) {
     /* 첫 화면에서는 metadata 만 받아 두고(preload), 실제 재생을 시작하는 이때부터 곡을 받는다 */
     if (audio.preload !== 'auto') audio.preload = 'auto';
+    audio.volume = Math.max(audio.volume || 0, 0.45);
     /* 광장 라디오 — 켜는 순간 모두가 같은 곡의 같은 지점으로 들어간다 */
     if (bgmMode === 'haneum' && radioSync && !haneumSiActive) {
       radioApply(false, false);
       const r = radioNow();
-      if (radioSeekPending && r.off > 2.5 && !tvBgmPaused) {
+      if (isAuto && radioSeekPending && r.off > 2.5 && !tvBgmPaused) {
         audio.muted = true;
         if (radioMuteTimer) clearTimeout(radioMuteTimer);
-        radioMuteTimer = setTimeout(() => { clearRadioSeekMute(); }, 1800);
+        radioMuteTimer = setTimeout(() => { clearRadioSeekMute(); }, 1200);
       } else if (!tvBgmPaused) {
         audio.muted = false;
       }
@@ -12689,12 +12690,12 @@ function buildConcertPerformers() {
   /* 밴드 세션 — 한음이 뒤쪽(무대 안쪽)에 드럼·건반·기타·베이스 */
   buildConcertBand();
 
-  /* 객석의 밤비즈들 — 넓어진 관객석(13.6 / 16.8 / 20.0)에 맞춰 배치 */
+  /* 객석의 밤비즈들 — 절반(7명)으로 줄이고, 가끔 신나게 춤추는 모션 부여 */
   const aud = [];
   const rows = [
-    { r: 13.6, n: 5, off: 0.0 },
-    { r: 16.8, n: 5, off: 0.16 },
-    { r: 20.0, n: 4, off: 0.3 },
+    { r: 13.6, n: 3, off: 0.0 },
+    { r: 16.8, n: 2, off: 0.16 },
+    { r: 20.0, n: 2, off: 0.3 },
   ];
   let k = 0;
   for (const row of rows) {
@@ -12840,6 +12841,21 @@ function paintConcertTvUI() {
 function buildConcertTvList() {
   const list = $('ctv-list');
   if (!list || list.childElementCount) return;
+  const syncCtvBar = () => {
+    const bar = $('ctv-scrollbar');
+    const thumb = $('ctv-scrollthumb');
+    if (!bar || !thumb || !list) return;
+    const sh = list.scrollHeight, ch = list.clientHeight;
+    if (sh <= ch + 2) { bar.style.display = 'none'; return; }
+    bar.style.display = 'block';
+    const th = Math.max(28, Math.round((ch / sh) * bar.clientHeight));
+    const maxTop = Math.max(1, bar.clientHeight - th);
+    const top = Math.round((list.scrollTop / Math.max(1, sh - ch)) * maxTop);
+    thumb.style.height = th + 'px';
+    thumb.style.transform = `translateY(${top}px)`;
+  };
+  list.addEventListener('scroll', syncCtvBar, { passive: true });
+  setTimeout(syncCtvBar, 40);
   CONCERT_SCREEN_PLAYLIST.forEach((item, i) => {
     const title = typeof item === 'string' ? item : item.title;
     const poster = (typeof item === 'object' && item.poster) ? item.poster : 'assets/tv_ch02_poster.jpg';
@@ -12873,6 +12889,21 @@ function openConcertTvSheet() {
   buildConcertTvList();
   paintConcertTvUI();
   sheet.classList.add('open');
+  const list = $('ctv-list');
+  const bar = $('ctv-scrollbar');
+  const thumb = $('ctv-scrollthumb');
+  if (list && bar && thumb) {
+    requestAnimationFrame(() => {
+      const sh = list.scrollHeight, ch = list.clientHeight;
+      if (sh <= ch + 2) { bar.style.display = 'none'; return; }
+      bar.style.display = 'block';
+      const th = Math.max(28, Math.round((ch / sh) * bar.clientHeight));
+      const maxTop = Math.max(1, bar.clientHeight - th);
+      const top = Math.round((list.scrollTop / Math.max(1, sh - ch)) * maxTop);
+      thumb.style.height = th + 'px';
+      thumb.style.transform = `translateY(${top}px)`;
+    });
+  }
 }
 function closeConcertTvSheet() {
   const sheet = $('concert-tv-sheet');
@@ -13059,20 +13090,26 @@ function concertTick(dt, t) {
   }
   for (const a of CONC.aud) {
     if (!a.pet.root.visible) continue;
-    animateDeer(a.pet, dt, t, { moving: false, dancing: CONC.playing ? ((t * 0.31 + a.ph) % 1) : 0 });
+    /* 가끔씩 신나게 춤추는 구간(약 10초마다 3초간) + 기본 리듬 타기 */
+    const danceWave = Math.sin(t * 0.55 + a.ph * 1.7);
+    const isDancing = (CONC.playing || CONC.inHall) && danceWave > 0.35;
+    animateDeer(a.pet, dt, t, { moving: false, dancing: isDancing ? ((t * 0.65 + a.ph) % 1) : 0 });
     /* 🪄 객석 밤비즈도 응원봉을 들고 리듬 타며 흔든다 */
     if (a.pet.lightstick && a.pet.lightstick.visible) {
       const side = a.pet._stickSide === 'L' ? 'L' : 'R';
       const arm = a.pet.arms[side];
       if (arm) {
         const dir = side === 'L' ? -1 : 1;
-        const wave = Math.sin(t * 3.05 + a.ph);
-        arm.rotation.z = dir * (0.22 + 1.38 + wave * 0.34);
-        arm.rotation.x = -0.26 + Math.sin(t * 3.05 + a.ph + 0.8) * 0.10;
-        setStickUpright(a.pet, arm.rotation.z, arm.rotation.x, wave * 0.12);
+        const speed = isDancing ? 5.2 : 3.05;
+        const amp = isDancing ? 0.48 : 0.34;
+        const wave = Math.sin(t * speed + a.ph);
+        arm.rotation.z = dir * (0.22 + 1.38 + wave * amp);
+        arm.rotation.x = -0.26 + Math.sin(t * speed + a.ph + 0.8) * 0.12;
+        setStickUpright(a.pet, arm.rotation.z, arm.rotation.x, wave * 0.14);
       }
     }
-    a.pet.root.position.y = groundHeight(a.pet.root.position.x, a.pet.root.position.z) + 0.62 + (CONC.deckH || 0) + (CONC.playing ? Math.abs(Math.sin(t * 5 + a.ph)) * 0.05 : 0);
+    const bounce = isDancing ? Math.abs(Math.sin(t * 6.5 + a.ph)) * 0.14 : (CONC.playing ? Math.abs(Math.sin(t * 5 + a.ph)) * 0.05 : 0);
+    a.pet.root.position.y = groundHeight(a.pet.root.position.x, a.pet.root.position.z) + 0.62 + (CONC.deckH || 0) + bounce;
   }
   /* 밴드 세션 — 리듬에 맞춰 살짝 흔들리고, 드럼은 팔을 빠르게 */
   for (const b of (CONC.band || [])) {
@@ -13253,8 +13290,8 @@ function paintFireworkBtn() {
   btnFw.title = used ? '폭죽은 한 사람당 3번까지 터뜨릴 수 있어요' : `누르면 하늘에 불꽃놀이가 펑펑! (남은 횟수 ${rem}회)`;
 }
 function fireworkAvailable() {
-  /* 생일 케이크(파티 모드)가 켜졌을 때만 화면 버튼을 내보낸다 — 관리자 화면에서는 미리 보기 */
-  return !!(BDAY.applied || IS_ADMIN);
+  /* 2026-12-14 윤승 님 요청: 폭죽 기능은 일단 화면에서 안 보이게 숨김 */
+  return false;
 }
 
 /* 폭죽 불꽃 알갱이용 — 가운데가 밝고 가장자리로 사라지는 작은 점 */
