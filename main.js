@@ -9017,15 +9017,17 @@ function tvApplyMute() {
 }
 
 /* 지금 전광판이 실제로 소리를 내고 있는가 — 음소거·일시정지·멀리·한음시면 아니다.
-   광장 BGM 을 멈출지는 이 값 하나로만 정한다: '사용자가 켠 소리'가 아니라 '지금 들리는 소리'. */
+   콘서트장 내부 또는 콘서트장 근처(28m)에서는 광장 전광판 소리를 무조건 끈다. */
 function tvAudibleNow() {
   const el = tvCurEl();
   if (!el || tv.idx == null) return false;
   if (el.muted || haneumSiActive) return false;
   if (tv.paused) return false;                        // 직접 일시정지 — 바로 조용해진다
+  if (CONC.inHall) return false;
+  if (CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28) return false;
   if (!el.paused && !el.ended) return true;
   /* 버퍼링처럼 잠깐 멈칫하는 사이에 BGM 이 끼어들지 않게 1.5초 여유 */
-  return !!(tv.lastPlayingAt && Date.now() - tv.lastPlayingAt < 1500);
+  return !tvIsFar() && !!(tv.lastPlayingAt && Date.now() - tv.lastPlayingAt < 1500);
 }
 
 /* ---------------------------------------------- 전광판 소리 ↔ 광장 BGM (절대 겹치지 않게)
@@ -9035,7 +9037,9 @@ function tvAudibleNow() {
    · 전광판이 조용해지면(음소거·일시정지·16m 밖·오두막·한음시)
        → 원래 BGM 을 켜 두었던 사람에게만, 지금 라디오 위치(Date.now()%총길이)로 이어서 튼다 */
 function bgmDuckTick() {
-  if (CONC.inHall) {
+  const nearConcert = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
+  const concertAudioPlaying = !!((CONC.inHall || nearConcert) && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
+  if (CONC.inHall || nearConcert || concertAudioPlaying) {
     if (audio && !audio.paused) {
       CONC.resumeBgm = true;
       try { audio.pause(); } catch (e) {}
@@ -9047,8 +9051,8 @@ function bgmDuckTick() {
     if (musicOn && !tvBgmPaused) {
       tvBgmPaused = true;
       if (audio) {
-        /* pause() 대신 음소거를 걸어 iOS 사파리 오디오 재생 권한이 풀리지 않게 유지한다 */
         audio.muted = true;
+        try { audio.pause(); } catch (e) {}
       }
       paintSound();
     }
@@ -9077,7 +9081,7 @@ function bgmDuckTick() {
     return;
   }
   /* iOS 사파리·앱 전환 등으로 musicOn 상태인데 audio 가 잠깐 멈춰 있으면 자동으로 다시 이어 준다 */
-  if (musicOn && !haneumSiActive && state.started && !document.hidden && audio && audio.paused && !audio.ended) {
+  if (musicOn && !haneumSiActive && state.started && !document.hidden && audio && audio.paused && !audio.ended && !concertAudioPlaying) {
     const now = Date.now();
     if (now - tvBgmResumeAt > 1500) {
       tvBgmResumeAt = now;
