@@ -12256,9 +12256,9 @@ function paintConcertBtn() {
   btn.classList.toggle('show', !!((CONC.applied || CONC.inHall) && state.started) && !state.intro);
   btn.textContent = CONC.inHall ? '🌌 광장으로' : '🎤 콘서트장';
   const song = $('concert-song-btn');
-  if (song) song.classList.toggle('show', !!CONC.inHall && !state.intro);
+  if (song) song.classList.remove('show');
   const tvBtn = $('concert-tv-btn');
-  if (tvBtn) tvBtn.classList.toggle('show', !!CONC.inHall && !state.intro);
+  if (tvBtn) tvBtn.classList.toggle('show', !!CONC.inHall && !state.intro && !!state.started);
   const stick = $('lightstick-btn');
   if (stick) stick.classList.toggle('show', !!LIGHT.on && !!state.started && !state.intro);
 }
@@ -12272,7 +12272,7 @@ function paintConcertTvUI() {
   const muted = scr ? !!scr.muted : true;
   if (world.setConcertBanner) world.setConcertBanner(title, chNum);
   const tvBtn = $('concert-tv-btn');
-  if (tvBtn) tvBtn.textContent = `📺 ${chNum} · 채널/소리`;
+  if (tvBtn) tvBtn.textContent = `📺 ${chNum} · 전광판 채널`;
   const nowEl = $('ctv-now');
   if (nowEl) nowEl.innerHTML = `${muted ? '🔇 무음' : '🔊 소리 켜짐'} · <b>${chNum} ${escapeHtml(title)}</b>`;
   const soundBtn = $('ctv-sound');

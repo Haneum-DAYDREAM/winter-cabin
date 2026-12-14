@@ -1085,15 +1085,15 @@ body.is-admin #admin-fab { display:flex; }
 #concert-song-btn.show { display:block; }
 
 /* ---------- 📺 콘서트장 무대 전광판 채널 버튼 ---------- */
-#concert-tv-btn { position:fixed; top:calc(var(--safe-t) + 138px); left:12px; z-index:96; display:none;
-  padding:8px 13px; border-radius:999px; border:1.5px solid rgba(170,210,255,.9);
-  background:linear-gradient(135deg, rgba(20,32,60,.95), rgba(36,54,92,.95)); color:#dbeaff;
+#concert-tv-btn { position:fixed; top:calc(var(--safe-t) + 96px); left:12px; z-index:96; display:none;
+  padding:8px 13px; border-radius:999px; border:1.5px solid rgba(102,224,255,.72);
+  background:linear-gradient(135deg, rgba(11,23,48,.95), rgba(15,32,64,.95)); color:#9fe6ff;
   font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.5);
   -webkit-tap-highlight-color:transparent; }
 #concert-tv-btn.show { display:block; }
 
 /* ---------- 🍿 팝콘 먹기 버튼 ---------- */
-#popcorn-btn { position:fixed; top:calc(var(--safe-t) + 180px); left:12px; z-index:96; display:none;
+#popcorn-btn { position:fixed; top:calc(var(--safe-t) + 138px); left:12px; z-index:96; display:none;
   padding:8px 13px; border-radius:999px; border:1.5px solid rgba(255,236,180,.9);
   background:linear-gradient(135deg, rgba(96,26,32,.95), rgba(128,44,36,.95)); color:#ffe9c0;
   font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.5);
@@ -1101,7 +1101,7 @@ body.is-admin #admin-fab { display:flex; }
 #popcorn-btn.show { display:block; }
 
 /* ---------- 🎆 폭죽 1/1 (1인 1회) ---------- */
-#firework-btn { position:fixed; top:calc(var(--safe-t) + 222px); left:12px; z-index:94; display:none;
+#firework-btn { position:fixed; top:calc(var(--safe-t) + 180px); left:12px; z-index:94; display:none;
   padding:8px 13px; border-radius:999px; border:1.5px solid rgba(190,215,255,.9);
   background:linear-gradient(135deg, rgba(30,30,72,.95), rgba(58,40,96,.95)); color:#e8efff;
   font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.5);
@@ -1109,7 +1109,7 @@ body.is-admin #admin-fab { display:flex; }
 #firework-btn.show { display:block; }
 #firework-btn.used { opacity:.55; border-color:rgba(160,175,205,.55); color:#b9c4da; }
 /* ---------- 🪄 팬콘 응원봉 흔들기 ---------- */
-#lightstick-btn { position:fixed; top:calc(var(--safe-t) + 264px); left:12px; z-index:96; display:none;
+#lightstick-btn { position:fixed; top:calc(var(--safe-t) + 222px); left:12px; z-index:96; display:none;
   padding:8px 13px; border-radius:999px; border:1.5px solid rgba(230,214,255,.9);
   background:linear-gradient(135deg, rgba(58,36,86,.95), rgba(96,52,110,.95)); color:#f3ecff;
   font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.5);
@@ -1119,11 +1119,11 @@ body.is-admin #admin-fab { display:flex; }
 #concert-sheet { position:fixed; inset:0; z-index:130; display:none; align-items:flex-end; justify-content:center;
   background:rgba(6,8,18,.55); backdrop-filter:blur(3px); }
 #concert-sheet.open, #concert-tv-sheet.open { display:flex; }
-#concert-tv-sheet { position:fixed; inset:0; z-index:130; display:none; align-items:flex-end; justify-content:center;
-  background:rgba(6,8,18,.55); backdrop-filter:blur(3px); }
-#concert-tv-sheet .cs-card { width:min(100%,480px); max-height:76dvh; margin-bottom:0; padding:14px 14px calc(14px + var(--safe-b));
-  border-radius:20px 20px 0 0; background:linear-gradient(170deg,#142036,#1a2846); border:1.5px solid rgba(170,210,255,.5);
-  border-bottom:none; color:#f0f6ff; display:flex; flex-direction:column; }
+#concert-tv-sheet { position:fixed; inset:0; z-index:130; display:none; align-items:center; justify-content:center; padding:calc(var(--safe-t) + 10px) 12px calc(var(--safe-b) + 10px);
+  background:rgba(4,8,18,.84); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+#concert-tv-sheet .cs-card { width:min(520px,96vw); max-height:min(80svh,560px); padding:14px 16px 16px;
+  border-radius:20px; background:linear-gradient(180deg,#0b1730,#08101f); border:2px solid rgba(102,224,255,.5);
+  box-shadow:0 24px 60px rgba(0,0,0,.66), 0 0 28px rgba(62,180,255,.22); color:#dff1ff; display:flex; flex-direction:column; }
 /* ---------- ✌️ 장한음 3판 가위바위보 포토카드 게임 ---------- */
 #rps-modal { position:fixed; inset:0; z-index:140; display:none; align-items:center; justify-content:center; padding:16px;
   background:rgba(6,10,24,.68); backdrop-filter:blur(5px); }
@@ -1498,7 +1498,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261214pm18" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261214pm19" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
