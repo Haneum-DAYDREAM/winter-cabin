@@ -3187,7 +3187,7 @@ function createSticker(data) {
        (예전 기본 사진은 userData.defaultPhotoSrc 에 남겨 두고 그대로 쓴다) */
     const frameSpecs = [
       { img: './assets/top_01.jpg', pos: [-9.0, 4.3, -RD / 2 + 0.25], rotY: 0, title: '금발 블랙 재킷 한음이' },
-      { img: './assets/top_02.jpg', pos: [9.0, 4.3, -RD / 2 + 0.25], rotY: 0, title: '오렌지 조명 차 안 셀카' },
+      { img: './assets/insta_latest/insta_01.jpg', pos: [9.0, 4.3, -RD / 2 + 0.25], rotY: 0, title: '인스타그램 최신 @ihankm', isInsta: true },
       { img: './assets/top_04.jpg', pos: [-RW / 2 + 0.25, 4.3, -6.5], rotY: Math.PI / 2, title: '보랏빛 무대 한음이' },
       { img: './assets/top_05.jpg', pos: [-RW / 2 + 0.25, 4.3, 6.5], rotY: Math.PI / 2, title: '주근깨 클로즈업' },
       { img: './assets/top_06.jpg', pos: [RW / 2 - 0.25, 4.3, -6.5], rotY: -Math.PI / 2, title: '책장 앞 수트 장미' },
@@ -3221,8 +3221,17 @@ function createSticker(data) {
       pic.position.z = 0.12;
       fg.add(pic);
       fg.userData.frameIdx = idx;
+      fg.userData.isInsta = !!fs.isInsta;
       fg.userData.defaultPhotoSrc = fs.img;
       fg.userData.photoTitle = fs.title;
+      if (fs.isInsta) {
+        const plaque = new THREE.Mesh(
+          new THREE.BoxGeometry(2.4, 0.44, 0.06),
+          new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.8, emissive: 0x4a3a10 })
+        );
+        plaque.position.set(0, -2.42, 0.16);
+        fg.add(plaque);
+      }
       room.add(fg);
       world.roomFrames.push(fg);
     });
@@ -6174,7 +6183,7 @@ function createSticker(data) {
           if (scrRef.video) {
             scrRef.video.muted = scrRef.muted;
             scrRef.video.defaultMuted = scrRef.muted;
-            scrRef.video.volume = scrRef.muted ? 0 : 0.35;
+            scrRef.video.volume = scrRef.muted ? 0 : 0.60;
             if (!scrRef.muted && scrRef.video.paused) { try { scrRef.video.play().catch(() => {}); } catch (e) {} }
           }
           if (scrRef.onChange) try { scrRef.onChange(); } catch (e) {}
@@ -6210,7 +6219,7 @@ function createSticker(data) {
           const seekOff = o.startedAt ? Math.max(0, (Date.now() - o.startedAt) / 1000) : 0;
           if (scrRef.video && scrRef.videoSrc === src) {
             scrRef.video.muted = scrRef.muted;
-            scrRef.video.volume = scrRef.muted ? 0 : 0.35;
+            scrRef.video.volume = scrRef.muted ? 0 : 0.60;
             if (seekOff > 1 && isFinite(scrRef.video.duration) && scrRef.video.duration > 0) {
               try { scrRef.video.currentTime = seekOff % scrRef.video.duration; } catch (e) {}
             }
@@ -6223,7 +6232,7 @@ function createSticker(data) {
           v.loop = o.loop !== false;
           v.muted = scrRef.muted;
           v.defaultMuted = scrRef.muted;
-          v.volume = scrRef.muted ? 0 : 0.35;
+          v.volume = scrRef.muted ? 0 : 0.60;
           v.playsInline = true;
           v.setAttribute('playsinline', '');
           v.setAttribute('webkit-playsinline', '');

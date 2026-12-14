@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261214pm73';
+} from './world.js?v=20261214pm78';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2047,57 +2047,45 @@ function updateDanceNotes(dt) {
 function playDanceSfx() {
   const ctx = sfxReady();
   if (!ctx) return;
-  const fire = () => {
-    const now = ctx.currentTime + 0.008;
-    [1046.50, 1318.51, 1567.98, 2093.00, 2637.02].forEach((f, i) => {
-      const t0 = now + i * 0.055;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, t0);
-      osc.frequency.exponentialRampToValueAtTime(f * 1.02, t0 + 0.16);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(0.13, t0 + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
-      osc.connect(g);
-      g.connect(sfxBusOf(ctx));
-      osc.start(t0);
-      osc.stop(t0 + 0.20);
-    });
-  };
-  if (ctx.state === 'suspended') {
-    ctx.resume().then(fire).catch(() => {});
-  } else {
-    fire();
-  }
+  if (ctx.state === 'suspended') { try { ctx.resume().catch(() => {}); } catch (e) {} }
+  const now = ctx.currentTime + 0.018;
+  [1046.50, 1318.51, 1567.98, 2093.00, 2637.02].forEach((f, i) => {
+    const t0 = now + i * 0.055;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(f, t0);
+    osc.frequency.exponentialRampToValueAtTime(f * 1.02, t0 + 0.18);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.18, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+    osc.connect(g);
+    g.connect(sfxBusOf(ctx));
+    osc.start(t0);
+    osc.stop(t0 + 0.22);
+  });
 }
 
 function playLightstickSfx() {
   const ctx = sfxReady();
   if (!ctx) return;
-  const fire = () => {
-    const now = ctx.currentTime + 0.005;
-    [783.99, 1174.66, 1567.98].forEach((f, i) => {
-      const t0 = now + i * 0.04;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = i === 0 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(f, t0);
-      osc.frequency.exponentialRampToValueAtTime(f * 1.06, t0 + 0.12);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(0.12, t0 + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
-      osc.connect(g);
-      g.connect(sfxBusOf(ctx));
-      osc.start(t0);
-      osc.stop(t0 + 0.15);
-    });
-  };
-  if (ctx.state === 'suspended') {
-    ctx.resume().then(fire).catch(() => {});
-  } else {
-    fire();
-  }
+  if (ctx.state === 'suspended') { try { ctx.resume().catch(() => {}); } catch (e) {} }
+  const now = ctx.currentTime + 0.015;
+  [783.99, 1174.66, 1567.98].forEach((f, i) => {
+    const t0 = now + i * 0.042;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = i === 0 ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(f, t0);
+    osc.frequency.exponentialRampToValueAtTime(f * 1.06, t0 + 0.14);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.17, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+    osc.connect(g);
+    g.connect(sfxBusOf(ctx));
+    osc.start(t0);
+    osc.stop(t0 + 0.18);
+  });
 }
 
 function danceAmount() {
@@ -8953,7 +8941,7 @@ function tvMakeVideo(i) {
   el.setAttribute('disablepictureinpicture', '');
   el.crossOrigin = 'anonymous';
   el.playsInline = true;
-  el.volume = 0.35;
+  el.volume = 0.60;
   el.loop = false;
   el.muted = true;
   el.volume = 1;
@@ -9121,15 +9109,6 @@ function tvAudibleNow() {
    · 전광판이 조용해지면(음소거·일시정지·16m 밖·오두막·한음시)
        → 원래 BGM 을 켜 두었던 사람에게만, 지금 라디오 위치(Date.now()%총길이)로 이어서 튼다 */
 function bgmDuckTick() {
-  const nearConcert = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
-  const concertAudioPlaying = !!((CONC.inHall || nearConcert) && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
-  if (CONC.inHall || nearConcert || concertAudioPlaying) {
-    if (audio && !audio.paused) {
-      CONC.resumeBgm = true;
-      try { audio.pause(); } catch (e) {}
-    }
-    return;
-  }
   if (!TV_PUBLIC || haneumSiActive) return;
   if (tvAudibleNow()) {
     if (world.concertScreen && !world.concertScreen.muted) {
@@ -9149,6 +9128,11 @@ function bgmDuckTick() {
   if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !state.inCabin && !haneumSiActive) {
     world.concertScreen.setMuted(false);
     paintConcertTvUI();
+  }
+  if (audio && !audio.paused && CONC.applied && world.concertScreen && !world.concertScreen.muted) {
+    CONC.resumeBgm = true;
+    try { audio.pause(); } catch (e) {}
+    return;
   }
   if (tvBgmPaused) {
     tvBgmPaused = false;
@@ -9428,10 +9412,10 @@ function tvSeekTo(sec) {
   return true;
 }
 
-/* 4초마다 '지금쯤 이 장면이어야 한다'와 비교해 크게 벌어지면 다시 맞춘다 */
+/* 1.5초마다 '지금쯤 이 장면이어야 한다'와 비교해 0.8초 이상 벌어지면 다시 맞춘다 */
 function tvDriftStart() {
   clearInterval(tv.driftTimer);
-  tv.driftTimer = setInterval(tvDriftTick, 4000);
+  tv.driftTimer = setInterval(tvDriftTick, 1500);
   tvDriftTick();
 }
 function tvDriftTick() {
@@ -9444,7 +9428,7 @@ function tvDriftTick() {
   if (tvPartList(tv.idx)) {
     const { k, off } = tvPartAt(tv.idx, exp);
     if ((tv.part[tv.idx] || 0) !== k) { tvUsePart(tv.idx, k, { off }); return; }
-    if (Math.abs((el.currentTime || 0) - off) > 2.5 && el.readyState >= 1) {
+    if (Math.abs((el.currentTime || 0) - off) > 0.8 && el.readyState >= 1) {
       try { el.currentTime = off; } catch (err) {}
     }
     return;
@@ -9452,10 +9436,10 @@ function tvDriftTick() {
   const cur = el.currentTime || 0;
   let diff = Math.abs(cur - exp);
   if (diff > dur / 2) diff = dur - diff;      // 반 바퀴 넘게 차이 나면 반대쪽이 가깝다
-  if (diff > 2.5) { try { el.currentTime = exp; } catch (err) {} }
+  if (diff > 0.8) { try { el.currentTime = exp; } catch (err) {} }
 }
 
-/* 콘서트 무대 전광판도 4초마다 전원 같은 타이밍으로 오차 보정 + 멀리 있을 땐 메인 전광판 디코딩 양보 */
+/* 콘서트 무대 전광판도 1.5초마다 전원 같은 타이밍으로 오차 보정(0.8초 이내) + 멀리 있을 땐 메인 전광판 디코딩 양보 */
 setInterval(() => {
   const scr = world.concertScreen;
   if (CONC.applied && scr && scr.video) {
@@ -9463,7 +9447,7 @@ setInterval(() => {
     if (v.paused && !v.ended) { try { v.play().catch(() => {}); } catch (e) {} }
     if (scr.startedAt && isFinite(v.duration) && v.duration > 0 && v.readyState >= 1) {
       const exp = Math.max(0, (Date.now() - scr.startedAt) / 1000) % v.duration;
-      if (Math.abs((v.currentTime || 0) - exp) > 2.2) {
+      if (Math.abs((v.currentTime || 0) - exp) > 0.8) {
         try { v.currentTime = exp; } catch (e) {}
       }
     }
@@ -9479,7 +9463,7 @@ setInterval(() => {
       try { tvEl.play().catch(() => {}); } catch (e) {}
     }
   }
-}, 4000);
+}, 1500);
 
 /* ---------------------------------------------- 채널 목록 창 (📺 전광판 보기) */
 function buildTvSheet() {
@@ -11680,7 +11664,7 @@ function makeSfxCtx() {
 
 function buildSfxBus(ctx) {
   const out = ctx.createGain();
-  out.gain.value = 0.44;                      // 효과음 전체 볼륨 — 동시 재생에서도 클리핑 없이 BGM 위로 들리는 선
+  out.gain.value = 0.78;
   out.connect(ctx.destination);
   return out;
 }
@@ -14784,6 +14768,21 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_144.jpg', title: '장한음 #144' },
     { src: './assets/solo_145.jpg', title: '장한음 #145' }
   ];
+  const INSTA_FRAME_IDX = 1;
+  const INSTA_PHOTOS = [
+    { src: './assets/insta_latest/insta_01.jpg', title: '안경 수트 클로즈업' },
+    { src: './assets/insta_latest/insta_02.jpg', title: '안경 스트라이프 수트 셀카' },
+    { src: './assets/insta_latest/insta_03.jpg', title: '안경 윙크 수트' },
+    { src: './assets/insta_latest/insta_04.jpg', title: '안경 수트 각도 셀카' },
+    { src: './assets/insta_latest/insta_05.jpg', title: '안경 수트 혀 빼꼼' },
+    { src: './assets/insta_latest/insta_06.jpg', title: '그린 스크린 안경 수트' },
+    { src: './assets/insta_latest/insta_07.jpg', title: '육교 위 야경 셀카' },
+    { src: './assets/insta_latest/insta_08.jpg', title: '수트 코트 거울 셀카' },
+    { src: './assets/insta_latest/insta_09.jpg', title: '화이트 셔츠 타이 셀카' },
+    { src: './assets/insta_latest/insta_10.jpg', title: '스트라이프 셔츠 거울 셀카' },
+    { src: './assets/insta_latest/insta_11.jpg', title: '차콜 티셔츠 셀카' },
+    { src: './assets/insta_latest/insta_12.jpg', title: '안경 수트 로우 앵글' }
+  ];
   const frameTexLoader = new THREE.TextureLoader();
   const FRAME_LS_KEY = 'wc_room_frames_v1';
   /* 2026-12-11 로딩 최적화 — 액자 사진(28장 풀 · 기본 8장)은 광장 첫 화면에 보이지 않는다.
@@ -14801,23 +14800,27 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     try { localStorage.setItem(FRAME_LS_KEY, JSON.stringify(saved)); } catch (_) {}
   }
   function applyFramePhoto(frameGroup, photoIdx) {
-    if (!frameGroup || !CABIN_PHOTOS[photoIdx]) return;
+    if (!frameGroup) return;
+    const isInsta = (frameGroup.userData && frameGroup.userData.frameIdx === INSTA_FRAME_IDX);
+    const list = isInsta ? INSTA_PHOTOS : CABIN_PHOTOS;
+    const pIdx = ((photoIdx % list.length) + list.length) % list.length;
+    if (!list[pIdx]) return;
     const frameIdx = frameGroup.userData ? frameGroup.userData.frameIdx : undefined;
     if (!cabinPhotoWarm) {
       /* 아직 안 보이는 실내 액자 — 선택만 기억하고 이미지는 나중에 */
       if (typeof frameIdx === 'number') {
-        frameGroup.userData.curPhotoIdx = photoIdx;
-        pendingFramePhoto.set(frameIdx, photoIdx);
+        frameGroup.userData.curPhotoIdx = pIdx;
+        pendingFramePhoto.set(frameIdx, pIdx);
       }
       return;
     }
-    if (frameGroup.userData.curPhotoIdx === photoIdx) return;
+    if (frameGroup.userData.curPhotoIdx === pIdx) return;
     let pic = null;
     frameGroup.traverse((c) => { if (c.isMesh && c.geometry && c.geometry.type === 'PlaneGeometry') pic = c; });
     if (!pic) return;
-    frameGroup.userData.curPhotoIdx = photoIdx;
-    const targetIdx = photoIdx;
-    frameTexLoader.load(CABIN_PHOTOS[photoIdx].src, (tex) => {
+    frameGroup.userData.curPhotoIdx = pIdx;
+    const targetIdx = pIdx;
+    frameTexLoader.load(list[pIdx].src, (tex) => {
       if (frameGroup.userData.curPhotoIdx !== targetIdx) return;
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.minFilter = THREE.LinearFilter;
@@ -14845,6 +14848,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     };
     const defaultIdxFor = (rf) => {
       const fi = rf.userData.frameIdx;
+      if (fi === INSTA_FRAME_IDX) return 0;
       const def = String(rf.userData.defaultPhotoSrc || '');
       const tail = def ? def.split('/').pop() : '';
       let idx = tail ? CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes(tail)) : -1;
@@ -14854,9 +14858,10 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     /* 1) 기기 저장값 먼저 */
     for (const rf of world.roomFrames) {
       const fi = rf.userData.frameIdx;
+      const list = fi === INSTA_FRAME_IDX ? INSTA_PHOTOS : CABIN_PHOTOS;
       const idx = pendingFramePhoto.has(fi) ? pendingFramePhoto.get(fi)
         : (saved && typeof saved[fi] === 'number' ? saved[fi] : null);
-      if (idx != null && CABIN_PHOTOS[idx]) applyOne(rf, idx);
+      if (idx != null && list[idx]) applyOne(rf, idx);
     }
     pendingFramePhoto.clear();
     /* 2) 서버 상태를 읽고 나서도 남은 액자는 기본 사진으로 */
@@ -14901,11 +14906,23 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       if (!o) return;
       frameGroup = o;
     }
+    const fi = frameGroup.userData.frameIdx;
+    if (fi === INSTA_FRAME_IDX) {
+      const cur = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : 0;
+      const next = (cur + 1) % INSTA_PHOTOS.length;
+      applyFramePhoto(frameGroup, next);
+      saveFramePhotos();
+      saveRoomStateRemote('room_frame_' + fi, 'room_frame', next);
+      broadcast('room_frame', { frameIdx: fi, photoIdx: next });
+      playPhotoSfx();
+      toast(`📸 @ihankm 인스타그램 (${next + 1}/${INSTA_PHOTOS.length})`, 1800);
+      return;
+    }
     const curIdx = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : (frameGroup.userData.frameIdx || 0);
     const used = new Set([curIdx]);
     if (world.roomFrames) {
       for (const rf of world.roomFrames) {
-        if (rf !== frameGroup) {
+        if (rf !== frameGroup && rf.userData.frameIdx !== INSTA_FRAME_IDX) {
           const ri = typeof rf.userData.curPhotoIdx === 'number' ? rf.userData.curPhotoIdx : (rf.userData.frameIdx || 0);
           used.add(ri);
         }
@@ -14915,7 +14932,6 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     const nextIdx = pickedIdx >= 0 ? pickedIdx : (curIdx + 1) % CABIN_PHOTOS.length;
     applyFramePhoto(frameGroup, nextIdx);
     saveFramePhotos();
-    const fi = frameGroup.userData.frameIdx;
     if (typeof fi === 'number') {
       saveRoomStateRemote('room_frame_' + fi, 'room_frame', nextIdx);
       broadcast('room_frame', { frameIdx: fi, photoIdx: nextIdx });
@@ -14926,10 +14942,27 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   window.__applyRoomFrameByIdx = (fi, photoIdx) => {
     if (!world.roomFrames) return false;
     const rf = world.roomFrames.find((f) => f.userData && f.userData.frameIdx === fi);
-    if (!rf || !CABIN_PHOTOS[photoIdx]) return false;
+    if (!rf) return false;
+    const list = fi === INSTA_FRAME_IDX ? INSTA_PHOTOS : CABIN_PHOTOS;
+    if (!list[photoIdx]) return false;
     applyFramePhoto(rf, photoIdx);
     return true;
   };
+  let instaTimer = null;
+  function startInstaRotation() {
+    if (instaTimer) return;
+    instaTimer = setInterval(() => {
+      if (!state.inCabin || !world.roomFrames) return;
+      const rf = world.roomFrames.find((f) => f.userData && f.userData.frameIdx === INSTA_FRAME_IDX);
+      if (!rf) return;
+      const cur = typeof rf.userData.curPhotoIdx === 'number' ? rf.userData.curPhotoIdx : 0;
+      const next = (cur + 1) % INSTA_PHOTOS.length;
+      applyFramePhoto(rf, next);
+    }, 6000);
+  }
+  function stopInstaRotation() {
+    if (instaTimer) { clearInterval(instaTimer); instaTimer = null; }
+  }
   /* 서버의 액자 상태는 오두막에 들어갈 때(enterCabin → loadRoomStateRemote) 읽는다 —
      첫 화면에서는 실내용 요청을 보내지 않는다 (2026-12-11 로딩 최적화) */
   let pmIdx = 0;
@@ -14969,6 +15002,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (!world.roomOriginY) return;
     state.inCabin = true;
     if (typeof warmCabinFrames === 'function') warmCabinFrames(true);
+    startInstaRotation();
     if (world.cabinRoom) world.cabinRoom.visible = true;
     /* 실내에서는 그림자 맵을 새로 그리지 않는다 (enabled 를 끄면 모든 재질이 다시 컴파일되어 멈칫한다) */
     renderer.shadowMap.autoUpdate = false;
@@ -14997,6 +15031,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       stopPianoRoomEffect();
     } catch {}
     if (typeof getMyHgRoom === 'function' && getMyHgRoom()) leaveHalliQueue();
+    stopInstaRotation();
     state.inCabin = false;
     state.roomPose = null;
     state._prePosePos = null;
