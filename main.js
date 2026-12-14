@@ -10184,6 +10184,11 @@ function updateOthers(dt, t) {
       dancing: a.danceT != null ? Math.min(1, a.danceT / DANCE_DUR) : 0,
       hit: a.hitT > 0 ? a.hitT / HIT_DUR : 0,
     });
+    if (a.deer && a.deer.popcorn) {
+      /* 다른 밤비의 팝콘 컵도 늘 세워 든 채로 (팔이 흔들려도 알갱이가 쏟아지지 않게) */
+      a.deer.popcorn.rotation.z = -a.deer.arms.R.rotation.z * 0.95;
+      a.deer.popcorn.rotation.x = 0.10 - a.deer.arms.R.rotation.x * 0.85;
+    }
     if (a.nibbleT > 0) a.nibbleT = Math.max(0, a.nibbleT - dt);
   });
 }
