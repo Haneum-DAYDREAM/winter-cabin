@@ -7232,10 +7232,10 @@ function closeTopSheet() {
   if (photoSheetOpen()) { closePhoto(); return; }
 }
 
-/* ------------------------------------------------------------------ 실시간 (Supabase Realtime) */
+/* ------------------------------------------------------------------ 실시간 (무료 Render WebSocket 중계 서버 — Supabase Realtime 사용량 0) */
 const myId = 'wt' + Math.random().toString(36).slice(2, 10);
 const RT_TOPIC = 'realtime:winter-tree-room';
-const RT_URL = 'wss://poqisxptpkuurzfhsalm.supabase.co/realtime/v1/websocket?apikey=' + encodeURIComponent(SB_KEY) + '&vsn=1.0.0';
+const RT_URL = 'wss://winter-rt-relay.onrender.com';
 
 let rtWs = null;
 let rtJoined = false;
@@ -7297,9 +7297,9 @@ function rtConnect() {
 function scheduleRtRetry() {
   if (rtStopped) return;
   clearTimeout(rtRetryTimer);
-  if (rtAttempts >= 5) { paintOnline(); return; }
+  if (rtAttempts >= 12) { paintOnline(); return; }
   rtAttempts += 1;
-  rtRetryTimer = setTimeout(() => rtConnect(), 2500 * rtAttempts);
+  rtRetryTimer = setTimeout(() => rtConnect(), 2500 * Math.min(rtAttempts, 3));
 }
 
 function handleRt(msg) {
