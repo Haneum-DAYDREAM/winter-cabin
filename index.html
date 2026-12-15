@@ -1070,9 +1070,9 @@ body.is-admin #admin-fab { display:flex; }
 #admin-panel .ap-note { margin-top:9px; font-size:10px; line-height:1.5; color:#a99fc4; }
 #admin-panel .ap-busy { opacity:.55; pointer-events:none; }
 
-#update-notice-modal, #anon-event-modal { position:fixed; inset:0; z-index:135; display:none; align-items:center; justify-content:center; padding:16px;
+#update-notice-modal { position:fixed; inset:0; z-index:135; display:none; align-items:center; justify-content:center; padding:16px;
   background:rgba(4,8,18,.78); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
-#update-notice-modal.open, #anon-event-modal.open { display:flex; }
+#update-notice-modal.open { display:flex; }
 .un-card { width:min(410px,92vw); padding:20px 18px 18px; border-radius:22px;
   background:linear-gradient(170deg,#0f1c38,#192347); border:2px solid rgba(255,224,130,.65);
   box-shadow:0 24px 60px rgba(0,0,0,.65), 0 0 28px rgba(102,224,255,.18); color:#eef5ff; position:relative; }
@@ -1550,7 +1550,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261215am33" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
+<script type="module" src="./main.js?v=20261215am34" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
 <script>
 (function(){
   var lastEnd = 0;
@@ -1790,20 +1790,6 @@ body.is-admin #admin-fab { display:flex; }
       </div>
     </div>
     <button type="button" id="un-ok" class="un-ok">확인하고 즐기기 ✨</button>
-  </div>
-</div>
-
-<div id="anon-event-modal" role="dialog" aria-label="가면무도회 익명 타임 안내">
-  <div class="un-card" style="border-color:rgba(216,180,254,.6);background:linear-gradient(165deg,#1b1035,#2c1654);">
-    <button type="button" id="ae-close" class="un-close" aria-label="닫기">✕</button>
-    <div class="un-badge" style="background:rgba(192,132,252,.22);color:#e9d5ff;border-color:rgba(216,180,254,.45);">DAILY EVENT</div>
-    <div class="un-title">🎭 매일 밤 가면무도회 익명 타임</div>
-    <div style="font-size:13.5px;line-height:1.7;color:#f3e8ff;text-align:center;margin:12px 0 18px;">
-      <b>매일 밤 23:00 ~ 23:30</b> (30분간)<br>
-      모두가 가면을 쓰고 팝콘을 먹으며<br>
-      <b>익명(밤비즈 #0000)</b>으로 자유롭게 놀아요! 🍿✨
-    </div>
-    <button type="button" id="ae-ok" class="un-ok" style="background:linear-gradient(135deg,#9333ea,#c084fc);color:#fff;">확인했어요 🎭</button>
   </div>
 </div>
 

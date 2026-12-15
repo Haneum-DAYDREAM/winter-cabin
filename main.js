@@ -17612,21 +17612,28 @@ function showAnonEventModal() {
   if (!el._b) { el._b = true; el.addEventListener('click', (e) => { if (e.target === el) close(); }); }
 }
 
+function showAnonBannerNotice() {
+  /* 2026-12-15 윤승 님: "관리자 공지처럼 화면에 뜰수잇나 간단한 문구로" */
+  setTimeout(() => {
+    showAdminBanner('매일 밤 23:00 ~ 23:30 가면무도회 익명 타임 🎭🍿', 7500);
+  }, 350);
+}
+
 function showUpdateNotice() {
   const KEY = 'wt_update_notice_1214_cnt';
   let cnt = 0;
   try { cnt = Number(localStorage.getItem(KEY) || 0) || 0; } catch (e) {}
   if (cnt >= 3) {
-    showAnonEventModal();
+    showAnonBannerNotice();
     return;
   }
   try { localStorage.setItem(KEY, String(cnt + 1)); } catch (e) {}
   const el = document.getElementById('update-notice-modal');
-  if (!el) { showAnonEventModal(); return; }
+  if (!el) { showAnonBannerNotice(); return; }
   el.classList.add('open');
   const close = () => {
     el.classList.remove('open');
-    setTimeout(showAnonEventModal, 180);
+    showAnonBannerNotice();
   };
   const ok = document.getElementById('un-ok');
   const x = document.getElementById('un-close');
