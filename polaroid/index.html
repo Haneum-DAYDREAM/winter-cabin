@@ -408,6 +408,7 @@
             cap: o.cap || '',
             isVideo: !!o.isVideo,
             fileName: o.fileName || '',
+            videoUrl: o.videoUrl || '',
           };
         } catch {}
       }
@@ -520,31 +521,48 @@
       document.getElementById('gate-view').style.display = 'none';
       document.getElementById('admin-view').style.display = 'block';
       (async () => {
-        /* 🎬 생일 에딧 제보 목록 (관리자 전용) */
+        const editList = [];
+        /* 🎬 생일 에딧 제보 목록 (관리자 전용: 에딧 탭 제보 + 폴더 영상 파일 통합) */
         try {
           const edits = await sbFetch('winter_snow_creations?kind=eq.edit_submission&select=id,nickname,species,created_at&order=created_at.desc&limit=300');
-          document.getElementById('admin-edits').textContent = edits.length;
-          const box = document.getElementById('admin-edit-list');
-          if (!edits.length) {
-            box.innerHTML = '<div style="text-align:center;color:#767e92;font-size:12px;padding:14px 0;">아직 에딧 제보가 없어요.</div>';
-          } else {
-            edits.forEach((r) => {
-              let o = {};
-              try { o = JSON.parse(r.species || '{}'); } catch (e) {}
-              const dt = (r.created_at || '').slice(0, 16).replace('T', ' ');
-              const div = document.createElement('div');
-              div.className = 'edit-card';
-              const viewUrl = o.fileUrl || o.url || '#';
-              div.innerHTML = `
-                <div class="edit-title">${esc(o.title || '(제목 없음)')}</div>
-                <div class="edit-meta">🎬 ${esc(r.nickname || '밤비즈')} · ${dt}${o.fileSizeMb ? ` · ${o.fileSizeMb}MB` : ''}</div>
-                ${o.note ? `<div class="edit-note">${esc(o.note)}</div>` : ''}
-                <a class="edit-link" href="${esc(viewUrl)}" target="_blank" rel="noopener noreferrer">${esc(viewUrl)}</a>
-              `;
-              box.appendChild(div);
+          edits.forEach((r) => {
+            let o = {};
+            try { o = JSON.parse(r.species || '{}'); } catch (e) {}
+            editList.push({
+              title: o.title || '(제목 없음)',
+              nick: r.nickname || '밤비즈',
+              dt: (r.created_at || '').slice(0, 16).replace('T', ' '),
+              meta: o.fileSizeMb ? `${o.fileSizeMb}MB` : '',
+              note: o.note || '',
+              url: o.fileUrl || o.url || '#',
+              createdAt: r.created_at || '',
             });
-          }
+          });
         } catch (e) {}
+
+        function renderAdminEdits() {
+          const box = document.getElementById('admin-edit-list');
+          document.getElementById('admin-edits').textContent = editList.length;
+          if (!editList.length) {
+            box.innerHTML = '<div style="text-align:center;color:#767e92;font-size:12px;padding:14px 0;">아직 에딧 제보가 없어요.</div>';
+            return;
+          }
+          const sorted = [...editList].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+          box.innerHTML = '';
+          sorted.forEach((item) => {
+            const div = document.createElement('div');
+            div.className = 'edit-card';
+            div.innerHTML = `
+              <div class="edit-title">${esc(item.title)}</div>
+              <div class="edit-meta">🎬 ${esc(item.nick)} · ${item.dt}${item.meta ? ` · ${esc(item.meta)}` : ''}</div>
+              ${item.note ? `<div class="edit-note">${esc(item.note)}</div>` : ''}
+              <a class="edit-link" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.url)}</a>
+            `;
+            box.appendChild(div);
+          });
+        }
+        renderAdminEdits();
+
         const grid = document.getElementById('admin-grid');
         grid.innerHTML = '<div id="admin-loading" style="grid-column:1/-1;text-align:center;color:#767e92;font-size:12px;padding:12px 0;">⏳ 폴더 자료를 불러오는 중이에요...</div>';
         try {
@@ -562,18 +580,31 @@
               card.className = 'photo-card';
               const dt = (r.created_at || '').slice(0, 16).replace('T', ' ');
               const ph = parsePhoto(r.species);
+              const isVid = !!(ph.isVideo || ph.videoUrl);
+              if (isVid && ph.videoUrl) {
+                editList.push({
+                  title: ph.fileName || ph.cap || `폴더 영상 (${r.nickname || '밤비즈'})`,
+                  nick: `${r.nickname || '밤비즈'} (폴더)`,
+                  dt,
+                  meta: '폴더 영상',
+                  note: ph.cap || '',
+                  url: ph.videoUrl,
+                  createdAt: r.created_at || '',
+                });
+              }
               card.innerHTML = `
                 ${ph.img ? `<img src="${ph.img}" alt="polaroid" />` : '<div style="height:100px;background:#1b2a22;color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;">🎥 동영상</div>'}
                 <div style="font-size:11px;color:#767e92;margin:6px 0;line-height:1.4;">
-                  <b>📁 ${esc(r.nickname || '밤비즈')}</b> · ${dt}<br/>${esc(ph.cap)}
+                  <b>📁 ${esc(r.nickname || '밤비즈')}</b>${isVid ? ' · 🎬 영상' : ''} · ${dt}<br/>${esc(ph.cap)}
                 </div>
-                ${ph.videoUrl ? `<a class="mini-btn mini-dl" style="display:block;margin-bottom:5px;background:#eaf1ec;color:#3e6e54;" href="${esc(ph.videoUrl)}" target="_blank" rel="noopener noreferrer">▶ 영상 열기/저장</a>` : ''}
-                ${ph.img ? `<a class="mini-btn mini-dl" style="display:block;" href="${ph.img}" download="polaroid_${total}_${(r.nickname || 'bambiz').replace(/[^a-zA-Z0-9가-힣_-]/g, '')}.jpg">저장하기</a>` : ''}
+                ${ph.videoUrl ? `<a class="mini-btn mini-dl" style="display:block;margin-bottom:5px;background:#eaf1ec;color:#3e6e54;" href="${esc(ph.videoUrl)}" target="_blank" rel="noopener noreferrer" download="${esc(ph.fileName || `video_${total}.mp4`)}">▶ 영상 열기/저장</a>` : ''}
+                ${!isVid && ph.img ? `<a class="mini-btn mini-dl" style="display:block;" href="${ph.img}" download="polaroid_${total}_${(r.nickname || 'bambiz').replace(/[^a-zA-Z0-9가-힣_-]/g, '')}.jpg">저장하기</a>` : ''}
               `;
               grid.appendChild(card);
             });
             document.getElementById('admin-folders').textContent = folders.size;
             document.getElementById('admin-total').textContent = total;
+            renderAdminEdits();
             if (batch.length < 5) break;
           }
           const ld = document.getElementById('admin-loading');
