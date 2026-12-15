@@ -17613,8 +17613,16 @@ function showAnonEventModal() {
 }
 
 function showUpdateNotice() {
+  const KEY = 'wt_update_notice_1214_cnt';
+  let cnt = 0;
+  try { cnt = Number(localStorage.getItem(KEY) || 0) || 0; } catch (e) {}
+  if (cnt >= 3) {
+    showAnonEventModal();
+    return;
+  }
+  try { localStorage.setItem(KEY, String(cnt + 1)); } catch (e) {}
   const el = document.getElementById('update-notice-modal');
-  if (!el) return;
+  if (!el) { showAnonEventModal(); return; }
   el.classList.add('open');
   const close = () => {
     el.classList.remove('open');
