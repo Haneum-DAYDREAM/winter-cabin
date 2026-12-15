@@ -2930,8 +2930,8 @@ const NPC_RADIUS = 0.48;             // 충돌 반경 — 일반 밤비(resolveW
 /* 말풍선 대사 — 오픈 링크에서도 한음이가 말풍선으로 다정하게 대화한다 */
 const NPC_TALK = true;
 const NPC_BUBBLE_LIFT = 0.5;         // NPC 이름표를 가리지 않게 띄우는 높이
-const NPC_WAVE_MSGS = ['왔어~? 기다렸어 ㅎㅎ', '안녕! 만나서 반가워 🩵', '어서 와~ 트리 같이 꾸밀래? 🎄'];
-const NPC_DANCE_MSGS = ['같이 춤추자 ㅋㅋ', '신난다~ 너도 따라 해 봐 🎶', '박자 맞춰 봐 ㅎㅎ'];
+const NPC_WAVE_MSGS = ['왔어어? 기다렸어', '안녕 반가워', '같이 트리 꾸밀래?'];
+const NPC_DANCE_MSGS = ['같이 춤추자', '신난다아', '너도 따라해봐'];
 const NPC_IDLE_MSGS = [
   '오늘 좀 추웠어!!',
   '오늘도 잘 보냈나아',
@@ -2941,10 +2941,10 @@ const NPC_IDLE_MSGS = [
 const NPC_IDLE_NIGHT_MSG = '잘자아 너무 늦게 자지 마';
 const NPC_IDLE_EVERY = 45;           // 대기 대사 간격(초) — 가까이 있을 때만
 const NPC_IDLE_NEAR = 6.5;
-const NPC_HIT_MSGS = ['앗 차가워 ㅋㅋ', '야~ 잘 맞히네!', '이거 받아! ❄️', '한 번 더 해 볼래? 😆'];
-const NPC_THROW_TEASE = ['나랑 눈싸움 할래? ❄️', '받아라~ ❄️'];
-const NPC_ROAST_MSGS = ['같이 구워 먹자 ㅎㅎ 🍡', '마시멜로 노릇노릇하게 구워 볼까? 🔥', '이 자리 따뜻하다~ 🔥'];
-const NPC_SNOWMAN_MSGS = ['나도 같이 만들어도 돼? ⛄', '눈사람 눈이 크다 ㅋㅋ ⛄', '옆에서 도와줄게 ⛄'];
+const NPC_HIT_MSGS = ['앗 차가워', '야 잘 맞히네!!', '이거 받아아', '한 번 더 할래?'];
+const NPC_THROW_TEASE = ['나랑 눈싸움 할래?', '받아라아'];
+const NPC_ROAST_MSGS = ['같이 구워먹자아', '마시멜로 구워볼까?', '여기 따뜻하다아'];
+const NPC_SNOWMAN_MSGS = ['나도 같이 만들어도 돼?', '눈사람 눈 크다아', '옆에서 도와줄게'];
 
 /* 발밑·코 은은한 광원용 부드러운 원형 텍스처 */
 const npcGlowTex = (() => {
