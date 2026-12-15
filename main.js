@@ -3127,9 +3127,9 @@ const npc = {
   hgRoom: null, hgBellAt: 0,
 };
 
-function npcSay(text, dur = 3.0) {
-  if (!npc.root || !text) return;
-  showBubble(npc.root, text, dur, NPC_BUBBLE_LIFT);
+/* 장한음의 말풍선 — 말풍선 없이 행동·게임으로만 담백하게 상호작용한다 (2026-12-15 윤승 님) */
+function npcSay() {
+  return;
 }
 
 function buildNpc() {
