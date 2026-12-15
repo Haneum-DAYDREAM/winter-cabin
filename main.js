@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261215am09';
+} from './world.js?v=20261215am30';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -8214,6 +8214,39 @@ function handlePos(p) {
   try { if (a.deer) applyPartyLook(a.deer, { mask: a.pop && !conc, cone: bday }); } catch (e) {}
 }
 
+/* 🎅 산타 한음 모자 (12/24~25 크리스마스 모드) */
+function setSantaHat(pet, on) {
+  if (!pet || !pet.head) return;
+  if (!pet._santaHat) {
+    const sg = new THREE.Group();
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xc9182b, roughness: 0.55 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 8, 20), whiteMat);
+    trim.rotation.x = Math.PI / 2;
+    trim.position.y = 0.02;
+    sg.add(trim);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.31, 0.62, 16), redMat);
+    cone.position.set(0, 0.31, -0.02);
+    cone.rotation.x = -0.18;
+    sg.add(cone);
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), whiteMat);
+    pom.position.set(0, 0.60, -0.08);
+    sg.add(pom);
+    sg.position.set(0, 0.42, 0.02);
+    pet._santaHat = sg;
+    pet.head.add(sg);
+  }
+  pet._santaHat.visible = !!on;
+  if (pet.hatGroup) {
+    if (on) {
+      if (pet._santaPrevHatVis == null) pet._santaPrevHatVis = pet.hatGroup.visible;
+      pet.hatGroup.visible = false;
+    } else if (pet._santaPrevHatVis != null) {
+      pet.hatGroup.visible = pet._santaPrevHatVis;
+    }
+  }
+}
+
 /* 다른 밤비의 👑 표식 — 황금 버프가 켜지거나 꺼질 때 이름표 + 3D 생일 왕관을 맞춘다 */
 function setPetBirthdayCrown(pet, on) {
   if (!pet || !pet.root) return;
@@ -13819,12 +13852,13 @@ function refreshParty() {
   const cakeEatBtn = $('cake-eat-btn');
   if (cakeEatBtn) cakeEatBtn.classList.toggle('show', bday && !state.intro && !window.__concInHall);
 
-  /* 🦌 12/24~25 크리스마스 산타·루돌프 모드 */
+  /* 🦌 12/24~25 크리스마스 산타·루돌프 모드 + 산타 한음 */
   const xmas = !!(isChristmasDate() || (IS_ADMIN && XMAS.preview));
   if (xmas !== XMAS.applied) {
     XMAS.applied = xmas;
     if (world.setChristmasMode) world.setChristmasMode(xmas);
-    if (xmas) toast('🦌🎁 크리스마스 산타 루돌프가 광장에 찾아왔어요!', 3000);
+    try { setSantaHat(npc && npc.deer, xmas); } catch (e) {}
+    if (xmas) toast('🎅🦌 크리스마스 산타 한음 & 루돌프가 광장에 찾아왔어요!', 3000);
   }
   syncPartyLooks();
   paintAdmin();
@@ -17570,13 +17604,25 @@ function closeGiftNotice() {
   el.setAttribute('aria-hidden', 'true');
   markGiftNoticeDismissed();     // 한 번 닫은 공지는 다시 띄우지 않는다
 }
+function showAnonEventModal() {
+  const el = document.getElementById('anon-event-modal');
+  if (!el) return;
+  el.classList.add('open');
+  const close = () => { el.classList.remove('open'); };
+  const ok = document.getElementById('ae-ok');
+  const x = document.getElementById('ae-close');
+  if (ok && !ok._b) { ok._b = true; ok.addEventListener('click', close); }
+  if (x && !x._b) { x._b = true; x.addEventListener('click', close); }
+  if (!el._b) { el._b = true; el.addEventListener('click', (e) => { if (e.target === el) close(); }); }
+}
+
 function showUpdateNotice() {
   const el = document.getElementById('update-notice-modal');
   if (!el) return;
-  /* 2026-12-15 윤승 님: "매일 익명이벤트 시간도 팝업으로 넣어줘 들어올때마다" */
   el.classList.add('open');
   const close = () => {
     el.classList.remove('open');
+    setTimeout(showAnonEventModal, 180);
   };
   const ok = document.getElementById('un-ok');
   const x = document.getElementById('un-close');
