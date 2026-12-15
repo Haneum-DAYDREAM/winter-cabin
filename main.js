@@ -11686,9 +11686,8 @@ function startTree() {
   state.started = true;
   state.intro = false;
   setTimeout(() => {
-    /* 2026-12-14 윤승 님 — "일반공지 1,2,3번 다 없애고 나중에 에딧공지 완성되면 그때띄워줘"
-       첫 화면의 12/12 업데이트 안내 문구 팝업은 걷어냈다(에딧 공지가 완성되면 그때 다시 올린다). */
-  }, 700);
+    showUpdateNotice();
+  }, 500);
   window.__wcPendingEnter = false;
   setTimeout(() => { try { paintConcertBtn(); } catch (e) {} }, 0);
   const n = (introNick && introNick.value ? introNick.value : '').trim().replace(/\s+/g, ' ').slice(0, 12);
@@ -17541,15 +17540,10 @@ function closeGiftNotice() {
   el.setAttribute('aria-hidden', 'true');
   markGiftNoticeDismissed();     // 한 번 닫은 공지는 다시 띄우지 않는다
 }
-const UPDATE_NOTICE_KEY = 'wc_update_notice_cnt_20261214';
 function showUpdateNotice() {
   const el = document.getElementById('update-notice-modal');
   if (!el) return;
-  try {
-    const cnt = parseInt(localStorage.getItem(UPDATE_NOTICE_KEY) || '0', 10) || 0;
-    if (cnt >= 3) return;
-    localStorage.setItem(UPDATE_NOTICE_KEY, String(cnt + 1));
-  } catch (e) {}
+  /* 2026-12-15 윤승 님: "매일 익명이벤트 시간도 팝업으로 넣어줘 들어올때마다" */
   el.classList.add('open');
   const close = () => {
     el.classList.remove('open');
