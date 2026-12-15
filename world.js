@@ -6861,6 +6861,213 @@ function createSticker(data) {
     };
   }
 
+  /* ============================================================ 🦌🎁 크리스마스 루돌프 & 하늘 썰매 (2026-12-24~25 자동)
+     윤승 님: "크리스마스에는 산타돌아다니게하자 / 선물 가득 실은 루돌프 돌아다니고 날아타니구"
+     1) 하늘: 트리 상공(y=21.5)을 선회 비행하는 산타 + 선물 한가득 루돌프 썰매 + 금빛 별가루 트레일
+     2) 땅: 광장 눈밭을 아장아장 산책하는 선물 상자 가득 실은 루돌프 */
+  world.xmasOn = false;
+  const xmasGroup = new THREE.Group();
+  xmasGroup.visible = false;
+  scene.add(xmasGroup);
+
+  function buildGiftPile(count, spread, baseH) {
+    const gp = new THREE.Group();
+    const boxCols = [0xe63946, 0x2a9d8f, 0xf4a261, 0x457b9d, 0xe9c46a, 0xc77dff, 0xff758f];
+    const ribMat = new THREE.MeshStandardMaterial({ color: 0xffe066, metalness: 0.7, roughness: 0.25 });
+    for (let i = 0; i < count; i++) {
+      const w = 0.28 + (i % 3) * 0.08;
+      const h = 0.22 + ((i + 1) % 3) * 0.07;
+      const d = 0.28 + ((i + 2) % 3) * 0.07;
+      const box = new THREE.Group();
+      const bMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color: boxCols[i % boxCols.length], roughness: 0.55 })
+      );
+      bMesh.castShadow = true;
+      box.add(bMesh);
+      const r1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, h + 0.02, 0.045), ribMat);
+      const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.045, h + 0.02, d + 0.02), ribMat);
+      box.add(r1, r2);
+      const ang = (i / count) * Math.PI * 2 + i * 0.4;
+      const rr = (i % 2 === 0 ? 0.45 : 0.9) * spread;
+      const layer = Math.floor(i / 5);
+      box.position.set(Math.cos(ang) * rr * 0.65, baseH + layer * 0.26 + h / 2, Math.sin(ang) * rr * 0.75);
+      box.rotation.set((i % 3 - 1) * 0.08, ang, ((i + 1) % 3 - 1) * 0.08);
+      gp.add(box);
+    }
+    return gp;
+  }
+
+  function buildCuteRudolph(scaleVal = 1.0) {
+    const rudolph = new THREE.Group();
+    const rFur = new THREE.MeshStandardMaterial({ color: 0x824c2b, roughness: 0.72 });
+    const rBelly = new THREE.MeshStandardMaterial({ color: 0xe8cfb4, roughness: 0.8 });
+    const rHoof = new THREE.MeshStandardMaterial({ color: 0x1e1815, roughness: 0.5 });
+    const rHarness = new THREE.MeshStandardMaterial({ color: 0xb81d2a, roughness: 0.48 });
+    const rGold = new THREE.MeshStandardMaterial({ color: 0xffd25a, metalness: 0.85, roughness: 0.22 });
+    const rNose = new THREE.MeshStandardMaterial({ color: 0xff2233, emissive: 0xff1122, emissiveIntensity: 1.5, roughness: 0.2 });
+
+    const rTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.56, 6, 12), rFur);
+    rTorso.rotation.x = Math.PI / 2;
+    rTorso.position.set(0, 0.68, -0.04);
+    rTorso.castShadow = true;
+    rudolph.add(rTorso);
+
+    const rBel = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), rBelly);
+    rBel.scale.set(0.82, 0.72, 1.45);
+    rBel.position.set(0, 0.58, 0.02);
+    rudolph.add(rBel);
+
+    const rNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.5, 10), rFur);
+    rNeck.position.set(0, 0.96, 0.36);
+    rNeck.rotation.x = 0.42;
+    rNeck.castShadow = true;
+    rudolph.add(rNeck);
+
+    const rLegs = [];
+    for (const lx of [-0.17, 0.17]) {
+      for (const lz of [-0.28, 0.24]) {
+        const legPivot = new THREE.Group();
+        legPivot.position.set(lx, 0.54, lz);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.052, 0.48, 8), rFur);
+        leg.position.y = -0.24;
+        leg.castShadow = true;
+        legPivot.add(leg);
+        const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.06, 0.07, 8), rHoof);
+        hoof.position.y = -0.5;
+        legPivot.add(hoof);
+        rudolph.add(legPivot);
+        rLegs.push({ mesh: legPivot, phase: (lz > 0 ? 0 : Math.PI) + (lx > 0 ? 0 : Math.PI * 0.5) });
+      }
+    }
+
+    const rHead = new THREE.Group();
+    rHead.position.set(0, 1.22, 0.5);
+    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), rFur);
+    headMesh.scale.set(0.92, 0.96, 1.18);
+    rHead.add(headMesh);
+    const snout = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), rBelly);
+    snout.position.set(0, -0.04, 0.22);
+    rHead.add(snout);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), rNose);
+    nose.position.set(0, 0.01, 0.34);
+    rHead.add(nose);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
+      eye.position.set(side * 0.13, 0.07, 0.19);
+      rHead.add(eye);
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 7), rFur);
+      ear.position.set(side * 0.21, 0.12, -0.02);
+      ear.rotation.z = -side * 0.85;
+      rHead.add(ear);
+      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.44, 6), rGold);
+      ant.position.set(side * 0.14, 0.36, -0.02);
+      ant.rotation.z = -side * 0.35;
+      rHead.add(ant);
+      const antB = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.22, 6), rGold);
+      antB.position.set(side * 0.22, 0.45, 0.04);
+      antB.rotation.z = -side * 0.75;
+      rHead.add(antB);
+    }
+    rudolph.add(rHead);
+
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.048, 8, 18), rHarness);
+    collar.rotation.x = Math.PI / 2 + 0.32;
+    collar.position.set(0, 0.82, 0.28);
+    rudolph.add(collar);
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), rGold);
+    bell.position.set(0, 0.72, 0.48);
+    rudolph.add(bell);
+
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.12, 0.48), rHarness);
+    saddle.position.set(0, 0.92, -0.06);
+    rudolph.add(saddle);
+
+    rudolph.scale.setScalar(scaleVal);
+    return { group: rudolph, legs: rLegs, head: rHead, nose };
+  }
+
+  /* 1) 하늘 산타 루돌프 썰매 */
+  const skySledGroup = new THREE.Group();
+  const skySledMatRed = new THREE.MeshStandardMaterial({ color: 0xc1121f, roughness: 0.4, metalness: 0.15 });
+  const skySledMatGold = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.85, roughness: 0.2 });
+  const sledBody = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 2.2), skySledMatRed);
+  sledBody.position.set(0, 0.45, -1.2);
+  skySledGroup.add(sledBody);
+  for (const sx of [-0.62, 0.62]) {
+    const runner = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.8, 8), skySledMatGold);
+    runner.rotation.x = Math.PI / 2;
+    runner.position.set(sx, 0.05, -1.1);
+    skySledGroup.add(runner);
+  }
+  const santa = new THREE.Group();
+  santa.position.set(0, 0.75, -0.75);
+  const sCoat = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.72, 12), skySledMatRed);
+  sCoat.position.y = 0.36;
+  santa.add(sCoat);
+  const sHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffd6ba, roughness: 0.7 }));
+  sHead.position.y = 0.82;
+  santa.add(sHead);
+  const sBeard = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.32, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }));
+  sBeard.rotation.x = Math.PI;
+  sBeard.position.set(0, 0.68, 0.14);
+  santa.add(sBeard);
+  const sHat = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 12), skySledMatRed);
+  sHat.position.set(0, 1.08, -0.02);
+  sHat.rotation.x = -0.22;
+  santa.add(sHat);
+  const sPom = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+  sPom.position.set(0, 1.26, -0.07);
+  santa.add(sPom);
+  skySledGroup.add(santa);
+
+  const skyGifts = buildGiftPile(10, 0.55, 0.72);
+  skyGifts.position.set(0, 0, -1.65);
+  skySledGroup.add(skyGifts);
+
+  const skyRud1 = buildCuteRudolph(0.95);
+  skyRud1.group.position.set(-0.55, 0, 1.4);
+  const skyRud2 = buildCuteRudolph(0.95);
+  skyRud2.group.position.set(0.55, 0, 1.4);
+  skySledGroup.add(skyRud1.group, skyRud2.group);
+
+  skySledGroup.scale.setScalar(1.35);
+  xmasGroup.add(skySledGroup);
+
+  const skyTrail = [];
+  for (let i = 0; i < 16; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      color: i % 2 === 0 ? 0xffe066 : 0xff99cc,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }));
+    sp.scale.setScalar(0.8);
+    xmasGroup.add(sp);
+    skyTrail.push({ sp, life: i * 0.1, max: 1.6 });
+  }
+
+  /* 2) 땅(눈밭) 산책 선물 가득 루돌프 */
+  const gRud = buildCuteRudolph(1.38);
+  const gGifts = buildGiftPile(7, 0.34, 0.96);
+  gGifts.position.set(0, 0, -0.1);
+  gRud.group.add(gGifts);
+  const xmasGroundPos = new THREE.Vector3(12, 0, 14);
+  gRud.group.position.copy(xmasGroundPos);
+  xmasGroup.add(gRud.group);
+
+  world.xmasRudolph = gRud.group;
+  world.xmasGroundPos = xmasGroundPos;
+  world.xmasSkySled = skySledGroup;
+
+  world.setChristmasMode = (on) => {
+    const v = !!on;
+    world.xmasOn = v;
+    xmasGroup.visible = v;
+  };
+
   world.update = (dt, t, playerPos, cameraPos) => {
     /* ---- 12/21 생일 케이크 : 촛불 일렁임 · 토퍼 반짝 · 등장 팝 ---- */
     if (world.birthdayCake && world.birthdayCake.visible) {
@@ -7183,6 +7390,50 @@ function createSticker(data) {
       }
     });
     if (world.ducks.some((d) => d.dead)) world.ducks = world.ducks.filter((d) => !d.dead);
+    // 크리스마스 루돌프 & 하늘 썰매 애니메이션
+    if (world.xmasOn) {
+      const sa = t * 0.24;
+      const sx = Math.cos(sa) * 32;
+      const sz = -4 + Math.sin(sa) * 28;
+      const sy = 21.5 + Math.sin(t * 0.9) * 2.2;
+      const nx = Math.cos(sa + 0.05) * 32;
+      const nz = -4 + Math.sin(sa + 0.05) * 28;
+      const ny = 21.5 + Math.sin((t + 0.2) * 0.9) * 2.2;
+      skySledGroup.position.set(sx, sy, sz);
+      skySledGroup.lookAt(nx, ny, nz);
+      for (const r of [skyRud1, skyRud2]) {
+        for (const lg of r.legs) lg.mesh.rotation.x = Math.sin(t * 9.5 + lg.phase) * 0.58;
+        r.head.rotation.x = Math.sin(t * 4.2) * 0.08;
+      }
+      for (const tr of skyTrail) {
+        tr.life += dt;
+        if (tr.life >= tr.max) {
+          tr.life = 0;
+          const back = new THREE.Vector3(0, 0.6, -2.5).applyQuaternion(skySledGroup.quaternion).add(skySledGroup.position);
+          tr.sp.position.set(back.x + (Math.random() - 0.5) * 1.1, back.y + (Math.random() - 0.5) * 0.8, back.z + (Math.random() - 0.5) * 1.1);
+        }
+        const p = tr.life / tr.max;
+        tr.sp.material.opacity = (1 - p) * 0.85;
+        const sc = (1 - p * 0.6) * 0.9;
+        tr.sp.scale.set(sc, sc, 1);
+      }
+
+      const ga = t * 0.14;
+      const gx = Math.cos(ga) * 18.5 + Math.sin(t * 0.35) * 2.5;
+      const gz = -4 + Math.sin(ga) * 17.5 + Math.cos(t * 0.28) * 2.2;
+      const gy = groundHeight(gx, gz);
+      const dx = gx - xmasGroundPos.x;
+      const dz = gz - xmasGroundPos.z;
+      if (dx * dx + dz * dz > 1e-6) {
+        gRud.group.rotation.y = Math.atan2(dx, dz);
+      }
+      xmasGroundPos.set(gx, gy, gz);
+      gRud.group.position.set(gx, gy, gz);
+      for (const lg of gRud.legs) lg.mesh.rotation.x = Math.sin(t * 5.2 + lg.phase) * 0.42;
+      gRud.head.rotation.x = Math.sin(t * 2.6) * 0.07;
+      gRud.head.rotation.y = Math.sin(t * 1.4) * 0.15;
+    }
+
     // 축음기
     if (musicPlaying) world.gramophone.disc.rotation.y += dt * 4.2;
     // 오로라

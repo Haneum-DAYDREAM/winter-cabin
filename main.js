@@ -1326,6 +1326,7 @@ function handleTap(x, y) {
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
   if (world.duckSignGroup) targets.push(world.duckSignGroup);
+  if (world.xmasOn && world.xmasRudolph) targets.push(world.xmasRudolph);
   if (dk.active && world.gameDucks) for (const gd of world.gameDucks) targets.push(gd.group);
   for (const oa of others.values()) targets.push(oa.root);
   if (npc.root) targets.push(npc.root);          // 장한음도 다른 밤비처럼 눌러서 대결 신청
@@ -1336,6 +1337,21 @@ function handleTap(x, y) {
     return;
   }
   const hit = hits[0].object;
+  if (world.xmasOn && world.xmasRudolph && isDescendant(hit, world.xmasRudolph)) {
+    const msgs = [
+      '호호호! 메리 크리스마스 🎅🎁',
+      '밤비즈에게 행운이 가득하길 ✨',
+      '선물 한가득 싣고 왔어요 🦌🎄',
+      '오늘도 따뜻한 하루 보내세요 ❤️',
+      '루돌프 코가 반짝반짝 🔴✨',
+    ];
+    const m = msgs[Math.floor(Math.random() * msgs.length)];
+    showBubble(world.xmasRudolph, m, 3.0);
+    if (world.xmasGroundPos) spawnGoldFx(new THREE.Vector3(world.xmasGroundPos.x, world.xmasGroundPos.y + 1.4, world.xmasGroundPos.z), 14);
+    try { playPickSfx(); } catch (e) {}
+    toast('🦌 ' + m, 2400);
+    return;
+  }
   if (dk.active) {
     let gp = hit;
     while (gp && !gp.userData.gameDuckId) gp = gp.parent;
@@ -12644,6 +12660,11 @@ try {
    · 미리보기 = 내 화면에만 / 전체 공개 = Supabase config 행으로 모든 밤비즈에게
    ================================================================================ */
 const BDAY = { on: false, preview: false, applied: false, anonNick: null, nickSaved: null };
+const XMAS = { preview: false, applied: false };
+function isChristmasDate() {
+  const kst = new Date(Date.now() + 9 * 3600 * 1000);
+  return kst.getUTCMonth() === 11 && (kst.getUTCDate() === 24 || kst.getUTCDate() === 25);
+}
 const CONC = { on: false, preview: false, applied: false, inHall: false, audio: null, idx: 0, playing: false, perf: null, label: null, aud: [], band: [], bandBuilt: false, noteAcc: 0, resumeBgm: false, built: false };
 const CONC_TRACKS = REELS_BGM_TRACKS;      // 광장 BGM 과 같은 '진짜 한음이 노래' 30곡
 
@@ -13702,6 +13723,7 @@ function paintAdmin() {
   setBtn('ap-con-public', CONC.on, '🌍 전체 공개 ON', '🌍 전체 공개 OFF');
   setBtn('ap-pop-preview', POP.preview, '👁 미리보기 ON', '👁 미리보기 OFF');
   setBtn('ap-pop-public', POP.on, '🌍 전체 공개 ON', '🌍 전체 공개 OFF');
+  setBtn('ap-xmas-preview', XMAS.preview, '👁 미리보기 ON', '👁 미리보기 OFF');
   const subPop = $('ap-pop-sub');
   if (subPop) subPop.textContent = (POP.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '손에 드는 팝콘 컵 · 다른 밤비즈에게도 보임';
   const sub = $('ap-bday-sub');
@@ -13716,7 +13738,6 @@ function paintAdmin() {
    · 🪄 응원봉 모드(팬콘 콘서트장)일 때는 무조건 가면 벗기 (응원봉에 집중)
    · 🎂 생일 파티 모드일 때는 고깔모자 착용 */
 function syncPartyLooks() {
-  const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
   const conc = !!(CONC.on || (IS_ADMIN && CONC.preview)) && !bday;
   /* 🍿 팝콘은 가면무도회(익명 타임)와 세트로 묶이고, 실제 생일 모드에는 팝콘이 나오지 않는다 */
@@ -13797,6 +13818,14 @@ function refreshParty() {
   }
   const cakeEatBtn = $('cake-eat-btn');
   if (cakeEatBtn) cakeEatBtn.classList.toggle('show', bday && !state.intro && !window.__concInHall);
+
+  /* 🦌 12/24~25 크리스마스 산타·루돌프 모드 */
+  const xmas = !!(isChristmasDate() || (IS_ADMIN && XMAS.preview));
+  if (xmas !== XMAS.applied) {
+    XMAS.applied = xmas;
+    if (world.setChristmasMode) world.setChristmasMode(xmas);
+    if (xmas) toast('🦌🎁 크리스마스 산타 루돌프가 광장에 찾아왔어요!', 3000);
+  }
   syncPartyLooks();
   paintAdmin();
 }
@@ -14217,6 +14246,7 @@ function wireAdmin() {
   if (b('ap-con-public')) b('ap-con-public').addEventListener('click', () => togglePublic('conc'));
   if (b('ap-pop-preview')) b('ap-pop-preview').addEventListener('click', () => { POP.preview = !POP.preview; refreshParty(); });
   if (b('ap-pop-public')) b('ap-pop-public').addEventListener('click', () => togglePublic('pop'));
+  if (b('ap-xmas-preview')) b('ap-xmas-preview').addEventListener('click', () => { XMAS.preview = !XMAS.preview; refreshParty(); });
   const popBtn = b('popcorn-btn');
   if (popBtn) popBtn.addEventListener('click', (e) => { e.stopPropagation(); popcornNibble(); });
   const stickBtn = b('lightstick-btn');
