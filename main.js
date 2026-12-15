@@ -2927,10 +2927,8 @@ const NPC_FOLLOW_MAX = 4.0;
 const NPC_FEW_USERS = 2;             // 다른 밤비가 이 수 이하면 곁으로 온다
 const NPC_RADIUS = 0.48;             // 충돌 반경 — 일반 밤비(resolveWorldCollision 0.48)와 같게
 
-/* 말풍선 대사는 관리자 모드(?admin=seung)에서만 — 일반 모드에서는 모션/게임만 */
-const NPC_TALK = (() => {
-  try { return !!(typeof IS_ADMIN !== 'undefined' ? IS_ADMIN : false) || !!(typeof isAdminUser !== 'undefined' ? isAdminUser : false); } catch (e) { return false; }
-})();
+/* 말풍선 대사 — 오픈 링크에서도 한음이가 말풍선으로 다정하게 대화한다 */
+const NPC_TALK = true;
 const NPC_BUBBLE_LIFT = 0.5;         // NPC 이름표를 가리지 않게 띄우는 높이
 const NPC_WAVE_MSGS = ['왔어~? 기다렸어 ㅎㅎ', '안녕! 만나서 반가워 🩵', '어서 와~ 트리 같이 꾸밀래? 🎄'];
 const NPC_DANCE_MSGS = ['같이 춤추자 ㅋㅋ', '신난다~ 너도 따라 해 봐 🎶', '박자 맞춰 봐 ㅎㅎ'];
@@ -3131,9 +3129,9 @@ const npc = {
   hgRoom: null, hgBellAt: 0,
 };
 
-/* 장한음의 말풍선 — 대화 없이 행동·게임만 */
-function npcSay() {
-  return;
+function npcSay(text, dur = 3.0) {
+  if (!npc.root || !text) return;
+  showBubble(npc.root, text, dur, NPC_BUBBLE_LIFT);
 }
 
 function buildNpc() {
