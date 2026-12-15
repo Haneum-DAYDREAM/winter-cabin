@@ -2942,7 +2942,7 @@ const NPC_IDLE_NIGHT_MSG = '잘자아 너무 늦게 자지 마';
 const NPC_IDLE_EVERY = 45;           // 대기 대사 간격(초) — 가까이 있을 때만
 const NPC_IDLE_NEAR = 6.5;
 const NPC_HIT_MSGS = ['앗 차가워 ㅋㅋ', '야~ 잘 맞히네!', '이거 받아! ❄️', '한 번 더 해 볼래? 😆'];
-const NPC_THROW_TEASE = ['나랑 눈싸움 할래? ❄️', '받아라~ ❄️', '슝~ 맞혀 봐 ㅎㅎ'];
+const NPC_THROW_TEASE = ['나랑 눈싸움 할래? ❄️', '받아라~ ❄️'];
 const NPC_ROAST_MSGS = ['같이 구워 먹자 ㅎㅎ 🍡', '마시멜로 노릇노릇하게 구워 볼까? 🔥', '이 자리 따뜻하다~ 🔥'];
 const NPC_SNOWMAN_MSGS = ['나도 같이 만들어도 돼? ⛄', '눈사람 눈이 크다 ㅋㅋ ⛄', '옆에서 도와줄게 ⛄'];
 
