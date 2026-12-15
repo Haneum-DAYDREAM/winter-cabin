@@ -705,6 +705,7 @@ const btnSound = $('btn-sound');
 const btnTree = $('btn-tree');
 const ctxFire = $('ctx-fire');
 const ctxSled = $('ctx-sled');
+const ctxRudolph = $('ctx-rudolph');    // 🦌 루돌프 타기 (2026-12-16)
 const ctxSign = $('ctx-sign');
 const ctxCabin = $('ctx-cabin');
 const ctxPose = $('ctx-pose');
@@ -4731,6 +4732,248 @@ function angDiff(a, b) {
   return d;
 }
 
+/* ------------------------------------------------------- 🦌 루돌프 탑승 (2026-12-16)
+   윤승 님 — "루돌프 근처가면 창떠서 타고다닐수있게해주라"
+   · 언덕 썰매(🛷 썰매 타기 · updateRide)는 그대로 두고, 루돌프가 끄는 썰매에 올라타
+     조이스틱 · WASD · 방향키로 광장 전역을 자유롭게 달리는 탑승 모드를 더한다.
+   · 루돌프 근처(5.4m)에 다가가면 🦌 루돌프 타기 창이 뜨고, 누르면 썰매에 올라탄다.
+   · 내리면 그 자리에 썰매를 세워 둔다 — 다시 다가가면 또 탈 수 있고, 멀리 두고 와도 된다.
+   · 멀티플레이 동기화는 기존 썰매와 같은 길(state.mode = 'ride' → act 'ride')을 그대로 쓴다. */
+const rudRide = {
+  active: false, sled: null, speed: 0, yaw: 0, prevYaw: 0, turn: 0,
+  time: 0, spray: 0, bellT: 0,
+};
+const RUD_NEAR = 5.0;        // 루돌프 근처 — 이 안에 들면 탑승 창이 뜬다
+const RUD_SPEED = 8.6;       // 걷기(4.7)보다 살짝 경쾌한 속도
+const RUD_TURN = 8.0;        // 진행 방향으로 부드럽게 도는 속도(/s)
+const RUD_WALK_R = 62.5;     // 광장 경계(걷기는 63m)
+
+/* 가까이 있는 루돌프 썰매 (3대 중 아무거나 · 이미 누가 타고 있으면 제외) */
+function nearestRudolphSled(maxD = RUD_NEAR) {
+  const list = world.sleds || (world.sled ? [world.sled] : []);
+  let best = null, bestD = maxD;
+  for (const s of list) {
+    if (!s.group || !s.group.visible || s.riding) continue;
+    const d = dist2(player.pos, s.group.position);
+    if (d < bestD) { bestD = d; best = s; }
+  }
+  return best;
+}
+
+/* 내리기 버튼 — 썰매(🛷)와 루돌프(🦌)를 구분해서 보여 준다 */
+function paintDismountBtn() {
+  if (!btnDismount) return;
+  const em = btnDismount.querySelector('.emo');
+  if (em) em.textContent = rudRide.active ? '🦌' : '🛷';
+}
+
+/* 지금 타고 있는 것(썰매·루돌프)에서 안전하게 내린다 */
+function exitAnyRide() {
+  if (rudRide.active) { unmountRudolph(true); return true; }
+  if (ride.active) { endSled(); return true; }
+  return false;
+}
+
+function mountRudolph() {
+  if (rudRide.active || ride.active || roast.active || eat.active) return;
+  if (state.intro || state.inCabin) return;
+  const s = nearestRudolphSled(RUD_NEAR);
+  if (!s) return;
+
+  rudRide.active = true;
+  rudRide.sled = s;
+  rudRide.time = 0;
+  rudRide.speed = 0;
+  rudRide.spray = 0;
+  rudRide.bellT = 0;
+  rudRide.turn = 0;
+  rudRide.yaw = s.group.rotation.y;
+  rudRide.prevYaw = rudRide.yaw;
+
+  s.riding = true;
+  state.riding = true;
+  state.mode = 'ride';
+
+  player.pos.set(s.group.position.x, groundHeight(s.group.position.x, s.group.position.z), s.group.position.z);
+  player.baseY = player.pos.y;
+  player.yaw = rudRide.yaw;
+  player.targetYaw = rudRide.yaw;
+  player.speed = 0;
+  deer.root.rotation.set(0, rudRide.yaw, 0);
+  deer.root.position.copy(player.pos);
+  view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
+
+  actionsEl.classList.add('riding');
+  paintDismountBtn();
+  hideContexts();
+  playSleighBellSfx();
+  const mp = player.pos.clone();
+  mp.y += 0.2;
+  burst(mp, 12, 1.6, 1.4);
+  toast('🦌 루돌프 탑승! 조이스틱·WASD 로 광장을 달려요', 2800);
+  updateContextUI();
+  broadcastPos();
+}
+
+function unmountRudolph(quiet) {
+  if (!rudRide.active) return;
+  const s = rudRide.sled;
+  const yaw = rudRide.yaw;
+  const sx = player.pos.x, sz = player.pos.z;    // 썰매는 여기 그대로 세워 둔다
+
+  rudRide.active = false;
+  rudRide.sled = null;
+  rudRide.speed = 0;
+  rudRide.turn = 0;
+  state.riding = false;
+  state.mode = 'walk';
+  actionsEl.classList.remove('riding');
+  paintDismountBtn();
+  deer.root.rotation.z = 0;
+  if ((player.jumpY || 0) > 0) { player.jumpY = 0; player.vy = 0; }
+
+  /* 옆으로 안전하게 내린다 — 오른쪽 → 왼쪽 → 뒤쪽 순서로 빈 자리를 찾는다 */
+  const dirs = [[Math.cos(yaw), -Math.sin(yaw)], [-Math.cos(yaw), Math.sin(yaw)], [-Math.sin(yaw), -Math.cos(yaw)]];
+  let spot = null;
+  for (const [dx, dz] of dirs) {
+    const tx = sx + dx * 1.7, tz = sz + dz * 1.7;
+    if (Math.hypot(tx, tz + 4) > RUD_WALK_R - 1) continue;
+    const probe = { x: tx, z: tz };
+    resolveWorldCollision(probe, 0.48);
+    if (Math.hypot(probe.x - tx, probe.z - tz) < 0.4) { spot = { x: probe.x, z: probe.z }; break; }
+  }
+  const px = spot ? spot.x : sx;
+  const pz = spot ? spot.z : sz;
+  player.pos.set(px, groundHeight(px, pz), pz);
+  player.baseY = player.pos.y;
+  player.yaw = yaw;
+  player.targetYaw = yaw;
+  deer.root.position.copy(player.pos);
+  deer.root.rotation.set(0, yaw, 0);
+  view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
+
+  /* 썰매는 내린 자리에 자연스럽게 세워 둔다 (다시 다가가면 또 탈 수 있다) */
+  if (s && s.group) {
+    const g = s.group;
+    s.riding = false;
+    g.visible = true;
+    const gxs = (groundHeight(sx + 1, sz) - groundHeight(sx - 1, sz)) / 2;
+    const gzs = (groundHeight(sx, sz + 1) - groundHeight(sx, sz - 1)) / 2;
+    const slopeF = gxs * Math.sin(yaw) + gzs * Math.cos(yaw);
+    g.position.set(sx, groundHeight(sx, sz) + 0.16, sz);
+    g.rotation.set(-Math.atan(slopeF) * 0.85, yaw, 0);
+    for (const lg of (s.rudolphLegs || [])) { if (lg && lg.mesh) lg.mesh.rotation.x = 0; }
+  }
+
+  const p = player.pos.clone();
+  p.y += 0.16;
+  burst(p, 10, 1.5, 1.2);
+  playStepSfx(0.8);
+  if (!quiet) toast('🦌 내렸어요 — 썰매는 여기 세워 뒀어요', 2200);
+  updateContextUI();
+  broadcastPos();
+}
+
+function updateRudRide(dt, t) {
+  if (!rudRide.active) return;
+  rudRide.time += dt;
+
+  /* 입력 — 걷기와 똑같이 카메라 기준(조이스틱 · WASD · ←↑↓→) */
+  let ix = 0, iy = 0;
+  if (stick.id !== null || Math.abs(stick.x) + Math.abs(stick.y) > 0.01) { ix = stick.x; iy = stick.y; }
+  if (keys.left) ix -= 1;
+  if (keys.right) ix += 1;
+  if (keys.up) iy -= 1;
+  if (keys.down) iy += 1;
+  let mag = Math.hypot(ix, iy);
+  if (mag > 1) { ix /= mag; iy /= mag; mag = 1; }
+
+  const fx = -Math.sin(view.yaw), fz = -Math.cos(view.yaw);
+  const rx = Math.cos(view.yaw), rz = -Math.sin(view.yaw);
+  const mx = fx * (-iy) + rx * ix;
+  const mz = fz * (-iy) + rz * ix;
+  const ml = Math.hypot(mx, mz);
+
+  /* 눈밭 경사 — 내리막은 조금 가속, 오르막은 조금 느리게 */
+  const eps = 0.9;
+  const gx = (groundHeight(player.pos.x + eps, player.pos.z) - groundHeight(player.pos.x - eps, player.pos.z)) / (2 * eps);
+  const gz = (groundHeight(player.pos.x, player.pos.z + eps) - groundHeight(player.pos.x, player.pos.z - eps)) / (2 * eps);
+
+  if (ml > 0.06) {
+    const wantYaw = Math.atan2(mx, mz);
+    rudRide.yaw = angleLerp(rudRide.yaw, wantYaw, 1 - Math.exp(-RUD_TURN * dt));
+    const slopeAlong = gx * Math.sin(rudRide.yaw) + gz * Math.cos(rudRide.yaw);
+    const want = RUD_SPEED * Math.min(1, ml) - slopeAlong * 4.0;
+    rudRide.speed = lerp(rudRide.speed, clamp(want, 2.0, 11.5), 1 - Math.exp(-5.5 * dt));
+  } else {
+    /* 손을 놓으면 눈 위에서 미끄러지듯 천천히 멈추고, 언덕에서는 아래쪽으로 조금 흘러간다 */
+    const slopeAlong = gx * Math.sin(rudRide.yaw) + gz * Math.cos(rudRide.yaw);
+    const slide = slopeAlong < -0.02 ? clamp(-slopeAlong * 7, 0, 3.4) : 0;
+    rudRide.speed = lerp(rudRide.speed, slide, 1 - Math.exp(-2.2 * dt));
+    if (slide > 0.2) rudRide.yaw = angleLerp(rudRide.yaw, Math.atan2(-gx, -gz), 1 - Math.exp(-1.1 * dt));
+  }
+  if (rudRide.speed < 0.06) rudRide.speed = 0;
+
+  /* 몸을 살짝 기울이는 회전량 */
+  const dYaw = angDiff(rudRide.prevYaw, rudRide.yaw);
+  rudRide.prevYaw = rudRide.yaw;
+  rudRide.turn = lerp(rudRide.turn, clamp(dYaw / Math.max(dt, 1e-3) / 3.0, -1, 1), 1 - Math.exp(-9 * dt));
+
+  const hx = Math.sin(rudRide.yaw), hz = Math.cos(rudRide.yaw);
+  player.pos.x += hx * rudRide.speed * dt;
+  player.pos.z += hz * rudRide.speed * dt;
+
+  /* 광장 경계 밖으로는 나가지 않는다 */
+  const rad = Math.hypot(player.pos.x, player.pos.z + 4);
+  if (rad > RUD_WALK_R) {
+    const k = RUD_WALK_R / rad;
+    player.pos.x *= k;
+    player.pos.z = (player.pos.z + 4) * k - 4;
+    rudRide.speed *= 0.8;
+  }
+  /* 트리·오두막·눈사람 등 기존 충돌 판정 그대로 */
+  resolveWorldCollision(player.pos, 0.58);
+
+  const gy = groundHeight(player.pos.x, player.pos.z);
+  player.pos.y = gy + 0.28;
+  player.baseY = gy;
+  player.yaw = rudRide.yaw;
+  player.targetYaw = rudRide.yaw;
+
+  deer.root.position.copy(player.pos);
+  deer.root.rotation.y = rudRide.yaw;
+  deer.root.rotation.z = -rudRide.turn * 0.16;
+
+  const s = rudRide.sled;
+  if (s && s.group) {
+    const g = s.group;
+    const slopeNow = gx * hx + gz * hz;
+    g.visible = true;
+    g.position.set(player.pos.x, gy + 0.16, player.pos.z);
+    g.rotation.set(-Math.atan(slopeNow) * 0.6, rudRide.yaw, -rudRide.turn * 0.22);
+    /* 루돌프 다리 — 달리는 박자 */
+    const run = clamp(rudRide.speed / 5.5, 0.12, 1);
+    const ph = t * (8 + rudRide.speed * 1.6);
+    for (const lg of (s.rudolphLegs || [])) {
+      if (lg && lg.mesh) lg.mesh.rotation.x = Math.sin(ph + lg.phase) * 0.5 * run;
+    }
+  }
+
+  /* 눈보라 — 속도가 붙으면 발밑에서 눈이 튄다 */
+  rudRide.spray -= dt;
+  if (rudRide.speed > 3.0 && rudRide.spray <= 0) {
+    rudRide.spray = 0.07;
+    const p = player.pos.clone();
+    p.y -= 0.2;
+    p.x -= hx * 1.0;
+    p.z -= hz * 1.0;
+    burst(p, 2, 1.3, 1.5);
+  }
+  /* 방울 소리 — 달릴 때만 은은하게 */
+  rudRide.bellT -= dt;
+  if (rudRide.speed > 1.2 && rudRide.bellT <= 0) { rudRide.bellT = 1.9; playSleighBellSfx(); }
+}
+
 /* ------------------------------------------------------------------ 음악 */
 const CAROL_TRACKS = [
   { src: './bgm_minihome.mp3', title: '포근한 겨울 오르골' },
@@ -7317,7 +7560,7 @@ btnTree.addEventListener('click', (e) => { e.stopPropagation(); const nearG = wo
    버튼을 띄울 수 있는 길을 남겨 둔다. */
 function jumpToTreeFront() {
   if (state.intro) return;
-  if (state.riding) { toast('🛷 썰매에서 내린 뒤에 움직일 수 있어요', 1800); return; }
+  if (state.riding) { toast('🦌 루돌프·썰매에서 내린 뒤에 움직일 수 있어요', 1800); return; }
   if (state.inCabin) { toast('🚪 오두막 밖으로 나간 뒤에 이동할 수 있어요', 1800); return; }
   if (state.outSofa != null || state.outSeat != null) standUpOutside();
   const tx = 0, tz = 2.6;                       // 트리(0,-4) 정면 · 울타리 안쪽
@@ -8315,7 +8558,8 @@ function hideContext(id) {
   if (id._lastShow !== undefined) id._lastShow = false;
 }
 function hideContexts() {
-  [ctxFire, ctxSled, ctxSign, ctxMusic, ctxTiktok, ctxGift].forEach((el) => el && el.classList.remove('show'));
+  [ctxFire, ctxSled, ctxRudolph, ctxSign, ctxMusic, ctxTiktok, ctxGift].forEach((el) => el && el.classList.remove('show'));
+  if (ctxRudolph) ctxRudolph._lastShow = false;
   if (ctxGift) { ctxGift._shown = false; ctxGift._lastIdx = -1; }
 }
 
@@ -8360,9 +8604,10 @@ function updateGiftBubble() {
 }
 
 function contextAction() {
-  if (state.riding) { endSled(); return; }
+  if (state.riding) { exitAnyRide(); return; }
   if (roast.active) { if (roast.ready) eatMarshmallow(); else finishRoast(false); return; }
   if (dist2(player.pos, nearestFirePos()) < 7.0) { startRoast(); return; }
+  if (nearestRudolphSled(RUD_NEAR)) { mountRudolph(); return; }
   if (nearestSled(4.2)) { startSled(); return; }
   if (dist2(player.pos, world.interactives.sign.pos) < 4.2) { openList('all'); return; }
   if (dist2(player.pos, world.gramophone.pos) < 3.4) { onGramophoneTap(); return; }
@@ -10215,6 +10460,7 @@ function updateContextUI() {
   if (state.intro) { hideContexts(); return; }
   const nearFire = !state.inCabin && dist2(player.pos, nearestFirePos()) < 7.0;
   const nearSled = !state.inCabin && !!nearestSled(4.2);
+  const nearRud = !state.inCabin && !!nearestRudolphSled(RUD_NEAR);
   const nearSign = dist2(player.pos, world.interactives.sign.pos) < 4.2;
   const nearMusic = dist2(player.pos, world.gramophone.pos) < 3.4;
   const free = !state.riding && !roast.active;
@@ -10254,6 +10500,14 @@ function updateContextUI() {
   if (ctxSled._lastShow !== nextSled) {
     ctxSled._lastShow = nextSled;
     if (nextSled) ctxSled.classList.add('show'); else hideContext(ctxSled);
+  }
+  /* 🦌 루돌프 근처 — 탑승 창 */
+  if (ctxRudolph) {
+    const nextRud = !!(nearRud && free);
+    if (ctxRudolph._lastShow !== nextRud) {
+      ctxRudolph._lastShow = nextRud;
+      if (nextRud) ctxRudolph.classList.add('show'); else hideContext(ctxRudolph);
+    }
   }
   const nearArena = world.arena && dist2(player.pos, world.arena.pos) < 12.5;
   /* 2026-12-11 로딩 최적화 — 오두막·투표판 사진은 가까워질 때 미리 받아 둔다(첫 화면에는 안 받음) */
@@ -10574,6 +10828,7 @@ roastEl.addEventListener('click', (e) => {
   if (roast.active && roast.ready) eatMarshmallow();
 });
 ctxSled.addEventListener('click', (e) => { e.stopPropagation(); startSled(); });
+if (ctxRudolph) ctxRudolph.addEventListener('click', (e) => { e.stopPropagation(); mountRudolph(); });
 if (ctxVote) ctxVote.addEventListener('click', (e) => { e.stopPropagation(); openVoteSheet(); });
 if (ctxSongVote) ctxSongVote.addEventListener('click', (e) => { e.stopPropagation(); openSongVoteSheet(); });
 if (ctxTiktok) ctxTiktok.addEventListener('click', (e) => {
@@ -10638,6 +10893,7 @@ if (btnDismount) {
     e.stopPropagation();
     e.preventDefault();
     if (ride.active) endSled();
+    else if (rudRide.active) unmountRudolph();
   });
 }
 
@@ -11804,6 +12060,7 @@ renderer.setAnimationLoop(() => {
 
   updatePlayer(dt, elapsed);
   updateRide(dt);
+  updateRudRide(dt, elapsed);
   updateRoast(dt);
   updateEat(dt);
   updateWave(dt);
@@ -13518,7 +13775,7 @@ function closeConcertTvSheet() {
 
 function enterConcertHall() {
   if (!world.concertHallPos) { toast('콘서트장을 아직 준비 중이에요 🎤', 2200); return; }
-  if (state.riding) endSled();
+  if (state.riding) exitAnyRide();
   if (state.inCabin) { try { if (typeof window.__exitCabinForGame === 'function') window.__exitCabinForGame(); } catch (e) {} }
   if (state.outSofa != null || state.outSeat != null) standUpOutside();
   buildConcertPerformers();
@@ -14400,7 +14657,8 @@ function nearBirthdayCake() {
 
 /* ------------------------------------------------------------------ 테스트용 훅 */
 window.__WT = {
-  player, state, world, view, camera, scene, renderer, deer, roast, ride,
+  player, state, world, view, camera, scene, renderer, deer, roast, ride, rudRide,
+  mountRudolph, unmountRudolph, nearestRudolphSled, exitAnyRide,
   others, roster, ornamentList,
   /* 2026-12-12 — 장한음 NPC 검증용 (위치·반응 상태·직접 반응 요청) */
   npc,
@@ -14577,6 +14835,7 @@ window.__WT = {
       elapsed += dt;
       updatePlayer(dt, elapsed);
       updateRide(dt);
+      updateRudRide(dt, elapsed);
       updateRoast(dt);
       updateEat(dt);
       updateWave(dt);

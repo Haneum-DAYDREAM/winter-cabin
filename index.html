@@ -199,6 +199,20 @@
   .ctx .emo{ font-size:17px; }
   .ctx:active{ transform:scale(.95); }
   .ctx.show{ display:flex; animation:popIn .2s cubic-bezier(.2,1.4,.5,1); }
+  /* 🦌 루돌프 타기 — 루돌프 근처에서 또르르 떠오르는 탑승 창 (2026-12-16) */
+  .ctx.ctx-rud{
+    background:linear-gradient(180deg,#b7713c,#8a4c25 62%,#663214);
+    border-color:#f0c295; color:#fff7ec;
+    box-shadow:0 8px 20px rgba(0,0,0,.44), 0 0 0 3px rgba(255,196,120,.18), inset 0 1px 0 rgba(255,232,206,.45);
+    font-weight:700;
+  }
+  .ctx.ctx-rud .emo{ font-size:18px; }
+  .ctx.ctx-rud.show{ animation:rudIn .26s cubic-bezier(.2,1.5,.5,1); }
+  @keyframes rudIn{
+    from{ transform:translateY(10px) rotate(-3deg) scale(.88); opacity:0 }
+    60%{ transform:translateY(-2px) rotate(1deg) scale(1.04); opacity:1 }
+    to{ transform:none; opacity:1 }
+  }
   /* 정각 선물찾기 — 선물상자 머리 위에 말풍선처럼 떠서 따라다니는 '찾았다!' 버튼 (관리자 테스트 모드)
      left/top 은 main.js 가 매 프레임 상자의 3D 좌표를 화면 좌표로 투영해 넣는다. */
   .giftbubble{
@@ -1291,6 +1305,7 @@ body.is-admin #admin-fab { display:flex; }
     <button type="button" id="lightstick-btn" title="누르면 응원봉을 흔들며 불빛 색이 바뀌어요!">🪄 응원봉 흔들기</button>
     <button class="ctx" id="ctx-fire"><span class="emo">🍡</span><span class="lbl">마시멜로 굽기</span></button>
     <button class="ctx" id="ctx-sled"><span class="emo">🛷</span><span class="lbl">썰매 타기</span></button>
+    <button class="ctx ctx-rud" id="ctx-rudolph"><span class="emo">🦌</span><span class="lbl">루돌프 타기</span></button>
     <button class="ctx" id="ctx-arena"><span class="emo">❄️</span><span class="lbl">30초 눈싸움</span></button>
     <button class="ctx" id="ctx-roomfire"><span class="emo">🔥</span><span class="lbl">불 켜기</span></button>
     <button class="ctx" id="ctx-pose"><span class="emo">🛏️</span><span class="lbl">눕기</span></button>
@@ -1550,7 +1565,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261216am1" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
+<script type="module" src="./main.js?v=20261216am2" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
 <script>
 (function(){
   var lastEnd = 0;
