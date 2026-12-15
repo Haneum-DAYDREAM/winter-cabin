@@ -1430,26 +1430,52 @@ export function buildWorld(scene, renderer, opts = {}) {
   let bdaySnowHeavy = false;
   function updateSkyByTime(force) {
     if (haneumSiSky || bdaySkyOn) {
+      const now = new Date();
+      const hr = (now.getHours() * 60 + now.getMinutes()) / 60;
+      const isDay = (hr >= 6.8 && hr <= 17.5);
       const g = skyCanvas.getContext('2d');
       const gr = g.createLinearGradient(0, 0, 0, 256);
-      gr.addColorStop(0.0,  '#14062b');
-      gr.addColorStop(0.34, '#2b1057');
-      gr.addColorStop(0.52, '#4b2187');
-      gr.addColorStop(0.62, '#6e39b3');
-      gr.addColorStop(0.72, '#965fd4');
-      gr.addColorStop(1.0,  '#c598f2');
-      g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
-      skyTex.needsUpdate = true;
-      if (scene.fog) { scene.fog.color.set('#381866'); scene.fog.density = 0.0085; }
-      hemi.color.set('#b990f5');
-      hemi.groundColor.set('#2a1548');
-      hemi.intensity = 0.85;
-      moonLight.color.set('#dfc6ff');
-      moonLight.intensity = 1.05;
-      if (starsMat) starsMat.opacity = 1.0;
-      if (world.aurora) world.aurora.material.opacity = 0.48;
-      if (moonHalo) moonHalo.material.opacity = 0.65;
-      if (moonDisc) moonDisc.material.opacity = 0.98;
+      if (isDay) {
+        /* 2026-12-15 윤승 님 — "보랏빛 하늘인데 밝기는 평소처럼 낮에는 밝게"
+           낮 시간대에는 몽환적인 라벤더 파스텔 보랏빛 하늘을 유지하되, 안개와 조명을
+           평소 낮처럼 밝고 맑게 올려 눈밭이 어둡게 가라앉지 않는다. */
+        gr.addColorStop(0.0,  '#2a144f');
+        gr.addColorStop(0.28, '#4d2382');
+        gr.addColorStop(0.52, '#743ea8');
+        gr.addColorStop(0.72, '#a065cf');
+        gr.addColorStop(1.0,  '#d5acf7');
+        g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+        skyTex.needsUpdate = true;
+        if (scene.fog) { scene.fog.color.set('#8e6ab8'); scene.fog.density = 0.0068; }
+        hemi.color.set('#f4e6ff');
+        hemi.groundColor.set('#6a438e');
+        hemi.intensity = 1.35;
+        moonLight.color.set('#fff2fa');
+        moonLight.intensity = 1.68;
+        if (starsMat) starsMat.opacity = 0.65;
+        if (world.aurora) world.aurora.material.opacity = 0.25;
+        if (moonHalo) moonHalo.material.opacity = 0.45;
+        if (moonDisc) moonDisc.material.opacity = 0.85;
+      } else {
+        gr.addColorStop(0.0,  '#14062b');
+        gr.addColorStop(0.34, '#2b1057');
+        gr.addColorStop(0.52, '#4b2187');
+        gr.addColorStop(0.62, '#6e39b3');
+        gr.addColorStop(0.72, '#965fd4');
+        gr.addColorStop(1.0,  '#c598f2');
+        g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+        skyTex.needsUpdate = true;
+        if (scene.fog) { scene.fog.color.set('#381866'); scene.fog.density = 0.0085; }
+        hemi.color.set('#b990f5');
+        hemi.groundColor.set('#2a1548');
+        hemi.intensity = 0.85;
+        moonLight.color.set('#dfc6ff');
+        moonLight.intensity = 1.05;
+        if (starsMat) starsMat.opacity = 1.0;
+        if (world.aurora) world.aurora.material.opacity = 0.48;
+        if (moonHalo) moonHalo.material.opacity = 0.65;
+        if (moonDisc) moonDisc.material.opacity = 0.98;
+      }
       return;
     }
     const now = new Date();
@@ -1496,10 +1522,11 @@ export function buildWorld(scene, renderer, opts = {}) {
   }
   updateSkyByTime();
 
-  /* 별똥별 (한음시♡ 12:21 이벤트 전용) */
+  /* 별똥별 — 2026-12-15 윤승 님 "별똥별은 항상 떨어지게"
+     한음시 12:21 이벤트뿐만 아니라 겨울 광장 하늘에 24시간 내내 은은하게 별똥별이 쏟아진다. */
   const shootingStars = [];
   const shootGroup = new THREE.Group();
-  shootGroup.visible = false;
+  shootGroup.visible = true;
   scene.add(shootGroup);
   const shootGeo = new THREE.CylinderGeometry(0.03, 0.22, 6.5, 6);
   shootGeo.rotateX(Math.PI / 2);
@@ -1530,7 +1557,6 @@ export function buildWorld(scene, renderer, opts = {}) {
   }
   world.setHaneumSiSky = (on) => {
     haneumSiSky = !!on;
-    shootGroup.visible = haneumSiSky;
     lastSkyMinute = -1;
     updateSkyByTime(true);
   };
@@ -1544,7 +1570,6 @@ export function buildWorld(scene, renderer, opts = {}) {
     updateSkyByTime(true);
   };
   world.updateShootingStars = (dt) => {
-    if (!haneumSiSky) return;
     for (const st of shootingStars) {
       st.life += dt;
       st.mesh.position.addScaledVector(st.vel, dt);
@@ -6028,7 +6053,8 @@ function createSticker(data) {
         cake.visible = true;
         cake.scale.setScalar(CAKE.scale * 0.86);
         cake.userData.popT = 0;
-        world.colliders = world.colliders.filter((c2) => !c2.cake);
+        /* 콘서트장 잔여 충돌체가 케이크 주변에 남지 않도록 함께 청소 */
+        world.colliders = world.colliders.filter((c2) => !c2.cake && !c2.hall);
         /* 1단~3단 원형 계단 충돌체 (점프로 각 단마다 밟고 올라설 수 있도록 clear 부여) */
         world.colliders.push({
           type: 'circle',

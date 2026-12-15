@@ -6445,6 +6445,67 @@ async function removeOrnament(rec, pin) {
   }
 }
 
+async function updateOrnament(rec, pin, newMsg) {
+  const id = rec && rec.id;
+  if (id == null) return { ok: false, reason: 'error' };
+  const isLocal = String(id).startsWith('local-') || !remoteOK;
+  if (isLocal) {
+    const list = readLocal();
+    const target = list.find((x) => String(x.id) === String(id));
+    if (!target) return { ok: false, reason: 'error' };
+    if (String(target.pin || '') !== String(pin)) return { ok: false, reason: 'pin' };
+    target.message = newMsg;
+    try { localStorage.setItem(LS_KEY, JSON.stringify(list)); } catch (e) {}
+    rec.message = newMsg;
+    const o = ornamentList.find((x) => String(x.id) === String(id));
+    if (o) o.message = newMsg;
+    if (listSheet.classList.contains('open')) paintList();
+    broadcast('ornament_update', { id, message: newMsg });
+    return { ok: true };
+  }
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/rpc/update_ornament`, {
+      method: 'POST',
+      headers: SB_HEADERS,
+      body: JSON.stringify({ p_id: Number(id), p_pin: String(pin), p_message: String(newMsg) }),
+    });
+    if (res.ok) {
+      const val = await res.json().catch(() => null);
+      const updated = val === true || (Array.isArray(val) && val[0] === true) || (val && val.update_ornament === true);
+      if (updated) {
+        rec.message = newMsg;
+        const o = ornamentList.find((x) => String(x.id) === String(id));
+        if (o) o.message = newMsg;
+        if (listSheet.classList.contains('open')) paintList();
+        broadcast('ornament_update', { id, message: newMsg });
+        return { ok: true };
+      }
+      return { ok: false, reason: 'pin' };
+    }
+    if (res.status !== 404) return { ok: false, reason: 'error' };
+  } catch (e) {}
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/${TABLE}?id=eq.${encodeURIComponent(id)}&pin=eq.${encodeURIComponent(pin)}`, {
+      method: 'PATCH',
+      headers: { ...SB_HEADERS, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      body: JSON.stringify({ message: String(newMsg) }),
+    });
+    if (!res.ok) throw new Error('status ' + res.status);
+    const rows = await res.json().catch(() => []);
+    if (Array.isArray(rows) && rows.length) {
+      rec.message = newMsg;
+      const o = ornamentList.find((x) => String(x.id) === String(id));
+      if (o) o.message = newMsg;
+      if (listSheet.classList.contains('open')) paintList();
+      broadcast('ornament_update', { id, message: newMsg });
+      return { ok: true };
+    }
+    return { ok: false, reason: 'pin' };
+  } catch (e) {
+    return { ok: false, reason: 'error' };
+  }
+}
+
 /* ------------------------------------------------------------------ 오너먼트 SVG */
 let svgSeq = 0;
 function starPoints(cx, cy, outer, inner) {
@@ -6814,10 +6875,11 @@ function openMemo(data) {
       <b>${escapeHtml(d.nickname || '이름 없는 밤비즈')}</b>
       <span>${fmtDate(d.created_at)}</span>
     </div>
-    <div class="memo-msg">${escapeHtml(d.message || '')}</div>
+    <div class="memo-msg" id="memo-msg-box">${escapeHtml(d.message || '')}</div>
     <div class="memo-tag">${ORNAMENT_SHAPE_LABEL[d.shape] || '오너먼트'} · ${ORNAMENT_COLOR_LABEL[d.color] || ''}</div>
     <div class="memo-del">
       <input id="memo-pin" type="text" maxlength="16" autocomplete="off" placeholder="비밀번호">
+      <button type="button" id="memo-edit-btn">수정</button>
       <button type="button" id="memo-del-btn">삭제</button>
     </div>
     <div class="memo-delmsg" id="memo-delmsg"></div>
@@ -6828,8 +6890,49 @@ function openMemo(data) {
   if (closeX) closeX.addEventListener('click', (e) => { e.stopPropagation(); closeMemo(); });
   if (closeBtn) closeBtn.addEventListener('click', (e) => { e.stopPropagation(); closeMemo(); });
   const pinEl = memoBody.querySelector('#memo-pin');
+  const editBtn = memoBody.querySelector('#memo-edit-btn');
   const btn = memoBody.querySelector('#memo-del-btn');
   const msgEl = memoBody.querySelector('#memo-delmsg');
+  const msgBox = memoBody.querySelector('#memo-msg-box');
+  let editing = false;
+  if (editBtn) {
+    editBtn.addEventListener('click', async () => {
+      if (!editing) {
+        editing = true;
+        msgBox.innerHTML = `<textarea id="memo-edit-area" maxlength="200" style="width:100%;min-height:84px;padding:8px 9px;border-radius:9px;border:1px solid #c9a97c;font-family:var(--hand);font-size:16px;line-height:1.4;resize:vertical;box-sizing:border-box;background:#fffbf0;color:#3d2c1a;">${escapeHtml(d.message || '')}</textarea>`;
+        editBtn.textContent = '완료';
+        msgEl.classList.remove('err');
+        msgEl.textContent = '내용을 고친 뒤 비밀번호를 입력하고 완료를 눌러 주세요';
+        const area = memoBody.querySelector('#memo-edit-area');
+        if (area) area.focus();
+        return;
+      }
+      const pin = (pinEl.value || '').trim();
+      const area = memoBody.querySelector('#memo-edit-area');
+      const newMsg = (area ? area.value : '').trim().replace(/[ \t]+/g, ' ');
+      if (!newMsg) { msgEl.textContent = '메모 내용을 적어 주세요'; msgEl.classList.add('err'); return; }
+      if (!pin) { msgEl.textContent = '비밀번호를 적어 주세요'; msgEl.classList.add('err'); pinEl.focus(); return; }
+      editBtn.disabled = true;
+      msgEl.classList.remove('err');
+      msgEl.textContent = '수정하는 중…';
+      const res = await updateOrnament(d, pin, newMsg);
+      editBtn.disabled = false;
+      if (res.ok) {
+        d.message = newMsg;
+        editing = false;
+        msgBox.textContent = newMsg;
+        editBtn.textContent = '수정';
+        msgEl.textContent = '수정했어요 ✏️';
+        toast('오너먼트 메모를 수정했어요 ✏️', 2200);
+      } else if (res.reason === 'pin') {
+        msgEl.textContent = '비밀번호가 달라요';
+        msgEl.classList.add('err');
+      } else {
+        msgEl.textContent = '지금은 수정할 수 없어요 (연결 확인)';
+        msgEl.classList.add('err');
+      }
+    });
+  }
   btn.addEventListener('click', async () => {
     const pin = (pinEl.value || '').trim();
     if (!pin) { msgEl.textContent = '비밀번호를 적어 주세요'; msgEl.classList.add('err'); return; }
@@ -7503,6 +7606,12 @@ function handleRt(msg) {
       deadIds.add(p.id); roster.delete(p.id); removeAvatar(p.id); paintOnline();
     } else if (ev === 'remove' && p.id != null) {
       removeFromTree(p.id);
+    } else if (ev === 'ornament_update' && p.id != null) {
+      const o = ornamentList.find((x) => String(x.id) === String(p.id));
+      if (o) {
+        o.message = String(p.message || '');
+        if (listSheet.classList.contains('open')) paintList();
+      }
     } else if (ev === 'snowball') {
       spawnRemoteSnowball(p);
       if (typeof p.x === 'number' && typeof p.z === 'number') {
@@ -10682,7 +10791,7 @@ function updatePlayer(dt, t) {
          판정한다 — 광장 원(0,-4)·r63 + 콘서트장 원·r27. 두 원은 서로 겹쳐서 길이 끊기지 않는다. */
       const rad = Math.hypot(player.pos.x, player.pos.z + 4);
       const hc = world.concertHallPos || world.birthdayCakePos;
-      const HALL_WALK_R = 27;
+      const HALL_WALK_R = 52;
       const hd = hc ? Math.hypot(player.pos.x - hc.x, player.pos.z - hc.z) : Infinity;
       const ringOn = !!(world.concertOn || world.birthdayCakeOn);
       const inHallRing = !!(ringOn && hc && hd <= HALL_WALK_R);
@@ -13609,8 +13718,10 @@ function paintAdmin() {
    · 🎂 생일 파티 모드일 때는 고깔모자 착용 */
 function syncPartyLooks() {
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
+  const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
   const conc = !!(CONC.on || (IS_ADMIN && CONC.preview)) && !bday;
-  const pop = !!(POP.on || (IS_ADMIN && POP.preview) || bday);
+  /* 🍿 팝콘은 가면무도회(익명 타임)와 세트로 묶이고, 실제 생일 모드에는 팝콘이 나오지 않는다 */
+  const pop = !!(POP.on || (IS_ADMIN && POP.preview) || anonLocked) && !bday;
 
   const mask = anonLocked || (pop && !conc);
   const cone = bday;
@@ -13678,13 +13789,15 @@ function refreshParty() {
     try { tvJoin(0, Date.now(), { paused: false }); } catch (e) {}
   }
 
-  /* 🍿 팝콘 — 관리자 미리보기 / 🌍 전체 공개 / 🎂 생일 모드일 때도 고깔+팝콘 세트 */
-  const pop = !!(POP.on || (IS_ADMIN && POP.preview) || bday);
+  /* 🍿 팝콘 — 🎭 가면무도회(익명 타임) 세트 · 실제 생일(bday)일 때는 꺼지고 대신 🍰 케이크 먹기가 뜬다 */
+  const pop = !!(POP.on || (IS_ADMIN && POP.preview) || anonLocked) && !bday;
   if (pop !== POP.applied) {
     POP.applied = pop;
     applyPopcorn(pop);
-    if (pop && !bday) toast('🍿 팝콘 & 🎭 가면무도회 세트가 켜졌어요' + (IS_ADMIN && POP.preview && !POP.on ? ' (미리보기)' : ''), 2800);
+    if (pop) toast('🍿 팝콘 & 🎭 가면무도회 세트가 켜졌어요' + (IS_ADMIN && POP.preview && !POP.on ? ' (미리보기)' : ''), 2800);
   }
+  const cakeEatBtn = $('cake-eat-btn');
+  if (cakeEatBtn) cakeEatBtn.classList.toggle('show', bday && !state.intro && !window.__concInHall);
   syncPartyLooks();
   paintAdmin();
 }
@@ -14126,6 +14239,11 @@ setInterval(() => { try { refreshParty(); } catch (e) {} }, 15000);
   if (popBtn) {
     popBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
     popBtn.addEventListener('click', (e) => { e.stopPropagation(); popcornNibble(); });
+  }
+  const cakeBtn = $('cake-eat-btn');
+  if (cakeBtn) {
+    cakeBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+    cakeBtn.addEventListener('click', (e) => { e.stopPropagation(); eatBirthdayCake(); });
   }
   const btn = $('concert-btn');
   if (btn) btn.addEventListener('click', () => { if (CONC.inHall) leaveConcertHall(); else enterConcertHall(); });
