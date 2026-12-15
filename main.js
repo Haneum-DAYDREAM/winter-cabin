@@ -12624,6 +12624,7 @@ const WATCH_STAY_OIDS = new Set(['omxdsxs465elepmuv', 'omxi7xl59ruhxrmon']);
   const sid = 'stay_' + watchId + '_' + Date.now().toString(36);
   const startedAt = new Date().toISOString();
   let totalSec = 0, tvSec = 0, cabinSec = 0, lastTick = Date.now();
+  let firstSaved = false, endSeq = 0;
   const letters = [];
   window.__watchAct = (act, detail) => {
     if (act === 'memo' && detail && letters.length < 30) letters.push(detail);
@@ -12638,8 +12639,9 @@ const WATCH_STAY_OIDS = new Set(['omxdsxs465elepmuv', 'omxi7xl59ruhxrmon']);
         if (typeof tvAudibleNow === 'function' && tvAudibleNow()) tvSec += dt;
       }
       lastTick = now;
+      const rowId = useBeacon ? (sid + '_end' + (++endSeq)) : sid;
       const payload = JSON.stringify({
-        id: sid, kind: 'stay_log', x: 0, z: 0, rot: 0, scarf: Math.round(totalSec),
+        id: rowId, kind: 'stay_log', x: 0, z: 0, rot: 0, scarf: Math.round(totalSec),
         nickname: myNick || watchId,
         species: JSON.stringify({ totalSec: Math.round(totalSec), tvSec: Math.round(tvSec), cabinSec: Math.round(cabinSec), style: (typeof myStyleState !== 'undefined' ? myStyleState : null), lettersCount: letters.length, letters: letters.slice(0, 15), scr: `${window.innerWidth}x${window.innerHeight}`, ua: (navigator.userAgent || '').slice(0, 160), startedAt, lastAt: new Date().toISOString() }),
         owner_id: watchId,
@@ -12647,15 +12649,21 @@ const WATCH_STAY_OIDS = new Set(['omxdsxs465elepmuv', 'omxi7xl59ruhxrmon']);
       const delUrl = `${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(sid)}`;
       const postUrl = `${SB_URL}/rest/v1/${SNOW_TABLE}`;
       const hdr = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' };
-      fetch(delUrl, { method: 'DELETE', headers: hdr, keepalive: !!useBeacon })
-        .then(() => fetch(postUrl, { method: 'POST', headers: hdr, body: payload, keepalive: !!useBeacon }))
-        .catch(() => {});
+      if (useBeacon || !firstSaved) {
+        firstSaved = true;
+        fetch(postUrl, { method: 'POST', headers: hdr, body: payload, keepalive: true }).catch(() => {});
+      } else {
+        fetch(delUrl, { method: 'DELETE', headers: hdr })
+          .then(() => fetch(postUrl, { method: 'POST', headers: hdr, body: payload }))
+          .catch(() => {});
+      }
     } catch (e) {}
   };
-  setInterval(() => flush(false), 30000);
+  setInterval(() => flush(false), 15000);
   window.addEventListener('pagehide', () => flush(true));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); else lastTick = Date.now(); });
-  setTimeout(() => flush(false), 5000);
+  flush(false);
+  setTimeout(() => flush(false), 3000);
 })();
 
 if (TV_PUBLIC) loadTvSyncRemote();   // 전광판에서 마지막으로 튼 영상(같이 보기) 복원
