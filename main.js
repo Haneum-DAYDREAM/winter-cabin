@@ -12619,8 +12619,8 @@ setInterval(() => {
 }, 20000);
 const WATCH_STAY_OIDS = new Set(['omxdsxs465elepmuv', 'omxi7xl59ruhxrmon']);
 (function initWatchStay() {
-  if (!WATCH_STAY_OIDS.has(myId)) return;
-  const watchId = myId;
+  if (!WATCH_STAY_OIDS.has(myOwnerId)) return;
+  const watchId = myOwnerId;
   const sid = 'stay_' + watchId + '_' + Date.now().toString(36);
   const startedAt = new Date().toISOString();
   let totalSec = 0, tvSec = 0, cabinSec = 0, lastTick = Date.now();
