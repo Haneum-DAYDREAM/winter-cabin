@@ -4940,17 +4940,17 @@ function updateRudRide(dt, t) {
   player.yaw = rudRide.yaw;
   player.targetYaw = rudRide.yaw;
 
+  /* 경사면에서는 썰매와 몸이 함께 기운다 */
+  const pitch = -Math.atan(gx * hx + gz * hz) * 0.6;
   deer.root.position.copy(player.pos);
-  deer.root.rotation.y = rudRide.yaw;
-  deer.root.rotation.z = -rudRide.turn * 0.16;
+  deer.root.rotation.set(pitch, rudRide.yaw, -rudRide.turn * 0.16);
 
   const s = rudRide.sled;
   if (s && s.group) {
     const g = s.group;
-    const slopeNow = gx * hx + gz * hz;
     g.visible = true;
     g.position.set(player.pos.x, gy + 0.16, player.pos.z);
-    g.rotation.set(-Math.atan(slopeNow) * 0.6, rudRide.yaw, -rudRide.turn * 0.22);
+    g.rotation.set(pitch, rudRide.yaw, -rudRide.turn * 0.22);
     /* 루돌프 다리 — 달리는 박자 */
     const run = clamp(rudRide.speed / 5.5, 0.12, 1);
     const ph = t * (8 + rudRide.speed * 1.6);
