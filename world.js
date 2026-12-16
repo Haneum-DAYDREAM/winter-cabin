@@ -41,6 +41,20 @@ const FLATS = [
   { x: 58, z: 30, r: 25, y: 0.02 },
 ];
 
+/* --------------------------------------------------------------- 관리자 스케이트장 빙판 타원
+   2026-12-16 pm2 — 윤승 님 지시로 북쪽(뒷부분)을 8~10m 더 깊게: 남쪽 경계 z≈-27.5 그대로,
+   북쪽 경계 z≈-61.5 (예전 -52.4). 서쪽·동쪽 출입구가 그대로 이어지도록 rx 는 27 그대로 둔다. */
+const SKATE_RINK = { cx: -3.0, cz: -44.5, rx: 27.0, rz: 17.0 };
+/* 타원 중심에서 (x,z)까지의 정규화 반지름 — 1.0 이 빙판 테두리 */
+const rinkNorm = (x, z) => Math.hypot((x - SKATE_RINK.cx) / SKATE_RINK.rx, (z - SKATE_RINK.cz) / SKATE_RINK.rz);
+/* 타원 가장자리에서 (x,z)까지의 대략의 거리(m) — 빙판 밖이면 양수 */
+const rinkEdgeGap = (x, z) => {
+  const dx = x - SKATE_RINK.cx, dz = z - SKATE_RINK.cz;
+  const L = Math.hypot(dx, dz) || 1e-4;
+  const rr = Math.hypot(dx / SKATE_RINK.rx, dz / SKATE_RINK.rz) || 1e-4;
+  return L - L / rr;        // 이 방향으로의 가장자리까지 거리(L/rr)를 뺀 값
+};
+
 export function groundHeight(x, z) {
   let h = 0;
   // 왼쪽 뒤편의 썰매 언덕
@@ -4178,6 +4192,22 @@ function createSticker(data) {
       trees.push({ x, z, s: 0.72 + R() * 0.8, rot: R() * Math.PI * 2 });
     }
 
+    /* 2026-12-16 pm2 — 빙판이 북쪽으로 깊어지면서 북쪽 숲 전나무 3그루가 얼음 위에 서게 된다.
+       윤승 님 지시(IMG_5510)대로 없애지 않고 빙판 바깥(뒤쪽)으로 자연스럽게 밀어낸다.
+       관리자 모드에서만 적용 — 일반 모드의 숲 배치는 예전 그대로다. */
+    if (opts.admin) {
+      for (const tr of trees) {
+        if (rinkNorm(tr.x, tr.z) > 1.0 && rinkEdgeGap(tr.x, tr.z) > 3.2) continue;   // 이미 빙판 밖
+        const dx = tr.x - SKATE_RINK.cx, dz = tr.z - SKATE_RINK.cz;
+        const L = Math.hypot(dx, dz) || 1e-4;
+        const rr = Math.hypot(dx / SKATE_RINK.rx, dz / SKATE_RINK.rz);
+        const edge = L / rr;                                                          // 이 방향으로의 가장자리까지 거리
+        const k = (edge + 3.4) / L;                                                   // 테두리 + 3.4m 바깥
+        tr.x = SKATE_RINK.cx + dx * k;
+        tr.z = SKATE_RINK.cz + dz * k;
+      }
+    }
+
     const trunkGeo = new THREE.CylinderGeometry(0.15, 0.26, 1.4, 7);
     const trunkInst = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.95 }), trees.length);
     const coneGeo = new THREE.ConeGeometry(1, 1, 8);
@@ -4469,6 +4499,9 @@ function createSticker(data) {
      · 지도(IMG_5499) + 2026-12-16 pm 그림(IMG_5505) — 북쪽 설원(-3,-40)에 27×12.4m(반지름) 대형 타원 빙판
        (서쪽 -30 ~ 동쪽 24). 예전 북쪽 눈싸움 대회장(-2,-32) 자리와 겹치므로, 이 스케이트장이 켜져 있는
        동안에만 대회장 표식을 숨긴다(일반 모드에서는 그대로).
+     · 2026-12-16 pm2 — 윤승 님이 IMG_5510 에 동그라미로 짚은 북쪽 뒷부분을 8~10m 더 깊게:
+       타원 (-3,-44.5) 27×17.0 → 남쪽 경계 z≈-27.5(그대로), 북쪽 경계 z≈-61.5.
+       그 자리에 서 있던 북쪽 숲 전나무·가로등은 빙판 바깥(뒤쪽)으로 밀어냈다.
      · 빙판 남쪽 입구 → 대형 트리 2(28,-12) 왼쪽(제2의 마을 서쪽) → 대형 트리 1(0,-4) 동쪽 →
        광장 남문 → 왕눈사람(16.5,14.5) 오른쪽·아래 → 아래쪽 설원(22,22) → 중앙 갈림길(5.5,15.5)까지
        폭 5~8m 얼음 길. (마을 남쪽 울타리·가로등·전용 모닥불은 비켜 간다)
@@ -4483,8 +4516,10 @@ function createSticker(data) {
        전체 공개는 main.js 의 SKATE_PUBLIC = true 한 줄. */
   if (opts.admin) {
     /* 2026-12-16 pm — 윤승 님 그림(IMG_5505)대로 북쪽 빙판을 서쪽(오두막 북쪽 x≈-30)까지 크게 넓히고
-       좌우 외곽 순환 얼음길(서쪽 호 · 동쪽 호)을 연결한다. */
-    const SK_CX = -3.0, SK_CZ = -40.0, SK_RX = 27.0, SK_RZ = 12.4;
+       좌우 외곽 순환 얼음길(서쪽 호 · 동쪽 호)을 연결한다.
+       2026-12-16 pm2 — 윤승 님이 IMG_5510 동그라미로 짚은 북쪽 뒷부분을 8~10m 더 깊게(SKATE_RINK).
+       테두리·눈더미·가로등·iceAt 은 모두 SK_CX/SK_CZ/SK_RX/SK_RZ 하나에서 나오므로 함께 따라온다. */
+    const SK_CX = SKATE_RINK.cx, SK_CZ = SKATE_RINK.cz, SK_RX = SKATE_RINK.rx, SK_RZ = SKATE_RINK.rz;
     const SK_JX = 5.5, SK_JZ = 15.5, SK_JR = 3.6;     // 중앙 갈림길
     /* [x, z, 반폭] — 지도에 그려 주신 빨간 선을 그대로 따라간다 */
     const SK_MAIN = [
