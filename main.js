@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261216pm10';
+} from './world.js?v=20261217am3';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -798,7 +798,16 @@ const STOP = Number(QS.get('stop') || 0);
 const stopAt = (n) => { if (STOP && STOP <= n) throw new Error('STOP@' + n); };
 let frameCount = 0;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+/* 2026-12-17 경량화 — 모바일(아이폰 사파리 등)은 그림자 필터를 PCF(픽셀당 탭 4)로 낸다.
+   PCFSoft 는 탭 9라 그림자 경계를 부드럽게 만드는 대신 프래그먼트 비용이 두 배 이상이다.
+   데스크톱은 지금처럼 PCFSoft 그대로 둔다. */
+const IS_TOUCH_DEVICE = (() => {
+  const ua = navigator.userAgent || '';
+  const appleTouch = navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1;
+  return /iPad|iPhone|iPod|Android/.test(ua) || appleTouch ||
+    ((navigator.maxTouchPoints || 0) > 0 && window.matchMedia('(pointer: coarse)').matches);
+})();
+renderer.shadowMap.type = IS_TOUCH_DEVICE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x17263f, 0.0105);
@@ -13225,6 +13234,8 @@ function onResize() {
   camera.aspect = w / h;
   camera.fov = w / h < 0.72 ? 60 : 52;
   camera.updateProjectionMatrix();
+  /* 오너먼트 후광 점 크기를 fov 에 맞춘다(점 스프라이트는 fov 보정이 필요) */
+  if (world && world.setOrnHaloFov) world.setOrnHaloFov(camera.fov);
   renderer.setSize(w, h);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
   document.documentElement.toggleAttribute('data-wide', w >= 760);

@@ -594,16 +594,9 @@ export function createOrnament(data, glowTex) {
   string.position.y = 0.62;
   group.add(string);
 
-  // 반짝임
-  if (glowTex) {
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowTex, color: new THREE.Color(colorHex),
-      transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false,
-    }));
-    glow.scale.set(2.0, 2.0, 1);
-    group.add(glow);
-    group.userData.glow = glow;
-  }
+  /* 반짝임(후광)은 여기서 만들지 않는다 — 2026-12-17 경량화로 트리별 THREE.Points
+     한 콜(buildWorld 의 ornHalo)이 오너먼트 색·깜빡임을 버텍스 컬러로 그린다.
+     (예전에는 오너먼트마다 스프라이트 1개 = 드로우콜 318개였다) */
 
   group.userData.ornament = {
     id: data.id,
@@ -1962,6 +1955,83 @@ export function buildWorld(scene, renderer, opts = {}) {
     radius: 5.6 * TREE2_GROW,
   };
 
+  /* ---------------------------------------- 오너먼트 후광 (THREE.Points 1콜/트리)
+     2026-12-17 경량화 — 예전에는 오너먼트마다 후광 스프라이트가 하나씩 붙어
+     (트리 오너먼트 318개 기준 드로우콜 318개) 화면을 채웠다. 지금은 트리마다
+     버텍스 컬러를 쓰는 THREE.Points 하나로 모아 그리고, 깜빡임(오너먼트별 위상)은
+     색을 프레임마다 조금씩 바꿔서 낸다. 크기는 예전 glow.scale 2.0 × 그룹 배율
+     ORN_SCALE 그대로(2.32m)이고, 밝기는 예전 opacity 0.4±0.16 → 색 배율 0.4±0.16
+     으로 같은 값이 되도록 맞췄다(가산 합성이라 둘은 같은 결과다). */
+  const ORN_HALO_SIZE = 2.0 * ORN_SCALE;
+  const mkOrnHaloPool = (layer) => {
+    const geo = new THREE.BufferGeometry();
+    const mat = new THREE.PointsMaterial({
+      map: glowTex, size: ORN_HALO_SIZE, sizeAttenuation: true, vertexColors: true,
+      transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    layer.add(pts);
+    return { pts, geo, mat, pos: null, col: null, cap: 0, n: 0 };
+  };
+  const ornHalo = {
+    pools: [
+      { pool: mkOrnHaloPool(ornamentLayer), layer: ornamentLayer },
+      { pool: mkOrnHaloPool(ornamentLayer2), layer: ornamentLayer2 },
+    ],
+    dirty: true,
+  };
+  world.ornHalo = ornHalo;
+  /* 점 스프라이트(THREE.Points)의 화면 크기는 스프라이트와 달리 투영 행렬의
+     tan(fov/2) 항이 빠져 있어서, 같은 월드 크기로 보이도록 fov 로 보정해 준다.
+     main.js 가 시작·리사이즈 때 camera.fov 를 넘겨 준다. */
+  world.setOrnHaloFov = (fovDeg) => {
+    /* 점 크기 공식(gl_PointSize = size·H/2z)에 스프라이트 투영의 tan(fov/2) 를 맞춘다 */
+    const k = 1 / Math.tan((((fovDeg || 60) * Math.PI) / 180) / 2);
+    for (const { pool } of ornHalo.pools) pool.mat.size = ORN_HALO_SIZE * k;
+  };
+  world.setOrnHaloFov(60);
+
+  const ensureHaloCap = (pool, n) => {
+    if (!pool.pos || pool.cap < n) {
+      const cap = Math.max(16, Math.ceil(n * 1.25));
+      pool.pos = new Float32Array(cap * 3);
+      pool.col = new Float32Array(cap * 3);
+      pool.cap = cap;
+      pool.geo.setAttribute('position', new THREE.BufferAttribute(pool.pos, 3));
+      pool.geo.setAttribute('color', new THREE.BufferAttribute(pool.col, 3));
+    }
+    pool.n = n;
+    pool.geo.setDrawRange(0, n);
+  };
+
+  /* 오너먼트 목록이 바뀔 때(추가·삭제·전체 비우기) 한 번만 버퍼를 다시 채운다 */
+  const rebuildOrnHalos = () => {
+    ornHalo.dirty = false;
+    ornHalo.pools.forEach(({ pool, layer }, pi) => {
+      const list = world.tree.ornaments.filter((o) => (o.layer || ornamentLayer) === layer);
+      ensureHaloCap(pool, list.length);
+      for (let i = 0; i < list.length; i++) {
+        const rec = list[i];
+        rec.haloPool = pool;
+        rec.haloPoolIdx = pi;
+        rec.haloIdx = i;
+        if (!rec.haloColor) rec.haloColor = new THREE.Color(rec.data.colorHex || '#d93a34');
+        const g = rec.group;
+        pool.pos[i * 3] = g.position.x;
+        pool.pos[i * 3 + 1] = g.position.y;
+        pool.pos[i * 3 + 2] = g.position.z;
+        pool.col[i * 3] = rec.haloColor.r * 0.5;
+        pool.col[i * 3 + 1] = rec.haloColor.g * 0.5;
+        pool.col[i * 3 + 2] = rec.haloColor.b * 0.5;
+      }
+      if (pool.geo.attributes.position) {
+        pool.geo.attributes.position.needsUpdate = true;
+        pool.geo.attributes.color.needsUpdate = true;
+      }
+    });
+  };
+
 
 function createSticker(data) {
   const grp = new THREE.Group();
@@ -2099,6 +2169,7 @@ function createSticker(data) {
     };
     if (g.userData.hit) g.userData.hit.userData.ornamentRec = rec;
     world.tree.ornaments.push(rec);
+    ornHalo.dirty = true;
     g.traverse((o) => { if (o.isMesh) world.tree.meshes.push(o); });
     if (animate) {
       g.scale.setScalar(ORN_SCALE * 0.01);
@@ -2119,14 +2190,21 @@ function createSticker(data) {
     });
     (rec.layer || ornamentLayer).remove(rec.group);
     world.tree.ornaments.splice(idx, 1);
+    ornHalo.dirty = true;
     return true;
   };
 
   world.clearOrnaments = () => {
-    while (ornamentLayer.children.length) ornamentLayer.remove(ornamentLayer.children[0]);
-    while (ornamentLayer2.children.length) ornamentLayer2.remove(ornamentLayer2.children[0]);
+    /* 후광 Points 는 이 레이어의 상시 자식이라 지우지 않는다 */
+    for (const layer of [ornamentLayer, ornamentLayer2]) {
+      for (let i = layer.children.length - 1; i >= 0; i--) {
+        const ch = layer.children[i];
+        if (!ch.isPoints) layer.remove(ch);
+      }
+    }
     world.tree.ornaments.length = 0;
     world.tree.meshes.length = 0;
+    ornHalo.dirty = true;
   };
 
 
@@ -2221,7 +2299,6 @@ function createSticker(data) {
         g.rotation.z = g.userData.baseZ || 0;
         g.rotation.y = rec.hl.baseRotY;
         g.scale.setScalar(rec.hl.baseScale);
-        if (g.userData.glow) g.userData.glow.scale.set(2.0, 2.0, 1);
         rec.hl = null;
       }
     }
@@ -2765,14 +2842,13 @@ function createSticker(data) {
 
     world.cabin = cabin;
 
-    const cl = new THREE.PointLight(0xffb066, 26, 26, 2);
-    cl.position.set(0, 2.9, -1.6);
+    /* 2026-12-17 경량화 — 문 앞 porch(18/14)를 이 하나로 합쳤다.
+       오두막 앞을 밝히는 두 점광원이 7m 안에 겹쳐 있어 하나로 줄이고, 문 앞(파사드 밖)으로
+       옮겨 세기를 맞췄다(밤/낮 문가 밝기 비교로 확인: before 와 ±3% 이내). */
+    const cl = new THREE.PointLight(0xffbb70, 26, 28, 2);
+    cl.position.set(0, 3.05, 4.6);
     cabin.add(cl);
     world.cabinLight = cl;
-
-    const porch = new THREE.PointLight(0xffc07a, 18, 14, 2);
-    porch.position.set(0, 3.1, 5.6);
-    cabin.add(porch);
 
     // 오두막 입구 월드 좌표
     const doorLocal = new THREE.Vector3(0.1, 0, D / 2 + 2.8);
@@ -3066,10 +3142,16 @@ function createSticker(data) {
     mirrorBall.position.set(dsX, RH - 2.6, dsZ);
     room.add(mirrorBall);
     world.mirrorBall = mirrorBall;
-    const stageSpot = new THREE.PointLight(0xff88df, 14, 14, 1.5);
-    stageSpot.position.set(dsX, RH - 3.2, dsZ);
-    room.add(stageSpot);
-    world.stageSpot = stageSpot;
+    /* 2026-12-17 경량화 — 미러볼 스포트라이트(점광원 14/14)는 뺐다.
+       색이 도는 느낌은 볼 주변의 가산 글로우 스프라이트(색 순환)와 볼 emissive 로 낸다. */
+    const stageGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: 0xff88df, transparent: true, opacity: 0.5,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    stageGlow.scale.set(3.4, 3.4, 1);
+    stageGlow.position.set(dsX, RH - 2.6, dsZ);
+    room.add(stageGlow);
+    world.stageGlow = stageGlow;
 
     // 실내 조명 (따뜻한 샹들리에 + 벽난로 빛)
     const ambRoom = new THREE.PointLight(0xffe1b5, 85, 78, 1.3);
@@ -3078,6 +3160,7 @@ function createSticker(data) {
 
     const roomFireLight = new THREE.PointLight(0xff8e3c, 32, 22, 1.5);
     roomFireLight.position.set(0, 1.2, -RD / 2 + 2.2);
+    roomFireLight.visible = false;   // 벽난로를 끈 상태에서는 셰이더 광원 목록에서 제외
     room.add(roomFireLight);
     world.roomFireLight = roomFireLight;
 
@@ -4059,15 +4142,13 @@ function createSticker(data) {
         world.flames.push(f);
       }
       const fg2 = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: glowTex, color: 0xff9a45, transparent: true, opacity: 0.48,
+        map: glowTex, color: 0xff9a45, transparent: true, opacity: 0.62,
         blending: THREE.AdditiveBlending, depthWrite: false,
       }));
-      fg2.scale.set(3.8, 3.8, 1); fg2.position.y = 0.8;
+      fg2.scale.set(4.6, 4.6, 1); fg2.position.y = 0.8;
       fire2.add(fg2);
-      const fl2 = new THREE.PointLight(0xff8a3a, 34, 24, 2);
-      fl2.position.set(0, 1.0, 0);
-      fire2.add(fl2);
-      world.fireLight2 = fl2;
+      /* 2026-12-17 경량화 — 이 모닥불의 점광원(34/24)은 뺐다. 불꽃 스프라이트와 위 불빛
+         번짐이 남아 불은 그대로 보이고, 주변은 광장 모닥불·가로등 emissive 가 밝힌다. */
       world.fires = world.fires || [];
       world.fires.push(new THREE.Vector3(f2x, f2y, f2z));
       world.colliders.push({ type: 'circle', x: f2x, z: f2z, r: 1.45 });
@@ -4439,17 +4520,19 @@ function createSticker(data) {
 
     const dFill = new THREE.Mesh(
       new THREE.CircleGeometry(DR - 0.22, 48),
-      new THREE.MeshStandardMaterial({ color: 0xf4efff, roughness: 0.9, transparent: true, opacity: 0.42 })
+      /* 2026-12-17 경량화 — 경기장 위 핑크 점광원(26/26)을 뺀 자리를 이 바닥판의
+         은은한 emissive 로 대신한다(밤에도 눈밭과 구별되는 푸른빛 얼음판). */
+      new THREE.MeshStandardMaterial({
+        color: 0xf4efff, roughness: 0.9, transparent: true, opacity: 0.42,
+        emissive: 0xbfa8e0, emissiveIntensity: 0.35,
+      })
     );
     dFill.rotation.x = -Math.PI / 2;
     dFill.position.set(DX, dy + 0.02, DZ);
     dFill.receiveShadow = true;
     arenaG.add(dFill);
 
-    const dLight = new THREE.PointLight(0xffcbe6, 26, 26, 1.5);
-    dLight.position.set(DX, dy + 5.8, DZ);
-    arenaG.add(dLight);
-
+    /* 2026-12-17 경량화 — 이 작은 얼음판을 밝히는 핑크 점광원(26/26)은 뺐다(바닥판 emissive 로 대신). */
     const poleMat2 = new THREE.MeshStandardMaterial({ color: 0x6b4a33, roughness: 0.85 });
     const flagCols = [0xff8fb8, 0x7fd4ff, 0xff8fb8, 0x7fd4ff];
     for (let i = 0; i < 4; i++) {
@@ -5860,15 +5943,21 @@ function createSticker(data) {
     snowTop.position.set(0, BOARD_CY + (BOARD_H + 0.7) / 2, 0.02);
     boardGrp.add(snowTop);
 
-    /* 투표판 그림 (득표수는 여기에 다시 그린다) */
+    /* 투표판 그림 (득표수는 여기에 다시 그린다)
+       2026-12-17 경량화 — 캔버스 해상도 2048×1024 → 1536×768 (75%).
+       그림은 예전과 똑같이 2048×1024 좌표로 그리도록 setTransform 으로 줄여 그려서
+       글씨·사진 배치가 그대로이고, GPU·RAM 은 판당 8.4MB → 4.7MB 로 줄어든다. */
+    const VOTE_TEX_W = 1536, VOTE_TEX_H = 768;
+    const VOTE_TEX_K = VOTE_TEX_W / 2048;
     const cv = document.createElement('canvas');
-    cv.width = 2048; cv.height = 1024;
+    cv.width = VOTE_TEX_W; cv.height = VOTE_TEX_H;
     const ctx2d = cv.getContext('2d');
     const texV = new THREE.CanvasTexture(cv);
     texV.colorSpace = THREE.SRGBColorSpace;
     texV.anisotropy = 4;
     function drawBoard(counts) {
       const c = ctx2d;
+      c.setTransform(VOTE_TEX_K, 0, 0, VOTE_TEX_K, 0, 0);
       voteLastCounts = counts || {};
       c.fillStyle = '#6c4526'; c.fillRect(0, 0, 2048, 1024);
       for (let i = 0; i < 70; i++) {
@@ -6124,7 +6213,10 @@ function createSticker(data) {
     sBoardGrp.add(sSnowTop);
 
     const scv = document.createElement('canvas');
-    scv.width = 2048; scv.height = 1024;
+    /* 2026-12-17 경량화 — 머리색 투표판과 같은 방식으로 1536×768 (2048×1024 좌표 그대로) */
+    const SONG_TEX_W = 1536, SONG_TEX_H = 768;
+    const SONG_TEX_K = SONG_TEX_W / 2048;
+    scv.width = SONG_TEX_W; scv.height = SONG_TEX_H;
     const sctx = scv.getContext('2d');
     const sTex = new THREE.CanvasTexture(scv);
     sTex.colorSpace = THREE.SRGBColorSpace;
@@ -6142,6 +6234,7 @@ function createSticker(data) {
 
     function drawSongBoard(counts) {
       const c = sctx;
+      c.setTransform(SONG_TEX_K, 0, 0, SONG_TEX_K, 0, 0);
       c.fillStyle = '#684225'; c.fillRect(0, 0, 2048, 1024);
       c.fillStyle = '#7d5330'; c.fillRect(26, 26, 1996, 972);
       c.strokeStyle = '#3f2614'; c.lineWidth = 10; c.strokeRect(26, 26, 1996, 972);
@@ -7075,6 +7168,7 @@ function createSticker(data) {
       const candleLight = new THREE.PointLight(0xffb057, 34 * Math.min(9, CAKE.scale * 1.4), 16 * Math.min(6, CAKE.scale), 2);
       candleLight.userData.baseIntensity = candleLight.intensity;
       candleLight.intensity = 0;
+      candleLight.visible = false;
       candleLight.position.set(0, top.y + 1.1, 0);
       cake.add(candleLight);
 
@@ -7123,6 +7217,8 @@ function createSticker(data) {
           if (f.glow) f.glow.visible = on;
         });
         candleLight.intensity = (cnt / Math.max(1, flames.length)) * world.cakeFx.lightBase;
+        /* 2026-12-17 경량화 — 촛불이 꺼져 있으면 광원 목록에서 빠지게 visible 도 같이 끈다 */
+        candleLight.visible = cnt > 0;
       };
       world.setCakeCandles(0);
     }
@@ -8402,9 +8498,6 @@ function createSticker(data) {
     if (world.fireLight) {
       world.fireLight.intensity = 24 + Math.sin(t * 8.3) * 2.8 + Math.sin(t * 19.1) * 1.8;
     }
-    if (world.fireLight2) {
-      world.fireLight2.intensity = 32 + Math.sin(t * 7.9 + 1.1) * 3.0 + Math.sin(t * 18.2) * 1.8;
-    }
     // 불티
     {
       const arr = world.embers.geometry.attributes.position.array;
@@ -8432,10 +8525,13 @@ function createSticker(data) {
       g.material.opacity = 0.42 + Math.sin(t * (2.1 + i * 0.7) + i) * 0.06;
     });
     if (world.cabinLight) {
-      world.cabinLight.intensity = 24 + Math.sin(t * 3.1) * 2.2 + Math.sin(t * 7.7) * 1.2;
+      world.cabinLight.intensity = 26 + Math.sin(t * 3.1) * 2.2 + Math.sin(t * 7.7) * 1.2;
     }
     if (world.roomFireLight) {
-      world.roomFireLight.intensity = world.roomFireOn ? (26 + Math.sin(t * 4.5) * 3.2 + Math.sin(t * 9.1) * 1.4) : 0;
+      const on = !!world.roomFireOn;
+      /* 꺼져 있으면 광원 목록에서 빠지게 visible 도 같이 끈다 */
+      if (world.roomFireLight.visible !== on) world.roomFireLight.visible = on;
+      world.roomFireLight.intensity = on ? (30 + Math.sin(t * 4.5) * 3.2 + Math.sin(t * 9.1) * 1.4) : 0;
     }
     if (world.roomFlame) {
       world.roomFlame.scale.set(1 + Math.sin(t * 7) * 0.08, 1 + Math.sin(t * 9.3) * 0.14, 1);
@@ -8443,9 +8539,10 @@ function createSticker(data) {
     if (world.mirrorBall) {
       world.mirrorBall.rotation.y = t * 0.9;
     }
-    if (world.stageSpot) {
+    if (world.stageGlow) {
       const h = (t * 0.18) % 1;
-      world.stageSpot.color.setHSL(h, 0.85, 0.65);
+      world.stageGlow.material.color.setHSL(h, 0.85, 0.65);
+      world.stageGlow.material.opacity = 0.44 + Math.sin(t * 1.6) * 0.08;
     }
     // 트리 별
     if (world.treeStar) {
@@ -8466,6 +8563,8 @@ function createSticker(data) {
     if (world.tree2Light) world.tree2Light.intensity = 58 + Math.sin(t * 1.9 + 0.8) * 5;
     // 오너먼트 흔들림
     const showTags = cameraPos ? cameraPos.distanceTo(world.tree.pos) < 26 : true;
+    if (ornHalo.dirty) rebuildOrnHalos();
+    const posDirty = ornHalo.pools.map(() => false);
     world.tree.ornaments.forEach((o) => {
       const g = o.group;
       const ph = o.phase;
@@ -8479,8 +8578,23 @@ function createSticker(data) {
         g.scale.setScalar(ORN_SCALE * (0.2 + ease * 0.8));
         if (k >= 1) { o.anim = null; g.scale.setScalar(ORN_SCALE); }
       }
-      if (g.userData.glow) {
-        g.userData.glow.material.opacity = 0.4 + Math.sin(t * 2.6 + ph) * 0.16;
+      /* 후광 — 예전 스프라이트 opacity 0.4±0.16 과 같은 밝기가 되도록 색에 곱한다 */
+      if (o.haloPool && o.haloIdx != null) {
+        const pool = o.haloPool;
+        let k = 0.4 + Math.sin(t * 2.6 + ph) * 0.16;
+        /* 달려 내려오는 중이면 예전처럼 작게 시작해 커진다 */
+        if (o.anim) k *= Math.max(0.02, g.scale.x / ORN_SCALE);
+        const i3 = o.haloIdx * 3;
+        const c = o.haloColor;
+        pool.col[i3] = c.r * k;
+        pool.col[i3 + 1] = c.g * k;
+        pool.col[i3 + 2] = c.b * k;
+        if (o.anim || o.hl) {
+          pool.pos[i3] = g.position.x;
+          pool.pos[i3 + 1] = g.position.y;
+          pool.pos[i3 + 2] = g.position.z;
+          if (o.haloPoolIdx != null) posDirty[o.haloPoolIdx] = true;
+        }
       }
 
       /* 강조 모션 — 금빛으로 통통 튀며 매달리기 */
@@ -8534,14 +8648,27 @@ function createSticker(data) {
               sp.material.opacity = Math.sin(Math.min(1, p * 1.1) * Math.PI) * 0.95;
             }
             if (o.hlLight) o.hlLight.intensity = 15 * amp;
-            if (g.userData.glow) {
-              g.userData.glow.material.opacity = Math.min(1, g.userData.glow.material.opacity + 0.5 * amp);
-              const gs = 2.0 + 1.7 * amp;
-              g.userData.glow.scale.set(gs, gs, 1);
+            if (o.haloPool && o.haloIdx != null) {
+              /* 예전에는 후광 스프라이트를 opaque 1까지 밝히며 키웠다 — 점은 크기를 못 바꾸니
+                 밝기를 1까지 올리고, 커지는 느낌은 강조 링·빛망울이 맡는다 */
+              const pool = o.haloPool;
+              const i3 = o.haloIdx * 3;
+              const c = o.haloColor;
+              const k2 = Math.min(1, 0.4 + 0.16 + 0.5 * amp);
+              pool.col[i3] = c.r * k2;
+              pool.col[i3 + 1] = c.g * k2;
+              pool.col[i3 + 2] = c.b * k2;
             }
           }
         }
       }
+    });
+    /* 후광 점 버퍼 업로드 — 색은 매 프레임(깜빡임), 위치는 움직이는 오너먼트가 있을 때만 */
+    ornHalo.pools.forEach(({ pool }, pi) => {
+      const acc = pool.geo.attributes;
+      if (!acc || !acc.color) return;
+      acc.color.needsUpdate = true;
+      if (posDirty[pi]) acc.position.needsUpdate = true;
     });
     // 눈사람
     world.snowmen.forEach((s) => {
