@@ -1439,14 +1439,17 @@ export function buildWorld(scene, renderer, opts = {}) {
   /* ---------------------------------------------------- 실시간 시간대별 하늘/조명 */
   const SKY_KEYS = [
     // [시각(0~24), top, mid1, mid2, hor1, hor2, bot, fogColor, fogDensity, hemiTop, hemiBot, hemiInt, dirColor, dirInt, nightFactor]
-    [0.0,  '#081326', '#132344', '#243a5e', '#3e5c7e', '#577294', '#314461', '#1e3252', 0.0090, '#a6c4ee', '#e4effa', 1.04, '#dceaff', 1.54, 1.0],
-    [5.5,  '#081326', '#132344', '#243a5e', '#3e5c7e', '#577294', '#314461', '#1e3252', 0.0090, '#a6c4ee', '#e4effa', 1.04, '#dceaff', 1.54, 1.0],
+    /* 2026-12-16 저녁 윤승 님 "왜케 어두워진 거 같지 / 연말장식으로 좀 더 밝게" —
+       밤 키프레임(하늘·안개)을 한 단계 환하게 올렸다. 아래 updateSkyByTime 에서 노출·반구광을
+       밤에만 조금 더 더한다(한음시·생일 하늘은 그대로). */
+    [0.0,  '#0d1c33', '#18294f', '#2c466b', '#496a8e', '#6381a3', '#3b5170', '#27405f', 0.0084, '#b4cef4', '#e8f2fc', 1.22, '#e4f0ff', 1.66, 1.0],
+    [5.5,  '#0d1c33', '#18294f', '#2c466b', '#496a8e', '#6381a3', '#3b5170', '#27405f', 0.0084, '#b4cef4', '#e8f2fc', 1.22, '#e4f0ff', 1.66, 1.0],
     [7.0,  '#4c78b8', '#7ba7dc', '#b4d1f0', '#ebc8cf', '#f7dcd2', '#dbe6f5', '#c8d6eb', 0.0084, '#d9e8ff', '#eef4fc', 1.12, '#ffe6cc', 1.48, 0.18],
     [9.0,  '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0070, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.75, 0.0],
     [15.8, '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0070, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.72, 0.0],
     [17.3, '#1f3266', '#564d8c', '#a86588', '#df8078', '#f5b084', '#856585', '#7d5f7d', 0.0088, '#e3b2bd', '#e4d5e3', 1.05, '#ffbe8a', 1.36, 0.35],
-    [18.8, '#081326', '#132344', '#243a5e', '#3e5c7e', '#577294', '#314461', '#1e3252', 0.0090, '#a6c4ee', '#e4effa', 1.04, '#dceaff', 1.54, 1.0],
-    [24.0, '#081326', '#132344', '#243a5e', '#3e5c7e', '#577294', '#314461', '#1e3252', 0.0090, '#a6c4ee', '#e4effa', 1.04, '#dceaff', 1.54, 1.0],
+    [18.8, '#0d1c33', '#18294f', '#2c466b', '#496a8e', '#6381a3', '#3b5170', '#27405f', 0.0084, '#b4cef4', '#e8f2fc', 1.22, '#e4f0ff', 1.66, 1.0],
+    [24.0, '#0d1c33', '#18294f', '#2c466b', '#496a8e', '#6381a3', '#3b5170', '#27405f', 0.0084, '#b4cef4', '#e8f2fc', 1.22, '#e4f0ff', 1.66, 1.0],
   ];
   const _cA = new THREE.Color(), _cB = new THREE.Color();
   const lerpHex = (a, b, t) => '#' + _cA.set(a).lerp(_cB.set(b), t).getHexString();
@@ -1541,6 +1544,15 @@ export function buildWorld(scene, renderer, opts = {}) {
     moonLight.intensity = Math.max(1.05, lerp(k0[13], k1[13], u) * 1.15);
 
     const night = lerp(k0[14], k1[14], u);
+    /* 2026-12-16 저녁 — "저녁에도 너무 어둡다" : 밤에만 노출·반구광을 조금 더 올려
+       눈밭과 광장이 푸른빛 속에서도 환하게 읽히게 한다(낮·한음시·생일 하늘은 그대로). */
+    if (night > 0.001) {
+      hemi.intensity *= 1 + 0.22 * night;
+      moonLight.intensity *= 1 + 0.14 * night;
+      if (renderer) renderer.toneMappingExposure = 1.15 + 0.11 * night;
+    } else if (renderer && renderer.toneMappingExposure !== 1.15) {
+      renderer.toneMappingExposure = 1.15;
+    }
     if (starsMat) starsMat.opacity = 0.9 * night;
     if (world.aurora) world.aurora.material.opacity = 0.32 * night;
     if (moonHalo) moonHalo.material.opacity = 0.55 * night;
@@ -4217,6 +4229,8 @@ function createSticker(data) {
         tr.z = SKATE_RINK.cz + dz * k;
       }
     }
+    /* 연말 장식(울타리·미니 트리)이 숲 전나무와 겹치지 않게 좌표를 넘겨 둔다 */
+    world.firTreePts = trees;
 
     const trunkGeo = new THREE.CylinderGeometry(0.15, 0.26, 1.4, 7);
     const trunkInst = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.95 }), trees.length);
@@ -4704,6 +4718,8 @@ function createSticker(data) {
 
     /* ---- 빙판 둘레 눈 테두리(iceRuns)는 얼음 길을 다 만든 뒤, 길이 지나가는 출입구마다 잘라서 채운다 ---- */
     const iceRuns = [];
+    /* 가로등 좌표 — 아래 연말 장식(울타리·미니 트리)이 겹치지 않게 비켜 세우는 데 쓴다 */
+    const lampPts = [];
 
     /* ---- 빙판 (타원) — 지형 높이를 따라가는 방사형 그물 (눈더미가 뚫고 올라오지 않게) ---- */
     {
@@ -4903,6 +4919,7 @@ function createSticker(data) {
         }));
         gs.scale.set(1.5, 1.5, 1); gs.position.set(x, y + h * 0.48 + h * 0.5 + 0.16, z);
         skateGrp.add(gs);
+        lampPts.push([x, z]);
       };
       /* 빙판 테두리 둘레 */
       for (let i = 0; i < 18; i++) {
@@ -4999,6 +5016,554 @@ function createSticker(data) {
       const face = new THREE.Mesh(new THREE.PlaneGeometry(2.26, 0.85), new THREE.MeshBasicMaterial({ map: tex2 }));
       face.position.set(sx2, sy2 + 1.6, sz2 + 0.06);
       skateGrp.add(face);
+    }
+
+    /* ---------------------------------------- 연말 장식 — 북쪽 대형 스케이트장 둘레
+       2026-12-16 저녁 윤승 님 승인(IMG_5534) "북쪽 스케이트장 주변을 연말·크리스마스 분위기로".
+       ① 빙판 외곽을 도는 낮은 나무 울타리 + 따뜻한 금빛 전구 가랜드
+          (남쪽 주 입구 · 서쪽/동쪽 순환길 연결부 — 얼음길이 지나가는 곳은 울타리를 비운다)
+       ② 빙판 가장자리 3~4곳의 미니 크리스마스 트리 + 빨간·금빛 리본 선물상자 더미
+       ③ 남쪽 주 입구 랜턴·별 아치 (기둥은 얼음 밖 양옆)
+       · 모바일 렉: 추가 PointLight 는 입구 아치 + 북쪽 가장자리, 합계 2개뿐. 전구·별 발광은
+         emissive/MeshBasic + 기존 glowTex, 울타리·전구·트리·선물은 InstancedMesh 로 묶어
+         드로우콜 증가를 최소화한다(실측 19~27콜 · 장면 전체의 1~3%).
+       · 2026-12-16 저녁 추가 요청 "저녁에도 좀 더 밝게" — 밤에는 전구·별·랜턴 발광과
+         트리 글로우를 더 세게 켠다(아래 update). */
+    {
+      const decoGrp = new THREE.Group();
+      decoGrp.name = 'skateDeco';
+      skateGrp.add(decoGrp);
+
+      const GY = (x, z) => groundHeight(x, z);
+      /* 밤에는 전구·별이 환하게, 낮에는 눈에 덜 튀게 — 하늘 시간대(SKY_KEYS)와 같은 경계로 계산 */
+      let nfMin = -1, nfCache = 1;
+      const nightFactor = () => {
+        const d = new Date();
+        const min = d.getHours() * 60 + d.getMinutes();
+        if (min === nfMin) return nfCache;
+        nfMin = min;
+        const hr = min / 60;
+        if (hr >= 18.8 || hr < 5.5) nfCache = 1;
+        else if (hr < 7.0) nfCache = 1 - ((hr - 5.5) / 1.5) * 0.85;
+        else if (hr < 15.8) nfCache = 0.15;
+        else if (hr < 17.3) nfCache = 0.15 + ((hr - 15.8) / 1.5) * 0.35;
+        else nfCache = 0.5 + ((hr - 17.3) / 1.5) * 0.5;
+        return nfCache;
+      };
+      const _d = new THREE.Object3D();
+      const _X = new THREE.Vector3(1, 0, 0);
+      const _V = new THREE.Vector3();
+      const _C = new THREE.Color();
+
+      /* 공용 재질 — 하나씩만 만들어 모든 인스턴스가 나눠 쓴다 */
+      const matBulb = new THREE.MeshStandardMaterial({
+        color: 0xffdda0, emissive: 0xffa246, emissiveIntensity: 1.2, roughness: 0.36, metalness: 0.05,
+      });
+      const matHalo = new THREE.MeshBasicMaterial({
+        color: 0xffd79a, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false,
+      });
+      const matStar = new THREE.MeshStandardMaterial({
+        color: 0xffe6a6, emissive: 0xffb84e, emissiveIntensity: 1.55, roughness: 0.24, metalness: 0.45,
+      });
+      const matLantern = new THREE.MeshStandardMaterial({
+        color: 0xffe7c0, emissive: 0xffb968, emissiveIntensity: 1.25, roughness: 0.32,
+      });
+      const matGiftBox = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.08 });
+      const matRibGold = new THREE.MeshStandardMaterial({
+        color: 0xd9ab48, roughness: 0.3, metalness: 0.62, emissive: 0x2a1a00, emissiveIntensity: 0.4,
+      });
+      const matRibRed = new THREE.MeshStandardMaterial({ color: 0xbb2f2b, roughness: 0.42, metalness: 0.12 });
+      const matFenceWood = new THREE.MeshStandardMaterial({ color: 0x7c502d, roughness: 0.86 });
+
+      const bulbGeo = new THREE.SphereGeometry(0.068, 6, 5);
+      const haloGeo = new THREE.SphereGeometry(1, 7, 5);
+      const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+      const coneGeo = new THREE.ConeGeometry(1, 1, 8);
+      const roundGeo = new THREE.SphereGeometry(1, 7, 5);
+      const trunkGeo = new THREE.CylinderGeometry(0.6, 1.0, 1, 6);
+      /* 별 — 5각 별 하나를 만들어 미니 트리 꼭대기와 입구 아치가 함께 쓴다 */
+      const starGeo = (() => {
+        const shp = new THREE.Shape();
+        const P = 5, R1 = 0.5, R2 = 0.215;
+        for (let i = 0; i < P * 2; i++) {
+          const rr = i % 2 === 0 ? R1 : R2;
+          const ang = -Math.PI / 2 + (i * Math.PI) / P;
+          const px = Math.cos(ang) * rr, py = Math.sin(ang) * rr;
+          if (i === 0) shp.moveTo(px, py); else shp.lineTo(px, py);
+        }
+        shp.closePath();
+        const g = new THREE.ExtrudeGeometry(shp, { depth: 0.1, bevelEnabled: false });
+        g.translate(0, 0, -0.05);
+        return g;
+      })();
+
+      const instMesh = (geo, mat, list, fn, shadow, colorOf) => {
+        if (!list.length) return null;
+        const im = new THREE.InstancedMesh(geo, mat, list.length);
+        list.forEach((p, i) => {
+          fn(p, i);
+          _d.updateMatrix();
+          im.setMatrixAt(i, _d.matrix);
+          if (colorOf) { _C.set(colorOf(p)); im.setColorAt(i, _C); }
+        });
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        if (shadow) im.castShadow = true;
+        im.frustumCulled = false;
+        decoGrp.add(im);
+        return im;
+      };
+
+      /* 함께 모아 두는 인스턴스 목록 */
+      const bulbPts = [];        // 울타리 가랜드 + 아치 + 미니 트리 전구
+      const starInst = [];       // 미니 트리 꼭대기 별 + 아치 별
+      const snowBasePts = [];    // 아치 기둥 밑동 눈더미
+      const lanternPts = [];     // 아치 랜턴
+      const treeGlows = [];      // 미니 트리마다 은은한 불빛 번짐(스프라이트)
+
+      /* ---------- ① 금빛 전구 가랜드 울타리 ---------- */
+      const FENCE_K = 1.19, FENCE_STEP = 3.0, FENCE_H = 0.74;
+      const SIGN_X = 21.8, SIGN_Z = -25.2;                       // '얼음 스케이트장' 간판 — 울타리가 비켜 간다
+      const fenceBlocked = (x, z) =>
+        nearRoute(x, z, 1.55) ||                                 // 얼음길이 지나가는 출입구(남쪽 주 입구·서/동 연결부)
+        Math.hypot(x - SIGN_X, z - SIGN_Z) < 2.7 ||              // 간판 자리
+        (world.firTreePts || []).some((t) => Math.hypot(x - t.x, z - t.z) < 1.9);   // 숲 전나무
+
+      const perim = [];
+      {
+        const N = 900;
+        let acc = 0, px = 0, pz = 0;
+        const raw = [];
+        for (let i = 0; i <= N; i++) {
+          const a = (i / N) * Math.PI * 2;
+          const x = SK_CX + Math.cos(a) * SK_RX * FENCE_K;
+          const z = SK_CZ + Math.sin(a) * SK_RZ * FENCE_K;
+          if (i > 0) acc += Math.hypot(x - px, z - pz);
+          raw.push([x, z, acc]);
+          px = x; pz = z;
+        }
+        const total = acc;
+        const n = Math.max(24, Math.round(total / FENCE_STEP));
+        const step = total / n;
+        let k = 0;
+        for (let i = 0; i < n; i++) {
+          const target = i * step;
+          while (k < raw.length - 2 && raw[k + 1][2] < target) k++;
+          const a0 = raw[k], a1 = raw[k + 1];
+          const f = (target - a0[2]) / Math.max(1e-6, a1[2] - a0[2]);
+          perim.push({
+            x: a0[0] + (a1[0] - a0[0]) * f,
+            z: a0[1] + (a1[1] - a0[1]) * f,
+            keep: true,
+          });
+        }
+      }
+      const fenceGaps = [];
+      {
+        let run = null;
+        for (const p of perim) {
+          p.keep = p.keep && !fenceBlocked(p.x, p.z);
+          if (!p.keep) {
+            if (!run) { run = []; fenceGaps.push(run); }
+            run.push(p);
+          } else run = null;
+        }
+      }
+      const fencePosts = perim.filter((p) => p.keep);
+      const fenceSpans = [];
+      const postPts = [];
+      const railPts = [];
+      for (let i = 0; i < perim.length; i++) {
+        const a = perim[i], b = perim[(i + 1) % perim.length];
+        if (!a.keep || !b.keep) continue;
+        fenceSpans.push([a, b]);
+        const dx = b.x - a.x, dz = b.z - a.z;
+        const dy = GY(b.x, b.z) - GY(a.x, a.z);
+        const L = Math.hypot(dx, dz);
+        if (L > 6.5) continue;                                   // 빈 구간을 가로지르는 선은 긋지 않는다
+        for (const hy of [0.34, 0.62]) {
+          railPts.push({
+            x: (a.x + b.x) / 2, z: (a.z + b.z) / 2,
+            y: (GY(a.x, a.z) + GY(b.x, b.z)) / 2 + hy,
+            dx, dy, dz, L,
+          });
+        }
+        /* 기둥 사이로 늘어지는 금빛 전구 — 가운데가 살짝 처진다 */
+        const ya = GY(a.x, a.z) + FENCE_H, yb = GY(b.x, b.z) + FENCE_H;
+        const nb = Math.max(2, Math.round(L / 0.58));
+        for (let j = 1; j <= nb; j++) {
+          const t = j / (nb + 1);
+          const sag = 0.15 * Math.sin(Math.PI * t);
+          bulbPts.push([
+            a.x + (b.x - a.x) * t,
+            ya + (yb - ya) * t - sag,
+            a.z + (b.z - a.z) * t,
+          ]);
+        }
+      }
+      for (const p of fencePosts) {
+        postPts.push({ x: p.x, y: GY(p.x, p.z), z: p.z });
+      }
+
+      /* ---------- ③ 남쪽 주 입구 랜턴·별 아치 ---------- */
+      let archInfo = null;
+      let starGlow = null;
+      const archGlows = [];
+      let archLight = null;
+      {
+        const mp = routePts[0] || [];
+        let xi = -1;
+        for (let i = 1; i < mp.length - 1; i++) {
+          if (rinkNorm(mp[i][0], mp[i][1]) >= 1.0) { xi = i; break; }
+        }
+        if (xi > 0) {
+          const p0 = mp[xi - 1], p1 = mp[xi];
+          const n0 = rinkNorm(p0[0], p0[1]), n1 = rinkNorm(p1[0], p1[1]);
+          const t = n1 > n0 ? clamp((1 - n0) / (n1 - n0), 0, 1) : 1;
+          const ex = p0[0] + (p1[0] - p0[0]) * t;
+          const ez = p0[1] + (p1[1] - p0[1]) * t;
+          const hw = p0[2] + (p1[2] - p0[2]) * t;
+          let ux = p1[0] - p0[0], uz = p1[1] - p0[1];
+          const ul = Math.hypot(ux, uz) || 1;
+          ux /= ul; uz /= ul;
+          /* 기둥이 얼음 위로 올라가지 않게 빙판 바깥으로 밀어낸다 */
+          const pushOut = (x, z, kk) => {
+            const rr = rinkNorm(x, z);
+            if (rr >= kk) return [x, z];
+            const f = kk / Math.max(rr, 1e-4);
+            return [SK_CX + (x - SK_CX) * f, SK_CZ + (z - SK_CZ) * f];
+          };
+          const off = hw + 1.45;
+          const A = pushOut(ex - uz * off, ez + ux * off, 1.06);
+          const B = pushOut(ex + uz * off, ez - ux * off, 1.06);
+          const yA = GY(A[0], A[1]), yB = GY(B[0], B[1]);
+          const ARCH_H = 3.7;
+          const postGeo = new THREE.CylinderGeometry(0.1, 0.135, ARCH_H, 8);
+          for (const [P, y0] of [[A, yA], [B, yB]]) {
+            const post = new THREE.Mesh(postGeo, matLog);
+            post.position.set(P[0], y0 + ARCH_H / 2, P[1]);
+            post.castShadow = true;
+            decoGrp.add(post);
+            snowBasePts.push({ x: P[0], y: y0, z: P[1], s: 0.62 });
+            world.colliders.push({ type: 'circle', x: P[0], z: P[1], r: 0.34 });
+          }
+          /* 가로대 — 두 기둥 꼭대기를 잇는 나무 보 */
+          const ay = yA + ARCH_H - 0.16, by = yB + ARCH_H - 0.16;
+          const mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2, my = (ay + by) / 2;
+          _V.set(B[0] - A[0], by - ay, B[1] - A[1]);
+          const barLen = _V.length() || 1;
+          const bar = new THREE.Mesh(boxGeo, matLog);
+          bar.position.set(mx, my, mz);
+          bar.quaternion.setFromUnitVectors(_X, _V.clone().normalize());
+          bar.scale.set(barLen, 0.15, 0.13);
+          bar.castShadow = true;
+          decoGrp.add(bar);
+          /* 가로대에 늘어지는 금빛 전구 */
+          const nb = Math.max(5, Math.round(barLen / 0.6));
+          for (let i = 1; i < nb; i++) {
+            const tt = i / nb;
+            const sag = 0.2 * Math.sin(Math.PI * tt);
+            bulbPts.push([
+              A[0] + (B[0] - A[0]) * tt,
+              ay + (by - ay) * tt - sag,
+              A[1] + (B[1] - A[1]) * tt,
+            ]);
+          }
+          /* 별 — 길을 따라 들어오는 사람을 정면으로 본다 */
+          const faceYaw = Math.atan2(ux, uz);
+          starInst.push({ x: mx, y: my + 0.46, z: mz, s: 1.0, yaw: faceYaw });
+          for (const tt of [0.2, 0.36, 0.64, 0.8]) {
+            starInst.push({
+              x: A[0] + (B[0] - A[0]) * tt,
+              y: ay + (by - ay) * tt + 0.16,
+              z: A[1] + (B[1] - A[1]) * tt,
+              s: 0.34, yaw: faceYaw,
+            });
+          }
+          starGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: glowTex, color: 0xffd98a, transparent: true, opacity: 0.42,
+            blending: THREE.AdditiveBlending, depthWrite: false,
+          }));
+          starGlow.scale.set(2.6, 2.6, 1);
+          starGlow.position.set(mx, my + 0.46, mz);
+          decoGrp.add(starGlow);
+          /* 랜턴 2개 — 가로대 1/4·3/4 지점에 매달아 둔다 */
+          const lanternGlowMat = new THREE.SpriteMaterial({
+            map: glowTex, color: 0xffc98a, transparent: true, opacity: 0.55,
+            blending: THREE.AdditiveBlending, depthWrite: false,
+          });
+          for (const tt of [0.27, 0.73]) {
+            const lx = A[0] + (B[0] - A[0]) * tt, lz = A[1] + (B[1] - A[1]) * tt;
+            const ly = ay + (by - ay) * tt;
+            lanternPts.push({ x: lx, y: ly, z: lz });
+            const gs = new THREE.Sprite(lanternGlowMat);
+            gs.scale.set(1.5, 1.5, 1);
+            gs.position.set(lx, ly - 0.72, lz);
+            decoGrp.add(gs);
+            archGlows.push(gs);
+          }
+          /* 따뜻한 불빛 1개 — 입구 눈바닥에 온기 (추가 점광원은 이것 하나뿐) */
+          archLight = new THREE.PointLight(0xffc98a, 24, 22, 1.8);
+          archLight.position.set(mx, my - 0.3, mz);
+          decoGrp.add(archLight);
+          archInfo = {
+            x: +mx.toFixed(2), z: +mz.toFixed(2), span: +barLen.toFixed(2),
+            ax: +A[0].toFixed(2), az: +A[1].toFixed(2),
+            bx: +B[0].toFixed(2), bz: +B[1].toFixed(2),
+            roadHalfW: +hw.toFixed(2),
+            postRoadGap: +Math.min(
+              Math.hypot(A[0] - ex, A[1] - ez), Math.hypot(B[0] - ex, B[1] - ez),
+            ).toFixed(2) - hw,
+            postRinkNorm: [+rinkNorm(A[0], A[1]).toFixed(3), +rinkNorm(B[0], B[1]).toFixed(3)],
+          };
+        }
+      }
+
+      /* ---------- ② 미니 크리스마스 트리 + 선물상자 더미 ---------- */
+      const treeSpots = [];
+      const spotOk = (x, z, r) => {
+        if (rinkNorm(x, z) < 1.285) return false;                          // 울타리(1.19) 바깥으로 충분히
+        if (nearIce(x, z, r + 1.1)) return false;
+        if (nearRoute(x, z, r + 1.5)) return false;                        // 얼음길 위·가장자리
+        if ((world.firTreePts || []).some((t) => Math.hypot(x - t.x, z - t.z) < r + 3.4)) return false;
+        if (lampPts.some((p) => Math.hypot(x - p[0], z - p[1]) < r + 1.3)) return false;
+        if (Math.hypot(x - SIGN_X, z - SIGN_Z) < r + 3.4) return false;
+        if (archInfo && Math.hypot(x - archInfo.x, z - archInfo.z) < r + 5.2) return false;
+        if (treeSpots.some((p) => Math.hypot(x - p.x, z - p.z) < 21)) return false;
+        return true;
+      };
+      /* 북쪽(270°=정북)부터 돌면서 조건이 맞는 자리를 4곳 고른다 */
+      const PREF_DEG = [270, 292, 248, 315, 226, 200, 336, 180, 0, 156, 20, 120, 45, 95, 140, 350];
+      for (const deg of PREF_DEG) {
+        if (treeSpots.length >= 4) break;
+        for (const kk of [1.31, 1.37, 1.44]) {
+          const a = (deg * Math.PI) / 180;
+          const x = SK_CX + Math.cos(a) * SK_RX * kk;
+          const z = SK_CZ + Math.sin(a) * SK_RZ * kk;
+          if (!spotOk(x, z, 1.45)) continue;
+          treeSpots.push({ x, z, s: 0.94 + treeSpots.length * 0.07, deg });
+          break;
+        }
+      }
+
+      const TIER = [
+        { r: 1.02, h: 1.30, b: 0.26 },
+        { r: 0.80, h: 1.12, b: 1.06 },
+        { r: 0.55, h: 0.98, b: 1.78 },
+      ];
+      const GIFT_DEF = [
+        { da: -0.48, dist: 1.62, s: 0.5, c: 0xb8352f, rib: 'gold' },
+        { da: 0.34, dist: 1.58, s: 0.4, c: 0x2f6b4f, rib: 'gold' },
+        { da: -1.05, dist: 1.5, s: 0.44, c: 0xcaa14a, rib: 'red' },
+        { da: 0.86, dist: 1.44, s: 0.32, c: 0xe6dcc4, rib: 'red' },
+      ];
+      const trTrunk = [], trTier = [], trSnow = [];
+      const giftBase = [], giftLid = [], giftBandG = [], giftBandR = [], giftBowG = [], giftBowR = [];
+      let giftCount = 0;
+      treeSpots.forEach((sp, ti) => {
+        const { x, z, s } = sp;
+        const gy = GY(x, z);
+        const yaw0 = Math.atan2(SK_CX - x, SK_CZ - z);
+        trTrunk.push({ x, z, y: gy + 0.34 * s, s, yaw: yaw0 });
+        TIER.forEach((L) => {
+          const cy = gy + (L.b + L.h / 2) * s;
+          trTier.push({ x, z, y: cy, rx: L.r * s, h: L.h * s, yaw: yaw0 });
+          trSnow.push({ x, z, y: cy + L.h * s * 0.235, rx: L.r * 0.6 * s, h: L.h * 0.42 * s, yaw: yaw0 });
+        });
+        /* 트리 표면을 도는 전구 줄 */
+        for (let j = 0; j < 16; j++) {
+          const tt = (j + 0.5) / 16;
+          const hAbove = 0.42 + tt * 2.2;
+          let rr = 0.12;
+          for (const L of TIER) {
+            if (hAbove >= L.b && hAbove <= L.b + L.h) {
+              rr = Math.max(rr, L.r * (1 - (hAbove - L.b) / L.h));
+            }
+          }
+          const ang = tt * Math.PI * 5.2 + ti * 1.6;
+          bulbPts.push([
+            x + Math.cos(ang) * rr * 1.02 * s,
+            gy + hAbove * s,
+            z + Math.sin(ang) * rr * 1.02 * s,
+          ]);
+        }
+        starInst.push({ x, y: gy + 2.9 * s, z, s: 0.44 * s, yaw: yaw0 });
+        /* 밤에 트리 둘레가 따뜻하게 번지도록 — 스프라이트 1장(트리당 1개) */
+        {
+          const tg = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: glowTex, color: 0xffc078, transparent: true, opacity: 0.16,
+            blending: THREE.AdditiveBlending, depthWrite: false,
+          }));
+          tg.scale.set(3.6, 3.6, 1);
+          tg.position.set(x, gy + 1.5 * s, z);
+          decoGrp.add(tg);
+          treeGlows.push(tg);
+        }
+        world.colliders.push({ type: 'circle', x, z, r: 0.85 * s });
+        /* 선물상자 — 트리 앞(빙판 쪽)으로 조금씩 흩어 놓는다 */
+        const toC = yaw0;
+        GIFT_DEF.forEach((g) => {
+          const a = toC + g.da;
+          const gx = x + Math.sin(a) * g.dist;
+          const gz = z + Math.cos(a) * g.dist;
+          if (rinkNorm(gx, gz) < 1.215) return;                 // 울타리에 붙지 않게
+          if (nearRoute(gx, gz, 0.9)) return;
+          const gy2 = GY(gx, gz);
+          const rec = { x: gx, y: gy2, z: gz, s: g.s, c: g.c, yaw: a };
+          giftBase.push(rec);
+          giftLid.push(rec);
+          const bands = g.rib === 'gold' ? giftBandG : giftBandR;
+          bands.push({ ...rec, axis: 0 });
+          bands.push({ ...rec, axis: 1 });
+          (g.rib === 'gold' ? giftBowG : giftBowR).push(rec);
+          giftCount++;
+          world.colliders.push({ type: 'circle', x: gx, z: gz, r: 0.42 * g.s + 0.18 });
+        });
+      });
+
+      /* ---------- 인스턴스 메쉬 만들기 ---------- */
+      const postGeo2 = new THREE.CylinderGeometry(0.052, 0.07, FENCE_H, 6);
+      instMesh(postGeo2, matFenceWood, postPts, (p) => {
+        _d.position.set(p.x, p.y + FENCE_H / 2, p.z);
+        _d.rotation.set(0, 0, 0);
+        _d.scale.set(1, 1, 1);
+      }, true);
+      instMesh(roundGeo, matSnow, postPts, (p) => {
+        _d.position.set(p.x, p.y + FENCE_H + 0.005, p.z);
+        _d.rotation.set(0, 0, 0);
+        _d.scale.set(0.075, 0.028, 0.075);
+      });
+      instMesh(boxGeo, matFenceWood, railPts, (r) => {
+        _d.position.set(r.x, r.y, r.z);
+        _V.set(r.dx, r.dy, r.dz).normalize();
+        _d.quaternion.setFromUnitVectors(_X, _V);
+        _d.scale.set(r.L, 0.05, 0.045);
+      }, true);
+      instMesh(bulbGeo, matBulb, bulbPts, (p) => {
+        _d.position.set(p[0], p[1], p[2]);
+        _d.rotation.set(0, 0, 0);
+        _d.quaternion.identity();
+        _d.scale.set(1, 1, 1);
+      });
+      instMesh(haloGeo, matHalo, bulbPts, (p) => {
+        _d.position.set(p[0], p[1], p[2]);
+        _d.rotation.set(0, 0, 0);
+        _d.quaternion.identity();
+        _d.scale.set(0.2, 0.2, 0.2);
+      });
+      /* 미니 트리 */
+      instMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.95 }), trTrunk, (t) => {
+        _d.position.set(t.x, t.y, t.z);
+        _d.rotation.set(0, t.yaw, 0);
+        _d.scale.set(0.16 * t.s, 0.7 * t.s, 0.16 * t.s);
+      }, true);
+      instMesh(coneGeo, matFir, trTier, (t) => {
+        _d.position.set(t.x, t.y, t.z);
+        _d.rotation.set(0, t.yaw, 0);
+        _d.scale.set(t.rx, t.h, t.rx);
+      }, true);
+      instMesh(coneGeo, matSnow, trSnow, (t) => {
+        _d.position.set(t.x, t.y, t.z);
+        _d.rotation.set(0, t.yaw, 0);
+        _d.scale.set(t.rx, t.h, t.rx);
+      });
+      instMesh(starGeo, matStar, starInst, (st) => {
+        _d.position.set(st.x, st.y, st.z);
+        _d.rotation.set(0, st.yaw, 0);
+        _d.scale.set(st.s, st.s, st.s);
+      }, true);
+      /* 선물상자 */
+      instMesh(boxGeo, matGiftBox, giftBase, (g) => {
+        _d.position.set(g.x, g.y + g.s * 0.41, g.z);
+        _d.rotation.set(0, g.yaw, 0);
+        _d.scale.set(g.s, g.s * 0.82, g.s);
+      }, true, (g) => g.c);
+      instMesh(boxGeo, matGiftBox, giftLid, (g) => {
+        _d.position.set(g.x, g.y + g.s * 0.9, g.z);
+        _d.rotation.set(0, g.yaw, 0);
+        _d.scale.set(g.s * 1.1, g.s * 0.16, g.s * 1.1);
+      }, true, (g) => _C.set(g.c).offsetHSL(0, 0, 0.06).getHex());
+      const bandFn = (g) => {
+        _d.position.set(g.x, g.y + g.s * 0.43, g.z);
+        _d.rotation.set(0, g.yaw, 0);
+        if (g.axis === 0) _d.scale.set(g.s * 0.16, g.s * 0.86, g.s * 1.14);
+        else _d.scale.set(g.s * 1.14, g.s * 0.86, g.s * 0.16);
+      };
+      instMesh(boxGeo, matRibGold, giftBandG, bandFn);
+      instMesh(boxGeo, matRibRed, giftBandR, bandFn);
+      const bowFn = (g) => {
+        _d.position.set(g.x, g.y + g.s * 1.0, g.z);
+        _d.rotation.set(0, g.yaw, 0);
+        _d.scale.set(g.s * 0.34, g.s * 0.17, g.s * 0.34);
+      };
+      instMesh(roundGeo, matRibGold, giftBowG, bowFn);
+      instMesh(roundGeo, matRibRed, giftBowR, bowFn);
+      /* 아치 기둥 밑동 눈더미 · 랜턴 */
+      instMesh(roundGeo, matSnow, snowBasePts, (p) => {
+        _d.position.set(p.x, p.y + 0.02, p.z);
+        _d.rotation.set(0, 0, 0);
+        _d.scale.set(p.s, p.s * 0.22, p.s);
+      });
+      instMesh(boxGeo, matLantern, lanternPts, (l) => {
+        _d.position.set(l.x, l.y - 0.5, l.z);
+        _d.rotation.set(0, 0, 0);
+        _d.scale.set(0.3, 0.38, 0.3);
+      });
+      instMesh(boxGeo, matLog, lanternPts, (l) => {
+        _d.position.set(l.x, l.y - 0.22, l.z);
+        _d.rotation.set(0, 0, 0);
+        _d.scale.set(0.035, 0.34, 0.035);
+      });
+
+      /* 북쪽 빙판 가장자리를 비추는 따뜻한 불빛 1개 —
+         이번 장식에서 늘어난 점광원은 입구 아치 + 이것 하나, 합계 2개뿐이다. */
+      const northLight = new THREE.PointLight(0xffcf9a, 46, 34, 1.7);
+      northLight.position.set(SK_CX, GY(SK_CX, SK_CZ - SK_RZ * 1.02) + 4.6, SK_CZ - SK_RZ * 1.02);
+      decoGrp.add(northLight);
+
+      /* QA·검증용 요약 */
+      world.skateDeco = {
+        group: decoGrp,
+        bulbMat: matBulb,
+        haloMat: matHalo,
+        starMat: matStar,
+        posts: postPts.length,
+        rails: railPts.length,
+        bulbs: bulbPts.length,
+        fenceGaps: fenceGaps.map((run) => ({
+          n: run.length,
+          x: +run[Math.floor(run.length / 2)].x.toFixed(1),
+          z: +run[Math.floor(run.length / 2)].z.toFixed(1),
+        })),
+        treePts: treeSpots.map((p) => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), s: +p.s.toFixed(2), deg: p.deg })),
+        gifts: giftCount,
+        arch: archInfo,
+        starGlow, archGlows, archLight, northLight, treeGlows,
+        update(t) {
+          if (!decoGrp.visible) return;
+          const nf = nightFactor();
+          const k = 0.5 + 0.5 * Math.sin(t * 1.7);
+          matBulb.emissiveIntensity = (0.5 + 0.72 * k) * (0.38 + 1.05 * nf);
+          matHalo.opacity = (0.05 + 0.12 * k) * (0.2 + 1.1 * nf);
+          matStar.emissiveIntensity = 0.6 + 1.15 * nf;
+          matLantern.emissiveIntensity = 0.55 + 1.05 * nf;
+          if (starGlow) {
+            const k2 = 0.5 + 0.5 * Math.sin(t * 2.3 + 0.9);
+            starGlow.material.opacity = (0.16 + 0.5 * k2) * (0.3 + 0.9 * nf);
+            const sc = 2.1 + 0.65 * k2;
+            starGlow.scale.set(sc, sc, 1);
+          }
+          if (archGlows.length) {
+            const k3 = 0.5 + 0.5 * Math.sin(t * 3.1);
+            const op = (0.2 + 0.42 * k3) * (0.35 + 0.95 * nf);
+            for (const g of archGlows) g.material.opacity = op;
+          }
+          if (treeGlows.length) {
+            const op = (0.15 + 0.07 * Math.sin(t * 1.4)) * (0.15 + nf);
+            for (const g of treeGlows) g.material.opacity = op;
+          }
+        },
+      };
     }
 
     /* ---- 조회용: 빙판/얼음 길 위인지 ----
@@ -7753,6 +8318,8 @@ function createSticker(data) {
         }
       }
     }
+    /* ---- 북쪽 스케이트장 연말 장식 : 금빛 전구·별이 천천히 숨쉬듯 반짝인다 ---- */
+    if (world.skateDeco) world.skateDeco.update(t);
     updateSkyByTime();
     // 불꽃
     world.flames.forEach((f, i) => {
