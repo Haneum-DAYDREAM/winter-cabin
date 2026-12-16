@@ -41,10 +41,13 @@ const FLATS = [
   { x: 58, z: 30, r: 25, y: 0.02 },
 ];
 
-/* --------------------------------------------------------------- 관리자 스케이트장 빙판 타원
+/* --------------------------------------------------------------- 스케이트장 빙판 타원
    2026-12-16 pm2 — 윤승 님 지시로 북쪽(뒷부분)을 8~10m 더 깊게: 남쪽 경계 z≈-27.5 그대로,
-   북쪽 경계 z≈-61.5 (예전 -52.4). 서쪽·동쪽 출입구가 그대로 이어지도록 rx 는 27 그대로 둔다. */
-const SKATE_RINK = { cx: -3.0, cz: -44.5, rx: 27.0, rz: 17.0 };
+   북쪽 경계 z≈-61.5 (예전 -52.4). 서쪽·동쪽 출입구가 그대로 이어지도록 rx 는 27 그대로 둔다.
+   2026-12-16 pm5 — 윤승 님(IMG_5519 빨간 동그라미) "더 키워주구" → 사방으로 한 번 더 크게.
+   rx 27 → 33 (+6m), rz 17 → 21 (+4m). 남쪽 경계 z≈-23.5 · 북쪽 경계 z≈-65.5.
+   테두리·눈더미·가로등·iceAt 은 모두 이 값 하나에서 나오므로 함께 따라온다. */
+const SKATE_RINK = { cx: -3.0, cz: -44.5, rx: 33.0, rz: 21.0 };
 /* 타원 중심에서 (x,z)까지의 정규화 반지름 — 1.0 이 빙판 테두리 */
 const rinkNorm = (x, z) => Math.hypot((x - SKATE_RINK.cx) / SKATE_RINK.rx, (z - SKATE_RINK.cz) / SKATE_RINK.rz);
 /* 타원 가장자리에서 (x,z)까지의 대략의 거리(m) — 빙판 밖이면 양수 */
@@ -1339,7 +1342,7 @@ export function buildWorld(scene, renderer, opts = {}) {
       let r = 68 + R() * 12;
       let x = Math.cos(a) * r, z = Math.sin(a) * r - 4;
       /* 12/19 콘서트장(58,30) 자리에는 큰 전나무가 서지 않게 반대편으로 넘긴다 */
-      if (Math.hypot(x - 58, z - 30) < 34) {
+      if (Math.hypot(x - 58, z - 30) < 46) {
         a += Math.PI;
         x = Math.cos(a) * r; z = Math.sin(a) * r - 4;
       }
@@ -4188,7 +4191,7 @@ function createSticker(data) {
       if (Math.hypot(x - 10, z - 35) < 20) continue;            // 캠프파이어 자리
       if (Math.hypot(x - 20, z - 53) < 14) continue;            // 투표판 앞 시야·동선
       if (Math.hypot(x - 8.6, z - 8.2) < 40) continue;          // 나무판 앞 시야 확보
-      if (Math.hypot(x - 58, z - 30) < 30) continue;            // 12/19 콘서트장 자리 (2026-12-14)
+      if (Math.hypot(x - 58, z - 30) < 44) continue;            // 12/19 콘서트장 자리 + 12/16 바깥 순환 얼음길
       if (segDist(x, z) < 26) continue;                         // 썰매 길
       if ((world.sleds || []).some((s) => Math.hypot(x - s.home.x, z - s.home.z) < 22)) continue;  // 썰매 자리
       if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 9)) continue;
@@ -4558,6 +4561,17 @@ function createSticker(data) {
       [33.8, 7.6, 3.2], [31.2, 11.2, 3.2], [29.4, 12.8, 3.1], [27.4, 13.8, 3.0],
       [25.4, 14.2, 2.9], [24.0, 14.4, 2.9],
     ];
+    /* 콘서트장 바깥 순환길 — 2026-12-16 윤승 님(IMG_5519 오른쪽 빨간 곡선) "콘서트장 바깥으로도 크게돌게"
+       남쪽 얼음길(13,20.6 부근)에서 갈라져 콘서트장(중심 61,27) 남서 바깥을 크게 감싸 돌고
+       (동쪽 끝 41.5,47.5 — 무대 원판에서 28m 바깥), 다시 남쪽 얼음길(18.4,22)로 합류하는
+       넓은 고리다. 눈오리 경기장(34,24 반경 8.4)과 콘서트장 원판(24.2)을 모두 비켜 간다. */
+    const SK_CONCERT = [
+      [13.0, 20.6, 3.6], [16.6, 25.4, 3.7], [19.8, 30.6, 3.8], [23.0, 36.5, 3.9],
+      [27.0, 42.0, 4.1], [31.6, 46.2, 4.3], [35.8, 48.4, 3.9], [39.4, 48.4, 3.2],
+      [41.6, 46.4, 2.5], [41.4, 43.6, 2.3], [39.4, 41.4, 2.8], [36.2, 39.2, 3.4],
+      [32.4, 37.0, 3.8], [28.4, 34.4, 3.8], [24.4, 31.4, 3.7], [20.8, 27.0, 3.6],
+      [18.4, 22.0, 3.4],
+    ];
     const skateGrp = new THREE.Group();
     skateGrp.name = 'skateRink';
     scene.add(skateGrp);
@@ -4772,11 +4786,14 @@ function createSticker(data) {
     };
     const GAP_HILL_END = [-25.0, 20.8, 4.4];      // 갈래 B 끝 ↔ 서쪽 순환길 합류부
     const GAP_EAST_JOIN = [24.2, 14.4, 4.6];      // 남동쪽 얼음길 ↔ 동쪽 순환길 합류부
-    buildRoute(SK_MAIN, 0.058, [], 'rink', 6, [GAP_EAST_JOIN]);
+    const GAP_CONCERT_A = [13.0, 20.6, 4.4];      // 남쪽 얼음길 ↔ 콘서트장 바깥 순환길(서쪽 합류)
+    const GAP_CONCERT_B = [18.4, 22.0, 4.4];      // 콘서트장 바깥 순환길 ↔ 남쪽 얼음길(동쪽 합류)
+    const mainPts = buildRoute(SK_MAIN, 0.058, [], 'rink', 6, [GAP_EAST_JOIN, GAP_CONCERT_A, GAP_CONCERT_B]);
     buildRoute(SK_LEFT, 0.062, ['end'], 5, 0);
     buildRoute(SK_HILL, 0.066, ['end'], 5, 0, [GAP_HILL_END]);
     buildRoute(SK_WEST, 0.064, [], 'rink', 0, [GAP_HILL_END]);
-    buildRoute(SK_EAST, 0.060, [], 'rink', 0, [GAP_EAST_JOIN]);
+    const eastPts = buildRoute(SK_EAST, 0.060, [], 'rink', 0, [GAP_EAST_JOIN]);
+    const concertPts = buildRoute(SK_CONCERT, 0.058, [], 4, 4, [GAP_CONCERT_A, GAP_CONCERT_B]);
     /* 중앙 갈림길 — 세 길이 만나는 둥근 광장 / 동쪽 합류부의 둥근 마감 */
     roundCap(SK_JX, SK_JZ, SK_JR, 0.054);
     roundCap(24.2, 14.4, 2.9, 0.054);
@@ -4852,7 +4869,10 @@ function createSticker(data) {
       skateGrp.add(inst);
     }
 
-    /* ---- 빙판 둘레 · 얼음 길 가로등 ---- */
+    /* ---- 빙판 둘레 · 얼음 길 가로등
+       2026-12-16 pm5 — 윤승 님 "어두워져도 잘보이게 조명도 길사이에 달아줘"
+       확장된 북쪽 빙판 둘레는 14개, 얼음길 가장자리는 20m 안팎 간격으로 길 폭 바깥쪽에 세운다.
+       낮에는 나무 기둥 + 따뜻한 전구, 밤에는 emissive + 글로우 스프라이트로 길을 밝힌다. */
     {
       const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff2cf, emissive: 0xffd28a, emissiveIntensity: 2.1, roughness: 0.3 });
       const putLamp = (x, z, h) => {
@@ -4868,18 +4888,51 @@ function createSticker(data) {
         gs.scale.set(1.5, 1.5, 1); gs.position.set(x, y + h * 0.48 + h * 0.5 + 0.16, z);
         skateGrp.add(gs);
       };
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + Math.PI * 0.19;
-        const x = SK_CX + Math.cos(a) * SK_RX * 1.15, z = SK_CZ + Math.sin(a) * SK_RZ * 1.15;
+      /* 빙판 테두리 둘레 */
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2 + Math.PI * 0.16;
+        const x = SK_CX + Math.cos(a) * SK_RX * 1.10, z = SK_CZ + Math.sin(a) * SK_RZ * 1.10;
         if (nearIce(x, z, 1.2)) continue;
         putLamp(x, z, 2.5);
       }
+      /* 얼음길 가장자리 — 길을 따라 일정 간격, 눈 둑 바깥쪽(주행 방해 없게) */
+      const lampAlong = (pts, step, side) => {
+        let acc = step * 0.55, flip = false;
+        for (let i = 1; i < pts.length; i++) {
+          const [ax, az] = pts[i - 1], [bx, bz, bw] = pts[i];
+          acc += Math.hypot(bx - ax, bz - az);
+          if (acc < step) continue;
+          acc = 0;
+          const vx = bx - ax, vz = bz - az;
+          const L = Math.hypot(vx, vz) || 1;
+          const nx = -vz / L, nz = vx / L;
+          if (side === 0) flip = !flip;
+          const s = side === 0 ? (flip ? 1 : -1) : side;
+          const x = bx + nx * s * (bw + 1.55), z = bz + nz * s * (bw + 1.55);
+          if (nearRoute(x, z, 0.5)) continue;              // 다른 얼음길 위로는 세우지 않는다
+          if (rinkNorm(x, z) < 1.04) continue;             // 빙판 위로도 세우지 않는다
+          putLamp(x, z, 2.35);
+        }
+      };
+      lampAlong(mainPts, 15, 0);
+      lampAlong(eastPts, 16, 0);
+      lampAlong(concertPts, 15, 0);
       /* 얼음 길 가로등 2곳 — 길에서 비껴난 빈 설원 */
       putLamp(11.5, -19.0, 2.4);
       putLamp(22.0, 2.0, 2.4);
       const skLight = new THREE.PointLight(0xdcf1ff, 46, 52, 1.7);
       skLight.position.set(SK_CX, groundHeight(SK_CX, SK_CZ) + 8.5, SK_CZ);
       skateGrp.add(skLight);
+      /* 따뜻한 불빛 3곳 — 확장된 북쪽 빙판·콘서트장 바깥 굽이·마을 앞 얼음길 */
+      const warmA = new THREE.PointLight(0xffd9a2, 30, 38, 1.7);
+      warmA.position.set(SK_CX - 1, groundHeight(SK_CX, SK_CZ - SK_RZ * 0.62) + 6.5, SK_CZ - SK_RZ * 0.62);
+      skateGrp.add(warmA);
+      const warmB = new THREE.PointLight(0xffd9a2, 26, 34, 1.7);
+      warmB.position.set(36.8, groundHeight(36.8, 48.6) + 6.0, 48.6);
+      skateGrp.add(warmB);
+      const warmC = new THREE.PointLight(0xffd9a2, 24, 32, 1.7);
+      warmC.position.set(22.0, groundHeight(22.0, 4.0) + 6.0, 4.0);
+      skateGrp.add(warmC);
     }
 
     /* ---- 간판 (빙판 남쪽 입구 옆) ---- */

@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261216pm4';
+} from './world.js?v=20261216pm5';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -8139,7 +8139,19 @@ function handleRt(msg) {
       npcDanceEnd(p.id);                    // 따라 추던 춤도 같이 마무리
     } else if (ev === 'jump') {
       const av = others.get(p.id);
-      if (av) { av.last = performance.now(); av.jumpVy = 7.6; av.jumpY = 0.01; }
+      if (av) {
+        av.last = performance.now(); av.jumpVy = 7.6; av.jumpY = 0.01;
+        /* ⛸️ 더블·트리플 악셀 — 회전 수(axel)가 실려 오면 이 화면에서도 같은 높이·바퀴로 뜬다 */
+        const axelLv = Math.max(0, Math.min(3, Number(p.axel) || 0));
+        if (axelLv > 0) {
+          if (p.skate) applyAvatarSkate(av, true);
+          remoteAxel(av, axelLv);
+        }
+      }
+    } else if (ev === 'skate') {
+      /* ⛸️ 남이 스케이트를 켜고 끄면 그 아바타에도 날·반짝이는 피겨복이 따라온다 */
+      const av = others.get(p.id);
+      if (av) applyAvatarSkate(av, !!p.on);
     } else if (ev === 'snowman') {
       if (typeof p.x === 'number' && typeof p.z === 'number') {
         const rid = p.id != null ? String(p.id) : '';
@@ -8287,11 +8299,14 @@ function broadcastPos() {
   const inCabin = !!state.inCabin;
   const sit = isSittingOutside();
   const roastT = roast.active ? Math.min(1, roast.t / roast.limit) : 0;
+  /* ⛸️ 스케이트 중이면 다른 화면에도 날·피겨복이 보이게, 점프 높이는 따로 보낸다 */
+  const skate = !!SKATE.on && !state.inCabin;
+  const jy = skate ? +(player.jumpY || 0).toFixed(2) : 0;
   /* 2026-12-14 윤승 님 승인 — Supabase Realtime 사용량을 아주 살짝만 줄이기.
      가만히 서 있고(idle) 보낼 내용(x·z·yaw·상태)도 직전과 똑같으면 2.5초에 한 번만 보낸다.
      걷거나 상태가 바뀌면 곧바로(220ms 간격) 그대로 보낸다 — 움직임은 그대로 부드럽다. */
   const now = Date.now();
-  const key = [x, y, z, yaw, act, hg, disco, dancing, inCabin, sit, roastT, gold, pop, myNick, styleKey(myStyleState)].join('|');
+  const key = [x, y, z, yaw, act, hg, disco, dancing, inCabin, sit, roastT, gold, pop, myNick, styleKey(myStyleState), skate, jy].join('|');
   const idleStill = act === 'idle' && !dancing && key === rtPosLast.key;
   if (idleStill && now - rtPosLast.at < RT_POS_IDLE_MS) return;
   rtPosLast = { key, at: now };
@@ -8307,6 +8322,8 @@ function broadcastPos() {
     roastT,
     gold,
     pop,
+    skate,
+    jy,
   });
 }
 
@@ -8572,7 +8589,13 @@ function handlePos(p) {
   const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비즈', style);
   if (!a) return;
   a.last = performance.now();
-  a.target.set(p.x, typeof p.y === 'number' ? p.y : groundHeight(p.x, p.z), p.z);
+  a.target.set(
+    p.x,
+    typeof p.y === 'number' ? (p.y - (p.skate ? (Number(p.jy) || 0) : 0)) : groundHeight(p.x, p.z),
+    p.z
+  );
+  /* ⛸️ 스케이트를 타는 중이면 이 화면에도 날·반짝이는 피겨복을 입힌다 */
+  applyAvatarSkate(a, !!p.skate && !p.inCabin);
   const nextCabin = !!p.inCabin || a.target.y > 50;
   if (a.inCabin !== nextCabin || a.root.position.distanceTo(a.target) > 25) {
     a.root.position.copy(a.target);
@@ -11022,18 +11045,18 @@ function doJump() {
     return;
   }
   if (state.riding) return;
-  if ((player.jumpY || 0) > 0.02) return;
-  /* ⛸️ 빙판 위 점프는 피겨 스핀 — 한 바퀴 반을 돌고 내려와 살포시 착지 */
-  if (skateOnIce()) {
-    SKATE.spinT = 0.82;
-    SKATE.spinAng = 0;
-    player.vy = 8.2;
-    player.jumpY = 0.01;
-    playJumpSfx();
-    if (deer.root) burst(player.pos.clone(), 8, 1.1, 1.6);
-    broadcast('jump', {});
+  /* ⛸️ 빙판 위 점프는 피겨 점프 — 한 번 누르면 싱글(1.5바퀴).
+     공중이거나 착지 직후(0.35초) 한 번 더 누르면 더블 악셀(2.5바퀴) → 트리플 악셀(3.5바퀴),
+     그 이상은 없음(무한 상승 방지). 착지 후 0.35초가 지나면 콤보는 싱글부터 다시. */
+  const inAirAxel = !!SKATE.on && SKATE.jumpLv > 0 && (player.jumpY || 0) > 0.02;
+  if (skateOnIce() || inAirAxel) {
+    const chaining = inAirAxel || (SKATE.jumpLv > 0 && SKATE.landT <= 0.35);
+    let lv = 1;
+    if (chaining) lv = SKATE.jumpLv >= 3 ? (inAirAxel ? 0 : 1) : SKATE.jumpLv + 1;
+    if (lv > 0) doAxel(lv);
     return;
   }
+  if ((player.jumpY || 0) > 0.02) return;
   player.vy = 7.6;
   player.jumpY = 0.01;
   playJumpSfx();
@@ -11124,6 +11147,10 @@ const SKATE = {
   on: false, vx: 0, vz: 0, heading: 0, turn: 0,
   trailT: 0, trail: [], ti: 0, blades: [],
   spinT: 0, spinAng: 0, btnShown: null,
+  /* 2026-12-16 — ✨ 반짝이는 피겨복 + 더블/트리플 악셀 콤보 */
+  dress: null, dressParts: null,
+  jumpLv: 0, landT: 0, spinRev: 0, spinRate: 2.1,
+  settleT: 0, settleDur: 0.16, settleFrom: 0, settleTo: 0, glitT: 0,
 };
 
 function skateActive() { return SKATE_AVAILABLE && SKATE.on && !state.inCabin; }
@@ -11131,15 +11158,19 @@ function skateOnIce() {
   return skateActive() && !state.intro && !!world.skate && world.skate.iceAt(player.pos.x, player.pos.z);
 }
 
-/* 스케이트 날 — 발밑에 얇은 은빛 날을 붙인다 (스케이트 모드일 때만 보인다) */
-function buildSkateBlades() {
-  if (SKATE.blades.length || !deer.legs) return;
+/* 스케이트 날 — 발밑에 얇은 은빛 날을 붙인다 (스케이트 모드일 때만 보인다)
+   pet/store 를 받아 내 캐릭터는 물론 다른 접속자 아바타에도 같은 날을 붙일 수 있다 */
+function buildSkateBlades(petIn, storeIn) {
+  const pet = petIn || deer;
+  const store = storeIn || SKATE;
+  if (!store.blades) store.blades = [];
+  if (store.blades.length || !pet || !pet.legs) return;
   const matSteel = new THREE.MeshStandardMaterial({
     color: 0xeaf7ff, metalness: 0.9, roughness: 0.16, emissive: 0x9bd9f7, emissiveIntensity: 0.5,
   });
   const matBoot = new THREE.MeshStandardMaterial({ color: 0x9fd8f2, roughness: 0.42, emissive: 0x2f6a8a, emissiveIntensity: 0.28 });
   for (const k of ['L', 'R']) {
-    const leg = deer.legs[k];
+    const leg = pet.legs[k];
     if (!leg) continue;
     const g = new THREE.Group();
     const boot = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.1, 0.3), matBoot);
@@ -11154,7 +11185,525 @@ function buildSkateBlades() {
     g.visible = false;
     g.traverse((o) => { o.frustumCulled = false; });
     leg.add(g);
-    SKATE.blades.push(g);
+    store.blades.push(g);
+  }
+}
+
+/* ============================================================ ✨ 반짝이는 피겨 스케이팅 의상 (2026-12-16)
+   윤승 님 — "스케이트 켜면 반짝이는 피겨복 입고 더블·트리플 악셀도 뛰게 해줘"
+   · SKATE.on 이면 공통 아바타(밤비·고양이·강아지·쥐양이·아기돼지)의 스웨터 위에
+     아이스블루·실버 보디스 + 출렁이는 스커트 + 크리스털 스팽글 + 비단 망토를 덧입는다.
+   · 스웨터·슬리브·목도리·모자는 재질을 건드리지 않고, 그 위에 겹쳐 입기만 하므로
+     SKATE.on 을 끄면 그룹을 통째로 숨겨 원래 의상으로 깔끔하게 돌아온다. */
+const glitterTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 96;
+  const g = c.getContext('2d');
+  g.translate(48, 48);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, 46);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.2, 'rgba(219,242,255,.78)');
+  gr.addColorStop(1, 'rgba(190,230,255,0)');
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(0, 0, 46, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.96)';
+  g.lineCap = 'round';
+  for (let i = 0; i < 2; i++) {
+    g.save();
+    g.rotate((i * Math.PI) / 2);
+    g.lineWidth = i ? 2.6 : 3.4;
+    g.beginPath(); g.moveTo(0, -42); g.lineTo(0, 42); g.stroke();
+    g.restore();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
+let _dressMats = null;
+function dressMats() {
+  if (_dressMats) return _dressMats;
+  _dressMats = {
+    ice: new THREE.MeshStandardMaterial({ color: 0xdaf0ff, metalness: 0.46, roughness: 0.3, emissive: 0x8ed2f8, emissiveIntensity: 0.17 }),
+    skirt: new THREE.MeshStandardMaterial({ color: 0xe9f7ff, metalness: 0.34, roughness: 0.3, emissive: 0x9fd9fb, emissiveIntensity: 0.22, side: THREE.DoubleSide }),
+    silver: new THREE.MeshStandardMaterial({ color: 0xf7fcff, metalness: 0.92, roughness: 0.16, emissive: 0xc3e7ff, emissiveIntensity: 0.36 }),
+    crystal: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.22, roughness: 0.06, emissive: 0xd8f0ff, emissiveIntensity: 0.95 }),
+    veil: new THREE.MeshStandardMaterial({ color: 0xf4fbff, metalness: 0.08, roughness: 0.42, transparent: true, opacity: 0.36, side: THREE.DoubleSide, emissive: 0xbfe6ff, emissiveIntensity: 0.22, depthWrite: false }),
+  };
+  return _dressMats;
+}
+
+/* 의상 떼기 — 캐릭터 외형이 바뀌어 rig 가 새로 만들어졌을 때도 안전하게 */
+function detachSkateDress() {
+  const P = SKATE.dressParts;
+  if (P && P.sleeves) for (const s of P.sleeves) { if (s.parent) s.parent.remove(s); }
+  if (SKATE.dress && SKATE.dress.parent) SKATE.dress.parent.remove(SKATE.dress);
+  SKATE.dress = null;
+  SKATE.dressParts = null;
+}
+
+function buildSkateDress() {
+  if (SKATE.dress) return SKATE.dress;
+  const parts = makeDressFor(deer);
+  if (!parts) return null;
+  SKATE.dress = parts.group;
+  SKATE.dressParts = parts;
+  return SKATE.dress;
+}
+
+/* 어떤 캐릭터(pet)에도 입힐 수 있는 피겨복 한 벌을 만든다 — 내 캐릭터·다른 접속자 공통 */
+function makeDressFor(pet) {
+  if (!pet || !pet.rig) return null;
+  const rig = pet.rig;
+  const M = dressMats();
+  const g = new THREE.Group();
+  g.name = 'figure-dress';
+
+  /* ① 보디스 — 스웨터 실루엣을 6% 키워 그대로 덮는 아이스 블루 몸통 */
+  const bodicePts = [
+    [0.44, 0.30], [0.475, 0.365], [0.498, 0.44], [0.505, 0.56], [0.483, 0.66],
+    [0.45, 0.745], [0.398, 0.825], [0.30, 0.90], [0.215, 0.955],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const bodice = new THREE.Mesh(new THREE.LatheGeometry(bodicePts, 30), M.ice);
+  g.add(bodice);
+  /* 목선 실버 트림 + 가슴 크리스털 브로치 */
+  const neck = new THREE.Mesh(new THREE.TorusGeometry(0.218, 0.017, 8, 26), M.silver);
+  neck.position.set(0, 0.952, 0);
+  neck.rotation.x = Math.PI / 2;
+  g.add(neck);
+  const brooch = new THREE.Mesh(new THREE.OctahedronGeometry(0.046, 0), M.crystal);
+  brooch.position.set(0, 0.845, 0.405);
+  g.add(brooch);
+
+  /* ② 스커트 — 허리에서 밑단으로 출렁이며 퍼지는 짧은 피겨 스커트 */
+  const skirtPts = [
+    [0.452, 0.605], [0.50, 0.548], [0.552, 0.475], [0.60, 0.405], [0.648, 0.345], [0.70, 0.285],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const skirtGeo = new THREE.LatheGeometry(skirtPts, 48);
+  {
+    const p = skirtGeo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const r = Math.hypot(x, z);
+      if (r < 1e-4) continue;
+      const th = Math.atan2(z, x);
+      const hem = clamp((0.605 - y) / 0.32, 0, 1);
+      const wave = Math.sin(th * 7 + 0.6) * hem * hem;
+      const k = 1 + wave * 0.06;
+      p.setX(i, x * k);
+      p.setZ(i, z * k);
+      p.setY(i, y - wave * 0.022);
+    }
+    skirtGeo.computeVertexNormals();
+  }
+  const skirt = new THREE.Mesh(skirtGeo, M.skirt);
+  g.add(skirt);
+  /* 허리 실버 새시 */
+  const sash = new THREE.Mesh(new THREE.TorusGeometry(0.462, 0.026, 8, 34), M.silver);
+  sash.position.set(0, 0.605, 0);
+  sash.rotation.x = Math.PI / 2;
+  g.add(sash);
+
+  /* ③ 등 뒤 비단 날개(짧은 망토) — 위쪽을 축으로 뒤로 살랑이며 흐른다 */
+  const veilGeo = new THREE.PlaneGeometry(0.66, 0.66, 10, 8);
+  {
+    const p = veilGeo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const w = 1 - Math.min(1, Math.abs(x) / 0.33);
+      p.setZ(i, 0.09 * w);                    // 양옆이 몸 쪽으로 살짝 감긴다
+    }
+    veilGeo.translate(0, -0.33, 0);           // 위쪽 모서리를 축으로
+    veilGeo.computeVertexNormals();
+  }
+  const veil = new THREE.Mesh(veilGeo, M.veil);
+  veil.position.set(0, 0.95, -0.40);
+  veil.rotation.x = 0.08;
+  g.add(veil);
+
+  /* 허리 뒤 리본 */
+  const bow = new THREE.Group();
+  bow.position.set(0, 0.60, -0.455);
+  const loopGeo = new THREE.TorusGeometry(0.068, 0.024, 8, 16);
+  for (const sx of [-1, 1]) {
+    const l = new THREE.Mesh(loopGeo, M.silver);
+    l.position.set(sx * 0.072, 0.008, 0);
+    l.rotation.z = sx * 0.42;
+    l.scale.set(1, 0.82, 1);
+    bow.add(l);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.19, 0.01), M.veil);
+    tail.position.set(sx * 0.048, -0.115, 0.004);
+    tail.rotation.z = sx * 0.14;
+    bow.add(tail);
+  }
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), M.crystal);
+  bow.add(knot);
+  g.add(bow);
+
+  /* ④ 크리스털 스팽글 — 보디스·스커트 표면 여기저기 박아 반짝인다 */
+  const seqGeo = new THREE.OctahedronGeometry(0.025, 0);
+  const sequins = [];
+  const sprinkle = (mesh, count) => {
+    const pos = mesh.geometry.attributes.position;
+    for (let i = 0; i < count; i++) {
+      const idx = Math.floor(Math.random() * pos.count);
+      const v = new THREE.Vector3().fromBufferAttribute(pos, idx);
+      if (Math.hypot(v.x, v.z) < 0.09) continue;
+      const m = new THREE.Mesh(seqGeo, M.crystal);
+      m.position.set(v.x * 1.006, v.y, v.z * 1.006);
+      m.userData.ph = Math.random() * Math.PI * 2;
+      g.add(m);
+      sequins.push(m);
+    }
+  };
+  sprinkle(bodice, 34);
+  sprinkle(skirt, 58);
+
+  /* ⑤ 몸 둘레에 은은히 떠다니는 별빛 글리터 */
+  const glits = [];
+  for (let i = 0; i < 14; i++) {
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glitterTex,
+      color: i % 3 === 0 ? 0xffffff : i % 3 === 1 ? 0xcdf0ff : 0xa9dcff,
+      transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    const a = (i / 14) * Math.PI * 2 + Math.random() * 0.35;
+    const rad = 0.52 + Math.random() * 0.2;
+    spr.userData = {
+      a, rad, y0: 0.34 + Math.random() * 0.78,
+      sp: 0.55 + Math.random() * 0.9, ph: Math.random() * Math.PI * 2,
+      s0: 0.09 + Math.random() * 0.075,
+    };
+    spr.position.set(Math.cos(a) * rad, spr.userData.y0, Math.sin(a) * rad);
+    g.add(spr);
+    glits.push(spr);
+  }
+
+  /* ⑥ 소매 — 스웨터 슬리브 위에 얇게 덧씌우는 아이스 블루 커버(팔을 따라간다) */
+  const sleeves = [];
+  if (pet.arms) {
+    for (const k of ['L', 'R']) {
+      const arm = pet.arms[k];
+      if (!arm) continue;
+      const sg = new THREE.Group();
+      const cover = new THREE.Mesh(new THREE.CapsuleGeometry(0.127, 0.17, 6, 14), M.ice);
+      cover.position.set(0, -0.12, 0);
+      sg.add(cover);
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.099, 0.021, 8, 16), M.silver);
+      cuff.position.set(0, -0.242, 0.012);
+      cuff.rotation.x = Math.PI / 2;
+      sg.add(cuff);
+      sg.visible = false;
+      arm.add(sg);
+      sleeves.push(sg);
+    }
+  }
+
+  g.traverse((o) => { o.frustumCulled = false; });
+  g.visible = false;
+  rig.add(g);
+  return { group: g, bodice, skirt, sash, veil, bow, brooch, sequins, glits, sleeves };
+}
+
+function ensureSkateDress() {
+  if (!deer.rig) return null;
+  if (SKATE.dress && SKATE.dress.parent === deer.rig) return SKATE.dress;
+  detachSkateDress();
+  return buildSkateDress();
+}
+
+/* 피겨복 보이기/숨기기 — 내 캐릭터와 다른 접속자 아바타 공통 */
+function setDressVisibleFor(P, v) {
+  if (!P) return;
+  if (P.group) P.group.visible = !!v;
+  if (P.sleeves) for (const s of P.sleeves) s.visible = !!v;
+}
+
+function setDressVisible(v) {
+  setDressVisibleFor(SKATE.dressParts, v);
+}
+
+/* 프레임마다 — 스팽글 반짝임·글리터 궤도·스커트 펄럭임 (look: 누구의 상태인지) */
+function updateDressFxFor(P, dt, t, look) {
+  if (!P || !P.group || !P.group.visible) return;
+  const spinning = look.spinning ? 1 : 0;
+  const air = clamp(look.air || 0, 0, 1);
+  const spd = look.speed || 0;
+  const flare = Math.max(spinning * 0.72, air);
+  if (P.skirt) {
+    const k = 1 + flare * 0.13;
+    P.skirt.scale.set(k, 1 + flare * 0.05, k);
+  }
+  for (const s of P.sequins) {
+    const k = 0.5 + 0.95 * Math.max(0, Math.sin(t * 3.1 + s.userData.ph));
+    s.scale.set(k, k, k);
+    s.rotation.y += dt * 0.9;
+  }
+  for (const spr of P.glits) {
+    const u = spr.userData;
+    u.a += dt * u.sp * 0.5;
+    const rad = u.rad * (1 + 0.07 * Math.sin(t * 2.1 + u.ph));
+    spr.position.set(Math.cos(u.a) * rad, u.y0 + Math.sin(t * 1.7 + u.ph) * 0.11, Math.sin(u.a) * rad);
+    const tw = 0.5 + 0.5 * Math.sin(t * 4.2 + u.ph);
+    spr.material.opacity = (0.14 + 0.7 * tw) * (0.62 + 0.38 * Math.max(spinning, flare));
+    const s = u.s0 * (0.55 + 0.75 * tw);
+    spr.scale.set(s, s, 1);
+  }
+  if (P.veil) {
+    const sp = clamp(spd / 12, 0, 1);
+    P.veil.rotation.x = 0.08 + Math.sin(t * 1.5) * 0.05 + sp * 0.62 + flare * 0.32;
+    P.veil.rotation.z = Math.sin(t * 1.9) * 0.05;
+  }
+  if (P.brooch) {
+    const k = 0.85 + 0.28 * Math.sin(t * 5.0);
+    P.brooch.scale.set(k, k, k);
+    P.brooch.rotation.y += dt * 0.9;
+  }
+}
+
+function updateDressFx(dt, t) {
+  updateDressFxFor(SKATE.dressParts, dt, t, {
+    spinning: SKATE.spinT > 0 || SKATE.settleT > 0,
+    air: (player.jumpY || 0) / 1.6,
+    speed: player.speed || 0,
+  });
+}
+
+/* ------------------------------------------------------------ ✨ 글리터/별빛 버스트 */
+function spawnSparkleFx(pos, n = 16, k = 1) {
+  const cols = [0xffffff, 0xdcf2ff, 0xa9dcff, 0xffffff];
+  for (let i = 0; i < n; i++) {
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glitterTex, color: cols[i % cols.length],
+      transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    spr.position.copy(pos);
+    const a = Math.random() * Math.PI * 2;
+    const ph = Math.random() * Math.PI;
+    const sp = (2.1 + Math.random() * 2.7) * k;
+    const s0 = (0.15 + Math.random() * 0.19) * k;
+    spr.scale.set(s0, s0, 1);
+    scene.add(spr);
+    goldFx.push({
+      spr, t: 0, s0, spin: (Math.random() - 0.5) * 5,
+      vel: new THREE.Vector3(
+        Math.cos(a) * Math.sin(ph) * sp,
+        Math.abs(Math.cos(ph)) * sp * 0.6 + 1.2 * k,
+        Math.sin(a) * Math.sin(ph) * sp
+      ),
+      life: 0.75 + Math.random() * 0.55,
+    });
+  }
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glitterTex, color: 0xeaf9ff, transparent: true, opacity: 0.85,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  flash.position.copy(pos);
+  flash.scale.set(0.5 * k, 0.5 * k, 1);
+  scene.add(flash);
+  goldFx.push({ spr: flash, t: 0, life: 0.45, s0: 0.5 * k, s1: 3.4 * k, spin: 0, flash: true, vel: new THREE.Vector3(0, 0.3, 0) });
+}
+
+/* 트리플 악셀 — 눈꽃이 함께 흩날린다 */
+function spawnFlakeFx(pos, n = 16) {
+  for (let i = 0; i < n; i++) {
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: snowflakeTex, color: i % 4 === 0 ? 0xe8f7ff : 0xffffff,
+      transparent: true, opacity: 0, depthWrite: false,
+    }));
+    spr.position.copy(pos);
+    spr.material.rotation = Math.random() * Math.PI;
+    const a = Math.random() * Math.PI * 2;
+    const sp = 1.7 + Math.random() * 2.2;
+    const s0 = 0.17 + Math.random() * 0.16;
+    spr.scale.set(s0, s0, 1);
+    scene.add(spr);
+    goldFx.push({
+      spr, t: 0, s0, spin: (Math.random() - 0.5) * 2.6,
+      vel: new THREE.Vector3(Math.cos(a) * sp, 0.7 + Math.random() * 1.1, Math.sin(a) * sp),
+      life: 0.95 + Math.random() * 0.6,
+    });
+  }
+}
+
+/* 스케이트 타며 발밑·몸 둘레에 흩날리는 별빛 */
+function spawnSkateGlitter(n = 1, k = 1) {
+  for (let i = 0; i < n; i++) {
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glitterTex, color: i % 2 ? 0xffffff : 0xc4ecff,
+      transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    const a = Math.random() * Math.PI * 2;
+    const rad = 0.32 + Math.random() * 0.34;
+    spr.position.set(
+      player.pos.x + Math.cos(a) * rad,
+      player.pos.y + 0.25 + Math.random() * 0.85,
+      player.pos.z + Math.sin(a) * rad
+    );
+    const s0 = (0.09 + Math.random() * 0.08) * k;
+    spr.scale.set(s0, s0, 1);
+    scene.add(spr);
+    goldFx.push({
+      spr, t: 0, s0, spin: (Math.random() - 0.5) * 3.2,
+      vel: new THREE.Vector3(Math.cos(a) * 0.32, 0.4 + Math.random() * 0.5, Math.sin(a) * 0.32),
+      life: 0.55 + Math.random() * 0.5,
+    });
+  }
+}
+
+/* ------------------------------------------------------------ ⛸️ 악셀 점프 (싱글 → 더블 → 트리플) */
+const AXEL_G = 22;                    // 기존 점프 중력과 같은 값
+const AXEL = {
+  1: { rev: 1.5, vy: 8.2, fx: 0, bubble: '' },                       // 싱글 — 기존 피겨 스핀
+  2: { rev: 2.5, vy: 11.8, fx: 1, bubble: '더블 악셀! ⛸️✨' },
+  3: { rev: 3.5, vy: 16.0, fx: 2, bubble: '트리플 악셀!! 🌟✨' },
+};
+
+function axelCenter() {
+  return new THREE.Vector3(player.pos.x, player.pos.y + 0.9, player.pos.z);
+}
+
+function doAxel(lv) {
+  const a = AXEL[lv] || AXEL[1];
+  const fromY = Math.max(0, player.jumpY || 0);
+  player.vy = a.vy;
+  player.jumpY = Math.max(0.01, fromY);
+  /* 남은 비행 시간 동안 정확히 rev 바퀴 — 착지 직전 settle 이 반 바퀴를 마저 돌려 정면 착지 */
+  const flight = (a.vy + Math.sqrt(a.vy * a.vy + 2 * AXEL_G * fromY)) / AXEL_G;
+  SKATE.spinRev = a.rev;
+  SKATE.spinRate = a.rev / Math.max(0.3, flight);
+  SKATE.spinT = flight;
+  SKATE.settleT = 0;
+  SKATE.jumpLv = lv;
+  SKATE.landT = 0;
+  if (a.fx === 0) {
+    if (deer.root) burst(player.pos.clone(), 8, 1.1, 1.6);
+  } else if (a.fx === 1) {
+    spawnSparkleFx(axelCenter(), 22, 1.0);
+    playOrnChime();
+    showBubble(deer.root, a.bubble, 1.9);
+  } else {
+    spawnSparkleFx(axelCenter(), 42, 1.3);
+    spawnFlakeFx(axelCenter(), 18);
+    playOrnChime();
+    showBubble(deer.root, a.bubble, 2.4);
+  }
+  playJumpSfx();
+  /* 2026-12-16 — 다른 화면에서도 같은 높이·같은 바퀴 수로 보이게 회전 수를 함께 보낸다 */
+  broadcast('jump', { skate: true, axel: lv });
+}
+
+/* ------------------------------------------------------------ ⛸️ 다른 접속자의 스케이트 모습 재현
+   내 화면에서 남이 스케이트를 타면 그 아바타에도 날·피겨복이 보이고,
+   더블·트리플 악셀을 뛰면 이 화면에서도 같은 높이로 날아올라 같은 바퀴 수로 돈다. */
+function avatarSkateStore(a) {
+  if (!a.skate) {
+    a.skate = {
+      on: false, parts: null, blades: [],
+      jumpY: 0, vy: 0, lv: 0, spinAng: 0, spinRate: 2.1, spinT: 0, spinRev: 0,
+      settleT: 0, settleDur: 0.16, settleFrom: 0, settleTo: 0,
+    };
+  }
+  return a.skate;
+}
+
+function applyAvatarSkate(a, on) {
+  if (!a || !a.deer) return;
+  const sk = avatarSkateStore(a);
+  const v = !!on;
+  if (!v) {
+    if (!sk.on) return;
+    sk.on = false;
+    for (const b of sk.blades) b.visible = false;
+    setDressVisibleFor(sk.parts, false);
+    sk.jumpY = 0; sk.vy = 0; sk.lv = 0; sk.spinAng = 0; sk.spinT = 0; sk.settleT = 0;
+    return;
+  }
+  const rigChanged = !!(sk.parts && sk.parts.group.parent !== a.deer.rig);
+  if (sk.on && !rigChanged) return;          // 이미 입고 있음
+  sk.on = true;
+  /* 캐릭터 외형이 바뀌어 rig 가 새로 만들어졌으면 날·의상도 새 몸에 다시 붙인다 */
+  if (rigChanged || !sk.blades.length || sk.blades.some((b) => !b.parent)) {
+    sk.blades.length = 0;
+    buildSkateBlades(a.deer, sk);
+  }
+  for (const b of sk.blades) b.visible = true;
+  if (rigChanged || !sk.parts) sk.parts = makeDressFor(a.deer);
+  setDressVisibleFor(sk.parts, true);
+}
+
+/* 남의 악셀 — 내 점프와 같은 중력·회전 속도로 굴린다 */
+function remoteAxel(a, lv) {
+  const sk = avatarSkateStore(a);
+  if (!sk.on) return;
+  const conf = AXEL[lv] || AXEL[1];
+  const fromY = Math.max(0, sk.jumpY || 0);
+  sk.vy = conf.vy;
+  sk.jumpY = Math.max(0.01, fromY);
+  const flight = (conf.vy + Math.sqrt(conf.vy * conf.vy + 2 * AXEL_G * fromY)) / AXEL_G;
+  sk.spinRev = conf.rev;
+  sk.spinRate = conf.rev / Math.max(0.3, flight);
+  sk.spinT = flight;
+  sk.settleT = 0;
+  sk.lv = lv;
+  if (conf.fx > 0 && a.root) {
+    const c = new THREE.Vector3(a.root.position.x, a.root.position.y + 0.9 + sk.jumpY, a.root.position.z);
+    spawnSparkleFx(c, conf.fx === 1 ? 16 : 30, conf.fx === 1 ? 0.9 : 1.15);
+    if (conf.fx === 2) spawnFlakeFx(c, 14);
+  }
+}
+
+/* 남의 스케이트 프레임 처리 — 악셀 높이·회전·의상 반짝임 */
+function updateAvatarSkate(a, dt, t, isDisco) {
+  const sk = a.skate;
+  if (!sk || !sk.on) return;
+  if (sk.jumpY > 0 || sk.vy !== 0) {
+    sk.vy -= AXEL_G * dt;
+    sk.jumpY += sk.vy * dt;
+    if (sk.jumpY <= 0) { sk.jumpY = 0; sk.vy = 0; }
+  }
+  if (sk.spinT > 0) {
+    sk.spinAng += dt * Math.PI * 2 * sk.spinRate;
+    sk.spinT = Math.max(0, sk.spinT - dt);
+    if (sk.spinT <= 0) {
+      sk.settleFrom = sk.spinAng;
+      sk.settleTo = Math.PI * 2 * Math.max(1, Math.round(sk.spinRev || 1));
+      sk.settleT = sk.settleDur;
+    }
+  } else if (sk.settleT > 0) {
+    sk.settleT = Math.max(0, sk.settleT - dt);
+    const k = 1 - sk.settleT / sk.settleDur;
+    const e = k * k * (3 - 2 * k);
+    sk.spinAng = sk.settleFrom + (sk.settleTo - sk.settleFrom) * e;
+    if (sk.settleT <= 0) { sk.spinAng = 0; sk.spinRev = 0; }
+  } else if (sk.spinAng) {
+    sk.spinAng = 0;
+  }
+  if (a.root) {
+    /* 높이는 지면(a.target.y) + 점프 높이로 매 프레임 정확히 잡는다
+       (lerp 에 계속 더하면 높이가 쌓이거나 반대로 깎여 없어진다) */
+    const baseY = Number.isFinite(a.target && a.target.y) ? a.target.y : 0;
+    a.root.position.y = baseY + sk.jumpY;
+    if (!isDisco) a.root.rotation.y = a.yaw + sk.spinAng;
+  }
+  updateDressFxFor(sk.parts, dt, t, {
+    spinning: sk.spinT > 0 || sk.settleT > 0,
+    air: sk.jumpY / 1.6,
+    speed: a.speed || 0,
+  });
+}
+
+/* 남의 아바타가 공중 악셀 중이면 팔을 머리 위로 들고 다리를 모은다 */
+function poseAvatarAxel(a) {
+  const sk = a.skate;
+  if (!sk || !sk.on || sk.jumpY <= 0.03 || !a.deer) return;
+  if (a.deer.arms) {
+    a.deer.arms.L.rotation.z = -1.62; a.deer.arms.R.rotation.z = 1.62;
+    a.deer.arms.L.rotation.x = 0; a.deer.arms.R.rotation.x = 0;
+  }
+  if (a.deer.legs) {
+    a.deer.legs.L.rotation.x = -0.14; a.deer.legs.R.rotation.x = -0.14;
+    a.deer.legs.L.rotation.z = 0.06; a.deer.legs.R.rotation.z = -0.06;
   }
 }
 
@@ -11197,17 +11746,24 @@ function skateToggle(force) {
     SKATE.heading = player.yaw;
     SKATE.prevHeading = player.yaw;
     SKATE.spinT = 0; SKATE.spinAng = 0;
+    SKATE.jumpLv = 0; SKATE.landT = 0; SKATE.settleT = 0;
     initSkateTrail();
     buildSkateBlades();
+    ensureSkateDress();          // ✨ 반짝이는 피겨복
+    setDressVisible(true);
   } else {
     for (const e of SKATE.trail) { e.on = false; e.m.visible = false; }
     SKATE.spinT = 0; SKATE.spinAng = 0;
+    SKATE.jumpLv = 0; SKATE.landT = 0; SKATE.settleT = 0;
+    setDressVisible(false);      // 원래 스웨터 의상으로 복원
   }
   const btn = $('skate-btn');
   if (btn) {
     btn.classList.toggle('on', v);
     btn.textContent = v ? '⛸️ 스케이트 끄기' : '⛸️ 스케이트';
   }
+  /* 다른 화면에서도 곁발 날·피겨복이 바로 보이도록 알린다 */
+  broadcast('skate', { on: v });
   toast(v ? (skateOnIce() ? '⛸️ 스케이트 모드 켜짐 — 미끄러져 보세요!' : '⛸️ 스케이트 모드 켜짐 — 얼음 스케이트장으로 가 보세요!') : '⛸️ 스케이트 모드 꺼짐', 2200);
 }
 
@@ -11250,13 +11806,19 @@ function skatePhysics(dt, mx, mz, ml, mag) {
   player.speed = sp;
   player.moving = sp > 0.45;
 
-  /* 광장 경계 밖으로 미끄러져 나가지 않는다 */
+  /* 광장 경계 밖으로 미끄러져 나가지 않는다 — 콘서트장 바깥 순환 얼음길은 경계(63) 밖으로 나가므로
+     그 얼음 위·콘서트장 바깥 둘레는 지나갈 수 있게 하고, 그 밖으로만 되민다. (2026-12-16 pm5) */
   const rad = Math.hypot(player.pos.x, player.pos.z + 4);
   if (rad > 63) {
-    const k = 63 / rad;
-    player.pos.x *= k;
-    player.pos.z = (player.pos.z + 4) * k - 4;
-    SKATE.vx *= 0.5; SKATE.vz *= 0.5; sp *= 0.5;
+    const hc = world.concertHallPos || world.birthdayCakePos;
+    const hd = hc ? Math.hypot(player.pos.x - hc.x, player.pos.z - hc.z) : Infinity;
+    const okOutside = !!((hc && hd <= 46) || (world.skate && world.skate.iceAt(player.pos.x, player.pos.z)));
+    if (!okOutside) {
+      const k = 63 / rad;
+      player.pos.x *= k;
+      player.pos.z = (player.pos.z + 4) * k - 4;
+      SKATE.vx *= 0.5; SKATE.vz *= 0.5; sp *= 0.5;
+    }
   }
   const before = player.pos.clone();
   resolveWorldCollision(player.pos, 0.48, player.jumpY || 0);
@@ -11299,9 +11861,40 @@ function updateSkate(dt, t) {
   if (showBlades && !SKATE.blades.length) buildSkateBlades();
   for (const b of SKATE.blades) b.visible = showBlades;
 
-  /* 피겨 스핀 진행 */
-  if (SKATE.spinT > 0) SKATE.spinT = Math.max(0, SKATE.spinT - dt);
-  if (SKATE.spinT <= 0 && SKATE.spinAng !== 0) SKATE.spinAng = 0;
+  /* ✨ 피겨복 — 스케이트 모드일 때만 보이고, 캐릭터 외형이 바뀌면 새 몸에 다시 붙인다 */
+  if (SKATE.on) ensureSkateDress();
+  setDressVisible(SKATE.on && !state.inCabin && !state.intro);
+  updateDressFx(dt, t);
+
+  /* 피겨 스핀 진행 — 남은 비행 시간 동안 spinRev 바퀴.
+     착지 직전엔 settle 로 남은 반 바퀴를 마저 돌려 정면으로 내려온다(회전이 툭 끊기지 않게) */
+  if (SKATE.spinT > 0) {
+    SKATE.spinAng += dt * Math.PI * 2 * SKATE.spinRate;
+    SKATE.spinT = Math.max(0, SKATE.spinT - dt);
+    if (SKATE.spinT <= 0) {
+      SKATE.settleFrom = SKATE.spinAng;
+      SKATE.settleTo = Math.PI * 2 * Math.max(1, Math.round(SKATE.spinRev || 1));
+      SKATE.settleT = SKATE.settleDur;
+    }
+  } else if (SKATE.settleT > 0) {
+    SKATE.settleT = Math.max(0, SKATE.settleT - dt);
+    const sk = 1 - SKATE.settleT / SKATE.settleDur;
+    const se = sk * sk * (3 - 2 * sk);
+    SKATE.spinAng = SKATE.settleFrom + (SKATE.settleTo - SKATE.settleFrom) * se;
+    if (SKATE.settleT <= 0) { SKATE.spinAng = 0; SKATE.spinRev = 0; }
+  } else if (SKATE.spinAng !== 0) {
+    SKATE.spinAng = 0;
+  }
+  if (SKATE.spinAng !== 0 && deer.root) deer.root.rotation.y = player.yaw + SKATE.spinAng;
+
+  /* 악셀 콤보 — 착지하고 0.35초가 지나면 다음 점프는 다시 싱글부터 */
+  if (SKATE.jumpLv > 0) {
+    if ((player.jumpY || 0) > 0.02) SKATE.landT = 0;
+    else {
+      SKATE.landT += dt;
+      if (SKATE.landT > 0.35) { SKATE.jumpLv = 0; SKATE.landT = 0; }
+    }
+  }
 
   if (!skateOnIce()) {
     SKATE.vx = 0; SKATE.vz = 0;
@@ -11309,7 +11902,18 @@ function updateSkate(dt, t) {
   }
   const sp = player.speed || 0;
   const glide = clamp(sp / 9, 0, 1);
-  if (SKATE.spinT > 0) SKATE.spinAng += dt * Math.PI * 2 * 2.1;
+  const airborne = (player.jumpY || 0) > 0.03;
+
+  /* 지나가며·돌며 흩날리는 별빛 글리터 */
+  SKATE.glitT += dt;
+  const spinNow = SKATE.spinT > 0 || SKATE.settleT > 0 || (airborne && SKATE.jumpLv > 0);
+  if (spinNow && SKATE.glitT > 0.055) {
+    SKATE.glitT = 0;
+    spawnSkateGlitter(2, 1.05);
+  } else if (sp > 3.4 && SKATE.glitT > 0.13) {
+    SKATE.glitT = 0;
+    spawnSkateGlitter(1, 0.55);
+  }
 
   /* 빙판 위 자세 — 무릎 살짝 굽히고 팔은 옆으로, 커브에서는 몸을 기운다 */
   if (deer.legs && state.mode !== 'ride') {
@@ -11322,8 +11926,18 @@ function updateSkate(dt, t) {
     deer.arms.L.rotation.z = -0.58 - 0.3 * glide;
     deer.arms.R.rotation.z = 0.58 + 0.3 * glide;
   }
+  /* 공중 악셀 자세 — 팔은 머리 위로, 다리는 모아 뻗는다 */
+  if (airborne && SKATE.jumpLv > 0) {
+    if (deer.arms) {
+      deer.arms.L.rotation.z = -1.62; deer.arms.R.rotation.z = 1.62;
+      deer.arms.L.rotation.x = 0; deer.arms.R.rotation.x = 0;
+    }
+    if (deer.legs) {
+      deer.legs.L.rotation.x = -0.14; deer.legs.R.rotation.x = -0.14;
+      deer.legs.L.rotation.z = 0.06; deer.legs.R.rotation.z = -0.06;
+    }
+  }
   deer.root.rotation.z = -SKATE.turn * 0.34 * (0.4 + 0.6 * glide);
-  if (SKATE.spinT > 0) deer.root.rotation.y = player.yaw + SKATE.spinAng;
 }
 
 function updatePlayer(dt, t) {
@@ -11474,7 +12088,9 @@ function updatePlayer(dt, t) {
       const HALL_WALK_R = 52;
       const hd = hc ? Math.hypot(player.pos.x - hc.x, player.pos.z - hc.z) : Infinity;
       const ringOn = !!(world.concertOn || world.birthdayCakeOn);
-      const inHallRing = !!(ringOn && hc && hd <= HALL_WALK_R);
+      /* 2026-12-16 pm5 — 콘서트장 바깥 순환 얼음길이 광장 원(63) 밖으로 나간다.
+         빙판이 있는 동안에는 콘서트장 바깥 둘레(46m)도 걸어 다닐 수 있게 둔다. */
+      const inHallRing = !!((ringOn && hc && hd <= HALL_WALK_R) || (hc && hd <= 46 && !!world.skate));
       if (rad > 63 && !inHallRing) {
         if (inHallRing === false && ringOn && hc && (hd - HALL_WALK_R) < (rad - 63)) {
           /* 광장보다 콘서트장 원이 가깝다 — 콘서트장 원 안으로 되돌린다 */
@@ -11878,6 +12494,8 @@ function updateOthers(dt, t) {
         a.root.position.y = Math.max(a.root.position.y, groundHeight(a.root.position.x, a.root.position.z) + 0.44);
       }
     }
+    /* ⛸️ 남의 스케이트 — 악셀 점프 높이·회전과 피겨복 반짝임을 이 화면에서도 재현 */
+    updateAvatarSkate(a, dt, t, isDisco);
     a.moving = moved > 0.25;
     a.speed = lerp(a.speed, a.moving ? Math.min(moved, 5) : 0, 1 - Math.exp(-8 * dt));
     if (a.hgState && (!a._hgBubAt || now - a._hgBubAt > 3200)) {
@@ -11917,7 +12535,9 @@ function updateOthers(dt, t) {
       stickSide: (a.deer && a.deer._stickSide) || 'R',
       firework: a.fireworkT > 0 ? 1 - Math.min(1, a.fireworkT / FIREWORK_DUR) : 0,
       hit: a.hitT > 0 ? a.hitT / HIT_DUR : 0,
+      jumping: !!(a.skate && a.skate.on && a.skate.jumpY > 0.04),
     });
+    poseAvatarAxel(a);
     if (a.fireworkT > 0) a.fireworkT = Math.max(0, a.fireworkT - dt);
     if (a.stickT > 0) a.stickT = Math.max(0, a.stickT - dt);
     if (a.deer && a.deer.popcorn) {
@@ -15107,7 +15727,7 @@ window.__WT = {
   /* 2026-12-11 — 걷기/점프 입력 홀드 검증용 (점프로 소파 넘기 QA가 방향키를 계속 누른 상태를 만든다) */
   keys, stick,
   /* 2026-12-16 — ⛸️ 관리자 스케이트 모드 검증용 */
-  SKATE, skateToggle, skateOnIce,
+  SKATE, skateToggle, skateOnIce, doJump, doAxel,
   skateIceAt: (x, z) => (world.skate ? world.skate.iceAt(x, z) : false),
   skateInfo: () => ({
     available: SKATE_AVAILABLE, on: SKATE.on, onIce: skateOnIce(),
@@ -15115,6 +15735,21 @@ window.__WT = {
     trailOn: SKATE.trail.filter((e) => e.on).length,
     blades: SKATE.blades.map((b) => b.visible),
     rootZ: +(deer.root.rotation.z || 0).toFixed(3),
+    /* ✨ 피겨복 + 악셀 */
+    dress: SKATE.dress ? {
+      visible: SKATE.dress.visible, parent: SKATE.dress.parent === deer.rig,
+      sequins: SKATE.dressParts ? SKATE.dressParts.sequins.length : 0,
+      glits: SKATE.dressParts ? SKATE.dressParts.glits.length : 0,
+      sleeves: SKATE.dressParts ? SKATE.dressParts.sleeves.map((s) => s.visible) : [],
+      skirtY: SKATE.dressParts ? +SKATE.dressParts.skirt.scale.x.toFixed(3) : 0,
+      veilX: SKATE.dressParts ? +SKATE.dressParts.veil.rotation.x.toFixed(3) : 0,
+    } : null,
+    jumpLv: SKATE.jumpLv, landT: +SKATE.landT.toFixed(3),
+    spinT: +SKATE.spinT.toFixed(3), spinRev: SKATE.spinRev, spinRate: +SKATE.spinRate.toFixed(2),
+    spinAng: +SKATE.spinAng.toFixed(2), spinDeg: Math.round((SKATE.spinAng * 180) / Math.PI),
+    settleT: +SKATE.settleT.toFixed(3), jumpY: +(player.jumpY || 0).toFixed(2), vy: +(player.vy || 0).toFixed(2),
+    rootY: +(deer.root.rotation.y || 0).toFixed(2),
+    glitFx: goldFx.length,
     rinkVisible: world.skate ? world.skate.visible() : false,
     duckHidden: !!world.duckArenaHidden,
     btn: (() => { const b = document.getElementById('skate-btn'); return b ? { show: b.classList.contains('show'), on: b.classList.contains('on'), text: b.textContent } : null; })(),
