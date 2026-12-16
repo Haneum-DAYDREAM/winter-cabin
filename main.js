@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261216am6';
+} from './world.js?v=20261216pm1';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -9843,6 +9843,11 @@ function bgmDuckTick() {
     return;
   }
   /* iOS 사파리·앱 전환 등으로 musicOn 상태인데 audio 가 잠깐 멈춰 있으면 자동으로 다시 이어 준다 */
+  /* (2026-12-16 pm) 여기서 쓰는 concertAudioPlaying 이 다른 함수(resumeAllAudioAfterReturn)의
+     지역 변수라 이 함수에서 늘 ReferenceError 가 났다 — 콘서트 음원이 재생 중이면 BGM 을 되살리지
+     않는다는 뜻 그대로 이 자리에서 같은 식으로 계산한다. */
+  const nearConcNow = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
+  const concertAudioPlaying = !!((CONC.inHall || nearConcNow) && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
   if (musicOn && !haneumSiActive && state.started && !document.hidden && audio && audio.paused && !audio.ended && !concertAudioPlaying) {
     const now = Date.now();
     if (now - tvBgmResumeAt > 1500) {

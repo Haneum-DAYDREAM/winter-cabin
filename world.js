@@ -4466,19 +4466,25 @@ function createSticker(data) {
   /* ---------------------------------------------------- 관리자 전용 얼음 스케이트장 + 얼음 동선(복도)
      2026-12-16 윤승 님 — "스케이트 좋아근데 위치를 다르게하고싶어 지도줘바 표시해중게" + 지도(IMG_5499)
      "이런식으로 동선별로 크게크게" / "눈싸움장 대신에 큰 스케이트장"
-     · 지도 그대로 — 북쪽 설원(8,-38)에 19.5×12.2m 대형 타원 빙판. 예전 북쪽 눈싸움 대회장(-2,-32) 자리와
-       겹치므로, 이 스케이트장이 켜져 있는 동안에만 대회장 표식을 숨긴다(일반 모드에서는 그대로).
+     · 지도(IMG_5499) + 2026-12-16 pm 그림(IMG_5505) — 북쪽 설원(-3,-40)에 27×12.4m(반지름) 대형 타원 빙판
+       (서쪽 -30 ~ 동쪽 24). 예전 북쪽 눈싸움 대회장(-2,-32) 자리와 겹치므로, 이 스케이트장이 켜져 있는
+       동안에만 대회장 표식을 숨긴다(일반 모드에서는 그대로).
      · 빙판 남쪽 입구 → 대형 트리 2(28,-12) 왼쪽(제2의 마을 서쪽) → 대형 트리 1(0,-4) 동쪽 →
        광장 남문 → 왕눈사람(16.5,14.5) 오른쪽·아래 → 아래쪽 설원(22,22) → 중앙 갈림길(5.5,15.5)까지
        폭 5~8m 얼음 길. (마을 남쪽 울타리·가로등·전용 모닥불은 비켜 간다)
      · 갈림길에서 갈래 A(왼쪽 위) 오두막(-16.5,-17)과 메인 트리 1(0,-4) 사이까지,
        갈래 B(왼쪽 아래) 썰매 언덕(-26,20)까지.
+     · 서쪽 외곽 순환길: 확장 빙판 남서쪽 출구 → 오두막·썰매 서쪽 바깥 큰 호(x≈-41) → 갈래 B 끝(-25,20.8).
+     · 동쪽 외곽 순환길: 확장 빙판 동쪽 출구 → 트리 2(28,-12) 동쪽 바깥(x≈48) → 콘서트장 마당(61,27)
+       반경 35m 바깥으로 크게 돌아 → 남동쪽 얼음길(24.4,13.5 부근)에 합류.
      · 복도 폭은 지점마다 [x, z, 반폭] 으로 조금씩 조절해 트리·모닥불·왕눈사람·가로등·울타리·눈오리장을
        비켜 간다. 지형 높이를 따라가므로 눈더미 위로 자연스럽게 얹힌다.
      · 관리자 모드(opts.admin)에서만 만든다 — 일반 유저 화면에는 아무것도 생기지 않는다.
        전체 공개는 main.js 의 SKATE_PUBLIC = true 한 줄. */
   if (opts.admin) {
-    const SK_CX = 8.0, SK_CZ = -38.0, SK_RX = 19.5, SK_RZ = 12.2;
+    /* 2026-12-16 pm — 윤승 님 그림(IMG_5505)대로 북쪽 빙판을 서쪽(오두막 북쪽 x≈-30)까지 크게 넓히고
+       좌우 외곽 순환 얼음길(서쪽 호 · 동쪽 호)을 연결한다. */
+    const SK_CX = -3.0, SK_CZ = -40.0, SK_RX = 27.0, SK_RZ = 12.4;
     const SK_JX = 5.5, SK_JZ = 15.5, SK_JR = 3.6;     // 중앙 갈림길
     /* [x, z, 반폭] — 지도에 그려 주신 빨간 선을 그대로 따라간다 */
     const SK_MAIN = [
@@ -4497,6 +4503,22 @@ function createSticker(data) {
     const SK_HILL = [                                  // 갈래 B — 썰매 언덕
       [5.5, 15.5, 3.6], [1.5, 16.8, 3.6], [-4.0, 18.0, 3.6], [-10.0, 18.8, 3.6],
       [-15.0, 19.8, 3.6], [-20.5, 20.3, 3.4], [-25.0, 20.8, 3.0],
+    ];
+    /* 서쪽 외곽 순환길 — 확장 빙판 남서쪽 출구 → 오두막·썰매 3대 서쪽 바깥 큰 호 → 갈래 B 끝(-25, 20.8) */
+    const SK_WEST = [
+      [-11.0, -33.5, 3.8], [-17.0, -32.0, 3.8], [-23.5, -29.3, 3.7], [-29.5, -26.2, 3.7],
+      [-34.6, -22.0, 3.6], [-38.0, -17.0, 3.6], [-39.8, -11.2, 3.6], [-40.5, -4.8, 3.6],
+      [-40.8, 1.8, 3.6], [-40.8, 8.2, 3.6], [-40.2, 14.0, 3.5], [-38.2, 18.8, 3.3],
+      [-34.4, 22.0, 3.2], [-29.8, 22.8, 3.1], [-26.2, 21.6, 3.0], [-25.0, 20.8, 3.0],
+    ];
+    /* 동쪽 외곽 순환길 — 확장 빙판 동쪽 출구 → 제2의 마을(트리 2) 동쪽 바깥 → 콘서트장 마당에서
+       충분히 비켜(중심 61,27 반경 35m 바깥) 내려와 남동쪽 얼음길(24.4, 13.5 부근)에 합류 */
+    const SK_EAST = [
+      [12.5, -37.4, 3.8], [18.5, -37.0, 3.8], [24.8, -36.0, 3.7], [30.8, -34.0, 3.6],
+      [36.4, -30.5, 3.6], [41.4, -25.7, 3.5], [45.2, -20.2, 3.4], [47.5, -13.8, 3.4],
+      [48.2, -7.5, 3.4], [46.8, -2.4, 3.4], [41.8, -0.8, 3.3], [37.5, 3.6, 3.3],
+      [33.8, 7.6, 3.2], [31.2, 11.2, 3.2], [29.4, 12.8, 3.1], [27.4, 13.8, 3.0],
+      [25.4, 14.2, 2.9], [24.0, 14.4, 2.9],
     ];
     const skateGrp = new THREE.Group();
     skateGrp.name = 'skateRink';
@@ -4612,24 +4634,8 @@ function createSticker(data) {
       return out;
     };
 
-    /* ---- 눈 테두리 (빙판 바깥 띠) — 얼음 길이 나가는 남쪽 입구는 띠를 끊는다 ---- */
+    /* ---- 빙판 둘레 눈 테두리(iceRuns)는 얼음 길을 다 만든 뒤, 길이 지나가는 출입구마다 잘라서 채운다 ---- */
     const iceRuns = [];
-    {
-      const N = 200;
-      let run = [];
-      for (let i = 0; i <= N; i++) {
-        const a = (i / N) * Math.PI * 2;
-        const x = SK_CX + Math.cos(a) * SK_RX * 1.075, z = SK_CZ + Math.sin(a) * SK_RZ * 1.075;
-        /* 입구(남쪽) 부근 — 얼음 길이 지나가는 구간은 눈 둑을 비운다 */
-        if (Math.abs(Math.atan2(Math.sin(a - 1.39), Math.cos(a - 1.39))) < 0.30) {
-          if (run.length > 2) iceRuns.push(run);
-          run = [];
-          continue;
-        }
-        run.push([x, z, 0.95]);
-      }
-      if (run.length > 2) iceRuns.push(run);
-    }
 
     /* ---- 빙판 (타원) — 지형 높이를 따라가는 방사형 그물 (눈더미가 뚫고 올라오지 않게) ---- */
     {
@@ -4679,24 +4685,46 @@ function createSticker(data) {
       skateGrp.add(cRing);
     }
 
-    /* ---- 얼음 길 3개 (본선 · 갈래 A · 갈래 B) ---- */
+    /* ---- 얼음 길 5개 (본선 · 갈래 A · 갈래 B · 서쪽 외곽 순환 · 동쪽 외곽 순환) ---- */
     const routePts = [];
-    /* trimA/trimB — 눈 둑·흰 라인을 자르는 점 개수(약 1.5m/점).
-       빙판 안쪽이나 갈림길에서 다른 길의 얼음 위로 눈 둑이 가로지르지 않게 한다. */
-    const buildRoute = (ctrl, lift, capEnds, trimA = 0, trimB = 0) => {
+    /* trimA/trimB — 눈 둑·흰 라인을 자르는 점 개수(약 1.5m/점). trimA='rink' 면 빙판 테두리 밖으로
+       나간 뒤부터 눈 둑을 시작한다. gaps=[[x,z,r],...] — 합류부·교차점 둘레에서 다른 길의 얼음
+       위로 눈 둑이 가로지르지 않게 점별로 눈 둑·흰 라인을 비운다. */
+    const buildRoute = (ctrl, lift, capEnds, trimA = 0, trimB = 0, gaps = []) => {
       const pts = sampleRoute(ctrl);
       routePts.push(pts);
+      if (trimA === 'rink') {
+        let i = 0;
+        while (i < pts.length - 2) {
+          const nx = (pts[i][0] - SK_CX) / SK_RX, nz = (pts[i][1] - SK_CZ) / SK_RZ;
+          if (nx * nx + nz * nz > 1.14) break;      // 빙판 테두리(1.075) 밖
+          i++;
+        }
+        trimA = Math.min(pts.length - 2, i + 3);
+      }
       /* 얼음 */
       const ice = new THREE.Mesh(ribbonGeo(pts, -1, 1, 0, 0, lift, 6), matSkateIce);
       ice.receiveShadow = true;
       skateGrp.add(ice);
-      const edgePts = pts.slice(trimA, pts.length - trimB);
-      /* 양옆 눈 둑 */
-      skateGrp.add(new THREE.Mesh(ribbonGeo(edgePts, 1, 1, 0, 1.15, lift + 0.006, 3), matSkateSnow));
-      skateGrp.add(new THREE.Mesh(ribbonGeo(edgePts, -1, -1, 0, -1.15, lift + 0.006, 3), matSkateSnow));
-      /* 가장자리 흰 라인 */
-      skateGrp.add(new THREE.Mesh(ribbonGeo(edgePts, 1, 1, -0.32, -0.16, lift + 0.010, 2), matSkateLine));
-      skateGrp.add(new THREE.Mesh(ribbonGeo(edgePts, -1, -1, 0.32, 0.16, lift + 0.010, 2), matSkateLine));
+      /* 눈 둑·흰 라인은 합류부(gaps)를 비워 가며 이어지는 구간마다 따로 만든다 */
+      const runs = [];
+      let cur = [];
+      for (let i = trimA; i < pts.length - trimB; i++) {
+        const [x, z] = pts[i];
+        if (gaps.some(([gx, gz, gr]) => Math.hypot(x - gx, z - gz) <= gr)) {
+          if (cur.length > 1) runs.push(cur);
+          cur = [];
+        } else cur.push(pts[i]);
+      }
+      if (cur.length > 1) runs.push(cur);
+      for (const edgePts of runs) {
+        /* 양옆 눈 둑 */
+        skateGrp.add(new THREE.Mesh(ribbonGeo(edgePts, 1, 1, 0, 1.15, lift + 0.006, 3), matSkateSnow));
+        skateGrp.add(new THREE.Mesh(ribbonGeo(edgePts, -1, -1, 0, -1.15, lift + 0.006, 3), matSkateSnow));
+        /* 가장자리 흰 라인 */
+        skateGrp.add(new THREE.Mesh(ribbonGeo(edgePts, 1, 1, -0.32, -0.16, lift + 0.010, 2), matSkateLine));
+        skateGrp.add(new THREE.Mesh(ribbonGeo(edgePts, -1, -1, 0.32, 0.16, lift + 0.010, 2), matSkateLine));
+      }
       /* 끝단 둥근 마감 */
       for (const which of capEnds) {
         const p = which === 'start' ? pts[0] : pts[pts.length - 1];
@@ -4704,19 +4732,19 @@ function createSticker(data) {
       }
       return pts;
     };
-    buildRoute(SK_MAIN, 0.058, [], 5, 6);
+    const GAP_HILL_END = [-25.0, 20.8, 4.4];      // 갈래 B 끝 ↔ 서쪽 순환길 합류부
+    const GAP_EAST_JOIN = [24.2, 14.4, 4.6];      // 남동쪽 얼음길 ↔ 동쪽 순환길 합류부
+    buildRoute(SK_MAIN, 0.058, [], 'rink', 6, [GAP_EAST_JOIN]);
     buildRoute(SK_LEFT, 0.062, ['end'], 5, 0);
-    buildRoute(SK_HILL, 0.066, ['end'], 5, 0);
-    /* 중앙 갈림길 — 세 길이 만나는 둥근 광장 */
+    buildRoute(SK_HILL, 0.066, ['end'], 5, 0, [GAP_HILL_END]);
+    buildRoute(SK_WEST, 0.064, [], 'rink', 0, [GAP_HILL_END]);
+    buildRoute(SK_EAST, 0.060, [], 'rink', 0, [GAP_EAST_JOIN]);
+    /* 중앙 갈림길 — 세 길이 만나는 둥근 광장 / 동쪽 합류부의 둥근 마감 */
     roundCap(SK_JX, SK_JZ, SK_JR, 0.054);
+    roundCap(24.2, 14.4, 2.9, 0.054);
 
-    /* ---- 얼음 길·빙판 근처인지 (눈더미·가로등을 비켜 놓기) ---- */
-    const nearIce = (x, z, margin) => {
-      const nx = (x - SK_CX) / SK_RX, nz = (z - SK_CZ) / SK_RZ;
-      const rr = Math.sqrt(nx * nx + nz * nz);
-      if (rr <= 1.0) return true;
-      if ((rr - 1.0) * 12.2 <= margin) return true;
-      if (Math.hypot(x - SK_JX, z - SK_JZ) <= SK_JR + margin) return true;
+    /* ---- 얼음 길 위인지 (길 하나의 중심선 근처) ---- */
+    const nearRoute = (x, z, margin) => {
       for (const pts of routePts) {
         for (let i = 0; i < pts.length - 1; i++) {
           const [ax, az, aw] = pts[i], [bx, bz, bw] = pts[i + 1];
@@ -4727,6 +4755,33 @@ function createSticker(data) {
         }
       }
       return false;
+    };
+
+    /* ---- 빙판 둘레 눈 테두리 — 본선·서쪽·동쪽 얼음길이 지나가는 출입구마다 띠를 끊는다 ---- */
+    {
+      const N = 260;
+      let run = [];
+      for (let i = 0; i <= N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const x = SK_CX + Math.cos(a) * SK_RX * 1.075, z = SK_CZ + Math.sin(a) * SK_RZ * 1.075;
+        if (nearRoute(x, z, 1.45)) {
+          if (run.length > 2) iceRuns.push(run);
+          run = [];
+          continue;
+        }
+        run.push([x, z, 0.95]);
+      }
+      if (run.length > 2) iceRuns.push(run);
+    }
+
+    /* ---- 얼음 길·빙판 근처인지 (눈더미·가로등을 비켜 놓기) ---- */
+    const nearIce = (x, z, margin) => {
+      const nx = (x - SK_CX) / SK_RX, nz = (z - SK_CZ) / SK_RZ;
+      const rr = Math.sqrt(nx * nx + nz * nz);
+      if (rr <= 1.0) return true;
+      if ((rr - 1.0) * SK_RZ <= margin) return true;
+      if (Math.hypot(x - SK_JX, z - SK_JZ) <= SK_JR + margin) return true;
+      return nearRoute(x, z, margin);
     };
 
     /* ---- 빙판 둘레 눈 테두리 ---- */
