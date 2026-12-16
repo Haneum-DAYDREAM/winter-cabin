@@ -2163,14 +2163,17 @@ function doDance(silent = false) {
   if (!silent) {
     /* 2026-12-14 윤승 님: "원어 노래 말고 그냥 조그맣게 춤추는 반짝반짝 소리만 들리게 해 줘" */
     playDanceSfx();
-    broadcast('dance', { nick: myNick, style: myStyleState, disco: onDiscoStage });
+    /* 2026-12-16 — onDiscoStage 가 없는 이름이라 여기서 매번 ReferenceError 가 났다.
+       (= 그 아래 장한음 반응 코드까지 못 가서 한음이가 같이 춤을 안 췘다) → 디스코 무대 여부는 dance.stageAuto 로 */
+    broadcast('dance', { nick: myNick, style: myStyleState, disco: !!dance.stageAuto, dstyle: dance.style });
     if (!state.danceTip) {
       state.danceTip = true;
       toast('💃 신나는 춤! 머리 위로 음표가 퐁퐁~', 2400);
     }
   }
-  npcReact('dance', player.pos);       // 장한음 NPC 근처면 같이 춤춘다
-  npcStartMimic('dance', player.pos);  // 곁에 있으면 슬쩍 다가와 같이 추는다
+  /* 2026-12-16 윤승 님: "장한음npc 춤따라추게해주ㅜ" / "아니 본섭에더 춤추게"
+     — 본섭에서 누구든 춤을 추면 장한음이 그 춤 그대로(0·1·2)를 따라 춘다 */
+  npcDanceNotice(null, dance.style, player.pos);
   return true;
 }
 
@@ -2443,6 +2446,8 @@ function npcArrive() {
   const want = npcB.act;
   const p = npc.root.position;
   npcB.act = '';
+  /* 춤 따라추기로 뛰어온 것이면 도착한 자리에서 그 춤을 같이 춘다 */
+  if (npcDance.on && npcB.travelKind === 'dancefollow') { npcDanceBegin(); return; }
   if (want === 'seat') {
     const seat = npcB.seat;
     /* 자리까지 못 갔으면(막혔다·시간 초과) 앉지 않고 다음 행동으로 */
@@ -2661,7 +2666,9 @@ function npcRunAct(dt, t) {
   if (kind === 'dance') {
     const up = Math.max(0, Math.min(1, npcB.t / 0.6, (npcB.dur - npcB.t) / 0.7));
     npcPose.kind = 'dance';
-    npcPose.dance = Math.max(0, Math.min(1, npcB.t / npcB.dur));
+    npcPose.dance = (npcDance.on && npcDance.phase === 'dance')
+      ? Math.max(0, Math.min(1, npcB.t / DANCE_DUR))          // 따라 추기 — 밤비와 같은 세기로 차오른다
+      : Math.max(0, Math.min(1, npcB.t / npcB.dur));
     npcPose.danceUp = up;
     npcPose.danceStyle = npcB.danceStyle;
     npcPose.danceSpin = npcB.t * 5.2;
@@ -2902,6 +2909,8 @@ function npcBrainStep(dt, t) {
   }
 
   npcPose.kind = 'idle';
+  /* 춤 따라추기 — 춤추는 사람이 있으면 그 춤을 우선해서 같이 춘다 */
+  npcDanceUpdate(dt);
   if (npcB.phase === 'think') npcChooseNext();
   if (npcB.phase === 'travel') {
     npcB.travelT += dt;
@@ -3261,6 +3270,130 @@ function npcStartMimic(kind, srcPos) {
   }
 }
 
+/* ============================================ 춤 따라추기 (본섭 전체 · 관리자 전용 아님)
+   2026-12-16 윤승 님: "장한음npc 춤따라추게해주ㅜ" / "아니 본섭에더 춤추게"
+   · 광장에서 누구든(나 또는 다른 밤비) 춤을 추면 장한음이 그 사람이 춘 그 춤(0·1·2)을 그대로 따라 춘다.
+     예전에는 6m 안에서만, 그것도 무작위 종류로 한 번 추고 끝났다.
+   · 6.5m 안이면 그 자리에서 바로 같이 추고, 멈면(18m까지) 뛰어가 것(2.6m)에 서서 같이 춘다.
+   · 상대가 추는 동안은 계속(디스코 무대처럼 길게 추는 춤도 따라간다), 멈추면 0.7초 부드럽게 마무리한다.
+   · 눈싸움·눈오리 대결 중에는 끼어들지 않는다. 말풍선도 띄우지 않는다(기존 무발화 유지). */
+const NPC_DANCE_NOTICE = 18.0;   // 춤을 알아채는 거리(m) — 광장 어디서 춤춰도 눈치채고 뛰어간다
+const NPC_DANCE_JOIN = 6.5;      // 이 안이면 그 자리에서 바로 같이 춘다
+const NPC_DANCE_LINE = 2.6;      // 멀리서 뛰어갈 때 곁에 서는 거리(m)
+const NPC_DANCE_TAIL = 0.7;      // 상대가 멈춘 뒤 마무리 시간(초)
+const NPC_DANCE_GRACE = 1.2;     // 뛰어가는 중 상대가 멈췄을 때 기다려 주는 시간(초)
+
+const npcDance = { on: false, srcId: null, style: 0, phase: '', pos: null, seenAt: 0 };
+
+/* 지금 따라 출 만한 춤이 있는 사람 — 나(null) 또는 광장의 다른 밤비 */
+function npcDanceSource(id) {
+  if (id == null) {
+    if (state.inCabin) return null;
+    return { pos: player.pos, on: dance.t >= 0, style: dance.style || 0 };
+  }
+  const a = others.get(id);
+  if (!a || !a.root || a.inCabin) return null;
+  const on = a.danceT != null || !!(a.discoUntil && Date.now() < a.discoUntil);
+  return { pos: a.root.position, on: !!on, style: (typeof a.danceStyle === 'number' && a.danceStyle >= 0) ? a.danceStyle : -1 };
+}
+
+/* 춤이 시작됐다 */
+function npcDanceNotice(id, style, pos) {
+  if (!npc.root || state.inCabin) return false;
+  if (npcSfOpponent() || npcDkOpponent()) return false;      // 대결 중에는 그 대결만 한다
+  const src = (pos && Number.isFinite(pos.x) && Number.isFinite(pos.z)) ? pos
+    : (id == null ? player.pos : null);
+  if (!src) return false;
+  const d = Math.hypot(src.x - npc.root.position.x, src.z - npc.root.position.z);
+  if (d > NPC_DANCE_NOTICE) return false;
+  npcDance.on = true;
+  npcDance.srcId = (id == null) ? null : id;
+  npcDance.style = (typeof style === 'number' && style >= 0) ? (style % 3) : Math.floor(Math.random() * 3);
+  npcDance.phase = d <= NPC_DANCE_JOIN ? 'dance' : 'approach';
+  npcDance.pos = new THREE.Vector3(src.x, src.y || 0, src.z);
+  npcDance.seenAt = performance.now();
+  /* 하던 일(순찰·곁놀이·다른 춤·앉기)은 접고 이 춤으로 */
+  npcB.hasBuddy = false;
+  npcB.socialCd = Math.max(npcB.socialCd, 5000);
+  npcB.act = '';
+  npcB.seat = null; npcB.jump = null; npcB.throws = null;
+  npcB.t = 0; npcB.dur = 0;
+  if (npcDance.phase === 'dance') npcDanceBegin();
+  else npcB.phase = 'think';
+  return true;
+}
+
+/* 같은 춤을 추기 시작한다 (자세·음표는 기존 npcRunAct 의 dance 를 그대로 쓴다) */
+function npcDanceBegin() {
+  if (!npc.root) return;
+  npcDance.phase = 'dance';
+  npcB.phase = 'act';
+  npcB.act = 'dance';
+  npcB.t = 0;
+  npcB.dur = 1e4;                       // 상대가 추는 동안 계속 (멈추면 npcDanceEnd 가 마무리 시간을 준다)
+  npcB.danceStyle = npcDance.style;
+  npcB.noteAcc = 0;
+  npcB.throws = null;
+  npcB.duckPopped = false;
+  const s = npcDance.pos;
+  if (s) { npc.targetYaw = Math.atan2(s.x - npc.root.position.x, s.z - npc.root.position.z); npc.faceT = 2.2; }
+}
+
+/* 춤이 끝났다 — 추던 춤은 부드럽게 마무리하고 원래 하던 일로 돌아간다 */
+function npcDanceEnd(id) {
+  if (!npcDance.on) return false;
+  if (id !== undefined && id !== null && npcDance.srcId !== id) return false;   // 다른 밤비가 추는 중이면 그대로
+  npcDance.on = false;
+  npcDance.phase = '';
+  npcDance.pos = null;
+  if (npcB.phase === 'act' && npcB.act === 'dance' && npcB.dur > 1e3) {
+    npcB.dur = npcB.t + NPC_DANCE_TAIL;     // 춤 자세가 서서히 풀리며 끝난다
+  } else if (npcB.phase === 'travel' && npcB.travelKind === 'dancefollow') {
+    npcB.phase = 'think';                   // 뛰어가던 중이면 그만두고 제 할 일로
+    npcB.act = '';
+  }
+  npcB.hasBuddy = false;
+  npcB.socialCd = Math.max(npcB.socialCd, 4000);
+  return true;
+}
+
+/* 매 프레임 — 춤추는 사람이 있으면 npcB 를 춤(또는 그쪽으로 이동)으로 잡아 둔다 */
+function npcDanceUpdate(dt) {
+  if (!npcDance.on || !npc.root) return false;
+  const src = npcDanceSource(npcDance.srcId);
+  if (!src) { npcDanceEnd(); return false; }
+  npcDance.pos = src.pos;                       // 상대 위치를 매 프레임 갱신
+  const now = performance.now();
+  if (src.on) npcDance.seenAt = now;
+  else {
+    const wait = (npcDance.phase === 'approach' ? NPC_DANCE_GRACE : 0.25) * 1000;
+    if (now - npcDance.seenAt > wait) { npcDanceEnd(); return false; }
+  }
+  if (src.style >= 0) npcDance.style = src.style % 3;
+  const p = npc.root.position;
+  const d = Math.hypot(src.pos.x - p.x, src.pos.z - p.z);
+  if (npcDance.phase === 'approach') {
+    if (d <= NPC_DANCE_LINE + 0.55) { npcDanceBegin(); return true; }
+    const a = Math.atan2(p.x - src.pos.x, p.z - src.pos.z);
+    const tx = src.pos.x + Math.sin(a) * NPC_DANCE_LINE;
+    const tz = src.pos.z + Math.cos(a) * NPC_DANCE_LINE;
+    const speed = d > 9 ? NPC_RUN_SPEED : d > 4.5 ? NPC_TROT_SPEED : NPC_WALK_SPEED;
+    if (npcB.phase !== 'travel' || npcB.travelKind !== 'dancefollow' || Math.hypot(npcB.tx - tx, npcB.tz - tz) > 0.6) {
+      npcTravelTo(tx, tz, speed, 'dancefollow', 'dance');
+    }
+    return true;
+  }
+  /* 같이 추는 중 — 같은 춤으로 이어 가고 상대 쪽을 바라본다 */
+  if (!(npcB.phase === 'act' && npcB.act === 'dance')) npcDanceBegin();
+  npcB.danceStyle = npcDance.style;
+  if (npcB.dur < npcB.t + 2) npcB.dur = npcB.t + 60;
+  if (d > 1.1) {
+    npc.targetYaw = Math.atan2(src.pos.x - p.x, src.pos.z - p.z);
+    npc.faceT = Math.max(npc.faceT, 1.2);
+  }
+  return true;
+}
+
 /* 지금 곁에서 따라 할 만한 행동이 있는지 */
 function npcFindMimicSource() {
   if (state.inCabin) return null;
@@ -3553,6 +3686,10 @@ function updateNpc(dt, t) {
       rig.rotation.x = Math.sin(t * 11.0) * 0.28 * up;
       rig.rotation.y = Math.sin(t * 5.5) * 0.45 * up;
     }
+  } else if (npc.deer.rig && npcPose.kind !== 'jump' && Math.abs(npc.deer.rig.rotation.y) > 0.002) {
+    /* 추던 춤이 끝난 뒤 몸통이 비틀린 채 남지 않도록 서서히 제자리로 */
+    npc.deer.rig.rotation.y *= Math.max(0, 1 - dt * 8);
+    if (Math.abs(npc.deer.rig.rotation.y) < 0.002) npc.deer.rig.rotation.y = 0;
   }
   npcUpdateDuckProp(dt);
 
@@ -7987,11 +8124,13 @@ function handleRt(msg) {
         } else {
           av.discoUntil = 0;
         }
-        npcReact('dance', av.root.position);   // 근처 밤비의 춤이면 장한음 NPC도 같이
+        av.danceStyle = (typeof p.dstyle === 'number') ? ((p.dstyle % 3) + 3) % 3 : -1;
+        npcDanceNotice(p.id, av.danceStyle, av.root.position);   // 근처 밤비의 춤이면 장한음도 같은 춤으로
       }
     } else if (ev === 'dance-stop') {
       const av = others.get(p.id);
       if (av) { av.danceT = null; av.discoUntil = 0; av.discoJumpY = 0; av.discoJumpVy = 0; av.discoSpin = 0; }
+      npcDanceEnd(p.id);                    // 따라 추던 춤도 같이 마무리
     } else if (ev === 'jump') {
       const av = others.get(p.id);
       if (av) { av.last = performance.now(); av.jumpVy = 7.6; av.jumpY = 0.01; }
@@ -14888,6 +15027,7 @@ function nearBirthdayCake() {
 /* ------------------------------------------------------------------ 테스트용 훅 */
 window.__WT = {
   player, state, world, view, camera, scene, renderer, deer, roast, ride, rudRide,
+  danceState: dance,
   mountRudolph, unmountRudolph, nearestRudolphSled, exitAnyRide,
   others, roster, ornamentList,
   /* 2026-12-12 — 장한음 NPC 검증용 (위치·반응 상태·직접 반응 요청) */
@@ -14921,6 +15061,20 @@ window.__WT = {
     });
   },
   npcStep: (dt) => { elapsed += Math.max(0.001, Math.min(0.1, dt)); updateNpc(Math.max(0.001, Math.min(0.1, dt)), elapsed); },
+  /* 2026-12-16 — 춤 따라추기 검증용 */
+  npcDanceSys: () => ({
+    on: npcDance.on, src: npcDance.srcId == null ? 'me' : String(npcDance.srcId),
+    style: npcDance.style, phase: npcDance.phase,
+    act: npcB.act, dur: +npcB.dur.toFixed(2), t: +npcB.t.toFixed(2),
+    danceStyle: npcB.danceStyle, poseKind: npcPose.kind,
+    poseDance: +((npcPose.dance) || 0).toFixed(3), danceUp: +((npcPose.danceUp) || 0).toFixed(3),
+    rigZ: +(npc.deer && npc.deer.rig ? npc.deer.rig.rotation.z : 0).toFixed(3),
+    rigY: +(npc.deer && npc.deer.rig ? npc.deer.rig.rotation.y : 0).toFixed(3),
+    rigX: +(npc.deer && npc.deer.rig ? npc.deer.rig.rotation.x : 0).toFixed(3),
+    dist: npc.root ? +Math.hypot(npc.root.position.x - player.pos.x, npc.root.position.z - player.pos.z).toFixed(2) : null,
+    phaseB: npcB.phase, travel: npcB.travelKind,
+  }),
+  npcDanceNotice, npcDanceEnd,
   npcActStart, npcAcceptSnowfight, npcAcceptDuckWar, askChallengePlayer,
   npcDuckPropVisible: () => !!(npcDuckProp && npcDuckProp.visible),
   npcReact,
