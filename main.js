@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261216pm3';
+} from './world.js?v=20261216pm4';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -13254,10 +13254,12 @@ setInterval(() => {
   try { loadVotesRemote(); } catch (_) {}
   try { loadSongVotesRemote(); } catch (_) {}
 }, 20000);
-const WATCH_STAY_OIDS = new Set(['omxdsxs465elepmuv', 'omxi7xl59ruhxrmon']);
+/* 모든 방문자 체류·화면 규격 기록 (2026-12-16 윤승 님 지시 — 기존 2명 화이트리스트 해제).
+   - 승이(테스트)·관리자(?admin=seung|1) 세션은 DB 적재를 막기 위해 기록하지 않는다.
+   - 입장 즉시(0초) → 5초 → 15초 → 이후 30초마다 갱신, pagehide/숨김 순간에는 keepalive POST 1회. */
 (function initWatchStay() {
-  if (!WATCH_STAY_OIDS.has(myOwnerId)) return;
   const watchId = myOwnerId;
+  if (!watchId) return;
   const sid = 'stay_' + watchId + '_' + Date.now().toString(36);
   const startedAt = new Date().toISOString();
   let totalSec = 0, tvSec = 0, cabinSec = 0, lastTick = Date.now();
@@ -13266,8 +13268,10 @@ const WATCH_STAY_OIDS = new Set(['omxdsxs465elepmuv', 'omxi7xl59ruhxrmon']);
   window.__watchAct = (act, detail) => {
     if (act === 'memo' && detail && letters.length < 30) letters.push(detail);
   };
+  const isSkipped = () => IS_ADMIN || String(myNick || '').includes('테스트');
   const flush = (useBeacon) => {
     try {
+      if (isSkipped()) return;
       const now = Date.now();
       if (document.visibilityState === 'visible') {
         const dt = Math.min(60, Math.max(0, (now - lastTick) / 1000));
@@ -13276,19 +13280,24 @@ const WATCH_STAY_OIDS = new Set(['omxdsxs465elepmuv', 'omxi7xl59ruhxrmon']);
         if (typeof tvAudibleNow === 'function' && tvAudibleNow()) tvSec += dt;
       }
       lastTick = now;
+      /* 숨겨진 탭에서는 주기 갱신을 건너뛴다 — 숨김 순간에 이미 keepalive로 1회 저장됨 */
+      if (!useBeacon && document.visibilityState !== 'visible') return;
       const rowId = useBeacon ? (sid + '_end' + (++endSeq)) : sid;
       const payload = JSON.stringify({
         id: rowId, kind: 'stay_log', x: 0, z: 0, rot: 0, scarf: Math.round(totalSec),
         nickname: myNick || watchId,
-        species: JSON.stringify({ totalSec: Math.round(totalSec), tvSec: Math.round(tvSec), cabinSec: Math.round(cabinSec), style: (typeof myStyleState !== 'undefined' ? myStyleState : null), lettersCount: letters.length, letters: letters.slice(0, 15), scr: `${window.innerWidth}x${window.innerHeight}`, ua: (navigator.userAgent || '').slice(0, 160), startedAt, lastAt: new Date().toISOString() }),
+        species: JSON.stringify({ totalSec: Math.round(totalSec), tvSec: Math.round(tvSec), cabinSec: Math.round(cabinSec), style: (typeof myStyleState !== 'undefined' ? myStyleState : null), lettersCount: letters.length, letters: letters.slice(0, 15), scr: `${window.innerWidth}x${window.innerHeight}`, phy: `${(screen && screen.width) || 0}x${(screen && screen.height) || 0}`, dpr: window.devicePixelRatio || 1, ua: (navigator.userAgent || '').slice(0, 160), startedAt, lastAt: new Date().toISOString() }),
         owner_id: watchId,
       });
       const delUrl = `${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(sid)}`;
       const postUrl = `${SB_URL}/rest/v1/${SNOW_TABLE}`;
       const hdr = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' };
-      if (useBeacon || !firstSaved) {
-        firstSaved = true;
+      if (useBeacon) {
+        /* pagehide·백그라운드 전환: 끝 행(_endN)을 keepalive POST 로 단일 전송 (DELETE 없음) */
         fetch(postUrl, { method: 'POST', headers: hdr, body: payload, keepalive: true }).catch(() => {});
+      } else if (!firstSaved) {
+        firstSaved = true;
+        fetch(postUrl, { method: 'POST', headers: hdr, body: payload }).catch(() => {});
       } else {
         fetch(delUrl, { method: 'DELETE', headers: hdr })
           .then(() => fetch(postUrl, { method: 'POST', headers: hdr, body: payload }))
@@ -13296,11 +13305,13 @@ const WATCH_STAY_OIDS = new Set(['omxdsxs465elepmuv', 'omxi7xl59ruhxrmon']);
       }
     } catch (e) {}
   };
-  setInterval(() => flush(false), 15000);
+  /* 입장 즉시(0초) → 5초 → 15초 → 이후 30초마다 */
+  flush(false);
+  setTimeout(() => flush(false), 5000);
+  setTimeout(() => flush(false), 15000);
+  setInterval(() => flush(false), 30000);
   window.addEventListener('pagehide', () => flush(true));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); else lastTick = Date.now(); });
-  flush(false);
-  setTimeout(() => flush(false), 3000);
 })();
 
 if (TV_PUBLIC) loadTvSyncRemote();   // 전광판에서 마지막으로 튼 영상(같이 보기) 복원
