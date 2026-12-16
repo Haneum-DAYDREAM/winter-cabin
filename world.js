@@ -4143,11 +4143,9 @@ function createSticker(data) {
       gl.scale.set(2.8, 2.8, 1);
       gl.position.copy(lamp.position);
       scene.add(gl);
-      if (withLight) {
-        const pt = new THREE.PointLight(0xffcf88, 3.2, 26, 1.35);
-        pt.position.set(x + 0.42, y + 2.6, z);
-        scene.add(pt);
-      }
+      /* 2026-12-16 렉 최적화 — 가로등 PointLight 6개는 밝기 기여가 아주 작은데(3.2)
+         Three.js 전방 렌더는 모든 재질 프래그먼트가 점광원을 전부 계산하므로 지운다.
+         전구 emissive + 글로우 스프라이트는 그대로라 밤 풍경은 유지된다. */
     }
   }
 
@@ -4963,26 +4961,20 @@ function createSticker(data) {
       /* 얼음 길 가로등 2곳 — 길에서 비껴난 빈 설원 */
       putLamp(11.5, -19.0, 2.4);
       putLamp(22.0, 2.0, 2.4);
-      const skLight = new THREE.PointLight(0xdcf1ff, 46, 52, 1.7);
+      /* 2026-12-16 렉 최적화 — 빙판·얼음길 PointLight 6개 → 3개.
+         모바일(iPhone Safari)은 켜진 점광원 수만큼 모든 표준 재질이 프래그먼트마다
+         계산하므로, 큰 조명 3개만 남기고 나머지 길은 가로등 emissive + 글로우로 밝힌다.
+         (공간을 넓게 쓰도록 거리·세기를 조금 키워 빈 곳이 덜 어둡게) */
+      const skLight = new THREE.PointLight(0xdcf1ff, 50, 62, 1.7);
       skLight.position.set(SK_CX, groundHeight(SK_CX, SK_CZ) + 8.5, SK_CZ);
       skateGrp.add(skLight);
-      /* 따뜻한 불빛 3곳 — 확장된 북쪽 빙판·콘서트장 바깥 굽이·마을 앞 얼음길 */
-      const warmA = new THREE.PointLight(0xffd9a2, 30, 38, 1.7);
+      /* 따뜻한 불빛 2곳 — 확장된 북쪽 빙판 · 마을 앞 얼음길 */
+      const warmA = new THREE.PointLight(0xffd9a2, 34, 46, 1.7);
       warmA.position.set(SK_CX - 1, groundHeight(SK_CX, SK_CZ - SK_RZ * 0.62) + 6.5, SK_CZ - SK_RZ * 0.62);
       skateGrp.add(warmA);
-      const warmB = new THREE.PointLight(0xffd9a2, 26, 34, 1.7);
-      warmB.position.set(36.8, groundHeight(36.8, 48.6) + 6.0, 48.6);
-      skateGrp.add(warmB);
-      const warmC = new THREE.PointLight(0xffd9a2, 24, 32, 1.7);
+      const warmC = new THREE.PointLight(0xffd9a2, 30, 42, 1.7);
       warmC.position.set(22.0, groundHeight(22.0, 4.0) + 6.0, 4.0);
       skateGrp.add(warmC);
-      /* 2026-12-16 pm6 — 콘서트장 바깥 일주 순환길 남쪽·동쪽 굽이도 따뜻하게 */
-      const warmD = new THREE.PointLight(0xffd9a2, 26, 34, 1.7);
-      warmD.position.set(60.0, groundHeight(60.0, 57.8) + 6.5, 57.8);
-      skateGrp.add(warmD);
-      const warmE = new THREE.PointLight(0xffd9a2, 26, 34, 1.7);
-      warmE.position.set(92.4, groundHeight(92.4, 26.6) + 6.5, 26.6);
-      skateGrp.add(warmE);
     }
 
     /* ---- 간판 (빙판 남쪽 입구 옆) ---- */
@@ -5009,8 +5001,11 @@ function createSticker(data) {
       skateGrp.add(face);
     }
 
-    /* ---- 조회용: 빙판/얼음 길 위인지 ---- */
-    const iceAt = (x, z) => {
+    /* ---- 조회용: 빙판/얼음 길 위인지 ----
+       한 프레임에 updatePlayer·updateSkate 가 같은 좌표로 두 번 묻는다 — 마지막 결과를 재사용.
+       (좌표가 다르면 그대로 다시 계산하므로 외부 조회에도 안전하다) */
+    let _iceCacheX = NaN, _iceCacheZ = NaN, _iceCacheR = false, _iceCacheVis = true, _iceCacheCon = false;
+    const iceAtCore = (x, z) => {
       if (!skateGrp.visible) return false;
       /* 콘서트장이 켜져 있으면 그 데크 아래로는 미끄러지지 않는다 (자리가 겹친다) */
       if (world.concertOn && world.concertHallPos) {
@@ -5030,6 +5025,13 @@ function createSticker(data) {
         }
       }
       return false;
+    };
+    const iceAt = (x, z) => {
+      const vis = skateGrp.visible, con = !!world.concertOn;
+      if (x === _iceCacheX && z === _iceCacheZ && vis === _iceCacheVis && con === _iceCacheCon) return _iceCacheR;
+      _iceCacheX = x; _iceCacheZ = z; _iceCacheVis = vis; _iceCacheCon = con;
+      _iceCacheR = iceAtCore(x, z);
+      return _iceCacheR;
     };
 
     world.skatePathPts = routePts[0];
@@ -7092,23 +7094,18 @@ function createSticker(data) {
         hall.add(gear);
         /* 빛줄기 원뿔(beam)은 무대 전광판 화면을 가려서 제거함 (2026-12-14 윤승 님 요청) */
       });
-      /* 따뜻한 무대 조명 2개 (성능 때문에 개수 제한) */
-      const l1 = new THREE.PointLight(0xffd9a0, 42, 26, 2);
-      l1.position.set(-3.4, 8.8, STAGE_Z + 2.0);
+      /* 무대·객석 따뜻한 조명 — 2026-12-16 렉 최적화로 5개 → 3개(무대 1 + 객석 2).
+         나머지 무대 네온·램프는 emissive 라서 콘서트장 분위기는 그대로다. */
+      const l1 = new THREE.PointLight(0xffd9a0, 46, 30, 2);
+      l1.position.set(-1.0, 8.8, STAGE_Z + 2.4);
       hall.add(l1);
-      const l2 = new THREE.PointLight(0xc9b2ff, 30, 24, 2);
-      l2.position.set(3.8, 8.8, STAGE_Z + 2.6);
-      hall.add(l2);
       /* 객석 조명 — 12/21 밤 콘서트에서도 밤비즈 얼굴과 옷이 보이도록 (밤하늘 사이클과 무관하게) */
-      const a1 = new THREE.PointLight(0xffe2b8, 62, 38, 2);
+      const a1 = new THREE.PointLight(0xffe2b8, 66, 40, 2);
       a1.position.set(0, 9.6, STAGE_Z + 12.0);
       hall.add(a1);
-      const a2 = new THREE.PointLight(0xffd9c0, 54, 34, 2);
+      const a2 = new THREE.PointLight(0xffd9c0, 56, 36, 2);
       a2.position.set(0, 8.6, STAGE_Z + 20.0);
       hall.add(a2);
-      const a3 = new THREE.PointLight(0xffc9dc, 34, 26, 2);
-      a3.position.set(0, 5.0, STAGE_Z + 4.0);
-      hall.add(a3);
     }
 
     /* 무대 위 마이크 스탠드 + 바닥 무대 조명(스포트라이트 & 네온 엣지) */
