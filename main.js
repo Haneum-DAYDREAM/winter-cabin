@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261216am4';
+} from './world.js?v=20261216am6';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -10648,7 +10648,8 @@ function updateContextUI() {
       if (nextRud) ctxRudolph.classList.add('show'); else hideContext(ctxRudolph);
     }
   }
-  const nearArena = world.arena && dist2(player.pos, world.arena.pos) < 12.5;
+  /* 2026-12-16 — 관리자 스케이트장이 켜져 있는 동안은 북쪽 눈싸움 대회장 자리가 빙판이므로 안내 창을 띄우지 않는다 */
+  const nearArena = world.arena && !world.arenaHiddenBySkate && dist2(player.pos, world.arena.pos) < 12.5;
   /* 2026-12-11 로딩 최적화 — 오두막·투표판 사진은 가까워질 때 미리 받아 둔다(첫 화면에는 안 받음) */
   if (!cabinPhotoWarm && world.cabinDoorPos && !state.inCabin && dist2(player.pos, world.cabinDoorPos) < 22) warmCabinFrames();
   if (world.voteBoard && world.loadVotePhotos && !world._votePhotosAsked && !state.inCabin && dist2(player.pos, world.voteBoard.pos) < 30) {
