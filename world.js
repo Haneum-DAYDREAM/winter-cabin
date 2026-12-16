@@ -1302,6 +1302,8 @@ export function buildWorld(scene, renderer, opts = {}) {
   }
 
   // 먼 산
+  /* 2026-12-16 pm6 — 콘서트장 바깥 일주 순환길이 동쪽 93m 까지 나가므로 먼 산을 96~130m →
+     130~176m 로 더 바깥으로 밀어냈다(길·눈밭을 산이 덮지 않게). */
   {
     const R = mulberry32(404);
     const N = 12;
@@ -1314,7 +1316,7 @@ export function buildWorld(scene, renderer, opts = {}) {
     const d = new THREE.Object3D();
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2 + R() * 0.24;
-      const r = 96 + R() * 34;
+      const r = 130 + R() * 46;
       const h = 16 + R() * 22;
       const w = 20 + R() * 18;
       d.position.set(Math.cos(a) * r, h / 2 - 8, Math.sin(a) * r);
@@ -1330,19 +1332,21 @@ export function buildWorld(scene, renderer, opts = {}) {
   }
 
   // 먼 숲 테두리
+  /* 2026-12-16 pm6 — 바깥 전나무 테두리를 68~80m → 100~116m 로 밀어내고(설원·이동 경계 92m 바깥),
+     콘서트장 바깥 일주 순환길(중심 61,27 · 바깥 37m)이 숲에 가로막히지 않게 그 둘레는 비운다. */
   {
     const R = mulberry32(77);
-    const N = 22;
+    const N = 30;
     const geo = new THREE.ConeGeometry(1, 1, 6);
     const im = new THREE.InstancedMesh(geo, matFirDark, N);
     const imSnow = new THREE.InstancedMesh(geo, matSnow, N);
     const d = new THREE.Object3D();
     for (let i = 0; i < N; i++) {
       let a = (i / N) * Math.PI * 2 + R() * 0.1;
-      let r = 68 + R() * 12;
+      let r = 100 + R() * 16;
       let x = Math.cos(a) * r, z = Math.sin(a) * r - 4;
-      /* 12/19 콘서트장(58,30) 자리에는 큰 전나무가 서지 않게 반대편으로 넘긴다 */
-      if (Math.hypot(x - 58, z - 30) < 46) {
+      /* 콘서트장(61,27) 자리와 그 바깥 일주 순환길(반경 38m)에는 큰 전나무가 서지 않게 반대편으로 넘긴다 */
+      if (Math.hypot(x - 61, z - 27) < 52) {
         a += Math.PI;
         x = Math.cos(a) * r; z = Math.sin(a) * r - 4;
       }
@@ -1360,8 +1364,10 @@ export function buildWorld(scene, renderer, opts = {}) {
   }
 
   /* ---------------------------------------------------- 눈밭 */
+  /* 2026-12-16 pm6 — 170m(±85) → 250m(±125). 콘서트장 바깥 일주 순환길 동쪽 끝(x≈93)과
+     넓어진 이동 경계(92m)까지 눈 바닥이 끊기지 않게 지면 메시도 함께 키웠다. */
   {
-    const g = new THREE.PlaneGeometry(170, 170, 62, 62);
+    const g = new THREE.PlaneGeometry(250, 250, 88, 88);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position;
     const colors = new Float32Array(pos.count * 3);
@@ -4518,6 +4524,11 @@ function createSticker(data) {
        반경 35m 바깥으로 크게 돌아 → 남동쪽 얼음길(24.4,13.5 부근)에 합류.
      · 복도 폭은 지점마다 [x, z, 반폭] 으로 조금씩 조절해 트리·모닥불·왕눈사람·가로등·울타리·눈오리장을
        비켜 간다. 지형 높이를 따라가므로 눈더미 위로 자연스럽게 얹힌다.
+     · 2026-12-16 pm6 — "⛸️ 콘서트장 완전 외곽 일주 순환길 확장": 콘서트장 바깥을 제대로 한 바퀴
+       도는 순환길로 다시 깖다. 남쪽 얼음길(21.8,21) → 눈오리 경기장·모닥불 사이 통로 →
+       마당(61,27) 바깥 31~33m 를 남·동·북으로 크게 돌아 → 동쪽 순환길(46.8,-2.4) 합류.
+       함께 설원·이동 경계 63m → 92m, 지면 170m → 250m, 바깥 전나무 68~80m → 100~116m,
+       먼 산 96~130m → 130~176m 로 밀어냈다(자세한 것은 SK_CONCERT 주석 참고).
      · 빌드 조건은 위 SKATE_BUILD — 관리자 모드이거나 본섭 공개(main.js SKATE_PUBLIC=true → opts.skatePublic)일 때.
        2026-12-16 본섭 공개로 일반 유저 화면에도 빙판·얼음길이 나온다. */
   if (SKATE_BUILD) {
@@ -4553,7 +4564,8 @@ function createSticker(data) {
       [-34.4, 22.0, 3.2], [-29.8, 22.8, 3.1], [-26.2, 21.6, 3.0], [-25.0, 20.8, 3.0],
     ];
     /* 동쪽 외곽 순환길 — 확장 빙판 동쪽 출구 → 제2의 마을(트리 2) 동쪽 바깥 → 콘서트장 마당에서
-       충분히 비켜(중심 61,27 반경 35m 바깥) 내려와 남동쪽 얼음길(24.4, 13.5 부근)에 합류 */
+       충분히 비켜(중심 61,27 반경 33m 바깥) 내려와 남동쪽 얼음길(24.4, 13.5 부근)에 합류.
+       2026-12-16 pm6 — 마당 북쪽(46.8,-2.4)에서 콘서트장 바깥 일주 순환길(SK_CONCERT)이 갈라진다. */
     const SK_EAST = [
       [12.5, -37.4, 3.8], [18.5, -37.0, 3.8], [24.8, -36.0, 3.7], [30.8, -34.0, 3.6],
       [36.4, -30.5, 3.6], [41.4, -25.7, 3.5], [45.2, -20.2, 3.4], [47.5, -13.8, 3.4],
@@ -4561,16 +4573,22 @@ function createSticker(data) {
       [33.8, 7.6, 3.2], [31.2, 11.2, 3.2], [29.4, 12.8, 3.1], [27.4, 13.8, 3.0],
       [25.4, 14.2, 2.9], [24.0, 14.4, 2.9],
     ];
-    /* 콘서트장 바깥 순환길 — 2026-12-16 윤승 님(IMG_5519 오른쪽 빨간 곡선) "콘서트장 바깥으로도 크게돌게"
-       남쪽 얼음길(13,20.6 부근)에서 갈라져 콘서트장(중심 61,27) 남서 바깥을 크게 감싸 돌고
-       (동쪽 끝 41.5,47.5 — 무대 원판에서 28m 바깥), 다시 남쪽 얼음길(18.4,22)로 합류하는
-       넓은 고리다. 눈오리 경기장(34,24 반경 8.4)과 콘서트장 원판(24.2)을 모두 비켜 간다. */
+    /* 콘서트장 바깥 완전 일주 순환길 — 2026-12-16 pm6 윤승 님 "콘서트장 완전 외곽 일주 순환길"
+       · 남쪽 얼음길(21.8,21)에서 갈라져 눈오리 경기장(34,24·r8.4)과 모닥불(13,32·스툴 6.3) 사이
+         좁은 통로를 지나(폭 2.8~3.0 으로 좁혀 두 소품 사이로 비집고 지나간다),
+       · 콘서트장 마당(중심 61,27 · 원판 24.2m) 바깥 반경 31~33m 를 남 → 동 → 북으로 크게 돌고
+         (동쪽 끝 92.4,26.6 — 원판에서 32m 바깥, 남쪽 끝 60,57.8,
+          북쪽은 62.4,-6.4 로 동쪽 순환길(SK_EAST) 곁까지),
+       · 동쪽 외곽 순환길(SK_EAST)의 (46.8,-2.4) 에 다시 합류한다.
+       → 남쪽 얼음길 + 동쪽 순환길과 함께 콘서트장을 한 바퀴 빙 둘러 도는 닫힌 순환로가 된다.
+         (전에는 남서쪽만 작게 감싸는 반원이었다. 이제 원판을 어느 쪽에서나 돌 수 있다) */
     const SK_CONCERT = [
-      [13.0, 20.6, 3.6], [16.6, 25.4, 3.7], [19.8, 30.6, 3.8], [23.0, 36.5, 3.9],
-      [27.0, 42.0, 4.1], [31.6, 46.2, 4.3], [35.8, 48.4, 3.9], [39.4, 48.4, 3.2],
-      [41.6, 46.4, 2.5], [41.4, 43.6, 2.3], [39.4, 41.4, 2.8], [36.2, 39.2, 3.4],
-      [32.4, 37.0, 3.8], [28.4, 34.4, 3.8], [24.4, 31.4, 3.7], [20.8, 27.0, 3.6],
-      [18.4, 22.0, 3.4],
+      [21.8, 21.0, 3.0], [21.9, 23.6, 3.1], [21.6, 26.6, 2.8], [22.4, 29.4, 2.8],
+      [24.0, 32.0, 3.0], [26.6, 34.6, 3.2], [30.4, 39.4, 3.6], [35.4, 45.0, 3.8],
+      [41.8, 50.2, 3.9], [50.5, 55.6, 3.9], [60.0, 57.8, 3.9], [69.6, 55.8, 3.9],
+      [78.4, 50.8, 3.9], [85.6, 43.8, 3.8], [90.8, 35.4, 3.7], [92.4, 26.6, 3.7],
+      [91.2, 17.6, 3.7], [87.0, 8.6, 3.7], [80.4, 1.0, 3.7], [71.6, -4.2, 3.7],
+      [62.4, -6.4, 3.7], [54.2, -5.6, 3.7], [46.8, -2.4, 3.6],
     ];
     const skateGrp = new THREE.Group();
     skateGrp.name = 'skateRink';
@@ -4786,14 +4804,14 @@ function createSticker(data) {
     };
     const GAP_HILL_END = [-25.0, 20.8, 4.4];      // 갈래 B 끝 ↔ 서쪽 순환길 합류부
     const GAP_EAST_JOIN = [24.2, 14.4, 4.6];      // 남동쪽 얼음길 ↔ 동쪽 순환길 합류부
-    const GAP_CONCERT_A = [13.0, 20.6, 4.4];      // 남쪽 얼음길 ↔ 콘서트장 바깥 순환길(서쪽 합류)
-    const GAP_CONCERT_B = [18.4, 22.0, 4.4];      // 콘서트장 바깥 순환길 ↔ 남쪽 얼음길(동쪽 합류)
-    const mainPts = buildRoute(SK_MAIN, 0.058, [], 'rink', 6, [GAP_EAST_JOIN, GAP_CONCERT_A, GAP_CONCERT_B]);
+    const GAP_CONCERT_A = [21.8, 21.0, 4.6];      // 남쪽 얼음길 ↔ 콘서트장 바깥 일주 순환길(남쪽 합류)
+    const GAP_RING_N = [46.8, -2.4, 4.8];         // 콘서트장 바깥 일주 순환길 ↔ 동쪽 순환길(북쪽 합류)
+    const mainPts = buildRoute(SK_MAIN, 0.058, [], 'rink', 6, [GAP_EAST_JOIN, GAP_CONCERT_A]);
     buildRoute(SK_LEFT, 0.062, ['end'], 5, 0);
     buildRoute(SK_HILL, 0.066, ['end'], 5, 0, [GAP_HILL_END]);
     buildRoute(SK_WEST, 0.064, [], 'rink', 0, [GAP_HILL_END]);
-    const eastPts = buildRoute(SK_EAST, 0.060, [], 'rink', 0, [GAP_EAST_JOIN]);
-    const concertPts = buildRoute(SK_CONCERT, 0.058, [], 4, 4, [GAP_CONCERT_A, GAP_CONCERT_B]);
+    const eastPts = buildRoute(SK_EAST, 0.060, [], 'rink', 0, [GAP_EAST_JOIN, GAP_RING_N]);
+    const concertPts = buildRoute(SK_CONCERT, 0.058, [], 4, 4, [GAP_CONCERT_A, GAP_RING_N]);
     /* 중앙 갈림길 — 세 길이 만나는 둥근 광장 / 동쪽 합류부의 둥근 마감 */
     roundCap(SK_JX, SK_JZ, SK_JR, 0.054);
     roundCap(24.2, 14.4, 2.9, 0.054);
@@ -4911,12 +4929,37 @@ function createSticker(data) {
           const x = bx + nx * s * (bw + 1.55), z = bz + nz * s * (bw + 1.55);
           if (nearRoute(x, z, 0.5)) continue;              // 다른 얼음길 위로는 세우지 않는다
           if (rinkNorm(x, z) < 1.04) continue;             // 빙판 위로도 세우지 않는다
+          if (world.duckArenaPos && Math.hypot(x - world.duckArenaPos.x, z - world.duckArenaPos.z) < 9.8) continue;   // 눈오리 경기장 안
+          if (world.campFirePos && Math.hypot(x - world.campFirePos.x, z - world.campFirePos.z) < 7.8) continue;  // 모닥불 스툴
+          putLamp(x, z, 2.35);
+        }
+      };
+      /* 콘서트장 바깥 일주 순환길 — 길 바깥쪽(콘서트장에서 먼 쪽)으로만 가로등을 세운다 */
+      const lampAround = (pts, step) => {
+        let acc = step * 0.5;
+        for (let i = 1; i < pts.length; i++) {
+          const [ax, az] = pts[i - 1], [bx, bz, bw] = pts[i];
+          acc += Math.hypot(bx - ax, bz - az);
+          if (acc < step) continue;
+          acc = 0;
+          const vx = bx - ax, vz = bz - az;
+          const L = Math.hypot(vx, vz) || 1;
+          const nx = -vz / L, nz = vx / L;
+          const off = bw + 1.55;
+          const c1 = [bx + nx * off, bz + nz * off], c2 = [bx - nx * off, bz - nz * off];
+          const d1 = Math.hypot(c1[0] - 61, c1[1] - 27), d2 = Math.hypot(c2[0] - 61, c2[1] - 27);
+          const [x, z] = d1 >= d2 ? c1 : c2;
+          if (nearRoute(x, z, 0.5)) continue;
+          if (rinkNorm(x, z) < 1.04) continue;
+          if (world.duckArenaPos && Math.hypot(x - world.duckArenaPos.x, z - world.duckArenaPos.z) < 9.8) continue;
+          if (world.campFirePos && Math.hypot(x - world.campFirePos.x, z - world.campFirePos.z) < 7.8) continue;
+          if (Math.hypot(x - 61, z - 27) < 27) continue;   // 콘서트장 원판 위에는 세우지 않는다
           putLamp(x, z, 2.35);
         }
       };
       lampAlong(mainPts, 15, 0);
       lampAlong(eastPts, 16, 0);
-      lampAlong(concertPts, 15, 0);
+      lampAround(concertPts, 14);
       /* 얼음 길 가로등 2곳 — 길에서 비껴난 빈 설원 */
       putLamp(11.5, -19.0, 2.4);
       putLamp(22.0, 2.0, 2.4);
@@ -4933,6 +4976,13 @@ function createSticker(data) {
       const warmC = new THREE.PointLight(0xffd9a2, 24, 32, 1.7);
       warmC.position.set(22.0, groundHeight(22.0, 4.0) + 6.0, 4.0);
       skateGrp.add(warmC);
+      /* 2026-12-16 pm6 — 콘서트장 바깥 일주 순환길 남쪽·동쪽 굽이도 따뜻하게 */
+      const warmD = new THREE.PointLight(0xffd9a2, 26, 34, 1.7);
+      warmD.position.set(60.0, groundHeight(60.0, 57.8) + 6.5, 57.8);
+      skateGrp.add(warmD);
+      const warmE = new THREE.PointLight(0xffd9a2, 26, 34, 1.7);
+      warmE.position.set(92.4, groundHeight(92.4, 26.6) + 6.5, 26.6);
+      skateGrp.add(warmE);
     }
 
     /* ---- 간판 (빙판 남쪽 입구 옆) ---- */

@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261216pm5';
+} from './world.js?v=20261216pm6';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -11806,19 +11806,10 @@ function skatePhysics(dt, mx, mz, ml, mag) {
   player.speed = sp;
   player.moving = sp > 0.45;
 
-  /* 광장 경계 밖으로 미끄러져 나가지 않는다 — 콘서트장 바깥 순환 얼음길은 경계(63) 밖으로 나가므로
-     그 얼음 위·콘서트장 바깥 둘레는 지나갈 수 있게 하고, 그 밖으로만 되민다. (2026-12-16 pm5) */
-  const rad = Math.hypot(player.pos.x, player.pos.z + 4);
-  if (rad > 63) {
-    const hc = world.concertHallPos || world.birthdayCakePos;
-    const hd = hc ? Math.hypot(player.pos.x - hc.x, player.pos.z - hc.z) : Infinity;
-    const okOutside = !!((hc && hd <= 46) || (world.skate && world.skate.iceAt(player.pos.x, player.pos.z)));
-    if (!okOutside) {
-      const k = 63 / rad;
-      player.pos.x *= k;
-      player.pos.z = (player.pos.z + 4) * k - 4;
-      SKATE.vx *= 0.5; SKATE.vz *= 0.5; sp *= 0.5;
-    }
+  /* 광장 경계 밖으로 미끄러져 나가지 않는다 — 콘서트장 바깥 일주 순환 얼음길은 경계(92) 밖으로
+     나가므로 그 둘레(콘서트장 원)까지는 지나갈 수 있게 하고, 그 밖으로만 되민다. (2026-12-16 pm6) */
+  if (clampWalkBoundary(player.pos)) {
+    SKATE.vx *= 0.5; SKATE.vz *= 0.5; sp *= 0.5;
   }
   const before = player.pos.clone();
   resolveWorldCollision(player.pos, 0.48, player.jumpY || 0);
@@ -11938,6 +11929,40 @@ function updateSkate(dt, t) {
     }
   }
   deer.root.rotation.z = -SKATE.turn * 0.34 * (0.4 + 0.6 * glide);
+}
+
+/* --------------------------------------------------------------- 광장 걸을 수 있는 범위
+   2026-12-16 pm6 — 광장 이동 경계 63m → 92m(중심 0,-4). 콘서트장(마당 중심 61,27 · 원판 24.2m)과
+   그 바깥 일주 순환 얼음길(반경 31~33m · 둑까지 37m)을 돌 수 있도록, 광장 원과 콘서트장 원의
+   합집합을 걸을 수 있는 자리로 본다(두 원은 서로 겹쳐 길이 끊기지 않는다).
+   평상시 콘서트장 원은 38m(얼음길 둘레), 공연이 켜지면 52m(예전 HALL_WALK_R 그대로).
+   밖으로 나가면 더 가까운 쪽 경계로 되민다. */
+const PLAZA_WALK_R = 92;
+const HALL_WALK_R = 52;
+const HALL_RING_WALK_R = 38;
+function clampWalkBoundary(pos) {
+  const rad = Math.hypot(pos.x, pos.z + 4);
+  const overP = rad - PLAZA_WALK_R;
+  const hc = world.concertHallPos || world.birthdayCakePos;
+  if (!hc) {
+    if (overP <= 0) return false;
+    const k = PLAZA_WALK_R / rad;
+    pos.x *= k; pos.z = (pos.z + 4) * k - 4;
+    return true;
+  }
+  const hd = Math.hypot(pos.x - hc.x, pos.z - hc.z);
+  const hallR = (world.concertOn || world.birthdayCakeOn) ? HALL_WALK_R : HALL_RING_WALK_R;
+  const overH = hd - hallR;
+  if (overP <= 0 || overH <= 0) return false;
+  if (overP <= overH) {
+    const k = PLAZA_WALK_R / rad;
+    pos.x *= k; pos.z = (pos.z + 4) * k - 4;
+  } else {
+    const k = hallR / Math.max(1e-4, hd);
+    pos.x = hc.x + (pos.x - hc.x) * k;
+    pos.z = hc.z + (pos.z - hc.z) * k;
+  }
+  return true;
 }
 
 function updatePlayer(dt, t) {
@@ -12082,27 +12107,10 @@ function updatePlayer(dt, t) {
     } else {
       /* 12/14 — 콘서트장(58,30)은 광장 반경(63) 밖에 있어서 걸어서는 갈 수 없었다(걸어가면
          경계로 되밀림). 콘서트장이 열려 있으면 그 자리 둘레도 걸을 수 있게 두 원의 합집합으로
-         판정한다 — 광장 원(0,-4)·r63 + 콘서트장 원·r27. 두 원은 서로 겹쳐서 길이 끊기지 않는다. */
-      const rad = Math.hypot(player.pos.x, player.pos.z + 4);
-      const hc = world.concertHallPos || world.birthdayCakePos;
-      const HALL_WALK_R = 52;
-      const hd = hc ? Math.hypot(player.pos.x - hc.x, player.pos.z - hc.z) : Infinity;
-      const ringOn = !!(world.concertOn || world.birthdayCakeOn);
-      /* 2026-12-16 pm5 — 콘서트장 바깥 순환 얼음길이 광장 원(63) 밖으로 나간다.
-         빙판이 있는 동안에는 콘서트장 바깥 둘레(46m)도 걸어 다닐 수 있게 둔다. */
-      const inHallRing = !!((ringOn && hc && hd <= HALL_WALK_R) || (hc && hd <= 46 && !!world.skate));
-      if (rad > 63 && !inHallRing) {
-        if (inHallRing === false && ringOn && hc && (hd - HALL_WALK_R) < (rad - 63)) {
-          /* 광장보다 콘서트장 원이 가깝다 — 콘서트장 원 안으로 되돌린다 */
-          const k = HALL_WALK_R / Math.max(1e-4, hd);
-          player.pos.x = hc.x + (player.pos.x - hc.x) * k;
-          player.pos.z = hc.z + (player.pos.z - hc.z) * k;
-        } else {
-          const k = 63 / rad;
-          player.pos.x *= k;
-          player.pos.z = (player.pos.z + 4) * k - 4;
-        }
-      }
+         판정한다.
+         2026-12-16 pm6 — 광장 경계 63 → 92m, 콘서트장 바깥 일주 순환길(마당 중심 61,27 · 바깥 37m)을
+         따라 걷고 스케이트를 탈 수 있게 콘서트장 원(평상시 38m / 공연 중 52m)과의 합집합으로 판정한다. */
+      clampWalkBoundary(player.pos);
       const curCakeLift = (!state.inCabin && world.birthdayCakeOn && world.cakeHeightAt)
         ? world.cakeHeightAt(player.pos.x, player.pos.z) : 0;
       resolveWorldCollision(player.pos, 0.48, Math.max(player.jumpY || 0, curCakeLift));
