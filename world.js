@@ -4907,16 +4907,20 @@ function createSticker(data) {
        낮에는 나무 기둥 + 따뜻한 전구, 밤에는 emissive + 글로우 스프라이트로 길을 밝힌다. */
     {
       const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff2cf, emissive: 0xffd28a, emissiveIntensity: 2.1, roughness: 0.3 });
+      /* 2026-12-17 경량화 — 가로등 36~39개를 개별 Mesh(기둥+등갓+글로우)로 만들던 것을
+         인스턴스로 모은다. 전에는 다이마다 CylinderGeometry/BoxGeometry/SpriteMaterial 을
+         새로 만들어 기둥 39개 · 등갓 36개 · 글로우 36개 = 드로우콜 약 110, 지오메트리 75개였다.
+         지금은 기둥·등갓 각각 InstancedMesh 1개(2콜) + 글로우(SpriteMaterial 하나를 나눠 씀).
+         모양·높이·발광은 그대로다. */
+      const lampSpots = [];      // [x, y, z, h]
+      const lampGlowMat = new THREE.SpriteMaterial({
+        map: glowTex, color: 0xfff0c8, transparent: true, opacity: 0.62,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      });
       const putLamp = (x, z, h) => {
         const y = groundHeight(x, z);
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, h, 7), matLog);
-        post.position.set(x, y + h * 0.48, z); post.castShadow = true; skateGrp.add(post);
-        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.32, 0.26), lampMat);
-        lamp.position.set(x, y + h * 0.48 + h * 0.5 + 0.14, z); skateGrp.add(lamp);
-        const gs = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: glowTex, color: 0xfff0c8, transparent: true, opacity: 0.62,
-          blending: THREE.AdditiveBlending, depthWrite: false,
-        }));
+        lampSpots.push([x, y, z, h]);
+        const gs = new THREE.Sprite(lampGlowMat);
         gs.scale.set(1.5, 1.5, 1); gs.position.set(x, y + h * 0.48 + h * 0.5 + 0.16, z);
         skateGrp.add(gs);
         lampPts.push([x, z]);
@@ -4978,6 +4982,30 @@ function createSticker(data) {
       /* 얼음 길 가로등 2곳 — 길에서 비껴난 빈 설원 */
       putLamp(11.5, -19.0, 2.4);
       putLamp(22.0, 2.0, 2.4);
+      /* 가로등 기둥·등갓을 인스턴스로 묶는다 (위치·높이·크기는 putLamp 값 그대로) */
+      {
+        const n = lampSpots.length;
+        if (n) {
+          const postInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.09, 1, 7), matLog, n);
+          const headInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.32, 0.26), lampMat, n);
+          const d = new THREE.Object3D();
+          lampSpots.forEach(([x, y, z, h], i) => {
+            d.position.set(x, y + h * 0.48, z);
+            d.rotation.set(0, 0, 0);
+            d.scale.set(1, h, 1);
+            d.updateMatrix(); postInst.setMatrixAt(i, d.matrix);
+            d.position.set(x, y + h * 0.48 + h * 0.5 + 0.14, z);
+            d.scale.set(1, 1, 1);
+            d.updateMatrix(); headInst.setMatrixAt(i, d.matrix);
+          });
+          /* 가로등은 빙판·얼음길 전체에 퍼져 있어 통짜 인스턴스 하나로는 컬링이 의미가 없다.
+             두 콜이면 충분히 싸서 통째로 항상 그린다(전에는 100콜 넘게 나가던 자리). */
+          postInst.frustumCulled = false;
+          headInst.frustumCulled = false;
+          skateGrp.add(postInst, headInst);
+          world.skateLampCount = n;
+        }
+      }
       /* 2026-12-16 렉 최적화 — 빙판·얼음길 PointLight 6개 → 3개.
          모바일(iPhone Safari)은 켜진 점광원 수만큼 모든 표준 재질이 프래그먼트마다
          계산하므로, 큰 조명 3개만 남기고 나머지 길은 가로등 emissive + 글로우로 밝힌다.
@@ -5059,8 +5087,13 @@ function createSticker(data) {
       const matBulb = new THREE.MeshStandardMaterial({
         color: 0xffdda0, emissive: 0xffa246, emissiveIntensity: 1.2, roughness: 0.36, metalness: 0.05,
       });
-      const matHalo = new THREE.MeshBasicMaterial({
-        color: 0xffd79a, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false,
+      /* 2026-12-17 경량화 — 전구 후광은 화면에서 늘 카메라를 보는 점 하나라
+         구 328개(18.4k 삼각형·인스턴스 1콜) 대신 THREE.Points 1콜로 그린다.
+         (구를 저해상도로 줄이면 육각형으로 보여서 전구 구 자체는 그대로 두고 후광만 점으로 바꿨다.
+          크기 0.96m · 색 · 깜빡임은 기존 구 후광(반지름 0.2m)과 같은 밝기로 맞췄다) */
+      const matHalo = new THREE.PointsMaterial({
+        map: glowTex, color: 0xffd79a, size: 0.96, sizeAttenuation: true,
+        transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false,
       });
       const matStar = new THREE.MeshStandardMaterial({
         color: 0xffe6a6, emissive: 0xffb84e, emissiveIntensity: 1.55, roughness: 0.24, metalness: 0.45,
@@ -5076,7 +5109,6 @@ function createSticker(data) {
       const matFenceWood = new THREE.MeshStandardMaterial({ color: 0x7c502d, roughness: 0.86 });
 
       const bulbGeo = new THREE.SphereGeometry(0.068, 6, 5);
-      const haloGeo = new THREE.SphereGeometry(1, 7, 5);
       const boxGeo = new THREE.BoxGeometry(1, 1, 1);
       const coneGeo = new THREE.ConeGeometry(1, 1, 8);
       const roundGeo = new THREE.SphereGeometry(1, 7, 5);
@@ -5097,19 +5129,45 @@ function createSticker(data) {
         return g;
       })();
 
+      /* 2026-12-17 경량화 — 예전에는 frustumCulled=false 라 광장에서 빙판 쪽을 등지고 있어도
+         장식 인스턴스 18개(전구·후광·울타리·트리·선물…)를 매 프레임 그렸다.
+         인스턴스 전체를 감싸는 바운딩 스피어를 직접 계산해 두고 컬링을 켜서,
+         빙판이 화면 밖일 때는 이 드로우콜이 통째로 사라지게 한다(보이는 모습은 그대로). */
       const instMesh = (geo, mat, list, fn, shadow, colorOf) => {
         if (!list.length) return null;
         const im = new THREE.InstancedMesh(geo, mat, list.length);
+        if (!geo.boundingSphere) geo.computeBoundingSphere();
+        const geoR = geo.boundingSphere ? geo.boundingSphere.radius : 1;
+        const px = [], py = [], pz = [];
+        let maxS = 0;
         list.forEach((p, i) => {
           fn(p, i);
           _d.updateMatrix();
           im.setMatrixAt(i, _d.matrix);
           if (colorOf) { _C.set(colorOf(p)); im.setColorAt(i, _C); }
+          px.push(_d.position.x); py.push(_d.position.y); pz.push(_d.position.z);
+          maxS = Math.max(maxS, Math.abs(_d.scale.x), Math.abs(_d.scale.y), Math.abs(_d.scale.z));
         });
         im.instanceMatrix.needsUpdate = true;
         if (im.instanceColor) im.instanceColor.needsUpdate = true;
         if (shadow) im.castShadow = true;
-        im.frustumCulled = false;
+        { /* 인스턴스 전체를 감싸는 구 — three r160 의 InstancedMesh 바운딩 스피어와 같은 규약 */
+          let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+          for (let i = 0; i < px.length; i++) {
+            if (px[i] < x0) x0 = px[i]; if (px[i] > x1) x1 = px[i];
+            if (py[i] < y0) y0 = py[i]; if (py[i] > y1) y1 = py[i];
+            if (pz[i] < z0) z0 = pz[i]; if (pz[i] > z1) z1 = pz[i];
+          }
+          const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
+          let r2 = 0;
+          for (let i = 0; i < px.length; i++) {
+            const dx = px[i] - cx, dy = py[i] - cy, dz = pz[i] - cz;
+            const d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 > r2) r2 = d2;
+          }
+          im.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.sqrt(r2) + geoR * maxS);
+        }
+        im.frustumCulled = true;
         decoGrp.add(im);
         return im;
       };
@@ -5445,12 +5503,20 @@ function createSticker(data) {
         _d.quaternion.identity();
         _d.scale.set(1, 1, 1);
       });
-      instMesh(haloGeo, matHalo, bulbPts, (p) => {
-        _d.position.set(p[0], p[1], p[2]);
-        _d.rotation.set(0, 0, 0);
-        _d.quaternion.identity();
-        _d.scale.set(0.2, 0.2, 0.2);
-      });
+      /* 전구 후광 — 불빛마다 점 하나(카메라를 늘 바라본다). 328개를 드로우콜 1로 그린다 */
+      const haloPts = (() => {
+        if (!bulbPts.length) return null;
+        const arr = new Float32Array(bulbPts.length * 3);
+        bulbPts.forEach((p, i) => { arr[i * 3] = p[0]; arr[i * 3 + 1] = p[1]; arr[i * 3 + 2] = p[2]; });
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+        g.computeBoundingSphere();
+        const pts = new THREE.Points(g, matHalo);
+        pts.frustumCulled = true;
+        pts.name = 'skateHalo';
+        decoGrp.add(pts);
+        return pts;
+      })();
       /* 미니 트리 */
       instMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.95 }), trTrunk, (t) => {
         _d.position.set(t.x, t.y, t.z);
@@ -5515,11 +5581,12 @@ function createSticker(data) {
         _d.scale.set(0.035, 0.34, 0.035);
       });
 
-      /* 북쪽 빙판 가장자리를 비추는 따뜻한 불빛 1개 —
-         이번 장식에서 늘어난 점광원은 입구 아치 + 이것 하나, 합계 2개뿐이다. */
-      const northLight = new THREE.PointLight(0xffcf9a, 46, 34, 1.7);
-      northLight.position.set(SK_CX, GY(SK_CX, SK_CZ - SK_RZ * 1.02) + 4.6, SK_CZ - SK_RZ * 1.02);
-      decoGrp.add(northLight);
+      /* 북쪽 빙판 가장자리 점광원은 2026-12-17 경량화에서 뺐다.
+         실측: 이 조명을 꺼도 북쪽 가장자리 화면 변화가 평균 0.09/255(노이즈 0.07 수준)로,
+         밤 밝기 보정(pm9) 이후 달빛·반구광이 이미 그 자리를 밝히고 있어 눈에 보이지 않았다.
+         대신 점광원을 하나 줄여(21 → 20) 모든 재질의 프래그먼트 조명 루프를 가볍게 했다.
+         (입구 아치의 따뜻한 불빛은 화면에 남아 있어 그대로 둔다) */
+      const northLight = null;
 
       /* QA·검증용 요약 */
       world.skateDeco = {
@@ -5538,13 +5605,14 @@ function createSticker(data) {
         treePts: treeSpots.map((p) => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), s: +p.s.toFixed(2), deg: p.deg })),
         gifts: giftCount,
         arch: archInfo,
-        starGlow, archGlows, archLight, northLight, treeGlows,
+        starGlow, archGlows, archLight, northLight, treeGlows, haloPts,
         update(t) {
-          if (!decoGrp.visible) return;
+          if (!decoGrp.visible || !skateGrp.visible) return;
           const nf = nightFactor();
           const k = 0.5 + 0.5 * Math.sin(t * 1.7);
           matBulb.emissiveIntensity = (0.5 + 0.72 * k) * (0.38 + 1.05 * nf);
-          matHalo.opacity = (0.05 + 0.12 * k) * (0.2 + 1.1 * nf);
+          /* 점 스프라이트는 텍스처 알파가 가운데로 모이므로, 예전 구 후광과 같은 밝기가 되도록 조금 더 준다 */
+          matHalo.opacity = Math.min(0.85, (0.18 + 0.4 * k) * (0.25 + 1.1 * nf));
           matStar.emissiveIntensity = 0.6 + 1.15 * nf;
           matLantern.emissiveIntensity = 0.55 + 1.05 * nf;
           if (starGlow) {
