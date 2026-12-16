@@ -4440,13 +4440,347 @@ function createSticker(data) {
 
     world.duckArenaPos = new THREE.Vector3(DX, dy, DZ);
     world.duckArenaHidden = false;
-    /* 콘서트장이 켜지면 눈오리 경기장 표식(링·깃발·간판·조명)을 숨긴다 */
-    world.setDuckArenaVisible = (on) => {
-      const v = !!on;
+    /* 2026-12-16 — 관리자 스케이트장이 이 자리를 쓰는 동안에도 표식을 숨긴다.
+       (콘서트장 상태 = duckArenaWant, 스케이트장 = duckArenaBlockedBySkate 두 값의 AND) */
+    world.duckArenaWant = true;
+    world.duckArenaBlockedBySkate = false;
+    const applyDuckArenaVis = () => {
+      const v = !!world.duckArenaWant && !world.duckArenaBlockedBySkate;
       world.duckArenaHidden = !v;
       if (duckArenaGrp) duckArenaGrp.visible = v;
     };
+    world.applyDuckArenaVis = applyDuckArenaVis;
+    /* 콘서트장이 켜지면 눈오리 경기장 표식(링·깃발·간판·조명)을 숨긴다 */
+    world.setDuckArenaVisible = (on) => {
+      world.duckArenaWant = !!on;
+      applyDuckArenaVis();
+    };
 
+  }
+
+  /* ---------------------------------------------------- 관리자 전용 얼음 스케이트장 + 긴 얼음 복도
+     2026-12-16 윤승 님 — "스케이트장 이렇게 원래 눈오리장 대심에 크게 만들어주고 쭉 ㄹ게 복도도 만들어줘 /
+     버튼으로 켜고끄기?"
+     · 눈오리 경기장(34,24) 자리를 그대로 쓰되 훨씬 큰 타원 빙판으로 바꾼다.
+     · 빙판 북서쪽에서 모닥불(13,32)과 왕눈사람(16.5,14.5) 사이를 지나 위쪽 광장 입구(4,12)까지
+       길게 이어지는 얼음 복도. 두 대형 트리(0,-4 · 28,-12) 쪽 광장을 바라보는 동선 그대로다.
+     · 관리자 모드(opts.admin)에서만 오브젝트를 만든다 — 일반 유저 화면에는 아무것도 생기지 않는다.
+       나중에 전체 공개할 때는 main.js 의 SKATE_PUBLIC 한 줄만 true 로 바꾸면 된다. */
+  if (opts.admin) {
+    const SK_CX = 33.0, SK_CZ = 23.0, SK_RX = 12.0, SK_RZ = 10.0;
+    const SK_PATH = [
+      [22.6, 20.6], [19.4, 22.6], [15.6, 22.9], [11.4, 20.6], [7.6, 16.6], [4.2, 12.0],
+    ];
+    const SK_HALF = 3.3;              // 복도 반폭(6.6m)
+    const skateGrp = new THREE.Group();
+    skateGrp.name = 'skateRink';
+    scene.add(skateGrp);
+
+    /* ---- 얼음 텍스처 (파스텔 아이스블루 + 은은한 얼음결) ---- */
+    const iceTex = (() => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      const grd = g.createLinearGradient(0, 0, 256, 256);
+      grd.addColorStop(0, '#7cc9ec');
+      grd.addColorStop(0.45, '#67bbe4');
+      grd.addColorStop(1, '#93d5f4');
+      g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+      const R = mulberry32(412);
+      for (let i = 0; i < 34; i++) {
+        g.strokeStyle = `rgba(255,255,255,${0.05 + R() * 0.11})`;
+        g.lineWidth = 0.8 + R() * 2.0;
+        const y = R() * 256;
+        g.beginPath(); g.moveTo(-10, y);
+        g.bezierCurveTo(80, y + R() * 26 - 13, 170, y + R() * 26 - 13, 266, y + R() * 20 - 10);
+        g.stroke();
+      }
+      for (let i = 0; i < 140; i++) {
+        g.fillStyle = `rgba(255,255,255,${0.08 + R() * 0.22})`;
+        g.fillRect(R() * 256, R() * 256, 1 + R() * 2, 1 + R() * 2);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 4;
+      return t;
+    })();
+    const matSkateIce = new THREE.MeshStandardMaterial({
+      map: iceTex, color: 0x86cdec, roughness: 0.34, metalness: 0.06,
+      emissive: 0x3d90bb, emissiveIntensity: 0.15, side: THREE.DoubleSide,
+    });
+    const matSkateSnow = new THREE.MeshStandardMaterial({ color: 0xf6fbff, roughness: 0.92, side: THREE.DoubleSide });
+    const matSkateLine = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
+
+    /* ---- 리본 지오메트리 — 중심선 + 좌우 오프셋, 지형 높이를 따라간다 ---- */
+    function ribbonGeo(xz, offL, offR, lift, cols = 5, uvK = 0.09) {
+      const pos = [], uv = [], idx = [];
+      const N = xz.length, C = cols + 1;
+      for (let i = 0; i < N; i++) {
+        const p = xz[i];
+        const pa = xz[Math.max(0, i - 1)], pb = xz[Math.min(N - 1, i + 1)];
+        let tx = pb[0] - pa[0], tz = pb[1] - pa[1];
+        const tl = Math.hypot(tx, tz) || 1;
+        tx /= tl; tz /= tl;
+        const nx = -tz, nz = tx;
+        for (let c = 0; c <= cols; c++) {
+          const off = offL + (offR - offL) * (c / cols);
+          const px = p[0] + nx * off, pz = p[1] + nz * off;
+          pos.push(px, groundHeight(px, pz) + lift, pz);
+          uv.push(px * uvK, pz * uvK);
+        }
+      }
+      for (let i = 0; i < N - 1; i++) {
+        for (let c = 0; c < cols; c++) {
+          const a = i * C + c, b = a + 1, d = (i + 1) * C + c, e = d + 1;
+          idx.push(a, d, b, b, d, e);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    }
+    const ellipsePts = (rx, rz, n = 120) => {
+      const out = [];
+      for (let i = 0; i <= n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        out.push([SK_CX + Math.cos(a) * rx, SK_CZ + Math.sin(a) * rz]);
+      }
+      return out;
+    };
+
+    /* ---- 눈 테두리 (빙판 바깥 띠) ---- */
+    skateGrp.add(new THREE.Mesh(ribbonGeo(ellipsePts(SK_RX * 1.075, SK_RZ * 1.075), 0.95, -0.95, 0.058, 4), matSkateSnow));
+
+    /* ---- 빙판 (타원) — 지형 높이를 따라가는 방사형 그물 (눈더미가 뚫고 올라오지 않게) ---- */
+    {
+      const RINGS = 14, SEGS = 96;
+      const pos = [SK_CX, groundHeight(SK_CX, SK_CZ) + 0.05, SK_CZ];
+      const uv = [SK_CX * 0.09, SK_CZ * 0.09];
+      const idx = [];
+      for (let r = 1; r <= RINGS; r++) {
+        const k = r / RINGS;
+        for (let si = 0; si < SEGS; si++) {
+          const a = (si / SEGS) * Math.PI * 2;
+          const x = SK_CX + Math.cos(a) * SK_RX * k;
+          const z = SK_CZ + Math.sin(a) * SK_RZ * k;
+          pos.push(x, groundHeight(x, z) + 0.05, z);
+          uv.push(x * 0.09, z * 0.09);
+        }
+      }
+      for (let si = 0; si < SEGS; si++) idx.push(0, 1 + ((si + 1) % SEGS), 1 + si);
+      for (let r = 1; r < RINGS; r++) {
+        const a0 = 1 + (r - 1) * SEGS, b0 = 1 + r * SEGS;
+        for (let si = 0; si < SEGS; si++) {
+          const s1 = (si + 1) % SEGS;
+          idx.push(a0 + si, a0 + s1, b0 + si);
+          idx.push(a0 + s1, b0 + s1, b0 + si);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      const disc = new THREE.Mesh(geo, matSkateIce);
+      disc.receiveShadow = true;
+      skateGrp.add(disc);
+    }
+
+    /* ---- 빙판 안쪽 라인 · 센터서클 (은은한 흰 선) ---- */
+    skateGrp.add(new THREE.Mesh(ribbonGeo(ellipsePts(SK_RX * 0.86, SK_RZ * 0.86), 0.09, -0.09, 0.064, 2), matSkateLine));
+    {
+      const cRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.72, 1.86, 56),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false })
+      );
+      cRing.rotation.x = -Math.PI / 2;
+      cRing.position.set(SK_CX, groundHeight(SK_CX, SK_CZ) + 0.057, SK_CZ);
+      skateGrp.add(cRing);
+    }
+
+    /* ---- 빙판 둘레 눈더미 · 램프 ---- */
+    {
+      const R = mulberry32(1216);
+      const lumpGeo = new THREE.SphereGeometry(1, 10, 8);
+      const lumpPos = [];
+      for (let i = 0; i < 52; i++) {
+        const a = (i / 52) * Math.PI * 2 + R() * 0.05;
+        const rx2 = SK_RX * (1.02 + R() * 0.12), rz2 = SK_RZ * (1.02 + R() * 0.12);
+        const x = SK_CX + Math.cos(a) * rx2, z = SK_CZ + Math.sin(a) * rz2;
+        lumpPos.push([x, z, 0.62 + R() * 0.5]);
+      }
+      const inst = new THREE.InstancedMesh(lumpGeo, matSkateSnow, lumpPos.length);
+      const d = new THREE.Object3D();
+      lumpPos.forEach(([x, z, s], i) => {
+        d.position.set(x, groundHeight(x, z) + 0.02, z);
+        d.scale.set(0.72 * s, 0.3 * s, 0.72 * s);
+        d.rotation.set(0, R() * 3, 0);
+        d.updateMatrix(); inst.setMatrixAt(i, d.matrix);
+      });
+      inst.receiveShadow = true;
+      skateGrp.add(inst);
+    }
+    {
+      const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff2cf, emissive: 0xffd28a, emissiveIntensity: 2.1, roughness: 0.3 });
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + Math.PI * 0.17;
+        const x = SK_CX + Math.cos(a) * SK_RX * 1.14, z = SK_CZ + Math.sin(a) * SK_RZ * 1.14;
+        const y = groundHeight(x, z);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.5, 7), matLog);
+        post.position.set(x, y + 1.2, z); post.castShadow = true; skateGrp.add(post);
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.32, 0.26), lampMat);
+        lamp.position.set(x, y + 2.56, z); skateGrp.add(lamp);
+        const gs = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, color: 0xfff0c8, transparent: true, opacity: 0.62,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        }));
+        gs.scale.set(1.5, 1.5, 1); gs.position.set(x, y + 2.58, z);
+        skateGrp.add(gs);
+      }
+      const skLight = new THREE.PointLight(0xdcf1ff, 38, 40, 1.7);
+      skLight.position.set(SK_CX, groundHeight(SK_CX, SK_CZ) + 7.5, SK_CZ);
+      skateGrp.add(skLight);
+    }
+
+    /* ---- 얼음 복도 ---- */
+    {
+      const R = mulberry32(1612);
+      /* 중심선을 부드럽게 — 점 사이를 잘게 나눠 이어 붙인다 */
+      const ctrl = SK_PATH.map(([x, z]) => new THREE.Vector3(x, 0, z));
+      const curve = new THREE.CatmullRomCurve3(ctrl, false, 'catmullrom', 0.4);
+      const pts = curve.getPoints(72).map((v) => [v.x, v.z]);
+      const corridor = new THREE.Mesh(ribbonGeo(pts, SK_HALF, -SK_HALF, 0.058, 6), matSkateIce);
+      corridor.receiveShadow = true;
+      skateGrp.add(corridor);
+      /* 복도 양옆 눈 둑 */
+      skateGrp.add(new THREE.Mesh(ribbonGeo(pts, SK_HALF + 1.0, SK_HALF - 0.05, 0.062, 3), matSkateSnow));
+      skateGrp.add(new THREE.Mesh(ribbonGeo(pts, -SK_HALF + 0.05, -SK_HALF - 1.0, 0.062, 3), matSkateSnow));
+      /* 복도 가장자리 흰 라인 */
+      skateGrp.add(new THREE.Mesh(ribbonGeo(pts, SK_HALF - 0.16, SK_HALF - 0.30, 0.066, 2), matSkateLine));
+      skateGrp.add(new THREE.Mesh(ribbonGeo(pts, -SK_HALF + 0.30, -SK_HALF + 0.16, 0.066, 2), matSkateLine));
+      /* 복도 끝 둥근 마감 (광장 쪽) */
+      {
+        const end = pts[pts.length - 1];
+        const cap = new THREE.Mesh(new THREE.CircleGeometry(SK_HALF, 28), matSkateIce);
+        cap.geometry.rotateX(-Math.PI / 2);
+        const cp = cap.geometry.attributes.position;
+        for (let i = 0; i < cp.count; i++) cp.setY(i, groundHeight(end[0] + cp.getX(i), end[1] + cp.getZ(i)) + 0.053);
+        cp.needsUpdate = true;
+        cap.position.set(end[0], 0, end[1]);
+        skateGrp.add(cap);
+      }
+      /* 복도 눈더미 */
+      const lumpGeo2 = new THREE.SphereGeometry(1, 9, 7);
+      const lumps = [];
+      for (let i = 2; i < pts.length - 2; i += 3) {
+        const p = pts[i];
+        const pa = pts[i - 2], pb = pts[i + 2];
+        let tx = pb[0] - pa[0], tz = pb[1] - pa[1];
+        const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+        const nx = -tz, nz = tx;
+        for (const s of [1, -1]) {
+          const off = (SK_HALF + 0.55) * s;
+          lumps.push([p[0] + nx * off, p[1] + nz * off, 0.55 + R() * 0.5]);
+        }
+      }
+      const inst2 = new THREE.InstancedMesh(lumpGeo2, matSkateSnow, lumps.length);
+      const d2 = new THREE.Object3D();
+      lumps.forEach(([x, z, s], i) => {
+        d2.position.set(x, groundHeight(x, z) + 0.02, z);
+        d2.scale.set(0.8 * s, 0.26 * s, 0.8 * s);
+        d2.rotation.set(0, R() * 3, 0);
+        d2.updateMatrix(); inst2.setMatrixAt(i, d2.matrix);
+      });
+      inst2.receiveShadow = true;
+      skateGrp.add(inst2);
+      /* 복도 램프 2개 */
+      const lampMat2 = new THREE.MeshStandardMaterial({ color: 0xfff2cf, emissive: 0xffd28a, emissiveIntensity: 2.0, roughness: 0.3 });
+      for (const k of [22, 46]) {
+        const p = pts[k], pa = pts[k - 2], pb = pts[k + 2];
+        let tx = pb[0] - pa[0], tz = pb[1] - pa[1];
+        const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+        const x = p[0] - tz * (SK_HALF + 1.3), z = p[1] + tx * (SK_HALF + 1.3);
+        const y = groundHeight(x, z);
+        const post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.4, 7), matLog);
+        post2.position.set(x, y + 1.15, z); post2.castShadow = true; skateGrp.add(post2);
+        const lamp2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.24), lampMat2);
+        lamp2.position.set(x, y + 2.46, z); skateGrp.add(lamp2);
+        const gs2 = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, color: 0xffe6b8, transparent: true, opacity: 0.55,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        }));
+        gs2.scale.set(1.3, 1.3, 1); gs2.position.set(x, y + 2.48, z);
+        skateGrp.add(gs2);
+      }
+      world.skatePathPts = pts;
+    }
+
+    /* ---- 간판 ---- */
+    {
+      const sx2 = 25.2, sz2 = 33.6;
+      const sy2 = groundHeight(sx2, sz2);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.0, 8), matLog);
+      post.position.set(sx2, sy2 + 1.0, sz2);
+      skateGrp.add(post);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.92, 0.1), matLog);
+      board.position.set(sx2, sy2 + 1.6, sz2);
+      skateGrp.add(board);
+      const cv = document.createElement('canvas'); cv.width = 384; cv.height = 144;
+      const cx2 = cv.getContext('2d');
+      cx2.fillStyle = '#1e3550'; cx2.fillRect(0, 0, 384, 144);
+      cx2.strokeStyle = '#a9e4ff'; cx2.lineWidth = 6; cx2.strokeRect(6, 6, 372, 132);
+      cx2.fillStyle = '#ecfbff'; cx2.font = 'bold 34px sans-serif'; cx2.textAlign = 'center';
+      cx2.fillText('⛸️ 얼음 스케이트장', 192, 62);
+      cx2.fillStyle = '#9be5ff'; cx2.font = '21px sans-serif';
+      cx2.fillText('관리자 모드 전용 · ⛸️ 버튼으로 켜기', 192, 104);
+      const tex2 = new THREE.CanvasTexture(cv);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(2.26, 0.85), new THREE.MeshBasicMaterial({ map: tex2 }));
+      face.position.set(sx2, sy2 + 1.6, sz2 + 0.06);
+      skateGrp.add(face);
+    }
+
+    /* ---- 조회용: 빙판/복도 위인지 ---- */
+    const segs = [];
+    for (let i = 0; i < world.skatePathPts.length - 1; i++) {
+      const a = world.skatePathPts[i], b = world.skatePathPts[i + 1];
+      segs.push([a[0], a[1], b[0], b[1]]);
+    }
+    const iceAt = (x, z) => {
+      if (!skateGrp.visible) return false;
+      /* 콘서트장이 켜져 있으면 그 데크 아래로는 미끄러지지 않는다 (자리가 겹친다) */
+      if (world.concertOn && world.concertHallPos) {
+        const hx = world.concertHallPos.x, hz = world.concertHallPos.z;
+        if (Math.hypot(x - hx, z - hz) <= (world.concertDeckR || 24) + 0.3) return false;
+      }
+      const nx = (x - SK_CX) / SK_RX, nz = (z - SK_CZ) / SK_RZ;
+      if (nx * nx + nz * nz <= 1.0) return true;
+      for (const [ax, az, bx, bz] of segs) {
+        const vx = bx - ax, vz = bz - az;
+        const t = clamp(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz), 0, 1);
+        if (Math.hypot(x - (ax + vx * t), z - (az + vz * t)) <= SK_HALF) return true;
+      }
+      return false;
+    };
+
+    world.skate = {
+      group: skateGrp,
+      center: new THREE.Vector3(SK_CX, groundHeight(SK_CX, SK_CZ), SK_CZ),
+      cx: SK_CX, cz: SK_CZ, rx: SK_RX, rz: SK_RZ, half: SK_HALF,
+      iceMat: matSkateIce, snowMat: matSkateSnow, iceTex,
+      pathPts: world.skatePathPts,
+      iceAt,
+      setVisible(on) {
+        const v = !!on;
+        skateGrp.visible = v;
+        world.duckArenaBlockedBySkate = v;
+        if (world.applyDuckArenaVis) world.applyDuckArenaVis();
+      },
+      visible: () => skateGrp.visible,
+    };
+    /* 관리자 모드 시작 상태 — 눈오리 경기장 표식은 스케이트장이 자리를 쓰는 동안 숨긴다 */
+    world.skate.setVisible(true);
   }
 
   /* ---------------------------------------------------- 캠프파이어 (앞쪽 설원 13, 32)

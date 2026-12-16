@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261215am30';
+} from './world.js?v=20261216am4';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -10872,6 +10872,17 @@ function doJump() {
   }
   if (state.riding) return;
   if ((player.jumpY || 0) > 0.02) return;
+  /* ⛸️ 빙판 위 점프는 피겨 스핀 — 한 바퀴 반을 돌고 내려와 살포시 착지 */
+  if (skateOnIce()) {
+    SKATE.spinT = 0.82;
+    SKATE.spinAng = 0;
+    player.vy = 8.2;
+    player.jumpY = 0.01;
+    playJumpSfx();
+    if (deer.root) burst(player.pos.clone(), 8, 1.1, 1.6);
+    broadcast('jump', {});
+    return;
+  }
   player.vy = 7.6;
   player.jumpY = 0.01;
   playJumpSfx();
@@ -10950,6 +10961,221 @@ function resolveWorldCollision(pos, pr = 0.48, lift = 0) {
 }
 
 /* ------------------------------------------------------------------ 이동 */
+/* ============================================================ ⛸️ 관리자 스케이트 모드 (2026-12-16)
+   2026-12-16 윤승 님 — "스케이트장 이렇게 원래 눈오리장 대심에 크게 만들어주고 쭉 길게 복도도 만들어줘 /
+   버튼으로 켜고끄기?"
+   · 빙판(관리자 스케이트장 + 얼음 복도) 위에서는 걷기 대신 관성 글라이딩 물리(가속·감속·커브)로 움직인다.
+   · 켜면 발에 스케이트 날이 붙고, 지나간 자리에 흰 궤적이 남았다 사라지며, 점프하면 피겨 스핀.
+   · SKATE_PUBLIC=false — 일반 유저에게는 world.skate 자체가 없다(buildWorld opts.admin). 전체 공개할 때는
+     이 한 줄만 true 로 바꾸면 된다. */
+const SKATE_PUBLIC = false;
+const SKATE_AVAILABLE = !!(world.skate && (SKATE_PUBLIC || IS_ADMIN));
+const SKATE = {
+  on: false, vx: 0, vz: 0, heading: 0, turn: 0,
+  trailT: 0, trail: [], ti: 0, blades: [],
+  spinT: 0, spinAng: 0, btnShown: null,
+};
+
+function skateActive() { return SKATE_AVAILABLE && SKATE.on && !state.inCabin; }
+function skateOnIce() {
+  return skateActive() && !state.intro && !!world.skate && world.skate.iceAt(player.pos.x, player.pos.z);
+}
+
+/* 스케이트 날 — 발밑에 얇은 은빛 날을 붙인다 (스케이트 모드일 때만 보인다) */
+function buildSkateBlades() {
+  if (SKATE.blades.length || !deer.legs) return;
+  const matSteel = new THREE.MeshStandardMaterial({
+    color: 0xeaf7ff, metalness: 0.9, roughness: 0.16, emissive: 0x9bd9f7, emissiveIntensity: 0.5,
+  });
+  const matBoot = new THREE.MeshStandardMaterial({ color: 0x9fd8f2, roughness: 0.42, emissive: 0x2f6a8a, emissiveIntensity: 0.28 });
+  for (const k of ['L', 'R']) {
+    const leg = deer.legs[k];
+    if (!leg) continue;
+    const g = new THREE.Group();
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.1, 0.3), matBoot);
+    boot.position.set(0, -0.252, 0.04);
+    g.add(boot);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.46), matSteel);
+    blade.position.set(0, -0.313, 0.05);
+    g.add(blade);
+    const heel = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.055, 0.05), matSteel);
+    heel.position.set(0, -0.288, -0.16);
+    g.add(heel);
+    g.visible = false;
+    g.traverse((o) => { o.frustumCulled = false; });
+    leg.add(g);
+    SKATE.blades.push(g);
+  }
+}
+
+/* 지나간 자리에 남는 흰 궤적 — 정해진 개수를 돌려 쓰고 4초에 걸쳐 사라진다 */
+function initSkateTrail() {
+  if (SKATE.trail.length) return;
+  const geo = new THREE.PlaneGeometry(0.13, 1.3);
+  geo.rotateX(-Math.PI / 2);
+  for (let i = 0; i < 96; i++) {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: 0xf2fdff, transparent: true, opacity: 0, depthWrite: false,
+    }));
+    m.visible = false;
+    m.renderOrder = 3;
+    m.frustumCulled = false;
+    scene.add(m);
+    SKATE.trail.push({ m, born: 0, on: false });
+  }
+}
+function spawnSkateTrail(x, z, yaw, wide) {
+  const e = SKATE.trail[SKATE.ti];
+  if (!e) return;
+  SKATE.ti = (SKATE.ti + 1) % SKATE.trail.length;
+  e.m.position.set(x, groundHeight(x, z) + 0.062, z);
+  e.m.rotation.y = yaw;
+  e.m.scale.set(wide ? 1.7 : 1, 1, 1);
+  e.m.visible = true;
+  e.on = true;
+  e.born = performance.now();
+  e.m.material.opacity = 0.78;
+}
+
+/* ⛸️ 버튼 · 스케이트 모드 켜고 끄기 */
+function skateToggle(force) {
+  if (!SKATE_AVAILABLE) return;
+  const v = force === undefined ? !SKATE.on : !!force;
+  SKATE.on = v;
+  if (v) {
+    SKATE.vx = 0; SKATE.vz = 0;
+    SKATE.heading = player.yaw;
+    SKATE.prevHeading = player.yaw;
+    SKATE.spinT = 0; SKATE.spinAng = 0;
+    initSkateTrail();
+    buildSkateBlades();
+  } else {
+    for (const e of SKATE.trail) { e.on = false; e.m.visible = false; }
+    SKATE.spinT = 0; SKATE.spinAng = 0;
+  }
+  const btn = $('skate-btn');
+  if (btn) {
+    btn.classList.toggle('on', v);
+    btn.textContent = v ? '⛸️ 스케이트 끄기' : '⛸️ 스케이트';
+  }
+  toast(v ? (skateOnIce() ? '⛸️ 스케이트 모드 켜짐 — 미끄러져 보세요!' : '⛸️ 스케이트 모드 켜짐 — 얼음 스케이트장으로 가 보세요!') : '⛸️ 스케이트 모드 꺼짐', 2200);
+}
+
+/* ⛸️ 버튼 연결 */
+(function wireSkateBtn() {
+  const btn = $('skate-btn');
+  if (!btn || !SKATE_AVAILABLE) return;
+  btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+  btn.addEventListener('click', (e) => { e.stopPropagation(); skateToggle(); });
+})();
+
+/* 빙판 위 이동 — 관성 글라이딩(가속·감속·커브 기울기) */
+function skatePhysics(dt, mx, mz, ml, mag) {
+  const ACC = 10.5, MAX = 13.5, INERTIA = 0.24;
+  const hasInput = ml > 0.06;
+  let sp = Math.hypot(SKATE.vx, SKATE.vz);
+  let ang = sp > 0.25 ? Math.atan2(SKATE.vx, SKATE.vz) : SKATE.heading;
+  if (hasInput) {
+    const want = Math.atan2(mx / ml, mz / ml);
+    const diff = angDiff(ang, want);
+    /* 빠를수록 큰 호를 그린다 — 커브에서 몸이 기우는 느낌 */
+    const turnRate = 3.6 * (1 - clamp(sp / MAX, 0, 1) * 0.55);
+    ang += clamp(diff, -turnRate * dt, turnRate * dt);
+    sp += ACC * Math.min(1, mag) * dt * Math.max(0.15, Math.cos(diff));
+  }
+  /* 커브 기울기 — 진행 방향이 얼마나 빨리 도는지로 몸을 기운다 */
+  const dYawNow = clamp(angDiff(SKATE.prevHeading === undefined ? ang : SKATE.prevHeading, ang) / Math.max(dt, 1e-3), -6, 6);
+  SKATE.prevHeading = ang;
+  const leanWant = hasInput ? clamp(dYawNow / 2.2, -1, 1) : 0;
+  SKATE.turn = lerp(SKATE.turn, leanWant, 1 - Math.exp(-(hasInput ? 9 : 3.2) * dt));
+  sp = Math.min(sp, MAX);
+  sp *= Math.exp(-INERTIA * dt);            // 얼음 마찰은 아주 작다 — 관성으로 죽죽
+  if (sp < 0.06) sp = 0;
+  SKATE.heading = ang;
+  SKATE.vx = Math.sin(ang) * sp;
+  SKATE.vz = Math.cos(ang) * sp;
+  player.pos.x += SKATE.vx * dt;
+  player.pos.z += SKATE.vz * dt;
+  player.targetYaw = ang;
+  player.speed = sp;
+  player.moving = sp > 0.45;
+
+  /* 광장 경계 밖으로 미끄러져 나가지 않는다 */
+  const rad = Math.hypot(player.pos.x, player.pos.z + 4);
+  if (rad > 63) {
+    const k = 63 / rad;
+    player.pos.x *= k;
+    player.pos.z = (player.pos.z + 4) * k - 4;
+    SKATE.vx *= 0.5; SKATE.vz *= 0.5; sp *= 0.5;
+  }
+  const before = player.pos.clone();
+  resolveWorldCollision(player.pos, 0.48, player.jumpY || 0);
+  if (player.pos.distanceToSquared(before) > 1e-4) { SKATE.vx *= 0.35; SKATE.vz *= 0.35; player.speed *= 0.35; }
+
+  /* 지나간 자리 궤적 */
+  SKATE.trailT += dt;
+  if (sp > 1.1 && SKATE.trailT > 0.07) {
+    SKATE.trailT = 0;
+    const nx = Math.cos(ang), nz = -Math.sin(ang);
+    for (const s of [-0.11, 0.11]) {
+      spawnSkateTrail(player.pos.x + nx * s, player.pos.z + nz * s, ang);
+    }
+  }
+}
+
+/* 프레임마다 — 궤적 감쇠·날 표시·빙판 자세·피겨 스핀 */
+function updateSkate(dt, t) {
+  /* 궤적 서서히 사라짐 */
+  if (SKATE.trail.length) {
+    const now = performance.now();
+    for (const e of SKATE.trail) {
+      if (!e.on) continue;
+      const age = (now - e.born) / 1000;
+      if (age >= 4.2) { e.on = false; e.m.visible = false; continue; }
+      const k = age / 4.2;
+      e.m.material.opacity = 0.78 * (1 - k) * (1 - k);
+    }
+  }
+  if (!SKATE_AVAILABLE) return;
+
+  /* 버튼 노출 — 관리자 모드 + 광장 입장 뒤 */
+  const wantBtn = !!SKATE_AVAILABLE && !!state.started && !state.intro;
+  if (wantBtn !== SKATE.btnShown) {
+    SKATE.btnShown = wantBtn;
+    const btn = $('skate-btn');
+    if (btn) btn.classList.toggle('show', wantBtn);
+  }
+  const showBlades = SKATE.on && !state.inCabin && !state.intro;
+  if (showBlades && !SKATE.blades.length) buildSkateBlades();
+  for (const b of SKATE.blades) b.visible = showBlades;
+
+  /* 피겨 스핀 진행 */
+  if (SKATE.spinT > 0) SKATE.spinT = Math.max(0, SKATE.spinT - dt);
+  if (SKATE.spinT <= 0 && SKATE.spinAng !== 0) SKATE.spinAng = 0;
+
+  if (!skateOnIce()) {
+    SKATE.vx = 0; SKATE.vz = 0;
+    return;
+  }
+  const sp = player.speed || 0;
+  const glide = clamp(sp / 9, 0, 1);
+  if (SKATE.spinT > 0) SKATE.spinAng += dt * Math.PI * 2 * 2.1;
+
+  /* 빙판 위 자세 — 무릎 살짝 굽히고 팔은 옆으로, 커브에서는 몸을 기운다 */
+  if (deer.legs && state.mode !== 'ride') {
+    deer.legs.L.rotation.x = -0.16 - 0.1 * glide;
+    deer.legs.R.rotation.x = 0.08 + 0.1 * glide;
+    deer.legs.L.rotation.z = 0.15;
+    deer.legs.R.rotation.z = -0.15;
+  }
+  if (deer.arms && !isSittingOutside() && !roast.active) {
+    deer.arms.L.rotation.z = -0.58 - 0.3 * glide;
+    deer.arms.R.rotation.z = 0.58 + 0.3 * glide;
+  }
+  deer.root.rotation.z = -SKATE.turn * 0.34 * (0.4 + 0.6 * glide);
+  if (SKATE.spinT > 0) deer.root.rotation.y = player.yaw + SKATE.spinAng;
+}
+
 function updatePlayer(dt, t) {
   if (state.intro) {
     deer.root.position.copy(player.pos);
@@ -11033,7 +11259,10 @@ function updatePlayer(dt, t) {
     broadcast('piano_play', { id: myId, nick: myNick, active: false });
     updateContextUI();
   }
-  if (player.moving) {
+  if (skateOnIce()) {
+    /* ⛸️ 빙판 위 — 걷기 대신 관성 글라이딩 물리 */
+    skatePhysics(dt, mx, mz, ml, mag);
+  } else if (player.moving) {
     mx /= ml; mz /= ml;
     player.targetYaw = Math.atan2(mx, mz);
     player.speed = lerp(player.speed, (state.inCabin ? 5.3 : 4.7) * mag * boost, 1 - Math.exp(-10 * dt));
@@ -12059,6 +12288,7 @@ renderer.setAnimationLoop(() => {
   elapsed += dt;
 
   updatePlayer(dt, elapsed);
+  updateSkate(dt, elapsed);
   updateRide(dt);
   updateRudRide(dt, elapsed);
   updateRoast(dt);
@@ -14700,6 +14930,19 @@ window.__WT = {
   hgRef: () => hg, enterHalliRoom, toggleHalliReady, leaveHalliQueue, joinHalliQueue, doHgFlip, doHgBell, getHgFiveMatch,
   /* 2026-12-11 — 걷기/점프 입력 홀드 검증용 (점프로 소파 넘기 QA가 방향키를 계속 누른 상태를 만든다) */
   keys, stick,
+  /* 2026-12-16 — ⛸️ 관리자 스케이트 모드 검증용 */
+  SKATE, skateToggle, skateOnIce,
+  skateIceAt: (x, z) => (world.skate ? world.skate.iceAt(x, z) : false),
+  skateInfo: () => ({
+    available: SKATE_AVAILABLE, on: SKATE.on, onIce: skateOnIce(),
+    speed: +(player.speed || 0).toFixed(2), turn: +SKATE.turn.toFixed(3),
+    trailOn: SKATE.trail.filter((e) => e.on).length,
+    blades: SKATE.blades.map((b) => b.visible),
+    rootZ: +(deer.root.rotation.z || 0).toFixed(3),
+    rinkVisible: world.skate ? world.skate.visible() : false,
+    duckHidden: !!world.duckArenaHidden,
+    btn: (() => { const b = document.getElementById('skate-btn'); return b ? { show: b.classList.contains('show'), on: b.classList.contains('on'), text: b.textContent } : null; })(),
+  }),
   myId,
   teleport(x, z) {
     player.pos.set(x, groundHeight(x, z), z);
@@ -14834,6 +15077,7 @@ window.__WT = {
     for (let i = 0; i < n; i++) {
       elapsed += dt;
       updatePlayer(dt, elapsed);
+      updateSkate(dt, elapsed);
       updateRide(dt);
       updateRudRide(dt, elapsed);
       updateRoast(dt);
