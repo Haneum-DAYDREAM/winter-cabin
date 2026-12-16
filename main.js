@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261216pm2';
+} from './world.js?v=20261216pm3';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -643,6 +643,12 @@ const TV_PUBLIC = true;
    2026-12-10 윤승 님 지시로 본섭 공개 — 일반 링크에서도 상자·HUD·공지가 나온다.
    (선물찾기를 다시 감출 때는 이 줄만 `const GIFT_EVENT = IS_ADMIN;` 으로) */
 const GIFT_EVENT = true;
+/* ⛸️ 얼음 스케이트장(북쪽 확장 빙판 + 좌우/본선/갈래 얼음길 + ⛸️ 버튼)의 단일 스위치.
+   2026-12-16 윤승 님 지시로 본섭 공개 — 일반 링크에서도 빙판·얼음길·⛸️ 버튼이 나오고,
+   그 자리에 겹치던 북쪽 눈싸움 대회장 표식만 스케이트장이 켜져 있는 동안 숨겨진다.
+   이 값은 buildWorld opts.skatePublic(world.js)와 SKATE_AVAILABLE(main.js)이 함께 본다.
+   (다시 감출 때는 이 줄만 `false` 로 — 관리자 모드에서는 예전처럼 계속 동작한다) */
+const SKATE_PUBLIC = true;
 let lastChatAt = 0;
 function sendChatMsg() {
   if (!chatInput || state.intro) return;
@@ -799,7 +805,7 @@ scene.fog = new THREE.FogExp2(0x17263f, 0.0105);
 
 const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 480);
 
-const world = buildWorld(scene, renderer, { admin: IS_ADMIN, tvChannels: TV_CHANNELS });
+const world = buildWorld(scene, renderer, { admin: IS_ADMIN, skatePublic: SKATE_PUBLIC, tvChannels: TV_CHANNELS });
 stopAt(1);
 
 /* 그림자는 큰 오브제(트리·오두막·눈사람)만 — 모바일에서도 가볍게 */
@@ -11111,9 +11117,8 @@ function resolveWorldCollision(pos, pr = 0.48, lift = 0) {
    버튼으로 켜고끄기?"
    · 빙판(관리자 스케이트장 + 얼음 복도) 위에서는 걷기 대신 관성 글라이딩 물리(가속·감속·커브)로 움직인다.
    · 켜면 발에 스케이트 날이 붙고, 지나간 자리에 흰 궤적이 남았다 사라지며, 점프하면 피겨 스핀.
-   · SKATE_PUBLIC=false — 일반 유저에게는 world.skate 자체가 없다(buildWorld opts.admin). 전체 공개할 때는
-     이 한 줄만 true 로 바꾸면 된다. */
-const SKATE_PUBLIC = false;
+   · 2026-12-16 본섭 공개 — 위쪽 SKATE_PUBLIC = true 한 줄로 world.js 가 스케이트장을 만들고
+     (opts.skatePublic), 일반 모드에서도 ⛸️ 버튼·빙판·얼음길이 그대로 나온다. */
 const SKATE_AVAILABLE = !!(world.skate && (SKATE_PUBLIC || IS_ADMIN));
 const SKATE = {
   on: false, vx: 0, vz: 0, heading: 0, turn: 0,

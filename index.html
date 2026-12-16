@@ -1149,7 +1149,7 @@ body.is-admin #admin-fab { display:flex; }
 #firework-btn.show { display:block; }
 #firework-btn.used { opacity:.55; border-color:rgba(160,175,205,.55); color:#b9c4da; }
 /* ---------- 🪄 팬콘 응원봉 흔들기 (2026-12-14 윤승 님: 오른쪽 액션/트리 편지함 맨 위 줄 자동 배치) ---------- */
-/* ---------- ⛸️ 관리자 스케이트 모드 토글 (2026-12-16) — 조이스틱·채팅창과 겹치지 않게 액션 줄 맨 위 ---------- */
+/* ---------- ⛸️ 스케이트 모드 토글 (2026-12-16, 같은 날 본섭 공개) — 조이스틱·채팅창과 겹치지 않게 액션 줄 맨 위 ---------- */
 #skate-btn { display:none; align-self:flex-end; order:-2;
   padding:8px 14px 9px 11px; border-radius:999px; border:1.5px solid rgba(186,232,255,.95);
   background:linear-gradient(135deg, rgba(24,52,84,.95), rgba(38,84,118,.95)); color:#e9f8ff;
@@ -1311,7 +1311,7 @@ body.is-admin #admin-fab { display:flex; }
 
 <div id="sf-hud" class="sf-hud"><span class="sf-t" id="sf-timer">⏱ 30초</span><span id="sf-score">나 0 : 0 상대</span></div>
   <div id="actions" class="actions">
-    <button type="button" id="skate-btn" title="관리자 전용 — 빙판에서 미끄러져요">⛸️ 스케이트</button>
+    <button type="button" id="skate-btn" title="켜면 빙판·얼음길에서 미끄러져요">⛸️ 스케이트</button>
     <button type="button" id="lightstick-btn" title="누르면 응원봉을 흔들며 불빛 색이 바뀌어요!">🪄 응원봉 흔들기</button>
     <button class="ctx" id="ctx-fire"><span class="emo">🍡</span><span class="lbl">마시멜로 굽기</span></button>
     <button class="ctx" id="ctx-sled"><span class="emo">🛷</span><span class="lbl">썰매 타기</span></button>
@@ -1575,7 +1575,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261216pm2" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
+<script type="module" src="./main.js?v=20261216pm3" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
 <script>
 (function(){
   var lastEnd = 0;

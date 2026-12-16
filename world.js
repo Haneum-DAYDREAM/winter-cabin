@@ -1195,6 +1195,9 @@ export function buildSnowDuck(opt = {}) {
 
 /* --------------------------------------------------------------- 월드 */
 export function buildWorld(scene, renderer, opts = {}) {
+  /* ⛸️ 스케이트장을 만들지 — 관리자 모드이거나 본섭 공개(SKATE_PUBLIC → opts.skatePublic)일 때.
+     2026-12-16 본섭 공개: 이 값 하나로 빙판·얼음길 생성과 북쪽 숲 전나무 이동이 함께 움직인다. */
+  const SKATE_BUILD = !!(opts.admin || opts.skatePublic);
   const world = {
     interactives: {},
     snowmen: [],
@@ -4194,8 +4197,8 @@ function createSticker(data) {
 
     /* 2026-12-16 pm2 — 빙판이 북쪽으로 깊어지면서 북쪽 숲 전나무 3그루가 얼음 위에 서게 된다.
        윤승 님 지시(IMG_5510)대로 없애지 않고 빙판 바깥(뒤쪽)으로 자연스럽게 밀어낸다.
-       관리자 모드에서만 적용 — 일반 모드의 숲 배치는 예전 그대로다. */
-    if (opts.admin) {
+       빙판을 만들 때(관리자 모드 또는 본섭 공개)만 적용 — 빙판이 없으면 숲 배치는 예전 그대로다. */
+    if (SKATE_BUILD) {
       for (const tr of trees) {
         if (rinkNorm(tr.x, tr.z) > 1.0 && rinkEdgeGap(tr.x, tr.z) > 3.2) continue;   // 이미 빙판 밖
         const dx = tr.x - SKATE_RINK.cx, dz = tr.z - SKATE_RINK.cz;
@@ -4512,9 +4515,9 @@ function createSticker(data) {
        반경 35m 바깥으로 크게 돌아 → 남동쪽 얼음길(24.4,13.5 부근)에 합류.
      · 복도 폭은 지점마다 [x, z, 반폭] 으로 조금씩 조절해 트리·모닥불·왕눈사람·가로등·울타리·눈오리장을
        비켜 간다. 지형 높이를 따라가므로 눈더미 위로 자연스럽게 얹힌다.
-     · 관리자 모드(opts.admin)에서만 만든다 — 일반 유저 화면에는 아무것도 생기지 않는다.
-       전체 공개는 main.js 의 SKATE_PUBLIC = true 한 줄. */
-  if (opts.admin) {
+     · 빌드 조건은 위 SKATE_BUILD — 관리자 모드이거나 본섭 공개(main.js SKATE_PUBLIC=true → opts.skatePublic)일 때.
+       2026-12-16 본섭 공개로 일반 유저 화면에도 빙판·얼음길이 나온다. */
+  if (SKATE_BUILD) {
     /* 2026-12-16 pm — 윤승 님 그림(IMG_5505)대로 북쪽 빙판을 서쪽(오두막 북쪽 x≈-30)까지 크게 넓히고
        좌우 외곽 순환 얼음길(서쪽 호 · 동쪽 호)을 연결한다.
        2026-12-16 pm2 — 윤승 님이 IMG_5510 동그라미로 짚은 북쪽 뒷부분을 8~10m 더 깊게(SKATE_RINK).
@@ -4896,7 +4899,7 @@ function createSticker(data) {
       cx2.fillStyle = '#ecfbff'; cx2.font = 'bold 34px sans-serif'; cx2.textAlign = 'center';
       cx2.fillText('⛸️ 얼음 스케이트장', 192, 62);
       cx2.fillStyle = '#9be5ff'; cx2.font = '21px sans-serif';
-      cx2.fillText('관리자 모드 전용 · ⛸️ 버튼으로 켜기', 192, 104);
+      cx2.fillText('⛸️ 버튼으로 켜기 · 얼음 위에서 활주', 192, 104);
       const tex2 = new THREE.CanvasTexture(cv);
       const face = new THREE.Mesh(new THREE.PlaneGeometry(2.26, 0.85), new THREE.MeshBasicMaterial({ map: tex2 }));
       face.position.set(sx2, sy2 + 1.6, sz2 + 0.06);
@@ -4940,13 +4943,13 @@ function createSticker(data) {
         const v = !!on;
         skateGrp.visible = v;
         /* 북쪽 눈싸움 대회장(-2,-32)은 이 빙판 자리를 쓰므로 켜져 있는 동안 표식을 숨긴다.
-           (일반 모드에는 이 그룹 자체가 없으니 대회장은 늘 그대로다) */
+           대회장 그룹 자체는 그대로 있고, ⛸️ 를 끄면 다시 보인다. */
         if (world.arenaGroup) world.arenaGroup.visible = !v;
         world.arenaHiddenBySkate = v;
       },
       visible: () => skateGrp.visible,
     };
-    /* 관리자 모드 시작 상태 — 빙판이 켜져 있으므로 북쪽 눈싸움 대회장 표식은 숨김 */
+    /* 시작 상태 — 빙판이 켜져 있으므로 북쪽 눈싸움 대회장 표식은 숨김 (일반/관리자 동일) */
     world.skate.setVisible(true);
   }
 
