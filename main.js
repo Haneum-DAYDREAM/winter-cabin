@@ -12054,9 +12054,12 @@ function skatePhysics(dt, mx, mz, ml, mag) {
   resolveWorldCollision(player.pos, 0.48, player.jumpY || 0);
   if (player.pos.distanceToSquared(_skateBefore) > 1e-4) { SKATE.vx *= 0.35; SKATE.vz *= 0.35; player.speed *= 0.35; }
 
-  /* 지나간 자리 궤적 */
+  /* 지나간 자리 궤적 — 날이 얼음에 닿아 있을 때만 남는다.
+     점프·더블/트리플 악셀로 공중에 떠 있는 동안에는 바닥에 자국을 찍지 않는다.
+     (2026-12-16 "점프하는동안에는 바닥에 스케이트자국안남게") */
+  const groundedForTrail = (player.jumpY || 0) <= 0.05;
   SKATE.trailT += dt;
-  if (sp > 1.1 && SKATE.trailT > 0.07) {
+  if (groundedForTrail && sp > 1.1 && SKATE.trailT > 0.07) {
     SKATE.trailT = 0;
     const nx = Math.cos(ang), nz = -Math.sin(ang);
     for (const s of [-0.11, 0.11]) {
@@ -12072,8 +12075,10 @@ function updateSkate(dt, t) {
   updateSkateTrail();
   if (!SKATE_AVAILABLE) return;
 
-  /* 버튼 노출 — 관리자 모드 + 광장 입장 뒤 */
-  const wantBtn = !!SKATE_AVAILABLE && !!state.started && !state.intro;
+  /* 버튼 노출 — 관리자 모드 + 광장 입장 뒤, 오두막 실내(inCabin)에서는 숨긴다.
+     실내는 빙판이 아니라 스케이트가 의미 없으므로 버튼을 감추고, 밖으로 나오면 그대로 다시 나온다.
+     (SKATE.on 상태는 건드리지 않는다 — 타던 중이었다면 광장으로 나왔을 때 이어서 탄다) */
+  const wantBtn = !!SKATE_AVAILABLE && !!state.started && !state.intro && !state.inCabin;
   if (wantBtn !== SKATE.btnShown) {
     SKATE.btnShown = wantBtn;
     const btn = $('skate-btn');
