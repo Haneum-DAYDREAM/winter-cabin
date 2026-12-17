@@ -3155,6 +3155,18 @@ const npc = {
   hgRoom: null, hgBellAt: 0,
 };
 
+/* 🦌 2026-12-17 — 루돌프 썰매 뒤 자리 동승 상태 (npcRideStep/npcRideMount/npcRideDismount 가 쓴다) */
+const NPC_RIDE_MSGS = [
+  '와아, 마을이 다 보인다! ✨',
+  '여기서 보는 트리가 제일 예뻐 🎄',
+  '루돌프가 신나서 달린다 🦌',
+  '한 바퀴만 더! …농담이야 😆',
+  '내려갈 땐 살살 부탁해요~',
+  '털이 다 날려 버리겠어 ❄️',
+];
+const npcRide = { on: false, sled: null, bubbleT: 0, at: 0 };
+const _npcRideV = new THREE.Vector3();
+
 /* 장한음의 말풍선 — 말풍선 없이 행동·게임으로만 담백하게 상호작용한다 (2026-12-15 윤승 님) */
 function npcSay() {
   return;
@@ -3647,6 +3659,9 @@ function updateNpc(dt, t) {
       npc.throwTarget = null;
     }
   }
+
+  /* --- 🦌 루돌프 썰매에 동승 중이면 AI 대신 2번 자리에 붙어 있는다 --- */
+  if (npcRideStep(dt, t)) return;
 
   /* --- 랜덤 행동 AI: 위치·자세를 여기서 정한다 (이동·충돌은 npcWalkTo 안에서) --- */
   npcBrainStep(dt, t);
@@ -4915,22 +4930,45 @@ const RUD_CRUISE = 40.0;       // 한 바퀴 순항
 const RUD_DOWN = 2.8;          // 착지
 const RUD_TOTAL = RUD_UP + RUD_CRUISE + RUD_DOWN;   // 약 45초
 
-/* 비행 경로 — 마을 한 바퀴. [x, z, 지면 위 높이(m)]
-   오두막 → 메인 트리 → 한음 왕눈사람 → 북쪽 스케이트장 → 콘서트장 → 투표판 → 출발지 */
+/* 비행 경로 — 마을을 크게 한 바퀴(2026-12-17 윤승 님 "중간에 두번정도 급커브하는데 크게 한바퀴 돌게해줘")
+   [x, z, 지면 위 높이(m)] — 시계방향 단일 선회. 경유지는 13m 간격으로 고르게 놓아
+   경로 전체의 곡률이 0.05(1/m) 이하, 최대 선회 0.37rad/s(약 21°/s)로 균일하다(급커브·S자·안쪽 유턴 없음).
+   오두막(지붕 15m 상공) → 북쪽 스케이트장 → 트리·왕눈사람 외곽 → 콘서트장 → 투표판/남쪽 광장 → 출발지 */
 const RUD_LOOP = [
-  [-19.0,  10.0, 11.0],   // ① 출발 — 서쪽 썰매 언덕 앞
-  [-18.0, -16.0, 15.0],   // ② 오두막 바로 위 (지붕에 걸리지 않게 높게)
-  [ -4.0, -26.0, 14.0],   // ③ 오두막 북동 → 트리 북서
-  [  9.0, -17.0, 14.0],   // ④ 메인 트리 동편 (오너먼트가 반짝이는 게 보인다)
-  [ 21.0,   5.0, 14.0],   // ⑤ 한음 왕눈사람 동편
-  [ 14.0, -30.0, 14.0],   // ⑥ 동쪽 설원 → 북쪽으로
-  [ -3.0, -52.0, 13.0],   // ⑦ 북쪽 스케이트장 위
-  [ 18.0, -40.0, 14.0],   // ⑧ 빙판 동쪽 끝
-  [ 38.0, -18.0, 14.0],   // ⑨ 동쪽 설원
-  [ 48.0,  22.0, 15.0],   // ⑩ 콘서트장 앞 (케이크·무대)
-  [ 16.0,  52.0, 15.0],   // ⑪ 머리색 투표판 위
-  [ -4.0,  44.0, 12.0],   // ⑫ 남쪽 광장
-  [-19.0,  28.0, 11.0],   // ⑬ 서쪽으로 돌아 출발지로
+  [-25.23,  -3.23, 12.4],   // 출발 — 서쪽 썰매 언덕 북쪽 사면
+  [-23.30, -11.69, 13.8],
+  [-20.77, -20.01, 15.0],   // 오두막 지붕 바로 위 (지붕 9.9m → 5m 위)
+  [-17.83, -28.15, 14.2],   // 오두막 북쪽 설원
+  [-14.43, -36.14, 13.9],
+  [-10.17, -43.68, 13.7],   // 스케이트장 남서 진입
+  [ -4.68, -50.40, 13.5],
+  [  2.06, -55.77, 13.5],   // 북쪽 스케이트장 한복판
+  [  9.98, -59.31, 13.7],
+  [ 18.50, -60.48, 13.4],   // 빙판 북동쪽 끝
+  [ 27.03, -59.04, 13.4],
+  [ 34.72, -55.07, 13.5],   // 동쪽 설원
+  [ 40.89, -49.01, 13.6],
+  [ 45.17, -41.49, 13.3],   // 트리2 북동 외곽
+  [ 47.45, -33.19, 13.5],
+  [ 47.84, -24.54, 13.6],   // 메인 트리·트리2 동쪽 외곽
+  [ 46.59, -15.98, 13.7],
+  [ 44.06,  -7.66, 13.5],   // 왕눈사람 동쪽 외곽
+  [ 40.79,   0.39, 13.4],
+  [ 37.13,   8.24, 13.5],   // 콘서트장 데크 앞
+  [ 33.09,  15.94, 13.5],
+  [ 29.08,  23.63, 13.5],   // 콘서트장 남서
+  [ 24.92,  31.22, 13.5],
+  [ 19.94,  38.31, 13.6],   // 모닥불 옆
+  [ 13.75,  44.41, 13.4],
+  [  6.34,  48.86, 13.5],   // 머리색 투표판 위
+  [ -2.04,  50.93, 13.5],
+  [-10.57,  49.92, 13.8],   // 남쪽 광장
+  [-18.09,  45.72, 14.1],
+  [-23.63,  39.05, 14.3],   // 서쪽 숲
+  [-26.89,  31.07, 14.5],
+  [-28.17,  22.54, 13.6],   // 썰매 언덕 남쪽 사면
+  [-27.95,  13.84, 12.4],
+  [-26.79,   5.26, 12.4],   // 언덕 마루 → 출발지로
 ];
 
 /* 자리 — 썰매 그룹의 로컬 좌표(스케일 1.18 은 좌표에 이미 반영하지 않고 곱해서 쓴다) */
@@ -5255,6 +5293,8 @@ function mountRudolph() {
   rudRide.spray = 0;
   rudRide.spark = 0;
   rudSeats[i][tgt.seat] = myId;
+  /* 혼자 타면(2번 자리가 비어 있으면) 장한음이 뒤쪽 자리에 함께 탄다 */
+  if (tgt.seat === 1) npcRideMount(s);
 
   state.riding = true;
   state.mode = 'ride';
@@ -5345,6 +5385,106 @@ function unmountRudolph(quiet) {
   if (!quiet) toast(air ? '🦌 공중에서 내렸어요 — 눈밭에 안전하게 착지!' : '🦌 내렸어요', 2200);
   updateContextUI();
   broadcastPos();
+}
+
+/* ------------------------------------------- 🦌 2026-12-17 — 혼자 탈 때 장한음이 뒤쪽 자리에 동승
+   윤승 님 "장한음도 뒤쪽 썰매 좌석(2번 자리)에 함께 타고 하늘을 날아다니게"
+   · 1번 자리에 내가 타고 2번 자리가 비어 있으면 장한음이 2번 자리에 앉아 함께 난다.
+   · 친구가 2번 자리에 동승하면 곧바로 자리를 비켜 주고 땅으로 내려가 다시 돌아다닌다.
+   · 비행 중에만 아주 가끔 말풍선을 띄운다(평소처럼 말풍선 없이 행동으로만 하는 원칙은 그대로).
+   · 내리거나 착지하면 지면 높이로 안전하게 내려놓는다. */
+/* 지금 장한음이 뒤쪽 자리에 타야 하는 상황인가 */
+function npcRideWanted() {
+  if (!npc.root || !rudRide.active || !rudRide.sled || rudRide.seat !== 1) return false;
+  const i = rudRide.sled.idx;
+  const f = rudFlights[i];
+  if (!f || !f.active) return false;
+  return rudSeatFree(i, 2);            // 실제 친구가 앉으면 양보
+}
+
+function npcRideMount(sled) {
+  if (!npc.root || npcRide.on || !sled) return;
+  npcRide.on = true;
+  npcRide.sled = sled;
+  npcRide.bubbleT = 2.2 + Math.random() * 2.2;
+  npcRide.at = performance.now();
+  if (npc.label) npc.label.visible = false;
+  npc.waveT = -1; npc.danceT = -1; npc.faceT = 0; npc.reactIn = 0;
+  npcB.phase = 'think'; npcB.act = ''; npcB.t = 0;
+  npcB.hasBuddy = false; npcB.buddyId = null; npcB.socialCd = 0;
+  npcPose.kind = 'idle'; npcPose.sitting = false; npcPose.moving = false;
+  sledSeatWorld(sled, 2, _npcRideV);
+  burst(_npcRideV.clone(), 10, 1.5, 1.4);
+  playSleighBellSfx();
+  showBubble(npc.root, '나도 태워줘! 🦌', 1.9, NPC_BUBBLE_LIFT);
+}
+
+/* 비행 중 자리 양보·착지·하차 — 지면으로 안전하게 내려놓고 다시 돌아다니게 */
+function npcRideDismount(reason) {
+  if (!npcRide.on) return;
+  npcRide.on = false;
+  npcRide.sled = null;
+  npcRide.bubbleT = 0;
+  if (npc.label) npc.label.visible = true;
+  removeBubblesOf(npc.root);
+  /* 떨어질 자리 — 지금 위치의 지면(걷기 경계 안쪽) */
+  const spot = { x: npc.root.position.x, z: npc.root.position.z };
+  resolveWorldCollision(spot, 0.55);
+  clampWalkBoundary(spot);
+  const gy = groundHeight(spot.x, spot.z);
+  npc.root.position.set(spot.x, gy + 0.01, spot.z);
+  npc.root.rotation.order = 'YXZ';
+  npc.root.rotation.set(0, npc.yaw, 0);
+  if (npc.deer.rig) npc.deer.rig.rotation.set(0, 0, 0);
+  npcPose.kind = 'idle'; npcPose.sitting = false; npcPose.moving = false; npcPose.speed = 0;
+  npcPose.dance = 0; npcPose.danceUp = 0; npcPose.jumping = false;
+  npc.moving = false; npc.speed = 0; npc.sitting = false; npc.kind = 'idle'; npc.mode = 'patrol';
+  npcB.phase = 'think'; npcB.act = ''; npcB.t = 0; npcB.seat = null; npcB.sitFrom = null;
+  npcB.tx = spot.x; npcB.tz = spot.z; npcB.travelKind = ''; npcB.hasBuddy = false;
+  burst(npc.root.position.clone().setY(gy + 0.4), 8, 1.4, 1.2);
+  if (reason === 'friend') showBubble(npc.root, '자리 비켜 드릴게요! 🛷', 1.7, NPC_BUBBLE_LIFT);
+}
+
+/* 매 프레임 — 동승 중이면 AI 대신 썰매 2번 자리 자세를 잡는다 (true = 처리함) */
+function npcRideStep(dt, t) {
+  if (!npcRide.on) {
+    if (npcRideWanted()) npcRideMount(rudRide.sled);
+    return false;
+  }
+  const sled = npcRide.sled;
+  const i = sled ? sled.idx : -1;
+  const f = i >= 0 ? rudFlights[i] : null;
+  if (!sled || !f || !f.active || !rudRide.active || rudRide.seat !== 1) {
+    npcRideDismount('land');
+    return false;
+  }
+  if (!rudSeatFree(i, 2)) {              // 친구가 뒤 자리에 올라탔다
+    npcRideDismount('friend');
+    return false;
+  }
+  const g = sled.group;
+  sledSeatWorld(sled, 2, _npcRideV);
+  npc.root.position.copy(_npcRideV);
+  npc.root.rotation.order = 'YXZ';
+  npc.root.rotation.set(g.rotation.x * 0.7, g.rotation.y, g.rotation.z * 0.8);
+  npc.yaw = g.rotation.y;
+  if (npc.label && npc.label.visible) npc.label.visible = false;   // 이름표는 하늘에서 가린다
+  npc.moving = false; npc.speed = 0; npc.sitting = true; npc.kind = 'ride'; npc.mode = 'ride';
+  animateDeer(npc.deer, dt, t, { moving: false, speed: 0, riding: true, straddle: false });
+  if (npc.deer.rig) npc.deer.rig.rotation.y *= Math.max(0, 1 - dt * 8);
+  if (npc.deer.skewer) npc.deer.skewer.visible = false;
+  if (npc.deer.snowInHand) npc.deer.snowInHand.visible = false;
+  if (npc.halo) npc.halo.material.opacity = 0.40 + Math.sin(t * 1.5) * 0.10;
+  if (npc.noseGlow) npc.noseGlow.material.opacity = 0.36 + Math.sin(t * 3.1) * 0.16;
+  if (npc.noseMat) npc.noseMat.emissiveIntensity = 0.78 + Math.sin(t * 3.1) * 0.18;
+  /* 말풍선 — 8~15초에 한 번, 짧게 */
+  npcRide.bubbleT -= dt;
+  if (npcRide.bubbleT <= 0) {
+    npcRide.bubbleT = 8 + Math.random() * 7;
+    const m = NPC_RIDE_MSGS[Math.floor(Math.random() * NPC_RIDE_MSGS.length)];
+    showBubble(npc.root, m, 2.2, NPC_BUBBLE_LIFT);
+  }
+  return true;
 }
 
 function updateRudRide(dt, t) {
@@ -8776,6 +8916,7 @@ function refreshAllSitLabels() {
     }
     npc.label = makeNpcLabel(NPC_NAME, { plain: isSit });
     npc.label.position.y = 3.05;
+    npc.label.visible = !npcRide.on;      // 썰매 동승 중에는 하늘에서 이름표를 가린다
     npc.root.add(npc.label);
   }
 }
@@ -16266,6 +16407,16 @@ window.__WT = {
   mountRudolph, unmountRudolph, nearestRudolphSled, exitAnyRide,
   /* 🦌 2026-12-17 루돌프 등 말타기 · 2인 동승 비행 검증용 */
   rudMountTarget, rudFlightFor, rudFlightPose, rudPathSample, updateSledFlights,
+  npcRide, npcRideMount, npcRideDismount,
+  npcRideState: () => ({
+    on: npcRide.on, sled: npcRide.sled ? npcRide.sled.idx : -1,
+    seat: npcRide.on ? (() => { const v = new THREE.Vector3(); sledSeatWorld(npcRide.sled, 2, v);
+      return { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2) }; })() : null,
+    npc: npc.root ? { x: +npc.root.position.x.toFixed(2), y: +npc.root.position.y.toFixed(2), z: +npc.root.position.z.toFixed(2),
+      kind: npc.kind, mode: npc.mode, bubbles: bubbles.filter((b) => b.host === npc.root).length,
+      label: !!(npc.label && npc.label.visible) } : null,
+    ground: npc.root ? +groundHeight(npc.root.position.x, npc.root.position.z).toFixed(2) : null,
+  }),
   setRudSeat: (seat, x, y, z) => { RUD_SEAT_LOCAL[(seat === 2 ? 1 : 0)].set(x, y, z); },
   rudState: () => ({
     active: rudRide.active, seat: rudRide.seat,
