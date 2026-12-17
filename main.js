@@ -5305,7 +5305,7 @@ function unmountRudolph(quiet) {
   deer.root.rotation.set(0, yaw, 0);
   if ((player.jumpY || 0) > 0) { player.jumpY = 0; player.vy = 0; }
 
-  /* 안전 착지 — 공중에서 내려도 지면 높이로 내려온다 */
+  /* 안전 착지 — 공중에서 내려도 지면 높이로 내려오고, 트리·오두막·썰매를 피해 옆자리에 선다 */
   let px = player.pos.x, pz = player.pos.z;
   if (air) {
     const probe = { x: px, z: pz };
@@ -5313,6 +5313,16 @@ function unmountRudolph(quiet) {
     px = probe.x; pz = probe.z;
     const rad = Math.hypot(px, pz + 4);
     if (rad > RUD_WALK_R) { const k = RUD_WALK_R / rad; px *= k; pz = (pz + 4) * k - 4; }
+  } else {
+    /* 착지 직후에는 썰매 옆 빈 자리로 — 오른쪽 → 왼쪽 → 뒤쪽 */
+    const dirs = [[Math.cos(yaw), -Math.sin(yaw)], [-Math.cos(yaw), Math.sin(yaw)], [-Math.sin(yaw), -Math.cos(yaw)]];
+    for (const [dx, dz] of dirs) {
+      const tx = px + dx * 1.7, tz = pz + dz * 1.7;
+      if (Math.hypot(tx, tz + 4) > RUD_WALK_R - 1) continue;
+      const probe = { x: tx, z: tz };
+      resolveWorldCollision(probe, 0.48);
+      if (Math.hypot(probe.x - tx, probe.z - tz) < 0.4) { px = probe.x; pz = probe.z; break; }
+    }
   }
   player.pos.set(px, groundHeight(px, pz), pz);
   player.baseY = player.pos.y;
