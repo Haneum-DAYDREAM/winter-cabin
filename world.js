@@ -1326,7 +1326,9 @@ export function buildWorld(scene, renderer, opts = {}) {
 
   // 먼 숲 테두리
   /* 2026-12-16 pm6 — 바깥 전나무 테두리를 68~80m → 100~116m 로 밀어내고(설원·이동 경계 92m 바깥),
-     콘서트장 바깥 일주 순환길(중심 61,27 · 바깥 37m)이 숲에 가로막히지 않게 그 둘레는 비운다. */
+     콘서트장 바깥 일주 순환길(중심 61,27 · 바깥 37m)이 숲에 가로막히지 않게 그 둘레는 비운다.
+     2026-12-17 — 이 테두리 전나무 좌표를 숲 장식(배경 소나무 별) 쪽에서도 쓰려고 밖으로 넘긴다. */
+  world.rimFirPts = [];
   {
     const R = mulberry32(77);
     const N = 30;
@@ -1348,6 +1350,7 @@ export function buildWorld(scene, renderer, opts = {}) {
       d.position.set(x, y + h / 2 - 0.4, z);
       d.scale.set(h * 0.34, h, h * 0.34);
       d.updateMatrix(); im.setMatrixAt(i, d.matrix);
+      world.rimFirPts.push({ x, z, y, h });
       d.position.y = y + h * 0.78;
       d.scale.set(h * 0.20, h * 0.36, h * 0.20);
       d.updateMatrix(); imSnow.setMatrixAt(i, d.matrix);
@@ -4365,6 +4368,157 @@ function createSticker(data) {
     });
     driftInst.receiveShadow = true;
     scene.add(driftInst);
+
+    /* ------------------------------------------------ 배경 소나무 연말 장식 (2026-12-17)
+       윤승 님이 보내신 참고 이미지(IMG_5560)대로 숲 전나무마다
+         ① 꼭대기 노란 별  ② 나선으로 감아 내려오는 금빛 전구띠  ③ 빨강·연분홍·금빛 오너먼트 방울
+       을 단다.
+       ★ 렉 방지 — 나무마다 Mesh 를 만들면 9그루 × 수십 개로 드로우콜이 폭발한다.
+         종류별로 전 나무의 장식을 InstancedMesh / Points 한 덩어리에 모아
+         추가 드로우콜을 5콜(별 1 · 전구 1 · 오너먼트 1 · 전구 후광 1 · 별 후광 1)로 묶는다.
+         그림자 패스에 콜이 더 붙지 않도록 장식은 castShadow 를 켜지 않는다(배경 나무라 기여도 없다). */
+    {
+      const R2 = mulberry32(20261217);
+      const TOP_Y = 6.05;             // 4층 원뿔 꼭대기(로컬 높이)
+      const TAPER = 2.0 / 5.25;       // 실루엣 기울기 — 밑동 반지름 2.0 / 높이 5.25
+      const silR = (y) => Math.max(0, TOP_Y - y) * TAPER;   // 높이 y 에서의 원뿔 반지름
+
+      const starGeo = new THREE.ExtrudeGeometry(starShape(0.62, 0.26), {
+        depth: 0.12, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1,
+      });
+      starGeo.center();
+      const starMat = new THREE.MeshStandardMaterial({
+        color: 0xffe6a6, emissive: 0xffb648, emissiveIntensity: 1.25, roughness: 0.3, metalness: 0.45,
+      });
+      const bulbGeo = new THREE.SphereGeometry(1, 5, 3);   // 후광이 감싸므로 저해상도로 충분(20삼각형)
+      const bulbMat = new THREE.MeshStandardMaterial({
+        color: 0xffd77a, emissive: 0xffa93c, emissiveIntensity: 1.15, roughness: 0.45, metalness: 0.15,
+      });
+      const ornBallGeo = new THREE.SphereGeometry(1, 5, 4);   // 30삼각형 — 배경 나무라 이 정도면 충분
+      const ornMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff, emissive: 0x2a0f08, emissiveIntensity: 1.0, roughness: 0.26, metalness: 0.35,
+      });
+      const ORN_COLS = [0xcf3548, 0xd8555a, 0xefa3b9, 0xf2bccb, 0xe2b055, 0xc9923c];
+
+      const starSlots = [], bulbPts = [], ornSlots = [];
+      const ornLayerW = [3, 3, 2, 2];   // 층별 오너먼트 비중(아래층이 넓어 더 많이)
+      trees.forEach((tr) => {
+        const gy = groundHeight(tr.x, tr.z);
+        const s = tr.s;
+
+        // ① 꼭대기 별 — 광장 쪽을 보는 별 하나 + 90° 돌린 별 하나를 교차로 세워 어느 각도에서도 별로 보이게
+        const faceYaw = Math.atan2(-tr.x, -4 - tr.z);
+        starSlots.push({ x: tr.x, y: gy + 6.46 * s, z: tr.z, s, yaw: faceYaw });
+        starSlots.push({ x: tr.x, y: gy + 6.46 * s, z: tr.z, s, yaw: faceYaw + Math.PI / 2 });
+
+        // ② 나선 전구띠 — 꼭대기 바로 아래에서 밑동 근처까지 2.6바퀴
+        const TURNS = 2.6, NB = 84, yTop = 5.82, yBot = 0.92;
+        for (let i = 0; i < NB; i++) {
+          const t = i / (NB - 1);
+          const y = yTop + (yBot - yTop) * t;
+          const a = tr.rot + t * Math.PI * 2 * TURNS;
+          const rr = silR(y) + 0.16;
+          bulbPts.push({ x: tr.x + Math.cos(a) * rr * s, y: gy + y * s, z: tr.z + Math.sin(a) * rr * s, s });
+        }
+
+        // ③ 오너먼트 방울 — 가지 표면에 드문드문
+        const total = ornLayerW.reduce((a, b) => a + b, 0);
+        const cnt = 20 + Math.floor(R2() * 6);
+        for (let i = 0; i < cnt; i++) {
+          let pick = R2() * total, li = 0;
+          while (li < ornLayerW.length - 1 && pick > ornLayerW[li]) { pick -= ornLayerW[li]; li++; }
+          const L = layerSpec[li];
+          const ly = L.base + L.h * (0.2 + 0.6 * R2());
+          const coneR = L.r * (1 - (ly - L.base) / L.h);
+          const rr = coneR * (0.84 + 0.06 * R2()) + 0.05;
+          const a = i * 2.399963 + tr.rot + R2() * 0.7;
+          const size = (0.105 + R2() * 0.075) * s;
+          ornSlots.push({
+            x: tr.x + Math.cos(a) * rr * s, y: gy + ly * s, z: tr.z + Math.sin(a) * rr * s,
+            s: size, c: ORN_COLS[Math.floor(R2() * ORN_COLS.length)],
+          });
+        }
+      });
+
+      /* 바깥 숲 테두리(100~116m) 큰 전나무들에도 별만 하나씩 —
+         참고 이미지처럼 뒤쪽 나무들까지 장식된 숲으로 보이게. (기존 별 인스턴스에 얹어 콜 증가 0) */
+      (world.rimFirPts || []).forEach((t) => {
+        const yaw = Math.atan2(-t.x, -4 - t.z);
+        starSlots.push({ x: t.x, y: t.y + t.h - 0.4 + t.h * 0.075, z: t.z, s: t.h * 0.145, yaw });
+      });
+
+      const dm = new THREE.Object3D();
+      const cTmp = new THREE.Color();
+      const addInst = (geo, mat, count) => {
+        const im = new THREE.InstancedMesh(geo, mat, count);
+        im.frustumCulled = false;
+        im.castShadow = false; im.receiveShadow = false;
+        scene.add(im);
+        return im;
+      };
+
+      // ① 별
+      const starInst = addInst(starGeo, starMat, starSlots.length);
+      starInst.name = 'firDecoStar';
+      starSlots.forEach((p, i) => {
+        dm.position.set(p.x, p.y, p.z);
+        dm.rotation.set(0, p.yaw, 0);
+        dm.scale.setScalar(p.s);
+        dm.updateMatrix(); starInst.setMatrixAt(i, dm.matrix);
+      });
+
+      // ② 전구
+      const bulbInst = addInst(bulbGeo, bulbMat, bulbPts.length);
+      bulbInst.name = 'firDecoBulb';
+      bulbPts.forEach((p, i) => {
+        dm.position.set(p.x, p.y, p.z);
+        dm.rotation.set(0, 0, 0);
+        dm.scale.setScalar(0.088 * p.s);
+        dm.updateMatrix(); bulbInst.setMatrixAt(i, dm.matrix);
+      });
+
+      // ③ 오너먼트 (색은 인스턴스 컬러로 — 한 콜에 세 색)
+      const ornInst = addInst(ornBallGeo, ornMat, ornSlots.length);
+      ornInst.name = 'firDecoOrn';
+      ornSlots.forEach((p, i) => {
+        dm.position.set(p.x, p.y, p.z);
+        dm.rotation.set(0, i * 0.9, 0);
+        dm.scale.setScalar(p.s);
+        dm.updateMatrix(); ornInst.setMatrixAt(i, dm.matrix);
+        cTmp.setHex(p.c); ornInst.setColorAt(i, cTmp);
+      });
+      if (ornInst.instanceColor) ornInst.instanceColor.needsUpdate = true;
+
+      // 후광 — 전구띠는 점 하나로 이어 붙여 ‘빛의 띠’로, 별은 은은한 노란 기운으로
+      const haloTex = glowTex;
+      const bulbHaloGeo = new THREE.BufferGeometry();
+      const bp = new Float32Array(bulbPts.length * 3);
+      bulbPts.forEach((p, i) => { bp[i * 3] = p.x; bp[i * 3 + 1] = p.y; bp[i * 3 + 2] = p.z; });
+      bulbHaloGeo.setAttribute('position', new THREE.BufferAttribute(bp, 3));
+      const bulbHalo = new THREE.Points(bulbHaloGeo, new THREE.PointsMaterial({
+        map: haloTex, color: 0xffab4a, size: 0.52, sizeAttenuation: true,
+        transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      bulbHalo.frustumCulled = false; bulbHalo.name = 'firDecoBulbHalo';
+      scene.add(bulbHalo);
+
+      const starHaloGeo = new THREE.BufferGeometry();
+      const sp = new Float32Array(trees.length * 3);
+      trees.forEach((tr, i) => {
+        sp[i * 3] = tr.x;
+        sp[i * 3 + 1] = groundHeight(tr.x, tr.z) + 6.46 * tr.s;
+        sp[i * 3 + 2] = tr.z;
+      });
+      starHaloGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+      const starHalo = new THREE.Points(starHaloGeo, new THREE.PointsMaterial({
+        map: haloTex, color: 0xffc25e, size: 2.5, sizeAttenuation: true,
+        transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      starHalo.frustumCulled = false; starHalo.name = 'firDecoStarHalo';
+      scene.add(starHalo);
+
+      world.firDeco = { stars: trees.length * 2 + (world.rimFirPts || []).length, bulbs: bulbPts.length, ornaments: ornSlots.length };
+    }
   }
 
   /* ---------------------------------------------------- 눈 내리기 */
