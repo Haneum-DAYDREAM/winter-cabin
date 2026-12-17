@@ -5409,7 +5409,8 @@ function npcRideMount(sled) {
   npcRide.sled = sled;
   npcRide.bubbleT = 2.2 + Math.random() * 2.2;
   npcRide.at = performance.now();
-  if (npc.label) npc.label.visible = false;
+  /* 2026-12-17 윤승 님 "장한음 썰매탈때도 이름표보이게해줘" — 비행 중에도 이름표를 그대로 보여 준다 */
+  if (npc.label) npc.label.visible = true;
   npc.waveT = -1; npc.danceT = -1; npc.faceT = 0; npc.reactIn = 0;
   npc.throwIn = 0; npc.throwTarget = null; npc.hitT = 0; npc.throwCd = 0.5;   // 하늘에서 눈덩이를 던지지 않게
   npcB.phase = 'think'; npcB.act = ''; npcB.t = 0;
@@ -5472,7 +5473,7 @@ function npcRideStep(dt, t) {
   npc.root.rotation.order = 'YXZ';
   npc.root.rotation.set(g.rotation.x * 0.7, g.rotation.y, g.rotation.z * 0.8);
   npc.yaw = g.rotation.y;
-  if (npc.label && npc.label.visible) npc.label.visible = false;   // 이름표는 하늘에서 가린다
+  /* 비행 중에는 이름표를 보여 준다 (2026-12-17 윤승 님) — 하늘에서 숨기지 않는다 */
   npc.moving = false; npc.speed = 0; npc.sitting = true; npc.kind = 'ride'; npc.mode = 'ride';
   animateDeer(npc.deer, dt, t, { moving: false, speed: 0, riding: true, straddle: false });
   if (npc.deer.rig) npc.deer.rig.rotation.y *= Math.max(0, 1 - dt * 8);
@@ -8920,7 +8921,7 @@ function refreshAllSitLabels() {
     }
     npc.label = makeNpcLabel(NPC_NAME, { plain: isSit });
     npc.label.position.y = 3.05;
-    npc.label.visible = !npcRide.on;      // 썰매 동승 중에는 하늘에서 이름표를 가린다
+    npc.label.visible = true;             // 썰매 동승(비행) 중에도 이름표를 보여 준다 (2026-12-17 윤승 님)
     npc.root.add(npc.label);
   }
 }
@@ -13869,7 +13870,10 @@ if (dk.active) {
   if (!window._myLabelWPos) window._myLabelWPos = new THREE.Vector3();
   const scaleSitLabel = (sp) => {
     if (!sp || !sp.visible || !sp.userData.baseH) return;
-    if (state.outSofa != null || !!window.__concInHall) {
+    /* 2026-12-17 윤승 님 — 장한음이 루돌프 썰매 뒤 자리에서 비행할 때는 카메라가 멀어
+       이름표가 작아지므로, 공연장 앉은 자리 라벨처럼 거리에 맞춰 키워 읽히게 한다 */
+    const flyingNpc = !!(npc && sp === npc.label && npcRide.on);
+    if (state.outSofa != null || !!window.__concInHall || flyingNpc) {
       sp.getWorldPosition(window._myLabelWPos);
       const ld = camera.position.distanceTo(window._myLabelWPos);
       const k = Math.max(0.22, Math.min(1.5, ld / 9.0));
