@@ -1437,15 +1437,17 @@ export function buildWorld(scene, renderer, opts = {}) {
     // [시각(0~24), top, mid1, mid2, hor1, hor2, bot, fogColor, fogDensity, hemiTop, hemiBot, hemiInt, dirColor, dirInt, nightFactor]
     /* 2026-12-16 저녁 윤승 님 "왜케 어두워진 거 같지 / 연말장식으로 좀 더 밝게" —
        밤 키프레임(하늘·안개)을 한 단계 환하게 올렸다. 아래 updateSkyByTime 에서 노출·반구광을
-       밤에만 조금 더 더한다(한음시·생일 하늘은 그대로). */
-    [0.0,  '#0d1c33', '#18294f', '#2c466b', '#496a8e', '#6381a3', '#3b5170', '#27405f', 0.0084, '#b4cef4', '#e8f2fc', 1.22, '#e4f0ff', 1.66, 1.0],
-    [5.5,  '#0d1c33', '#18294f', '#2c466b', '#496a8e', '#6381a3', '#3b5170', '#27405f', 0.0084, '#b4cef4', '#e8f2fc', 1.22, '#e4f0ff', 1.66, 1.0],
+       밤에만 조금 더 더한다(한음시·생일 하늘은 그대로).
+       2026-12-17 pm5 윤승 님 "밤하늘도 기본적으로 좀만 더 밝혀줘" — 밤 키프레임을 한 단계 더
+       (하늘 위쪽·중간·지평선·안개 모두 약 1.15~1.2배, 안개 밀도는 0.0084→0.0080 으로 살짝 옅게). */
+    [0.0,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0080, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
+    [5.5,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0080, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
     [7.0,  '#4c78b8', '#7ba7dc', '#b4d1f0', '#ebc8cf', '#f7dcd2', '#dbe6f5', '#c8d6eb', 0.0084, '#d9e8ff', '#eef4fc', 1.12, '#ffe6cc', 1.48, 0.18],
     [9.0,  '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0070, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.75, 0.0],
     [15.8, '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0070, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.72, 0.0],
     [17.3, '#1f3266', '#564d8c', '#a86588', '#df8078', '#f5b084', '#856585', '#7d5f7d', 0.0088, '#e3b2bd', '#e4d5e3', 1.05, '#ffbe8a', 1.36, 0.35],
-    [18.8, '#0d1c33', '#18294f', '#2c466b', '#496a8e', '#6381a3', '#3b5170', '#27405f', 0.0084, '#b4cef4', '#e8f2fc', 1.22, '#e4f0ff', 1.66, 1.0],
-    [24.0, '#0d1c33', '#18294f', '#2c466b', '#496a8e', '#6381a3', '#3b5170', '#27405f', 0.0084, '#b4cef4', '#e8f2fc', 1.22, '#e4f0ff', 1.66, 1.0],
+    [18.8, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0080, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
+    [24.0, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0080, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
   ];
   const _cA = new THREE.Color(), _cB = new THREE.Color();
   const lerpHex = (a, b, t) => '#' + _cA.set(a).lerp(_cB.set(b), t).getHexString();
@@ -1543,9 +1545,10 @@ export function buildWorld(scene, renderer, opts = {}) {
     /* 2026-12-16 저녁 — "저녁에도 너무 어둡다" : 밤에만 노출·반구광을 조금 더 올려
        눈밭과 광장이 푸른빛 속에서도 환하게 읽히게 한다(낮·한음시·생일 하늘은 그대로). */
     if (night > 0.001) {
-      hemi.intensity *= 1 + 0.22 * night;
-      moonLight.intensity *= 1 + 0.14 * night;
-      if (renderer) renderer.toneMappingExposure = 1.15 + 0.11 * night;
+      /* pm5 — 밤 기본 노출을 한 단계 더(1.26 → 1.29). 낮·한음시·생일 하늘은 그대로 */
+      hemi.intensity *= 1 + 0.25 * night;
+      moonLight.intensity *= 1 + 0.16 * night;
+      if (renderer) renderer.toneMappingExposure = 1.15 + 0.14 * night;
     } else if (renderer && renderer.toneMappingExposure !== 1.15) {
       renderer.toneMappingExposure = 1.15;
     }
@@ -7602,8 +7605,8 @@ function createSticker(data) {
     hall.name = 'concertHall';
     scene.add(hall);
 
-    const matDeck = new THREE.MeshStandardMaterial({ color: 0xeef4ff, roughness: 0.9 });
-    const matGoldHall = new THREE.MeshStandardMaterial({ color: 0xf1cf87, metalness: 0.9, roughness: 0.26, emissive: 0x7a5410, emissiveIntensity: 0.4 });
+    const matDeck = new THREE.MeshStandardMaterial({ color: 0xeef4ff, roughness: 0.9, emissive: 0x1b2740, emissiveIntensity: 0.42 });
+    const matGoldHall = new THREE.MeshStandardMaterial({ color: 0xf1cf87, metalness: 0.9, roughness: 0.26, emissive: 0x9a6c18, emissiveIntensity: 0.66 });
     const matNight = new THREE.MeshStandardMaterial({ color: 0x1b1f3f, roughness: 0.9 });
     const matStage = new THREE.MeshStandardMaterial({ color: 0x2a2f52, roughness: 0.72 });
     const matVelvet = new THREE.MeshStandardMaterial({ color: 0x8e2338, roughness: 0.86, emissive: 0x350a14, emissiveIntensity: 0.55 });
@@ -7683,13 +7686,15 @@ function createSticker(data) {
       const c = makeCanvas(1024, 512);
       const g = c.getContext('2d');
       const grd = g.createLinearGradient(0, 0, 0, 512);
-      grd.addColorStop(0, '#181b3a'); grd.addColorStop(0.6, '#241f4a'); grd.addColorStop(1, '#33234a');
+      /* 2026-12-17 pm5 윤승 님 "공연장 멀리서봐도 좀더 잘보이게" — 밤하늘 반원 벽이 어두운 밤하늘에
+         묻히지 않도록 바탕(남보라·보랏빛)을 한 단계 환하게, 별 밀도·밝기도 살짝 올렸다. */
+      grd.addColorStop(0, '#252d5c'); grd.addColorStop(0.6, '#34306e'); grd.addColorStop(1, '#4b3569');
       g.fillStyle = grd; g.fillRect(0, 0, 1024, 512);
       const R = mulberry32(2026);
-      for (let i = 0; i < 260; i++) {
+      for (let i = 0; i < 300; i++) {
         const x = R() * 1024, y = R() * 512;
-        const r = 0.7 + R() * 1.9;
-        g.fillStyle = `rgba(255,${210 + Math.floor(R() * 45)},${170 + Math.floor(R() * 70)},${0.35 + R() * 0.6})`;
+        const r = 0.8 + R() * 2.1;
+        g.fillStyle = `rgba(255,${210 + Math.floor(R() * 45)},${170 + Math.floor(R() * 70)},${0.45 + R() * 0.55})`;
         g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
       }
       /* 큰 별 몇 개 */
@@ -7715,6 +7720,29 @@ function createSticker(data) {
       wall.position.set(0, 6.4, STAGE_Z);
       hall.add(wall);
       world.hallWall = wall;
+
+      /* 2026-12-17 pm5 — 별빛 벽 상단 금빛 네온 라인 + 벽 뒤 은은한 글로우.
+         밤에 멀리서 바라볼 때 공연장 윤곽(지붕선)이 한눈에 읽히게 하는 장치다.
+         둘 다 조명이 아니라 emissive·스프라이트라 드로우콜만 +2, 조명 비용은 0. */
+      const wallBand = new THREE.Mesh(
+        new THREE.CylinderGeometry(15.24, 15.24, 0.36, 48, 1, true, Math.PI - wallArc / 2, wallArc),
+        new THREE.MeshBasicMaterial({
+          color: 0xffd489, transparent: true, opacity: 0.92,
+          side: THREE.DoubleSide, toneMapped: false, depthWrite: false,
+        })
+      );
+      wallBand.position.set(0, 12.28, STAGE_Z);
+      hall.add(wallBand);
+      /* 벽 바깥(무대 뒤)에 깔아 두는 따뜻한 헤일로 — 불투명한 벽이 가운데를 가려, 멀리서는
+         공연장 실루엣 주변으로 번지는 빛무리로만 보인다(무대·전광판은 가리지 않는다). */
+      const hallHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: 0xffc98a, transparent: true, opacity: 0.5,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      hallHalo.position.set(0, 8.6, STAGE_Z - 16.8);
+      hallHalo.scale.set(52, 34, 1);
+      hall.add(hallHalo);
+      world.hallHalo = hallHalo;
     }
 
     /* 양옆 벨벳 커튼 — 전광판 바깥쪽으로 넓혀 가리지 않게 */
@@ -7957,6 +7985,14 @@ function createSticker(data) {
       const bar = new THREE.Mesh(new THREE.BoxGeometry(20.4, 0.28, 0.28), matTruss);
       bar.position.set(0, trussY, STAGE_Z + 1.6);
       hall.add(bar);
+      /* 2026-12-17 pm5 — 조명 트러스 앞면 은은한 LED 라인. 밤에 멀리서 바라볼 때
+         공연장 위쪽 윤곽을 잡아 주는 가장 큰 금빛 선이다(조명이 아니라 MeshBasic 1콜). */
+      const trussLed = new THREE.Mesh(
+        new THREE.BoxGeometry(20.4, 0.075, 0.075),
+        new THREE.MeshBasicMaterial({ color: 0xfff0c4, toneMapped: false })
+      );
+      trussLed.position.set(0, trussY - 0.20, STAGE_Z + 1.77);
+      hall.add(trussLed);
       const bar2 = new THREE.Mesh(new THREE.BoxGeometry(20.4, 0.28, 0.28), matTruss);
       bar2.position.set(0, trussY, STAGE_Z - 3.2);
       hall.add(bar2);
@@ -8245,12 +8281,12 @@ function createSticker(data) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.6, 8), matLog);
       post.position.set(px, 1.3, pz);
       hall.add(post);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfff1cf, emissive: 0xffc978, emissiveIntensity: 1.7 }));
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfff1cf, emissive: 0xffc978, emissiveIntensity: 2.5 }));
       lamp.position.set(px, 2.72, pz);
       hall.add(lamp);
-      const gw = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffcf90, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const gw = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffcf90, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
       gw.position.set(px, 2.72, pz);
-      gw.scale.set(1.5, 1.5, 1);
+      gw.scale.set(2.1, 2.1, 1);
       hall.add(gw);
     }
 
