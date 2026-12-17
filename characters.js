@@ -1498,6 +1498,9 @@ export function animateDeer(deer, dt, t, opts) {
   const moving = !!opts.moving;
   const speed = opts.speed || 0;
   const riding = !!opts.riding;
+  /* 🦌 루돌프 등에 말타듯 걸터앉은 자세 (2026-12-17)
+     썰매에 앉는 riding(무릎 앞으로)과 달리 다리를 양옆으로 벌려 등에 걸친다. */
+  const straddle = !!opts.straddle;
   const sitting = !!opts.sitting;
   const roasting = !!opts.roasting;
   const throwing = opts.throwing || 0;
@@ -1528,7 +1531,12 @@ export function animateDeer(deer, dt, t, opts) {
   };
 
   // 아장아장 두 발 걷기
-  if (riding) {
+  if (riding && straddle) {
+    deer.legs.L.rotation.x = -0.5;
+    deer.legs.R.rotation.x = -0.5;
+    deer.legs.L.rotation.z = 0.86;
+    deer.legs.R.rotation.z = -0.86;
+  } else if (riding) {
     deer.legs.L.rotation.x = -0.85;
     deer.legs.R.rotation.x = -0.85;
     deer.legs.L.rotation.z = 0.2;
@@ -1555,8 +1563,8 @@ export function animateDeer(deer, dt, t, opts) {
     deer.legs.L.rotation.z = 0.22 + (fl + 1) * 0.22;
     deer.legs.R.rotation.z = -0.22 - (fl + 1) * 0.22;
   } else {
-    deer.arms.L.rotation.x = riding ? -0.5 : sw2 * 0.38;
-    deer.arms.R.rotation.x = riding ? -0.5 : sw * 0.38;
+    deer.arms.L.rotation.x = riding ? (straddle ? -0.82 : -0.5) : sw2 * 0.38;
+    deer.arms.R.rotation.x = riding ? (straddle ? -0.82 : -0.5) : sw * 0.38;
     deer.arms.L.rotation.z = -0.22;
     deer.arms.R.rotation.z = 0.22;
   }

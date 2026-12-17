@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261217am3';
+} from './world.js?v=20261217pm1';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite,
-} from './characters.js?v=20261214pm81';
+} from './characters.js?v=20261217pm1';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -4892,32 +4892,325 @@ function angDiff(a, b) {
   return d;
 }
 
-/* ------------------------------------------------------- 🦌 루돌프 탑승 (2026-12-16)
-   윤승 님 — "루돌프 근처가면 창떠서 타고다닐수있게해주라"
-   · 언덕 썰매(🛷 썰매 타기 · updateRide)는 그대로 두고, 루돌프가 끄는 썰매에 올라타
-     조이스틱 · WASD · 방향키로 광장 전역을 자유롭게 달리는 탑승 모드를 더한다.
-   · 루돌프 근처(5.4m)에 다가가면 🦌 루돌프 타기 창이 뜨고, 누르면 썰매에 올라탄다.
-   · 내리면 그 자리에 썰매를 세워 둔다 — 다시 다가가면 또 탈 수 있고, 멀리 두고 와도 된다.
-   · 멀티플레이 동기화는 기존 썰매와 같은 길(state.mode = 'ride' → act 'ride')을 그대로 쓴다. */
+/* ------------------------------------------- 🦌 루돌프 등 말타기 · 2인 동승 하늘 한 바퀴 비행
+   2026-12-17 윤승 님
+     · "루돌프 위에 내가 말타듯 타고 썰매를 날아다니는건 가능해?"
+     · "친구랑 둘이서도 타게 ㅋㅋ" · "대신이때는 운전은못하고" · "그냥 한바퀴날아다니게"
+   · 언덕 눈썰매(🛷 썰매 타기 · startSled/updateRide)는 그대로 두고 루돌프 썰매만 바꾼다.
+   · 1번 자리 = 루돌프 등 안장(말타기 자세), 2번 자리 = 뒤쪽 썰매 좌석.
+     혼자 타면 1번만 차고, 1번이 차 있을 때 다른 밤비가 다가와 타면 2번에 동승한다.
+   · 타면 운전(조이스틱·WASD)은 잠기고, 마을 한 바퀴(약 45초)를 자동으로 날아 제자리에 내린다.
+     카메라 드래그(둘러보기)는 그대로 된다. 하차 버튼은 언제든 누를 수 있다.
+   · 실시간: 타는 사람이 pos 브로드캐스트에 { i: 썰매 번호, s: 자리, t: 비행 경과초 } 를 실어 보내고,
+     모든 화면이 같은 경로 함수로 썰매 자세를 다시 계산해 하늘을 나는 썰매와 두 사람을 함께 그린다. */
 const rudRide = {
-  active: false, sled: null, speed: 0, yaw: 0, prevYaw: 0, turn: 0,
-  time: 0, spray: 0, bellT: 0,
+  active: false, sled: null, seat: 1, t: 0,
+  bellT: 0, spray: 0, spark: 0, camSaved: null,
 };
-const RUD_NEAR = 5.0;        // 루돌프 근처 — 이 안에 들면 탑승 창이 뜬다
-const RUD_SPEED = 8.6;       // 걷기(4.7)보다 살짝 경쾌한 속도
-const RUD_TURN = 8.0;        // 진행 방향으로 부드럽게 도는 속도(/s)
-const RUD_WALK_R = 62.5;     // 광장 경계(걷기는 63m)
+const RUD_NEAR = 5.0;          // 지상 썰매 — 이 안에 들면 탑승 창
+const RUD_JOIN_R = 15.0;       // 비행 중 썰매 — 지상 투영이 이 안에 들면 동승 창
+const RUD_WALK_R = 62.5;       // 착지 자리 계산용 (걷기 경계와 같은 값)
+const RUD_UP = 2.3;            // 이륙
+const RUD_CRUISE = 40.0;       // 한 바퀴 순항
+const RUD_DOWN = 2.8;          // 착지
+const RUD_TOTAL = RUD_UP + RUD_CRUISE + RUD_DOWN;   // 약 45초
 
-/* 가까이 있는 루돌프 썰매 (3대 중 아무거나 · 이미 누가 타고 있으면 제외) */
-function nearestRudolphSled(maxD = RUD_NEAR) {
-  const list = world.sleds || (world.sled ? [world.sled] : []);
-  let best = null, bestD = maxD;
+/* 비행 경로 — 마을 한 바퀴. [x, z, 지면 위 높이(m)]
+   오두막 → 메인 트리 → 한음 왕눈사람 → 북쪽 스케이트장 → 콘서트장 → 투표판 → 출발지 */
+const RUD_LOOP = [
+  [-19.0,  10.0, 11.0],   // ① 출발 — 서쪽 썰매 언덕 앞
+  [-18.0, -16.0, 15.0],   // ② 오두막 바로 위 (지붕에 걸리지 않게 높게)
+  [ -4.0, -26.0, 14.0],   // ③ 오두막 북동 → 트리 북서
+  [  9.0, -17.0, 14.0],   // ④ 메인 트리 동편 (오너먼트가 반짝이는 게 보인다)
+  [ 21.0,   5.0, 14.0],   // ⑤ 한음 왕눈사람 동편
+  [ 14.0, -30.0, 14.0],   // ⑥ 동쪽 설원 → 북쪽으로
+  [ -3.0, -52.0, 13.0],   // ⑦ 북쪽 스케이트장 위
+  [ 18.0, -40.0, 14.0],   // ⑧ 빙판 동쪽 끝
+  [ 38.0, -18.0, 14.0],   // ⑨ 동쪽 설원
+  [ 48.0,  22.0, 15.0],   // ⑩ 콘서트장 앞 (케이크·무대)
+  [ 16.0,  52.0, 15.0],   // ⑪ 머리색 투표판 위
+  [ -4.0,  44.0, 12.0],   // ⑫ 남쪽 광장
+  [-19.0,  28.0, 11.0],   // ⑬ 서쪽으로 돌아 출발지로
+];
+
+/* 자리 — 썰매 그룹의 로컬 좌표(스케일 1.18 은 좌표에 이미 반영하지 않고 곱해서 쓴다) */
+const RUD_SEAT_LOCAL = [
+  new THREE.Vector3(0, 0.64, 1.72),    // 1번 — 루돌프 등 안장 위(말타기)
+  new THREE.Vector3(0, 0.36, -0.46),   // 2번 — 썰매 뒤쪽 좌석
+];
+
+const rudFlights = [];    // 썰매 번호 → { t, active, netT, netAt, trailT }
+const rudSeats = [];      // 썰매 번호 → { 1: 밤비 id, 2: 밤비 id }
+const _rudPoseA = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
+const _rudPoseB = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
+const _rudSeatV = new THREE.Vector3();
+let rudPath = null;
+
+/* 썰매 레코드에 번호를 붙인다 (world.sleds 순서는 항상 같다 — 화면마다 같은 번호) */
+function rudInitSleds() {
+  const list = world.sleds || [];
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i];
+    if (s.idx == null) s.idx = i;
+    if (!rudFlights[i]) rudFlights[i] = { t: 0, active: false, netT: null, netAt: 0, trailT: 0 };
+    if (!rudSeats[i]) rudSeats[i] = { 1: null, 2: null };
+  }
+}
+function rudFlightFor(i) {
+  rudInitSleds();
+  if (!rudFlights[i]) rudFlights[i] = { t: 0, active: false, netT: null, netAt: 0, trailT: 0 };
+  return rudFlights[i];
+}
+
+/* ------------------------------------------------ 경로(스플라인) 표 만들기 — 한 번만 */
+function rudPathBuild() {
+  if (rudPath) return rudPath;
+  const N = RUD_LOOP.length;
+  const SUB = 26;
+  const raw = [];
+  for (let i = 0; i < N * SUB; i++) {
+    const u = i / (N * SUB);
+    const x = ((u % 1) + 1) % 1 * N;
+    const k = Math.floor(x), f = x - k;
+    const p0 = RUD_LOOP[(k - 1 + N) % N], p1 = RUD_LOOP[k % N];
+    const p2 = RUD_LOOP[(k + 1) % N], p3 = RUD_LOOP[(k + 2) % N];
+    const f2 = f * f, f3 = f2 * f;
+    const cr = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * f + (2 * a - 5 * b + 4 * c - d) * f2 + (-a + 3 * b - 3 * c + d) * f3);
+    raw.push({
+      x: cr(p0[0], p1[0], p2[0], p3[0]),
+      z: cr(p0[1], p1[1], p2[1], p3[1]),
+      y: groundHeight(cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1])) + cr(p0[2], p1[2], p2[2], p3[2]),
+    });
+  }
+  /* 닫힌 폴리라인 전체 길이 */
+  let total = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const a = raw[i], b = raw[(i + 1) % raw.length];
+    total += Math.hypot(b.x - a.x, b.z - a.z);
+  }
+  /* 일정 간격(약 0.6m)으로 다시 떠서 속도가 고른 경로로 만든다 */
+  const n = Math.max(24, Math.round(total / 0.6));
+  const stepLen = total / n;
+  const pts = [];
+  let seg = 0, along = 0;
+  for (let k = 0; k < n; k++) {
+    const want = k * stepLen;
+    while (seg < raw.length) {
+      const a = raw[seg], b = raw[(seg + 1) % raw.length];
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      if (along + len >= want || seg === raw.length - 1) {
+        const w = len > 1e-6 ? (want - along) / len : 0;
+        pts.push({
+          x: lerp(a.x, b.x, w), y: lerp(a.y, b.y, w), z: lerp(a.z, b.z, w),
+        });
+        break;
+      }
+      along += len;
+      seg++;
+    }
+  }
+  /* 진행 방향(yaw) · 오르내림(pitch) · 기울임(roll) */
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[(i - 1 + pts.length) % pts.length], b = pts[(i + 1) % pts.length];
+    const dx = b.x - a.x, dz = b.z - a.z, dy = b.y - a.y;
+    pts[i].yaw = Math.atan2(dx, dz);
+    pts[i].pitch = -Math.atan2(dy, Math.hypot(dx, dz));
+  }
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[(i - 2 + pts.length) % pts.length], b = pts[(i + 2) % pts.length];
+    let turn = ((b.yaw - a.yaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (turn < -Math.PI) turn += Math.PI * 2;
+    pts[i].roll = clamp(turn * 4.2, -0.42, 0.42);
+  }
+  rudPath = { pts, len: total, step: stepLen };
+  return rudPath;
+}
+
+/* 경로 위 거리 d(미터) 지점의 자세 */
+function rudPathSample(d, out) {
+  const P = rudPathBuild();
+  const n = P.pts.length;
+  const L = P.len;
+  let s = ((d % L) + L) % L;
+  const f = s / P.step;
+  const i = Math.floor(f), w = f - i;
+  const a = P.pts[i % n], b = P.pts[(i + 1) % n];
+  out.x = lerp(a.x, b.x, w);
+  out.y = lerp(a.y, b.y, w);
+  out.z = lerp(a.z, b.z, w);
+  out.yaw = angleLerp(a.yaw, b.yaw, w);
+  out.pitch = lerp(a.pitch, b.pitch ?? 0, w);
+  out.roll = lerp(a.roll ?? 0, b.roll ?? 0, w);
+  return out;
+}
+
+/* 비행 경과초 → 썰매 자세 (모든 화면이 같은 함수로 계산한다) */
+function rudFlightPose(t, s, out) {
+  const P = rudPathBuild();
+  const home = s.home;
+  const cruiseEnd = RUD_UP + RUD_CRUISE;
+  if (t <= RUD_UP) {
+    /* 이륙 — 제자리에서 부드럽게 떠올라 경로 시작점으로 */
+    const k = clamp(t / RUD_UP, 0, 1);
+    const e = k * k * (3 - 2 * k);
+    rudPathSample(0, _rudPoseA);
+    out.x = lerp(home.x, _rudPoseA.x, e);
+    out.z = lerp(home.z, _rudPoseA.z, e);
+    out.y = lerp(home.y, _rudPoseA.y, e) + Math.sin(e * Math.PI) * 1.1;
+    out.yaw = angleLerp(s.homeRot, _rudPoseA.yaw, e);
+    out.pitch = lerp(0, _rudPoseA.pitch, e) - Math.sin(e * Math.PI) * 0.16;
+    out.roll = lerp(0, _rudPoseA.roll, e) * 0.4;
+    return out;
+  }
+  if (t <= cruiseEnd) {
+    /* 순항 — 마을 한 바퀴 */
+    const d = ((t - RUD_UP) / RUD_CRUISE) * P.len;
+    rudPathSample(d, out);
+    out.y += Math.sin(t * 1.15) * 0.16;          // 살짝 떠 있는 느낌
+    out.pitch += Math.sin(t * 0.9) * 0.012;
+    return out;
+  }
+  /* 착지 — 출발점에서 제자리로 내려앉는다 */
+  const k = clamp((t - cruiseEnd) / RUD_DOWN, 0, 1);
+  const e = k * k * (3 - 2 * k);
+  rudPathSample(P.len, _rudPoseA);
+  out.x = lerp(_rudPoseA.x, home.x, e);
+  out.z = lerp(_rudPoseA.z, home.z, e);
+  out.y = lerp(_rudPoseA.y, home.y, e) + Math.sin(e * Math.PI) * 0.8;
+  out.yaw = angleLerp(_rudPoseA.yaw, s.homeRot, e);
+  out.pitch = lerp(_rudPoseA.pitch, 0, e);
+  out.roll = lerp(_rudPoseA.roll, 0, e);
+  return out;
+}
+
+/* 내가 지금 앉은 자리의 월드 좌표 */
+function sledSeatWorld(s, seat, out) {
+  const g = s.group;
+  const local = RUD_SEAT_LOCAL[seat === 2 ? 1 : 0];
+  out.copy(local).multiplyScalar(g.scale.x || 1);
+  out.applyEuler(g.rotation);
+  out.add(g.position);
+  return out;
+}
+
+/* 비행 중인 썰매 — 자세 적용 + 다리 공중 달리기 + 눈가루/금빛 궤적 */
+function rudApplyFlight(i, dt) {
+  const f = rudFlights[i];
+  const s = (world.sleds || [])[i];
+  if (!f || !f.active || !s) return;
+  const g = s.group;
+  const pose = rudFlightPose(f.t, s, _rudPoseB);
+  g.rotation.order = 'YXZ';
+  g.position.set(pose.x, pose.y, pose.z);
+  g.rotation.set(pose.pitch, pose.yaw, pose.roll);
+  g.visible = true;
+  /* 루돌프 다리 — 공중에서 힘차게 달린다 */
+  const ph = performance.now() / 1000 * 11;
+  const legs = s.rudolphLegs || [];
+  for (let k = 0; k < legs.length; k++) {
+    const lg = legs[k];
+    if (lg && lg.mesh) lg.mesh.rotation.x = Math.sin(ph + (lg.phase || 0) + k * 0.6) * 0.8;
+  }
+  /* 썰매 뒤 눈가루 + 금빛 반짝이 — 카메라 근처 썰매만(가볍게) */
+  f.trailT -= dt;
+  const near = camera.position.distanceTo(g.position) < 52;
+  if (near && f.trailT <= 0) {
+    f.trailT = 0.1;
+    const back = _rudSeatV.set(0, 0.1, -1.3).multiplyScalar(g.scale.x || 1)
+      .applyEuler(g.rotation).add(g.position);
+    burst(back, 2, 1.1, 1.2);
+    if (Math.random() < 0.55) spawnGoldTrail(back);
+  }
+}
+
+/* 썰매의 비행 시간을 진행시킨다 — 모든 화면에서 각자 시계로 돌리되 수신값에 맞춘다 */
+function updateSledFlights(dt) {
+  if (!world.sleds || !world.sleds.length) return;
+  rudInitSleds();
+  for (let i = 0; i < world.sleds.length; i++) {
+    const f = rudFlights[i];
+    if (!f || !f.active) continue;
+    f.t += dt;
+    /* 다른 화면이 보내온 비행 경과초에 맞춰 준다 (내가 타고 있으면 내 시계가 기준) */
+    if (!(rudRide.active && rudRide.sled && rudRide.sled.idx === i) && f.netT != null) {
+      const err = f.netT - f.t;
+      if (Math.abs(err) > 2.5) f.t = f.netT;
+      else f.t += err * (1 - Math.exp(-3.2 * dt));
+    }
+    if (f.t >= RUD_TOTAL) { rudEndFlight(i); continue; }
+    rudApplyFlight(i, dt);
+  }
+}
+
+function rudEndFlight(i) {
+  const f = rudFlights[i];
+  const s = (world.sleds || [])[i];
+  if (f) { f.active = false; f.t = 0; f.netT = null; f.netAt = 0; }
+  if (rudSeats[i]) { rudSeats[i][1] = null; rudSeats[i][2] = null; }
+  if (!s || !s.group) return;
+  const g = s.group;
+  s.riding = false;
+  g.rotation.order = 'XYZ';
+  const gx = (groundHeight(s.home.x + 1, s.home.z) - groundHeight(s.home.x - 1, s.home.z)) / 2;
+  const gz = (groundHeight(s.home.x, s.home.z + 1) - groundHeight(s.home.x, s.home.z - 1)) / 2;
+  const slopeF = gx * Math.sin(s.homeRot) + gz * Math.cos(s.homeRot);
+  g.position.copy(s.home);
+  g.rotation.set(-Math.atan(slopeF) * 0.85, s.homeRot, 0);
+  g.visible = true;
+  for (const lg of (s.rudolphLegs || [])) { if (lg && lg.mesh) lg.mesh.rotation.x = 0; }
+  burst(s.home.clone().add(new THREE.Vector3(0, 0.45, 0)), 16, 2.0, 1.5);
+}
+
+/* ------------------------------------------------ 자리(좌석) 관리 — 실시간 */
+function rudSeatOwner(i, seat) {
+  const map = rudSeats[i];
+  const id = map && map[seat];
+  if (!id) return null;
+  if (id === myId) {
+    return (rudRide.active && rudRide.sled && rudRide.sled.idx === i && rudRide.seat === seat) ? id : null;
+  }
+  const a = others.get(id);
+  if (!a || performance.now() - (a.last || 0) > 15000) return null;   // 끊긴 밤비 자리는 비워 둔다
+  return id;
+}
+function rudSeatFree(i, seat) { return !rudSeatOwner(i, seat); }
+function rudFirstFreeSeat(i) {
+  if (rudSeatFree(i, 1)) return 1;
+  if (rudSeatFree(i, 2)) return 2;
+  return 0;
+}
+function rudReleasePeer(id) {
+  for (const i in rudSeats) {
+    const m = rudSeats[i];
+    if (m && m[1] === id) m[1] = null;
+    if (m && m[2] === id) m[2] = null;
+  }
+}
+
+/* 탈 수 있는 썰매 찾기 — 지상 썰매(1번 자리) 또는 비행 중인 썰매(빈 자리) */
+function rudMountTarget() {
+  if (rudRide.active || state.intro || state.inCabin) return null;
+  if (ride.active || roast.active || eat.active) return null;
+  const list = world.sleds || [];
+  let best = null, bestD = 1e9;
   for (const s of list) {
-    if (!s.group || !s.group.visible || s.riding) continue;
-    const d = dist2(player.pos, s.group.position);
-    if (d < bestD) { bestD = d; best = s; }
+    if (!s.group || !s.group.visible || s.idx == null) continue;
+    const f = rudFlights[s.idx];
+    const flying = !!(f && f.active);
+    if (!flying && s.riding) continue;                     // 다른 밤비가 언덕 썰매로 쓰는 중
+    const g = s.group.position;
+    const d = Math.hypot(player.pos.x - g.x, player.pos.z - g.z);
+    if (flying ? d > RUD_JOIN_R : d > RUD_NEAR) continue;
+    const seat = rudFirstFreeSeat(s.idx);
+    if (d < bestD) { bestD = d; best = { sled: s, seat, full: seat === 0, flying }; }
   }
   return best;
+}
+
+/* 예전 이름 호환 — 근처에 탈 수 있는 루돌프 썰매가 있으면 그 썰매 */
+function nearestRudolphSled(maxD = RUD_NEAR) {
+  const t = rudMountTarget();
+  return t && t.seat ? t.sled : null;
 }
 
 /* 내리기 버튼 — 썰매(🛷)와 루돌프(🦌)를 구분해서 보여 준다 */
@@ -4935,42 +5228,60 @@ function exitAnyRide() {
 }
 
 function mountRudolph() {
-  if (rudRide.active || ride.active || roast.active || eat.active) return;
+  if (rudRide.active) return;
   if (state.intro || state.inCabin) return;
-  const s = nearestRudolphSled(RUD_NEAR);
-  if (!s) return;
-
+  if (ride.active || roast.active || eat.active) return;
+  const tgt = rudMountTarget();
+  if (!tgt) return;
+  if (!tgt.seat) { toast('🦌 이미 2명이 타고 있어요! 다음 한 바퀴를 기다려 주세요', 2600); return; }
+  const s = tgt.sled;
+  const i = s.idx;
+  const f = rudFlightFor(i);
+  const starting = !f.active;
+  if (starting) {
+    f.t = 0; f.active = true; f.netT = null; f.netAt = 0;
+    s.riding = true;
+    s.group.rotation.order = 'YXZ';
+  } else {
+    f.netT = null;
+    s.riding = true;
+  }
+  if (!rudSeats[i]) rudSeats[i] = { 1: null, 2: null };
   rudRide.active = true;
   rudRide.sled = s;
-  rudRide.time = 0;
-  rudRide.speed = 0;
-  rudRide.spray = 0;
+  rudRide.seat = tgt.seat;
+  rudRide.t = f.t;
   rudRide.bellT = 0;
-  rudRide.turn = 0;
-  rudRide.yaw = s.group.rotation.y;
-  rudRide.prevYaw = rudRide.yaw;
+  rudRide.spray = 0;
+  rudRide.spark = 0;
+  rudSeats[i][tgt.seat] = myId;
 
-  s.riding = true;
   state.riding = true;
   state.mode = 'ride';
-
-  player.pos.set(s.group.position.x, groundHeight(s.group.position.x, s.group.position.z), s.group.position.z);
-  player.baseY = player.pos.y;
-  player.yaw = rudRide.yaw;
-  player.targetYaw = rudRide.yaw;
   player.speed = 0;
-  deer.root.rotation.set(0, rudRide.yaw, 0);
-  deer.root.position.copy(player.pos);
-  view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
-
   actionsEl.classList.add('riding');
   paintDismountBtn();
   hideContexts();
+
+  /* 하늘에서 마을이 잘 보이도록 카메라를 살짝 물린다 (내리면 되돌린다) */
+  if (!rudRide.camSaved) rudRide.camSaved = { dist: view.dist, pitch: view.pitch };
+
+  const pose = rudFlightPose(f.t, s, _rudPoseB);
+  sledSeatWorld(s, tgt.seat, _rudSeatV);
+  player.pos.copy(_rudSeatV);
+  player.baseY = player.pos.y;
+  player.yaw = pose.yaw;
+  player.targetYaw = pose.yaw;
+  deer.root.position.copy(player.pos);
+  deer.root.rotation.set(pose.pitch * 0.7, pose.yaw, pose.roll * 0.8);
+  view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
+
   playSleighBellSfx();
   const mp = player.pos.clone();
-  mp.y += 0.2;
-  burst(mp, 12, 1.6, 1.4);
-  toast('🦌 루돌프 탑승! 조이스틱·WASD 로 광장을 달려요', 2800);
+  burst(mp, 12, 1.8, 1.6);
+  if (tgt.seat === 2) toast('🛷 뒤쪽 자리에 동승! 함께 하늘 한 바퀴 날아요 ✨ (운전은 잠겨 있어요)', 3200);
+  else if (starting) toast('🦌 루돌프 등에 말타듯 올라탔어요! 하늘 한 바퀴 자동 비행 ✨ (운전은 잠겨 있어요)', 3400);
+  else toast('🦌 빈 썰매에 올라탔어요! 남은 코스를 함께 날아요 ✨ (운전은 잠겨 있어요)', 3200);
   updateContextUI();
   broadcastPos();
 }
@@ -4978,160 +5289,99 @@ function mountRudolph() {
 function unmountRudolph(quiet) {
   if (!rudRide.active) return;
   const s = rudRide.sled;
-  const yaw = rudRide.yaw;
-  const sx = player.pos.x, sz = player.pos.z;    // 썰매는 여기 그대로 세워 둔다
+  const seat = rudRide.seat;
+  const air = !!(s && rudFlights[s.idx] && rudFlights[s.idx].active && rudFlights[s.idx].t > RUD_UP * 0.8);
+  const yaw = player.yaw;
 
+  if (s && rudSeats[s.idx] && rudSeats[s.idx][seat] === myId) rudSeats[s.idx][seat] = null;
   rudRide.active = false;
   rudRide.sled = null;
-  rudRide.speed = 0;
-  rudRide.turn = 0;
+  rudRide.seat = 1;
+  rudRide.t = 0;
   state.riding = false;
   state.mode = 'walk';
   actionsEl.classList.remove('riding');
   paintDismountBtn();
-  deer.root.rotation.z = 0;
+  deer.root.rotation.set(0, yaw, 0);
   if ((player.jumpY || 0) > 0) { player.jumpY = 0; player.vy = 0; }
 
-  /* 옆으로 안전하게 내린다 — 오른쪽 → 왼쪽 → 뒤쪽 순서로 빈 자리를 찾는다 */
-  const dirs = [[Math.cos(yaw), -Math.sin(yaw)], [-Math.cos(yaw), Math.sin(yaw)], [-Math.sin(yaw), -Math.cos(yaw)]];
-  let spot = null;
-  for (const [dx, dz] of dirs) {
-    const tx = sx + dx * 1.7, tz = sz + dz * 1.7;
-    if (Math.hypot(tx, tz + 4) > RUD_WALK_R - 1) continue;
-    const probe = { x: tx, z: tz };
-    resolveWorldCollision(probe, 0.48);
-    if (Math.hypot(probe.x - tx, probe.z - tz) < 0.4) { spot = { x: probe.x, z: probe.z }; break; }
+  /* 안전 착지 — 공중에서 내려도 지면 높이로 내려온다 */
+  let px = player.pos.x, pz = player.pos.z;
+  if (air) {
+    const probe = { x: px, z: pz };
+    resolveWorldCollision(probe, 0.55);
+    px = probe.x; pz = probe.z;
+    const rad = Math.hypot(px, pz + 4);
+    if (rad > RUD_WALK_R) { const k = RUD_WALK_R / rad; px *= k; pz = (pz + 4) * k - 4; }
   }
-  const px = spot ? spot.x : sx;
-  const pz = spot ? spot.z : sz;
   player.pos.set(px, groundHeight(px, pz), pz);
   player.baseY = player.pos.y;
-  player.yaw = yaw;
   player.targetYaw = yaw;
   deer.root.position.copy(player.pos);
   deer.root.rotation.set(0, yaw, 0);
   view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
 
-  /* 썰매는 내린 자리에 자연스럽게 세워 둔다 (다시 다가가면 또 탈 수 있다) */
-  if (s && s.group) {
-    const g = s.group;
-    s.riding = false;
-    g.visible = true;
-    const gxs = (groundHeight(sx + 1, sz) - groundHeight(sx - 1, sz)) / 2;
-    const gzs = (groundHeight(sx, sz + 1) - groundHeight(sx, sz - 1)) / 2;
-    const slopeF = gxs * Math.sin(yaw) + gzs * Math.cos(yaw);
-    g.position.set(sx, groundHeight(sx, sz) + 0.16, sz);
-    g.rotation.set(-Math.atan(slopeF) * 0.85, yaw, 0);
-    for (const lg of (s.rudolphLegs || [])) { if (lg && lg.mesh) lg.mesh.rotation.x = 0; }
+  /* 카메라 — 타기 전 구도로 되돌린다 */
+  if (rudRide.camSaved) {
+    view.dist = rudRide.camSaved.dist;
+    view.pitch = rudRide.camSaved.pitch;
+    rudRide.camSaved = null;
   }
 
   const p = player.pos.clone();
   p.y += 0.16;
-  burst(p, 10, 1.5, 1.2);
+  burst(p, air ? 26 : 10, air ? 2.6 : 1.5, air ? 2.4 : 1.2);
   playStepSfx(0.8);
-  if (!quiet) toast('🦌 내렸어요 — 썰매는 여기 세워 뒀어요', 2200);
+  if (!quiet) toast(air ? '🦌 공중에서 내렸어요 — 눈밭에 안전하게 착지!' : '🦌 내렸어요', 2200);
   updateContextUI();
   broadcastPos();
 }
 
 function updateRudRide(dt, t) {
   if (!rudRide.active) return;
-  rudRide.time += dt;
-
-  /* 입력 — 걷기와 똑같이 카메라 기준(조이스틱 · WASD · ←↑↓→) */
-  let ix = 0, iy = 0;
-  if (stick.id !== null || Math.abs(stick.x) + Math.abs(stick.y) > 0.01) { ix = stick.x; iy = stick.y; }
-  if (keys.left) ix -= 1;
-  if (keys.right) ix += 1;
-  if (keys.up) iy -= 1;
-  if (keys.down) iy += 1;
-  let mag = Math.hypot(ix, iy);
-  if (mag > 1) { ix /= mag; iy /= mag; mag = 1; }
-
-  const fx = -Math.sin(view.yaw), fz = -Math.cos(view.yaw);
-  const rx = Math.cos(view.yaw), rz = -Math.sin(view.yaw);
-  const mx = fx * (-iy) + rx * ix;
-  const mz = fz * (-iy) + rz * ix;
-  const ml = Math.hypot(mx, mz);
-
-  /* 눈밭 경사 — 내리막은 조금 가속, 오르막은 조금 느리게 */
-  const eps = 0.9;
-  const gx = (groundHeight(player.pos.x + eps, player.pos.z) - groundHeight(player.pos.x - eps, player.pos.z)) / (2 * eps);
-  const gz = (groundHeight(player.pos.x, player.pos.z + eps) - groundHeight(player.pos.x, player.pos.z - eps)) / (2 * eps);
-
-  if (ml > 0.06) {
-    const wantYaw = Math.atan2(mx, mz);
-    rudRide.yaw = angleLerp(rudRide.yaw, wantYaw, 1 - Math.exp(-RUD_TURN * dt));
-    const slopeAlong = gx * Math.sin(rudRide.yaw) + gz * Math.cos(rudRide.yaw);
-    const want = RUD_SPEED * Math.min(1, ml) - slopeAlong * 4.0;
-    rudRide.speed = lerp(rudRide.speed, clamp(want, 2.0, 11.5), 1 - Math.exp(-5.5 * dt));
-  } else {
-    /* 손을 놓으면 눈 위에서 미끄러지듯 천천히 멈추고, 언덕에서는 아래쪽으로 조금 흘러간다 */
-    const slopeAlong = gx * Math.sin(rudRide.yaw) + gz * Math.cos(rudRide.yaw);
-    const slide = slopeAlong < -0.02 ? clamp(-slopeAlong * 7, 0, 3.4) : 0;
-    rudRide.speed = lerp(rudRide.speed, slide, 1 - Math.exp(-2.2 * dt));
-    if (slide > 0.2) rudRide.yaw = angleLerp(rudRide.yaw, Math.atan2(-gx, -gz), 1 - Math.exp(-1.1 * dt));
-  }
-  if (rudRide.speed < 0.06) rudRide.speed = 0;
-
-  /* 몸을 살짝 기울이는 회전량 */
-  const dYaw = angDiff(rudRide.prevYaw, rudRide.yaw);
-  rudRide.prevYaw = rudRide.yaw;
-  rudRide.turn = lerp(rudRide.turn, clamp(dYaw / Math.max(dt, 1e-3) / 3.0, -1, 1), 1 - Math.exp(-9 * dt));
-
-  const hx = Math.sin(rudRide.yaw), hz = Math.cos(rudRide.yaw);
-  player.pos.x += hx * rudRide.speed * dt;
-  player.pos.z += hz * rudRide.speed * dt;
-
-  /* 광장 경계 밖으로는 나가지 않는다 */
-  const rad = Math.hypot(player.pos.x, player.pos.z + 4);
-  if (rad > RUD_WALK_R) {
-    const k = RUD_WALK_R / rad;
-    player.pos.x *= k;
-    player.pos.z = (player.pos.z + 4) * k - 4;
-    rudRide.speed *= 0.8;
-  }
-  /* 트리·오두막·눈사람 등 기존 충돌 판정 그대로 */
-  resolveWorldCollision(player.pos, 0.58);
-
-  const gy = groundHeight(player.pos.x, player.pos.z);
-  player.pos.y = gy + 0.28;
-  player.baseY = gy;
-  player.yaw = rudRide.yaw;
-  player.targetYaw = rudRide.yaw;
-
-  /* 경사면에서는 썰매와 몸이 함께 기운다 */
-  const pitch = -Math.atan(gx * hx + gz * hz) * 0.6;
-  deer.root.position.copy(player.pos);
-  deer.root.rotation.set(pitch, rudRide.yaw, -rudRide.turn * 0.16);
-
   const s = rudRide.sled;
-  if (s && s.group) {
-    const g = s.group;
-    g.visible = true;
-    g.position.set(player.pos.x, gy + 0.16, player.pos.z);
-    g.rotation.set(pitch, rudRide.yaw, -rudRide.turn * 0.22);
-    /* 루돌프 다리 — 달리는 박자 */
-    const run = clamp(rudRide.speed / 5.5, 0.12, 1);
-    const ph = t * (8 + rudRide.speed * 1.6);
-    for (const lg of (s.rudolphLegs || [])) {
-      if (lg && lg.mesh) lg.mesh.rotation.x = Math.sin(ph + lg.phase) * 0.5 * run;
-    }
+  if (!s) { unmountRudolph(true); return; }
+  const f = rudFlightFor(s.idx);
+  if (!f.active) { unmountRudolph(true); return; }
+  rudRide.t = f.t;
+
+  const pose = rudFlightPose(f.t, s, _rudPoseB);
+  sledSeatWorld(s, rudRide.seat, _rudSeatV);
+  player.pos.copy(_rudSeatV);
+  player.baseY = player.pos.y;
+  player.yaw = pose.yaw;
+  player.targetYaw = pose.yaw;
+  player.speed = 0;
+  player.moving = false;
+  deer.root.position.copy(player.pos);
+  deer.root.rotation.order = 'YXZ';
+  deer.root.rotation.set(pose.pitch * 0.7, pose.yaw, pose.roll * 0.8);
+
+  /* 카메라 — 하늘에서는 조금 멀리서 마을이 함께 보이게, 썰매 뒤를 따라간다 */
+  if (rudRide.camSaved) {
+    view.dist = lerp(view.dist, Math.max(rudRide.camSaved.dist, 18.0), 1 - Math.exp(-1.6 * dt));
+    view.pitch = lerp(view.pitch, Math.max(rudRide.camSaved.pitch, 0.34), 1 - Math.exp(-1.6 * dt));
+    /* 손으로 돌려 보는 중(드래그 직후)에는 잠시 그대로 둔다 */
+    if (manualCamT <= 0) view.yaw = angleLerp(view.yaw, pose.yaw + Math.PI, 1 - Math.exp(-1.3 * dt));
   }
 
-  /* 눈보라 — 속도가 붙으면 발밑에서 눈이 튄다 */
-  rudRide.spray -= dt;
-  if (rudRide.speed > 3.0 && rudRide.spray <= 0) {
-    rudRide.spray = 0.07;
-    const p = player.pos.clone();
-    p.y -= 0.2;
-    p.x -= hx * 1.0;
-    p.z -= hz * 1.0;
-    burst(p, 2, 1.3, 1.5);
-  }
-  /* 방울 소리 — 달릴 때만 은은하게 */
+  /* 방울 소리 — 은은하게 */
   rudRide.bellT -= dt;
-  if (rudRide.speed > 1.2 && rudRide.bellT <= 0) { rudRide.bellT = 1.9; playSleighBellSfx(); }
+  if (rudRide.bellT <= 0) { rudRide.bellT = 2.6; playSleighBellSfx(); }
+  /* 발밑 눈가루 */
+  rudRide.spray -= dt;
+  if (rudRide.spray <= 0) {
+    rudRide.spray = 0.12;
+    const back = _rudSeatV.set(0, 0.0, -1.4).multiplyScalar(s.group.scale.x || 1)
+      .applyEuler(s.group.rotation).add(s.group.position);
+    burst(back, 2, 1.0, 1.6);
+  }
+
+  /* 한 바퀴 다 돌면 자동으로 내려 준다 */
+  if (f.t >= RUD_TOTAL - 0.02) {
+    unmountRudolph(true);
+    toast('🦌 한 바퀴 비행 끝! 안전하게 내렸어요 ✨', 3000);
+  }
 }
 
 /* ------------------------------------------------------------------ 음악 */
@@ -8301,6 +8551,9 @@ function broadcast(event, payload) {
 
 function broadcastPos() {
   if (!rtJoined || document.hidden) return;
+  const rud = (rudRide.active && rudRide.sled && rudRide.sled.idx != null)
+    ? { i: rudRide.sled.idx, s: rudRide.seat, t: +(+rudRide.t || 0).toFixed(2) }
+    : undefined;
   const act = snowAngel.active ? 'angel' : state.mode === 'ride' ? 'ride' : roast.active ? 'roast'
     : isSittingOutside() ? 'sit'
     : (state.inCabin && state.roomPose === 'bed') ? 'bed' : player.moving ? 'walk' : 'idle';
@@ -8323,7 +8576,8 @@ function broadcastPos() {
      가만히 서 있고(idle) 보낼 내용(x·z·yaw·상태)도 직전과 똑같으면 2.5초에 한 번만 보낸다.
      걷거나 상태가 바뀌면 곧바로(220ms 간격) 그대로 보낸다 — 움직임은 그대로 부드럽다. */
   const now = Date.now();
-  const key = [x, y, z, yaw, act, hg, disco, dancing, inCabin, sit, roastT, gold, pop, myNick, styleKey(myStyleState), skate, jy].join('|');
+  const rudKey = rud ? `${rud.i}:${rud.s}` : '';
+  const key = [x, y, z, yaw, act, hg, disco, dancing, inCabin, sit, roastT, gold, pop, myNick, styleKey(myStyleState), skate, jy, rudKey].join('|');
   const idleStill = act === 'idle' && !dancing && key === rtPosLast.key;
   if (idleStill && now - rtPosLast.at < RT_POS_IDLE_MS) return;
   rtPosLast = { key, at: now };
@@ -8341,6 +8595,7 @@ function broadcastPos() {
     pop,
     skate,
     jy,
+    rud,
   });
 }
 
@@ -8590,12 +8845,14 @@ function removeAvatar(id) {
   if (!a) return;
   scene.remove(a.root);
   others.delete(id);
+  rudReleasePeer(id);          // 🦌 떠난 밤비의 썰매 자리는 비운다
   paintOnline();
 }
 
 function clearOthers() {
   others.forEach((a) => scene.remove(a.root));
   others.clear();
+  for (const i in rudSeats) { rudSeats[i][1] = null; rudSeats[i][2] = null; }
   paintOnline();
 }
 
@@ -8620,6 +8877,31 @@ function handlePos(p) {
   a.inCabin = nextCabin;
   a.targetYaw = typeof p.yaw === 'number' ? p.yaw : a.yaw;
   a.act = p.act || 'idle';
+  /* 🦌 루돌프 썰매 비행 — 썰매 번호·자리·비행 경과초를 받아 이 화면의 썰매도 함께 날린다 */
+  if (p.rud && typeof p.rud.i === 'number') {
+    const ri = p.rud.i | 0;
+    const rs = (world.sleds || [])[ri];
+    if (rs) {
+      const rf = rudFlightFor(ri);
+      const rt = Number(p.rud.t) || 0;
+      if (!rf.active) { rf.active = true; rf.t = rt; rf.netT = rt; }
+      else if (Math.abs(rt - rf.t) > 2.5) rf.t = rt;
+      rf.netT = rt;
+      rf.netAt = performance.now();
+      rs.riding = true;
+      a.rud = { i: ri, s: p.rud.s === 2 ? 2 : 1 };
+      if (!rudSeats[ri]) rudSeats[ri] = { 1: null, 2: null };
+      /* 그 밤비가 잡고 있던 다른 자리는 비운다 */
+      for (const k of [1, 2]) if (rudSeats[ri][k] === p.id && k !== a.rud.s) rudSeats[ri][k] = null;
+      rudSeats[ri][a.rud.s] = p.id;
+    }
+  } else if (a.rud) {
+    const ri = a.rud.i;
+    if (rudSeats[ri]) {
+      for (const k of [1, 2]) if (rudSeats[ri][k] === p.id) rudSeats[ri][k] = null;
+    }
+    a.rud = null;
+  }
   a.roastT = typeof p.roastT === 'number' ? p.roastT : 0;
   if (p.disco) {
     a.discoUntil = Math.max(a.discoUntil || 0, Date.now() + 2500);
@@ -8792,7 +9074,7 @@ function contextAction() {
   if (state.riding) { exitAnyRide(); return; }
   if (roast.active) { if (roast.ready) eatMarshmallow(); else finishRoast(false); return; }
   if (dist2(player.pos, nearestFirePos()) < 7.0) { startRoast(); return; }
-  if (nearestRudolphSled(RUD_NEAR)) { mountRudolph(); return; }
+  if (rudMountTarget()) { mountRudolph(); return; }
   if (nearestSled(4.2)) { startSled(); return; }
   if (dist2(player.pos, world.interactives.sign.pos) < 4.2) { openList('all'); return; }
   if (dist2(player.pos, world.gramophone.pos) < 3.4) { onGramophoneTap(); return; }
@@ -10650,7 +10932,7 @@ function updateContextUI() {
   if (state.intro) { hideContexts(); return; }
   const nearFire = !state.inCabin && dist2(player.pos, nearestFirePos()) < 7.0;
   const nearSled = !state.inCabin && !!nearestSled(4.2);
-  const nearRud = !state.inCabin && !!nearestRudolphSled(RUD_NEAR);
+  const rudTgt = (!state.inCabin && !state.riding) ? rudMountTarget() : null;
   const nearSign = dist2(player.pos, world.interactives.sign.pos) < 4.2;
   const nearMusic = dist2(player.pos, world.gramophone.pos) < 3.4;
   const free = !state.riding && !roast.active;
@@ -10691,12 +10973,21 @@ function updateContextUI() {
     ctxSled._lastShow = nextSled;
     if (nextSled) ctxSled.classList.add('show'); else hideContext(ctxSled);
   }
-  /* 🦌 루돌프 근처 — 탑승 창 */
+  /* 🦌 루돌프 근처 — 탑승/동승 창 (만석이면 그렇다고 알려 준다) */
   if (ctxRudolph) {
-    const nextRud = !!(nearRud && free);
+    const nextRud = !!rudTgt;
     if (ctxRudolph._lastShow !== nextRud) {
       ctxRudolph._lastShow = nextRud;
       if (nextRud) ctxRudolph.classList.add('show'); else hideContext(ctxRudolph);
+    }
+    if (nextRud) {
+      const lbl = ctxRudolph.querySelector('.lbl');
+      const emo = ctxRudolph.querySelector('.emo');
+      const txt = !rudTgt.seat ? '이미 2명이 타고 있어요'
+        : (rudTgt.seat === 2 ? '뒤에 동승하기' : '루돌프 타기');
+      if (lbl && lbl.textContent !== txt) lbl.textContent = txt;
+      if (emo) emo.textContent = rudTgt.seat === 2 ? '🛷' : '🦌';
+      ctxRudolph.classList.toggle('full', !rudTgt.seat);
     }
   }
   /* 2026-12-16 — 관리자 스케이트장이 켜져 있는 동안은 북쪽 눈싸움 대회장 자리가 빙판이므로 안내 창을 띄우지 않는다 */
@@ -12218,7 +12509,12 @@ function updatePlayer(dt, t) {
     return;
   }
   if (state.mode === 'ride') {
-    animateDeer(deer, dt, t, { moving: false, speed: 0, riding: true, waving: waveAmountOf(wave.t), dancing: danceAmount() });
+    /* 🦌 루돌프 등(1번 자리)에 탔을 때는 말타기 자세, 뒤쪽 좌석(2번)은 썰매 앉은 자세 */
+    animateDeer(deer, dt, t, {
+      moving: false, speed: 0, riding: true,
+      straddle: !!(rudRide.active && rudRide.seat === 1),
+      waving: waveAmountOf(wave.t), dancing: danceAmount(),
+    });
     return;
   }
 
@@ -12708,11 +13004,26 @@ const _otherBefore = new THREE.Vector3();
 function updateOthers(dt, t) {
   const now = performance.now();
   others.forEach((a) => {
+    /* 🦌 하늘을 나는 루돌프 썰매 — 탄 밤비는 썰매의 안장(1번)·뒤 좌석(2번)에 함께 앉아 날아간다 */
+    if (a.rud && a.rud.i != null) {
+      const rs = (world.sleds || [])[a.rud.i];
+      const rf = rudFlights[a.rud.i];
+      if (rs && rf && rf.active) {
+        sledSeatWorld(rs, a.rud.s, a.target);
+        a.targetYaw = rs.group.rotation.y;
+        a.rudTilt = { x: rs.group.rotation.x, z: rs.group.rotation.z };
+      } else {
+        a.rud = null;
+      }
+    }
     if (!Number.isFinite(a.root.position.x) || !Number.isFinite(a.root.position.y) || !Number.isFinite(a.root.position.z)) a.root.position.copy(a.target);
     const before = _otherBefore.copy(a.root.position);
-    a.root.position.lerp(a.target, 1 - Math.exp(-9 * dt));
+    /* 썰매에 탄 밤비는 썰매 자세에 정확히 붙어야 해서 보간 없이 맞춘다 */
+    if (a.rud) a.root.position.copy(a.target);
+    else a.root.position.lerp(a.target, 1 - Math.exp(-9 * dt));
     const moved = before.distanceTo(a.root.position) / Math.max(dt, 1e-4);
-    a.yaw = angleLerp(a.yaw, typeof a.targetYaw === 'number' ? a.targetYaw : a.yaw, 1 - Math.exp(-9 * dt));
+    a.yaw = a.rud ? (typeof a.targetYaw === 'number' ? a.targetYaw : a.yaw)
+      : angleLerp(a.yaw, typeof a.targetYaw === 'number' ? a.targetYaw : a.yaw, 1 - Math.exp(-9 * dt));
     const onOtherDiscoStage = !!(a.inCabin && world.danceStagePos && dist2(a.root.position, world.danceStagePos) < 4.8);
     const isDisco = onOtherDiscoStage || !!(a.discoUntil && Date.now() < a.discoUntil);
     if (isDisco) {
@@ -12744,6 +13055,11 @@ function updateOthers(dt, t) {
       a.root.rotation.order = (a.act === 'bed' || a.act === 'angel') ? 'YXZ' : 'XYZ';
       a.root.rotation.y = a.yaw;
       a.root.rotation.x = (a.act === 'bed' || a.act === 'angel') ? -Math.PI / 2 : 0;
+      /* 썰매에 탄 밤비는 썰매가 기우는 만큼 함께 기운다 */
+      if (a.rud && a.rudTilt) {
+        a.root.rotation.order = 'YXZ';
+        a.root.rotation.set(a.rudTilt.x * 0.7, a.yaw, a.rudTilt.z * 0.8);
+      }
       if (a.act === 'angel') {
         a.root.position.y = Math.max(a.root.position.y, groundHeight(a.root.position.x, a.root.position.z) + 0.44);
       }
@@ -12780,6 +13096,7 @@ function updateOthers(dt, t) {
     animateDeer(a.deer, dt, t, {
       moving: a.moving && !otherSitting, speed: otherSitting ? 0 : a.speed,
       riding: a.act === 'ride', roasting: otherRoasting, roastT: a.roastT || 0,
+      straddle: !!(a.rud && a.rud.s === 1),
       sitting: otherSitting,
       eating: a.nibbleT > 0 ? 1 - Math.min(1, a.nibbleT / POP_NIBBLE_DUR) : 0,
       eatKind: a.nibbleT > 0 ? 'popcorn' : '',
@@ -13325,6 +13642,7 @@ renderer.setAnimationLoop(() => {
   updateSkate(dt, elapsed);
   updateRide(dt);
   updateRudRide(dt, elapsed);
+  updateSledFlights(dt);
   updateRoast(dt);
   updateEat(dt);
   updateWave(dt);
@@ -15936,6 +16254,27 @@ window.__WT = {
   player, state, world, view, camera, scene, renderer, deer, roast, ride, rudRide,
   danceState: dance,
   mountRudolph, unmountRudolph, nearestRudolphSled, exitAnyRide,
+  /* 🦌 2026-12-17 루돌프 등 말타기 · 2인 동승 비행 검증용 */
+  rudMountTarget, rudFlightFor, rudFlightPose, rudPathSample, updateSledFlights,
+  setRudSeat: (seat, x, y, z) => { RUD_SEAT_LOCAL[(seat === 2 ? 1 : 0)].set(x, y, z); },
+  rudState: () => ({
+    active: rudRide.active, seat: rudRide.seat,
+    sled: rudRide.sled ? rudRide.sled.idx : -1,
+    t: +(rudRide.t || 0).toFixed(2), total: RUD_TOTAL,
+    pos: { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2) },
+    ground: +groundHeight(player.pos.x, player.pos.z).toFixed(2),
+    pathLen: rudPathBuild().len,
+    sleds: (world.sleds || []).map((s, i) => ({
+      i, riding: !!s.riding,
+      fly: rudFlights[i] ? { on: rudFlights[i].active, t: +rudFlights[i].t.toFixed(2) } : null,
+      pos: { x: +s.group.position.x.toFixed(2), y: +s.group.position.y.toFixed(2), z: +s.group.position.z.toFixed(2) },
+      seats: rudSeats[i] ? { 1: !!rudSeatOwner(i, 1), 2: !!rudSeatOwner(i, 2) } : null,
+    })),
+    riders: [...others.values()].filter((a) => a.rud).map((a) => ({
+      id: String(a.id), nick: a.nick, sled: a.rud.i, seat: a.rud.s,
+      pos: { x: +a.root.position.x.toFixed(2), y: +a.root.position.y.toFixed(2), z: +a.root.position.z.toFixed(2) },
+    })),
+  }),
   others, roster, ornamentList,
   /* 2026-12-12 — 장한음 NPC 검증용 (위치·반응 상태·직접 반응 요청) */
   npc,
@@ -16156,6 +16495,7 @@ window.__WT = {
       updateSkate(dt, elapsed);
       updateRide(dt);
       updateRudRide(dt, elapsed);
+      updateSledFlights(dt);
       updateRoast(dt);
       updateEat(dt);
       updateWave(dt);
