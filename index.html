@@ -1026,6 +1026,29 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 #tk-seek::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:16px; height:16px; border-radius:50%; border:2px solid #08101f; background:#ffe066; box-shadow:0 0 10px rgba(255,224,102,.75); cursor:pointer; }
 #tk-seek::-moz-range-thumb { width:14px; height:14px; border-radius:50%; border:2px solid #08101f; background:#ffe066; box-shadow:0 0 10px rgba(255,224,102,.75); cursor:pointer; }
 #tk-seek:disabled { opacity:.45; cursor:default; }
+/* ---------- 📺 전광판 미니 재생바 (2026-12-18) — 광장 전광판·무대 전광판을 가까이서 볼 때 화면 위에 바로 표시 ---------- */
+#watch-bar { position:fixed; top:calc(var(--safe-t) + 92px); left:50%; transform:translateX(-50%) translateY(-6px); z-index:70;
+  display:none; align-items:center; gap:8px; width:min(440px, calc(100vw - 28px)); padding:6px 12px 7px; border-radius:999px;
+  background:linear-gradient(180deg, rgba(11,23,48,.9), rgba(8,16,32,.92)); border:1.5px solid rgba(102,224,255,.5);
+  box-shadow:0 10px 26px rgba(0,0,0,.5), 0 0 18px rgba(62,180,255,.16); color:#dff1ff; opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease;
+  font-family:'Jua','Gaegu','Apple SD Gothic Neo','Malgun Gothic',sans-serif; touch-action:none; }
+#watch-bar.show { display:flex; opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+#wb-title { flex:0 1 auto; min-width:0; max-width:46%; font-size:12px; color:#ffe066; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#wb-time { flex:0 0 auto; font-size:11px; color:#bfe3ff; font-variant-numeric:tabular-nums; letter-spacing:.2px; white-space:nowrap; }
+#wb-seek { flex:1 1 auto; min-width:64px; height:8px; margin:0; padding:0; border-radius:999px; -webkit-appearance:none; appearance:none;
+  background:linear-gradient(90deg,#66e0ff var(--p,0%),rgba(255,255,255,.16) var(--p,0%)); outline:none; cursor:pointer; touch-action:none; }
+#wb-seek::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:16px; height:16px; border-radius:50%; border:2px solid #08101f; background:#ffe066; box-shadow:0 0 10px rgba(255,224,102,.75); cursor:pointer; }
+#wb-seek::-moz-range-thumb { width:14px; height:14px; border-radius:50%; border:2px solid #08101f; background:#ffe066; box-shadow:0 0 10px rgba(255,224,102,.75); cursor:pointer; }
+#wb-seek:disabled { opacity:.45; cursor:default; }
+@media (max-width:430px){ #watch-bar { gap:6px; padding:5px 10px 6px; } #wb-title { font-size:11px; max-width:38%; } #wb-time { font-size:10.5px; } }
+/* ---------- 🎤 무대 전광판 재생바 (콘서트장 전광판 채널 창) ---------- */
+#ctv-seek-wrap { display:flex; align-items:center; gap:10px; padding:9px 14px 11px; border-bottom:1px solid rgba(120,190,255,.16); background:rgba(8,20,40,.4); }
+#ctv-time { flex:0 0 auto; font-size:11.5px; color:#bfe3ff; font-variant-numeric:tabular-nums; letter-spacing:.3px; }
+#ctv-seek { flex:1 1 auto; min-width:0; height:8px; margin:0; padding:0; border-radius:999px; -webkit-appearance:none; appearance:none;
+  background:linear-gradient(90deg,#66e0ff var(--p,0%),rgba(255,255,255,.16) var(--p,0%)); outline:none; cursor:pointer; touch-action:none; }
+#ctv-seek::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:16px; height:16px; border-radius:50%; border:2px solid #08101f; background:#ffe066; box-shadow:0 0 10px rgba(255,224,102,.75); cursor:pointer; }
+#ctv-seek::-moz-range-thumb { width:14px; height:14px; border-radius:50%; border:2px solid #08101f; background:#ffe066; box-shadow:0 0 10px rgba(255,224,102,.75); cursor:pointer; }
+#ctv-seek:disabled { opacity:.45; cursor:default; }
 #tk-tabs { display:flex; gap:6px; padding:8px 12px; border-bottom:1px solid rgba(120,190,255,.16); background:rgba(8,20,40,.28); }
 .tk-tab { flex:1; padding:7px 10px; border-radius:999px; border:1px solid rgba(120,190,255,.26); background:rgba(255,255,255,.05); color:#bfe3ff; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .15s, border-color .15s, color .15s; }
 .tk-tab.on { background:rgba(102,224,255,.2); border-color:#66e0ff; color:#fff; box-shadow:0 0 10px rgba(102,224,255,.25); }
@@ -1326,8 +1349,6 @@ body.is-admin #admin-fab { display:flex; }
     <button class="ctx" id="ctx-sign"><span class="emo">📜</span><span class="lbl">트리 편지함</span></button>
     <button class="ctx" id="ctx-music"><span class="emo">🎵</span><span class="lbl">축음기 켜기</span></button>
     <button class="ctx" id="ctx-cake"><span class="emo">🕯️</span><span class="lbl">촛불 붙이기</span></button>
-    <button class="ctx" id="ctx-cake-eat"><span class="emo">🍰</span><span class="lbl">케이크 먹기</span></button>
-    <button class="ctx" id="ctx-cake-blow"><span class="emo">🌬️</span><span class="lbl">후— 촛불 불기</span></button>
     <button class="ctx" id="ctx-cake-photo"><span class="emo">📸</span><span class="lbl">생일 포토존 찍기</span></button>
     <button id="dismount-btn" class="dismountbtn" aria-label="썰매에서 내리기"><span class="emo">🛷</span>내리기</button>
     <button id="btn-tree" class="treebtn"><span class="emo">🎄</span><span class="txt">트리 꾸미기</span></button>
@@ -1575,7 +1596,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261217pm5" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
+<script type="module" src="./main.js?v=20261218am1" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
 <script>
 (function(){
   var lastEnd = 0;
@@ -1687,6 +1708,12 @@ body.is-admin #admin-fab { display:flex; }
   </div>
 </div>
 <div id="admin-banner"></div>
+<!-- 📺 전광판 미니 재생바 — 가까이서 전광판을 볼 때 현재 영상·시간·시크바를 화면 위에 바로 (2026-12-18) -->
+<div id="watch-bar" role="group" aria-label="전광판 재생바">
+  <span id="wb-title">📺 전광판</span>
+  <input type="range" id="wb-seek" min="0" max="1000" step="1" value="0" aria-label="전광판 재생 위치 이동" />
+  <span id="wb-time">00:00 / --:--</span>
+</div>
 
 <button type="button" id="admin-fab" aria-label="관리자 모드 열기">🛠️</button>
 <div id="admin-panel" role="dialog" aria-label="관리자 모드">
@@ -1754,6 +1781,10 @@ body.is-admin #admin-fab { display:flex; }
       </div>
     </div>
     <div id="ctv-now-wrap">지금 전광판 <b id="ctv-now">재생 중인 영상이 없어요</b></div>
+    <div id="ctv-seek-wrap" aria-label="무대 전광판 재생 위치">
+      <span id="ctv-time">00:00 / 00:00</span>
+      <input type="range" id="ctv-seek" min="0" max="1000" step="1" value="0" aria-label="무대 전광판 재생 위치 이동" />
+    </div>
     <div id="ctv-list-wrap">
       <div id="ctv-list"></div>
       <div id="ctv-scrollbar" aria-hidden="true"><div id="ctv-scrollthumb"></div></div>

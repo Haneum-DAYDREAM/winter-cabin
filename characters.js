@@ -1520,6 +1520,12 @@ export function animateDeer(deer, dt, t, opts) {
   const jumping = !!opts.jumping;
   const angel = !!opts.angel;           // ⬆️ 점프 중
   const crouch = opts.crouch || 0;      // 0~1 (🦆 눈오리 만들기 — 몸을 낮춰 눈을 다독인다)
+  /* 2026-12-18 — 🎢 케이크 미끄럼틀 자세 · ⛸️ 스케이트 활주 자세 */
+  const sliding = !!opts.sliding;
+  const slideLean = opts.slideLean || 0;
+  const skating = !!opts.skating;
+  const skateLean = opts.skateLean || 0;
+  const skateGlide = opts.skateGlide || 0;
   if (!deer._phase) deer._phase = 0;
   deer._phase += dt * (3.2 + speed * 1.6) * (moving ? 1 : 0.35);
   const ph = deer._phase;
@@ -1614,6 +1620,34 @@ export function animateDeer(deer, dt, t, opts) {
   deer.head.rotation.z = Math.sin(t * 1.15 + 0.4) * 0.045;
   deer.head.rotation.x = roasting ? 0.18 : Math.sin(t * 1.4) * 0.03;
   deer.head.rotation.y = moving ? Math.sin(ph * 0.5) * 0.06 : 0;
+
+  /* ---- 🎢 케이크 미끄럼틀 자세 — 뒤로 기대며 다리는 앞으로, 양팔은 위로 · 좌우로 기운다 ---- */
+  if (sliding) {
+    const fl = Math.sin(t * 11) * 0.08;
+    deer.legs.L.rotation.x = -1.02; deer.legs.R.rotation.x = -1.02;
+    deer.legs.L.rotation.z = 0.26; deer.legs.R.rotation.z = -0.26;
+    deer.arms.L.rotation.x = 0; deer.arms.R.rotation.x = 0;
+    deer.arms.L.rotation.z = -1.95 + fl; deer.arms.R.rotation.z = 1.95 - fl;
+    deer.rig.rotation.x = -0.4;
+    deer.rig.rotation.z = slideLean * 0.32;
+    deer.head.rotation.x = -0.12;
+    deer.head.rotation.z = slideLean * 0.08;
+  }
+  /* ---- ⛸️ 스케이트 활주 자세 (NPC 장한음) — 무릎 살짝 굽히고 팔은 옆으로, 커브에서 몸을 기운다 ---- */
+  if (skating) {
+    const gl = skateGlide;
+    const sway = Math.sin(t * 3.2);
+    deer.legs.L.rotation.x = -0.16 - 0.1 * gl + sway * 0.04;
+    deer.legs.R.rotation.x = 0.08 + 0.1 * gl - sway * 0.04;
+    deer.legs.L.rotation.z = 0.15;
+    deer.legs.R.rotation.z = -0.15;
+    deer.arms.L.rotation.x = 0; deer.arms.R.rotation.x = 0;
+    deer.arms.L.rotation.z = -0.58 - 0.3 * gl + sway * 0.06;
+    deer.arms.R.rotation.z = 0.58 + 0.3 * gl - sway * 0.06;
+    deer.rig.rotation.x = 0.05;
+    deer.rig.rotation.z = -skateLean * 0.3;
+    deer.head.rotation.x = -0.04;
+  }
 
   /* 냠냠 — 고개를 살짝 들고 오물오물 (보브 위에 덮어쓴다) */
   if (eating > 0) {

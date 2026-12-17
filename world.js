@@ -1464,44 +1464,48 @@ export function buildWorld(scene, renderer, opts = {}) {
       const gr = g.createLinearGradient(0, 0, 0, 256);
       if (isDay) {
         /* 2026-12-15 윤승 님 — "보랏빛 하늘인데 밝기는 평소처럼 낮에는 밝게"
-           낮 시간대에는 몽환적인 라벤더 파스텔 보랏빛 하늘을 유지하되, 안개와 조명을
-           평소 낮처럼 밝고 맑게 올려 눈밭이 어둡게 가라앉지 않는다. */
-        gr.addColorStop(0.0,  '#2a144f');
-        gr.addColorStop(0.28, '#4d2382');
-        gr.addColorStop(0.52, '#743ea8');
-        gr.addColorStop(0.72, '#a065cf');
-        gr.addColorStop(1.0,  '#d5acf7');
+           2026-12-18 윤승 님 — "생일모드 보라색하늘 좀 더 밝고 옅게" : 진한 보라를 걷어내고
+           밝고 옅은 연보라·라벤더 파스텔 하늘로. 안개·반구광·노출도 함께 환하게. */
+        gr.addColorStop(0.0,  '#8f80d6');
+        gr.addColorStop(0.28, '#a696e4');
+        gr.addColorStop(0.52, '#c0b2ef');
+        gr.addColorStop(0.72, '#d9cff6');
+        gr.addColorStop(1.0,  '#f1eaff');
         g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
         skyTex.needsUpdate = true;
-        if (scene.fog) { scene.fog.color.set('#8e6ab8'); scene.fog.density = 0.0068; }
-        hemi.color.set('#f4e6ff');
-        hemi.groundColor.set('#6a438e');
-        hemi.intensity = 1.35;
-        moonLight.color.set('#fff2fa');
-        moonLight.intensity = 1.68;
-        if (starsMat) starsMat.opacity = 0.65;
-        if (world.aurora) world.aurora.material.opacity = 0.25;
-        if (moonHalo) moonHalo.material.opacity = 0.45;
-        if (moonDisc) moonDisc.material.opacity = 0.85;
+        if (scene.fog) { scene.fog.color.set('#d2c6ee'); scene.fog.density = 0.0058; }
+        hemi.color.set('#fbf6ff');
+        hemi.groundColor.set('#d6c9f0');
+        hemi.intensity = 1.62;
+        moonLight.color.set('#fff6fc');
+        moonLight.intensity = 1.92;
+        if (renderer) renderer.toneMappingExposure = 1.20;
+        if (starsMat) starsMat.opacity = 0.30;
+        if (world.aurora) world.aurora.material.opacity = 0.18;
+        if (moonHalo) moonHalo.material.opacity = 0.35;
+        if (moonDisc) moonDisc.material.opacity = 0.78;
       } else {
-        gr.addColorStop(0.0,  '#14062b');
-        gr.addColorStop(0.34, '#2b1057');
-        gr.addColorStop(0.52, '#4b2187');
-        gr.addColorStop(0.62, '#6e39b3');
-        gr.addColorStop(0.72, '#965fd4');
-        gr.addColorStop(1.0,  '#c598f2');
+        /* 2026-12-18 — 밤에도 "되게 어둡네 / 너무 어두웠어" 피드백: 하늘·안개·반구광·노출을
+           한꺼번에 환한 연보라 파스텔로 올렸다. (예전: 하늘 #14062b→#c598f2, hemi 0.85, 달빛 1.05) */
+        gr.addColorStop(0.0,  '#6f63b6');
+        gr.addColorStop(0.34, '#8d82d2');
+        gr.addColorStop(0.52, '#a99ee4');
+        gr.addColorStop(0.62, '#c0b6ee');
+        gr.addColorStop(0.72, '#d7cef6');
+        gr.addColorStop(1.0,  '#f0e8ff');
         g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
         skyTex.needsUpdate = true;
-        if (scene.fog) { scene.fog.color.set('#381866'); scene.fog.density = 0.0085; }
-        hemi.color.set('#b990f5');
-        hemi.groundColor.set('#2a1548');
-        hemi.intensity = 0.85;
-        moonLight.color.set('#dfc6ff');
-        moonLight.intensity = 1.05;
-        if (starsMat) starsMat.opacity = 1.0;
-        if (world.aurora) world.aurora.material.opacity = 0.48;
-        if (moonHalo) moonHalo.material.opacity = 0.65;
-        if (moonDisc) moonDisc.material.opacity = 0.98;
+        if (scene.fog) { scene.fog.color.set('#c6b9e8'); scene.fog.density = 0.0060; }
+        hemi.color.set('#f3ecff');
+        hemi.groundColor.set('#cbbce9');
+        hemi.intensity = 1.58;
+        moonLight.color.set('#fff4fb');
+        moonLight.intensity = 1.88;
+        if (renderer) renderer.toneMappingExposure = 1.24;
+        if (starsMat) starsMat.opacity = 0.55;
+        if (world.aurora) world.aurora.material.opacity = 0.32;
+        if (moonHalo) moonHalo.material.opacity = 0.50;
+        if (moonDisc) moonDisc.material.opacity = 0.90;
       }
       return;
     }
@@ -7191,7 +7195,12 @@ function createSticker(data) {
   /* 2026-12-14 윤승 님 — "케이크에 잘 안올라가지네 크기를 줄이고 점프한번해서 올라갈수잇게해줘 / 눈사람도 안피묻히게"
      CAKE.scale = 1.15(지름 약 9m)로 줄여 주변 눈사람이 파묻히지 않게 하고,
      각 단 높이도 한 번의 점프(~1.3m)로 1단→2단→3단까지 가뿐히 올라갈 수 있게 맞춘다. */
-  const CAKE = { x: 61, z: 27, scale: 4.2 };
+  /* 2026-12-18 윤승 님(IMG_5642) — "위치는 여기에둘까? 콘서트장이랑 동시에보여도되게"
+     케이크를 콘서트장 자리(61,27)에서 스케이트장 너머 북쪽 빈 눈밭(64,-37)으로 옮겼다.
+     · 콘서트장 마당(61,27 · 반경 24.2m)과 40m 이상 떨어져 있어 함께 켜도 겹치지 않는다.
+     · 가장 가까운 얼음길(SK_EAST)까지 21.6m · 빙판·나무·가로등과도 20m 이상 떨어져 받침(16.85m)과 계단(18.6m)이 걸치지 않는다.
+     · 계단은 기존과 같이 광장 중심 쪽(남남서)으로 내려온다(STAIR_ANG 자동 계산). */
+  const CAKE = { x: 64, z: -37, scale: 4.2 };
   {
     const gy = groundHeight(CAKE.x, CAKE.z);
     const cake = new THREE.Group();
@@ -7275,8 +7284,77 @@ function createSticker(data) {
     const STAIR_UZ_C = Math.cos(STAIR_ANG_C);
     {
       const flames = [];
-      const candleMat = new THREE.MeshStandardMaterial({ color: 0xfffdf6, roughness: 0.6, emissive: 0xffd9a0, emissiveIntensity: 0.18 });
-      const stripeMat = new THREE.MeshStandardMaterial({ color: 0x7ec6f7, roughness: 0.6 });
+      /* 2026-12-18 — 🕯️ 촛불 디자인 교체.
+         새벽 채팅 피드백: "파란색 테두리가 너무 필터 같아서 담배 같다" — 흰 기둥 + 파란 띠(필터) 조합을
+         버리고, 따뜻한 크림 바탕에 파스텔 사선 줄무늬가 감기는 생일 초로 바꿨다.
+         · 초 하나에 메시 1개(기존엔 몸통+파란 띠 2개) — 드로우콜도 72개 줄었다.
+         · 불꽃은 전용 텍스처에 심지(갈색 짧은 선)와 밝은 크림 심을 그려 자연스럽게 이어 보이게 했다. */
+      const cakeFlameTex = (() => {
+        const c = makeCanvas(96, 192), g = c.getContext('2d');
+        g.clearRect(0, 0, 96, 192);
+        /* 심지 — 아래 가운데 짧은 갈색 선 */
+        g.strokeStyle = 'rgba(96,58,30,.96)';
+        g.lineWidth = 6; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(48, 188); g.lineTo(48, 150); g.stroke();
+        /* 바깥 불꽃 — 따뜻한 귤빛 물방울 */
+        const outer = g.createLinearGradient(0, 14, 0, 178);
+        outer.addColorStop(0.0, 'rgba(255,160,48,0.0)');
+        outer.addColorStop(0.25, 'rgba(255,150,42,0.72)');
+        outer.addColorStop(0.62, 'rgba(255,186,72,0.92)');
+        outer.addColorStop(1.0, 'rgba(255,214,120,0.96)');
+        g.fillStyle = outer;
+        g.beginPath();
+        g.moveTo(48, 12);
+        g.bezierCurveTo(80, 70, 84, 142, 48, 172);
+        g.bezierCurveTo(12, 142, 16, 70, 48, 12);
+        g.closePath(); g.fill();
+        /* 안쪽 심 — 밝은 크림빛 */
+        const inner = g.createLinearGradient(0, 70, 0, 168);
+        inner.addColorStop(0, 'rgba(255,244,198,0.55)');
+        inner.addColorStop(1, 'rgba(255,250,224,0.98)');
+        g.fillStyle = inner;
+        g.beginPath();
+        g.moveTo(48, 74);
+        g.bezierCurveTo(64, 108, 66, 148, 48, 164);
+        g.bezierCurveTo(30, 148, 32, 108, 48, 74);
+        g.closePath(); g.fill();
+        return tex(c);
+      })();
+      const cakeCandleMats = (() => {
+        const palettes = [
+          ['#fff8ec', '#ffb6cb', '#ffd78a'],   // 크림 + 딸기핑크 + 버터골드
+          ['#fff8ec', '#ffcf78', '#ffc0d2'],   // 크림 + 골드 + 핑크
+          ['#fff8ec', '#d9c4ff', '#ffd78a'],   // 크림 + 라일락 + 골드
+        ];
+        const mats = [];
+        for (const pal of palettes) {
+          const c = makeCanvas(128, 128), g = c.getContext('2d');
+          g.fillStyle = pal[0]; g.fillRect(0, 0, 128, 128);
+          /* 대각선 사탕 줄무늬 — 둘레(가로)로 이어 붙어도 끊기지 않게 넉넉히 넘쳐 그린다 */
+          for (let k = -4; k < 5; k++) {
+            const x0 = k * 44;
+            g.strokeStyle = pal[1]; g.lineWidth = 15;
+            g.beginPath(); g.moveTo(x0, 132); g.lineTo(x0 + 132, 0); g.stroke();
+            g.strokeStyle = pal[2]; g.lineWidth = 6;
+            g.beginPath(); g.moveTo(x0 + 24, 132); g.lineTo(x0 + 156, 0); g.stroke();
+          }
+          /* 원통 입체감 — 한쪽은 살짝 그늘, 가운데는 밝게 */
+          const sh = g.createLinearGradient(0, 0, 128, 0);
+          sh.addColorStop(0, 'rgba(92,42,20,.20)');
+          sh.addColorStop(0.42, 'rgba(255,255,255,.18)');
+          sh.addColorStop(1, 'rgba(78,34,16,.24)');
+          g.fillStyle = sh; g.fillRect(0, 0, 128, 128);
+          const tx = tex(c);
+          tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+          tx.repeat.set(2, 1);
+          mats.push(new THREE.MeshStandardMaterial({
+            map: tx, color: 0xffffff, roughness: 0.5,
+            emissive: 0xffc98a, emissiveIntensity: 0.16,
+          }));
+        }
+        return mats;
+      })();
+      const cakeCandleGeo = new THREE.CylinderGeometry(0.05, 0.058, 0.5, 12);
       const candleRings = [
         { top: tierTops[0], count: 28, ratio: 0.88 },
         { top: tierTops[1], count: 22, ratio: 0.84 },
@@ -7294,26 +7372,23 @@ function createSticker(data) {
           const alongC = wx * STAIR_UX_C + wz * STAIR_UZ_C;
           const perpC = Math.abs(-wx * STAIR_UZ_C + wz * STAIR_UX_C);
           if (alongC > 0 && perpC <= 3.15) continue;
-          const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.056, 0.5, 10), candleMat);
+          const candle = new THREE.Mesh(cakeCandleGeo, cakeCandleMats[cIdx % cakeCandleMats.length]);
           candle.position.set(cx, top.y + 0.28, cz);
           cake.add(candle);
-          const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 10), stripeMat);
-          stripe.position.set(cx, top.y + 0.40, cz);
-          cake.add(stripe);
           const fl = new THREE.Sprite(new THREE.SpriteMaterial({
-            map: flameTex, color: 0xffd070, transparent: true, opacity: 0.95,
-            blending: THREE.AdditiveBlending, depthWrite: false,
+            map: cakeFlameTex, color: 0xffffff, transparent: true, opacity: 0.96,
+            blending: THREE.NormalBlending, depthWrite: false,
           }));
-          fl.position.set(cx, top.y + 0.63, cz);
-          fl.scale.set(0.2, 0.34, 1);
+          fl.position.set(cx, top.y + 0.68, cz);
+          fl.scale.set(0.24, 0.40, 1);
           fl.visible = false;
           cake.add(fl);
           const gw = new THREE.Sprite(new THREE.SpriteMaterial({
-            map: glowTex, color: 0xffbe6a, transparent: true, opacity: 0.55,
+            map: glowTex, color: 0xffb45a, transparent: true, opacity: 0.5,
             blending: THREE.AdditiveBlending, depthWrite: false,
           }));
-          gw.position.set(cx, top.y + 0.61, cz);
-          gw.scale.set(0.76, 0.76, 1);
+          gw.position.set(cx, top.y + 0.68, cz);
+          gw.scale.set(0.82, 0.82, 1);
           gw.visible = false;
           cake.add(gw);
           flames.push({ sprite: fl, glow: gw, ph: cIdx * 1.37 });
@@ -7526,6 +7601,27 @@ function createSticker(data) {
       if (cd <= tiers[0].r * CAKE.scale) return (tiers[0].y + tiers[0].h) * CAKE.scale;
       if (cd <= 3.95 * CAKE.scale) return 0.34 * CAKE.scale;
       return 0;
+    };
+    /* 2026-12-18 — 🎢 케이크 계단 미끄럼틀(내려갈 때)용 정보.
+       계단 구역의 축(along: 0=중심 쪽 꼭대기 → 커질수록 아래)과 옆 거리(perp, 부호 있음),
+       그리고 계단 단을 무시한 매끄러운 경사 높이(미끄러질 때만 쓴다 — 걸어 올라갈 때는 기존 단 높이 그대로). */
+    world.cakeStairInfo = (px, pz) => {
+      const dx = px - CAKE.x, dz = pz - CAKE.z;
+      const along = dx * STAIR_UX + dz * STAIR_UZ;
+      const perp = -dx * STAIR_UZ + dz * STAIR_UX;
+      const inZone = Math.abs(perp) <= STAIR_HALF_W + 0.35 && along >= STAIR_R_IN - 0.4 && along <= STAIR_R_OUT + 0.8;
+      return {
+        inZone, along, perp,
+        ux: STAIR_UX, uz: STAIR_UZ,
+        rIn: STAIR_R_IN, rOut: STAIR_R_OUT, halfW: STAIR_HALF_W,
+        topY: topYLoc * CAKE.scale,
+      };
+    };
+    world.cakeSlideHeightAt = (px, pz) => {
+      const dx = px - CAKE.x, dz = pz - CAKE.z;
+      const along = dx * STAIR_UX + dz * STAIR_UZ;
+      const k = Math.max(0, Math.min(1, (STAIR_R_OUT - along) / (STAIR_R_OUT - STAIR_R_IN)));
+      return k > 0 ? k * topYLoc * CAKE.scale + 0.04 : 0;
     };
     /* 2026-12-14 윤승 님 — "케이크위에 올라갈수있게 해주고 ㅎㅎ"
        케이크를 3단 원형 계단 충돌체(clear 높이 1단 1.96m, 2단 3.30m, 3단 4.44m × CAKE.scale)로 구성하여
