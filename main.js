@@ -5396,6 +5396,7 @@ function unmountRudolph(quiet) {
 /* 지금 장한음이 뒤쪽 자리에 타야 하는 상황인가 */
 function npcRideWanted() {
   if (!npc.root || !rudRide.active || !rudRide.sled || rudRide.seat !== 1) return false;
+  if (npc.hgRoom) return false;                     // 할리갈리 대국 중에는 그대로 둔다
   const i = rudRide.sled.idx;
   const f = rudFlights[i];
   if (!f || !f.active) return false;
@@ -5410,9 +5411,12 @@ function npcRideMount(sled) {
   npcRide.at = performance.now();
   if (npc.label) npc.label.visible = false;
   npc.waveT = -1; npc.danceT = -1; npc.faceT = 0; npc.reactIn = 0;
+  npc.throwIn = 0; npc.throwTarget = null; npc.hitT = 0; npc.throwCd = 0.5;   // 하늘에서 눈덩이를 던지지 않게
   npcB.phase = 'think'; npcB.act = ''; npcB.t = 0;
   npcB.hasBuddy = false; npcB.buddyId = null; npcB.socialCd = 0;
+  npcB.seat = null; npcB.sitFrom = null; npcB.inWar = false;
   npcPose.kind = 'idle'; npcPose.sitting = false; npcPose.moving = false;
+  npcPose.jumping = false; npcPose.crouch = 0; npcPose.dance = 0; npcPose.danceUp = 0;
   sledSeatWorld(sled, 2, _npcRideV);
   burst(_npcRideV.clone(), 10, 1.5, 1.4);
   playSleighBellSfx();
