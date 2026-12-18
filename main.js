@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261218pm2';
+} from './world.js?v=20261218pm3';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -16590,7 +16590,9 @@ const FW = { queue: [], rockets: [], sparks: [], playing: false, t: 0 };
 const FW_MAX = 5;
 const FW_LS = 'wc_firework_used_v1';
 const FW_LS_COUNT = 'wc_firework_count_v3';
-const FW_PALETTE = [0xff2d6f, 0xffb300, 0x00b8ff, 0x8a5cff, 0xffffff, 0x39e08a, 0xff7a3d, 0xff85c0];
+/* 2026-12-18 윤승 님 "폭죽 디자인도 빨간색안ㅌ게" — 붉은기 도는 0xff2d6f·주황빛 0xff7a3d 를 빼고,
+   생일 광장·파스텔 보라 하늘에 어울리는 골드·라벤더·스카이블루·민트·소프트핑크·화이트로. */
+const FW_PALETTE = [0xffd66e, 0xc4a6ff, 0x8fd4ff, 0x9beee0, 0xffc0dc, 0xffffff, 0xffe9a8, 0xa9b8ff];
 
 function cakeCandlesLit() { return (CAKE_FX.count || 0) > 0; }
 function paintCakeBtn() {

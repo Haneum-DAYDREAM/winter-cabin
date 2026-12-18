@@ -1220,6 +1220,12 @@ export function buildWorld(scene, renderer, opts = {}) {
 
   const matFir = new THREE.MeshStandardMaterial({ color: 0x24503f, roughness: 0.92, flatShading: true });
   const matFirDark = new THREE.MeshStandardMaterial({ color: 0x153229, roughness: 0.95, flatShading: true });
+  /* 2026-12-18 윤승 님 "아직도 하늘검정색이 보임" — 생일·한음시의 밝은 연보라 하늘에서는
+     숲 전나무(matFir #24503f)와 바깥 숲 테두리 전나무(matFirDark #153229)가 하늘에 뚫린
+     검은 삼각형처럼 보였다. 하늘을 파스텔로 물들일 때는 나무도 같은 계열의 파스텔
+     페리윙클·라벤더로 함께 물들이고, 일반 하늘에서는 원래 짙은 초록으로 되돌린다. */
+  const FIR_BASE = { fir: '#24503f', firDark: '#153229' };
+  const FIR_PASTEL = { fir: '#5f86a8', firDark: '#8f86c4' };
   const matSnow = new THREE.MeshStandardMaterial({ color: 0xf1f7ff, roughness: 0.88, flatShading: true });
   const matSnowFlat = new THREE.MeshStandardMaterial({ color: 0xeaf2ff, roughness: 0.95 });
   const matWood = new THREE.MeshStandardMaterial({ map: woodTex, color: 0xfff1e0, roughness: 0.85 });
@@ -1515,6 +1521,9 @@ export function buildWorld(scene, renderer, opts = {}) {
         if (mMountMat) mMountMat.color.set('#9a8fd6');
         if (mMountSnowMat) mMountSnowMat.color.set('#e6dfff');
       }
+      /* 파스텔 하늘에서는 전나무들도 파스텔로 — 검은 나무 실루엣이 하늘에 뜨지 않게 */
+      if (matFir) matFir.color.set(FIR_PASTEL.fir);
+      if (matFirDark) matFirDark.color.set(FIR_PASTEL.firDark);
       return;
     }
     const now = new Date();
@@ -1571,6 +1580,9 @@ export function buildWorld(scene, renderer, opts = {}) {
     /* 먼 산도 하늘 밝기에 맞춰 — 한낮엔 연하늘빛(공기 원근), 밤엔 하늘과 어우리는 남보라 실루엣 */
     if (mMountMat) mMountMat.color.set(lerpHex('#8ea8d6', '#3b4a78', night));
     if (mMountSnowMat) mMountSnowMat.color.set(lerpHex('#e8f0ff', '#c8d8f0', night));
+    /* 생일·한음시 파스텔 하늘에서 물들였던 전나무를 일반 하늘의 원래 짙은 초록으로 되돌린다 */
+    if (matFir) matFir.color.set(FIR_BASE.fir);
+    if (matFirDark) matFirDark.color.set(FIR_BASE.firDark);
   }
   updateSkyByTime();
 
@@ -7484,28 +7496,50 @@ function createSticker(data) {
            0.14rad 이상 떨어지게 했다. */
       const c = makeCanvas(512, 192);
       const g = c.getContext('2d');
-      g.clearRect(0, 0, 512, 192);
-      const grd = g.createLinearGradient(0, 0, 0, 192);
-      grd.addColorStop(0, '#fbf5ff'); grd.addColorStop(0.55, '#e9e4ff'); grd.addColorStop(1, '#d7e6ff');
-      g.fillStyle = grd;
-      g.beginPath(); g.roundRect(8, 8, 496, 176, 26); g.fill();
-      /* 위쪽 은은한 흰 하이라이트 */
-      const hi = g.createLinearGradient(0, 10, 0, 80);
-      hi.addColorStop(0, 'rgba(255,255,255,.75)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = hi;
-      g.beginPath(); g.roundRect(14, 14, 484, 70, 20); g.fill();
-      g.strokeStyle = '#e7b95e'; g.lineWidth = 8;
-      g.beginPath(); g.roundRect(8, 8, 496, 176, 26); g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3;
-      g.beginPath(); g.roundRect(17, 17, 478, 158, 19); g.stroke();
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = '#35286b';
-      g.font = 'bold 92px "Noto Sans KR", sans-serif';
-      g.fillText('12 · 21', 256, 78);
-      g.font = 'bold 34px "Noto Sans KR", sans-serif';
-      g.fillStyle = '#3a63b4';
-      g.fillText('HAPPY BIRTHDAY HANEUM', 256, 142);
+      /* 2026-12-18 윤승 님 선택 — "2번 · 스트로베리 크림 · 케이크 필기체 (Great Vibes)":
+         딸기 크림처럼 부드러운 핑크빛 바탕 + 골드 테두리, 날짜는 Playfair Display 이탤릭,
+         문구는 Great Vibes 필기체. (앞선 라벤더 크림 · 남색 글씨는 "남색이 좀 튀고 폰트도 맘에 안 듦" 피드백으로 교체) */
+      const drawPlaque = () => {
+        g.clearRect(0, 0, 512, 192);
+        const grd = g.createLinearGradient(0, 0, 0, 192);
+        grd.addColorStop(0, '#fff9fb'); grd.addColorStop(0.55, '#ffeaf2'); grd.addColorStop(1, '#ffe0ec');
+        g.fillStyle = grd;
+        g.beginPath(); g.roundRect(8, 8, 496, 176, 26); g.fill();
+        /* 위쪽 은은한 흰 하이라이트 */
+        const hi = g.createLinearGradient(0, 10, 0, 80);
+        hi.addColorStop(0, 'rgba(255,255,255,.8)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = hi;
+        g.beginPath(); g.roundRect(14, 14, 484, 70, 20); g.fill();
+        g.strokeStyle = '#eab968'; g.lineWidth = 8;
+        g.beginPath(); g.roundRect(8, 8, 496, 176, 26); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3;
+        g.beginPath(); g.roundRect(17, 17, 478, 158, 19); g.stroke();
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#8c4a5e';
+        g.font = 'italic 700 78px "Playfair Display", serif';
+        g.fillText('12 · 21', 256, 70);
+        g.fillStyle = '#b35675';
+        g.font = '400 42px "Great Vibes", cursive';
+        g.fillText('Happy Birthday Haneum', 256, 140);
+      };
+      drawPlaque();
       const t = tex(c);
+      /* Three.js CanvasTexture 는 한 번 그린 캔버스를 그대로 굽는다 — 페이지 로드 직후
+         Google Fonts(Playfair Display · Great Vibes)가 아직 다운로드 전이면 폴백 글꼴로
+         그려질 수 있으므로, 두 글꼴을 불러오고 document.fonts.ready 가 끝나면 명판을 한 번
+         다시 그려 텍스처를 갱신한다. */
+      if (document.fonts) {
+        try {
+          const loads = [];
+          if (document.fonts.load) {
+            loads.push(document.fonts.load('italic 700 78px "Playfair Display"'));
+            loads.push(document.fonts.load('400 42px "Great Vibes"'));
+          }
+          Promise.all(loads).catch(() => {}).then(() => document.fonts.ready).then(() => {
+            try { drawPlaque(); t.needsUpdate = true; } catch (e) {}
+          }).catch(() => {});
+        } catch (e) {}
+      }
       const PW = 2.6, PH = 0.92, PR = 3.24;/* 2026-12-18 — 계단 반대쪽(+x, 보는 사람 오른쪽)으로 회전 */
       const PLAQUE_ANG = Math.atan2(-CAKE.x, -CAKE.z) + 0.51 + 0.76;
       const pGeo = new THREE.PlaneGeometry(PW, PH, 24, 1);
