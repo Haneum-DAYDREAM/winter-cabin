@@ -1026,21 +1026,6 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 #tk-seek::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:16px; height:16px; border-radius:50%; border:2px solid #08101f; background:#ffe066; box-shadow:0 0 10px rgba(255,224,102,.75); cursor:pointer; }
 #tk-seek::-moz-range-thumb { width:14px; height:14px; border-radius:50%; border:2px solid #08101f; background:#ffe066; box-shadow:0 0 10px rgba(255,224,102,.75); cursor:pointer; }
 #tk-seek:disabled { opacity:.45; cursor:default; }
-/* ---------- 📺 전광판 미니 재생바 (2026-12-18) — 광장 전광판·무대 전광판을 가까이서 볼 때 화면 위에 바로 표시 ---------- */
-#watch-bar { position:fixed; top:calc(var(--safe-t) + 92px); left:50%; transform:translateX(-50%) translateY(-6px); z-index:70;
-  display:none; align-items:center; gap:8px; width:min(440px, calc(100vw - 28px)); padding:6px 12px 7px; border-radius:999px;
-  background:linear-gradient(180deg, rgba(11,23,48,.9), rgba(8,16,32,.92)); border:1.5px solid rgba(102,224,255,.5);
-  box-shadow:0 10px 26px rgba(0,0,0,.5), 0 0 18px rgba(62,180,255,.16); color:#dff1ff; opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease;
-  font-family:'Jua','Gaegu','Apple SD Gothic Neo','Malgun Gothic',sans-serif; touch-action:none; }
-#watch-bar.show { display:flex; opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
-#wb-title { flex:0 1 auto; min-width:0; max-width:46%; font-size:12px; color:#ffe066; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#wb-time { flex:0 0 auto; font-size:11px; color:#bfe3ff; font-variant-numeric:tabular-nums; letter-spacing:.2px; white-space:nowrap; }
-#wb-seek { flex:1 1 auto; min-width:64px; height:8px; margin:0; padding:0; border-radius:999px; -webkit-appearance:none; appearance:none;
-  background:linear-gradient(90deg,#66e0ff var(--p,0%),rgba(255,255,255,.16) var(--p,0%)); outline:none; cursor:pointer; touch-action:none; }
-#wb-seek::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:16px; height:16px; border-radius:50%; border:2px solid #08101f; background:#ffe066; box-shadow:0 0 10px rgba(255,224,102,.75); cursor:pointer; }
-#wb-seek::-moz-range-thumb { width:14px; height:14px; border-radius:50%; border:2px solid #08101f; background:#ffe066; box-shadow:0 0 10px rgba(255,224,102,.75); cursor:pointer; }
-#wb-seek:disabled { opacity:.45; cursor:default; }
-@media (max-width:430px){ #watch-bar { gap:6px; padding:5px 10px 6px; } #wb-title { font-size:11px; max-width:38%; } #wb-time { font-size:10.5px; } }
 /* ---------- 🎤 무대 전광판 재생바 (콘서트장 전광판 채널 창) ---------- */
 #ctv-seek-wrap { display:flex; align-items:center; gap:10px; padding:9px 14px 11px; border-bottom:1px solid rgba(120,190,255,.16); background:rgba(8,20,40,.4); }
 #ctv-time { flex:0 0 auto; font-size:11.5px; color:#bfe3ff; font-variant-numeric:tabular-nums; letter-spacing:.3px; }
@@ -1596,7 +1581,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261218pm3" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
+<script type="module" src="./main.js?v=20261219am1" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
 <script>
 (function(){
   var lastEnd = 0;
@@ -1708,12 +1693,6 @@ body.is-admin #admin-fab { display:flex; }
   </div>
 </div>
 <div id="admin-banner"></div>
-<!-- 📺 전광판 미니 재생바 — 가까이서 전광판을 볼 때 현재 영상·시간·시크바를 화면 위에 바로 (2026-12-18) -->
-<div id="watch-bar" role="group" aria-label="전광판 재생바">
-  <span id="wb-title">📺 전광판</span>
-  <input type="range" id="wb-seek" min="0" max="1000" step="1" value="0" aria-label="전광판 재생 위치 이동" />
-  <span id="wb-time">00:00 / --:--</span>
-</div>
 
 <button type="button" id="admin-fab" aria-label="관리자 모드 열기">🛠️</button>
 <div id="admin-panel" role="dialog" aria-label="관리자 모드">

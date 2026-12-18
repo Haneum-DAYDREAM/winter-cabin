@@ -10888,13 +10888,10 @@ function tvSeekTo(sec) {
   return true;
 }
 
-/* ---------------------------------------------- 🎬 전광판 미니 재생바 · 무대 전광판 재생바 (2026-12-18)
-   새벽 채팅: 옴니버스가 중간에 카툰으로 넘어가는 걸 보고 "아 이것도 재생바 만들어야겠다 피클아.."
-   · 📺 전광판 보기 창(#tk-seek)은 원래 채널 목록 창 안에만 있었다.
-   · 그래서 광장 전광판을 가까이서 볼 때 화면 위에 붙는 미니 재생바(#watch-bar)와,
-     콘서트장 '📺 무대 전광판 채널' 창 안의 재생바(#ctv-seek)를 새로 달았다.
-     둘 다 00:00 / 03:00 + 진행바이고, 끌어 놓으면 지금 보는 사람들 모두 같은 지점으로 맞춘다. */
-const WB = { el: null, titleEl: null, seekEl: null, timeEl: null, seeking: false, visible: false, acc: 0 };
+/* ---------------------------------------------- 🎤 무대 전광판 창 재생바 (#ctv-seek) · 전광판 소스 판별 (2026-12-18 → 2026-12-19 미니 재생바 제거)
+   2026-12-19 윤승 님: 광장·무대 전광판을 가까이서 볼 때 화면 위에 자동으로 뜨던 미니 재생바(#watch-bar)는 제거.
+   · 재생바는 채널보기 창 안(#tk-seek, #ctv-seek)에서만 나온다 — 화면 위에 따로 붙는 바는 없다.
+   · watchBarSource()/watchBarSeekTo()는 화면 표시 없이 소스 판별·이동용으로만 남긴다(검증 훅 등). */
 let ctvSeekEl = null, ctvTimeEl = null, ctvSeeking = false;
 
 function watchBarSource() {
@@ -10954,35 +10951,8 @@ function watchBarSeekTo(frac) {
   return false;
 }
 
-function watchBarInit() {
-  WB.el = document.getElementById('watch-bar');
-  WB.titleEl = document.getElementById('wb-title');
-  WB.seekEl = document.getElementById('wb-seek');
-  WB.timeEl = document.getElementById('wb-time');
-  if (WB.seekEl && !WB.seekEl._bound) {
-    WB.seekEl._bound = true;
-    WB.seekEl.addEventListener('input', () => {
-      WB.seeking = true;
-      const f = Math.max(0, Math.min(1, (Number(WB.seekEl.value) || 0) / 1000));
-      WB.seekEl.style.setProperty('--p', (f * 100).toFixed(2) + '%');
-      const src = watchBarSource();
-      const dur = src ? src.dur : 0;
-      if (WB.timeEl) WB.timeEl.textContent = `${tvFmtTime(f * dur)} / ${dur > 0 ? tvFmtTime(dur) : '--:--'}`;
-    });
-    const endWd = () => {
-      if (!WB.seeking) return;
-      WB.seeking = false;
-      const f = Math.max(0, Math.min(1, (Number(WB.seekEl.value) || 0) / 1000));
-      watchBarSeekTo(f);
-    };
-    WB.seekEl.addEventListener('change', endWd);
-    WB.seekEl.addEventListener('pointerup', endWd);
-    WB.seekEl.addEventListener('pointercancel', endWd);
-    WB.seekEl.addEventListener('touchend', endWd);
-    WB.seekEl.addEventListener('keyup', endWd);
-    ['pointerdown', 'touchstart', 'click'].forEach((ev) => WB.seekEl.addEventListener(ev, (e) => e.stopPropagation()));
-  }
-  /* 콘서트장 무대 전광판 채널 창 안 재생바 */
+/* 콘서트장 무대 전광판 채널 창 안 재생바 바인딩 (화면 위 미니 재생바는 2026-12-19 제거) */
+function ctvSeekInit() {
   ctvSeekEl = document.getElementById('ctv-seek');
   ctvTimeEl = document.getElementById('ctv-time');
   if (ctvSeekEl && !ctvSeekEl._bound) {
@@ -11030,34 +11000,10 @@ function paintConcertSeek() {
   }
 }
 
+/* 매 프레임 — 채널보기 창 안 재생바만 갱신한다 (화면 위 미니 재생바 #watch-bar 는 2026-12-19 제거) */
 function watchBarTick(dt) {
-  if (!WB.el) watchBarInit();
+  if (!ctvSeekEl) ctvSeekInit();
   paintConcertSeek();
-  WB.acc += dt;
-  if (WB.acc < 0.1) return;
-  WB.acc = 0;
-  if (!WB.el) return;
-  const src = watchBarSource();
-  const tkOpen = !!(tkModalEl && tkModalEl.style.display === 'flex');
-  const show = !!src && !tkOpen;
-  if (show !== WB.visible) {
-    WB.visible = show;
-    WB.el.classList.toggle('show', show);
-  }
-  if (!show) return;
-  const dur = src.dur || 0;
-  if (!WB.seeking) {
-    const cur = Math.max(0, Math.min(src.cur, dur || 0));
-    const frac = dur > 0 ? cur / dur : 0;
-    const v = String(Math.round(frac * 1000));
-    if (WB.seekEl.value !== v) WB.seekEl.value = v;
-    WB.seekEl.style.setProperty('--p', (frac * 100).toFixed(2) + '%');
-    if (WB.seekEl.disabled !== !(dur > 0)) WB.seekEl.disabled = !(dur > 0);
-    const txt = `${tvFmtTime(cur)} / ${dur > 0 ? tvFmtTime(dur) : '--:--'}`;
-    if (WB.timeEl && WB.timeEl.textContent !== txt) WB.timeEl.textContent = txt;
-  }
-  const title = `📺 ${src.ch} · ${src.title}${src.paused ? ' · ⏸' : ''}`;
-  if (WB.titleEl && WB.titleEl.textContent !== title) WB.titleEl.textContent = title;
 }
 
 /* 1.5초마다 '지금쯤 이 장면이어야 한다'와 비교해 0.8초 이상 벌어지면 다시 맞춘다 */
@@ -17225,11 +17171,11 @@ window.__WT = {
   watchBarState: () => {
     const s = watchBarSource();
     return {
-      show: !!(WB.el && WB.el.classList.contains('show')), visible: WB.visible,
-      title: WB.titleEl ? WB.titleEl.textContent : '', time: WB.timeEl ? WB.timeEl.textContent : '',
-      value: WB.seekEl ? WB.seekEl.value : '', disabled: WB.seekEl ? WB.seekEl.disabled : null,
+      /* 2026-12-19 — 미니 재생바(#watch-bar) 제거: 화면 위 재생바는 항상 없음 */
+      show: false, visible: false, watchBarEl: !!document.getElementById('watch-bar'),
       source: s ? { kind: s.kind, ch: s.ch, title: s.title, cur: +s.cur.toFixed(2), dur: +s.dur.toFixed(2), paused: s.paused } : null,
       ctvSeek: (() => { const e = document.getElementById('ctv-seek'); const t = document.getElementById('ctv-time'); return e ? { value: e.value, time: t ? t.textContent : '', open: document.getElementById('concert-tv-sheet').classList.contains('open') } : null; })(),
+      tkSeek: (() => { const e = document.getElementById('tk-seek'); const t = document.getElementById('tk-time'); return e ? { value: e.value, time: t ? t.textContent : '', open: !!(tkModalEl && tkModalEl.style.display === 'flex') } : null; })(),
     };
   },
   watchBarSeekTo, concertSeekTo,
