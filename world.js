@@ -1264,6 +1264,10 @@ export function buildWorld(scene, renderer, opts = {}) {
 
   // 달
   let moonHalo = null, moonDisc = null;
+  /* 2026-12-18 — 먼 산 재질. 생일·한음시 하늘(밝은 연보라)과 한낮 하늘에서는
+     짙은 남색(#18263f) 산이 검은 다각형처럼 보여 하늘에 구멍이 난 것같았다 →
+     하늘 밝기에 맞춰 파스텔 라벤더·연하늘빛으로 함께 물들인다. */
+  let mMountMat = null, mMountSnowMat = null;
   {
     const dir = new THREE.Vector3(0.46, 0.6, -0.66).normalize();
     const p = dir.clone().multiplyScalar(230);
@@ -1302,10 +1306,10 @@ export function buildWorld(scene, renderer, opts = {}) {
     const N = 12;
     const geoCone = new THREE.ConeGeometry(1, 1, 7);
     const geoCap = new THREE.ConeGeometry(1, 1, 7);
-    const mMount = new THREE.MeshStandardMaterial({ color: 0x18263f, roughness: 1, flatShading: true });
-    const mMountSnow = new THREE.MeshStandardMaterial({ color: 0xcddcf2, roughness: 1, flatShading: true });
-    const mts = new THREE.InstancedMesh(geoCone, mMount, N);
-    const caps = new THREE.InstancedMesh(geoCap, mMountSnow, N);
+    mMountMat = new THREE.MeshStandardMaterial({ color: 0x18263f, roughness: 1, flatShading: true });
+    mMountSnowMat = new THREE.MeshStandardMaterial({ color: 0xcddcf2, roughness: 1, flatShading: true });
+    const mts = new THREE.InstancedMesh(geoCone, mMountMat, N);
+    const caps = new THREE.InstancedMesh(geoCap, mMountSnowMat, N);
     const d = new THREE.Object3D();
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2 + R() * 0.24;
@@ -1484,6 +1488,8 @@ export function buildWorld(scene, renderer, opts = {}) {
         if (world.aurora) world.aurora.material.opacity = 0.18;
         if (moonHalo) moonHalo.material.opacity = 0.35;
         if (moonDisc) moonDisc.material.opacity = 0.78;
+        if (mMountMat) mMountMat.color.set('#a99ee2');
+        if (mMountSnowMat) mMountSnowMat.color.set('#efe9ff');
       } else {
         /* 2026-12-18 — 밤에도 "되게 어둡네 / 너무 어두웠어" 피드백: 하늘·안개·반구광·노출을
            한꺼번에 환한 연보라 파스텔로 올렸다. (예전: 하늘 #14062b→#c598f2, hemi 0.85, 달빛 1.05) */
@@ -1506,6 +1512,8 @@ export function buildWorld(scene, renderer, opts = {}) {
         if (world.aurora) world.aurora.material.opacity = 0.32;
         if (moonHalo) moonHalo.material.opacity = 0.50;
         if (moonDisc) moonDisc.material.opacity = 0.90;
+        if (mMountMat) mMountMat.color.set('#9a8fd6');
+        if (mMountSnowMat) mMountSnowMat.color.set('#e6dfff');
       }
       return;
     }
@@ -1560,6 +1568,9 @@ export function buildWorld(scene, renderer, opts = {}) {
     if (world.aurora) world.aurora.material.opacity = 0.32 * night;
     if (moonHalo) moonHalo.material.opacity = 0.55 * night;
     if (moonDisc) moonDisc.material.opacity = 0.95 * night;
+    /* 먼 산도 하늘 밝기에 맞춰 — 한낮엔 연하늘빛(공기 원근), 밤엔 하늘과 어우리는 남보라 실루엣 */
+    if (mMountMat) mMountMat.color.set(lerpHex('#8ea8d6', '#3b4a78', night));
+    if (mMountSnowMat) mMountSnowMat.color.set(lerpHex('#e8f0ff', '#c8d8f0', night));
   }
   updateSkyByTime();
 
@@ -7373,13 +7384,15 @@ function createSticker(data) {
           const perpC = Math.abs(-wx * STAIR_UZ_C + wz * STAIR_UX_C);
           if (alongC > 0 && perpC <= 3.15) continue;
           const candle = new THREE.Mesh(cakeCandleGeo, cakeCandleMats[cIdx % cakeCandleMats.length]);
-          candle.position.set(cx, top.y + 0.28, cz);
+          /* 2026-12-18 — 초 밑동을 크림 윗면(두께 0.1 → 윗표면 top.y+0.05) 속에 0.08 더 묻히게 내려
+             공중에 뜬 느낌 없이 케이크에 딱 꽂힌 모양으로. (윗면 위로 0.47만 나온다) */
+          candle.position.set(cx, top.y + 0.22, cz);
           cake.add(candle);
           const fl = new THREE.Sprite(new THREE.SpriteMaterial({
             map: cakeFlameTex, color: 0xffffff, transparent: true, opacity: 0.96,
             blending: THREE.NormalBlending, depthWrite: false,
           }));
-          fl.position.set(cx, top.y + 0.68, cz);
+          fl.position.set(cx, top.y + 0.62, cz);
           fl.scale.set(0.24, 0.40, 1);
           fl.visible = false;
           cake.add(fl);
@@ -7387,7 +7400,7 @@ function createSticker(data) {
             map: glowTex, color: 0xffb45a, transparent: true, opacity: 0.5,
             blending: THREE.AdditiveBlending, depthWrite: false,
           }));
-          gw.position.set(cx, top.y + 0.68, cz);
+          gw.position.set(cx, top.y + 0.62, cz);
           gw.scale.set(0.82, 0.82, 1);
           gw.visible = false;
           cake.add(gw);
@@ -7430,7 +7443,10 @@ function createSticker(data) {
       starGlow.position.y = 1.35;
       starGlow.scale.set(2.0, 2.0, 1);
       topper.add(starGlow);
-      topper.position.set(0, top.y + 0.55, 0);
+      /* 2026-12-18 — 윤승 님 "별 초가 공중에떠닛어": 토퍼 막대 밑동이 꼭대기 크림 윗면(top.y+0.05)보다
+         0.5(×4.2 = 2.1m)나 위에서 시작해 별이 케이크 위에 둥둥 떠 보였다.
+         막대를 top.y-0.10 에서 시작하게 내려 윗면 아래 0.145(약 0.6m)까지 푹 꽂히게 한다. */
+      topper.position.set(0, top.y - 0.10, 0);
       cake.add(topper);
       world.cakeFx = { flames, candleLight, lightBase: candleLight.intensity, starTop, starGlow, topper };
       /* 2026-12-14 윤승 님 — "초도 하나씩 켤수있게 총 24개"
@@ -7460,24 +7476,38 @@ function createSticker(data) {
        1단 케이크 곡면(r=3.10)에 평면(PlaneGeometry) 명판이 파묻혀 양끝만 보이고 가운데가 잘리던 문제 해결!
        곡면을 따라 자연스럽게 휘어지는 원호 메쉬로 바꾸고 반경 r=3.16으로 곡면 앞 6cm 앞으로 띄워 글자가 온전히 드러나게 한다. */
     {
+      /* 2026-12-18 — 윤승 님 "이거안겹치게해줘 바탕색은 다르게못하나":
+         · 바탕을 칙칙한 남보라(#2a1f39→#171129)에서 케이크·생일 하늘에 어울리는 밝은 라벤더 크림→파스텔 스카이 그라데이션으로,
+           글씨는 진한 인디고·코발트(가독성 유지), 테두리는 골드로 바꿨다.
+         · 명판이 계단 통로(STAIR_ANG ± 약 0.22rad)와 겹쳐 'HAPPY'의 H가 계단 난간에 가리던 문제 —
+           명판 중심을 계단 반대쪽(보는 사람 기준 오른쪽)으로 0.76rad 돌려 폭 2.6(±0.40rad)이 계단·난간과
+           0.14rad 이상 떨어지게 했다. */
       const c = makeCanvas(512, 192);
       const g = c.getContext('2d');
       g.clearRect(0, 0, 512, 192);
       const grd = g.createLinearGradient(0, 0, 0, 192);
-      grd.addColorStop(0, '#2a1f39'); grd.addColorStop(1, '#171129');
+      grd.addColorStop(0, '#fbf5ff'); grd.addColorStop(0.55, '#e9e4ff'); grd.addColorStop(1, '#d7e6ff');
       g.fillStyle = grd;
       g.beginPath(); g.roundRect(8, 8, 496, 176, 26); g.fill();
-      g.strokeStyle = '#e8c07a'; g.lineWidth = 7;
+      /* 위쪽 은은한 흰 하이라이트 */
+      const hi = g.createLinearGradient(0, 10, 0, 80);
+      hi.addColorStop(0, 'rgba(255,255,255,.75)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = hi;
+      g.beginPath(); g.roundRect(14, 14, 484, 70, 20); g.fill();
+      g.strokeStyle = '#e7b95e'; g.lineWidth = 8;
       g.beginPath(); g.roundRect(8, 8, 496, 176, 26); g.stroke();
-      g.fillStyle = '#ffe6b0';
-      g.font = 'bold 92px "Noto Sans KR", sans-serif';
+      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3;
+      g.beginPath(); g.roundRect(17, 17, 478, 158, 19); g.stroke();
       g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#35286b';
+      g.font = 'bold 92px "Noto Sans KR", sans-serif';
       g.fillText('12 · 21', 256, 78);
       g.font = 'bold 34px "Noto Sans KR", sans-serif';
-      g.fillStyle = '#9cd8ff';
+      g.fillStyle = '#3a63b4';
       g.fillText('HAPPY BIRTHDAY HANEUM', 256, 142);
       const t = tex(c);
-      const PW = 2.6, PH = 0.92, PR = 3.24;
+      const PW = 2.6, PH = 0.92, PR = 3.24;/* 2026-12-18 — 계단 반대쪽(+x, 보는 사람 오른쪽)으로 회전 */
+      const PLAQUE_ANG = Math.atan2(-CAKE.x, -CAKE.z) + 0.51 + 0.76;
       const pGeo = new THREE.PlaneGeometry(PW, PH, 24, 1);
       const pos = pGeo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
@@ -7492,6 +7522,7 @@ function createSticker(data) {
         new THREE.MeshBasicMaterial({ map: t, transparent: true })
       );
       plaque.position.set(0, 0.92, 0);
+      plaque.rotation.y = PLAQUE_ANG;
       cake.add(plaque);
     }
 
