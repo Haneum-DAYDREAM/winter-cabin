@@ -18236,13 +18236,30 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       bgmDuckTick();
     }, 60000);
   }
+  /* 한음시 1분 전 예열 — 풀버전(약 4MB)은 처음 걸 때 메타데이터·46초 지점을 받아 오느라 몇 초가 걸린다.
+     00:20 / 12:20 에 미리 받아 두면 00:21 / 12:21 팝업에서는 곷바로 하이라이트부터 나온다.
+     (소리 없이 받아만 두는 별도 요소 — 지금 재생 중인 광장 BGM 은 건드리지 않는다) */
+  let siWarmEl = null;
+  let siWarmKey = '';
+  function warmHaneumSiTrack(key) {
+    if (siWarmKey === key) return;
+    siWarmKey = key;
+    try {
+      siWarmEl = new Audio();
+      siWarmEl.preload = 'auto';
+      siWarmEl.muted = true;
+      siWarmEl.src = HANEUM_SI_FULL_SRC;
+      siWarmEl.load();
+    } catch (_) { siWarmEl = null; }
+  }
   function checkHaneumSiTime() {
     const kst = new Date(Date.now() + 9 * 3600 * 1000);
     const hh = kst.getUTCHours();
     const mm = kst.getUTCMinutes();
-    if ((hh === 0 || hh === 12) && mm === 21) {
+    if (hh === 0 || hh === 12) {
       const key = kst.getUTCFullYear() + '-' + (kst.getUTCMonth() + 1) + '-' + kst.getUTCDate() + '-' + hh;
-      if (lastHaneumSiKey !== key) {
+      if (mm === 20) warmHaneumSiTrack(key);   // 1분 전 예열
+      if (mm === 21 && lastHaneumSiKey !== key) {
         lastHaneumSiKey = key;
         showHaneumSiPopup();
       }
@@ -18253,6 +18270,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   /* 검증용 — 한음시 BGM 상태 확인/수동 실행 (콘솔·자동 테스트에서만 쓴다) */
   window.__wcSi = {
     popup: () => showHaneumSiPopup(),
+    warm: (key) => { warmHaneumSiTrack(key || 'manual'); return true; },
     state: () => ({
       active: haneumSiActive, bgmPausedByTv: tvBgmPaused, musicOn,
       src: audio ? String(audio.src).split('/').pop() : null,
