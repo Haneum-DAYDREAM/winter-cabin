@@ -18088,7 +18088,10 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   }
   function haneumSiUnmute() {
     if (haneumSiMuteTimer) { clearTimeout(haneumSiMuteTimer); haneumSiMuteTimer = null; }
-    if (audio && haneumSiActive) audio.muted = false;
+    if (!audio || !haneumSiActive) return;
+    audio.muted = false;
+    /* 기기·브라우저가 무음 재생을 풀어 주지 않으면(소리가 안 남) 한 번짜리 탭 버튼을 띄운다 */
+    if (audio.muted) paintHaneumSiBtn(true);
   }
   function haneumSiSeekApply() {
     if (!audio || !haneumSiSeekPending) return haneumSiSeekOk();
@@ -18145,7 +18148,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       haneumSiSeekApply();
       if (haneumSiSeekPending && !haneumSiMuteTimer) {
         /* 옮기지 못한 채 4초가 지나면 그래도 소리는 켠다 — 무음으로 1분이 지나가지 않게 */
-        haneumSiMuteTimer = setTimeout(() => { haneumSiMuteTimer = null; if (audio && haneumSiActive) audio.muted = false; }, 4000);
+        haneumSiMuteTimer = setTimeout(() => { haneumSiMuteTimer = null; if (audio && haneumSiActive) { audio.muted = false; if (audio.muted) paintHaneumSiBtn(true); } }, 4000);
       }
       const p = audio.play();
       if (p && p.then) {
