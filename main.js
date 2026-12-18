@@ -18157,7 +18157,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
           world.setMusicPlaying(true);
           haneumSiSeekApply();       // 무음으로 시작했어도 옮겨졌으면 여기서 소리를 켠다
           paintSound();
-          paintHaneumSiBtn(false);
+          /* 소리가 아직 안 난 상태(무음 재생)라면 [별자리 듣기] 탭을 남겨 둔다 */
+          paintHaneumSiBtn(!!(audio && audio.muted));
         }).catch(() => {
           /* iOS 자동재생 차단 — 배너의 [🎵 별자리 듣기] 또는 아무 화면 터치 시 즉시 재생 */
           paintHaneumSiBtn(true);
