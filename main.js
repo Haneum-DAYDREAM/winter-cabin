@@ -5135,12 +5135,6 @@ const RUD_UP = 2.3;            // 이륙
 const RUD_CRUISE = 40.0;       // 한 바퀴 순항
 const RUD_DOWN = 2.8;          // 착지
 const RUD_TOTAL = RUD_UP + RUD_CRUISE + RUD_DOWN;   // 약 45초
-/* 2026-12-18 윤승 님 — "달릴때 내 바로앞말고 마을중앙이 보이게 시점 이동해줘"
-   비행 기본 시점: 썰매 뒤 추격이 아니라 마을 바깥쪽에서 마을 중앙(메인 트리)을 바라본다 */
-const RUD_LOOK_C = { x: 0, z: -4 };
-const RUD_LOOK_K = 0.45;
-const RUD_LOOK_Y = 11.5;
-const RUD_CAM_OUT = 13;        // 썰매보다 마을 바깥으로 더 나와서 보는 거리(m)
 
 /* 비행 경로 — 마을을 크게 한 바퀴(2026-12-17 윤승 님 "중간에 두번정도 급커브하는데 크게 한바퀴 돌게해줘")
    [x, z, 지면 위 높이(m)] — 시계방향 단일 선회. 경유지는 13m 간격으로 고르게 놓아
@@ -5729,22 +5723,12 @@ function updateRudRide(dt, t) {
   deer.root.rotation.order = 'YXZ';
   deer.root.rotation.set(pose.pitch * 0.7, pose.yaw, pose.roll * 0.8);
 
-  /* 카메라 — 2026-12-18 윤승 님 "달릴때 내 바로앞말고 마을중앙이 보이게 시점 이동해줘":
-     기본 시점(드래그 전)은 마을 바깥쪽에서 썰매·마을 중앙(메인 트리)을 함께 내려다보는 구도.
-     · 시선 목표 = 썰매 → 마을 중앙(0,-4) 사이 45% (updateCamera 가 만든다)
-     · 카메라 각도 = 마을 중앙에서 썰매 바깥 방향 (마을을 등지고 앉아 마을을 본다)
-     · 거리 = 썰매보다 13m 바깥이 되도록 궤도 반지름에 맞춰 조정 */
+  /* 카메라 — 하늘에서는 조금 멀리서 마을이 함께 보이게, 썰매 뒤를 따라간다 */
   if (rudRide.camSaved) {
-    const dxc = player.pos.x - RUD_LOOK_C.x, dzc = player.pos.z - RUD_LOOK_C.z;
-    const Rs = Math.hypot(dxc, dzc);
-    const wantDist = Math.max(16, Rs * (1 - RUD_LOOK_K) + RUD_CAM_OUT);
-    view.dist = lerp(view.dist, wantDist, 1 - Math.exp(-1.6 * dt));
-    view.pitch = lerp(view.pitch, 0.22, 1 - Math.exp(-1.6 * dt));
+    view.dist = lerp(view.dist, Math.max(rudRide.camSaved.dist, 18.0), 1 - Math.exp(-1.6 * dt));
+    view.pitch = lerp(view.pitch, Math.max(rudRide.camSaved.pitch, 0.34), 1 - Math.exp(-1.6 * dt));
     /* 손으로 돌려 보는 중(드래그 직후)에는 잠시 그대로 둔다 */
-    if (manualCamT <= 0) {
-      const yawOut = Math.atan2(dxc, dzc);
-      view.yaw = angleLerp(view.yaw, yawOut, 1 - Math.exp(-1.8 * dt));
-    }
+    if (manualCamT <= 0) view.yaw = angleLerp(view.yaw, pose.yaw + Math.PI, 1 - Math.exp(-1.3 * dt));
   }
 
   /* 방울 소리 — 은은하게 */
@@ -14225,14 +14209,6 @@ function updateCamera(dt) {
   } else if (state.outSofa != null) {
     targetPos.copy(player.pos);
     targetPos.y += isMobilePortraitCam ? 2.7 : 3.1;
-  } else if (rudRide.active) {
-    /* 2026-12-18 — 비행 중에는 썰매와 마을 중앙(메인 트리) 사이를 바라본다 — 썰매·트리·광장이 한 화면에 */
-    const k = RUD_LOOK_K;
-    targetPos.set(
-      player.pos.x + (RUD_LOOK_C.x - player.pos.x) * k,
-      (player.pos.y + 1.0) + (RUD_LOOK_Y - (player.pos.y + 1.0)) * k,
-      player.pos.z + (RUD_LOOK_C.z - player.pos.z) * k
-    );
   } else {
     targetPos.copy(player.pos);
     targetPos.y += inCakeZone ? (isMobilePortraitCam ? 5.2 : 4.2) : ((CONC.inHall || inConcertZone) ? (isMobilePortraitCam ? 2.65 : 2.35) : 1.15);
