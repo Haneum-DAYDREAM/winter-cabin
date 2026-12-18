@@ -5773,8 +5773,8 @@ const CAROL_TRACKS = [
   { src: './bgm_carol_warm.mp3', title: '따뜻한 겨울 오르골 캐롤' },
 ];
 /* HANEUM_TRACKS — 2026-12-11 부터 광장 BGM 은 사운드클라우드 12곡(REELS_BGM_TRACKS)으로 바뀌었고,
-   이 iTunes 프리뷰 목록은 한음시(00:21/12:21) '별자리' 로컬 파일을 찾는 용도(match==='constellation')와
-   예전 목록이 필요할 때를 위해 남겨 둔다. 재생 목록으로는 쓰지 않는다. */
+   이 iTunes 프리뷰 목록은 예전 목록이 필요할 때를 위해 남겨 둔다. 재생 목록으로는 쓰지 않는다.
+   (한음시(00:21/12:21) '별자리'는 이 목록을 거치지 않고 startHaneumSiTrack 이 풀버전 파일을 직접 건다) */
 const HANEUM_TRACKS = [
   { src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2c/a4/1c/2ca41c88-5828-3e29-ce3d-07382155c084/mzaf_9378101650266828387.plus.aac.p.m4a', title: '장한음 - Omnibus', match: 'omnibus' },
   /* 별자리 — 한음시(00:21/12:21) 전용. 외부 iTunes 프리뷰는 로드가 늦거나 막혀서
@@ -5870,7 +5870,7 @@ let bgmMode = localStorage.getItem('wc_bgm_mode') === 'carol' ? 'carol' : 'haneu
 if (IS_BGM_TEST) bgmMode = 'haneum';   // 테스트 서버는 사운드클라우드 12곡부터 (캐롤은 버튼으로)
 /* 들어올 때마다 BGM 순서를 섞는다 (2026-12-11 "순서 들어올 때마다 랜덤으로 바뀌게 해줘").
    원본 배열(HANEUM_TRACKS 등)은 건드리지 않고 복사본만 Fisher-Yates 로 섞는다 —
-   한음시(00:21/12:21) '별자리' 찾기(haneumSiTrack)는 HANEUM_TRACKS 를 그대로 보므로 영향 없다.
+   한음시(00:21/12:21) '별자리'는 풀버전 파일을 직접 걸므로(haneumSiTrack) 섞기와 상관없다.
    페이지 로드당 1회만 섞고(같은 목록이면 캐시 재사용) 이후 [다음 곡] 은 그 순서를 따라간다. */
 const BGM_SHUFFLE_CACHE = new Map();
 function shuffledTracks(list) {
@@ -6041,7 +6041,7 @@ let musicFailed = false;
 /* 전광판 영상 소리 때문에 우리가 잠시 멈춰 둔 BGM 인지 (영상이 끝나면 다시 이어 준다) */
 let tvBgmPaused = false;
 let tvBgmResumeAt = 0;      // 마지막으로 BGM 을 되살리려 play() 를 건 시각 (연속 재시도 간격)
-/* 한음시(00:21 / 12:21) 1분 — 별자리 하이라이트 BGM 이 우선이라 전광판 덕킹에서 빼고, 영상 소리는 조용히 */
+/* 한음시(00:21 / 12:21) 1분 — 별자리 BGM 이 우선이라 전광판 덕킹에서 빼고, 영상 소리는 조용히 */
 let haneumSiActive = false;
 
 let pendingAutoMusic = false;
@@ -18068,11 +18068,46 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     meteorRaf = requestAnimationFrame(step);
   }
   /* 한음시 별자리 BGM — 배너의 [🎵 별자리 듣기] 는 iOS 자동재생이 막혔을 때의 한 번짜리 탭.
-     2026-12-18 윤승 님 — "한음시에 별자리하이라이트 1분동안 다 틀어ㅡ저":
-     한음시는 1분(60초)이고, 최애곡(하이라이트) 투표판에서 쓰는 「별자리」 하이라이트 음원
-     (assets/song_vote/star.mp3)을 1분 동안 루프 재생한다. */
+     2026-12-18 윤승 님 — "[#124239] 별자리 하이라이트 반복이 아니라 안끊기게 1분이야":
+     투표판 하이라이트 클립(assets/song_vote/star.mp3, 8.98초)은 풀버전의 46.10초 지점을 잘라
+     만든 구간(크로마 상관 0.98)이므로, 그 클립을 7번 반복하는 대신 풀버전
+     (assets/bgm_constellation_full.mp3, 194.93초)을 46.10초부터 60초 동안 한 번만, 끊김 없이
+     재생한다. 46.10 + 60 = 106.10초 — 곡이 끝나기 88초 전이라 중간에 끊길 일이 없다. */
+  const HANEUM_SI_FULL_SRC = './assets/bgm_constellation_full.mp3';
+  const HANEUM_SI_OFFSET = 46.1;        // 풀버전에서 하이라이트(후렴) 구간이 시작하는 지점 (초)
+  /* 풀버전은 투표판 클립(mean -7.5 dB)보다 마스터가 약 10 dB 조용해, 광장 BGM(0.27~0.28) 그대로
+     두면 한음시 소리가 확 작아진다 — 1분만 조금 앞으로 끌어올리고 끝나면 원래 볼륨으로 돌린다 */
+  const HANEUM_SI_VOLUME = 0.5;         // 풀버전 피크 -3.2 dB → 0.5 에서 -9 dB, 클리핑 없음
+  let haneumSiVolumeBack = null;        // 한음시 직전의 볼륨 (끝나면 되돌린다)
+  let haneumSiSeekPending = false;      // 46.10초로 아직 옮기는 중인가
+  let haneumSiSeekBound = false;
+  let haneumSiMuteTimer = null;         // 옮겨지기 전 도입부를 가리는 무음의 안전 해제
+  const HANEUM_SI_TOL = 0.75;           // 이 정도 안이면 옮겨진 것으로 본다 (초)
+  function haneumSiSeekOk() {
+    return !!(audio && Math.abs(Number(audio.currentTime || 0) - HANEUM_SI_OFFSET) <= HANEUM_SI_TOL);
+  }
+  function haneumSiUnmute() {
+    if (haneumSiMuteTimer) { clearTimeout(haneumSiMuteTimer); haneumSiMuteTimer = null; }
+    if (audio && haneumSiActive) audio.muted = false;
+  }
+  function haneumSiSeekApply() {
+    if (!audio || !haneumSiSeekPending) return haneumSiSeekOk();
+    if (audio.readyState < 1) return false;   // 메타데이터가 아직 — 다음 이벤트에 다시
+    try { audio.currentTime = HANEUM_SI_OFFSET; } catch (_) {}
+    if (haneumSiSeekOk()) { haneumSiSeekPending = false; haneumSiUnmute(); return true; }
+    return false;
+  }
+  /* iOS 사파리는 새 소스의 loadedmetadata 직후 seek 를 흘리기도 해서, 준비되는 이벤트마다
+     다시 건다 (라디오 위치 맞추기와 같은 방식. 단 라디오 쪽 pending 과는 섞이지 않는다). */
+  function haneumSiBindSeek() {
+    if (haneumSiSeekBound || !audio) return;
+    haneumSiSeekBound = true;
+    ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough', 'playing', 'timeupdate'].forEach((ev) => {
+      audio.addEventListener(ev, () => { if (haneumSiActive && haneumSiSeekPending) haneumSiSeekApply(); });
+    });
+  }
   function haneumSiTrack() {
-    return { src: './assets/song_vote/star.mp3', title: '장한음 - 별자리 (하이라이트)', match: 'constellation', loop: true, lockSrc: true };
+    return { src: HANEUM_SI_FULL_SRC, title: '장한음 - 별자리', match: 'constellation', loop: false, lockSrc: true, startOffset: HANEUM_SI_OFFSET };
   }
   function paintHaneumSiBtn(show) {
     const b = document.getElementById('haneum-si-play');
@@ -18091,19 +18126,33 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     } catch (_) {}
     try {
       const fileKey = String(tr.src).replace(/^\.\//, '');
-      if (!audio.src || !String(audio.src).includes(fileKey)) {
+      const same = !!audio.src && String(audio.src).includes(fileKey);
+      haneumSiBindSeek();
+      haneumSiSeekPending = true;
+      if (!same) {
+        /* 새 소스를 거는 순간부터 무음 — 46.10초로 옮겨지기 전 도입부가 새어 나오지 않게.
+           (무음 재생은 iOS 자동재생 정책도 통과하므로, 옮긴 뒤 소리만 켜면 된다) */
+        audio.muted = true;
         audio.src = tr.src;
         try { audio.load(); } catch (_) {}
+        if (audio.preload !== 'auto') audio.preload = 'auto';
       }
-      audio.muted = false;
-      audio.volume = Math.max(audio.volume || 0, 0.28);
-      audio.loop = !!tr.loop;          // 별자리 하이라이트 — 한음시가 끝날 때까지 반복
-      try { audio.currentTime = 0; } catch (_) {}
+      audio.loop = false;              // 하이라이트 반복 없이 60초를 한 번에 (2026-12-18 윤승 님)
+      if (haneumSiVolumeBack === null) haneumSiVolumeBack = audio.volume || 0.28;
+      audio.volume = Math.max(audio.volume || 0, HANEUM_SI_VOLUME);
+      /* 메타데이터가 없을 때도 브라우저가 '재생 시작 위치'로 기억하도록 먼저 걸어 둔다 */
+      try { audio.currentTime = HANEUM_SI_OFFSET; } catch (_) {}
+      haneumSiSeekApply();
+      if (haneumSiSeekPending && !haneumSiMuteTimer) {
+        /* 옮기지 못한 채 4초가 지나면 그래도 소리는 켠다 — 무음으로 1분이 지나가지 않게 */
+        haneumSiMuteTimer = setTimeout(() => { haneumSiMuteTimer = null; if (audio && haneumSiActive) audio.muted = false; }, 4000);
+      }
       const p = audio.play();
       if (p && p.then) {
         p.then(() => {
           musicOn = true;
           world.setMusicPlaying(true);
+          haneumSiSeekApply();       // 무음으로 시작했어도 옮겨졌으면 여기서 소리를 켠다
           paintSound();
           paintHaneumSiBtn(false);
         }).catch(() => {
@@ -18156,7 +18205,15 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     clearTimeout(haneumSiEndTimer);
     haneumSiEndTimer = setTimeout(() => {
       haneumSiActive = false;
-      if (audio) audio.loop = false;      // 하이라이트 반복을 끝내고 본래 BGM 으로
+      haneumSiSeekPending = false;
+      if (haneumSiMuteTimer) { clearTimeout(haneumSiMuteTimer); haneumSiMuteTimer = null; }
+      if (audio) {
+        /* 1분이 끝나면 본래 BGM 으로 — 반복도, 끌어올린 볼륨도 되돌린다 */
+        audio.loop = false;
+        audio.muted = false;
+        audio.volume = haneumSiVolumeBack != null ? haneumSiVolumeBack : 0.28;
+      }
+      haneumSiVolumeBack = null;
       paintHaneumSiBtn(false);
       if (typeof world.setHaneumSiSky === 'function') world.setHaneumSiSky(false);
       stopMeteorShower();
@@ -18197,8 +18254,15 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       active: haneumSiActive, bgmPausedByTv: tvBgmPaused, musicOn,
       src: audio ? String(audio.src).split('/').pop() : null,
       local: !!(audio && audio.src && audio.src.indexOf('assets/bgm_constellation.m4a') >= 0),
+      full: !!(audio && audio.src && audio.src.indexOf('assets/bgm_constellation_full.mp3') >= 0),
       highlight: !!(audio && audio.src && audio.src.indexOf('assets/song_vote/star.mp3') >= 0),
       loop: !!(audio && audio.loop),
+      muted: !!(audio && audio.muted),
+      volume: audio ? +Number(audio.volume || 0).toFixed(2) : null,
+      offset: HANEUM_SI_OFFSET,
+      seekPending: haneumSiSeekPending,
+      /* 46.10초 지점으로 옮겨졌고 지금 그 구간을 지나고 있는가 (내려받으며 되돌아가지 않음) */
+      seeked: !haneumSiSeekPending && !!(audio && Number(audio.currentTime || 0) >= HANEUM_SI_OFFSET - HANEUM_SI_TOL),
       paused: audio ? audio.paused : null,
       currentTime: audio ? +Number(audio.currentTime || 0).toFixed(2) : null,
       duration: audio && isFinite(audio.duration) ? +Number(audio.duration).toFixed(2) : null,
