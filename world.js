@@ -1473,8 +1473,9 @@ export function buildWorld(scene, renderer, opts = {}) {
       const now = new Date();
       const hr = (now.getHours() * 60 + now.getMinutes()) / 60;
       const isDay = (hr >= 6.8 && hr <= 17.5);
-      /* 생일·한음시 파스텔 하늘은 낮이든 밤이든 환하다 — 촛불 광원은 거의 끈 듯 아주 약하게 */
-      skyNightLevel = isDay ? 0.08 : 0.2;
+      /* 생일·한음시 파스텔 하늘 — 2026-12-19 윤승 님 "밤인데밝아" : 밤에는 밤으로 느껴지게
+         skyNightLevel 을 밤 1.0 으로 두어 촛불 광원·글로우가 은은하게 살아나게 한다 */
+      skyNightLevel = isDay ? 0.0 : 1.0;
       const g = skyCanvas.getContext('2d');
       const gr = g.createLinearGradient(0, 0, 0, 256);
       if (isDay) {
@@ -1502,29 +1503,31 @@ export function buildWorld(scene, renderer, opts = {}) {
         if (mMountMat) mMountMat.color.set('#a99ee2');
         if (mMountSnowMat) mMountSnowMat.color.set('#efe9ff');
       } else {
-        /* 2026-12-18 — 밤에도 "되게 어둡네 / 너무 어두웠어" 피드백: 하늘·안개·반구광·노출을
-           한꺼번에 환한 연보라 파스텔로 올렸다. (예전: 하늘 #14062b→#c598f2, hemi 0.85, 달빛 1.05) */
-        gr.addColorStop(0.0,  '#6f63b6');
-        gr.addColorStop(0.34, '#8d82d2');
-        gr.addColorStop(0.52, '#a99ee4');
-        gr.addColorStop(0.62, '#c0b6ee');
-        gr.addColorStop(0.72, '#d7cef6');
-        gr.addColorStop(1.0,  '#f0e8ff');
+        /* 2026-12-18 밤에도 "너무 어둡다" → 환한 연보라 파스텔로 올렸다가,
+           2026-12-19 "밤인데밝아" — 옛 어두운 수준(#14062b·hemi 0.85·달빛 1.05)과 현재 과하게 밝은
+           수준(#6f63b6·hemi 1.58·달빛 1.88·노출 1.24)의 중간 톤. 보랏빛 밤하늘이 느껴지되
+           캐릭터·눈밭·촛불이 잘 보이는 은은한 밤. */
+        gr.addColorStop(0.0,  '#2b2259');
+        gr.addColorStop(0.34, '#44387d');
+        gr.addColorStop(0.52, '#6354a3');
+        gr.addColorStop(0.62, '#8575c2');
+        gr.addColorStop(0.72, '#aa9be0');
+        gr.addColorStop(1.0,  '#cfc3f2');
         g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
         skyTex.needsUpdate = true;
-        if (scene.fog) { scene.fog.color.set('#c6b9e8'); scene.fog.density = 0.0060; }
-        hemi.color.set('#f3ecff');
-        hemi.groundColor.set('#cbbce9');
-        hemi.intensity = 1.58;
-        moonLight.color.set('#fff4fb');
-        moonLight.intensity = 1.88;
-        if (renderer) renderer.toneMappingExposure = 1.24;
-        if (starsMat) starsMat.opacity = 0.55;
-        if (world.aurora) world.aurora.material.opacity = 0.32;
-        if (moonHalo) moonHalo.material.opacity = 0.50;
-        if (moonDisc) moonDisc.material.opacity = 0.90;
-        if (mMountMat) mMountMat.color.set('#9a8fd6');
-        if (mMountSnowMat) mMountSnowMat.color.set('#e6dfff');
+        if (scene.fog) { scene.fog.color.set('#7567ab'); scene.fog.density = 0.0068; }
+        hemi.color.set('#d9ccff');
+        hemi.groundColor.set('#9b8bc7');
+        hemi.intensity = 1.15;
+        moonLight.color.set('#f5e8ff');
+        moonLight.intensity = 1.35;
+        if (renderer) renderer.toneMappingExposure = 1.08;
+        if (starsMat) starsMat.opacity = 0.75;
+        if (world.aurora) world.aurora.material.opacity = 0.35;
+        if (moonHalo) moonHalo.material.opacity = 0.55;
+        if (moonDisc) moonDisc.material.opacity = 0.92;
+        if (mMountMat) mMountMat.color.set('#6c5fa6');
+        if (mMountSnowMat) mMountSnowMat.color.set('#c4b8eb');
       }
       /* 파스텔 하늘에서는 전나무들도 파스텔로 — 검은 나무 실루엣이 하늘에 뜨지 않게 */
       if (matFir) matFir.color.set(FIR_PASTEL.fir);

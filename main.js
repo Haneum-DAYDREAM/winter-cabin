@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261219pm4';
+} from './world.js?v=20261219night1';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat,
-} from './characters.js?v=20261219pm4';
+} from './characters.js?v=20261219night1';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -15851,7 +15851,8 @@ function pickAnonNick() {
   return fresh;
 }
 function isNightAnonTime() {
-  if (typeof BDAY !== 'undefined' && (BDAY.applied || BDAY.on || (IS_ADMIN && BDAY.preview))) return false;
+  /* 2026-12-19 — 생일 모드(birthday_2026)가 켜져 있어도 23:00~23:30 익명 가면무도회는 그대로 연다.
+     (예전 생일 모드 익명 로직을 뺄 때 남은 BDAY 체크가 익명 타임을 강제로 꺼 버렸다) */
   const kst = new Date(Date.now() + 9 * 3600 * 1000);
   const h = kst.getUTCHours(), min = kst.getUTCMinutes();
   return h === 23 && min < 30;
@@ -16925,14 +16926,13 @@ function refreshParty() {
     if (bday) toast('🎂 12/21 생일 파티 모드' + (IS_ADMIN && BDAY.preview && !BDAY.on ? ' (미리보기)' : '') + ' — 보랏빛 하늘·폭설·케이크·고깔모자 ON', 3000);
   }
   const nightAnon = isNightAnonTime();
-  const anonNow = !!(!bday && nightAnon);
+  /* 2026-12-19 — 생일 모드(bday)와 무관하게 23:00~23:30 이면 익명 가면무도회 ON (가면+고깔모자 함께) */
+  const anonNow = !!nightAnon;
   if (anonNow !== anonLocked) {
     applyAnon(anonNow);
     syncPartyLooks();
-    if (anonNow && !bday) {
-      const kst = new Date(Date.now() + 9 * 3600 * 1000);
-      const isTonight = (kst.getUTCFullYear() === 2026 && kst.getUTCMonth() + 1 === 12 && kst.getUTCDate() === 14);
-      toast(isTonight ? '🎭 23:00~23:30 특별 익명 타임! 30분 동안 가면을 쓰고 익명으로 참여해요' : '🎭 22:00~23:00 익명 타임! 1시간 동안 가면을 쓰고 익명으로 참여해요', 3000);
+    if (anonNow) {
+      toast('🎭 23:00~23:30 익명 가면무도회! 30분 동안 가면을 쓰고 익명으로 참여해요', 3000);
     }
   }
 
