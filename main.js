@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261219pm3';
+} from './world.js?v=20261219pm4';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat,
-} from './characters.js?v=20261219pm3';
+} from './characters.js?v=20261219pm4';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -2286,6 +2286,7 @@ const npcB = {
   t: 0, dur: 0,
   tx: NPC_HOME_X, tz: NPC_HOME_Z, speed: NPC_WALK_SPEED,
   travelT: 0, travelMax: 8, travelKind: '',
+  path: null, pathI: 0, pathLen: 0,
   seat: null, sitFrom: null, jump: null,
   throws: null, throwIdx: 0, throwTarget: null,
   danceStyle: 0, noteAcc: 0, duckPopped: false, duckPopAt: 2.4,
@@ -2298,6 +2299,34 @@ const npcPose = {
   crouch: 0, dance: 0, danceUp: 0, danceStyle: 0, danceSpin: 0, throwT: 0,
   lean: 0,
 };
+
+/* ============================================ 💃 장한음 춤 연출 (2026-12-19 · 지속 상태)
+   윤승 님 — "한음이 움직임에 렉걸려" · "약간 버벅여 1번" · "춤이랑 / 특히춤"
+   예전에는 npcPose.dance 가 춤 진행도(0→1)를 그대로 animateDeer 에 넘겨서
+     · 진행도가 1 에 닿는 순간 세기 곡선(up)이 0 으로 떨어져 팔·몸짓이 뚝 꺼졌고(따라 추기 2.7초 뒤),
+     · 점프 자세(jumping)가 팔을 덮어쓰고,
+     · 춤 종류별 몸통 회전이 animateDeer 의 회전과 매 프레임 싸웠다.
+   이제 춤 세기(up)·박자(cyc)·빙글빙글(spin)·몸통 회전(rx/ry/rz)을 여기서 한 번에,
+   모두 부드럽게 이어 가며 관리한다 — 다시 추기 시작해도, 종류가 바뀌어도, 끝날 때도 끊기지 않는다. */
+const npcDanceVis = {
+  up: 0,        // 춤 세기 0~1 (부드럽게 오르내린다)
+  cyc: 0,       // 춤 리듬 시계(초) — 이어 추는 동안 계속 흐른다
+  spin: 0,      // 스타일 0 빙글빙글 누적 각도(rad)
+  style: 0,     // 지금 추는 춤 종류 0·1·2
+  rx: 0, ry: 0, rz: 0,   // 부드럽게 따라가는 몸통 회전
+};
+function npcDanceVisReset() {
+  npcDanceVis.up = 0; npcDanceVis.cyc = 0; npcDanceVis.spin = 0; npcDanceVis.style = 0;
+  npcDanceVis.rx = 0; npcDanceVis.ry = 0; npcDanceVis.rz = 0;
+}
+/* 춤 높낮이 — 콩콩(스타일 1 은 크게) + 4.2초마다 한 번 크게 폴짝 */
+function npcDanceBob(style) {
+  const c = npcDanceVis.cyc;
+  const bobY = style === 1 ? Math.abs(Math.sin(c * 9.5)) * 0.24 : Math.abs(Math.sin(c * 6.8)) * 0.06;
+  const hopT = c % 4.2;
+  const bigHop = hopT < 0.75 ? 4 * 0.55 * (hopT / 0.75) * (1 - hopT / 0.75) : 0;
+  return bobY + bigHop;
+}
 
 /* ============================================ ⛸️ 장한음 스케이트 (2026-12-18)
    윤승 님 — "장한음 썰매타기가 아니라 스케이트인듯"
@@ -2577,9 +2606,201 @@ function npcTravelTo(x, z, speed, kind, act) {
   npcB.travelKind = kind || '';
   npcB.act = act || '';
   npcB.travelT = 0;
-  npc.detourT = 0; npc.stuckT = 0;          // 새 목적지 — 비켜 걷기 상태를 물려받지 않는다
+  npcB.path = null; npcB.pathI = 0; npcB.pathLen = 0;   // 새 목적지 — 길을 다시 찾는다
+  npc.avoidSide = 0; npc.avoidT = 0; npc.stuckT = 0;   // 새 목적지 — 비켜 걷기 상태를 물려받지 않는다
   const d = Math.hypot(x - npc.root.position.x, z - npc.root.position.z);
   npcB.travelMax = d / Math.max(0.6, npcB.speed) + 6;
+}
+
+/* ============================================ 장한음 길찾기 (2026-12-19)
+   윤승 님 — "한음이 움직임에 렉걸려" · "약간 버벅여 1번" — 소파 4줄·전광판·모닥불 스툴 같은
+   큰 장애물은 그저 방향을 꺾어 직진하는 것만으로는 돌아가지 못해서, 장한음이 장애물 앞에서
+   오래 서성였다. 그래서 콜라이더를 0.5m 격자로 구워 두고, 곧장 가는 길이 막혔을 때만
+   격자 위 A* 로 돌아가는 길을 찾는다 (지름길로 당기며 — string pulling).
+   ★ 격자는 정적 콜라이더 전용 — 눈사람·다른 사람은 기존의 비켜 걷기(npcWalkTo)가 맡는다. */
+const NPC_NAV = { cell: 0.5, x0: -40, z0: -70, w: 172, h: 264, blocked: null, ver: -1 };
+
+function npcNavGrid() {
+  const cols = world.colliders || [];
+  const ver = cols.length;
+  if (NPC_NAV.blocked && NPC_NAV.ver === ver) return NPC_NAV.blocked;
+  const { cell, x0, z0, w, h } = NPC_NAV;
+  const g = new Uint8Array(w * h);
+  const rad = NPC_RADIUS + 0.04;
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i];
+    if (c.type === 'circle') {
+      const r = c.r + rad;
+      const ix0 = Math.max(0, Math.floor((c.x - r - x0) / cell)), ix1 = Math.min(w - 1, Math.floor((c.x + r - x0) / cell));
+      const iz0 = Math.max(0, Math.floor((c.z - r - z0) / cell)), iz1 = Math.min(h - 1, Math.floor((c.z + r - z0) / cell));
+      for (let iz = iz0; iz <= iz1; iz++) {
+        const dz = z0 + (iz + 0.5) * cell - c.z;
+        for (let ix = ix0; ix <= ix1; ix++) {
+          const dx = x0 + (ix + 0.5) * cell - c.x;
+          if (dx * dx + dz * dz < r * r) g[iz * w + ix] = 1;
+        }
+      }
+    } else if (c.type === 'box') {
+      const cosR = Math.cos(c.rot), sinR = Math.sin(c.rot);
+      const ex = Math.abs(c.hw * cosR) + Math.abs(c.hd * sinR) + rad;
+      const ez = Math.abs(c.hw * sinR) + Math.abs(c.hd * cosR) + rad;
+      const ix0 = Math.max(0, Math.floor((c.x - ex - x0) / cell)), ix1 = Math.min(w - 1, Math.floor((c.x + ex - x0) / cell));
+      const iz0 = Math.max(0, Math.floor((c.z - ez - z0) / cell)), iz1 = Math.min(h - 1, Math.floor((c.z + ez - z0) / cell));
+      for (let iz = iz0; iz <= iz1; iz++) {
+        const pz = z0 + (iz + 0.5) * cell - c.z;
+        for (let ix = ix0; ix <= ix1; ix++) {
+          const px = x0 + (ix + 0.5) * cell - c.x;
+          const lx = px * cosR - pz * sinR, lz = px * sinR + pz * cosR;
+          const ex2 = lx - clamp(lx, -c.hw, c.hw), ez2 = lz - clamp(lz, -c.hd, c.hd);
+          if (ex2 * ex2 + ez2 * ez2 < rad * rad) g[iz * w + ix] = 1;
+        }
+      }
+    }
+  }
+  NPC_NAV.blocked = g;
+  NPC_NAV.ver = ver;
+  return g;
+}
+
+function npcNavCellIdx(x, z) {
+  const { cell, x0, z0, w, h } = NPC_NAV;
+  const ix = Math.floor((x - x0) / cell), iz = Math.floor((z - z0) / cell);
+  if (ix < 0 || iz < 0 || ix >= w || iz >= h) return -1;
+  return iz * w + ix;
+}
+
+/* 목표 칸이 벽에 걸려 있으면 근처 빈 칸으로 (가장 가까운 것) */
+function npcNavNearestFree(g, i) {
+  if (i < 0) return -1;
+  if (!g[i]) return i;
+  const { w, h } = NPC_NAV;
+  const ix0 = i % w, iz0 = (i - ix0) / w;
+  for (let r = 1; r <= 6; r++) {
+    let best = -1, bd = 1e9;
+    for (let dz = -r; dz <= r; dz++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        const x = ix0 + dx, z = iz0 + dz;
+        if (x < 0 || z < 0 || x >= w || z >= h) continue;
+        if (g[z * w + x]) continue;
+        const d = dx * dx + dz * dz;
+        if (d < bd) { bd = d; best = z * w + x; }
+      }
+    }
+    if (best >= 0) return best;
+  }
+  return -1;
+}
+
+/* 두 점을 이은 선분이 막힌 칸을 지나지 않는지 (칸 중심 샘플링) */
+function npcNavLineClear(x1, z1, x2, z2) {
+  const g = NPC_NAV.blocked;
+  if (!g) return false;
+  const { cell, x0, z0, w, h } = NPC_NAV;
+  const dx = x2 - x1, dz = z2 - z1;
+  const L = Math.hypot(dx, dz);
+  const n = Math.max(1, Math.ceil(L / (cell * 0.5)));
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const ix = Math.floor((x1 + dx * t - x0) / cell), iz = Math.floor((z1 + dz * t - z0) / cell);
+    if (ix < 0 || iz < 0 || ix >= w || iz >= h) return false;
+    if (g[iz * w + ix]) return false;
+  }
+  return true;
+}
+
+/* 출발지 → 목표지 경유점 배열. 곧장 갈 수 있으면 목표점 하나만. 길이 없으면 null */
+function npcNavPath(sx, sz, gx, gz) {
+  const g = npcNavGrid();
+  const { cell, x0, z0, w, h } = NPC_NAV;
+  const sIdx0 = npcNavCellIdx(sx, sz), gIdx0 = npcNavCellIdx(gx, gz);
+  if (sIdx0 < 0 || gIdx0 < 0) return null;              // 격자 밖 — 기존 직선 주행으로
+  if (npcNavLineClear(sx, sz, gx, gz)) return [{ x: gx, z: gz }];
+  const si = npcNavNearestFree(g, sIdx0), gi = npcNavNearestFree(g, gIdx0);
+  if (si < 0 || gi < 0) return null;
+  if (si === gi) return [{ x: gx, z: gz }];
+  const N = w * h;
+  const gix = gi % w, giz = (gi - gix) / w;
+  const gs = new Float32Array(N).fill(1e9);
+  const came = new Int32Array(N).fill(-1);
+  const closed = new Uint8Array(N);
+  const heap = [];
+  const hOf = (idx) => {
+    const ix = idx % w, iz = (idx - ix) / w;
+    const dx = Math.abs(ix - gix), dz = Math.abs(iz - giz);
+    return (dx + dz) + (Math.SQRT2 - 2) * Math.min(dx, dz);
+  };
+  const fOf = (idx) => gs[idx] + hOf(idx);
+  const push = (idx) => {
+    heap.push(idx);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (fOf(heap[p]) <= fOf(idx)) break;
+      heap[i] = heap[p]; heap[p] = idx; i = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0];
+    const last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = i * 2 + 1, r = l + 1;
+        let m = i;
+        if (l < heap.length && fOf(heap[l]) < fOf(heap[m])) m = l;
+        if (r < heap.length && fOf(heap[r]) < fOf(heap[m])) m = r;
+        if (m === i) break;
+        const t = heap[i]; heap[i] = heap[m]; heap[m] = t; i = m;
+      }
+    }
+    return top;
+  };
+  gs[si] = 0; push(si);
+  let found = false, iter = 0;
+  while (heap.length && iter++ < 6000) {
+    const cur = pop();
+    if (closed[cur]) continue;
+    closed[cur] = 1;
+    if (cur === gi) { found = true; break; }
+    const cx = cur % w, cz = (cur - cx) / w;
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dz) continue;
+        const nx = cx + dx, nz = cz + dz;
+        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+        const ni = nz * w + nx;
+        if (closed[ni] || g[ni]) continue;
+        if (dx && dz && (g[cz * w + nx] || g[nz * w + cx])) continue;   // 모서리 벽을 대각선으로 자르지 않는다
+        const nd = gs[cur] + ((dx && dz) ? Math.SQRT2 : 1);
+        if (nd < gs[ni]) { gs[ni] = nd; came[ni] = cur; push(ni); }
+      }
+    }
+  }
+  if (!found) return null;
+  const pts = [];
+  for (let c = gi; c !== -1; c = came[c]) {
+    const ix = c % w, iz = (c - ix) / w;
+    pts.push({ x: x0 + (ix + 0.5) * cell, z: z0 + (iz + 0.5) * cell });
+    if (c === si) break;
+  }
+  pts.reverse();
+  pts[pts.length - 1] = { x: gx, z: gz };
+  /* string pulling — 보이는 가장 먼 경유점으로 곧장 */
+  const out = [];
+  let cur = 0, cx = sx, cz = sz;
+  while (cur < pts.length - 1) {
+    let far = cur + 1;
+    const lim = Math.min(pts.length - 1, cur + 48);
+    for (let j = lim; j > cur + 1; j--) {
+      if (npcNavLineClear(cx, cz, pts[j].x, pts[j].z)) { far = j; break; }
+    }
+    out.push(pts[far]);
+    cx = pts[far].x; cz = pts[far].z;
+    cur = far;
+  }
+  return out;
 }
 
 /* 행동 시작 — 지금 자리에서 바로 */
@@ -2805,6 +3026,35 @@ function npcPickWander() {
   npcActStart('look');
 }
 
+/* 이 점(반지름 rad)에 장한음이 걸어서 설 수 있는지 — 콜라이더·눈사람으로 막혀 있으면 false */
+function npcPointFree(x, z, rad) {
+  const cols = world.colliders || [];
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i];
+    if (c.cake && world.inCakeStairZone && world.inCakeStairZone(x, z)) continue;
+    if (c.type === 'circle') {
+      const dx = x - c.x, dz = z - c.z;
+      if (dx * dx + dz * dz < (c.r + rad) * (c.r + rad)) return false;
+    } else if (c.type === 'box') {
+      const cosR = Math.cos(c.rot), sinR = Math.sin(c.rot);
+      const dx = x - c.x, dz = z - c.z;
+      const lx = dx * cosR - dz * sinR, lz = dx * sinR + dz * cosR;
+      const ex = lx - clamp(lx, -c.hw, c.hw), ez = lz - clamp(lz, -c.hd, c.hd);
+      if (ex * ex + ez * ez < rad * rad) return false;
+    }
+  }
+  if (world.snowmen && world.snowmen.length) {
+    for (let i = 0; i < world.snowmen.length; i++) {
+      const s = world.snowmen[i];
+      if (!s || s.melting != null || !s.center) continue;
+      const dx = x - s.center.x, dz = z - s.center.z;
+      const minR = 0.72 + rad;
+      if (dx * dx + dz * dz < minR * minR) return false;
+    }
+  }
+  return true;
+}
+
 /* 통나무·소파를 폴짝 뛰어넘기 */
 function npcStartHop(kind) {
   const p = npc.root.position;
@@ -2822,11 +3072,20 @@ function npcStartHop(kind) {
     let ox = best.pos.x - cf.x, oz = best.pos.z - cf.z;
     const d = Math.hypot(ox, oz) || 1;
     ox /= d; oz /= d;
-    npcB.jump = {
-      fx: best.pos.x - ox * 1.3, fz: best.pos.z - oz * 1.3,
-      tx: best.pos.x + ox * 1.3, tz: best.pos.z + oz * 1.3,
-      h: NPC_JUMP_H, dur: 0.9,
-    };
+    /* 지금 서 있는 쪽에서 출발해 반대쪽으로 뛰어넘는다 — 예전에는 늘 모닥불 쪽(안쪽)에서
+       출발해서, 바깥에 있는 장한음이 스툴에 막혀 닿지 못한 채 서성였다 */
+    let side = ((p.x - best.pos.x) * ox + (p.z - best.pos.z) * oz) >= 0 ? 1 : -1;
+    let j = null;
+    for (let k = 0; k < 2 && !j; k++) {
+      const s2 = k === 0 ? side : -side;
+      const fx = best.pos.x + ox * 1.3 * s2, fz = best.pos.z + oz * 1.3 * s2;
+      const tx = best.pos.x - ox * 1.3 * s2, tz = best.pos.z - oz * 1.3 * s2;
+      if (npcPointFree(fx, fz, NPC_RADIUS) && npcPointFree(tx, tz, NPC_RADIUS)) {
+        j = { fx, fz, tx, tz, h: NPC_JUMP_H, dur: 0.9 };
+      }
+    }
+    if (!j) return false;
+    npcB.jump = j;
     npcTravelTo(npcB.jump.fx, npcB.jump.fz, NPC_TROT_SPEED, 'log', 'jump');
     return true;
   }
@@ -2839,12 +3098,20 @@ function npcStartHop(kind) {
     if (d < bd && d < 26) { bd = d; best = s; }
   }
   if (!best) return false;
-  const fx = Math.sin(best.yaw), fz = Math.cos(best.yaw);
-  npcB.jump = {
-    fx: best.pos.x + fx * 1.6, fz: best.pos.z + fz * 1.6,
-    tx: best.pos.x - fx * 1.6, tz: best.pos.z - fz * 1.6,
-    h: NPC_SOFA_JUMP_H, dur: 1.05,
-  };
+  const dirX = Math.sin(best.yaw), dirZ = Math.cos(best.yaw);
+  /* 지금 서 있는 쪽에서 출발해 소파를 뛰어넘는다 — 반대쪽 출발점은 소파 줄에 막혀 있다 */
+  const side0 = ((p.x - best.pos.x) * dirX + (p.z - best.pos.z) * dirZ) >= 0 ? 1 : -1;
+  let j = null;
+  for (let k = 0; k < 2 && !j; k++) {
+    const s2 = k === 0 ? side0 : -side0;
+    const fx = best.pos.x + dirX * 1.6 * s2, fz = best.pos.z + dirZ * 1.6 * s2;
+    const tx = best.pos.x - dirX * 1.6 * s2, tz = best.pos.z - dirZ * 1.6 * s2;
+    if (npcPointFree(fx, fz, NPC_RADIUS) && npcPointFree(tx, tz, NPC_RADIUS)) {
+      j = { fx, fz, tx, tz, h: NPC_SOFA_JUMP_H, dur: 1.05 };
+    }
+  }
+  if (!j) return false;
+  npcB.jump = j;
   npcTravelTo(npcB.jump.fx, npcB.jump.fz, NPC_TROT_SPEED, 'sofa', 'jump');
   return true;
 }
@@ -2868,19 +3135,11 @@ function npcRunAct(dt, t) {
     return;
   }
   if (kind === 'dance') {
-    const up = Math.max(0, Math.min(1, npcB.t / 0.6, (npcB.dur - npcB.t) / 0.7));
+    /* 2026-12-19 — 춤 세기·박자·회전은 npcDanceVis 가 부드럽게 이어 간다 (updateNpc 참고).
+       여기서는 이번 프레임의 춤 자세와 높낮이·음표만 정한다. */
     npcPose.kind = 'dance';
-    npcPose.dance = (npcDance.on && npcDance.phase === 'dance')
-      ? Math.max(0, Math.min(1, npcB.t / DANCE_DUR))          // 따라 추기 — 밤비와 같은 세기로 차오른다
-      : Math.max(0, Math.min(1, npcB.t / npcB.dur));
-    npcPose.danceUp = up;
     npcPose.danceStyle = npcB.danceStyle;
-    npcPose.danceSpin = npcB.t * 5.2;
-    const bobY = npcB.danceStyle === 1 ? Math.abs(Math.sin(npcB.t * 9.5)) * 0.24 : Math.abs(Math.sin(npcB.t * 6.8)) * 0.06;
-    const hopT = npcB.t % 4.2;
-    const bigHop = hopT < 0.75 ? 4 * 0.55 * (hopT / 0.75) * (1 - hopT / 0.75) : 0;
-    npcPose.y = (bobY + bigHop) * up;
-    npcPose.jumping = npcPose.y > 0.16;
+    npcPose.y = npcDanceBob(npcB.danceStyle) * npcDanceVis.up;
     npcB.noteAcc += dt;
     if (npcB.noteAcc >= 0.4) {
       npcB.noteAcc = 0;
@@ -3049,7 +3308,7 @@ function npcAcceptSnowfight() {
   npcB.mode = 'wander';
   npcB.action = null;
   npcB.target = null;
-  npc.detourT = 0;
+  npc.avoidSide = 0; npc.avoidT = 0; npc.stuckT = 0;
   startDuel(NPC_ID, NPC_NAME, true, Date.now() + 30000);
 }
 function npcAcceptDuckWar() {
@@ -3063,7 +3322,7 @@ function npcAcceptDuckWar() {
   npcB.mode = 'wander';
   npcB.action = null;
   npcB.target = null;
-  npc.detourT = 0;
+  npc.avoidSide = 0; npc.avoidT = 0; npc.stuckT = 0;
   const myTeam = Math.random() < 0.5 ? 'pink' : 'sky';
   const oppTeam = myTeam === 'pink' ? 'sky' : 'pink';
   startDuckWar({
@@ -3123,15 +3382,36 @@ function npcBrainStep(dt, t) {
     if (npcDance.on) npcSkateStop('abort');
     else { npcSkateStep(dt, t); return; }
   }
-  if (npcB.phase === 'think') npcChooseNext();
+  if (npcB.phase === 'think') {
+    /* 춤이 막 끝났으면 세기가 자연스럽게 빠질 때까지(약 0.5초) 잠깐 쉬었다가 다음 행동으로 —
+       바로 걷거나 앉기로 넘어가며 팔이 뚝 끊기는 것을 막는다 */
+    if (npcDanceVis.up > 0.05) npcPose.kind = 'idle';
+    else npcChooseNext();
+  }
   if (npcB.phase === 'travel') {
     npcB.travelT += dt;
-    const d = npcWalkTo(npcB.tx, npcB.tz, dt, npcB.speed, 0);
+    const p = npc.root.position;
+    if (!npcB.path) {
+      /* 곧장 가는 길이 막혔을 때만 격자 A* 로 돌아가는 길을 찾는다 (장애물을 끼고 서성이는 시간이 없어짐) */
+      const path = npcNavPath(p.x, p.z, npcB.tx, npcB.tz);
+      npcB.path = path || [];
+      npcB.pathI = 0;
+      let len = 0, px = p.x, pz = p.z;
+      for (let i = 0; i < npcB.path.length; i++) { len += Math.hypot(npcB.path[i].x - px, npcB.path[i].z - pz); px = npcB.path[i].x; pz = npcB.path[i].z; }
+      npcB.pathLen = len;
+      if (len > 0) npcB.travelMax = Math.max(npcB.travelMax, len / Math.max(0.6, npcB.speed) + 5);
+    }
+    /* 지금 향하는 경유점 — 가까워지면 다음 경유점으로 (마지막은 목표점 그 자체) */
+    while (npcB.pathI < npcB.path.length - 1 && Math.hypot(npcB.path[npcB.pathI].x - p.x, npcB.path[npcB.pathI].z - p.z) < 0.55) npcB.pathI++;
+    const wp = (npcB.pathI < npcB.path.length) ? npcB.path[npcB.pathI] : { x: npcB.tx, z: npcB.tz };
+    npcWalkTo(wp.x, wp.z, dt, npcB.speed, 0);
     npcPose.kind = 'walk';
     npcPose.moving = npc.moving;
     npcPose.speed = npc.speed;
     npcPose.yaw = npc.targetYaw;
-    if (d < 0.5 || npcB.travelT > npcB.travelMax) npcArrive();
+    const dTot = Math.hypot(npcB.tx - p.x, npcB.tz - p.z);
+    if (dTot < 0.5 || npcB.travelT > npcB.travelMax) npcArrive();
+    else if (npc.stuckT > 2.2) { npcB.phase = 'think'; npcB.act = ''; npc.stuckT = 0; }   // 꼼짝도 못 하면 오래 붙잡지 않고 다른 행동으로
     return;
   }
 
@@ -3339,7 +3619,7 @@ const npc = {
   /* 이동·AI · 타임라인 */
   mode: 'patrol', kind: '', moving: false, speed: 0, sitting: false,
   fxKey: '', duckKey: '', noteKey: '',
-  wp: 0, pauseT: 1.2, holdT: 0, detourT: 0, detourSign: 1, stuckT: 0, travelT: 0,
+  wp: 0, pauseT: 1.2, holdT: 0, avoidSide: 0, avoidT: 0, stuckT: 0, travelT: 0,
   followId: null, pickT: 0, lookT: 0,
   /* 흉내내기 */
   mimicKind: '', mimicUntil: 0, mimicSrc: null, performing: false,
@@ -3594,7 +3874,9 @@ function npcDanceUpdate(dt) {
   const now = performance.now();
   if (src.on) npcDance.seenAt = now;
   else {
-    const wait = (npcDance.phase === 'approach' ? NPC_DANCE_GRACE : 0.25) * 1000;
+    /* 상대가 춤을 잠깐 멈춰도 바로 끊지 않고 조금 기다렸다가(0.45초) 부드럽게 마무리한다.
+       다시 춤을 추면 이어서 계속 춘다 (춤 세기는 npcDanceVis.up 이 끊김 없이 이어 준다). */
+    const wait = (npcDance.phase === 'approach' ? NPC_DANCE_GRACE : 0.45) * 1000;
     if (now - npcDance.seenAt > wait) { npcDanceEnd(); return false; }
   }
   if (src.style >= 0) npcDance.style = src.style % 3;
@@ -3614,7 +3896,7 @@ function npcDanceUpdate(dt) {
   /* 같이 추는 중 — 같은 춤으로 이어 가고 상대 쪽을 바라본다 */
   if (!(npcB.phase === 'act' && npcB.act === 'dance')) npcDanceBegin();
   npcB.danceStyle = npcDance.style;
-  if (npcB.dur < npcB.t + 2) npcB.dur = npcB.t + 60;
+  if (npcB.dur < npcB.t + 2) npcB.dur = npcB.t + 60;      // 오래 추는 춤(디스코 무대처럼)도 계속 이어 간다
   if (d > 1.1) {
     npc.targetYaw = Math.atan2(src.pos.x - p.x, src.pos.z - p.z);
     npc.faceT = Math.max(npc.faceT, 1.2);
@@ -3636,28 +3918,24 @@ function npcFindMimicSource() {
   return null;
 }
 
-/* ============================================ 이동 (일반 밤비와 같은 충돌 규칙) */
-function npcWalkTo(tx, tz, dt, speed, lift) {
-  const p = npc.root.position;
-  let dx = tx - p.x, dz = tz - p.z;
-  const d = Math.hypot(dx, dz);
-  if (d < 0.05) {
-    npc.moving = false;
-    npc.speed = 0;
-    return 0;
-  }
-  if (npc.detourT > 0) {                    // 막혔을 때 옆으로 비켜 걷기
-    const a = Math.atan2(dx, dz) + npc.detourSign * 1.05;
-    dx = Math.sin(a);
-    dz = Math.cos(a);
-    npc.targetYaw = a;
-  } else {
-    dx /= d;
-    dz /= d;
-    npc.targetYaw = Math.atan2(dx, dz);
-  }
-  const step = Math.min(d, speed * dt);
-  const probe = new THREE.Vector3(p.x + dx * step, p.y, p.z + dz * step);
+/* ============================================ 이동 (일반 밤비와 같은 충돌 규칙)
+   2026-12-19 — 윤승 님 "한음이 움직임에 렉걸려" · "약간 버벅여 1번" · "춤이랑 / 특히춤"
+   예전에는 막히면 1.5초 동안 1.05rad 꺾어 걷다가, 시간이 끝나면 다시 정면으로 꺾어 박고,
+   또 막히면 무작위로 반대쪽… 을 반복해서 장애물 앞에서 지그재그로 부들부들 떨었다.
+   이제는 매 프레임:
+     ① 목적지 쪽으로 곧장 가 본다.
+     ② 실제로 덜 움직였으면(막혔으면) 한 쪽 방향(avoidSide)을 골라 장애물을 옆으로 끼고 돌고,
+        그 방향을 잠시 기억한다(좌우로 왔다 갔다 하지 않게).
+     ③ 곧장 가는 길이 트이면(V자형으로 자동으로 원래 방향으로 모인다) 회피 기억을 지운다.
+   걷기 자세가 깜빡이지 않도록 "아주 조금 밀릴 때"는 걷기로 치지 않는다. */
+const NPC_AVOID_ANGLES = [0.95, 1.25, 1.5];   // 막혔을 때 꺾어 보는 각도(rad) — 점점 더 옆으로
+const _npcProbeV = new THREE.Vector3();
+const _npcStepOut = [{ x: 0, z: 0 }, { x: 0, z: 0 }];
+
+/* p 에서 (dx,dz) 방향으로 step 만큼 가 본다 — 충돌을 풀어 낸 결과를 out 에 담고 실제 이동거리를 돌려준다 */
+function npcTryStep(p, dx, dz, step, lift, out) {
+  const probe = _npcProbeV;
+  probe.set(p.x + dx * step, p.y, p.z + dz * step);
   /* 다른 밤비와 겹치지 않게 살짝 밀어내기 */
   for (const a of others.values()) {
     if (!a || !a.root || a.inCabin) continue;
@@ -3691,20 +3969,80 @@ function npcWalkTo(tx, tz, dt, speed, lift) {
       }
     }
   }
-  const moved = Math.hypot(probe.x - p.x, probe.z - p.z);
-  p.x = probe.x;
-  p.z = probe.z;
-  if (!lift) p.y = groundHeight(p.x, p.z) + 0.01;
-  npc.moving = moved > 0.002;
-  npc.speed = npc.moving ? Math.min(speed, moved / Math.max(dt, 1e-4)) : 0;
-  /* 막혀 있으면 잠시 옆으로 돌아 간다 */
-  if (moved < step * 0.35) npc.stuckT += dt;
-  else npc.stuckT = Math.max(0, npc.stuckT - dt * 2.5);
-  if (npc.stuckT > 0.6 && npc.detourT <= 0) {
-    npc.detourT = 1.5;
-    npc.detourSign = Math.random() < 0.5 ? -1 : 1;
-    npc.stuckT = 0;
+  out.x = probe.x; out.z = probe.z;
+  return Math.hypot(probe.x - p.x, probe.z - p.z);
+}
+
+/* 막혔을 때 어느 쪽으로 돌아 갈지 — 양쪽 모두 시험해 크게 움직이는 쪽으로 */
+function npcPickAvoidSide(p, bearing, step, lift) {
+  let bestSide = 1, bestMoved = -1;
+  for (const s of [1, -1]) {
+    let m = 0;
+    for (let i = 0; i < NPC_AVOID_ANGLES.length; i++) {
+      const a = bearing + s * NPC_AVOID_ANGLES[i];
+      m = Math.max(m, npcTryStep(p, Math.sin(a), Math.cos(a), step, lift, _npcStepOut[1]));
+      if (m >= step * 0.55) break;
+    }
+    if (m > bestMoved + 1e-5) { bestMoved = m; bestSide = s; }
   }
+  return bestSide;
+}
+
+function npcWalkTo(tx, tz, dt, speed, lift) {
+  const p = npc.root.position;
+  const dx = tx - p.x, dz = tz - p.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 0.05) {
+    npc.moving = false;
+    npc.speed = 0;
+    return 0;
+  }
+  const bearing = Math.atan2(dx, dz);
+  const step = Math.min(d, speed * dt);
+
+  /* ① 곧장 가 본다 */
+  let moved = npcTryStep(p, Math.sin(bearing), Math.cos(bearing), step, lift, _npcStepOut[0]);
+  let ang = bearing;
+
+  if (moved < step * 0.55) {
+    /* ② 막혔다 — 정해 둔 쪽(avoidSide)으로 꺾어 본다. 방향은 잠시 기억해 좌우로 왔다 갔다 하지 않게. */
+    if (npc.avoidSide === 0) npc.avoidSide = npcPickAvoidSide(p, bearing, step, lift);
+    npc.avoidT = 0.9;
+    let bestM = moved, bestA = bearing, bestX = _npcStepOut[0].x, bestZ = _npcStepOut[0].z, better = false;
+    for (let i = 0; i < NPC_AVOID_ANGLES.length; i++) {
+      const a = bearing + npc.avoidSide * NPC_AVOID_ANGLES[i];
+      const m = npcTryStep(p, Math.sin(a), Math.cos(a), step, lift, _npcStepOut[1]);
+      if (m > bestM + 1e-5) { bestM = m; bestA = a; bestX = _npcStepOut[1].x; bestZ = _npcStepOut[1].z; better = true; }
+      if (m >= step * 0.55) break;
+    }
+    /* 고른 쪽이 완전히 막혀 있으면 반대쪽도 시험해 본다 */
+    if (bestM < step * 0.25) {
+      let flipped = false;
+      for (let i = 0; i < NPC_AVOID_ANGLES.length; i++) {
+        const a = bearing - npc.avoidSide * NPC_AVOID_ANGLES[i];
+        const m = npcTryStep(p, Math.sin(a), Math.cos(a), step, lift, _npcStepOut[1]);
+        if (m > bestM + 1e-5) { bestM = m; bestA = a; bestX = _npcStepOut[1].x; bestZ = _npcStepOut[1].z; better = true; flipped = true; }
+        if (m >= step * 0.55) break;
+      }
+      if (flipped) npc.avoidSide = -npc.avoidSide;
+    }
+    if (better) { moved = bestM; ang = bestA; _npcStepOut[0].x = bestX; _npcStepOut[0].z = bestZ; }
+  } else if (npc.avoidT > 0) {
+    /* ③ 길이 트였다 — 잠시 뒤에 회피 기억을 지운다 */
+    npc.avoidT -= dt;
+    if (npc.avoidT <= 0) npc.avoidSide = 0;
+  }
+
+  p.x = _npcStepOut[0].x;
+  p.z = _npcStepOut[0].z;
+  npc.targetYaw = ang;
+  if (!lift) p.y = groundHeight(p.x, p.z) + 0.01;
+  /* 아주 조금만 밀릴 때(moved≈0.002)까지 걷기로 치면 장애물 앞에서 걷기 자세가 깜빡인다 */
+  npc.moving = moved > Math.max(0.0015, step * 0.08);
+  npc.speed = npc.moving ? Math.min(speed, moved / Math.max(dt, 1e-4)) : 0;
+  /* 현재는 못 움직이고 있다 — 오래면 이동을 포기하도록(이동 단계에서) */
+  if (moved < step * 0.3) npc.stuckT += dt;
+  else npc.stuckT = Math.max(0, npc.stuckT - dt * 2.5);
   return d;
 }
 
@@ -3827,7 +4165,6 @@ function updateNpc(dt, t) {
   if (npc.waveCd > 0) npc.waveCd = Math.max(0, npc.waveCd - dt);
   if (npc.danceCd > 0) npc.danceCd = Math.max(0, npc.danceCd - dt);
   if (npc.throwCd > 0) npc.throwCd = Math.max(0, npc.throwCd - dt);
-  if (npc.detourT > 0) npc.detourT = Math.max(0, npc.detourT - dt);   // 막혀서 비켜 걷는 시간
   if (npc.throwT > 0) npc.throwT = Math.max(0, npc.throwT - dt);
   if (npc.hitT > 0) npc.hitT = Math.max(0, npc.hitT - dt);
   if (npc.reactIn > 0) {
@@ -3887,11 +4224,45 @@ function updateNpc(dt, t) {
     npc.root.rotation.y = npc.yaw;
   }
 
+  /* --- 💃 춤 세기·박자·회전을 한 곳에서 부드럽게 이어 간다 (npcDanceVis) ---
+     · 세기(up)는 춤 자세가 켜지고 꺼질 때 지수 곡선으로 오르내린다. 다시 추기 시작해도(따라 추기 재시작) 1 근처를 유지.
+     · 박자(cyc)는 이어 추는 동안 계속 흐르고, 완전히 쉬었다가 다시 시작할 때만 0으로.
+     · 스타일 0 빙글빙글(spin)은 끝날 때 남은 각도를 다음 한 바퀴(2π 배수)까지 마저 돌아 자연스럽게 멈춘다. */
+  {
+    const dv = npcDanceVis;
+    const dancingNow = npcPose.kind === 'dance';
+    const TAU = Math.PI * 2;
+    if (dancingNow) {
+      if (dv.up < 0.02) dv.cyc = 0;
+      dv.style = ((npcPose.danceStyle | 0) % 3 + 3) % 3;
+      dv.cyc += dt;
+      dv.spin += dt * 5.2 * dv.up;
+    } else {
+      if (dv.up > 0.0005) dv.cyc += dt;
+      /* 스타일 0 빙글빙글 마무리 — 시작한 한 바퀴는 천천히 감속하며 다음 2π 배수에서 멈춘다 */
+      if (dv.style === 0 && dv.spin > 0) {
+        const nextTurn = Math.ceil((dv.spin + 1e-3) / TAU) * TAU;
+        const rem = nextTurn - dv.spin;
+        if (rem > 1e-4) dv.spin += Math.min(rem, dt * Math.max(1.2, Math.min(5.2 * dv.up + 1.2, rem * 8)));
+        if (nextTurn - dv.spin <= 1e-4) dv.spin = nextTurn;      // 한 바퀴 마침 — 2π 배수에서 딱 멈춘다
+      }
+    }
+    dv.up += ((dancingNow ? 1 : 0) - dv.up) * (1 - Math.exp(-(dancingNow ? 8.0 : 5.0) * dt));
+    if (!dancingNow && dv.up < 0.004) dv.up = 0;
+    npcPose.danceUp = dv.up;
+    npcPose.dance = dv.up;
+    npcPose.danceSpin = dv.spin;
+  }
+
   /* --- 애니메이션 (다른 밤비와 같은 animateDeer 옵션을 그대로 쓴다) --- */
   if (npc.deer.skewer) npc.deer.skewer.visible = false;
   if (npc.deer.snowInHand) npc.deer.snowInHand.visible = (Math.max(npc.throwT, npcPose.throwT || 0) > 0.22);
   const triggeredDance = npc.danceT >= 0 ? Math.min(1, npc.danceT / DANCE_DUR) : 0;
-  const dancing = Math.max(npcPose.dance || 0, triggeredDance);
+  /* 계속 이어 추는 춤(npcPose.kind==='dance')은 진행도 대신 세기(danceAmt)를 넘긴다 —
+     진행도가 1 에 닿아도 세기가 0 으로 떨어지지 않는다. 그 외 반응 춤(danceT)은 예전처럼 진행도로. */
+  const visDancing = npcDanceVis.up > 0.0005;
+  const dancing = visDancing ? 1 : triggeredDance;
+  const danceAmt = visDancing ? npcDanceVis.up : undefined;
   animateDeer(npc.deer, dt, t, {
     moving: npc.moving, speed: npc.speed,
     roasting: false, roastT: 0,
@@ -3900,6 +4271,7 @@ function updateNpc(dt, t) {
     throwing: Math.max(npc.throwT, npcPose.throwT || 0),
     waving: waveAmountOf(npc.waveT),
     dancing,
+    danceAmt,
     hit: npc.hitT > 0 ? npc.hitT / HIT_DUR : 0,
     jumping: !!npcPose.jumping,
     crouch: npcPose.crouch || 0,
@@ -3913,23 +4285,46 @@ function updateNpc(dt, t) {
     npc.deer.rig.rotation.z = -(npcPose.lean || 0) * 0.3;
     npc.deer.rig.rotation.x = 0.05;
   }
-  /* 춤 종류별 몸통 회전 — 실제 밤비의 dance.style 0·1·2 와 같은 세 가지 춤 */
-  if (npcPose.kind === 'dance' && npcPose.danceUp > 0.001) {
+  /* 춤 종류별 몸통 회전 — 실제 밤비의 dance.style 0·1·2 와 같은 세 가지 춤.
+     animateDeer 의 춤 몸짓(팔·머리·콩콩) 위에 겹쳐 쓰고, 종류가 바뀌거나 끝날 때도
+     짧은 지수 곡선으로 부드럽게 따라가 서로 튀지 않는다. */
+  if (npc.deer.rig) {
     const rig = npc.deer.rig;
-    const up = npcPose.danceUp;
-    if (npcPose.danceStyle === 0) {              // 빙글빙글 도는 춤
-      rig.rotation.y = npcPose.danceSpin;
-      rig.rotation.z = Math.sin(t * 10) * 0.14 * up;
-    } else if (npcPose.danceStyle === 1) {       // 좌우로 흔들며 콩콩
-      rig.rotation.z = Math.sin(t * 9.5) * 0.36 * up;
-    } else {                                  // 앞뒤로 까딱이며 흔드는 춤
-      rig.rotation.x = Math.sin(t * 11.0) * 0.28 * up;
-      rig.rotation.y = Math.sin(t * 5.5) * 0.45 * up;
+    const dv = npcDanceVis;
+    const spinEnding = dv.style === 0 && dv.spin > 0 && Math.abs(angDiff(0, dv.spin)) > 1e-4;
+    let tx = 0, ty = 0, tz = 0;
+    if (dv.up > 0.0005 || spinEnding) {
+      const c = dv.cyc, up = dv.up;
+      if (dv.style === 0) {                // 빙글빙글 도는 춤
+        ty = dv.spin;
+        tz = Math.sin(c * 10) * 0.14 * up;
+      } else if (dv.style === 1) {         // 좌우로 흔들며 콩콩
+        tz = Math.sin(c * 9.5) * 0.36 * up;
+      } else if (dv.up > 0.0005) {         // 앞뒤로 까딱이며 흔드는 춤
+        tx = Math.sin(c * 11.0) * 0.28 * up;
+        ty = Math.sin(c * 5.5) * 0.45 * up;
+      }
     }
-  } else if (npc.deer.rig && npcPose.kind !== 'jump' && Math.abs(npc.deer.rig.rotation.y) > 0.002) {
-    /* 추던 춤이 끝난 뒤 몸통이 비틀린 채 남지 않도록 서서히 제자리로 */
-    npc.deer.rig.rotation.y *= Math.max(0, 1 - dt * 8);
-    if (Math.abs(npc.deer.rig.rotation.y) < 0.002) npc.deer.rig.rotation.y = 0;
+    const kRot = 1 - Math.exp(-18 * dt);
+    dv.rx += (tx - dv.rx) * kRot;
+    dv.rz += (tz - dv.rz) * kRot;
+    /* 몸통 좌우 회전(rY)은 한 바퀴씩 돌아가는 것도, 종류가 바뀠 때 제자리로 돌아오는 것도
+       초당 6.5rad 을 넘지 않게 — 빙글빙글(5.2rad/s)은 그대로 따라가고, 
+       회전 → 좌우 흔들기 같은 종류 전환도 휙 돌지 않고 부드럽게 돈다 */
+    let turn = angleLerp(dv.ry, ty, kRot) - dv.ry;
+    const maxTurn = 6.5 * dt;
+    if (turn > maxTurn) turn = maxTurn;
+    else if (turn < -maxTurn) turn = -maxTurn;
+    dv.ry += turn;
+    const live = dv.up > 0.0005 || spinEnding || Math.abs(dv.rx) > 0.003 || Math.abs(dv.rz) > 0.003 || Math.abs(angDiff(0, dv.ry)) > 0.003;
+    if (live) {
+      rig.rotation.x = dv.rx;
+      rig.rotation.y = dv.ry;
+      rig.rotation.z = dv.rz;
+    } else if (dv.spin !== 0 || dv.ry !== 0 || dv.rx !== 0 || dv.rz !== 0) {
+      /* 다 식은 뒤에는 다음 춤을 0 에서 다시 시작할 수 있게 정리 (지금 회전값은 이미 0 묶음) */
+      dv.spin = 0; dv.ry = 0; dv.rx = 0; dv.rz = 0;
+    }
   }
   npcUpdateDuckProp(dt);
 
@@ -5633,6 +6028,7 @@ function npcRideMount(sled) {
   npcB.seat = null; npcB.sitFrom = null; npcB.inWar = false;
   npcPose.kind = 'idle'; npcPose.sitting = false; npcPose.moving = false;
   npcPose.jumping = false; npcPose.crouch = 0; npcPose.dance = 0; npcPose.danceUp = 0;
+  npcDanceVisReset();
   sledSeatWorld(sled, 2, _npcRideV);
   burst(_npcRideV.clone(), 10, 1.5, 1.4);
   playSleighBellSfx();
@@ -5658,9 +6054,11 @@ function npcRideDismount(reason) {
   if (npc.deer.rig) npc.deer.rig.rotation.set(0, 0, 0);
   npcPose.kind = 'idle'; npcPose.sitting = false; npcPose.moving = false; npcPose.speed = 0;
   npcPose.dance = 0; npcPose.danceUp = 0; npcPose.jumping = false;
+  npcDanceVisReset();
   npc.moving = false; npc.speed = 0; npc.sitting = false; npc.kind = 'idle'; npc.mode = 'patrol';
   npcB.phase = 'think'; npcB.act = ''; npcB.t = 0; npcB.seat = null; npcB.sitFrom = null;
   npcB.tx = spot.x; npcB.tz = spot.z; npcB.travelKind = ''; npcB.hasBuddy = false;
+  npcB.path = null; npcB.pathI = 0; npcB.pathLen = 0;
   burst(npc.root.position.clone().setY(gy + 0.4), 8, 1.4, 1.2);
   if (reason === 'friend') showBubble(npc.root, '자리.. 비켜줄게에 🛷', 1.7, NPC_BUBBLE_LIFT);
 }
@@ -17215,6 +17613,8 @@ window.__WT = {
   /* 2026-12-12 — 장한음 NPC 검증용 (위치·반응 상태·직접 반응 요청) */
   npc,
   npcB,
+  npcPose,
+  npcDanceVis,
   npcState: () => (npc.root ? {
     x: +npc.root.position.x.toFixed(2), y: +npc.root.position.y.toFixed(2), z: +npc.root.position.z.toFixed(2),
     scale: +npc.root.scale.x.toFixed(3), yaw: +npc.yaw.toFixed(3), homeYaw: +npc.homeYaw.toFixed(3),
@@ -17243,6 +17643,8 @@ window.__WT = {
     });
   },
   npcStep: (dt) => { elapsed += Math.max(0.001, Math.min(0.1, dt)); updateNpc(Math.max(0.001, Math.min(0.1, dt)), elapsed); },
+  npcWalkTo, npcStartHop, npcPointFree,
+  npcNavPath, npcNavGrid, npcNavLineClear,
   /* 2026-12-16 — 춤 따라추기 검증용 */
   npcDanceSys: () => ({
     on: npcDance.on, src: npcDance.srcId == null ? 'me' : String(npcDance.srcId),
@@ -17250,6 +17652,8 @@ window.__WT = {
     act: npcB.act, dur: +npcB.dur.toFixed(2), t: +npcB.t.toFixed(2),
     danceStyle: npcB.danceStyle, poseKind: npcPose.kind,
     poseDance: +((npcPose.dance) || 0).toFixed(3), danceUp: +((npcPose.danceUp) || 0).toFixed(3),
+    visUp: +npcDanceVis.up.toFixed(3), visCyc: +npcDanceVis.cyc.toFixed(2), visSpin: +npcDanceVis.spin.toFixed(3), visStyle: npcDanceVis.style,
+    jumping: !!npcPose.jumping,
     rigZ: +(npc.deer && npc.deer.rig ? npc.deer.rig.rotation.z : 0).toFixed(3),
     rigY: +(npc.deer && npc.deer.rig ? npc.deer.rig.rotation.y : 0).toFixed(3),
     rigX: +(npc.deer && npc.deer.rig ? npc.deer.rig.rotation.x : 0).toFixed(3),

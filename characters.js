@@ -1530,6 +1530,9 @@ export function animateDeer(deer, dt, t, opts) {
   const eatSide = opts.eatSide === 'L' ? 'L' : 'R';
   const waving = opts.waving || 0;          // 0~1 (👋 인사 — 0이면 평소)
   const dancing = opts.dancing || 0;        // 0~1 (💃 춤 진행도)
+  /* 0~1 — 진행도 대신 쓸 명시적 세기. 계속 이어 추는 춤(장한음 NPC)이 진행도 1 에서 세기가 0 으로
+     떨어지지 않게, 세기는 이 값으로 따로 넘겨준다 (없으면 예전처럼 진행도로 오르내린다) */
+  const danceAmt = (typeof opts.danceAmt === 'number') ? Math.max(0, Math.min(1, opts.danceAmt)) : null;
   const stickShake = opts.stickShake || 0;  // 0~1 (🪄 응원봉 흔들기 진행도)
   const stickSide = opts.stickSide === 'L' ? 'L' : 'R';   // 응원봉을 쥔 손
   const firework = opts.firework || 0;      // 0~1 (🎆 폭죽 발사 환호 — 0이면 평소)
@@ -1721,7 +1724,7 @@ export function animateDeer(deer, dt, t, opts) {
 
   /* ---- 💃 춤 — 콩콩 리듬 타며 좌우로 흔들고 양팔 번갈아, 한 바퀴 빙그르르 ---- */
   if (dancing > 0.0001) {
-    const up = Math.min(1, dancing / 0.07, (1 - dancing) / 0.09);
+    const up = danceAmt != null ? danceAmt : Math.min(1, dancing / 0.07, (1 - dancing) / 0.09);
     const beat = Math.sin(t * 6.8);
     const sway = Math.sin(t * 3.4);
     deer.rig.position.y = bob + Math.abs(beat) * 0.075 * up;
@@ -1734,8 +1737,13 @@ export function animateDeer(deer, dt, t, opts) {
     deer.head.rotation.z = sway * 0.11 * up;
     deer.head.rotation.y = sway * 0.18 * up;
     deer.head.rotation.x = -0.04 * up + beat * 0.03 * up;
-    const k = Math.max(0, Math.min(1, (dancing - 0.26) / 0.40));
-    deer.rig.rotation.y = (k * k * (3 - 2 * k)) * Math.PI * 2;   // 중반에 빙그르르
+    if (danceAmt == null) {
+      const k = Math.max(0, Math.min(1, (dancing - 0.26) / 0.40));
+      deer.rig.rotation.y = (k * k * (3 - 2 * k)) * Math.PI * 2;   // 중반에 빙그르르
+    } else {
+      /* 계속 이어 추는 춤은 몸통 회전을 main.js 가 따로 부드럽게 다룬다 */
+      deer.rig.rotation.y = 0;
+    }
   } else {
     deer.rig.rotation.y = 0;
   }
