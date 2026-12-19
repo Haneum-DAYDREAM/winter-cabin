@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261219night3';
+} from './world.js?v=20261220am1';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat,
-} from './characters.js?v=20261219night3';
+} from './characters.js?v=20261220am1';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -1486,7 +1486,8 @@ function handleTap(x, y) {
   if (world.concertScreen && world.concertScreen.mesh && hit === world.concertScreen.mesh) {
     if (world.concertScreen.muted) {
       world.concertScreen.setMuted(false);
-      if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
+      if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} }
+      if (musicOn) CONC.resumeBgm = true;
       try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
     }
     openConcertTvSheet();
@@ -2228,11 +2229,11 @@ function stopDance() {
     dance.stageAuto = false;
     if (state._discoTimer) { clearTimeout(state._discoTimer); state._discoTimer = null; }
     if (state._discoAudio) state._discoAudio.pause();
-    if (state._discoWasPlaying && musicOn && audio) audio.play().catch(() => {});
+    if (state._discoWasPlaying && musicOn && audio && !bgmMustYield()) audio.play().catch(() => {});
   }
   if (state._wannaAudio) {
     state._wannaAudio.pause();
-    if (state._wannaWasPlaying && musicOn && audio) audio.play().catch(() => {});
+    if (state._wannaWasPlaying && musicOn && audio && !bgmMustYield()) audio.play().catch(() => {});
     state._wannaWasPlaying = false;
   }
   dance.cd = 0.4;
@@ -2371,6 +2372,8 @@ const npcB = {
   danceStyle: 0, noteAcc: 0, duckPopped: false, duckPopAt: 2.4,
   lookFocus: 0, lookYawT: 0,
   hasBuddy: false, buddyId: null, buddyUntil: 0, socialCd: 0, inWar: false,
+  /* 🎂 2026-12-20 장한음 케이크 연출 — 꼭대기 올라가기·내려오기 */
+  onCake: false, cakeUp: false, cakeT: 0, cakeDur: 0, cakeA0: 0, cakeA1: 0, cakeP0: 0, cakeTopCd: 18 + Math.random() * 12,
 };
 
 const npcPose = {
@@ -2449,6 +2452,225 @@ function npcBuddyPos(id) {
   const a = others.get(id);
   if (!a || !a.root || a.inCabin) return null;
   return a.root.position;
+}
+
+/* ============================================ 🎂 장한음 생일 케이크 연출 (2026-12-20)
+   윤승 님 — "한음이가 가끔 생일 케이크 꼭대기로 올라가게" · "케이크 아래로 내려가는데 그래도
+   케이크 근처에 있게 무조건"
+   · 생일 모드(BDAY.applied && 케이크 표시 중)에서는 한음이가 케이크 곁을 벗어나지 않는다 —
+     걷기·곁놀이·스케이트 마무리 목적지를 모두 케이크 받침 바로 바깥 ~ cakeNearR 안쪽으로 제한하고
+     오두막·모닥불·스케이트장·눈오리 경기장 등 멀리 있는 행동은 고르지 않는다.
+   · 가끔 계단 아래로 걸어가 계단 통로(케이크 충돌체 예외 구역 inCakeStairZone)를 따라 폴짝폴짝
+     꼭대기로 오른 뒤 구경·인사·춤을 하고, 행동이 끝나면(또는 인사를 받으면) 계단으로 안전하게
+     내려온다. 꼭대기 자리는 촛불이 비어 있는 계단 통로 쪽(중심에서 4.35m) — 촛불·별 토퍼와
+     겹치지 않는다. 높이는 cakeHeightAt(계단·단별 윗면)으로 매 프레임 계산해 끼이지 않는다. */
+const NPC_CAKE_TOP_ALONG = 4.35;
+const NPC_CAKE_CLIMB_UP = 2.9;      // 계단 아래 → 꼭대기
+const NPC_CAKE_CLIMB_DOWN = 2.6;    // 꼭대기 → 계단 아래
+function npcCakeInfo() {
+  if (!world.birthdayCakePos || !world.cakeStairInfo) return null;
+  const c = world.birthdayCakePos;
+  const si = world.cakeStairInfo(c.x, c.z);
+  if (!si) return null;
+  return { cx: c.x, cz: c.z, gy: c.y, ux: si.ux, uz: si.uz, rIn: si.rIn, rOut: si.rOut, halfW: si.halfW, topY: si.topY };
+}
+function npcCakeMode() {
+  return !!(typeof BDAY !== 'undefined' && BDAY.applied && world.birthdayCakeOn && world.birthdayCakePos && world.cakeStairInfo);
+}
+/* 케이크 위(계단·단)일 때 지면 위로 더해 줄 높이 — cakeHeightAt 은 케이크 바닥(gy) 기준 높이 */
+function npcCakeLift(x, z) {
+  if (!world.cakeHeightAt || !world.birthdayCakePos) return 0;
+  const h = world.cakeHeightAt(x, z) || 0;
+  return Math.max(0, world.birthdayCakePos.y + h - groundHeight(x, z));
+}
+function npcCakePt(ci, along, perp) {
+  const pp = perp || 0;
+  return { x: ci.cx + ci.ux * along - ci.uz * pp, z: ci.cz + ci.uz * along + ci.ux * pp };
+}
+/* 케이크 곁인가 — 받침 바로 밖 ~ cakeNearR(+0.5) 안쪽 */
+function npcInCakeZone(x, z) {
+  const c = world.birthdayCakePos;
+  if (!c) return false;
+  const rMax = (world.cakeNearR || 23.2) + 0.5;
+  return Math.hypot(x - c.x, z - c.z) <= rMax;
+}
+/* 계단 아래 — 계단 통로 바로 밖의 빈 자리 */
+function npcCakeFoot() {
+  const ci = npcCakeInfo();
+  if (!ci) return null;
+  const cands = [[ci.rOut + 1.6, 0], [ci.rOut + 2.5, 0], [ci.rOut + 1.9, 1.7], [ci.rOut + 1.9, -1.7], [ci.rOut + 2.8, 2.4], [ci.rOut + 2.8, -2.4], [ci.rOut + 3.4, 0]];
+  for (const [a, pp] of cands) {
+    const q = npcCakePt(ci, a, pp);
+    if (world.inCakeStairZone && world.inCakeStairZone(q.x, q.z)) continue;
+    if (npcPointFree(q.x, q.z, NPC_RADIUS)) return q;
+  }
+  return null;
+}
+/* 케이크 둘레(계단 쪽 앞을 중심으로) — 생일 모드에서 한음이가 맴도는 자리들 */
+function npcCakeSpots() {
+  const ci = npcCakeInfo();
+  if (!ci) return [];
+  const out = [];
+  const baseAng = Math.atan2(ci.ux, ci.uz);
+  const R0 = (world.cakeColliderR || 16.9) + 0.95;
+  const R1 = Math.max(R0 + 1.6, (world.cakeNearR || 23.2) - 1.4);
+  for (let i = 0; i < 11; i++) {
+    const ang = baseAng + (i - 5) * 0.38;
+    for (let r = R0; r <= R1 + 0.01; r += 1.55) {
+      const x = ci.cx + Math.sin(ang) * r, z = ci.cz + Math.cos(ang) * r;
+      if (world.inCakeStairZone && world.inCakeStairZone(x, z)) continue;
+      if (!npcPointFree(x, z, NPC_RADIUS)) continue;
+      out.push({ x, z });
+    }
+  }
+  return out;
+}
+/* 계단 아래에 선 자리에서 꼭대기로 오르기 시작 */
+function npcCakeBeginClimb() {
+  const ci = npcCakeInfo();
+  if (!ci || !npc.root) return false;
+  const p = npc.root.position;
+  const cur = world.cakeStairInfo(p.x, p.z);
+  const a0 = Math.max(ci.rOut + 0.6, Math.min(ci.rOut + 4.6, cur.along));
+  npcB.phase = 'cake';
+  npcB.act = '';
+  npcB.t = 0; npcB.dur = 0;
+  npcB.seat = null; npcB.jump = null; npcB.throws = null;
+  npcB.hasBuddy = false;
+  npcB.onCake = true;
+  npcB.cakeUp = true;
+  npcB.cakeT = 0;
+  npcB.cakeDur = NPC_CAKE_CLIMB_UP;
+  npcB.cakeA0 = a0; npcB.cakeA1 = NPC_CAKE_TOP_ALONG;
+  npcB.cakeP0 = Math.max(-ci.halfW * 0.55, Math.min(ci.halfW * 0.55, cur.perp));
+  npc.yaw = Math.atan2(-ci.ux, -ci.uz); npc.targetYaw = npc.yaw; npc.faceT = 0;
+  return true;
+}
+/* 꼭대기(또는 계단 중간)에서 계단 통로를 따라 안전하게 내려가기 시작 */
+function npcCakeBeginDescend() {
+  const ci = npcCakeInfo();
+  if (!ci || !npc.root) { npcB.onCake = false; npcB.phase = 'think'; return false; }
+  const p = npc.root.position;
+  const cur = world.cakeStairInfo(p.x, p.z);
+  const foot = npcCakeFoot();
+  const a1 = foot ? ((foot.x - ci.cx) * ci.ux + (foot.z - ci.cz) * ci.uz) : (ci.rOut + 1.6);
+  npcB.phase = 'cake';
+  npcB.act = '';
+  npcB.t = 0; npcB.dur = 0;
+  npcB.seat = null; npcB.jump = null; npcB.throws = null;
+  npcB.onCake = true;
+  npcB.cakeUp = false;
+  npcB.cakeT = 0;
+  npcB.cakeDur = NPC_CAKE_CLIMB_DOWN;
+  npcB.cakeA0 = cur.inZone ? cur.along : NPC_CAKE_TOP_ALONG;
+  npcB.cakeA1 = a1;
+  npcB.cakeP0 = cur.inZone ? cur.perp : 0;
+  npc.yaw = Math.atan2(ci.ux, ci.uz); npc.targetYaw = npc.yaw; npc.faceT = 0;
+  return true;
+}
+/* 'cake' 페이즈 — 계단 통로 축을 따라 오르내리며 폴짝폴짝 */
+function npcCakeStep(dt, t) {
+  const ci = npcCakeInfo();
+  const p = npc.root.position;
+  if (!ci) { npcB.phase = 'think'; npcB.onCake = false; return; }
+  npcB.cakeT += dt;
+  const u = Math.max(0, Math.min(1, npcB.cakeT / Math.max(0.1, npcB.cakeDur)));
+  const e = u * u * (3 - 2 * u);
+  const a = npcB.cakeA0 + (npcB.cakeA1 - npcB.cakeA0) * e;
+  const pp = (npcB.cakeP0 || 0) * (1 - e);
+  const q = npcCakePt(ci, a, pp);
+  p.x = q.x; p.z = q.z;
+  const goingOut = npcB.cakeA1 > npcB.cakeA0;
+  const yaw = goingOut ? Math.atan2(ci.ux, ci.uz) : Math.atan2(-ci.ux, -ci.uz);
+  npcPose.kind = 'walk';
+  npcPose.moving = true;
+  npcPose.speed = 2.2;
+  npcPose.yaw = yaw;
+  npcPose.y = Math.abs(Math.sin(u * Math.PI * 5)) * 0.26;   // 계단을 폴짝폴짝
+  npcPose.jumping = false;
+  if (npcB.cakeT < npcB.cakeDur) return;
+  if (npcB.cakeUp) {
+    /* 꼭대기 도착 — 구경 · 춤 · 인사 */
+    npcB.onCake = true;
+    const r = Math.random();
+    const kind = r < 0.42 ? 'look' : (r < 0.82 ? 'dance' : 'wave');
+    npcActStart(kind);
+    if (kind === 'look') npcB.dur = 4.0 + Math.random() * 3.0;
+    else if (kind === 'dance') npcB.dur = 5.0 + Math.random() * 4.0;
+    else npcB.dur = 2.2;
+    const u0 = npcUsersNear(30)[0];
+    if (u0) { npc.targetYaw = Math.atan2(u0.pos.x - p.x, u0.pos.z - p.z); npc.faceT = 1.6; }
+    else { npc.targetYaw = Math.atan2(ci.ux, ci.uz); npc.faceT = 1.6; }
+  } else {
+    /* 계단 아래 도착 — 다시 케이크 곁에서 논다 */
+    npcB.onCake = false;
+    npcB.phase = 'think';
+    npcB.act = '';
+    npcB.cakeTopCd = 26 + Math.random() * 26;
+  }
+  npcPose.y = 0;
+}
+/* 생일 모드 — 케이크 곁에서만 노는 다음 행동 고르기 */
+function npcChooseCakeNext() {
+  const now = performance.now();
+  const p = npc.root.position;
+  const ci = npcCakeInfo();
+  if (!ci) { npcPickWander(); return; }
+  /* 꼭대기·계단에서 행동이 끝났으면 계단으로 안전하게 내려온다 */
+  if (npcB.onCake) { npcCakeBeginDescend(); return; }
+  /* 케이크 곁 밖이면(생일 모드가 막 켜졌을 때 등) 케이크 곁으로 돌아온다 */
+  if (!npcInCakeZone(p.x, p.z)) {
+    const spots = npcCakeSpots();
+    const s = spots.length ? spots[Math.floor(Math.random() * spots.length)] : npcCakeFoot();
+    if (s) { npcB.hasBuddy = false; npcTravelTo(s.x, s.z, NPC_RUN_SPEED, 'ground', 'ground'); return; }
+  }
+  /* 가끔 케이크 꼭대기로 올라가 구경·인사·춤 */
+  if (npcB.cakeTopCd <= 0 && Math.random() < 0.5) {
+    const foot = npcCakeFoot();
+    if (foot) {
+      npcB.cakeTopCd = 22 + Math.random() * 16;
+      npcB.hasBuddy = false;
+      npcTravelTo(foot.x, foot.z, NPC_TROT_SPEED, 'ground', 'cakeClimb');
+      return;
+    }
+  }
+  /* 곁에 있는 밤비에게 잠깐 다가가기 — 케이크 곁 안에서만 */
+  const users = npcUsersNear(14).filter((u) => npcInCakeZone(u.pos.x, u.pos.z));
+  if (users.length && npcB.socialCd <= 0 && Math.random() < 0.5) {
+    const u = Math.random() < 0.7 ? users[0] : users[Math.floor(Math.random() * users.length)];
+    const d = npcDist(p, u.pos);
+    const a = Math.atan2(p.x - u.pos.x, p.z - u.pos.z) + (Math.random() - 0.5) * 0.85;
+    const r = d > 4.2 ? (2.7 + Math.random() * 1.0) : 2.9;
+    let q = { x: u.pos.x + Math.sin(a) * r, z: u.pos.z + Math.cos(a) * r };
+    if (!npcInCakeZone(q.x, q.z) || !npcPointFree(q.x, q.z, NPC_RADIUS)) {
+      const spots = npcCakeSpots();
+      q = spots.length ? spots.reduce((best, s) => (npcDist(s, u.pos) < npcDist(best, u.pos) ? s : best), spots[0]) : null;
+    }
+    if (q && npcDist(p, q) > 1.2) {
+      npcB.socialCd = 7000 + Math.random() * 6000;
+      npcTravelTo(q.x, q.z, NPC_WALK_SPEED, 'ground', 'ground');
+      return;
+    }
+  }
+  /* 케이크 둘레를 한가롭게 맴돌기 · 구경 · 춤 */
+  const r = Math.random();
+  if (r < 0.38) {
+    const spots = npcCakeSpots();
+    if (spots.length) {
+      let best = spots[Math.floor(Math.random() * spots.length)];
+      for (let i = 0; i < 3; i++) {
+        const s = spots[Math.floor(Math.random() * spots.length)];
+        if (npcDist(p, s) < npcDist(p, best)) best = s;
+      }
+      if (npcDist(p, best) > 0.8) {
+        npcTravelTo(best.x, best.z, NPC_WALK_SPEED, 'ground', 'ground');
+        return;
+      }
+    }
+  }
+  if (r < 0.70) npcActStart('look');
+  else if (r < 0.90) npcActStart('dance');
+  else npcActStart('duck');
 }
 
 /* 구경·춤·눈오리를 할 수 있는 빈 눈밭 자리 */
@@ -2615,9 +2837,9 @@ function npcSkateStop(reason) {
   if (npcB.phase === 'skate' || npcB.act === 'skate') { npcB.phase = 'think'; npcB.act = ''; npcB.t = 0; npcB.dur = 0; }
   npcSkate.cool = 20000 + Math.random() * 16000;
   if (reason === 'done' && npc.root) {
-    /* 한 바퀴 마쳤으면 광장으로 천천히 돌아간다 */
-    const spots = npcGroundSpots();
-    const s = spots[Math.floor(Math.random() * spots.length)];
+    /* 한 바퀴 마쳤으면 광장으로 천천히 돌아간다 (생일 모드에선 케이크 곁으로) */
+    const spots = npcCakeMode() ? npcCakeSpots() : npcGroundSpots();
+    const s = spots.length ? spots[Math.floor(Math.random() * spots.length)] : { x: NPC_HOME_X, z: NPC_HOME_Z };
     npcTravelTo(s.x, s.z, NPC_TROT_SPEED, 'ground', 'ground');
   }
 }
@@ -2698,7 +2920,9 @@ function npcTravelTo(x, z, speed, kind, act) {
    오래 서성였다. 그래서 콜라이더를 0.5m 격자로 구워 두고, 곧장 가는 길이 막혔을 때만
    격자 위 A* 로 돌아가는 길을 찾는다 (지름길로 당기며 — string pulling).
    ★ 격자는 정적 콜라이더 전용 — 눈사람·다른 사람은 기존의 비켜 걷기(npcWalkTo)가 맡는다. */
-const NPC_NAV = { cell: 0.5, x0: -40, z0: -70, w: 172, h: 264, blocked: null, ver: -1 };
+/* 🎂 2026-12-20 — 격자 오른쪽 끝을 케이크(64,-37)·콘서트장 구역까지 늘렸다(46→90).
+   전에는 케이크가 격자 밖이라 생일 모드에서 케이크로 건너오는 길을 A* 로 찾지 못했다. */
+const NPC_NAV = { cell: 0.5, x0: -40, z0: -70, w: 260, h: 264, blocked: null, ver: -1 };
 
 function npcNavGrid() {
   const cols = world.colliders || [];
@@ -2939,6 +3163,14 @@ function npcArrive() {
   npcB.act = '';
   /* 춤 따라추기로 뛰어온 것이면 도착한 자리에서 그 춤을 같이 춘다 */
   if (npcDance.on && npcB.travelKind === 'dancefollow') { npcDanceBegin(); return; }
+  /* 🎂 2026-12-20 — 계단 아래에 도착하면 꼭대기로 올라가기 시작 (계단 통로 밖이면 그냥 다음 행동) */
+  if (want === 'cakeClimb') {
+    const ci = npcCakeInfo();
+    const cur = ci && world.cakeStairInfo ? world.cakeStairInfo(p.x, p.z) : null;
+    if (ci && cur && cur.along <= ci.rOut + 4.5 && cur.along >= ci.rIn - 1.0 && npcCakeBeginClimb()) return;
+    npcB.phase = 'think';
+    return;
+  }
   if (want === 'seat') {
     const seat = npcB.seat;
     /* 자리까지 못 갔으면(막혔다·시간 초과) 앉지 않고 다음 행동으로 */
@@ -3022,6 +3254,10 @@ function npcChooseNext() {
   npcB.throws = null;
   const now = performance.now();
   const p = npc.root.position;
+
+  /* 🎂 2026-12-20 윤승 님 — 생일 모드에서는 한음이가 케이크 곁을 벗어나지 않는다
+     (오두막·모닥불·스케이트장·눈오리 경기장 등 멀리 가지 않고, 가끔 케이크 꼭대기에도 오른다) */
+  if (npcCakeMode()) { npcB.hasBuddy = false; npcChooseCakeNext(); return; }
 
   /* 1) 어울리던 밤비가 아직 곁에 있으면 계속 */
   if (npcB.hasBuddy) {
@@ -3445,6 +3681,12 @@ function npcBrainStep(dt, t) {
   npcPose.yaw = npc.yaw;
   npcB.socialCd = Math.max(0, npcB.socialCd - dt);
   npcSkate.cool = Math.max(0, npcSkate.cool - dt);
+  if (npcB.cakeTopCd > 0) npcB.cakeTopCd = Math.max(0, npcB.cakeTopCd - dt);
+  /* 🎂 케이크가 꺼지거나 생일 모드가 끝나면 꼭대기 상태를 정리한다 (다시 땅으로) */
+  if (npcB.onCake && !npcCakeMode()) {
+    npcB.onCake = false;
+    if (npcB.phase === 'cake') { npcB.phase = 'think'; npcB.act = ''; }
+  }
 
   /* 대결 중에는 그 대결만 한다 (끝나면 하던 행동을 버리고 새로 시작한다) */
   if (npcSfOpponent() || npcDkOpponent()) {
@@ -3482,6 +3724,17 @@ function npcBrainStep(dt, t) {
        바로 걷거나 앉기로 넘어가며 팔이 뚝 끊기는 것을 막는다 */
     if (npcDanceVis.up > 0.05) npcPose.kind = 'idle';
     else npcChooseNext();
+  }
+  /* 🎂 2026-12-20 — 케이크 계단을 따라 꼭대기로 오르거나 내려오는 중 */
+  if (npcB.phase === 'cake') { npcCakeStep(dt, t); return; }
+  /* 🎂 2026-12-20 — 생일 모드에서는 케이크 곁 밖을 향해 걷던 길도(예: 곁놀이·스케이트 마무리)
+     곧장 케이크 곁으로 바꿔 잡는다 */
+  if (npcCakeMode() && npcB.phase === 'travel' && !npcB.onCake && npcB.act !== 'cakeClimb' && !npcInCakeZone(npcB.tx, npcB.tz)) {
+    const cs = npcCakeSpots();
+    if (cs.length) {
+      const s = cs[Math.floor(Math.random() * cs.length)];
+      npcTravelTo(s.x, s.z, NPC_RUN_SPEED, 'ground', 'ground');
+    }
   }
   if (npcB.phase === 'travel') {
     npcB.travelT += dt;
@@ -3835,7 +4088,10 @@ function npcReact(kind, fromPos) {
   const p = fromPos || player.pos;
   const dx = p.x - npc.root.position.x;
   const dz = p.z - npc.root.position.z;
-  if (Math.hypot(dx, dz) > (kind === 'dance' ? NPC_NEAR_DANCE : NPC_NEAR_WAVE)) return false;
+  /* 🎂 2026-12-20 — 케이크 꼭대기에 있을 때는 아래 돌을 지나는 밤비의 인사도 알아듣는다
+     (케이크가 커서 꼭대기↔가장자리 거리가 5.5m 를 넘는다 — 케이크 곁 전체가 인사 거리) */
+  const waveMax = (npcB.onCake || npcB.phase === 'cake') ? 20.5 : NPC_NEAR_WAVE;
+  if (Math.hypot(dx, dz) > (kind === 'dance' ? NPC_NEAR_DANCE : waveMax)) return false;
   if (npc.reactIn > 0) return false;                    // 이미 반응을 예약했다
   if (kind === 'dance') {
     if (npc.danceCd > 0 || npc.danceT >= 0) return false;
@@ -4006,6 +4262,8 @@ function npcDanceEnd(id) {
 /* 매 프레임 — 춤추는 사람이 있으면 npcB 를 춤(또는 그쪽으로 이동)으로 잡아 둔다 */
 function npcDanceUpdate(dt) {
   if (!npcDance.on || !npc.root) return false;
+  /* 🎂 2026-12-20 — 케이크 위·계단을 오르내리는 중에는 춤 따라가기로 끌어내리지 않는다 */
+  if (npcB.onCake || npcB.phase === 'cake') { npcDanceEnd(); return false; }
   const src = npcDanceSource(npcDance.srcId);
   if (!src) { npcDanceEnd(); return false; }
   npcDance.pos = src.pos;                       // 상대 위치를 매 프레임 갱신
@@ -4073,8 +4331,7 @@ const _npcStepOut = [{ x: 0, z: 0 }, { x: 0, z: 0 }];
 /* p 에서 (dx,dz) 방향으로 step 만큼 가 본다 — 충돌을 풀어 낸 결과를 out 에 담고 실제 이동거리를 돌려준다 */
 function npcTryStep(p, dx, dz, step, lift, out) {
   const probe = _npcProbeV;
-  probe.set(p.x + dx * step, p.y, p.z + dz * step);
-  /* 다른 밤비와 겹치지 않게 살짝 밀어내기 */
+  probe.set(p.x + dx * step, p.y, p.z + dz * step);  /* 다른 밤비와 겹치지 않게 살짝 밀어내기 */
   for (const a of others.values()) {
     if (!a || !a.root || a.inCabin) continue;
     const ax = probe.x - a.root.position.x;
@@ -4108,6 +4365,12 @@ function npcTryStep(p, dx, dz, step, lift, out) {
     }
   }
   out.x = probe.x; out.z = probe.z;
+  /* 🎂 2026-12-20 — 케이크 위(계단 타기)가 아닐 때는 계단 통로(케이크 충돌 예외 구역)로
+     걸어 들어가지 못하게 막는다: 들어가려는 발을 ‘막힘’으로 쳐서 돌아가게 한다 */
+  if (!npcB.onCake && npcB.act !== 'cakeClimb' && world.inCakeStairZone && world.inCakeStairZone(probe.x, probe.z)) {
+    out.x = p.x; out.z = p.z;
+    return 0;
+  }
   return Math.hypot(probe.x - p.x, probe.z - p.z);
 }
 
@@ -4340,7 +4603,7 @@ function updateNpc(dt, t) {
   npcBrainStep(dt, t);
   const p = npc.root.position;
   if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) { p.set(NPC_HOME_X, groundHeight(NPC_HOME_X, NPC_HOME_Z) + 0.01, NPC_HOME_Z); }
-  p.y = groundHeight(p.x, p.z) + (npcPose.y || 0) + 0.01;
+  p.y = groundHeight(p.x, p.z) + (npcPose.y || 0) + (npcB.onCake ? npcCakeLift(p.x, p.z) : 0) + 0.01;
   npc.moving = !!npcPose.moving;
   npc.speed = npcPose.speed || 0;
   npc.sitting = !!npcPose.sitting;
@@ -6509,7 +6772,8 @@ function loadStartSrc() {
 let radioMuteTimer = null;
 function clearRadioSeekMute() {
   if (radioMuteTimer) { clearTimeout(radioMuteTimer); radioMuteTimer = null; }
-  if (audio && !tvBgmPaused) audio.muted = false;
+  /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 전광판·무대 전광판이 소리를 내고 있으면 절대 음소거를 풀지 않는다 */
+  if (audio && !tvBgmPaused && (haneumSiActive || !bgmMustYield())) audio.muted = false;
 }
 function trySeekRadio(off) {
   if (!audio || audio.readyState < 1) { radioSeekPending = true; return false; }
@@ -6555,7 +6819,8 @@ function radioApply(forceNext = false, allowPlay = false) {
     audio.src = tr.src;
     try { audio.load(); } catch (_) {}
   }
-  if (allowPlay && musicOn && audio.paused) audio.play().catch(() => {});
+  /* 2026-12-20 — 전광판·무대 전광판이 소리를 내고 있으면 라디오가 돌아와도 BGM 을 재생하지 않는다 */
+  if (allowPlay && musicOn && audio.paused && (haneumSiActive || !bgmMustYield())) audio.play().catch(() => {});
   return true;
 }
 
@@ -6582,6 +6847,12 @@ if (audio) {
      재생이 막혔다가(자동재생·탭) 늦게 시작한 경우 여기서 바로 라디오 위치로 맞춘다 */
   audio.addEventListener('playing', () => {
     radioErrSkip = 0;
+    /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 전광판·무대 전광판 소리와 겹치면 광장 BGM 은 바로 끊는다 */
+    if (!haneumSiActive && bgmMustYield()) {
+      audio.muted = true;
+      try { audio.pause(); } catch (e) {}
+      return;
+    }
     if (bgmMode !== 'haneum' || !radioSync || haneumSiActive) return;
     radioSeekNow();
   });
@@ -6605,7 +6876,7 @@ function resumeAutoMusic() {
       world.concertScreen.setMuted(false);
       paintConcertTvUI();
     }
-  } else if (pendingAutoMusic && !musicOn && !tvAudibleNow()) {
+  } else if (pendingAutoMusic && !musicOn && !tvAudibleNow() && !stageScreenSounding()) {
     setMusic(true, true);
   }
   pendingAutoMusic = false;
@@ -6615,7 +6886,7 @@ function resumeAutoMusic() {
     if (!state.started) return;
     if (CONC.inHall && world.concertScreen && world.concertScreen.muted && !concSoundByUser) {
       resumeAutoMusic();
-    } else if (pendingAutoMusic && !musicOn && !tvAudibleNow()) {
+    } else if (pendingAutoMusic && !musicOn && !tvAudibleNow() && !stageScreenSounding()) {
       resumeAutoMusic();
     }
   }, { passive: true, capture: true });
@@ -6631,8 +6902,19 @@ function setMusic(on, isAuto = false) {
   if (!audio) { musicOn = false; world.setMusicPlaying(false); paintSound(); return; }
   if (on && CONC.inHall) {
     CONC.resumeBgm = true;
+    audio.muted = true;
     try { audio.pause(); } catch (e) {}
     musicOn = true;
+    paintSound();
+    return;
+  }
+  /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 광장 전광판 또는 무대 전광판이 소리를 내고 있으면
+     광장 BGM 은 켜지 않는다 (전광판이 조용해지면 bgmDuckTick 이 이어서 재생한다) */
+  if (on && bgmMustYield()) {
+    audio.muted = true;
+    try { audio.pause(); } catch (e) {}
+    musicOn = true;
+    tvBgmPaused = true;
     paintSound();
     return;
   }
@@ -6716,7 +6998,7 @@ function radioEndAdvance() {
      onSeekReady → radioSeekNow 가 방금 끝난 곡으로 되돌려 놓는 현상이 생기지 않는다. */
   radioSeekPending = (r.idx === idx && off > 1.5);
   try { audio.src = tr.src; audio.load(); } catch (e) {}
-  if (musicOn) {
+  if (musicOn && !tvBgmPaused && !haneumSiActive && !bgmMustYield()) {
     const p = audio.play();
     if (p && p.catch) p.catch(() => { setTimeout(() => { if (musicOn && audio.paused) audio.play().catch(() => {}); }, 300); });
   }
@@ -6745,7 +7027,7 @@ function nextBgmTrack(showToast = true, manual = false) {
   if (audio && tr) {
     audio.src = tr.src;
     audio.load();
-    if (musicOn) {
+    if (musicOn && !tvBgmPaused && !haneumSiActive && !bgmMustYield()) {
       const p = audio.play();
       if (p && p.catch) p.catch(() => {
         setTimeout(() => { if (musicOn && audio.paused) audio.play().catch(() => {}); }, 300);
@@ -6795,6 +7077,7 @@ window.__wcBgm = {
     want: (BGM_TRACKS[bgmIdx] || {}).src || null,
     src: audio ? String(audio.src).split('/').slice(-2).join('/') : null,
     paused: audio ? audio.paused : null,
+    muted: audio ? audio.muted : null,
     currentTime: audio ? +Number(audio.currentTime || 0).toFixed(2) : null,
     duration: audio && isFinite(audio.duration) ? +Number(audio.duration).toFixed(2) : null,
     error: audio && audio.error ? audio.error.code : null,
@@ -10311,7 +10594,7 @@ function stopSongPreview(restoreBgm = true) {
   songPreviewKey = null;
   if (restoreBgm && songPreviewWasBgm) {
     songPreviewWasBgm = false;
-    if (musicOn && audio && !CONC.inHall && !haneumSiActive) audio.play().catch(() => {});
+    if (musicOn && audio && !CONC.inHall && !haneumSiActive && !bgmMustYield()) audio.play().catch(() => {});
   }
   if (hadKey && songVoteSheetEl && songVoteSheetEl.style.display !== 'none') updateSongPreviewBars();
 }
@@ -11067,6 +11350,16 @@ function tvAudibleNow() {
   return !!(tv.lastPlayingAt && Date.now() - tv.lastPlayingAt < 1500);
 }
 
+/* 무대 전광판(콘서트장 LED)이 소리를 내고 있는가 — muted=false 면 광장 어디서든 들린다(거리 볼륨) */
+function stageScreenSounding() {
+  return !!(CONC.applied && world.concertScreen && !world.concertScreen.muted);
+}
+/* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 광장 BGM 이 비켜 줘야 하는 순간.
+   광장 전광판 또는 무대 전광판이 소리를 내고 있으면 광장 BGM 은 절대 겹쳐 재생되지 않는다. */
+function bgmMustYield() {
+  return tvAudibleNow() || stageScreenSounding();
+}
+
 /* ---------------------------------------------- 전광판 소리 ↔ 광장 BGM (절대 겹치지 않게)
    두 소리의 우선순위는 이 한 곳(bgmDuckTick)에서만 정한다. 켜고 끄는 모든 길
    (소리 버튼·전광판 터치·채널 전환·걸어서 멀어짐/가까워짐·오두막·일시정지)이 여기로 모인다.
@@ -11180,12 +11473,14 @@ function bgmDuckTick() {
       world.concertScreen.setMuted(true);
       paintConcertTvUI();
     }
+    /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — tvBgmPaused 가 이미 true 여도
+       광장 BGM 이 조금이라도 살아 있으면(재생 중 또는 음소거 해제) 항상 다시 끊는다 */
+    if (audio && (!audio.paused || !audio.muted)) {
+      audio.muted = true;
+      try { audio.pause(); } catch (e) {}
+    }
     if (musicOn && !tvBgmPaused) {
       tvBgmPaused = true;
-      if (audio) {
-        audio.muted = true;
-        try { audio.pause(); } catch (e) {}
-      }
       paintSound();
     }
     return;
@@ -11203,9 +11498,19 @@ function bgmDuckTick() {
     if (wa) { try { cv.volume = 1; } catch (e) {} }
     else if (Math.abs(cv.volume - targetVol) > 0.02) { cv.volume = targetVol; }
   }
-  if (audio && !audio.paused && CONC.applied && world.concertScreen && !world.concertScreen.muted) {
+  /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 무대 전광판(콘서트장 LED)이 소리를 내고 있으면
+     거리와 상관없이 광장 BGM 은 항상 음소거·정지한다. (예전에는 콘서트장 28m 안에서만 막아서,
+     광장에서 BGM 이 몇 초마다 다시 끼어들었다) 전광판이 조용해지면 아래 tvBgmPaused 복구가 이어 준다. */
+  if (stageScreenSounding()) {
     CONC.resumeBgm = true;
-    try { audio.pause(); } catch (e) {}
+    if (audio && (!audio.paused || !audio.muted)) {
+      audio.muted = true;
+      try { audio.pause(); } catch (e) {}
+    }
+    if (musicOn && !tvBgmPaused) {
+      tvBgmPaused = true;
+      paintSound();
+    }
     return;
   }
   if (tvBgmPaused) {
@@ -11242,14 +11547,24 @@ function bgmDuckTick() {
    (전광판이 이미 조용하면 사용자의 소리 설정은 건드리지 않는다) */
 function plazaMusicTakesOverTv() {
   if (!TV_PUBLIC) return false;
-  if (!tvAudibleNow()) return false;
-  tv.muted = true;
-  tv.soundByUser = true;
-  tv.autoplayBlocked = false;
-  tvApplyMute();
-  tvPaintSound();
-  toast('🔇 전광판 소리를 끄고 광장 노래를 켰어요', 2400);
-  return true;
+  if (tvAudibleNow()) {
+    tv.muted = true;
+    tv.soundByUser = true;
+    tv.autoplayBlocked = false;
+    tvApplyMute();
+    tvPaintSound();
+    toast('🔇 전광판 소리를 끄고 광장 노래를 켰어요', 2400);
+    return true;
+  }
+  /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 광장 노래를 직접 켜면 무대 전광판 소리도 비켜 준다 */
+  if (stageScreenSounding()) {
+    concSoundByUser = true;
+    world.concertScreen.setMuted(true);
+    paintConcertTvUI();
+    toast('🔇 무대 전광판 소리를 끄고 광장 노래를 켰어요', 2400);
+    return true;
+  }
+  return false;
 }
 
 /* 같은 채널·같은 시작시각으로 전광판을 맞춘다 (방송 수신·새로 입장·직접 선택 모두 여기로) */
@@ -12205,7 +12520,7 @@ function updateContextUI() {
     const inHall = !!window.__concInHall;
     const showFw = fireworkAvailable() && !state.intro && !inHall;
     if (btnFw._lastShow !== showFw) { btnFw._lastShow = showFw; btnFw.classList.toggle('show', showFw); }
-    /* 자정이 지나 날짜(KST)가 바뀌면 켜 둔 화면에서도 남은 폭죽 표시를 5개로 갱신 */
+    /* 자정이 지나 날짜(KST)가 바뀌면 켜 둔 화면에서도 남은 폭죽 표시를 10개로 갱신 */
     if (btnFw._fwDate !== fwTodayKst()) paintFireworkBtn();
   }
   if (ctxArena) {
@@ -15134,7 +15449,7 @@ function resumeAllAudioAfterReturn() {
   }
   const nearConcert = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
   const concertAudioPlaying = !!((CONC.inHall || nearConcert) && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
-  if (CONC.inHall || nearConcert || concertAudioPlaying || tvAudibleNow()) {
+  if (CONC.inHall || nearConcert || concertAudioPlaying || tvAudibleNow() || stageScreenSounding()) {
     if (audio && !audio.paused) {
       try { audio.pause(); } catch (e) {}
     }
@@ -16771,7 +17086,8 @@ function buildConcertTvList() {
         if (world.concertScreen.muted) {
           world.concertScreen.setMuted(false);
           try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
-          if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
+          if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} }
+          if (musicOn) CONC.resumeBgm = true;
         }
         paintConcertTvUI();
         broadcast('conc_sync', { idx: i, startedAt, nick: myNick });
@@ -16843,10 +17159,11 @@ function enterConcertHall() {
   /* 2026-12-14 윤승 님: "전광판 소리 들리게" — 콘서트장 입장 시 무대 전광판 소리를 켜고 떼창/라디오 BGM과 겹치지 않게 비켜 준다 */
   if (musicOn && audio) {
     CONC.resumeBgm = true;
+    audio.muted = true;
     if (!audio.paused) { try { audio.pause(); } catch (e) {} }
   }
   try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
-  if (musicOn && audio) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
+  if (musicOn && audio) { CONC.resumeBgm = true; audio.muted = true; try { audio.pause(); } catch (e) {} }
   if (!tv.muted) tvSetSound(false);
   if (world.concertScreen) world.concertScreen.setMuted(false);
   paintConcertTvUI();
@@ -16861,9 +17178,12 @@ function leaveConcertHall() {
   refreshAllSitLabels();
   applyPopcorn(POP.applied);
   paintConcertBtn();
-  if (world.concertScreen) world.concertScreen.setMuted(true);
+  /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 나갈 때도 무대 전광판 소리 상태를 bgmDuckTick 의
+     자동 해제 규칙과 맞춘다: 사용자가 직접 꺼 둔 경우(concSoundByUser)에만 음소거 유지,
+     아니면 광장에서도 거리 볼륨으로 들린다. 그동안 광장 BGM 은 비켜 있다. */
+  if (world.concertScreen) world.concertScreen.setMuted(!!concSoundByUser);
   paintConcertTvUI();
-  if ((CONC.resumeBgm || musicOn) && !tvAudibleNow()) {
+  if ((CONC.resumeBgm || musicOn) && !tvAudibleNow() && !stageScreenSounding()) {
     CONC.resumeBgm = false;
     setMusic(true, true);
   }
@@ -16903,7 +17223,7 @@ function concertTick(dt, t) {
       CONC.inHall = true;
       window.__concInHall = true;
       if (tv && tv.video && !tv.video.paused) { try { tv.video.pause(); } catch (e) {} }
-      if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
+      if (musicOn && audio && (!audio.paused || !audio.muted)) { CONC.resumeBgm = true; audio.muted = true; try { audio.pause(); } catch (e) {} }
       try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
       if (world.concertScreen) world.concertScreen.setMuted(false);
       refreshAllSitLabels();
@@ -17205,10 +17525,16 @@ const FIREWORK_DUR = 2.4;
 const FW = { queue: [], rockets: [], sparks: [], playing: false, t: 0 };
 /* 2026-12-18 윤승 님 — "폭죽 5개까지, 쓸때마다 하나씩차감" (예전 1인 3회 → 1인 5개)
    2026-12-19 윤승 님 — "매일 5개, 매일 자정에 리셋" — 누적 5개가 아니라 매일(KST 자정 기준)
-   5개씩 다시 채워진다. { date: 'YYYY-MM-DD'(KST), count } 형태로 저장하고, 저장된 날짜가
-   오늘이 아니면 사용 횟수 0으로 보고 자동으로 5개가 다시 충전된다. */
-const FW_MAX = 5;
-const FW_LS_DAILY = 'wc_firework_daily_v2';
+   2026-12-20 윤승 님 — "폭죽 초기화 + 하루 10개 지급" · "9개 이하로 떨어지면 1시간마다 1개씩
+   자동 리필돼서 최대 10개까지 차오르게" · "10개가 되면 타이머 정지"
+   · 저장 키를 wc_firework_daily_v3 으로 올려 새 규칙으로 첫 접속 시 바로 10개부터 시작한다.
+   · { date: 'YYYY-MM-DD'(KST), left: 남은 개수, lastTs: 마지막 사용/리필 시각(ms) } 형태로 저장.
+     - 날짜가 바뀌면(매일 KST 자정) left = 10 으로 가득 채운다.
+     - left < 10 이면 경과 시간 Math.floor((now - lastTs) / 3600000) 만큼 +1씩 채운다(최대 10).
+       10개가 되면 타이머 정지(lastTs = now). */
+const FW_MAX = 10;
+const FW_LS_DAILY = 'wc_firework_daily_v3';
+const FW_REGEN_MS = 3600 * 1000;
 function fwTodayKst() {
   return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
@@ -17250,27 +17576,64 @@ function setCakeCandles(val, opts) {
   }
 }
 
-function fireworkUsedCount() {
+function fwReadDaily() {
   try {
     const raw = localStorage.getItem(FW_LS_DAILY);
-    if (raw == null) return 0;
+    if (raw == null) return null;
     const o = JSON.parse(raw);
-    if (!o || o.date !== fwTodayKst()) return 0;   // 날짜가 바뀌었으면 자동 리셋
-    return Math.max(0, Math.min(FW_MAX, parseInt(o.count, 10) || 0));
-  } catch (e) { return 0; }
+    return (o && typeof o === 'object') ? o : null;
+  } catch (e) { return null; }
+}
+function fwWriteDaily(left, lastTs, date) {
+  try { localStorage.setItem(FW_LS_DAILY, JSON.stringify({ date: date || fwTodayKst(), left, lastTs })); } catch (e) {}
+}
+/* 저장된 폭죽 상태를 지금 시각 기준으로 정산(매일 KST 자정 10개 리셋 + 1시간마다 1개 리필)하고 남은 개수를 돌려준다 */
+function fireworkSyncRegen() {
+  const now = Date.now();
+  const today = fwTodayKst();
+  const o = fwReadDaily();
+  if (!o || o.date !== today || typeof o.left !== 'number') {
+    /* 처음 접속(v3 키 없음) 또는 KST 자정 날짜 변경 — 10개로 가득 채운다.
+       2026-12-20 윤승 님 — 예전 wc_firework_daily_v2 의 소모 기록은 이어받지 않는다 (이미 다 쓴 사람도 10개로 초기화).
+       (리필·자정 리셋 경로에서는 예전 키를 지우지 않도록 새 키가 없을 때만 정리한다) */
+    if (!o) { try { localStorage.removeItem('wc_firework_daily_v2'); } catch (e) {} }
+    fwWriteDaily(FW_MAX, now, today);
+    return FW_MAX;
+  }
+  let left = Math.max(0, Math.min(FW_MAX, Math.floor(o.left)));
+  let lastTs = Number(o.lastTs) || now;
+  if (left >= FW_MAX) {
+    /* 가득 참 — 리필 타이머 정지(기준 시각만 지금으로) */
+    if (lastTs !== now) fwWriteDaily(FW_MAX, now, today);
+    return FW_MAX;
+  }
+  const hours = Math.floor((now - lastTs) / FW_REGEN_MS);
+  if (hours >= 1) {
+    const add = Math.min(hours, FW_MAX - left);
+    left += add;
+    if (left >= FW_MAX) { left = FW_MAX; lastTs = now; }
+    else lastTs = lastTs + add * FW_REGEN_MS;
+    fwWriteDaily(left, lastTs, today);
+  }
+  return left;
 }
 function fireworkRemaining() {
-  return Math.max(0, FW_MAX - fireworkUsedCount());
+  return fireworkSyncRegen();
+}
+function fireworkUsedCount() {
+  return Math.max(0, FW_MAX - fireworkRemaining());
 }
 function markFireworkUsed() {
-  try {
-    const next = Math.min(FW_MAX, fireworkUsedCount() + 1);
-    localStorage.setItem(FW_LS_DAILY, JSON.stringify({ date: fwTodayKst(), count: next }));
-  } catch (e) {}
+  const now = Date.now();
+  const left = Math.max(0, fireworkSyncRegen() - 1);
+  /* 사용 시각을 마지막 시각으로 적어 두고 다음 리필 타이머를 다시 흐르게 한다 */
+  fwWriteDaily(left, now, fwTodayKst());
+  return left;
 }
 function paintFireworkBtn() {
   if (!btnFw) return;
   const rem = fireworkRemaining();
+  btnFw._fwRem = rem;
   const used = rem <= 0;
   btnFw.textContent = `🎆 폭죽 (${rem})`;
   btnFw.classList.toggle('used', used);
@@ -17440,12 +17803,12 @@ function playFireworkSfx() {
   osc.start(now); osc.stop(now + 0.36);
 }
 
-/* 화면 버튼 — 매일 5개(쓸 때마다 1개씩 차감, KST 자정에 5개로 리셋) + 캐릭터 환호 모션 + 하늘 불꽃놀이 */
+/* 화면 버튼 — 매일 10개(쓸 때마다 1개씩 차감, 1시간마다 1개씩 최대 10개까지 리필, KST 자정에 10개로 리셋) + 캐릭터 환호 모션 + 하늘 불꽃놀이 */
 if (btnFw) {
   btnFw.addEventListener('click', (e) => {
     e.stopPropagation();
     if (fireworkRemaining() <= 0) {
-      toast(`🎆 오늘 폭죽을 다 썼어요 — 매일 밤 12시에 ${FW_MAX}개씩 다시 채워져요!`, 2400);
+      toast(`🎆 폭죽을 다 썼어요 — 1시간마다 1개씩 다시 채워지고, 밤 12시에 ${FW_MAX}개로 가득 채워져요!`, 2400);
       return;
     }
     if (state.intro) return;
@@ -17463,6 +17826,8 @@ if (btnFw) {
 }
 paintFireworkBtn();
 paintCakeBtn();
+/* 1시간 리필·자정 10개 리셋을 켜 둔 화면 버튼에도 반영 (10초마다) */
+setInterval(() => { if (btnFw) { try { if (fireworkRemaining() !== btnFw._fwRem) paintFireworkBtn(); } catch (e) {} } }, 10000);
 
 /* 🍰 케이크 먹기 모션 (2026-12-15 윤승 님 → 2026-12-18 "케이크먹을때 케이크가 보엿음좋겟아 팝콘처럼")
    팝콘(setPetPopcorn)처럼 오른손(pet.hand)에 작은 생일 케이크 조각 접시를 쥐여 주고,
@@ -17580,12 +17945,37 @@ if (ctxCakePhoto) {
 }
 /* 매시 21분(:21) 촛불 72개 자동 점등 (생일 모드) → 21분이 끝나면(:22) 자동 소등
    2026-12-19 윤승 님 — "촛불은 21분끝날때 자동으로 꺼지게" · "촛불도 자동으로 하루마다 0개로 리셋"
-   · 21분 이벤트가 끝나는 순간(mm !== 21) 켜져 있던 촛불을 로컬에서 소등한다(다른 밤비에게
-     broadcast 하지 않음 — 각자 자기 화면에서 같은 시각에 소등). 이미 꺼져 있으면 건너뛴다.
+   2026-12-20 윤승 님 — ":21 되면 촛불 다 켜지고 꺼지잖아. 아예 다 0이 되는 게 아니라, 그 직전에
+     있었던 사람들이 다들 켠 촛불 수만큼은 유지되게 해 줘."
+   · bday21PreCount: 평소(mm !== 21)에 켜져 있던 촛불 수 = 사람들이 실제로 켠 촛불 수.
+     :21 이벤트가 끝나는 순간(mm !== 21)에는 이 수만큼만 남기고, 이벤트로 임시로 채웠던
+     나머지(72 - preCount) 촛불만 끈다(다른 밤비에게 broadcast 하지 않음 — 각자 자기 화면에서
+     같은 시각에 처리).
+   · :21 도중 새로고침이 되어도 유지 수가 사라지지 않도록 이번 시간대(key)와 함께
+     sessionStorage 에도 적어 둔다.
    · KST 자정이 지나 날짜가 바뀌면 1인 촛불 카운트(myLitCandles)와 켜져 있는 촛불을 0으로 리셋. */
 let lastBday21Key = '';
 let lastBday21OffKey = '';
 let cakeDayKey = fwTodayKst();
+let bday21PreCount = 0;
+let bday21Restore = null;
+const BDAY21_SS_KEY = 'wc_bday21_restore_v1';
+function bday21SaveRestore(key, count) {
+  const c = Math.max(0, Math.min(CAKE_FX.max, count | 0));
+  bday21Restore = { key, count: c };
+  try { sessionStorage.setItem(BDAY21_SS_KEY, JSON.stringify(bday21Restore)); } catch (e) {}
+}
+function bday21GetSaved(key) {
+  if (bday21Restore && bday21Restore.key === key) return bday21Restore.count;
+  try {
+    const o = JSON.parse(sessionStorage.getItem(BDAY21_SS_KEY) || 'null');
+    if (o && o.key === key) {
+      bday21Restore = { key, count: Math.max(0, Math.min(CAKE_FX.max, o.count | 0)) };
+      return bday21Restore.count;
+    }
+  } catch (e) {}
+  return null;
+}
 setInterval(() => {
   if (!state.started || state.intro) return;
   /* 매일 KST 자정 — 촛불·1인 촛불 카운트 0으로 리셋 */
@@ -17593,6 +17983,9 @@ setInterval(() => {
   if (today !== cakeDayKey) {
     cakeDayKey = today;
     myLitCandles = 0;
+    bday21PreCount = 0;
+    bday21Restore = null;
+    try { sessionStorage.removeItem(BDAY21_SS_KEY); } catch (e) {}
     if ((CAKE_FX.count || 0) > 0) setCakeCandles(0, { toast: false });
     paintCakeBtn();
   }
@@ -17603,17 +17996,25 @@ setInterval(() => {
   const key = `${kst.getUTCFullYear()}-${kst.getUTCMonth() + 1}-${kst.getUTCDate()}-${hh}`;
   if (mm === 21 && lastBday21Key !== key) {
     lastBday21Key = key;
+    /* :21 직전(평소)에 사람들이 켜 둔 촛불 수를 기억한다 (:22 에 이 수만큼 남긴다) */
+    if (bday21GetSaved(key) == null) bday21SaveRestore(key, bday21PreCount);
     setCakeCandles(CAKE_FX.max, { toast: false });
     paintCakeBtn();
     toast(`🕯️ ${String(hh).padStart(2, '0')}:21! 케이크 촛불 ${CAKE_FX.max}개가 한꺼번에 켜졌어요! 다 같이 후— 불어 볼까요? 🎂`, 4000);
-  } else if (mm !== 21 && lastBday21Key && lastBday21OffKey !== lastBday21Key) {
-    /* 21분이 끝나는 순간(:22 등) 한 번만 — 사용자가 그 사이 껐다 다시 켰어도 함께 소등 */
+  } else if (mm === 21) {
+    /* :21 이벤트 중 — 임시로 채운 72개를 '사람들이 켠 촛불 수'로 덮어쓰지 않는다 */
+  } else if (lastBday21Key && lastBday21OffKey !== lastBday21Key) {
+    /* 21분이 끝나는 순간(:22 등) 한 번만 — 이벤트 직전에 사람들이 켜 둔 촛불 수만큼 남기고
+       이벤트로 임시 점등된 나머지 촛불만 끈다 (0으로 돌아가지 않는다 — 2026-12-20 윤승 님)
+       "2026-12-19 윤승 님 '촛불꺼질때는 멘트없이'" — 소등 순간의 토스트 없이 조용히. */
     lastBday21OffKey = lastBday21Key;
-    /* 2026-12-19 윤승 님 "촛불꺼질때는 멘트없이" — 소등 순간의 토스트 없이 조용히 끈다 */
-    if ((CAKE_FX.count || 0) > 0) {
-      setCakeCandles(0, { toast: false });
-      paintCakeBtn();
-    }
+    const keep = bday21GetSaved(lastBday21Key) ?? 0;
+    if ((CAKE_FX.count || 0) !== keep) setCakeCandles(keep, { toast: false });
+    bday21PreCount = keep;
+    paintCakeBtn();
+  } else {
+    /* 평소 — 지금 켜져 있는 촛불 수가 '사람들이 켠 촛불 수' */
+    bday21PreCount = CAKE_FX.count || 0;
   }
 }, 1000);
 
@@ -17724,7 +18125,8 @@ setInterval(() => { try { refreshParty(); } catch (e) {} }, 15000);
     world.concertScreen.setMuted(nextMuted);
     if (!nextMuted) {
       try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
-      if (musicOn && audio && !audio.paused) { CONC.resumeBgm = true; try { audio.pause(); } catch (e) {} }
+      if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} }
+      if (musicOn) CONC.resumeBgm = true;
     }
     paintConcertTvUI();
   });
@@ -17760,7 +18162,7 @@ window.__party = {
   isAdmin: () => IS_ADMIN,
   /* 2026-12-14 검증용 — 촛불·폭죽·눈하트 */
   setCakeCandles, cakeCandlesLit, launchFireworks, FIREWORK: FW, CAKE_FX,
-  cakeState: () => ({ count: CAKE_FX.count, lit: CAKE_FX.lit, myLit: myLitCandles, dayKey: cakeDayKey, last21: lastBday21Key, last21Off: lastBday21OffKey }),
+  cakeState: () => ({ count: CAKE_FX.count, lit: CAKE_FX.lit, myLit: myLitCandles, dayKey: cakeDayKey, last21: lastBday21Key, last21Off: lastBday21OffKey, pre21: bday21PreCount, restore21: bday21Restore ? bday21Restore.count : null }),
   heartSnowActive, pickHeartSpecies, tapSnowDuckGround, spawnSnowDuck,
 };
 
@@ -17837,6 +18239,24 @@ window.__WT = {
     travel: npcB.travelKind, buddy: npcB.hasBuddy ? String(npcB.buddyId) : null,
     socialCd: +(npcB.socialCd / 1000).toFixed(1), seat: !!npcB.seat, jump: !!npcB.jump,
     duel: npcSfOpponent(), duckwar: npcDkOpponent(),
+    onCake: !!npcB.onCake, cakeUp: !!npcB.cakeUp, cakeT: +(npcB.cakeT || 0).toFixed(2), cakeDur: +(npcB.cakeDur || 0).toFixed(2), cakeTopCd: +(npcB.cakeTopCd || 0).toFixed(1),
+  }),
+  /* 🎂 2026-12-20 — 장한음 케이크 연출 검증용 */
+  npcCakeMode: () => npcCakeMode(),
+  npcCakeInfo: () => npcCakeInfo(),
+  npcCakeSpots: () => npcCakeSpots().map((s) => ({ x: +s.x.toFixed(2), z: +s.z.toFixed(2), d: world.birthdayCakePos ? +Math.hypot(s.x - world.birthdayCakePos.x, s.z - world.birthdayCakePos.z).toFixed(2) : null })),
+  npcCakeFoot: () => { const f = npcCakeFoot(); return f ? { x: +f.x.toFixed(2), z: +f.z.toFixed(2) } : null; },
+  npcCakeBeginClimb: () => npcCakeBeginClimb(),
+  npcCakeBeginDescend: () => npcCakeBeginDescend(),
+  npcCakeState: () => ({
+    mode: npcCakeMode(), onCake: !!npcB.onCake, phase: npcB.phase, act: npcB.act,
+    cakeUp: !!npcB.cakeUp, cakeT: +(npcB.cakeT || 0).toFixed(2), cakeDur: +(npcB.cakeDur || 0).toFixed(2), topCd: +(npcB.cakeTopCd || 0).toFixed(1),
+    p: npc.root ? { x: +npc.root.position.x.toFixed(2), y: +npc.root.position.y.toFixed(2), z: +npc.root.position.z.toFixed(2) } : null,
+    dist: npc.root && world.birthdayCakePos ? +Math.hypot(npc.root.position.x - world.birthdayCakePos.x, npc.root.position.z - world.birthdayCakePos.z).toFixed(2) : null,
+    zone: npc.root ? npcInCakeZone(npc.root.position.x, npc.root.position.z) : null,
+    cakePos: world.birthdayCakePos ? { x: +world.birthdayCakePos.x.toFixed(1), y: +world.birthdayCakePos.y.toFixed(2), z: +world.birthdayCakePos.z.toFixed(1) } : null,
+    cakeOn: !!world.birthdayCakeOn, colliderR: world.cakeColliderR ? +world.cakeColliderR.toFixed(2) : null, nearR: world.cakeNearR ? +world.cakeNearR.toFixed(2) : null,
+    lift: npc.root && npcB.onCake ? +npcCakeLift(npc.root.position.x, npc.root.position.z).toFixed(2) : 0,
   }),
   /* QA: 화면 좌표에 톡하면 무엇이 먼저 잡히는지 */
   tapHit: (x, y) => {
@@ -17930,7 +18350,10 @@ window.__WT = {
     };
   },
   rudCarolState: () => ({ on: RUD_CAROL.on, timer: !!RUD_CAROL.timer, gain: RUD_CAROL.gain ? 1 : 0, musicOn }),
-  fireworkState: () => ({ max: FW_MAX, today: fwTodayKst(), used: fireworkUsedCount(), rem: fireworkRemaining(), label: btnFw ? btnFw.textContent : null, title: btnFw ? btnFw.title : null, usedClass: btnFw ? btnFw.classList.contains('used') : null }),
+  fireworkState: () => { const left = fireworkSyncRegen(); const o = fwReadDaily() || {}; const lastTs = Number(o.lastTs) || null;
+    return { max: FW_MAX, today: fwTodayKst(), used: FW_MAX - left, rem: left, left, lastTs,
+      nextRefillMin: (left < FW_MAX && lastTs) ? Math.max(1, Math.ceil((FW_REGEN_MS - ((Date.now() - lastTs) % FW_REGEN_MS)) / 60000)) : null,
+      label: btnFw ? btnFw.textContent : null, title: btnFw ? btnFw.title : null, usedClass: btnFw ? btnFw.classList.contains('used') : null }; },
   npcActStart, npcAcceptSnowfight, npcAcceptDuckWar, askChallengePlayer,
   npcDuckPropVisible: () => !!(npcDuckProp && npcDuckProp.visible),
   npcReact,

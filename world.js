@@ -1515,13 +1515,16 @@ export function buildWorld(scene, renderer, opts = {}) {
         gr.addColorStop(1.0,  '#cfc3f2');
         g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
         skyTex.needsUpdate = true;
+        /* 2026-12-20 윤승 님 (23:53 제보 사진) — "밤에 루돌프랑 얼굴이 넘 어두운 거 같아"
+           하늘 그라데이션(#2b2259→#cfc3f2)은 그대로 두고, 바닥 반사광(groundColor)·반구광·달빛·노출만
+           올려 캐릭터 얼굴과 루돌프가 그늘에 묻히지 않고 또렷하게 보이게 한다. */
         if (scene.fog) { scene.fog.color.set('#7567ab'); scene.fog.density = 0.0068; }
         hemi.color.set('#d9ccff');
-        hemi.groundColor.set('#9b8bc7');
-        hemi.intensity = 1.15;
+        hemi.groundColor.set('#cbbcf5');
+        hemi.intensity = 1.50;
         moonLight.color.set('#f5e8ff');
-        moonLight.intensity = 1.35;
-        if (renderer) renderer.toneMappingExposure = 1.08;
+        moonLight.intensity = 1.55;
+        if (renderer) renderer.toneMappingExposure = 1.15;
         if (starsMat) starsMat.opacity = 0.75;
         if (world.aurora) world.aurora.material.opacity = 0.35;
         if (moonHalo) moonHalo.material.opacity = 0.55;
