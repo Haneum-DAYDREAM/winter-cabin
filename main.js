@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261220am2';
+} from './world.js?v=20261220am3';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat,
-} from './characters.js?v=20261220am2';
+} from './characters.js?v=20261220am3';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -2375,7 +2375,9 @@ const npcB = {
   lookFocus: 0, lookYawT: 0,
   hasBuddy: false, buddyId: null, buddyUntil: 0, socialCd: 0, inWar: false,
   /* 🎂 2026-12-20 장한음 케이크 연출 — 꼭대기 올라가기·내려오기 */
-  onCake: false, cakeUp: false, cakeT: 0, cakeDur: 0, cakeA0: 0, cakeA1: 0, cakeP0: 0, cakeP1: 0, cakeTopCd: 18 + Math.random() * 12,
+  onCake: false, cakeUp: false, cakeT: 0, cakeDur: 0, cakeA0: 0, cakeA1: 0, cakeP0: 0, cakeP1: 0,
+  cakeTopCd: 3 + Math.random() * 4,          // 2026-12-20 윤승 님 — 첫 등장 뒤 몇 초 지나면 바로 꼭대기로 (예전 18~30초)
+  cakeStayUntil: 0,                          // 꼭대기 체류 마감 시각(performance.now 기준, 5~6분)
 };
 
 const npcPose = {
@@ -2527,6 +2529,89 @@ function npcCakeSpots() {
   }
   return out;
 }
+/* 🎂 2026-12-20 윤승 님 — "사람몰리는쪽으로"
+   주변 유저들이 가장 많이 몰린 그룹의 중심(가중 평균 위치)을 찾는다.
+   반경 8m 안에 가장 많은 유저가 있는 곳을 고르고, 동률이면 NPC에서 가까운 쪽을 고른다. */
+function npcCakeCrowd(maxD) {
+  const near = npcUsersNear(maxD || 35);
+  if (!near.length) return null;
+  const p = npc.root.position;
+  let best = null;
+  for (const u of near) {
+    let cx = 0, cz = 0, cnt = 0, nearest = null, nd = Infinity;
+    for (const v of near) {
+      const dx = v.pos.x - u.pos.x, dz = v.pos.z - u.pos.z;
+      if (dx * dx + dz * dz <= 64) {
+        cx += v.pos.x; cz += v.pos.z; cnt++;
+        const dv = Math.hypot(v.pos.x - p.x, v.pos.z - p.z);
+        if (dv < nd) { nd = dv; nearest = v; }
+      }
+    }
+    const score = cnt * 10000 - u.d;
+    if (!best || score > best.score) {
+      best = { score, cnt, x: cx / cnt, z: cz / cnt, user: nearest, nearestDist: nd };
+    }
+  }
+  return best;
+}
+/* 꼭대기 안전 반경 — 별 토퍼(r<1.8m) 밖, 촛불 고리 안쪽(2·3단 위 cakeTiers[2].r * 0.65) */
+function npcCakeTopSafeR() {
+  const t = world.cakeTiers && world.cakeTiers[2];
+  const r = t ? t.r * 0.65 : 4.3;
+  return Math.max(3.5, Math.min(4.25, r - 0.1));
+}
+/* 꼭대기에서 사람들이 몰린 쪽을 바라보도록 시선(it npc.targetYaw/faceT) 설정 */
+function npcCakeFaceCrowd(maxD) {
+  const ci = npcCakeInfo();
+  if (!ci || !npc.root) return null;
+  const p = npc.root.position;
+  const crowd = npcCakeCrowd(maxD || 35);
+  if (crowd) {
+    npc.targetYaw = Math.atan2(crowd.x - p.x, crowd.z - p.z);
+    npc.faceT = Math.max(npc.faceT || 0, 2.4);
+  } else {
+    /* 사람이 없으면 계단으로 내려가는 정면(광장 쪽)을 바라본다 */
+    npc.targetYaw = Math.atan2(ci.ux, ci.uz);
+    npc.faceT = Math.max(npc.faceT || 0, 1.2);
+  }
+  return crowd;
+}
+/* 꼭대기 체류 중 매 프레임 — 사람들이 몰린 쪽으로 바라보고, 안전 반경 안에서 그쪽으로 살짝 이동 */
+function npcCakeTopUpdate(dt) {
+  if (!npcB.onCake || !npcB.cakeUp || npcB.phase === 'cake' || !npc.root) return;
+  const ci = npcCakeInfo();
+  if (!ci) return;
+  const p = npc.root.position;
+  const crowd = npcCakeFaceCrowd(35);
+  npc.faceT = Math.max(npc.faceT || 0, 0.9);          // 체류하는 동안 계속 사람 쪽을 본다
+  if (!crowd) return;
+  const dx = crowd.x - ci.cx, dz = crowd.z - ci.cz;
+  const dc = Math.hypot(dx, dz);
+  if (dc < 0.5) return;
+  const safeR = npcCakeTopSafeR();
+  const tx = ci.cx + (dx / dc) * safeR;
+  const tz = ci.cz + (dz / dc) * safeR;
+  const k = 1 - Math.exp(-1.5 * dt);                  // 1~2초에 걸쳐 스르르 다가가는 느낌
+  let nx = p.x + (tx - p.x) * k, nz = p.z + (tz - p.z) * k;
+  /* 안전 반경(토퍼·촛불 고리 밖으로 안 나가게) 안으로 묶는다 */
+  const rx = nx - ci.cx, rz = nz - ci.cz, rr = Math.hypot(rx, rz);
+  const minR = 3.5, maxR = safeR;
+  if (rr > maxR && rr > 0.001) { nx = ci.cx + (rx / rr) * maxR; nz = ci.cz + (rz / rr) * maxR; }
+  else if (rr < minR && rr > 0.001) { nx = ci.cx + (rx / rr) * minR; nz = ci.cz + (rz / rr) * minR; }
+  p.x = nx; p.z = nz;
+}
+/* 꼭대기에서 한가롭게 이어 갈 행동 — 서 있기·춤·손 흔들기·두리번 (모두 사람들 쪽을 바라봄) */
+function npcCakeTopAct() {
+  const r = Math.random();
+  const kind = r < 0.30 ? 'cakeidle' : (r < 0.62 ? 'dance' : (r < 0.86 ? 'wave' : 'look'));
+  npcActStart(kind);
+  if (kind === 'dance') npcB.dur = 5.5 + Math.random() * 4.5;
+  else if (kind === 'wave') npcB.dur = 2.6 + Math.random() * 1.4;
+  else if (kind === 'look') npcB.dur = 3.5 + Math.random() * 3.0;
+  else npcB.dur = 2.8 + Math.random() * 2.8;
+  npcCakeFaceCrowd(35);
+}
+
 /* 계단 아래에 선 자리에서 꼭대기로 오르기 시작 */
 function npcCakeBeginClimb() {
   const ci = npcCakeInfo();
@@ -2552,6 +2637,7 @@ function npcCakeBeginClimb() {
 }
 /* 꼭대기(또는 계단 중간)에서 계단 통로를 따라 안전하게 내려가기 시작 */
 function npcCakeBeginDescend() {
+  npcB.cakeStayUntil = 0;
   const ci = npcCakeInfo();
   if (!ci || !npc.root) { npcB.onCake = false; npcB.phase = 'think'; return false; }
   const p = npc.root.position;
@@ -2579,7 +2665,7 @@ function npcCakeBeginDescend() {
 function npcCakeStep(dt, t) {
   const ci = npcCakeInfo();
   const p = npc.root.position;
-  if (!ci) { npcB.phase = 'think'; npcB.onCake = false; return; }
+  if (!ci) { npcB.phase = 'think'; npcB.onCake = false; npcB.cakeStayUntil = 0; return; }
   npcB.cakeT += dt;
   const u = Math.max(0, Math.min(1, npcB.cakeT / Math.max(0.1, npcB.cakeDur)));
   const e = u * u * (3 - 2 * u);
@@ -2597,23 +2683,17 @@ function npcCakeStep(dt, t) {
   npcPose.jumping = false;
   if (npcB.cakeT < npcB.cakeDur) return;
   if (npcB.cakeUp) {
-    /* 꼭대기 도착 — 구경 · 춤 · 인사 */
+    /* 꼭대기 도착 — 2026-12-20 윤승 님: "대부분의 시간을 꼭대기로" · 5~6분 머물며 구경 · 춤 · 인사 */
     npcB.onCake = true;
-    const r = Math.random();
-    const kind = r < 0.42 ? 'look' : (r < 0.82 ? 'dance' : 'wave');
-    npcActStart(kind);
-    if (kind === 'look') npcB.dur = 4.0 + Math.random() * 3.0;
-    else if (kind === 'dance') npcB.dur = 5.0 + Math.random() * 4.0;
-    else npcB.dur = 2.2;
-    const u0 = npcUsersNear(30)[0];
-    if (u0) { npc.targetYaw = Math.atan2(u0.pos.x - p.x, u0.pos.z - p.z); npc.faceT = 1.6; }
-    else { npc.targetYaw = Math.atan2(ci.ux, ci.uz); npc.faceT = 1.6; }
+    npcB.cakeStayUntil = performance.now() + (300 + Math.random() * 60) * 1000;   // 5분~6분
+    npcCakeTopAct();
   } else {
-    /* 계단 아래 도착 — 다시 케이크 곁에서 논다 */
+    /* 계단 아래 도착 — 다시 케이크 곁에서 논다. 12~22초 뒤 바로 다시 꼭대기로 */
     npcB.onCake = false;
     npcB.phase = 'think';
     npcB.act = '';
-    npcB.cakeTopCd = 26 + Math.random() * 26;
+    npcB.cakeStayUntil = 0;
+    npcB.cakeTopCd = 12 + Math.random() * 10;
   }
   npcPose.y = 0;
 }
@@ -2623,30 +2703,35 @@ function npcChooseCakeNext() {
   const p = npc.root.position;
   const ci = npcCakeInfo();
   if (!ci) { npcPickWander(); return; }
-  /* 꼭대기·계단에서 행동이 끝났으면 계단으로 안전하게 내려온다 */
-  if (npcB.onCake) { npcCakeBeginDescend(); return; }
+  /* 꼭대기 체류 — 5~6분이 지나기 전에는 내려오지 않고 꼭대기에서 구경·춤·인사·서 있기를 이어 간다 */
+  if (npcB.onCake) {
+    if (npcB.cakeUp && now < (npcB.cakeStayUntil || 0)) { npcCakeTopAct(); return; }
+    npcCakeBeginDescend();
+    return;
+  }
   /* 케이크 곁 밖이면(생일 모드가 막 켜졌을 때 등) 케이크 곁으로 돌아온다 */
   if (!npcInCakeZone(p.x, p.z)) {
     const spots = npcCakeSpots();
     const s = spots.length ? spots[Math.floor(Math.random() * spots.length)] : npcCakeFoot();
     if (s) { npcB.hasBuddy = false; npcTravelTo(s.x, s.z, NPC_RUN_SPEED, 'ground', 'ground'); return; }
   }
-  /* 가끔 케이크 꼭대기로 올라가 구경·인사·춤 */
-  if (npcB.cakeTopCd <= 0 && Math.random() < 0.5) {
+  /* 2026-12-20 윤승 님 — 쿨다운이 끝나면 확률 없이 바로 계단으로 향해 꼭대기로 올라간다 */
+  if (npcB.cakeTopCd <= 0) {
     const foot = npcCakeFoot();
     if (foot) {
-      npcB.cakeTopCd = 22 + Math.random() * 16;
+      npcB.cakeTopCd = 2.5;
       npcB.hasBuddy = false;
       npcTravelTo(foot.x, foot.z, NPC_TROT_SPEED, 'ground', 'cakeClimb');
       return;
     }
   }
-  /* 곁에 있는 밤비에게 잠깐 다가가기 — 케이크 곁 안에서만 */
-  const users = npcUsersNear(14).filter((u) => npcInCakeZone(u.pos.x, u.pos.z));
-  if (users.length && npcB.socialCd <= 0 && Math.random() < 0.5) {
-    const u = Math.random() < 0.7 ? users[0] : users[Math.floor(Math.random() * users.length)];
+  /* 케이크 아래에 내려왔을 때 — 사람들이 몰려 있는 쪽(npcUsersNear(18))으로 다가가 인사 */
+  const crowd = npcCakeCrowd(18);
+  const cUser = crowd && crowd.user && npcInCakeZone(crowd.user.pos.x, crowd.user.pos.z) ? crowd.user : null;
+  if (cUser && npcB.socialCd <= 0 && Math.random() < 0.75) {
+    const u = cUser;
     const d = npcDist(p, u.pos);
-    const a = Math.atan2(p.x - u.pos.x, p.z - u.pos.z) + (Math.random() - 0.5) * 0.85;
+    const a = Math.atan2(p.x - u.pos.x, p.z - u.pos.z) + (Math.random() - 0.5) * 0.55;
     const r = d > 4.2 ? (2.7 + Math.random() * 1.0) : 2.9;
     let q = { x: u.pos.x + Math.sin(a) * r, z: u.pos.z + Math.cos(a) * r };
     if (!npcInCakeZone(q.x, q.z) || !npcPointFree(q.x, q.z, NPC_RADIUS)) {
@@ -2654,8 +2739,8 @@ function npcChooseCakeNext() {
       q = spots.length ? spots.reduce((best, s) => (npcDist(s, u.pos) < npcDist(best, u.pos) ? s : best), spots[0]) : null;
     }
     if (q && npcDist(p, q) > 1.2) {
-      npcB.socialCd = 7000 + Math.random() * 6000;
-      npcTravelTo(q.x, q.z, NPC_WALK_SPEED, 'ground', 'ground');
+      npcB.socialCd = 5000 + Math.random() * 4000;
+      npcTravelTo(q.x, q.z, NPC_WALK_SPEED, 'ground', 'cakeGreet');
       return;
     }
   }
@@ -3157,6 +3242,9 @@ function npcActStart(kind) {
   } else if (kind === 'wave') {
     npcB.dur = 1.5;
     if (npc.waveT < 0) npc.waveT = 0;
+  } else if (kind === 'cakeidle') {
+    /* 꼭대기에서 잠깐 서 있기 — 자세는 기본 idle */
+    npcB.dur = 2.8 + Math.random() * 2.8;
   } else if (kind === 'angel') {
     npcB.dur = 4.2;
     npcB.angelStamped = false;
@@ -3176,6 +3264,13 @@ function npcArrive() {
     const cur = ci && world.cakeStairInfo ? world.cakeStairInfo(p.x, p.z) : null;
     if (ci && cur && cur.along <= ci.rOut + 4.5 && cur.along >= ci.rIn - 1.0 && npcCakeBeginClimb()) return;
     npcB.phase = 'think';
+    return;
+  }
+  /* 🎂 사람들이 몰려 있는 곳에 도착 — 그쪽을 바라보고 손을 흔들어 인사 */
+  if (want === 'cakeGreet') {
+    npcActStart('wave');
+    npcB.dur = 2.4 + Math.random() * 1.4;
+    npcCakeFaceCrowd(18);
     return;
   }
   if (want === 'seat') {
@@ -3692,8 +3787,11 @@ function npcBrainStep(dt, t) {
   /* 🎂 케이크가 꺼지거나 생일 모드가 끝나면 꼭대기 상태를 정리한다 (다시 땅으로) */
   if (npcB.onCake && !npcCakeMode()) {
     npcB.onCake = false;
+    npcB.cakeStayUntil = 0;
     if (npcB.phase === 'cake') { npcB.phase = 'think'; npcB.act = ''; }
   }
+  /* 🎂 꼭대기 체류 중 — 사람들이 몰린 쪽을 바라보고 안전 반경 안에서 그쪽으로 살짝 이동 */
+  if (npcCakeMode()) npcCakeTopUpdate(dt);
 
   /* 대결 중에는 그 대결만 한다 (끝나면 하던 행동을 버리고 새로 시작한다) */
   if (npcSfOpponent() || npcDkOpponent()) {
@@ -3725,6 +3823,12 @@ function npcBrainStep(dt, t) {
   if (npcSkate.on) {
     if (npcDance.on) npcSkateStop('abort');
     else { npcSkateStep(dt, t); return; }
+  }
+  /* 🎂 2026-12-20 윤승 님 — "대부분의 시간을 꼭대기로": 쿨다운이 끝나면 하던 짧은 행동·이동을 접고
+     바로 다음 선택(npcChooseCakeNext)에서 계단으로 올라가게 한다 */
+  if (npcCakeMode() && !npcB.onCake && npcB.cakeTopCd <= 0 && npcB.phase !== 'cake' && npcB.act !== 'cakeClimb') {
+    if (npcB.phase === 'travel') { npcB.phase = 'think'; npcB.act = ''; npcB.path = null; npcB.pathI = 0; npc.stuckT = 0; }
+    else if (npcB.phase === 'act') { npcB.phase = 'think'; npcB.act = ''; }
   }
   if (npcB.phase === 'think') {
     /* 춤이 막 끝났으면 세기가 자연스럽게 빠질 때까지(약 0.5초) 잠깐 쉬었다가 다음 행동으로 —
@@ -5312,6 +5416,11 @@ const LS_SNOWMEN = 'wc_my_snowmen_v1';
 const LS_DUCKS = 'wc_my_snowducks_v1';
 const LS_MAX = 40;
 const SNOW_TTL_MS = 24 * 60 * 60 * 1000;
+/* 2026-12-20 윤승 님 — "당분간은 눈사람안없어지게해주라"
+   true 인 동안에는 시간이 지나도 눈사람·눈오리(눈하트)가 자동으로 녹아 사라지지 않는다.
+   (기기 저장 복원 · 서버 로드 · 주기적 sweepOldSnow 모두 시간 제한 없음)
+   다시 24시간 자동 소멸로 되돌리려면 이 값만 false 로 바꾸면 된다. */
+const SNOW_KEEP_FOREVER = true;
 
 /* 기기별 영구 식별자 — 서버에 올라간 눈사람이 '내 것'인지 알아보는 데 쓴다 */
 const LS_OWNER = 'wc_owner_id_v1';
@@ -5333,6 +5442,7 @@ function lsLoad(key) {
   try {
     const a = JSON.parse(localStorage.getItem(key) || '[]');
     if (!Array.isArray(a)) return [];
+    if (SNOW_KEEP_FOREVER) return a.filter((e) => !!e);
     const now = Date.now();
     return a.filter((e) => e && (!e.createdAt || (now - Number(e.createdAt) < SNOW_TTL_MS)));
   } catch (e) { return []; }
@@ -5417,7 +5527,7 @@ function restoreMySnow(opt = {}) {
   lsLoad(LS_SNOWMEN).forEach((e) => {
     if (!e || !isFinite(e.x) || !isFinite(e.z)) return;
     if (!e.createdAt) e.createdAt = now;
-    if (now - Number(e.createdAt) >= SNOW_TTL_MS) return;
+    if (!SNOW_KEEP_FOREVER && now - Number(e.createdAt) >= SNOW_TTL_MS) return;
     if (e.id && knownSnowIds.has(e.id)) { kept.push(e); return; }
     const rec = makePlayerSnowman(
       Number(e.x), Number(e.z), Number(e.rot) || 0,
@@ -5438,7 +5548,7 @@ function restoreMySnow(opt = {}) {
   lsLoad(LS_DUCKS).forEach((e) => {
     if (!e || !isFinite(e.x) || !isFinite(e.z)) return;
     if (!e.createdAt) e.createdAt = now;
-    if (now - Number(e.createdAt) >= SNOW_TTL_MS) return;
+    if (!SNOW_KEEP_FOREVER && now - Number(e.createdAt) >= SNOW_TTL_MS) return;
     if (e.id && knownSnowIds.has(e.id)) { keptD.push(e); return; }
     const rec = spawnSnowDuck(Number(e.x), Number(e.z), Number(e.rot) || 0, true, false, false, { silent: true, species: e.species });
     if (!rec) return;
@@ -7254,7 +7364,7 @@ async function loadRoomStateRemote() {
     }
   } catch (err) {}
 }
-const SNOW_LOAD_LIMIT = 500;      // 12시간 안에 만든 눈사람·눈오리를 넉넉히 (최근 것부터 500개)
+const SNOW_LOAD_LIMIT = 500;      // 최근 것부터 500개 (SNOW_KEEP_FOREVER 동안 날짜 필터 없이 불러온다)
 let snowRemoteOK = null;        // null 확인 전 · true 서버 사용 중 · false 이 기기 저장만
 let loadingRemoteSnow = false;
 
@@ -7386,16 +7496,18 @@ function spawnDuckRow(row, id, mine, createdMs) {
   return rec;
 }
 
-/* 페이지 로드 때 서버에서 12시간 안의 눈사람·눈오리를 모두 받아 온다.
+/* 페이지 로드 때 서버에서 눈사람·눈오리를 받아 온다.
+   SNOW_KEEP_FOREVER 동안에는 created_at 날짜 필터 없이 최신 SNOW_LOAD_LIMIT개까지 모두 불러온다.
    테이블이 아직 없으면(404) 조용히 이 기기 저장으로 돌아간다 — 화면 오류·토스트 없음. */
 async function loadRemoteSnow() {
   if (loadingRemoteSnow) return false;
   loadingRemoteSnow = true;
   const since = encodeURIComponent(new Date(Date.now() - SNOW_TTL_MS).toISOString());
+  const dateFilter = SNOW_KEEP_FOREVER ? '' : `&created_at=gte.${since}`;
   let rows = null;
   try {
     const res = await fetch(
-      `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=in.(snowman,duck)&created_at=gte.${since}&order=created_at.desc&limit=${SNOW_LOAD_LIMIT}`,
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=in.(snowman,duck)${dateFilter}&order=created_at.desc&limit=${SNOW_LOAD_LIMIT}`,
       { headers: SB_HEADERS, cache: 'no-store' }
     );
     if (!res.ok) throw new Error('status ' + res.status);
@@ -7419,7 +7531,8 @@ async function loadRemoteSnow() {
     const id = String(row.id);
     if (knownSnowIds.has(id)) continue;
     const createdMs = Date.parse(row.created_at);
-    if (!isFinite(createdMs) || now - createdMs >= SNOW_TTL_MS) continue;
+    if (!isFinite(createdMs)) continue;
+    if (!SNOW_KEEP_FOREVER && now - createdMs >= SNOW_TTL_MS) continue;
     const mine = !!row.owner_id && row.owner_id === myOwnerId;
     if (row.kind === 'snowman') spawnSnowRow(row, id, mine, createdMs);
     else if (row.kind === 'duck') spawnDuckRow(row, id, mine, createdMs);
@@ -7429,8 +7542,10 @@ async function loadRemoteSnow() {
   return true;
 }
 
-/* 화면에 떠 있는 동안에도 12시간이 지난 눈사람·눈오리는 사르르 사라진다 */
+/* 화면에 떠 있는 동안에도 12시간이 지난 눈사람·눈오리는 사르르 사라진다
+   — 단 SNOW_KEEP_FOREVER 동안에는 시간 경과로 지우지 않는다(직접 누르거나 개수 상한 초과로만 정리) */
 function sweepOldSnow(now = Date.now()) {
+  if (SNOW_KEEP_FOREVER) return 0;
   let n = 0;
   (world.snowmen || []).forEach((s) => {
     if (!s || s.melting != null || !s.createdAt) return;
@@ -9564,7 +9679,8 @@ function handleRt(msg) {
       }
     } else if (ev === 'cake-candles') {
       const cnt = typeof p.count === 'number' ? p.count : (p.on ? CAKE_FX.max : 0);
-      setCakeCandles(cnt, { toast: false });
+      /* 2026-12-20 — 같은 날 촛불 수는 줄지 않는다: 받은 수가 지금보다 많을 때만 올린다 (서버 수·:21 72개 유지) */
+      if (cnt > (CAKE_FX.count || 0)) setCakeCandles(cnt, { toast: false });
     } else if (ev === 'bday_blow_candles') {
       myLitCandles = 0;
       setCakeCandles(0, { toast: false });
@@ -15233,6 +15349,7 @@ function startTree() {
   setTimeout(() => toast('눈밭의 ❄️ 를 밟아 모으면 눈사람을 만들 수 있어요 ⛄', 3400), 5200);
   rtConnect();
   pushVisitRemote();   // 한 세션에 한 번만 — 광장 입장 기록
+  setTimeout(() => { try { loadCakeCandlesRemote(); } catch (e) {} }, 0);   // 오늘 켜 둔 촛불 수 서버에서 (모듈 평가 뒤 실행)
   if (GIFT_EVENT) setTimeout(() => setupGiftRound(), 900);   // 정각 선물찾기 (관리자 테스트 모드)
 }
 window.__wcEnter = startTree;
@@ -16205,7 +16322,7 @@ paintCounts();
 paintSnow();
 buildFlakes();
 paintCharRow();
-loadRemoteSnow();          // 12시간 안에 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
+loadRemoteSnow();          // 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
 loadVotesRemote();         // 머리색 투표판 스티커 (서버 + 이 기기)
 loadSongVotesRemote();   // 최애곡 투표판 전체 공개
 setInterval(() => {
@@ -17540,6 +17657,14 @@ function concPreviewOnly() { return !CONC.on && CONC.preview; }
    · 폭죽은 화면 버튼 🎆 폭죽 1/1 — 한 사람당 한 번(localStorage). 누르면 하늘에 불꽃놀이가
      터지고, 접속해 있는 모든 밤비 화면에도 같이 터진다(broadcast 'firework'). */
 const CAKE_FX = { lit: false, count: 0, max: 72 };
+/* 2026-12-20 윤승 님 — "케이크 촛불 개수도 새로고침·재접속 시 유지되게(자정에만 0 리셋)"
+   · 켜진 촛불 수를 서버 winter_snow_creations 에 kind='cake_candle', nickname=오늘(KST 'YYYY-MM-DD') 로
+     1개 켜질 때마다 1행씩 INSERT 해 둔다(동시 클릭 덮어쓰기 경쟁 없음).
+   · 페이지 진입·KST 자정 날짜 변경 때 오늘 날짜 행 수를 읽어 CAKE_FX.count 에 반영한다.
+   · 1인당 하루 5개 제한(myLitCandles)은 localStorage wc_my_candles_v1 에 날짜와 함께 저장해 유지. */
+const CAKE_CANDLE_KIND = 'cake_candle';
+const CAKE_MY_MAX = 5;
+const LS_MY_CANDLES = 'wc_my_candles_v1';
 const FIREWORK_DUR = 2.4;
 const FW = { queue: [], rockets: [], sparks: [], playing: false, t: 0 };
 /* 2026-12-18 윤승 님 — "폭죽 5개까지, 쓸때마다 하나씩차감" (예전 1인 3회 → 1인 5개)
@@ -17593,6 +17718,88 @@ function setCakeCandles(val, opts) {
     const c = world.birthdayCakePos;
     if (c) spawnGoldFx(new THREE.Vector3(c.x, c.y + (world.cakeScale || 2.5) * 4.2, c.z), 8);
   }
+}
+
+/* ---------- 🕯️ 케이크 촛불 서버 저장·불러오기 (2026-12-20) ---------- */
+function myCandlesLoad() {
+  try {
+    const o = JSON.parse(localStorage.getItem(LS_MY_CANDLES) || 'null');
+    if (o && o.date === fwTodayKst()) return Math.max(0, Math.min(CAKE_MY_MAX, Number(o.count) | 0));
+  } catch (e) {}
+  return 0;
+}
+function myCandlesSave(day) {
+  try { localStorage.setItem(LS_MY_CANDLES, JSON.stringify({ date: day || fwTodayKst(), count: myLitCandles })); } catch (e) {}
+}
+/* 촛불 1개 켤 때 서버에 1행 INSERT — kind='cake_candle', nickname=오늘(KST 날짜) */
+function pushCakeCandleRemote() {
+  const row = {
+    id: 'cc_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    kind: CAKE_CANDLE_KIND,
+    x: 0, z: 0, rot: 0, scarf: 0,
+    nickname: fwTodayKst(),
+    species: 'candle',
+    owner_id: myOwnerId,
+  };
+  try {
+    return fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST',
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+      body: JSON.stringify(row),
+      keepalive: true,
+    }).catch(() => {});
+  } catch (err) { return Promise.resolve(); }
+}
+/* 오늘(KST) 서버에 쌓인 촛불 행 수를 읽어 화면에 반영 */
+let cakeServerLoading = false;
+let cakeServerDay = '';
+let cakeServerCount = 0;
+let cakeServerLoaded = false;
+async function loadCakeCandlesRemote() {
+  if (cakeServerLoading) return false;
+  const day = fwTodayKst();
+  cakeServerLoading = true;
+  try {
+    const res = await fetch(
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.${CAKE_CANDLE_KIND}&nickname=eq.${encodeURIComponent(day)}&select=id&limit=${CAKE_FX.max + 16}`,
+      { headers: SB_HEADERS, cache: 'no-store' }
+    );
+    if (!res.ok) throw new Error('status ' + res.status);
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error('bad payload');
+    cakeServerLoading = false;
+    const serverCount = Math.max(0, Math.min(CAKE_FX.max, data.length));
+    cakeServerDay = day;
+    cakeServerCount = serverCount;
+    cakeServerLoaded = true;
+    applyCakeServerCount(serverCount, day);
+    return true;
+  } catch (err) {
+    cakeServerLoading = false;
+    return false;       // 서버를 못 읽어도 화면의 촛불·실시간 동기화는 그대로 동작
+  }
+}
+/* 서버에서 읽은 오늘 촛불 수를 CAKE_FX.count / bday21PreCount 에 반영.
+   :21 이벤트 중(mm === 21)에 들어왔다면 화면에는 72개를 켜고, :22 소등 때 돌아갈 수를 서버 수로 저장한다. */
+function applyCakeServerCount(serverCount, day) {
+  if (day !== fwTodayKst()) return;                    // 날짜가 바뀐 늦은 응답은 버린다
+  const c = Math.max(0, Math.min(CAKE_FX.max, serverCount | 0));
+  const kst = new Date(Date.now() + 9 * 3600 * 1000);
+  const hh = kst.getUTCHours(), mm = kst.getUTCMinutes();
+  const key = `${kst.getUTCFullYear()}-${kst.getUTCMonth() + 1}-${kst.getUTCDate()}-${hh}`;
+  if (mm === 21 && BDAY.applied) {
+    bday21SaveRestore(key, c);
+    bday21PreCount = c;
+    lastBday21Key = key;
+    if ((CAKE_FX.count || 0) !== CAKE_FX.max) setCakeCandles(CAKE_FX.max, { toast: false });
+    else paintCakeBtn();
+    return;
+  }
+  bday21PreCount = c;
+  /* 불러오는 동안 사용자가 이미 켠 촛불이 있으면 그 수 아래로 줄이지 않는다 */
+  const target = Math.max(c, cakeDayKey === day ? (CAKE_FX.count || 0) : 0);
+  if ((CAKE_FX.count || 0) !== target) setCakeCandles(target, { toast: false });
+  else paintCakeBtn();
 }
 
 function fwReadDaily() {
@@ -17938,21 +18145,30 @@ function updateCakeEat(dt) {
   CAKE_EAT.t = Math.max(0, CAKE_EAT.t - dt);
   if (CAKE_EAT.t <= 0) setPetCakeSlice(deer, false);
 }
-/* 케이크 촛불 버튼 — 인당 최대 3개까지 켜기 + 다른 밤비 화면에도 동기화 */
-let myLitCandles = 0;
+/* 케이크 촛불 버튼 — 인당 최대 5개까지 켜기 + 서버 저장 + 다른 밤비 화면에도 동기화 */
+let myLitCandles = myCandlesLoad();
 if (ctxCake) {
   ctxCake.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!nearBirthdayCake()) return;
-    if ((CAKE_FX.count || 0) === 0) myLitCandles = 0;
+    /* 자정이 지나 날짜가 바뀌었으면 1인 촛불 수만 새 날 0부터 (서버 행이 0개여도 리셋하지 않는다 — 날짜 기준) */
+    if (fwTodayKst() !== cakeDayKey) myLitCandles = 0;
     /* 2026-12-18 윤승 님 — "촛불수는 인당 5개까지" (예전 3개 → 5개) */
-    if (myLitCandles >= 5) {
+    if (myLitCandles >= CAKE_MY_MAX) {
       toast('🕯️ 오늘 촛불은 최대 5개까지만 꽂을 수 있어요 🕯️', 2400);
       return;
     }
-    const nextCnt = (CAKE_FX.count >= CAKE_FX.max) ? CAKE_FX.max : ((CAKE_FX.count || 0) + 1);
+    const before = CAKE_FX.count || 0;
+    const nextCnt = (before >= CAKE_FX.max) ? CAKE_FX.max : (before + 1);
+    if (nextCnt <= before) {
+      /* 이미 72개 다 켜져 있으면 새로 켜지지 않고 기존 안내만 */
+      setCakeCandles(nextCnt);
+      return;
+    }
     myLitCandles += 1;
+    myCandlesSave();
     setCakeCandles(nextCnt);
+    pushCakeCandleRemote();
     broadcast('cake-candles', { count: nextCnt });
   });
 }
@@ -18002,11 +18218,13 @@ setInterval(() => {
   if (today !== cakeDayKey) {
     cakeDayKey = today;
     myLitCandles = 0;
+    myCandlesSave(today);
     bday21PreCount = 0;
     bday21Restore = null;
     try { sessionStorage.removeItem(BDAY21_SS_KEY); } catch (e) {}
     if ((CAKE_FX.count || 0) > 0) setCakeCandles(0, { toast: false });
     paintCakeBtn();
+    loadCakeCandlesRemote();      // 새 날짜(KST)의 서버 촛불 수 불러오기 (보통 0개)
   }
   if (!BDAY.applied) return;
   const kst = new Date(Date.now() + 9 * 3600 * 1000);
@@ -18181,7 +18399,9 @@ window.__party = {
   isAdmin: () => IS_ADMIN,
   /* 2026-12-14 검증용 — 촛불·폭죽·눈하트 */
   setCakeCandles, cakeCandlesLit, launchFireworks, FIREWORK: FW, CAKE_FX,
-  cakeState: () => ({ count: CAKE_FX.count, lit: CAKE_FX.lit, myLit: myLitCandles, dayKey: cakeDayKey, last21: lastBday21Key, last21Off: lastBday21OffKey, pre21: bday21PreCount, restore21: bday21Restore ? bday21Restore.count : null }),
+  npcCakeState: () => (window.__WT && window.__WT.npcCakeState ? window.__WT.npcCakeState() : null),
+  cakeState: () => ({ count: CAKE_FX.count, lit: CAKE_FX.lit, myLit: myLitCandles, dayKey: cakeDayKey, last21: lastBday21Key, last21Off: lastBday21OffKey, pre21: bday21PreCount, restore21: bday21Restore ? bday21Restore.count : null, serverDay: cakeServerDay, serverCount: cakeServerCount, serverLoaded: cakeServerLoaded }),
+  loadCakeCandlesRemote,
   heartSnowActive, pickHeartSpecies, tapSnowDuckGround, spawnSnowDuck,
 };
 
@@ -18270,6 +18490,10 @@ window.__WT = {
   npcCakeState: () => ({
     mode: npcCakeMode(), onCake: !!npcB.onCake, phase: npcB.phase, act: npcB.act,
     cakeUp: !!npcB.cakeUp, cakeT: +(npcB.cakeT || 0).toFixed(2), cakeDur: +(npcB.cakeDur || 0).toFixed(2), topCd: +(npcB.cakeTopCd || 0).toFixed(1),
+    stayRemain: npcB.cakeStayUntil ? +Math.max(0, (npcB.cakeStayUntil - performance.now()) / 1000).toFixed(1) : 0,
+    stayUntil: npcB.cakeStayUntil || 0, yaw: +(npc.yaw || 0).toFixed(3), faceT: +(npc.faceT || 0).toFixed(2), targetYaw: +(npc.targetYaw || 0).toFixed(3),
+    topSafeR: +npcCakeTopSafeR().toFixed(2),
+    crowd: (() => { const c = npcCakeCrowd(35); return c ? { n: c.cnt, x: +c.x.toFixed(2), z: +c.z.toFixed(2) } : null; })(),
     p: npc.root ? { x: +npc.root.position.x.toFixed(2), y: +npc.root.position.y.toFixed(2), z: +npc.root.position.z.toFixed(2) } : null,
     dist: npc.root && world.birthdayCakePos ? +Math.hypot(npc.root.position.x - world.birthdayCakePos.x, npc.root.position.z - world.birthdayCakePos.z).toFixed(2) : null,
     zone: npc.root ? npcInCakeZone(npc.root.position.x, npc.root.position.z) : null,

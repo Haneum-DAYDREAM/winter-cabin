@@ -7623,7 +7623,7 @@ function createSticker(data) {
       if (!world.birthdayCakeOn) return false;
       const dx = px - CAKE.x;
       const dz = pz - CAKE.z;
-      return Math.hypot(dx, dz) <= 4.2 && (py || 0) >= (tiers[2].y + tiers[2].h) * CAKE.scale - 0.8;
+      return Math.hypot(dx, dz) <= 4.2 && (py || 0) >= (tiers[2].y + tiers[2].h + 0.05) * CAKE.scale - 0.8;
     };
 
     /* 2026-12-15 윤승 님 — 콘서트장 자리 4배 거대 케이크용 넓은 크림·골드 계단 (폭 5.4m, 24단)
@@ -7640,7 +7640,11 @@ function createSticker(data) {
     const stepW = (STAIR_HALF_W * 2) / CAKE.scale;
     const rOutLoc = STAIR_R_OUT / CAKE.scale;
     const rInLoc = STAIR_R_IN / CAKE.scale;
-    const topYLoc = 3.19;
+    /* 2026-12-20 윤승 님 — "케이크 중앙에 올라가면 다리가 사라진다"
+       각 단 윗면 크림 실린더(높이 0.1)의 윗면은 (t.y + t.h + 0.05) 로컬이다.
+       계단 꼭대기 높이를 3단 크림 윗면(3.19 + 0.05 = 3.24)과 맞춰 발이 크림에 파묻히지 않게 한다. */
+    const CREAM_TOP = 0.05;                        // 윗면 크림 실린더 두께(0.1)의 절반
+    const topYLoc = tiers[2].y + tiers[2].h + CREAM_TOP;   // 3.24 = 3단 크림 윗면
     for (let si = 0; si < nSteps; si++) {
       const f0 = si / nSteps;
       const f1 = (si + 1) / nSteps;
@@ -7695,9 +7699,10 @@ function createSticker(data) {
         return Math.min(topYLoc * CAKE.scale, stepTop);
       }
       const cd = Math.hypot(dx, dz);
-      if (cd <= tiers[2].r * CAKE.scale) return (tiers[2].y + tiers[2].h) * CAKE.scale;
-      if (cd <= tiers[1].r * CAKE.scale) return (tiers[1].y + tiers[1].h) * CAKE.scale;
-      if (cd <= tiers[0].r * CAKE.scale) return (tiers[0].y + tiers[0].h) * CAKE.scale;
+      /* 2026-12-20 — 각 단 윗면 크림 실린더의 실제 윗면(t.y + t.h + 0.05)에 발을 딛게 한다 */
+      if (cd <= tiers[2].r * CAKE.scale) return (tiers[2].y + tiers[2].h + CREAM_TOP) * CAKE.scale;
+      if (cd <= tiers[1].r * CAKE.scale) return (tiers[1].y + tiers[1].h + CREAM_TOP) * CAKE.scale;
+      if (cd <= tiers[0].r * CAKE.scale) return (tiers[0].y + tiers[0].h + CREAM_TOP) * CAKE.scale;
       if (cd <= 3.95 * CAKE.scale) return 0.34 * CAKE.scale;
       return 0;
     };
@@ -7727,7 +7732,7 @@ function createSticker(data) {
        걸어가면 단상에 부딪혀 막히고, 점프(space/버튼)로 단마다 톡톡 뛰어올라갈 수 있게 한다! */
     world.cakeTiers = tiers.map((t, idx) => ({
       r: t.r * CAKE.scale,
-      topY: (t.y + t.h) * CAKE.scale,
+      topY: (t.y + t.h + CREAM_TOP) * CAKE.scale,      // 실제 윗면 크림 윗면까지(2026-12-20)
       clearY: (idx === 0 ? 0.55 : t.y * CAKE.scale + 0.35),
     }));
     /* 받침 바로 바깥까지 막는다 — 점프하지 않고 걸어서 케이크 내부로 빨려 들어가지 않게 기본 턱 */
