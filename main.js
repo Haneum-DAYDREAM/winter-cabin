@@ -44,17 +44,17 @@ if (typeof document !== 'undefined') {
  */
 import * as THREE from './three.module.min.js';
 import {
-  buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
+  buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261219pm2';
+} from './world.js?v=20261219pm3';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
-  buildLightstick, applyAllWhite,
-} from './characters.js?v=20261218am1';
+  buildLightstick, applyAllWhite, buildSnowmanPartyHat,
+} from './characters.js?v=20261219pm3';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -4446,6 +4446,11 @@ function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
     rec.shared = !!opt.shared;
     rec.gold = isGold;
   }
+  /* ⛄ 2026-12-19 윤승 님 "눈사람에도 고깔모자씌우ㅜ줘" — 생일 모드면 새로 만든 눈사람에도 고깔모자 */
+  try {
+    const hat = snowmanPartyHatOf(g);
+    if (hat) hat.visible = !!(BDAY && BDAY.applied);
+  } catch (e) {}
   /* 눈사람 이름표는 사람 이름표와 달리 주변 네모 틀을 두지 않는다(2026-12-11)
      — 눈사람이 많을 때 사람 이름표와 헷갈리지 않게, 이모지를 붙인 글씨만 외곽선 위에 띄운다. */
   const nickTx = String(nick || '밤비즈').slice(0, 12);
@@ -13505,6 +13510,8 @@ function updatePlayer(dt, t) {
     golden: roast.active && roast.ready,
     eating: eat.active ? eat.t / eat.dur : (CAKE_EAT.t > 0 ? 1 - Math.min(1, CAKE_EAT.t / CAKE_EAT_DUR) : (POP.nibbleT > 0 ? 1 - Math.min(1, POP.nibbleT / POP_NIBBLE_DUR) : 0)),
     eatKind: eat.active ? '' : ((CAKE_EAT.t > 0 || POP.nibbleT > 0) ? 'popcorn' : ''),
+    /* 케이크 조각을 왼손(응원봉 반대편)에 들었으면 왼팔로 먹는 모션 */
+    eatSide: (deer.cakeSlice && deer.cakeSlice.visible && deer.cakeSlice.userData.side === 'L') ? 'L' : 'R',
     waving: waveAmountOf(wave.t),
     dancing: danceAmount(),
     stickShake: lightShakeAmount(),
@@ -13524,11 +13531,13 @@ function updatePlayer(dt, t) {
     deer.popcorn.rotation.z = -deer.arms.R.rotation.z * 0.85;
     deer.popcorn.rotation.x = 0.08 - deer.arms.R.rotation.x * 0.72 + nibK * 0.22;
   }
-  /* 🍰 케이크 조각 접시 — 팝콘처럼 손에서 늘 세워 두고, 먹을 땐 입 쪽으로 살짝 기울인다 */
+  /* 🍰 케이크 조각 접시 — 팝콘처럼 손에서 늘 세워 두고, 먹을 땐 입 쪽으로 살짝 기울인다
+     (응원봉 반대편 왼손에 들었을 수도 있으니, 실제로 든 쪽 팔 각도에 맞춰 보정한다) */
   if (deer.cakeSlice && deer.cakeSlice.visible) {
     const cakeK = CAKE_EAT.t > 0 ? Math.sin((1 - CAKE_EAT.t / CAKE_EAT_DUR) * Math.PI) : 0;
-    deer.cakeSlice.rotation.z = -deer.arms.R.rotation.z * 0.85;
-    deer.cakeSlice.rotation.x = 0.08 - deer.arms.R.rotation.x * 0.72 + cakeK * 0.26;
+    const cakeArm = deer.cakeSlice.userData.side === 'L' ? deer.arms.L : deer.arms.R;
+    deer.cakeSlice.rotation.z = -cakeArm.rotation.z * 0.85;
+    deer.cakeSlice.rotation.x = 0.08 - cakeArm.rotation.x * 0.72 + cakeK * 0.26;
   }
 
   if (player.moving && Math.random() < dt * 5) {
@@ -13776,6 +13785,7 @@ function updateOthers(dt, t) {
       sitting: otherSitting,
       eating: a.nibbleT > 0 ? 1 - Math.min(1, a.nibbleT / POP_NIBBLE_DUR) : 0,
       eatKind: a.nibbleT > 0 ? 'popcorn' : '',
+      eatSide: (a.deer.cakeSlice && a.deer.cakeSlice.visible && a.deer.cakeSlice.userData.side === 'L') ? 'L' : 'R',
       waving: waveAmountOf(a.waveT),
       dancing: a.danceT != null ? Math.min(1, a.danceT / DANCE_DUR) : 0,
       stickShake: a.stickT > 0 ? 1 - Math.min(1, a.stickT / LIGHT_SHAKE_DUR) : 0,
@@ -13794,8 +13804,9 @@ function updateOthers(dt, t) {
     }
     if (a.deer && a.deer.cakeSlice && a.deer.cakeSlice.visible) {
       const cakeK = a.nibbleT > 0 ? Math.sin((1 - a.nibbleT / POP_NIBBLE_DUR) * Math.PI) : 0;
-      a.deer.cakeSlice.rotation.z = -a.deer.arms.R.rotation.z * 0.85;
-      a.deer.cakeSlice.rotation.x = 0.08 - a.deer.arms.R.rotation.x * 0.72 + cakeK * 0.26;
+      const cakeArm = a.deer.cakeSlice.userData.side === 'L' ? a.deer.arms.L : a.deer.arms.R;
+      a.deer.cakeSlice.rotation.z = -cakeArm.rotation.z * 0.85;
+      a.deer.cakeSlice.rotation.x = 0.08 - cakeArm.rotation.x * 0.72 + cakeK * 0.26;
     }
     if (a.nibbleT > 0) a.nibbleT = Math.max(0, a.nibbleT - dt);
     if (a.nibbleT <= 0 && a.cakeNibble) {
@@ -15622,11 +15633,13 @@ function setPetLightstick(pet, on) {
   const v = !!on;
   if (v && !pet.lightstick) {
     try { pet.lightstick = buildLightstick(); } catch (e) { return; }
-    placeLightstick(pet, pet.popcorn && pet.popcorn.visible ? 'L' : 'R');
   }
   if (!pet.lightstick) return;
-  if (v) placeLightstick(pet, pet.popcorn && pet.popcorn.visible ? 'L' : 'R');
+  /* 보이기 상태를 먼저 맞춰야 응원봉을 든 손의 반대편으로 케이크 접시를 옮길 수 있다 */
   pet.lightstick.visible = v;
+  if (v) placeLightstick(pet, pet.popcorn && pet.popcorn.visible ? 'L' : 'R');
+  /* 응원봉을 내려놓으면 케이크 접시는 원래대로 오른손으로 돌아간다 */
+  else if (pet.cakeSlice && pet.cakeSlice.visible) { try { setPetCakeSlice(pet, true); } catch (e) {} }
 }
 
 /* 어느 손에 쥘지 — 팝콘이 보이면 왼손, 아니면 오른손 */
@@ -15637,7 +15650,11 @@ function placeLightstick(pet, side) {
   const hand = (want === 'L' ? (pet.handL || pet.hand) : pet.hand);
   if (!hand) return;
   const holding = ls.parent;
-  if (pet._stickSide === want && holding === hand) return;
+  if (pet._stickSide === want && holding === hand) {
+    /* 응원봉을 옮길 필요가 없어도, 케이크 접시는 응원봉 반대 손으로 맞춰 둔다 */
+    if (pet.cakeSlice && pet.cakeSlice.visible) { try { setPetCakeSlice(pet, true); } catch (e) {} }
+    return;
+  }
   if (holding) holding.remove(ls);
   const h = LIGHT_HOLD[want];
   ls.position.set(h.pos[0], h.pos[1], h.pos[2]);
@@ -15645,6 +15662,8 @@ function placeLightstick(pet, side) {
   ls.userData.homeRot = h.rot.slice();     // 평소 자세로 되돌릴 때 쓴다(animateDeer)
   hand.add(ls);
   pet._stickSide = want;
+  /* 응원봉이 손을 바꾸면 케이크 접시도 반대 손으로 따라 옮긴다 */
+  if (pet.cakeSlice && pet.cakeSlice.visible) { try { setPetCakeSlice(pet, true); } catch (e) {} }
 }
 
 /* 들어 올린 팔에서 응원봉이 옆으로 눕지 않게 — 손목에서 위로 세운다 */
@@ -16432,6 +16451,37 @@ function paintAdmin() {
   if (sub2) sub2.textContent = (CONC.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '떼창 연습 무대 · 장한음 NPC 노래·춤';
 }
 
+/* ⛄ 2026-12-19 윤승 님 "눈사람에도 고깔모자씌우ㅜ줘" — 생일 모드(BDAY.applied)일 때 광장의 눈사람들
+   머리 위에 생일 고깔모자(characters.js buildSnowmanPartyHat)를 얹는다.
+   · buildSnowman 결과(out) → 안쪽 몸통 그룹 g(배율 s) → 머리 중심은 로컬 y = SNOWMAN_HEAD_Y
+   · 이미 있는 눈사람(플레이어가 만든 눈사람 · 왕눈사람)과 새로 만드는 눈사람 모두 같은 함수로 붙인다 */
+function snowmanPartyHatOf(grp) {
+  if (!grp) return null;
+  const inner = (grp.children && grp.children[0] && grp.children[0].isGroup) ? grp.children[0] : grp;
+  if (!inner.userData.snowPartyHat) {
+    const hat = buildSnowmanPartyHat();
+    hat.position.set(0, SNOWMAN_HEAD_Y, 0);
+    inner.add(hat);
+    inner.userData.snowPartyHat = hat;
+  }
+  return inner.userData.snowPartyHat;
+}
+function applySnowmanPartyHats(on) {
+  const v = !!on;
+  (world.snowmen || []).forEach((rec) => {
+    if (!rec || !rec.group || rec.melting != null) return;
+    const hat = snowmanPartyHatOf(rec.group);
+    if (hat) hat.visible = v;
+  });
+  const gs = world.giantSnowman;
+  if (gs && gs.group) {
+    const hat = snowmanPartyHatOf(gs.group);
+    if (hat) hat.visible = v;
+    /* 왕눈사람 고깔모자 끝(지면 위 약 10m)이 이름표를 가리지 않게 이름표를 조금 올린다 */
+    if (gs.label) gs.label.position.y = gs.pos.y + (v ? 10.9 : 9.2);
+  }
+}
+
 /* 2026-12-14 윤승 님:
    "응원봉모드할땐 가면 빼는게좋겟어 / 팝콘이랑 가면이 세트"
    · 🍿 팝콘 컵과 🎭 가면무도회 가면이 세트 (팝콘 모드가 켜져 있을 때 가면 착용)
@@ -16448,6 +16498,7 @@ function syncPartyLooks() {
   const cone = bday;
 
   setPartyMode({ mask, cone });
+  try { applySnowmanPartyHats(cone); } catch (e) {}
 
   const pets = [deer, npc.deer];
   others.forEach((a) => pets.push(a.deer));
@@ -16550,7 +16601,7 @@ const FW = { queue: [], rockets: [], sparks: [], playing: false, t: 0 };
    5개씩 다시 채워진다. { date: 'YYYY-MM-DD'(KST), count } 형태로 저장하고, 저장된 날짜가
    오늘이 아니면 사용 횟수 0으로 보고 자동으로 5개가 다시 충전된다. */
 const FW_MAX = 5;
-const FW_LS_DAILY = 'wc_firework_daily_v1';
+const FW_LS_DAILY = 'wc_firework_daily_v2';
 function fwTodayKst() {
   return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
@@ -16849,20 +16900,35 @@ function buildCakeSliceModel() {
   g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   return g;
 }
-/* 반려동물(밤비) 오른손에 케이크 조각 접시를 쥐여 준다 — 팝콘과 같은 손 위치·기울기 */
+/* 🍰 케이크 조각 접시를 어느 손에 들지 — 2026-12-19 윤승 님 "케이크는 응원봉 반대편으로 들게해줘"
+   · 응원봉을 들고 있으면 그 반대 손(응원봉이 오른손이면 왼손 handL, 왼손이면 오른손).
+   · 응원봉이 없으면 기존대로 오른손(pet.hand) — 팝콘과 같은 손 위치·기울기.
+   (팝콘 컵은 늘 오른손이라 응원봉이 왼손으로 간 경우엔 기존처럼 오른손이다) */
+function cakeSliceSideOf(pet) {
+  const ls = pet && pet.lightstick;
+  if (ls && ls.visible) return (pet._stickSide === 'L') ? 'R' : 'L';
+  return 'R';
+}
+/* 반려동물(밤비) 손에 케이크 조각 접시를 쥐여 준다 — 왼손이면 좌우를 거울처럼 뒤집는다 */
 function setPetCakeSlice(pet, on) {
   if (!pet || !pet.hand) return;
-  if (on && !pet.cakeSlice) {
-    const hold = new THREE.Group();
-    hold.rotation.z = -0.22;
-    hold.rotation.x = 0.10;
-    const sl = buildCakeSliceModel();
-    sl.position.set(0.015, -0.02, 0.02);
-    sl.rotation.y = -0.35;
-    hold.add(sl);
-    hold.position.set(0.045, -0.025, 0.065);
-    pet.hand.add(hold);
-    pet.cakeSlice = hold;
+  if (on) {
+    const side = cakeSliceSideOf(pet);
+    const hand = (side === 'L' ? (pet.handL || pet.hand) : pet.hand);
+    const s = side === 'L' ? -1 : 1;      // 왼손이면 x·rotation.y 를 거울 반전
+    if (!pet.cakeSlice) {
+      const hold = new THREE.Group();
+      hold.add(buildCakeSliceModel());
+      pet.cakeSlice = hold;
+    }
+    const hold = pet.cakeSlice;
+    const sl = hold.children[0];
+    hold.rotation.set(0.10, 0, -0.22 * s);
+    hold.position.set(0.045 * s, -0.025, 0.065);
+    if (sl) { sl.position.set(0.015 * s, -0.02, 0.02); sl.rotation.set(0, -0.35 * s, 0); }
+    if (hold.parent !== hand) hand.add(hold);
+    hold.userData.side = side;
+    pet._cakeSide = side;
   }
   if (pet.cakeSlice) pet.cakeSlice.visible = !!on;
 }
@@ -16936,11 +17002,10 @@ setInterval(() => {
   } else if (mm !== 21 && lastBday21Key && lastBday21OffKey !== lastBday21Key) {
     /* 21분이 끝나는 순간(:22 등) 한 번만 — 사용자가 그 사이 껐다 다시 켰어도 함께 소등 */
     lastBday21OffKey = lastBday21Key;
+    /* 2026-12-19 윤승 님 "촛불꺼질때는 멘트없이" — 소등 순간의 토스트 없이 조용히 끈다 */
     if ((CAKE_FX.count || 0) > 0) {
       setCakeCandles(0, { toast: false });
       paintCakeBtn();
-      const offHh = String(lastBday21Key.split('-').pop()).padStart(2, '0');
-      toast(`🕯️ ${offHh}:21 이벤트가 끝나 촛불이 꺼졌어요`, 2600);
     }
   }
 }, 1000);
@@ -17217,7 +17282,10 @@ window.__WT = {
   cakeEatState: () => ({
     t: +CAKE_EAT.t.toFixed(2), dur: CAKE_EAT_DUR,
     slice: !!(deer && deer.cakeSlice && deer.cakeSlice.visible),
+    sliceSide: (deer && deer.cakeSlice && deer.cakeSlice.userData.side) || null,
+    stickSide: (deer && deer.lightstick && deer.lightstick.visible) ? (deer._stickSide || 'R') : null,
     sliceParentHand: !!(deer && deer.cakeSlice && deer.cakeSlice.parent === deer.hand),
+    sliceParentHandL: !!(deer && deer.cakeSlice && deer.cakeSlice.parent === deer.handL),
     sliceKids: deer && deer.cakeSlice ? deer.cakeSlice.children.length : 0,
     armX: deer && deer.arms && deer.arms.R ? +deer.arms.R.rotation.x.toFixed(2) : 0,
   }),

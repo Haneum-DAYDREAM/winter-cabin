@@ -3657,6 +3657,7 @@ function createSticker(data) {
   {
     const gx = 16.5, gz = 14.5;
     const gy = groundHeight(gx, gz);
+    let giantLabelSp = null;
     const giant = buildSnowman({ species: 'cat', scale: 4.4, scarf: 0xc83a34, heartEars: true });
     giant.position.set(gx, gy, gz);
     giant.rotation.y = -0.22;
@@ -3691,6 +3692,7 @@ function createSticker(data) {
       sp.position.set(gx, gy + 9.2, gz);
       sp.scale.set(4.8, 1.35, 1);
       scene.add(sp);
+      giantLabelSp = sp;      // 생일 모드 고깔모자를 쓰면 이름표를 모자 위로 올린다(main.js)
     }
     const giantOrnLayer = new THREE.Group();
     giantOrnLayer.position.set(gx, gy, gz);
@@ -3736,6 +3738,7 @@ function createSticker(data) {
     }
     world.giantSnowman = {
       group: giant,
+      label: giantLabelSp,
       pos: new THREE.Vector3(gx, gy, gz),
       slots: giantSlots,
       layer: giantOrnLayer,
@@ -7289,11 +7292,17 @@ function createSticker(data) {
         d.position.set(Math.cos(a) * t.r * 0.995, t.y + t.h * 0.55, Math.sin(a) * t.r * 0.995);
         cake.add(d);
       }
-      /* 윗면을 따라 놓인 딸기 */
+      /* 윗면을 따라 놓인 딸기 — 단 위에 바로 윗단이 덮는 자리(1단 딸기)에는 놓지 않는다.
+         2026-12-19 윤승 님(IMG_5695) — 1단 딸기(rr = 3.10×0.72 = 2.232)는 위 2단 몸통(밑동 r≈2.368) 안에
+         파묻혀 보이지 않아야 할 자리인데, 원뿔 어깨(반지름 0.135)가 2.232+0.135=2.367 로 2단 벽을 살짝
+         뚫고 나와 2단 앞면 촛불 사이에 빨간 점·선(-)으로 비쳤다. */
+      const upperTier = tiers[i + 1];
+      const coveredR = upperTier ? upperTier.r * 1.012 : 0;   // 위 단 밑동 반지름
       const berries = 8 - i * 2;
       for (let k = 0; k < berries; k++) {
         const a = (k / berries) * Math.PI * 2 + 0.4 + i * 0.5;
         const rr = t.r * 0.72;
+        if (coveredR && rr + 0.135 <= coveredR + 0.02) continue;   // 위 단에 덮여 뚫고 나올 자리
         const berry = new THREE.Group();
         const body2 = new THREE.Mesh(new THREE.ConeGeometry(0.135, 0.3, 10), matBerry);
         body2.position.y = 0.13;

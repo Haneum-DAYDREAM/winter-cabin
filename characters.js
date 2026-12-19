@@ -598,6 +598,21 @@ function partyConeHat() {
   return g;
 }
 
+/* 2026-12-19 윤승 님 "눈사람에도 고깔모자씌우ㅜ줘" — 광장 눈사람 머리(반지름 0.58)에 맞춘 생일 고깔모자.
+   밤비 머리(반지름 0.6) 기준으로 만든 partyConeHat 을 눈사람 머리 크기에 맞춰 살짝 줄여
+   머리 중심(SNOWMAN_HEAD_Y)에 얹는다. 기본은 숨김 — 생일 모드(BDAY.applied)에서 보인다. */
+export function buildSnowmanPartyHat() {
+  const g = new THREE.Group();          // 눈사람 머리 중심 기준
+  const hat = partyConeHat();
+  const k = 0.58 / 0.60;                // 눈사람 머리 반지름 / 밤비 머리 반지름
+  hat.scale.setScalar(k);
+  hat.position.set(0, 0.455 * k, -0.02);
+  hat.rotation.set(-0.10, 0, 0.06);
+  g.add(hat);
+  g.visible = false;
+  return g;
+}
+
 /* --- 가면 (2안 블러시 핑크 리본 · 3안 아이스 블루 크리스탈 랜덤 배정) --- */
 function partyMask() {
   const g = new THREE.Group();
@@ -1511,6 +1526,8 @@ export function animateDeer(deer, dt, t, opts) {
      같은 eating 값을 써도 팝콘은 컵을 든 팔을 얼굴 쪽으로 부드럽게 올렸다 내리는
      다른 동작이 어울린다(eatKind 'popcorn'). 마시멜로 냠냠은 기존 그대로. */
   const eatKind = opts.eatKind || '';
+  /* 2026-12-19 — 응원봉 반대편(왼손)에 케이크 조각을 든 경우엔 왼팔로 먹는 모션 (eatKind 'popcorn') */
+  const eatSide = opts.eatSide === 'L' ? 'L' : 'R';
   const waving = opts.waving || 0;          // 0~1 (👋 인사 — 0이면 평소)
   const dancing = opts.dancing || 0;        // 0~1 (💃 춤 진행도)
   const stickShake = opts.stickShake || 0;  // 0~1 (🪄 응원봉 흔들기 진행도)
@@ -1577,19 +1594,31 @@ export function animateDeer(deer, dt, t, opts) {
 
   if (eating > 0) {
     if (eatKind === 'popcorn') {
-      /* 🍿 팝콘 냠냠 — 오른팔(팝콘 컵을 든 팔)을 입을 뚫지 않게 입 바로 앞까지 들어 올려
-         오물오물 먹는 모션. */
+      /* 🍿 팝콘 냠냠 — 컵을 든 팔을 입을 뚫지 않게 입 바로 앞까지 들어 올려
+         오물오물 먹는 모션. 2026-12-19 — 케이크 조각을 왼손에 들었으면(eatSide 'L') 왼팔로 같은 동작을
+         거울 반전해서 한다. */
       const k = eating > 1 ? 1 : eating;
       const up = smooth(0, 0.34, k) * (1 - smooth(0.68, 1, k));
       const noms = up > 0.80 ? Math.sin((k - 0.34) * 34) * 0.07 : 0;
-      deer.arms.R.rotation.x = -0.04 - 0.96 * up + noms;
-      deer.arms.R.rotation.z = 0.22 - 0.32 * up;
-      deer.arms.R.rotation.y = -0.26 * up;
-      deer.arms.L.rotation.x = 0;
-      deer.arms.L.rotation.z = -0.22;
+      if (eatSide === 'L') {
+        deer.arms.L.rotation.x = -0.04 - 0.96 * up + noms;
+        deer.arms.L.rotation.z = -0.22 + 0.32 * up;
+        deer.arms.L.rotation.y = 0.26 * up;
+        deer.arms.R.rotation.x = 0;
+        deer.arms.R.rotation.z = 0.22;
+        deer.arms.R.rotation.y = 0;
+      } else {
+        deer.arms.R.rotation.x = -0.04 - 0.96 * up + noms;
+        deer.arms.R.rotation.z = 0.22 - 0.32 * up;
+        deer.arms.R.rotation.y = -0.26 * up;
+        deer.arms.L.rotation.x = 0;
+        deer.arms.L.rotation.z = -0.22;
+        deer.arms.L.rotation.y = 0;
+      }
       deer._eatChew = up > 0.7 ? Math.sin(k * 62) * 0.5 : 0;
       deer._eatRaise = up;
       deer._eatKind = 'popcorn';
+      deer._eatSide = eatSide;
     } else {
       /* 냠냠 — 팔을 입 쪽으로 올리고, 마시멜로를 입으로 가져가 오물오물 */
       const k = eating > 1 ? 1 : eating;
@@ -1653,9 +1682,9 @@ export function animateDeer(deer, dt, t, opts) {
   if (eating > 0) {
     const raise = deer._eatRaise || 0;
     if (deer._eatKind === 'popcorn') {
-      /* 팝콘은 고개를 숙이지 않고(눈 먹지 않게!) 입 쪽으로 온 손에 맞춰 살짝 젖혀 먹는다 */
+      /* 팝콘은 고개를 숙이지 않고(눈 먹지 않게!) 입 쪽으로 온 손에 맞춰 살짝 젖힌다 */
       deer.head.rotation.x = -0.06 * raise + (deer._eatChew || 0) * 0.04;
-      deer.head.rotation.z = -0.04 * raise;
+      deer.head.rotation.z = (deer._eatSide === 'L' ? 0.04 : -0.04) * raise;
     } else {
       deer.head.rotation.x = 0.18 * (1 - raise) - 0.2 * raise + (deer._eatChew || 0) * 0.05;
     }
