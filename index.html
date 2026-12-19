@@ -1156,6 +1156,9 @@ body.is-admin #admin-fab { display:flex; }
   -webkit-tap-highlight-color:transparent; }
 #firework-btn.show { display:block; }
 #firework-btn.used { opacity:.55; border-color:rgba(160,175,205,.55); color:#b9c4da; }
+/* 🍰 케이크 먹기 버튼이 숨겨진 동안(케이크에서 멀리 있을 때)에는 🎆 폭죽이
+   그 자리(top 138px)로 올라와 위 버튼과의 간격이 어색하지 않게 한다 (2026-12-19) */
+#cake-eat-btn:not(.show) + #firework-btn { top:calc(var(--safe-t) + 138px); }
 /* ---------- 🪄 팬콘 응원봉 흔들기 (2026-12-14 윤승 님: 오른쪽 액션/트리 편지함 맨 위 줄 자동 배치) ---------- */
 /* ---------- ⛸️ 스케이트 모드 토글 (2026-12-16, 같은 날 본섭 공개) — 조이스틱·채팅창과 겹치지 않게 액션 줄 맨 위 ---------- */
 #skate-btn { display:none; align-self:flex-end; order:-2;
@@ -1581,7 +1584,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261219pm1" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
+<script type="module" src="./main.js?v=20261219pm2" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script> 
 <script>
 (function(){
   var lastEnd = 0;

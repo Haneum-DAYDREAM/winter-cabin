@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261219pm1';
+} from './world.js?v=20261219pm2';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -726,6 +726,7 @@ const ctxCake = $('ctx-cake');          // 🕯️ 촛불 붙이기 / 끄기 (20
 const ctxCakePhoto = $('ctx-cake-photo'); // 📸 생일 포토존 찍기 (2026-12-15)
 /* 2026-12-18 윤승 님 — "생일케이크 후 불기더없애줘": #ctx-cake-blow (후— 촛불 불기) 버튼·기능 제거 */
 const btnFw = $('firework-btn');        // 🎆 폭죽 1/1
+const cakeEatBtn = $('cake-eat-btn');    // 🍰 케이크 먹기 (2026-12-19 — 케이크 근처에서만 표시)
 const roastEl = $('roast');
 const roastFill = $('roast-fill');
 const roastStage = $('roast-stage');
@@ -11490,6 +11491,16 @@ function standUpOutside() {
 
 function updateContextUI() {
   refreshSnowmanBtn();
+  /* 🍰 케이크 먹기 버튼 — 2026-12-19 윤승 님 "케이크먹기 버튼은 케이크근처에서만 활성화":
+     생일 모드 야외 광장에서 케이크 근처(nearBirthdayCake)일 때만 보여 준다.
+     (🎆 폭죽 버튼은 지금처럼 생일 모드 야외 광장 어디서나 항상 표시) */
+  if (cakeEatBtn) {
+    const showCakeEat = cakeEatBtnVisible();
+    if (cakeEatBtn._lastShow !== showCakeEat) {
+      cakeEatBtn._lastShow = showCakeEat;
+      cakeEatBtn.classList.toggle('show', showCakeEat);
+    }
+  }
   if (state.intro) { hideContexts(); return; }
   const nearFire = !state.inCabin && dist2(player.pos, nearestFirePos()) < 7.0;
   const nearSled = !state.inCabin && !!nearestSled(4.2);
@@ -16508,8 +16519,9 @@ function refreshParty() {
     applyPopcorn(pop);
     if (pop) toast('🍿 팝콘 & 🎭 가면무도회 세트가 켜졌어요' + (IS_ADMIN && POP.preview && !POP.on ? ' (미리보기)' : ''), 2800);
   }
-  const cakeEatBtn = $('cake-eat-btn');
-  if (cakeEatBtn) cakeEatBtn.classList.toggle('show', bday && !state.intro && !window.__concInHall);
+  /* 🍰 케이크 먹기 버튼은 케이크 근처에서만 — 발표 시점의 거리도 함께 반영한다 */
+  if (cakeEatBtn) cakeEatBtn.classList.toggle('show', cakeEatBtnVisible());
+  if (cakeEatBtn) cakeEatBtn._lastShow = cakeEatBtnVisible();
 
   /* 🦌 12/24~25 크리스마스 산타·루돌프 모드 + 산타 한음 */
   const xmas = !!(isChristmasDate() || (IS_ADMIN && XMAS.preview));
@@ -17089,6 +17101,13 @@ cfgStart();
 function nearBirthdayCake() {
   if (!(world.birthdayCakeOn && world.birthdayCakePos)) return false;
   return dist2(player.pos, world.birthdayCakePos) < (world.cakeNearR || 7.5);
+}
+
+/* 🍰 케이크 먹기 버튼(#cake-eat-btn) 표시 조건 — 2026-12-19 윤승 님 "케이크먹기 버튼은 케이크근처에서만 활성화"
+   생일 모드가 켜진 야외 광장에서, 케이크 근처(nearBirthdayCake)에 있을 때만 보여 준다.
+   (콘서트장 안·오두막 안·인트로에서는 숨김, 🎆 폭죽 버튼은 이 조건과 달리 항상 표시) */
+function cakeEatBtnVisible() {
+  return !!(BDAY.applied && !state.intro && !state.inCabin && !window.__concInHall && nearBirthdayCake());
 }
 
 /* ------------------------------------------------------------------ 테스트용 훅 */
