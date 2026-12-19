@@ -2373,7 +2373,7 @@ const npcB = {
   lookFocus: 0, lookYawT: 0,
   hasBuddy: false, buddyId: null, buddyUntil: 0, socialCd: 0, inWar: false,
   /* 🎂 2026-12-20 장한음 케이크 연출 — 꼭대기 올라가기·내려오기 */
-  onCake: false, cakeUp: false, cakeT: 0, cakeDur: 0, cakeA0: 0, cakeA1: 0, cakeP0: 0, cakeTopCd: 18 + Math.random() * 12,
+  onCake: false, cakeUp: false, cakeT: 0, cakeDur: 0, cakeA0: 0, cakeA1: 0, cakeP0: 0, cakeP1: 0, cakeTopCd: 18 + Math.random() * 12,
 };
 
 const npcPose = {
@@ -2464,7 +2464,7 @@ function npcBuddyPos(id) {
      꼭대기로 오른 뒤 구경·인사·춤을 하고, 행동이 끝나면(또는 인사를 받으면) 계단으로 안전하게
      내려온다. 꼭대기 자리는 촛불이 비어 있는 계단 통로 쪽(중심에서 4.35m) — 촛불·별 토퍼와
      겹치지 않는다. 높이는 cakeHeightAt(계단·단별 윗면)으로 매 프레임 계산해 끼이지 않는다. */
-const NPC_CAKE_TOP_ALONG = 4.35;
+const NPC_CAKE_TOP_ALONG = 4.6;    // 꼭대기 자리(중심에서 계단 통로 쪽) — 토퍼 별 옆으로 살짝 비켜(perp ±1.2~1.8)
 const NPC_CAKE_CLIMB_UP = 2.9;      // 계단 아래 → 꼭대기
 const NPC_CAKE_CLIMB_DOWN = 2.6;    // 꼭대기 → 계단 아래
 function npcCakeInfo() {
@@ -2543,6 +2543,8 @@ function npcCakeBeginClimb() {
   npcB.cakeDur = NPC_CAKE_CLIMB_UP;
   npcB.cakeA0 = a0; npcB.cakeA1 = NPC_CAKE_TOP_ALONG;
   npcB.cakeP0 = Math.max(-ci.halfW * 0.55, Math.min(ci.halfW * 0.55, cur.perp));
+  /* 별 토퍼(중심) 바로 뒤에 가리지 않게 계단 통로 안(촛불 없는 폭 ±3.15m)에서 옆으로 살짝 비킨다 */
+  npcB.cakeP1 = (Math.random() < 0.5 ? -1 : 1) * (1.15 + Math.random() * 0.65);
   npc.yaw = Math.atan2(-ci.ux, -ci.uz); npc.targetYaw = npc.yaw; npc.faceT = 0;
   return true;
 }
@@ -2553,7 +2555,9 @@ function npcCakeBeginDescend() {
   const p = npc.root.position;
   const cur = world.cakeStairInfo(p.x, p.z);
   const foot = npcCakeFoot();
-  const a1 = foot ? ((foot.x - ci.cx) * ci.ux + (foot.z - ci.cz) * ci.uz) : (ci.rOut + 1.6);
+  const fdx = foot ? foot.x - ci.cx : 0, fdz = foot ? foot.z - ci.cz : 0;
+  const a1 = foot ? (fdx * ci.ux + fdz * ci.uz) : (ci.rOut + 1.6);
+  const p1 = foot ? (-fdx * ci.uz + fdz * ci.ux) : 0;
   npcB.phase = 'cake';
   npcB.act = '';
   npcB.t = 0; npcB.dur = 0;
@@ -2564,7 +2568,8 @@ function npcCakeBeginDescend() {
   npcB.cakeDur = NPC_CAKE_CLIMB_DOWN;
   npcB.cakeA0 = cur.inZone ? cur.along : NPC_CAKE_TOP_ALONG;
   npcB.cakeA1 = a1;
-  npcB.cakeP0 = cur.inZone ? cur.perp : 0;
+  npcB.cakeP0 = cur.perp;
+  npcB.cakeP1 = p1;
   npc.yaw = Math.atan2(ci.ux, ci.uz); npc.targetYaw = npc.yaw; npc.faceT = 0;
   return true;
 }
@@ -2577,7 +2582,7 @@ function npcCakeStep(dt, t) {
   const u = Math.max(0, Math.min(1, npcB.cakeT / Math.max(0.1, npcB.cakeDur)));
   const e = u * u * (3 - 2 * u);
   const a = npcB.cakeA0 + (npcB.cakeA1 - npcB.cakeA0) * e;
-  const pp = (npcB.cakeP0 || 0) * (1 - e);
+  const pp = (npcB.cakeP0 || 0) + ((npcB.cakeP1 || 0) - (npcB.cakeP0 || 0)) * e;
   const q = npcCakePt(ci, a, pp);
   p.x = q.x; p.z = q.z;
   const goingOut = npcB.cakeA1 > npcB.cakeA0;
