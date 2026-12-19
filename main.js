@@ -17457,6 +17457,18 @@ function refreshParty() {
     BDAY.applied = bday;
     if (world.setBirthdayCake) world.setBirthdayCake(bday);
     if (world.setBirthdaySkySnow) world.setBirthdaySkySnow(bday);
+    /* 🎂 2026-12-20 윤승 님 — 생일 모드가 켜지면 한음이는 케이크 곁에서 시작한다
+       (광장에서 70m 밖을 매번 달려오지 않고 바로 케이크 곁에 있게 — 한음이가 멀리 떠나지 않게) */
+    if (bday && npc && npc.root && !npcB.onCake && !npcInCakeZone(npc.root.position.x, npc.root.position.z)) {
+      const cs = npcCakeSpots();
+      if (cs.length) {
+        const s = cs[Math.floor(Math.random() * cs.length)];
+        npc.root.position.set(s.x, groundHeight(s.x, s.z) + 0.01, s.z);
+        npcB.phase = 'think'; npcB.act = ''; npcB.t = 0; npcB.dur = 0;
+        npcB.tx = s.x; npcB.tz = s.z; npcB.path = null; npcB.pathI = 0; npcB.pathLen = 0;
+        npcB.hasBuddy = false; npc.stuckT = 0; npc.moving = false; npc.speed = 0;
+      }
+    }
     if (bday) toast('🎂 12/21 생일 파티 모드' + (IS_ADMIN && BDAY.preview && !BDAY.on ? ' (미리보기)' : '') + ' — 보랏빛 하늘·폭설·케이크·고깔모자 ON', 3000);
   }
   const nightAnon = isNightAnonTime();
