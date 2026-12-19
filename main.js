@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261220am1';
+} from './world.js?v=20261220am2';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat,
-} from './characters.js?v=20261220am1';
+} from './characters.js?v=20261220am2';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -72,6 +72,8 @@ const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로 (�
   { title: "Omnibus ㅣ O'CLOCK (딩고뮤직)", src: 'tv_dingo_omnibus.mp4', poster: 'assets/tv_dingo_omnibus_poster.jpg' },
   { title: "CARTOON Live Clip", src: 'tv_live_cartoon.mp4', poster: 'assets/tv_live_cartoon_poster.jpg' },
   { title: "CARTOON (아이돌 라디오 올라이브)", src: 'tv_idol_radio_cartoon.mp4', poster: 'assets/tv_idol_radio_cartoon_poster.jpg' },
+  /* 2026-12-20 윤승 님 — TJ 노래방 '장한음 - CARTOON (노래방)' (1276×720 · 1분 41초 · 출처 @cha0llasseum) */
+  { title: "🎵 장한음 - CARTOON (노래방)", src: 'tv_cartoon_karaoke.mp4', poster: 'assets/tv_cartoon_karaoke_poster.jpg' },
   { title: "Omnibus Live Clip", src: 'tv_live_omnibus.mp4', poster: 'assets/tv_ch35_poster.jpg' },
   { title: "i&i 최초 공개 무대 (쇼! 챔피언)", src: './assets/tv_ch02.mp4', poster: 'assets/tv_ch02_poster.jpg' },
   { title: "i&i (더쇼 260728 방송)", src: 'tv_theshow_ii.mp4', poster: 'assets/tv_theshow_ii_poster.jpg' },
