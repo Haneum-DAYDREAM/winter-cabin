@@ -8074,6 +8074,8 @@ function createSticker(data) {
           if (scrRef.video && scrRef.videoSrc === src) {
             scrRef.video.muted = scrRef.muted;
             scrRef.video.volume = scrRef.muted ? 0 : 0.60;
+            /* 🎚️ 2026-12-19 — 피치 고정: 배속·varispeed 재생 방지 */
+            try { scrRef.video.playbackRate = 1; scrRef.video.defaultPlaybackRate = 1; scrRef.video.preservesPitch = true; if ('webkitPreservesPitch' in scrRef.video) scrRef.video.webkitPreservesPitch = true; } catch (e) {}
             if (seekOff > 1 && isFinite(scrRef.video.duration) && scrRef.video.duration > 0) {
               try { scrRef.video.currentTime = seekOff % scrRef.video.duration; } catch (e) {}
             }
@@ -8093,6 +8095,23 @@ function createSticker(data) {
           v.setAttribute('aria-hidden', 'true');
           v.setAttribute('preload', 'auto');
           v.crossOrigin = 'anonymous';
+          /* 🎚️ 2026-12-19 — "가끔 전광판 소리가 피치가 이상해" 대응: 항상 1배속·피치 보존.
+             WebKit 은 MediaElementSource 로 묶인 영상의 rate/pitch 를 잘못 다루는 버그가 있어
+             (bug 240405·311000) playbackRate 가 1 이 아니거나 preservesPitch 가 꺼지면 소리가
+             변조된다. 생성 시·바뀔 때마다 바로 1배속·피치 보존으로 되돌린다. */
+          try {
+            v.defaultPlaybackRate = 1;
+            v.playbackRate = 1;
+            v.preservesPitch = true;
+            if ('webkitPreservesPitch' in v) v.webkitPreservesPitch = true;
+          } catch (e) {}
+          v.addEventListener('ratechange', () => {
+            try {
+              if (v.playbackRate !== 1) v.playbackRate = 1;
+              if (!v.preservesPitch) v.preservesPitch = true;
+              if ('webkitPreservesPitch' in v && !v.webkitPreservesPitch) v.webkitPreservesPitch = true;
+            } catch (e) {}
+          });
           /* iOS 사파리는 뷰포트 밖(left:-9999px) 비디오를 저전력 쓰로틀하므로 뷰포트 안 2x2px 로 유지 */
           v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
           document.body.appendChild(v);

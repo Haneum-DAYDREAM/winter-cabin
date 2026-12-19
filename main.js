@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261219night1';
+} from './world.js?v=20261219night2';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat,
-} from './characters.js?v=20261219night1';
+} from './characters.js?v=20261219night2';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -679,6 +679,9 @@ function sendChatMsg() {
   showBubble(deer.root, msg, 4.2);
   pushChatLog(myNick, msg);
   playChatSfx(true);
+  /* 🦌 2026-12-19 — 한음이 앞에서 "생일 축하해" 같은 인사·축하를 채팅으로 건네면
+     걷던 걸 멈추고 바라보며 인사한다 (근처일 때만 — npcReact 가 거리를 본다) */
+  if (npcIsGreetText(msg)) npcReact('wave', player.pos);
   broadcast('chat', { nick: myNick, msg, style: myStyleState });
   pushChatRemote(myNick, msg);   // 관리자 로그용 — 서버 저장 실패는 채팅에 영향 없음
   chatInput.value = '';
@@ -2230,6 +2233,13 @@ const NPC_NEAR_DANCE = 6.0;          // 춤에 반응하는 거리(m)
 const NPC_DELAY = 0.34;              // 부르면 한 박자 늦게 반응
 const NPC_WAVE_CD = 3.6;
 const NPC_DANCE_CD = 2.0;
+/* 2026-12-19 윤승 님 — "한음이앞에서 생일축하해 인사하면 가만히 좀 멈춰서 바라보면서 인사하게 해줘"
+   · 인사(또는 축하)를 받으면 하던 걷기·스케이트·춤 따라추기를 멈추고, 그 자리에 서서 상대 쪽을
+     바라보며 2.6초간 손을 흔든다 (예약 0.34초 + 손 흔들기 1.8초 + 여운).
+   · 채팅으로 "생일 축하해" 같은 말을 건네도 같다. */
+const NPC_WAVE_ACT_DUR = 2.6;        // 인사할 때 멈춰 서서 바라보며 흔드는 시간(초)
+const NPC_GREET_RE = /생일|축하|생축|해피|happy|hbd|한음데이|안녕|반가|사랑해/i;
+function npcIsGreetText(msg) { return NPC_GREET_RE.test(String(msg || '')); }
 
 /* 랜덤 행동 AI — 걷기만 하지 않고 다른 밤비들이 하는 행동을 똑같이 한다 (2026-12-12 윤승 님 지시)
    "NPC도 다른 유저들이랑 똑같이 걸어다니는 거 외에도 눈오리도 만들고, 의자도 앉고,
@@ -2600,6 +2610,7 @@ function npcSkateStep(dt, t) {
 
 function npcTravelTo(x, z, speed, kind, act) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) { npcB.phase = 'think'; return; }
+  npc.greetOn = false;          // 인사 끝 — 이제 갈 길을 간다
   npcB.phase = 'travel';
   npcB.tx = x; npcB.tz = z;
   npcB.speed = speed || NPC_WALK_SPEED;
@@ -2808,6 +2819,7 @@ function npcActStart(kind) {
   npcB.phase = 'act';
   npcB.act = kind;
   npcB.t = 0;
+  npc.greetOn = false;          // 새 행동 — 인사하며 바라보던 상대는 지운다
   npcB.throws = null;
   npcB.throwIdx = 0;
   npcB.duckPopped = false;
@@ -3201,9 +3213,23 @@ function npcRunAct(dt, t) {
     npcPose.yaw = Math.atan2(j.tx - j.fx, j.tz - j.fz);
     return;
   }
-  if (kind === 'wave') {
-    npcPose.kind = 'wave';
-    if (npc.waveT < 0) npc.waveT = 0;
+  if (kind === 'greet' || kind === 'wave' || kind === 'reactdance') {
+    /* 2026-12-19 — 인사·축하는 그 자리에 서서 상대를 바라본다 (걷거나 춤추며 지나가지 않는다).
+       'reactdance' 는 생일 선물을 받았을 때의 반응 춤(npc.danceT) — 선 자리에서 돈다. */
+    npcPose.kind = kind === 'reactdance' ? 'idle' : 'wave';
+    npcPose.moving = false;
+    npcPose.speed = 0;
+    npcPose.y = 0;
+    /* 흔들기가 끝난 뒤(act 이 조금 더 남아 서 있는 동안) 다시 0 으로 되돌려 계속 흔들지 않는다 */
+    if (kind === 'wave' && npc.waveT < 0 && npcB.t <= 0.09) npc.waveT = 0;
+    if (npc.greetOn) {
+      const gf = (npc.greetMe && !state.inCabin) ? player.pos : npc.greetFrom;
+      if (gf) {
+        npc.targetYaw = Math.atan2(gf.x - p.x, gf.z - p.z);
+        npcPose.yaw = npc.targetYaw;
+        npc.faceT = Math.max(npc.faceT, 0.4);
+      }
+    }
     return;
   }
   if (kind === 'angel') {
@@ -3418,7 +3444,7 @@ function npcBrainStep(dt, t) {
   if (npcB.phase === 'act') {
     npcB.t += dt;
     npcRunAct(dt, t);
-    if (npcB.t >= npcB.dur) { npcB.phase = 'think'; npcB.act = ''; }
+    if (npcB.t >= npcB.dur) { npcB.phase = 'think'; npcB.act = ''; npc.greetOn = false; }
     return;
   }
   npcB.phase = 'think';
@@ -3613,7 +3639,8 @@ const npc = {
   root: null, deer: null, label: null, halo: null,
   homeYaw: 0, yaw: 0, targetYaw: 0,
   waveT: -1, waveCd: 0, danceT: -1, danceCd: 0,
-  reactIn: 0, reactKind: '', reactFrom: null, faceT: 0,
+  reactIn: 0, reactKind: '', reactFrom: null, reactMe: false, faceT: 0,
+  greetFrom: null, greetMe: false, greetOn: false,   // 인사하며 바라볼 상대 (2026-12-19)
   noteAcc: 0, msgIdx: { wave: 0, dance: 0, idle: 0 }, idleT: 0,
   noseMat: null, noseGlow: null,
   /* 이동·AI · 타임라인 */
@@ -3714,8 +3741,28 @@ function buildNpc() {
 }
 
 /* ============================================ 인사 · 춤 반응 (가까이서 부르면 같이) */
-function npcReact(kind, fromPos) {
+/* 🦌 2026-12-19 — 인사·축하를 받으면 하던 행동을 멈추고 그 자리에서 상대를 바라본다.
+   걷기(여행)·스케이트·춤 따라추기·다른 행동을 모두 접고 act 로 전환한다.
+   썰매 동승 중이거나 눈싸움·눈오리 대결 중일 때는 끊지 않는다(대결·비행이 우선). */
+function npcStopForReact(act, dur) {
   if (!npc.root) return false;
+  if (npcRide.on || npcSfOpponent() || npcDkOpponent()) return false;
+  if (npcSkate.on) npcSkateStop('abort');
+  if (npcDance.on) npcDanceEnd();
+  npcB.phase = 'act';
+  npcB.act = act;                  // 'greet' | 'wave' | 'reactdance'
+  npcB.t = 0;
+  npcB.dur = dur;
+  npcB.seat = null; npcB.jump = null; npcB.throws = null;
+  npcB.path = null; npcB.pathI = 0; npcB.pathLen = 0;
+  npc.moving = false; npc.speed = 0;
+  npc.avoidSide = 0; npc.avoidT = 0; npc.stuckT = 0;
+  npcPose.moving = false; npcPose.speed = 0; npcPose.y = 0;
+  return true;
+}
+
+function npcReact(kind, fromPos) {
+  if (!npc.root || state.inCabin) return false;
   const p = fromPos || player.pos;
   const dx = p.x - npc.root.position.x;
   const dz = p.z - npc.root.position.z;
@@ -3723,28 +3770,50 @@ function npcReact(kind, fromPos) {
   if (npc.reactIn > 0) return false;                    // 이미 반응을 예약했다
   if (kind === 'dance') {
     if (npc.danceCd > 0 || npc.danceT >= 0) return false;
-  } else if (npc.waveCd > 0) return false;
+  } else if (npc.waveCd > 0 || npc.waveT >= 0) return false;
   npc.reactIn = NPC_DELAY;                              // 초 단위 — 게임 시간으로 한 박자
   npc.reactKind = kind;
   npc.reactFrom = p.clone();
+  npc.reactMe = (fromPos == null || fromPos === player.pos);
+  if (kind === 'wave') {
+    /* 부르는 소리를 들은 즉시 하던 걸 멈추고 그쪽을 바라본다 — 0.34초 뒤 팔을 흔들기 시작 */
+    npc.greetFrom = p.clone();
+    npc.greetMe = npc.reactMe;
+    npc.greetOn = true;
+    npc.targetYaw = Math.atan2(dx, dz);
+    npc.faceT = Math.max(npc.faceT || 0, NPC_DELAY + NPC_WAVE_ACT_DUR);
+    /* 앉아 있을 때는 자리에서 일어나지 않고 앉은 채로 고개만 돌려 인사한다 */
+    const sittingAct = npcB.phase === 'act' && npcB.act === 'sit';
+    if (!sittingAct) npcStopForReact('greet', NPC_DELAY + NPC_WAVE_ACT_DUR);
+  }
   return true;
 }
 
 function npcStartReact(kind) {
-  const from = npc.reactFrom;
+  const from = npc.reactFrom || npc.greetFrom;
   if (from && npc.root) {
     npc.targetYaw = Math.atan2(from.x - npc.root.position.x, from.z - npc.root.position.z);
-    npc.faceT = 4.6;
+    npc.faceT = Math.max(npc.faceT || 0, NPC_WAVE_ACT_DUR + 0.4);
   }
   if (kind === 'dance') {
     npc.danceT = 0;
     npc.danceCd = NPC_DANCE_CD;
     npc.noteAcc = 0;
+    if (from && npc.root) {
+      npc.greetFrom = from.clone();
+      npc.greetMe = !!npc.reactMe;
+      npc.greetOn = true;
+      const sittingAct = npcB.phase === 'act' && npcB.act === 'sit';
+      if (!sittingAct) npcStopForReact('reactdance', DANCE_DUR + 0.2);
+    }
     spawnDanceNotes(npc.root.position.clone(), 2);
     showBubble(npc.root, '🎶', BUBBLE_DUR, NPC_BUBBLE_LIFT);
   } else {
     npc.waveT = 0;
     npc.waveCd = NPC_WAVE_CD;
+    /* 아직 서 있지 않으면(예약 뒤 상황이 바뀌었거나 앉기 등) 여기서라도 멈춰 세운다 */
+    const sittingAct = npcB.phase === 'act' && npcB.act === 'sit';
+    if (!sittingAct) npcStopForReact('wave', NPC_WAVE_ACT_DUR);
     const pool = (typeof BDAY !== 'undefined' && BDAY.applied)
       ? ['고마워어 ♡', '진짜 행복하다아 ♡', '생일 축하해 줘서 고마워어 ♡']
       : ((typeof WAVE_MSGS !== 'undefined' && WAVE_MSGS.length) ? WAVE_MSGS : ['안녕! 👋']);
@@ -4213,7 +4282,16 @@ function updateNpc(dt, t) {
   if (npc.faceT > 0) npc.faceT = Math.max(0, npc.faceT - dt);
   const yawRate = (npcPose.kind === 'sit' || npcPose.kind === 'dance' || npcPose.kind === 'duck' || npcPose.kind === 'snowfight') ? 11 : 8;
   if (npcPose.kind === 'jump') npc.yaw = npcPose.yaw;
-  else npc.yaw = angleLerp(npc.yaw, npc.faceT > 0 ? npc.targetYaw : npcPose.yaw, 1 - Math.exp(-yawRate * dt));
+  else {
+    const aimYaw = npc.faceT > 0 ? npc.targetYaw : npcPose.yaw;
+    let dyaw = angDiff(npc.yaw, aimYaw) * (1 - Math.exp(-yawRate * dt));
+    /* 🦌 2026-12-19 — 걷는 중에 방향이 휙 뒤집혀도 제자리서 빙글빙글 돌지 않게 회전 속도에 상한(12 rad/s) */
+    if (npcPose.kind === 'walk') {
+      const cap = 12 * dt;
+      if (dyaw > cap) dyaw = cap; else if (dyaw < -cap) dyaw = -cap;
+    }
+    npc.yaw += dyaw;
+  }
   if (npcPose.kind === 'angel') {
     npc.root.rotation.order = 'YXZ';
     npc.root.rotation.y = npc.yaw;
@@ -4239,12 +4317,27 @@ function updateNpc(dt, t) {
       dv.spin += dt * 5.2 * dv.up;
     } else {
       if (dv.up > 0.0005) dv.cyc += dt;
-      /* 스타일 0 빙글빙글 마무리 — 시작한 한 바퀴는 천천히 감속하며 다음 2π 배수에서 멈춘다 */
+      /* 스타일 0 빙글빙글 마무리 — 시작한 한 바퀴는 다음 2π 배수에서 멈춘다.
+         🦌 2026-12-19 — 예전에는 걷기·다른 행동으로 넘어간 뒤에도 남은 각도를 1.2 rad/s 로
+         몇 초씩 이어 돌아서, "걸어갈 때 빙글빙글 도는" 것처럼 보였다.
+         이제는 멈춰 서 있을 때만 여유 있게 마무리하고, 걷거나 다른 동작을 시작하면
+         아주 짧게(최대 ~0.3초) 정리해 몸을 걷는 방향으로 곧장 돌려놓는다. */
       if (dv.style === 0 && dv.spin > 0) {
-        const nextTurn = Math.ceil((dv.spin + 1e-3) / TAU) * TAU;
+        /* 🦌 2026-12-19 — 종료 조건 수정: 예전엔 Math.ceil((spin + 1e-3)/TAU) 라서 2π 배수에
+           딱 닿는 순간 +1e-3 때문에 '그 다음 바퀴'가 또 생겨 영원히 멈추지 않았다
+           (춤 한 번 추고 나면 걷는 내내 몸이 계속 빙글빙글 돌던 원인).
+           이제 배수에 닿으면 rem 이 0 이 되어 멈춘다. */
+        const nextTurn = Math.ceil(dv.spin / TAU - 1e-6) * TAU;
         const rem = nextTurn - dv.spin;
-        if (rem > 1e-4) dv.spin += Math.min(rem, dt * Math.max(1.2, Math.min(5.2 * dv.up + 1.2, rem * 8)));
-        if (nextTurn - dv.spin <= 1e-4) dv.spin = nextTurn;      // 한 바퀴 마침 — 2π 배수에서 딱 멈춘다
+        if (rem > 1e-4) {
+          const quickSettle = npcPose.kind === 'walk' || npcPose.kind === 'jump' || npcPose.moving
+            || npcPose.kind === 'wave' || npcB.act === 'greet' || npcB.act === 'reactdance';
+          const rate = quickSettle
+            ? Math.max(rem * 16, 18)                                                     // 걷기·인사 시작 — 빠르게 정리
+            : Math.max(2.4, Math.min(6.5, 5.2 * dv.up + 2.4, rem * 9));                 // 서 있을 때 — 천천히
+          dv.spin += Math.min(rem, dt * rate);
+          if (nextTurn - dv.spin <= 1e-4) dv.spin = nextTurn;    // 한 바퀴 마침 — 2π 배수에서 딱 멈춘다
+        }
       }
     }
     dv.up += ((dancingNow ? 1 : 0) - dv.up) * (1 - Math.exp(-(dancingNow ? 8.0 : 5.0) * dt));
@@ -4312,7 +4405,10 @@ function updateNpc(dt, t) {
        초당 6.5rad 을 넘지 않게 — 빙글빙글(5.2rad/s)은 그대로 따라가고, 
        회전 → 좌우 흔들기 같은 종류 전환도 휙 돌지 않고 부드럽게 돈다 */
     let turn = angleLerp(dv.ry, ty, kRot) - dv.ry;
-    const maxTurn = 6.5 * dt;
+    /* 🦌 2026-12-19 — 걷기·점프로 넘어가면 남은 회전을 빠르게 정리한다 (걸으며 빙글빙글 방지) */
+    const walkSettle = npcPose.kind === 'walk' || npcPose.kind === 'jump' || npcPose.moving
+      || npcPose.kind === 'wave' || npcB.act === 'greet' || npcB.act === 'reactdance';
+    const maxTurn = (walkSettle ? 22 : 6.5) * dt;
     if (turn > maxTurn) turn = maxTurn;
     else if (turn < -maxTurn) turn = -maxTurn;
     dv.ry += turn;
@@ -9080,6 +9176,8 @@ function handleRt(msg) {
       if (a) {
         a.last = performance.now();
         showBubble(a.root, raw, 4.2);
+        /* 다른 밤비가 한음이에게 "생일 축하해" 같은 인사·축하를 건네면 그 아바타 쪽을 보고 인사한다 */
+        if (!a.inCabin && npcIsGreetText(raw)) npcReact('wave', a.root.position);
         if (deer && deer.root && (a.root.position.y > 50) === (deer.root.position.y > 50)) {
           const d = Math.hypot(a.root.position.x - deer.root.position.x, a.root.position.z - deer.root.position.z);
           if (d <= CHAT_LOG_RANGE) pushChatLog(a.nick || p.nick || '밤비즈', raw);
@@ -10729,6 +10827,9 @@ function tvMakeVideo(i) {
   el.muted = true;
   el.volume = 1;
   el.poster = ch.poster || '';
+  /* 🎚️ 2026-12-19 — 피치 고정: 전광판 영상은 항상 1배속·피치 보존으로 (배속·varispeed 로 피치가 튀지 않게) */
+  lockVideoPitch(el);
+  el.addEventListener('ratechange', () => lockVideoPitch(el));
   tv.part[i] = 0;
   el.src = ch.src;
   /* iOS 사파리는 opacity:0 또는 z-index:-1 이면 프레임 디코딩을 아예 멈추거나 끊기게 렌더링한다 — 0.001로 둔다 */
@@ -10867,10 +10968,11 @@ function tvIsFar() {
 function tvApplyMute() {
   const cur = tvCurEl();
   const m = !!tv.muted || tvIsFar() || haneumSiActive;
-  (tv.els || []).forEach((e) => { if (e && e !== cur) { e.muted = true; e.volume = 0; } });
+  (tv.els || []).forEach((e) => { if (e && e !== cur) { e.muted = true; e.volume = 0; } if (e) lockVideoPitch(e); });
   if (cur) {
     cur.muted = m;
     cur.volume = m ? 0 : 0.60;
+    lockVideoPitch(cur);
   }
 }
 
@@ -10902,7 +11004,27 @@ function tvAudibleNow() {
    · iOS 사파리는 <video>.volume 이 읽기 전용(항상 시스템 볼륨)이라, AudioContext 가 실제로 돌고 있을 때만
      MediaElementSource + GainNode 로 같은 값을 건다. (생성 실패·정지 상태면 손대지 않고 video.volume 만)
    · 영상 재생 자체(muted/currentTime/play)는 건드리지 않는다 — 소리 크기만 바꾼다. */
+/* 🎚️ 2026-12-19 — "가끔 전광판 소리가 피치가 이상해" 수정
+   · 무대 전광판 <video> 는 iOS 에서 거리별 볼륨을 주려고 Web Audio(MediaElementSource + Gain)를
+     거치는데, WebKit 의 MediaElementSource 는 playbackRate/preservesPitch 처리(WebKit bug 240405·
+     311000)와 여러 AudioContext · sample rate(44.1k/48k) 차이에서 배속·피치가 튀는 문제가 있었다
+     (iOS 에서는 volume 이 항상 1 로 고정돼 이 경로가 유일한 볼륨 조절이라 피할 수는 없다).
+   · 그래서 (1) 전광판 영상의 playbackRate=1·preservesPitch=true 를 생성 시·변경 시·주기적으로
+     강제하고, (2) 무대 전광판 소리도 효과음과 같은 AudioContext 하나(sfxCtx)로 보내며,
+     (3) Web Audio 를 쓰는 기기는 볼륨이 잠긴 아이폰(iPhone/iPod)만 — iPad·안드로이드·데스크톱은
+     video.volume 으로 직접 조절한다(굳이 MediaElementSource 를 안 거친다). */
 const CONC_AUDIO = { ctx: null, gain: null, nodeEl: null, attached: new WeakSet(), vol: 0.6, wasMuted: true };
+const IS_IPHONE_VOL_LOCKED = /iPhone|iPod/.test(navigator.userAgent || '');
+/* 전광판 영상들의 피치 고정 — playbackRate 를 1 로, preservesPitch 를 켜 둔다 */
+function lockVideoPitch(v) {
+  if (!v) return;
+  try {
+    if (v.playbackRate !== 1) v.playbackRate = 1;
+    if (v.defaultPlaybackRate !== 1) v.defaultPlaybackRate = 1;
+    v.preservesPitch = true;
+    if ('webkitPreservesPitch' in v) v.webkitPreservesPitch = true;
+  } catch (e) {}
+}
 function concertScreenTargetVol() {
   if (state.inCabin) return 0.20;
   const sp = world.concertStagePos || world.concertHallPos;
@@ -10916,13 +11038,14 @@ function concertScreenTargetVol() {
 function concAudioUnlock() {
   if (!CONC.applied || !world.concertScreen) return;
   if (CONC_AUDIO.failed) return;
+  if (!IS_IPHONE_VOL_LOCKED) return;                    // 볼륨을 video.volume 으로 조절할 수 있는 기기 — Web Audio 안 쓴다
   try {
-    if (!CONC_AUDIO.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) { CONC_AUDIO.failed = true; return; }
-      CONC_AUDIO.ctx = new AC();
-    }
-    if (CONC_AUDIO.ctx && CONC_AUDIO.ctx.state === 'suspended') CONC_AUDIO.ctx.resume().catch(() => {});
+    /* 이제 별도 AudioContext 를 만들지 않고, 효과음과 같은 하나(sfxCtx)를 함께 쓴다 */
+    let ctx = sfxCtx;
+    if (!ctx) ctx = ensureSfx();                        // 사용자 터치 안에서 만든다 (iOS 자동재생 정책)
+    if (!ctx) { CONC_AUDIO.failed = true; return; }
+    CONC_AUDIO.ctx = ctx;
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});   // 'suspended'·'interrupted' 모두 재개 시도
   } catch (e) { CONC_AUDIO.failed = true; }
 }
 ['pointerdown', 'touchend', 'keydown'].forEach((ev) => window.addEventListener(ev, concAudioUnlock, { passive: true, capture: true }));
@@ -10931,6 +11054,9 @@ function concScreenAudioTick() {
   const scr = world.concertScreen;
   const v = scr && scr.video;
   if (!v) return;
+  lockVideoPitch(v);                                   // 피치 고정 (배속·varispeed 방지)
+  CONC_AUDIO.ctx = sfxCtx;
+  const ctx = CONC_AUDIO.ctx;
   const tgt = concertScreenTargetVol();
   if (scr.muted) { CONC_AUDIO.wasMuted = true; CONC_AUDIO.vol = 0; return; }
   if (CONC_AUDIO.wasMuted) {
@@ -10940,14 +11066,16 @@ function concScreenAudioTick() {
   /* 부드럽게 목표 볼륨으로 */
   CONC_AUDIO.vol += (tgt - CONC_AUDIO.vol) * 0.35;
   if (Math.abs(CONC_AUDIO.vol - tgt) < 0.004) CONC_AUDIO.vol = tgt;
-  /* 1) AudioContext 가 running 이면 이 영상에 GainNode 를 한 번 걸어 둔다 */
-  if (CONC_AUDIO.ctx && CONC_AUDIO.ctx.state === 'running' && !CONC_AUDIO.attached.has(v)) {
+  /* 1) 아이폰(볼륨 잠김)에서만 — 공용 AudioContext(sfxCtx)가 running 이면 이 영상에 GainNode 를 한 번 걸어 둔다 */
+  if (IS_IPHONE_VOL_LOCKED && ctx && ctx.state === 'running' && !CONC_AUDIO.attached.has(v)) {
     try {
-      const node = CONC_AUDIO.ctx.createMediaElementSource(v);
-      const g = CONC_AUDIO.ctx.createGain();
+      const node = ctx.createMediaElementSource(v);
+      const g = ctx.createGain();
       g.gain.value = CONC_AUDIO.vol;
       node.connect(g);
-      g.connect(sfxLimitBus(CONC_AUDIO.ctx));
+      /* 효과음 리미터를 거치면 큰 음악이 압축돼(~10dB) 갑자기 작아지므로, 예전과 같은 크기로 들리도록
+         공용 컨텍스트의 출력(destination)으로 바로 보낸다 */
+      g.connect(ctx.destination);
       CONC_AUDIO.attached.add(v);
       CONC_AUDIO.gain = g;
       CONC_AUDIO.nodeEl = v;
@@ -10955,7 +11083,7 @@ function concScreenAudioTick() {
     } catch (e) { CONC_AUDIO.gain = null; CONC_AUDIO.nodeEl = null; }
   }
   /* 2) Web Audio 가 지금 이 영상을 맡고 있으면 gain 으로, 아니면 video.volume 으로 */
-  if (CONC_AUDIO.gain && CONC_AUDIO.nodeEl === v && CONC_AUDIO.ctx && CONC_AUDIO.ctx.state === 'running') {
+  if (CONC_AUDIO.gain && CONC_AUDIO.nodeEl === v && ctx && ctx.state === 'running') {
     try { CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol; } catch (e) {}
     /* 요소 자체 볼륨은 1(최대)로 — 다른 코드가 video.volume 을 건드렸어도 gain × volume 이 이중으로 줄지 않게 */
     if (v.volume !== 1) { try { v.volume = 1; } catch (e) {} }
@@ -17710,8 +17838,13 @@ window.__WT = {
     return {
       target: +concertScreenTargetVol().toFixed(3), vol: +CONC_AUDIO.vol.toFixed(3),
       ctx: CONC_AUDIO.ctx ? CONC_AUDIO.ctx.state : null,
+      sharedCtx: !!(CONC_AUDIO.ctx && CONC_AUDIO.ctx === sfxCtx),
+      iphoneWebAudio: IS_IPHONE_VOL_LOCKED,
       gain: CONC_AUDIO.gain ? +CONC_AUDIO.gain.gain.value.toFixed(3) : null,
       attached: !!(scr && scr.video && CONC_AUDIO.attached.has(scr.video)),
+      playbackRate: v ? +Number(v.playbackRate || 0).toFixed(3) : null,
+      preservesPitch: v ? !!v.preservesPitch : null,
+      webkitPreservesPitch: v ? ('webkitPreservesPitch' in v ? !!v.webkitPreservesPitch : null) : null,
       videoVol: v ? +Number(v.volume).toFixed(3) : null, paused: v ? v.paused : null, cur: v ? +Number(v.currentTime || 0).toFixed(2) : null,
       muted: scr ? scr.muted : null, inCabin: state.inCabin,
       dist: (() => { const sp = world.concertStagePos || world.concertHallPos; return sp ? +Math.hypot(player.pos.x - sp.x, player.pos.z - sp.z).toFixed(1) : null; })(),
@@ -17797,6 +17930,9 @@ window.__WT = {
     elapsed: +tvElapsedSec().toFixed(2),
     duration: +tvDuration().toFixed(2),
     currentTime: tvCurEl() ? +Number(tvCurEl().currentTime || 0).toFixed(2) : null,
+    playbackRate: tvCurEl() ? +Number(tvCurEl().playbackRate || 0).toFixed(3) : null,
+    preservesPitch: tvCurEl() ? !!tvCurEl().preservesPitch : null,
+    audibleEls: (tv.els || []).filter((e) => e && !e.muted && !e.paused && Number(e.volume) > 0.01).length,
     videoWidth: tvCurEl() ? tvCurEl().videoWidth : null,
     videoHeight: tvCurEl() ? tvCurEl().videoHeight : null,
     readyState: tvCurEl() ? tvCurEl().readyState : null,
@@ -19473,6 +19609,13 @@ function updateBdayGifts(dt) {
         npc.faceT = 4.6;
         npc.danceT = 0;
         npc.noteAcc = 0;
+        /* 🦌 2026-12-19 — 선물을 받으면 걷던 길을 멈추고 그 자리에서 선물 준 사람을 보며 춤을 춘다
+           (걷는 중에 몸이 360° 도는 것이 '걸어갈 때 빙글빙글'의 원인이었다) */
+        npc.greetFrom = g.from.clone();
+        npc.greetMe = !!g.mine;
+        npc.greetOn = true;
+        const sittingAct = npcB.phase === 'act' && npcB.act === 'sit';
+        if (!sittingAct) npcStopForReact('reactdance', DANCE_DUR + 0.2);
         spawnDanceNotes(npc.root.position.clone(), 4);
         const msg = BDAY_GIFT_MSGS[Math.floor(Math.random() * BDAY_GIFT_MSGS.length)];
         showBubble(npc.root, msg, 3.4, NPC_BUBBLE_LIFT);
