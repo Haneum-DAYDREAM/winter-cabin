@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261218pm3';
+} from './world.js?v=20261219pm1';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -11579,6 +11579,8 @@ function updateContextUI() {
     const inHall = !!window.__concInHall;
     const showFw = fireworkAvailable() && !state.intro && !inHall;
     if (btnFw._lastShow !== showFw) { btnFw._lastShow = showFw; btnFw.classList.toggle('show', showFw); }
+    /* 자정이 지나 날짜(KST)가 바뀌면 켜 둔 화면에서도 남은 폭죽 표시를 5개로 갱신 */
+    if (btnFw._fwDate !== fwTodayKst()) paintFireworkBtn();
   }
   if (ctxArena) {
     const nextArena = !!(nearArena && free);
@@ -16532,10 +16534,14 @@ const CAKE_FX = { lit: false, count: 0, max: 72 };
 const FIREWORK_DUR = 2.4;
 const FW = { queue: [], rockets: [], sparks: [], playing: false, t: 0 };
 /* 2026-12-18 윤승 님 — "폭죽 5개까지, 쓸때마다 하나씩차감" (예전 1인 3회 → 1인 5개)
-   횟수를 5로 바꾸면서 저장 열쇠를 v3 로 새로 써서 모두에게 5개부터 돌아가게 한다. */
+   2026-12-19 윤승 님 — "매일 5개, 매일 자정에 리셋" — 누적 5개가 아니라 매일(KST 자정 기준)
+   5개씩 다시 채워진다. { date: 'YYYY-MM-DD'(KST), count } 형태로 저장하고, 저장된 날짜가
+   오늘이 아니면 사용 횟수 0으로 보고 자동으로 5개가 다시 충전된다. */
 const FW_MAX = 5;
-const FW_LS = 'wc_firework_used_v1';
-const FW_LS_COUNT = 'wc_firework_count_v3';
+const FW_LS_DAILY = 'wc_firework_daily_v1';
+function fwTodayKst() {
+  return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
 /* 2026-12-18 윤승 님 "폭죽 디자인도 빨간색안ㅌ게" — 붉은기 도는 0xff2d6f·주황빛 0xff7a3d 를 빼고,
    생일 광장·파스텔 보라 하늘에 어울리는 골드·라벤더·스카이블루·민트·소프트핑크·화이트로. */
 const FW_PALETTE = [0xffd66e, 0xc4a6ff, 0x8fd4ff, 0x9beee0, 0xffc0dc, 0xffffff, 0xffe9a8, 0xa9b8ff];
@@ -16576,9 +16582,11 @@ function setCakeCandles(val, opts) {
 
 function fireworkUsedCount() {
   try {
-    const v = localStorage.getItem(FW_LS_COUNT);
-    if (v != null) return Math.max(0, Math.min(FW_MAX, parseInt(v, 10) || 0));
-    return 0;
+    const raw = localStorage.getItem(FW_LS_DAILY);
+    if (raw == null) return 0;
+    const o = JSON.parse(raw);
+    if (!o || o.date !== fwTodayKst()) return 0;   // 날짜가 바뀌었으면 자동 리셋
+    return Math.max(0, Math.min(FW_MAX, parseInt(o.count, 10) || 0));
   } catch (e) { return 0; }
 }
 function fireworkRemaining() {
@@ -16587,8 +16595,7 @@ function fireworkRemaining() {
 function markFireworkUsed() {
   try {
     const next = Math.min(FW_MAX, fireworkUsedCount() + 1);
-    localStorage.setItem(FW_LS_COUNT, String(next));
-    localStorage.setItem(FW_LS, next >= FW_MAX ? '1' : '0');
+    localStorage.setItem(FW_LS_DAILY, JSON.stringify({ date: fwTodayKst(), count: next }));
   } catch (e) {}
 }
 function paintFireworkBtn() {
@@ -16598,7 +16605,8 @@ function paintFireworkBtn() {
   btnFw.textContent = `🎆 폭죽 (${rem})`;
   btnFw.classList.toggle('used', used);
   btnFw.setAttribute('aria-disabled', used ? 'true' : 'false');
-  btnFw.title = used ? `폭죽은 1인당 최대 ${FW_MAX}개까지 터뜨릴 수 있어요` : `누르면 하늘에 불꽃놀이가 펑펑! (남은 폭죽 ${rem}개 / 최대 ${FW_MAX}개)`;
+  btnFw.title = used ? `오늘 폭죽 ${FW_MAX}개를 다 썼어요 (매일 자정에 다시 충전돼요)` : `누르면 하늘에 불꽃놀이가 펑펑! (오늘 남은 폭죽 ${rem}/${FW_MAX}개)`;
+  btnFw._fwDate = fwTodayKst();
 }
 function fireworkAvailable() {
   return !!(!state.inCabin && BDAY.applied);
@@ -16762,12 +16770,12 @@ function playFireworkSfx() {
   osc.start(now); osc.stop(now + 0.36);
 }
 
-/* 화면 버튼 — 1인 5개(쓸 때마다 1개씩 차감) + 캐릭터 환호 모션 + 하늘 불꽃놀이 */
+/* 화면 버튼 — 매일 5개(쓸 때마다 1개씩 차감, KST 자정에 5개로 리셋) + 캐릭터 환호 모션 + 하늘 불꽃놀이 */
 if (btnFw) {
   btnFw.addEventListener('click', (e) => {
     e.stopPropagation();
     if (fireworkRemaining() <= 0) {
-      toast(`🎆 폭죽을 다 썼어요 — 1인당 최대 ${FW_MAX}개까지 터뜨릴 수 있어요`, 2400);
+      toast(`🎆 오늘 폭죽을 다 썼어요 — 매일 밤 12시에 ${FW_MAX}개씩 다시 채워져요!`, 2400);
       return;
     }
     if (state.intro) return;
@@ -16870,7 +16878,7 @@ if (ctxCake) {
     if ((CAKE_FX.count || 0) === 0) myLitCandles = 0;
     /* 2026-12-18 윤승 님 — "촛불수는 인당 5개까지" (예전 3개 → 5개) */
     if (myLitCandles >= 5) {
-      toast('🕯️ 촛불은 1인당 최대 5개까지만 꽂을 수 있어요 🕯️', 2400);
+      toast('🕯️ 오늘 촛불은 최대 5개까지만 꽂을 수 있어요 🕯️', 2400);
       return;
     }
     const nextCnt = (CAKE_FX.count >= CAKE_FX.max) ? CAKE_FX.max : ((CAKE_FX.count || 0) + 1);
@@ -16885,10 +16893,25 @@ if (ctxCakePhoto) {
     openPhoto();
   });
 }
-/* 매시 21분(:21) 촛불 72개 자동 점등 (생일 모드) */
+/* 매시 21분(:21) 촛불 72개 자동 점등 (생일 모드) → 21분이 끝나면(:22) 자동 소등
+   2026-12-19 윤승 님 — "촛불은 21분끝날때 자동으로 꺼지게" · "촛불도 자동으로 하루마다 0개로 리셋"
+   · 21분 이벤트가 끝나는 순간(mm !== 21) 켜져 있던 촛불을 로컬에서 소등한다(다른 밤비에게
+     broadcast 하지 않음 — 각자 자기 화면에서 같은 시각에 소등). 이미 꺼져 있으면 건너뛴다.
+   · KST 자정이 지나 날짜가 바뀌면 1인 촛불 카운트(myLitCandles)와 켜져 있는 촛불을 0으로 리셋. */
 let lastBday21Key = '';
+let lastBday21OffKey = '';
+let cakeDayKey = fwTodayKst();
 setInterval(() => {
-  if (!state.started || state.intro || !BDAY.applied) return;
+  if (!state.started || state.intro) return;
+  /* 매일 KST 자정 — 촛불·1인 촛불 카운트 0으로 리셋 */
+  const today = fwTodayKst();
+  if (today !== cakeDayKey) {
+    cakeDayKey = today;
+    myLitCandles = 0;
+    if ((CAKE_FX.count || 0) > 0) setCakeCandles(0, { toast: false });
+    paintCakeBtn();
+  }
+  if (!BDAY.applied) return;
   const kst = new Date(Date.now() + 9 * 3600 * 1000);
   const hh = kst.getUTCHours();
   const mm = kst.getUTCMinutes();
@@ -16896,7 +16919,17 @@ setInterval(() => {
   if (mm === 21 && lastBday21Key !== key) {
     lastBday21Key = key;
     setCakeCandles(CAKE_FX.max, { toast: false });
+    paintCakeBtn();
     toast(`🕯️ ${String(hh).padStart(2, '0')}:21! 케이크 촛불 ${CAKE_FX.max}개가 한꺼번에 켜졌어요! 다 같이 후— 불어 볼까요? 🎂`, 4000);
+  } else if (mm !== 21 && lastBday21Key && lastBday21OffKey !== lastBday21Key) {
+    /* 21분이 끝나는 순간(:22 등) 한 번만 — 사용자가 그 사이 껐다 다시 켰어도 함께 소등 */
+    lastBday21OffKey = lastBday21Key;
+    if ((CAKE_FX.count || 0) > 0) {
+      setCakeCandles(0, { toast: false });
+      paintCakeBtn();
+      const offHh = String(lastBday21Key.split('-').pop()).padStart(2, '0');
+      toast(`🕯️ ${offHh}:21 이벤트가 끝나 촛불이 꺼졌어요`, 2600);
+    }
   }
 }, 1000);
 
@@ -17045,6 +17078,7 @@ window.__party = {
   isAdmin: () => IS_ADMIN,
   /* 2026-12-14 검증용 — 촛불·폭죽·눈하트 */
   setCakeCandles, cakeCandlesLit, launchFireworks, FIREWORK: FW, CAKE_FX,
+  cakeState: () => ({ count: CAKE_FX.count, lit: CAKE_FX.lit, myLit: myLitCandles, dayKey: cakeDayKey, last21: lastBday21Key, last21Off: lastBday21OffKey }),
   heartSnowActive, pickHeartSpecies, tapSnowDuckGround, spawnSnowDuck,
 };
 
@@ -17193,7 +17227,7 @@ window.__WT = {
     };
   },
   rudCarolState: () => ({ on: RUD_CAROL.on, timer: !!RUD_CAROL.timer, gain: RUD_CAROL.gain ? 1 : 0, musicOn }),
-  fireworkState: () => ({ max: FW_MAX, used: fireworkUsedCount(), rem: fireworkRemaining(), label: btnFw ? btnFw.textContent : null, usedClass: btnFw ? btnFw.classList.contains('used') : null }),
+  fireworkState: () => ({ max: FW_MAX, today: fwTodayKst(), used: fireworkUsedCount(), rem: fireworkRemaining(), label: btnFw ? btnFw.textContent : null, title: btnFw ? btnFw.title : null, usedClass: btnFw ? btnFw.classList.contains('used') : null }),
   npcActStart, npcAcceptSnowfight, npcAcceptDuckWar, askChallengePlayer,
   npcDuckPropVisible: () => !!(npcDuckProp && npcDuckProp.visible),
   npcReact,
@@ -17524,62 +17558,20 @@ if (window.visualViewport) {
 }
 
 /* 현재 프레임을 PNG dataURL 로 — render 직후 동기 호출.
-   2026-12-18 윤승 님 — "폴라로이드도 제대로안찍혀" → "위치가 이상함" / "캐릭터·케이크·트리가 정면 구도에 예쁘게":
-   · 폴라로이드만의 구도를 직접 잡는다(게임 카메라는 건드리지 않고 이 프레임에서만 잠시 옮겼다 되돌린다).
-   · 케이크 꼭대기 포토존: 예전에는 높이 5.2m·거리 26.5m 저각도에서 케이크 옆면만 잡혀 위치가 이상했다.
-     계단 쪽(정면)에서 살짝 비낀 3/4 구도로, 케이크 전체와 꼭대기 주인공이 함께 담기게 한다.
-   · 일반: 지금 보고 있는 배경(트리·케이크 등)은 그대로 두고, 카메라를 조금 낱추고 가깝게 당긴 뒤
-     캐릭터가 카메라를 향해 정면으로 서게 해서 '기념사진' 구도로 찍는다.
-   · 실내(오두막)·탑승 중·인트로에서는 원래 화면 그대로. */
+   2026-12-19 윤승 님 — "폴라로이드도 왜 여기서만 잘안돼" · "지금 있는배경그대로 해야지":
+   · 케이크 위(포토존)에서만 카메라를 멀리 날려 다른 구도를 찍던 onCakeTop 특수 분기와,
+     일반 구도에서 카메라를 강제로 거리 6.2·각도 0.11 로 옮기던 freeStand 분기를 모두 없앴다.
+   · 이제 케이크 위를 포함한 모든 야외 자유 시점에서 지금 보고 있는 카메라 위치·각도 그대로
+     (지금 있는 배경 그대로) 찍고, 캐릭터만 카메라 쪽을 향해 바로 서게 잠시 돌렸다 되돌린다.
+   · 실내(오두막)·탑승 중·인트로에서도 원래 화면 그대로. */
 function captureSceneFrame() {
   try {
-    const bp = world.birthdayCakePos;
-    const onCakeTop = !state.inCabin && world.nearCakePhotoSpot && world.nearCakePhotoSpot(player.pos.x, player.pos.z, player.pos.y);
-    if (onCakeTop && bp) {
-      const savedPos = camera.position.clone();
-      const savedQuat = camera.quaternion.clone();
-      const savedRotY = deer.root.rotation.y;
-      const gy = bp.y || 0;
-      /* 계단(입구) 축 — world.js 의 STAIR_ANG = atan2(-x, -z) + 0.51 과 같은 계산 */
-      const stairAng = Math.atan2(-bp.x, -bp.z) + 0.51;
-      const camAng = stairAng + 0.24;            // 정면에서 살짝 비낀 3/4
-      const dist = 42;                           // 받칩(16.85m)·계단 끝(18.6m) 바깥
-      const cx = bp.x + Math.sin(camAng) * dist;
-      const cz = bp.z + Math.cos(camAng) * dist;
-      camera.position.set(cx, gy + 15.6, cz);
-      camera.lookAt(bp.x, gy + 10.4, bp.z);
-      /* 꼭대기 주인공이 카메라를 향해 정면으로 */
-      deer.root.rotation.y = Math.atan2(cx - player.pos.x, cz - player.pos.z);
-      renderer.render(scene, camera);
-      const url = renderer.domElement.toDataURL('image/png');
-      camera.position.copy(savedPos);
-      camera.quaternion.copy(savedQuat);
-      deer.root.rotation.y = savedRotY;
-      return url;
-    }
-    /* 일반 구도 — 보고 있는 배경 유지 + 캐릭터 정면 기념사진 */
     const freeStand = !state.inCabin && !state.riding && !rudRide.active && !state.intro;
     if (freeStand) {
-      const savedPos = camera.position.clone();
-      const savedQuat = camera.quaternion.clone();
       const savedRotY = deer.root.rotation.y;
-      const yaw = view.yaw;
-      const dist = 6.2;
-      const pitch = 0.11;
-      const tx = player.pos.x, ty = player.pos.y + 1.15, tz = player.pos.z;
-      let cx = tx + Math.sin(yaw) * Math.cos(pitch) * dist;
-      let cz = tz + Math.cos(yaw) * Math.cos(pitch) * dist;
-      let cy = ty + Math.sin(pitch) * dist + 0.55;
-      cy = Math.max(cy, groundHeight(cx, cz) + 0.7);
-      /* 벽·소품에 카메라가 끼지 않게 살짝 밀어낸다(기존 충돌 검사 재사용) */
-      try { const probe = { x: cx, z: cz }; resolveWorldCollision(probe, 0.35); cx = probe.x; cz = probe.z; } catch (e) {}
-      camera.position.set(cx, cy, cz);
-      camera.lookAt(tx, ty, tz);
-      deer.root.rotation.y = Math.atan2(cx - tx, cz - tz);
+      deer.root.rotation.y = Math.atan2(camera.position.x - player.pos.x, camera.position.z - player.pos.z);
       renderer.render(scene, camera);
       const url = renderer.domElement.toDataURL('image/png');
-      camera.position.copy(savedPos);
-      camera.quaternion.copy(savedQuat);
       deer.root.rotation.y = savedRotY;
       return url;
     }
@@ -17589,6 +17581,7 @@ function captureSceneFrame() {
     return '';
   }
 }
+
 
 function flashCamera() {
   if (!photoFlashEl) return;

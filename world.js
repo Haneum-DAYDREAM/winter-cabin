@@ -1465,11 +1465,16 @@ export function buildWorld(scene, renderer, opts = {}) {
   let haneumSiSky = false;
   let bdaySkyOn = false;
   let bdaySnowHeavy = false;
+  /* 2026-12-19 — 하늘 밝기(밤 정도) 0=한낮 ~ 1=한밤. 촛불 광원·글로우 세기를 낮에는 줄이고
+     밤에는 은은하게 살리기 위해 updateSkyByTime 이 매번 갱신한다. */
+  let skyNightLevel = 1;
   function updateSkyByTime(force) {
     if (haneumSiSky || bdaySkyOn) {
       const now = new Date();
       const hr = (now.getHours() * 60 + now.getMinutes()) / 60;
       const isDay = (hr >= 6.8 && hr <= 17.5);
+      /* 생일·한음시 파스텔 하늘은 낮이든 밤이든 환하다 — 촛불 광원은 거의 끈 듯 아주 약하게 */
+      skyNightLevel = isDay ? 0.08 : 0.2;
       const g = skyCanvas.getContext('2d');
       const gr = g.createLinearGradient(0, 0, 0, 256);
       if (isDay) {
@@ -1563,6 +1568,7 @@ export function buildWorld(scene, renderer, opts = {}) {
     moonLight.intensity = Math.max(1.05, lerp(k0[13], k1[13], u) * 1.15);
 
     const night = lerp(k0[14], k1[14], u);
+    skyNightLevel = night;
     /* 2026-12-16 저녁 — "저녁에도 너무 어둡다" : 밤에만 노출·반구광을 조금 더 올려
        눈밭과 광장이 푸른빛 속에서도 환하게 읽히게 한다(낮·한음시·생일 하늘은 그대로). */
     if (night > 0.001) {
@@ -7319,22 +7325,32 @@ function createSticker(data) {
         g.strokeStyle = 'rgba(96,58,30,.96)';
         g.lineWidth = 6; g.lineCap = 'round';
         g.beginPath(); g.moveTo(48, 188); g.lineTo(48, 150); g.stroke();
-        /* 바깥 불꽃 — 따뜻한 귤빛 물방울 */
+        /* 바깥 불꽃 — 2026-12-19 윤승 님 "낮에 촛불 밝기가 너무 밝아서 안보여":
+           진한 주황·금빛 외곽과 가장자리 갈색빛 윤곽선을 넣어, 밝은 연보라·낮 하늘에서도
+           불꽃 윤곽이 또렷하게 읽히도록 대비를 높였다. */
         const outer = g.createLinearGradient(0, 14, 0, 178);
-        outer.addColorStop(0.0, 'rgba(255,160,48,0.0)');
-        outer.addColorStop(0.25, 'rgba(255,150,42,0.72)');
-        outer.addColorStop(0.62, 'rgba(255,186,72,0.92)');
-        outer.addColorStop(1.0, 'rgba(255,214,120,0.96)');
+        outer.addColorStop(0.0, 'rgba(226,88,12,0.0)');
+        outer.addColorStop(0.18, 'rgba(226,92,14,0.82)');
+        outer.addColorStop(0.5, 'rgba(242,124,22,0.95)');
+        outer.addColorStop(0.8, 'rgba(255,166,46,0.98)');
+        outer.addColorStop(1.0, 'rgba(255,204,92,1)');
+        const flamePath = () => {
+          g.beginPath();
+          g.moveTo(48, 12);
+          g.bezierCurveTo(80, 70, 84, 142, 48, 172);
+          g.bezierCurveTo(12, 142, 16, 70, 48, 12);
+          g.closePath();
+        };
         g.fillStyle = outer;
-        g.beginPath();
-        g.moveTo(48, 12);
-        g.bezierCurveTo(80, 70, 84, 142, 48, 172);
-        g.bezierCurveTo(12, 142, 16, 70, 48, 12);
-        g.closePath(); g.fill();
-        /* 안쪽 심 — 밝은 크림빛 */
+        flamePath(); g.fill();
+        /* 가장자리 윤곽선 — 밝은 배경에서도 불꽃이 떠 보이게 */
+        g.strokeStyle = 'rgba(172,62,8,0.88)';
+        g.lineWidth = 5; g.lineJoin = 'round';
+        flamePath(); g.stroke();
+        /* 안쪽 심 — 크림빛 흰색 대신 더 따뜻한 황금빛으로 */
         const inner = g.createLinearGradient(0, 70, 0, 168);
-        inner.addColorStop(0, 'rgba(255,244,198,0.55)');
-        inner.addColorStop(1, 'rgba(255,250,224,0.98)');
+        inner.addColorStop(0, 'rgba(255,214,110,0.78)');
+        inner.addColorStop(1, 'rgba(255,244,186,1)');
         g.fillStyle = inner;
         g.beginPath();
         g.moveTo(48, 74);
@@ -7401,19 +7417,21 @@ function createSticker(data) {
           candle.position.set(cx, top.y + 0.22, cz);
           cake.add(candle);
           const fl = new THREE.Sprite(new THREE.SpriteMaterial({
-            map: cakeFlameTex, color: 0xffffff, transparent: true, opacity: 0.96,
+            map: cakeFlameTex, color: 0xffffff, transparent: true, opacity: 1,
             blending: THREE.NormalBlending, depthWrite: false,
           }));
           fl.position.set(cx, top.y + 0.62, cz);
-          fl.scale.set(0.24, 0.40, 1);
+          fl.scale.set(0.25, 0.42, 1);
           fl.visible = false;
           cake.add(fl);
+          /* 2026-12-19 — 글로우를 AdditiveBlending(하양으로 번짐)에서 주황빛 NormalBlending으로 바꿔
+             밝은 낮·생일 하늘에서도 하얗게 뭉개지지 않고 은은한 주황 후광만 남게 한다. */
           const gw = new THREE.Sprite(new THREE.SpriteMaterial({
-            map: glowTex, color: 0xffb45a, transparent: true, opacity: 0.5,
-            blending: THREE.AdditiveBlending, depthWrite: false,
+            map: glowTex, color: 0xff8f2e, transparent: true, opacity: 0.3,
+            blending: THREE.NormalBlending, depthWrite: false,
           }));
           gw.position.set(cx, top.y + 0.62, cz);
-          gw.scale.set(0.82, 0.82, 1);
+          gw.scale.set(0.8, 0.8, 1);
           gw.visible = false;
           cake.add(gw);
           flames.push({ sprite: fl, glow: gw, ph: cIdx * 1.37 });
@@ -7421,8 +7439,10 @@ function createSticker(data) {
         }
       }
       const top = tierTops[2];
-      /* 촛불이 만드는 따뜻한 빛 — 켜진 초 개수(0~24)에 비례해서 밝아진다 */
-      const candleLight = new THREE.PointLight(0xffb057, 34 * Math.min(9, CAKE.scale * 1.4), 16 * Math.min(6, CAKE.scale), 2);
+      /* 촛불이 만드는 따뜻한 빛 — 2026-12-19 윤승 님 "낮에 촛불 밝기가 너무 밝아서 안보여":
+         예전 강도 34(×5.88≈200)는 72개를 켜면 케이크·눈밭이 하얗게 날아갔다.
+         최대 강도를 1/10 이하로 낮추고, 낮·생일 하늘에서는 update() 에서 더 줄인다. */
+      const candleLight = new THREE.PointLight(0xffb057, 3.2 * Math.min(9, CAKE.scale * 1.4), 16 * Math.min(6, CAKE.scale), 2);
       candleLight.userData.baseIntensity = candleLight.intensity;
       candleLight.intensity = 0;
       candleLight.visible = false;
@@ -7460,7 +7480,10 @@ function createSticker(data) {
          막대를 top.y-0.10 에서 시작하게 내려 윗면 아래 0.145(약 0.6m)까지 푹 꽂히게 한다. */
       topper.position.set(0, top.y - 0.10, 0);
       cake.add(topper);
-      world.cakeFx = { flames, candleLight, lightBase: candleLight.intensity, starTop, starGlow, topper };
+      /* 2026-12-19 — lightBase 는 초기 광원 강도(userData.baseIntensity)를 그대로 기억한다.
+         (예전에는 intensity 를 0으로 끈 뒤의 값을 저장해 lightBase 가 0이었고, update() 의
+          `fx.lightBase || 30` 이 늘 30을 촛불 수와 상관없이 쓰고 있었다.) */
+      world.cakeFx = { flames, candleLight, lightBase: candleLight.userData.baseIntensity, starTop, starGlow, topper };
       /* 2026-12-14 윤승 님 — "초도 하나씩 켤수있게 총 24개"
          main.js 가 setCakeCandles(count: 0~24) 로 제어하며, count 에 따라 flames[0...count-1] 만 켜진다. */
       world.cakeCandlesCount = 0;
@@ -7476,7 +7499,7 @@ function createSticker(data) {
           if (f.sprite) f.sprite.visible = on;
           if (f.glow) f.glow.visible = on;
         });
-        candleLight.intensity = (cnt / Math.max(1, flames.length)) * world.cakeFx.lightBase;
+        candleLight.intensity = (cnt / Math.max(1, flames.length)) * world.cakeFx.lightBase * (0.12 + 0.88 * skyNightLevel);
         /* 2026-12-17 경량화 — 촛불이 꺼져 있으면 광원 목록에서 빠지게 visible 도 같이 끈다 */
         candleLight.visible = cnt > 0;
       };
@@ -8763,20 +8786,25 @@ function createSticker(data) {
         ck.scale.setScalar((world.cakeScale || 1) * (0.86 + 0.14 * e + 0.035 * Math.sin(ck.userData.popT * Math.PI)));
       }
       if (fx) {
+        /* 2026-12-19 윤승 님 — "낮에 촛불 밝기가 너무 밝아서 안보여":
+           · 촛불 광원(PointLight)은 밤에만 은은하게, 낮·생일 파스텔 하늘에서는 거의 꺼진 수준으로
+             줄여 케이크·눈밭·하늘이 하얗게 타지 않게 한다(brightGain: 낮 0.12 ~ 밤 1).
+           · 불꽃 스프라이트는 키우고 글로우는 밝기에 따라 약하게 해 낮에도 불꽃 윤곽이 선명하다. */
+        const brightGain = 0.12 + 0.88 * skyNightLevel;
         if (fx.lit) for (const f of fx.flames) {
           const k = 0.78 + Math.sin(t * 8.4 + f.ph) * 0.16 + Math.sin(t * 17.3 + f.ph * 2.1) * 0.06;
           if (f.sprite) {
-            f.sprite.scale.set(0.2 * (0.92 + k * 0.12), 0.34 * k, 1);
-            f.sprite.material.opacity = 0.78 + 0.2 * k;
+            f.sprite.scale.set(0.25 * (0.94 + k * 0.10), 0.42 * k, 1);
+            f.sprite.material.opacity = 0.9 + 0.1 * k;
           }
           if (f.glow) {
-            f.glow.material.opacity = 0.32 + 0.26 * k;
-            f.glow.scale.setScalar(0.7 + 0.22 * k);
+            f.glow.material.opacity = (0.14 + 0.24 * skyNightLevel) * (0.82 + 0.18 * k);
+            f.glow.scale.setScalar(0.62 + 0.11 * skyNightLevel + 0.14 * k);
           }
         }
         if (fx.candleLight && fx.lit) {
-          const lb = fx.lightBase || 30;
-          fx.candleLight.intensity = lb + Math.sin(t * 8.1) * lb * 0.14 + Math.sin(t * 19.7) * lb * 0.08;
+          const lb = (fx.lightBase || 0) * brightGain * (fx.candleCount / Math.max(1, fx.flames.length));
+          fx.candleLight.intensity = lb * (1 + Math.sin(t * 8.1) * 0.14 + Math.sin(t * 19.7) * 0.08);
         }
         if (fx.starGlow) {
           const p = 0.5 + 0.5 * Math.sin(t * 2.4);
