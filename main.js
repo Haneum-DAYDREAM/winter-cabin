@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261219night2';
+} from './world.js?v=20261219night3';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat,
-} from './characters.js?v=20261219night2';
+} from './characters.js?v=20261219night3';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -505,6 +505,72 @@ const TV_CHANNELS = [
   },
 ];
 
+/* ------------------------------------------- 제보함 에딧 6편 (2026-12-19)
+   제보함(polaroid/)에 올라온 에딧 영상 중 6편 — 먕이 4편 · 에딧에딧 1편 · ㅋㅇㅇ 1편.
+   (지혱 님 1편은 윤승 님 지시로 제외)
+   · 아직 일반 공개 전 — 관리자 모드(?admin=1)에서만 광장 전광판(TV_CHANNELS)에 추가로 보인다(아래 push 참고).
+   · 광장 전광판은 16:9(13.6×7.65) 화면이라 6편 모두 1280×720 H.264(yuv420p)·AAC 44.1kHz 로 맞췄다.
+     4:3 원본(먕이 1·2, 에딧에딧)은 비율을 그대로 두고 좌우를 원본 블러로 채운 레터박스.
+   · 영상 파일은 winter-tv-media 저장소의 tv_edit_01~06.mp4, 포스터는 이 저장소 assets/tv_edit_0X_poster.jpg
+   · 일반 방문자의 TV_CHANNELS 길이·index 를 바꾸지 않게 맨 뒤에 붙이고, 이 채널을 고를 때는
+     tv_sync(같이 보기) 방송·DB 저장을 하지 않는다(다른 밤비즈 전광판에 영향 없음). */
+const TV_EDIT_CHANNELS = [
+  {
+    n: 52,
+    cat: 'music',
+    adminOnly: true,
+    title: '[에딧] 먕이 · 키 조금 크고 장한음 살짝 닮고',
+    sub: '제보함 에딧 · 먕이 · 0:35',
+    src: TV_MEDIA + 'tv_edit_01.mp4',
+    poster: 'assets/tv_edit_01_poster.jpg',
+  },
+  {
+    n: 53,
+    cat: 'music',
+    adminOnly: true,
+    title: '[에딧] 먕이 · 넘어져도 어차피 구름 위!',
+    sub: '제보함 에딧 · 먕이 · 0:18',
+    src: TV_MEDIA + 'tv_edit_02.mp4',
+    poster: 'assets/tv_edit_02_poster.jpg',
+  },
+  {
+    n: 54,
+    cat: 'music',
+    adminOnly: true,
+    title: '[에딧] 먕이 · 이것도 작년..',
+    sub: '제보함 에딧 · 먕이 · 1:12',
+    src: TV_MEDIA + 'tv_edit_03.mp4',
+    poster: 'assets/tv_edit_03_poster.jpg',
+  },
+  {
+    n: 55,
+    cat: 'music',
+    adminOnly: true,
+    title: '[에딧] 먕이 · 사실은 작년 생일 에딧',
+    sub: '제보함 에딧 · 먕이 · 1:23',
+    src: TV_MEDIA + 'tv_edit_04.mp4',
+    poster: 'assets/tv_edit_04_poster.jpg',
+  },
+  {
+    n: 56,
+    cat: 'music',
+    adminOnly: true,
+    title: '[에딧] 에딧에딧',
+    sub: '제보함 에딧 · 에딧에딧 · 0:23',
+    src: TV_MEDIA + 'tv_edit_05.mp4',
+    poster: 'assets/tv_edit_05_poster.jpg',
+  },
+  {
+    n: 57,
+    cat: 'music',
+    adminOnly: true,
+    title: '[에딧] ㅋㅇㅇ',
+    sub: '제보함 에딧 · ㅋㅇㅇ · 0:26',
+    src: TV_MEDIA + 'tv_edit_06.mp4',
+    poster: 'assets/tv_edit_06_poster.jpg',
+  },
+];
+
 /* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) */
 function tvChannelCat(ch) {
   if (!ch) return 'music';
@@ -639,6 +705,9 @@ const IS_ADMIN = (() => {
    2026-12-10 윤승 님 지시로 본섭 전체 공개 — 일반 링크에서도 채널 전환(◀ ▶)·📺 전광판 보기·
    같이 보기(tv_sync)·BGM 일시정지가 모두 동작한다. 다시 감출 때는 이 줄만 `false` 로. */
 const TV_PUBLIC = true;
+/* 제보함 에딧 6편(2026-12-19) — 12/21 상영회 전까지 관리자 모드(?admin=1)에서만 광장 전광판 채널에 추가한다.
+   (일반 공개로 돌릴 때는 이 if 조건만 지우면 된다 — 채널 index 는 에딧이 맨 뒤라 기존 그대로다) */
+if (IS_ADMIN) TV_CHANNELS.push(...TV_EDIT_CHANNELS);
 /* 정각 선물찾기(하늘색 상자 3개 · 가장 먼저 찾은 선착 1명 · 21분 황금 버프)의 단일 스위치.
    2026-12-10 윤승 님 지시로 본섭 공개 — 일반 링크에서도 상자·HUD·공지가 나온다.
    2026-12-18 윤승 님 — "이제부터 선물찾기는 안해도ㅡ딜듯" → 이벤트 종료(OFF).
@@ -10719,6 +10788,13 @@ let tkSeekRaf = 0;
 
 const tvPad = (i) => String((Number(i) || 0) + 1).padStart(2, '0');
 function tvChannel(i) { return TV_CHANNELS[i] || null; }
+/* 제보함 에딧(adminOnly) 채널은 관리자만 보는 채널 — tv_sync(같이 보기) 방송·DB 저장을 건너뛴다 */
+function tvBroadcastSync(payload) {
+  if (!payload) return;
+  const ch = tvChannel(payload.videoIdx);
+  if (ch && ch.adminOnly) return;
+  broadcast('tv_sync', payload);
+}
 function tvElOf(i) { return i == null ? null : (tv.els[i] || null); }
 function tvCurEl() { return tvElOf(tv.idx); }
 
@@ -11232,7 +11308,7 @@ function tvSelect(idx) {
   tvPaintSound();
   if (same) return;                 // 같은 채널을 다시 눌렀으면 그 장면 그대로 이어 본다
   tvLatest = { idx, startedAt };
-  broadcast('tv_sync', { videoIdx: idx, startedAt, paused: false, nick: myNick });
+  tvBroadcastSync({ videoIdx: idx, startedAt, paused: false, nick: myNick });
   pushTvSyncRemote(idx, startedAt);
   toast(`📺 CH ${tvPad(idx)} · ${ch.title} — 다 같이 보는 중!`, 2200);
 }
@@ -11273,7 +11349,7 @@ function tvAutoNext() {
   tvJoin(next, startedAt);
   tvPaintSound();
   tvLatest = { idx: next, startedAt };
-  broadcast('tv_sync', { videoIdx: next, startedAt, paused: false, nick: myNick });
+  tvBroadcastSync({ videoIdx: next, startedAt, paused: false, nick: myNick });
   pushTvSyncRemote(next, startedAt);
 }
 
@@ -11292,7 +11368,7 @@ function tvBoardTap() {
     tv.paused = false;
     tv.startedAt = Date.now() - tvVirtualPos() * 1000;
     tvPlayEl();
-    broadcast('tv_sync', { videoIdx: tv.idx, startedAt: tv.startedAt, paused: false, nick: myNick });
+    tvBroadcastSync({ videoIdx: tv.idx, startedAt: tv.startedAt, paused: false, nick: myNick });
     pushTvSyncRemote(tv.idx, tv.startedAt);
     toast('▶ 전광판 다시 재생', 1000);
     tvPaintNow();
@@ -11409,10 +11485,10 @@ function tvSeekTo(sec) {
   tv.startedAt = Date.now() - t * 1000;
   tvLatest = { idx: tv.idx, startedAt: tv.startedAt };
   if (tv.paused) {
-    broadcast('tv_sync', { videoIdx: tv.idx, startedAt: tv.startedAt, paused: true, at: t, nick: myNick });
+    tvBroadcastSync({ videoIdx: tv.idx, startedAt: tv.startedAt, paused: true, at: t, nick: myNick });
   } else {
     if (el.paused) tvPlayEl();
-    broadcast('tv_sync', { videoIdx: tv.idx, startedAt: tv.startedAt, paused: false, nick: myNick });
+    tvBroadcastSync({ videoIdx: tv.idx, startedAt: tv.startedAt, paused: false, nick: myNick });
   }
   pushTvSyncRemote(tv.idx, tv.startedAt);
   tkSeeking = false;
@@ -11663,6 +11739,12 @@ function buildTvSheet() {
     const renderTkList = (keepScroll = false) => {
       tkListEl.innerHTML = '';
       const items = TV_CHANNELS.map((ch, i) => ({ ch, i })).filter((x) => tvChannelCat(x.ch) === tvTab);
+      /* 관리자 전용 제보함 에딧 채널은 음악방송 탭 맨 위에 모아 보여 준다 (채널 index 는 그대로) */
+      if (tvTab === 'music' && items.some((x) => x.ch.adminOnly)) {
+        const editsFirst = items.filter((x) => x.ch.adminOnly).concat(items.filter((x) => !x.ch.adminOnly));
+        items.length = 0;
+        items.push(...editsFirst);
+      }
       if (tvTab === 'vlog') {
         const units = [];
         const byBundle = new Map();
@@ -11813,6 +11895,8 @@ function tvAudioTick() {
 
 /* 서버(winter_snow_creations)에 마지막 선택을 한 행으로 남긴다 — 새로 들어온 사람이 이걸로 맞춘다 */
 async function pushTvSyncRemote(videoIdx, startedAt) {
+  const syncCh = tvChannel(videoIdx);
+  if (syncCh && syncCh.adminOnly) return;      // 관리자 전용 에딧 채널은 DB 동기화에 남기지 않는다
   try {
     await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(TV_SYNC_ID)}`, {
       method: 'DELETE',
@@ -16963,8 +17047,7 @@ function paintAdmin() {
     el.classList.toggle('on', !!on);
     el.textContent = on ? labelOn : labelOff;
   };
-  setBtn('ap-bday-preview', BDAY.preview, '👁 미리보기 ON', '👁 미리보기 OFF');
-  setBtn('ap-bday-public', BDAY.on, '🌍 전체 공개 ON', '🌍 전체 공개 OFF');
+  /* 2026-12-19 윤승 님 — 생일 모드는 일반 라이브에 반영됐으므로 관리자 패널의 생일 모드 탭/버튼은 정리했다 */
   setBtn('ap-con-preview', CONC.preview, '👁 미리보기 ON', '👁 미리보기 OFF');
   setBtn('ap-con-public', CONC.on, '🌍 전체 공개 ON', '🌍 전체 공개 OFF');
   setBtn('ap-pop-preview', POP.preview, '👁 미리보기 ON', '👁 미리보기 OFF');
@@ -16972,8 +17055,6 @@ function paintAdmin() {
   setBtn('ap-xmas-preview', XMAS.preview, '👁 미리보기 ON', '👁 미리보기 OFF');
   const subPop = $('ap-pop-sub');
   if (subPop) subPop.textContent = (POP.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '손에 드는 팝콘 컵 · 다른 밤비즈에게도 보임';
-  const sub = $('ap-bday-sub');
-  if (sub) sub.textContent = (BDAY.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '광장 케이크 · 전원 익명 · 사슴 가면 · 고깔모자';
   const sub2 = $('ap-con-sub');
   if (sub2) sub2.textContent = (CONC.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '떼창 연습 무대 · 장한음 NPC 노래·춤';
 }
@@ -17573,8 +17654,6 @@ function wireAdmin() {
   if (closeBtn) closeBtn.addEventListener('click', () => openPanel(false));
   if (fab) fab.addEventListener('click', () => openPanel(!panel.classList.contains('open')));
   const b = (id) => $(id);
-  if (b('ap-bday-preview')) b('ap-bday-preview').addEventListener('click', () => { BDAY.preview = !BDAY.preview; if (BDAY.preview) openPanel(true); refreshParty(); });
-  if (b('ap-bday-public')) b('ap-bday-public').addEventListener('click', () => togglePublic('bday'));
   if (b('ap-con-preview')) b('ap-con-preview').addEventListener('click', () => { CONC.preview = !CONC.preview; refreshParty(); });
   if (b('ap-con-public')) b('ap-con-public').addEventListener('click', () => togglePublic('conc'));
   if (b('ap-pop-preview')) b('ap-pop-preview').addEventListener('click', () => { POP.preview = !POP.preview; refreshParty(); });
