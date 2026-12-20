@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261220am4';
+} from './world.js?v=20261220eve1';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat,
-} from './characters.js?v=20261220am4';
+} from './characters.js?v=20261220eve1';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -17671,7 +17671,7 @@ const CAKE_CANDLE_KIND = 'cake_candle';
 const CAKE_MY_MAX = 5;
 const LS_MY_CANDLES = 'wc_my_candles_v1';
 const FIREWORK_DUR = 2.4;
-const FW = { queue: [], rockets: [], sparks: [], playing: false, t: 0 };
+const FW = { queue: [], rockets: [], sparks: [], shells: [], playing: false, t: 0 };
 /* 2026-12-18 윤승 님 — "폭죽 5개까지, 쓸때마다 하나씩차감" (예전 1인 3회 → 1인 5개)
    2026-12-19 윤승 님 — "매일 5개, 매일 자정에 리셋" — 누적 5개가 아니라 매일(KST 자정 기준)
    2026-12-20 윤승 님 — "폭죽 초기화 + 하루 10개 지급" · "9개 이하로 떨어지면 1시간마다 1개씩
@@ -17896,39 +17896,105 @@ const fwTex = (() => {
 function fwShell(sh) {
   const R = mulberry32(Math.max(1, Math.floor(sh.seed || 1)));
   const n = sh.n || 96;
+  /* 2026-12-20 — 자정 피날레용 대형 불꽃: scale 이 1 보다 크면 퍼짐·입자 크기·번쩍임이
+     한 단계 더 커지고, altColor 가 있으면 두 색이 섞여 더 화려하게 터진다. */
+  const scale = Math.max(0.6, Math.min(2, Number(sh.scale) || 1));
+  /* 대형 불꽃은 130~165개 입자를 스프라이트로 하나씩 만들면 드로우콜이 폭증해 모바일에서
+     WebGL 컨텍스트가 날아간다. scale > 1 인 피날레 불꽃은 입자 전체를 Points(1 드로우콜)로 그린다. */
+  if (scale > 1.01) { fwShellBig(sh, scale); return; }
   for (let i = 0; i < n; i++) {
+    const white = sh.altColor ? (i % 7 === 0) : (i % 5 === 0);
+    const col = (sh.altColor && i % 3 === 0) ? sh.altColor : sh.color;
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: fwTex, color: i % 5 === 0 ? 0xfff8d6 : sh.color, transparent: true, opacity: 1,
+      map: fwTex, color: white ? 0xfff8d6 : col, transparent: true, opacity: 1,
       blending: THREE.NormalBlending, depthWrite: false,
     }));
     const a = R() * Math.PI * 2;
     const b = Math.acos(2 * R() - 1);
-    const sp = 5.4 + R() * 8.2;
+    const sp = (5.4 + R() * 8.2) * scale;
     const dir = new THREE.Vector3(Math.sin(b) * Math.cos(a), Math.cos(b) * 0.94, Math.sin(b) * Math.sin(a));
     spr.position.set(sh.x + dir.x * 0.4, sh.y + dir.y * 0.4, sh.z + dir.z * 0.4);
     const vel = dir.multiplyScalar(sp);
-    const s0 = 0.95 + R() * 0.72;
+    const s0 = (0.95 + R() * 0.72) * scale;
     spr.scale.set(s0, s0, 1);
     scene.add(spr);
-    FW.sparks.push({ spr, vel, t: 0, life: 1.45 + R() * 1.05, s0 });
+    FW.sparks.push({ spr, vel, t: 0, life: (1.45 + R() * 1.05) * (0.9 + 0.1 * scale), s0 });
   }
   const fl = new THREE.Sprite(new THREE.SpriteMaterial({
     map: fwTex, color: 0xfffdf4, transparent: true, opacity: 0.95,
     blending: THREE.AdditiveBlending, depthWrite: false,
   }));
   fl.position.set(sh.x, sh.y, sh.z);
-  fl.scale.set(3.4, 3.4, 1);
+  fl.scale.set(3.4 * scale, 3.4 * scale, 1);
   scene.add(fl);
-  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.48, s0: 3.4, flash: true });
-  try { playFireworkSfx(); } catch (e) {}
+  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.48, s0: 3.4 * scale, flash: true });
+  try { playFireworkSfx(scale); } catch (e) {}
+}
+
+/* 2026-12-20 — 자정 피날레용 대형 불꽃 한 발을 Points 입자 하나로 그린다.
+   스프라이트 150개(드로우콜 150개) 대신 1개 드로우콜로 130~165개를 퍼뜨려
+   휴대폰에서도 32발 피날레가 끊기지 않게 한다. */
+function fwShellBig(sh, scale) {
+  const R = mulberry32(Math.max(1, Math.floor(sh.seed || 1)));
+  const n = sh.n || 150;
+  const pos = new Float32Array(n * 3);
+  const vel = new Float32Array(n * 3);
+  const col = new Float32Array(n * 3);
+  const c1 = new THREE.Color(sh.color);
+  const c2 = new THREE.Color(sh.altColor != null ? sh.altColor : sh.color);
+  const cw = new THREE.Color(0xfff8d6);
+  for (let i = 0; i < n; i++) {
+    const a = R() * Math.PI * 2;
+    const b = Math.acos(2 * R() - 1);
+    const sp = (5.4 + R() * 8.2) * scale;
+    const dx = Math.sin(b) * Math.cos(a);
+    const dy = Math.cos(b) * 0.94;
+    const dz = Math.sin(b) * Math.sin(a);
+    const o = i * 3;
+    pos[o] = sh.x + dx * 0.4; pos[o + 1] = sh.y + dy * 0.4; pos[o + 2] = sh.z + dz * 0.4;
+    vel[o] = dx * sp; vel[o + 1] = dy * sp; vel[o + 2] = dz * sp;
+    const white = i % 7 === 0;
+    const alt = sh.altColor != null && i % 3 === 0;
+    const c = white ? cw : (alt ? c2 : c1);
+    col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const s0 = 1.75 * scale;
+  const mat = new THREE.PointsMaterial({
+    map: fwTex, size: s0, sizeAttenuation: true, vertexColors: true,
+    transparent: true, opacity: 1, blending: THREE.NormalBlending, depthWrite: false,
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  scene.add(pts);
+  FW.shells.push({
+    pts, geo, mat, pos, vel,
+    attr: geo.getAttribute('position'),
+    t: 0, life: (1.75 + R() * 0.55) * (0.9 + 0.1 * scale), s0,
+  });
+  const fl = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: fwTex, color: 0xfffdf4, transparent: true, opacity: 0.95,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  fl.position.set(sh.x, sh.y, sh.z);
+  fl.scale.set(3.4 * scale, 3.4 * scale, 1);
+  scene.add(fl);
+  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.48, s0: 3.4 * scale, flash: true });
+  try { playFireworkSfx(scale); } catch (e) {}
 }
 
 /* 불꽃놀이 시작 — 로켓이 하늘 높이 솟구쳐 오르며 다섯 발이 펑펑 터진다 */
 function launchFireworks(cx, cz, seed, mine, yaw0) {
   const R = mulberry32(Math.max(1, Math.floor(seed || 1)));
   const baseY = groundHeight(cx, cz);
+  /* 여러 발이 겹쳐 터지는 중이면 지금까지 흐른 시간(t0) 위에 이어 붙인다 — 진행 중인 로켓을
+     되감지 않도록. 처음 시작할 때만 FW.t 를 0으로 맞춘다. */
+  const wasPlaying = FW.playing;
+  const t0 = wasPlaying ? FW.t : 0;
+  if (!wasPlaying) FW.t = 0;
   FW.playing = true;
-  FW.t = 0;
   /* 부른 사람이 바라보는 앞쪽 밤하늘 높이에서 크게 터져 한눈에 들어오게 한다.
      2026-12-14 윤승 님 — "폭죽이 안보이는데"
      폭죽 터지는 거리를 24m 앞 대신 12~18m 앞, 고도 14~20m(트리 상단 부근)로 시야 한가운데에 오게 하여
@@ -17944,7 +18010,7 @@ function launchFireworks(cx, cz, seed, mine, yaw0) {
     const tz = cz + Math.cos(a) * d;
     const ty = skyBase + R() * 6.5;
     const color = FW_PALETTE[Math.floor(R() * FW_PALETTE.length)];
-    const startAt = i * 0.32;
+    const startAt = t0 + i * 0.32;
     const riseDur = 0.42;
     FW.rockets.push({
       startAt,
@@ -17961,15 +18027,82 @@ function launchFireworks(cx, cz, seed, mine, yaw0) {
   if (mine) toast('🎆 폭죽이 하늘로! 위를 올려다봐요!', 2600);
 }
 
+/* 2026-12-20 윤승 님 — "정각에 생일폭죽 크게 ㄱㄱ" → "자정한번만"
+   12/21 00:00 생일 자정 정각에 딱 한 번, 32발을 약 8초간 다단 웨이브로 터뜨리는 피날레.
+   케이크·트리·광장 중앙 상공을 넓게 감싸도록 세 구역에 나눠 쏘고, 일반 폭죽보다
+   입자 수(130~165개)·크기·퍼짐·두 가지 색을 키워 밤하늘을 가득 채운다.
+   개인 폭죽 잔여 개수(wc_firework_daily_v3)는 건드리지 않는다. */
+function launchBirthdayGrandFireworks() {
+  const seed = Math.floor(Math.random() * 900000) + 1;
+  const R = mulberry32(seed);
+  const wasPlaying = FW.playing;
+  const t0 = wasPlaying ? FW.t : 0;
+  if (!wasPlaying) FW.t = 0;
+  FW.playing = true;
+
+  const ppos = player && player.pos ? player.pos : { x: 0, y: 0, z: 0 };
+  const cake = world.birthdayCakePos;
+  const tree = world.tree && world.tree.pos ? world.tree.pos : null;
+  const anchors = [];
+  if (cake) anchors.push({ x: cake.x, z: cake.z, rMin: 6, rMax: 17 });
+  if (tree) anchors.push({ x: tree.x, z: tree.z, rMin: 9, rMax: 20 });
+  if (!anchors.length) anchors.push({ x: ppos.x, z: ppos.z, rMin: 6, rMax: 18 });
+
+  /* 카메라가 지금 바라보는 방향을 기준으로 넓은 부채꼴 밤하늘을 채운다(폰 세로 화면에서도
+     폭죽이 화면 안에 들어오도록). 웨이브마다 1발(총 8발)은 케이크·트리 상공에 직접 쏜다. */
+  const fwdX = -Math.sin(view.yaw), fwdZ = -Math.cos(view.yaw);
+  const rightX = Math.cos(view.yaw), rightZ = -Math.sin(view.yaw);
+  const WAVE_TIMES = [0, 1.05, 2.15, 3.25, 4.35, 5.5, 6.45, 7.35];
+  const FAN_OFFS = [0, -0.34, 0.34, -0.17, 0.17, -0.5, 0.5, -0.06, 0.06];
+  let shot = 0, fanShot = 0, anchorShot = 0;
+  const pushRocket = (tx, tz, startAt) => {
+    const gy = groundHeight(tx, tz);
+    const alt = Math.min(28, 15.5 + (shot / 31) * 8.0 + R() * 3.0);
+    const ty = gy + alt;
+    const ci = Math.floor(R() * FW_PALETTE.length);
+    const color = FW_PALETTE[ci];
+    const altColor = FW_PALETTE[(ci + 2 + Math.floor(R() * (FW_PALETTE.length - 2))) % FW_PALETTE.length];
+    const sx = tx + (R() - 0.5) * 3.0;
+    const sz = tz + (R() - 0.5) * 3.0;
+    FW.rockets.push({
+      startAt, dur: 0.56 + R() * 0.12,
+      sx, sy: groundHeight(sx, sz) + 1.2, sz,
+      tx, ty, tz, alt, color, altColor,
+      n: 132 + Math.floor(R() * 32),
+      scale: 1.32 + R() * 0.12,
+      seed: Math.floor(R() * 1e6) + shot * 7919,
+    });
+    shot++;
+  };
+  for (let wi = 0; wi < WAVE_TIMES.length; wi++) {
+    /* 웨이브마다 3발은 보이는 앞쪽 밤하늘 부채꼴, 1발은 케이크·트리 상공에 번갈아 쏜다 */
+    for (let j = 0; j < 3; j++) {
+      const off = FAN_OFFS[fanShot % FAN_OFFS.length] + (R() - 0.5) * 0.10;
+      const c = Math.cos(off), s = Math.sin(off);
+      const dx = fwdX * c + rightX * s, dz = fwdZ * c + rightZ * s;
+      const d = 30 + (fanShot % 3) * 7 + R() * 10;      // 카메라 앞 30~54m
+      pushRocket(ppos.x + dx * d, ppos.z + dz * d, t0 + WAVE_TIMES[wi] + j * 0.09);
+      fanShot++;
+    }
+    const an = anchors[anchorShot % anchors.length];
+    const ang = R() * Math.PI * 2;
+    const rad = an.rMin + R() * (an.rMax - an.rMin);
+    pushRocket(an.x + Math.cos(ang) * rad, an.z + Math.sin(ang) * rad, t0 + WAVE_TIMES[wi] + 3 * 0.09);
+    anchorShot++;
+  }
+  toast('🎂 12/21 한음이 생일! 00:00 생일 축하 대형 불꽃놀이가 터졌어요! 🎆', 4500);
+  return { total: shot, waves: WAVE_TIMES.length, seed };
+}
+
 function updateFireworks(dt) {
-  if (!FW.playing && !FW.sparks.length && !FW.rockets.length) return;
+  if (!FW.playing && !FW.sparks.length && !FW.rockets.length && !FW.shells.length) return;
   FW.t += dt;
   for (let i = FW.rockets.length - 1; i >= 0; i--) {
     const rk = FW.rockets[i];
     if (FW.t < rk.startAt) continue;
     const p = (FW.t - rk.startAt) / rk.dur;
     if (p >= 1) {
-      fwShell({ x: rk.tx, y: rk.ty, z: rk.tz, color: rk.color, n: rk.n, seed: rk.seed });
+      fwShell({ x: rk.tx, y: rk.ty, z: rk.tz, color: rk.color, altColor: rk.altColor, n: rk.n, seed: rk.seed, scale: rk.scale });
       FW.rockets.splice(i, 1);
       continue;
     }
@@ -17991,6 +18124,28 @@ function updateFireworks(dt) {
   for (let i = FW.queue.length - 1; i >= 0; i--) {
     const sh = FW.queue[i];
     if (FW.t >= sh.at) { fwShell(sh); FW.queue.splice(i, 1); }
+  }
+  /* 대형 불꽃(Points) — 한 발에 한 드로우콜로 130~165개 입자를 함께 움직인다 */
+  for (let i = FW.shells.length - 1; i >= 0; i--) {
+    const sh = FW.shells[i];
+    sh.t += dt;
+    const k = sh.t / sh.life;
+    if (k >= 1) {
+      try { scene.remove(sh.pts); sh.geo.dispose(); sh.mat.dispose(); } catch (e) {}
+      FW.shells.splice(i, 1);
+      continue;
+    }
+    const damp = Math.max(0, 1 - 1.15 * dt);
+    const pos = sh.pos, vel = sh.vel;
+    for (let j = 0; j < vel.length; j += 3) {
+      vel[j] *= damp;
+      vel[j + 1] = (vel[j + 1] - 3.4 * dt) * damp;
+      vel[j + 2] *= damp;
+      pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt;
+    }
+    sh.attr.needsUpdate = true;
+    sh.mat.opacity = Math.pow(1 - k, 1.5);
+    sh.mat.size = sh.s0 * (1 - 0.5 * k) * (1 + Math.sin(sh.t * 22) * 0.08);
   }
   for (let i = FW.sparks.length - 1; i >= 0; i--) {
     const p = FW.sparks[i];
@@ -18014,21 +18169,26 @@ function updateFireworks(dt) {
       p.spr.material.opacity = 0.95 * (1 - k);
     }
   }
-  if (!FW.queue.length && !FW.rockets.length && !FW.sparks.length) FW.playing = false;
+  if (!FW.queue.length && !FW.rockets.length && !FW.shells.length && !FW.sparks.length) FW.playing = false;
 }
 
-function playFireworkSfx() {
+let fwSfxLastAt = -10;
+function playFireworkSfx(scale = 1) {
   const ctx = sfxReady();
   if (!ctx) return;
   const now = ctx.currentTime;
-  sfxNoiseBurst(ctx, now, { dur: 0.34, freq: 420, endFreq: 90, type: 'lowpass', Q: 0.7, gain: 0.16, attack: 0.004 });
+  /* 피날레처럼 여러 발이 연달아 터질 때 소리가 겹쳐 과부하되지 않도록 130ms 최소 간격 */
+  if (now - fwSfxLastAt < 0.13) return;
+  fwSfxLastAt = now;
+  const vol = scale > 1 ? 0.9 : 1;
+  sfxNoiseBurst(ctx, now, { dur: 0.34, freq: 420, endFreq: 90, type: 'lowpass', Q: 0.7, gain: 0.16 * vol, attack: 0.004 });
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
   osc.type = 'sine';
   osc.frequency.setValueAtTime(120, now);
   osc.frequency.exponentialRampToValueAtTime(46, now + 0.30);
   g.gain.setValueAtTime(0.0001, now);
-  g.gain.linearRampToValueAtTime(0.13, now + 0.01);
+  g.gain.linearRampToValueAtTime(0.13 * vol, now + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
   osc.connect(g); g.connect(sfxBusOf(ctx));
   osc.start(now); osc.stop(now + 0.36);
@@ -18196,6 +18356,11 @@ if (ctxCakePhoto) {
    · KST 자정이 지나 날짜가 바뀌면 1인 촛불 카운트(myLitCandles)와 켜져 있는 촛불을 0으로 리셋. */
 let lastBday21Key = '';
 let lastBday21OffKey = '';
+/* 2026-12-21 00:00 생일 자정 대형 불꽃놀이 1회 가드 — 새로고침으로 같은 25초 안에 다시 터지지 않게 세션에도 기록 */
+const BDAY_MIDNIGHT_FW_KEY = '2026-12-21';
+const BDAY_MIDNIGHT_FW_SS = 'wc_bday_midnight_fw_v1';
+let lastBdayMidnightFwKey = '';
+try { lastBdayMidnightFwKey = sessionStorage.getItem(BDAY_MIDNIGHT_FW_SS) || ''; } catch (e) {}
 let cakeDayKey = fwTodayKst();
 let bday21PreCount = 0;
 let bday21Restore = null;
@@ -18236,6 +18401,18 @@ setInterval(() => {
   const hh = kst.getUTCHours();
   const mm = kst.getUTCMinutes();
   const key = `${kst.getUTCFullYear()}-${kst.getUTCMonth() + 1}-${kst.getUTCDate()}-${hh}`;
+  /* 2026-12-20 윤승 님 — "자정한번만": 매시 정각이 아니라 12/21 00:00(00:00:00~00:00:25)에 딱 1회 */
+  if (!state.inCabin && lastBdayMidnightFwKey !== BDAY_MIDNIGHT_FW_KEY) {
+    const year = kst.getUTCFullYear();
+    const month = kst.getUTCMonth() + 1;
+    const date = kst.getUTCDate();
+    const ss = kst.getUTCSeconds();
+    if (year === 2026 && month === 12 && date === 21 && hh === 0 && mm === 0 && ss <= 25) {
+      lastBdayMidnightFwKey = BDAY_MIDNIGHT_FW_KEY;
+      try { sessionStorage.setItem(BDAY_MIDNIGHT_FW_SS, BDAY_MIDNIGHT_FW_KEY); } catch (e) {}
+      launchBirthdayGrandFireworks();
+    }
+  }
   if (mm === 21 && lastBday21Key !== key) {
     lastBday21Key = key;
     /* :21 직전(평소)에 사람들이 켜 둔 촛불 수를 기억한다 (:22 에 이 수만큼 남긴다) */
@@ -18403,7 +18580,11 @@ window.__party = {
   LIGHT, lightstickShake, applyLightstick, setPetLightstick, paintLightsticks,
   isAdmin: () => IS_ADMIN,
   /* 2026-12-14 검증용 — 촛불·폭죽·눈하트 */
-  setCakeCandles, cakeCandlesLit, launchFireworks, FIREWORK: FW, CAKE_FX,
+  setCakeCandles, cakeCandlesLit, launchFireworks, launchBirthdayGrandFireworks, FIREWORK: FW, CAKE_FX,
+  /* 2026-12-20 — 12/21 00:00 생일 자정 피날레 검증용 */
+  triggerMidnightFireworks: () => launchBirthdayGrandFireworks(),
+  triggerHourFireworks: () => launchBirthdayGrandFireworks(),
+  bdayMidnightFwKey: () => lastBdayMidnightFwKey,
   npcCakeState: () => (window.__WT && window.__WT.npcCakeState ? window.__WT.npcCakeState() : null),
   cakeState: () => ({ count: CAKE_FX.count, lit: CAKE_FX.lit, myLit: myLitCandles, dayKey: cakeDayKey, last21: lastBday21Key, last21Off: lastBday21OffKey, pre21: bday21PreCount, restore21: bday21Restore ? bday21Restore.count : null, serverDay: cakeServerDay, serverCount: cakeServerCount, serverLoaded: cakeServerLoaded }),
   loadCakeCandlesRemote,
@@ -18602,6 +18783,7 @@ window.__WT = {
     return { max: FW_MAX, today: fwTodayKst(), used: FW_MAX - left, rem: left, left, lastTs,
       nextRefillMin: (left < FW_MAX && lastTs) ? Math.max(1, Math.ceil((FW_REGEN_MS - ((Date.now() - lastTs) % FW_REGEN_MS)) / 60000)) : null,
       label: btnFw ? btnFw.textContent : null, title: btnFw ? btnFw.title : null, usedClass: btnFw ? btnFw.classList.contains('used') : null }; },
+  midnightFwState: () => ({ key: lastBdayMidnightFwKey, target: BDAY_MIDNIGHT_FW_KEY, rockets: FW.rockets.length, shells: FW.shells.length, sparks: FW.sparks.length, playing: FW.playing }),
   npcActStart, npcAcceptSnowfight, npcAcceptDuckWar, askChallengePlayer,
   npcDuckPropVisible: () => !!(npcDuckProp && npcDuckProp.visible),
   npcReact,
