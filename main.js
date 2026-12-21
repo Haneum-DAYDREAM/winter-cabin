@@ -15571,7 +15571,9 @@ function startTree() {
     showUpdateNotice();
   }, 500);
   window.__wcPendingEnter = false;
-  setTimeout(() => { try { paintConcertBtn(); } catch (e) {} }, 0);
+  /* 2026-12-21 — 인트로 화면(?intro=1)을 거쳐 입장하면 모듈 시작 시점의 applyPopcorn 은
+     아직 state.intro=true 라 버튼을 숨겨 둔 채 지나간다. 입장 직후 🍿 팝콘 먹기 버튼을 다시 채운다. */
+  setTimeout(() => { try { paintConcertBtn(); applyPopcorn(POP.applied); } catch (e) {} }, 0);
   const n = (introNick && introNick.value ? introNick.value : '').trim().replace(/\s+/g, ' ').slice(0, 12);
   if (anonLocked) {
     if (!BDAY.anonNick) BDAY.anonNick = pickAnonNick();
