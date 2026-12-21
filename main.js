@@ -18345,7 +18345,7 @@ function launchFireworks(cx, cz, seed, mine, yaw0) {
    케이크·트리·광장 중앙 상공을 넓게 감싸도록 세 구역에 나눠 쏘고, 일반 폭죽보다
    입자 수(130~165개)·크기·퍼짐·두 가지 색을 키워 밤하늘을 가득 채운다.
    개인 폭죽 잔여 개수(wc_firework_daily_v3)는 건드리지 않는다. */
-function launchBirthdayGrandFireworks() {
+function launchBirthdayGrandFireworks(opts) {
   const seed = Math.floor(Math.random() * 900000) + 1;
   const R = mulberry32(seed);
   const wasPlaying = FW.playing;
@@ -18403,7 +18403,9 @@ function launchBirthdayGrandFireworks() {
     pushRocket(an.x + Math.cos(ang) * rad, an.z + Math.sin(ang) * rad, t0 + WAVE_TIMES[wi] + 3 * 0.09);
     anchorShot++;
   }
-  toast('🎂 12/21 한음이 생일! 00:00 생일 축하 대형 불꽃놀이가 터졌어요! 🎆', 4500);
+  if (!(opts && opts.quiet)) {
+    toast((opts && opts.toastText) || '🎂 12/21 한음이 생일! 00:00 생일 축하 대형 불꽃놀이가 터졌어요! 🎆', 4500);
+  }
   return { total: shot, waves: WAVE_TIMES.length, seed };
 }
 
@@ -18674,6 +18676,8 @@ const BDAY_MIDNIGHT_FW_KEY = '2026-12-21';
 const BDAY_MIDNIGHT_FW_SS = 'wc_bday_midnight_fw_v1';
 let lastBdayMidnightFwKey = '';
 try { lastBdayMidnightFwKey = sessionStorage.getItem(BDAY_MIDNIGHT_FW_SS) || ''; } catch (e) {}
+/* 2026-12-21 22:00~22:02:59 KST 에딧 상영회 3분간 대형 불꽃놀이 — 8초마다 1웨이브 */
+let lastScreeningFwSlot = -1;
 let cakeDayKey = fwTodayKst();
 let bday21PreCount = 0;
 let bday21Restore = null;
@@ -18714,6 +18718,21 @@ setInterval(() => {
   const hh = kst.getUTCHours();
   const mm = kst.getUTCMinutes();
   const key = `${kst.getUTCFullYear()}-${kst.getUTCMonth() + 1}-${kst.getUTCDate()}-${hh}`;
+  /* 2026-12-21 22:00~22:02:59 KST — 에딧 상영회 오픈 3분간 대형 불꽃놀이 연속 발사 */
+  if (!state.inCabin && !state.intro) {
+    const sY = kst.getUTCFullYear(), sM = kst.getUTCMonth() + 1, sD = kst.getUTCDate(), sS = kst.getUTCSeconds();
+    if (sY === 2026 && sM === 12 && sD === 21 && hh === 22 && mm < 3) {
+      const slot = Math.floor((mm * 60 + sS) / 8);
+      if (lastScreeningFwSlot !== slot) {
+        const firstScreening = lastScreeningFwSlot < 0;
+        lastScreeningFwSlot = slot;
+        window.__screeningFwSlot = slot;
+        launchBirthdayGrandFireworks(firstScreening
+          ? { toastText: '🎬 22:00 밤비즈 에딧 상영회 오픈! 3분간 축하 불꽃놀이가 터져요! 🎆' }
+          : { quiet: true });
+      }
+    }
+  }
   /* 2026-12-20 윤승 님 — "자정한번만": 매시 정각이 아니라 12/21 00:00(00:00:00~00:00:25)에 딱 1회 */
   if (!state.inCabin && lastBdayMidnightFwKey !== BDAY_MIDNIGHT_FW_KEY) {
     const year = kst.getUTCFullYear();
