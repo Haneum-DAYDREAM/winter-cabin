@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261221pm2';
+} from './world.js?v=20261221pm3';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat,
-} from './characters.js?v=20261221pm2';
+} from './characters.js?v=20261221pm3';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -507,14 +507,15 @@ const TV_CHANNELS = [
   },
 ];
 
-/* ------------------------------------------- 제보함 에딧 15편 (2026-12-19 · 12-21 9편 추가)
+/* ------------------------------------------- 제보함 에딧 16편 (2026-12-19 · 12-21 10편 추가)
    제보함(polaroid/)에 올라온 에딧 영상 중 6편(12-19: 먕이 4편 · 에딧에딧 1편 · ㅋㅇㅇ 1편 —
    지혱 님 당시 1편은 윤승 님 지시로 제외)에, 12-21 미편성 4편(지혱 · 먕이 · 헤브 · 밤비즈으)을 더했고,
    12-21 15시 이후 추가 제보 5편(마이디어 1편 · 믕팡 4편 — 믕팡 님은 드라이브 폴더에 영상 4개)을 또 더했다.
+   12-21 18시 마감 직전(17:57:44) 제보 ♡ 님의 1편(My Dear)을 마지막으로 더했다.
    · 아직 일반 공개 전 — 관리자 모드(?admin=1)에서만 광장 전광판(TV_CHANNELS)에 추가로 보인다(아래 push 참고).
-   · 광장 전광판은 16:9(13.6×7.65) 화면이라 15편 모두 1280×720 H.264(yuv420p)·AAC 44.1kHz 로 맞췄다.
+   · 광장 전광판은 16:9(13.6×7.65) 화면이라 16편 모두 1280×720 H.264(yuv420p)·AAC 44.1kHz 로 맞췄다.
      4:3·세로 원본(먕이 1·2, 에딧에딧, 지혱, 밤비즈으)은 비율을 그대로 두고 좌우를 원본 블러로 채운 레터박스.
-   · 영상 파일은 winter-tv-media 저장소의 tv_edit_01~15.mp4, 포스터는 이 저장소 assets/tv_edit_XX_poster.jpg
+   · 영상 파일은 winter-tv-media 저장소의 tv_edit_01~16.mp4, 포스터는 이 저장소 assets/tv_edit_XX_poster.jpg
    · 일반 방문자의 TV_CHANNELS 길이·index 를 바꾸지 않게 맨 뒤에 붙이고, 이 채널을 고를 때는
      tv_sync(같이 보기) 방송·DB 저장을 하지 않는다(다른 밤비즈 전광판에 영향 없음). */
 const TV_EDIT_CHANNELS = [
@@ -652,6 +653,15 @@ const TV_EDIT_CHANNELS = [
     sub: '제보함 에딧 · 믕팡 · 0:21',
     src: TV_MEDIA + 'tv_edit_15.mp4',
     poster: 'assets/tv_edit_15_poster.jpg',
+  },
+  {
+    n: 67,
+    cat: 'music',
+    adminOnly: true,
+    title: '[에딧] ♡ · My Dear',
+    sub: '제보함 에딧 · ♡ · 1:07',
+    src: TV_MEDIA + 'tv_edit_16.mp4',
+    poster: 'assets/tv_edit_16_poster.jpg',
   },
 ];
 
