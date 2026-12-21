@@ -1725,8 +1725,10 @@ export function animateDeer(deer, dt, t, opts) {
   /* ---- 💃 춤 — 콩콩 리듬 타며 좌우로 흔들고 양팔 번갈아, 한 바퀴 빙그르르 ---- */
   if (dancing > 0.0001) {
     const up = danceAmt != null ? danceAmt : Math.min(1, dancing / 0.07, (1 - dancing) / 0.09);
-    const beat = Math.sin(t * 6.8);
-    const sway = Math.sin(t * 3.4);
+    /* 💃 전원 군무(2026-12-21) — opts.danceT(공용 박자 초)가 있으면 모두 같은 박자로 흔들린다 */
+    const bt = (typeof opts.danceT === 'number') ? opts.danceT : t;
+    const beat = Math.sin(bt * 6.8);
+    const sway = Math.sin(bt * 3.4);
     deer.rig.position.y = bob + Math.abs(beat) * 0.075 * up;
     deer.rig.rotation.z = sway * 0.18 * up;
     deer.rig.rotation.x = -0.05 * up;

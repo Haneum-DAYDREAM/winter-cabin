@@ -1584,7 +1584,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261221pm5" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261221pm6" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1713,6 +1713,15 @@ body.is-admin #admin-fab { display:flex; }
     <div class="ap-sub">12/24~25 자동 오픈 · 하늘을 나는 산타 루돌프 썰매 & 광장 산책 선물 루돌프</div>
     <div class="ap-btns">
       <button type="button" id="ap-xmas-preview" class="ap-btn ghost">👁 미리보기 OFF</button>
+    </div>
+  </div>
+  <div class="ap-row">
+    <div class="ap-title">🎛️ 실시간 토글 3종 (모든 접속자에게 즉시 반영)</div>
+    <div class="ap-sub" id="ap-tog-sub">익명 OFF · 군무 OFF · 에딧 공개 OFF — 누르면 모든 접속자에게 즉시 반영돼요</div>
+    <div class="ap-btns" style="grid-template-columns:1fr">
+      <button type="button" id="ap-anon-toggle" class="ap-btn">🎭 익명 가면무도회 OFF</button>
+      <button type="button" id="ap-gdance-toggle" class="ap-btn">💃 전원 군무 OFF</button>
+      <button type="button" id="ap-editpub-toggle" class="ap-btn">🎬 에딧 채널 일반 공개 OFF</button>
     </div>
   </div>
   <div class="ap-foot">

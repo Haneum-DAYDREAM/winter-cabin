@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261221pm5';
+} from './world.js?v=20261221pm6';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat,
-} from './characters.js?v=20261221pm5';
+} from './characters.js?v=20261221pm6';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -609,7 +609,7 @@ const TV_EDIT_CHANNELS = [
     cat: 'music',
     adminOnly: true,
     title: '[에딧] 헤브',
-    sub: '제보함 에딧 · 헤브 · 1:00',
+    sub: '제보함 에딧 · 헤브 · 0:58',
     src: TV_MEDIA + 'tv_edit_09.mp4',
     poster: 'assets/tv_edit_09_poster.jpg',
   },
@@ -830,9 +830,14 @@ const IS_ADMIN = (() => {
    2026-12-10 윤승 님 지시로 본섭 전체 공개 — 일반 링크에서도 채널 전환(◀ ▶)·📺 전광판 보기·
    같이 보기(tv_sync)·BGM 일시정지가 모두 동작한다. 다시 감출 때는 이 줄만 `false` 로. */
 const TV_PUBLIC = true;
-/* 제보함 에딧 6편(2026-12-19) — 12/21 상영회 전까지 관리자 모드(?admin=1)에서만 광장 전광판 채널에 추가한다.
-   (일반 공개로 돌릴 때는 이 if 조건만 지우면 된다 — 채널 index 는 에딧이 맨 뒤라 기존 그대로다) */
-if (IS_ADMIN) TV_CHANNELS.push(...TV_EDIT_CHANNELS);
+/* 🎬 에딧 19편 일반 공개 스위치 (2026-12-21 — 기본 OFF · 관리자 패널 실시간 토글로 ON/OFF)
+   · OFF(기본): 관리자 모드(?admin=1)에서만 광장 전광판 TV_CHANNELS 에 에딧 19편이 추가된다(기존과 동일).
+   · ON : 일반 링크에서도 에딧 19편이 채널 목록·시트 맨 위(음악방송 탭)에 보인다.
+     관리자 토글 → cfg(edit_public_2026) 저장 + broadcast('admin_toggle') → 모든 접속자에게 즉시 반영(refreshParty → applyEditPublic).
+   · 에딧은 항상 TV_CHANNELS 맨 뒤(46~64)에 붙으므로 기본 채널 index(0~45)는 그대로다. */
+const TV_BASE_COUNT = TV_CHANNELS.length;
+let EDIT_PUB = false;
+if (IS_ADMIN || EDIT_PUB) TV_CHANNELS.push(...TV_EDIT_CHANNELS);
 /* 정각 선물찾기(하늘색 상자 3개 · 가장 먼저 찾은 선착 1명 · 21분 황금 버프)의 단일 스위치.
    2026-12-10 윤승 님 지시로 본섭 공개 — 일반 링크에서도 상자·HUD·공지가 나온다.
    2026-12-18 윤승 님 — "이제부터 선물찾기는 안해도ㅡ딜듯" → 이벤트 종료(OFF).
@@ -2181,6 +2186,7 @@ function updateWave(dt) {
 /* 👋 인사 버튼 · 다른 밤비의 인사 수신 — 둘 다 이 함수를 탄다(내 화면에서는 소리도) */
 function doWave(silent = false) {
   if (state.intro || !state.started) return false;
+  if (GD.on) { if (!silent) toast('💃 지금은 전원 군무 타임!', 1800); return false; }
   if (wave.cd > 0) return false;
   if (roast.active || eat.active) {
     if (!silent) toast('지금은 두 손이 바빠요! 잠시 뒤에 인사해요 🍡', 1800);
@@ -2228,6 +2234,15 @@ function playWaveSfx() {
 /* ------------------------------------------------------------------ 💃 춤 (음표 파티클 + 띠링) */
 const DANCE_DUR = 2.7;      // 춤 길이(초)
 const dance = { t: -1, cd: 0, noteAcc: 0 };
+
+/* 💃 전원 군무 (2026-12-21 — 관리자 패널 토글 · 실시간 동기화)
+   관리자가 켜면 접속 중인 모든 밤비 + 장한음 NPC 가 같은 춤(dstyle)·같은 박자(gdBeatSec)로
+   OFF 를 누를 때까지 계속 춘다. 새로 입장한 밤비도 cfg(group_dance_2026)로 바로 합류한다.
+   - startedAt(ms) 는 모두가 공유하는 시작 시각 → gdBeatSec() = (Date.now()-startedAt)/1000 이 전광판처럼 공용 박자.
+   - baseStyle 위에 20초마다 0→1→2 로 한 바퀴씩 돌아 모두 같은 동작으로 바뀐다. */
+const GD = { on: false, startedAt: 0, baseStyle: 0, _wasOn: false };
+function gdBeatSec() { return GD.on ? Math.max(0, (Date.now() - (GD.startedAt || Date.now())) / 1000) : 0; }
+function gdStyleNow() { if (!GD.on) return 0; return (((GD.baseStyle | 0) + Math.floor(gdBeatSec() / 20)) % 3 + 3) % 3; }
 
 const noteTex = (() => {
   const c = document.createElement('canvas');
@@ -2346,6 +2361,7 @@ function danceAmount() {
 }
 
 function stopDance() {
+  if (GD.on) return;                  // 💃 전원 군무 중에는 관리자 OFF 전까지 계속 춘다
   if (dance.t < 0) return;
   broadcast('dance-stop', {});
   dance.t = -1;
@@ -2366,6 +2382,7 @@ function stopDance() {
 
 function doDance(silent = false) {
   if (state.intro || !state.started) return false;
+  if (GD.on) { if (!silent) toast('💃 지금은 전원 군무 타임!', 1800); return true; }
   if (dance.t >= 0) { stopDance(); return true; }        // 다시 누르면 멈춤
   if (dance.cd > 0) return false;
   if (roast.active || eat.active) {
@@ -2397,6 +2414,19 @@ function doDance(silent = false) {
 function updateDance(dt) {
   if (dance.cd > 0) dance.cd = Math.max(0, dance.cd - dt);
   if (btnDance) btnDance.classList.toggle('on', dance.t >= 0);
+  /* 💃 전원 군무 — 광장에 있으면 모두 같은 박자·같은 춤으로 계속 춘다 (걸어도 멈추지 않음) */
+  if (GD.on && !state.intro && !state.inCabin) {
+    if (dance.t < 0) { dance.t = 0; wave.t = -1; }
+    dance.t = gdBeatSec();
+    dance.style = gdStyleNow();
+    dance.noteAcc += dt;
+    if (dance.noteAcc > 0.26) {
+      dance.noteAcc = 0;
+      spawnDanceNotes(player.pos.clone(), 2);
+      if (Math.random() < 0.4) spawnGoldFx(new THREE.Vector3(player.pos.x, player.pos.y + 1.1, player.pos.z), 1);
+    }
+    return;
+  }
   if (dance.t < 0) return;
   if (player.moving) { stopDance(); return; }           // 걷기 시작하면 멈춤
   dance.t += dt;
@@ -3942,6 +3972,26 @@ function npcBrainStep(dt, t) {
   npcPose.kind = 'idle';
   /* 춤 따라추기 — 춤추는 사람이 있으면 그 춤을 우선해서 같이 춘다 */
   npcDanceUpdate(dt);
+  /* 💃 전원 군무 — 관리자가 켜 둔 동안 장한음도 광장의 모든 밤비와 같은 춤·박자로 계속 춘다 */
+  if (GD.on && npc.root) {
+    if (npcSkate.on) npcSkateStop('abort');
+    if (npcB.onCake || npcB.phase === 'cake') {
+      try { npcCakeBeginDescend(); } catch (e) {}
+    } else {
+      if (!(npcB.phase === 'act' && npcB.act === 'dance')) {
+        npcB.phase = 'act'; npcB.act = 'dance'; npcB.t = 0; npcB.noteAcc = 0;
+        npcB.throws = null; npcB.duckPopped = false; npcB.seat = null; npcB.jump = null; npcB.hasBuddy = false;
+      }
+      npcB.dur = npcB.t + 60;
+      npcB.gd = true;
+      npcB.danceStyle = gdStyleNow();
+      npcPose.kind = 'dance';
+    }
+  } else if (npcB.gd) {
+    /* 💃 전원 군무 종료(또는 새로 고침으로 꺼짐) — 계속 추던 춤을 부드럽게 마무리한다 */
+    if (npcB.phase === 'act' && npcB.act === 'dance' && !npcDance.on) npcB.dur = npcB.t + NPC_DANCE_TAIL;
+    npcB.gd = false;
+  }
   /* ⛸️ 스케이트 활주 중 — 춤 따라추기가 끼어들지 않았을 때만 경로를 따라 활주 */
   if (npcSkate.on) {
     if (npcDance.on) npcSkateStop('abort');
@@ -3949,7 +3999,7 @@ function npcBrainStep(dt, t) {
   }
   /* 🎂 2026-12-20 윤승 님 — "대부분의 시간을 꼭대기로": 쿨다운이 끝나면 하던 짧은 행동·이동을 접고
      바로 다음 선택(npcChooseCakeNext)에서 계단으로 올라가게 한다 */
-  if (npcCakeMode() && !npcB.onCake && npcB.cakeTopCd <= 0 && npcB.phase !== 'cake' && npcB.act !== 'cakeClimb') {
+  if (npcCakeMode() && !npcB.onCake && npcB.cakeTopCd <= 0 && npcB.phase !== 'cake' && npcB.act !== 'cakeClimb' && !GD.on) {
     if (npcB.phase === 'travel') { npcB.phase = 'think'; npcB.act = ''; npcB.path = null; npcB.pathI = 0; npc.stuckT = 0; }
     else if (npcB.phase === 'act') { npcB.phase = 'think'; npcB.act = ''; }
   }
@@ -3963,7 +4013,7 @@ function npcBrainStep(dt, t) {
   if (npcB.phase === 'cake') { npcCakeStep(dt, t); return; }
   /* 🎂 2026-12-20 — 생일 모드에서는 케이크 곁 밖을 향해 걷던 길도(예: 곁놀이·스케이트 마무리)
      곧장 케이크 곁으로 바꿔 잡는다 */
-  if (npcCakeMode() && npcB.phase === 'travel' && !npcB.onCake && npcB.act !== 'cakeClimb' && !npcInCakeZone(npcB.tx, npcB.tz)) {
+  if (npcCakeMode() && npcB.phase === 'travel' && !npcB.onCake && npcB.act !== 'cakeClimb' && !npcInCakeZone(npcB.tx, npcB.tz) && !GD.on) {
     const cs = npcCakeSpots();
     if (cs.length) {
       const s = cs[Math.floor(Math.random() * cs.length)];
@@ -4495,6 +4545,8 @@ function npcDanceEnd(id) {
 
 /* 매 프레임 — 춤추는 사람이 있으면 npcB 를 춤(또는 그쪽으로 이동)으로 잡아 둔다 */
 function npcDanceUpdate(dt) {
+  /* 💃 전원 군무 중에는 따라추기(특정 밤비 쫓아가기) 대신 npcBrainStep 이 모든 밤비와 같이 추게 한다 */
+  if (GD.on) { if (npcDance.on) { npcDance.on = false; npcDance.phase = ''; npcDance.pos = null; } return false; }
   if (!npcDance.on || !npc.root) return false;
   /* 🎂 2026-12-20 — 케이크 위·계단을 오르내리는 중에는 춤 따라가기로 끌어내리지 않는다 */
   if (npcB.onCake || npcB.phase === 'cake') { npcDanceEnd(); return false; }
@@ -4877,10 +4929,17 @@ function updateNpc(dt, t) {
     const dancingNow = npcPose.kind === 'dance';
     const TAU = Math.PI * 2;
     if (dancingNow) {
-      if (dv.up < 0.02) dv.cyc = 0;
-      dv.style = ((npcPose.danceStyle | 0) % 3 + 3) % 3;
-      dv.cyc += dt;
-      dv.spin += dt * 5.2 * dv.up;
+      if (GD.on) {
+        /* 💃 전원 군무 — 모든 밤비와 같은 박자(gdBeatSec)·같은 스타일·같은 회전각 */
+        dv.style = gdStyleNow();
+        dv.cyc = gdBeatSec();
+        dv.spin = gdBeatSec() * 5.2;
+      } else {
+        if (dv.up < 0.02) dv.cyc = 0;
+        dv.style = ((npcPose.danceStyle | 0) % 3 + 3) % 3;
+        dv.cyc += dt;
+        dv.spin += dt * 5.2 * dv.up;
+      }
     } else {
       if (dv.up > 0.0005) dv.cyc += dt;
       /* 스타일 0 빙글빙글 마무리 — 시작한 한 바퀴는 다음 2π 배수에서 멈춘다.
@@ -4931,6 +4990,7 @@ function updateNpc(dt, t) {
     waving: waveAmountOf(npc.waveT),
     dancing,
     danceAmt,
+    danceT: GD.on ? gdBeatSec() : undefined,
     hit: npc.hitT > 0 ? npc.hitT / HIT_DUR : 0,
     jumping: !!npcPose.jumping,
     crouch: npcPose.crouch || 0,
@@ -9694,6 +9754,9 @@ function handleRt(msg) {
         const nick = String(p.nick || '어떤 밤비즈').slice(0, 12);
         toast(`📺 ${nick}님과 같이 보는 중 — CH ${String(ti + 1).padStart(2, '0')}`, 2600);
       }
+    } else if (ev === 'admin_toggle') {
+      /* 관리자 패널의 실시간 토글 3종 (익명 가면무도회 · 전원 군무 · 에딧 채널 일반 공개) */
+      handleAdminToggleBroadcast(p);
     } else if (ev === 'dk_lobby') {
       const inc = p.lobby || null;
       if (!inc) { dkLobby = null; paintDkLobby(); }
@@ -11328,6 +11391,27 @@ function tvBroadcastSync(payload) {
   const ch = tvChannel(payload.videoIdx);
   if (ch && ch.adminOnly) return;
   broadcast('tv_sync', payload);
+}
+/* 🎬 에딧 채널 일반 공개 ON/OFF 를 지금 화면에 바로 반영한다 (관리자 토글 · 실시간 broadcast · cfgSync 공용).
+   바뀐 게 없으면 아무 일도 하지 않는다. */
+function applyEditPublic() {
+  const want = !!(IS_ADMIN || EDIT_PUB);
+  const has = TV_CHANNELS.length > TV_BASE_COUNT;
+  if (want === has) return;
+  if (want) {
+    TV_CHANNELS.push(...TV_EDIT_CHANNELS);
+  } else {
+    TV_CHANNELS.length = TV_BASE_COUNT;
+    /* 일반 유저가 에딧 채널을 보고 있었다면 기본 채널(0)로 되돌린다 */
+    if (tv.idx != null && tv.idx >= TV_BASE_COUNT) tvJoin(0, Date.now(), { paused: false });
+  }
+  /* 채널 시트가 이미 만들어졌으면 목록·탭 개수 라벨을 다시 그린다 (보던 탭 유지) */
+  if (tkListEl && tkListEl._setTab) {
+    const onBtn = document.querySelector('#tk-tabs .tk-tab.on');
+    const curCh = (tv.idx != null && TV_CHANNELS[tv.idx]) ? TV_CHANNELS[tv.idx] : null;
+    tkListEl._setTab(onBtn && onBtn.dataset.tvTab ? onBtn.dataset.tvTab : (curCh ? tvChannelCat(curCh) : 'music'));
+  }
+  try { tvPaintNow(); } catch (e) {}
 }
 function tvElOf(i) { return i == null ? null : (tv.els[i] || null); }
 function tvCurEl() { return tvElOf(tv.idx); }
@@ -14308,7 +14392,7 @@ function updatePlayer(dt, t) {
 
   let mag = Math.hypot(ix, iy);
   if (mag > 1) { ix /= mag; iy /= mag; mag = 1; }
-  if (state.mode === 'roast' || eat.active) { ix = 0; iy = 0; mag = 0; }
+  if (state.mode === 'roast' || eat.active || (GD.on && !state.inCabin)) { ix = 0; iy = 0; mag = 0; }   // 💃 전원 군무 중에는 제자리에서 춤만
 
   /* 같은 방향으로 꾹 누르고 걸으면 약 1.8초 뒤부터 최대 1.7배로 빨라진다 */
   if (mag > 0.25) {
@@ -14689,7 +14773,9 @@ function updatePlayer(dt, t) {
     /* 케이크 조각을 왼손(응원봉 반대편)에 들었으면 왼팔로 먹는 모션 */
     eatSide: (deer.cakeSlice && deer.cakeSlice.visible && deer.cakeSlice.userData.side === 'L') ? 'L' : 'R',
     waving: waveAmountOf(wave.t),
-    dancing: danceAmount(),
+    dancing: (GD.on && !state.inCabin) ? 1 : danceAmount(),
+    danceAmt: (GD.on && !state.inCabin) ? 1 : undefined,
+    danceT: (GD.on && !state.inCabin) ? gdBeatSec() : undefined,
     stickShake: lightShakeAmount(),
     stickSide: deer._stickSide || 'R',
     firework: state.fireworkT > 0 ? 1 - Math.min(1, state.fireworkT / FIREWORK_DUR) : 0,
@@ -14887,6 +14973,9 @@ function updateOthers(dt, t) {
       : angleLerp(a.yaw, typeof a.targetYaw === 'number' ? a.targetYaw : a.yaw, 1 - Math.exp(-9 * dt));
     const onOtherDiscoStage = !!(a.inCabin && world.danceStagePos && dist2(a.root.position, world.danceStagePos) < 4.8);
     const isDisco = onOtherDiscoStage || !!(a.discoUntil && Date.now() < a.discoUntil);
+    /* 💃 전원 군무 — 광장에 있는 모든 밤비가 같은 박자·같은 춤으로 계속 */
+    const gdOn = GD.on && !a.inCabin;
+    if (gdOn) { a.danceT = gdBeatSec(); a.danceStyle = gdStyleNow(); }
     if (isDisco) {
       const sDt = Math.min(dt, 0.05);
       if (!Number.isFinite(a.discoSpin)) a.discoSpin = 0;
@@ -14940,10 +15029,11 @@ function updateOthers(dt, t) {
     if (a.danceT != null || isDisco) {
       a.last = now;
       a.root.visible = true;
-      a.danceT = (a.danceT || 0) + dt;
+      a.danceT = gdOn ? gdBeatSec() : (a.danceT || 0) + dt;
+      if (gdOn) a.danceStyle = gdStyleNow();
       a.noteAcc = (a.noteAcc || 0) + dt;
       if (a.noteAcc > (isDisco ? 0.35 : 0.3)) { a.noteAcc = 0; spawnDanceNotes(a.root.position.clone(), 1); }
-      if (!isDisco && a.danceT >= DANCE_DUR) a.danceT = null;
+      if (!isDisco && !gdOn && a.danceT >= DANCE_DUR) a.danceT = null;
     }
     if (a.hitT > 0) a.hitT = Math.max(0, a.hitT - dt);
     if (a.hitCooldown > 0) a.hitCooldown = Math.max(0, a.hitCooldown - dt);
@@ -14963,7 +15053,9 @@ function updateOthers(dt, t) {
       eatKind: a.nibbleT > 0 ? 'popcorn' : '',
       eatSide: (a.deer.cakeSlice && a.deer.cakeSlice.visible && a.deer.cakeSlice.userData.side === 'L') ? 'L' : 'R',
       waving: waveAmountOf(a.waveT),
-      dancing: a.danceT != null ? Math.min(1, a.danceT / DANCE_DUR) : 0,
+      dancing: a.danceT != null ? (gdOn ? 1 : Math.min(1, a.danceT / DANCE_DUR)) : 0,
+      danceAmt: gdOn ? 1 : undefined,
+      danceT: gdOn ? gdBeatSec() : undefined,
       stickShake: a.stickT > 0 ? 1 - Math.min(1, a.stickT / LIGHT_SHAKE_DUR) : 0,
       stickSide: (a.deer && a.deer._stickSide) || 'R',
       firework: a.fireworkT > 0 ? 1 - Math.min(1, a.fireworkT / FIREWORK_DUR) : 0,
@@ -14971,6 +15063,21 @@ function updateOthers(dt, t) {
       jumping: !!(a.skate && a.skate.on && a.skate.jumpY > 0.04),
     });
     poseAvatarAxel(a);
+    /* 💃 전원 군무 — 내 화면·장한음 NPC 와 같은 스타일(dstyle) 0·1·2 몸통 회전을 그 아바타에도 그대로 */
+    if (gdOn && a.danceT != null) {
+      const bt = gdBeatSec(), gs = gdStyleNow();
+      a.root.rotation.order = 'XYZ';
+      if (gs === 0) {
+        a.root.rotation.y = a.yaw + bt * 5.2;
+        a.root.rotation.z = Math.sin(bt * 10) * 0.14;
+      } else if (gs === 1) {
+        a.root.rotation.z = Math.sin(bt * 9.5) * 0.36;
+        a.root.position.y = (Number.isFinite(a.target && a.target.y) ? a.target.y : a.root.position.y) + Math.abs(Math.sin(bt * 9.5)) * 0.28;
+      } else {
+        a.root.rotation.x = Math.sin(bt * 11.0) * 0.28;
+        a.root.rotation.y = a.yaw + Math.sin(bt * 5.5) * 0.45;
+      }
+    }
     if (a.fireworkT > 0) a.fireworkT = Math.max(0, a.fireworkT - dt);
     if (a.stickT > 0) a.stickT = Math.max(0, a.stickT - dt);
     if (a.deer && a.deer.popcorn) {
@@ -16562,7 +16669,11 @@ function BDAY_NICK() {
 }
 
 /* ---------------------------------------------------------- Supabase config (스위치 저장) */
-const CFG_KEY = { bday: 'birthday_2026', conc: 'concert_2026', pop: 'popcorn_2026' };
+const CFG_KEY = {
+  bday: 'birthday_2026', conc: 'concert_2026', pop: 'popcorn_2026',
+  /* 2026-12-21 — 관리자 패널 실시간 토글 3종 */
+  anon: 'anon_ball_2026', gdance: 'group_dance_2026', editpub: 'edit_public_2026',
+};
 const SB_HDR = () => ({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY });
 
 async function cfgLoad() {
@@ -16573,7 +16684,27 @@ async function cfgLoad() {
     const row = (rows || []).find((r) => r.nickname === key);
     return !!(row && String(row.species).trim() === 'on');
   };
-  return { bday: pick(CFG_KEY.bday), conc: pick(CFG_KEY.conc), pop: pick(CFG_KEY.pop) };
+  const raw = (key) => {
+    const row = (rows || []).find((r) => r.nickname === key);
+    return row ? String(row.species == null ? '' : row.species).trim() : '';
+  };
+  /* 🎭 익명 가면무도회 — 'on@YYYY-MM-DD' / 'off@YYYY-MM-DD' (오늘(KST) 날짜 것만 유효한 관리자 override) */
+  let anonOv = null;
+  const ar = raw(CFG_KEY.anon);
+  if (ar) {
+    const [av, ad] = ar.split('@');
+    if (!ad || ad === kstTodayStr()) anonOv = (av === 'on');
+  }
+  /* 💃 전원 군무 — 'on:baseStyle:startedAtMs' / 'off' */
+  let gdance = { on: false, baseStyle: 0, startedAt: 0 };
+  const gr = raw(CFG_KEY.gdance);
+  if (gr.startsWith('on')) {
+    const gp = gr.split(':');
+    gdance = { on: true, baseStyle: Math.max(0, Math.min(2, Number(gp[1]) || 0)), startedAt: Number(gp[2]) || Date.now() };
+  }
+  /* 🎬 에딧 채널 일반 공개 — 'on' / 'off' */
+  const editpub = raw(CFG_KEY.editpub) === 'on';
+  return { bday: pick(CFG_KEY.bday), conc: pick(CFG_KEY.conc), pop: pick(CFG_KEY.pop), anonOv, gdance, editpub };
 }
 async function cfgSave(key, on) {
   /* 이 테이블은 UPDATE 권한이 없어서(PATCH 401) 지웠다가 새로 넣는다 — winter-daydream 기록의 기존 방식 */
@@ -16586,7 +16717,7 @@ async function cfgSave(key, on) {
     body: JSON.stringify({
       id: `config_${key}_${Date.now()}`,
       kind: 'config', x: 0, z: 0, rot: 0, scarf: 0,
-      nickname: key, species: on ? 'on' : 'off', owner_id: 'admin',
+      nickname: key, species: (typeof on === 'string') ? on : (on ? 'on' : 'off'), owner_id: 'admin',
     }),
   });
   if (!res.ok) throw new Error('config write ' + res.status);
@@ -16636,6 +16767,17 @@ function isNightAnonTime() {
   const h = kst.getUTCHours(), min = kst.getUTCMinutes();
   return h === 23 && min < 30;
 }
+/* 🎭 익명 가면무도회 관리자 실시간 토글 (2026-12-21 윤승 님 "관리자모드에서 끄고키게해줘")
+   · 12/21(오늘 밤)은 자동 ON 없음 — 관리자가 켤 때만 익명 가면무도회가 켜진다.
+   · 12/22 이후는 기존처럼 매일 밤 23:00~23:30 자동 ON, 그 시간에도 관리자가 OFF 로 끌 수 있다.
+   · 관리자 override 는 'on@YYYY-MM-DD'/'off@YYYY-MM-DD' 로 그날(KST) 동안만 유효 → 다음 날 자동 규칙으로 복귀. */
+const ANON_OV = { set: false, on: false };
+function kstTodayStr() { return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
+function autoAnonNow() {
+  if (kstTodayStr() === '2026-12-21') return false;   // 12-21 밤 에딧 상영회 — 자동 익명 가면무도회 끔 (관리자 토글 전용)
+  return isNightAnonTime();
+}
+function anonEffectiveNow() { return ANON_OV.set ? !!ANON_OV.on : autoAnonNow(); }
 function applyAnon(on) {
   const lock = !!on;
   if (lock === anonLocked) return;
@@ -17625,6 +17767,12 @@ function paintAdmin() {
   setBtn('ap-pop-preview', POP.preview, '👁 미리보기 ON', '👁 미리보기 OFF');
   setBtn('ap-pop-public', POP.on, '🌍 전체 공개 ON', '🌍 전체 공개 OFF');
   setBtn('ap-xmas-preview', XMAS.preview, '👁 미리보기 ON', '👁 미리보기 OFF');
+  /* 🎛️ 2026-12-21 실시간 토글 3종 */
+  setBtn('ap-anon-toggle', anonEffectiveNow(), '🎭 익명 가면무도회 ON', '🎭 익명 가면무도회 OFF');
+  setBtn('ap-gdance-toggle', GD.on, '💃 전원 군무 ON', '💃 전원 군무 OFF');
+  setBtn('ap-editpub-toggle', EDIT_PUB, '🎬 에딧 채널 일반 공개 ON', '🎬 에딧 채널 일반 공개 OFF');
+  const togSub = $('ap-tog-sub');
+  if (togSub) togSub.textContent = `익명 ${anonEffectiveNow() ? 'ON' : 'OFF'} · 군무 ${GD.on ? 'ON' : 'OFF'} · 에딧 공개 ${EDIT_PUB ? 'ON' : 'OFF'} — 누르면 모든 접속자에게 즉시 반영돼요`;
   const subPop = $('ap-pop-sub');
   if (subPop) subPop.textContent = (POP.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '손에 드는 팝콘 컵 · 다른 밤비즈에게도 보임';
   const sub2 = $('ap-con-sub');
@@ -17718,16 +17866,20 @@ function refreshParty() {
     }
     if (bday) toast('🎂 12/21 생일 파티 모드' + (IS_ADMIN && BDAY.preview && !BDAY.on ? ' (미리보기)' : '') + ' — 보랏빛 하늘·폭설·케이크·고깔모자 ON', 3000);
   }
-  const nightAnon = isNightAnonTime();
-  /* 2026-12-19 — 생일 모드(bday)와 무관하게 23:00~23:30 이면 익명 가면무도회 ON (가면+고깔모자 함께) */
-  const anonNow = !!nightAnon;
+  /* 🎭 익명 가면무도회 — 관리자 override(오늘 날짜)가 있으면 그 값, 없으면 자동 규칙
+     (12/21 밤은 자동 OFF · 12/22 이후 매일 23:00~23:30 자동 ON). 생일 모드(bday)와 무관하게 켜진다. */
+  const anonNow = anonEffectiveNow();
   if (anonNow !== anonLocked) {
     applyAnon(anonNow);
     syncPartyLooks();
     if (anonNow) {
-      toast('🎭 23:00~23:30 익명 가면무도회! 30분 동안 가면을 쓰고 익명으로 참여해요', 3000);
+      toast(ANON_OV.set ? '🎭 익명 가면무도회 ON! 가면을 쓰고 익명으로 참여해요' : '🎭 23:00~23:30 익명 가면무도회! 30분 동안 가면을 쓰고 익명으로 참여해요', 3000);
+    } else {
+      toast('🎭 익명 가면무도회 종료 — 원래 닉네임으로 돌아왔어요', 2400);
     }
   }
+  /* 🎬 에딧 채널 일반 공개 토글 반영 */
+  applyEditPublic();
 
   if (conc !== CONC.applied) {
     CONC.applied = conc;
@@ -17774,6 +17926,12 @@ function refreshParty() {
     if (xmas) toast('🎅🦌 크리스마스 산타 한음 & 루돌프가 광장에 찾아왔어요!', 3000);
   }
   syncPartyLooks();
+  /* 💃 전원 군무 시작/종료 안내 — 모두에게 한 번씩 */
+  if (GD.on !== GD._wasOn) {
+    GD._wasOn = GD.on;
+    if (GD.on) toast('💃 다 같이 칼군무 타임!', 3000);
+    else toast('💃 전원 군무가 끝났어요', 2200);
+  }
   paintAdmin();
 }
 function concPreviewOnly() { return !CONC.on && CONC.preview; }
@@ -18583,6 +18741,67 @@ async function togglePublic(which) {
   }
 }
 
+/* 🎛️ 관리자 실시간 토글 3종 (2026-12-21) — config 행 저장 + broadcast('admin_toggle')
+   → 접속 중인 모든 밤비에게 즉시 반영, 새로 입장한 밤비는 cfgSync(초기 1회 + 20초)로 같은 상태를 받는다. */
+function toggleAdminSwitch(which) {
+  if (!IS_ADMIN) return;
+  const btnId = which === 'anon' ? 'ap-anon-toggle' : which === 'gdance' ? 'ap-gdance-toggle' : 'ap-editpub-toggle';
+  adminBusy(btnId, true);
+  return (async () => {
+    try {
+      if (which === 'anon') {
+        const next = !anonEffectiveNow();
+        const date = kstTodayStr();
+        await cfgSave(CFG_KEY.anon, `${next ? 'on' : 'off'}@${date}`);
+        ANON_OV.set = true; ANON_OV.on = next;
+        refreshParty();
+        broadcast('admin_toggle', { k: 'anon', on: next, date });
+      } else if (which === 'gdance') {
+        const next = !GD.on;
+        const startedAt = next ? Date.now() : 0;
+        const baseStyle = next ? Math.floor(Math.random() * 3) : 0;
+        await cfgSave(CFG_KEY.gdance, next ? `on:${baseStyle}:${startedAt}` : 'off');
+        GD.on = next; GD.startedAt = startedAt; GD.baseStyle = baseStyle;
+        refreshParty();
+        broadcast('admin_toggle', { k: 'gdance', on: next, startedAt, baseStyle });
+      } else if (which === 'editpub') {
+        const next = !EDIT_PUB;
+        await cfgSave(CFG_KEY.editpub, next ? 'on' : 'off');
+        EDIT_PUB = next;
+        applyEditPublic();
+        refreshParty();
+        broadcast('admin_toggle', { k: 'editpub', on: next });
+        toast(next ? '🎬 에딧 채널 일반 공개 ON — 일반 링크에서도 에딧 19편이 보여요' : '🎬 에딧 채널 일반 공개 OFF — 관리자에게만 보여요', 2600);
+      }
+    } catch (e) {
+      toast('저장에 실패했어요 — 잠시 뒤 다시 시도해 주세요', 2600);
+    } finally {
+      adminBusy(btnId, false);
+    }
+  })();
+}
+
+/* 다른 접속자(관리자)가 누른 실시간 토글을 받는다 */
+function handleAdminToggleBroadcast(p) {
+  if (!p || !p.k) return;
+  if (p.k === 'anon') {
+    if (p.date && p.date !== kstTodayStr()) return;      // 오늘(KST) 날짜 토글만
+    ANON_OV.set = true; ANON_OV.on = !!p.on;
+    refreshParty();
+  } else if (p.k === 'gdance') {
+    GD.on = !!p.on;
+    GD.startedAt = Number(p.startedAt) || (GD.on ? Date.now() : 0);
+    GD.baseStyle = ((Number(p.baseStyle) || 0) % 3 + 3) % 3;
+    refreshParty();
+  } else if (p.k === 'editpub') {
+    const was = EDIT_PUB;
+    EDIT_PUB = !!p.on;
+    applyEditPublic();
+    if (was !== EDIT_PUB) toast(EDIT_PUB ? '🎬 에딧 상영회 채널이 공개됐어요 — 채널 목록 맨 위에서 볼 수 있어요' : '🎬 에딧 채널이 닫혔어요', 2600);
+    refreshParty();
+  }
+}
+
 function wireAdmin() {
   if (!IS_ADMIN) return;
   document.body.classList.add('is-admin');
@@ -18602,6 +18821,9 @@ function wireAdmin() {
   if (b('ap-pop-preview')) b('ap-pop-preview').addEventListener('click', () => { POP.preview = !POP.preview; refreshParty(); });
   if (b('ap-pop-public')) b('ap-pop-public').addEventListener('click', () => togglePublic('pop'));
   if (b('ap-xmas-preview')) b('ap-xmas-preview').addEventListener('click', () => { XMAS.preview = !XMAS.preview; refreshParty(); });
+  if (b('ap-anon-toggle')) b('ap-anon-toggle').addEventListener('click', () => toggleAdminSwitch('anon'));
+  if (b('ap-gdance-toggle')) b('ap-gdance-toggle').addEventListener('click', () => toggleAdminSwitch('gdance'));
+  if (b('ap-editpub-toggle')) b('ap-editpub-toggle').addEventListener('click', () => toggleAdminSwitch('editpub'));
   const popBtn = b('popcorn-btn');
   if (popBtn) popBtn.addEventListener('click', (e) => { e.stopPropagation(); popcornNibble(); });
   const stickBtn = b('lightstick-btn');
@@ -18683,6 +18905,17 @@ async function cfgSync(initial) {
     if (c.bday !== BDAY.on) { BDAY.on = c.bday; changed = true; }
     if (c.conc !== CONC.on) { CONC.on = c.conc; changed = true; }
     if (c.pop !== undefined && c.pop !== POP.on) { POP.on = c.pop; changed = true; }
+    /* 🎭 익명 가면무도회 override (오늘 날짜만) */
+    const ovSet = c.anonOv !== null;
+    const ovOn = ovSet ? !!c.anonOv : false;
+    if (ovSet !== ANON_OV.set || (ovSet && ovOn !== ANON_OV.on)) { ANON_OV.set = ovSet; ANON_OV.on = ovOn; changed = true; }
+    /* 💃 전원 군무 상태 */
+    const g = c.gdance || { on: false, baseStyle: 0, startedAt: 0 };
+    if (g.on !== GD.on || (g.on && (g.startedAt !== GD.startedAt || g.baseStyle !== GD.baseStyle))) {
+      GD.on = g.on; GD.startedAt = g.startedAt; GD.baseStyle = g.baseStyle; changed = true;
+    }
+    /* 🎬 에딧 채널 일반 공개 */
+    if (!!c.editpub !== !!EDIT_PUB) { EDIT_PUB = !!c.editpub; changed = true; }
     if (changed || initial) refreshParty();
   } catch (e) {
     if (initial) refreshParty();
@@ -18698,6 +18931,9 @@ function cfgStart() {
 /* 검증용 훅 */
 window.__party = {
   BDAY, CONC, POP, refreshParty, enterConcertHall, leaveConcertHall, concertPlay,
+  /* 2026-12-21 — 관리자 실시간 토글 3종 검증용 */
+  GD, ANON_OV, toggleAdminSwitch, handleAdminToggleBroadcast, applyEditPublic, anonEffectiveNow,
+  editPubOn: () => !!EDIT_PUB, autoAnonNow,
   concertTogglePlay, openConcertSheet, closeConcertSheet, cfgSync, togglePublic,
   popcornNibble, applyPopcorn,
   LIGHT, lightstickShake, applyLightstick, setPetLightstick, paintLightsticks,
@@ -22482,6 +22718,7 @@ function showAnonEventModal() {
 function showAnonBannerNotice() {
   /* 2026-12-15 윤승 님: "관리자 공지처럼 화면에 뜰수잇나 간단한 문구로" */
   setTimeout(() => {
+    if (kstTodayStr() === '2026-12-21') return;   // 12-21 밤은 자동 익명 타임 없음 — 안내 배너도 띄우지 않는다
     showAdminBanner('매일 밤 23:00 ~ 23:30 가면무도회 익명 타임 🎭🍿', 7500);
   }, 350);
 }
