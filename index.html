@@ -1160,6 +1160,11 @@ body.is-admin #admin-fab { display:flex; }
 /* 🍰 케이크 먹기 버튼이 숨겨진 동안(케이크에서 멀리 있을 때)에는 🎆 폭죽이
    그 자리(top 138px)로 올라와 위 버튼과의 간격이 어색하지 않게 한다 (2026-12-19) */
 #cake-eat-btn:not(.show) + #firework-btn { top:calc(var(--safe-t) + 138px); }
+/* 🍿 2026-12-21 — 생일 모드(🍰 케이크 먹기)와 팝콘 모드(🍿 팝콘 먹기)가 동시에 켜지면 같은 자리(top 138px)라
+   겹치므로, 팝콘이 보일 때는 케이크·폭죽 버튼을 한 칸씩 아래로 내려 둘 다 보이게 한다 */
+#popcorn-btn.show + #cake-eat-btn:not(.show) + #firework-btn { top:calc(var(--safe-t) + 180px); }
+#popcorn-btn.show + #cake-eat-btn.show { top:calc(var(--safe-t) + 180px); }
+#popcorn-btn.show + #cake-eat-btn.show + #firework-btn { top:calc(var(--safe-t) + 222px); }
 /* ---------- 🪄 팬콘 응원봉 흔들기 (2026-12-14 윤승 님: 오른쪽 액션/트리 편지함 맨 위 줄 자동 배치) ---------- */
 /* ---------- ⛸️ 스케이트 모드 토글 (2026-12-16, 같은 날 본섭 공개) — 조이스틱·채팅창과 겹치지 않게 액션 줄 맨 위 ---------- */
 #skate-btn { display:none; align-self:flex-end; order:-2;
@@ -1585,7 +1590,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261221pm7" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261221pm8" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

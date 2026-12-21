@@ -10331,7 +10331,7 @@ function ensureAvatar(id, nick, style) {
         const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
         const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
         const pop = !!(POP.on || (IS_ADMIN && POP.preview));
-        applyPartyLook(a.deer, { mask: anonLocked || (pop && !conc), cone: bday });
+        applyPartyLook(a.deer, { mask: anonLocked || pop, cone: bday });
         applyAllWhite(a.deer, conc);
       } catch (e) {}
       a.label = makeLabel(a.gold ? `👑 ${a.nick}` : a.nick, { maxLen: 18, gold: !!a.gold, plain: isSit });
@@ -10363,9 +10363,8 @@ function ensureAvatar(id, nick, style) {
   /* 팬콘 모드 중에 들어온 밤비도 응원봉을 들고 있다 */
   if (LIGHT.on) { try { setPetLightstick(d, true); lightstickSetIdx(d, LIGHT.idx); } catch (e) {} }
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
-  const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
   const pop = !!(POP.on || (IS_ADMIN && POP.preview));
-  try { applyPartyLook(d, { mask: anonLocked || (pop && !conc), cone: bday }); } catch (e) {}
+  try { applyPartyLook(d, { mask: anonLocked || pop, cone: bday }); } catch (e) {}
   paintOnline();
   return a;
 }
@@ -10445,9 +10444,8 @@ function handlePos(p) {
   try {
     if (a.deer && a.deer.lightstick && a.deer.lightstick.visible) placeLightstick(a.deer, a.pop ? 'L' : 'R');
   } catch (e) {}
-  const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
-  try { if (a.deer) applyPartyLook(a.deer, { mask: a.pop && !conc, cone: bday }); } catch (e) {}
+  try { if (a.deer) applyPartyLook(a.deer, { mask: anonLocked || a.pop, cone: bday }); } catch (e) {}
 }
 
 /* 🎅 산타 한음 모자 (12/24~25 크리스마스 모드) */
@@ -17843,10 +17841,11 @@ function syncPartyLooks() {
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
   /* 2026-12-18 윤승 님 — "콘서트장이랑 동시에보여도되게": 생일 모드와 콘서트장을 함께 켜도 된다 */
   const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
-  /* 🍿 팝콘은 가면무도회(익명 타임)와 세트로 묶이고, 실제 생일 모드에는 팝콘이 나오지 않는다 */
-  const pop = !!(POP.on || (IS_ADMIN && POP.preview) || anonLocked) && !bday;
+  /* 🍿 2026-12-21 윤승 님 — 생일 모드(bday)·팬콘 모드(conc)가 함께 켜져 있어도
+     팝콘 & 가면 모드(pop)를 켜면 손에 팝콘 컵이 들리고 가면을 쓴다(예전의 !bday · !conc 차단 제거) */
+  const pop = !!(POP.on || (IS_ADMIN && POP.preview) || anonLocked);
 
-  const mask = anonLocked || (pop && !conc);
+  const mask = anonLocked || pop;
   const cone = bday;
 
   setPartyMode({ mask, cone });
@@ -17930,8 +17929,8 @@ function refreshParty() {
     try { tvJoin(0, Date.now(), { paused: false }); } catch (e) {}
   }
 
-  /* 🍿 팝콘 — 🎭 가면무도회(익명 타임) 세트 · 실제 생일(bday)일 때는 꺼지고 대신 🍰 케이크 먹기가 뜬다 */
-  const pop = !!(POP.on || (IS_ADMIN && POP.preview) || anonLocked) && !bday;
+  /* 🍿 팝콘 — 🎭 가면무도회(익명 타임) 세트 · 2026-12-21 생일·팬콘 모드와 함께 켜져도 팝콘을 들고 가면을 쓴다 */
+  const pop = !!(POP.on || (IS_ADMIN && POP.preview) || anonLocked);
   if (pop !== POP.applied) {
     POP.applied = pop;
     applyPopcorn(pop);
