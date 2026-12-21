@@ -9741,8 +9741,16 @@ function handleRt(msg) {
     } else if (ev === 'tv_sync' && TV_PUBLIC) {
       /* 누군가 전광판 채널을 골랐다 — 같은 채널·같은 시작시각으로 맞춰 같이 본다 */
       const ti = Number(p.videoIdx);
-      if (!(Number.isInteger(ti) && ti >= 0 && ti < TV_CHANNELS.length)) return;
+      if (!(Number.isInteger(ti) && ti >= 0)) return;
       const tStart = Number(p.startedAt) || Date.now();
+      if (ti >= TV_CHANNELS.length) {
+        /* 공개 직후 내 cfg 가 아직 EDIT_PUB=off 라 TV_CHANNELS 에 에딧 채널이 없을 때 — 보류하고 설정을 바로 다시 읽는다 */
+        if (ti >= TV_BASE_COUNT && ti < TV_BASE_COUNT + TV_EDIT_CHANNELS.length) {
+          pendingEditSync = { idx: ti, startedAt: tStart, paused: !!p.paused, at: p.at };
+          try { cfgSync(false); } catch (err) {}
+        }
+        return;
+      }
       tvLatest = { idx: ti, startedAt: tStart };
       const wasOn = tv.idx != null;
       tvJoin(ti, tStart, { paused: !!p.paused, at: p.at });
@@ -11370,6 +11378,7 @@ const tv = {
   driftTimer: 0,
 };
 let tvLatest = null;             // 서버에서 읽은 마지막 선택 { idx, startedAt }
+let pendingEditSync = null;      // 부팅 때 TV_CHANNELS 확장 전에 도착한 에딧 채널 tv_sync (applyEditPublic 에서 이어 처리)
 let tvSheetOpen = false;         // 채널 목록 창이 떠 있는지
 let tvBooted = false;            // 입장 직후 첫 채널을 올렸는지
 let tkModalEl = null, tkListEl = null, tkNowEl = null, tkSoundEl = null, tkRowsBuilt = false;
@@ -11379,11 +11388,12 @@ let tkSeekRaf = 0;
 
 const tvPad = (i) => String((Number(i) || 0) + 1).padStart(2, '0');
 function tvChannel(i) { return TV_CHANNELS[i] || null; }
-/* 제보함 에딧(adminOnly) 채널은 관리자만 보는 채널 — tv_sync(같이 보기) 방송·DB 저장을 건너뛴다 */
+/* 에딧(adminOnly) 채널 — '에딧 채널 일반 공개'(EDIT_PUB) ON 이면 일반 채널처럼 광장 전체 tv_sync(같이 보기) 방송·DB 저장을 한다.
+   EDIT_PUB OFF 일 때만 관리자 전용(방송·저장 건너뜀)이다. */
 function tvBroadcastSync(payload) {
   if (!payload) return;
   const ch = tvChannel(payload.videoIdx);
-  if (ch && ch.adminOnly) return;
+  if (ch && ch.adminOnly && !EDIT_PUB) return;
   broadcast('tv_sync', payload);
 }
 /* 🎬 에딧 채널 일반 공개 ON/OFF 를 지금 화면에 바로 반영한다 (관리자 토글 · 실시간 broadcast · cfgSync 공용).
@@ -11391,14 +11401,33 @@ function tvBroadcastSync(payload) {
 function applyEditPublic() {
   const want = !!(IS_ADMIN || EDIT_PUB);
   const has = TV_CHANNELS.length > TV_BASE_COUNT;
-  if (want === has) return;
-  if (want) {
-    TV_CHANNELS.push(...TV_EDIT_CHANNELS);
-  } else {
-    TV_CHANNELS.length = TV_BASE_COUNT;
-    /* 일반 유저가 에딧 채널을 보고 있었다면 기본 채널(0)로 되돌린다 */
-    if (tv.idx != null && tv.idx >= TV_BASE_COUNT) tvJoin(0, Date.now(), { paused: false });
+  let changed = false;
+  if (want !== has) {
+    changed = true;
+    if (want) {
+      TV_CHANNELS.push(...TV_EDIT_CHANNELS);
+    } else {
+      TV_CHANNELS.length = TV_BASE_COUNT;
+      /* 일반 유저가 에딧 채널을 보고 있었다면 기본 채널(0)로 되돌린다 */
+      if (tv.idx != null && tv.idx >= TV_BASE_COUNT) tvJoin(0, Date.now(), { paused: false });
+    }
   }
+  /* 부팅 때 cfgLoad 보다 먼저 읽힌 tv_sync_state(에딧 채널)를 보류해 뒀다면 — 공개 ON 으로 확장되는 순간 그 채널로 맞춘다 */
+  if (pendingEditSync) {
+    const pe = pendingEditSync;
+    if (want && pe.idx < TV_CHANNELS.length) {
+      pendingEditSync = null;
+      tvLatest = { idx: pe.idx, startedAt: pe.startedAt };
+      tvJoin(pe.idx, pe.startedAt, { paused: !!pe.paused, at: pe.at });
+      changed = true;
+    } else if (!want) {
+      /* 공개 OFF 확정 — 에딧 채널은 못 보므로 기본 채널(0)로 내린다 */
+      pendingEditSync = null;
+      if (!tvBooted) { tvLatest = null; tvJoin(0, Date.now()); }
+      changed = true;
+    }
+  }
+  if (!changed) return;
   /* 채널 시트가 이미 만들어졌으면 목록·탭 개수 라벨을 다시 그린다 (보던 탭 유지) */
   if (tkListEl && tkListEl._setTab) {
     const onBtn = document.querySelector('#tk-tabs .tk-tab.on');
@@ -12568,7 +12597,7 @@ function tvAudioTick() {
 /* 서버(winter_snow_creations)에 마지막 선택을 한 행으로 남긴다 — 새로 들어온 사람이 이걸로 맞춘다 */
 async function pushTvSyncRemote(videoIdx, startedAt) {
   const syncCh = tvChannel(videoIdx);
-  if (syncCh && syncCh.adminOnly) return;      // 관리자 전용 에딧 채널은 DB 동기화에 남기지 않는다
+  if (syncCh && syncCh.adminOnly && !EDIT_PUB) return;      // 에딧 채널은 '에딧 채널 일반 공개' ON 일 때만 DB 동기화(tv_sync_state)에 남긴다
   try {
     await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(TV_SYNC_ID)}`, {
       method: 'DELETE',
@@ -12612,17 +12641,47 @@ async function loadTvSyncRemote() {
         const idx = Number(r.x);
         const startedAt = Number(r.z);
         const age = Date.now() - startedAt;
-        if (idx >= 0 && idx < TV_CHANNELS.length && startedAt > 0 && age <= TV_SYNC_FRESH_MS && age > -60000) {
-          latest = { idx, startedAt };
+        if (idx >= 0 && startedAt > 0 && age <= TV_SYNC_FRESH_MS && age > -60000) {
+          if (idx < TV_CHANNELS.length) {
+            latest = { idx, startedAt };
+          } else if (idx >= TV_BASE_COUNT && idx < TV_BASE_COUNT + TV_EDIT_CHANNELS.length) {
+            /* 일반 유저 부팅: cfgLoad 보다 먼저 읽혀 TV_CHANNELS 에 에딧 채널이 아직 없다 —
+               EDIT_PUB=on 이 적용(applyEditPublic)되는 순간 이 에딧 채널로 맞추도록 보류한다 */
+            pendingEditSync = { idx, startedAt, paused: false };
+            setTimeout(() => { if (pendingEditSync && !tvBooted) applyEditPublic(); }, 3000);
+          }
         }
       }
     }
   } catch (err) { latest = null; }
   if (tvBooted) return latest;            // 읽는 사이에 누가 골랐다
+  if (pendingEditSync) return null;       // 공개 여부(cfgLoad)를 기다렸다가 applyEditPublic 이 이어서 맞춘다
   tvLatest = latest;
   tvJoin(latest ? latest.idx : 0, latest ? latest.startedAt : Date.now());
   return latest;
 }
+
+/* 🎬 2026-12-21 22:05:00 오프닝 리스타트 — 22:05:00~22:05:10 KST 사이에 화면당 1회 CH 47(오프닝, index 46)으로 자동 전환.
+   이미 들어와 있던 사람·새로 들어온 사람 모두 오프닝부터 딱 같이 시작한다(로컬 전환만 · DB 쓰기 없음). */
+const EDIT_RESTART_AT = Date.parse('2026-12-21T22:05:00+09:00');
+let editRestartDone = false;
+function editRestartTick() {
+  if (editRestartDone) return;
+  if (!TV_PUBLIC || state.intro) return;
+  if (!(IS_ADMIN || EDIT_PUB)) return;
+  const now = Date.now();
+  if (now < EDIT_RESTART_AT) return;
+  if (now > EDIT_RESTART_AT + 10000) { editRestartDone = true; return; }
+  if (TV_CHANNELS.length <= TV_BASE_COUNT) return;   // 에딧 채널 확장 전 (cfgLoad 뒤 applyEditPublic 이 붙인다)
+  editRestartDone = true;
+  tvLatest = { idx: TV_BASE_COUNT, startedAt: EDIT_RESTART_AT };
+  tvJoin(TV_BASE_COUNT, EDIT_RESTART_AT, { paused: false });
+  /* 이미 열려 있는 다른 밤비 화면도 같은 오프닝으로 — 방송만(DB 쓰기 없음) */
+  try { tvBroadcastSync({ videoIdx: TV_BASE_COUNT, startedAt: EDIT_RESTART_AT, paused: false, nick: myNick }); } catch (e) {}
+  try { tvPaintSound(); tvPaintNow(); tvPaintSheet(); } catch (e) {}
+}
+setInterval(editRestartTick, 250);
+setTimeout(editRestartTick, 0);
 
 /* 탭으로 들어오는 소리 잠금 안내 · 탭 전환 뒤 잠시 멈춤 처리만 연결 (플로팅 버튼 없음) */
 (function bindTvUi() {
@@ -18968,6 +19027,7 @@ async function cfgSync(initial) {
     /* 🎬 에딧 채널 일반 공개 */
     if (!!c.editpub !== !!EDIT_PUB) { EDIT_PUB = !!c.editpub; changed = true; }
     if (changed || initial) refreshParty();
+    else applyEditPublic();       // 보류해 둔 에딧 채널 tv_sync(pendingEditSync)가 있으면 이어서 처리
   } catch (e) {
     if (initial) refreshParty();
   }
@@ -18985,6 +19045,7 @@ window.__party = {
   /* 2026-12-21 — 관리자 실시간 토글 3종 검증용 */
   GD, ANON_OV, toggleAdminSwitch, handleAdminToggleBroadcast, applyEditPublic, anonEffectiveNow,
   editPubOn: () => !!EDIT_PUB, autoAnonNow,
+  editRestartAt: EDIT_RESTART_AT, editRestartDone: () => editRestartDone, pendingEditSync: () => pendingEditSync,
   concertTogglePlay, openConcertSheet, closeConcertSheet, cfgSync, togglePublic,
   popcornNibble, applyPopcorn,
   LIGHT, lightstickShake, applyLightstick, setPetLightstick, paintLightsticks,
