@@ -16910,6 +16910,13 @@ function makePopcornBucket() {
 /* 반려동물(밤비) 손에 팝콘을 쥐여 준다 — 이미 있으면 보이기만 */
 function setPetPopcorn(pet, on) {
   if (!pet || !pet.hand) return;
+  /* 2026-12-21 — 캐릭터 스타일 변경(applyMyStyle)은 손(hand)을 새로 만들어서,
+     이미 만들어 둔 팝콘 그룹이 예전 손에 떨어진 채 남는다(인트로 입장 때 팝콘이 안 보이던 원인).
+     지금 손에 붙어 있지 않으면 새 손에 다시 붙여 준다. */
+  if (pet.popcorn && pet.popcorn.parent !== pet.hand) {
+    if (pet.popcorn.parent) pet.popcorn.parent.remove(pet.popcorn);
+    pet.hand.add(pet.popcorn);
+  }
   if (!pet.popcorn) {
     const b = makePopcornBucket();
     /* 2026-12-14 윤승 님 — "팝콘 손이랑 좀더 가까이"
