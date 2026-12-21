@@ -19828,8 +19828,9 @@ function composePhoto() {
   const g = photoComp.getContext('2d');
   g.clearRect(0, 0, cw, ch);
 
-  /* 폴라로이드 종이 — 생일 모드면 12/21 한정 라벤더-골드 생일 프레임, 평소엔 따뜻한 흰색 */
-  const bdayFrame = !!(BDAY.applied);
+  /* 폴라로이드 종이 — 생일 모드면 12/21 한정 라벤더-골드 생일 프레임, 평소엔 따뜻한 흰색
+     (2026-12-22 윤승 님 요청으로 생일 프레임 비활성화 — 생일 모드 자체는 유지) */
+  const bdayFrame = false;
   const paper = g.createLinearGradient(0, 0, cw * 0.35, ch);
   if (bdayFrame) {
     paper.addColorStop(0, '#fdf8ff');
