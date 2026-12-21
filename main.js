@@ -1778,9 +1778,11 @@ function meltMySnowman(s) {
 /* ------------------------------------------------ 눈오리 — 빈 눈밭을 톡 누르면 뿅 */
 /* 2026-12-14 윤승 님 — "19-22일 이벤트기간동안에는 눈오리가 하트로 나오게할까" / "핑크랑 흰색 다양하게"
    한국시간 2026-12-19 00:00 ~ 12-22 23:59 에는 빈 눈밭을 누르면 눈오리 대신 눈하트가 뿅.
-   (?admin=1 관리자 링크에서는 날짜와 상관없이 미리 볼 수 있다) */
+   2026-12-22 윤승 님 — "이제 눈 하트 말고 눈오리 모양으로만 만들어지게 해 줘" → 이벤트 종료.
+   앞으로 새로 만드는 눈오리는 기본 눈오리(duck / duck_gold)로만 나온다.
+   이미 DB·기기에 저장된 눈하트 행(species 'heart_...')은 world.js 가 그대로 하트로 그린다. */
 function heartSnowActive() {
-  return true;
+  return false;
 }
 const HEART_SPECIES = ['heart_pink', 'heart_rose', 'heart_white'];
 function pickHeartSpecies(gold) {
@@ -7699,18 +7701,44 @@ async function loadRemoteSnow() {
   loadingRemoteSnow = true;
   const since = encodeURIComponent(new Date(Date.now() - SNOW_TTL_MS).toISOString());
   const dateFilter = SNOW_KEEP_FOREVER ? '' : `&created_at=gte.${since}`;
+  /* 2026-12-22 윤승 님 — 최신 SNOW_LOAD_LIMIT개 밖으로 밀려난 '나다' 눈사람 2개는
+     DB created_at 을 바꾸지 않고 닉네임으로 따로 불러와 항상 광장에 보이게 한다.
+     ('판짱' 눈사람은 포함하지 않는다) */
+  const pinnedSnowQuery = `kind=eq.snowman&nickname=eq.${encodeURIComponent('나다')}`;
   let rows = null;
   try {
-    const res = await fetch(
-      `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=in.(snowman,duck)${dateFilter}&order=created_at.desc&limit=${SNOW_LOAD_LIMIT}`,
-      { headers: SB_HEADERS, cache: 'no-store' }
-    );
+    const [res, pinnedRes] = await Promise.all([
+      fetch(
+        `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=in.(snowman,duck)${dateFilter}&order=created_at.desc&limit=${SNOW_LOAD_LIMIT}`,
+        { headers: SB_HEADERS, cache: 'no-store' }
+      ),
+      fetch(
+        `${SB_URL}/rest/v1/${SNOW_TABLE}?${pinnedSnowQuery}&order=created_at.desc&limit=50`,
+        { headers: SB_HEADERS, cache: 'no-store' }
+      ).catch(() => null),
+    ]);
     if (!res.ok) throw new Error('status ' + res.status);
     const data = await res.json();
     if (!Array.isArray(data)) throw new Error('bad payload');
     /* 최근 것부터 받아 왔으니 스폰 순서는 오래된 것 → 최신 (최근 것으로 덮어 그리는 순서) */
     data.reverse();
     rows = data;
+    if (pinnedRes && pinnedRes.ok) {
+      const pinned = await pinnedRes.json().catch(() => null);
+      if (Array.isArray(pinned) && pinned.length) {
+        const have = new Set(rows.map((r) => String(r && r.id)));
+        const extra = [];
+        for (const p of pinned) {              // 최신 → 오래된 순으로 받아 왔으니
+          if (!p || p.id == null) continue;
+          const pid = String(p.id);
+          if (have.has(pid)) continue;
+          have.add(pid);
+          extra.push(p);
+        }
+        extra.reverse();                       // 오래된 것 → 최신
+        rows = extra.concat(rows);             // 지정 눈사람을 먼저 세우고 최신 500개를 뒤에
+      }
+    }
   } catch (err) {
     snowRemoteOK = false;
     loadingRemoteSnow = false;
