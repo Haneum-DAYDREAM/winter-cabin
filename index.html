@@ -1035,7 +1035,8 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 #ctv-seek::-moz-range-thumb { width:14px; height:14px; border-radius:50%; border:2px solid #08101f; background:#ffe066; box-shadow:0 0 10px rgba(255,224,102,.75); cursor:pointer; }
 #ctv-seek:disabled { opacity:.45; cursor:default; }
 #tk-tabs { display:flex; gap:6px; padding:8px 12px; border-bottom:1px solid rgba(120,190,255,.16); background:rgba(8,20,40,.28); }
-.tk-tab { flex:1; padding:7px 10px; border-radius:999px; border:1px solid rgba(120,190,255,.26); background:rgba(255,255,255,.05); color:#bfe3ff; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .15s, border-color .15s, color .15s; }
+.tk-tab { flex:1 1 0; min-width:0; padding:7px 8px; border-radius:999px; border:1px solid rgba(120,190,255,.26); background:rgba(255,255,255,.05); color:#bfe3ff; font-family:inherit; font-size:12.5px; font-weight:700; line-height:1.25; white-space:nowrap; text-align:center; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .15s, border-color .15s, color .15s; }
+.tk-tab[hidden] { display:none; }
 .tk-tab.on { background:rgba(102,224,255,.2); border-color:#66e0ff; color:#fff; box-shadow:0 0 10px rgba(102,224,255,.25); }
 .tk-tab .tk-cnt { font-size:11px; font-weight:600; opacity:.82; margin-left:2px; }
 #tk-list-wrap { position:relative; flex:1; min-height:0; display:flex; }
@@ -1053,7 +1054,7 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
 .tk-name { font-size:13.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tk-sub2 { font-size:11px; color:#8fb4d8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tk-play { flex:0 0 auto; color:#ffe066; font-size:15px; width:18px; text-align:center; }
-@media (max-width:430px){ .tk-thumb { width:64px; height:36px; } .tk-name { font-size:12.5px; } }
+@media (max-width:430px){ .tk-thumb { width:64px; height:36px; } .tk-name { font-size:12.5px; } #tk-panel { width:98vw; } #tk-tabs { gap:5px; padding:8px 8px; } .tk-tab { padding:7px 4px; font-size:10.5px; letter-spacing:-.2px; } .tk-tab .tk-cnt { font-size:9.5px; margin-left:1px; letter-spacing:0; } }
 
 /* 화면 위에 떠 있는 전광판 버튼은 없다 — 채널 전환·재생은 3D 전광판을 직접 터치 (2026-12-11 윤승 님 지시) */
 @keyframes tkpinpulse { 0%,100%{ box-shadow:0 0 0 0 rgba(255,224,102,.55); } 50%{ box-shadow:0 0 0 7px rgba(255,224,102,0); } }
@@ -1584,7 +1585,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261221pm6" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261221pm7" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1687,6 +1688,7 @@ body.is-admin #admin-fab { display:flex; }
       <div id="tk-tabs" role="tablist" aria-label="전광판 카테고리">
         <button type="button" class="tk-tab" data-tv-tab="vlog" role="tab" aria-selected="false">🎬 자컨 브이로그</button>
         <button type="button" class="tk-tab on" data-tv-tab="music" role="tab" aria-selected="true">🎵 음악방송</button>
+        <button type="button" class="tk-tab" data-tv-tab="edit" role="tab" aria-selected="false" hidden>🎬 에딧 상영회</button>
       </div>
       <div id="tk-list-wrap">
         <div id="tk-list"></div>

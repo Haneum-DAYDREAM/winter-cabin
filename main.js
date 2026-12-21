@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261221pm6';
+} from './world.js?v=20261221pm7';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat,
-} from './characters.js?v=20261221pm6';
+} from './characters.js?v=20261221pm7';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -507,25 +507,27 @@ const TV_CHANNELS = [
   },
 ];
 
-/* ------------------------------------------- 에딧 19편 (오프닝 + 제보함 에딧 18편 · 2026-12-19 · 12-21 12편 추가)
+/* ------------------------------------------- 에딧 18편 (오프닝 + 제보함·추가 에딧 17편 · 2026-12-19 · 12-21 11편 + 오프닝 추가)
    맨 앞에는 12-21 저녁 윤승 님이 새로 만든 오프닝 영상(밤비즈 에딧 상영회 오프닝 · 6.5초, 1280×720)을 첫 번째로 넣었다.
    제보함(polaroid/)에 올라온 에딧 영상 중 6편(12-19: 먕이 4편 · 에딧에딧 1편 · ㅋㅇㅇ 1편 —
-   지혱 님 당시 1편은 윤승 님 지시로 제외)에, 12-21 미편성 4편(지혱 · 먕이 · 헤브 · 밤비즈으)을 더했고,
+   지혱 님 당시 1편은 윤승 님 지시로 제외)에, 12-21 미편성 3편(먕이 · 헤브 · 밤비즈으)을 더했고,
    12-21 15시 이후 추가 제보 5편(마이디어 1편 · 믕팡 4편 — 믕팡 님은 드라이브 폴더에 영상 4개)을 또 더했다.
    12-21 18시 마감 직전(17:57:44) 제보 ♡ 님의 1편(My Dear)을 마지막으로 더했다.
    12-21 저녁 윤승 님이 직접 첨부한 추가 에딧 2편(우리 만난지 벌써 100일째 · 한음오빠 생일 축하해)을 또 더했다.
-   · 아직 일반 공개 전 — 관리자 모드(?admin=1)에서만 광장 전광판(TV_CHANNELS)에 추가로 보인다(아래 push 참고).
-   · 광장 전광판은 16:9(13.6×7.65) 화면이라 19편 모두 1280×720 H.264(yuv420p)·AAC 44.1kHz 로 맞췄다.
-     4:3·세로 원본(먕이 1·2, 에딧에딧, 지혱, 밤비즈으, 추가 에딧 18번)은 비율을 그대로 두고 좌우를 원본 블러로 채운 레터박스,
+   12-21 밤 윤승 님 지시("지혱없애줘")로 지혱 님 1편(tv_edit_07.mp4)을 뺐다 — 오프닝 + 에딧 17편 = 총 18편.
+   · 아직 일반 공개 전 — 관리자 모드(?admin=1)이거나 관리자 패널 '🎬 에딧 채널 일반 공개' ON 일 때만
+     전광판 채널 시트의 전용 탭 [🎬 에딧 상영회 (18)] 에 모여 보인다(아래 push 참고).
+   · 광장 전광판은 16:9(13.6×7.65) 화면이라 18편 모두 1280×720 H.264(yuv420p)·AAC 44.1kHz 로 맞췄다.
+     4:3·세로 원본(먕이 1·2, 에딧에딧, 밤비즈으, 추가 에딧 18번)은 비율을 그대로 두고 좌우를 원본 블러로 채운 레터박스,
      1280×590 와이드 원본(추가 에딧 17번)은 위아래를 원본 블러로 채웠다.
-   · 영상 파일은 winter-tv-media 저장소의 tv_edit_00_opening.mp4 · tv_edit_01~18.mp4, 포스터는 이 저장소 assets/tv_edit_XX_poster.jpg
-     (오프닝은 assets/tv_edit_00_opening_poster.jpg)
+   · 영상 파일은 winter-tv-media 저장소의 tv_edit_00_opening.mp4 · tv_edit_01~06 · tv_edit_08~18.mp4,
+     포스터는 이 저장소 assets/tv_edit_XX_poster.jpg (오프닝은 assets/tv_edit_00_opening_poster.jpg · tv_edit_07 은 제외)
    · 일반 방문자의 TV_CHANNELS 길이·index 를 바꾸지 않게 TV_CHANNELS 맨 뒤에 붙이고, 이 채널을 고를 때는
      tv_sync(같이 보기) 방송·DB 저장을 하지 않는다(다른 밤비즈 전광판에 영향 없음). */
 const TV_EDIT_CHANNELS = [
   {
     n: 51,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 🎬 밤비즈 에딧 상영회 오프닝',
     sub: '오프닝 · 0:07',
@@ -534,7 +536,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 52,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 먕이 · 키 조금 크고 장한음 살짝 닮고',
     sub: '제보함 에딧 · 먕이 · 0:35',
@@ -543,7 +545,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 53,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 먕이 · 넘어져도 어차피 구름 위!',
     sub: '제보함 에딧 · 먕이 · 0:18',
@@ -552,7 +554,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 54,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 먕이 · 이것도 작년..',
     sub: '제보함 에딧 · 먕이 · 1:12',
@@ -561,7 +563,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 55,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 먕이 · 사실은 작년 생일 에딧',
     sub: '제보함 에딧 · 먕이 · 1:23',
@@ -570,7 +572,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 56,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 에딧에딧',
     sub: '제보함 에딧 · 에딧에딧 · 0:23',
@@ -579,7 +581,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 57,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] ㅋㅇㅇ',
     sub: '제보함 에딧 · ㅋㅇㅇ · 0:26',
@@ -587,17 +589,8 @@ const TV_EDIT_CHANNELS = [
     poster: 'assets/tv_edit_06_poster.jpg',
   },
   {
-    n: 58,
-    cat: 'music',
-    adminOnly: true,
-    title: '[에딧] 지혱',
-    sub: '제보함 에딧 · 지혱 · 0:08',
-    src: TV_MEDIA + 'tv_edit_07.mp4',
-    poster: 'assets/tv_edit_07_poster.jpg',
-  },
-  {
     n: 59,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 먕이 · 스물셋',
     sub: '제보함 에딧 · 먕이 · 1:11',
@@ -606,7 +599,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 60,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 헤브',
     sub: '제보함 에딧 · 헤브 · 0:58',
@@ -615,7 +608,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 61,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 밤비즈으',
     sub: '제보함 에딧 · 밤비즈으 · 0:15',
@@ -624,7 +617,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 62,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 마이디어 · 생일축하해🫶🏻🫶🏻',
     sub: '제보함 에딧 · 마이디어 · 1:07',
@@ -633,7 +626,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 63,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 믕팡 · I San U',
     sub: '제보함 에딧 · 믕팡 · 1:04',
@@ -642,7 +635,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 64,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 믕팡 · 강아지',
     sub: '제보함 에딧 · 믕팡 · 1:27',
@@ -651,7 +644,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 65,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 믕팡 · 아가씨 쟁탈전',
     sub: '제보함 에딧 · 믕팡 · 0:39',
@@ -660,7 +653,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 66,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 믕팡 · GEE..',
     sub: '제보함 에딧 · 믕팡 · 0:21',
@@ -669,7 +662,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 67,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] ♡ · My Dear',
     sub: '제보함 에딧 · ♡ · 1:07',
@@ -678,7 +671,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 68,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 우리 만난지 벌써 100일째',
     sub: '추가 에딧 · 1:19',
@@ -687,7 +680,7 @@ const TV_EDIT_CHANNELS = [
   },
   {
     n: 69,
-    cat: 'music',
+    cat: 'edit',
     adminOnly: true,
     title: '[에딧] 한음오빠 생일 축하해',
     sub: '추가 에딧 · 0:30',
@@ -696,12 +689,14 @@ const TV_EDIT_CHANNELS = [
   },
 ];
 
-/* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) */
+/* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) / 에딧 상영회(edit) */
 function tvChannelCat(ch) {
   if (!ch) return 'music';
-  if (ch.cat === 'vlog' || ch.cat === 'music') return ch.cat;
+  if (ch.cat === 'vlog' || ch.cat === 'music' || ch.cat === 'edit') return ch.cat;
   return /자체 콘텐츠|비하인드|BEHIND|VLOG|선물|캠핑|다이어리/i.test(`${ch.title || ''} ${ch.sub || ''}`) ? 'vlog' : 'music';
 }
+/* 🎬 에딧 상영회 탭은 관리자(?admin=1)이거나 '에딧 채널 일반 공개' ON 일 때만 보인다 */
+function editTabAllowed() { return !!(IS_ADMIN || EDIT_PUB); }
 
 /* 랜덤 순서로 섞을 때도 같은 bundle(예: 캠핑 다이어리 1·2편)은 한 묶음으로 같이 이동한다 */
 function shuffleTvChannels(list) {
@@ -830,11 +825,12 @@ const IS_ADMIN = (() => {
    2026-12-10 윤승 님 지시로 본섭 전체 공개 — 일반 링크에서도 채널 전환(◀ ▶)·📺 전광판 보기·
    같이 보기(tv_sync)·BGM 일시정지가 모두 동작한다. 다시 감출 때는 이 줄만 `false` 로. */
 const TV_PUBLIC = true;
-/* 🎬 에딧 19편 일반 공개 스위치 (2026-12-21 — 기본 OFF · 관리자 패널 실시간 토글로 ON/OFF)
-   · OFF(기본): 관리자 모드(?admin=1)에서만 광장 전광판 TV_CHANNELS 에 에딧 19편이 추가된다(기존과 동일).
-   · ON : 일반 링크에서도 에딧 19편이 채널 목록·시트 맨 위(음악방송 탭)에 보인다.
+/* 🎬 에딧 18편(오프닝 + 17편) 일반 공개 스위치 (2026-12-21 — 기본 OFF · 관리자 패널 실시간 토글로 ON/OFF)
+   · OFF(기본): 관리자 모드(?admin=1)에서만 광장 전광판 TV_CHANNELS 에 에딧 18편이 추가되고,
+     채널 시트의 전용 탭 [🎬 에딧 상영회 (18)] 이 보인다.
+   · ON : 일반 링크에서도 에딧 18편이 채널 목록에 추가되고 전용 탭 [🎬 에딧 상영회 (18)] 이 보인다.
      관리자 토글 → cfg(edit_public_2026) 저장 + broadcast('admin_toggle') → 모든 접속자에게 즉시 반영(refreshParty → applyEditPublic).
-   · 에딧은 항상 TV_CHANNELS 맨 뒤(46~64)에 붙으므로 기본 채널 index(0~45)는 그대로다. */
+   · 에딧은 항상 TV_CHANNELS 맨 뒤(46~63)에 붙으므로 기본 채널 index(0~45)는 그대로다. */
 const TV_BASE_COUNT = TV_CHANNELS.length;
 let EDIT_PUB = false;
 if (IS_ADMIN || EDIT_PUB) TV_CHANNELS.push(...TV_EDIT_CHANNELS);
@@ -11972,18 +11968,39 @@ function tvZoneAtUV(u) {
   return 'center';
 }
 
-/* ◀ ▶ 로 채널을 넘긴다 (마지막 → 처음으로 순환) */
+/* 같은 묶음 안에서 다음(이전) 채널 index 를 돌려준다.
+   · 에딧 채널(TV_EDIT_CHANNELS · cat 'edit')을 보는 중: 에딧 18편 안에서만 순환 — 마지막 편이 끝나면 다시 첫 번째(오프닝 CH 47)으로
+   · 일반 채널을 보는 중: 일반 채널(TV_CHANNELS 앞쪽, vlog+music) 안에서만 순환 — 에딧으로 섞여 들어가지 않는다
+   (2026-12-21 윤승 님 "그리고 에딧만 쭉 자동재생되개") */
+function tvNextInGroup(cur, dir = 1) {
+  const n = TV_CHANNELS.length;
+  if (!n) return null;
+  const s = dir < 0 ? -1 : 1;
+  const isEdit = (i) => !!TV_CHANNELS[i] && tvChannelCat(TV_CHANNELS[i]) === 'edit';
+  const group = [];
+  const curIsEdit = cur != null && cur >= 0 && cur < n && isEdit(cur);
+  for (let i = 0; i < n; i++) {
+    if (isEdit(i) === curIsEdit) group.push(i);
+  }
+  if (!group.length) return null;
+  let pos = group.indexOf(cur);
+  if (pos < 0) pos = s > 0 ? -1 : 0;
+  return group[((pos + s) % group.length + group.length) % group.length];
+}
+
+/* ◀ ▶ 로 채널을 넘긴다 (같은 묶음 안에서 마지막 → 처음으로 순환) */
 function tvStep(dir) {
   const n = TV_CHANNELS.length;
   if (!TV_PUBLIC || !n || !dir) return;
-  const cur = tv.idx == null ? (dir > 0 ? -1 : 0) : tv.idx;
-  const next = ((cur + Math.sign(dir)) % n + n) % n;
-  tvSelect(next);
+  const next = tvNextInGroup(tv.idx == null ? (dir > 0 ? -1 : 0) : tv.idx, Math.sign(dir));
+  if (next != null) tvSelect(next);
 }
 function tvNext() { tvStep(1); }
 function tvPrev() { tvStep(-1); }
 
-/* 영상이 끝까지 재생되면 현재 음소거 설정을 유지한 채 다음 채널로 자동 전환 */
+/* 영상이 끝까지 재생되면 현재 음소거 설정을 유지한 채 다음 채널로 자동 전환
+   · 에딧 상영회 채널은 에딧끼리만 이어서 재생, 마지막 편 → 오프닝(CH 47)으로 무한 루프
+   · 일반 채널은 일반 채널끼리만 순환(에딧 채널로 넘어가지 않는다) */
 function tvAutoNext() {
   const n = TV_CHANNELS.length;
   if (!TV_PUBLIC || !n) return;
@@ -11991,8 +12008,8 @@ function tvAutoNext() {
     tvJoin(0, Date.now(), { paused: false });
     return;
   }
-  const cur = tv.idx == null ? -1 : tv.idx;
-  const next = ((cur + 1) % n + n) % n;
+  const next = tvNextInGroup(tv.idx == null ? null : tv.idx, 1);
+  if (next == null) return;
   const ch = tvChannel(next);
   if (!ch) return;
   const startedAt = Date.now();
@@ -12377,24 +12394,30 @@ function buildTvSheet() {
       if (!tkTabsEl) return;
       const musicCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'music').length;
       const vlogCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'vlog').length;
+      const editCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'edit').length;
+      const showEdit = editTabAllowed() && editCnt > 0;
+      /* 일반 유저가 '🎬 에딧 상영회' 탭을 보고 있다가 공개가 꺼지면 첫 번째 탭(자컨 브이로그)으로 안전 전환 */
+      if (tvTab === 'edit' && !showEdit) tvTab = 'vlog';
       tkTabsEl.querySelectorAll('[data-tv-tab]').forEach((btn) => {
         const key = btn.dataset.tvTab;
         const active = key === tvTab;
+        if (key === 'edit') {
+          btn.hidden = !showEdit;
+          btn.style.display = showEdit ? '' : 'none';
+          btn.setAttribute('aria-hidden', showEdit ? 'false' : 'true');
+        }
         btn.classList.toggle('on', active);
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
-        const label = key === 'music' ? `🎵 음악방송 <span class="tk-cnt">(${musicCnt})</span>` : `🎬 자컨 브이로그 <span class="tk-cnt">(${vlogCnt})</span>`;
+        const label = key === 'music' ? `🎵 음악방송 <span class="tk-cnt">(${musicCnt})</span>`
+          : key === 'edit' ? `🎬 에딧 상영회 <span class="tk-cnt">(${editCnt})</span>`
+          : `🎬 자컨 브이로그 <span class="tk-cnt">(${vlogCnt})</span>`;
         btn.innerHTML = label;
       });
     };
     const renderTkList = (keepScroll = false) => {
       tkListEl.innerHTML = '';
       const items = TV_CHANNELS.map((ch, i) => ({ ch, i })).filter((x) => tvChannelCat(x.ch) === tvTab);
-      /* 관리자 전용 제보함 에딧 채널은 음악방송 탭 맨 위에 모아 보여 준다 (채널 index 는 그대로) */
-      if (tvTab === 'music' && items.some((x) => x.ch.adminOnly)) {
-        const editsFirst = items.filter((x) => x.ch.adminOnly).concat(items.filter((x) => !x.ch.adminOnly));
-        items.length = 0;
-        items.push(...editsFirst);
-      }
+      /* 🎬 에딧 상영회 탭은 오프닝(CH 47)부터 에딧 17편이 TV_EDIT_CHANNELS 순서 그대로 깔린다 */
       if (tvTab === 'vlog') {
         const units = [];
         const byBundle = new Map();
@@ -12444,7 +12467,8 @@ function buildTvSheet() {
     };
     tkListEl._syncBar = syncTkBar;
     tkListEl._setTab = (tab) => {
-      tvTab = tab === 'vlog' ? 'vlog' : 'music';
+      if (tab === 'edit' && !editTabAllowed()) tab = 'vlog';
+      tvTab = (tab === 'vlog' || tab === 'edit') ? tab : 'music';
       renderTkTabs();
       renderTkList(false);
     };
@@ -18771,7 +18795,7 @@ function toggleAdminSwitch(which) {
         applyEditPublic();
         refreshParty();
         broadcast('admin_toggle', { k: 'editpub', on: next });
-        toast(next ? '🎬 에딧 채널 일반 공개 ON — 일반 링크에서도 에딧 19편이 보여요' : '🎬 에딧 채널 일반 공개 OFF — 관리자에게만 보여요', 2600);
+        toast(next ? '🎬 에딧 채널 일반 공개 ON — 일반 링크에서도 에딧 18편이 보여요' : '🎬 에딧 채널 일반 공개 OFF — 관리자에게만 보여요', 2600);
       }
     } catch (e) {
       toast('저장에 실패했어요 — 잠시 뒤 다시 시도해 주세요', 2600);
@@ -18797,7 +18821,7 @@ function handleAdminToggleBroadcast(p) {
     const was = EDIT_PUB;
     EDIT_PUB = !!p.on;
     applyEditPublic();
-    if (was !== EDIT_PUB) toast(EDIT_PUB ? '🎬 에딧 상영회 채널이 공개됐어요 — 채널 목록 맨 위에서 볼 수 있어요' : '🎬 에딧 채널이 닫혔어요', 2600);
+    if (was !== EDIT_PUB) toast(EDIT_PUB ? '🎬 에딧 상영회 채널이 공개됐어요 — 🎬 에딧 상영회 탭에서 볼 수 있어요' : '🎬 에딧 채널이 닫혔어요', 2600);
     refreshParty();
   }
 }
@@ -19200,6 +19224,7 @@ window.__WT = {
   standUp: () => standUpOutside(),
   /* 전광판 검증용 — 채널 선택·화살표·현재 동기화 상태 */
   tvSelect, tvJoin, tvSetSound, loadTvSyncRemote, tvNext, tvPrev, tvBoardTap,
+  tvAutoNext, tvNextInGroup, tvStep,
   openTvSheet, closeTvSheet, tvSeekTo,
   tvTileAtUV: (u, v) => (world.tiktokBoard && world.tiktokBoard.tileAtUV ? world.tiktokBoard.tileAtUV(u, v) : -1),
   tvTilePoint() {
@@ -19236,7 +19261,7 @@ window.__WT = {
     seekDragging: tkSeeking,
     screenToneMapped: !!(world.tiktokBoard && world.tiktokBoard.screenMesh && world.tiktokBoard.screenMesh.material && world.tiktokBoard.screenMesh.material.toneMapped),
     decoBtnShown: !!(btnTree && !btnTree.classList.contains('away')),
-    channels: TV_CHANNELS.map((c) => ({ n: c.n, title: c.title, src: c.src, poster: c.poster })),
+    channels: TV_CHANNELS.map((c) => ({ n: c.n, cat: tvChannelCat(c), title: c.title, src: c.src, poster: c.poster })),
   }),
   giftNoticeState: () => ({ open: giftNoticeOpen, dismissed: giftNoticeDismissed(), event: GIFT_EVENT }),
   eatMarshmallow, eat, pickOrnamentAt,
