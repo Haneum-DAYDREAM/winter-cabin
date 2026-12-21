@@ -507,7 +507,7 @@ const TV_CHANNELS = [
   },
 ];
 
-/* ------------------------------------------- 에딧 18편 (오프닝 + 제보함·추가 에딧 17편 · 2026-12-19 · 12-21 11편 + 오프닝 추가)
+/* ------------------------------------------- 에딧 19편 (오프닝 + 제보함·추가 에딧 18편 · 2026-12-19 · 12-21 12편 + 오프닝 추가)
    맨 앞에는 12-21 저녁 윤승 님이 새로 만든 오프닝 영상(밤비즈 에딧 상영회 오프닝 · 6.5초, 1280×720)을 첫 번째로 넣었다.
    제보함(polaroid/)에 올라온 에딧 영상 중 6편(12-19: 먕이 4편 · 에딧에딧 1편 · ㅋㅇㅇ 1편 —
    지혱 님 당시 1편은 윤승 님 지시로 제외)에, 12-21 미편성 3편(먕이 · 헤브 · 밤비즈으)을 더했고,
@@ -515,12 +515,13 @@ const TV_CHANNELS = [
    12-21 18시 마감 직전(17:57:44) 제보 ♡ 님의 1편(My Dear)을 마지막으로 더했다.
    12-21 저녁 윤승 님이 직접 첨부한 추가 에딧 2편(우리 만난지 벌써 100일째 · 한음오빠 생일 축하해)을 또 더했다.
    12-21 밤 윤승 님 지시("지혱없애줘")로 지혱 님 1편(tv_edit_07.mp4)을 뺐다 — 오프닝 + 에딧 17편 = 총 18편.
+   12-21 22시 상영회 중 윤승 님이 직접 첨부한 추가 에딧 1편(히로인 실격 · 12월 대개봉, 1:24)을 맨 뒤에 더했다 — 오프닝 + 에딧 18편 = 총 19편.
    · 아직 일반 공개 전 — 관리자 모드(?admin=1)이거나 관리자 패널 '🎬 에딧 채널 일반 공개' ON 일 때만
-     전광판 채널 시트의 전용 탭 [🎬 에딧 상영회 (18)] 에 모여 보인다(아래 push 참고).
-   · 광장 전광판은 16:9(13.6×7.65) 화면이라 18편 모두 1280×720 H.264(yuv420p)·AAC 44.1kHz 로 맞췄다.
+     전광판 채널 시트의 전용 탭 [🎬 에딧 상영회 (19)] 에 모여 보인다(아래 push 참고).
+   · 광장 전광판은 16:9(13.6×7.65) 화면이라 19편 모두 1280×720 H.264(yuv420p)·AAC 44.1kHz 로 맞췄다.
      4:3·세로 원본(먕이 1·2, 에딧에딧, 밤비즈으, 추가 에딧 18번)은 비율을 그대로 두고 좌우를 원본 블러로 채운 레터박스,
-     1280×590 와이드 원본(추가 에딧 17번)은 위아래를 원본 블러로 채웠다.
-   · 영상 파일은 winter-tv-media 저장소의 tv_edit_00_opening.mp4 · tv_edit_01~06 · tv_edit_08~18.mp4,
+     1280×590 와이드 원본(추가 에딧 17번)과 1280×746 원본(추가 에딧 19번)은 위아래를 원본 블러로 채웠다.
+   · 영상 파일은 winter-tv-media 저장소의 tv_edit_00_opening.mp4 · tv_edit_01~06 · tv_edit_08~19.mp4,
      포스터는 이 저장소 assets/tv_edit_XX_poster.jpg (오프닝은 assets/tv_edit_00_opening_poster.jpg · tv_edit_07 은 제외)
    · 일반 방문자의 TV_CHANNELS 길이·index 를 바꾸지 않게 TV_CHANNELS 맨 뒤에 붙이고, 이 채널을 고를 때는
      tv_sync(같이 보기) 방송·DB 저장을 하지 않는다(다른 밤비즈 전광판에 영향 없음). */
@@ -687,6 +688,16 @@ const TV_EDIT_CHANNELS = [
     src: TV_MEDIA + 'tv_edit_18.mp4',
     poster: 'assets/tv_edit_18_poster.jpg',
   },
+  {
+    n: 70,
+    cat: 'edit',
+    adminOnly: true,
+    dur: 84,
+    title: '[에딧] 히로인 실격 · 12월 대개봉',
+    sub: '추가 에딧 · 1:24',
+    src: TV_MEDIA + 'tv_edit_19.mp4',
+    poster: 'assets/tv_edit_19_poster.jpg',
+  },
 ];
 
 /* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) / 에딧 상영회(edit) */
@@ -825,10 +836,10 @@ const IS_ADMIN = (() => {
    2026-12-10 윤승 님 지시로 본섭 전체 공개 — 일반 링크에서도 채널 전환(◀ ▶)·📺 전광판 보기·
    같이 보기(tv_sync)·BGM 일시정지가 모두 동작한다. 다시 감출 때는 이 줄만 `false` 로. */
 const TV_PUBLIC = true;
-/* 🎬 에딧 18편(오프닝 + 17편) 일반 공개 스위치 (2026-12-21 — 기본 OFF · 관리자 패널 실시간 토글로 ON/OFF)
-   · OFF(기본): 관리자 모드(?admin=1)에서만 광장 전광판 TV_CHANNELS 에 에딧 18편이 추가되고,
-     채널 시트의 전용 탭 [🎬 에딧 상영회 (18)] 이 보인다.
-   · ON : 일반 링크에서도 에딧 18편이 채널 목록에 추가되고 전용 탭 [🎬 에딧 상영회 (18)] 이 보인다.
+/* 🎬 에딧 19편(오프닝 + 18편) 일반 공개 스위치 (2026-12-21 — 기본 OFF · 관리자 패널 실시간 토글로 ON/OFF)
+   · OFF(기본): 관리자 모드(?admin=1)에서만 광장 전광판 TV_CHANNELS 에 에딧 19편이 추가되고,
+     채널 시트의 전용 탭 [🎬 에딧 상영회 (19)] 이 보인다.
+   · ON : 일반 링크에서도 에딧 19편이 채널 목록에 추가되고 전용 탭 [🎬 에딧 상영회 (19)] 이 보인다.
      관리자 토글 → cfg(edit_public_2026) 저장 + broadcast('admin_toggle') → 모든 접속자에게 즉시 반영(refreshParty → applyEditPublic).
    · 에딧은 항상 TV_CHANNELS 맨 뒤(46~63)에 붙으므로 기본 채널 index(0~45)는 그대로다. */
 const TV_BASE_COUNT = TV_CHANNELS.length;
@@ -11996,7 +12007,7 @@ function tvZoneAtUV(u) {
 }
 
 /* 같은 묶음 안에서 다음(이전) 채널 index 를 돌려준다.
-   · 에딧 채널(TV_EDIT_CHANNELS · cat 'edit')을 보는 중: 에딧 18편 안에서만 순환 — 마지막 편이 끝나면 다시 첫 번째(오프닝 CH 47)으로
+   · 에딧 채널(TV_EDIT_CHANNELS · cat 'edit')을 보는 중: 에딧 19편 안에서만 순환 — 마지막 편이 끝나면 다시 첫 번째(오프닝 CH 47)으로
    · 일반 채널을 보는 중: 일반 채널(TV_CHANNELS 앞쪽, vlog+music) 안에서만 순환 — 에딧으로 섞여 들어가지 않는다
    (2026-12-21 윤승 님 "그리고 에딧만 쭉 자동재생되개") */
 function tvNextInGroup(cur, dir = 1) {
@@ -12444,7 +12455,7 @@ function buildTvSheet() {
     const renderTkList = (keepScroll = false) => {
       tkListEl.innerHTML = '';
       const items = TV_CHANNELS.map((ch, i) => ({ ch, i })).filter((x) => tvChannelCat(x.ch) === tvTab);
-      /* 🎬 에딧 상영회 탭은 오프닝(CH 47)부터 에딧 17편이 TV_EDIT_CHANNELS 순서 그대로 깔린다 */
+      /* 🎬 에딧 상영회 탭은 오프닝(CH 47)부터 에딧 18편이 TV_EDIT_CHANNELS 순서 그대로 깔린다 */
       if (tvTab === 'vlog') {
         const units = [];
         const byBundle = new Map();
@@ -18881,7 +18892,7 @@ function toggleAdminSwitch(which) {
         applyEditPublic();
         refreshParty();
         broadcast('admin_toggle', { k: 'editpub', on: next });
-        toast(next ? '🎬 에딧 채널 일반 공개 ON — 일반 링크에서도 에딧 18편이 보여요' : '🎬 에딧 채널 일반 공개 OFF — 관리자에게만 보여요', 2600);
+        toast(next ? '🎬 에딧 채널 일반 공개 ON — 일반 링크에서도 에딧 19편이 보여요' : '🎬 에딧 채널 일반 공개 OFF — 관리자에게만 보여요', 2600);
       }
     } catch (e) {
       toast('저장에 실패했어요 — 잠시 뒤 다시 시도해 주세요', 2600);
