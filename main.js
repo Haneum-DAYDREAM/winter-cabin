@@ -507,12 +507,14 @@ const TV_CHANNELS = [
   },
 ];
 
-/* ------------------------------------------- 에딧 2편 (제보함 신규 2편 · 2026-12-22pm3 교체)
+/* ------------------------------------------- 팬콘 2편 (제보함 신규 2편 · 2026-12-22pm4 팬콘 칸 전환)
    2026-12-22 저녁 제보함에 새로 올라온 영상 2편으로 교체했다 — 윤승 님 지시("일단 관리자함에만 추가 / 메인은 기존 에딧함에서 교체").
+   2026-12-22 밤 윤승 님 지시("에딧 칸없애고 팬콘으로 다시 2게부터쌓아줘")로 '🎬 에딧 상영회' 탭을 '🎤 팬콘' 칸으로 전환했다
+   (cat 'edit' · DB 키 edit_public_2026 · 변수 TV_EDIT_CHANNELS/EDIT_PUB 는 호환성을 위해 그대로 두고 표기만 팬콘으로 바꾼다).
    · 1번 눔이 (12-22 20:55:21 KST 제보 · 27993.mp4 → tv_edit_new_01.mp4 · 0:07) — 세로 1080×1920 원본
    · 2번 아야 (12-22 21:09:52 KST 제보 · 1000269960.mp4 · 캡션 "261220🤍" → tv_edit_new_02.mp4 · 0:04) — 세로 1080×1920 원본
-   · 아직 일반 공개 전 — 관리자 모드(?admin=1)이거나 관리자 패널 '🎬 에딧 채널 일반 공개' ON 일 때만
-     전광판 채널 시트의 전용 탭 [🎬 에딧 상영회 (2)] 에 모여 보인다(아래 push 참고).
+   · 아직 일반 공개 전 — 관리자 모드(?admin=1)이거나 관리자 패널 '🎤 팬콘 채널 일반 공개' ON 일 때만
+     전광판 채널 시트의 전용 탭 [🎤 팬콘 (2)] 에 모여 보인다(아래 push 참고).
    · 광장 전광판은 16:9(13.6×7.65) 화면이라 2편 모두 1280×720 H.264(yuv420p)·AAC 44.1kHz 로 맞췄다.
      세로 원본 2편은 비율을 그대로 두고 좌우를 원본 블러로 채운 레터박스다(1번 원본은 오디오가 없어 무음 AAC 트랙을 붙였다).
    · 영상 파일은 winter-tv-media 저장소의 tv_edit_new_01.mp4 · tv_edit_new_02.mp4,
@@ -526,8 +528,8 @@ const TV_EDIT_CHANNELS = [
     n: 51,
     cat: 'edit',
     adminOnly: true,
-    title: '[에딧] 눔이',
-    sub: '제보함 에딧 · 눔이 · 0:07',
+    title: '[팬콘] 눔이',
+    sub: '제보함 팬콘 · 눔이 · 0:07',
     src: TV_MEDIA + 'tv_edit_new_01.mp4',
     poster: 'assets/tv_edit_new_01_poster.jpg',
   },
@@ -535,20 +537,20 @@ const TV_EDIT_CHANNELS = [
     n: 52,
     cat: 'edit',
     adminOnly: true,
-    title: '[에딧] 아야 · 261220🤍',
-    sub: '제보함 에딧 · 아야 · 0:04',
+    title: '[팬콘] 아야 · 261220🤍',
+    sub: '제보함 팬콘 · 아야 · 0:04',
     src: TV_MEDIA + 'tv_edit_new_02.mp4',
     poster: 'assets/tv_edit_new_02_poster.jpg',
   },
 ];
 
-/* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) / 에딧 상영회(edit) */
+/* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) / 팬콘(edit) */
 function tvChannelCat(ch) {
   if (!ch) return 'music';
   if (ch.cat === 'vlog' || ch.cat === 'music' || ch.cat === 'edit') return ch.cat;
   return /자체 콘텐츠|비하인드|BEHIND|VLOG|선물|캠핑|다이어리/i.test(`${ch.title || ''} ${ch.sub || ''}`) ? 'vlog' : 'music';
 }
-/* 🎬 에딧 상영회 탭은 관리자(?admin=1)이거나 '에딧 채널 일반 공개' ON 일 때만 보인다 */
+/* 🎤 팬콘 탭은 관리자(?admin=1)이거나 '팬콘 채널 일반 공개' ON 일 때만 보인다 */
 function editTabAllowed() { return !!(IS_ADMIN || EDIT_PUB); }
 
 /* 랜덤 순서로 섞을 때도 같은 bundle(예: 캠핑 다이어리 1·2편)은 한 묶음으로 같이 이동한다 */
@@ -678,12 +680,12 @@ const IS_ADMIN = (() => {
    2026-12-10 윤승 님 지시로 본섭 전체 공개 — 일반 링크에서도 채널 전환(◀ ▶)·📺 전광판 보기·
    같이 보기(tv_sync)·BGM 일시정지가 모두 동작한다. 다시 감출 때는 이 줄만 `false` 로. */
 const TV_PUBLIC = true;
-/* 🎬 에딧 채널(TV_EDIT_CHANNELS · 현재 2편) 일반 공개 스위치 (2026-12-21 — 기본 OFF · 관리자 패널 실시간 토글로 ON/OFF)
-   · OFF(기본): 관리자 모드(?admin=1)에서만 광장 전광판 TV_CHANNELS 에 에딧 편이 추가되고,
-     채널 시트의 전용 탭 [🎬 에딧 상영회 (N)] 이 보인다(N = TV_EDIT_CHANNELS.length — 탭 라벨은 editCnt 로 동적).
-   · ON : 일반 링크에서도 에딧 편이 채널 목록에 추가되고 전용 탭 [🎬 에딧 상영회 (N)] 이 보인다.
+/* 🎤 팬콘 채널(TV_EDIT_CHANNELS · 현재 2편) 일반 공개 스위치 (2026-12-21 — 기본 OFF · 관리자 패널 실시간 토글로 ON/OFF)
+   · OFF(기본): 관리자 모드(?admin=1)에서만 광장 전광판 TV_CHANNELS 에 팬콘 편이 추가되고,
+     채널 시트의 전용 탭 [🎤 팬콘 (N)] 이 보인다(N = TV_EDIT_CHANNELS.length — 탭 라벨은 editCnt 로 동적).
+   · ON : 일반 링크에서도 팬콘 편이 채널 목록에 추가되고 전용 탭 [🎤 팬콘 (N)] 이 보인다.
      관리자 토글 → cfg(edit_public_2026) 저장 + broadcast('admin_toggle') → 모든 접속자에게 즉시 반영(refreshParty → applyEditPublic).
-   · 에딧은 항상 TV_CHANNELS 맨 뒤(TV_BASE_COUNT ~)에 붙으므로 기본 채널 index(0~45)는 그대로다. */
+   · 팬콘은 항상 TV_CHANNELS 맨 뒤(TV_BASE_COUNT ~)에 붙으므로 기본 채널 index(0~45)는 그대로다. */
 const TV_BASE_COUNT = TV_CHANNELS.length;
 let EDIT_PUB = false;
 if (IS_ADMIN || EDIT_PUB) TV_CHANNELS.push(...TV_EDIT_CHANNELS);
@@ -12309,7 +12311,7 @@ function buildTvSheet() {
       const vlogCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'vlog').length;
       const editCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'edit').length;
       const showEdit = editTabAllowed() && editCnt > 0;
-      /* 일반 유저가 '🎬 에딧 상영회' 탭을 보고 있다가 공개가 꺼지면 첫 번째 탭(자컨 브이로그)으로 안전 전환 */
+      /* 일반 유저가 '🎤 팬콘' 탭을 보고 있다가 공개가 꺼지면 첫 번째 탭(자컨 브이로그)으로 안전 전환 */
       if (tvTab === 'edit' && !showEdit) tvTab = 'vlog';
       tkTabsEl.querySelectorAll('[data-tv-tab]').forEach((btn) => {
         const key = btn.dataset.tvTab;
@@ -12322,7 +12324,7 @@ function buildTvSheet() {
         btn.classList.toggle('on', active);
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
         const label = key === 'music' ? `🎵 음악방송 <span class="tk-cnt">(${musicCnt})</span>`
-          : key === 'edit' ? `🎬 에딧 상영회 <span class="tk-cnt">(${editCnt})</span>`
+          : key === 'edit' ? `🎤 팬콘 <span class="tk-cnt">(${editCnt})</span>`
           : `🎬 자컨 브이로그 <span class="tk-cnt">(${vlogCnt})</span>`;
         btn.innerHTML = label;
       });
@@ -12330,7 +12332,7 @@ function buildTvSheet() {
     const renderTkList = (keepScroll = false) => {
       tkListEl.innerHTML = '';
       const items = TV_CHANNELS.map((ch, i) => ({ ch, i })).filter((x) => tvChannelCat(x.ch) === tvTab);
-      /* 🎬 에딧 상영회 탭은 첫 번째 에딧(CH 47)부터 TV_EDIT_CHANNELS 전편이 순서 그대로 깔린다 */
+      /* 🎤 팬콘 탭은 첫 번째 팬콘(CH 47)부터 TV_EDIT_CHANNELS 전편이 순서 그대로 깔린다 */
       if (tvTab === 'vlog') {
         const units = [];
         const byBundle = new Map();
@@ -17761,9 +17763,9 @@ function paintAdmin() {
   /* 🎛️ 2026-12-21 실시간 토글 3종 */
   setBtn('ap-anon-toggle', anonEffectiveNow(), '🎭 익명 가면무도회 ON', '🎭 익명 가면무도회 OFF');
   setBtn('ap-gdance-toggle', GD.on, '💃 전원 군무 ON', '💃 전원 군무 OFF');
-  setBtn('ap-editpub-toggle', EDIT_PUB, '🎬 에딧 채널 일반 공개 ON', '🎬 에딧 채널 일반 공개 OFF');
+  setBtn('ap-editpub-toggle', EDIT_PUB, '🎤 팬콘 채널 일반 공개 ON', '🎤 팬콘 채널 일반 공개 OFF');
   const togSub = $('ap-tog-sub');
-  if (togSub) togSub.textContent = `익명 ${anonEffectiveNow() ? 'ON' : 'OFF'} · 군무 ${GD.on ? 'ON' : 'OFF'} · 에딧 공개 ${EDIT_PUB ? 'ON' : 'OFF'} — 누르면 모든 접속자에게 즉시 반영돼요`;
+  if (togSub) togSub.textContent = `익명 ${anonEffectiveNow() ? 'ON' : 'OFF'} · 군무 ${GD.on ? 'ON' : 'OFF'} · 팬콘 공개 ${EDIT_PUB ? 'ON' : 'OFF'} — 누르면 모든 접속자에게 즉시 반영돼요`;
   const subPop = $('ap-pop-sub');
   if (subPop) subPop.textContent = (POP.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '손에 드는 팝콘 컵 · 다른 밤비즈에게도 보임';
   const sub2 = $('ap-con-sub');
@@ -18784,7 +18786,7 @@ function toggleAdminSwitch(which) {
         applyEditPublic();
         refreshParty();
         broadcast('admin_toggle', { k: 'editpub', on: next });
-        toast(next ? `🎬 에딧 채널 일반 공개 ON — 일반 링크에서도 에딧 ${TV_EDIT_CHANNELS.length}편이 보여요` : '🎬 에딧 채널 일반 공개 OFF — 관리자에게만 보여요', 2600);
+        toast(next ? `🎤 팬콘 채널 일반 공개 ON — 일반 링크에서도 팬콘 ${TV_EDIT_CHANNELS.length}편이 보여요` : '🎤 팬콘 채널 일반 공개 OFF — 관리자에게만 보여요', 2600);
       }
     } catch (e) {
       toast('저장에 실패했어요 — 잠시 뒤 다시 시도해 주세요', 2600);
@@ -18810,7 +18812,7 @@ function handleAdminToggleBroadcast(p) {
     const was = EDIT_PUB;
     EDIT_PUB = !!p.on;
     applyEditPublic();
-    if (was !== EDIT_PUB) toast(EDIT_PUB ? '🎬 에딧 상영회 채널이 공개됐어요 — 🎬 에딧 상영회 탭에서 볼 수 있어요' : '🎬 에딧 채널이 닫혔어요', 2600);
+    if (was !== EDIT_PUB) toast(EDIT_PUB ? '🎤 팬콘 채널이 공개됐어요 — 🎤 팬콘 탭에서 볼 수 있어요' : '🎤 팬콘 채널이 닫혔어요', 2600);
     refreshParty();
   }
 }
