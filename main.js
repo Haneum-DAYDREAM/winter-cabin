@@ -6629,6 +6629,7 @@ function mountRudolph() {
     s.riding = true;
   }
   if (!rudSeats[i]) rudSeats[i] = { 1: null, 2: null };
+  try { window.__trackClick('rudolph'); } catch (_) {}
   rudRide.active = true;
   rudRide.sled = s;
   rudRide.seat = tgt.seat;
@@ -12563,6 +12564,7 @@ function buildTvSheet() {
 function openTvSheet() {
   if (!TV_PUBLIC) return;
   if (!buildTvSheet()) return;
+  try { window.__trackClick('tv'); } catch (_) {}
   if (tkListEl && tkListEl._setTab && tv.idx >= 0 && TV_CHANNELS[tv.idx]) {
     tkListEl._setTab(tvChannelCat(TV_CHANNELS[tv.idx]));
   }
@@ -14233,6 +14235,7 @@ function skateToggle(force) {
   const v = force === undefined ? !SKATE.on : !!force;
   SKATE.on = v;
   if (v) {
+    try { window.__trackClick('skate'); } catch (_) {}
     SKATE.vx = 0; SKATE.vz = 0;
     SKATE.heading = player.yaw;
     SKATE.prevHeading = player.yaw;
@@ -16697,8 +16700,21 @@ setInterval(() => {
   let totalSec = 0, tvSec = 0, cabinSec = 0, lastTick = Date.now();
   let firstSaved = false, endSeq = 0;
   const letters = [];
+  /* 2026-12-22 윤승 님 승인 — 버튼·기능별 클릭 수(clicks)를 stay_log species JSON 에 조용히 함께 저장.
+     새 테이블·행 없이 기존 stay_log payload 를 그대로 쓰고, 모르는 키는 무시되므로 기존 파서와 100% 호환. */
+  const clicks = {};
+  window.__trackClick = (key) => {
+    try {
+      const k = String(key || '').slice(0, 24);
+      if (!k) return;
+      clicks[k] = (clicks[k] || 0) + 1;
+    } catch (_) {}
+  };
   window.__watchAct = (act, detail) => {
-    if (act === 'memo' && detail && letters.length < 30) letters.push(detail);
+    if (act === 'memo') {
+      if (detail && letters.length < 30) letters.push(detail);
+      try { window.__trackClick('memo'); } catch (_) {}
+    }
   };
   const isSkipped = () => IS_ADMIN || String(myNick || '').includes('테스트');
   const flush = (useBeacon) => {
@@ -16718,7 +16734,7 @@ setInterval(() => {
       const payload = JSON.stringify({
         id: rowId, kind: 'stay_log', x: 0, z: 0, rot: 0, scarf: Math.round(totalSec),
         nickname: myNick || watchId,
-        species: JSON.stringify({ totalSec: Math.round(totalSec), tvSec: Math.round(tvSec), cabinSec: Math.round(cabinSec), style: (typeof myStyleState !== 'undefined' ? myStyleState : null), lettersCount: letters.length, letters: letters.slice(0, 15), scr: `${window.innerWidth}x${window.innerHeight}`, phy: `${(screen && screen.width) || 0}x${(screen && screen.height) || 0}`, dpr: window.devicePixelRatio || 1, ua: (navigator.userAgent || '').slice(0, 160), startedAt, lastAt: new Date().toISOString() }),
+        species: JSON.stringify({ totalSec: Math.round(totalSec), tvSec: Math.round(tvSec), cabinSec: Math.round(cabinSec), style: (typeof myStyleState !== 'undefined' ? myStyleState : null), lettersCount: letters.length, letters: letters.slice(0, 15), clicks, scr: `${window.innerWidth}x${window.innerHeight}`, phy: `${(screen && screen.width) || 0}x${(screen && screen.height) || 0}`, dpr: window.devicePixelRatio || 1, ua: (navigator.userAgent || '').slice(0, 160), startedAt, lastAt: new Date().toISOString() }),
         owner_id: watchId,
       });
       const delUrl = `${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(sid)}`;
@@ -18710,6 +18726,7 @@ function setPetCakeSlice(pet, on) {
 }
 function eatBirthdayCake() {
   if (CAKE_EAT.t > 0 || eat.active || roast.active) return;
+  try { window.__trackClick('cake'); } catch (_) {}
   CAKE_EAT.t = CAKE_EAT_DUR;
   setPetCakeSlice(deer, true);
   playEatSfx();
@@ -18748,6 +18765,7 @@ if (ctxCake) {
     setCakeCandles(nextCnt);
     pushCakeCandleRemote();
     broadcast('cake-candles', { count: nextCnt });
+    try { window.__trackClick('candle'); } catch (_) {}
   });
 }
 if (ctxCakePhoto) {
@@ -19911,6 +19929,7 @@ function openPhoto() {
     toast('사진을 찍지 못했어요. 잠시 뒤 다시 시도해 주세요.', 2600);
     return;
   }
+  try { window.__trackClick('polaroid'); } catch (_) {}
   playShutterSfx();
   flashCamera();
 
@@ -20931,6 +20950,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   function enterCabin() {
     if (isSittingOutside()) standUpOutside();
     if (!world.roomOriginY) return;
+    try { window.__trackClick('cabin'); } catch (_) {}
     state.inCabin = true;
     if (typeof warmCabinFrames === 'function') warmCabinFrames(true);
     startInstaRotation();
@@ -21467,6 +21487,7 @@ function paintSfHud() {
 }
 
 function startDuel(oppId, oppNick, isHost, endsAt, arenaMode) {
+  try { window.__trackClick('snowfight'); } catch (_) {}
   if (sfSheet && sfSheet.classList.contains('open')) closeSfSheet();
   hideSfInvite();
   const mode = arenaMode || (state.inCabin ? 'cabin' : 'outdoor');
@@ -22121,6 +22142,7 @@ function enterHalliRoom(rno) {
     rm.readyIds = [];
   }
   if (rm.queue.length >= 4) return;
+  try { window.__trackClick('halligalli'); } catch (_) {}
   if (hgRoomModal) hgRoomModal.classList.remove('on');
   hg.myRoom = rno;
   rm.finished = false;
