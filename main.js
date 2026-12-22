@@ -2641,7 +2641,11 @@ function npcCakeInfo() {
   return { cx: c.x, cz: c.z, gy: c.y, ux: si.ux, uz: si.uz, rIn: si.rIn, rOut: si.rOut, halfW: si.halfW, topY: si.topY };
 }
 function npcCakeMode() {
-  return !!(typeof BDAY !== 'undefined' && BDAY.applied && world.birthdayCakeOn && world.birthdayCakePos && world.cakeStairInfo);
+  /* 2026-12-22 윤승 님 "한음이위치 자유롭게" — 생일 모드에서도 한음이가 케이크 곁에 묶이지 않고
+     광장 전체를 자유롭게 돌아다니도록 케이크 전용 모드를 끈다(케이크·촛불·고깔모자 연출은 그대로).
+     다시 케이크 곁에 묶으려면 아래 주석의 원래 식을 되살리면 된다. */
+  // return !!(typeof BDAY !== 'undefined' && BDAY.applied && world.birthdayCakeOn && world.birthdayCakePos && world.cakeStairInfo);
+  return false;
 }
 /* 케이크 위(계단·단)일 때 지면 위로 더해 줄 높이 — cakeHeightAt 은 케이크 바닥(gy) 기준 높이 */
 function npcCakeLift(x, z) {
