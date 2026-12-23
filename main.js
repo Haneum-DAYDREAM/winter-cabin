@@ -282,6 +282,7 @@ function verticalTvUnlockOnGesture() {
 
 function verticalTvClockSync(force = false) {
   const r = world && world.roomTV;
+  if (songPreviewActive) return false;                 // pm15 — 미리듣기 중에는 세로형 TV 도 다시 틀지 않는다
   if (!r || !state.inCabin || !VERTICAL_TV_PLAYLIST.length) return false;
   if (verticalTvManual) return false;
   if (document.hidden) return false;
@@ -7779,6 +7780,11 @@ const CAROL_TRACKS = [
   { src: './bgm_carol_cozy.mp3', title: '포근한 크리스마스 재즈' },
   { src: './bgm_carol_warm.mp3', title: '따뜻한 겨울 오르골 캐롤' },
 ];
+/* 2026-12-23 pm15 윤승 님 — "그 광장 BGM 중에 캐롤은 일단 없애 주고"
+   광장 BGM 재생 목록에서 캐롤을 뺀다 — 한음이 노래 30곡(REELS_BGM_TRACKS)만 재생된다.
+   위 CAROL_TRACKS 배열과 mp3 파일은 되돌리기용으로 그대로 보존하고 이 스위치 하나로 막는다.
+   (하늘 루돌프 썰매 RUD_CAROL · 산타모자 · 망토 · 크리스마스 선물 등 다른 연출은 그대로 둔다) */
+const CAROL_BGM_ENABLED = false;
 /* HANEUM_TRACKS — 2026-12-11 부터 광장 BGM 은 사운드클라우드 12곡(REELS_BGM_TRACKS)으로 바뀌었고,
    이 iTunes 프리뷰 목록은 예전 목록이 필요할 때를 위해 남겨 둔다. 재생 목록으로는 쓰지 않는다.
    (한음시(00:21/12:21) '별자리'는 이 목록을 거치지 않고 startHaneumSiTrack 이 풀버전 파일을 직접 건다) */
@@ -7869,11 +7875,13 @@ const REELS_BGM_TRACKS = [
   { src: './assets/bgm_sc/30_sc_shine_mv.mp3', title: '장한음 - SHINE Official MV', dur: 46.25, lockSrc: true },
 ];
 const MIX_TRACKS = [];
-HANEUM_TRACKS.forEach((t, i) => {
+if (CAROL_BGM_ENABLED) HANEUM_TRACKS.forEach((t, i) => {
   MIX_TRACKS.push(t);
   MIX_TRACKS.push(CAROL_TRACKS[i % CAROL_TRACKS.length]);
 });
-let bgmMode = localStorage.getItem('wc_bgm_mode') === 'carol' ? 'carol' : 'haneum';
+/* pm15 — 기기에 저장된 'carol' 모드(wc_bgm_mode)가 남아 있어도 이제는 한음이 노래 30곡으로 시작한다 */
+let bgmMode = (CAROL_BGM_ENABLED && localStorage.getItem('wc_bgm_mode') === 'carol') ? 'carol' : 'haneum';
+if (!CAROL_BGM_ENABLED) { try { if (localStorage.getItem('wc_bgm_mode') === 'carol') localStorage.setItem('wc_bgm_mode', 'haneum'); } catch (_) {} }
 if (IS_BGM_TEST) bgmMode = 'haneum';   // 테스트 서버는 사운드클라우드 12곡부터 (캐롤은 버튼으로)
 /* 들어올 때마다 BGM 순서를 섞는다 (2026-12-11 "순서 들어올 때마다 랜덤으로 바뀌게 해줘").
    원본 배열(HANEUM_TRACKS 등)은 건드리지 않고 복사본만 Fisher-Yates 로 섞는다 —
@@ -7893,7 +7901,7 @@ function shuffledTracks(list) {
 }
 function getActiveTracks() {
   if (Date.now() < CONSTELLATION_ONLY_UNTIL) return [CONSTELLATION_FULL_TRACK];
-  if (bgmMode === 'carol') return CAROL_TRACKS;
+  if (CAROL_BGM_ENABLED && bgmMode === 'carol') return CAROL_TRACKS;
   /* 하네음 모드 = 사운드클라우드 12곡. 라디오 모드면 모두 같은 결정토적 순서,
      [⏭️ 다음 곡] 으로 내려온 개인 모드면 로드당 1회 섞은 순서 */
   return radioSync ? radioOrder() : shuffledTracks(REELS_BGM_TRACKS);
@@ -7966,17 +7974,35 @@ function clearRadioSeekMute() {
   /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 전광판·무대 전광판이 소리를 내고 있으면 절대 음소거를 풀지 않는다 */
   if (audio && !tvBgmPaused && (haneumSiActive || !bgmMustYield())) audio.muted = false;
 }
+/* 2026-12-23 pm15 — 전역 오디오 끊김의 진짜 원인 수정.
+   BGM(라디오) 이 전광판·무대 LED 에 양보해 일시정지된 채 radioSeekPending 이 남으면, 시크가 끝나지 않는
+   상태(일시정지·메타데이터만, readyState 1)에서 currentTime 쓰기 → 'timeupdate' → onSeekReady → trySeekRadio
+   → currentTime … 로 무한 루프가 돌았다(실측: 초당 수백~수천 회 seeking/timeupdate, 오디오 요소 하나가
+   메인 스레드·미디어 큐를 막아 전광판·무대 LED·최애곡 미리듣기까지 전부 끊겼다).
+   → ① 일시정지 중이고 데이터(readyState>=2)도 없으면 시크하지 않는다(pending 유지, 재생을 시작하면 'playing' 이 맞춘다).
+     ② 시크 시도는 600ms 에 한 번으로 제한한다. */
+let radioSeekTryAt = 0;
+let radioSeekFails = 0;
+const RADIO_SEEK_RETRY_MS = 600;
 function trySeekRadio(off) {
   if (!audio || audio.readyState < 1) { radioSeekPending = true; return false; }
   if (Math.abs((audio.currentTime || 0) - off) <= 2) {
     radioSeekPending = false;
+    radioSeekFails = 0;
     clearRadioSeekMute();
     return true;
   }
+  if (audio.paused && audio.readyState < 2) return false;
+  const now = Date.now();
+  /* 연속으로 안 맞으면 간격을 늘려 간다(0.6s → 1.2s → … 최대 15s): 시크가 안 먹는 환경에서도 1초에 몇 번 이상 두드리지 않는다 */
+  const wait = Math.min(15000, RADIO_SEEK_RETRY_MS * Math.pow(2, Math.min(radioSeekFails, 5)));
+  if (now - radioSeekTryAt < wait) return false;
+  radioSeekTryAt = now;
   try { audio.currentTime = off; } catch (_) {}
   const ok = Math.abs((audio.currentTime || 0) - off) <= 2.5;
   radioSeekPending = !ok;
-  if (ok) clearRadioSeekMute();
+  if (ok) { radioSeekFails = 0; clearRadioSeekMute(); }
+  else radioSeekFails = Math.min(radioSeekFails + 1, 5);
   return ok;
 }
 function radioSeekNow() {
@@ -8033,7 +8059,15 @@ if (audio) {
   audio.addEventListener('loadedmetadata', onSeekReady);
   audio.addEventListener('loadeddata', onSeekReady);
   audio.addEventListener('canplay', onSeekReady);
-  audio.addEventListener('timeupdate', onSeekReady);
+  audio.addEventListener('seeked', onSeekReady);
+  /* pm15 — 예전에는 'timeupdate' 에도 onSeekReady 를 그대로 물려, 일시정지·메타데이터만 있는 상태에서
+     시크 → timeupdate → 또 시크 … 무한 루프(초당 수백~수천 회)를 돌았다.
+     이제 재생 중이고 데이터(readyState>=2)가 있을 때만, 600ms 쿨다운으로 다시 맞춘다. */
+  audio.addEventListener('timeupdate', () => {
+    if (!radioSeekPending || audio.paused || audio.readyState < 2) return;
+    if (bgmMode !== 'haneum' || !radioSync || haneumSiActive) return;
+    radioSeekNow();
+  });
   /* 실제로 소리가 난 곡은 정상 — 오류로 건너뛴 카운트를 푼다.
      재생이 막혔다가(자동재생·탭) 늦게 시작한 경우 여기서 바로 라디오 위치로 맞춘다 */
   audio.addEventListener('playing', () => {
@@ -8079,6 +8113,7 @@ function resumeAutoMusic() {
 ['pointerdown', 'touchend', 'click'].forEach((ev) => {
   window.addEventListener(ev, () => {
     if (!state.started) return;
+    if (songPreviewActive) return;                   // pm15 — 미리듣기 중에는 야외 소리를 깨우지 않는다
     if (CONC.inHall && world.concertScreen && world.concertScreen.muted && !concSoundByUser) {
       resumeAutoMusic();
       return;
@@ -8267,12 +8302,23 @@ function toggleMusic() {
 {
   const bh = document.getElementById('bgm-mode-haneum');
   if (bh) bh.textContent = `🎤 한음이 노래 (${REELS_BGM_TRACKS.length}곡 무한 반복)`;
+  /* pm15 — 캐롤 모드 버튼은 처음부터 숨긴다(CAROL_BGM_ENABLED 로 되돌리면 다시 보인다) */
+  const bc = document.getElementById('bgm-mode-carol');
+  if (bc) bc.style.display = CAROL_BGM_ENABLED ? '' : 'none';
   if (IS_BGM_TEST) document.documentElement.setAttribute('data-bgm-test', '1');
 }
 /* 검증용 — 콘솔·자동 테스트에서 현재 BGM 목록/재생 상태를 확인한다 */
 window.__wcBgm = {
   isTest: () => IS_BGM_TEST,
   mode: () => bgmMode,
+  carolEnabled: () => CAROL_BGM_ENABLED,
+  /* pm15 검증용 — 지금 재생 목록(현재 목록 + 라디오 순서)에 캐롤 트랙이 몇 개 섞였는지 (0 이어야 한다) */
+  carolCount: () => {
+    const carol = new Set(CAROL_TRACKS.map((t) => t.src));
+    const lists = [BGM_TRACKS || []];
+    try { if (bgmMode === 'haneum' && radioSync) lists.push(radioOrder()); } catch (_) {}
+    return lists.reduce((n, a) => n + a.filter((t) => t && carol.has(t.src)).length, 0);
+  },
   tracks: () => BGM_TRACKS.map((t) => t.title),
   count: () => BGM_TRACKS.length,
   /* 검증용 — 섞이기 전 원래 목록(설정 파일 순서) */
@@ -8312,8 +8358,15 @@ function updateBgmSheetUI() {
     const b = document.getElementById(`bgm-mode-${m}`);
     if (b) b.className = m === bgmMode ? 'btn pri' : 'btn sec';
   });
+  /* pm15 — 캐롤 모드 버튼은 숨긴다(CAROL_BGM_ENABLED 로 되돌리면 다시 보인다) */
+  const carolBtn = document.getElementById('bgm-mode-carol');
+  if (carolBtn) carolBtn.style.display = CAROL_BGM_ENABLED ? '' : 'none';
 }
 function setBgmMode(mode, silent = false) {
+  if (mode === 'carol' && !CAROL_BGM_ENABLED) {
+    mode = 'haneum';
+    if (!silent) toast('🎄 겨울 캐롤은 잠시 쉬고 있어요 — 🎤 한음이 노래로 재생할게요', 2200);
+  }
   bgmMode = mode;
   localStorage.setItem('wc_bgm_mode', mode);
   if (mode === 'haneum' && radioSync) {
@@ -11978,6 +12031,93 @@ let songPreviewAudio = null;
 let songPreviewKey = null;
 let songPreviewWasBgm = false;
 let songPreviewRaf = 0;
+/* 2026-12-23 pm15 — 미리듣기 동안 '한 번에 소리 나는 미디어 1개' 원칙.
+   야외 광장 전광판 · 콘서트장 무대 LED · 광장 BGM · 콘서트장 떼창 음원 · 오두막 세로형 TV 를
+   전부 음소거·일시정지하고 미리듣기만 들리게 한 뒤, 끝나면(닫기·다음 곡·9.5초 종료·오류) 원래 상태로 되돌린다. */
+let songPreviewActive = false;
+let songPreviewDuck = null;
+let songPreviewUiAt = 0;
+
+function setMediaMuted(el, m) {
+  if (!el) return;
+  const mm = !!m;
+  if (el.muted !== mm) { try { el.muted = mm; } catch (_) {} }
+}
+function setMediaVol(el, v) {
+  if (!el) return;
+  /* iOS 사파리는 <video>.volume 이 읽기 전용(항상 1)이라, 이전에 쓴 값과 다를 때만 쓴다 */
+  if (el.__pm15Vol === v) return;
+  el.__pm15Vol = v;
+  try { el.volume = v; } catch (_) {}
+}
+
+function duckAudioForSongPreview() {
+  if (songPreviewActive) return;
+  songPreviewActive = true;
+  const scr = world && world.concertScreen;
+  const rtv = world && world.roomTV;
+  const tvEl = tvCurEl();
+  songPreviewDuck = {
+    tvMuted: !!tv.muted,
+    tvWasPaused: !!(tvEl && tvEl.paused),
+    concMuted: scr ? !!scr.muted : true,
+    concWasPaused: !!(scr && scr.video && scr.video.paused),
+    concSongWasPlaying: !!(CONC.audio && !CONC.audio.paused),
+    bgmWasOn: !!musicOn,
+    roomTvMuted: !!(rtv && rtv.muted),
+  };
+  /* 1) 광장 메인 전광판 — 음소거 + 일시정지 */
+  try {
+    (tv.els || []).forEach((e) => { if (e) { setMediaMuted(e, true); setMediaVol(e, 0); } });
+    if (tvEl && !tvEl.paused) { try { tvEl.pause(); } catch (_) {} }
+  } catch (_) {}
+  /* 2) 콘서트장 무대 LED — 음소거 + 일시정지 + Web Audio gain 0 */
+  try {
+    if (scr) {
+      if (!scr.muted) scr.setMuted(true);
+      if (scr.video) { setMediaMuted(scr.video, true); setMediaVol(scr.video, 0); if (!scr.video.paused) { try { scr.video.pause(); } catch (_) {} } }
+    }
+    if (CONC_AUDIO.gain) { try { if (CONC_AUDIO.gain.gain.value !== 0) CONC_AUDIO.gain.gain.value = 0; } catch (_) {} }
+  } catch (_) {}
+  /* 3) 콘서트장 떼창 음원 · 광장 BGM */
+  try { if (CONC.audio && !CONC.audio.paused) CONC.audio.pause(); } catch (_) {}
+  try { if (audio && !audio.paused) audio.pause(); } catch (_) {}
+  /* 4) 오두막 세로형 TV */
+  try { if (rtv && rtv.video && !rtv.video.paused) rtv.video.pause(); } catch (_) {}
+  /* bgmDuckTick 이 미리듣기 중에 야외 소리를 되살리지 못하게 양보 상태로 표시 */
+  if (musicOn && !tvBgmPaused) { tvBgmPaused = true; try { paintSound(); } catch (_) {} }
+}
+
+function restoreAudioAfterSongPreview() {
+  if (!songPreviewActive) return;
+  songPreviewActive = false;
+  const d = songPreviewDuck || {};
+  songPreviewDuck = null;
+  const scr = world && world.concertScreen;
+  /* 1) 무대 LED — 원래 소리가 켜져 있었으면 그대로 되돌린다 (setMuted(false) 가 재생도 다시 건다) */
+  try {
+    if (scr && !d.concMuted && !concSoundByUser && !state.inCabin && audiblyPreferStage()) {
+      scr.setMuted(false);
+      try { paintConcertTvUI(); } catch (_) {}
+    }
+  } catch (_) {}
+  /* 2) 콘서트장 떼창 음원 */
+  try { if (d.concSongWasPlaying && CONC.audio && CONC.playing) CONC.audio.play().catch(() => {}); } catch (_) {}
+  /* 3) 광장 메인 전광판 — 소리 설정은 tvApplyMute, 재생은 원래 재생 중이었을 때만 */
+  try {
+    tvApplyMute();
+    const el = tvCurEl();
+    if (el && el.paused && !tv.paused && !d.tvWasPaused && tvBoardDecoderShouldRun() && !document.hidden) tvPlayEl();
+  } catch (_) {}
+  /* 4) 오두막 세로형 TV */
+  try { if (state.inCabin && world && world.roomTV && !d.roomTvMuted && !verticalTvUserMuted) verticalTvTrySoundPlay(); } catch (_) {}
+  /* 5) 잠깐 멈춰 있던 영상들을 UTC 시계에 한 번 다시 맞춘다(필요할 때만 시크) */
+  try { tvClockSync(false); } catch (_) {}
+  try { concertClockSync(false); } catch (_) {}
+  /* 6) 광장 BGM · 전광판 소리 우선순위는 원래 한 곳(bgmDuckTick)이 다시 정한다 */
+  try { bgmDuckTick(); } catch (_) {}
+  try { enforceSingleAudibleSource(); } catch (_) {}
+}
 
 function stopSongPreview(restoreBgm = true) {
   if (songPreviewRaf) { cancelAnimationFrame(songPreviewRaf); songPreviewRaf = 0; }
@@ -11986,10 +12126,8 @@ function stopSongPreview(restoreBgm = true) {
   }
   const hadKey = songPreviewKey;
   songPreviewKey = null;
-  if (restoreBgm && songPreviewWasBgm) {
-    songPreviewWasBgm = false;
-    if (musicOn && audio && !CONC.inHall && !haneumSiActive && !bgmMustYield() && !stageIsDesignatedSource()) audio.play().catch(() => {});
-  }
+  songPreviewWasBgm = false;
+  if (restoreBgm) restoreAudioAfterSongPreview();
   if (hadKey && songVoteSheetEl && songVoteSheetEl.style.display !== 'none') updateSongPreviewBars();
 }
 function ensureSongPreviewAudio() {
@@ -12037,7 +12175,9 @@ function tickSongPreviewBar() {
     stopSongPreview(true);
     return;
   }
-  updateSongPreviewBars();
+  /* pm15 — 매 프레임 DOM(querySelectorAll 3회 + 글자·막대 쓰기) 대신 10fps 로만 갱신 */
+  const now = performance.now();
+  if (now - songPreviewUiAt > 100) { songPreviewUiAt = now; updateSongPreviewBars(); }
   songPreviewRaf = requestAnimationFrame(tickSongPreviewBar);
 }
 function toggleSongPreview(key, seekFrac = null) {
@@ -12048,10 +12188,8 @@ function toggleSongPreview(key, seekFrac = null) {
     stopSongPreview(true);
     return;
   }
-  if (!songPreviewKey && musicOn && audio && !audio.paused) {
-    songPreviewWasBgm = true;
-    try { audio.pause(); } catch (_) {}
-  }
+  /* 2026-12-23 pm15 — 미리듣기 시작 전에 야외 전광판·무대 LED·BGM·세로형 TV 를 전부 음소거·정지 */
+  duckAudioForSongPreview();
   const needLoad = (songPreviewKey !== key);
   songPreviewKey = key;
   if (needLoad) {
@@ -12664,12 +12802,12 @@ function tvMakeVideo(i) {
     tvApplyBoard();
   });
   el.addEventListener('canplay', () => {
-    if (tv.idx !== i || tv.paused) return;
+    if (tv.idx !== i || tv.paused || songPreviewActive) return;
     if (el.paused) el.play().catch(() => {});
   });
   /* 길이(metadata)가 늦게 오면 그때 '지금쯤 장면'으로 한 번 맞춰 준다 */
   el.addEventListener('loadedmetadata', () => {
-    if (tv.idx !== i || tv.paused) return;
+    if (tv.idx !== i || tv.paused || songPreviewActive) return;
     const t = tvTargetTime();
     if (Number.isFinite(t) && t > 0.2) {
       if (tvPartList(i)) {
@@ -12797,11 +12935,16 @@ function tvIsFar() {
    지금 채널이 아닌 영상(채널을 바꾸며 남은 것)은 언제나 음소거 — 뒤에서 소리가 겹치지 않게 */
 function tvApplyMute() {
   const cur = tvCurEl();
-  const m = !!tv.muted || tvIsFar() || haneumSiActive || audiblyPreferStage();
-  (tv.els || []).forEach((e) => { if (e && e !== cur) { e.muted = true; e.volume = 0; } if (e) lockVideoPitch(e); });
+  const m = !!tv.muted || tvIsFar() || haneumSiActive || audiblyPreferStage() || songPreviewActive;
+  /* pm15 — 이전 값과 다를 때만 muted/volume 을 쓴다 (350ms 마다 같은 값을 덮어쓰던 것을 제거) */
+  (tv.els || []).forEach((e) => {
+    if (!e) return;
+    if (e !== cur) { setMediaMuted(e, true); setMediaVol(e, 0); }
+    lockVideoPitch(e);
+  });
   if (cur) {
-    cur.muted = m;
-    cur.volume = m ? 0 : 0.60;
+    setMediaMuted(cur, m);
+    setMediaVol(cur, m ? 0 : 0.60);
     lockVideoPitch(cur);
   }
 }
@@ -12825,6 +12968,7 @@ function audiblyPreferStage() {
 }
 function enforceSingleAudibleSource() {
   if (!state.started || state.intro || state.inCabin) return;
+  if (songPreviewActive) return;           // pm15 — 미리듣기 중에는 야외 소리를 깨우지 않는다
   let changed = false;
   const scr = world.concertScreen;
   if (audiblyPreferStage()) {
@@ -12834,7 +12978,7 @@ function enforceSingleAudibleSource() {
   } else {
     /* 그 외 야외 — 메인 전광판만, 무대 LED 강제 음소거 */
     if (scr && !scr.muted) { try { scr.setMuted(true); paintConcertTvUI(); changed = true; } catch (e) {} }
-    try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
+    try { if (CONC_AUDIO.gain && CONC_AUDIO.gain.gain.value !== 0) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
   }
   if (changed) { try { bgmDuckTick(); } catch (e) {} }
 }
@@ -12843,6 +12987,7 @@ function enforceSingleAudibleSource() {
 function tvAudibleNow() {
   const el = tvCurEl();
   if (!el || tv.idx == null) return false;
+  if (songPreviewActive) return false;                // pm15 — 미리듣기 중에는 전광판이 조용하다
   if (el.muted || haneumSiActive) return false;
   if (tv.paused) return false;                        // 직접 일시정지 — 바로 조용해진다
   if (CONC.inHall) return false;
@@ -12855,6 +13000,7 @@ function tvAudibleNow() {
 
 /* 무대 전광판(콘서트장 LED)이 소리를 내고 있는가 — muted=false 면 야외 광장 어디서든 들린다(거리 볼륨) */
 function stageScreenSounding() {
+  if (songPreviewActive) return false;                // pm15 — 미리듣기 중에는 무대 LED 도 조용하다
   if (!(CONC.applied && world.concertScreen && !world.concertScreen.muted)) return false;
   if (!audiblyPreferStage()) return false;            // 2026-12-23 pm6 — 메인 전광판을 직접 켠 경우·오두막 안이면 아님
   /* 2026-12-23 — 자동재생 차단으로 멈춰 있는 무대 전광판 영상 때문에 광장 BGM 이 막히지 않게,
@@ -12872,6 +13018,7 @@ function bgmMustYield() {
    iOS 자동재생 정책으로 play 가 막혀 소리가 나기 전이라도). 이때는 광장 BGM 이 끼어들지 않고,
    스스로 양보해 둔다. 무대 영상이 아예 오류가 났으면 BGM 이 대신 나도록 오류일 때만 빠진다. */
 function stageIsDesignatedSource() {
+  if (songPreviewActive) return false;                // pm15 — 미리듣기 중에는 깨우지 않는다
   if (state.inCabin || haneumSiActive) return false;
   if (!(CONC.applied && world.concertScreen && !concSoundByUser)) return false;
   if (!audiblyPreferStage()) return false;
@@ -12882,6 +13029,7 @@ function stageIsDesignatedSource() {
 /* 첫 사용자 제스처(터치·클릭)에서 무대 LED 소리를 깨운다 — iOS 자동재생 정책은 제스처 안에서
    muted=false + play() 를 걸어야 소리가 난다. 깨웠으면 true. */
 function unlockStageAudioOnGesture() {
+  if (songPreviewActive) return false;
   if (!stageIsDesignatedSource()) return false;
   const scr = world.concertScreen;
   try { if (scr.muted) { scr.setMuted(false); paintConcertTvUI(); } } catch (e) {}
@@ -12983,7 +13131,7 @@ function cabinAudioIsolationTick() {
       if (scr.video && !scr.video.muted) scr.video.muted = true;
       if (scr.video && !scr.video.paused) { try { scr.video.pause(); } catch (e) {} }
     }
-    if (CONC_AUDIO.gain) { try { CONC_AUDIO.gain.gain.value = 0; } catch (e) {} }
+    if (CONC_AUDIO.gain && CONC_AUDIO.gain.gain.value !== 0) { try { CONC_AUDIO.gain.gain.value = 0; } catch (e) {} }
   } catch (e) {}
   /* 3) 콘서트장 떼창 음원 */
   try { if (CONC.audio && !CONC.audio.paused) CONC.audio.pause(); } catch (e) {}
@@ -13037,8 +13185,9 @@ function lockVideoPitch(v) {
   try {
     if (v.playbackRate !== 1) v.playbackRate = 1;
     if (v.defaultPlaybackRate !== 1) v.defaultPlaybackRate = 1;
-    v.preservesPitch = true;
-    if ('webkitPreservesPitch' in v) v.webkitPreservesPitch = true;
+    /* pm15 — 매 프레임/매 350ms 프로퍼티를 무조건 쓰지 않고, 값이 다를 때만 쓴다 */
+    if (v.preservesPitch !== true) v.preservesPitch = true;
+    if ('webkitPreservesPitch' in v && v.webkitPreservesPitch !== true) v.webkitPreservesPitch = true;
   } catch (e) {}
 }
 function concertScreenTargetVol() {
@@ -13102,7 +13251,7 @@ function concScreenAudioTick() {
   }
   /* 2) Web Audio 가 지금 이 영상을 맡고 있으면 gain 으로, 아니면 video.volume 으로 */
   if (CONC_AUDIO.gain && CONC_AUDIO.nodeEl === v && ctx && ctx.state === 'running') {
-    try { CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol; } catch (e) {}
+    try { if (Math.abs(CONC_AUDIO.gain.gain.value - CONC_AUDIO.vol) > 0.003) CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol; } catch (e) {}
     /* 요소 자체 볼륨은 1(최대)로 — 다른 코드가 video.volume 을 건드렸어도 gain × volume 이 이중으로 줄지 않게 */
     if (v.volume !== 1) { try { v.volume = 1; } catch (e) {} }
     return;
@@ -13117,6 +13266,12 @@ setInterval(() => { try { concScreenAudioTick(); } catch (e) {} }, 120);
 
 function bgmDuckTick() {
   if (!TV_PUBLIC || haneumSiActive) return;
+  /* pm15 — 최애곡 미리듣기가 도는 동안에는 광장 BGM·무대 LED 소리를 되살리지 않는다(미리듣기만 들린다) */
+  if (songPreviewActive) {
+    if (audio && !audio.paused) { try { audio.pause(); } catch (e) {} }
+    if (musicOn && !tvBgmPaused) { tvBgmPaused = true; paintSound(); }
+    return;
+  }
   if (tvAudibleNow()) {
     if (world.concertScreen && !world.concertScreen.muted) {
       world.concertScreen.setMuted(true);
@@ -13653,6 +13808,7 @@ function tvBoardDecoderShouldRun() {
   return true;
 }
 function tvClockSync(force = false) {
+  if (songPreviewActive) return false;                 // pm15 — 미리듣기 중에는 전광판을 다시 play/seek 하지 않는다
   if (!TV_PUBLIC || !TV_AUTO_SYNC.on || tv.manual) return false;
   /* 🕒 2026-12-23 pm11 — 누군가 직접 고른 채널(수동 오버라이드)이 끝나기 전에는 그 채널을 같이 본다 */
   if (Date.now() < (tv.manualUntil || 0)) return false;
@@ -13695,6 +13851,7 @@ function tvDriftStart() {
 }
 function tvDriftTick() {
   if (document.hidden) return;
+  if (songPreviewActive) return;                       // pm15 — 미리듣기 중에는 시크/play 하지 않는다
   if (tv.idx == null || tv.paused) return;
   const el = tvCurEl();
   if (!el || el.paused) return;
@@ -13726,6 +13883,7 @@ function tvDriftTick() {
 
 /* 콘서트 무대 전광판: 영상이 멈춰 있으면 이어서 play()만 해 준다 (재생 중에는 절대 강제 seek를 걸지 않아 끊김 방지) */
 setInterval(() => {
+  if (songPreviewActive) return;   // pm15 — 미리듣기 중에는 어떤 영상도 다시 play()/seek 하지 않는다
   /* 🕒 2026-12-23 — 2초마다 세 화면(팬콘 · 무대 LED · 세로형 TV) UTC 시계 동기화 점검 (pm10 — 5초 이상 벌어질 때만 시크) */
   try { tvClockSync(false); } catch (e) {}
   try { concertClockSync(false); } catch (e) {}
@@ -14098,7 +14256,7 @@ setTimeout(editRestartTick, 0);
     const el = tvCurEl();
     if (!el) return;
     if (document.hidden) { try { el.pause(); } catch (err) {} }
-    else if (!tv.paused) tvPlayEl({ seek: true });
+    else if (!tv.paused && !songPreviewActive) tvPlayEl({ seek: true });
     if (!document.hidden) {
       /* 🕒 2026-12-23 — 탭 복귀 시 세 화면 모두 UTC 시계 동기화로 다시 맞춘다 */
       try { tvClockSync(false); } catch (e) {}
@@ -17417,6 +17575,7 @@ function wakeRealtime() {
 
 function resumeAllAudioAfterReturn() {
   if (document.hidden) return;
+  if (songPreviewActive) return;                     // pm15 — 미리듣기 중에는 전광판/무대 LED 를 다시 틀지 않는다
   if (sfxCtx && sfxCtx.state !== 'running') {
     sfxCtx.resume().catch(() => {});
   }
@@ -18889,6 +19048,7 @@ function concDurMsOf(idx) {
   return (d > 0 ? d : 120) * 1000;
 }
 function concertClockSync(force = false) {
+  if (songPreviewActive) return false;                 // pm15 — 미리듣기 중에는 무대 LED 를 다시 play/seek 하지 않는다
   const scr = world.concertScreen;
   if (!scr || !scr.playlist || !scr.playlist.length) return false;
   if (Date.now() < CONSTELLATION_ONLY_UNTIL) return false;
@@ -20946,6 +21106,15 @@ window.__WT = {
     };
   },
   watchBarSeekTo, concertSeekTo,
+  /* 2026-12-23 pm15 — 최애곡 투표 미리듣기 · 캐롤 제거 · 팬 후기 액자 검증용 */
+  toggleSongPreview, stopSongPreview, openSongVoteSheet, closeSongVoteSheet,
+  songPreviewState: () => ({
+    active: songPreviewActive, key: songPreviewKey,
+    duck: songPreviewDuck ? { ...songPreviewDuck } : null,
+    audio: songPreviewAudio ? { paused: songPreviewAudio.paused, ct: +Number(songPreviewAudio.currentTime || 0).toFixed(2), muted: songPreviewAudio.muted, vol: +Number(songPreviewAudio.volume || 0).toFixed(2) } : null,
+    carolEnabled: CAROL_BGM_ENABLED, bgmMode,
+  }),
+  cabinFanPhotos: () => CABIN_FAN_PHOTOS.map((p) => ({ src: p.src, title: p.title })),
   /* 2026-12-18 — 🎚️ 무대 전광판 거리 기반 볼륨 · 🦌 비행 캐롤 · 🤸 미끼롬틀 · ⛸️ NPC 스케이트 상태 */
   concAudioState: () => {
     const scr = world.concertScreen, v = scr && scr.video;
@@ -22276,7 +22445,9 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/fancon_frames/kkikki_13.jpg', title: '261220 팬콘 · 끼끼 #13' },
     { src: './assets/fancon_frames/kkikki_14.jpg', title: '261220 팬콘 · 끼끼 #14' },
   ];
-  /* 팬들 후기·인증 사진 10장 — 침대 쪽 액자 2개(idx 2, 3) 전용 */
+  /* 팬들 후기·인증 사진 11장 — 침대 쪽 액자 2개(idx 2, 3) 전용
+     (2026-12-23 pm15 윤승 님 — "액자에 넣어 주는데 팬들 후기 영상, 후기 이미지에 넣어 줘. 후기 액자."
+      → 1221 님 제보 사진(downloads/polaroid_1221_IMG_2859.jpg · 19:39 KST)을 review_1221_01.jpg 로 추가) */
   const CABIN_FAN_PHOTOS = [
     { src: './assets/fancon_frames/aya_01.jpg', title: '261220 팬콘 · 아야 #1 (티켓 인증)' },
     { src: './assets/fancon_frames/aya_02.jpg', title: '261220 팬콘 · 아야 #2 (포토카드)' },
@@ -22288,6 +22459,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/fancon_frames/aya_08.jpg', title: '261220 팬콘 · 아야 #8 (생일카페 슬리브)' },
     { src: './assets/fancon_frames/aya_09.jpg', title: '261220 팬콘 · 아야 #9 (포토카드 인증)' },
     { src: './assets/fancon_frames/aya_10.jpg', title: '261220 팬콘 · 아야 #10 (굿즈 테이블)' },
+    { src: './assets/fancon_frames/review_1221_01.jpg', title: '261220 팬콘 · 1221 님 후기 (C-6 좌석)' },
   ];
   const FRAME_FAN_IDXS = [2, 3];        // 침대 쪽(서쪽 벽) 액자 2개 — world.js frameSpecs idx 2 · 3
   const FRAME_FAN_DEFAULT = { 2: 0, 3: 9 };   // 고정 기본 배치: 2번 = aya_01(티켓 인증) · 3번 = aya_10(굿즈 테이블)
