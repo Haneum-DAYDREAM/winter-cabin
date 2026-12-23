@@ -134,13 +134,13 @@ const TV_MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
    윤승 님 — "이 자리에 세로형 티비 두고 세로형 영상도 틀고싶어" · 릴스 링크 추가("ㅇㅇ")
    · 1번 It's Christmas (선공개곡) — X @1002millionstar 2134535888818635001 (1440×2560 · 4:05)
         → tv_vertical_01.mp4 (720×1280 · H.264 yuv420p 30fps · AAC 44.1kHz · 43.8MB)
-   · 2번 MidsummerNight — Instagram reel DhMIEHZvqTD (@1002millionstar · 720×1280 · 1:24)
-        → tv_vertical_02.mp4 (720×1280 · H.264 yuv420p 30fps · AAC 44.1kHz · 19.2MB)
+   · 2번 MidsummerNight (낮공) — X @1002millionstar 2135573026536370505 (2160×3840 · 1:24) [인스타 릴스 DhMIEHZvqTD 도 같은 영상 — 릴스가 막히면 쓰라고 백업 X 링크]
+        → tv_vertical_02.mp4 (720×1280 · H.264 yuv420p 30fps · AAC 44.1kHz)
    오두막에 들어가면 세로형 TV 가 바로 자동 재생(기본 무음 · 두 편 순환)되고,
    TV 화면을 터치하면 소리 ON/OFF 토글 토스트가 뜬다. 세로 영상을 더 받으면 이 배열에 한 줄만 추가하면 된다. */
 const VERTICAL_TV_PLAYLIST = [
   { title: "It's Christmas (선공개곡)", sub: '261220 팬콘 · @1002millionstar · 4:05', src: 'tv_vertical_01.mp4', poster: 'assets/tv_vertical_01_poster.jpg' },
-  { title: 'MidsummerNight', sub: '261220 팬콘 · @1002millionstar · 1:24', src: 'tv_vertical_02.mp4', poster: 'assets/tv_vertical_02_poster.jpg' },
+  { title: 'MidsummerNight (낮공)', sub: '261220 낮공 · @1002millionstar · 1:24', src: 'tv_vertical_02.mp4', poster: 'assets/tv_vertical_02_poster.jpg' },
 ];
 function verticalTvListNow() {
   return VERTICAL_TV_PLAYLIST.map((item) => {
@@ -10360,7 +10360,7 @@ function ensureAvatar(id, nick, style) {
         const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
         const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
         const pop = !!(POP.on || (IS_ADMIN && POP.preview));
-        applyPartyLook(a.deer, { mask: anonLocked || pop, cone: bday });
+        applyPartyLook(a.deer, { mask: anonLocked || pop, cone: bday && !ALL_SANTA_DEFAULT });
         applyAllWhite(a.deer, conc);
         applyAllSanta(a.deer);
       } catch (e) {}
@@ -10394,7 +10394,7 @@ function ensureAvatar(id, nick, style) {
   if (LIGHT.on) { try { setPetLightstick(d, true); lightstickSetIdx(d, LIGHT.idx); } catch (e) {} }
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
   const pop = !!(POP.on || (IS_ADMIN && POP.preview));
-  try { applyPartyLook(d, { mask: anonLocked || pop, cone: bday }); } catch (e) {}
+  try { applyPartyLook(d, { mask: anonLocked || pop, cone: bday && !ALL_SANTA_DEFAULT }); } catch (e) {}
   try { applyAllSanta(d); } catch (e) {}
   paintOnline();
   return a;
@@ -10476,7 +10476,7 @@ function handlePos(p) {
     if (a.deer && a.deer.lightstick && a.deer.lightstick.visible) placeLightstick(a.deer, a.pop ? 'L' : 'R');
   } catch (e) {}
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
-  try { if (a.deer) applyPartyLook(a.deer, { mask: anonLocked || a.pop, cone: bday }); } catch (e) {}
+  try { if (a.deer) applyPartyLook(a.deer, { mask: anonLocked || a.pop, cone: bday && !ALL_SANTA_DEFAULT }); } catch (e) {}
 }
 
 /* 🎅 산타 한음 모자 (12/24~25 크리스마스 모드) */
@@ -10526,7 +10526,8 @@ function setSantaCape(pet, on) {
     const gold = new THREE.MeshStandardMaterial({ color: 0xf3c64e, roughness: 0.35, metalness: 0.5 });
     const g = new THREE.Group();
     /* 뒤로 부드럽게 떨어지는 짧은 어깨 망토 — 앞(+z)은 열린 252° (theta 0 = +z) */
-    const arcLen = 4.4, arcStart = Math.PI - arcLen / 2;
+    /* 2026-12-23 윤승 님 — "망토는 좀 더 앞부분까지 왔으면 좋겠어." → 252°(4.4rad) → 292°(5.1rad) 로 앞가슴 쪽까지 넓게 */
+    const arcLen = 5.1, arcStart = Math.PI - arcLen / 2;
     const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.62, 0.66, 28, 1, true, arcStart, arcLen), red);
     cape.position.set(0, 0.69, 0);
     g.add(cape);
@@ -18013,7 +18014,8 @@ function syncPartyLooks() {
   const pop = !!(POP.on || (IS_ADMIN && POP.preview) || anonLocked);
 
   const mask = anonLocked || pop;
-  const cone = bday;
+  /* 2026-12-23 윤승 님 — "산타 모자는 꼴깔 대신에 쓰는 거야. 그래서 꼴깔은 없애 줘." → 산타모자 전원 착용(ALL_SANTA_DEFAULT) 중에는 생일 고깔모자(cone)를 끈다 */
+  const cone = bday && !ALL_SANTA_DEFAULT;
 
   setPartyMode({ mask, cone });
   try { applySnowmanPartyHats(cone); } catch (e) {}
