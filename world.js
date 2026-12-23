@@ -2923,7 +2923,7 @@ function createSticker(data) {
     scene.add(room);
     world.cabinRoom = room;
     world.roomOriginY = ROOM_Y;
-    world.roomDoorPos = new THREE.Vector3(0, ROOM_Y, 18.8);
+    world.roomDoorPos = new THREE.Vector3(-3.4, ROOM_Y, 18.8);
     world.roomFrames = [];
 
     const RW = 52.0, RD = 40.0, RH = 12.0;
@@ -3375,12 +3375,12 @@ function createSticker(data) {
       }
     });
 
-    // 남쪽 벽: 나가기 문
+    // 남쪽 벽: 나가기 문 — 2026-12-23 윤승 님 "문은 살짝오른쪽으로" → 화면 기준 오른쪽(월드 -x)으로 이동 (-3.4)
     const rDoor = new THREE.Mesh(new THREE.BoxGeometry(1.65, 3.1, 0.16), rTrimMat);
-    rDoor.position.set(0, 1.55, RD / 2 - 0.14);
+    rDoor.position.set(-3.4, 1.55, RD / 2 - 0.14);
     room.add(rDoor);
     const rKnob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), rGoldMat);
-    rKnob.position.set(0.62, 1.5, RD / 2 - 0.24);
+    rKnob.position.set(-3.4 + 0.62, 1.5, RD / 2 - 0.24);
     room.add(rKnob);
 
     // 한음이 인스타 사진 액자 4개 (벽난로 좌/우, 침대 위, 소파 위)
@@ -3418,10 +3418,15 @@ function createSticker(data) {
       const inner = new THREE.Mesh(fInnerGeo, rCreamMat);
       inner.position.z = 0.025;
       fg.add(inner);
-      const picMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      /* 2026-12-23 윤승 님 — "최대한 원본사진처럼 보이기" · "지금은 좀 어두운필더씌인거같아":
+         톤매핑·안개·그림자 없이 원본 색감 그대로. 앞면(내부 박스 0.115)과 겹치지 않게 z=0.14. */
+      const picMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false });
       const pic = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 4.1), picMat);
-      pic.position.z = 0.12;
+      pic.position.z = 0.14;
+      pic.receiveShadow = false;
+      pic.castShadow = false;
       fg.add(pic);
+      fg.traverse((o) => { if (o.isMesh) { o.receiveShadow = false; o.castShadow = false; } });
       fg.userData.frameIdx = idx;
       fg.userData.isInsta = !!fs.isInsta;
       fg.userData.defaultPhotoSrc = fs.img;
@@ -3445,7 +3450,8 @@ function createSticker(data) {
        · main.js 가 world.setVerticalTvPlaylist(list, opts) 로 9:16 세로 영상을 걸면 THREE.VideoTexture 로 재생한다.
        · 화면을 터치하면 main.js 가 world.roomTV.toggleMuted() 로 소리 ON/OFF + 안내 토스트. */
     {
-      const VTV_W = 2.56, VTV_H = VTV_W * 16 / 9;            // 2.56 × 4.551 (9:16)
+      /* 2026-12-23 윤승 님 — "크기 더 키워줘": 2.56×4.551 → 3.36×5.973 (약 1.31배, 9:16 정확히 유지 · 양옆 액자·천장·벽난로와 겹치지 않음) */
+      const VTV_W = 3.36, VTV_H = VTV_W * 16 / 9;            // 3.36 × 5.973 (9:16)
       const vtvGroup = new THREE.Group();
       vtvGroup.position.set(0, 3.08 + VTV_H / 2, -RD / 2 + 0.26);
       vtvGroup.userData.isRoomTV = true;
@@ -3493,18 +3499,51 @@ function createSticker(data) {
       })();
       const vtvTex = new THREE.CanvasTexture(vtvCv);
       vtvTex.colorSpace = THREE.SRGBColorSpace;
-      const vtvMat = new THREE.MeshBasicMaterial({ map: vtvTex, toneMapped: false });
+      /* 2026-12-23 — 원본 색감 그대로(톤매핑·안개 없음) + Z-fighting 제거(내부 박스 앞면 0.115 → 화면 0.15)
+         · 2026-12-23 윤승 님 "그고 세로형영상 자꾸 검정색깜빡혀" — 화면을 앞으로 뜨게 하고 VideoTexture 전환은 준비된 뒤에만 */
+      const vtvMat = new THREE.MeshBasicMaterial({ map: vtvTex, color: 0xffffff, toneMapped: false, fog: false });
       const vtvScreen = new THREE.Mesh(new THREE.PlaneGeometry(VTV_W, VTV_H), vtvMat);
-      vtvScreen.position.z = 0.115;
+      vtvScreen.position.z = 0.15;
+      vtvScreen.receiveShadow = false;
+      vtvScreen.castShadow = false;
       vtvScreen.userData = { isRoomTV: true };
       vtvGroup.add(vtvScreen);
       world.roomTVMesh = vtvScreen;
       world.roomTVGroup = vtvGroup;
 
+      /* 2026-12-23 윤승 님 — "여기에도 세로형 티비가운데에넣고 문은 살짝오른쪽으로"
+         오두막 남쪽(문 쪽) 벽 중앙에도 같은 9:16 세로형 TV 1대 더 — 북쪽 TV 와 같은 재질(vtvMat)을 공유해
+         같은 VideoTexture·같은 소리를 그대로 쓴다 (디코딩 부하 0 · 소리 중복 0 · 100% 프레임 동기화). */
+      const vtvGroupS = new THREE.Group();
+      vtvGroupS.position.set(0, 3.08 + VTV_H / 2, RD / 2 - 0.26);
+      vtvGroupS.rotation.y = Math.PI;         // 실내(-z) 쪽을 바라본다
+      vtvGroupS.userData.isRoomTV = true;
+      room.add(vtvGroupS);
+      const vtvBezelS = new THREE.Mesh(new THREE.BoxGeometry(VTV_W + 0.38, VTV_H + 0.38, 0.16), vtvBezelMat);
+      vtvGroupS.add(vtvBezelS);
+      const vtvTrimS = new THREE.Mesh(new THREE.BoxGeometry(VTV_W + 0.22, VTV_H + 0.22, 0.18), rAntGoldMat);
+      vtvTrimS.position.z = 0.012; vtvGroupS.add(vtvTrimS);
+      const vtvInnerS = new THREE.Mesh(new THREE.BoxGeometry(VTV_W + 0.08, VTV_H + 0.08, 0.19), new THREE.MeshStandardMaterial({ color: 0x0b0806, roughness: 0.6 }));
+      vtvInnerS.position.z = 0.02; vtvGroupS.add(vtvInnerS);
+      const vtvGlowS = new THREE.PointLight(0xffb46a, 3.6, 9, 1.6);
+      vtvGlowS.position.set(0, -VTV_H / 2 - 0.2, 1.0);
+      vtvGroupS.add(vtvGlowS);
+      const vtvScreenS = new THREE.Mesh(new THREE.PlaneGeometry(VTV_W, VTV_H), vtvMat);
+      vtvScreenS.position.z = 0.15;
+      vtvScreenS.receiveShadow = false;
+      vtvScreenS.castShadow = false;
+      vtvScreenS.userData = { isRoomTV: true };
+      vtvGroupS.add(vtvScreenS);
+      world.roomTVMeshS = vtvScreenS;
+      world.roomTVGroupS = vtvGroupS;
+      world.roomTVGroups = [vtvGroup, vtvGroupS];
+
+      const vtvMaxAniso = (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8;
       const vtvRef = {
-        group: vtvGroup, mesh: vtvScreen, mat: vtvMat, canvas: vtvCv, tex: vtvTex,
-        video: null, videoTex: null, videoSrc: '', usingVideo: false,
-        playlist: [], plIdx: -1, plOpts: null, muted: true, onChange: null,
+        group: vtvGroup, groupS: vtvGroupS, mesh: vtvScreen, meshS: vtvScreenS, mat: vtvMat, canvas: vtvCv, tex: vtvTex,
+        video: null, videoTex: null, videoSrc: '', usingVideo: false, posterTex: null, posterSrc: '',
+        playlist: [], plIdx: -1, plOpts: null, muted: true, onChange: null, onEnded: null, startedAt: 0,
+        posters: [],
         setMuted(m) {
           vtvRef.muted = !!m;
           if (vtvRef.video) {
@@ -3520,15 +3559,64 @@ function createSticker(data) {
           if (!arr.length) return false;
           vtvRef.playlist = arr.slice();
           vtvRef.plOpts = opts || {};
+          vtvRef.posters = Array.isArray(opts && opts.posters) ? opts.posters.slice() : [];
           if (opts && typeof opts.muted === 'boolean') vtvRef.setMuted(opts.muted);
           vtvRef.plIdx = 0;
-          return vtvRef.setVideoSource(arr[0], Object.assign({}, vtvRef.plOpts, { loop: arr.length === 1 }));
+          vtvRef.startedAt = (opts && opts.startedAt) || Date.now();
+          return vtvRef.setVideoSource(arr[0], Object.assign({}, vtvRef.plOpts, { loop: arr.length === 1, startedAt: vtvRef.startedAt, poster: vtvRef.posters[0] || '' }));
+        },
+        /* 2026-12-23 — UTC 시계 동기화용: idx·시작 시각으로 영상을 맞춘다 */
+        setIndex(idx, startedAt = Date.now()) {
+          const n = vtvRef.playlist ? vtvRef.playlist.length : 0;
+          if (!n) return false;
+          const next = ((idx % n) + n) % n;
+          vtvRef.plIdx = next;
+          vtvRef.startedAt = Number(startedAt) || Date.now();
+          const ok = vtvRef.setVideoSource(vtvRef.playlist[next], Object.assign({}, vtvRef.plOpts, { loop: n === 1, startedAt: vtvRef.startedAt, poster: (vtvRef.posters && vtvRef.posters[next]) || '' }));
+          if (vtvRef.onChange) try { vtvRef.onChange(); } catch (e) {}
+          return ok;
         },
         setVideoSource(src, opts) {
           const o = opts || {};
           if (!src) return false;
+          const seekOff = o.startedAt ? Math.max(0, (Date.now() - o.startedAt) / 1000) : 0;
+          /* VideoTexture 로 전환 — readyState>=2(loadeddata/canplay)이고 실제 재생(playing) 중일 때만 교체한다.
+             준비 전에는 포스터(없으면 대기 캔버스)가 그대로 보여 검은 빈 텍스처 깜빡임이 없다. */
+          function attachVideoTex(el) {
+            if (vtvRef.video !== el || !el || el.readyState < 2) return;
+            if (vtvRef.videoTex && vtvRef.videoTex.image === el) {
+              if (vtvMat.map !== vtvRef.videoTex) { vtvMat.map = vtvRef.videoTex; vtvMat.needsUpdate = true; }
+              vtvRef.usingVideo = true;
+              return;
+            }
+            if (vtvRef.videoTex) { try { vtvRef.videoTex.dispose(); } catch (e) {} vtvRef.videoTex = null; }
+            const vt = new THREE.VideoTexture(el);
+            vt.colorSpace = THREE.SRGBColorSpace;
+            vt.minFilter = THREE.LinearFilter;
+            vt.magFilter = THREE.LinearFilter;
+            vt.anisotropy = Math.min(8, vtvMaxAniso);
+            vt.generateMipmaps = false;
+            vt.needsUpdate = true;
+            vtvRef.videoTex = vt;
+            vtvMat.map = vt;
+            vtvMat.color.setHex(0xffffff);
+            vtvMat.needsUpdate = true;
+            vtvRef.usingVideo = true;
+          }
           if (vtvRef.video && vtvRef.videoSrc === src) {
-            if (!vtvRef.muted) { try { vtvRef.video.play().catch(() => {}); } catch (e) {} }
+            const sv = vtvRef.video;
+            sv.muted = vtvRef.muted;
+            sv.defaultMuted = vtvRef.muted;
+            sv.volume = vtvRef.muted ? 0 : 0.6;
+            try { sv.playbackRate = 1; sv.defaultPlaybackRate = 1; sv.preservesPitch = true; if ('webkitPreservesPitch' in sv) sv.webkitPreservesPitch = true; } catch (e) {}
+            if (o.startedAt && isFinite(sv.duration) && sv.duration > 0) {
+              const want = ((seekOff % sv.duration) + sv.duration) % sv.duration;
+              if (Math.abs((sv.currentTime || 0) - want) > 0.5) { try { sv.currentTime = want; } catch (e) {} }
+            } else if (seekOff > 1 && isFinite(sv.duration) && sv.duration > 0) {
+              try { sv.currentTime = seekOff % sv.duration; } catch (e) {}
+            }
+            if (!vtvRef.usingVideo && sv.readyState >= 2) attachVideoTex(sv);
+            if (!vtvRef.muted) { try { sv.play().catch(() => {}); } catch (e) {} }
             return true;
           }
           const old = vtvRef.video;
@@ -3547,35 +3635,56 @@ function createSticker(data) {
           try { v.defaultPlaybackRate = 1; v.playbackRate = 1; v.preservesPitch = true; if ('webkitPreservesPitch' in v) v.webkitPreservesPitch = true; } catch (e) {}
           v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
           document.body.appendChild(v);
-          v.addEventListener('loadeddata', () => {
-            if (vtvRef.video !== v) return;
-            if (vtvRef.videoTex) { try { vtvRef.videoTex.dispose(); } catch (e) {} vtvRef.videoTex = null; }
-            const vt = new THREE.VideoTexture(v);
-            vt.colorSpace = THREE.SRGBColorSpace;
-            vt.minFilter = THREE.LinearFilter;
-            vt.magFilter = THREE.LinearFilter;
-            vt.anisotropy = 2;
-            vt.generateMipmaps = false;
-            vtvRef.videoTex = vt;
-            vtvMat.map = vt;
-            vtvMat.needsUpdate = true;
-            vtvRef.usingVideo = true;
+          vtvRef.video = v;
+          vtvRef.videoSrc = src;
+          vtvRef.usingVideo = false;
+          /* 포스터 이미지를 먼저 올려 두고(없거나 실패하면 기존 대기 캔버스 유지) 영상이 준비되면 바꾼다 */
+          const posterUrl = o.poster || '';
+          if (posterUrl) {
+            if (vtvRef.posterSrc !== posterUrl || !vtvRef.posterTex) {
+              vtvRef.posterSrc = posterUrl;
+              try {
+                new THREE.TextureLoader().load(posterUrl, (pt) => {
+                  if (vtvRef.video !== v || vtvRef.usingVideo) return;
+                  pt.colorSpace = THREE.SRGBColorSpace;
+                  pt.generateMipmaps = false;
+                  pt.minFilter = THREE.LinearFilter;
+                  pt.magFilter = THREE.LinearFilter;
+                  pt.anisotropy = Math.min(8, vtvMaxAniso);
+                  pt.needsUpdate = true;
+                  vtvRef.posterTex = pt;
+                  if (!vtvRef.usingVideo) { vtvMat.map = pt; vtvMat.needsUpdate = true; }
+                }, undefined, () => {});
+              } catch (e) {}
+            } else if (vtvRef.posterTex) {
+              vtvMat.map = vtvRef.posterTex; vtvMat.needsUpdate = true;
+            }
+          }
+          const swapSoon = () => { if (vtvRef.video !== v) return; requestAnimationFrame(() => attachVideoTex(v)); };
+          v.addEventListener('loadeddata', swapSoon);
+          v.addEventListener('canplay', swapSoon);
+          v.addEventListener('playing', swapSoon);
+          v.addEventListener('loadedmetadata', () => {
+            /* 2026-12-23 — setIndex 로 나중에 바뀐 startedAt(UTC 시계 동기화)까지 반영해 시작 지점을 맞춘다 */
+            const so = vtvRef.startedAt ? Math.max(0, (Date.now() - vtvRef.startedAt) / 1000) : seekOff;
+            if (so > 1 && isFinite(v.duration) && v.duration > 0) {
+              try { v.currentTime = so % v.duration; } catch (e) {}
+            }
           });
           v.addEventListener('ended', () => {
             if (vtvRef.video !== v) return;
+            vtvRef.startedAt = Date.now();
+            /* 2026-12-23 — main.js 가 UTC 시계 동기화(onEnded)를 걸어 두면 그쪽이 다음 장면을 정한다 */
+            if (typeof vtvRef.onEnded === 'function') { try { vtvRef.onEnded(); } catch (e) {} return; }
             if (vtvRef.playlist && vtvRef.playlist.length > 1) {
               const next = (vtvRef.plIdx + 1) % vtvRef.playlist.length;
-              vtvRef.plIdx = next;
-              vtvRef.setVideoSource(vtvRef.playlist[next], Object.assign({}, vtvRef.plOpts, { loop: false }));
+              vtvRef.setIndex(next, Date.now());
             } else {
               try { v.currentTime = 0; v.play().catch(() => {}); } catch (e) {}
             }
             if (vtvRef.onChange) try { vtvRef.onChange(); } catch (e) {}
           });
           try { v.play().catch(() => {}); } catch (e) {}
-          vtvRef.video = v;
-          vtvRef.videoSrc = src;
-          vtvRef.usingVideo = false;
           if (old && old !== v) { try { old.pause(); } catch (e) {} if (old.parentNode) old.parentNode.removeChild(old); }
           return true;
         },
@@ -3585,7 +3694,16 @@ function createSticker(data) {
           vtvMat.map = vtvTex; vtvMat.needsUpdate = true;
         },
         pause() { if (vtvRef.video) { try { vtvRef.video.pause(); } catch (e) {} } },
-        resume() { if (vtvRef.video) { try { vtvRef.video.play().catch(() => {}); } catch (e) {} } },
+        resume() {
+          if (!vtvRef.video) return Promise.resolve(false);
+          try { const p = vtvRef.video.play(); return (p && typeof p.then === 'function') ? p : Promise.resolve(true); } catch (e) { return Promise.resolve(false); }
+        },
+        /* 2026-12-23 — 오두막 입장 시 소리 ON 자동 재생 (브라우저가 막으면 호출한 쪽에서 무음 폴백) */
+        playSound() {
+          vtvRef.setMuted(false);
+          if (!vtvRef.video) return Promise.resolve(false);
+          try { const p = vtvRef.video.play(); return (p && typeof p.then === 'function') ? p : Promise.resolve(true); } catch (e) { return Promise.reject(e); }
+        },
       };
       world.roomTV = vtvRef;
       world.setVerticalTvPlaylist = (list, opts) => vtvRef.setPlaylist(list, opts);
@@ -6940,10 +7058,12 @@ function createSticker(data) {
     /* 화면 — 처음엔 채널 카드 캔버스, 재생이 시작되면 VideoTexture 로 갈아 끼운다 */
     buildBase();
     /* toneMapped:false — 영상이 ACES 톤매핑(exposure 1.15)에 함께 걸리면 밝은 무대가 하얗게 날아간다.
-       화면 재질만 톤매핑에서 빼고, 영상이 올라올 때는 색을 살짝 낮춰(0xf0f0f0) 원본 명암에 가깝게 보여 준다. */
-    const screenMat = new THREE.MeshBasicMaterial({ map: scrTex, toneMapped: false });
+       2026-12-23 윤승 님 — "영상화질 최댜한 좋게 원본이랑 최대한 색감똑같게": color 0xffffff · fog:false 로 원본 색 그대로. */
+    const screenMat = new THREE.MeshBasicMaterial({ map: scrTex, color: 0xffffff, toneMapped: false, fog: false });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN_W, SCREEN_H), screenMat);
     screen.position.set(0, SCREEN_CY, 0.235);
+    screen.receiveShadow = false;
+    screen.castShadow = false;
     screen.userData.isTvScreen = true;
     tkGrp.add(screen);
 
@@ -7061,7 +7181,8 @@ function createSticker(data) {
         if (!texture) return;
         screenMat.map = texture;
         screenMat.toneMapped = false;            // 영상은 톤매핑 없이 원본 색·명암 그대로
-        screenMat.color.setHex(0xf0f0f0);        // 1.15 노출 보정이 빠진 만큼만 아주 살짝 낮춰 눈부심 방지
+        screenMat.fog = false;
+        screenMat.color.setHex(0xffffff);        // 2026-12-23 — 어두운 필터 제거: 원본 색감 그대로
         screenMat.needsUpdate = true;
         tkRef.videoOn = true;
         if (ch) { tkRef.active = Math.max(0, (Number(ch.n) || 1) - 1); drawSign(ch); }
@@ -8185,16 +8306,18 @@ function createSticker(data) {
         pos.needsUpdate = true;
         scrGeo.computeVertexNormals();
       }
-      const scrMat2 = new THREE.MeshBasicMaterial({ map: scrTex2, toneMapped: false });
+      const scrMat2 = new THREE.MeshBasicMaterial({ map: scrTex2, color: 0xffffff, toneMapped: false, fog: false });
       const scrMesh = new THREE.Mesh(scrGeo, scrMat2);
       scrMesh.position.set(0, SCR_CY, STAGE_Z);
+      scrMesh.receiveShadow = false;
+      scrMesh.castShadow = false;
       scrMesh.name = 'concertStageScreen';
       hall.add(scrMesh);
 
       const scrRef = {
         mesh: scrMesh, mat: scrMat2, canvas: scrC, ctx: sg, tex: scrTex2,
         draw: drawConcertIdle, lastDraw: -1, usingVideo: false, video: null, videoTex: null, videoSrc: '',
-        playlist: [], plIdx: -1, plOpts: null, muted: true, onChange: null,
+        playlist: [], plIdx: -1, plOpts: null, muted: true, onChange: null, onEnded: null, startedAt: 0,
         setMuted(m) {
           scrRef.muted = !!m;
           if (scrRef.video) {
@@ -8279,8 +8402,10 @@ function createSticker(data) {
           v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
           document.body.appendChild(v);
           v.addEventListener('loadedmetadata', () => {
-            if (seekOff > 1 && isFinite(v.duration) && v.duration > 0) {
-              try { v.currentTime = seekOff % v.duration; } catch (e) {}
+            /* 2026-12-23 — setIndex 로 나중에 바뀐 startedAt(UTC 시계 동기화)까지 반영해 시작 지점을 맞춘다 */
+            const so = scrRef.startedAt ? Math.max(0, (Date.now() - scrRef.startedAt) / 1000) : seekOff;
+            if (so > 1 && isFinite(v.duration) && v.duration > 0) {
+              try { v.currentTime = so % v.duration; } catch (e) {}
             }
           });
           v.addEventListener('loadeddata', () => {
@@ -8290,10 +8415,13 @@ function createSticker(data) {
             vt.colorSpace = THREE.SRGBColorSpace;
             vt.minFilter = THREE.LinearFilter;
             vt.magFilter = THREE.LinearFilter;
-            vt.anisotropy = 2;
+            vt.anisotropy = Math.min(8, (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8);
             vt.generateMipmaps = false;
             scrRef.videoTex = vt;
             scrMat2.map = vt;
+            scrMat2.color.setHex(0xffffff);
+            scrMat2.toneMapped = false;
+            scrMat2.fog = false;
             scrMat2.needsUpdate = true;
             scrRef.usingVideo = true;
           });
@@ -8301,6 +8429,8 @@ function createSticker(data) {
           v.addEventListener('ended', () => {
             if (scrRef.video !== v) return;
             scrRef.startedAt = Date.now();
+            /* 2026-12-23 — main.js 가 UTC 시계 동기화(onEnded)를 걸어 두면 그쪽이 다음 장면을 정한다 */
+            if (typeof scrRef.onEnded === 'function') { try { scrRef.onEnded(); } catch (e) {} return; }
             if (scrRef.playlist && scrRef.playlist.length > 1) {
               const next = (scrRef.plIdx + 1) % scrRef.playlist.length;
               scrRef.plIdx = next;

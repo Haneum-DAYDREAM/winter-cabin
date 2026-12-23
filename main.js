@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261223pm1';
+} from './world.js?v=20261223pm2';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -70,14 +70,14 @@ const CONCERT_SCREEN_SRC = '';                  // 한 편만 틀 때 쓰는 칸
    2026-12-23pm1 윤승 님 "눔이영상은 맨마지막으로 무조건" — [팬콘] 눔이(tv_edit_new_01.mp4)를 맨 마지막 순서로 옮겼다.
    · 이전 목록(응원법 5편 + 라이브 클립 13편)은 아래 CONCERT_SCREEN_PLAYLIST_LEGACY 에 그대로 보존했다(파일도 삭제 안 함). */
 const CONCERT_SCREEN_PLAYLIST = [
-  { title: "[팬콘] 빵 · 이매진 데이드림 파플", src: 'tv_fancon_01.mp4', poster: 'assets/tv_fancon_01_poster.jpg' },
-  { title: "[팬콘] 빵 · 아앤아 (i&i)", src: 'tv_fancon_02.mp4', poster: 'assets/tv_fancon_02_poster.jpg' },
-  { title: "[팬콘] 빵 · 믿썸나 헬라스 워너", src: 'tv_fancon_03.mp4', poster: 'assets/tv_fancon_03_poster.jpg' },
-  { title: "[팬콘] elv · 스물셋", src: 'tv_fancon_04.mp4', poster: 'assets/tv_fancon_04_poster.jpg' },
-  { title: "[팬콘] elv · Standing next to you", src: 'tv_fancon_05.mp4', poster: 'assets/tv_fancon_05_poster.jpg' },
-  { title: "[팬콘] elv · MidsummerNight", src: 'tv_fancon_06.mp4', poster: 'assets/tv_fancon_06_poster.jpg' },
-  { title: "[팬콘] elv · 자작곡🎄", src: 'tv_fancon_07.mp4', poster: 'assets/tv_fancon_07_poster.jpg' },
-  { title: "[팬콘] 눔이", src: 'tv_edit_new_01.mp4', poster: 'assets/tv_edit_new_01_poster.jpg' },
+  { title: "[팬콘] 빵 · 이매진 데이드림 파플", src: 'tv_fancon_01.mp4', poster: 'assets/tv_fancon_01_poster.jpg', dur: 509.87 },
+  { title: "[팬콘] 빵 · 아앤아 (i&i)", src: 'tv_fancon_02.mp4', poster: 'assets/tv_fancon_02_poster.jpg', dur: 170.57 },
+  { title: "[팬콘] 빵 · 믿썸나 헬라스 워너", src: 'tv_fancon_03.mp4', poster: 'assets/tv_fancon_03_poster.jpg', dur: 319.96 },
+  { title: "[팬콘] elv · 스물셋", src: 'tv_fancon_04.mp4', poster: 'assets/tv_fancon_04_poster.jpg', dur: 113.73 },
+  { title: "[팬콘] elv · Standing next to you", src: 'tv_fancon_05.mp4', poster: 'assets/tv_fancon_05_poster.jpg', dur: 207.3 },
+  { title: "[팬콘] elv · MidsummerNight", src: 'tv_fancon_06.mp4', poster: 'assets/tv_fancon_06_poster.jpg', dur: 85.23 },
+  { title: "[팬콘] elv · 자작곡🎄", src: 'tv_fancon_07.mp4', poster: 'assets/tv_fancon_07_poster.jpg', dur: 262.1 },
+  { title: "[팬콘] 눔이", src: 'tv_edit_new_01.mp4', poster: 'assets/tv_edit_new_01_poster.jpg', dur: 7.13 },
 ];
 /* (백업 · 2026-12-23 이전) 콘서트장 무대 LED 재생 목록 — 되돌리기용, 지우지 않는다 */
 const CONCERT_SCREEN_PLAYLIST_LEGACY = [               // 여러 편을 순서대로 (응원법 영상 최상단 배치)
@@ -140,29 +140,93 @@ const TV_MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
    오두막에 들어가면 세로형 TV 가 바로 자동 재생(기본 무음 · 두 편 순환)되고,
    TV 화면을 터치하면 소리 ON/OFF 토글 토스트가 뜬다. 세로 영상을 더 받으면 이 배열에 한 줄만 추가하면 된다. */
 const VERTICAL_TV_PLAYLIST = [
-  { title: "It's Christmas (선공개곡)", sub: '261220 팬콘 · @1002millionstar · 4:05', src: 'tv_vertical_01.mp4', poster: 'assets/tv_vertical_01_poster.jpg' },
-  { title: 'MidsummerNight (낮공)', sub: '261220 낮공 · @1002millionstar · 1:24', src: 'tv_vertical_02.mp4', poster: 'assets/tv_vertical_02_poster.jpg' },
+  { title: "It's Christmas (선공개곡)", sub: '261220 팬콘 · @1002millionstar · 4:05', src: 'tv_vertical_01.mp4', poster: 'assets/tv_vertical_01_poster.jpg', dur: 245.17 },
+  { title: 'MidsummerNight (낮공)', sub: '261220 낮공 · @1002millionstar · 1:24', src: 'tv_vertical_02.mp4', poster: 'assets/tv_vertical_02_poster.jpg', dur: 83.97 },
 ];
+/* 🕒 2026-12-23 윤승 님 — "그리고 전광판 영상들은 모두 동기화되기"
+   UTC(Date.now()) 시계 기반 동기화: 각 영상 dur(초) 합 TOTAL 로 pos = (Date.now()/1000 % TOTAL) →
+   지금 나와야 할 idx·offset 을 모든 접속자가 똑같이 계산한다. (dur 는 실제 파일 길이 — ffprobe 확인) */
+function clockLoopAt(list, nowMs = Date.now()) {
+  const arr = Array.isArray(list) ? list : [];
+  const total = arr.reduce((s, it) => s + Math.max(0, Number(it && it.dur) || 0), 0);
+  if (!(total > 0)) return null;
+  const pos = (((nowMs / 1000) % total) + total) % total;
+  let acc = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const d = Math.max(0, Number(arr[i] && arr[i].dur) || 0);
+    if (pos < acc + d || i === arr.length - 1) return { idx: i, off: Math.max(0, pos - acc), pos, total };
+    acc += d;
+  }
+  return { idx: 0, off: 0, pos, total };
+}
 function verticalTvListNow() {
   return VERTICAL_TV_PLAYLIST.map((item) => {
     const f = item.src || '';
     return (/^https?:/i.test(f) || f.startsWith('./') || f.startsWith('assets/')) ? f : TV_MEDIA + f;
   });
 }
+function verticalTvPostersNow() {
+  return VERTICAL_TV_PLAYLIST.map((item) => item.poster || '');
+}
+/* 세로형 TV UTC 시계 동기화 — 두 편(It's Christmas ↔ MidsummerNight) 루프를 모두 같은 장면으로 */
+function verticalTvClockSync(force = false) {
+  const r = world && world.roomTV;
+  if (!r || !state.inCabin || !VERTICAL_TV_PLAYLIST.length) return false;
+  const c = clockLoopAt(VERTICAL_TV_PLAYLIST);
+  if (!c) return false;
+  if (r.plIdx !== c.idx) {
+    if (typeof r.setIndex === 'function') r.setIndex(c.idx, Date.now() - c.off * 1000);
+    return true;
+  }
+  const v = r.video;
+  if (!v) return false;
+  if (v.readyState >= 1) {
+    const cur = Number(v.currentTime) || 0;
+    const diff = Math.abs(cur - c.off);
+    if ((diff > 2.5 || (force && diff > 1.2)) && c.off < (Number(v.duration) || 1e9)) {
+      try { v.currentTime = c.off; } catch (e) {}
+    }
+  }
+  if (v.paused && !v.ended) { try { v.play().catch(() => {}); } catch (e) {} }
+  return true;
+}
 let verticalTvStarted = false;
-/* 오두막에 들어가면 세로형 TV 재생 시작 (처음 한 번 플레이리스트를 걸고, 다시 들어오면 이어서 재생) */
+/* 오두막에 들어가면 세로형 TV 재생 시작 — 2026-12-23 윤승 님 "오두막안에들어오면 밖에 비지엠안들리고 세로형 영상소리가 들리게"
+   · 들어오는 순간 소리 ON(muted=false) 자동 재생 시도(입장 버튼 = 사용자 제스처)
+   · 브라우저가 자동재생을 막으면 무음으로 폴백하고 "TV를 누르면 소리가 켜져요" 안내 */
 function startVerticalTv() {
   if (!world || !world.setVerticalTvPlaylist || !VERTICAL_TV_PLAYLIST.length) return;
+  const r = world.roomTV;
+  const trySoundPlay = () => {
+    if (!r) return;
+    let p = null;
+    try { p = r.playSound ? r.playSound() : null; } catch (e) { p = null; }
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        try { r.setMuted(true); r.resume(); } catch (e) {}
+        toast('📺 TV를 누르면 소리가 켜져요', 2400);
+      });
+    }
+  };
   if (!verticalTvStarted) {
     verticalTvStarted = true;
-    try { world.setVerticalTvPlaylist(verticalTvListNow(), { loop: true, muted: true }); } catch (e) {}
-  } else if (world.roomTV) {
-    try { world.roomTV.resume(); } catch (e) {}
+    try {
+      world.setVerticalTvPlaylist(verticalTvListNow(), { loop: true, muted: false, posters: verticalTvPostersNow() });
+      if (r) r.onEnded = () => { try { verticalTvClockSync(true); } catch (e) {} };
+    } catch (e) {}
+    try { verticalTvClockSync(true); } catch (e) {}
+    trySoundPlay();
+  } else {
+    try { verticalTvClockSync(true); } catch (e) {}
+    trySoundPlay();
   }
 }
-/* 오두막 밖으로 나가면 세로형 TV 일시정지 — 배터리·BGM 겹침 방지 */
+/* 오두막 밖으로 나가면 세로형 TV 일시정지 + 음소거 — 배터리·BGM 겹침 방지 */
 function stopVerticalTv() {
-  if (world && world.roomTV) { try { world.roomTV.pause(); } catch (e) {} }
+  const r = world && world.roomTV;
+  if (!r) return;
+  try { r.pause(); } catch (e) {}
+  try { r.setMuted(true); } catch (e) {}
 }
 function verticalTvNow() {
   const r = world && world.roomTV;
@@ -601,6 +665,7 @@ const TV_EDIT_CHANNELS = [
     sub: '제보함 팬콘 · 빵 · 8:30',
     src: TV_MEDIA + 'tv_fancon_01.mp4',
     poster: 'assets/tv_fancon_01_poster.jpg',
+    dur: 509.87,
   },
   {
     n: 52,
@@ -610,6 +675,7 @@ const TV_EDIT_CHANNELS = [
     sub: '제보함 팬콘 · 빵 · 2:51',
     src: TV_MEDIA + 'tv_fancon_02.mp4',
     poster: 'assets/tv_fancon_02_poster.jpg',
+    dur: 170.57,
   },
   {
     n: 53,
@@ -619,6 +685,7 @@ const TV_EDIT_CHANNELS = [
     sub: '제보함 팬콘 · 빵 · 5:20',
     src: TV_MEDIA + 'tv_fancon_03.mp4',
     poster: 'assets/tv_fancon_03_poster.jpg',
+    dur: 319.96,
   },
   {
     n: 54,
@@ -628,6 +695,7 @@ const TV_EDIT_CHANNELS = [
     sub: 'X @12elv21 · 261220 · 1:54',
     src: TV_MEDIA + 'tv_fancon_04.mp4',
     poster: 'assets/tv_fancon_04_poster.jpg',
+    dur: 113.73,
   },
   {
     n: 55,
@@ -637,6 +705,7 @@ const TV_EDIT_CHANNELS = [
     sub: 'X @12elv21 · 261220 · 3:27',
     src: TV_MEDIA + 'tv_fancon_05.mp4',
     poster: 'assets/tv_fancon_05_poster.jpg',
+    dur: 207.3,
   },
   {
     n: 56,
@@ -646,6 +715,7 @@ const TV_EDIT_CHANNELS = [
     sub: 'X @12elv21 · 261220 · 1:25',
     src: TV_MEDIA + 'tv_fancon_06.mp4',
     poster: 'assets/tv_fancon_06_poster.jpg',
+    dur: 85.23,
   },
   {
     n: 57,
@@ -655,6 +725,7 @@ const TV_EDIT_CHANNELS = [
     sub: 'X @12elv21 · 261220 · 4:22',
     src: TV_MEDIA + 'tv_fancon_07.mp4',
     poster: 'assets/tv_fancon_07_poster.jpg',
+    dur: 262.1,
   },
   {
     n: 58,
@@ -664,6 +735,7 @@ const TV_EDIT_CHANNELS = [
     sub: '제보함 팬콘 · 눔이 · 0:07',
     src: TV_MEDIA + 'tv_edit_new_01.mp4',
     poster: 'assets/tv_edit_new_01_poster.jpg',
+    dur: 7.13,
   },
 ];
 
@@ -1447,9 +1519,9 @@ function handleTap(x, y) {
       }
     }
   }
-  /* 📺 벽난로 위 세로형(9:16) TV — 터치하면 소리 ON/OFF 토글 (2026-12-23am1) */
-  if (state.inCabin && world.roomTVGroup) {
-    const tvHits = raycaster.intersectObject(world.roomTVGroup, true);
+  /* 📺 세로형(9:16) TV 2대(벽난로 위 + 문 쪽 벽) — 어느 쪽을 터치해도 소리 ON/OFF 토글 (2026-12-23) */
+  if (state.inCabin && (world.roomTVGroups || world.roomTVGroup)) {
+    const tvHits = raycaster.intersectObjects(world.roomTVGroups || [world.roomTVGroup], true);
     if (tvHits.length && tvHits[0].distance < 30) {
       if (world.roomTV) {
         world.roomTV.toggleMuted();
@@ -2004,7 +2076,7 @@ function floatText(text, worldPos) {
 
 /* ------------------------------------------------------------------ 👋 인사 (팔 흔들기 + 말풍선 + 띠링) */
 const WAVE_MSGS = ['안녕! 👋', '반가워요 ✨', '메리 크리스마스 🎄'];
-const BDAY_WAVE_MSGS = ['생일 축하해 ♡', '해피 한음데이! ♡', '생일 축하해요 ♡'];
+const BDAY_WAVE_MSGS = ['메리 크리스마스 🎄', '해피 크리스마스! ✨', '메리 크리스마스예요 🎅'];
 const WAVE_DUR = 1.8;       // 인사 모션 길이(초)
 const WAVE_CD = 1.2;        // 연타 방지 쿨타임
 const BUBBLE_DUR = 2.5;     // 말풍선이 떠 있는 시간
@@ -2451,7 +2523,7 @@ const NPC_DANCE_CD = 2.0;
      바라보며 2.6초간 손을 흔든다 (예약 0.34초 + 손 흔들기 1.8초 + 여운).
    · 채팅으로 "생일 축하해" 같은 말을 건네도 같다. */
 const NPC_WAVE_ACT_DUR = 2.6;        // 인사할 때 멈춰 서서 바라보며 흔드는 시간(초)
-const NPC_GREET_RE = /생일|축하|생축|해피|happy|hbd|한음데이|안녕|반가|사랑해/i;
+const NPC_GREET_RE = /생일|축하|생축|해피|happy|hbd|한음데이|안녕|반가|사랑해|크리스마스|메리|xmas|merry/i;
 function npcIsGreetText(msg) { return NPC_GREET_RE.test(String(msg || '')); }
 
 /* 랜덤 행동 AI — 걷기만 하지 않고 다른 밤비들이 하는 행동을 똑같이 한다 (2026-12-12 윤승 님 지시)
@@ -3043,6 +3115,7 @@ function npcSkateStart() {
   }
   /* 첫 지점에 거의 서 있으니 바로 다음 지점부터 향한다 */
   npcSkate.on = true;
+  try { syncSantaCapeFor(npc.deer); } catch (e) {}
   npcSkate.path = ordered;
   npcSkate.i = 1;
   npcSkate.total = ordered.length;
@@ -3067,6 +3140,7 @@ function npcSkateStart() {
 function npcSkateStop(reason) {
   if (!npcSkate.on) return;
   npcSkate.on = false;
+  try { syncSantaCapeFor(npc.deer); } catch (e) {}
   npcSkate.path = null;
   for (const b of npcSkate.store.blades) b.visible = false;
   if (npc.deer && npc.deer.rig) { npc.deer.rig.rotation.z = 0; npc.deer.rig.rotation.x = 0; }
@@ -4415,8 +4489,9 @@ function npcStartReact(kind) {
     /* 아직 서 있지 않으면(예약 뒤 상황이 바뀌었거나 앉기 등) 여기서라도 멈춰 세운다 */
     const sittingAct = npcB.phase === 'act' && npcB.act === 'sit';
     if (!sittingAct) npcStopForReact('wave', NPC_WAVE_ACT_DUR);
+    /* 2026-12-23 윤승 님 확정 — 한음이 인사 반응 말풍선 크리스마스·연말 7종 */
     const pool = (typeof BDAY !== 'undefined' && BDAY.applied)
-      ? ['고마워어 ♡', '진짜 행복하다아 ♡', '생일 축하해 줘서 고마워어 ♡']
+      ? ['메리크리스마스!!', '행복한 크리스마스 보내자요!!', '즐거운 연말 보내자', '연말에도 함께할수있어서 넘 좋다', '올해 같이 잘 마무리 하자아!', '캐롤 들으면서 연말 분위기 내보자~', '산타복장 귀엽다!']
       : ((typeof WAVE_MSGS !== 'undefined' && WAVE_MSGS.length) ? WAVE_MSGS : ['안녕! 👋']);
     const wm = pool[npc.msgIdx.wave % pool.length];
     npc.msgIdx.wave += 1;
@@ -7173,7 +7248,7 @@ function resumeAutoMusic() {
       world.concertScreen.setMuted(false);
       paintConcertTvUI();
     }
-  } else if (pendingAutoMusic && !musicOn && !tvAudibleNow() && !stageScreenSounding()) {
+  } else if (!state.inCabin && pendingAutoMusic && !musicOn && !tvAudibleNow() && !stageScreenSounding()) {
     setMusic(true, true);
   }
   pendingAutoMusic = false;
@@ -7183,13 +7258,14 @@ function resumeAutoMusic() {
     if (!state.started) return;
     if (CONC.inHall && world.concertScreen && world.concertScreen.muted && !concSoundByUser) {
       resumeAutoMusic();
-    } else if (pendingAutoMusic && !musicOn && !tvAudibleNow() && !stageScreenSounding()) {
+    } else if (!state.inCabin && pendingAutoMusic && !musicOn && !tvAudibleNow() && !stageScreenSounding()) {
       resumeAutoMusic();
     }
   }, { passive: true, capture: true });
 });
 
 function setMusic(on, isAuto = false) {
+  if (!on) cabinBgmWasOn = false;
   if (!isAuto) {
     /* 사람이 직접 '광장 노래'를 켜려 하면 전광판 소리를 먼저 끈다 — 두 소리가 겹치지 않게,
        그리고 버튼을 눌렀는데 아무 일도 일어나지 않는 것처럼 보이지 않게 (안내 토스트까지). */
@@ -7197,6 +7273,16 @@ function setMusic(on, isAuto = false) {
     tvBgmPaused = false;     // 사람이 직접 소리를 만졌으면 '영상 때문에 멈춤' 상태는 풀린다
   }
   if (!audio) { musicOn = false; world.setMusicPlaying(false); paintSound(); return; }
+  /* 2026-12-23 윤승 님 — 오두막(실내)에서는 야외 BGM 이 들리지 않게: 지금은 멈춰 두고 밖으로 나가면 이어서 재생 */
+  if (on && state.inCabin) {
+    cabinBgmPaused = true;
+    cabinBgmWasOn = true;
+    audio.muted = true;
+    try { audio.pause(); } catch (e) {}
+    musicOn = true;
+    paintSound();
+    return;
+  }
   if (on && CONC.inHall) {
     CONC.resumeBgm = true;
     audio.muted = true;
@@ -9757,6 +9843,8 @@ function handleRt(msg) {
         window.__saveRoomFramesLocal();
       }
     } else if (ev === 'conc_sync') {
+      /* 🕒 2026-12-23 — 자동 UTC 시계 동기화(기본) 중에는 시계가 기준 — 수동 선택 화면(CONC.screenManual)만 따로 반영 */
+      if (!CONC.screenManual) return;
       /* 누군가 콘서트장 무대 전광판 채널을 골랐다 — 같은 채널·같은 타임스탬프로 같이 본다 */
       const ci = Number(p.idx);
       if (Number.isInteger(ci) && ci >= 0 && ci < CONCERT_SCREEN_PLAYLIST.length && world.concertScreen) {
@@ -9764,6 +9852,8 @@ function handleRt(msg) {
         paintConcertTvUI();
       }
     } else if (ev === 'tv_sync' && TV_PUBLIC) {
+      /* 🕒 2026-12-23 — 자동 동시 시청 동기화(기본 ON) 중에는 UTC 시계가 기준 — 수동으로 고른 화면(tv.manual)만 따로 따라간다 */
+      if (TV_AUTO_SYNC.on && !tv.manual && TV_CHANNELS.length >= TV_BASE_COUNT + TV_EDIT_CHANNELS.length) return;
       /* 누군가 전광판 채널을 골랐다 — 같은 채널·같은 시작시각으로 맞춰 같이 본다 */
       const ti = Number(p.videoIdx);
       if (!(Number.isInteger(ti) && ti >= 0)) return;
@@ -10519,8 +10609,22 @@ function setSantaHat(pet, on) {
 /* 🎅 2026-12-23 윤승 님 — "산타모자랑 산타망토로 바꿔주라 입장인원 다"
    입장하는 모든 밤비 캐릭터(본인 deer · 다른 방문자 others · 새로 들어오는 방문자 · 콘서트장 밤비즈)에게
    산타모자(기존 setSantaHat 재사용) + 빨간 산타망토를 기본으로 입힌다.
-   ALL_SANTA_DEFAULT = false 로 바꾸면 원래 모자·복장으로 돌아간다. */
+   ALL_SANTA_DEFAULT = false 로 바꾸면 원래 모자·복장으로 돌아간다.
+   · 2026-12-23 윤승 님 — "망또는 360도 다 덮어줘": 망토 각도 292° → 360° 완전 닫힌 풀 케이프(판초).
+   · 2026-12-23 윤승 님 — "스케이트모드에서는 망또안보이게": 스케이트 중에는 망토만 숨기고 모자는 유지. */
 const ALL_SANTA_DEFAULT = true;
+/* 이 캐릭터가 지금 스케이트 모드인지 (본인 SKATE · NPC npcSkate · 다른 방문자 a.skate.on) */
+function petIsSkating(pet) {
+  if (!pet) return false;
+  try {
+    if (pet === deer) return !!(typeof skateActive === 'function' && skateActive());
+    if (pet === npc.deer) return !!(typeof npcSkate !== 'undefined' && npcSkate.on);
+    for (const a of others.values()) {
+      if (a && a.deer === pet) return !!(a.skate && a.skate.on && !a.inCabin);
+    }
+  } catch (e) {}
+  return false;
+}
 function setSantaCape(pet, on) {
   if (!pet || !pet.rig) return;
   if (!pet._santaCape || pet._santaCape.parent !== pet.rig) {
@@ -10529,9 +10633,8 @@ function setSantaCape(pet, on) {
     const fur = new THREE.MeshStandardMaterial({ color: 0xfdf6e7, roughness: 0.95 });
     const gold = new THREE.MeshStandardMaterial({ color: 0xf3c64e, roughness: 0.35, metalness: 0.5 });
     const g = new THREE.Group();
-    /* 뒤로 부드럽게 떨어지는 짧은 어깨 망토 — 앞(+z)은 열린 252° (theta 0 = +z) */
-    /* 2026-12-23 윤승 님 — "망토는 좀 더 앞부분까지 왔으면 좋겠어." → 252°(4.4rad) → 292°(5.1rad) 로 앞가슴 쪽까지 넓게 */
-    const arcLen = 5.1, arcStart = Math.PI - arcLen / 2;
+    /* 2026-12-23 윤승 님 — "망또는 360도 다 덮어줘": 292°(5.1rad) → 360°(2π) 완전 닫힌 풀 케이프 */
+    const arcLen = Math.PI * 2, arcStart = 0;
     const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.62, 0.66, 28, 1, true, arcStart, arcLen), red);
     cape.position.set(0, 0.69, 0);
     g.add(cape);
@@ -10575,7 +10678,13 @@ function setSantaCape(pet, on) {
 function applyAllSanta(pet) {
   if (!ALL_SANTA_DEFAULT || !pet) return;
   try { setSantaHat(pet, true); } catch (e) {}
-  try { setSantaCape(pet, true); } catch (e) {}
+  /* 2026-12-23 윤승 님 — "스케이트모드에서는 망또안보이게": 스케이트 중에는 산타망토만 숨김(모자 유지) */
+  try { setSantaCape(pet, !petIsSkating(pet)); } catch (e) {}
+}
+/* 지금 상태에 맞게 산타망토 보임/숨김만 다시 맞춘다 — 스케이트를 켜고 끌 때 */
+function syncSantaCapeFor(pet) {
+  if (!pet) return;
+  if (pet._santaCape) pet._santaCape.visible = ALL_SANTA_DEFAULT && !petIsSkating(pet);
 }
 
 /* 다른 밤비의 👑 표식 — 황금 버프가 켜지거나 꺼질 때 이름표 + 3D 생일 왕관을 맞춘다 */
@@ -11431,6 +11540,8 @@ async function pushConcertTvSyncRemote(idx, startedAt) {
 }
 
 async function loadConcertTvSyncRemote() {
+  /* 🕒 2026-12-23 — 무대 LED 는 UTC 시계 동기화(concertClockSync)가 기준. 수동 선택 화면만 DB 값을 따른다 */
+  if (!CONC.screenManual) return;
   try {
     const res = await fetch(
       `${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(CONC_SYNC_ID)}&select=id,kind,x,z,nickname,created_at`,
@@ -11455,6 +11566,7 @@ const tv = {
   idx: null,                     // 지금 전광판에 올라간 채널 번호 (0부터)
   startedAt: 0,                  // 그 채널이 시작된 시각 (ms) — 같은 장면 맞추기 기준
   paused: false,                 // 사용자가 직접 일시정지했는지
+  manual: false,                 // 2026-12-23 — 사용자가 수동으로 고른 채널(자동 UTC 시계 동기화를 잠시 보류)
   muted: true,                   // 기본 무음 — 무대 전광판 소리가 기본으로 나온다
   soundByUser: false,            // 사용자가 직접 🔇 을 눌렀으면 자동으로 켜지 않는다
   autoplayBlocked: false,        // 소리 자동재생이 막혀 음소거로 대체된 상태
@@ -11502,6 +11614,10 @@ function applyEditPublic() {
     }
   }
   /* 부팅 때 cfgLoad 보다 먼저 읽힌 tv_sync_state(에딧 채널)를 보류해 뒀다면 — 공개 ON 으로 확장되는 순간 그 채널로 맞춘다 */
+  /* 🕒 2026-12-23 — 팬콘 8편이 붙으면 UTC 시계 동기화로 모두 같은 장면(자동 동기화 모드 · 수동 선택 전) */
+  if (want && TV_AUTO_SYNC.on && !tv.manual) {
+    try { if (tvClockSync(false)) { pendingEditSync = null; changed = true; } } catch (e) {}
+  }
   if (pendingEditSync) {
     const pe = pendingEditSync;
     if (want && pe.idx < TV_CHANNELS.length) {
@@ -11696,10 +11812,12 @@ function tvTextureOf(i) {
   if (!el) return null;
   if (!tv.textures[i]) {
     const t = new THREE.VideoTexture(el);
+    const maxAniso = (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8;
     t.colorSpace = THREE.SRGBColorSpace;
     t.minFilter = THREE.LinearFilter;
     t.magFilter = THREE.LinearFilter;
     t.generateMipmaps = false;
+    t.anisotropy = Math.min(8, maxAniso);
     t.needsUpdate = true;
     tv.textures[i] = t;
   }
@@ -11799,12 +11917,38 @@ function tvAudibleNow() {
 
 /* 무대 전광판(콘서트장 LED)이 소리를 내고 있는가 — muted=false 면 광장 어디서든 들린다(거리 볼륨) */
 function stageScreenSounding() {
-  return !!(CONC.applied && world.concertScreen && !world.concertScreen.muted);
+  if (!(CONC.applied && world.concertScreen && !world.concertScreen.muted)) return false;
+  /* 2026-12-23 — 자동재생 차단으로 멈춰 있는 무대 전광판 영상 때문에 광장 BGM 이 막히지 않게,
+     실제로 소리가 나고 있을 때(재생 중)만 '소리 남'으로 본다. */
+  const v = world.concertScreen.video;
+  if (!v || v.paused || v.ended || v.readyState < 2) return false;
+  return true;
 }
 /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 광장 BGM 이 비켜 줘야 하는 순간.
    광장 전광판 또는 무대 전광판이 소리를 내고 있으면 광장 BGM 은 절대 겹쳐 재생되지 않는다. */
 function bgmMustYield() {
   return tvAudibleNow() || stageScreenSounding();
+}
+/* 2026-12-23 윤승 님 — "오두막안에들어오면 밖에 비지엠안들리고":
+   오두막(실내)에서는 야외 BGM 을 잠시 정지·음소거하고, 나가면 원래 BGM ON 이었을 때만 다시 재생한다. */
+let cabinBgmPaused = false;
+let cabinBgmWasOn = false;
+function pausePlazaBgmInCabin() {
+  if (cabinBgmPaused) return;
+  cabinBgmPaused = true;
+  cabinBgmWasOn = !!(musicOn || pendingAutoMusic);
+  if (audio) {
+    audio.muted = true;
+    try { audio.pause(); } catch (e) {}
+  }
+}
+function restorePlazaBgmAfterCabin() {
+  if (!cabinBgmPaused) return;
+  cabinBgmPaused = false;
+  const wasOn = cabinBgmWasOn;
+  cabinBgmWasOn = false;
+  if (!wasOn) return;
+  try { setMusic(true, true); } catch (e) {}
 }
 
 /* ---------------------------------------------- 전광판 소리 ↔ 광장 BGM (절대 겹치지 않게)
@@ -11962,12 +12106,14 @@ function bgmDuckTick() {
   }
   if (tvBgmPaused) {
     tvBgmPaused = false;
-    if (audio) audio.muted = false;
-    if (musicOn && audio) {
-      if (bgmMode === 'haneum' && radioSync) radioApply(false, false);
-      if (audio.paused) {
-        tvBgmResumeAt = Date.now();
-        audio.play().catch(() => {});
+    if (!state.inCabin) {
+      if (audio) audio.muted = false;
+      if (musicOn && audio) {
+        if (bgmMode === 'haneum' && radioSync) radioApply(false, false);
+        if (audio.paused) {
+          tvBgmResumeAt = Date.now();
+          audio.play().catch(() => {});
+        }
       }
     }
     paintSound();
@@ -11979,7 +12125,7 @@ function bgmDuckTick() {
      않는다는 뜻 그대로 이 자리에서 같은 식으로 계산한다. */
   const nearConcNow = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
   const concertAudioPlaying = !!((CONC.inHall || nearConcNow) && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
-  if (musicOn && !haneumSiActive && state.started && !document.hidden && audio && audio.paused && !audio.ended && !concertAudioPlaying) {
+  if (musicOn && !haneumSiActive && state.started && !document.hidden && !state.inCabin && audio && audio.paused && !audio.ended && !concertAudioPlaying) {
     const now = Date.now();
     if (now - tvBgmResumeAt > 1500) {
       tvBgmResumeAt = now;
@@ -12056,6 +12202,8 @@ function tvJoin(idx, startedAt, opts = {}) {
 function tvSelect(idx) {
   const ch = tvChannel(idx);
   if (!ch || !TV_PUBLIC) return;
+  /* 2026-12-23 — 사용자가 직접 고른 채널은 그 재생을 존중 (자동 UTC 시계 동기화 잠시 보류) */
+  tv.manual = true;
   /* 내가 직접 누른 것 = 사용자 제스처 — 이때는 소리를 켜고 무대 전광판 소리는 끈다 */
   tv.muted = false;
   tv.soundByUser = false;
@@ -12123,6 +12271,14 @@ function tvAutoNext() {
   if (Date.now() < CONSTELLATION_ONLY_UNTIL) {
     tvJoin(0, Date.now(), { paused: false });
     return;
+  }
+  /* 🕒 2026-12-23 — 자동 시청 동기화(기본 ON): 팬콘 루프는 영상이 끝나면 UTC 시계 동기화로 다음 장면에 맞춘다 */
+  if (TV_AUTO_SYNC.on && TV_CHANNELS.length >= TV_BASE_COUNT + TV_EDIT_CHANNELS.length) {
+    const wasEdit = tv.idx != null && tv.idx >= TV_BASE_COUNT;
+    if (wasEdit || tv.manual) {
+      tv.manual = false;
+      if (tvClockSync(true)) return;
+    }
   }
   const next = tvNextInGroup(tv.idx == null ? null : tv.idx, 1);
   if (next == null) return;
@@ -12326,6 +12482,8 @@ function concertSeekTo(sec) {
   const t = Math.max(0, Math.min(Number(sec) || 0, dur - 0.15));
   try { v.currentTime = t; } catch (e) {}
   scr.startedAt = Date.now() - t * 1000;
+  /* 2026-12-23 — 직접 시크한 화면은 그 재생을 존중 (자동 시계 동기화 보류) */
+  CONC.screenManual = true;
   if (v.paused) { try { v.play().catch(() => {}); } catch (e) {} }
   try { broadcast('conc_sync', { idx: scr.plIdx, startedAt: scr.startedAt, nick: myNick }); } catch (e) {}
   try { pushConcertTvSyncRemote(scr.plIdx, scr.startedAt); } catch (e) {}
@@ -12397,6 +12555,39 @@ function watchBarTick(dt) {
   paintConcertSeek();
 }
 
+/* 🕒 2026-12-23 윤승 님 — "그리고 전광판 영상들은 모두 동기화되기"
+   자동 동시 시청 동기화 모드(기본 ON) — 광장 메인 전광판의 팬콘 8편(TV_EDIT_CHANNELS)을
+   UTC 시계(clockLoopAt)로 맞춘다. 사용자가 수동으로 채널을 고르면(tv.manual) 그 재생을 존중하고,
+   영상이 끝나거나 탭으로 돌아올 때 다시 자동 동기화로 합류한다. */
+const TV_AUTO_SYNC = { on: true };
+function tvClockSync(force = false) {
+  if (!TV_PUBLIC || !TV_AUTO_SYNC.on || tv.manual) return false;
+  if (Date.now() < CONSTELLATION_ONLY_UNTIL) return false;
+  if (TV_CHANNELS.length < TV_BASE_COUNT + TV_EDIT_CHANNELS.length) return false;
+  const c = clockLoopAt(TV_EDIT_CHANNELS);
+  if (!c) return false;
+  const targetIdx = TV_BASE_COUNT + c.idx;
+  const startedAt = Date.now() - c.off * 1000;
+  if (!tvBooted || tv.idx !== targetIdx) {
+    tvJoin(targetIdx, startedAt, { paused: false });
+    tvLatest = { idx: targetIdx, startedAt };
+    try { tvPaintSound(); tvPaintSheet(); } catch (e) {}
+    return true;
+  }
+  if (tv.paused) return false;
+  const el = tvCurEl();
+  if (!el) return false;
+  if (el.readyState >= 1) {
+    const cur = Number(el.currentTime) || 0;
+    const diff = Math.abs(cur - c.off);
+    const dur = Number(el.duration) || 0;
+    if ((diff > 2.5 || (force && diff > 1.2)) && c.off < (dur || 1e9)) {
+      try { el.currentTime = c.off; } catch (e) {}
+    }
+  }
+  if (el.paused && !el.ended) { try { el.play().catch(() => {}); } catch (e) {} }
+  return true;
+}
 /* 1.5초마다 '지금쯤 이 장면이어야 한다'와 비교해 0.8초 이상 벌어지면 다시 맞춘다 */
 function tvDriftStart() {
   clearInterval(tv.driftTimer);
@@ -12426,6 +12617,10 @@ function tvDriftTick() {
 
 /* 콘서트 무대 전광판: 영상이 멈춰 있으면 이어서 play()만 해 준다 (재생 중에는 절대 강제 seek를 걸지 않아 끊김 방지) */
 setInterval(() => {
+  /* 🕒 2026-12-23 — 2초마다 세 화면(팬콘 8편 · 무대 LED · 세로형 TV) UTC 시계 동기화 점검 (2.5초 이상 벌어지면 재시크) */
+  try { tvClockSync(false); } catch (e) {}
+  try { concertClockSync(false); } catch (e) {}
+  try { verticalTvClockSync(false); } catch (e) {}
   const scr = world.concertScreen;
   if (CONC.applied && scr && scr.video) {
     const v = scr.video;
@@ -12748,6 +12943,8 @@ async function loadTvSyncRemote() {
   if (pendingEditSync) return null;       // 공개 여부(cfgLoad)를 기다렸다가 applyEditPublic 이 이어서 맞춘다
   tvLatest = latest;
   tvJoin(latest ? latest.idx : 0, latest ? latest.startedAt : Date.now());
+  /* 🕒 2026-12-23 — 자동 동시 시청 동기화: 팬콘 8편이 이미 붙어 있으면 UTC 시계 장면으로 맞춘다 */
+  try { tvClockSync(false); } catch (e) {}
   return latest;
 }
 
@@ -12782,6 +12979,12 @@ setTimeout(editRestartTick, 0);
     if (!el) return;
     if (document.hidden) { try { el.pause(); } catch (err) {} }
     else if (!tv.paused) tvPlayEl({ seek: true });
+    if (!document.hidden) {
+      /* 🕒 2026-12-23 — 탭 복귀 시 세 화면 모두 UTC 시계 동기화로 다시 맞춘다 */
+      try { tvClockSync(false); } catch (e) {}
+      try { concertClockSync(false); } catch (e) {}
+      try { verticalTvClockSync(false); } catch (e) {}
+    }
   });
   tvPaintSound();
 })();
@@ -14116,11 +14319,13 @@ function applyAvatarSkate(a, on) {
     for (const b of sk.blades) b.visible = false;
     setDressVisibleFor(sk.parts, false);
     sk.jumpY = 0; sk.vy = 0; sk.lv = 0; sk.spinAng = 0; sk.spinT = 0; sk.settleT = 0;
+    try { syncSantaCapeFor(a.deer); } catch (e) {}
     return;
   }
   const rigChanged = !!(sk.parts && sk.parts.group.parent !== a.deer.rig);
   if (sk.on && !rigChanged) return;          // 이미 입고 있음
   sk.on = true;
+  try { syncSantaCapeFor(a.deer); } catch (e) {}
   /* 캐릭터 외형이 바뀌어 rig 가 새로 만들어졌으면 날·의상도 새 몸에 다시 붙인다 */
   if (rigChanged || !sk.blades.length || sk.blades.some((b) => !b.parent)) {
     sk.blades.length = 0;
@@ -14283,6 +14488,8 @@ function skateToggle(force) {
   if (!SKATE_AVAILABLE) return;
   const v = force === undefined ? !SKATE.on : !!force;
   SKATE.on = v;
+  /* 2026-12-23 윤승 님 — "스케이트모드에서는 망또안보이게": 스케이트 중에는 산타망토 숨김 */
+  try { syncSantaCapeFor(deer); } catch (e) {}
   if (v) {
     try { window.__trackClick('skate'); } catch (_) {}
     SKATE.vx = 0; SKATE.vz = 0;
@@ -14396,6 +14603,7 @@ function updateSkate(dt, t) {
   /* ✨ 피겨복 — 스케이트 모드일 때만 보이고, 캐릭터 외형이 바뀌면 새 몸에 다시 붙인다 */
   if (SKATE.on) ensureSkateDress();
   setDressVisible(SKATE.on && !state.inCabin && !state.intro);
+  try { syncSantaCapeFor(deer); } catch (e) {}
   updateDressFx(dt, t);
 
   /* 피겨 스핀 진행 — 남은 비행 시간 동안 spinRev 바퀴.
@@ -16844,10 +17052,11 @@ try {
 const BDAY = { on: false, preview: false, applied: false, anonNick: null, nickSaved: null };
 const XMAS = { preview: false, applied: false };
 function isChristmasDate() {
+  /* 2026-12-23 윤승 님 지시 — 루돌프 썰매 ON: 오늘(12/23)부터 크리스마스 시즌 내내 켜 둔다 */
   const kst = new Date(Date.now() + 9 * 3600 * 1000);
-  return kst.getUTCMonth() === 11 && (kst.getUTCDate() === 24 || kst.getUTCDate() === 25);
+  return kst.getUTCMonth() === 11 && kst.getUTCDate() >= 23;
 }
-const CONC = { on: false, preview: false, applied: false, inHall: false, audio: null, idx: 0, playing: false, perf: null, label: null, aud: [], band: [], bandBuilt: false, noteAcc: 0, resumeBgm: false, built: false };
+const CONC = { on: false, preview: false, applied: false, inHall: false, audio: null, idx: 0, playing: false, perf: null, label: null, aud: [], band: [], bandBuilt: false, noteAcc: 0, resumeBgm: false, built: false, screenManual: false };
 const CONC_TRACKS = REELS_BGM_TRACKS;      // 광장 BGM 과 같은 '진짜 한음이 노래' 30곡
 
 function BDAY_NICK() {
@@ -17420,6 +17629,35 @@ function concertScreenListNow() {
     return (/^https?:/i.test(f) || f.startsWith('./') || f.startsWith('assets/')) ? f : TV_MEDIA + f;
   });
 }
+/* 🕒 2026-12-23 윤승 님 — "전광판 영상들은 모두 동기화되기"
+   무대 LED(CONCERT_SCREEN_PLAYLIST · 팬콘 8편 루프)를 UTC 시계(clockLoopAt)로 맞춘다.
+   2.5초 이상 벌어지면 재시크, 사용자가 직접 골랐을 때(CONC.screenManual)는 그 재생을 존중. */
+function concertClockSync(force = false) {
+  const scr = world.concertScreen;
+  if (!scr || !scr.playlist || !scr.playlist.length) return false;
+  if (Date.now() < CONSTELLATION_ONLY_UNTIL) return false;
+  if (CONC.screenManual) return false;
+  const c = clockLoopAt(CONCERT_SCREEN_PLAYLIST);
+  if (!c) return false;
+  const startedAt = Date.now() - c.off * 1000;
+  if (scr.plIdx !== c.idx) {
+    scr.setIndex(c.idx, startedAt);
+    try { paintConcertTvUI(); } catch (e) {}
+    return true;
+  }
+  const v = scr.video;
+  if (!v) return false;
+  if (v.readyState >= 1) {
+    const cur = Number(v.currentTime) || 0;
+    const diff = Math.abs(cur - c.off);
+    const dur = Number(v.duration) || 0;
+    if ((diff > 2.5 || (force && diff > 1.2)) && c.off < (dur || 1e9)) {
+      try { v.currentTime = c.off; } catch (e) {}
+    }
+  }
+  if (v.paused && !v.ended && (!scr.muted || CONC.inHall)) { try { v.play().catch(() => {}); } catch (e) {} }
+  return true;
+}
 function buildConcertPerformers() {
   if (CONC.built) return;
   CONC.built = true;
@@ -17429,7 +17667,10 @@ function buildConcertPerformers() {
     const list = concertScreenListNow();
     try { world.setConcertScreenPlaylist(list, { loop: CONC._constOnly, muted: true }); } catch (e) {}
     if (world.concertScreen) world.concertScreen.onChange = () => { try { paintConcertTvUI(); } catch (e) {} };
+    if (world.concertScreen) world.concertScreen.onEnded = () => { try { concertClockSync(true); } catch (e) {} };
     try { paintConcertTvUI(); } catch (e) {}
+    /* 🕒 2026-12-23 — 무대 LED 도 UTC 시계 동기화로 모두 같은 장면부터 */
+    try { concertClockSync(true); } catch (e) {}
   } else if (CONCERT_SCREEN_SRC && world.setConcertScreenSource) {
     const src = /^https?:/i.test(CONCERT_SCREEN_SRC) ? CONCERT_SCREEN_SRC : TV_MEDIA + CONCERT_SCREEN_SRC;
     try { world.setConcertScreenSource(src, { loop: true, muted: true }); } catch (e) {}
@@ -17666,6 +17907,8 @@ function buildConcertTvList() {
       + `<span class="tk-play"></span>`;
     b.addEventListener('click', () => {
       if (world.concertScreen) {
+        /* 2026-12-23 — 사용자가 직접 고른 영상은 그 재생을 존중 (자동 UTC 시계 동기화 보류) */
+        CONC.screenManual = true;
         const startedAt = Date.now();
         world.concertScreen.setIndex(i, startedAt);
         if (world.concertScreen.muted) {
@@ -17735,6 +17978,9 @@ function enterConcertHall() {
   snapCamera();
   CONC.inHall = true;
   window.__concInHall = true;
+  /* 🕒 2026-12-23 — 콘서트장 입장 시 무대 LED 를 UTC 시계 동기화로 맞춘다 */
+  CONC.screenManual = false;
+  try { concertClockSync(true); } catch (e) {}
   if (tv && tv.video && !tv.video.paused) { try { tv.video.pause(); } catch (e) {} }
   closeConcertSheet();
   closeConcertTvSheet();
@@ -19697,23 +19943,12 @@ if (window.visualViewport) {
 }
 
 /* 현재 프레임을 PNG dataURL 로 — render 직후 동기 호출.
-   2026-12-19 윤승 님 — "폴라로이드도 왜 여기서만 잘안돼" · "지금 있는배경그대로 해야지":
-   · 케이크 위(포토존)에서만 카메라를 멀리 날려 다른 구도를 찍던 onCakeTop 특수 분기와,
-     일반 구도에서 카메라를 강제로 거리 6.2·각도 0.11 로 옮기던 freeStand 분기를 모두 없앴다.
-   · 이제 케이크 위를 포함한 모든 야외 자유 시점에서 지금 보고 있는 카메라 위치·각도 그대로
-     (지금 있는 배경 그대로) 찍고, 캐릭터만 카메라 쪽을 향해 바로 서게 잠시 돌렸다 되돌린다.
-   · 실내(오두막)·탑승 중·인트로에서도 원래 화면 그대로. */
+   2026-12-19 윤승 님 — "폴라로이드도 왜 여기서만 잘안돼" · "지금 있는배경그대로 해야지" → 배경·카메라 구도 강제 변경 제거.
+   2026-12-23 윤승 님 지시 — "폴라찍을때 화면그댜러찍혀야지" / "얼굴방향이달라짐":
+   · 캐릭터(deer.root.rotation.y)를 카메라 쪽으로 강제 회전시켰다가 되돌리던 freeStand 분기를 없앴다.
+   · 2026-12-23 윤승 님 지시 — 캐릭터 얼굴 방향까지 화면 그대로 캡처 (지금 보고 있는 그대로 render). */
 function captureSceneFrame() {
   try {
-    const freeStand = !state.inCabin && !state.riding && !rudRide.active && !state.intro;
-    if (freeStand) {
-      const savedRotY = deer.root.rotation.y;
-      deer.root.rotation.y = Math.atan2(camera.position.x - player.pos.x, camera.position.z - player.pos.z);
-      renderer.render(scene, camera);
-      const url = renderer.domElement.toDataURL('image/png');
-      deer.root.rotation.y = savedRotY;
-      return url;
-    }
     renderer.render(scene, camera);
     return renderer.domElement.toDataURL('image/png');
   } catch (e) {
@@ -20836,6 +21071,25 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     }
     try { localStorage.setItem(FRAME_LS_KEY, JSON.stringify(saved)); } catch (_) {}
   }
+  /* 2026-12-23 윤승 님 — "액자는 사진비율에 맞게 늘려줘" · "ㅋㅡ기좀만 거 키워주고"
+     사진 실제 비율(w/h)에 맞춰 액자 그룹을 x·y 로 늘리고, 원본(4.46×5.26)보다 약 1.22배 크게,
+     세로형 TV·인접 액자·천장·벽난로와 겹치지 않게 상한(maxW 6.0 · maxH 6.6) 안에서 클램프한다. */
+  const FRAME_BASE_W = 4.46, FRAME_BASE_H = 5.26, FRAME_PIC_W = 3.3, FRAME_PIC_H = 4.1;
+  const FRAME_SIZE_BOOST = 1.22;        // 2026-12-23 — 기존 액자보다 약 1.22배(1.15~1.25배 범위)
+  const FRAME_MAX_OUTER_W = 6.0, FRAME_MAX_OUTER_H = 6.6;
+  function fitCabinFrameToPhoto(frameGroup, iw, ih) {
+    if (!frameGroup || !(iw > 0) || !(ih > 0)) return;
+    const a = iw / ih;
+    let picW, picH;
+    if (a > FRAME_PIC_W / FRAME_PIC_H) { picW = FRAME_PIC_W; picH = FRAME_PIC_W / a; }
+    else { picH = FRAME_PIC_H; picW = FRAME_PIC_H * a; }
+    picW *= FRAME_SIZE_BOOST; picH *= FRAME_SIZE_BOOST;
+    let sx = picW / FRAME_PIC_W, sy = picH / FRAME_PIC_H;
+    const k = Math.min(1, FRAME_MAX_OUTER_W / (FRAME_BASE_W * sx), FRAME_MAX_OUTER_H / (FRAME_BASE_H * sy));
+    sx *= k; sy *= k;
+    frameGroup.scale.set(sx, sy, 1);
+    frameGroup.userData.fitScale = { sx, sy };
+  }
   function applyFramePhoto(frameGroup, photoIdx) {
     if (!frameGroup) return;
     const isInsta = (frameGroup.userData && frameGroup.userData.frameIdx === INSTA_FRAME_IDX);
@@ -20859,13 +21113,29 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     const targetIdx = pIdx;
     frameTexLoader.load(list[pIdx].src, (tex) => {
       if (frameGroup.userData.curPhotoIdx !== targetIdx) return;
+      /* 2026-12-23 윤승 님 — "최대한 원본사진처럼 보이기" · "지금은 좀 어두운필더씌인거같아":
+         원본 색감·선명도 그대로 (SRGB · 밉맵 · 최대 8x anisotropy · 톤매핑/안개 없음) */
+      const maxAniso = (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8;
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.minFilter = THREE.LinearFilter;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.magFilter = THREE.LinearFilter;
-      tex.anisotropy = 8;
+      tex.anisotropy = Math.min(8, maxAniso);
+      tex.needsUpdate = true;
+      pic.material.toneMapped = false;
+      pic.material.fog = false;
       pic.material.color.setHex(0xffffff);
       pic.material.map = tex;
       pic.material.needsUpdate = true;
+      pic.receiveShadow = false;
+      pic.castShadow = false;
+      /* 사진 실제 비율에 맞게 액자(테두리·사진면) 크기 조정 + 기존보다 살짝 크게 (1번 자동 회전 액자도 매번 적용) */
+      try {
+        const img = tex.image || {};
+        const iw = Number(img.naturalWidth || img.width) || 0;
+        const ih = Number(img.naturalHeight || img.height) || 0;
+        if (iw > 0 && ih > 0) fitCabinFrameToPhoto(frameGroup, iw, ih);
+      } catch (e) {}
     });
   }
   /* 오두막에 다가가거나 들어갈 때 액자 사진을 한꺼번에 건다.
@@ -21063,6 +21333,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (!world.roomOriginY) return;
     try { window.__trackClick('cabin'); } catch (_) {}
     state.inCabin = true;
+    pausePlazaBgmInCabin();          // 2026-12-23 — 오두막 안에서는 야외 BGM 정지
     if (typeof warmCabinFrames === 'function') warmCabinFrames(true);
     startInstaRotation();
     startVerticalTv();
@@ -21106,6 +21377,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     state.inCabin = false;
     state.roomPose = null;
     state._prePosePos = null;
+    restorePlazaBgmAfterCabin();     // 2026-12-23 — 나가면 원래 BGM ON 이었을 때만 다시 재생
     if (world.cabinRoom) world.cabinRoom.visible = false;
     if (world.concertScreen && world.concertScreen.video && !world.concertScreen.muted) {
       const cv = world.concertScreen.video;
@@ -21400,7 +21672,7 @@ function launchBdayGift(fromPos, mine) {
   if (mine) {
     player.targetYaw = Math.atan2(npc.root.position.x - player.pos.x, npc.root.position.z - player.pos.z);
     if (typeof dance !== 'undefined') { dance.on = false; }
-    showBubble(deer.root, '생일 축하해', 2.2);
+    showBubble(deer.root, '메리 크리스마스 🎄', 2.2);
     playBdayGiftSfx();
   }
 }
