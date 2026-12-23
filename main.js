@@ -13488,17 +13488,17 @@ const TV_AUTO_SYNC = { on: true };
 const TV_CLOCK_TOL_SEC = 5.0;         // UTC 시계와 이만큼(초) 벌어졌을 때만 시크 — 잦은 시크(끊김) 방지
 const TV_SEEK_COOLDOWN_MS = 6000;     // 한 번 시크한 뒤 이 시간 안에는 다시 시크하지 않는다
 let tvLastSeekAt = 0, concLastSeekAt = 0, vtvLastSeekAt = 0;
-/* 광장 전광판 <video> 디코더가 지금 돌아야 하는가 — 오두막 안 · 콘서트장 안 · (무대 LED 단일 소스일 때) 28m 밖이면 쉰다 */
+/* 광장 전광판 <video> 디코더가 지금 돌아야 하는가 — 오두막 안 · 콘서트장 안이면 쉰다
+   2026-12-23 pm10 — pm5/pm6 의 '28m 밖이면 절전' 거리 규칙을 없앴다:
+     · 28m 밖(광장 입구 31.6m·광장 가운데 44m)에서도 큰 전광판이 눈에 보이는데 영상이 멈춰(또는 2초마다 play↔pause) 보였다.
+     · 무대 LED 는 야외 어디서든 소리를 내야 해서 어차피 디코딩된다 — 전광판 하나를 더 재우는 것보다
+       '보이면 끊김 없이 재생'이 우선. (끊김의 진짜 원인은 절전과 시계 동기화의 되돌림이었다) */
 function tvBoardDecoderShouldRun() {
   if (!TV_PUBLIC) return false;
   if (state.inCabin) return false;
   if (!world || !world.tiktokBoard) return true;
   if (CONC.inHall) return false;
-  if (!CONC.applied) return true;
-  if (boardSoundChosenByUser()) return true;      // 사용자가 전광판 소리를 직접 켠 경우 — 거리와 무관하게 유지
-  const tb = world.tiktokBoard;
-  const dTv = Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
-  return dTv <= 28;
+  return true;
 }
 function tvClockSync(force = false) {
   if (!TV_PUBLIC || !TV_AUTO_SYNC.on || tv.manual) return false;
@@ -13586,7 +13586,7 @@ setInterval(() => {
   }
   /* 메인 전광판 디코더 절전 — 판단은 tvBoardDecoderShouldRun() 한 곳에서 (pm10)
      · 오두막 안 · 콘서트장 안 → 정지 (보이지 않는다)
-     · 야외에서 무대 LED 가 단일 소스이고 28m 넘게 멀면 → 절전 (사용자가 전광판 소리를 직접 켰으면 유지)
+     · 그 외 야외 → 항상 재생 (pm10: 28m 거리 절전 규칙을 없애 입구·광장 가운데서도 끊김 없이 보인다)
      시계 동기화(tvClockSync)도 같은 판단을 따르므로 이제 play↔pause 를 되돌리지 않는다. */
   const tb = world.tiktokBoard;
   const tvEl = tvCurEl();
