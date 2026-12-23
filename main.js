@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261223pm8';
+} from './world.js?v=20261223pm9';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat, buildSnowmanSantaHat,
-} from './characters.js?v=20261223pm8';
+} from './characters.js?v=20261223pm9';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -144,12 +144,19 @@ const TV_MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
         → tv_vertical_01.mp4 (720×1280 · H.264 yuv420p 30fps · AAC 44.1kHz · 43.8MB)
    · 2번 MidsummerNight (낮공) — X @1002millionstar 2135573026536370505 (2160×3840 · 1:24) [인스타 릴스 DhMIEHZvqTD 도 같은 영상 — 릴스가 막히면 쓰라고 백업 X 링크]
         → tv_vertical_02.mp4 (720×1280 · H.264 yuv420p 30fps · AAC 44.1kHz)
-   오두막에 들어가면 세로형 TV 가 바로 자동 재생(기본 무음 · 두 편 순환)되고,
-   TV 화면을 터치하면 소리 ON/OFF 토글 토스트가 뜬다. 세로 영상을 더 받으면 이 배열에 한 줄만 추가하면 된다. */
+   · 3번 몽이 · 스물셋 — 제보함 · 몽이 (1:00) → tv_vertical_03.mp4 (720×1280 · H.264 yuv420p 30fps · AAC 44.1kHz)
+   · 4번 로미 · imagine-daydream-fireflower — 제보함 · 로미 (YouTube jPB9H8WcPl0 · 720×1280 · 8:37)
+        → tv_vertical_04.mp4 (720×1280 · H.264 yuv420p 30fps · AAC 44.1kHz · 45.5MB) — 2026-12-23 pm9 추가
+   · 5번 스물셋 (릴스) — @1002millionstar 인스타 릴스 DhSOJKiRHFo (261220 장한음 팬콘 스물셋 · 720×1280 · 1:51)
+        → tv_vertical_05.mp4 (720×1280 · H.264 yuv420p 30fps · AAC 44.1kHz · 27.7MB) — 2026-12-23 pm9 추가
+   오두막에 들어가면 세로형 TV 가 바로 자동 재생(기본 소리 ON — pm9 · 다섯 편 순환)되고,
+   TV 화면을 터치하면 채널 목록 시트(채널 선택 · 소리 ON/OFF)가 뜬다. 세로 영상을 더 받으면 이 배열에 한 줄만 추가하면 된다. */
 const VERTICAL_TV_PLAYLIST = [
   { title: "It's Christmas (선공개곡)", sub: '261220 팬콘 · @1002millionstar · 4:05', src: 'tv_vertical_01.mp4', poster: 'assets/tv_vertical_01_poster.jpg', dur: 245.17 },
   { title: 'MidsummerNight (낮공)', sub: '261220 낮공 · @1002millionstar · 1:24', src: 'tv_vertical_02.mp4', poster: 'assets/tv_vertical_02_poster.jpg', dur: 83.97 },
   { title: '몽이 · 스물셋', sub: '제보함 · 몽이 · 1:00', src: 'tv_vertical_03.mp4', poster: 'assets/tv_vertical_03_poster.jpg', dur: 60.02 },
+  { title: '로미 · imagine-daydream-fireflower', sub: '제보함 · 로미 · 8:37', src: 'tv_vertical_04.mp4', poster: 'assets/tv_vertical_04_poster.jpg', dur: 517.00 },
+  { title: '스물셋 (릴스)', sub: '261220 팬콘 · @1002millionstar · 1:51', src: 'tv_vertical_05.mp4', poster: 'assets/tv_vertical_05_poster.jpg', dur: 111.25 },
 ];
 /* 🕒 2026-12-23 윤승 님 — "그리고 전광판 영상들은 모두 동기화되기"
    UTC(Date.now()) 시계 기반 동기화: 각 영상 dur(초) 합 TOTAL 로 pos = (Date.now()/1000 % TOTAL) →
@@ -179,6 +186,96 @@ function verticalTvPostersNow() {
 /* 세로형 TV UTC 시계 동기화 — 두 편(It's Christmas ↔ MidsummerNight) 루프를 모두 같은 장면으로
    · 2026-12-23 pm4 — 채널 시트에서 직접 고른 채널(verticalTvManual)은 시계 동기화로 덮지 않는다. */
 let verticalTvManual = false;
+/* ── 🔈 세로형 TV 자동 소리 ON 상태 머신 (2026-12-23 pm9 — 윤승 님 "오두막 안에 들어오면 자동으로 세로형 영상 소리 들리게")
+   · 기본: 오두막에 들어가면 muted=false 로 자동 재생 (야외 BGM·전광판·무대 LED 는 기존처럼 완전 무음 격리)
+   · verticalTvUserMuted — 사용자가 오두막 안에서 직접 🔇(소리 끄기)를 누른 상태: 자동으로 다시 켜지 않는다
+   · verticalTvSoundPending — 브라우저(iOS Safari 등)가 비(非)제스처 자동재생(소리)을 막아 무음으로 폴백한 상태:
+       다음 첫 터치/키 입력에서 즉시 소리 ON 으로 언락한다 (아래 capture 리스너가 호출) */
+let verticalTvUserMuted = false;
+let verticalTvSoundPending = false;
+let verticalTvSoundToastAt = 0;
+
+function verticalTvSoundChanged() { try { paintVtvSheet(); } catch (e) {} }
+/* 무음 재생 이어 걸기 — resume() 이 돌려주는 Promise 거절(자동재생 차단)이 unhandled rejection 으로 새지 않게 */
+function verticalTvResumeSafe() {
+  const r = world && world.roomTV;
+  if (!r || typeof r.resume !== 'function') return;
+  try { const p = r.resume(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch (e) {}
+}
+
+/* 브라우저가 소리 있는 자동재생을 막았을 때: 무음으로 이어 재생 + 첫 터치 언락 예약 + 안내 토스트(3초에 한 번) */
+function verticalTvFallbackMuted() {
+  const r = world && world.roomTV;
+  if (!r || !state.inCabin || verticalTvUserMuted) return false;
+  try { r.setMuted(true); } catch (e) {}
+  verticalTvResumeSafe();
+  verticalTvSoundPending = true;
+  if (Date.now() - verticalTvSoundToastAt > 3000) {
+    verticalTvSoundToastAt = Date.now();
+    toast('🔇 소리가 잠겼어요 — 화면을 한 번 터치하면 켜져요', 2600);
+  }
+  verticalTvSoundChanged();
+  return false;
+}
+
+/* 세로형 TV 를 '소리 ON' 으로 재생 시도.
+   · 성공 → pending 해제 · 실패(자동재생 차단) → 무음 폴백 + 첫 터치 언락 예약
+   · 재생 시도 도중 채널이 바뀌면(옛 <video> 의 AbortError) 새 채널 결과만 반영한다 */
+function verticalTvTrySoundPlay() {
+  const r = world && world.roomTV;
+  if (!r || !state.inCabin || !VERTICAL_TV_PLAYLIST.length) return false;
+  if (verticalTvUserMuted) return false;
+  const vNow = r.video || null;
+  let p = null;
+  try { p = r.playSound ? r.playSound() : null; } catch (e) { p = Promise.reject(e); }
+  if (!p || typeof p.then !== 'function') return verticalTvFallbackMuted();
+  verticalTvSoundPending = false;
+  p.then(() => {
+    if (r.video && vNow && r.video !== vNow) return;
+    if (!state.inCabin || verticalTvUserMuted) return;
+    if (r.muted) { try { r.setMuted(false); } catch (e) {} }
+    if (!r.muted) { verticalTvSoundPending = false; verticalTvSoundChanged(); }
+  }).catch(() => {
+    if (r.video && vNow && r.video !== vNow) return;
+    verticalTvFallbackMuted();
+  });
+  return true;
+}
+
+/* 채널 시트 [🔊/🔇] — 사용자가 오두막 안에서 직접 소리를 켜고 끌 때 (의사 반영) */
+function verticalTvToggleSoundByUser() {
+  const r = world && world.roomTV;
+  if (!r) return null;
+  if (r.muted) {
+    verticalTvUserMuted = false;
+    verticalTvSoundPending = false;
+    try { r.setMuted(false); } catch (e) {}
+    try { const p = r.resume(); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch (e) {}
+  } else {
+    verticalTvUserMuted = true;
+    verticalTvSoundPending = false;
+    try { r.setMuted(true); } catch (e) {}
+  }
+  verticalTvSoundChanged();
+  return r.muted;
+}
+
+/* 첫 터치/키 입력에서 보류된 소리 언락 — 오두막 안 + 사용자가 직접 끈 게 아닐 때만 */
+function verticalTvUnlockOnGesture() {
+  if (!state.inCabin || verticalTvUserMuted || !verticalTvSoundPending) return false;
+  if (!world || !world.roomTV || !world.roomTV.video) return false;
+  return verticalTvTrySoundPlay();
+}
+(function bindVerticalTvSoundUnlock() {
+  const h = () => { try { verticalTvUnlockOnGesture(); } catch (e) {} };
+  try {
+    window.addEventListener('pointerdown', h, true);
+    window.addEventListener('touchstart', h, { capture: true, passive: true });
+    window.addEventListener('click', h, true);
+    window.addEventListener('keydown', h, true);
+  } catch (e) {}
+})();
+
 function verticalTvClockSync(force = false) {
   const r = world && world.roomTV;
   if (!r || !state.inCabin || !VERTICAL_TV_PLAYLIST.length) return false;
@@ -186,7 +283,12 @@ function verticalTvClockSync(force = false) {
   const c = clockLoopAt(VERTICAL_TV_PLAYLIST);
   if (!c) return false;
   if (r.plIdx !== c.idx) {
+    /* 2026-12-23 pm9 — 채널이 바뀌면 새 <video> 가 생긴다. 예전엔 world.js 가 play() 를 걸고 .catch(()=>{}) 로 삼켜서
+       iOS Safari 에서는 비(非)제스처 전환 순간부터 소리가 영영 안 나왔다. → 전환 직후 소리 ON 을 다시 걸고
+       막히면 무음 폴백 + 첫 터치 언락 예약 */
     if (typeof r.setIndex === 'function') r.setIndex(c.idx, Date.now() - c.off * 1000);
+    if (verticalTvUserMuted) { try { r.setMuted(true); } catch (e) {} verticalTvResumeSafe(); }
+    else verticalTvTrySoundPlay();
     return true;
   }
   const v = r.video;
@@ -198,28 +300,31 @@ function verticalTvClockSync(force = false) {
       try { v.currentTime = c.off; } catch (e) {}
     }
   }
-  if (v.paused && !v.ended) { try { v.play().catch(() => {}); } catch (e) {} }
+  if (v.paused && !v.ended) {
+    if (verticalTvUserMuted) {
+      try { v.play().catch(() => {}); } catch (e) {}          // 사용자가 직접 끈 경우: 무음으로만 이어 재생
+    } else if (r.muted && verticalTvSoundPending) {
+      try { v.play().catch(() => {}); } catch (e) {}          // 차단돼 보류 중 — 다음 터치가 언락할 때까지 무음 재생 유지
+    } else if (r.muted) {
+      verticalTvTrySoundPlay();                               // 소리 ON 이어야 하는데 음소거 상태 — 소리 ON 재시도
+    } else {
+      try { const p = v.play(); if (p && typeof p.catch === 'function') p.catch(() => verticalTvFallbackMuted()); } catch (e) { verticalTvFallbackMuted(); }
+    }
+  }
   return true;
 }
 let verticalTvStarted = false;
 /* 오두막에 들어가면 세로형 TV 재생 시작 — 2026-12-23 윤승 님 "오두막안에들어오면 밖에 비지엠안들리고 세로형 영상소리가 들리게"
-   · 들어오는 순간 소리 ON(muted=false) 자동 재생 시도(입장 버튼 = 사용자 제스처)
-   · 브라우저가 자동재생을 막으면 무음으로 폴백하고 "TV를 누르면 소리가 켜져요" 안내 */
+   · 2026-12-23 pm9 윤승 님 "오두막 안에 들어오면 자동으로 세로형 영상 소리 들리게"
+     → 입장할 때마다 기본 소리 ON(muted=false) 으로 재생 시도(입장 버튼 = 사용자 제스처).
+       사용자가 오두막 안에서 직접 🔇 를 누른 경우에만 존중하고, 브라우저가 자동재생을 막은 경우에만
+       무음으로 폴백 + "화면을 한 번 터치하면 켜져요" 안내 + 첫 터치 즉시 소리 언락 */
 function startVerticalTv() {
   if (!world || !world.setVerticalTvPlaylist || !VERTICAL_TV_PLAYLIST.length) return;
   const r = world.roomTV;
   verticalTvManual = false;        // 2026-12-23 pm4 — 오두막에 들어오면 기본은 UTC 시계 동기화로 시작
-  const trySoundPlay = () => {
-    if (!r) return;
-    let p = null;
-    try { p = r.playSound ? r.playSound() : null; } catch (e) { p = null; }
-    if (p && typeof p.catch === 'function') {
-      p.catch(() => {
-        try { r.setMuted(true); r.resume(); } catch (e) {}
-        toast('📺 TV를 누르면 소리가 켜져요', 2400);
-      });
-    }
-  };
+  verticalTvUserMuted = false;     // pm9 — 들어올 때마다 기본은 소리 ON
+  verticalTvSoundPending = false;
   if (!verticalTvStarted) {
     verticalTvStarted = true;
     try {
@@ -230,23 +335,26 @@ function startVerticalTv() {
           const n = VERTICAL_TV_PLAYLIST.length;
           const next = (((r.plIdx || 0) + 1) % n + n) % n;
           r.setIndex(next, Date.now());
-          try { r.resume(); } catch (e) {}
+          if (verticalTvUserMuted) { try { r.setMuted(true); } catch (e) {} verticalTvResumeSafe(); }
+          else verticalTvTrySoundPlay();
           try { paintVtvSheet(); } catch (e) {}
           return;
         }
         verticalTvClockSync(true);
       } catch (e) {} };
     } catch (e) {}
-    try { verticalTvClockSync(true); } catch (e) {}
-    trySoundPlay();
-  } else {
-    try { verticalTvClockSync(true); } catch (e) {}
-    trySoundPlay();
   }
+  /* 시계 동기화(채널이 다르면 교체) 전에 소리 ON 플래그를 먼저 세운다 — 새 <video> 가 muted=false 로 만들어지도록 */
+  if (r && r.muted) { try { r.setMuted(false); } catch (e) {} }
+  try { verticalTvClockSync(true); } catch (e) {}
+  /* 입장 제스처 안에서 소리 ON 재생을 확실히 건다 — 막히면 무음 폴백 + 첫 터치 언락 예약 */
+  verticalTvTrySoundPlay();
 }
 /* 오두막 밖으로 나가면 세로형 TV 일시정지 + 음소거 — 배터리·BGM 겹침 방지 */
 function stopVerticalTv() {
   const r = world && world.roomTV;
+  verticalTvUserMuted = false;
+  verticalTvSoundPending = false;
   if (!r) return;
   try { r.pause(); } catch (e) {}
   try { r.setMuted(true); } catch (e) {}
@@ -257,6 +365,7 @@ function verticalTvNow() {
   const item = VERTICAL_TV_PLAYLIST[r.plIdx] || VERTICAL_TV_PLAYLIST[0] || null;
   const v = r.video;
   return { idx: r.plIdx, title: item ? item.title : null, muted: !!r.muted, usingVideo: !!r.usingVideo,
+    userMuted: verticalTvUserMuted, soundPending: verticalTvSoundPending, videoMuted: v ? !!v.muted : null, volume: v ? +Number(v.volume).toFixed(2) : null,
     readyState: v ? v.readyState : 0, paused: v ? v.paused : null, currentTime: v ? +v.currentTime.toFixed(2) : null,
     duration: v && isFinite(v.duration) ? +v.duration.toFixed(2) : null, w: v ? v.videoWidth : 0, h: v ? v.videoHeight : 0 };
 }
@@ -272,7 +381,8 @@ function verticalTvSelect(idx) {
   const i = ((Math.trunc(Number(idx) || 0) % n) + n) % n;
   verticalTvManual = true;
   if (typeof r.setIndex === 'function') r.setIndex(i, Date.now());
-  try { r.resume(); } catch (e) {}
+  if (verticalTvUserMuted) { try { r.setMuted(true); } catch (e) {} verticalTvResumeSafe(); }
+  else verticalTvTrySoundPlay();
   try { paintVtvSheet(); } catch (e) {}
   return r.plIdx === i;
 }
@@ -348,7 +458,8 @@ function closeVerticalTvSheet() {
   document.getElementById('vtv-close')?.addEventListener('click', (e) => { e.stopPropagation(); closeVerticalTvSheet(); });
   document.getElementById('vtv-sound')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (world && world.roomTV) { world.roomTV.toggleMuted(); paintVtvSheet(); }
+    verticalTvToggleSoundByUser();
+    paintVtvSheet();
   });
   document.getElementById('vtv-sync')?.addEventListener('click', (e) => { e.stopPropagation(); verticalTvReturnAuto(); });
   modal.addEventListener('click', (e) => { if (e.target === modal) closeVerticalTvSheet(); });
