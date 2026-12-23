@@ -3354,6 +3354,32 @@ function npcChooseCakeNext() {
   else npcActStart('duck');
 }
 
+/* 2026-12-23 pm11 — 눈사람 안전 거리 (윤승 님 "한음엔피씨 눈사람근처에서 렉걸려")
+   · 눈사람 3개가 몰린 자리(4.7,31 · 6.3,31.6 · 5.1,30.2)와 모닥불 스툴 사이에 끼지 않도록,
+     눈사람 충돌 반경(0.72) + NPC_RADIUS + 여유 0.95m ≈ 2.15m 안쪽은 배회 목표·탈출 후보에서 뺀다. */
+const NPC_SNOW_GAP = 0.95;
+function npcSnowmanClear(x, z, gap) {
+  const sm = world.snowmen;
+  if (!sm || !sm.length) return true;
+  const r = 0.72 + NPC_RADIUS + (gap == null ? NPC_SNOW_GAP : gap);
+  const r2 = r * r;
+  for (let i = 0; i < sm.length; i++) {
+    const s = sm[i];
+    if (!s || s.melting != null || !s.center) continue;
+    const dx = x - s.center.x, dz = z - s.center.z;
+    if (dx * dx + dz * dz < r2) return false;
+  }
+  return true;
+}
+/* 장한음이 목표로 삼아도 안전한 빈 자리인가 — 콜라이더·눈사람과 여유 거리 + 케이크 구역 밖 */
+function npcSpotSafe(x, z) {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+  if (npcInCakeZone(x, z)) return false;
+  if (world.inCakeStairZone && world.inCakeStairZone(x, z)) return false;
+  if (!npcSnowmanClear(x, z, NPC_SNOW_GAP)) return false;
+  return npcPointFree(x, z, NPC_RADIUS + 0.55);
+}
+
 /* 구경·춤·눈오리를 할 수 있는 빈 눈밭 자리 */
 function npcGroundSpots() {
   const out = [];
@@ -3372,6 +3398,9 @@ function npcGroundSpots() {
   if (world.voteBoard && world.voteBoard.pos) push(world.voteBoard.pos.x - 3.6, world.voteBoard.pos.z - 3.2);
   if (world.cabinDoorPos) push(world.cabinDoorPos.x + 2.8, world.cabinDoorPos.z + 2.8);
   if (world.tiktokBoard && world.tiktokBoard.pos) push(world.tiktokBoard.pos.x - 3.4, world.tiktokBoard.pos.z + 5.6);
+  /* 2026-12-23 pm11 — 눈사람·콜라이더에 막힌 자리는 후보에서 뺀다 (막힌 곳을 목표로 삼아 제자리서 버벅이던 원인) */
+  const safe = out.filter((s) => npcSpotSafe(s.x, s.z));
+  if (safe.length) return safe;
   return out.length ? out : [{ x: NPC_HOME_X, z: NPC_HOME_Z }];
 }
 
@@ -3841,7 +3870,17 @@ const NPC_NAV = { cell: 0.5, x0: -40, z0: -70, w: 260, h: 264, blocked: null, ve
 
 function npcNavGrid() {
   const cols = world.colliders || [];
-  const ver = cols.length;
+  /* 2026-12-23 pm11 — 길찾기 격자에 눈사람도 막힌 칸으로 넣는다(예전에는 colliders.length 만 보고
+     눈사람을 몰라서 눈사람 사이로 직선 길을 잡았다). 눈사람이 바뀔 때만 다시 만든다. */
+  const sm = world.snowmen || [];
+  let snowCnt = 0, snowSig = 0;
+  for (let i = 0; i < sm.length; i++) {
+    const s = sm[i];
+    if (!s || s.melting != null || !s.center) continue;
+    snowCnt++;
+    snowSig = (snowSig * 31 + Math.round(s.center.x * 10) + Math.round(s.center.z * 10) * 7) | 0;
+  }
+  const ver = cols.length + ':' + snowCnt + ':' + snowSig;
   if (NPC_NAV.blocked && NPC_NAV.ver === ver) return NPC_NAV.blocked;
   const { cell, x0, z0, w, h } = NPC_NAV;
   const g = new Uint8Array(w * h);
@@ -3873,6 +3912,21 @@ function npcNavGrid() {
           const ex2 = lx - clamp(lx, -c.hw, c.hw), ez2 = lz - clamp(lz, -c.hd, c.hd);
           if (ex2 * ex2 + ez2 * ez2 < rad * rad) g[iz * w + ix] = 1;
         }
+      }
+    }
+  }
+  /* 설치된 눈사람도 막힌 칸 — npcPointFree·npcTryStep 과 같은 반경(0.72 + rad) */
+  const snowR = 0.72 + rad;
+  for (let i = 0; i < sm.length; i++) {
+    const s = sm[i];
+    if (!s || s.melting != null || !s.center) continue;
+    const ix0 = Math.max(0, Math.floor((s.center.x - snowR - x0) / cell)), ix1 = Math.min(w - 1, Math.floor((s.center.x + snowR - x0) / cell));
+    const iz0 = Math.max(0, Math.floor((s.center.z - snowR - z0) / cell)), iz1 = Math.min(h - 1, Math.floor((s.center.z + snowR - z0) / cell));
+    for (let iz = iz0; iz <= iz1; iz++) {
+      const dz = z0 + (iz + 0.5) * cell - s.center.z;
+      for (let ix = ix0; ix <= ix1; ix++) {
+        const dx = x0 + (ix + 0.5) * cell - s.center.x;
+        if (dx * dx + dz * dz < snowR * snowR) g[iz * w + ix] = 1;
       }
     }
   }
@@ -5445,19 +5499,22 @@ function npcStuckEscapeTick(dt) {
     npc.avoidSide = -(npc.avoidSide || 1);
     npc.avoidT = 0.9;
   }
-  /* ② 5.0초 — 탈출: 가까운 열린 광장 자리로 옮긴다 */
-  if (npcEsc.t > 5.0) npcEscapeWarp();
+  /* ② 5.0초 — 탈출: 가까운 열린 광장 자리로 옮긴다. 매 프레임 후보를 다시 훑지 않도록 1.25초 쿨다운 */
+  if (npcEsc.t > 5.0) {
+    const nowMs = performance.now();
+    if (nowMs - (npcEsc.tryAt || 0) > 1250) {
+      npcEsc.tryAt = nowMs;
+      if (!npcEscapeWarp()) npcEsc.t = 5.0;      // 갈 자리를 못 찾으면 쿨다운 뒤 다시
+    }
+  }
 }
 
 /* 갇힌 자리에서 가장 가까운 '열린 광장 자리'(npcGroundSpots)로 — 콜라이더·케이크 계단·눈사람에 막히지 않은 곳 */
 function npcEscapeWarp() {
   if (!npc.root) return false;
   const p = npc.root.position;
-  const cands = npcGroundSpots().filter((s) => {
-    if (world.inCakeStairZone && world.inCakeStairZone(s.x, s.z)) return false;
-    if (npcInCakeZone(s.x, s.z)) return false;
-    return npcPointFree(s.x, s.z, NPC_RADIUS + 0.2);
-  });
+  /* 2026-12-23 pm11 — 눈사람 안전 거리까지 지킨 빈 자리만 고른다(눈사람 사이로 다시 떨어지지 않게) */
+  const cands = npcGroundSpots().filter((s) => npcSpotSafe(s.x, s.z));
   if (!cands.length) return false;
   cands.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
   const s = cands[0];
@@ -5469,8 +5526,66 @@ function npcEscapeWarp() {
   npcEsc.t = 0; npcEsc.detourAt = false; npcEsc.ax = NaN; npcEsc.az = NaN;
   npcEsc.n += 1; npcEsc.lastAt = Date.now();
   npcEsc.lastWarp = { from, to: { x: +s.x.toFixed(2), z: +s.z.toFixed(2) }, at: Date.now(), n: npcEsc.n };
-  p.set(s.x, groundHeight(s.x, s.z) + 0.01, s.z);
+  const gy = groundHeight(s.x, s.z);
+  p.set(s.x, (Number.isFinite(gy) ? gy : 0) + 0.01, s.z);
   npc.root.position.copy(p);
+  return true;
+}
+
+/* 🛡️ 2026-12-23 pm11 — 장한음 NPC 안전 가드 (윤승 님 "몇명이 엔피씨안보인대")
+   · NPC는 광장에만 있고 클라이언트마다 로컬로 움직인다(서버 동기화 없음).
+   · 어떤 경로로든 화면에서 사라지거나(visible=false · NaN · 광장 밖 · 오두막 벽 안 · 높이 이상)
+     땅 밑으로 파묻히면 가까운 안전한 자리로 되돌린다. */
+const NPC_GUARD = { x0: -46, x1: 96, z0: -76, z1: 68, yMin: -2.5, yMax: 26 };
+function npcSafetyGuard(p) {
+  const r = npc.root;
+  if (!r) return false;
+  if (r.visible !== true) r.visible = true;
+  if (npc.deer && npc.deer.root && npc.deer.root.visible !== true) npc.deer.root.visible = true;
+  if (npc.label && npc.label.visible !== true) npc.label.visible = true;
+  const seated = !!npcB.seat || (npcB.phase === 'act' && npcB.act === 'sit') || (npcB.phase === 'travel' && npcB.travelKind === 'seat');
+  const onCake = !!(npcB.onCake || npcB.phase === 'cake' || npcB.act === 'cakeClimb');
+  let bad = !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z);
+  if (!bad) {
+    bad = p.x < NPC_GUARD.x0 || p.x > NPC_GUARD.x1 || p.z < NPC_GUARD.z0 || p.z > NPC_GUARD.z1
+      || p.y < NPC_GUARD.yMin || (!onCake && p.y > NPC_GUARD.yMax);
+  }
+  /* 앉은 자리(소파·스툴)나 케이크 위는 콜라이더 안쪽이 정상이므로 건너뛴다 */
+  if (!bad && !seated && !onCake) {
+    const cols = world.colliders || [];
+    for (let i = 0; i < cols.length; i++) {
+      const c = cols[i];
+      if (c.type === 'circle') {
+        if (c.cake && world.inCakeStairZone && world.inCakeStairZone(p.x, p.z)) continue;
+        if (Math.hypot(p.x - c.x, p.z - c.z) < c.r - 0.15) { bad = true; break; }
+      } else if (c.type === 'box') {
+        const cosR = Math.cos(c.rot), sinR = Math.sin(c.rot);
+        const dx = p.x - c.x, dz = p.z - c.z;
+        const lx = dx * cosR - dz * sinR, lz = dx * sinR + dz * cosR;
+        if (Math.abs(lx) < c.hw - 0.15 && Math.abs(lz) < c.hd - 0.15) { bad = true; break; }
+      }
+    }
+  }
+  if (!bad) return false;
+  npcEsc.n += 1; npcEsc.lastAt = Date.now();
+  npcEsc.lastWarp = { from: { x: +p.x.toFixed(2), z: +p.z.toFixed(2) }, to: null, at: Date.now(), n: npcEsc.n, guard: true };
+  if (npcTvCheer.on) { try { npcTvCheerEnd(true); } catch (e) {} }
+  npcB.phase = 'think'; npcB.act = ''; npcB.path = null; npcB.pathI = 0;
+  npcB.seat = null; npcB.jump = null; npcB.throws = null; npcB.hasBuddy = false;
+  if (npcB.onCake) { npcB.onCake = false; npcB.cakeStayUntil = 0; }
+  npc.stuckT = 0; npc.avoidSide = 0; npc.avoidT = 0;
+  npcEsc.t = 0; npcEsc.detourAt = false; npcEsc.ax = NaN; npcEsc.az = NaN;
+  const spots = npcGroundSpots().filter((s) => npcSpotSafe(s.x, s.z));
+  let best = null, bd = Infinity;
+  for (const s of spots) {
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) break;
+    const d = Math.hypot(s.x - p.x, s.z - p.z);
+    if (d < bd) { bd = d; best = s; }
+  }
+  if (!best) best = { x: NPC_HOME_X, z: NPC_HOME_Z };
+  const gy = groundHeight(best.x, best.z);
+  p.set(best.x, (Number.isFinite(gy) ? gy : 0) + 0.01, best.z);
+  npcEsc.lastWarp.to = { x: +best.x.toFixed(2), z: +best.z.toFixed(2) };
   return true;
 }
 
@@ -5627,6 +5742,7 @@ function updateNpc(dt, t) {
   const p = npc.root.position;
   if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) { p.set(NPC_HOME_X, groundHeight(NPC_HOME_X, NPC_HOME_Z) + 0.01, NPC_HOME_Z); }
   p.y = groundHeight(p.x, p.z) + (npcPose.y || 0) + (npcB.onCake ? npcCakeLift(p.x, p.z) : 0) + 0.01;
+  try { npcSafetyGuard(p); } catch (e) {}
   npc.moving = !!npcPose.moving;
   npc.speed = npcPose.speed || 0;
   npc.sitting = !!npcPose.sitting;
@@ -10566,21 +10682,34 @@ function handleRt(msg) {
         window.__saveRoomFramesLocal();
       }
     } else if (ev === 'conc_sync') {
-      /* 🕒 2026-12-23 — 자동 UTC 시계 동기화(기본) 중에는 시계가 기준 — 수동 선택 화면(CONC.screenManual)만 따로 반영 */
-      if (!CONC.screenManual) return;
-      /* 누군가 콘서트장 무대 전광판 채널을 골랐다 — 같은 채널·같은 타임스탬프로 같이 본다 */
+      /* 🕒 2026-12-23 — 자동 UTC 시계 동기화(기본) 중에는 시계가 기준.
+         pm11 — 다만 누군가 직접 고른 무대 영상(p.manual)은 그 영상이 끝날 때까지 모두 같이 본다 */
       const ci = Number(p.idx);
+      const cms = Math.max(20000, Number(p.durMs) || concDurMsOf(ci) || 120000);
+      const cAge = Date.now() - (Number(p.startedAt) || 0);
+      const cFresh = !!(p.manual && cAge >= -2000 && cAge < cms);
+      if (!CONC.screenManual) {
+        if (!cFresh) return;
+        CONC.screenManual = true;
+      }
+      /* 누군가 콘서트장 무대 전광판 채널을 골랐다 — 같은 채널·같은 타임스탬프로 같이 본다 */
       if (Number.isInteger(ci) && ci >= 0 && ci < CONCERT_SCREEN_PLAYLIST.length && world.concertScreen) {
         world.concertScreen.setIndex(ci, p.startedAt);
         paintConcertTvUI();
+        if (cFresh) CONC.manualUntil = Number(p.startedAt) + cms;
       }
     } else if (ev === 'tv_sync' && TV_PUBLIC) {
-      /* 🕒 2026-12-23 — 자동 동시 시청 동기화(기본 ON) 중에는 UTC 시계가 기준 — 수동으로 고른 화면(tv.manual)만 따로 따라간다 */
-      if (TV_AUTO_SYNC.on && !tv.manual && TV_CHANNELS.length >= TV_BASE_COUNT + TV_EDIT_CHANNELS.length) return;
-      /* 누군가 전광판 채널을 골랐다 — 같은 채널·같은 시작시각으로 맞춰 같이 본다 */
+      /* 🕒 2026-12-23 — 자동 동시 시청 동기화(기본 ON) 중에는 UTC 시계가 기준.
+         pm11 — 다만 누군가 직접 고른 채널은 '그 영상이 끝날 때까지'만 모두 같이 본다(tv.manualUntil).
+         (전에는 자동 동기화 중엔 이 방송을 무시해서 고른 사람만 다른 곡·다른 초를 보았다) */
       const ti = Number(p.videoIdx);
       if (!(Number.isInteger(ti) && ti >= 0)) return;
       const tStart = Number(p.startedAt) || Date.now();
+      const durMs = Math.max(20000, Number(p.durMs) || tvDurMsOf(ti) || 120000);
+      const tAge = Date.now() - tStart;
+      if (TV_AUTO_SYNC.on && !tv.manual && TV_CHANNELS.length >= TV_BASE_COUNT + TV_EDIT_CHANNELS.length) {
+        if (!(p.manual && tAge >= -2000 && tAge < durMs)) return;          // 직접 고른 것(p.manual)만, 끝나지 않은 것만 오버라이드로 받아들인다
+      }
       if (ti >= TV_CHANNELS.length) {
         /* 공개 직후 내 cfg 가 아직 EDIT_PUB=off 라 TV_CHANNELS 에 에딧 채널이 없을 때 — 보류하고 설정을 바로 다시 읽는다 */
         if (ti >= TV_BASE_COUNT && ti < TV_BASE_COUNT + TV_EDIT_CHANNELS.length) {
@@ -10592,6 +10721,7 @@ function handleRt(msg) {
       tvLatest = { idx: ti, startedAt: tStart };
       const wasOn = tv.idx != null;
       tvJoin(ti, tStart, { paused: !!p.paused, at: p.at });
+      if (p.manual && tAge >= -2000 && tAge < durMs) tv.manualUntil = tStart + durMs;   // 이 영상이 끝날 때까지 같이 보다가, 끝나면 다시 시계 동기화
       if (!wasOn) {
         const nick = String(p.nick || '어떤 밤비즈').slice(0, 12);
         toast(`📺 ${nick}님과 같이 보는 중 — CH ${String(ti + 1).padStart(2, '0')}`, 2600);
@@ -12318,6 +12448,7 @@ const tv = {
   startedAt: 0,                  // 그 채널이 시작된 시각 (ms) — 같은 장면 맞추기 기준
   paused: false,                 // 사용자가 직접 일시정지했는지
   manual: false,                 // 2026-12-23 — 사용자가 수동으로 고른 채널(자동 UTC 시계 동기화를 잠시 보류)
+  manualUntil: 0,                // 2026-12-23 pm11 — 수동 선택 오버라이드가 끝나는 시각(ms). 그 영상이 끝나면 다시 UTC 시계 동기화
   muted: true,                   // 기본 무음 — 무대 전광판 소리가 기본으로 나온다
   soundByUser: false,            // 사용자가 직접 🔇 을 눌렀으면 자동으로 켜지 않는다
   autoplayBlocked: false,        // 소리 자동재생이 막혀 음소거로 대체된 상태
@@ -12366,7 +12497,7 @@ function applyEditPublic() {
   }
   /* 부팅 때 cfgLoad 보다 먼저 읽힌 tv_sync_state(에딧 채널)를 보류해 뒀다면 — 공개 ON 으로 확장되는 순간 그 채널로 맞춘다 */
   /* 🕒 2026-12-23 — 팬콘 8편이 붙으면 UTC 시계 동기화로 모두 같은 장면(자동 동기화 모드 · 수동 선택 전) */
-  if (want && TV_AUTO_SYNC.on && !tv.manual) {
+  if (want && TV_AUTO_SYNC.on && !tv.manual && Date.now() >= (tv.manualUntil || 0)) {
     try { if (tvClockSync(false)) { pendingEditSync = null; changed = true; } } catch (e) {}
   }
   if (pendingEditSync) {
@@ -12375,6 +12506,8 @@ function applyEditPublic() {
       pendingEditSync = null;
       tvLatest = { idx: pe.idx, startedAt: pe.startedAt };
       tvJoin(pe.idx, pe.startedAt, { paused: !!pe.paused, at: pe.at });
+      const peDur = Math.max(20000, tvDurMsOf(pe.idx) || 120000);
+      if (Date.now() - pe.startedAt >= 0 && Date.now() - pe.startedAt < peDur) tv.manualUntil = pe.startedAt + peDur;
       changed = true;
     } else if (!want) {
       /* 공개 OFF 확정 — 에딧 채널은 못 보므로 기본 채널(0)로 내린다 */
@@ -12470,6 +12603,20 @@ function tvDuration() {
   if (vd > 0) return vd;
   const el = tvCurEl();
   return (el && isFinite(el.duration) && el.duration > 0) ? el.duration : 0;
+}
+/* 채널 하나의 길이(ms) — 수동 선택 오버라이드(tv.manualUntil)가 언제 끝나는지 계산 */
+function tvDurMsOf(idx) {
+  const ch = tvChannel(idx) || ((idx >= TV_BASE_COUNT) ? TV_EDIT_CHANNELS[idx - TV_BASE_COUNT] : null);
+  if (ch) {
+    if (Number(ch.dur) > 0) return Number(ch.dur) * 1000;
+    if (Array.isArray(ch.partDur) && ch.partDur.length) {
+      const s = ch.partDur.reduce((a, b) => a + (Number(b) || 0), 0);
+      if (s > 0) return s * 1000;
+    }
+  }
+  const el = tvElOf(idx);
+  if (el && isFinite(el.duration) && el.duration > 0) return el.duration * 1000;
+  return 0;
 }
 /* 지금쯤 보여야 하는 재생 시각 (영상은 loop 로 계속 돈다) */
 function tvTargetTime() {
@@ -13116,8 +13263,10 @@ function tvJoin(idx, startedAt, opts = {}) {
 function tvSelect(idx) {
   const ch = tvChannel(idx);
   if (!ch || !TV_PUBLIC) return;
-  /* 2026-12-23 — 사용자가 직접 고른 채널은 그 재생을 존중 (자동 UTC 시계 동기화 잠시 보류) */
+  /* 2026-12-23 — 사용자가 직접 고른 채널은 그 재생을 존중 (자동 UTC 시계 동기화 잠시 보류)
+     2026-12-23 pm11 — 그 영상이 끝날 때까지(tv.manualUntil) 다른 화면들도 이 채널을 같이 본다 */
   tv.manual = true;
+  tv.manualUntil = Date.now() + Math.max(20000, tvDurMsOf(idx) || 120000);
   /* 내가 직접 누른 것 = 사용자 제스처 — 이때는 소리를 켜고 무대 전광판 소리는 끈다 */
   tv.muted = false;
   tv.soundByUser = false;
@@ -13132,7 +13281,7 @@ function tvSelect(idx) {
   tvPaintSound();
   if (same) return;                 // 같은 채널을 다시 눌렀으면 그 장면 그대로 이어 본다
   tvLatest = { idx, startedAt };
-  tvBroadcastSync({ videoIdx: idx, startedAt, paused: false, nick: myNick });
+  tvBroadcastSync({ videoIdx: idx, startedAt, paused: false, nick: myNick, manual: true, durMs: tvDurMsOf(idx) || 120000 });
   pushTvSyncRemote(idx, startedAt);
   toast(`📺 CH ${tvPad(idx)} · ${ch.title} — 다 같이 보는 중!`, 2200);
 }
@@ -13189,8 +13338,9 @@ function tvAutoNext() {
   /* 🕒 2026-12-23 — 자동 시청 동기화(기본 ON): 팬콘 루프는 영상이 끝나면 UTC 시계 동기화로 다음 장면에 맞춘다 */
   if (TV_AUTO_SYNC.on && TV_CHANNELS.length >= TV_BASE_COUNT + TV_EDIT_CHANNELS.length) {
     const wasEdit = tv.idx != null && tv.idx >= TV_BASE_COUNT;
-    if (wasEdit || tv.manual) {
+    if (wasEdit || tv.manual || (tv.manualUntil || 0) > 0) {
       tv.manual = false;
+      tv.manualUntil = 0;
       if (tvClockSync(true)) return;
     }
   }
@@ -13221,7 +13371,7 @@ function tvBoardTap() {
     tv.paused = false;
     tv.startedAt = Date.now() - tvVirtualPos() * 1000;
     tvPlayEl();
-    tvBroadcastSync({ videoIdx: tv.idx, startedAt: tv.startedAt, paused: false, nick: myNick });
+    tvBroadcastSync({ videoIdx: tv.idx, startedAt: tv.startedAt, paused: false, nick: myNick, manual: true, durMs: tvDurMsOf(tv.idx) || 120000 });
     pushTvSyncRemote(tv.idx, tv.startedAt);
     toast('▶ 전광판 다시 재생', 1000);
     tvPaintNow();
@@ -13341,7 +13491,7 @@ function tvSeekTo(sec) {
     tvBroadcastSync({ videoIdx: tv.idx, startedAt: tv.startedAt, paused: true, at: t, nick: myNick });
   } else {
     if (el.paused) tvPlayEl();
-    tvBroadcastSync({ videoIdx: tv.idx, startedAt: tv.startedAt, paused: false, nick: myNick });
+    tvBroadcastSync({ videoIdx: tv.idx, startedAt: tv.startedAt, paused: false, nick: myNick, manual: true, durMs: tvDurMsOf(tv.idx) || 120000 });
   }
   pushTvSyncRemote(tv.idx, tv.startedAt);
   tkSeeking = false;
@@ -13396,10 +13546,12 @@ function concertSeekTo(sec) {
   const t = Math.max(0, Math.min(Number(sec) || 0, dur - 0.15));
   try { v.currentTime = t; } catch (e) {}
   scr.startedAt = Date.now() - t * 1000;
-  /* 2026-12-23 — 직접 시크한 화면은 그 재생을 존중 (자동 시계 동기화 보류) */
+  /* 2026-12-23 — 직접 시크한 화면은 그 재생을 존중 (자동 시계 동기화 보류)
+     2026-12-23 pm11 — 그 영상이 끝날 때까지(manualUntil)는 다른 화면들도 따라온다 */
   CONC.screenManual = true;
+  CONC.manualUntil = Date.now() + concDurMsOf(scr.plIdx);
   if (v.paused) { try { v.play().catch(() => {}); } catch (e) {} }
-  try { broadcast('conc_sync', { idx: scr.plIdx, startedAt: scr.startedAt, nick: myNick }); } catch (e) {}
+  try { broadcast('conc_sync', { idx: scr.plIdx, startedAt: scr.startedAt, nick: myNick, manual: true, durMs: concDurMsOf(scr.plIdx) }); } catch (e) {}
   try { pushConcertTvSyncRemote(scr.plIdx, scr.startedAt); } catch (e) {}
   paintConcertTvUI();
   return true;
@@ -13502,6 +13654,8 @@ function tvBoardDecoderShouldRun() {
 }
 function tvClockSync(force = false) {
   if (!TV_PUBLIC || !TV_AUTO_SYNC.on || tv.manual) return false;
+  /* 🕒 2026-12-23 pm11 — 누군가 직접 고른 채널(수동 오버라이드)이 끝나기 전에는 그 채널을 같이 본다 */
+  if (Date.now() < (tv.manualUntil || 0)) return false;
   if (Date.now() < CONSTELLATION_ONLY_UNTIL) return false;
   if (document.hidden) return false;
   if (!tvBoardDecoderShouldRun()) return false;     // pm10 — 보이지 않거나 절전 중이면 채널·시크·play 를 건드리지 않는다
@@ -13512,6 +13666,7 @@ function tvClockSync(force = false) {
   const startedAt = Date.now() - c.off * 1000;
   if (!tvBooted || tv.idx !== targetIdx) {
     tvJoin(targetIdx, startedAt, { paused: false });
+    tv.manualUntil = 0;
     tvLatest = { idx: targetIdx, startedAt };
     try { tvPaintSound(); tvPaintSheet(); } catch (e) {}
     return true;
@@ -13556,8 +13711,9 @@ function tvDriftTick() {
     }
     return;
   }
-  /* pm10 — 자동 UTC 시계 동기화가 도는 동안에는 tvClockSync 가 기준 — 여기서 또 시크하지 않는다 */
-  if (TV_AUTO_SYNC.on && !tv.manual && Date.now() >= CONSTELLATION_ONLY_UNTIL) return;
+  /* pm10 — 자동 UTC 시계 동기화가 도는 동안에는 tvClockSync 가 기준 — 여기서 또 시크하지 않는다
+     (pm11 — 수동 오버라이드(tv.manualUntil) 동안에는 tv.manual 과 같은 흐름으로 drift 보정을 이어 간다) */
+  if (TV_AUTO_SYNC.on && !tv.manual && Date.now() >= (tv.manualUntil || 0) && Date.now() >= CONSTELLATION_ONLY_UNTIL) return;
   if (el.seeking || el.readyState < 2) return;      // 버퍼링·시크 중에는 잡지 않는다
   const cur = el.currentTime || 0;
   let diff = Math.abs(cur - exp);
@@ -13889,6 +14045,8 @@ async function loadTvSyncRemote() {
             /* 일반 유저 부팅: cfgLoad 보다 먼저 읽혀 TV_CHANNELS 에 에딧 채널이 아직 없다 —
                EDIT_PUB=on 이 적용(applyEditPublic)되는 순간 이 에딧 채널로 맞추도록 보류한다 */
             pendingEditSync = { idx, startedAt, paused: false };
+            const dm = Math.max(20000, tvDurMsOf(idx) || 120000);
+            if (age >= 0 && age < dm) tv.manualUntil = startedAt + dm;   // pm11 — 방금 누가 고른 채널이면 끝날 때까지 같이 본다
             setTimeout(() => { if (pendingEditSync && !tvBooted) applyEditPublic(); }, 3000);
           }
         }
@@ -13898,6 +14056,12 @@ async function loadTvSyncRemote() {
   if (tvBooted) return latest;            // 읽는 사이에 누가 골랐다
   if (pendingEditSync) return null;       // 공개 여부(cfgLoad)를 기다렸다가 applyEditPublic 이 이어서 맞춘다
   tvLatest = latest;
+  if (latest) {
+    /* pm11 — 서버에 남은 마지막 선택이 아직 재생 중(수동 오버라이드)이면 끝날 때까지 같이 본다 */
+    const dm = Math.max(20000, tvDurMsOf(latest.idx) || 120000);
+    const ageL = Date.now() - latest.startedAt;
+    if (ageL >= 0 && ageL < dm) tv.manualUntil = latest.startedAt + dm;
+  }
   tvJoin(latest ? latest.idx : 0, latest ? latest.startedAt : Date.now());
   /* 🕒 2026-12-23 — 자동 동시 시청 동기화: 팬콘 8편이 이미 붙어 있으면 UTC 시계 장면으로 맞춘다 */
   try { tvClockSync(false); } catch (e) {}
@@ -18138,7 +18302,7 @@ function isChristmasDate() {
   const kst = new Date(Date.now() + 9 * 3600 * 1000);
   return kst.getUTCMonth() === 11 && kst.getUTCDate() >= 23;
 }
-const CONC = { on: false, preview: false, applied: false, inHall: false, audio: null, idx: 0, playing: false, perf: null, label: null, aud: [], fans: [], band: [], bandBuilt: false, noteAcc: 0, resumeBgm: false, built: false, screenManual: false };
+const CONC = { on: false, preview: false, applied: false, inHall: false, audio: null, idx: 0, playing: false, perf: null, label: null, aud: [], fans: [], band: [], bandBuilt: false, noteAcc: 0, resumeBgm: false, built: false, screenManual: false, manualUntil: 0 };
 const CONC_TRACKS = REELS_BGM_TRACKS;      // 광장 BGM 과 같은 '진짜 한음이 노래' 30곡
 
 function BDAY_NICK() {
@@ -18423,7 +18587,7 @@ const LS_COLORS = [
   { hex: 0xffd36e, name: '골드' },
 ];
 const LIGHT = { on: false, idx: 0, shakeT: 0 };
-const LIGHT_SHAKE_DUR = 9.0;          // 한 번 흔드는 길이(초 — 기존 2배, 약 9초간 길게)
+const LIGHT_SHAKE_DUR = 30.0;         // 한 번 흔드는 길이(초 — 2026-12-23 pm11 윤승 님 "응원봉 30초흔들게")
 const LIGHT_HOLD = {                  // 손아귀 기준 위치·기울기 (손에 들고 바깥으로 살짝 기울게)
   R: { pos: [0.10, -0.02, 0.13], rot: [-0.10, 0, -0.66] },
   L: { pos: [-0.10, -0.02, 0.13], rot: [-0.10, 0, 0.66] },
@@ -18718,11 +18882,21 @@ function concertScreenListNow() {
 /* 🕒 2026-12-23 윤승 님 — "전광판 영상들은 모두 동기화되기"
    무대 LED(CONCERT_SCREEN_PLAYLIST · 팬콘 8편 루프)를 UTC 시계(clockLoopAt)로 맞춘다.
    2.5초 이상 벌어지면 재시크, 사용자가 직접 골랐을 때(CONC.screenManual)는 그 재생을 존중. */
+/* 무대 LED 목록 한 편의 길이(ms) — 수동 선택 오버라이드(CONC.manualUntil) 종료 시각 계산 */
+function concDurMsOf(idx) {
+  const base = Date.now() < CONSTELLATION_ONLY_UNTIL ? null : CONCERT_SCREEN_PLAYLIST[idx];
+  const d = base && Number(base.dur);
+  return (d > 0 ? d : 120) * 1000;
+}
 function concertClockSync(force = false) {
   const scr = world.concertScreen;
   if (!scr || !scr.playlist || !scr.playlist.length) return false;
   if (Date.now() < CONSTELLATION_ONLY_UNTIL) return false;
-  if (CONC.screenManual) return false;
+  if (CONC.screenManual) {
+    /* pm11 — 수동 선택 오버라이드가 끝났으면 다시 시계 동기화로 돌아간다 */
+    if (!(CONC.manualUntil && Date.now() >= CONC.manualUntil)) return false;
+    CONC.screenManual = false; CONC.manualUntil = 0;
+  }
   if (document.hidden) return false;
   if (state.inCabin) return false;                   // pm10 — 오두막 안에서는 무대 LED 디코더 정지(2초 타이머가 pause 유지)
   const c = clockLoopAt(CONCERT_SCREEN_PLAYLIST);
@@ -19030,9 +19204,11 @@ function buildConcertTvList() {
       + `<span class="tk-play"></span>`;
     b.addEventListener('click', () => {
       if (world.concertScreen) {
-        /* 2026-12-23 — 사용자가 직접 고른 영상은 그 재생을 존중 (자동 UTC 시계 동기화 보류) */
+        /* 2026-12-23 — 사용자가 직접 고른 영상은 그 재생을 존중 (자동 UTC 시계 동기화 보류)
+           pm11 — 그 영상이 끝날 때까지(manualUntil)는 다른 화면들도 같이 본다 */
         CONC.screenManual = true;
         const startedAt = Date.now();
+        CONC.manualUntil = startedAt + concDurMsOf(i);
         world.concertScreen.setIndex(i, startedAt);
         if (world.concertScreen.muted) {
           world.concertScreen.setMuted(false);
@@ -19041,7 +19217,7 @@ function buildConcertTvList() {
           if (musicOn) CONC.resumeBgm = true;
         }
         paintConcertTvUI();
-        broadcast('conc_sync', { idx: i, startedAt, nick: myNick });
+        broadcast('conc_sync', { idx: i, startedAt, nick: myNick, manual: true, durMs: concDurMsOf(i) });
         pushConcertTvSyncRemote(i, startedAt);
       }
     });
@@ -19103,6 +19279,7 @@ function enterConcertHall() {
   window.__concInHall = true;
   /* 🕒 2026-12-23 — 콘서트장 입장 시 무대 LED 를 UTC 시계 동기화로 맞춘다 */
   CONC.screenManual = false;
+  CONC.manualUntil = 0;
   try { concertClockSync(true); } catch (e) {}
   if (tv && tv.video && !tv.video.paused) { try { tv.video.pause(); } catch (e) {} }
   closeConcertSheet();
@@ -20670,6 +20847,8 @@ window.__WT = {
   }),
   npcTvCheerState: () => ({ on: npcTvCheer.on, seatIdx: npcTvCheer.seatIdx, traveling: npcTvCheer.traveling, idx: npcTvCheer.idx,
     bestD: +npcTvCheer.bestD.toFixed(2), noProg: +npcTvCheer.noProg.toFixed(2), coolT: +npcTvCheer.coolT.toFixed(2), repathT: +(npcTvCheer.repathT || 0).toFixed(2) }),
+  npcEscState: () => ({ n: npcEsc.n, t: +(npcEsc.t || 0).toFixed(2), lastWarp: npcEsc.lastWarp }),
+  npcGroundSpots: () => npcGroundSpots(),
   /* 🎂 2026-12-20 — 장한음 케이크 연출 검증용 */
   npcCakeMode: () => npcCakeMode(),
   npcCakeInfo: () => npcCakeInfo(),
@@ -20888,6 +21067,7 @@ window.__WT = {
     elPaused: tvCurEl() ? tvCurEl().paused : null,
     textureReady: !!(tv.idx != null && tv.textures[tv.idx] && tv.textures[tv.idx].image === tvCurEl()),
     boardShowsVideo: !!(world.tiktokBoard && world.tiktokBoard.videoOn),
+    manual: tv.manual, manualUntil: tv.manualUntil || 0, manualLeftMs: Math.max(0, (tv.manualUntil || 0) - Date.now()),
     open: !!(tkModalEl && tkModalEl.style.display === 'flex'),
     seekLabel: tkTimeEl ? tkTimeEl.textContent : null,
     seekValue: tkSeekEl ? Number(tkSeekEl.value) : null,
@@ -23165,40 +23345,45 @@ const BDAY_GIFT_MSGS = [
   '너무너무 고마워 사랑해!!',
   '감기 조심해애 고마워',
 ];
-/* 2026-12-23 pm6 윤승 님 — "선물줄때멘트도 고마워어랑 메리크리스마스 @@이두 매리크리스마스 이렇게이름도되나":
-   크리스마스 선물을 받은 한음이 답멘트에 선물 준 사람 닉네임을 넣는다.
-   · 받침 있으면 '이도' (먕 → 먕이도 · 윤승 → 윤승이도), 없으면 '도' (승이 → 승이도 · 쩰리 → 쩰리도)
-   · 이미 '이'로 끝나는 닉네임은 받침이 없으므로 그대로 '도' 를 붙여 '승이도' 가 된다. */
+/* 2026-12-23 pm11 윤승 님 — 크리스마스 선물 답멘트 최종 6줄:
+   '너무 고마워어' / '헐 진짜 고마워!!' / '산타가 준 선물같아!' / '{name} 고마워어' /
+   '고마워어! {name} 메리크리스마스' / '{nameDo} 메리크리스마스'
+   · {name}   = 받침 있는 한글에만 '이' (먕→먕이 · 윤승→윤승이 / 승이·쩰리·로미는 그대로)
+   · {nameDo} = 받침 있으면 '이도', 없으면 '도' (먕→먕이도 · 윤승→윤승이도 / 승이→승이도 · 쩰리→쩰리도) */
 function koreanHasBatchim(ch) {
   const c = String(ch || '').charCodeAt(0);
   if (!(c >= 0xAC00 && c <= 0xD7A3)) return false;       // 한글 음절이 아니면(영문·숫자·이모지) 받침 없음으로 본다
   return ((c - 0xAC00) % 28) !== 0;
 }
+function giftNick(nick) {
+  return String(nick || '').trim().slice(0, 12) || '밤비즈';
+}
+function nameWithJosa(nick) {
+  const n = giftNick(nick);
+  const chars = Array.from(n);
+  const last = chars[chars.length - 1] || '';
+  return n + (koreanHasBatchim(last) ? '이' : '');
+}
 function nameWithDo(nick) {
-  const n = String(nick || '').trim().slice(0, 12) || '밤비즈';
+  const n = giftNick(nick);
   const chars = Array.from(n);
   const last = chars[chars.length - 1] || '';
   return n + (koreanHasBatchim(last) ? '이도' : '도');
 }
-/* 2026-12-23 pm4 — 크리스마스 선물 받았을 때 한음이 대답 (pm6 — {name} 자리에 '승이도/먕이도' 처럼 닉네임이 들어간다)
-   · 말풍선(bubbleArt)은 글자를 36자에서 자르므로, 닉네임 12자(성이도 14자)가 들어가도
-     36자 안에 들어오도록 문장을 짧게 맞췄다. */
 const XMAS_GIFT_MSGS = [
-  '고마워어! {name} 메리 크리스마스 🎁',
-  '{name} 메리 크리스마스! 고마워어 🎄',
-  '메리 크리스마스! {name} 고마워어 🎁',
-  '우와! {name} 메리 크리스마스 🎁 고마워어',
-  '산타가 준 선물 같아! {name} 고마워어 🎄',
-  '고마워어 {name} 메리 크리스마스 🎄',
-  '{name} 메리 크리스마스!! 고마워어 🎁',
-  '선물 고마워어! {name} 메리 크리스마스 ✨',
+  '너무 고마워어',
+  '헐 진짜 고마워!!',
+  '산타가 준 선물같아!',
+  '{name} 고마워어',
+  '고마워어! {name} 메리크리스마스',
+  '{nameDo} 메리크리스마스',
 ];
+function fillGiftTpl(tpl, nick) {
+  return String(tpl || '').replace(/\{nameDo\}/g, nameWithDo(nick)).replace(/\{name\}/g, nameWithJosa(nick));
+}
 function xmasGiftMsg(nick) {
-  const who = nameWithDo(nick);
-  const tpl = XMAS_GIFT_MSGS[Math.floor(Math.random() * XMAS_GIFT_MSGS.length)] || '고마워어! {name} 메리 크리스마스 🎁';
-  let out = tpl.replace(/\{name\}/g, who);
-  if (out.length > 36) out = '고마워어! ' + who + ' 메리 크리스마스 🎁';   // 말풍선 36자 제한과 같은 기준
-  return out;
+  const tpl = XMAS_GIFT_MSGS[Math.floor(Math.random() * XMAS_GIFT_MSGS.length)] || '너무 고마워어';
+  return fillGiftTpl(tpl, nick);
 }
 function isHaneumGiftSeason() {
   try { return (typeof BDAY !== 'undefined' && BDAY.applied) || isChristmasDate(); } catch (e) { return false; }
@@ -23309,17 +23494,11 @@ function updateBdayGifts(dt) {
         const sittingAct = npcB.phase === 'act' && npcB.act === 'sit';
         if (!sittingAct) npcStopForReact('reactdance', DANCE_DUR + 0.2);
         spawnDanceNotes(npc.root.position.clone(), 4);
-        /* 2026-12-23 pm6 — 크리스마스 시즌에는 크리스마스 멘트(고마워어 + '{닉}도 메리 크리스마스')를 우선 사용 */
-        let msg;
-        if (typeof isChristmasDate === 'function' && isChristmasDate()) {
-          msg = xmasGiftMsg(g.by || (g.mine ? myNick : '밤비즈'));
-        } else {
-          const giftPool = (typeof BDAY !== 'undefined' && BDAY.applied) ? BDAY_GIFT_MSGS : XMAS_GIFT_MSGS;
-          msg = giftPool[Math.floor(Math.random() * giftPool.length)];
-          msg = String(msg || '').replace(/\{name\}/g, nameWithDo(g.by || myNick));
-        }
+        const giftPool = (typeof BDAY !== 'undefined' && BDAY.applied) ? BDAY_GIFT_MSGS : XMAS_GIFT_MSGS;
+        const giftTpl = giftPool[Math.floor(Math.random() * giftPool.length)] || '너무 고마워어';
+        const msg = fillGiftTpl(giftTpl, g.by || (g.mine ? myNick : '밤비즈'));
         showBubble(npc.root, msg, 3.4, NPC_BUBBLE_LIFT);
-        if (g.mine) toast((typeof BDAY !== 'undefined' && BDAY.applied) ? '🎁 한음이에게 생일 선물을 전했어요!' : '🎁 한음이에게 메리 크리스마스 선물을 전했어요!', 2400);
+        if (g.mine) toast((typeof BDAY !== 'undefined' && BDAY.applied) ? '🎁 한음이에게 생일 선물을 전했어요!' : '🎁 한음이에게 크리스마스 선물을 전했어요!', 2400);
       }
     }
   }
