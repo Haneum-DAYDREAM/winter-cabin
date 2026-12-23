@@ -3631,9 +3631,11 @@ function createSticker(data) {
           vtvRef.plOpts = opts || {};
           vtvRef.posters = Array.isArray(opts && opts.posters) ? opts.posters.slice() : [];
           if (opts && typeof opts.muted === 'boolean') vtvRef.setMuted(opts.muted);
-          vtvRef.plIdx = 0;
+          /* 2026-12-23 pm17 — startIdx 로 시작 항목을 고른다 (세로형 TV 가 1번을 내려받다 말고 지금 UTC 위치로 갈아치우던 것을 막음) */
+          const si = (opts && Number.isInteger(opts.startIdx)) ? (((opts.startIdx % arr.length) + arr.length) % arr.length) : 0;
+          vtvRef.plIdx = si;
           vtvRef.startedAt = (opts && opts.startedAt) || Date.now();
-          return vtvRef.setVideoSource(arr[0], Object.assign({}, vtvRef.plOpts, { loop: arr.length === 1, startedAt: vtvRef.startedAt, poster: vtvRef.posters[0] || '' }));
+          return vtvRef.setVideoSource(arr[si], Object.assign({}, vtvRef.plOpts, { loop: arr.length === 1, startedAt: vtvRef.startedAt, poster: vtvRef.posters[si] || '' }));
         },
         /* 2026-12-23 — UTC 시계 동기화용: idx·시작 시각으로 영상을 맞춘다 */
         setIndex(idx, startedAt = Date.now()) {

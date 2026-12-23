@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261223pm10';
+} from './world.js?v=20261223pm17';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -295,6 +295,7 @@ function verticalTvClockSync(force = false) {
        iOS Safari 에서는 비(非)제스처 전환 순간부터 소리가 영영 안 나왔다. → 전환 직후 소리 ON 을 다시 걸고
        막히면 무음 폴백 + 첫 터치 언락 예약 */
     if (typeof r.setIndex === 'function') r.setIndex(c.idx, Date.now() - c.off * 1000);
+    vtvLastSeekAt = Date.now();                         // pm17 — 새 영상이 첫 데이터를 받을 시간을 주고 나서야 드리프트 보정한다
     if (verticalTvUserMuted) { try { r.setMuted(true); } catch (e) {} verticalTvResumeSafe(); }
     else verticalTvTrySoundPlay();
     return true;
@@ -305,7 +306,9 @@ function verticalTvClockSync(force = false) {
     const cur = Number(v.currentTime) || 0;
     const diff = Math.abs(cur - c.off);
     const tol = force ? 2.0 : TV_CLOCK_TOL_SEC;
-    if (diff > tol && c.off < (Number(v.duration) || 1e9) && (force || Date.now() - vtvLastSeekAt > TV_SEEK_COOLDOWN_MS)) {
+    /* pm17 — 버퍼가 모자란(readyState < 3) 영상은 시크하지 않는다. 시크가 새 범위 요청을 불러 더 밀리고,
+       6초 뒤 또 시크하는 '따라잡기' 끊김 루프를 막는다. 데이터가 충분할 때만 맞춘다. */
+    if (diff > tol && c.off < (Number(v.duration) || 1e9) && (force || (v.readyState >= 3 && Date.now() - vtvLastSeekAt > TV_SEEK_COOLDOWN_MS))) {
       vtvLastSeekAt = Date.now();
       try { v.currentTime = c.off; } catch (e) {}
     }
@@ -338,7 +341,14 @@ function startVerticalTv() {
   if (!verticalTvStarted) {
     verticalTvStarted = true;
     try {
-      world.setVerticalTvPlaylist(verticalTvListNow(), { loop: true, muted: false, posters: verticalTvPostersNow() });
+      /* pm17 — 예전에는 setPlaylist 가 1번(0초) 영상을 먼저 만들었다가 바로 verticalTvClockSync(true) 가
+         지금 UTC 위치의 영상으로 갈아치워, 첫 영상을 내려받다 말고 취소하고 새 영상을 다시 받았다(진입 지연 2번).
+         → 처음부터 지금 UTC 위치(startIdx·startedAt)로 시작한다. */
+      const c0 = clockLoopAt(VERTICAL_TV_PLAYLIST);
+      world.setVerticalTvPlaylist(verticalTvListNow(), {
+        loop: true, muted: false, posters: verticalTvPostersNow(),
+        startIdx: c0 ? c0.idx : 0, startedAt: c0 ? (Date.now() - c0.off * 1000) : Date.now(),
+      });
       if (r) r.onEnded = () => { try {
         if (verticalTvManual) {
           /* 시트에서 직접 고른 채널(수동) — 끝나면 다음 채널로 이어서 (시계 동기화는 건너뜀) */
@@ -2025,12 +2035,7 @@ function handleTap(x, y) {
     return;
   }
   if (world.concertScreen && world.concertScreen.mesh && hit === world.concertScreen.mesh) {
-    if (world.concertScreen.muted) {
-      world.concertScreen.setMuted(false);
-      if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} }
-      if (musicOn) CONC.resumeBgm = true;
-      try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
-    }
+    if (world.concertScreen.muted) stageSoundTakeover();   // pm17 — 메인 전광판 소리도 함께 비켜 준다 (한 프레임 겹침 방지)
     openConcertTvSheet();
     return;
   }
@@ -13227,7 +13232,14 @@ function concScreenAudioTick() {
   CONC_AUDIO.ctx = sfxCtx;
   const ctx = CONC_AUDIO.ctx;
   const tgt = concertScreenTargetVol();
-  if (scr.muted) { CONC_AUDIO.wasMuted = true; CONC_AUDIO.vol = 0; return; }
+  if (scr.muted) {
+    CONC_AUDIO.wasMuted = true; CONC_AUDIO.vol = 0;
+    /* pm17 — 음소거일 때는 GainNode 도 확실히 0 으로. iOS(MediaElementSource) 경로에서는 video.muted 만으로
+       소리가 완전히 막히지 않을 수 있어 enforceSingleAudibleSource·cabinAudioIsolationTick 이 매 프레임 0 을 쓰지만,
+       프레임이 끊긴 순간(탭·시크)에도 0 이 보장되도록 120ms 틱에서도 맞춘다. */
+    try { if (CONC_AUDIO.gain && CONC_AUDIO.gain.gain.value !== 0) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
+    return;
+  }
   if (CONC_AUDIO.wasMuted) {
     CONC_AUDIO.wasMuted = false;
     CONC_AUDIO.vol = (v.volume > 0 && v.volume < 0.999) ? v.volume : tgt;
@@ -13301,7 +13313,9 @@ function bgmDuckTick() {
     const cv = world.concertScreen.video;
     /* Web Audio(GainNode)가 이 영상을 맡고 있으면 요소 볼륨은 1 로 두고 gain 으로만 조절한다 */
     const wa = !!(CONC_AUDIO.gain && CONC_AUDIO.nodeEl === cv && CONC_AUDIO.ctx && CONC_AUDIO.ctx.state === 'running');
-    if (wa) { try { cv.volume = 1; } catch (e) {} }
+    /* pm17 — 350ms 틱마다 같은 volume=1 을 덮어쓰지 않는다 (실측 12초에 15~29회). iOS 사파리는 video.volume 이
+       읽기 전용(잠금)이라 쓸 때마다 되돌림 태스크가 큐에 쌓인다. */
+    if (wa) { if (cv.volume !== 1) { try { cv.volume = 1; } catch (e) {} } }
     else if (Math.abs(cv.volume - targetVol) > 0.02) { cv.volume = targetVol; }
   }
   /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 무대 전광판(콘서트장 LED)이 소리를 내고 있으면
@@ -13561,6 +13575,26 @@ function tvSetSound(on) {
   tvPaintSound();
   /* 켜면 즉시 광장 BGM 정지, 끄면 즉시 라디오 위치로 이어 재생 (판단은 bgmDuckTick 한 곳에서) */
   bgmDuckTick();
+}
+
+/* 2026-12-23 pm17 — 사용자가 무대 LED 를 직접 터치(화면 탭·채널 선택·소리 켜기)해 소리를 켤 때는
+   메인 전광판 소리도 그 자리에서 함께 비켜 준다.
+   예전에는 무대 LED 만 setMuted(false) 하고 메인 전광판(tv.muted=false)은 그대로 둬서,
+   다음 프레임 enforceSingleAudibleSource 가 audiblyPreferStage()=false 로 보고 무대 LED 를 도로 음소거했다
+   — 한 프레임 둘 다 소리가 났다가 꺼지는 깜빡임(겹침)이 생기고 무대 소리를 켤 수도 없었다. */
+function stageSoundTakeover() {
+  try {
+    if (!state.inCabin && !tv.muted) {
+      tv.muted = true; tv.soundByUser = true; tv.autoplayBlocked = false;
+      tvApplyMute(); tvPaintSound();
+    }
+  } catch (e) {}
+  try { if (world.concertScreen && world.concertScreen.muted) world.concertScreen.setMuted(false); } catch (e) {}
+  try { paintConcertTvUI(); } catch (e) {}
+  try { if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} } } catch (e) {}
+  try { if (musicOn) CONC.resumeBgm = true; } catch (e) {}
+  try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
+  try { bgmDuckTick(); } catch (e) {}
 }
 
 function tvPaintSound() {
@@ -13824,6 +13858,7 @@ function tvClockSync(force = false) {
   const startedAt = Date.now() - c.off * 1000;
   if (!tvBooted || tv.idx !== targetIdx) {
     tvJoin(targetIdx, startedAt, { paused: false });
+    tvLastSeekAt = Date.now();          // pm17 — 새 영상이 데이터를 받을 시간을 준 뒤에야 드리프트 보정
     tv.manualUntil = 0;
     tvLatest = { idx: targetIdx, startedAt };
     try { tvPaintSound(); tvPaintSheet(); } catch (e) {}
@@ -13837,7 +13872,8 @@ function tvClockSync(force = false) {
     const diff = Math.abs(cur - c.off);
     const dur = Number(el.duration) || 0;
     const tol = force ? 2.0 : TV_CLOCK_TOL_SEC;
-    if (diff > tol && c.off < (dur || 1e9) && (force || Date.now() - tvLastSeekAt > TV_SEEK_COOLDOWN_MS)) {
+    /* pm17 — 버퍼가 모자란(readyState < 3) 영상은 시크하지 않는다 — 시크가 또 새 범위 요청을 부르는 따라잡기 끊김 방지 */
+    if (diff > tol && c.off < (dur || 1e9) && (force || (el.readyState >= 3 && Date.now() - tvLastSeekAt > TV_SEEK_COOLDOWN_MS))) {
       tvLastSeekAt = Date.now();
       try { el.currentTime = c.off; } catch (e) {}
     }
@@ -13873,7 +13909,7 @@ function tvDriftTick() {
   /* pm10 — 자동 UTC 시계 동기화가 도는 동안에는 tvClockSync 가 기준 — 여기서 또 시크하지 않는다
      (pm11 — 수동 오버라이드(tv.manualUntil) 동안에는 tv.manual 과 같은 흐름으로 drift 보정을 이어 간다) */
   if (TV_AUTO_SYNC.on && !tv.manual && Date.now() >= (tv.manualUntil || 0) && Date.now() >= CONSTELLATION_ONLY_UNTIL) return;
-  if (el.seeking || el.readyState < 2) return;      // 버퍼링·시크 중에는 잡지 않는다
+  if (el.seeking || el.readyState < 3) return;      // pm17 — 버퍼링·시크 중이거나 데이터가 모자라면 잡지 않는다 (시크→버퍼링→또 시크 방지)
   const cur = el.currentTime || 0;
   let diff = Math.abs(cur - exp);
   if (diff > dur / 2) diff = dur - diff;      // 반 바퀴 넘게 차이 나면 반대쪽이 가깝다
@@ -17581,6 +17617,12 @@ function resumeAllAudioAfterReturn() {
   if (sfxCtx && sfxCtx.state !== 'running') {
     sfxCtx.resume().catch(() => {});
   }
+  /* 2026-12-23 pm17 — 오두막 안에는 세로형 TV 하나만 소리를 낸다. 이 함수는 window pointerdown·touchend·keydown
+     마다(터치 한 번에 2~3번) 불리는데, 오두막 안에서도 아래로 내려가 무대 LED(cv.play()) 와 메인 전광판(tvPlayEl =
+     currentTime 시크 + play()) 을 깨웠다가 다음 프레임 cabinAudioIsolationTick 이 도로 pause 시켰다.
+     실측(오두막에서 탭 4번): V1 play 7·pause 7·currentTime 3, V3 play 4·pause 4 — 터치마다 야외 영상 2개가
+     play→시크→pause 를 반복해 디코더를 뺏어 세로형 TV 소리가 끊겼다. → 오두막 안에서는 야외 영상은 건드리지 않는다. */
+  if (state.inCabin) return;
   if (CONC.applied && world.concertScreen && world.concertScreen.video) {
     const cv = world.concertScreen.video;
     if (cv.paused && !cv.ended) {
@@ -19066,6 +19108,7 @@ function concertClockSync(force = false) {
   const startedAt = Date.now() - c.off * 1000;
   if (scr.plIdx !== c.idx) {
     scr.setIndex(c.idx, startedAt);
+    concLastSeekAt = Date.now();                       // pm17 — 새 영상이 데이터를 받을 시간을 준 뒤에야 드리프트 보정
     try { paintConcertTvUI(); } catch (e) {}
     return true;
   }
@@ -19076,7 +19119,8 @@ function concertClockSync(force = false) {
     const diff = Math.abs(cur - c.off);
     const dur = Number(v.duration) || 0;
     const tol = force ? 2.0 : TV_CLOCK_TOL_SEC;
-    if (diff > tol && c.off < (dur || 1e9) && (force || Date.now() - concLastSeekAt > TV_SEEK_COOLDOWN_MS)) {
+    /* pm17 — 버퍼가 모자란(readyState < 3) 영상은 시크하지 않는다 — 시크가 또 새 범위 요청을 부르는 따라잡기 끊김 방지 */
+    if (diff > tol && c.off < (dur || 1e9) && (force || (v.readyState >= 3 && Date.now() - concLastSeekAt > TV_SEEK_COOLDOWN_MS))) {
       concLastSeekAt = Date.now();
       try { v.currentTime = c.off; } catch (e) {}
     }
@@ -19375,12 +19419,7 @@ function buildConcertTvList() {
         const startedAt = Date.now();
         CONC.manualUntil = startedAt + concDurMsOf(i);
         world.concertScreen.setIndex(i, startedAt);
-        if (world.concertScreen.muted) {
-          world.concertScreen.setMuted(false);
-          try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
-          if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} }
-          if (musicOn) CONC.resumeBgm = true;
-        }
+        if (world.concertScreen.muted) stageSoundTakeover();   // pm17 — 메인 전광판 소리도 함께 비켜 준다 (한 프레임 겹침 방지)
         paintConcertTvUI();
         broadcast('conc_sync', { idx: i, startedAt, nick: myNick, manual: true, durMs: concDurMsOf(i) });
         pushConcertTvSyncRemote(i, startedAt);
@@ -20863,12 +20902,13 @@ setInterval(() => { try { refreshParty(); } catch (e) {} }, 15000);
   if (ctvSound) ctvSound.addEventListener('click', () => {
     if (!world.concertScreen) return;
     const nextMuted = !world.concertScreen.muted;
-    concSoundByUser = nextMuted;
-    world.concertScreen.setMuted(nextMuted);
     if (!nextMuted) {
-      try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
-      if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} }
-      if (musicOn) CONC.resumeBgm = true;
+      /* pm17 — 무대 소리를 켜는 순간 메인 전광판 소리도 함께 비켜 준다 (한 프레임 겹침 방지) */
+      concSoundByUser = false;
+      stageSoundTakeover();
+    } else {
+      concSoundByUser = true;
+      world.concertScreen.setMuted(true);
     }
     paintConcertTvUI();
   });
