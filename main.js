@@ -1253,7 +1253,7 @@ function sendChatMsg() {
   const rawMsg = chatInput.value.trim().replaceAll('밤비승', '승이짱');
   if (!rawMsg) { chatInput.blur(); return; }
   if (isAdminUser && rawMsg.startsWith('#전체 ')) {
-    const notice = rawMsg.slice(4).trim().slice(0, 60);
+    const notice = bubbleTrunc(rawMsg.slice(4).trim(), 60);   // pm18 — 이모지가 반쪽으로 잘리지 않게 그래핌 단위로 자름
     if (notice) {
       showAdminBanner(notice);
       broadcast('admin_notice', { text: notice, key: 'seung' });
@@ -1262,7 +1262,7 @@ function sendChatMsg() {
     chatInput.blur();
     return;
   }
-  const msg = rawMsg.slice(0, 40);
+  const msg = bubbleTrunc(rawMsg, 40);   // pm18 — 이모지 포함 시 코드유닛 slice 가 이모지를 쪼개지 않게 그래핌 단위로 자름
   if (hasProfanity(msg)) {
     toast('고운 말을 사용해 주세요 ❄️', 2000);
     return;
@@ -2443,47 +2443,201 @@ const BUBBLE_PX = 0.0074;   // 캔버스 1css px → 월드 크기
 const wave = { t: -1, cd: 0, msg: '' };
 let lastWaveMsg = '';
 
+/* 2026-12-23 pm18 — 이모지가 든 말풍선이 앞쪽(왼쪽)에서 잘리던 버그 수정용 그래핌 헬퍼.
+   UTF-16 코드유닛 .slice() 는 서로게이트 페어(이모지)·ZWJ 조합·이형 선택자(VS16)를 중간에서
+   쪼개 반쪽 문자를 만들고 길이도 부풀린다 → 그래핌 클러스터 단위로 자르고 센다. */
+const bubbleSeg = (typeof Intl !== 'undefined' && Intl.Segmenter)
+  ? new Intl.Segmenter('ko', { granularity: 'grapheme' })
+  : null;
+function bubbleGraphemes(s) {
+  const str = String(s);
+  if (bubbleSeg) {
+    const out = [];
+    for (const g of bubbleSeg.segment(str)) out.push(g.segment);
+    return out;
+  }
+  return Array.from(str);
+}
+function bubbleTrunc(s, n) {
+  const str = String(s);
+  if (bubbleSeg) {
+    let out = '', c = 0;
+    for (const g of bubbleSeg.segment(str)) {
+      if (c >= n) break;
+      out += g.segment;
+      c++;
+    }
+    return out;
+  }
+  const a = Array.from(str);
+  return a.length > n ? a.slice(0, n).join('') : str;
+}
+let bubblePictRe = null;
+try { bubblePictRe = new RegExp('\\p{Extended_Pictographic}|\\p{Regional_Indicator}', 'u'); } catch (e) {}
+function bubbleIsPict(g) {
+  if (bubblePictRe) return bubblePictRe.test(g);
+  return /[\uD800-\uDBFF]/.test(g);   // 폴백: 서로게이트가 든 클러스터를 이모지로 본다
+}
+
 const bubbleCache = new Map();
 function bubbleArt(text) {
-  const txt = String(text || WAVE_MSGS[0]).slice(0, 36);
+  const txt = bubbleTrunc(String(text || WAVE_MSGS[0]), 36);
   let art = bubbleCache.get(txt);
   if (art) return art;
   const S = BUBBLE_S;
   const F = 44;          // 글자 크기(css px)
   const LINE_H = 54;
-  const PADX = 30;
+  const PADX = 34;       // pm18 — 좌우 여백 30→34 (실제 잉크 기준 중앙 정렬이라 여백이 그대로 보인다)
   const PADY = 15;
   const TAIL = 18;
-  const font = `600 ${F * S}px "Jua", "Apple SD Gothic Neo", system-ui, sans-serif`;
+  const FS = F * S;
+  const font = `600 ${FS}px "Jua", "Apple SD Gothic Neo", system-ui, sans-serif`;
   const probe = document.createElement('canvas').getContext('2d');
   probe.font = font;
-  probe.textAlign = 'center';
+  probe.textAlign = 'left';
   probe.textBaseline = 'middle';
-  let lines = [txt];
-  if (txt.length > 18) {
-    const mid = Math.ceil(txt.length / 2);
-    const sp = txt.lastIndexOf(' ', mid + 2);
-    const cut = (sp > 6 && sp < txt.length - 3) ? sp : 18;
-    lines = [txt.slice(0, cut).trim(), txt.slice(cut).trim()].filter(Boolean);
-    if (lines.length > 2) lines = [lines[0], lines.slice(1).join(' ')];
-  }
-  let maxW = 0;
-  for (const ln of lines) {
+
+  /* 그래핌별 최소 폭(device px) — measureText 가 이모지를 작게 잡아도(폰트 폴백 조합 차이)
+     줄 나눔과 임시 캔버스 폭이 모자라지 않게 한다. */
+  const gFloor = (g) => {
+    if (/^\s+$/.test(g)) return 0.30 * FS;
+    if (bubbleIsPict(g)) return 1.18 * FS;
+    return 0.55 * FS;
+  };
+  const floorWidth = (str) => { let w = 0; for (const g of bubbleGraphemes(str)) w += gFloor(g); return w; };
+  const spanOf = (ln) => {
     const m = probe.measureText(ln);
-    const bL = typeof m.actualBoundingBoxLeft === 'number' ? m.actualBoundingBoxLeft : m.width / 2;
-    const bR = typeof m.actualBoundingBoxRight === 'number' ? m.actualBoundingBoxRight : m.width / 2;
-    maxW = Math.max(maxW, m.width, bL + bR);
+    const w = Number.isFinite(m.width) ? m.width : 0;
+    const bL = Number.isFinite(m.actualBoundingBoxLeft) ? m.actualBoundingBoxLeft : 0;
+    const bR = Number.isFinite(m.actualBoundingBoxRight) ? m.actualBoundingBoxRight : w;
+    const left = -Math.max(0, bL);
+    const right = Math.max(w, bR, left + floorWidth(ln), 0);
+    return { left, right, w: right - left };
+  };
+
+  /* 줄 나눔 — 그래핌 클러스터를 통째로 유지한 채 1~3줄로 균형 있게 접는다(공백 경계 우선). */
+  const gs = bubbleGraphemes(txt);
+  const gw = gs.map((g) => {
+    const m = probe.measureText(g);
+    const w = Number.isFinite(m.width) ? m.width : 0;
+    return Math.max(w, gFloor(g));
+  });
+  const pref = [0];
+  for (let i = 0; i < gs.length; i++) pref.push(pref[i] + gw[i]);
+  const totalEst = Math.max(spanOf(txt).w, pref[gs.length]);
+  const MAX_LINE = 18 * FS;
+  let lines;
+  if (gs.length <= 18 && totalEst <= MAX_LINE * 1.02) {
+    lines = [txt.trim()].filter(Boolean);
+  } else {
+    const nLine = Math.max(1, Math.min(3, gs.length, totalEst <= MAX_LINE * 2.05 ? 2 : 3));
+    const n = gs.length;
+    const dp = Array.from({ length: nLine + 1 }, () => new Array(n + 1).fill(Infinity));
+    const back = Array.from({ length: nLine + 1 }, () => new Array(n + 1).fill(-1));
+    dp[0][0] = 0;
+    const WORD_BREAK = 0.35 * FS;   // 단어 중간에서 끊을 때의 점수 벌점(공백에서 끊는 줄 우선)
+    for (let k = 1; k <= nLine; k++) {
+      for (let j = 1; j <= n; j++) {
+        if (n - j < nLine - k) continue;   // 남은 줄마다 최소 한 글자
+        for (let i = k - 1; i < j; i++) {
+          if (dp[k - 1][i] === Infinity) continue;
+          let lw = pref[j] - pref[i];
+          if (j < n && !/\s/.test(gs[j - 1]) && !/\s/.test(gs[j])) lw += WORD_BREAK;
+          const v = Math.max(dp[k - 1][i], lw);
+          if (v < dp[k][j]) { dp[k][j] = v; back[k][j] = i; }
+        }
+      }
+    }
+    const cuts = [];
+    let jj = n;
+    for (let k = nLine; k >= 1; k--) { cuts.unshift([Math.max(0, back[k][jj]), jj]); jj = back[k][jj]; }
+    lines = cuts.map(([a, b]) => gs.slice(a, b).join('').trim()).filter(Boolean);
+    if (!lines.length) lines = [txt.trim()].filter(Boolean);
   }
-  const bA = F * S * 0.45;
-  const bD = F * S * 0.45;
-  const contentH = lines.length === 2 ? (F + LINE_H) : F;
-  const W = Math.ceil(maxW + PADX * 2 * S);
-  const H = Math.ceil((contentH + PADY * 2 + TAIL) * S);
+  if (!lines.length) lines = [WAVE_MSGS[0]];
+
+  /* 실제 잉크 좌우·상하 경계 측정 — 오프스크린 캔버스에 textAlign:'left' 로 한 줄씩 그려
+     alpha>0 픽셀의 min/max 를 찾는다. iOS WebKit 은 컬러 이모지·복합 문자가 섞이면
+     textAlign:'center' 로 그릴 때 글자를 왼쪽으로 밀어 앞쪽이 잘리고, measureText/actualBoundingBox 도
+     이모지에서 어긋난다 → 최종 측정·배치는 실제 픽셀 기준, 실패 시에만 이모지 여유폭 폴백. */
+  const lineInk = [];
+  for (const ln of lines) {
+    const sp = spanOf(ln);
+    const pictCount = bubbleGraphemes(ln).filter(bubbleIsPict).length;
+    let ink = null;
+    try {
+      const TH0 = Math.ceil(FS * 2.2);
+      const x0 = Math.ceil(Math.max(2 * S, -sp.left) + FS * 0.4);
+      const padR = Math.ceil(FS * 0.5 + pictCount * 0.15 * FS);
+      let TW = Math.ceil(x0 + sp.right + padR);
+      let TH = TH0;
+      const y0 = () => Math.round(TH / 2);
+      const sc = document.createElement('canvas');
+      for (let attempt = 0; attempt < 2; attempt++) {
+        sc.width = TW; sc.height = TH;
+        const sg = sc.getContext('2d', { willReadFrequently: true });
+        sg.clearRect(0, 0, TW, TH);
+        sg.font = font; sg.textAlign = 'left'; sg.textBaseline = 'middle'; sg.fillStyle = '#000';
+        sg.fillText(ln, x0, y0());
+        const data = sg.getImageData(0, 0, TW, TH).data;
+        let minX = TW, maxX = -1, minY = TH, maxY = -1;
+        for (let y = 0; y < TH; y++) {
+          const row = y * TW * 4;
+          for (let x = 0; x < TW; x++) {
+            if (data[row + x * 4 + 3] !== 0) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX < 0) break;   // 아무것도 안 그려짐 → 폴백
+        if (attempt === 0 && (maxX >= TW - 2 || minY <= 0 || maxY >= TH - 1)) {
+          // 임시 캔버스 가장자리에 닿았으면 잘렸을 수 있으니 더 넓게 다시 잰다
+          if (maxX >= TW - 2) TW = Math.ceil(TW * 1.5) + FS;
+          if (minY <= 0 || maxY >= TH - 1) TH = Math.ceil(TH * 1.5);
+          continue;
+        }
+        ink = { left: minX - x0, right: maxX - x0, top: minY - y0(), bottom: maxY - y0() };
+        break;
+      }
+    } catch (err) { ink = null; }
+    if (!ink) {
+      const m = probe.measureText(ln);
+      const bA = Number.isFinite(m.actualBoundingBoxAscent) ? m.actualBoundingBoxAscent : FS * 0.45;
+      const bD = Number.isFinite(m.actualBoundingBoxDescent) ? m.actualBoundingBoxDescent : FS * 0.45;
+      const emojiPad = Math.ceil(pictCount * 0.18 * FS) + 2 * S;
+      ink = { left: sp.left - emojiPad, right: sp.right + emojiPad,
+              top: -Math.max(bA, FS * 0.5), bottom: Math.max(bD, FS * 0.5) };
+    }
+    lineInk.push(ink);
+  }
+
+  const nL = lineInk.length;
+  let contentW = 0, maxInkH = 0;
+  for (const k of lineInk) {
+    contentW = Math.max(contentW, k.right - k.left + 1);
+    maxInkH = Math.max(maxInkH, k.bottom - k.top + 1);
+  }
+  const lineStep = Math.max(LINE_H * S, nL > 1 ? maxInkH + 8 * S : 0);
+  const contentH = nL === 1 ? F : F + (nL - 1) * (lineStep / S);   // css px
+  const offs = [];
+  for (let i = 0; i < nL; i++) offs.push((i - (nL - 1) / 2) * lineStep);
+  let bTop = Infinity, bBot = -Infinity;
+  for (let i = 0; i < nL; i++) {
+    bTop = Math.min(bTop, offs[i] + lineInk[i].top);
+    bBot = Math.max(bBot, offs[i] + lineInk[i].bottom);
+  }
+  let boxH = Math.ceil((contentH + PADY * 2) * S);
+  boxH = Math.max(boxH, Math.ceil(bBot - bTop + 10 * S));
+  const shiftY = -(bTop + bBot) / 2;   // 잉크 블록 위아래 중심을 상자 가운데(boxH/2)에 맞춘다
+  const W = Math.ceil(contentW + PADX * 2 * S);
+  const H = boxH + Math.ceil(TAIL * S);
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const g = c.getContext('2d');
-  const boxH = (contentH + PADY * 2) * S;
   const r = 26 * S;
   const cx = W / 2;
   // 종이빛 말풍선 + 부드러운 그림자
@@ -2514,14 +2668,18 @@ function bubbleArt(text) {
   g.lineTo(cx, boxH + (TAIL - 6) * S);
   g.lineTo(cx + 16 * S, boxH - 8 * S);
   g.stroke();
-  // 글자 — 실제 잉크 바운딩 박스 기준 상하좌우 정중앙 정렬
+  /* 글자 — textAlign:'center'(WebKit 에서 복합 문자를 왼쪽으로 밀어 앞쪽 잘림) 대신
+     textAlign:'left' + 줄마다 실제 잉크 중심을 cx 에 맞춘 x. 세로도 잉크 블록을 상자 가운데로. */
   g.fillStyle = '#4a2f18';
   g.font = font;
-  g.textAlign = 'center';
+  g.textAlign = 'left';
   g.textBaseline = 'middle';
-  const drawX = cx;
-  const drawY = boxH / 2 + (bA - bD) / 2;
-  if (lines.length === 1) { g.fillText(lines[0], drawX, drawY); } else { g.fillText(lines[0], cx, boxH / 2 - (LINE_H * S) * 0.48); g.fillText(lines[1], cx, boxH / 2 + (LINE_H * S) * 0.48); }
+  for (let i = 0; i < nL; i++) {
+    const k = lineInk[i];
+    const x = Math.round(cx - (k.left + k.right) / 2);
+    const y = Math.round(boxH / 2 + offs[i] + shiftY);
+    g.fillText(lines[i], x, y);
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -8560,7 +8718,7 @@ function pushSnowRemote(kind, e) {
    species 에 채팅 내용을 담는다(눈사람·방·투표 행은 kind·id 로 구분되므로 이 행과 섞이지 않는다).
    실패해도 화면에는 아무 일도 일어나지 않도록 조용히 넘긴다. */
 function pushChatRemote(nick, text) {
-  const msg = String(text || '').slice(0, 40);
+  const msg = bubbleTrunc(String(text || ''), 40);   // pm18 — 이모지가 잘리지 않게 그래핌 단위로 자름
   if (!msg) return;
   const row = {
     id: 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -10866,7 +11024,7 @@ function handleRt(msg) {
         }
       }
     } else if (ev === 'chat') {
-      const raw = String(p.msg || '').trim().replaceAll('밤비승', '승이짱').slice(0, 40);
+      const raw = bubbleTrunc(String(p.msg || '').trim().replaceAll('밤비승', '승이짱'), 40);   // pm18 — 그래핌 단위 자르기
       if (!raw || hasProfanity(raw)) return;
       const st = normalizeStyle(p.style || (roster.get(p.id) || {}).style);
       const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비즈', st);
@@ -21313,6 +21471,7 @@ window.__WT = {
   waveState: wave,
   bubbles,
   showBubble,
+  bubbleArt, bubbleTrunc,   // pm18 — 말풍선 캔버스 검증용
   dance: doDance,
   stopDance,
   danceState: dance,
