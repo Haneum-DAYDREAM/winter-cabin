@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261223pm2';
+} from './world.js?v=20261223pm3';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -11540,8 +11540,9 @@ async function pushConcertTvSyncRemote(idx, startedAt) {
 }
 
 async function loadConcertTvSyncRemote() {
-  /* 🕒 2026-12-23 — 무대 LED 는 UTC 시계 동기화(concertClockSync)가 기준. 수동 선택 화면만 DB 값을 따른다 */
-  if (!CONC.screenManual) return;
+  /* 🕒 2026-12-23 — 무대 LED 는 UTC 시계 동기화(concertClockSync)가 기준. 수동 선택 화면만 DB 값을 따른다.
+     이 함수는 모듈 초기(CONC 선언보다 먼저)에도 불리므로 TDZ 를 try 로 막아 자동 동기화 사용 중엔 바로 빠져나간다. */
+  try { if (!CONC.screenManual) return; } catch (e) { return; }
   try {
     const res = await fetch(
       `${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(CONC_SYNC_ID)}&select=id,kind,x,z,nickname,created_at`,
