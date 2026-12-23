@@ -7541,6 +7541,8 @@ async function loadRoomStateRemote() {
     if (frameChanged && typeof window.__saveRoomFramesLocal === 'function') {
       window.__saveRoomFramesLocal();
     }
+    /* 2026-12-23 — 서버의 예전 photoIdx 가 새 팬콘 24장에 접혀 들어와 같은 사진이 겹치면 다시 정리 */
+    if (frameChanged) { try { if (typeof dedupeFanconFrames === 'function') dedupeFanconFrames(); } catch (e) {} }
   } catch (err) {}
 }
 const SNOW_LOAD_LIMIT = 500;      // 최근 것부터 500개 (SNOW_KEEP_FOREVER 동안 날짜 필터 없이 불러온다)
