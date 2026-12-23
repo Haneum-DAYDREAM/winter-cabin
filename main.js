@@ -23494,11 +23494,11 @@ function updateBdayGifts(dt) {
         const sittingAct = npcB.phase === 'act' && npcB.act === 'sit';
         if (!sittingAct) npcStopForReact('reactdance', DANCE_DUR + 0.2);
         spawnDanceNotes(npc.root.position.clone(), 4);
-        const giftPool = (typeof BDAY !== 'undefined' && BDAY.applied) ? BDAY_GIFT_MSGS : XMAS_GIFT_MSGS;
+        const giftPool = XMAS_GIFT_MSGS;
         const giftTpl = giftPool[Math.floor(Math.random() * giftPool.length)] || '너무 고마워어';
         const msg = fillGiftTpl(giftTpl, g.by || (g.mine ? myNick : '밤비즈'));
         showBubble(npc.root, msg, 3.4, NPC_BUBBLE_LIFT);
-        if (g.mine) toast((typeof BDAY !== 'undefined' && BDAY.applied) ? '🎁 한음이에게 생일 선물을 전했어요!' : '🎁 한음이에게 크리스마스 선물을 전했어요!', 2400);
+        if (g.mine) toast('🎁 한음이에게 크리스마스 선물을 전했어요!', 2400);
       }
     }
   }
