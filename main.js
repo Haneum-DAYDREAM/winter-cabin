@@ -6422,7 +6422,7 @@ function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
   /* ⛄ 2026-12-19 윤승 님 "눈사람에도 고깔모자씌우ㅜ줘" — 생일 모드면 새로 만든 눈사람에도 고깔모자 */
   try {
     const hat = snowmanPartyHatOf(g);
-    if (hat) hat.visible = !!(BDAY && BDAY.applied);
+    if (hat) hat.visible = !!(BDAY && BDAY.applied && !ALL_SANTA_DEFAULT);
     /* 2026-12-23 pm6 — 산타모자(ALL_SANTA_DEFAULT)는 새로 만드는 눈사람에도 바로 */
     const sh = snowmanSantaHatOf(g);
     if (sh) sh.visible = !!ALL_SANTA_DEFAULT;
