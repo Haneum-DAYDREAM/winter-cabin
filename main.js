@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261224am1';
+} from './world.js?v=20261224am2';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -231,6 +231,8 @@ function verticalTvTrySoundPlay() {
   const r = world && world.roomTV;
   if (!r || !state.inCabin || !VERTICAL_TV_PLAYLIST.length) return false;
   if (verticalTvUserMuted) return false;
+  /* pm20 — 정각 It's Christmas · 한음시 별자리 1분은 최우선 BGM 이라 세로형 TV 소리를 켜지 않는다(끝나면 다시 켜진다) */
+  if (prioAudioOn()) { try { r.setMuted(true); } catch (e) {} return false; }
   const vNow = r.video || null;
   let p = null;
   try { p = r.playSound ? r.playSound() : null; } catch (e) { p = Promise.reject(e); }
@@ -286,6 +288,8 @@ function verticalTvClockSync(force = false) {
   const r = world && world.roomTV;
   if (songPreviewActive) return false;                 // pm15 — 미리듣기 중에는 세로형 TV 도 다시 틀지 않는다
   if (!r || !state.inCabin || !VERTICAL_TV_PLAYLIST.length) return false;
+  /* pm20 — 최우선 BGM 1분(정각 It's Christmas · 한음시 별자리) 동안에는 세로형 TV 를 무음으로 두고 다시 켜지 않는다 */
+  if (prioAudioOn()) { try { r.setMuted(true); } catch (e) {} return false; }
   if (verticalTvManual) return false;
   if (document.hidden) return false;
   const c = clockLoopAt(VERTICAL_TV_PLAYLIST);
@@ -8630,7 +8634,7 @@ let radioMuteTimer = null;
 function clearRadioSeekMute() {
   if (radioMuteTimer) { clearTimeout(radioMuteTimer); radioMuteTimer = null; }
   /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 전광판·무대 전광판이 소리를 내고 있으면 절대 음소거를 풀지 않는다 */
-  if (audio && !tvBgmPaused && (haneumSiActive || !bgmMustYield())) audio.muted = false;
+  if (audio && !tvBgmPaused && (prioAudioOn() || !bgmMustYield())) audio.muted = false;
 }
 /* 2026-12-23 pm15 — 전역 오디오 끊김의 진짜 원인 수정.
    BGM(라디오) 이 전광판·무대 LED 에 양보해 일시정지된 채 radioSeekPending 이 남으면, 시크가 끝나지 않는
@@ -8695,7 +8699,7 @@ function radioApply(forceNext = false, allowPlay = false) {
     try { audio.load(); } catch (_) {}
   }
   /* 2026-12-20 — 전광판·무대 전광판이 소리를 내고 있으면 라디오가 돌아와도 BGM 을 재생하지 않는다 */
-  if (allowPlay && musicOn && audio.paused && (haneumSiActive || !bgmMustYield())) audio.play().catch(() => {});
+  if (allowPlay && musicOn && audio.paused && (prioAudioOn() || !bgmMustYield())) audio.play().catch(() => {});
   return true;
 }
 
@@ -8711,7 +8715,7 @@ if (audio) {
   audio.preload = 'metadata';   // 2026-12-11 로딩 최적화 — 첫 화면에서 곡을 통째로 받지 않는다(입장 탭 뒤 play()가 받는다)
   /* 라디오 위치로 옮기는 작업은 메타데이터·버퍼가 준비되는 대로 시도한다 (iOS 사파리는 loadedmetadata 직후 seek 가 무시될 수 있어 canplay·timeupdate 에서도 재시도) */
   const onSeekReady = () => {
-    if (!radioSeekPending || bgmMode !== 'haneum' || !radioSync || haneumSiActive) return;
+    if (!radioSeekPending || bgmMode !== 'haneum' || !radioSync || prioAudioOn()) return;
     radioSeekNow();
   };
   audio.addEventListener('loadedmetadata', onSeekReady);
@@ -8723,7 +8727,7 @@ if (audio) {
      이제 재생 중이고 데이터(readyState>=2)가 있을 때만, 600ms 쿨다운으로 다시 맞춘다. */
   audio.addEventListener('timeupdate', () => {
     if (!radioSeekPending || audio.paused || audio.readyState < 2) return;
-    if (bgmMode !== 'haneum' || !radioSync || haneumSiActive) return;
+    if (bgmMode !== 'haneum' || !radioSync || prioAudioOn()) return;
     radioSeekNow();
   });
   /* 실제로 소리가 난 곡은 정상 — 오류로 건너뛴 카운트를 푼다.
@@ -8731,16 +8735,17 @@ if (audio) {
   audio.addEventListener('playing', () => {
     radioErrSkip = 0;
     /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 전광판·무대 전광판 소리와 겹치면 광장 BGM 은 바로 끊는다 */
-    if (!haneumSiActive && bgmMustYield()) {
+    if (!prioAudioOn() && bgmMustYield()) {
       audio.muted = true;
       try { audio.pause(); } catch (e) {}
       return;
     }
-    if (bgmMode !== 'haneum' || !radioSync || haneumSiActive) return;
+    if (bgmMode !== 'haneum' || !radioSync || prioAudioOn()) return;
     radioSeekNow();
   });
   audio.addEventListener('ended', () => {
     /* 한음시(54초 클립)가 끝나면 다음 라디오 곡으로 넘기지 않고 — 페이드아웃 후 광장 BGM 으로 되돌린다 */
+    if (xmasHourActive) { try { finishXmasHour('ended'); } catch (e) {} return; }   // pm20 — 정각 It's Christmas 60초 클립
     if (haneumSiActive) { finishHaneumSi('ended'); return; }
     if (musicOn) radioEndAdvance();
   });
@@ -8752,6 +8757,11 @@ let tvBgmPaused = false;
 let tvBgmResumeAt = 0;      // 마지막으로 BGM 을 되살리려 play() 를 건 시각 (연속 재시도 간격)
 /* 한음시(00:21 / 12:21) 1분 — 별자리 BGM 이 우선이라 전광판 덕킹에서 빼고, 영상 소리는 조용히 */
 let haneumSiActive = false;
+/* 🎄 2026-12-24 pm20 — 매시 정각(HH:00) 1분 'It's Christmas' 도 한음시 별자리와 같은 '최우선 단일 오디오' 규칙을 쓴다.
+   전광판·무대 LED·오두막 세로형 TV 는 무음(화면은 유지), 광장 BGM·라디오 시크·덕킹은 이 1분 동안 비켜 준다.
+   정각(:00)과 한음시(:21)는 겹치지 않도록 상태 플래그는 따로 두고, 기존 가드들은 prioAudioOn() 으로 묶는다. */
+let xmasHourActive = false;
+function prioAudioOn() { return haneumSiActive || xmasHourActive; }
 /* 한음시가 끝난 뒤 광장 BGM 을 0 → 원래 볼륨으로 페이드인하는 동안에는 setMusic 이 볼륨을 바로 올리지 않는다 */
 let haneumSiFadeGuard = false;
 
@@ -8759,7 +8769,7 @@ let pendingAutoMusic = false;
 let concSoundByUser = false;
 function resumeAutoMusic() {
   /* 2026-12-24 pm19 — 한음시 1분은 별자리 BGM 이 최우선: 어떤 제스처에도 무대 LED/전광판 소리를 깨우지 않는다 */
-  if (haneumSiActive) { pendingAutoMusic = false; return; }
+  if (prioAudioOn()) { pendingAutoMusic = false; return; }
   if (CONC.inHall) {
     if (world.concertScreen && world.concertScreen.muted && !concSoundByUser && !state.inCabin) {
       world.concertScreen.setMuted(false);
@@ -8775,7 +8785,7 @@ function resumeAutoMusic() {
     if (!state.started) return;
     if (songPreviewActive) return;                   // pm15 — 미리듣기 중에는 야외 소리를 깨우지 않는다
     /* 2026-12-24 pm19 — 한음시 1분 동안은 별자리 BGM 이 최우선 — 터치로 전광판/무대 LED 소리를 깨우지 않는다 */
-    if (haneumSiActive) return;
+    if (prioAudioOn()) return;
     if (CONC.inHall && world.concertScreen && world.concertScreen.muted && !concSoundByUser) {
       resumeAutoMusic();
       return;
@@ -8835,7 +8845,7 @@ function setMusic(on, isAuto = false) {
     /* 한음시 끝 광장 BGM 복귀 페이드인 중이면 볼륨을 0 에서 시작해야 하므로 여기서 올리지 않는다 */
     if (!haneumSiFadeGuard) audio.volume = Math.max(audio.volume || 0, 0.28);
     /* 광장 라디오 — 켜는 순간 모두가 같은 곡의 같은 지점으로 들어간다 */
-    if (bgmMode === 'haneum' && radioSync && !haneumSiActive) {
+    if (bgmMode === 'haneum' && radioSync && !prioAudioOn()) {
       radioApply(false, false);
       const r = radioNow();
       if (isAuto && radioSeekPending && r.off > 2.5 && !tvBgmPaused) {
@@ -8910,7 +8920,7 @@ function radioEndAdvance() {
      onSeekReady → radioSeekNow 가 방금 끝난 곡으로 되돌려 놓는 현상이 생기지 않는다. */
   radioSeekPending = (r.idx === idx && off > 1.5);
   try { audio.src = tr.src; audio.load(); } catch (e) {}
-  if (musicOn && !tvBgmPaused && !haneumSiActive && !bgmMustYield()) {
+  if (musicOn && !tvBgmPaused && !prioAudioOn() && !bgmMustYield()) {
     const p = audio.play();
     if (p && p.catch) p.catch(() => { setTimeout(() => { if (musicOn && audio.paused) audio.play().catch(() => {}); }, 300); });
   }
@@ -8939,7 +8949,7 @@ function nextBgmTrack(showToast = true, manual = false) {
   if (audio && tr) {
     audio.src = tr.src;
     audio.load();
-    if (musicOn && !tvBgmPaused && !haneumSiActive && !bgmMustYield()) {
+    if (musicOn && !tvBgmPaused && !prioAudioOn() && !bgmMustYield()) {
       const p = audio.play();
       if (p && p.catch) p.catch(() => {
         setTimeout(() => { if (musicOn && audio.paused) audio.play().catch(() => {}); }, 300);
@@ -9071,13 +9081,13 @@ if (audio) {
     if (bgmMode === 'haneum' && radioSync) radioErrSkip = Math.min(radioErrSkip + 1, BGM_TRACKS.length - 1);
     setTimeout(() => nextBgmTrack(false), 300);
   });
-  setInterval(() => { if (musicOn && audio.ended && !haneumSiActive) radioEndAdvance(); }, 1500);
+  setInterval(() => { if (musicOn && audio.ended && !prioAudioOn()) radioEndAdvance(); }, 1500);
   /* 광장 라디오 어긋남 보정 — 2026-12-14 윤승 님 "노래가 잘려서 넘어가는거같아 / 안 끊기게 최대한 동기화".
      곡이 정상 재생 중이면 절대 중간에 끊고 다음 곡으로 넘기지 않는다. 라디오 시계가 앞서 있어도
      지금 곡을 끝까지 들려주고, 같은 곡 안에서 3초 넘게 어긋났을 때만 살짝 당긴다. */
   setInterval(() => {
     if (bgmMode !== 'haneum' || !radioSync || !musicOn) return;
-    if (haneumSiActive || tvBgmPaused || audio.paused || audio.ended) return;
+    if (prioAudioOn() || tvBgmPaused || audio.paused || audio.ended) return;
     if (!(audio.currentTime > 0)) return;
     const r = radioNow();
     if (r.idx !== bgmIdx) return;
@@ -13597,7 +13607,7 @@ function tvIsFar() {
    지금 채널이 아닌 영상(채널을 바꾸며 남은 것)은 언제나 음소거 — 뒤에서 소리가 겹치지 않게 */
 function tvApplyMute() {
   const cur = tvCurEl();
-  const m = !!tv.muted || tvIsFar() || haneumSiActive || audiblyPreferStage() || songPreviewActive;
+  const m = !!tv.muted || tvIsFar() || prioAudioOn() || audiblyPreferStage() || songPreviewActive;
   /* pm15 — 이전 값과 다를 때만 muted/volume 을 쓴다 (350ms 마다 같은 값을 덮어쓰던 것을 제거) */
   (tv.els || []).forEach((e) => {
     if (!e) return;
@@ -13636,7 +13646,7 @@ function enforceSingleAudibleSource() {
   if (audiblyPreferStage()) {
     /* 무대 LED 만 소리 — 메인 전광판 강제 무음 */
     try { (tv.els || []).forEach((e) => { if (e && !e.muted) { e.muted = true; e.volume = 0; } }); } catch (e) {}
-    if (CONC.applied && scr && scr.muted && !concSoundByUser && !haneumSiActive) { try { scr.setMuted(false); paintConcertTvUI(); changed = true; } catch (e) {} }
+    if (CONC.applied && scr && scr.muted && !concSoundByUser && !prioAudioOn()) { try { scr.setMuted(false); paintConcertTvUI(); changed = true; } catch (e) {} }
   } else {
     /* 그 외 야외 — 메인 전광판만, 무대 LED 강제 음소거 */
     if (scr && !scr.muted) { try { scr.setMuted(true); paintConcertTvUI(); changed = true; } catch (e) {} }
@@ -13650,7 +13660,7 @@ function tvAudibleNow() {
   const el = tvCurEl();
   if (!el || tv.idx == null) return false;
   if (songPreviewActive) return false;                // pm15 — 미리듣기 중에는 전광판이 조용하다
-  if (el.muted || haneumSiActive) return false;
+  if (el.muted || prioAudioOn()) return false;
   if (tv.paused) return false;                        // 직접 일시정지 — 바로 조용해진다
   if (CONC.inHall) return false;
   if (audiblyPreferStage()) return false;             // 2026-12-23 pm4 — 무대 LED 차례엔 메인 전광판은 조용히
@@ -13681,7 +13691,7 @@ function bgmMustYield() {
    스스로 양보해 둔다. 무대 영상이 아예 오류가 났으면 BGM 이 대신 나도록 오류일 때만 빠진다. */
 function stageIsDesignatedSource() {
   if (songPreviewActive) return false;                // pm15 — 미리듣기 중에는 깨우지 않는다
-  if (state.inCabin || haneumSiActive) return false;
+  if (state.inCabin || prioAudioOn()) return false;
   if (!(CONC.applied && world.concertScreen && !concSoundByUser)) return false;
   if (!audiblyPreferStage()) return false;
   const v = world.concertScreen.video;
@@ -13711,7 +13721,7 @@ function pausePlazaBgmInCabin() {
   if (cabinBgmPaused) return;
   cabinBgmPaused = true;
   cabinBgmWasOn = !!(musicOn || pendingAutoMusic);
-  if (audio && !haneumSiActive) {
+  if (audio && !prioAudioOn()) {
     /* pm19 — 한음시 별자리 BGM 은 오두막에 들어와도 멈추지 않는다(최우선) */
     audio.muted = true;
     try { audio.pause(); } catch (e) {}
@@ -13738,7 +13748,7 @@ function resumeOutdoorAudioAfterCabin() {
   cabinExitSoundUntil = Date.now() + 20000;
   const scr = world.concertScreen;
   /* 2026-12-24 pm19 — 한음시 1분은 별자리 BGM 이 최우선: 오두막을 나와도 야외 전광판/무대 LED 소리는 무음 유지 */
-  if (haneumSiActive) {
+  if (prioAudioOn()) {
     try { if (scr && !scr.muted) { scr.setMuted(true); paintConcertTvUI(); } } catch (e) {}
     try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
     if (audio && audio.paused && !audio.ended) { audio.muted = false; try { audio.play().catch(() => {}); } catch (e) {} }
@@ -13808,7 +13818,7 @@ function cabinAudioIsolationTick() {
   try { if (CONC.audio && !CONC.audio.paused) CONC.audio.pause(); } catch (e) {}
   /* 4) 한음시 별자리 BGM — 같은 audio 요소지만 오두막 안에서도 최우선으로 들린다.
      대신 오두막 세로형 TV 소리는 한음시 동안 잠시 비켜 준다(끝나면 verticalTvClockSync 가 다시 켠다). */
-  if (haneumSiActive) {
+  if (prioAudioOn()) {
     try { if (world && world.roomTV) { if (world.roomTV.setMuted) world.roomTV.setMuted(true); } } catch (e) {}
     return;
   }
@@ -13825,7 +13835,7 @@ function enterCabinAudioIsolation() {
 function exitCabinAudioIsolation() {
   const saved = cabinAudioSaved;
   cabinAudioSaved = null;
-  try { if (world && world.concertScreen) world.concertScreen.setMuted(haneumSiActive ? true : (saved ? !!saved.concMuted : !!concSoundByUser)); } catch (e) {}
+  try { if (world && world.concertScreen) world.concertScreen.setMuted(prioAudioOn() ? true : (saved ? !!saved.concMuted : !!concSoundByUser)); } catch (e) {}
   try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol || 0; } catch (e) {}
   try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
   try { if (typeof paintConcertTvUI === 'function') paintConcertTvUI(); } catch (e) {}
@@ -13949,7 +13959,7 @@ function concScreenAudioTick() {
 setInterval(() => { try { concScreenAudioTick(); } catch (e) {} }, 120);
 
 function bgmDuckTick() {
-  if (!TV_PUBLIC || haneumSiActive) return;
+  if (!TV_PUBLIC || prioAudioOn()) return;
   /* pm15 — 최애곡 미리듣기가 도는 동안에는 광장 BGM·무대 LED 소리를 되살리지 않는다(미리듣기만 들린다) */
   if (songPreviewActive) {
     if (audio && !audio.paused) { try { audio.pause(); } catch (e) {} }
@@ -13973,7 +13983,7 @@ function bgmDuckTick() {
     }
     return;
   }
-  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !haneumSiActive && !state.inCabin && state.started && !state.intro && audiblyPreferStage()) {
+  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !prioAudioOn() && !state.inCabin && state.started && !state.intro && audiblyPreferStage()) {
     world.concertScreen.setMuted(false);
     paintConcertTvUI();
   }
@@ -14027,7 +14037,7 @@ function bgmDuckTick() {
      않는다는 뜻 그대로 이 자리에서 같은 식으로 계산한다. */
   const nearConcNow = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
   const concertAudioPlaying = !!((CONC.inHall || nearConcNow) && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
-  if (musicOn && !haneumSiActive && state.started && !document.hidden && !state.inCabin && audio && audio.paused && !audio.ended && !concertAudioPlaying && !stageIsDesignatedSource()) {
+  if (musicOn && !prioAudioOn() && state.started && !document.hidden && !state.inCabin && audio && audio.paused && !audio.ended && !concertAudioPlaying && !stageIsDesignatedSource()) {
     const now = Date.now();
     if (now - tvBgmResumeAt > 1500) {
       tvBgmResumeAt = now;
@@ -14254,7 +14264,7 @@ function tvSetSound(on) {
    — 한 프레임 둘 다 소리가 났다가 꺼지는 깜빡임(겹침)이 생기고 무대 소리를 켤 수도 없었다. */
 function stageSoundTakeover() {
   /* pm19 — 한음시 동안에는 별자리 BGM 이 최우선이라 무대 LED 소리를 켜지 않는다 */
-  if (haneumSiActive) { try { paintConcertTvUI(); } catch (e) {} return; }
+  if (prioAudioOn()) { try { paintConcertTvUI(); } catch (e) {} return; }
   try {
     if (!state.inCabin && !tv.muted) {
       tv.muted = true; tv.soundByUser = true; tv.autoplayBlocked = false;
@@ -18344,7 +18354,7 @@ function resumeAllAudioAfterReturn() {
      audio.pause() 를 걸었다 — 한음시 별자리 BGM 도 같은 audio 요소를 쓰기 때문에 콘서트장 안(또는 28m 안)에서
      터치·포커스·복귀가 일어날 때마다 별자리가 멈춰 버렸다.
      한음시 동안에는 어떤 복귀 이벤트에서도 별자리를 멈추지 않는다(멈춰 있으면 오히려 이어서 재생). */
-  if (haneumSiActive) {
+  if (prioAudioOn()) {
     if (audio && audio.paused && !audio.ended) { audio.muted = false; try { audio.play().catch(() => {}); } catch (e) {} }
     return;
   }
@@ -20230,7 +20240,7 @@ function enterConcertHall() {
   }
   try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
   if (musicOn && audio) { CONC.resumeBgm = true; audio.muted = true; try { audio.pause(); } catch (e) {} }
-  if (haneumSiActive) {
+  if (prioAudioOn()) {
     /* pm19 — 한음시 1분 동안은 별자리 BGM 최우선: 입장해도 무대 LED 소리는 무음 유지(화면은 그대로) */
     if (world.concertScreen) world.concertScreen.setMuted(true);
     try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
@@ -20253,7 +20263,7 @@ function leaveConcertHall() {
   /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 나갈 때도 무대 전광판 소리 상태를 bgmDuckTick 의
      자동 해제 규칙과 맞춘다: 사용자가 직접 꺼 둔 경우(concSoundByUser)에만 음소거 유지,
      아니면 광장에서도 거리 볼륨으로 들린다. 그동안 광장 BGM 은 비켜 있다. */
-  if (world.concertScreen) world.concertScreen.setMuted(!!concSoundByUser || haneumSiActive);
+  if (world.concertScreen) world.concertScreen.setMuted(!!concSoundByUser || prioAudioOn());
   paintConcertTvUI();
   if ((CONC.resumeBgm || musicOn) && !tvAudibleNow() && !stageScreenSounding()) {
     CONC.resumeBgm = false;
@@ -20297,7 +20307,7 @@ function concertTick(dt, t) {
       if (tv && tv.video && !tv.video.paused) { try { tv.video.pause(); } catch (e) {} }
       if (musicOn && audio && (!audio.paused || !audio.muted)) { CONC.resumeBgm = true; audio.muted = true; try { audio.pause(); } catch (e) {} }
       try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
-      if (world.concertScreen) world.concertScreen.setMuted(!!haneumSiActive);   // pm19 — 한음시엔 무음 유지
+      if (world.concertScreen) world.concertScreen.setMuted(!!prioAudioOn());   // pm19/pm20 — 한음시·정각엔 무음 유지
       refreshAllSitLabels();
       applyPopcorn(POP.applied);
       paintConcertBtn();
@@ -20311,7 +20321,7 @@ function concertTick(dt, t) {
       refreshAllSitLabels();
       applyPopcorn(POP.applied);
       paintConcertBtn();
-      if (world.concertScreen && world.concertScreen.muted && !concSoundByUser && !state.inCabin && !haneumSiActive && audiblyPreferStage()) world.concertScreen.setMuted(false);
+      if (world.concertScreen && world.concertScreen.muted && !concSoundByUser && !state.inCabin && !prioAudioOn() && audiblyPreferStage()) world.concertScreen.setMuted(false);
       CONC.resumeBgm = false;
       paintConcertBtn();
     }
@@ -21110,6 +21120,75 @@ function launchBirthdayGrandFireworks(opts) {
   return { total: shot, waves: WAVE_TIMES.length, seed };
 }
 
+/* 🎄 2026-12-24 pm20 — 매시 정각 크리스마스 폭죽 (황금·초록·빨강 3색, 5웨이브 25발).
+   윤승 님 [#137959] — 기존 폭죽 엔진(FW.rockets → fwShell → fwShellBig Points 1드로우콜)을 그대로 쓰고
+   색만 크리스마스 팔레트로 바꿨다. 밤/낮 상관없이 광장 하늘에 연속으로 펑펑 터진다.
+   개인 폭죽 잔여 개수(wc_firework_daily_v3)는 건드리지 않는다. */
+const XMAS_FW_PALETTE = [
+  [0xffd447, 0xffea8a],   // 황금
+  [0x22c55e, 0x4ade80],   // 초록
+  [0xef4444, 0xff6b6b],   // 빨강
+];
+function launchXmasHourFireworks(opts) {
+  const seed = Math.floor(Math.random() * 900000) + 1;
+  const R = mulberry32(seed);
+  const wasPlaying = FW.playing;
+  const t0 = wasPlaying ? FW.t : 0;
+  if (!wasPlaying) FW.t = 0;
+  FW.playing = true;
+  const ppos = player && player.pos ? player.pos : { x: 0, y: 0, z: 0 };
+  const cake = world.birthdayCakePos;
+  const tree = world.tree && world.tree.pos ? world.tree.pos : null;
+  const anchors = [];
+  if (cake) anchors.push({ x: cake.x, z: cake.z, rMin: 5, rMax: 15 });
+  if (tree) anchors.push({ x: tree.x, z: tree.z, rMin: 8, rMax: 18 });
+  if (!anchors.length) anchors.push({ x: ppos.x, z: ppos.z, rMin: 6, rMax: 16 });
+  const fwdX = -Math.sin(view.yaw), fwdZ = -Math.cos(view.yaw);
+  const rightX = Math.cos(view.yaw), rightZ = -Math.sin(view.yaw);
+  /* 0.8초 간격 5웨이브 — 웨이브마다 앞쪽 부채꼴 3발 + 광장 상공 2발 (총 25발) */
+  const WAVE_TIMES = [0, 0.8, 1.6, 2.4, 3.2];
+  const FAN_OFFS = [0, -0.36, 0.36, -0.18, 0.18, -0.52, 0.52];
+  let shot = 0, fanShot = 0, anchorShot = 0;
+  const pushRocket = (tx, tz, startAt) => {
+    const gy = groundHeight(tx, tz);
+    const alt = 15.5 + R() * 7.0;
+    const ty = gy + alt;
+    const pi = shot % 3;                     // 금 → 초록 → 빨강 순환
+    const color = XMAS_FW_PALETTE[pi][0];
+    const altColor = XMAS_FW_PALETTE[pi][1];
+    const sx = tx + (R() - 0.5) * 2.4;
+    const sz = tz + (R() - 0.5) * 2.4;
+    FW.rockets.push({
+      startAt, dur: 0.5 + R() * 0.1,
+      sx, sy: groundHeight(sx, sz) + 1.2, sz,
+      tx, ty, tz,
+      color, altColor,
+      n: 118 + Math.floor(R() * 28),
+      scale: 1.18 + R() * 0.1,
+      seed: Math.floor(R() * 1e6) + shot * 7919,
+    });
+    shot++;
+  };
+  for (let wi = 0; wi < WAVE_TIMES.length; wi++) {
+    for (let j = 0; j < 3; j++) {
+      const off = FAN_OFFS[fanShot % FAN_OFFS.length] + (R() - 0.5) * 0.1;
+      const c = Math.cos(off), s = Math.sin(off);
+      const dx = fwdX * c + rightX * s, dz = fwdZ * c + rightZ * s;
+      const d = 24 + (fanShot % 3) * 6 + R() * 8;
+      pushRocket(ppos.x + dx * d, ppos.z + dz * d, t0 + WAVE_TIMES[wi] + j * 0.07);
+      fanShot++;
+    }
+    for (let j = 0; j < 2; j++) {
+      const an = anchors[anchorShot % anchors.length];
+      const ang = R() * Math.PI * 2;
+      const rad = an.rMin + R() * (an.rMax - an.rMin);
+      pushRocket(an.x + Math.cos(ang) * rad, an.z + Math.sin(ang) * rad, t0 + WAVE_TIMES[wi] + 0.21 + j * 0.07);
+      anchorShot++;
+    }
+  }
+  return { total: shot, waves: WAVE_TIMES.length, seed };
+}
+
 function updateFireworks(dt) {
   if (!FW.playing && !FW.sparks.length && !FW.rockets.length && !FW.shells.length) return;
   FW.t += dt;
@@ -21640,8 +21719,8 @@ setInterval(() => { try { refreshParty(); } catch (e) {} }, 15000);
     if (!world.concertScreen) return;
     const nextMuted = !world.concertScreen.muted;
     if (!nextMuted) {
-      /* pm19 — 한음시 동안에는 별자리 BGM 이 최우선이라 무대 소리를 켜지 않는다 */
-      if (haneumSiActive) { paintConcertTvUI(); return; }
+      /* pm19 — 한음시·정각 1분 동안에는 최우선 BGM 이라 무대 소리를 켜지 않는다 */
+      if (prioAudioOn()) { paintConcertTvUI(); return; }
       /* pm17 — 무대 소리를 켜는 순간 메인 전광판 소리도 함께 비켜 준다 (한 프레임 겹침 방지) */
       concSoundByUser = false;
       stageSoundTakeover();
@@ -22311,6 +22390,8 @@ let photoSavingNow = false;
 /* 한음시(00:21/12:21)에 찍은 사진인지 — openPhoto() 시점의 haneumSiActive 스냅샷.
    메모를 치는 사이 한음시가 끝나도 배너가 사라지지 않게 photoCompose 는 이 값만 본다. */
 let photoHaneumSi = null;    // null 아니면 { hour: '00' | '12' }
+/* 🎀 2026-12-24 pm20 — 크리스마스 기간(isChristmasDate) 폴라로이드 크림+빨간 리본 프레임 스냅샷 (openPhoto 시점) */
+let photoXmasFrame = false;
 
 function photoPad2(n) { return n < 10 ? '0' + n : '' + n; }
 
@@ -22499,6 +22580,193 @@ function drawPhotoHaneumSiBanner(g, cw, pad, w, h, hour) {
   g.restore();
 }
 
+/* 🎀 2026-12-24 pm20 — 크리스마스 폴라로이드 프레임 (downloads/xmas_polaroid_1_cream.png 레퍼런스)
+   따뜻한 크림톤 종이 · 좌상단 빨간 벨벳 리본 + 호랑가시나무 잎/열매 · 우상단 작은 호랑가시나무 + 금빛 반짝이 ·
+   하단 두꺼운 여백에 금색 "2026" + 빨간 필기체 "Merry Christmas". 저장·공유용 합성 캔버스(photoComp)에 함께 그려진다. */
+function photoGoldSparkle(g, x, y, r, col) {
+  g.save();
+  g.fillStyle = col || '#e2b863';
+  g.beginPath();
+  g.moveTo(x, y - r);
+  g.quadraticCurveTo(x + r * 0.16, y - r * 0.16, x + r, y);
+  g.quadraticCurveTo(x + r * 0.16, y + r * 0.16, x, y + r);
+  g.quadraticCurveTo(x - r * 0.16, y + r * 0.16, x - r, y);
+  g.quadraticCurveTo(x - r * 0.16, y - r * 0.16, x, y - r);
+  g.closePath();
+  g.fill();
+  g.restore();
+}
+function photoHollyLeaf(g, x, y, len, wid, ang) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(ang);
+  const grd = g.createLinearGradient(-len * 0.5, 0, len * 0.5, 0);
+  grd.addColorStop(0, '#1f5a33');
+  grd.addColorStop(0.55, '#3d8a55');
+  grd.addColorStop(1, '#256b3d');
+  g.fillStyle = grd;
+  g.beginPath();
+  g.moveTo(-len * 0.5, 0);
+  g.bezierCurveTo(-len * 0.3, -wid * 0.75, len * 0.18, -wid * 0.62, len * 0.5, 0);
+  g.bezierCurveTo(len * 0.18, wid * 0.62, -len * 0.3, wid * 0.75, -len * 0.5, 0);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = 'rgba(230,250,225,.45)';
+  g.lineWidth = Math.max(1, len * 0.028);
+  g.beginPath(); g.moveTo(-len * 0.42, 0); g.lineTo(len * 0.44, 0); g.stroke();
+  g.restore();
+}
+function photoHollyBerry(g, x, y, r) {
+  g.save();
+  const grd = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.15, x, y, r);
+  grd.addColorStop(0, '#f26a74');
+  grd.addColorStop(0.45, '#d6283b');
+  grd.addColorStop(1, '#9c1424');
+  g.fillStyle = grd;
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.beginPath(); g.arc(x - r * 0.32, y - r * 0.36, r * 0.2, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+function photoXmasBow(g, kx, ky, s) {
+  const red = (x0, y0, x1, y1) => {
+    const grd = g.createLinearGradient(x0, y0, x1, y1);
+    grd.addColorStop(0, '#dc3748');
+    grd.addColorStop(0.5, '#b91f31');
+    grd.addColorStop(1, '#8e1425');
+    return grd;
+  };
+  g.save();
+  /* 꼬리 두 갈래 */
+  for (const sgn of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(kx + sgn * s * 0.05, ky + s * 0.05);
+    g.bezierCurveTo(kx + sgn * s * 0.35, ky + s * 0.35, kx + sgn * s * 0.62, ky + s * 0.62, kx + sgn * s * 0.78, ky + s * 1.02);
+    g.lineTo(kx + sgn * s * 0.58, ky + s * 0.94);
+    g.lineTo(kx + sgn * s * 0.5, ky + s * 1.12);
+    g.bezierCurveTo(kx + sgn * s * 0.34, ky + s * 0.74, kx + sgn * s * 0.16, ky + s * 0.42, kx + sgn * s * 0.01, ky + s * 0.16);
+    g.closePath();
+    g.fillStyle = red(kx, ky, kx + sgn * s * 0.8, ky + s * 1.1);
+    g.fill();
+  }
+  /* 고리 두 개 */
+  for (const sgn of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(kx, ky);
+    g.bezierCurveTo(kx + sgn * s * 0.42, ky - s * 0.74, kx + sgn * s * 1.05, ky - s * 0.62, kx + sgn * s * 1.02, ky - s * 0.06);
+    g.bezierCurveTo(kx + sgn * s * 1.0, ky + s * 0.42, kx + sgn * s * 0.42, ky + s * 0.42, kx, ky + s * 0.12);
+    g.closePath();
+    g.fillStyle = red(kx, ky - s * 0.5, kx + sgn * s, ky + s * 0.3);
+    g.fill();
+    g.strokeStyle = 'rgba(110,14,28,.5)';
+    g.lineWidth = Math.max(1, s * 0.035);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(kx + sgn * s * 0.18, ky + s * 0.02);
+    g.quadraticCurveTo(kx + sgn * s * 0.55, ky - s * 0.12, kx + sgn * s * 0.78, ky - s * 0.08);
+    g.strokeStyle = 'rgba(120,16,30,.4)';
+    g.lineWidth = Math.max(1, s * 0.04);
+    g.stroke();
+  }
+  /* 가운데 매듭 */
+  g.beginPath();
+  g.ellipse(kx, ky + s * 0.04, s * 0.21, s * 0.25, 0, 0, Math.PI * 2);
+  g.fillStyle = red(kx - s * 0.2, ky - s * 0.2, kx + s * 0.2, ky + s * 0.3);
+  g.fill();
+  g.strokeStyle = 'rgba(110,14,28,.5)';
+  g.lineWidth = Math.max(1, s * 0.03);
+  g.stroke();
+  g.restore();
+}
+function drawPhotoXmasFrameDecor(g, cw, ch, pad, w, h) {
+  const u = w / 900;
+  const labelH = ch - h - pad;
+  g.save();
+  /* 1) 좌상단 — 빨간 벨벳 리본 */
+  const kx = pad + 74 * u, ky = pad + 84 * u, s = 68 * u;
+  /* 리본 뒤로 삐져나오는 호랑가시나무 잎·열매(오른쪽 위) */
+  photoHollyLeaf(g, kx + s * 1.25, ky - s * 0.72, 62 * u, 26 * u, -0.55);
+  photoHollyLeaf(g, kx + s * 1.15, ky - s * 0.34, 54 * u, 23 * u, 0.15);
+  photoHollyBerry(g, kx + s * 0.95, ky - s * 0.86, 8.5 * u);
+  photoHollyBerry(g, kx + s * 1.28, ky - s * 0.52, 8.5 * u);
+  photoHollyBerry(g, kx + s * 0.88, ky - s * 0.5, 7.5 * u);
+  photoXmasBow(g, kx, ky, s);
+  /* 리본 아래 왼쪽 — 작은 잎 한 장 + 열매 두 알 */
+  photoHollyLeaf(g, kx - s * 0.62, ky + s * 1.05, 44 * u, 19 * u, 2.35);
+  photoHollyBerry(g, kx - s * 0.3, ky + s * 0.9, 7 * u);
+  photoHollyBerry(g, kx - s * 0.48, ky + s * 0.74, 6.5 * u);
+
+  /* 2) 우상단 — 작은 호랑가시나무 잎·열매 + 금빛 반짝이 */
+  const rx = pad + w - 66 * u, ry = pad + 52 * u;
+  photoHollyLeaf(g, rx + 14 * u, ry - 10 * u, 56 * u, 24 * u, -0.5);
+  photoHollyLeaf(g, rx + 22 * u, ry + 6 * u, 52 * u, 22 * u, 0.12);
+  photoHollyLeaf(g, rx + 6 * u, ry + 18 * u, 46 * u, 20 * u, 1.05);
+  photoHollyBerry(g, rx, ry + 6 * u, 8.5 * u);
+  photoHollyBerry(g, rx + 15 * u, ry + 14 * u, 7.5 * u);
+  photoHollyBerry(g, rx + 8 * u, ry - 6 * u, 7 * u);
+  photoGoldSparkle(g, pad + w - 16 * u, pad + 74 * u, 7 * u, '#e2b863');
+  photoGoldSparkle(g, pad + w - 112 * u, pad + 26 * u, 5 * u, '#edc978');
+  photoGoldSparkle(g, pad + w - 132 * u, pad + 62 * u, 3.2 * u, '#e2b863');
+
+  /* 3) 좌상단·하단 금빛 반짝이 포인트 (레퍼런스의 작은 별·점) */
+  photoGoldSparkle(g, kx + s * 1.72, ky - s * 0.86, 6 * u, '#e7bf6d');
+  photoGoldSparkle(g, kx + s * 1.9, ky - s * 0.24, 3.6 * u, '#edc978');
+  const ly = h + pad + labelH;
+  photoGoldSparkle(g, pad + 40 * u, h + pad + labelH * 0.26, 9 * u, '#e2b863');
+  photoGoldSparkle(g, pad + 76 * u, h + pad + labelH * 0.4, 4.6 * u, '#edc978');
+  photoGoldSparkle(g, cw - pad - 46 * u, ly - labelH * 0.46, 8 * u, '#e2b863');
+  photoGoldSparkle(g, cw - pad - 24 * u, ly - labelH * 0.36, 4.2 * u, '#edc978');
+  photoGoldSparkle(g, cw - pad - 84 * u, ly - labelH * 0.18, 5 * u, '#e7bf6d');
+  /* 작은 금빛 점들 */
+  g.fillStyle = 'rgba(226,184,99,.75)';
+  for (const [dx, dy, rr] of [[pad + 62 * u, h + pad + labelH * 0.14, 2.4], [pad + 96 * u, h + pad + labelH * 0.3, 2], [cw - pad - 62 * u, ly - labelH * 0.56, 2.2], [kx + s * 1.55, ky - s * 0.55, 2.2]]) {
+    g.beginPath(); g.arc(dx, dy, rr * u, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
+/* 하단 여백 가운데 — 금색 "2026" + 빨간 필기체 "Merry Christmas" */
+function drawPhotoXmasTitle(g, cx, y, size, maxW) {
+  g.save();
+  g.textAlign = 'left';
+  g.textBaseline = 'alphabetic';
+  let sz = size;
+  let f2026 = '', fMerry = '', wA = 0, wB = 0, gap = 0, total = 0;
+  /* 날짜 스탬프·양쪽 끝과 부딪히지 않게 폭(maxW) 안에 들어올 때까지 조금씩 줄인다 */
+  for (let i = 0; i < 14; i++) {
+    f2026 = `italic 700 ${Math.round(sz)}px "Playfair Display", "Times New Roman", serif`;
+    fMerry = `400 ${Math.round(sz * 1.46)}px "Great Vibes", "Snell Roundhand", cursive`;
+    g.font = f2026;
+    wA = g.measureText('2026').width;
+    g.font = fMerry;
+    wB = g.measureText('Merry Christmas').width;
+    gap = sz * 0.34;
+    total = wA + gap + wB;
+    if (!maxW || total <= maxW) break;
+    sz *= 0.92;
+  }
+  let x = cx - total / 2;
+  if (x < 0) x = 0;
+  const yA = y;
+  const yB = y - sz * 0.04;
+  /* 2026 — 금색 */
+  const gd = g.createLinearGradient(0, yA - sz * 0.8, 0, yA + sz * 0.1);
+  gd.addColorStop(0, '#c79a3e');
+  gd.addColorStop(0.5, '#e8c878');
+  gd.addColorStop(1, '#b8862c');
+  g.font = f2026;
+  g.fillStyle = gd;
+  g.fillText('2026', x, yA);
+  /* Merry Christmas — 빨간 필기체 */
+  const rd = g.createLinearGradient(0, yB - sz * 1.1, 0, yB + sz * 0.3);
+  rd.addColorStop(0, '#c21f33');
+  rd.addColorStop(0.55, '#de3d4a');
+  rd.addColorStop(1, '#a8172a');
+  g.font = fMerry;
+  g.fillStyle = rd;
+  g.fillText('Merry Christmas', x + wA + gap, yB);
+  g.restore();
+}
+
 /* 사진 + 아래 여백(날짜·메모)을 한 장으로 합성 */
 function composePhoto() {
   const img = photoSrcImg;
@@ -22525,11 +22793,17 @@ function composePhoto() {
   /* 폴라로이드 종이 — 생일 모드면 12/21 한정 라벤더-골드 생일 프레임, 평소엔 따뜻한 흰색
      (2026-12-22 윤승 님 요청으로 생일 프레임 비활성화 — 생일 모드 자체는 유지) */
   const bdayFrame = false;
+  const xmasFrame = !!photoXmasFrame;
   const paper = g.createLinearGradient(0, 0, cw * 0.35, ch);
   if (bdayFrame) {
     paper.addColorStop(0, '#fdf8ff');
     paper.addColorStop(0.55, '#f4e8ff');
     paper.addColorStop(1, '#ead6ff');
+  } else if (xmasFrame) {
+    /* 🎀 pm20 — 크리스마스 크림톤 종이 */
+    paper.addColorStop(0, '#fffbf2');
+    paper.addColorStop(0.55, '#f9f2e2');
+    paper.addColorStop(1, '#f1e6d0');
   } else {
     paper.addColorStop(0, '#fffefa');
     paper.addColorStop(0.55, '#fdf9ef');
@@ -22542,29 +22816,40 @@ function composePhoto() {
   g.imageSmoothingQuality = 'high';
   g.drawImage(img, 0, 0, iw, srcH, pad, pad, w, h);
 
-  g.strokeStyle = bdayFrame ? 'rgba(138,85,205,.38)' : 'rgba(70,50,30,.16)';
+  g.strokeStyle = bdayFrame ? 'rgba(138,85,205,.38)' : (xmasFrame ? 'rgba(118,88,54,.24)' : 'rgba(70,50,30,.16)');
   g.lineWidth = Math.max(1, cw / 900);
   g.strokeRect(pad + 0.5, pad + 0.5, w - 1, h - 1);
 
   /* 한음시(00:21/12:21)에 찍은 폴라로이드 — 사진 상단 중앙에 한음시♡ 배너 (openPhoto 시점 스냅샷) */
   if (photoHaneumSi) drawPhotoHaneumSiBanner(g, cw, pad, w, h, photoHaneumSi.hour);
+  /* 🎀 pm20 — 크리스마스 프레임 장식(좌상단 리본·호랑가시나무·금빛 반짝이) — 한음시 배너와 겹치지 않는 모서리에 그린다 */
+  if (xmasFrame) drawPhotoXmasFrameDecor(g, cw, ch, pad, w, h);
 
   const dateSize = Math.max(11, Math.round(w * 0.0245));
   const baseY = ch - Math.round(labelH * 0.19);
 
-  /* 날짜 — 왼쪽 아래 */
-  g.textAlign = 'left';
-  g.textBaseline = 'alphabetic';
-  g.fillStyle = bdayFrame ? 'rgba(107,63,160,.92)' : 'rgba(122,102,74,.9)';
-  g.font = `${dateSize}px ${PHOTO_FONT}`;
+  /* 날짜 — 왼쪽 아래 (크리스마스 프레임에선 맨 아랫줄 왼쪽에 작게 — 가운데 문구와 안 겹치게) */
   const stampOut = bdayFrame ? '🎂 HAPPY HANEUM DAY · 2004.12.21' : photoStamp;
-  if (stampOut) g.fillText(stampOut, pad, baseY);
-
-  /* 워드마크 — 오른쪽 아래, 아주 옅게 */
-  g.textAlign = 'right';
-  g.fillStyle = bdayFrame ? 'rgba(128,86,185,.58)' : 'rgba(150,128,96,.45)';
-  g.font = `${Math.max(8, Math.round(dateSize * 0.78))}px ${PHOTO_FONT}`;
-  g.fillText(bdayFrame ? 'WINTER DAYDREAM · 1221' : PHOTO_CFG.wordmark, cw - pad, baseY);
+  if (xmasFrame) {
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = 'rgba(150,112,58,.88)';
+    g.font = `${Math.max(9, Math.round(dateSize * 0.74))}px ${PHOTO_FONT}`;
+    if (stampOut) g.fillText(stampOut, pad, ch - Math.round(labelH * 0.05));
+    /* 🎀 pm20 — 하단 여백 가운데: 금색 2026 + 빨간 필기체 Merry Christmas */
+    drawPhotoXmasTitle(g, Math.round(cw / 2), baseY, Math.max(16, Math.round(w * 0.056)), Math.round(w * 0.86));
+  } else {
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = bdayFrame ? 'rgba(107,63,160,.92)' : 'rgba(122,102,74,.9)';
+    g.font = `${dateSize}px ${PHOTO_FONT}`;
+    if (stampOut) g.fillText(stampOut, pad, baseY);
+    /* 워드마크 — 오른쪽 아래, 아주 옅게 */
+    g.textAlign = 'right';
+    g.fillStyle = bdayFrame ? 'rgba(128,86,185,.58)' : 'rgba(150,128,96,.45)';
+    g.font = `${Math.max(8, Math.round(dateSize * 0.78))}px ${PHOTO_FONT}`;
+    g.fillText(bdayFrame ? 'WINTER DAYDREAM · 1221' : PHOTO_CFG.wordmark, cw - pad, baseY);
+  }
 
   /* 메모 — 여백 가운데, 최대 두 줄 */
   const memo = (photoMemoEl ? photoMemoEl.value : '').replace(/\s+/g, ' ').trim();
@@ -22614,6 +22899,19 @@ function openPhoto() {
   photoFileName = `${PHOTO_CFG.filenameBase}-${d.getFullYear()}${photoPad2(d.getMonth() + 1)}${photoPad2(d.getDate())}-${photoPad2(d.getHours())}${photoPad2(d.getMinutes())}.png`;
   /* 한음시 진행 중이면 배너를 넣는다 — 지금 상태를 스냅샷으로 저장 (메모 입력으로 다시 그릴 때도 유지) */
   photoHaneumSi = haneumSiActive ? { hour: (haneumSiHour === '00' ? '00' : '12') } : null;
+  /* 🎀 pm20 — 크리스마스 기간이면 크림+빨간 리본 프레임 스냅샷 (메모 입력으로 다시 그릴 때도 유지) */
+  photoXmasFrame = (() => { try { return !!(isChristmasDate() || XMAS.applied); } catch (e) { return false; } })();
+  /* 크리스마스 문구 폰트(Playfair Display · Great Vibes)를 미리 불러 두고, 오면 한 번 더 합성 */
+  if (photoXmasFrame) {
+    try {
+      if (document.fonts && document.fonts.load) {
+        Promise.all([document.fonts.load('italic 700 40px "Playfair Display"'), document.fonts.load('400 60px "Great Vibes"')])
+          .then(() => document.fonts.ready)
+          .then(() => { if (photoSheetOpen() && photoSrcImg) composePhoto(); })
+          .catch(() => {});
+      }
+    } catch (e) {}
+  }
 
   if (photoMemoEl) photoMemoEl.value = '';
   if (photoMemoCountEl) photoMemoCountEl.textContent = '0/28';
@@ -22637,6 +22935,7 @@ function closePhoto() {
   if (photoBoxEl) photoBoxEl.style.transform = '';
   photoSrcImg = null;
   photoHaneumSi = null;
+  photoXmasFrame = false;
   if (photoComposeTimer) { clearTimeout(photoComposeTimer); photoComposeTimer = 0; }
   try { if (photoMemoEl) photoMemoEl.blur(); } catch (e) {}
 }
@@ -23245,6 +23544,311 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       duration: audio && isFinite(audio.duration) ? +Number(audio.duration).toFixed(2) : null,
       btnShown: (() => { const b = document.getElementById('haneum-si-play'); return !!(b && b.style.display !== 'none'); })(),
       hour: haneumSiHour,
+    }),
+  };
+
+  /* ============================================ 🎄 매시 정각 'It's Christmas' 1분 (2026-12-24 pm20)
+     윤승 님 [#137959] · [#138029] · [#138038] — 크리스마스 기간(isChristmasDate: KST 12/23~) 매시 정각(:00)에
+     · 광장 하늘에 황금·초록·빨강 크리스마스 폭죽 (launchXmasHourFireworks — 위 폭죽 엔진 재사용)
+     · 'It's Christmas' 하이라이트(60초, 939KB, loudnorm·fade 완료)를 한음시 별자리와 똑같은
+       최우선 단일 소스로 1분간 재생 — 전광판·무대 LED·오두막 세로형 TV 는 무음(화면은 유지)
+     · 끝나면 직전에 듣던 원천(무대 LED·메인 전광판·세로형 TV·광장 BGM)으로 복귀
+     · 상단 배너(🎄 It's Christmas · HH : 00) + 자동재생 차단 시 [🎵 듣기] 버튼
+     ※ 한음시(00:21 / 12:21) 별자리 기능은 그대로 두고, 상태 플래그와 타이머만 따로 쓴다(겹치지 않는다). */
+  const XMAS_HOUR_SRC = './assets/bgm_xmas_its_christmas.mp3';
+  const XMAS_HOUR_VOLUME = 0.55;          // 피크 -4.0 dB → 0.55 에서 약 -9 dB, 클리핑 없음
+  const XMAS_HOUR_DURATION_MS = 60000;    // 클립 길이 60.00초
+  const XMAS_HOUR_BGM_FADE_OUT_MS = 900;
+  const XMAS_HOUR_FADE_IN_MS = 1100;
+  const XMAS_HOUR_FADE_OUT_MS = 1200;
+  const XMAS_HOUR_BGM_FADE_IN_MS = 1200;
+  const XMAS_HOUR_SS = 'wc_xmas_hour_key_v1';
+  let xmasHourTimer = null;
+  let xmasHourEndTimer = null;
+  let xmasHourEnding = false;
+  let xmasHourFinishNow = null;
+  let xmasHourStartSeq = 0;
+  let xmasHourCtx = null;
+  let xmasHourVolumeBack = null;
+  let xmasHourLastEnd = null;
+  let xmasHourHour = '00';
+  let lastXmasHourKey = '';
+  try { lastXmasHourKey = sessionStorage.getItem(XMAS_HOUR_SS) || ''; } catch (_) {}
+
+  function xmasHourKeyNow() {
+    const kst = new Date(Date.now() + 9 * 3600 * 1000);
+    return kst.getUTCFullYear() + '-' + (kst.getUTCMonth() + 1) + '-' + kst.getUTCDate() + '-' + kst.getUTCHours();
+  }
+  function paintXmasHourBtn(show) {
+    const b = document.getElementById('xmas-hour-play');
+    if (!b) return;
+    b.style.display = show ? 'inline-block' : 'none';
+    b.style.pointerEvents = 'auto';
+  }
+  /* 정각 음원 재생 시작 — 한음시 startHaneumSiTrack 과 같은 흐름(광장 BGM 페이드아웃 → 무음 play → 소리 페이드인) */
+  function startXmasHourTrack() {
+    if (!audio || !xmasHourActive) return false;
+    radioSeekPending = false;
+    try {
+      if (world.concertScreen && !world.concertScreen.muted) world.concertScreen.setMuted(true);
+      const tvEl = tvCurEl();
+      if (tvEl && !tvEl.muted) { tvEl.muted = true; }
+    } catch (_) {}
+    const fileKey = String(XMAS_HOUR_SRC).replace(/^\.\//, '');
+    const same = !!audio.src && String(audio.src).includes(fileKey);
+    if (xmasHourVolumeBack === null) xmasHourVolumeBack = Number(audio.volume) || 0.28;
+    const seq = ++xmasHourStartSeq;
+    xmasHourEnding = false;
+
+    if (same && !audio.paused) {
+      /* 이미 정각 음원이 재생 중(재시도 탭 등) — 볼륨만 목표치로 올린다 */
+      audio.muted = false;
+      siFadeVolume(XMAS_HOUR_VOLUME, 600);
+      paintXmasHourBtn(false);
+      return true;
+    }
+
+    const beginPlay = () => {
+      if (seq !== xmasHourStartSeq || !xmasHourActive || !audio) return;
+      audio.loop = false;
+      if (audio.preload !== 'auto') audio.preload = 'auto';
+      const p = audio.play();
+      const onStarted = () => {
+        if (seq !== xmasHourStartSeq || !xmasHourActive || !audio) return;
+        musicOn = true;
+        world.setMusicPlaying(true);
+        audio.muted = false;
+        siFadeVolume(XMAS_HOUR_VOLUME, XMAS_HOUR_FADE_IN_MS);
+        paintXmasHourBtn(!!(audio && audio.muted));
+        paintSound();
+      };
+      if (p && p.then) {
+        p.then(onStarted).catch(() => {
+          if (seq !== xmasHourStartSeq) return;
+          /* iOS 자동재생 차단 — 배너의 [🎵 듣기] 또는 아무 화면 터치 시 즉시 재생 */
+          paintXmasHourBtn(true);
+          paintSound();
+          const retry = () => {
+            window.removeEventListener('touchend', retry, true);
+            window.removeEventListener('pointerdown', retry, true);
+            if (xmasHourActive && audio && audio.paused) startXmasHourTrack();
+          };
+          window.addEventListener('touchend', retry, { capture: true, once: true });
+          window.addEventListener('pointerdown', retry, { capture: true, once: true });
+        });
+      } else {
+        onStarted();
+      }
+    };
+
+    const switchSource = () => {
+      if (seq !== xmasHourStartSeq || !xmasHourActive || !audio) return;
+      audio.muted = true;                  // 무음으로 시작 → 재생이 시작되면 onStarted 가 소리를 켠다
+      try { audio.src = XMAS_HOUR_SRC; audio.load(); } catch (_) {}
+      siSetVolume(0);                      // 0 → XMAS_HOUR_VOLUME 페이드인 준비
+      beginPlay();
+    };
+
+    const hadPlazaPlaying = !same && !audio.paused && !audio.ended && !audio.muted && musicOn;
+    if (hadPlazaPlaying && siAudioVolumeWritable()) {
+      siFadeVolume(0, XMAS_HOUR_BGM_FADE_OUT_MS).then(() => {
+        if (seq !== xmasHourStartSeq || !xmasHourActive) return;
+        switchSource();
+      });
+      return true;
+    }
+    switchSource();
+    return true;
+  }
+
+  function showXmasHour(opt) {
+    const o = opt || {};
+    const kst = new Date(Date.now() + 9 * 3600 * 1000);
+    xmasHourHour = String(o.hour != null ? o.hour : kst.getUTCHours()).padStart(2, '0');
+    const el = document.getElementById('xmas-hour-banner');
+    if (el) {
+      const pill = document.getElementById('xmas-hour-pill');
+      if (pill) pill.textContent = `🎄 ${xmasHourHour} : 00`;
+      el.style.display = 'block';
+      clearTimeout(xmasHourTimer);
+      xmasHourTimer = setTimeout(() => { el.style.display = 'none'; }, 12000);
+    }
+    const prevMode = bgmMode;
+    const prevConcUnmuted = !!(CONC.inHall && world.concertScreen && !world.concertScreen.muted);
+    /* 전광판 소리 때문에 잠시 멈춰 둔 사람(tvBgmPaused)도 '음악을 켜 둔 사람'으로 본다 */
+    const prevWasPlaying = musicOn || tvBgmPaused;
+    let prevStageOn = false, prevTvOn = false;
+    try { prevStageOn = stageScreenSounding(); prevTvOn = tvAudibleNow(); } catch (_) {}
+    xmasHourCtx = { prevMode, prevConcUnmuted, prevWasPlaying, prevStageOn, prevTvOn };
+    /* 이 60초는 정각 음원이 최우선 — 전광판 덕킹(tvBgmPaused)도 여기서 풀어 둔다 */
+    xmasHourActive = true;
+    xmasHourEnding = false;
+    xmasHourFinishNow = null;
+    tvBgmPaused = false;
+    /* 시작 즉시 화면 소리(전광판·무대 LED·오두막 세로형 TV)를 무음으로 — 화면은 계속 */
+    try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (_) {}
+    try { if (state.inCabin && world && world.roomTV && world.roomTV.setMuted) world.roomTV.setMuted(true); } catch (_) {}
+    paintXmasHourBtn(false);
+    /* 배너의 [🎵 듣기] — iOS 가 자동재생을 막았을 때 이 한 번의 탭으로 재생 */
+    const playBtn = document.getElementById('xmas-hour-play');
+    if (playBtn && !playBtn._xmasBound) {
+      playBtn._xmasBound = true;
+      playBtn.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        xmasHourActive = true;
+        tvBgmPaused = false;
+        startXmasHourTrack();
+      });
+    }
+    startXmasHourTrack();
+    toast('🎄 정각! 🎆 크리스마스 폭죽과 함께 It\'s Christmas ♪', 4000);
+    clearTimeout(xmasHourEndTimer);
+    xmasHourEndTimer = setTimeout(() => { finishXmasHour('timer'); }, XMAS_HOUR_DURATION_MS);
+    /* 폭죽은 오디오 성공 여부와 무관하게 정각에 바로 — 황금·초록·빨강 */
+    if (o.fireworks !== false) { try { launchXmasHourFireworks(); } catch (e) {} }
+    return true;
+  }
+
+  /* 정각 1분 종료 — 60초 타이머 또는 ended 중 먼저 오는 쪽. 직전에 듣던 원천으로 깔끔히 복귀 */
+  function finishXmasHour(reason) {
+    if (!xmasHourActive) return;
+    if (xmasHourEnding) {
+      if (reason === 'ended' && typeof xmasHourFinishNow === 'function') {
+        const fn = xmasHourFinishNow;
+        xmasHourFinishNow = null;
+        siCancelFade();
+        fn();
+      }
+      return;
+    }
+    xmasHourEnding = true;
+    xmasHourLastEnd = reason;
+    clearTimeout(xmasHourEndTimer); xmasHourEndTimer = null;
+    clearTimeout(xmasHourTimer); xmasHourTimer = null;
+    const bn = document.getElementById('xmas-hour-banner');
+    if (bn) bn.style.display = 'none';
+    paintXmasHourBtn(false);
+    const seq = ++xmasHourStartSeq;
+    const ctx = xmasHourCtx || { prevMode: bgmMode, prevConcUnmuted: false, prevWasPlaying: !!musicOn };
+    const back = xmasHourVolumeBack != null ? xmasHourVolumeBack : 0.28;
+    const stillSounding = !!(audio && !audio.paused && !audio.ended && !audio.muted);
+    let finished = false;
+    const done = () => {
+      if (finished || seq !== xmasHourStartSeq) return;
+      finished = true;
+      xmasHourFinishNow = null;
+      xmasHourActive = false;
+      xmasHourEnding = false;
+      if (audio) { audio.loop = false; audio.muted = false; }
+      xmasHourVolumeBack = null;
+      /* 직전 소스로 복귀 — 한음시 pm19 복귀와 같은 순서(직전에 소리 내던 원천 먼저) */
+      try {
+        bgmMode = (ctx.prevMode === 'carol' && CAROL_BGM_ENABLED) ? 'carol' : 'haneum';
+        if (bgmMode === 'haneum' && radioSync) { BGM_TRACKS = radioOrder(); radioApply(false, false); }
+      } catch (e) {}
+      const backStageOk = !!(CONC.applied && world.concertScreen && !concSoundByUser && !state.inCabin);
+      if (ctx.prevConcUnmuted && CONC.inHall && world.concertScreen && !concSoundByUser) {
+        world.concertScreen.setMuted(false);
+        paintConcertTvUI();
+        siSetVolume(back);
+        if (ctx.prevWasPlaying) musicOn = true;
+      } else if (ctx.prevStageOn && backStageOk) {
+        world.concertScreen.setMuted(false);
+        paintConcertTvUI();
+        siSetVolume(back);
+        if (ctx.prevWasPlaying) musicOn = true;
+      } else if (ctx.prevTvOn && !tv.soundByUser) {
+        tvApplyMute();
+        const el = tvCurEl();
+        if (el && el.paused && !tv.paused) { try { tvPlayEl({ seek: true }); } catch (e) {} }
+        siSetVolume(back);
+        if (ctx.prevWasPlaying) musicOn = true;
+      } else if (ctx.prevWasPlaying) {
+        siCancelFade();
+        siSetVolume(0);
+        haneumSiFadeGuard = true;
+        try { setMusic(true, true); } finally { haneumSiFadeGuard = false; }
+        siFadeVolume(back, XMAS_HOUR_BGM_FADE_IN_MS);
+      } else if (audio) {
+        audio.pause();
+        musicOn = false;
+        world.setMusicPlaying(false);
+        siSetVolume(back);
+      }
+      paintSound();
+      tvApplyMute();
+      bgmDuckTick();
+      /* 오두막 안이면 정각 1분 동안 비켜 뒀던 세로형 TV 소리를 다시 켠다 */
+      if (state.inCabin) { try { verticalTvTrySoundPlay(); } catch (e) {} }
+    };
+    if (stillSounding && reason !== 'ended') {
+      xmasHourFinishNow = done;
+      siFadeVolume(0, XMAS_HOUR_FADE_OUT_MS).then(() => {
+        if (xmasHourFinishNow === done) { xmasHourFinishNow = null; done(); }
+      });
+    } else {
+      siCancelFade();
+      done();
+    }
+  }
+
+  /* 정각 1분 전 예열 — 클립(약 0.96MB)을 미리 받아 두면 정각에 바로 재생된다 */
+  let xmasWarmEl = null;
+  let xmasWarmKey = '';
+  function warmXmasHourTrack(key) {
+    if (xmasWarmKey === key) return;
+    xmasWarmKey = key;
+    try {
+      xmasWarmEl = new Audio();
+      xmasWarmEl.preload = 'auto';
+      xmasWarmEl.muted = true;
+      xmasWarmEl.src = XMAS_HOUR_SRC;
+      xmasWarmEl.load();
+    } catch (_) { xmasWarmEl = null; }
+  }
+  /* 매초 확인 — 크리스마스 기간, 같은 시간대(YYYY-M-D-H)에 딱 1회 자동 발동 */
+  function checkXmasHourTime() {
+    if (!isChristmasDate()) return;
+    if (!state.started || state.intro) return;
+    const kst = new Date(Date.now() + 9 * 3600 * 1000);
+    const mm = kst.getUTCMinutes();
+    const key = xmasHourKeyNow();
+    if (mm === 59) warmXmasHourTrack('warm-' + key);       // 1분 전 예열
+    if (mm === 0 && lastXmasHourKey !== key) {
+      lastXmasHourKey = key;
+      try { sessionStorage.setItem(XMAS_HOUR_SS, key); } catch (_) {}
+      showXmasHour({ hour: kst.getUTCHours() });
+    }
+  }
+  checkXmasHourTime();
+  setInterval(checkXmasHourTime, 1000);
+  /* 검증용 — 정각 1분 BGM·폭죽 상태 확인/수동 실행 (콘솔·자동 테스트에서만 쓴다) */
+  window.__wcXmas = {
+    trigger: (o) => showXmasHour(o || {}),
+    end: (reason) => { finishXmasHour(reason === 'ended' ? 'ended' : 'timer'); return true; },
+    fireworks: () => launchXmasHourFireworks(),
+    warm: (key) => { warmXmasHourTrack(key || 'manual'); return true; },
+    check: () => { checkXmasHourTime(); return lastXmasHourKey; },
+    resetKey: () => { lastXmasHourKey = ''; try { sessionStorage.removeItem(XMAS_HOUR_SS); } catch (_) {} return true; },
+    lastKey: () => lastXmasHourKey,
+    isXmasDate: () => isChristmasDate(),
+    photoState: () => ({ xmasFrame: photoXmasFrame, haneumSi: photoHaneumSi ? { hour: photoHaneumSi.hour } : null }),
+    state: () => ({
+      active: xmasHourActive, ending: xmasHourEnding, lastEnd: xmasHourLastEnd, hour: xmasHourHour,
+      src: audio ? String(audio.src).split('/').pop() : null,
+      xmas: !!(audio && audio.src && audio.src.indexOf('assets/bgm_xmas_its_christmas.mp3') >= 0),
+      loop: !!(audio && audio.loop),
+      muted: !!(audio && audio.muted),
+      volume: audio ? +Number(audio.volume || 0).toFixed(2) : null,
+      volTarget: XMAS_HOUR_VOLUME,
+      paused: audio ? audio.paused : null,
+      currentTime: audio ? +Number(audio.currentTime || 0).toFixed(2) : null,
+      duration: audio && isFinite(audio.duration) ? +Number(audio.duration).toFixed(2) : null,
+      btnShown: (() => { const b = document.getElementById('xmas-hour-play'); return !!(b && b.style.display !== 'none'); })(),
+      bannerShown: (() => { const b = document.getElementById('xmas-hour-banner'); return !!(b && b.style.display !== 'none'); })(),
+      pill: (() => { const b = document.getElementById('xmas-hour-pill'); return b ? b.textContent : null; })(),
+      musicOn, tvBgmPaused, haneumSiActive, xmasHourActive,
+      rockets: FW.rockets.length, shells: FW.shells.length, sparks: FW.sparks.length, fwPlaying: FW.playing,
     }),
   };
 

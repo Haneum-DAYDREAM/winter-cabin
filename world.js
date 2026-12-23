@@ -7542,15 +7542,23 @@ function createSticker(data) {
     const matLeaf = new THREE.MeshStandardMaterial({ color: 0x3f8a58, roughness: 0.7 });
     const matGoldCake = new THREE.MeshStandardMaterial({ color: 0xf1cf87, metalness: 0.92, roughness: 0.24, emissive: 0x7a5410, emissiveIntensity: 0.35 });
 
+    /* 🎁 2026-12-24 pm20 — 흰 케이크 몸체(받침·3단·딸기)는 whiteBody 그룹에 담아 두고,
+       크리스마스 기간(isChristmasDate → world.setChristmasMode)에는 world.setXmasCakeMode(true) 로
+       이 그룹을 숨기고 같은 자리·같은 반지름의 '레드벨벳 선물상자' xmasGift 그룹을 보여 준다.
+       (촛불·불꽃·광원·계단·충돌체는 두 디자인이 그대로 함께 쓴다 — 기존 케이크 코드는 지우지 않는다) */
+    const whiteBody = new THREE.Group();
+    whiteBody.name = 'cakeWhiteBody';
+    cake.add(whiteBody);
+
     /* 케이크 받침 — 금테 두른 흰 원판 + 짧은 기둥 */
     /* 받침은 케이크 전체 크기에 함께 커진다 — 충돌 반경도 이 받침(3.95×scale) 기준 */
     const board = new THREE.Mesh(new THREE.CylinderGeometry(3.85, 3.95, 0.34, 40), matCream2);
     board.position.y = 0.17;
-    cake.add(board);
+    whiteBody.add(board);
     const boardRim = new THREE.Mesh(new THREE.TorusGeometry(3.86, 0.075, 10, 60), matGoldCake);
     boardRim.rotation.x = Math.PI / 2;
     boardRim.position.y = 0.34;
-    cake.add(boardRim);
+    whiteBody.add(boardRim);
 
     /* 3단 — 아래로 갈수록 넓은 크림 케이크 (단별 높이 차 ~1.0m로 점프 한 번에 쏙 올라갈 수 있는 비율) */
     const tiers = [
@@ -7562,29 +7570,29 @@ function createSticker(data) {
     tiers.forEach((t, i) => {
       const body = new THREE.Mesh(new THREE.CylinderGeometry(t.r, t.r * 1.012, t.h, 48), i % 2 ? matCream2 : matCream);
       body.position.y = t.y + t.h / 2;
-      cake.add(body);
+      whiteBody.add(body);
       /* 윗면 크림 */
       const top = new THREE.Mesh(new THREE.CylinderGeometry(t.r * 0.995, t.r * 0.995, 0.1, 48), matCream);
       top.position.y = t.y + t.h;
-      cake.add(top);
+      whiteBody.add(top);
       tierTops.push({ y: t.y + t.h, r: t.r });
       /* 아래로 흘러내리는 크림 물결 */
       const drip = new THREE.Mesh(new THREE.TorusGeometry(t.r * 0.995, 0.115, 8, 56), matCream);
       drip.rotation.x = Math.PI / 2;
       drip.position.y = t.y + t.h - 0.06;
-      cake.add(drip);
+      whiteBody.add(drip);
       /* 분홍 크림 띠 */
       const band = new THREE.Mesh(new THREE.TorusGeometry(t.r * 0.998, 0.072, 8, 56), matPink);
       band.rotation.x = Math.PI / 2;
       band.position.y = t.y + 0.16;
-      cake.add(band);
+      whiteBody.add(band);
       /* 금 장식 점 */
       const dots = 9 + i * 2;
       for (let k = 0; k < dots; k++) {
         const a = (k / dots) * Math.PI * 2 + i * 0.3;
         const d = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), matGoldCake);
         d.position.set(Math.cos(a) * t.r * 0.995, t.y + t.h * 0.55, Math.sin(a) * t.r * 0.995);
-        cake.add(d);
+        whiteBody.add(d);
       }
       /* 윗면을 따라 놓인 딸기 — 단 위에 바로 윗단이 덮는 자리(1단 딸기)에는 놓지 않는다.
          2026-12-19 윤승 님(IMG_5695) — 1단 딸기(rr = 3.10×0.72 = 2.232)는 위 2단 몸통(밑동 r≈2.368) 안에
@@ -7606,7 +7614,7 @@ function createSticker(data) {
         leaf.position.y = 0.3;
         berry.add(leaf);
         berry.position.set(Math.cos(a) * rr, t.y + t.h + 0.04, Math.sin(a) * rr);
-        cake.add(berry);
+        whiteBody.add(berry);
       }
     });
 
@@ -7805,6 +7813,8 @@ function createSticker(data) {
       world.setCakeCandles(0);
     }
 
+    /* 🎁 pm20 — 명패 텍스처를 원래(생일)·크리스마스 두 벌로 바꿔 끼우기 위한 자리 */
+    const plaqueOut = { mesh: null, bdayTex: null, xmasTex: null };
     /* 앞면 1221 명패
        2026-12-14 윤승 님 — "중간에디자인 잘렸어"
        1단 케이크 곡면(r=3.10)에 평면(PlaneGeometry) 명판이 파묻혀 양끝만 보이고 가운데가 잘리던 문제 해결!
@@ -7864,6 +7874,7 @@ function createSticker(data) {
       }
       const PW = 2.6, PH = 0.92, PR = 3.24;/* 2026-12-18 — 계단 반대쪽(+x, 보는 사람 오른쪽)으로 회전 */
       const PLAQUE_ANG = Math.atan2(-CAKE.x, -CAKE.z) + 0.51 + 0.76;
+      plaqueOut.mesh = null;   // 아래에서 채운다
       const pGeo = new THREE.PlaneGeometry(PW, PH, 24, 1);
       const pos = pGeo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
@@ -7880,7 +7891,196 @@ function createSticker(data) {
       plaque.position.set(0, 0.92, 0);
       plaque.rotation.y = PLAQUE_ANG;
       cake.add(plaque);
+      plaqueOut.mesh = plaque;
+      plaqueOut.bdayTex = t;
+      plaqueOut.ang = PLAQUE_ANG;
+      plaqueOut.pw = PW; plaqueOut.ph = PH; plaqueOut.pr = PR;
+
+      /* 🎁 pm20 — 크리스마스 기간에 바뀌는 명패: 레드벨벳 바탕 + 금테 + 금빛 필기체 "Merry Christmas" */
+      const c2 = makeCanvas(512, 192);
+      const g2 = c2.getContext('2d');
+      const drawXmasPlaque = () => {
+        g2.clearRect(0, 0, 512, 192);
+        const grd2 = g2.createLinearGradient(0, 0, 0, 192);
+        grd2.addColorStop(0, '#a51f30'); grd2.addColorStop(0.55, '#8e1727'); grd2.addColorStop(1, '#74111f');
+        g2.fillStyle = grd2;
+        g2.beginPath(); g2.roundRect(8, 8, 496, 176, 26); g2.fill();
+        const hi2 = g2.createLinearGradient(0, 10, 0, 80);
+        hi2.addColorStop(0, 'rgba(255,255,255,.22)'); hi2.addColorStop(1, 'rgba(255,255,255,0)');
+        g2.fillStyle = hi2;
+        g2.beginPath(); g2.roundRect(14, 14, 484, 66, 20); g2.fill();
+        g2.strokeStyle = '#f0cd86'; g2.lineWidth = 9;
+        g2.beginPath(); g2.roundRect(8, 8, 496, 176, 26); g2.stroke();
+        g2.strokeStyle = 'rgba(255,236,196,.55)'; g2.lineWidth = 3;
+        g2.beginPath(); g2.roundRect(18, 18, 476, 156, 19); g2.stroke();
+        g2.textAlign = 'center'; g2.textBaseline = 'middle';
+        g2.fillStyle = '#ffd98a';
+        g2.font = '400 74px "Great Vibes", cursive';
+        g2.fillText('Merry Christmas', 256, 82);
+        g2.fillStyle = '#fff0d6';
+        g2.font = 'italic 700 34px "Playfair Display", serif';
+        g2.fillText('2 0 2 6', 256, 144);
+      };
+      drawXmasPlaque();
+      const tx2 = tex(c2);
+      if (document.fonts) {
+        try {
+          const loads2 = [];
+          if (document.fonts.load) {
+            loads2.push(document.fonts.load('italic 700 34px "Playfair Display"'));
+            loads2.push(document.fonts.load('400 74px "Great Vibes"'));
+          }
+          Promise.all(loads2).catch(() => {}).then(() => document.fonts.ready).then(() => {
+            try { drawXmasPlaque(); tx2.needsUpdate = true; } catch (e) {}
+          }).catch(() => {});
+        } catch (e) {}
+      }
+      plaqueOut.xmasTex = tx2;
     }
+
+    /* 🎁 2026-12-24 pm20 — 레드벨벳 선물상자 케이크 (downloads/xmas_cake_4_gift.png 레퍼런스)
+       · 진한 붉은 벨벳 몸체(3단 그대로 — 반지름·높이는 기존 tiers 와 똑같아 계단·충돌·촛불이 그대로 맞는다)
+       · 금빛(샴페인) 리본 세로띠·가로띠 + 꼭대기 큰 리본 매듭
+       · 흰 크림 파이핑(단 가장자리 · 물결 스캘럽) + 호랑가시나무 잎·빨간 열매 포인트
+       · 기존 촛불(72개)·불꽃·광원·불빛은 그대로 공유한다 */
+    const xmasGift = new THREE.Group();
+    xmasGift.name = 'cakeXmasGift';
+    xmasGift.visible = false;
+    cake.add(xmasGift);
+    {
+      const matVelvet = new THREE.MeshStandardMaterial({ color: 0x8f1526, roughness: 0.86, metalness: 0.03, emissive: 0x2a0408, emissiveIntensity: 0.35 });
+      const matVelvetTop = new THREE.MeshStandardMaterial({ color: 0xa81d31, roughness: 0.78, metalness: 0.04, emissive: 0x350609, emissiveIntensity: 0.4 });
+      const matCreamPip = new THREE.MeshStandardMaterial({ color: 0xfff7ea, roughness: 0.62, metalness: 0.02 });
+      const matRibbon = new THREE.MeshStandardMaterial({ color: 0xf2d596, roughness: 0.34, metalness: 0.62, emissive: 0x6b4a10, emissiveIntensity: 0.38 });
+      const matRibbonDeep = new THREE.MeshStandardMaterial({ color: 0xe0bb72, roughness: 0.4, metalness: 0.58, emissive: 0x5a3c0c, emissiveIntensity: 0.34 });
+      const matHolly = new THREE.MeshStandardMaterial({ color: 0x2f7a46, roughness: 0.7, metalness: 0.02 });
+      const matBerryR = new THREE.MeshStandardMaterial({ color: 0xd6273b, roughness: 0.38, metalness: 0.06, emissive: 0x3a060b, emissiveIntensity: 0.4 });
+
+      /* 1) 벨벳 3단 몸체 + 흰 크림 파이핑(윗둘레·아랫둘레 스캘럽) + 금빛 리본 띠 */
+      const RIB_ANGLES = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
+      tiers.forEach((t, i) => {
+        const bodyX = new THREE.Mesh(new THREE.CylinderGeometry(t.r * 1.004, t.r * 1.012, t.h, 48), matVelvet);
+        bodyX.position.y = t.y + t.h / 2;
+        xmasGift.add(bodyX);
+        const topX = new THREE.Mesh(new THREE.CylinderGeometry(t.r * 1.006, t.r * 1.006, 0.1, 48), matVelvetTop);
+        topX.position.y = t.y + t.h;
+        xmasGift.add(topX);
+        /* 윗둘레 흰 크림 파이핑 — 매끈한 링 + 둘레를 따라 도는 스캘럽 구슬 */
+        const pipeTop = new THREE.Mesh(new THREE.TorusGeometry(t.r * 1.0, 0.085, 8, 56), matCreamPip);
+        pipeTop.rotation.x = Math.PI / 2;
+        pipeTop.position.y = t.y + t.h - 0.01;
+        xmasGift.add(pipeTop);
+        const scallops = Math.max(18, Math.round(t.r * 15));
+        for (let k = 0; k < scallops; k++) {
+          const a = (k / scallops) * Math.PI * 2;
+          const sc = new THREE.Mesh(new THREE.SphereGeometry(0.115, 8, 6), matCreamPip);
+          sc.position.set(Math.cos(a) * t.r * 1.012, t.y + t.h - 0.07, Math.sin(a) * t.r * 1.012);
+          sc.scale.set(1, 0.82, 1);
+          xmasGift.add(sc);
+        }
+        /* 아랫둘레 흰 크림 파이핑 */
+        const pipeBot = new THREE.Mesh(new THREE.TorusGeometry(t.r * 1.01, 0.09, 8, 56), matCreamPip);
+        pipeBot.rotation.x = Math.PI / 2;
+        pipeBot.position.y = t.y + 0.09;
+        xmasGift.add(pipeBot);
+        const scallops2 = Math.max(16, Math.round(t.r * 12));
+        for (let k = 0; k < scallops2; k++) {
+          const a = (k / scallops2) * Math.PI * 2 + 0.1;
+          const sc = new THREE.Mesh(new THREE.SphereGeometry(0.105, 8, 6), matCreamPip);
+          sc.position.set(Math.cos(a) * t.r * 1.012, t.y + 0.04, Math.sin(a) * t.r * 1.012);
+          sc.scale.set(1, 0.8, 1);
+          xmasGift.add(sc);
+        }
+        /* 금빛 리본 — 세로띠 4줄 + 가로띠 1줄 (선물상자를 십자로 감은 느낌) */
+        for (const ra of RIB_ANGLES) {
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(0.26, t.h + 0.02, 0.07), matRibbon);
+          strip.position.set(Math.cos(ra) * t.r * 1.016, t.y + t.h / 2, Math.sin(ra) * t.r * 1.016);
+          strip.rotation.y = Math.PI / 2 - ra;
+          xmasGift.add(strip);
+        }
+        const hband = new THREE.Mesh(new THREE.TorusGeometry(t.r * 1.016, 0.075, 8, 56), matRibbonDeep);
+        hband.rotation.x = Math.PI / 2;
+        hband.position.y = t.y + t.h * 0.62;
+        hband.scale.set(1, 1, 0.72);
+        xmasGift.add(hband);
+        /* 호랑가시나무 잎 + 빨간 열매 — 리본 사이 네 곳 */
+        for (let k = 0; k < 4; k++) {
+          const a = RIB_ANGLES[k] + Math.PI * 0.25;
+          const holly = new THREE.Group();
+          const leafGeo = new THREE.SphereGeometry(0.15, 8, 5);
+          for (const sgn of [-1, 1]) {
+            const leaf = new THREE.Mesh(leafGeo, matHolly);
+            leaf.scale.set(1.75, 0.2, 0.72);
+            leaf.position.set(sgn * 0.17, 0.02, 0);
+            leaf.rotation.y = sgn * 0.42;
+            leaf.rotation.z = sgn * 0.16;
+            holly.add(leaf);
+          }
+          for (let b = 0; b < 3; b++) {
+            const bb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), matBerryR);
+            bb.position.set((b - 1) * 0.11, 0.03, 0.14 + (b === 1 ? 0.05 : 0));
+            holly.add(bb);
+          }
+          holly.position.set(Math.cos(a) * t.r * 1.02, t.y + t.h + 0.03, Math.sin(a) * t.r * 1.02);
+          holly.rotation.y = -a + Math.PI / 2;
+          xmasGift.add(holly);
+        }
+      });
+
+      /* 2) 꼭대기 — 십자 리본 + 큰 리본 매듭 (금빛 샴페인) */
+      const tyTop = tierTops[2].y + 0.07;
+      const r3 = tiers[2].r;
+      const topBandA = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, r3 * 2.02), matRibbon);
+      topBandA.position.set(0, tyTop, 0);
+      xmasGift.add(topBandA);
+      const topBandB = new THREE.Mesh(new THREE.BoxGeometry(r3 * 2.02, 0.06, 0.3), matRibbon);
+      topBandB.position.set(0, tyTop + 0.004, 0);
+      xmasGift.add(topBandB);
+      const bow = new THREE.Group();
+      bow.position.set(0, tyTop + 0.06, 0);
+      /* 매듭 중심 */
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), matRibbonDeep);
+      knot.scale.set(1, 0.82, 0.9);
+      knot.position.y = 0.2;
+      bow.add(knot);
+      /* 양쪽 고리 — 납작한 토러스 두 개를 좌우로 벌려 */
+      for (const sgn of [-1, 1]) {
+        const loop = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.185, 12, 30), matRibbon);
+        loop.scale.set(1.0, 0.72, 0.42);
+        loop.position.set(sgn * 0.66, 0.36, 0);
+        loop.rotation.z = sgn * -0.38;
+        loop.rotation.y = sgn * 0.22;
+        bow.add(loop);
+        /* 리본 꼬리 — 꼭대기 위로 펼쳐지는 두 갈래 */
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.86), matRibbon);
+        tail.position.set(sgn * 0.55, 0.02, 0.45);
+        tail.rotation.y = sgn * 0.5;
+        tail.rotation.z = sgn * 0.1;
+        bow.add(tail);
+      }
+      xmasGift.add(bow);
+    }
+
+    /* 크리스마스 ↔ 원래(흰 케이크) 전환 — 같은 cake 그룹 안에서 몸체·명패·별토퍼만 바꾼다 */
+    world.setXmasCakeMode = (on) => {
+      const v = !!on;
+      world.cakeXmasOn = v;
+      try {
+        whiteBody.visible = !v;
+        xmasGift.visible = v;
+        if (plaqueOut.mesh) {
+          const txWant = v ? plaqueOut.xmasTex : plaqueOut.bdayTex;
+          if (txWant && plaqueOut.mesh.material.map !== txWant) {
+            plaqueOut.mesh.material.map = txWant;
+            plaqueOut.mesh.material.needsUpdate = true;
+          }
+        }
+        /* 계단 난간(matPink) — 크리스마스에는 벨벳 빨강으로 */
+        matPink.color.setHex(v ? 0xa81d31 : 0x8fd3ff);
+        /* 꼭대기 금별 토퍼는 리본 매듭이 대신한다 */
+        if (world.cakeFx && world.cakeFx.topper) world.cakeFx.topper.visible = !v;
+      } catch (e) {}
+    };
 
     /* 바닥 은은한 빛무리 */
     const floorGlow = new THREE.Mesh(
@@ -9142,6 +9342,8 @@ function createSticker(data) {
     const v = !!on;
     world.xmasOn = v;
     xmasGroup.visible = v;
+    /* 🎁 pm20 — 크리스마스 기간에는 광장 케이크를 레드벨벳 선물상자로 (끄면 원래 흰 케이크로 복구) */
+    try { if (world.setXmasCakeMode) world.setXmasCakeMode(v); } catch (e) {}
   };
 
   world.update = (dt, t, playerPos, cameraPos) => {
