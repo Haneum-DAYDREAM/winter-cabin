@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261223pm7';
+} from './world.js?v=20261223pm8';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat, buildSnowmanSantaHat,
-} from './characters.js?v=20261223pm7';
+} from './characters.js?v=20261223pm8';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -1723,7 +1723,9 @@ function handleTap(x, y) {
       let o = fHits[0].object;
       while (o && typeof o.userData.frameIdx !== 'number') o = o.parent;
       if (o && typeof o.userData.frameIdx === 'number') {
-        randomizeFramePhoto(o);
+        /* 2026-12-23 pm8 — 침대 쪽 액자 2·3 은 영상 ↔ 팬 후기 사진 슬라이드 순환 (나머지 액자는 그대로 랜덤 사진) */
+        if (isCabinFrameVideoIdx(o.userData.frameIdx)) cycleCabinFrameVideoPhoto(o);
+        else randomizeFramePhoto(o);
         return;
       }
     }
@@ -20547,6 +20549,9 @@ window.__WT = {
     pool: isFanFrameIdx(f.userData.frameIdx) ? 'fan' : 'haneum',
     src: (framePhotoList(f.userData.frameIdx)[f.userData.curPhotoIdx] || {}).src || null,
   })),
+  /* 2026-12-23 pm8 — 침대 쪽 액자 2·3 영상 액자 상태(검증용) */
+  cabinFrameVideos: () => window.__cabinFrameVideos(),
+  cycleCabinFrameVideoPhoto,
   randomizeFramePhoto,
   tvAutoNext, tvNextInGroup, tvStep,
   openTvSheet, closeTvSheet, tvSeekTo,
@@ -21998,6 +22003,220 @@ const sfInvOk = document.getElementById('sf-inv-ok');
 
   const frameTexLoader = new THREE.TextureLoader();
   const FRAME_LS_KEY = 'wc_room_frames_v1';
+  /* ------------------------------------------- (2026-12-23 pm8) 침대 쪽 팬 후기 액자 2개(2·3) — 움직이는 무음 루프 영상 액자
+     윤승 님 — "아그럼 액자 그 두개에 추가할까" → "둘다" → "그 후기몰아넣엇던 액자러"
+     · 2번 액자 = 늠곰팡(261220 한음포즈 · 540×960 세로 · 5.30초 · 647KB)
+     · 3번 액자 = 🍚(IMG_7472 · 540×960 세로 · 1.87초 · 353KB — 원본 rice.mov 는 1920×1080 + 회전(-90°) 메타라 실제로 보이는 화면은 세로다)
+     둘 다 H.264 yuv420p bt709 +faststart · 오디오 트랙 없는 완전 무음(muted) 장식용 영상 액자.
+     세로형 TV·콘서트장 오디오와는 완전히 독립 — 소리를 내지 않는다.
+     오두막 밖(!state.inCabin)에서는 pause() 로 디코더·CPU 를 아끼고, 오두막 안(state.inCabin)에서만 play().
+     포스터(jpg)를 먼저 걸어 두고 readyState>=2 가 되면 VideoTexture 로 바꿔 검은 화면 깜빡임이 없다.
+     클릭하면 영상 → 팬 후기 사진(aya_01~10) 슬라이드 → 한 바퀴 돌면 다시 영상 순으로 순환한다.
+     기존 aya_01~10 사진 파일·목록은 지우지 않고 그대로 보존. */
+  const CABIN_FRAME_VIDEOS = {
+    2: { src: './assets/fancon_frames/video_neum.mp4', poster: './assets/fancon_frames/video_neum_poster.jpg', title: '늠곰팡 · 261220 한음포즈', w: 540, h: 960 },
+    3: { src: './assets/fancon_frames/video_rice.mp4', poster: './assets/fancon_frames/video_rice_poster.jpg', title: '🍚 · 261220 팬콘', w: 540, h: 960 },
+  };
+  const CABIN_FRAME_VIDEO_IDXS = [2, 3];
+  const cabinFrameVideo = {};   // fi → { video, tex, usingVideo, mode:'video'|'photo', posterTex, posterSrc }
+  function isCabinFrameVideoIdx(fi) { return !!CABIN_FRAME_VIDEOS[fi]; }
+  function cabinFramePic(frameGroup) {
+    let pic = null;
+    if (frameGroup) frameGroup.traverse((c) => { if (c.isMesh && c.geometry && c.geometry.type === 'PlaneGeometry') pic = c; });
+    return pic;
+  }
+  function cabinFrameGroup(fi) {
+    return (world.roomFrames || []).find((f) => f.userData && f.userData.frameIdx === fi) || null;
+  }
+  function cabinFrameVideoIsMode(fi) {
+    const st = cabinFrameVideo[fi];
+    return (st ? st.mode : 'video') === 'video';
+  }
+  /* 포스터(jpg) — 영상 준비 전·실패 시에도 빈 검정 화면 대신 이 사진이 보인다 */
+  function applyCabinFrameVideoPoster(fi) {
+    const spec = CABIN_FRAME_VIDEOS[fi];
+    const fg = cabinFrameGroup(fi);
+    const pic = cabinFramePic(fg);
+    if (!spec || !fg || !pic) return;
+    const st = cabinFrameVideo[fi] || (cabinFrameVideo[fi] = { video: null, tex: null, usingVideo: false, mode: 'video', posterTex: null, posterSrc: '' });
+    const applyTex = (tex) => {
+      if (st.mode !== 'video') return;          // 그새 사진 모드로 바뀌었으면 무시
+      if (st.usingVideo && st.tex && pic.material.map === st.tex) return;   // 이미 영상이 붙었으면 그대로
+      pic.material.toneMapped = false;
+      pic.material.fog = false;
+      pic.material.color.setHex(0xffffff);
+      pic.material.map = tex;
+      pic.material.needsUpdate = true;
+      pic.receiveShadow = false;
+      pic.castShadow = false;
+      try { fitCabinFrameToPhoto(fg, spec.w, spec.h); } catch (e) {}
+    };
+    if (st.posterTex && st.posterSrc === spec.poster) { applyTex(st.posterTex); return; }
+    st.posterSrc = spec.poster;
+    frameTexLoader.load(spec.poster, (pt) => {
+      const maxAniso = (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8;
+      pt.colorSpace = THREE.SRGBColorSpace;
+      pt.generateMipmaps = true;
+      pt.minFilter = THREE.LinearMipmapLinearFilter;
+      pt.magFilter = THREE.LinearFilter;
+      pt.anisotropy = Math.min(8, maxAniso);
+      pt.needsUpdate = true;
+      st.posterTex = pt;
+      applyTex(pt);
+    }, undefined, () => {});
+  }
+  /* 영상 준비 완료(readyState>=2) → THREE.VideoTexture 로 교체 (원본 색감: SRGB · 톤매핑/안개 없음) */
+  function attachCabinFrameVideoTexture(fi) {
+    const spec = CABIN_FRAME_VIDEOS[fi];
+    const st = cabinFrameVideo[fi];
+    if (!spec || !st || !st.video) return;
+    if (st.mode !== 'video') return;
+    const v = st.video;
+    if (v.readyState < 2) return;               // 아직 첫 프레임 전 — 포스터 유지
+    const fg = cabinFrameGroup(fi);
+    const pic = cabinFramePic(fg);
+    if (!fg || !pic) return;
+    if (!st.tex || st.tex.image !== v) {
+      if (st.tex) { try { st.tex.dispose(); } catch (e) {} st.tex = null; }
+      const maxAniso = (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8;
+      const t = new THREE.VideoTexture(v);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.minFilter = THREE.LinearFilter;
+      t.magFilter = THREE.LinearFilter;
+      t.generateMipmaps = false;
+      t.anisotropy = Math.min(8, maxAniso);
+      t.needsUpdate = true;
+      st.tex = t;
+    }
+    if (pic.material.map !== st.tex) {
+      pic.material.toneMapped = false;
+      pic.material.fog = false;
+      pic.material.color.setHex(0xffffff);
+      pic.material.map = st.tex;
+      pic.material.needsUpdate = true;
+      pic.receiveShadow = false;
+      pic.castShadow = false;
+    }
+    st.usingVideo = true;
+    try { fitCabinFrameToPhoto(fg, spec.w, spec.h); } catch (e) {}
+  }
+  function cabinFrameVideoEl(fi) {
+    const spec = CABIN_FRAME_VIDEOS[fi];
+    if (!spec) return null;
+    let st = cabinFrameVideo[fi];
+    if (!st) st = cabinFrameVideo[fi] = { video: null, tex: null, usingVideo: false, mode: 'video', posterTex: null, posterSrc: '' };
+    if (st.video) return st;
+    const v = document.createElement('video');
+    v.id = 'cabin-frame-video-' + fi;
+    v.className = 'cabin-frame-video';
+    v.setAttribute('playsinline', '');
+    v.setAttribute('webkit-playsinline', '');
+    v.setAttribute('aria-hidden', 'true');
+    v.setAttribute('disablepictureinpicture', '');
+    v.setAttribute('preload', 'auto');
+    v.muted = true;
+    v.defaultMuted = true;
+    v.volume = 0;
+    v.loop = true;
+    v.playsInline = true;
+    v.src = spec.src;
+    if (spec.poster) v.poster = spec.poster;
+    /* iOS 사파리는 opacity:0·z-index:-1 이면 프레임 디코딩을 멈추거나 검게 뜬다 — 0.001 로 둔다 (세로형 TV 영상과 같은 방식) */
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
+    const swap = () => { if (st.video === v) attachCabinFrameVideoTexture(fi); };
+    v.addEventListener('loadeddata', swap);
+    v.addEventListener('canplay', swap);
+    v.addEventListener('playing', swap);
+    v.addEventListener('error', () => { if (st.video === v) st.failed = true; });
+    document.body.appendChild(v);
+    st.video = v;
+    return st;
+  }
+  /* 오두막에 들어갈 때: 두 액자를 영상 모드로 되돌리고 무음 자동 루프 재생 */
+  function startCabinFrameVideos() {
+    if (!world || !world.roomFrames) return;
+    for (const fi of CABIN_FRAME_VIDEO_IDXS) {
+      const spec = CABIN_FRAME_VIDEOS[fi];
+      if (!spec) continue;
+      const st = cabinFrameVideoEl(fi);
+      if (!st || !st.video) continue;
+      const v = st.video;
+      st.mode = 'video';
+      st.usingVideo = false;
+      v.muted = true; v.defaultMuted = true; v.volume = 0;
+      v.loop = true; v.playsInline = true;
+      applyCabinFrameVideoPoster(fi);           // 먼저 포스터 — 영상이 준비되면 VideoTexture 로 교체
+      attachCabinFrameVideoTexture(fi);         // 이미 준비돼 있으면 바로 영상
+      if (v.paused) { try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    }
+  }
+  /* 오두막을 나가면: 두 영상 모두 pause() — CPU·디코더 절약 (사운드는 원래 내지 않는다) */
+  function pauseCabinFrameVideos() {
+    for (const fi of Object.keys(cabinFrameVideo)) {
+      const st = cabinFrameVideo[fi];
+      if (st && st.video) { try { st.video.pause(); } catch (e) {} }
+    }
+  }
+  /* 액자 2·3 클릭: 영상 → 팬 후기 사진 슬라이드 → 한 바퀴 다 돌면 다시 영상 */
+  function cycleCabinFrameVideoPhoto(frameGroup) {
+    if (!frameGroup) return;
+    const fi = frameGroup.userData ? frameGroup.userData.frameIdx : undefined;
+    const spec = CABIN_FRAME_VIDEOS[fi];
+    if (!spec) return;
+    const list = framePhotoList(fi);
+    const st = cabinFrameVideo[fi] || (cabinFrameVideo[fi] = { video: null, tex: null, usingVideo: false, mode: 'video', posterTex: null, posterSrc: '' });
+    const def = (typeof FRAME_FAN_DEFAULT[fi] === 'number') ? FRAME_FAN_DEFAULT[fi] : 0;
+    if (st.mode === 'video') {
+      st.mode = 'photo';
+      st.usingVideo = false;
+      if (st.video) { try { st.video.pause(); } catch (e) {} }
+      frameGroup.userData.curPhotoIdx = -1;     // 같은 인덱스라도 다시 걸리도록
+      applyFramePhoto(frameGroup, def);
+      saveFramePhotos();
+      playPhotoSfx();
+      toast('🖼️ 팬 후기 사진이에요 · 한 번 더 누르면 다음 사진', 1900);
+      return;
+    }
+    const cur = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : def;
+    const next = ((cur + 1) % list.length + list.length) % list.length;
+    if (next === def) {
+      /* 후기 사진을 한 바퀴 다 돌았으면 다시 움직이는 영상 액자로 */
+      st.mode = 'video';
+      st.usingVideo = false;
+      if (st.video) {
+        st.video.muted = true; st.video.volume = 0; st.video.loop = true;
+        if (st.video.paused) { try { const p = st.video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+      }
+      applyCabinFrameVideoPoster(fi);
+      attachCabinFrameVideoTexture(fi);
+      playPhotoSfx();
+      toast('🎞️ 움직이는 영상 액자로 돌아왔어요', 1600);
+      return;
+    }
+    applyFramePhoto(frameGroup, next);
+    saveFramePhotos();
+    playPhotoSfx();
+  }
+  window.__cabinFrameVideos = () => CABIN_FRAME_VIDEO_IDXS.map((fi) => {
+    const st = cabinFrameVideo[fi] || {};
+    const v = st.video || null;
+    const fg = cabinFrameGroup(fi);
+    const pic = cabinFramePic(fg);
+    return {
+      idx: fi, mode: st.mode || 'video', usingVideo: !!st.usingVideo,
+      src: v ? (v.currentSrc || v.src || '') : null,
+      paused: v ? v.paused : null, muted: v ? v.muted : null, loop: v ? v.loop : null,
+      readyState: v ? v.readyState : 0,
+      currentTime: v ? +Number(v.currentTime || 0).toFixed(2) : null,
+      w: v ? v.videoWidth : 0, h: v ? v.videoHeight : 0,
+      mapIsVideoTex: !!(pic && pic.material && st.tex && pic.material.map === st.tex),
+      mapIsPoster: !!(pic && pic.material && st.posterTex && pic.material.map === st.posterTex),
+      fog: pic ? pic.material.fog : null, toneMapped: pic ? pic.material.toneMapped : null,
+      colorSpace: pic && pic.material.map ? (pic.material.map.colorSpace || null) : null,
+      fit: fg ? fg.userData.fitScale || null : null,
+    };
+  });
+  window.__cycleCabinFrameVideoPhoto = cycleCabinFrameVideoPhoto;
   /* 2026-12-11 로딩 최적화 — 액자 사진(28장 풀 · 기본 8장)은 광장 첫 화면에 보이지 않는다.
      저장된 선택만 기억해 두고, 오두막에 다가가거나 들어갈 때 실제 이미지를 받아 건다. */
   let cabinPhotoWarm = false;
@@ -22038,6 +22257,11 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     const list = framePhotoList(frameIdx);
     const pIdx = ((photoIdx % list.length) + list.length) % list.length;
     if (!list[pIdx]) return;
+    /* 2026-12-23 pm8 — 침대 쪽 액자 2·3 은 기본이 움직이는 영상 액자. 영상 모드일 때는 사진으로 덮지 않고 선택만 기억한다 */
+    if (isCabinFrameVideoIdx(frameIdx) && cabinFrameVideoIsMode(frameIdx)) {
+      frameGroup.userData.curPhotoIdx = pIdx;
+      return;
+    }
     if (!cabinPhotoWarm) {
       /* 아직 안 보이는 실내 액자 — 선택만 기억하고 이미지는 나중에 */
       if (typeof frameIdx === 'number') {
@@ -22289,6 +22513,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     /* 2026-12-23 pm4 윤승 님 "액자 자동으로 안바뀌게" — 자동 회전 OFF (startInstaRotation 은 FRAME_AUTO_ROTATE=false 라 동작하지 않음) */
     startInstaRotation();
     startVerticalTv();
+    startCabinFrameVideos();         // 2026-12-23 pm8 — 침대 쪽 액자 2·3: 무음 루프 영상 액자 재생 시작
     if (world.cabinRoom) world.cabinRoom.visible = true;
     /* 실내에서는 그림자 맵을 새로 그리지 않는다 (enabled 를 끄면 모든 재질이 다시 컴파일되어 멈칫한다) */
     renderer.shadowMap.autoUpdate = false;
@@ -22327,6 +22552,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     stopInstaRotation();
     stopVerticalTv();
     try { if (world.roomTV) world.roomTV.setMuted(true); } catch (e) {}   // pm5 — 나가면 세로형 TV 즉시 정지·음소거
+    pauseCabinFrameVideos();         // 2026-12-23 pm8 — 나가면 액자 영상 2개도 일시정지(디코더/CPU 절약)
     closeVerticalTvSheet();
     state.inCabin = false;
     state.roomPose = null;
