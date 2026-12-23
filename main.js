@@ -18980,8 +18980,11 @@ function buildConcertPerformers() {
     mic.rotation.x = -0.5;
     perf.hand.add(mic);
   }
+  /* 🎤 2026-12-23 pm13 윤승 님 — "공연장에있는 장한음은 이름표없어두댈듯"
+     무대 위 장한음만 이름표를 숨긴다(야외 광장 장한음 npc 이름표는 그대로). */
   const label = makeNpcLabel(NPC_NAME);
   label.position.y = 3.05;
+  label.visible = false;
   root.add(label);
   CONC.perf = perf;
   CONC.label = label;
