@@ -23894,7 +23894,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
      2026-12-23 윤승 님 지시("오두막안 액자들 모두 팬콘때사진으로 일단넣구싶어" · "제보함 끼끼 14장 + 아야 10장 다 넣어 줘")
      → 같은 날 추가 지시 "팬들 후기사진이랑 한음이사진 분리해서 액자 더 따로 해야겠다" · "후기사진은 침대쪽 두개에만".
      제보함 사진 24장(assets/fancon_frames/)을 실제 내용으로 분류:
-       · CABIN_PHOTOS — 한음이 본인·무대 사진 14장(kkikki_01~14) → 침대 쪽 액자 2개를 뺀 나머지 액자 6개(0·1·4·5·6·7)
+       · CABIN_PHOTOS — 한음이 본인·무대 사진 15장(kkikki_01~14 + bambiz_01) → 침대 쪽 액자 2개를 뺀 나머지 액자 6개(0·1·4·5·6·7)
+         (2026-12-24 am4 — 12-23 23:22 밤비즈 제보함 사진 `pu_my082eyx_c88gsm`(downloads/polaroid_1223_2322_bambiz.jpg · 흰 비니·흰 오버올에 토끼 인형)을 bambiz_01.jpg 로 추가)
        · CABIN_FAN_PHOTOS — 팬들 후기·인증 사진 10장(aya_01~10: 티켓·LUCKY DRAW·포토카드·생일카페·굿즈 테이블)
          → 침대 쪽(서쪽 벽) 액자 2개(FRAME_FAN_IDXS = [2, 3])에만
      1번 액자(INSTA_FRAME_IDX = 1)도 이제 같은 한음이 사진 목록을 쓴다(자동 회전 OFF · 2026-12-23 pm4).
@@ -23916,6 +23917,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/fancon_frames/kkikki_12.jpg', title: '261220 팬콘 · 끼끼 #12' },
     { src: './assets/fancon_frames/kkikki_13.jpg', title: '261220 팬콘 · 끼끼 #13' },
     { src: './assets/fancon_frames/kkikki_14.jpg', title: '261220 팬콘 · 끼끼 #14' },
+    { src: './assets/fancon_frames/bambiz_01.jpg', title: '261220 팬콘 · 밤비즈 제보 #1' },
   ];
   /* 팬들 후기·인증 사진 11장 — 침대 쪽 액자 2개(idx 2, 3) 전용
      (2026-12-23 pm15 윤승 님 — "액자에 넣어 주는데 팬들 후기 영상, 후기 이미지에 넣어 줘. 후기 액자."
@@ -24456,7 +24458,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   }
   function applyFramePhoto(frameGroup, photoIdx) {
     if (!frameGroup) return;
-    /* 2026-12-23 pm4 — 액자마다 사진 풀이 다르다: 침대 쪽 2개(2·3)는 팬 후기(aya_*), 나머지는 한음이 사진(kkikki_*) */
+    /* 2026-12-23 pm4 — 액자마다 사진 풀이 다르다: 침대 쪽 2개(2·3)는 팬 후기(aya_*), 나머지는 한음이 사진(kkikki_*·bambiz_*) */
     const frameIdx = frameGroup.userData ? frameGroup.userData.frameIdx : undefined;
     const list = framePhotoList(frameIdx);
     const pIdx = ((photoIdx % list.length) + list.length) % list.length;
