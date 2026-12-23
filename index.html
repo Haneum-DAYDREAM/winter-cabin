@@ -120,14 +120,16 @@
 
   /* ---------------- 한 줄 채팅 입력 ---------------- */
   .chat-bar{
+    /* 2026-12-23 pm5 윤승 님 — "이 각도에서 좀 불투명하자나 아예투명으로해줘"(IMG_6399):
+       채팅 입력창 배경·테두리·그림자·블러를 모두 없애 완전 투명으로. 가독성은 글자 그림자로만 유지. */
     position:absolute; right:14px; left:auto; top:42%; bottom:auto;
     width:min(206px, calc(100vw - 196px));
     display:flex; align-items:center; gap:5px;
     padding:4px 5px 4px 11px; border-radius:999px;
-    background:linear-gradient(180deg, rgba(16,28,46,.14), rgba(8,16,30,.12));
-    border:1px solid rgba(255,255,255,.16);
-    box-shadow:0 6px 18px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.1);
-    backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px);
+    background:transparent;
+    border:1px solid transparent;
+    box-shadow:none;
+    backdrop-filter:none; -webkit-backdrop-filter:none;
     pointer-events:auto;
   }
   .chat-bar *{ pointer-events:auto; }
@@ -136,8 +138,9 @@
     border:0; outline:0; background:transparent;
     color:#f3f7ff; font-family:var(--ui); font-size:16px; line-height:1.2;
     padding:2px 0;
+    text-shadow:0 1px 3px rgba(0,0,0,.92), 0 0 6px rgba(0,0,0,.65);
   }
-  .chat-input::placeholder{ color:rgba(215,230,250,.62); }
+  .chat-input::placeholder{ color:rgba(235,242,255,.85); text-shadow:0 1px 3px rgba(0,0,0,.92), 0 0 6px rgba(0,0,0,.65); }
   .chat-send{
     flex:0 0 auto; border:0; border-radius:999px;
     padding:6px 11px; font-family:var(--ui); font-size:11.5px; font-weight:700;
@@ -1615,7 +1618,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261223pm4" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261223pm5" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

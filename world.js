@@ -1450,14 +1450,14 @@ export function buildWorld(scene, renderer, opts = {}) {
        밤에만 조금 더 더한다(한음시·생일 하늘은 그대로).
        2026-12-17 pm5 윤승 님 "밤하늘도 기본적으로 좀만 더 밝혀줘" — 밤 키프레임을 한 단계 더
        (하늘 위쪽·중간·지평선·안개 모두 약 1.15~1.2배, 안개 밀도는 0.0084→0.0080 으로 살짝 옅게). */
-    [0.0,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0080, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
-    [5.5,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0080, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
-    [7.0,  '#4c78b8', '#7ba7dc', '#b4d1f0', '#ebc8cf', '#f7dcd2', '#dbe6f5', '#c8d6eb', 0.0084, '#d9e8ff', '#eef4fc', 1.12, '#ffe6cc', 1.48, 0.18],
-    [9.0,  '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0070, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.75, 0.0],
-    [15.8, '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0070, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.72, 0.0],
-    [17.3, '#1f3266', '#564d8c', '#a86588', '#df8078', '#f5b084', '#856585', '#7d5f7d', 0.0088, '#e3b2bd', '#e4d5e3', 1.05, '#ffbe8a', 1.36, 0.35],
-    [18.8, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0080, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
-    [24.0, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0080, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
+    [0.0,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0030, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
+    [5.5,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0030, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
+    [7.0,  '#4c78b8', '#7ba7dc', '#b4d1f0', '#ebc8cf', '#f7dcd2', '#dbe6f5', '#c8d6eb', 0.0031, '#d9e8ff', '#eef4fc', 1.12, '#ffe6cc', 1.48, 0.18],
+    [9.0,  '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0026, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.75, 0.0],
+    [15.8, '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0026, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.72, 0.0],
+    [17.3, '#1f3266', '#564d8c', '#a86588', '#df8078', '#f5b084', '#856585', '#7d5f7d', 0.0033, '#e3b2bd', '#e4d5e3', 1.05, '#ffbe8a', 1.36, 0.35],
+    [18.8, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0030, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
+    [24.0, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0030, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
   ];
   const _cA = new THREE.Color(), _cB = new THREE.Color();
   const lerpHex = (a, b, t) => '#' + _cA.set(a).lerp(_cB.set(b), t).getHexString();
@@ -1489,7 +1489,7 @@ export function buildWorld(scene, renderer, opts = {}) {
         gr.addColorStop(1.0,  '#f1eaff');
         g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
         skyTex.needsUpdate = true;
-        if (scene.fog) { scene.fog.color.set('#d2c6ee'); scene.fog.density = 0.0058; }
+        if (scene.fog) { scene.fog.color.set('#d2c6ee'); scene.fog.density = 0.0022; }
         hemi.color.set('#fbf6ff');
         hemi.groundColor.set('#d6c9f0');
         hemi.intensity = 1.62;
@@ -1497,7 +1497,7 @@ export function buildWorld(scene, renderer, opts = {}) {
         moonLight.intensity = 1.92;
         if (renderer) renderer.toneMappingExposure = 1.20;
         if (starsMat) starsMat.opacity = 0.30;
-        if (world.aurora) world.aurora.material.opacity = 0.18;
+        if (world.aurora) { world.aurora.material.opacity = 0; world.aurora.visible = false; }
         if (moonHalo) moonHalo.material.opacity = 0.35;
         if (moonDisc) moonDisc.material.opacity = 0.78;
         if (mMountMat) mMountMat.color.set('#a99ee2');
@@ -1518,7 +1518,7 @@ export function buildWorld(scene, renderer, opts = {}) {
         /* 2026-12-20 윤승 님 (23:53 제보 사진) — "밤에 루돌프랑 얼굴이 넘 어두운 거 같아"
            하늘 그라데이션(#2b2259→#cfc3f2)은 그대로 두고, 바닥 반사광(groundColor)·반구광·달빛·노출만
            올려 캐릭터 얼굴과 루돌프가 그늘에 묻히지 않고 또렷하게 보이게 한다. */
-        if (scene.fog) { scene.fog.color.set('#7567ab'); scene.fog.density = 0.0068; }
+        if (scene.fog) { scene.fog.color.set('#7567ab'); scene.fog.density = 0.0026; }
         hemi.color.set('#d9ccff');
         hemi.groundColor.set('#cbbcf5');
         hemi.intensity = 1.50;
@@ -3433,6 +3433,19 @@ function createSticker(data) {
       world.roomTVSofa = sofaGrp;
       world.roomTVSofaPos = new THREE.Vector3(SOFA_CX, ROOM_Y, SOFA_Z);
       world.roomTVSofaSeats = sofaSeatX.map((sx) => new THREE.Vector3(SOFA_CX + sx, ROOM_Y + 0.56, SOFA_Z - 0.06));
+
+      /* 2026-12-23 pm5 윤승 님 — "벽난로아래에도 소파놔주ㅜ":
+         북쪽 벽난로(+북쪽 세로형 TV) 앞에도 남쪽과 똑같은 4인용 소파 1개를 180° 돌려 놓는다.
+         소파 등받이는 벽난로 쪽(-z), 좌석은 방 안(+z)을 바라본다 — 중심 x=0 · z=-17.8
+         (벽난로 앞면 z≈-19.03 → 등받이 뒤 z≈-18.49, 원탁 북쪽 의자 z≈-4.5 와 충분히 떨어짐). */
+      const SOFA_NCX = 0.0, SOFA_NZ = -17.8;
+      const sofaGrpN = sofaGrp.clone(true);
+      sofaGrpN.position.set(SOFA_NCX, 0, SOFA_NZ);
+      sofaGrpN.rotation.y = Math.PI;
+      room.add(sofaGrpN);
+      world.roomNSofa = sofaGrpN;
+      world.roomNSofaPos = new THREE.Vector3(SOFA_NCX, ROOM_Y, SOFA_NZ);
+      world.roomNSofaSeats = sofaSeatX.map((sx) => new THREE.Vector3(SOFA_NCX - sx, ROOM_Y + 0.56, SOFA_NZ + 0.06));
     }
 
     // 한음이 인스타 사진 액자 4개 (벽난로 좌/우, 침대 위, 소파 위)
@@ -9148,7 +9161,8 @@ function createSticker(data) {
   /* 2026-12-23 pm4 윤승 님 — "날아다니는 루돌프 썰매에서 선물도 떨어지게":
      하늘 썰매가 날아다니는 동안 1.8~2.6초마다 알록달록한 선물상자를 아래로 떨어뜨린다.
      바닥에 닿으면 한 번 통통 본스 → 2.4초 머물다 작아지며 사라짐. 풀 14개를 돌려쓴다(생성·삭제 없음). */
-  const XMAS_DROP_POOL = 14;
+  /* 2026-12-23 pm5 윤승 님 — "선물은 떨어지고 30초뒤에 스르륵없어지게": 30초 머무는 동안 쌓이므로 풀을 24개로 */
+  const XMAS_DROP_POOL = 24;
   const xmasDrops = [];
   const xmasDropWrapCols = [0xd93848, 0x2f7a49, 0x2f6fb5, 0xe8b948, 0xe87b9e];
   {
@@ -9159,15 +9173,19 @@ function createSticker(data) {
     const dRibbonMat = new THREE.MeshStandardMaterial({ color: 0xffd45e, roughness: 0.4, metalness: 0.3 });
     for (let i = 0; i < XMAS_DROP_POOL; i++) {
       const grp = new THREE.Group();
-      const wrap = new THREE.Mesh(dBox, new THREE.MeshStandardMaterial({ color: xmasDropWrapCols[i % xmasDropWrapCols.length], roughness: 0.6 }));
-      const lid = new THREE.Mesh(dLid, new THREE.MeshStandardMaterial({ color: 0xfff4e2, roughness: 0.5 }));
+      /* 2026-12-23 pm5 — 스르륵 페이드아웃(투명도)을 위해 선물마다 자기 재질을 따로 쓴다 */
+      const wrapMat = new THREE.MeshStandardMaterial({ color: xmasDropWrapCols[i % xmasDropWrapCols.length], roughness: 0.6, transparent: true });
+      const lidMat = new THREE.MeshStandardMaterial({ color: 0xfff4e2, roughness: 0.5, transparent: true });
+      const ribMat = dRibbonMat.clone(); ribMat.transparent = true;
+      const wrap = new THREE.Mesh(dBox, wrapMat);
+      const lid = new THREE.Mesh(dLid, lidMat);
       lid.position.y = 0.21;
-      const r1 = new THREE.Mesh(dRib1, dRibbonMat);
-      const r2 = new THREE.Mesh(dRib2, dRibbonMat);
+      const r1 = new THREE.Mesh(dRib1, ribMat);
+      const r2 = new THREE.Mesh(dRib2, ribMat);
       grp.add(wrap, lid, r1, r2);
       grp.visible = false;
       xmasGroup.add(grp);
-      xmasDrops.push({ grp, active: false, landed: false, bounced: false, x: 0, y: 0, z: 0, vy: 0, spin: 0, restY: 0.2, restT: 0 });
+      xmasDrops.push({ grp, mats: [wrapMat, lidMat, ribMat], active: false, landed: false, bounced: false, x: 0, y: 0, z: 0, vy: 0, spin: 0, restY: 0.2, restT: 0 });
     }
   }
   world.xmasDropCount = () => xmasDrops.filter((d) => d.active).length;
@@ -9583,6 +9601,7 @@ function createSticker(data) {
           slot.restY = Math.max(0.2, groundHeight(slot.x, slot.z) + 0.2);
           slot.grp.visible = true;
           slot.grp.scale.setScalar(1);
+          for (const m of slot.mats) m.opacity = 1;
           slot.grp.position.set(slot.x, slot.y, slot.z);
         } else {
           xmasDropT = 0.6;      // 풀이 꽉 찼으면 잠시 뒤
@@ -9603,10 +9622,16 @@ function createSticker(data) {
           }
         } else {
           d.restT += dt;
-          const total = 2.4;
-          if (d.restT >= total) { d.active = false; g.visible = false; continue; }
-          const s = d.restT > total - 0.6 ? Math.max(0.05, (total - d.restT) / 0.6) : 1;
-          g.scale.setScalar(s);
+          /* 2026-12-23 pm5 윤승 님 — "선물은 떨어지고 30초뒤에 스르륵없어지게":
+             바닥에 닿은 뒤 30초 동안 그대로 머물다가 2초 동안 스르륵 작아지며 투명해져 사라진다. */
+          const hold = 30.0, fade = 2.0;
+          if (d.restT >= hold + fade) { d.active = false; g.visible = false; continue; }
+          if (d.restT > hold) {
+            const k = Math.max(0, 1 - (d.restT - hold) / fade);
+            const e = k * k * (3 - 2 * k);
+            g.scale.setScalar(Math.max(0.02, e));
+            for (const m of d.mats) m.opacity = e;
+          }
         }
         g.position.set(d.x, d.y, d.z);
       }
@@ -9633,8 +9658,12 @@ function createSticker(data) {
     if (musicPlaying) world.gramophone.disc.rotation.y += dt * 4.2;
     // 오로라
     if (world.aurora) {
+      /* 2026-12-23 pm5 윤승 님 — "이 각도에서 좀 불투명하자나 아예투명으로해줘":
+         낮에는 오로라 막(200×48 반투명 평면)이 하늘에 뿌연 네모로 떠 보여서 아예 투명(안 보이게)으로 */
       world.aurora.material.map.offset.x = (t * 0.004) % 1;
-      world.aurora.material.opacity = 0.26 + Math.sin(t * 0.4) * 0.07;
+      const auOp = (0.26 + Math.sin(t * 0.4) * 0.07) * skyNightLevel;
+      world.aurora.material.opacity = auOp;
+      world.aurora.visible = auOp > 0.01;
     }
     // 눈
     {

@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261223pm3';
+} from './world.js?v=20261223pm5';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -77,6 +77,13 @@ const CONCERT_SCREEN_PLAYLIST = [
   { title: "[팬콘] elv · Standing next to you", src: 'tv_fancon_05.mp4', poster: 'assets/tv_fancon_05_poster.jpg', dur: 207.3 },
   { title: "[팬콘] elv · MidsummerNight", src: 'tv_fancon_06.mp4', poster: 'assets/tv_fancon_06_poster.jpg', dur: 85.23 },
   { title: "[팬콘] elv · 자작곡🎄", src: 'tv_fancon_07.mp4', poster: 'assets/tv_fancon_07_poster.jpg', dur: 262.1 },
+  /* 2026-12-23 pm5 윤승 님 추가 6편 → 총 13편 (빵 7 + elv 4 + 먕ㅇㅣ 1 + 쩰리 1) */
+  { title: "[팬콘] 빵 · Lucky boy", src: 'tv_fancon_08.mp4', poster: 'assets/tv_fancon_08_poster.jpg', dur: 176.9 },
+  { title: "[팬콘] 빵 · kingdom come", src: 'tv_fancon_09.mp4', poster: 'assets/tv_fancon_09_poster.jpg', dur: 203.33 },
+  { title: "[팬콘] 빵 · Imperfect", src: 'tv_fancon_10.mp4', poster: 'assets/tv_fancon_10_poster.jpg', dur: 193.58 },
+  { title: "[팬콘] 먕ㅇㅣ · After the Dream", src: 'tv_fancon_11.mp4', poster: 'assets/tv_fancon_11_poster.jpg', dur: 159.91 },
+  { title: "[팬콘] 쩰리 · 261220 킹덤컴", src: 'tv_fancon_12.mp4', poster: 'assets/tv_fancon_12_poster.jpg', dur: 207.4 },
+  { title: "[팬콘] 빵 · It's christmas", src: 'tv_fancon_13.mp4', poster: 'assets/tv_fancon_13_poster.jpg', dur: 189.9 },
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": [팬콘] 눔이(tv_edit_new_01.mp4) 제거 → 총 7편(빵 3 + elv 4) */
 ];
 /* (백업 · 2026-12-23 이전) 콘서트장 무대 LED 재생 목록 — 되돌리기용, 지우지 않는다 */
@@ -142,6 +149,7 @@ const TV_MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
 const VERTICAL_TV_PLAYLIST = [
   { title: "It's Christmas (선공개곡)", sub: '261220 팬콘 · @1002millionstar · 4:05', src: 'tv_vertical_01.mp4', poster: 'assets/tv_vertical_01_poster.jpg', dur: 245.17 },
   { title: 'MidsummerNight (낮공)', sub: '261220 낮공 · @1002millionstar · 1:24', src: 'tv_vertical_02.mp4', poster: 'assets/tv_vertical_02_poster.jpg', dur: 83.97 },
+  { title: '몽이 · 스물셋', sub: '제보함 · 몽이 · 1:00', src: 'tv_vertical_03.mp4', poster: 'assets/tv_vertical_03_poster.jpg', dur: 60.02 },
 ];
 /* 🕒 2026-12-23 윤승 님 — "그리고 전광판 영상들은 모두 동기화되기"
    UTC(Date.now()) 시계 기반 동기화: 각 영상 dur(초) 합 TOTAL 로 pos = (Date.now()/1000 % TOTAL) →
@@ -843,6 +851,67 @@ const TV_EDIT_CHANNELS = [
     src: TV_MEDIA + 'tv_fancon_07.mp4',
     poster: 'assets/tv_fancon_07_poster.jpg',
     dur: 262.1,
+  },
+  /* 2026-12-23 pm5 윤승 님 추가 6편 — n 58~63 · 총 13편 (빵 7 + elv 4 + 먕ㅇㅣ 1 + 쩰리 1) */
+  {
+    n: 58,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 빵 · Lucky boy',
+    sub: 'X @ppang_hm · 261220 낮공 · 2:57',
+    src: TV_MEDIA + 'tv_fancon_08.mp4',
+    poster: 'assets/tv_fancon_08_poster.jpg',
+    dur: 176.9,
+  },
+  {
+    n: 59,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 빵 · kingdom come',
+    sub: 'X @ppang_hm · 261220 밤공 · 3:23',
+    src: TV_MEDIA + 'tv_fancon_09.mp4',
+    poster: 'assets/tv_fancon_09_poster.jpg',
+    dur: 203.33,
+  },
+  {
+    n: 60,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 빵 · Imperfect',
+    sub: 'X @ppang_hm · 261220 밤공 · 3:14',
+    src: TV_MEDIA + 'tv_fancon_10.mp4',
+    poster: 'assets/tv_fancon_10_poster.jpg',
+    dur: 193.58,
+  },
+  {
+    n: 61,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 먕ㅇㅣ · After the Dream',
+    sub: '제보함 · 먕ㅇㅣ · 2:40',
+    src: TV_MEDIA + 'tv_fancon_11.mp4',
+    poster: 'assets/tv_fancon_11_poster.jpg',
+    dur: 159.91,
+  },
+  {
+    n: 62,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 쩰리 · 261220 킹덤컴',
+    sub: 'X @jelluvee · 261220 · 3:27',
+    src: TV_MEDIA + 'tv_fancon_12.mp4',
+    poster: 'assets/tv_fancon_12_poster.jpg',
+    dur: 207.4,
+  },
+  {
+    n: 63,
+    cat: 'edit',
+    adminOnly: true,
+    title: "[팬콘] 빵 · It's christmas",
+    sub: 'X @ppang_hm · 261220 낮공 · 3:10',
+    src: TV_MEDIA + 'tv_fancon_13.mp4',
+    poster: 'assets/tv_fancon_13_poster.jpg',
+    dur: 189.9,
   },
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": 8번 [팬콘] 눔이(n 58 · tv_edit_new_01.mp4) 삭제 → 팬콘 7편(빵 3 + elv 4) */
 ];
@@ -3350,6 +3419,238 @@ function npcTravelTo(x, z, speed, kind, act) {
   npcB.travelMax = d / Math.max(0.6, npcB.speed) + 6;
 }
 
+
+/* ============================================ 📺 야외 전광판 소파 응원 (2026-12-23 pm5)
+   윤승 님 — "전광판 소파에 사람들있으면 / 장힌음엔피씨가 옆에앉아서 / 응원봉흔들게해줘" (IMG_6399)
+   · 야외 전광판 앞 관람 소파(world.sofaSeats · 4줄)에 나(state.outSofa) 또는 다른 밤비(act==='sit')가
+     앉아 있고 빈자리가 있으면 → 장한음이 사람 옆의 가장 가까운 빈자리에 나란히 앉아
+     응원봉을 살랑살랑 흔든다(animateDeer stickShake).
+   · 모두 일어나면 자연스럽게 일어나(0.5초) 원래 동선으로 복귀하고 응원봉을 내린다.
+   · 소파에 아무도 없으면 아무 것도 하지 않는다 — 기존 랜덤 AI·인사·선물 반응 그대로. */
+const npcTvCheer = { on: false, seatIdx: -1, traveling: false, idx: 0, colorT: 0, bestD: 1e9, noProg: 0, coolT: 0, repathT: 0 };
+
+function npcTvCheerOccupiedSeats() {
+  const seats = world.sofaSeats || [];
+  const occ = new Set();
+  if (!state.inCabin && state.outSofa != null && seats[state.outSofa] && !seats[state.outSofa].concert) occ.add(state.outSofa);
+  for (const a of others.values()) {
+    if (!a || !a.root || a.inCabin) continue;
+    if (a.act !== 'sit') continue;
+    let bi = -1, bd = 1.0;
+    for (let i = 0; i < seats.length; i++) {
+      const s = seats[i];
+      if (!s || s.concert) continue;
+      const d = Math.hypot(a.root.position.x - s.pos.x, a.root.position.z - s.pos.z);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    if (bi >= 0) occ.add(bi);
+  }
+  return occ;
+}
+
+/* 사람들 옆 — 사람이 앉은 자리와 가장 가까운 '빈' 좌석 (같은 소파 줄이 먼저) */
+function npcTvCheerPickSeat(occ) {
+  const seats = world.sofaSeats || [];
+  const np = npc.root ? npc.root.position : null;
+  let best = -1, bd = 1e9;
+  for (let i = 0; i < seats.length; i++) {
+    const s = seats[i];
+    if (!s || s.concert) continue;
+    if (occ.has(i)) continue;
+    if (i === npcTvCheer.seatIdx) continue;
+    if (npcSeatBusy(s.pos.x, s.pos.z)) continue;
+    let dmin = 1e9;
+    for (const oi of occ) {
+      const o = seats[oi];
+      if (!o) continue;
+      const d = Math.hypot(s.pos.x - o.pos.x, s.pos.z - o.pos.z);
+      if (d < dmin) dmin = d;
+    }
+    /* 사람 옆 자리 우선 + (비슷하면) NPC 가 지금 서 있는 곳에 더 가까운 자리 */
+    const dn = np ? Math.hypot(s.pos.x - np.x, s.pos.z - np.z) : 0;
+    const score = dmin + dn * 0.18;
+    if (score < bd) { bd = score; best = i; }
+  }
+  return best;
+}
+
+/* 이미 소파 아무 자리에나 앉아 있는 NPC — 사람들이 그 소파 줄에 앉으면 그 자리에서 바로 응원 시작 */
+function npcTvCheerAdoptCurrentSeat(occ) {
+  if (!(npcB.phase === 'act' && npcB.act === 'sit' && npcB.seat)) return false;
+  const seats = world.sofaSeats || [];
+  let ci = -1;
+  for (let i = 0; i < seats.length; i++) {
+    const s = seats[i];
+    if (!s || s.concert) continue;
+    if (Math.hypot(s.pos.x - npcB.seat.x, s.pos.z - npcB.seat.z) < 0.3) { ci = i; break; }
+  }
+  if (ci < 0 || occ.has(ci)) return false;
+  const cs = seats[ci];
+  for (const oi of occ) {
+    const o = seats[oi];
+    if (!o || o.sofa !== cs.sofa) continue;
+    /* 같은 소파 줄에 사람이 앉아 있다 — 지금 자리에서 응원봉을 들고 흔들기 시작 */
+    npcTvCheer.seatIdx = ci;
+    npcTvCheer.on = true;
+    npcTvCheer.traveling = false;
+    npcTvCheer.colorT = 0;
+    npcB.seat.cheer = true;
+    npcTvCheerLight(true);
+    return true;
+  }
+  return false;
+}
+
+function npcTvCheerSeatObj(s) {
+  const sitY = s.sitY != null ? s.sitY : s.pos.y + 0.6;
+  return {
+    x: s.pos.x, z: s.pos.z, yaw: s.yaw,
+    lift: Math.max(0.2, sitY - groundHeight(s.pos.x, s.pos.z)),
+    ax: s.pos.x + Math.sin(s.yaw) * 1.25, az: s.pos.z + Math.cos(s.yaw) * 1.25,
+    cheer: true,
+  };
+}
+
+function npcTvCheerLight(on) {
+  try {
+    if (on) {
+      setPetLightstick(npc.deer, true);
+      placeLightstick(npc.deer, 'R');
+      lightstickSetIdx(npc.deer, npcTvCheer.idx);
+    } else if (!LIGHT.on) {
+      setPetLightstick(npc.deer, false);
+    }
+  } catch (e) {}
+}
+
+function npcTvCheerGo(seats, idx) {
+  npcTvCheer.seatIdx = idx;
+  npcTvCheer.on = true;
+  npcTvCheer.traveling = true;
+  npcTvCheer.colorT = 0;
+  npcTvCheer.bestD = 1e9; npcTvCheer.noProg = 0; npcTvCheer.repathT = 0;
+  npcTvCheerLight(true);
+  const seat = npcTvCheerSeatObj(seats[idx]);
+  npcB.seat = seat;
+  npcB.jump = null; npcB.throws = null; npcB.hasBuddy = false;
+  npcB.tx = seat.ax; npcB.tz = seat.az; npcB.speed = NPC_TROT_SPEED;
+  npcB.travelKind = 'tvcheer'; npcB.act = 'tvcheer';
+  npcB.travelT = 0; npcB.path = null; npcB.pathI = 0; npcB.pathLen = 0; npcB.travelMax = 40;
+  npcB.phase = 'travel';
+  npc.greetOn = false;
+  npc.avoidSide = 0; npc.avoidT = 0; npc.stuckT = 0;
+  if (npcSkate.on) npcSkateStop('abort');
+}
+
+function npcTvCheerEnd(immediate) {
+  if (!npcTvCheer.on) return;
+  npcTvCheer.on = false;
+  const seated = npcB.phase === 'act' && npcB.act === 'sit' && npcB.seat && npcB.seat.cheer;
+  if (seated) {
+    npcB.dur = Math.min(npcB.dur, npcB.t + 0.5);       // 스르륵 일어나기
+  } else if (npcB.phase === 'travel' && npcB.act === 'tvcheer') {
+    npcB.phase = 'think'; npcB.act = ''; npcB.path = null; npcB.pathI = 0; npc.stuckT = 0;
+  }
+  npcTvCheer.traveling = false;
+  npcTvCheer.seatIdx = -1;
+  npcTvCheer.bestD = 1e9; npcTvCheer.noProg = 0;
+  if (!LIGHT.on) { try { setPetLightstick(npc.deer, false); } catch (e) {} }
+}
+
+/* 매 프레임 — true 를 돌려주면 이번 프레임 NPC 는 '소파 응원'만 한다 */
+function npcTvSofaCheerTick(dt, t) {
+  if (!npc.root || state.inCabin || npcB.onCake || npcB.phase === 'cake' || npcRide.on) {
+    if (npcTvCheer.on) npcTvCheerEnd(true);
+    return false;
+  }
+  if (npcTvCheer.coolT > 0) npcTvCheer.coolT = Math.max(0, npcTvCheer.coolT - dt);
+  const seats = world.sofaSeats || [];
+  const occ = npcTvCheerOccupiedSeats();
+  if (!occ.size) { if (npcTvCheer.on) npcTvCheerEnd(false); return false; }
+
+  /* 지금 앉아 있는/가려던 자리가 사람에게 뺏겼으면 다른 빈자리로 */
+  if (npcTvCheer.on && (npcTvCheer.seatIdx < 0 || !seats[npcTvCheer.seatIdx] || seats[npcTvCheer.seatIdx].concert || occ.has(npcTvCheer.seatIdx))) {
+    const alt = npcTvCheerPickSeat(occ);
+    if (alt < 0) { npcTvCheerEnd(false); return false; }
+    npcTvCheerGo(seats, alt);
+  } else if (!npcTvCheer.on) {
+    if (npcTvCheerAdoptCurrentSeat(occ)) {
+      /* 이미 소파에 앉아 있었다 — 그 자리에서 바로 응원 */
+    } else if (npcTvCheer.coolT > 0) {
+      return false;      // 막혀서 그만둔 직후엔 잠시 쉬었다 다시
+    } else {
+      const first = npcTvCheerPickSeat(occ);
+      if (first < 0) return false;
+      npcTvCheerGo(seats, first);
+    }
+  }
+
+  /* 가는 중 */
+  if (npcB.phase === 'travel' && npcB.act === 'tvcheer') {
+    npcTvCheer.traveling = true;
+    const p = npc.root.position;
+    const seat = npcB.seat;
+    if (!seat) { npcTvCheerEnd(true); return false; }
+    npcB.travelT += dt;
+    /* 길찾기 — 경로가 비어 있으면(첫 호출이 null 이었거나 지나간 뒤) 0.6초마다 다시 찾아본다 */
+    if (!npcB.path || !npcB.path.length) {
+      npcB.path = npcNavPath(p.x, p.z, npcB.tx, npcB.tz) || [];
+      npcB.pathI = 0;
+    }
+    while (npcB.pathI < npcB.path.length - 1 && Math.hypot(npcB.path[npcB.pathI].x - p.x, npcB.path[npcB.pathI].z - p.z) < 0.55) npcB.pathI++;
+    const wp = (npcB.pathI < npcB.path.length) ? npcB.path[npcB.pathI] : { x: npcB.tx, z: npcB.tz };
+    npcWalkTo(wp.x, wp.z, dt, npcB.speed, 0);
+    npcPose.kind = 'walk';
+    npcPose.moving = npc.moving;
+    npcPose.speed = npc.speed;
+    npcPose.yaw = npc.targetYaw;
+    const dTot = Math.hypot(npcB.tx - p.x, npcB.tz - p.z);
+    /* 진행 감시 — 눈사람·오리 떼 같은 동적 장애물에 막혀 제자리를 맴돌면(이동 거리는 있지만 목표에 가까워지지 않음)
+       경로를 다시 찾고, 그래도 안 되면 잠시 포기했다가 나중에 다시 시도한다 */
+    if (dTot < npcTvCheer.bestD - 0.25) { npcTvCheer.bestD = dTot; npcTvCheer.noProg = 0; npcTvCheer.repathT = 0; }
+    else npcTvCheer.noProg += dt;
+    if (npcTvCheer.noProg > 1.6 && npcTvCheer.repathT < 2 && npcTvCheer.repathT >= 0) {
+      npcTvCheer.repathT += dt;
+      if (npcTvCheer.repathT > 0.6) { npcB.path = null; npcB.pathI = 0; }   // 다시 길찾기
+    }
+    if (dTot < 0.6 || (npc.stuckT > 2.6 && dTot < 4.0) || (npcTvCheer.noProg > 1.5 && dTot < 2.2)) {
+      npcTvCheer.traveling = false;
+      npcB.sitFrom = { x: p.x, z: p.z };
+      npc.targetYaw = seat.yaw; npc.faceT = 0;
+      npcActStart('sit');
+      npcB.seat = seat;
+      npcB.dur = npcB.t + 60;
+    } else if (npcTvCheer.noProg > 5.0 || npc.stuckT > 4.0) {
+      /* 너무 오래 못 가면 이번 응원은 접는다 (잠깐 뒤 지금 위치에서 다시 시도) */
+      npcTvCheerEnd(true);
+      npcTvCheer.coolT = 3;
+      return false;
+    }
+    return true;
+  }
+
+  /* 착석 중 — 계속 앉아서 응원봉을 살랑살랑 */
+  if (npcB.phase === 'act' && npcB.act === 'sit' && npcB.seat && npcB.seat.cheer) {
+    npcB.t += dt;
+    npcRunAct(dt, t);
+    npcB.dur = npcB.t + 60;      // 사람들이 앉아 있는 동안 계속
+    npcTvCheer.colorT += dt;
+    if (npcTvCheer.colorT > 2.2) {
+      npcTvCheer.colorT = 0;
+      npcTvCheer.idx = (npcTvCheer.idx + 1) % LS_COLORS.length;
+      try { lightstickSetIdx(npc.deer, npcTvCheer.idx); } catch (e) {}
+    }
+    return true;
+  }
+  /* sit 이 막 끝났으면 다음 틱에 다시 보낸다 */
+  if (npcB.phase === 'think' || (npcB.phase === 'act' && npcB.act !== 'sit')) {
+    npcTvCheer.traveling = false;
+    npcTvCheer.on = false;
+    return false;
+  }
+  return false;
+}
+
 /* ============================================ 장한음 길찾기 (2026-12-19)
    윤승 님 — "한음이 움직임에 렉걸려" · "약간 버벅여 1번" — 소파 4줄·전광판·모닥불 스툴 같은
    큰 장애물은 그저 방향을 꺾어 직진하는 것만으로는 돌아가지 못해서, 장한음이 장애물 앞에서
@@ -4159,6 +4460,8 @@ function npcBrainStep(dt, t) {
     npcB.hasBuddy = false;
     npcB.socialCd = 1200;
   }
+  /* 📺 2026-12-23 pm5 — 야외 전광판 앞 소파에 사람들이 앉아 있으면 그 옆 빈자리에서 응원봉을 흔들며 함께 본다 */
+  if (npcTvSofaCheerTick(dt, t)) return;
 
   npcPose.kind = 'idle';
   /* 춤 따라추기 — 춤추는 사람이 있으면 그 춤을 우선해서 같이 춘다 */
@@ -5196,6 +5499,9 @@ function updateNpc(dt, t) {
     skating: npcPose.kind === 'skate',
     skateLean: npcPose.lean || 0,
     skateGlide: clamp((npcPose.speed || 0) / 9, 0, 1),
+    /* 📺 2026-12-23 pm5 — 전광판 소파 응원: 앉아서 응원봉을 살랑살랑 (0.5 → 연속 흔들기) */
+    stickShake: (npcTvCheer.on && npcB.phase === 'act' && npcB.act === 'sit') ? 0.5 : 0,
+    stickSide: (npc.deer.lightstick && npc.deer.lightstick.visible) ? (npc.deer._stickSide || 'R') : 'R',
   });
   /* ⛸️ 스케이트 — 커브 방향으로 몸을 기울이고, 춤이 끝난 뒤에도 기울기가 남지 않게 */
   if (npcPose.kind === 'skate' && npc.deer.rig) {
@@ -12013,9 +12319,12 @@ function tvPlayEl({ seek = false } = {}) {
 }
 
 const TV_AUDIBLE_RANGE = 22;
+/* 2026-12-23 pm5 — 오두막에서 막 나온 직후에는 거리가 멀어도(오두막 입구 ≈58m) 잠시 전광판 소리를 가깝게 본다 */
+let cabinExitSoundUntil = 0;
 function tvIsFar() {
   const tb = world.tiktokBoard;
   if (!tb) return true;
+  if (!state.inCabin && Date.now() < cabinExitSoundUntil) return false;
   return !!state.inCabin || !!CONC.inHall || Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z) > TV_AUDIBLE_RANGE;
 }
 
@@ -12114,6 +12423,51 @@ function restorePlazaBgmAfterCabin() {
   cabinBgmWasOn = false;
   if (!wasOn) return;
   try { setMusic(true, true); } catch (e) {}
+}
+
+/* 2026-12-23 pm5 윤승 님 — "오두막에서 나오니까 카툰나오는데 공연장소리들리게해야지":
+   오두막을 나가면 ① 세로형 TV 는 즉시 정지·음소거 ② 밖의 메인 전광판(또는 무대 LED) 영상이 멈춰 있으면
+   바로 play()·음소거 해제해 '나오자마자' 전광판/공연장 소리가 이어지게 하고,
+   ③ 그동안(=20초 + 오두막 입구 근처)은 광장 BGM 이 양보한다. 전광판이 조용해지면 BGM 이 원래대로 이어 붙는다. */
+function resumeOutdoorAudioAfterCabin() {
+  try { if (world.roomTV) { if (world.roomTV.pause) world.roomTV.pause(); world.roomTV.setMuted(true); } } catch (e) {}
+  const wasOn = cabinBgmWasOn;
+  cabinBgmPaused = false;
+  cabinBgmWasOn = false;
+  cabinExitSoundUntil = Date.now() + 20000;
+  const scr = world.concertScreen;
+  if (audiblyPreferStage()) {
+    /* 공연장 무대 LED 우선 */
+    if (CONC.applied && scr) {
+      if (scr.muted && !concSoundByUser) { try { scr.setMuted(false); paintConcertTvUI(); } catch (e) {} }
+      try { if (scr.video && scr.video.paused) scr.video.play().catch(() => {}); } catch (e) {}
+      try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol || 0; } catch (e) {}
+      try { if (scr.video && !scr.muted) scr.video.volume = concertScreenTargetVol(); } catch (e) {}
+    }
+  } else {
+    /* 메인 전광판 소리 — 사용자가 직접 끄지 않았으면(tv.muted=false) 바로 재생·음소거 해제 */
+    try { if (scr && !scr.muted) { scr.setMuted(true); paintConcertTvUI(); } } catch (e) {}
+    try {
+      const el = (typeof tvCurEl === 'function') ? tvCurEl() : null;
+      /* 사용자가 직접 🔇 을 눌러 꺼 둔 경우(tv.soundByUser)만 존중 — 기본 무음이었으면 나오면서 소리를 켠다 */
+      if (el && !tv.soundByUser) {
+        tv.muted = false; tv.autoplayBlocked = false;
+        el.muted = false;
+        el.volume = 0.60;
+        try { tvPaintSound(); } catch (e) {}
+        if (el.paused) {
+          try {
+            const t0 = (typeof tvTargetTime === 'function') ? tvTargetTime() : NaN;
+            if (Number.isFinite(t0) && Math.abs((el.currentTime || 0) - t0) > 0.6) el.currentTime = t0;
+          } catch (e) {}
+          el.play().catch(() => {});
+        }
+      }
+    } catch (e) {}
+    try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
+  }
+  try { if (wasOn) setMusic(true, true); } catch (e) {}   // bgmMustYield() 이면 BGM 은 양보(tvBgmPaused)만 걸고 멈춤
+  try { if (typeof bgmDuckTick === 'function') bgmDuckTick(); } catch (e) {}
 }
 
 /* 2026-12-23 pm4 윤승 님 — "근데 오두막 안에 들어오면 밖의 소리는 안 들리고, 세로형만 소리만 들리게 해야지":
@@ -12843,7 +13197,9 @@ setInterval(() => {
   const tvEl = tvCurEl();
   if (CONC.applied && tb && tvEl && !tv.paused) {
     const dTv = Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
-    if ((CONC.inHall || dTv > 28) && !tvEl.paused) {
+    /* 2026-12-23 pm5 — 오두막에서 막 나온 직후(cabinExitSoundUntil 전)에는 멀어도 디코더를 재우지 않는다
+       (나오자마자 전광판 소리가 이어지게) */
+    if ((CONC.inHall || dTv > 28) && !tvEl.paused && Date.now() >= cabinExitSoundUntil) {
       try { tvEl.pause(); } catch (e) {}
     } else if (!CONC.inHall && dTv <= 26 && tvEl.paused && tv.idx != null) {
       try { tvEl.play().catch(() => {}); } catch (e) {}
@@ -13525,14 +13881,23 @@ function updateContextUI() {
   /* 침대·소파·피아노는 벽에 붙어 있어 그대로 두면 카메라가 벽과 액자를 정면으로 잡는다.
      방 안쪽에서 캐릭터를 바라보는 시점으로 맞춰 준다. */
   function frameRoomPose(kind) {
+    const portrait = (window.innerWidth / Math.max(1, window.innerHeight)) < 0.72;
     if (kind === 'bed') view.yaw = Math.PI / 2;
     else if (kind === 'sofa') view.yaw = -Math.PI / 2;
-    /* 2026-12-23 pm4 — 남쪽 벽 TV 쪑 소파(tvsofa): 방 안쪽(북쪽)을 바라보고 앉으므로 카메라도 그 뒤(남쪽)에서 */
-    else if (kind === 'tvsofa') view.yaw = 0;
+    /* 2026-12-23 pm5 윤승 님 — "소파앉으면 뷰 이렇게 가장 처음으로 보이게" (IMG_6395):
+       남쪽 소파(tvsofa)는 180° 반전 — 방 안쪽(북쪽 · z<19.45)에서 남쪽 벽 세로형 TV + 빨간 소파 + 앉은 내 앞모습을 정면으로.
+       북쪽 소파(nsofa)는 반대로 방 안쪽(남쪽)에서 북쪽 벽난로·세로형 TV + 소파를 정면으로 바라본다. */
+    else if (kind === 'tvsofa' || kind === 'nsofa') {
+      view.yaw = (kind === 'tvsofa') ? Math.PI : 0;
+      view.pitch = 0.08;
+      view.dist = portrait ? 14.5 : 12.6;
+      snapCamera();
+      return;
+    }
     else if (kind === 'piano') view.yaw = Math.PI / 2;
     else return;
     view.pitch = 0.34;
-    const minDist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 15.5 : 13.5;
+    const minDist = portrait ? 15.5 : 13.5;
     if (view.dist < minDist) view.dist = minDist;
     snapCamera();
   }
@@ -13624,6 +13989,23 @@ function handlePoseTap(e) {
         frameRoomPose('tvsofa');
         toast('🛋️ TV 소파에 편하게 앉았어요 · 4명까지 나란히 앉아요');
         playSitSfx(true);
+      } else if (world.roomNSofaSeats && world.roomNSofaSeats.some((s) => dist2(player.pos, s) < 4.2)) {
+        /* 2026-12-23 pm5 — 북쪽 벽난로 앞 4인용 소파 (방 안쪽(+z)을 바라보고 앉는다) */
+        state.roomPose = 'nsofa';
+        const nFree = world.roomNSofaSeats.filter((s) => {
+          for (const o of others.values()) {
+            if (Math.hypot((o.x || 0) - s.x, (o.z || 0) - s.z) < 0.75) return false;
+          }
+          return true;
+        });
+        const nPool = nFree.length ? nFree : world.roomNSofaSeats;
+        const pickN = nPool.reduce((best, s) => dist2(player.pos, s) < dist2(player.pos, best) ? s : best, nPool[0]);
+        player.pos.set(pickN.x, world.roomOriginY + 0.56, pickN.z);
+        player.baseY = world.roomOriginY + 0.56;
+        player.yaw = 0; player.targetYaw = 0;
+        frameRoomPose('nsofa');
+        toast('🛋️ 벽난로 앞 소파에 편하게 앉았어요 · 4명까지 나란히 앉아요');
+        playSitSfx(true);
       } else if (world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.8) {
         state.roomPose = 'piano';
         state._poseSatAt = performance.now();
@@ -13695,11 +14077,12 @@ function handlePoseTap(e) {
     else if (!state.inCabin && nearestSofaSeat(3.1) >= 0) nextMode = 'outsofa';
     else if (state.inCabin && state.roomPose) {
       /* 2026-12-23 pm4 윤승 님 — "소파앉아있을 때 일어나기 버튼은 없어도 될듯": 소파에 앉았을 때는 버튼 숨김(조이스틱 이동·점프로 일어남) */
-      nextMode = (state.roomPose === 'sofa' || state.roomPose === 'tvsofa') ? 'none' : 'stand';
+      nextMode = (state.roomPose === 'sofa' || state.roomPose === 'tvsofa' || state.roomPose === 'nsofa') ? 'none' : 'stand';
     }
     else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 5.2) nextMode = 'bed';
     else if (state.inCabin && (world.roomSofaSeats ? world.roomSofaSeats.some((s) => dist2(player.pos, s) < 4.2) : (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5))) nextMode = 'sofa';
     else if (state.inCabin && world.roomTVSofaSeats && world.roomTVSofaSeats.some((s) => dist2(player.pos, s) < 4.2)) nextMode = 'sofa';
+    else if (state.inCabin && world.roomNSofaSeats && world.roomNSofaSeats.some((s) => dist2(player.pos, s) < 4.2)) nextMode = 'sofa';
     else if (state.inCabin && world.roomPianoPos && dist2(player.pos, world.roomPianoPos) < 3.8) nextMode = 'piano';
     else if (state.inCabin && nearestRoomChair(4.0)) nextMode = 'chair';
     if (ctxPose._lastMode !== nextMode) {
@@ -13801,7 +14184,7 @@ function doJump() {
   }
   if ((player.jumpY || 0) > 0.02) return;
   /* 2026-12-23 pm4 — 소파 앉은 자리에서 일어나기 버튼을 숨겼으니 점프로도 일어난다 */
-  if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'tvsofa')) {
+  if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'tvsofa' || state.roomPose === 'nsofa')) {
     state.roomPose = null;
     if (state._prePosePos) {
       player.pos.set(state._prePosePos.x, world.roomOriginY + 0.04, state._prePosePos.z);
@@ -15181,6 +15564,10 @@ function updatePlayer(dt, t) {
       if (world.roomTVSofaPos && state.roomPose !== 'tvsofa') {
         roomObs.push([world.roomTVSofaPos.x - 1.55, world.roomTVSofaPos.z, 1.0], [world.roomTVSofaPos.x, world.roomTVSofaPos.z, 1.0], [world.roomTVSofaPos.x + 1.55, world.roomTVSofaPos.z, 1.0]);
       }
+      /* 2026-12-23 pm5 — 북쪽 벽난로 앞 소파 충돌 (앉아 있을 때는 제외) */
+      if (world.roomNSofaPos && state.roomPose !== 'nsofa') {
+        roomObs.push([world.roomNSofaPos.x - 1.55, world.roomNSofaPos.z, 1.0], [world.roomNSofaPos.x, world.roomNSofaPos.z, 1.0], [world.roomNSofaPos.x + 1.55, world.roomNSofaPos.z, 1.0]);
+      }
       for (const [ox, oz, orad] of roomObs) {
         const dx = player.pos.x - ox, dz = player.pos.z - oz;
         const d = Math.hypot(dx, dz);
@@ -15264,8 +15651,8 @@ function updatePlayer(dt, t) {
     player.baseY = _ss.sitY != null ? _ss.sitY : _ss.pos.y + 0.56;
     deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
     deer.root.rotation.x = 0;
-  } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'tvsofa' || state.roomPose === 'chair' || state.roomPose === 'piano')) {
-    player.baseY = world.roomOriginY + (state.roomPose === 'piano' ? 0.56 : (state.roomPose === 'sofa' || state.roomPose === 'tvsofa') ? 0.54 : 0.48);
+  } else if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'tvsofa' || state.roomPose === 'nsofa' || state.roomPose === 'chair' || state.roomPose === 'piano')) {
+    player.baseY = world.roomOriginY + (state.roomPose === 'piano' ? 0.56 : (state.roomPose === 'sofa' || state.roomPose === 'tvsofa' || state.roomPose === 'nsofa') ? 0.54 : 0.48);
     deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
     deer.root.rotation.x = 0;
   } else {
@@ -15388,7 +15775,7 @@ function updatePlayer(dt, t) {
     }
   }
   animateDeer(deer, dt, t, {
-    sitting: isSittingOutside() || !!(state.inCabin && (state.roomPose === 'chair' || state.roomPose === 'sofa' || state.roomPose === 'tvsofa' || state.roomPose === 'piano')),
+    sitting: isSittingOutside() || !!(state.inCabin && (state.roomPose === 'chair' || state.roomPose === 'sofa' || state.roomPose === 'tvsofa' || state.roomPose === 'nsofa' || state.roomPose === 'piano')),
     angel: !!snowAngel.active,
     moving: player.moving, speed: player.speed,
     roasting: roast.active, throwing: state.throwT,
@@ -16085,6 +16472,12 @@ function updateCamera(dt) {
   } else if (roast.active || eat.active) {
     targetPos.copy(player.pos).lerp(nearestFirePos(), 0.34);
     targetPos.y += 1.0;
+  } else if (state.inCabin && (state.roomPose === 'tvsofa' || state.roomPose === 'nsofa')) {
+    /* 2026-12-23 pm5 포토존 프레임 — 벽 세로형 TV(위) + 소파(아래) + 앉은 캐릭터가 한 화면에 들어오도록
+       시선을 벽 TV 아래~소파 위 중간 높이에 고정한다 (사용자가 드래그하면 view.yaw/pitch 가 자유롭게 돈다). */
+    const py = world.roomOriginY + (isMobilePortraitCam ? 4.9 : 4.4);
+    if (state.roomPose === 'tvsofa') targetPos.set(0.2, py, 19.0);
+    else targetPos.set(0.0, py, -17.7);
   } else if (state.outSofa != null) {
     targetPos.copy(player.pos);
     targetPos.y += isMobilePortraitCam ? 2.7 : 3.1;
@@ -21660,12 +22053,15 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (typeof getMyHgRoom === 'function' && getMyHgRoom()) leaveHalliQueue();
     stopInstaRotation();
     stopVerticalTv();
+    try { if (world.roomTV) world.roomTV.setMuted(true); } catch (e) {}   // pm5 — 나가면 세로형 TV 즉시 정지·음소거
     closeVerticalTvSheet();
     state.inCabin = false;
     state.roomPose = null;
     state._prePosePos = null;
     exitCabinAudioIsolation();       // 2026-12-23 pm4 — 나가면 야외 소리 원래 상태로 복원
-    restorePlazaBgmAfterCabin();     // 2026-12-23 — 나가면 원래 BGM ON 이었을 때만 다시 재생
+    /* 2026-12-23 pm5 윤승 님 — "오두막에서 나오니까 카툰나오는데 공연장소리들리게해야지":
+       BGM 을 무조건 되살리지 않고, 전광판/무대 LED 가 소리를 낼 상황이면 그쪽을 먼저 재생·음소거 해제한다.
+       (플레이어 위치가 정해진 뒤 exitCabin 맨 끝에서 resumeOutdoorAudioAfterCabin() 호출) */
     if (world.cabinRoom) world.cabinRoom.visible = false;
     if (world.concertScreen && world.concertScreen.video && !world.concertScreen.muted) {
       const cv = world.concertScreen.video;
@@ -21700,6 +22096,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     }
     view.target.set(player.pos.x, player.pos.y + 1.15 + extraTargetY, player.pos.z);
     snapCamera();
+    try { resumeOutdoorAudioAfterCabin(); } catch (e) {}   // pm5 — 전광판/공연장 소리 우선 (BGM 은 양보)
     playDoorSfx(true);
     toast('🌲 광장으로 나왔어요');
     updateContextUI();
