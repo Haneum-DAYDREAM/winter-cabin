@@ -3383,6 +3383,58 @@ function createSticker(data) {
     rKnob.position.set(-3.4 + 0.62, 1.5, RD / 2 - 0.24);
     room.add(rKnob);
 
+    /* 2026-12-23 pm4 윤승 님 — "세로형티비밑에 소파도 놔줘 4명정도 앉게":
+       남쪽(문 쪽) 벽 세로형 TV 아래 4인용 소파 — 딥 레드 패브릭 + 흰 털 트리밍 + 골드 쿠션.
+       문(x=-3.4 · 폭 1.65 → -4.225~-2.575)을 비켜 살짝 오른쪽(월드 +x)으로: 중심 x=0.35 · z=RD/2-1.15.
+       좌석 4자리는 방 안(-z · 북쪽)을 바라보고 앉는다. */
+    {
+      const SOFA_CX = 0.35, SOFA_W = 5.0, SOFA_Z = RD / 2 - 1.15;
+      const sofaGrp = new THREE.Group();
+      sofaGrp.position.set(SOFA_CX, 0, SOFA_Z);
+      const matRed = new THREE.MeshStandardMaterial({ color: 0x8f1f2b, roughness: 0.82 });
+      const matRedDeep = new THREE.MeshStandardMaterial({ color: 0x6f1620, roughness: 0.86 });
+      const matFur = new THREE.MeshStandardMaterial({ color: 0xfdf6ec, roughness: 0.95 });
+      const matGoldCush = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.72 });
+      /* 받침대 */
+      const sBase = new THREE.Mesh(new THREE.BoxGeometry(SOFA_W, 0.44, 1.35), matRedDeep);
+      sBase.position.set(0, 0.22, 0);
+      sofaGrp.add(sBase);
+      /* 등받이(벽 쪽 +z) + 흰 털 트리밍 */
+      const sBack = new THREE.Mesh(new THREE.BoxGeometry(SOFA_W, 1.15, 0.38), matRed);
+      sBack.position.set(0, 0.98, 0.5);
+      sofaGrp.add(sBack);
+      const sFur = new THREE.Mesh(new THREE.BoxGeometry(SOFA_W + 0.06, 0.16, 0.46), matFur);
+      sFur.position.set(0, 1.62, 0.5);
+      sofaGrp.add(sFur);
+      /* 팔걸이 2개 */
+      for (const sx of [-1, 1]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 1.35), matRed);
+        arm.position.set(sx * (SOFA_W / 2 - 0.21), 0.82, 0);
+        sofaGrp.add(arm);
+        const armFur = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 1.4), matFur);
+        armFur.position.set(sx * (SOFA_W / 2 - 0.21), 1.36, 0);
+        sofaGrp.add(armFur);
+      }
+      /* 좌석 쿠션 4개 */
+      const sofaSeatX = [-1.71, -0.57, 0.57, 1.71];
+      for (const sx of sofaSeatX) {
+        const c = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.26, 1.05), matRed);
+        c.position.set(sx, 0.55, -0.05);
+        sofaGrp.add(c);
+      }
+      /* 골드 포인트 쿠션 2개 (양 끝 자리) */
+      for (const sx of [sofaSeatX[0] + 0.14, sofaSeatX[3] - 0.14]) {
+        const cu = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.66, 0.16), matGoldCush);
+        cu.position.set(sx, 1.04, 0.34);
+        cu.rotation.x = -0.22;
+        sofaGrp.add(cu);
+      }
+      room.add(sofaGrp);
+      world.roomTVSofa = sofaGrp;
+      world.roomTVSofaPos = new THREE.Vector3(SOFA_CX, ROOM_Y, SOFA_Z);
+      world.roomTVSofaSeats = sofaSeatX.map((sx) => new THREE.Vector3(SOFA_CX + sx, ROOM_Y + 0.56, SOFA_Z - 0.06));
+    }
+
     // 한음이 인스타 사진 액자 4개 (벽난로 좌/우, 침대 위, 소파 위)
     /* 2026-12-11 로딩 최적화 — 사진 텍스처는 첫 화면에 보이지 않는다(실내는 숨김 상태).
        여기서 바로 받지 않고, 오두막에 들어갈 때 main.js 가 액자별 사진을 걸어 준다.
@@ -9093,6 +9145,34 @@ function createSticker(data) {
   world.xmasGroundRudolphOn = false;
   gRud.group.visible = false;
 
+  /* 2026-12-23 pm4 윤승 님 — "날아다니는 루돌프 썰매에서 선물도 떨어지게":
+     하늘 썰매가 날아다니는 동안 1.8~2.6초마다 알록달록한 선물상자를 아래로 떨어뜨린다.
+     바닥에 닿으면 한 번 통통 본스 → 2.4초 머물다 작아지며 사라짐. 풀 14개를 돌려쓴다(생성·삭제 없음). */
+  const XMAS_DROP_POOL = 14;
+  const xmasDrops = [];
+  const xmasDropWrapCols = [0xd93848, 0x2f7a49, 0x2f6fb5, 0xe8b948, 0xe87b9e];
+  {
+    const dBox = new THREE.BoxGeometry(0.42, 0.36, 0.42);
+    const dLid = new THREE.BoxGeometry(0.46, 0.1, 0.46);
+    const dRib1 = new THREE.BoxGeometry(0.47, 0.38, 0.07);
+    const dRib2 = new THREE.BoxGeometry(0.07, 0.38, 0.47);
+    const dRibbonMat = new THREE.MeshStandardMaterial({ color: 0xffd45e, roughness: 0.4, metalness: 0.3 });
+    for (let i = 0; i < XMAS_DROP_POOL; i++) {
+      const grp = new THREE.Group();
+      const wrap = new THREE.Mesh(dBox, new THREE.MeshStandardMaterial({ color: xmasDropWrapCols[i % xmasDropWrapCols.length], roughness: 0.6 }));
+      const lid = new THREE.Mesh(dLid, new THREE.MeshStandardMaterial({ color: 0xfff4e2, roughness: 0.5 }));
+      lid.position.y = 0.21;
+      const r1 = new THREE.Mesh(dRib1, dRibbonMat);
+      const r2 = new THREE.Mesh(dRib2, dRibbonMat);
+      grp.add(wrap, lid, r1, r2);
+      grp.visible = false;
+      xmasGroup.add(grp);
+      xmasDrops.push({ grp, active: false, landed: false, bounced: false, x: 0, y: 0, z: 0, vy: 0, spin: 0, restY: 0.2, restT: 0 });
+    }
+  }
+  world.xmasDropCount = () => xmasDrops.filter((d) => d.active).length;
+  let xmasDropT = 1.2;
+
   world.setChristmasMode = (on) => {
     const v = !!on;
     world.xmasOn = v;
@@ -9485,6 +9565,50 @@ function createSticker(data) {
         tr.sp.material.opacity = (1 - p) * 0.85;
         const sc = (1 - p * 0.6) * 0.9;
         tr.sp.scale.set(sc, sc, 1);
+      }
+
+      /* --- 하늘 썰매에서 선물 떨어뜨리기 (야외 광장에서만: 오두막 실내 playerPos.y>50 이면 새로 떨어뜨리지 않음) --- */
+      const outdoors = !(playerPos && playerPos.y > 50);
+      xmasDropT -= dt;
+      if (outdoors && xmasDropT <= 0) {
+        xmasDropT = 1.8 + Math.random() * 0.8;
+        const slot = xmasDrops.find((d) => !d.active);
+        if (slot) {
+          slot.active = true; slot.landed = false; slot.bounced = false; slot.restT = 0;
+          slot.x = skySledGroup.position.x + (Math.random() - 0.5) * 1.3;
+          slot.y = skySledGroup.position.y - 0.6;
+          slot.z = skySledGroup.position.z + (Math.random() - 0.5) * 1.3;
+          slot.vy = -2.2;
+          slot.spin = (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random() * 1.8);
+          slot.restY = Math.max(0.2, groundHeight(slot.x, slot.z) + 0.2);
+          slot.grp.visible = true;
+          slot.grp.scale.setScalar(1);
+          slot.grp.position.set(slot.x, slot.y, slot.z);
+        } else {
+          xmasDropT = 0.6;      // 풀이 꽉 찼으면 잠시 뒤
+        }
+      }
+      for (const d of xmasDrops) {
+        if (!d.active) continue;
+        const g = d.grp;
+        if (!d.landed) {
+          d.vy -= 9.8 * dt;
+          d.y += d.vy * dt;
+          g.rotation.x += d.spin * dt;
+          g.rotation.y += d.spin * 0.6 * dt;
+          if (d.y <= d.restY) {
+            d.y = d.restY;
+            if (!d.bounced) { d.bounced = true; d.vy = 3.2; }      // 한 번 통통 본스
+            else { d.vy = 0; d.landed = true; d.restT = 0; g.rotation.x = 0; g.rotation.z = 0; }
+          }
+        } else {
+          d.restT += dt;
+          const total = 2.4;
+          if (d.restT >= total) { d.active = false; g.visible = false; continue; }
+          const s = d.restT > total - 0.6 ? Math.max(0.05, (total - d.restT) / 0.6) : 1;
+          g.scale.setScalar(s);
+        }
+        g.position.set(d.x, d.y, d.z);
       }
 
       if (world.xmasGroundRudolphOn) {
