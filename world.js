@@ -3437,6 +3437,161 @@ function createSticker(data) {
       room.add(fg);
       world.roomFrames.push(fg);
     });
+
+    /* ------------------------------------------- 벽난로 위 세로형(9:16) TV (2026-12-23am1)
+       윤승 님 — "이 자리에 세로형 티비 두고 세로형 영상도 틀고싶어"
+       북쪽 벽 벽난로 바로 위, 두 큰 액자(0·1번) 사이 중앙에 세로형 TV 틀을 건다.
+       · 영상이 없을 때: 대기 캔버스(CanvasTexture) — 'WINTER DAYDREAM · 곧 세로 영상이 올라와요'
+       · main.js 가 world.setVerticalTvPlaylist(list, opts) 로 9:16 세로 영상을 걸면 THREE.VideoTexture 로 재생한다.
+       · 화면을 터치하면 main.js 가 world.roomTV.toggleMuted() 로 소리 ON/OFF + 안내 토스트. */
+    {
+      const VTV_W = 2.56, VTV_H = VTV_W * 16 / 9;            // 2.56 × 4.551 (9:16)
+      const vtvGroup = new THREE.Group();
+      vtvGroup.position.set(0, 3.08 + VTV_H / 2, -RD / 2 + 0.26);
+      vtvGroup.userData.isRoomTV = true;
+      room.add(vtvGroup);
+      const vtvBezelMat = new THREE.MeshStandardMaterial({ color: 0x1f130c, roughness: 0.45, metalness: 0.3 });
+      const vtvBezel = new THREE.Mesh(new THREE.BoxGeometry(VTV_W + 0.38, VTV_H + 0.38, 0.16), vtvBezelMat);
+      vtvGroup.add(vtvBezel);
+      const vtvTrim = new THREE.Mesh(new THREE.BoxGeometry(VTV_W + 0.22, VTV_H + 0.22, 0.18), rAntGoldMat);
+      vtvTrim.position.z = 0.012; vtvGroup.add(vtvTrim);
+      const vtvInner = new THREE.Mesh(new THREE.BoxGeometry(VTV_W + 0.08, VTV_H + 0.08, 0.19), new THREE.MeshStandardMaterial({ color: 0x0b0806, roughness: 0.6 }));
+      vtvInner.position.z = 0.02; vtvGroup.add(vtvInner);
+      /* 영상이 켜졌을 때 벽난로·액자 사이를 은은하게 물들이는 무드 라이트 */
+      const vtvGlow = new THREE.PointLight(0xffb46a, 3.6, 9, 1.6);
+      vtvGlow.position.set(0, -VTV_H / 2 - 0.2, 1.0);
+      vtvGroup.add(vtvGlow);
+
+      const vtvCv = document.createElement('canvas');
+      vtvCv.width = 540; vtvCv.height = 960;
+      const vg = vtvCv.getContext('2d');
+      (function drawVtvIdle() {
+        const gr = vg.createLinearGradient(0, 0, 0, 960);
+        gr.addColorStop(0, '#1a1030'); gr.addColorStop(0.55, '#3a1730'); gr.addColorStop(1, '#120b1c');
+        vg.fillStyle = gr; vg.fillRect(0, 0, 540, 960);
+        const R = mulberry32(231223);
+        for (let i = 0; i < 90; i++) {
+          const x = R() * 540, y = R() * 960, r = 1 + R() * 2.6;
+          vg.globalAlpha = 0.15 + R() * 0.55;
+          vg.fillStyle = i % 5 === 0 ? '#ffd9e6' : '#ffffff';
+          vg.beginPath(); vg.arc(x, y, r, 0, Math.PI * 2); vg.fill();
+        }
+        vg.globalAlpha = 0.14;
+        vg.fillStyle = '#ffcf9a'; vg.beginPath(); vg.arc(270, 320, 190, 0, Math.PI * 2); vg.fill();
+        vg.globalAlpha = 1;
+        vg.textAlign = 'center';
+        vg.fillStyle = 'rgba(255, 205, 140, 0.95)';
+        vg.font = '700 58px Georgia, serif'; vg.fillText('✦', 270, 250);
+        vg.fillStyle = '#ffe9c9';
+        vg.font = '700 50px Georgia, serif'; vg.fillText('WINTER', 270, 470); vg.fillText('DAYDREAM', 270, 534);
+        vg.strokeStyle = 'rgba(255, 224, 160, 0.55)'; vg.lineWidth = 2;
+        vg.beginPath(); vg.moveTo(110, 572); vg.lineTo(430, 572); vg.stroke();
+        vg.fillStyle = 'rgba(255, 236, 214, 0.92)'; vg.font = '600 26px sans-serif';
+        vg.fillText('곧 세로 영상이 올라와요', 270, 632);
+        vg.fillStyle = 'rgba(255, 190, 205, 0.9)'; vg.font = '32px sans-serif';
+        vg.fillText('♡   ✦   ♡', 270, 716);
+      })();
+      const vtvTex = new THREE.CanvasTexture(vtvCv);
+      vtvTex.colorSpace = THREE.SRGBColorSpace;
+      const vtvMat = new THREE.MeshBasicMaterial({ map: vtvTex, toneMapped: false });
+      const vtvScreen = new THREE.Mesh(new THREE.PlaneGeometry(VTV_W, VTV_H), vtvMat);
+      vtvScreen.position.z = 0.115;
+      vtvScreen.userData = { isRoomTV: true };
+      vtvGroup.add(vtvScreen);
+      world.roomTVMesh = vtvScreen;
+      world.roomTVGroup = vtvGroup;
+
+      const vtvRef = {
+        group: vtvGroup, mesh: vtvScreen, mat: vtvMat, canvas: vtvCv, tex: vtvTex,
+        video: null, videoTex: null, videoSrc: '', usingVideo: false,
+        playlist: [], plIdx: -1, plOpts: null, muted: true, onChange: null,
+        setMuted(m) {
+          vtvRef.muted = !!m;
+          if (vtvRef.video) {
+            vtvRef.video.muted = vtvRef.muted;
+            vtvRef.video.defaultMuted = vtvRef.muted;
+            vtvRef.video.volume = vtvRef.muted ? 0 : 0.6;
+            if (!vtvRef.muted && vtvRef.video.paused) { try { vtvRef.video.play().catch(() => {}); } catch (e) {} }
+          }
+        },
+        toggleMuted() { vtvRef.setMuted(!vtvRef.muted); return vtvRef.muted; },
+        setPlaylist(list, opts) {
+          const arr = (list || []).filter(Boolean);
+          if (!arr.length) return false;
+          vtvRef.playlist = arr.slice();
+          vtvRef.plOpts = opts || {};
+          if (opts && typeof opts.muted === 'boolean') vtvRef.setMuted(opts.muted);
+          vtvRef.plIdx = 0;
+          return vtvRef.setVideoSource(arr[0], Object.assign({}, vtvRef.plOpts, { loop: arr.length === 1 }));
+        },
+        setVideoSource(src, opts) {
+          const o = opts || {};
+          if (!src) return false;
+          if (vtvRef.video && vtvRef.videoSrc === src) {
+            if (!vtvRef.muted) { try { vtvRef.video.play().catch(() => {}); } catch (e) {} }
+            return true;
+          }
+          const old = vtvRef.video;
+          const v = document.createElement('video');
+          v.src = src;
+          v.loop = o.loop !== false;
+          v.muted = vtvRef.muted;
+          v.defaultMuted = vtvRef.muted;
+          v.volume = vtvRef.muted ? 0 : 0.6;
+          v.playsInline = true;
+          v.setAttribute('playsinline', '');
+          v.setAttribute('webkit-playsinline', '');
+          v.setAttribute('aria-hidden', 'true');
+          v.setAttribute('preload', 'auto');
+          v.crossOrigin = 'anonymous';
+          try { v.defaultPlaybackRate = 1; v.playbackRate = 1; v.preservesPitch = true; if ('webkitPreservesPitch' in v) v.webkitPreservesPitch = true; } catch (e) {}
+          v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
+          document.body.appendChild(v);
+          v.addEventListener('loadeddata', () => {
+            if (vtvRef.video !== v) return;
+            if (vtvRef.videoTex) { try { vtvRef.videoTex.dispose(); } catch (e) {} vtvRef.videoTex = null; }
+            const vt = new THREE.VideoTexture(v);
+            vt.colorSpace = THREE.SRGBColorSpace;
+            vt.minFilter = THREE.LinearFilter;
+            vt.magFilter = THREE.LinearFilter;
+            vt.anisotropy = 2;
+            vt.generateMipmaps = false;
+            vtvRef.videoTex = vt;
+            vtvMat.map = vt;
+            vtvMat.needsUpdate = true;
+            vtvRef.usingVideo = true;
+          });
+          v.addEventListener('ended', () => {
+            if (vtvRef.video !== v) return;
+            if (vtvRef.playlist && vtvRef.playlist.length > 1) {
+              const next = (vtvRef.plIdx + 1) % vtvRef.playlist.length;
+              vtvRef.plIdx = next;
+              vtvRef.setVideoSource(vtvRef.playlist[next], Object.assign({}, vtvRef.plOpts, { loop: false }));
+            } else {
+              try { v.currentTime = 0; v.play().catch(() => {}); } catch (e) {}
+            }
+            if (vtvRef.onChange) try { vtvRef.onChange(); } catch (e) {}
+          });
+          try { v.play().catch(() => {}); } catch (e) {}
+          vtvRef.video = v;
+          vtvRef.videoSrc = src;
+          vtvRef.usingVideo = false;
+          if (old && old !== v) { try { old.pause(); } catch (e) {} if (old.parentNode) old.parentNode.removeChild(old); }
+          return true;
+        },
+        useIdle() {
+          if (vtvRef.video) { try { vtvRef.video.pause(); } catch (e) {} if (vtvRef.video.parentNode) vtvRef.video.parentNode.removeChild(vtvRef.video); }
+          vtvRef.video = null; vtvRef.videoSrc = ''; vtvRef.usingVideo = false; vtvRef.plIdx = -1;
+          vtvMat.map = vtvTex; vtvMat.needsUpdate = true;
+        },
+        pause() { if (vtvRef.video) { try { vtvRef.video.pause(); } catch (e) {} } },
+        resume() { if (vtvRef.video) { try { vtvRef.video.play().catch(() => {}); } catch (e) {} } },
+      };
+      world.roomTV = vtvRef;
+      world.setVerticalTvPlaylist = (list, opts) => vtvRef.setPlaylist(list, opts);
+      world.setVerticalTvSource = (src, opts) => vtvRef.setVideoSource(src, opts);
+      world.clearVerticalTvSource = () => vtvRef.useIdle();
+    }
   }
 
 

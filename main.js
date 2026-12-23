@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261221pm7';
+} from './world.js?v=20261223am1';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -63,7 +63,23 @@ import {
    광장 전광판(TV_CHANNELS)과는 따로 가는 콘서트장 전용 화면이다.
    winter-tv-media 저장소의 영상들을 무대 뒤 LED 에서 재생하고, 소리 ON 및 채널 변경 지원. */
 const CONCERT_SCREEN_SRC = '';                  // 한 편만 틀 때 쓰는 칸 (전체 URL 또는 TV_MEDIA 기준 파일명)
-const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로 (응원법 영상 최상단 배치)
+/* ------------------------------------------- 콘서트장 무대 LED 재생 목록 (2026-12-23am1 · 팬콘 7편으로 교체)
+   2026-12-23 윤승 님 지시("콘서트장에 있는 영상들. 어, 지금 거 대신에 제보함에 있던 영상들로 교체해 줘.")로
+   응원법·라이브 클립 대신 새 팬콘 영상 7편(광장 전광판 🎤 팬콘 탭과 같은 tv_fancon_01~07 · 1280×720 · 4:3 블러 레터박스)을
+   무대 뒤 LED 에서 순서대로 튼다. src 는 concertScreenListNow() 에서 TV_MEDIA 기준 파일명으로 이어진다.
+   · 이전 목록(응원법 5편 + 라이브 클립 13편)은 아래 CONCERT_SCREEN_PLAYLIST_LEGACY 에 그대로 보존했다(파일도 삭제 안 함). */
+const CONCERT_SCREEN_PLAYLIST = [
+  { title: "[팬콘] 눔이", src: 'tv_edit_new_01.mp4', poster: 'assets/tv_edit_new_01_poster.jpg' },
+  { title: "[팬콘] 빵 · 이매진 데이드림 파플", src: 'tv_fancon_01.mp4', poster: 'assets/tv_fancon_01_poster.jpg' },
+  { title: "[팬콘] 빵 · 아앤아 (i&i)", src: 'tv_fancon_02.mp4', poster: 'assets/tv_fancon_02_poster.jpg' },
+  { title: "[팬콘] 빵 · 믿썸나 헬라스 워너", src: 'tv_fancon_03.mp4', poster: 'assets/tv_fancon_03_poster.jpg' },
+  { title: "[팬콘] elv · 스물셋", src: 'tv_fancon_04.mp4', poster: 'assets/tv_fancon_04_poster.jpg' },
+  { title: "[팬콘] elv · Standing next to you", src: 'tv_fancon_05.mp4', poster: 'assets/tv_fancon_05_poster.jpg' },
+  { title: "[팬콘] elv · MidsummerNight", src: 'tv_fancon_06.mp4', poster: 'assets/tv_fancon_06_poster.jpg' },
+  { title: "[팬콘] elv · 자작곡🎄", src: 'tv_fancon_07.mp4', poster: 'assets/tv_fancon_07_poster.jpg' },
+];
+/* (백업 · 2026-12-23 이전) 콘서트장 무대 LED 재생 목록 — 되돌리기용, 지우지 않는다 */
+const CONCERT_SCREEN_PLAYLIST_LEGACY = [               // 여러 편을 순서대로 (응원법 영상 최상단 배치)
   { title: "CARTOON 응원법", src: 'fanchant_cartoon.mp4', poster: 'assets/tv_ch36_poster.jpg' },
   { title: "Omnibus 응원법", src: 'fanchant_omnibus.mp4', poster: 'assets/tv_ch37_poster.jpg' },
   { title: "SHINE 응원법", src: 'fanchant_shine.mp4', poster: 'assets/tv_ch39_poster.jpg' },
@@ -84,6 +100,7 @@ const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로 (�
   { title: "Kingdom Come (2026 Kstyle PARTY)", src: 'tv_kstyle_kingdom.mp4', poster: 'assets/tv_kstyle_kingdom_poster.jpg' },
   { title: "WANNA (2026 Kstyle PARTY)", src: 'tv_kstyle_wanna.mp4', poster: 'assets/tv_kstyle_wanna_poster.jpg' },
 ];
+
 
 /* ------------------------------------------- 장한음 TV 전광판 채널 (MP4 직접 재생, 2026-12-11)
    유튜브 iframe 대신 이 MP4 들을 3D 전광판 화면에 VideoTexture 로 입혀 재생한다.
@@ -112,6 +129,49 @@ const CONCERT_SCREEN_PLAYLIST = [               // 여러 편을 순서대로 (�
 /* 고화질 영상 저장소 (2026-12-13) — GitHub 파일 업로드 한도 때문에 긴 영상은 조각으로 나뉘어 있고,
    플레이어가 조각을 차례로 이어 붙여 하나의 영상처럼 재생한다(parts/partDur). */
 const TV_MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
+
+/* ------------------------------------------- 오두막 벽난로 위 세로형(9:16) TV 재생 목록 (2026-12-23am1)
+   윤승 님 — "이 자리에 세로형 티비 두고 세로형 영상도 틀고싶어" · 릴스 링크 추가("ㅇㅇ")
+   · 1번 It's Christmas (선공개곡) — X @1002millionstar 2134535888818635001 (1440×2560 · 4:05)
+        → tv_vertical_01.mp4 (720×1280 · H.264 yuv420p 30fps · AAC 44.1kHz · 43.8MB)
+   · 2번 MidsummerNight — Instagram reel DhMIEHZvqTD (@1002millionstar · 720×1280 · 1:24)
+        → tv_vertical_02.mp4 (720×1280 · H.264 yuv420p 30fps · AAC 44.1kHz · 19.2MB)
+   오두막에 들어가면 세로형 TV 가 바로 자동 재생(기본 무음 · 두 편 순환)되고,
+   TV 화면을 터치하면 소리 ON/OFF 토글 토스트가 뜬다. 세로 영상을 더 받으면 이 배열에 한 줄만 추가하면 된다. */
+const VERTICAL_TV_PLAYLIST = [
+  { title: "It's Christmas (선공개곡)", sub: '261220 팬콘 · @1002millionstar · 4:05', src: 'tv_vertical_01.mp4', poster: 'assets/tv_vertical_01_poster.jpg' },
+  { title: 'MidsummerNight', sub: '261220 팬콘 · @1002millionstar · 1:24', src: 'tv_vertical_02.mp4', poster: 'assets/tv_vertical_02_poster.jpg' },
+];
+function verticalTvListNow() {
+  return VERTICAL_TV_PLAYLIST.map((item) => {
+    const f = item.src || '';
+    return (/^https?:/i.test(f) || f.startsWith('./') || f.startsWith('assets/')) ? f : TV_MEDIA + f;
+  });
+}
+let verticalTvStarted = false;
+/* 오두막에 들어가면 세로형 TV 재생 시작 (처음 한 번 플레이리스트를 걸고, 다시 들어오면 이어서 재생) */
+function startVerticalTv() {
+  if (!world || !world.setVerticalTvPlaylist || !VERTICAL_TV_PLAYLIST.length) return;
+  if (!verticalTvStarted) {
+    verticalTvStarted = true;
+    try { world.setVerticalTvPlaylist(verticalTvListNow(), { loop: true, muted: true }); } catch (e) {}
+  } else if (world.roomTV) {
+    try { world.roomTV.resume(); } catch (e) {}
+  }
+}
+/* 오두막 밖으로 나가면 세로형 TV 일시정지 — 배터리·BGM 겹침 방지 */
+function stopVerticalTv() {
+  if (world && world.roomTV) { try { world.roomTV.pause(); } catch (e) {} }
+}
+function verticalTvNow() {
+  const r = world && world.roomTV;
+  if (!r) return null;
+  const item = VERTICAL_TV_PLAYLIST[r.plIdx] || VERTICAL_TV_PLAYLIST[0] || null;
+  const v = r.video;
+  return { idx: r.plIdx, title: item ? item.title : null, muted: !!r.muted, usingVideo: !!r.usingVideo,
+    readyState: v ? v.readyState : 0, paused: v ? v.paused : null, currentTime: v ? +v.currentTime.toFixed(2) : null,
+    duration: v && isFinite(v.duration) ? +v.duration.toFixed(2) : null, w: v ? v.videoWidth : 0, h: v ? v.videoHeight : 0 };
+}
 
 const TV_CHANNELS = [
   {
@@ -507,22 +567,29 @@ const TV_CHANNELS = [
   },
 ];
 
-/* ------------------------------------------- 팬콘 2편 (제보함 신규 2편 · 2026-12-22pm4 팬콘 칸 전환)
-   2026-12-22 저녁 제보함에 새로 올라온 영상 2편으로 교체했다 — 윤승 님 지시("일단 관리자함에만 추가 / 메인은 기존 에딧함에서 교체").
-   2026-12-22 밤 윤승 님 지시("에딧 칸없애고 팬콘으로 다시 2게부터쌓아줘")로 '🎬 에딧 상영회' 탭을 '🎤 팬콘' 칸으로 전환했다
-   (cat 'edit' · DB 키 edit_public_2026 · 변수 TV_EDIT_CHANNELS/EDIT_PUB 는 호환성을 위해 그대로 두고 표기만 팬콘으로 바꾼다).
-   · 1번 눔이 (12-22 20:55:21 KST 제보 · 27993.mp4 → tv_edit_new_01.mp4 · 0:07) — 세로 1080×1920 원본
-   · 2번 아야 (12-22 21:09:52 KST 제보 · 1000269960.mp4 · 캡션 "261220🤍" → tv_edit_new_02.mp4 · 0:04) — 세로 1080×1920 원본
-   · 아직 일반 공개 전 — 관리자 모드(?admin=1)이거나 관리자 패널 '🎤 팬콘 채널 일반 공개' ON 일 때만
-     전광판 채널 시트의 전용 탭 [🎤 팬콘 (2)] 에 모여 보인다(아래 push 참고).
-   · 광장 전광판은 16:9(13.6×7.65) 화면이라 2편 모두 1280×720 H.264(yuv420p)·AAC 44.1kHz 로 맞췄다.
-     세로 원본 2편은 비율을 그대로 두고 좌우를 원본 블러로 채운 레터박스다(1번 원본은 오디오가 없어 무음 AAC 트랙을 붙였다).
-   · 영상 파일은 winter-tv-media 저장소의 tv_edit_new_01.mp4 · tv_edit_new_02.mp4,
-     포스터는 이 저장소 assets/tv_edit_new_01_poster.jpg · assets/tv_edit_new_02_poster.jpg
-   · 이전 19편(오프닝 + 에딧 18편)의 영상(tv_edit_00~19)과 포스터(assets/tv_edit_XX_poster.jpg)는
-     winter-tv-media·assets 에 그대로 보존돼 있다(2026-12-19 ~ 12-21 상영회용).
-   · 일반 방문자의 TV_CHANNELS 길이·index 를 바꾸지 않게 TV_CHANNELS 맨 뒤에 붙이고, 이 채널을 고를 때는
-     tv_sync(같이 보기) 방송·DB 저장을 하지 않는다(다른 밤비즈 전광판에 영향 없음). */
+/* ------------------------------------------- 팬콘 8편 (눔이 + 빵 새 제보 3편 + elv X 4편 · 2026-12-23am1 교체)
+   2026-12-23 윤승 님 지시("관리자 전용 상태 유지해 두고 빵 3편으로 교체해 줘" → "지금 올리는 것들도 다 추가해 줘"
+   → "아야영상 재외해주고 / 눔이는 추가해줘")로 어제(12-22pm4) 구성 중 아야(tv_edit_new_02.mp4 · 0:04)만 빼고,
+   눔이(tv_edit_new_01.mp4 · 0:07)는 남긴 8편으로 교체했다(탭 표기 cat 'edit' · DB 키 edit_public_2026 유지).
+   2026-12-22 밤부터 edit_public_2026 은 ON(전체 공개) — 일반 링크에서도 🎤 팬콘 탭이 보인다.
+   · 1번 눔이 — 제보함 12-22 20:55 KST (27993.mp4 · 세로 1080×1920 · 0:07) → tv_edit_new_01.mp4 (기존 파일 재사용)
+   · 2번 빵 · 이매진 데이드림 파플 — 제보함 12-23 00:43 KST (vl_mxzesn8g_1bibcs · YouTube YCTdV9YFNmo) → tv_fancon_01.mp4 · 8:30
+   · 3번 빵 · 아앤아 (i&i) — 제보함 12-23 00:43 KST (vl_mxzetcdt_0i8xh6 · X @ppang_hm 2134817064590414285) → tv_fancon_02.mp4 · 2:51
+   · 4번 빵 · 믿썸나 헬라스 워너 — 제보함 12-23 00:44 KST (vl_mxzetpte_f26zpa · X @ppang_hm 2134790192703868969) → tv_fancon_03.mp4 · 5:20
+   · 5번 elv · 스물셋 — X @12elv21 2134703895280836979 첫째 영상(113.7초) → tv_fancon_04.mp4 · 1:54
+   · 6번 elv · Standing next to you — X @12elv21 2134703895280836979 둘째 영상(207.3초) → tv_fancon_05.mp4 · 3:27
+   · 7번 elv · MidsummerNight — X @12elv21 2134572599128752168(85.2초) → tv_fancon_06.mp4 · 1:25
+   · 8번 elv · 자작곡🎄 — X @12elv21 2134548550189273118(262.1초) → tv_fancon_07.mp4 · 4:22
+   · 전광판 채널 시트의 전용 탭 [🎤 팬콘 (8)] 에 모여 보인다(탭 개수는 editCnt = TV_EDIT_CHANNELS.length 로 동적).
+   · 새 7편(tv_fancon_01~07) 원본은 모두 4:3(2880×2160 · X는 1440×1080) — 1280×720 H.264 High@4.0(yuv420p·bt709)·
+     30fps · AAC 128k 44.1kHz stereo · faststart 로 맞췄고, 비율을 그대로 두고 좌우를 원본 블러로 채운 레터박스다
+     (파일당 50MB 이하). 눔이는 어제 인코딩 그대로(세로 1080×1920 → 1280×720 블러 레터박스 · 무음 AAC).
+   · 영상 파일은 winter-tv-media 저장소의 tv_edit_new_01.mp4 · tv_fancon_01~07.mp4,
+     포스터는 이 저장소 assets/tv_edit_new_01_poster.jpg · assets/tv_fancon_01~07_poster.jpg
+   · 이전 영상(tv_edit_00~19 · tv_edit_new_01~02)과 포스터는 winter-tv-media·assets 에 그대로 보존돼 있다
+     (아야 tv_edit_new_02.mp4 · assets/tv_edit_new_02_poster.jpg 도 삭제하지 않고 목록에서만 뺐다).
+   · 일반 방문자의 TV_CHANNELS index 를 바꾸지 않게 TV_CHANNELS 맨 뒤에 붙는다(기본 채널 index 0~45 그대로).
+     edit_public_2026 OFF 일 때는 tv_sync(같이 보기) 방송·DB 저장을 하지 않는다. */
 const TV_EDIT_CHANNELS = [
   {
     n: 51,
@@ -537,10 +604,64 @@ const TV_EDIT_CHANNELS = [
     n: 52,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] 아야 · 261220🤍',
-    sub: '제보함 팬콘 · 아야 · 0:04',
-    src: TV_MEDIA + 'tv_edit_new_02.mp4',
-    poster: 'assets/tv_edit_new_02_poster.jpg',
+    title: '[팬콘] 빵 · 이매진 데이드림 파플',
+    sub: '제보함 팬콘 · 빵 · 8:30',
+    src: TV_MEDIA + 'tv_fancon_01.mp4',
+    poster: 'assets/tv_fancon_01_poster.jpg',
+  },
+  {
+    n: 53,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 빵 · 아앤아 (i&i)',
+    sub: '제보함 팬콘 · 빵 · 2:51',
+    src: TV_MEDIA + 'tv_fancon_02.mp4',
+    poster: 'assets/tv_fancon_02_poster.jpg',
+  },
+  {
+    n: 54,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 빵 · 믿썸나 헬라스 워너',
+    sub: '제보함 팬콘 · 빵 · 5:20',
+    src: TV_MEDIA + 'tv_fancon_03.mp4',
+    poster: 'assets/tv_fancon_03_poster.jpg',
+  },
+  {
+    n: 55,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 스물셋',
+    sub: 'X @12elv21 · 261220 · 1:54',
+    src: TV_MEDIA + 'tv_fancon_04.mp4',
+    poster: 'assets/tv_fancon_04_poster.jpg',
+  },
+  {
+    n: 56,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · Standing next to you',
+    sub: 'X @12elv21 · 261220 · 3:27',
+    src: TV_MEDIA + 'tv_fancon_05.mp4',
+    poster: 'assets/tv_fancon_05_poster.jpg',
+  },
+  {
+    n: 57,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · MidsummerNight',
+    sub: 'X @12elv21 · 261220 · 1:25',
+    src: TV_MEDIA + 'tv_fancon_06.mp4',
+    poster: 'assets/tv_fancon_06_poster.jpg',
+  },
+  {
+    n: 58,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 자작곡🎄',
+    sub: 'X @12elv21 · 261220 · 4:22',
+    src: TV_MEDIA + 'tv_fancon_07.mp4',
+    poster: 'assets/tv_fancon_07_poster.jpg',
   },
 ];
 
@@ -680,7 +801,7 @@ const IS_ADMIN = (() => {
    2026-12-10 윤승 님 지시로 본섭 전체 공개 — 일반 링크에서도 채널 전환(◀ ▶)·📺 전광판 보기·
    같이 보기(tv_sync)·BGM 일시정지가 모두 동작한다. 다시 감출 때는 이 줄만 `false` 로. */
 const TV_PUBLIC = true;
-/* 🎤 팬콘 채널(TV_EDIT_CHANNELS · 현재 2편) 일반 공개 스위치 (2026-12-21 — 기본 OFF · 관리자 패널 실시간 토글로 ON/OFF)
+/* 🎤 팬콘 채널(TV_EDIT_CHANNELS · 현재 8편) 일반 공개 스위치 (2026-12-21 — 기본 OFF · 관리자 패널 실시간 토글로 ON/OFF)
    · OFF(기본): 관리자 모드(?admin=1)에서만 광장 전광판 TV_CHANNELS 에 팬콘 편이 추가되고,
      채널 시트의 전용 탭 [🎤 팬콘 (N)] 이 보인다(N = TV_EDIT_CHANNELS.length — 탭 라벨은 editCnt 로 동적).
    · ON : 일반 링크에서도 팬콘 편이 채널 목록에 추가되고 전용 탭 [🎤 팬콘 (N)] 이 보인다.
@@ -1322,6 +1443,18 @@ function handleTap(x, y) {
           return;
         }
       }
+    }
+  }
+  /* 📺 벽난로 위 세로형(9:16) TV — 터치하면 소리 ON/OFF 토글 (2026-12-23am1) */
+  if (state.inCabin && world.roomTVGroup) {
+    const tvHits = raycaster.intersectObject(world.roomTVGroup, true);
+    if (tvHits.length && tvHits[0].distance < 30) {
+      if (world.roomTV) {
+        world.roomTV.toggleMuted();
+        const item = VERTICAL_TV_PLAYLIST[world.roomTV.plIdx] || VERTICAL_TV_PLAYLIST[0];
+        toast(`📺 세로형 TV 소리 ${world.roomTV.muted ? 'OFF' : 'ON'}${item ? ' · ' + item.title : ''}`, 2200);
+      }
+      return;
     }
   }
   if (state.inCabin && world.roomFrames && world.roomFrames.length) {
@@ -10229,6 +10362,7 @@ function ensureAvatar(id, nick, style) {
         const pop = !!(POP.on || (IS_ADMIN && POP.preview));
         applyPartyLook(a.deer, { mask: anonLocked || pop, cone: bday });
         applyAllWhite(a.deer, conc);
+        applyAllSanta(a.deer);
       } catch (e) {}
       a.label = makeLabel(a.gold ? `👑 ${a.nick}` : a.nick, { maxLen: 18, gold: !!a.gold, plain: isSit });
       a.label.position.y = 2.85;
@@ -10261,6 +10395,7 @@ function ensureAvatar(id, nick, style) {
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
   const pop = !!(POP.on || (IS_ADMIN && POP.preview));
   try { applyPartyLook(d, { mask: anonLocked || pop, cone: bday }); } catch (e) {}
+  try { applyAllSanta(d); } catch (e) {}
   paintOnline();
   return a;
 }
@@ -10347,7 +10482,7 @@ function handlePos(p) {
 /* 🎅 산타 한음 모자 (12/24~25 크리스마스 모드) */
 function setSantaHat(pet, on) {
   if (!pet || !pet.head) return;
-  if (!pet._santaHat) {
+  if (!pet._santaHat || pet._santaHat.parent !== pet.head) {
     const sg = new THREE.Group();
     const redMat = new THREE.MeshStandardMaterial({ color: 0xc9182b, roughness: 0.55 });
     const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
@@ -10375,6 +10510,67 @@ function setSantaHat(pet, on) {
       pet.hatGroup.visible = pet._santaPrevHatVis;
     }
   }
+}
+
+/* 🎅 2026-12-23 윤승 님 — "산타모자랑 산타망토로 바꿔주라 입장인원 다"
+   입장하는 모든 밤비 캐릭터(본인 deer · 다른 방문자 others · 새로 들어오는 방문자 · 콘서트장 밤비즈)에게
+   산타모자(기존 setSantaHat 재사용) + 빨간 산타망토를 기본으로 입힌다.
+   ALL_SANTA_DEFAULT = false 로 바꾸면 원래 모자·복장으로 돌아간다. */
+const ALL_SANTA_DEFAULT = true;
+function setSantaCape(pet, on) {
+  if (!pet || !pet.rig) return;
+  if (!pet._santaCape || pet._santaCape.parent !== pet.rig) {
+    const red = new THREE.MeshStandardMaterial({ color: 0xc9182b, roughness: 0.74, metalness: 0.02, side: THREE.DoubleSide });
+    const redDark = new THREE.MeshStandardMaterial({ color: 0xb01525, roughness: 0.78, metalness: 0.02, side: THREE.DoubleSide });
+    const fur = new THREE.MeshStandardMaterial({ color: 0xfdf6e7, roughness: 0.95 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xf3c64e, roughness: 0.35, metalness: 0.5 });
+    const g = new THREE.Group();
+    /* 뒤로 부드럽게 떨어지는 짧은 어깨 망토 — 앞(+z)은 열린 252° (theta 0 = +z) */
+    const arcLen = 4.4, arcStart = Math.PI - arcLen / 2;
+    const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.62, 0.66, 28, 1, true, arcStart, arcLen), red);
+    cape.position.set(0, 0.69, 0);
+    g.add(cape);
+    /* 망토 아랫단 흰 털 트리밍 */
+    const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.585, 0.645, 0.13, 28, 1, true, arcStart, arcLen), fur);
+    hem.position.set(0, 0.42, 0);
+    g.add(hem);
+    /* 망토 안감 느낌의 안쪽 어두운 겹 */
+    const lining = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.60, 0.62, 28, 1, true, arcStart, arcLen), redDark);
+    lining.position.set(0, 0.69, 0);
+    lining.scale.set(0.985, 1, 0.985);
+    g.add(lining);
+    /* 목 둘레 흰 털 칼라 */
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.062, 9, 24), fur);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(0, 1.015, 0);
+    g.add(collar);
+    /* 앞쪽 리본·금 단추 포인트 */
+    for (const sx of [-1, 1]) {
+      const bow = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), fur);
+      bow.scale.set(1.25, 0.72, 0.55);
+      bow.position.set(sx * 0.085, 0.90, 0.455);
+      g.add(bow);
+    }
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), gold);
+    knot.position.set(0, 0.90, 0.475);
+    g.add(knot);
+    /* 망토 고정끈(앞 양쪽) */
+    for (const sx of [-1, 1]) {
+      const tie = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.20, 6), fur);
+      tie.position.set(sx * 0.215, 0.985, 0.33);
+      tie.rotation.z = sx * 0.45;
+      tie.rotation.x = -0.28;
+      g.add(tie);
+    }
+    pet._santaCape = g;
+    pet.rig.add(g);
+  }
+  pet._santaCape.visible = !!on;
+}
+function applyAllSanta(pet) {
+  if (!ALL_SANTA_DEFAULT || !pet) return;
+  try { setSantaHat(pet, true); } catch (e) {}
+  try { setSantaCape(pet, true); } catch (e) {}
 }
 
 /* 다른 밤비의 👑 표식 — 황금 버프가 켜지거나 꺼질 때 이름표 + 3D 생일 왕관을 맞춘다 */
@@ -17829,6 +18025,7 @@ function syncPartyLooks() {
   for (const p of pets) {
     try { applyPartyLook(p, { mask, cone }); } catch (e) {}
     try { applyAllWhite(p, conc); } catch (e) {}
+    try { applyAllSanta(p); } catch (e) {}
   }
   try { setPetBirthdayCrown(deer, !!(bday && isGoldBuff())); } catch (e) {}
   others.forEach((a) => {
@@ -20390,7 +20587,46 @@ const sfInvOk = document.getElementById('sf-inv-ok');
 
   
   // 오두막 한음이 방 들어가기 / 나가기 & 액자 슬라이드 뷰어
+  /* ------------------------------------------- 오두막 액자 사진 24장 (261220 팬콘 · 2026-12-23am1)
+     2026-12-23 윤승 님 지시("오두막안 액자들 모두 팬콘때사진으로 일단넣구싶어" · "제보함 끼끼 14장 + 아야 10장 다 넣어 줘").
+     제보함(Supabase winter_snow_creations · kind 'polaroid_upload' · isVideo:false)에서 내려받은
+     끼끼 님 14장(12-23 00:07~00:16 KST) + 아야 님 10장(12-22 21:08 KST · 캡션 '261220🤍')을
+     assets/fancon_frames/kkikki_01~14.jpg · aya_01~10.jpg 로 저장(긴 변 1200px · JPEG q86 · EXIF 회전 보정).
+     1번 자동 회전 액자(INSTA_FRAME_IDX = 1)도 같은 24장을 쓴다(INSTA_PHOTOS = CABIN_PHOTOS).
+     기존 사진 목록(CABIN_PHOTOS_LEGACY · INSTA_PHOTOS_LEGACY)과 assets 파일(top_* · solo_* · insta_latest/*)은
+     지우지 않고 그대로 보존했다 — 되돌릴 때는 아래 두 LEGACY 목록을 그대로 쓰면 된다.
+     백업 파일: assets/cabin_photos_backup_20261223.json (교체 전 목록 JSON) */
   const CABIN_PHOTOS = [
+    { src: './assets/fancon_frames/kkikki_01.jpg', title: '261220 팬콘 · 끼끼 #1' },
+    { src: './assets/fancon_frames/kkikki_02.jpg', title: '261220 팬콘 · 끼끼 #2' },
+    { src: './assets/fancon_frames/kkikki_03.jpg', title: '261220 팬콘 · 끼끼 #3' },
+    { src: './assets/fancon_frames/kkikki_04.jpg', title: '261220 팬콘 · 끼끼 #4' },
+    { src: './assets/fancon_frames/kkikki_05.jpg', title: '261220 팬콘 · 끼끼 #5' },
+    { src: './assets/fancon_frames/kkikki_06.jpg', title: '261220 팬콘 · 끼끼 #6' },
+    { src: './assets/fancon_frames/kkikki_07.jpg', title: '261220 팬콘 · 끼끼 #7' },
+    { src: './assets/fancon_frames/kkikki_08.jpg', title: '261220 팬콘 · 끼끼 #8' },
+    { src: './assets/fancon_frames/kkikki_09.jpg', title: '261220 팬콘 · 끼끼 #9' },
+    { src: './assets/fancon_frames/kkikki_10.jpg', title: '261220 팬콘 · 끼끼 #10' },
+    { src: './assets/fancon_frames/kkikki_11.jpg', title: '261220 팬콘 · 끼끼 #11' },
+    { src: './assets/fancon_frames/kkikki_12.jpg', title: '261220 팬콘 · 끼끼 #12' },
+    { src: './assets/fancon_frames/kkikki_13.jpg', title: '261220 팬콘 · 끼끼 #13' },
+    { src: './assets/fancon_frames/kkikki_14.jpg', title: '261220 팬콘 · 끼끼 #14' },
+    { src: './assets/fancon_frames/aya_01.jpg', title: '261220 팬콘 · 아야 #1' },
+    { src: './assets/fancon_frames/aya_02.jpg', title: '261220 팬콘 · 아야 #2' },
+    { src: './assets/fancon_frames/aya_03.jpg', title: '261220 팬콘 · 아야 #3' },
+    { src: './assets/fancon_frames/aya_04.jpg', title: '261220 팬콘 · 아야 #4' },
+    { src: './assets/fancon_frames/aya_05.jpg', title: '261220 팬콘 · 아야 #5' },
+    { src: './assets/fancon_frames/aya_06.jpg', title: '261220 팬콘 · 아야 #6' },
+    { src: './assets/fancon_frames/aya_07.jpg', title: '261220 팬콘 · 아야 #7' },
+    { src: './assets/fancon_frames/aya_08.jpg', title: '261220 팬콘 · 아야 #8' },
+    { src: './assets/fancon_frames/aya_09.jpg', title: '261220 팬콘 · 아야 #9' },
+    { src: './assets/fancon_frames/aya_10.jpg', title: '261220 팬콘 · 아야 #10' },
+  ];
+  const INSTA_FRAME_IDX = 1;
+  /* 1번 자동 회전 액자도 같은 팬콘 사진 24장을 그대로 쓴다 (예전 INSTA_PHOTOS 는 아래 LEGACY 에 보존) */
+  const INSTA_PHOTOS = CABIN_PHOTOS;
+  /* ------------------------------------------- (백업 · 2026-12-23 이전) 오두막 액자 사진 목록 — 되돌리기용, 지우지 않는다 */
+  const CABIN_PHOTOS_LEGACY = [
     { src: './assets/top_01.jpg', title: '푸드코트 배경, 금발 + 블랙 재킷 옆모습(2컷 합' },
     { src: './assets/top_02.jpg', title: '차 안 셀카, 오렌지빛 조명, 블랙 셔츠' },
     { src: './assets/top_04.jpg', title: '보랏빛 무대 조명, 가죽 재킷(〈Midnight C' },
@@ -20566,8 +20802,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/solo_144.jpg', title: '장한음 #144' },
     { src: './assets/solo_145.jpg', title: '장한음 #145' }
   ];
-  const INSTA_FRAME_IDX = 1;
-  const INSTA_PHOTOS = [
+  const INSTA_PHOTOS_LEGACY = [
     { src: './assets/insta_latest/insta_01.jpg', title: '안경 수트 클로즈업' },
     { src: './assets/insta_latest/insta_02.jpg', title: '안경 스트라이프 수트 셀카' },
     { src: './assets/insta_latest/insta_03.jpg', title: '안경 윙크 수트' },
@@ -20581,6 +20816,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/insta_latest/insta_11.jpg', title: '차콜 티셔츠 셀카' },
     { src: './assets/insta_latest/insta_12.jpg', title: '안경 수트 로우 앵글' }
   ];
+
   const frameTexLoader = new THREE.TextureLoader();
   const FRAME_LS_KEY = 'wc_room_frames_v1';
   /* 2026-12-11 로딩 최적화 — 액자 사진(28장 풀 · 기본 8장)은 광장 첫 화면에 보이지 않는다.
@@ -20647,7 +20883,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     };
     const defaultIdxFor = (rf) => {
       const fi = rf.userData.frameIdx;
-      if (fi === INSTA_FRAME_IDX) return 0;
+      if (fi === INSTA_FRAME_IDX) return INSTA_FRAME_IDX % INSTA_PHOTOS.length;   // 1번 액자는 1번 팬콘 사진부터(0번 액자와 겹치지 않게)
       const def = String(rf.userData.defaultPhotoSrc || '');
       const tail = def ? def.split('/').pop() : '';
       let idx = tail ? CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes(tail)) : -1;
@@ -20680,7 +20916,31 @@ const sfInvOk = document.getElementById('sf-inv-ok');
         new Promise((r) => setTimeout(r, 1200)),
       ]).then(fillDefaults).catch(fillDefaults);
     }
+    /* 2026-12-23 — 액자 사진 목록이 팬콘 24장으로 바뀌어, 예전에 저장된 photoIdx(100번대 등)가
+       % 24 로 접히면서 서로 다른 액자에 같은 사진이 걸릴 수 있다 — 한 번 훑어 겹치면 안 쓴 사진으로 바꾼다. */
+    setTimeout(() => { try { dedupeFanconFrames(); } catch (e) {} }, 250);
+    setTimeout(() => { try { dedupeFanconFrames(); } catch (e) {} }, 1400);
   }
+  /* 팬콘 액자 — 일반 액자들(0,2..7)끼리 같은 사진이 겹치지 않게한다 (1번 자동 회전 액자는 제외) */
+  function dedupeFanconFrames() {
+    if (!world.roomFrames || !cabinPhotoWarm) return;
+    const used = new Set();
+    for (const rf of world.roomFrames) {
+      const fi = rf.userData.frameIdx;
+      if (fi === INSTA_FRAME_IDX) continue;
+      let cur = typeof rf.userData.curPhotoIdx === 'number' ? rf.userData.curPhotoIdx : -1;
+      if (cur < 0) continue;
+      cur = ((cur % CABIN_PHOTOS.length) + CABIN_PHOTOS.length) % CABIN_PHOTOS.length;
+      if (used.has(cur)) {
+        const pick = pickFramePhotoIdx(new Set([...used, cur]));
+        const ni = pick >= 0 ? pick : (cur + 1) % CABIN_PHOTOS.length;
+        applyFramePhoto(rf, ni);
+        cur = ni;
+      }
+      used.add(cur);
+    }
+  }
+  window.__dedupeFanconFrames = dedupeFanconFrames;
   window.__warmCabinFrames = warmCabinFrames;
   /* 첫 화면에서는 사진을 받지 않는다 — 저장값은 기억만 (실제 적용은 warmCabinFrames) */
   /* 액자 랜덤: 윤승 님이 찾는 쥐양이 사진(solo_ex161, '장한음 #99 (야구장)')은 다른 사진보다 20배 자주 나오게 한다.
@@ -20802,6 +21062,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     state.inCabin = true;
     if (typeof warmCabinFrames === 'function') warmCabinFrames(true);
     startInstaRotation();
+    startVerticalTv();
     if (world.cabinRoom) world.cabinRoom.visible = true;
     /* 실내에서는 그림자 맵을 새로 그리지 않는다 (enabled 를 끄면 모든 재질이 다시 컴파일되어 멈칫한다) */
     renderer.shadowMap.autoUpdate = false;
@@ -20838,6 +21099,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     } catch {}
     if (typeof getMyHgRoom === 'function' && getMyHgRoom()) leaveHalliQueue();
     stopInstaRotation();
+    stopVerticalTv();
     state.inCabin = false;
     state.roomPose = null;
     state._prePosePos = null;
