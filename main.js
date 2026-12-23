@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261223pm5';
+} from './world.js?v=20261223pm6';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
-  buildLightstick, applyAllWhite, buildSnowmanPartyHat,
-} from './characters.js?v=20261221pm7';
+  buildLightstick, applyAllWhite, buildSnowmanPartyHat, buildSnowmanSantaHat,
+} from './characters.js?v=20261223pm6';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -2389,7 +2389,7 @@ function showBubble(host, text, dur = BUBBLE_DUR, lift = 0) {
   spr.position.set(0, baseY, 0);
   spr.material.opacity = 0;
   host.add(spr);
-  const b = { spr, host, t: 0, dur, baseY, w: bw, h: bh };
+  const b = { spr, host, t: 0, dur, baseY, w: bw, h: bh, text: String(text) };
   bubbles.push(b);
   return b;
 }
@@ -6071,6 +6071,9 @@ function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
   try {
     const hat = snowmanPartyHatOf(g);
     if (hat) hat.visible = !!(BDAY && BDAY.applied);
+    /* 2026-12-23 pm6 — 산타모자(ALL_SANTA_DEFAULT)는 새로 만드는 눈사람에도 바로 */
+    const sh = snowmanSantaHatOf(g);
+    if (sh) sh.visible = !!ALL_SANTA_DEFAULT;
   } catch (e) {}
   /* 눈사람 이름표는 사람 이름표와 달리 주변 네모 틀을 두지 않는다(2026-12-11)
      — 눈사람이 많을 때 사람 이름표와 헷갈리지 않게, 이모지를 붙인 글씨만 외곽선 위에 띄운다. */
@@ -7019,6 +7022,43 @@ function updateSledFlights(dt) {
   }
 }
 
+/* ------------------------------------------- 2026-12-23 pm6 — 썰매 비행(동승) 렉 완화
+   실측(로컬 Playwright · 렌더러.info): 지상에 있을 때 드로우콜 ~1,700 / 썰매 비행 중에는 카메라가
+   20~26m 로 올라가 광장 전체를 내려다보면서 드로우콜 ~5,000 · 삼각형 1.2M 으로 3배 이상 치솟았다.
+   그 주범은 메인 트리 오너먼트 레이어(오너먼트 ~340개 = 메시 ~1,450개)로, 비행 뷰에서만
+   이 레이어를 잴시 숨겼을 때 5,300 → 2,000 안팍으로 떨어졌다(로컬 실측).
+   → 비행 중 카메라가 트리에서 24m 넘게 떨어져 있으면(비행 경로는 대개 25~55m) 오너먼트 레이어를
+     잴시 숨기고 가까우면서 내린다. 확인: 지상·착지 후에는 항상 보인다.
+   → 모바일은 비행 중에만 렌더 해상도를 1.35 → 1.0 으로 낮춰 픽셀 부담을 45% 줄인다 (착지 후 복구). */
+let ornLodHidden = false;
+function anyRudFlightActive() {
+  if (rudRide.active) return true;
+  for (let i = 0; i < rudFlights.length; i++) { if (rudFlights[i] && rudFlights[i].active) return true; }
+  return false;
+}
+function updateFlightPerf() {
+  /* 2026-12-23 pm6 ① — 내가 타고 있거나(rudRide.active), 다른 썰매가 날고 있고 카메라가 높이 올려다보는
+     관점(camera.y > 12)일 때만 비행 LOD·해상도 절감을 켠다. 중도 하차하면 카메라가 내려오면서 바로 원래대로. */
+  const flying = !state.inCabin && (rudRide.active || (anyRudFlightActive() && camera.position.y > 12));
+  /* 1) 먼 오너먼트 레이어 잴시 숨김 */
+  let hideOrn = false;
+  if (flying && world.tree && world.tree.pos) {
+    const dTree = Math.hypot(camera.position.x - world.tree.pos.x, camera.position.z - world.tree.pos.z);
+    hideOrn = dTree > 24;
+  }
+  if (hideOrn !== ornLodHidden) {
+    ornLodHidden = hideOrn;
+    try { if (world.tree && world.tree.layer) world.tree.layer.visible = !hideOrn; } catch (e) {}
+    try { if (world.tree2 && world.tree2.layer) world.tree2.layer.visible = !hideOrn; } catch (e) {}
+  }
+  /* 2) 비행 중 렌더 해상도 상한 1.0 */
+  const low = flying && (window.devicePixelRatio || 1) > 1.0;
+  if (low !== flightDprLow) {
+    flightDprLow = low;
+    try { applyRendererPixelRatio(); } catch (e) {}
+  }
+}
+
 function rudEndFlight(i) {
   const f = rudFlights[i];
   const s = (world.sleds || [])[i];
@@ -7371,14 +7411,8 @@ function updateRudRide(dt, t) {
   /* 방울 소리 — 은은하게 */
   rudRide.bellT -= dt;
   if (rudRide.bellT <= 0) { rudRide.bellT = 2.6; playSleighBellSfx(); }
-  /* 발밑 눈가루 */
-  rudRide.spray -= dt;
-  if (rudRide.spray <= 0) {
-    rudRide.spray = 0.12;
-    const back = _rudSeatV.set(0, 0.0, -1.4).multiplyScalar(s.group.scale.x || 1)
-      .applyEuler(s.group.rotation).add(s.group.position);
-    burst(back, 2, 1.0, 1.6);
-  }
+  /* 발밑 눈가루 — 2026-12-23 pm6: rudApplyFlight 가 이미 0.1초마다 같은 자리에 눈가루 burst 를 뿌리고 있어서
+     여기서 또 0.12초마다 burst 를 냈다(같은 썰매에 파티클 2배). 중복 분사를 제거하고 그쪽 하나로 모은다. */
 
   /* 한 바퀴 다 돌면 자동으로 내려 준다 */
   if (f.t >= RUD_TOTAL - 0.02) {
@@ -7695,7 +7729,13 @@ function resumeAutoMusic() {
     if (!state.started) return;
     if (CONC.inHall && world.concertScreen && world.concertScreen.muted && !concSoundByUser) {
       resumeAutoMusic();
-    } else if (!state.inCabin && pendingAutoMusic && !musicOn && !tvAudibleNow() && !stageScreenSounding()) {
+      return;
+    }
+    /* 2026-12-23 pm6 — 야외 단일 소스가 무대 LED(콘서트장)이면 첫 제스처에서 바로 깨운다
+       (iOS 자동재생 정책: 제스처 안에서 muted=false + play()). 깨우면 BGM 은 양보 상태 유지. */
+    if (state.inCabin) return;                       // 오두막 안은 세로형 TV 만 — 여기서 깨우지 않는다
+    if (unlockStageAudioOnGesture()) return;
+    if (pendingAutoMusic && !musicOn && !tvAudibleNow() && !stageScreenSounding()) {
       resumeAutoMusic();
     }
   }, { passive: true, capture: true });
@@ -7729,8 +7769,10 @@ function setMusic(on, isAuto = false) {
     return;
   }
   /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 광장 전광판 또는 무대 전광판이 소리를 내고 있으면
-     광장 BGM 은 켜지 않는다 (전광판이 조용해지면 bgmDuckTick 이 이어서 재생한다) */
-  if (on && bgmMustYield()) {
+     광장 BGM 은 켜지 않는다 (전광판이 조용해지면 bgmDuckTick 이 이어서 재생한다).
+     2026-12-23 pm6 — 콘서트 모드(CONC.applied)에서는 야외 단일 소스가 무대 LED 로 정해져 있으므로
+     첫 프레임이 오기 전에도 BGM 은 양보(대기)한다 — 콘서트장 오디오가 자리를 잡는다. */
+  if (on && (bgmMustYield() || stageIsDesignatedSource())) {
     audio.muted = true;
     try { audio.pause(); } catch (e) {}
     musicOn = true;
@@ -10412,7 +10454,9 @@ function handleRt(msg) {
       }
     } else if (ev === 'bday_gift') {
       if (typeof p.x === 'number' && typeof p.z === 'number') {
-        launchBdayGift({ x: p.x, y: Number(p.y) || 0, z: p.z }, false);
+        const av = others.get(p.id);
+        const byNick = p.nick || (roster.get(p.id) || {}).nick || (av && av.nick) || '밤비즈';
+        launchBdayGift({ x: p.x, y: Number(p.y) || 0, z: p.z }, false, byNick);
       }
     } else if (ev === 'cake_eat') {
       /* 다른 밤비가 케이크 한 입 — 팝콘처럼 손에 조각 접시가 보이고 냠냠 모션 */
@@ -11545,7 +11589,7 @@ function stopSongPreview(restoreBgm = true) {
   songPreviewKey = null;
   if (restoreBgm && songPreviewWasBgm) {
     songPreviewWasBgm = false;
-    if (musicOn && audio && !CONC.inHall && !haneumSiActive && !bgmMustYield()) audio.play().catch(() => {});
+    if (musicOn && audio && !CONC.inHall && !haneumSiActive && !bgmMustYield() && !stageIsDesignatedSource()) audio.play().catch(() => {});
   }
   if (hadKey && songVoteSheetEl && songVoteSheetEl.style.display !== 'none') updateSongPreviewBars();
 }
@@ -12318,17 +12362,20 @@ function tvPlayEl({ seek = false } = {}) {
   bgmDuckTick();
 }
 
+/* 전광판 화면을 '눌러서 채널을 고르는' 상호작용 반경 (소리 가청 거리와는 별개) */
 const TV_AUDIBLE_RANGE = 22;
 /* 2026-12-23 pm5 — 오두막에서 막 나온 직후에는 거리가 멀어도(오두막 입구 ≈58m) 잠시 전광판 소리를 가깝게 본다 */
 let cabinExitSoundUntil = 0;
+/* 2026-12-23 pm6 윤승 님 — "그 콘서트장이 아닌 바깥에서도 콘서트장에서 나오는 오디오 그대로 들리게 해 줘":
+   야외 광장(오두막 밖)에서는 거리(22m) 제한 없이 전광판/무대 LED 소리가 그대로 들린다.
+   소리를 끄는 곳은 오두막 안(state.inCabin)과 콘서트장 안(CONC.inHall) 뿐이다. */
 function tvIsFar() {
   const tb = world.tiktokBoard;
   if (!tb) return true;
-  if (!state.inCabin && Date.now() < cabinExitSoundUntil) return false;
-  return !!state.inCabin || !!CONC.inHall || Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z) > TV_AUDIBLE_RANGE;
+  return !!state.inCabin || !!CONC.inHall;
 }
 
-/* 실제 <video> 의 음소거 — 사용자가 켠 소리라도 오두막 안·16m 밖에서는 조용히 끈다.
+/* 실제 <video> 의 음소거 — 사용자가 켠 소리라도 오두막 안·콘서트장 안에서는 조용히 끈다.
    지금 채널이 아닌 영상(채널을 바꾸며 남은 것)은 언제나 음소거 — 뒤에서 소리가 겹치지 않게 */
 function tvApplyMute() {
   const cur = tvCurEl();
@@ -12342,19 +12389,21 @@ function tvApplyMute() {
 }
 
 /* 2026-12-23 pm4 윤승 님 — "소리가 겹친다 밖네점광판끼리": 야외에서도 한 순간에 소리 나는 전광판은 하나만.
-   · 무대 전광판(콘서트장 LED)이 가깝고(32m) 메인 전광판보다 가까운 자리, 또는 콘서트장 안 → 무대 LED만
-   · 그 외 야외 → 메인 전광판만 (가음 범위 TV_AUDIBLE_RANGE 안) · 무대 LED 강제 음소거 */
-const STAGE_AUDIBLE_RANGE = 32;
+   · 2026-12-23 pm6 — 거리(32m) 제한을 없앴다: 콘서트 모드(CONC.applied)면 오두막 밖 '야외 광장 어디서나'
+     무대 LED(콘서트장) 소리가 그대로 들린다.
+   · 단, 사용자가 메인 전광판 소리를 직접 켠 경우(!tv.muted && !tv.soundByUser)에는 메인 전광판이 우선(무대 LED 음소거).
+   · 콘서트장 안(CONC.inHall) → 무대 LED만. */
+function boardSoundChosenByUser() {
+  return !state.inCabin && !tv.muted && !tv.soundByUser;
+}
 function audiblyPreferStage() {
   if (state.inCabin) return false;
   const sp = world.concertStagePos || world.concertHallPos;
   if (!sp) return false;
   if (CONC.inHall) return true;
   if (!CONC.applied) return false;
-  const dStage = Math.hypot(player.pos.x - sp.x, player.pos.z - sp.z);
-  const tb = world.tiktokBoard;
-  const dBoard = tb ? Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z) : Infinity;
-  return dStage <= STAGE_AUDIBLE_RANGE && dStage < dBoard;
+  if (boardSoundChosenByUser()) return false;    // 사용자가 직접 메인 전광판 소리를 켠 경우
+  return true;                                   // 야외 광장 어디서나 콘서트장(무대 LED) 소리
 }
 function enforceSingleAudibleSource() {
   if (!state.started || state.intro || state.inCabin) return;
@@ -12372,15 +12421,13 @@ function enforceSingleAudibleSource() {
   if (changed) { try { bgmDuckTick(); } catch (e) {} }
 }
 
-/* 지금 전광판이 실제로 소리를 내고 있는가 — 음소거·일시정지·멀리·한음시면 아니다.
-   콘서트장 내부 또는 콘서트장 근처(28m)에서는 광장 전광판 소리를 무조건 끈다. */
+/* 지금 전광판이 실제로 소리를 내고 있는가 — 음소거·일시정지·오두막 안·한음시·무대 LED 차례면 아니다. */
 function tvAudibleNow() {
   const el = tvCurEl();
   if (!el || tv.idx == null) return false;
   if (el.muted || haneumSiActive) return false;
   if (tv.paused) return false;                        // 직접 일시정지 — 바로 조용해진다
   if (CONC.inHall) return false;
-  if (CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28) return false;
   if (audiblyPreferStage()) return false;             // 2026-12-23 pm4 — 무대 LED 차례엔 메인 전광판은 조용히
   if (tvIsFar()) return false;
   if (!el.paused && !el.ended) return true;
@@ -12388,10 +12435,10 @@ function tvAudibleNow() {
   return !!(tv.lastPlayingAt && Date.now() - tv.lastPlayingAt < 1500);
 }
 
-/* 무대 전광판(콘서트장 LED)이 소리를 내고 있는가 — muted=false 면 광장 어디서든 들린다(거리 볼륨) */
+/* 무대 전광판(콘서트장 LED)이 소리를 내고 있는가 — muted=false 면 야외 광장 어디서든 들린다(거리 볼륨) */
 function stageScreenSounding() {
   if (!(CONC.applied && world.concertScreen && !world.concertScreen.muted)) return false;
-  if (!audiblyPreferStage()) return false;            // 2026-12-23 pm4 — 무대 LED 소리는 무대 쪽(콘서트장/가까운 자리)에서만
+  if (!audiblyPreferStage()) return false;            // 2026-12-23 pm6 — 메인 전광판을 직접 켠 경우·오두막 안이면 아님
   /* 2026-12-23 — 자동재생 차단으로 멈춰 있는 무대 전광판 영상 때문에 광장 BGM 이 막히지 않게,
      실제로 소리가 나고 있을 때(재생 중)만 '소리 남'으로 본다. */
   const v = world.concertScreen.video;
@@ -12402,6 +12449,31 @@ function stageScreenSounding() {
    광장 전광판 또는 무대 전광판이 소리를 내고 있으면 광장 BGM 은 절대 겹쳐 재생되지 않는다. */
 function bgmMustYield() {
   return tvAudibleNow() || stageScreenSounding();
+}
+/* 2026-12-23 pm6 — 야외 단일 소스로 '무대 LED'가 정해져 있는 상태(아직 첫 프레임이 안 왔거나
+   iOS 자동재생 정책으로 play 가 막혀 소리가 나기 전이라도). 이때는 광장 BGM 이 끼어들지 않고,
+   스스로 양보해 둔다. 무대 영상이 아예 오류가 났으면 BGM 이 대신 나도록 오류일 때만 빠진다. */
+function stageIsDesignatedSource() {
+  if (state.inCabin || haneumSiActive) return false;
+  if (!(CONC.applied && world.concertScreen && !concSoundByUser)) return false;
+  if (!audiblyPreferStage()) return false;
+  const v = world.concertScreen.video;
+  if (v && v.error) return false;
+  return true;
+}
+/* 첫 사용자 제스처(터치·클릭)에서 무대 LED 소리를 깨운다 — iOS 자동재생 정책은 제스처 안에서
+   muted=false + play() 를 걸어야 소리가 난다. 깨웠으면 true. */
+function unlockStageAudioOnGesture() {
+  if (!stageIsDesignatedSource()) return false;
+  const scr = world.concertScreen;
+  try { if (scr.muted) { scr.setMuted(false); paintConcertTvUI(); } } catch (e) {}
+  try { if (scr.video && scr.video.paused) scr.video.play().catch(() => {}); } catch (e) {}
+  try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol || 0; } catch (e) {}
+  pendingAutoMusic = false;
+  /* 무대 LED 가 소리를 맡고 있는 동안은 BGM 을 '양보해 둔 상태'(musicOn · tvBgmPaused)로 맞춰 둔다
+     — 나중에 무대 LED 가 조용해지면(음소거·종료) bgmDuckTick 이 정상적으로 BGM 을 이어 받는다. */
+  if (!musicOn) { musicOn = true; tvBgmPaused = true; try { paintSound(); } catch (e) {} }
+  return true;
 }
 /* 2026-12-23 윤승 님 — "오두막안에들어오면 밖에 비지엠안들리고":
    오두막(실내)에서는 야외 BGM 을 잠시 정지·음소거하고, 나가면 원래 BGM ON 이었을 때만 다시 재생한다. */
@@ -12557,7 +12629,9 @@ function concertScreenTargetVol() {
   const near = 7, far = 58;
   const k = clamp((d - near) / (far - near), 0, 1);
   const s = k * k * (3 - 2 * k);
-  return 0.18 + (0.95 - 0.18) * (1 - s);
+  /* 2026-12-23 pm6 — 야외 광장 어디서나 콘서트장 소리가 들리도록 먼 곳 최소 볼륨을 0.18 → 0.32 로 올렸다.
+     (가까이 갈수록 커지는 거리 볼률은 그대로 — 바로 앞 0.95) */
+  return 0.32 + (0.95 - 0.32) * (1 - s);
 }
 function concAudioUnlock() {
   if (!CONC.applied || !world.concertScreen) return;
@@ -12640,7 +12714,7 @@ function bgmDuckTick() {
     }
     return;
   }
-  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !haneumSiActive && !state.inCabin && audiblyPreferStage()) {
+  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !haneumSiActive && !state.inCabin && state.started && !state.intro && audiblyPreferStage()) {
     world.concertScreen.setMuted(false);
     paintConcertTvUI();
   }
@@ -12669,6 +12743,9 @@ function bgmDuckTick() {
     return;
   }
   if (tvBgmPaused) {
+    /* 2026-12-23 pm6 — 야외 단일 소스가 무대 LED 로 정해져 있는 동안에는 BGM 을 되살리지 않는다
+       (영상이 버퍼링/첫 재생 대기 중에 BGM 이 끼어드는 것 방지). 무대 LED 가 실제로 안 나면 아래에서 마저 끈다. */
+    if (stageIsDesignatedSource() && !stageScreenSounding()) return;
     tvBgmPaused = false;
     if (!state.inCabin) {
       if (audio) audio.muted = false;
@@ -12689,7 +12766,7 @@ function bgmDuckTick() {
      않는다는 뜻 그대로 이 자리에서 같은 식으로 계산한다. */
   const nearConcNow = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
   const concertAudioPlaying = !!((CONC.inHall || nearConcNow) && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
-  if (musicOn && !haneumSiActive && state.started && !document.hidden && !state.inCabin && audio && audio.paused && !audio.ended && !concertAudioPlaying) {
+  if (musicOn && !haneumSiActive && state.started && !document.hidden && !state.inCabin && audio && audio.paused && !audio.ended && !concertAudioPlaying && !stageIsDesignatedSource()) {
     const now = Date.now();
     if (now - tvBgmResumeAt > 1500) {
       tvBgmResumeAt = now;
@@ -12714,7 +12791,7 @@ function plazaMusicTakesOverTv() {
     return true;
   }
   /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 광장 노래를 직접 켜면 무대 전광판 소리도 비켜 준다 */
-  if (stageScreenSounding()) {
+  if (stageScreenSounding() || stageIsDesignatedSource()) {
     concSoundByUser = true;
     world.concertScreen.setMuted(true);
     paintConcertTvUI();
@@ -13192,16 +13269,17 @@ setInterval(() => {
       try { v.play().catch(() => {}); } catch (e) {}
     }
   }
-  /* 메인 전광판에서 멀리(28m 밖) 있을 때는 메인 전광판 디코더를 쉬게 해 무대 전광판 영상 끊김 방지 */
+  /* 메인 전광판 디코더 절전 — 무대 LED 가 단일 소스인 야외에서는 멀어지면(28m 밖) 메인 전광판 영상 디코더를 쉬게 해
+     무대 전광판 영상이 끊기지 않게 한다. 2026-12-23 pm6 — 사용자가 메인 전광판 소리를 직접 켠 경우
+     (audiblyPreferStage() false)에는 거리와 상관없이 디코더를 살려 둔다(전광판 소리가 광장 어디서나 들리게). */
   const tb = world.tiktokBoard;
   const tvEl = tvCurEl();
   if (CONC.applied && tb && tvEl && !tv.paused) {
     const dTv = Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
-    /* 2026-12-23 pm5 — 오두막에서 막 나온 직후(cabinExitSoundUntil 전)에는 멀어도 디코더를 재우지 않는다
-       (나오자마자 전광판 소리가 이어지게) */
-    if ((CONC.inHall || dTv > 28) && !tvEl.paused && Date.now() >= cabinExitSoundUntil) {
+    const stagePreferred = audiblyPreferStage();
+    if ((CONC.inHall || (stagePreferred && dTv > 28)) && !tvEl.paused && Date.now() >= cabinExitSoundUntil) {
       try { tvEl.pause(); } catch (e) {}
-    } else if (!CONC.inHall && dTv <= 26 && tvEl.paused && tv.idx != null) {
+    } else if (!CONC.inHall && tvEl.paused && tv.idx != null && (!stagePreferred || dTv <= 26)) {
       try { tvEl.play().catch(() => {}); } catch (e) {}
     }
   }
@@ -16167,18 +16245,28 @@ function spawnGoldFx(pos, n = 14) {
   goldFx.push({ spr: flash, t: 0, life: 0.5, s0: 0.6, s1: 3.6, spin: 0, flash: true, vel: new THREE.Vector3(0, 0.2, 0) });
 }
 
-/* 황금 눈덩이 궤적용 — 플래시 없이 작은 반짝이 하나만 남긴다 */
+/* 황금 눈덩이 궤적용 — 플래시 없이 작은 반짝이 하나만 남긴다
+   2026-12-23 pm6 — 썰매 비행 중 0.1초마다 새 Sprite + SpriteMaterial 을 만들던 것을 풀(pool)로 바꿔
+   재사용한다 (한 번 비행에 250의 머티리얼 생성·GC 가 멈춤). */
+const _goldTrailPool = [];
 function spawnGoldTrail(pos) {
-  const spr = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: goldTex, color: Math.random() < 0.5 ? 0xffe9a8 : 0xffcf5e,
-    transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false,
-  }));
+  let spr = _goldTrailPool.pop();
+  if (!spr) {
+    spr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: goldTex, color: 0xffe9a8,
+      transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+  } else {
+    spr.material.color.setHex(Math.random() < 0.5 ? 0xffe9a8 : 0xffcf5e);
+    spr.material.opacity = 0.95;
+    spr.material.rotation = 0;
+  }
   const s0 = 0.14 + Math.random() * 0.1;
   spr.position.set(pos.x, pos.y, pos.z);
   spr.scale.set(s0, s0, 1);
-  scene.add(spr);
+  if (!spr.parent) scene.add(spr);
   goldFx.push({
-    spr, t: 0, s0, spin: (Math.random() - 0.5) * 5,
+    spr, t: 0, s0, spin: (Math.random() - 0.5) * 5, pooled: true,
     vel: new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.25 + Math.random() * 0.3, (Math.random() - 0.5) * 0.5),
     life: 0.4 + Math.random() * 0.25,
   });
@@ -16203,7 +16291,8 @@ function updateGoldFx(dt) {
     }
     if (k >= 1) {
       scene.remove(f.spr);
-      f.spr.material.dispose();
+      if (f.pooled && _goldTrailPool.length < 28) _goldTrailPool.push(f.spr);
+      else f.spr.material.dispose();
       goldFx.splice(i, 1);
     }
   }
@@ -16544,6 +16633,12 @@ function snapCamera() {
 }
 
 /* ------------------------------------------------------------------ 리사이즈 */
+/* 2026-12-23 pm6 — 썰매 비행(동승) 중에는 렌더 해상도를 1.0 으로 낮춘다 (아래 updateFlightPerf 참고).
+   변수는 onResize 보다 먼저 선언해야 TDZ 없이 onResize() 초기 호출에서 쓸 수 있다. */
+let flightDprLow = false;
+function applyRendererPixelRatio() {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, flightDprLow ? 1.0 : 1.35));
+}
 function onResize() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / h;
@@ -16552,7 +16647,7 @@ function onResize() {
   /* 오너먼트 후광 점 크기를 fov 에 맞춘다(점 스프라이트는 fov 보정이 필요) */
   if (world && world.setOrnHaloFov) world.setOrnHaloFov(camera.fov);
   renderer.setSize(w, h);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+  applyRendererPixelRatio();
   document.documentElement.toggleAttribute('data-wide', w >= 760);
 }
 window.addEventListener('resize', onResize);
@@ -16597,6 +16692,9 @@ function startTree() {
   view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
   snapCamera();
   try {
+    /* 2026-12-23 pm6 — 입장 클릭(첫 제스처) 안에서 야외 오디오를 바로 깨운다:
+       콘서트 모드면 무대 LED 소리를 켜고(아니면 BGM), setMusic 은 양보 상태만 잡는다. */
+    unlockStageAudioOnGesture();
     setMusic(true, true);
   } catch (_) {}
   setTimeout(() => hintEl.classList.add('show'), 700);
@@ -16644,6 +16742,7 @@ renderer.setAnimationLoop(() => {
   updateRide(dt);
   updateRudRide(dt, elapsed);
   updateSledFlights(dt);
+  updateFlightPerf();          // 2026-12-23 pm6 — 썰매 비행 중 오너먼트 LOD·해상도 절감
   updateRoast(dt);
   updateEat(dt);
   updateWave(dt);
@@ -16839,9 +16938,14 @@ function resumeAllAudioAfterReturn() {
       world.concertScreen.videoTex.needsUpdate = true;
     }
   }
+  /* 2026-12-23 pm6 — 이 함수는 포인터·터치·키 이벤트(사용자 제스처)에서도 불린다.
+     야외 단일 소스가 무대 LED 로 정해져 있는데 아직 소리가 안 나고 있으면 이 제스처에서 깨운다. */
+  if (stageIsDesignatedSource() && !stageScreenSounding()) {
+    try { unlockStageAudioOnGesture(); } catch (e) {}
+  }
   const nearConcert = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
   const concertAudioPlaying = !!((CONC.inHall || nearConcert) && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
-  if (CONC.inHall || nearConcert || concertAudioPlaying || tvAudibleNow() || stageScreenSounding()) {
+  if (CONC.inHall || nearConcert || concertAudioPlaying || tvAudibleNow() || stageScreenSounding() || stageIsDesignatedSource()) {
     if (audio && !audio.paused) {
       try { audio.pause(); } catch (e) {}
     }
@@ -17684,11 +17788,11 @@ if (introNick) {
     if (v) myNick = v;
   });
 }
-try {
-  if (localStorage.getItem('wt_joined') === '1' && !new URLSearchParams(location.search).has('intro')) {
-    startTree();
-  }
-} catch (e) {}
+/* 2026-12-23 pm6 — 기존에는 여기(모듈 중간)에서 바로 startTree() 를 불렀는데,
+   이 자리는 아직 `const CONC`(아래 줄) 등 모듈 상수들이 초기화되기 전(TDZ)이라
+   re-visit(wt_joined=1) 자동 입장 시 startTree → setMusic → `CONC.inHall` 참조에서
+   ReferenceError 가 나고 try/catch 에 삼켜져 BGM 이 아예 재생되지 않았다.
+   자동 입장 호출은 모듈 맨 끝(모든 상수 초기화 뒤)으로 옮겼다. */
 
 /* ================================================================================
    12/21 생일 파티 모드 + 12/19 팬콘 떼창 연습 콘서트장 + 관리자 모드 (2026-12-14)
@@ -18898,6 +19002,37 @@ function applySnowmanPartyHats(on) {
   }
 }
 
+/* ⛄ 2026-12-23 pm6 윤승 님 — "눈사람들도 싼타모자쓰게해줘": 광장 눈사람들(유저가 만든 + 고정 + 왕눈사람)
+   머리 위에 산타모자(characters.js buildSnowmanSantaHat — 공용 Geometry/Material)를 얹는다.
+   · 눈사람마다 그룹 하나에 메시 3개(원뿔·털 테두리·폼폼)만 붙이고 Geometries/Materials 는 공유
+   · 생일 고깔모자와 같은 자리(inner 그룹, 로컬 y = SNOWMAN_HEAD_Y)에 달고, 기본 켜짐은 ALL_SANTA_DEFAULT */
+function snowmanSantaHatOf(grp) {
+  if (!grp) return null;
+  const inner = (grp.children && grp.children[0] && grp.children[0].isGroup) ? grp.children[0] : grp;
+  if (!inner.userData.snowSantaHat) {
+    const hat = buildSnowmanSantaHat();
+    hat.position.set(0, SNOWMAN_HEAD_Y, 0);
+    inner.add(hat);
+    inner.userData.snowSantaHat = hat;
+  }
+  return inner.userData.snowSantaHat;
+}
+function applySnowmanSantaHats(on) {
+  const v = !!on;
+  (world.snowmen || []).forEach((rec) => {
+    if (!rec || !rec.group || rec.melting != null) return;
+    const hat = snowmanSantaHatOf(rec.group);
+    if (hat) hat.visible = v;
+  });
+  const gs = world.giantSnowman;
+  if (gs && gs.group) {
+    const hat = snowmanSantaHatOf(gs.group);
+    if (hat) hat.visible = v;
+    /* 왕눈사람 산타모자 꼭대기(지면 위 약 9.8m)가 이름표를 가리지 않게 이름표를 살짝 올린다 */
+    if (v && gs.label) gs.label.position.y = gs.pos.y + 11.5;
+  }
+}
+
 /* 2026-12-14 윤승 님:
    "응원봉모드할땐 가면 빼는게좋겟어 / 팝콘이랑 가면이 세트"
    · 🍿 팝콘 컵과 🎭 가면무도회 가면이 세트 (팝콘 모드가 켜져 있을 때 가면 착용)
@@ -18917,6 +19052,8 @@ function syncPartyLooks() {
 
   setPartyMode({ mask, cone });
   try { applySnowmanPartyHats(cone); } catch (e) {}
+  /* 2026-12-23 pm6 — 눈사람들도 산타모자(전원 산타 착용 ALL_SANTA_DEFAULT 중 ON). 고깔모자 뒤에 불러야 왕눈사람 이름표 높이가 산타모자 기준으로 잡힌다 */
+  try { applySnowmanSantaHats(ALL_SANTA_DEFAULT); } catch (e) {}
 
   const pets = [deer, npc.deer];
   others.forEach((a) => pets.push(a.deer));
@@ -20411,6 +20548,34 @@ window.__WT = {
     musicOn, musicVol: audio ? audio.volume : null,
     ios: IS_IOS_AUDIO, busGain: sfxOut ? sfxOut.gain.value : null,
   }),
+  /* 2026-12-23 pm6 검증용 — 야외 단일 오디오 소스 상태·썰매 비행 LOD·눈사람 산타모자·선물 멘트 */
+  outdoorAudioState: () => {
+    const scr = world.concertScreen; const v = scr && scr.video;
+    return {
+      inCabin: !!state.inCabin, inHall: !!CONC.inHall, applied: !!CONC.applied,
+      audiblyPreferStage: audiblyPreferStage(), boardChosenByUser: boardSoundChosenByUser(),
+      tvAudibleNow: tvAudibleNow(), stageScreenSounding: stageScreenSounding(), stageIsDesignatedSource: stageIsDesignatedSource(),
+      bgmMustYield: bgmMustYield(), tvBgmPaused, musicOn, pendingAutoMusic, concSoundByUser, tvMuted: tv.muted, tvSoundByUser: tv.soundByUser,
+      concMuted: scr ? !!scr.muted : null, concVideoMuted: v ? !!v.muted : null, concVideoPaused: v ? !!v.paused : null,
+      concVol: v ? +(Number(v.volume) || 0).toFixed(2) : null, targetVol: +concertScreenTargetVol().toFixed(2),
+      bgm: audio ? { paused: audio.paused, muted: audio.muted } : null,
+    };
+  },
+  flightPerfState: () => ({ ornLodHidden, flightDprLow, ornLayerVisible: !!(world.tree && world.tree.layer && world.tree.layer.visible), pixelRatio: renderer.getPixelRatio() }),
+  snowmanHatState: () => {
+    const list = (world.snowmen || []).filter((r) => r && r.group).map((r) => {
+      const inner = (r.group.children && r.group.children[0] && r.group.children[0].isGroup) ? r.group.children[0] : r.group;
+      const h = inner.userData.snowSantaHat;
+      return { has: !!h, visible: !!(h && h.visible), meshes: h ? h.children.length : 0, melting: r.melting != null };
+    });
+    const gs = world.giantSnowman;
+    const gi = gs && gs.group ? ((gs.group.children && gs.group.children[0] && gs.group.children[0].isGroup) ? gs.group.children[0] : gs.group) : null;
+    const gh = gi && gi.userData.snowSantaHat;
+    return { count: list.length, withHat: list.filter((x) => x.has).length, visible: list.filter((x) => x.visible).length, sample: list.slice(0, 4),
+      giant: { has: !!gh, visible: !!(gh && gh.visible) }, giantLabelY: gs && gs.label ? +gs.label.position.y.toFixed(2) : null, giantPosY: gs ? +gs.pos.y.toFixed(2) : null };
+  },
+  xmasGiftMsg: (nick) => xmasGiftMsg(nick),
+  giveGiftToHaneum: () => giveBirthdayGiftToHaneum(),
   /* 효과음 검증용 — 각 함수를 직접 불러 에러 없이 끝나는지 본다 */
   sfxPlay(name) {
     const fn = {
@@ -22289,17 +22454,37 @@ const BDAY_GIFT_MSGS = [
   '너무너무 고마워 사랑해!!',
   '감기 조심해애 고마워',
 ];
-/* 2026-12-23 pm4 — 크리스마스 선물 받았을 때 한음이 대답 */
+/* 2026-12-23 pm6 윤승 님 — "선물줄때멘트도 고마워어랑 메리크리스마스 @@이두 매리크리스마스 이렇게이름도되나":
+   크리스마스 선물을 받은 한음이 답멘트에 선물 준 사람 닉네임을 넣는다.
+   · 받침 있으면 '이도' (먕 → 먕이도 · 윤승 → 윤승이도), 없으면 '도' (승이 → 승이도 · 쩰리 → 쩰리도)
+   · 이미 '이'로 끝나는 닉네임은 받침이 없으므로 그대로 '도' 를 붙여 '승이도' 가 된다. */
+function koreanHasBatchim(ch) {
+  const c = String(ch || '').charCodeAt(0);
+  if (!(c >= 0xAC00 && c <= 0xD7A3)) return false;       // 한글 음절이 아니면(영문·숫자·이모지) 받침 없음으로 본다
+  return ((c - 0xAC00) % 28) !== 0;
+}
+function nameWithDo(nick) {
+  const n = String(nick || '').trim().slice(0, 12) || '밤비즈';
+  const chars = Array.from(n);
+  const last = chars[chars.length - 1] || '';
+  return n + (koreanHasBatchim(last) ? '이도' : '도');
+}
+/* 2026-12-23 pm4 — 크리스마스 선물 받았을 때 한음이 대답 (pm6 — {name} 자리에 '승이도/먕이도' 처럼 닉네임이 들어간다) */
 const XMAS_GIFT_MSGS = [
-  '메리 크리스마스!! 🎄',
-  '우와, 크리스마스 선물이다아!! 고마워어',
-  '산타 할아버지가 준 선물 같아!! ✨',
-  '메리 크리스마스 선물 고마워어!!',
-  '크리스마스가 벌써 왔나봐!! 고마워',
-  '오늘 진짜 행복한 크리스마스야!! 🎁',
-  '크리스마스 선물이라니, 너무 고마워어!!',
-  '같이 크리스마스 보내줘서 고마워!! 🎄',
+  '고마워어! 메리 크리스마스, {name} 메리 크리스마스! 🎁',
+  '우와, 크리스마스 선물이다아!! 고마워어 {name} 메리 크리스마스 🎄',
+  '메리 크리스마스! 고마워어, {name} 메리 크리스마스!! 🎁',
+  '산타 할아버지가 준 선물 같아!! 고마워어 {name} 메리 크리스마스 ✨',
+  '{name} 메리 크리스마스!! 선물도 줘서 고마워어 🎁',
+  '크리스마스가 벌써 왔나봐!! {name} 메리 크리스마스 🎄 고마워어',
+  '고마워어 {name}! 메리 크리스마스 🎄 같이 크리스마스 보내자아!',
+  '와아 선물 고마워어!! {name} 메리 크리스마스, 즐거운 연말 보내자요 🎁',
 ];
+function xmasGiftMsg(nick) {
+  const who = nameWithDo(nick);
+  const tpl = XMAS_GIFT_MSGS[Math.floor(Math.random() * XMAS_GIFT_MSGS.length)] || '고마워어! {name} 메리 크리스마스! 🎁';
+  return tpl.replace(/\{name\}/g, who);
+}
 function isHaneumGiftSeason() {
   try { return (typeof BDAY !== 'undefined' && BDAY.applied) || isChristmasDate(); } catch (e) { return false; }
 }
@@ -22354,7 +22539,7 @@ function playBdayGiftSfx() {
   } catch (e) {}
 }
 
-function launchBdayGift(fromPos, mine) {
+function launchBdayGift(fromPos, mine, byNick) {
   if (!npc.root) return;
   const sx = Number(fromPos && fromPos.x) || player.pos.x;
   const sy = (Number(fromPos && fromPos.y) || player.pos.y) + 1.05;
@@ -22368,6 +22553,7 @@ function launchBdayGift(fromPos, mine) {
     t: 0,
     dur: 0.72,
     mine: !!mine,
+    by: String(byNick || (mine ? myNick : '') || '밤비즈').slice(0, 12),
     from: new THREE.Vector3(sx, 0, sz),
   });
   if (mine) {
@@ -22408,8 +22594,15 @@ function updateBdayGifts(dt) {
         const sittingAct = npcB.phase === 'act' && npcB.act === 'sit';
         if (!sittingAct) npcStopForReact('reactdance', DANCE_DUR + 0.2);
         spawnDanceNotes(npc.root.position.clone(), 4);
-        const giftPool = (typeof BDAY !== 'undefined' && BDAY.applied) ? BDAY_GIFT_MSGS : XMAS_GIFT_MSGS;
-        const msg = giftPool[Math.floor(Math.random() * giftPool.length)];
+        /* 2026-12-23 pm6 — 크리스마스 시즌에는 크리스마스 멘트(고마워어 + '{닉}도 메리 크리스마스')를 우선 사용 */
+        let msg;
+        if (typeof isChristmasDate === 'function' && isChristmasDate()) {
+          msg = xmasGiftMsg(g.by || (g.mine ? myNick : '밤비즈'));
+        } else {
+          const giftPool = (typeof BDAY !== 'undefined' && BDAY.applied) ? BDAY_GIFT_MSGS : XMAS_GIFT_MSGS;
+          msg = giftPool[Math.floor(Math.random() * giftPool.length)];
+          msg = String(msg || '').replace(/\{name\}/g, nameWithDo(g.by || myNick));
+        }
         showBubble(npc.root, msg, 3.4, NPC_BUBBLE_LIFT);
         if (g.mine) toast((typeof BDAY !== 'undefined' && BDAY.applied) ? '🎁 한음이에게 생일 선물을 전했어요!' : '🎁 한음이에게 메리 크리스마스 선물을 전했어요!', 2400);
       }
@@ -22427,8 +22620,8 @@ function giveBirthdayGiftToHaneum() {
     toast('🎁 한음이 조금 더 가까이 가서 선물을 건네 볼까요?', 2200);
     return;
   }
-  launchBdayGift(player.pos, true);
-  broadcast('bday_gift', { x: player.pos.x, y: player.pos.y, z: player.pos.z });
+  launchBdayGift(player.pos, true, myNick);
+  broadcast('bday_gift', { x: player.pos.x, y: player.pos.y, z: player.pos.z, nick: myNick });
 }
 
 if (sfInvOk) sfInvOk.addEventListener('click', () => { const fn = pendingInvite && pendingInvite.onOk; hideSfInvite(); if (fn) fn(); });
@@ -24028,3 +24221,16 @@ function showGiftNotice() {
     showGiftNotice();
   }
 })();
+
+/* ════════════════════════════════════════════════════════════════════════
+   2026-12-23 pm6 — 자동 입장(재방문) 호출은 여기, 모듈 맨 끝에서!
+   · 여기까지 오면 CONC · BDAY · XMAS 등 모든 모듈 상수가 초기화돼 있다.
+   · 예전에는 이 호출이 `const CONC` 선언보다 위에 있어, 재방문(wt_joined=1) 자동 입장 때
+     startTree → setMusic → `CONC.inHall` 참조가 TDZ ReferenceError 로 실패했고
+     try/catch 에 삼켜져 BGM·오디오가 아예 시작되지 않았다.
+   · 첫 입장(인트로 화면 → '광장으로 들어가기' 클릭)은 이 호출과 별개로 startTree 가 직접 불린다. */
+try {
+  if (localStorage.getItem('wt_joined') === '1' && !new URLSearchParams(location.search).has('intro')) {
+    startTree();
+  }
+} catch (e) {}

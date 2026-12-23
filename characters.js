@@ -613,6 +613,46 @@ export function buildSnowmanPartyHat() {
   return g;
 }
 
+/* 2026-12-23 pm6 윤승 님 — "눈사람들도 싼타모자쓰게해줘": 광장 눈사람 머리(반지름 0.58)에 맞춘 산타모자.
+   밤비 캐릭터의 산타모자(hatType==='santa' · red 원뽐 + 흰 털 테두리 + 흰 폼폼)와 같은 비율·톤을
+   머리 반지름 0.58 에 맞춰 살짝 줄여 쓴다.
+   · 눈사람은 여러 개(유저가 만든 것 + 고정 + 왕눈사람)라서 Geometry/Material 은 한 번만 만들어
+     모든 눈사람 산타모자가 나눠 쓴다 ( 메시 3개 · 새 Geometry 0개 ).
+   · 기본은 숨김 — main.js 의 applySnowmanSantaHats(ALL_SANTA_DEFAULT) 가 켠다. */
+const _snowSantaRes = (() => {
+  let cache = null;
+  return () => {
+    if (cache) return cache;
+    cache = {
+      coneGeo: new THREE.ConeGeometry(0.38, 0.50, 16),
+      brimGeo: new THREE.TorusGeometry(0.38, 0.075, 8, 22),
+      pomGeo: new THREE.SphereGeometry(0.105, 12, 10),
+      red: new THREE.MeshStandardMaterial({ color: 0xc9182b, roughness: 0.55, metalness: 0.02 }),
+      white: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.0 }),
+    };
+    return cache;
+  };
+})();
+export function buildSnowmanSantaHat() {
+  const R = _snowSantaRes();
+  const g = new THREE.Group();          // 눈사람 머리 중심(SNOWMAN_HEAD_Y)에 붙인다
+  const k = 0.58 / 0.60;                // 눈사람 머리 반지름 / 밤비 머리 반지름
+  const cone = new THREE.Mesh(R.coneGeo, R.red);
+  cone.position.set(0.02 * k, 0.72 * k, -0.05 * k);
+  cone.rotation.z = 0.10;
+  g.add(cone);
+  const brim = new THREE.Mesh(R.brimGeo, R.white);
+  brim.position.set(0, 0.55 * k, -0.04 * k);
+  brim.rotation.x = Math.PI / 2;
+  g.add(brim);
+  const pom = new THREE.Mesh(R.pomGeo, R.white);
+  pom.position.set(0.16 * k, 0.95 * k, -0.05 * k);
+  g.add(pom);
+  g.rotation.set(-0.06, 0, 0.04);       // 뒤로 살짝 젖히고 한쪽으로 기울여 자연스럽게
+  g.visible = false;
+  return g;
+}
+
 /* --- 가면 (2안 블러시 핑크 리본 · 3안 아이스 블루 크리스탈 랜덤 배정) --- */
 function partyMask() {
   const g = new THREE.Group();
