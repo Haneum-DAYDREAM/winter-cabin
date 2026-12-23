@@ -63,13 +63,13 @@ import {
    광장 전광판(TV_CHANNELS)과는 따로 가는 콘서트장 전용 화면이다.
    winter-tv-media 저장소의 영상들을 무대 뒤 LED 에서 재생하고, 소리 ON 및 채널 변경 지원. */
 const CONCERT_SCREEN_SRC = '';                  // 한 편만 틀 때 쓰는 칸 (전체 URL 또는 TV_MEDIA 기준 파일명)
-/* ------------------------------------------- 콘서트장 무대 LED 재생 목록 (2026-12-23am1 · 팬콘 7편으로 교체)
+/* ------------------------------------------- 콘서트장 무대 LED 재생 목록 (2026-12-23pm1 · 팬콘 8편 · 눔이는 맨 마지막)
    2026-12-23 윤승 님 지시("콘서트장에 있는 영상들. 어, 지금 거 대신에 제보함에 있던 영상들로 교체해 줘.")로
-   응원법·라이브 클립 대신 새 팬콘 영상 7편(광장 전광판 🎤 팬콘 탭과 같은 tv_fancon_01~07 · 1280×720 · 4:3 블러 레터박스)을
+   응원법·라이브 클립 대신 새 팬콘 영상 8편(광장 전광판 🎤 팬콘 탭과 같은 tv_fancon_01~07 + tv_edit_new_01 · 1280×720 · 4:3 블러 레터박스)을
    무대 뒤 LED 에서 순서대로 튼다. src 는 concertScreenListNow() 에서 TV_MEDIA 기준 파일명으로 이어진다.
+   2026-12-23pm1 윤승 님 "눔이영상은 맨마지막으로 무조건" — [팬콘] 눔이(tv_edit_new_01.mp4)를 맨 마지막 순서로 옮겼다.
    · 이전 목록(응원법 5편 + 라이브 클립 13편)은 아래 CONCERT_SCREEN_PLAYLIST_LEGACY 에 그대로 보존했다(파일도 삭제 안 함). */
 const CONCERT_SCREEN_PLAYLIST = [
-  { title: "[팬콘] 눔이", src: 'tv_edit_new_01.mp4', poster: 'assets/tv_edit_new_01_poster.jpg' },
   { title: "[팬콘] 빵 · 이매진 데이드림 파플", src: 'tv_fancon_01.mp4', poster: 'assets/tv_fancon_01_poster.jpg' },
   { title: "[팬콘] 빵 · 아앤아 (i&i)", src: 'tv_fancon_02.mp4', poster: 'assets/tv_fancon_02_poster.jpg' },
   { title: "[팬콘] 빵 · 믿썸나 헬라스 워너", src: 'tv_fancon_03.mp4', poster: 'assets/tv_fancon_03_poster.jpg' },
@@ -77,6 +77,7 @@ const CONCERT_SCREEN_PLAYLIST = [
   { title: "[팬콘] elv · Standing next to you", src: 'tv_fancon_05.mp4', poster: 'assets/tv_fancon_05_poster.jpg' },
   { title: "[팬콘] elv · MidsummerNight", src: 'tv_fancon_06.mp4', poster: 'assets/tv_fancon_06_poster.jpg' },
   { title: "[팬콘] elv · 자작곡🎄", src: 'tv_fancon_07.mp4', poster: 'assets/tv_fancon_07_poster.jpg' },
+  { title: "[팬콘] 눔이", src: 'tv_edit_new_01.mp4', poster: 'assets/tv_edit_new_01_poster.jpg' },
 ];
 /* (백업 · 2026-12-23 이전) 콘서트장 무대 LED 재생 목록 — 되돌리기용, 지우지 않는다 */
 const CONCERT_SCREEN_PLAYLIST_LEGACY = [               // 여러 편을 순서대로 (응원법 영상 최상단 배치)
@@ -567,19 +568,20 @@ const TV_CHANNELS = [
   },
 ];
 
-/* ------------------------------------------- 팬콘 8편 (눔이 + 빵 새 제보 3편 + elv X 4편 · 2026-12-23am1 교체)
+/* ------------------------------------------- 팬콘 8편 (빵 새 제보 3편 + elv X 4편 + 눔이 · 2026-12-23am1 교체 → pm1 눔이 맨 마지막으로 이동)
    2026-12-23 윤승 님 지시("관리자 전용 상태 유지해 두고 빵 3편으로 교체해 줘" → "지금 올리는 것들도 다 추가해 줘"
-   → "아야영상 재외해주고 / 눔이는 추가해줘")로 어제(12-22pm4) 구성 중 아야(tv_edit_new_02.mp4 · 0:04)만 빼고,
-   눔이(tv_edit_new_01.mp4 · 0:07)는 남긴 8편으로 교체했다(탭 표기 cat 'edit' · DB 키 edit_public_2026 유지).
+   → "아야영상 재외해주고 / 눔이는 추가해줘" → "눔이영상은 맨마지막으로 무조건")로 어제(12-22pm4) 구성 중 아야(tv_edit_new_02.mp4 · 0:04)만 빼고,
+   눔이(tv_edit_new_01.mp4 · 0:07)를 포함한 8편으로 교체했다(탭 표기 cat 'edit' · DB 키 edit_public_2026 유지).
    2026-12-22 밤부터 edit_public_2026 은 ON(전체 공개) — 일반 링크에서도 🎤 팬콘 탭이 보인다.
-   · 1번 눔이 — 제보함 12-22 20:55 KST (27993.mp4 · 세로 1080×1920 · 0:07) → tv_edit_new_01.mp4 (기존 파일 재사용)
-   · 2번 빵 · 이매진 데이드림 파플 — 제보함 12-23 00:43 KST (vl_mxzesn8g_1bibcs · YouTube YCTdV9YFNmo) → tv_fancon_01.mp4 · 8:30
-   · 3번 빵 · 아앤아 (i&i) — 제보함 12-23 00:43 KST (vl_mxzetcdt_0i8xh6 · X @ppang_hm 2134817064590414285) → tv_fancon_02.mp4 · 2:51
-   · 4번 빵 · 믿썸나 헬라스 워너 — 제보함 12-23 00:44 KST (vl_mxzetpte_f26zpa · X @ppang_hm 2134790192703868969) → tv_fancon_03.mp4 · 5:20
-   · 5번 elv · 스물셋 — X @12elv21 2134703895280836979 첫째 영상(113.7초) → tv_fancon_04.mp4 · 1:54
-   · 6번 elv · Standing next to you — X @12elv21 2134703895280836979 둘째 영상(207.3초) → tv_fancon_05.mp4 · 3:27
-   · 7번 elv · MidsummerNight — X @12elv21 2134572599128752168(85.2초) → tv_fancon_06.mp4 · 1:25
-   · 8번 elv · 자작곡🎄 — X @12elv21 2134548550189273118(262.1초) → tv_fancon_07.mp4 · 4:22
+   2026-12-23pm1 — 눔이는 순서상 맨 마지막(8번 · n 58)으로 옮겼다(빵 3 → elv 4 → 눔이).
+   · 1번 빵 · 이매진 데이드림 파플 — 제보함 12-23 00:43 KST (vl_mxzesn8g_1bibcs · YouTube YCTdV9YFNmo) → tv_fancon_01.mp4 · 8:30
+   · 2번 빵 · 아앤아 (i&i) — 제보함 12-23 00:43 KST (vl_mxzetcdt_0i8xh6 · X @ppang_hm 2134817064590414285) → tv_fancon_02.mp4 · 2:51
+   · 3번 빵 · 믿썸나 헬라스 워너 — 제보함 12-23 00:44 KST (vl_mxzetpte_f26zpa · X @ppang_hm 2134790192703868969) → tv_fancon_03.mp4 · 5:20
+   · 4번 elv · 스물셋 — X @12elv21 2134703895280836979 첫째 영상(113.7초) → tv_fancon_04.mp4 · 1:54
+   · 5번 elv · Standing next to you — X @12elv21 2134703895280836979 둘째 영상(207.3초) → tv_fancon_05.mp4 · 3:27
+   · 6번 elv · MidsummerNight — X @12elv21 2134572599128752168(85.2초) → tv_fancon_06.mp4 · 1:25
+   · 7번 elv · 자작곡🎄 — X @12elv21 2134548550189273118(262.1초) → tv_fancon_07.mp4 · 4:22
+   · 8번 눔이 — 제보함 12-22 20:55 KST (27993.mp4 · 세로 1080×1920 · 0:07) → tv_edit_new_01.mp4 (기존 파일 재사용) · 맨 마지막
    · 전광판 채널 시트의 전용 탭 [🎤 팬콘 (8)] 에 모여 보인다(탭 개수는 editCnt = TV_EDIT_CHANNELS.length 로 동적).
    · 새 7편(tv_fancon_01~07) 원본은 모두 4:3(2880×2160 · X는 1440×1080) — 1280×720 H.264 High@4.0(yuv420p·bt709)·
      30fps · AAC 128k 44.1kHz stereo · faststart 로 맞췄고, 비율을 그대로 두고 좌우를 원본 블러로 채운 레터박스다
@@ -595,22 +597,13 @@ const TV_EDIT_CHANNELS = [
     n: 51,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] 눔이',
-    sub: '제보함 팬콘 · 눔이 · 0:07',
-    src: TV_MEDIA + 'tv_edit_new_01.mp4',
-    poster: 'assets/tv_edit_new_01_poster.jpg',
-  },
-  {
-    n: 52,
-    cat: 'edit',
-    adminOnly: true,
     title: '[팬콘] 빵 · 이매진 데이드림 파플',
     sub: '제보함 팬콘 · 빵 · 8:30',
     src: TV_MEDIA + 'tv_fancon_01.mp4',
     poster: 'assets/tv_fancon_01_poster.jpg',
   },
   {
-    n: 53,
+    n: 52,
     cat: 'edit',
     adminOnly: true,
     title: '[팬콘] 빵 · 아앤아 (i&i)',
@@ -619,7 +612,7 @@ const TV_EDIT_CHANNELS = [
     poster: 'assets/tv_fancon_02_poster.jpg',
   },
   {
-    n: 54,
+    n: 53,
     cat: 'edit',
     adminOnly: true,
     title: '[팬콘] 빵 · 믿썸나 헬라스 워너',
@@ -628,7 +621,7 @@ const TV_EDIT_CHANNELS = [
     poster: 'assets/tv_fancon_03_poster.jpg',
   },
   {
-    n: 55,
+    n: 54,
     cat: 'edit',
     adminOnly: true,
     title: '[팬콘] elv · 스물셋',
@@ -637,7 +630,7 @@ const TV_EDIT_CHANNELS = [
     poster: 'assets/tv_fancon_04_poster.jpg',
   },
   {
-    n: 56,
+    n: 55,
     cat: 'edit',
     adminOnly: true,
     title: '[팬콘] elv · Standing next to you',
@@ -646,7 +639,7 @@ const TV_EDIT_CHANNELS = [
     poster: 'assets/tv_fancon_05_poster.jpg',
   },
   {
-    n: 57,
+    n: 56,
     cat: 'edit',
     adminOnly: true,
     title: '[팬콘] elv · MidsummerNight',
@@ -655,13 +648,22 @@ const TV_EDIT_CHANNELS = [
     poster: 'assets/tv_fancon_06_poster.jpg',
   },
   {
-    n: 58,
+    n: 57,
     cat: 'edit',
     adminOnly: true,
     title: '[팬콘] elv · 자작곡🎄',
     sub: 'X @12elv21 · 261220 · 4:22',
     src: TV_MEDIA + 'tv_fancon_07.mp4',
     poster: 'assets/tv_fancon_07_poster.jpg',
+  },
+  {
+    n: 58,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 눔이',
+    sub: '제보함 팬콘 · 눔이 · 0:07',
+    src: TV_MEDIA + 'tv_edit_new_01.mp4',
+    poster: 'assets/tv_edit_new_01_poster.jpg',
   },
 ];
 
