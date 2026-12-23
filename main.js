@@ -168,10 +168,13 @@ function verticalTvListNow() {
 function verticalTvPostersNow() {
   return VERTICAL_TV_PLAYLIST.map((item) => item.poster || '');
 }
-/* 세로형 TV UTC 시계 동기화 — 두 편(It's Christmas ↔ MidsummerNight) 루프를 모두 같은 장면으로 */
+/* 세로형 TV UTC 시계 동기화 — 두 편(It's Christmas ↔ MidsummerNight) 루프를 모두 같은 장면으로
+   · 2026-12-23 pm4 — 채널 시트에서 직접 고른 채널(verticalTvManual)은 시계 동기화로 덮지 않는다. */
+let verticalTvManual = false;
 function verticalTvClockSync(force = false) {
   const r = world && world.roomTV;
   if (!r || !state.inCabin || !VERTICAL_TV_PLAYLIST.length) return false;
+  if (verticalTvManual) return false;
   const c = clockLoopAt(VERTICAL_TV_PLAYLIST);
   if (!c) return false;
   if (r.plIdx !== c.idx) {
@@ -197,6 +200,7 @@ let verticalTvStarted = false;
 function startVerticalTv() {
   if (!world || !world.setVerticalTvPlaylist || !VERTICAL_TV_PLAYLIST.length) return;
   const r = world.roomTV;
+  verticalTvManual = false;        // 2026-12-23 pm4 — 오두막에 들어오면 기본은 UTC 시계 동기화로 시작
   const trySoundPlay = () => {
     if (!r) return;
     let p = null;
@@ -212,7 +216,18 @@ function startVerticalTv() {
     verticalTvStarted = true;
     try {
       world.setVerticalTvPlaylist(verticalTvListNow(), { loop: true, muted: false, posters: verticalTvPostersNow() });
-      if (r) r.onEnded = () => { try { verticalTvClockSync(true); } catch (e) {} };
+      if (r) r.onEnded = () => { try {
+        if (verticalTvManual) {
+          /* 시트에서 직접 고른 채널(수동) — 끝나면 다음 채널로 이어서 (시계 동기화는 건너뜀) */
+          const n = VERTICAL_TV_PLAYLIST.length;
+          const next = (((r.plIdx || 0) + 1) % n + n) % n;
+          r.setIndex(next, Date.now());
+          try { r.resume(); } catch (e) {}
+          try { paintVtvSheet(); } catch (e) {}
+          return;
+        }
+        verticalTvClockSync(true);
+      } catch (e) {} };
     } catch (e) {}
     try { verticalTvClockSync(true); } catch (e) {}
     trySoundPlay();
@@ -237,6 +252,108 @@ function verticalTvNow() {
     readyState: v ? v.readyState : 0, paused: v ? v.paused : null, currentTime: v ? +v.currentTime.toFixed(2) : null,
     duration: v && isFinite(v.duration) ? +v.duration.toFixed(2) : null, w: v ? v.videoWidth : 0, h: v ? v.videoHeight : 0 };
 }
+
+/* ------------------------------------------- 📺 오두막 세로형 TV 채널 목록 시트 (2026-12-23 pm4)
+   윤승 님 — "새로형티비누르면 채널목록보이게": 오두막 세로형 TV 2대 중 아무거나 누르면 이 시트가 열린다.
+   · 채널(VERTICAL_TV_PLAYLIST)을 누르면 두 TV 모두 그 영상으로 바로 바뀐다(수동 · verticalTvManual)
+   · [소리 켜기/끄기] 음소거 토글 · [자동(동기화) 복귀] ↦ UTC 시계 동기화로 복귀 */
+function verticalTvSelect(idx) {
+  const r = world && world.roomTV;
+  const n = VERTICAL_TV_PLAYLIST.length;
+  if (!r || !n) return false;
+  const i = ((Math.trunc(Number(idx) || 0) % n) + n) % n;
+  verticalTvManual = true;
+  if (typeof r.setIndex === 'function') r.setIndex(i, Date.now());
+  try { r.resume(); } catch (e) {}
+  try { paintVtvSheet(); } catch (e) {}
+  return r.plIdx === i;
+}
+function verticalTvReturnAuto() {
+  verticalTvManual = false;
+  const ok = verticalTvClockSync(true);
+  try { paintVtvSheet(); } catch (e) {}
+  return ok;
+}
+function paintVtvSheet() {
+  const modal = document.getElementById('vtv-modal');
+  if (!modal) return;
+  const r = world && world.roomTV;
+  const now = verticalTvNow();
+  const nowEl = document.getElementById('vtv-now');
+  if (nowEl) {
+    const t = now && now.title ? now.title : '—';
+    nowEl.textContent = t + (now && now.title ? (verticalTvManual ? ' · 직접 선택' : ' · 자동 동기화') : '');
+  }
+  const snd = document.getElementById('vtv-sound');
+  if (snd) {
+    const on = !!(r && !r.muted);
+    snd.textContent = on ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
+    snd.classList.toggle('on', on);
+  }
+  const syncBtn = document.getElementById('vtv-sync');
+  if (syncBtn) {
+    syncBtn.textContent = verticalTvManual ? '🕒 자동(동기화) 복귀' : '🕒 자동 동기화 중';
+    syncBtn.classList.toggle('on', !verticalTvManual);
+  }
+  modal.querySelectorAll('[data-vtv-i]').forEach((row) => {
+    const i = Number(row.dataset.vtvI);
+    const on = !!now && now.idx === i;
+    row.classList.toggle('on', on);
+    const badge = row.querySelector('.vtv-badge');
+    if (badge) badge.textContent = on ? '▶ 재생 중' : '';
+  });
+}
+function buildVtvRows() {
+  const listEl = document.getElementById('vtv-list');
+  if (!listEl || listEl._built) return;
+  listEl._built = true;
+  VERTICAL_TV_PLAYLIST.forEach((item, i) => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'vtv-row';
+    row.dataset.vtvI = String(i);
+    const num = document.createElement('span'); num.className = 'vtv-num'; num.textContent = `${i + 1}`;
+    const th = document.createElement('img'); th.className = 'vtv-thumb'; th.src = item.poster || ''; th.alt = '';
+    const info = document.createElement('span'); info.className = 'vtv-info';
+    const nm = document.createElement('b'); nm.className = 'vtv-name'; nm.textContent = item.title || '';
+    const sb = document.createElement('small'); sb.className = 'vtv-sub2'; sb.textContent = item.sub || '';
+    info.append(nm, sb);
+    const badge = document.createElement('span'); badge.className = 'vtv-badge';
+    row.append(num, th, info, badge);
+    listEl.appendChild(row);
+  });
+}
+function openVerticalTvSheet() {
+  const modal = document.getElementById('vtv-modal');
+  if (!modal) return false;
+  buildVtvRows();
+  modal.classList.add('open');
+  paintVtvSheet();
+  return true;
+}
+function closeVerticalTvSheet() {
+  document.getElementById('vtv-modal')?.classList.remove('open');
+}
+(function initVerticalTvSheet() {
+  const modal = document.getElementById('vtv-modal');
+  if (!modal) return;
+  document.getElementById('vtv-close')?.addEventListener('click', (e) => { e.stopPropagation(); closeVerticalTvSheet(); });
+  document.getElementById('vtv-sound')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (world && world.roomTV) { world.roomTV.toggleMuted(); paintVtvSheet(); }
+  });
+  document.getElementById('vtv-sync')?.addEventListener('click', (e) => { e.stopPropagation(); verticalTvReturnAuto(); });
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeVerticalTvSheet(); });
+  document.getElementById('vtv-list')?.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-vtv-i]');
+    if (!row) return;
+    verticalTvSelect(Number(row.dataset.vtvI));
+  });
+  document.addEventListener('keydown', (e) => {
+    const m = document.getElementById('vtv-modal');
+    if (e.key === 'Escape' && m && m.classList.contains('open')) closeVerticalTvSheet();
+  });
+})();
 
 const TV_CHANNELS = [
   {
@@ -1504,7 +1621,7 @@ function handleTap(x, y) {
 
   if (state.inCabin && world.roomTrees && world.roomTrees.length) {
     const tHits = raycaster.intersectObjects(world.roomTrees, true);
-    if (tHits.length && tHits[0].distance < 28) {
+    if (tHits.length && tHits[0].distance < 70) {
       const ud = tHits[0].object.userData;
       if (ud && ud.isRoomTree) {
         const tg = world.roomTrees[ud.treeIdx];
@@ -1519,21 +1636,21 @@ function handleTap(x, y) {
       }
     }
   }
-  /* 📺 세로형(9:16) TV 2대(벽난로 위 + 문 쪽 벽) — 어느 쪽을 터치해도 소리 ON/OFF 토글 (2026-12-23) */
+  /* 📺 세로형(9:16) TV 2대(벽난로 위 + 문 쪽 벽) — 누르면 채널 목록 시트가 열린다 (2026-12-23 pm4 윤승 님 "새로형티비누르면 채널목록보이게") */
   if (state.inCabin && (world.roomTVGroups || world.roomTVGroup)) {
-    const tvHits = raycaster.intersectObjects(world.roomTVGroups || [world.roomTVGroup], true);
-    if (tvHits.length && tvHits[0].distance < 30) {
-      if (world.roomTV) {
-        world.roomTV.toggleMuted();
-        const item = VERTICAL_TV_PLAYLIST[world.roomTV.plIdx] || VERTICAL_TV_PLAYLIST[0];
-        toast(`📺 세로형 TV 소리 ${world.roomTV.muted ? 'OFF' : 'ON'}${item ? ' · ' + item.title : ''}`, 2200);
-      }
+    /* 화면에서 숨긴 TV(남쪽 벽 바깥 카메라일 때 숨기는 문 쪽 TV)는 톡 판정에서도 뺀다 */
+    const tvGroups = (world.roomTVGroups || [world.roomTVGroup]).filter((g) => g && g.visible);
+    const tvHits = tvGroups.length ? raycaster.intersectObjects(tvGroups, true) : [];
+    /* 기본 시점(모바일 카메라 z≈22.3 · 북쪽 TV z≈-19.7)에서도 닿도록 거리 한도를 70 으로 (예전 30 은 모바일에서 닿지 않았다) */
+    if (tvHits.length && tvHits[0].distance < 70) {
+      openVerticalTvSheet();
       return;
     }
   }
   if (state.inCabin && world.roomFrames && world.roomFrames.length) {
     const fHits = raycaster.intersectObjects(world.roomFrames, true);
-    if (fHits.length && fHits[0].distance < 28) {
+    /* 기본 시점에서도 액자를 누를 수 있게 거리 한도 70 (방 대각선·최대 카메라 거리 안) */
+    if (fHits.length && fHits[0].distance < 70) {
       let o = fHits[0].object;
       while (o && typeof o.userData.frameIdx !== 'number') o = o.parent;
       if (o && typeof o.userData.frameIdx === 'number') {
@@ -1603,7 +1720,7 @@ function handleTap(x, y) {
   if (world.interactives.sign) targets.push(world.interactives.sign.group);
   if (world.gramophone) targets.push(world.gramophone.group);
   if (world.duckSignGroup) targets.push(world.duckSignGroup);
-  if (world.xmasOn && world.xmasRudolph) targets.push(world.xmasRudolph);
+  if (world.xmasOn && world.xmasRudolph && world.xmasRudolph.visible) targets.push(world.xmasRudolph);
   if (dk.active && world.gameDucks) for (const gd of world.gameDucks) targets.push(gd.group);
   for (const oa of others.values()) targets.push(oa.root);
   if (npc.root) targets.push(npc.root);          // 장한음도 다른 밤비처럼 눌러서 대결 신청
@@ -7244,7 +7361,7 @@ let pendingAutoMusic = false;
 let concSoundByUser = false;
 function resumeAutoMusic() {
   if (CONC.inHall) {
-    if (world.concertScreen && world.concertScreen.muted && !concSoundByUser) {
+    if (world.concertScreen && world.concertScreen.muted && !concSoundByUser && !state.inCabin) {
       world.concertScreen.setMuted(false);
       paintConcertTvUI();
     }
@@ -11952,6 +12069,51 @@ function restorePlazaBgmAfterCabin() {
   try { setMusic(true, true); } catch (e) {}
 }
 
+/* 2026-12-23 pm4 윤승 님 — "근데 오두막 안에 들어오면 밖의 소리는 안 들리고, 세로형만 소리만 들리게 해야지":
+   오두막(실내)에서는 야외 소리(광장 BGM · 광장 메인 전광판 영상 · 무대 전광판 LED · 콘서트장 떼창 음원)를
+   전부 끈다. 타이머·동기화 콜백(bgmDuckTick · concertTick · tvSetSound · tvClockSync …)이 다시 켜지 못하도록
+   매 프레임 cabinAudioIsolationTick() 이 강제로 음소거를 유지한다 — 오직 오두막 세로형 TV 소리만 들린다.
+   나갈 때는 들어오기 전 상태(무대 전광판 음소거 여부)를 그대로 돌려놓는다. */
+let cabinAudioSaved = null;
+function cabinAudioIsolationTick() {
+  if (!state.inCabin) return;
+  /* 1) 광장 메인 전광판 영상 — 전부 음소거 */
+  try {
+    if (tv.els) tv.els.forEach((e) => { if (e && !e.muted) e.muted = true; });
+    const el = (typeof tvCurEl === 'function') ? tvCurEl() : null;
+    if (el && !el.muted) el.muted = true;
+  } catch (e) {}
+  /* 2) 무대 전광판(콘서트장 LED) — 음소거 + 아이폰 Web Audio gain 0 */
+  try {
+    const scr = world && world.concertScreen;
+    if (scr) {
+      if (!scr.muted) { scr.setMuted(true); try { paintConcertTvUI(); } catch (e) {} }
+      if (scr.video && !scr.video.muted) scr.video.muted = true;
+    }
+    if (CONC_AUDIO.gain) { try { CONC_AUDIO.gain.gain.value = 0; } catch (e) {} }
+  } catch (e) {}
+  /* 3) 콘서트장 떼창 음원 */
+  try { if (CONC.audio && !CONC.audio.paused) CONC.audio.pause(); } catch (e) {}
+  /* 4) 광장 BGM (한음시 별자리 BGM 포함 — 같은 audio 요소) */
+  try {
+    if (audio && (!audio.paused || !audio.muted)) { audio.muted = true; try { audio.pause(); } catch (e) {} }
+  } catch (e) {}
+}
+function enterCabinAudioIsolation() {
+  cabinAudioSaved = { concMuted: !!(world && world.concertScreen && world.concertScreen.muted) };
+  pausePlazaBgmInCabin();
+  cabinAudioIsolationTick();
+}
+function exitCabinAudioIsolation() {
+  const saved = cabinAudioSaved;
+  cabinAudioSaved = null;
+  try { if (world && world.concertScreen) world.concertScreen.setMuted(saved ? !!saved.concMuted : !!concSoundByUser); } catch (e) {}
+  try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol || 0; } catch (e) {}
+  try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
+  try { if (typeof paintConcertTvUI === 'function') paintConcertTvUI(); } catch (e) {}
+  try { if (typeof bgmDuckTick === 'function') bgmDuckTick(); } catch (e) {}
+}
+
 /* ---------------------------------------------- 전광판 소리 ↔ 광장 BGM (절대 겹치지 않게)
    두 소리의 우선순위는 이 한 곳(bgmDuckTick)에서만 정한다. 켜고 끄는 모든 길
    (소리 버튼·전광판 터치·채널 전환·걸어서 멀어짐/가까워짐·오두막·일시정지)이 여기로 모인다.
@@ -12077,7 +12239,7 @@ function bgmDuckTick() {
     }
     return;
   }
-  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !haneumSiActive) {
+  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !haneumSiActive && !state.inCabin) {
     world.concertScreen.setMuted(false);
     paintConcertTvUI();
   }
@@ -12328,7 +12490,7 @@ function tvSetSound(on) {
     }
   } else {
     tv.soundByUser = true;
-    if (CONC.applied && world.concertScreen && !concSoundByUser) {
+    if (CONC.applied && world.concertScreen && !concSoundByUser && !state.inCabin) {
       world.concertScreen.setMuted(false);
       paintConcertTvUI();
     }
@@ -13285,14 +13447,9 @@ function updateContextUI() {
   if (ctxRoomFire && !state.inCabin && ctxRoomFire._lastMode !== 'none') {
     hideContext(ctxRoomFire); ctxRoomFire._lastMode = 'none';
   }
-  const nextMusic = !!(nearMusic && free);
-  if (ctxMusic._lastShow !== nextMusic) {
-    ctxMusic._lastShow = nextMusic;
-    if (nextMusic) {
-      ctxMusic.classList.add('show');
-      ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
-    } else hideContext(ctxMusic);
-  }
+  /* 2026-12-23 pm4 윤승 님 "노래선택 탭은 아예없애고" — 축음기 근처의 '노래 선택 🎶' 버튼(ctx-music)은 보여 주지 않는다.
+     광장 BGM 자동 재생·라디오 동기화·축음기 3D 터치 시트는 그대로 유지. */
+  if (ctxMusic) hideContext(ctxMusic);
 
 
   function nearestRoomChair(maxDist = 1.9) {
@@ -16062,7 +16219,17 @@ if (dk.active) {
   concertTick(dt, elapsed);
   updateContextUI();
   updateCamera(dt);
+  /* 2026-12-23 pm4 — 오두막 입장 검정 시야 수정:
+     남쪽(문 쪽) 벽 세로형 TV 는 벽처럼 실내 쪽에서만 보이게 한다.
+     모바일 세로 화면은 카메라가 남쪽 벽 바깥(z≈22.3)에서 실내를 들여다보는데(벽은 단면이라 뒤에서 투명),
+     TV 는 상자(Box)라 뒤통수가 실내를 통째로 가려 화면이 검정으로 덮였다. → 카메라가 화면면(z=19.59) 앞에 있을 때만 표시 */
+  if (world.roomTVGroupS) {
+    const showS = !!state.inCabin && camera.position.z < 19.45;
+    if (world.roomTVGroupS.visible !== showS) world.roomTVGroupS.visible = showS;
+  }
   updateSkateFx(dt);
+  /* 2026-12-23 pm4 — 오두막 안에서는 야외 소리 전부 끔(세로형 TV 소리만 들리게) */
+  cabinAudioIsolationTick();
   tvFrameTick(dt, performance.now());   // 전광판 ◀ ▶ 자리 잡기 + 주변 BGM 처리
   updateGiftBubble();
   world.update(dt, elapsed, player.pos, camera.position);
@@ -18071,7 +18238,7 @@ function concertTick(dt, t) {
       refreshAllSitLabels();
       applyPopcorn(POP.applied);
       paintConcertBtn();
-      if (world.concertScreen && world.concertScreen.muted && !concSoundByUser) world.concertScreen.setMuted(false);
+      if (world.concertScreen && world.concertScreen.muted && !concSoundByUser && !state.inCabin) world.concertScreen.setMuted(false);
       CONC.resumeBgm = false;
       paintConcertBtn();
     }
@@ -19664,6 +19831,14 @@ window.__WT = {
   standUp: () => standUpOutside(),
   /* 전광판 검증용 — 채널 선택·화살표·현재 동기화 상태 */
   tvSelect, tvJoin, tvSetSound, loadTvSyncRemote, tvNext, tvPrev, tvBoardTap,
+  /* 2026-12-23 pm4 — 오두막 세로형 TV 채널 시트 검증용 */
+  verticalTvNow, verticalTvSelect, verticalTvReturnAuto, openVerticalTvSheet, closeVerticalTvSheet,
+  framePhotoInfo: () => (world.roomFrames || []).map((f) => ({
+    idx: f.userData.frameIdx, cur: f.userData.curPhotoIdx,
+    pool: isFanFrameIdx(f.userData.frameIdx) ? 'fan' : 'haneum',
+    src: (framePhotoList(f.userData.frameIdx)[f.userData.curPhotoIdx] || {}).src || null,
+  })),
+  randomizeFramePhoto,
   tvAutoNext, tvNextInGroup, tvStep,
   openTvSheet, closeTvSheet, tvSeekTo,
   tvTileAtUV: (u, v) => (world.tiktokBoard && world.tiktokBoard.tileAtUV ? world.tiktokBoard.tileAtUV(u, v) : -1),
@@ -20826,12 +21001,14 @@ const sfInvOk = document.getElementById('sf-inv-ok');
 
   
   // 오두막 한음이 방 들어가기 / 나가기 & 액자 슬라이드 뷰어
-  /* ------------------------------------------- 오두막 액자 사진 24장 (261220 팬콘 · 2026-12-23am1)
-     2026-12-23 윤승 님 지시("오두막안 액자들 모두 팬콘때사진으로 일단넣구싶어" · "제보함 끼끼 14장 + 아야 10장 다 넣어 줘").
-     제보함(Supabase winter_snow_creations · kind 'polaroid_upload' · isVideo:false)에서 내려받은
-     끼끼 님 14장(12-23 00:07~00:16 KST) + 아야 님 10장(12-22 21:08 KST · 캡션 '261220🤍')을
-     assets/fancon_frames/kkikki_01~14.jpg · aya_01~10.jpg 로 저장(긴 변 1200px · JPEG q86 · EXIF 회전 보정).
-     1번 자동 회전 액자(INSTA_FRAME_IDX = 1)도 같은 24장을 쓴다(INSTA_PHOTOS = CABIN_PHOTOS).
+  /* ------------------------------------------- 오두막 액자 사진 — 한음이 / 팬 후기 분리 (261220 팬콘 · 2026-12-23 pm4)
+     2026-12-23 윤승 님 지시("오두막안 액자들 모두 팬콘때사진으로 일단넣구싶어" · "제보함 끼끼 14장 + 아야 10장 다 넣어 줘")
+     → 같은 날 추가 지시 "팬들 후기사진이랑 한음이사진 분리해서 액자 더 따로 해야겠다" · "후기사진은 침대쪽 두개에만".
+     제보함 사진 24장(assets/fancon_frames/)을 실제 내용으로 분류:
+       · CABIN_PHOTOS — 한음이 본인·무대 사진 14장(kkikki_01~14) → 침대 쪽 액자 2개를 뺀 나머지 액자 6개(0·1·4·5·6·7)
+       · CABIN_FAN_PHOTOS — 팬들 후기·인증 사진 10장(aya_01~10: 티켓·LUCKY DRAW·포토카드·생일카페·굿즈 테이블)
+         → 침대 쪽(서쪽 벽) 액자 2개(FRAME_FAN_IDXS = [2, 3])에만
+     1번 액자(INSTA_FRAME_IDX = 1)도 이제 같은 한음이 사진 목록을 쓴다(자동 회전 OFF · 2026-12-23 pm4).
      기존 사진 목록(CABIN_PHOTOS_LEGACY · INSTA_PHOTOS_LEGACY)과 assets 파일(top_* · solo_* · insta_latest/*)은
      지우지 않고 그대로 보존했다 — 되돌릴 때는 아래 두 LEGACY 목록을 그대로 쓰면 된다.
      백업 파일: assets/cabin_photos_backup_20261223.json (교체 전 목록 JSON) */
@@ -20850,19 +21027,26 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/fancon_frames/kkikki_12.jpg', title: '261220 팬콘 · 끼끼 #12' },
     { src: './assets/fancon_frames/kkikki_13.jpg', title: '261220 팬콘 · 끼끼 #13' },
     { src: './assets/fancon_frames/kkikki_14.jpg', title: '261220 팬콘 · 끼끼 #14' },
-    { src: './assets/fancon_frames/aya_01.jpg', title: '261220 팬콘 · 아야 #1' },
-    { src: './assets/fancon_frames/aya_02.jpg', title: '261220 팬콘 · 아야 #2' },
-    { src: './assets/fancon_frames/aya_03.jpg', title: '261220 팬콘 · 아야 #3' },
-    { src: './assets/fancon_frames/aya_04.jpg', title: '261220 팬콘 · 아야 #4' },
-    { src: './assets/fancon_frames/aya_05.jpg', title: '261220 팬콘 · 아야 #5' },
-    { src: './assets/fancon_frames/aya_06.jpg', title: '261220 팬콘 · 아야 #6' },
-    { src: './assets/fancon_frames/aya_07.jpg', title: '261220 팬콘 · 아야 #7' },
-    { src: './assets/fancon_frames/aya_08.jpg', title: '261220 팬콘 · 아야 #8' },
-    { src: './assets/fancon_frames/aya_09.jpg', title: '261220 팬콘 · 아야 #9' },
-    { src: './assets/fancon_frames/aya_10.jpg', title: '261220 팬콘 · 아야 #10' },
   ];
+  /* 팬들 후기·인증 사진 10장 — 침대 쪽 액자 2개(idx 2, 3) 전용 */
+  const CABIN_FAN_PHOTOS = [
+    { src: './assets/fancon_frames/aya_01.jpg', title: '261220 팬콘 · 아야 #1 (티켓 인증)' },
+    { src: './assets/fancon_frames/aya_02.jpg', title: '261220 팬콘 · 아야 #2 (포토카드)' },
+    { src: './assets/fancon_frames/aya_03.jpg', title: '261220 팬콘 · 아야 #3 (LUCKY DRAW)' },
+    { src: './assets/fancon_frames/aya_04.jpg', title: '261220 팬콘 · 아야 #4 (티켓·슬로건)' },
+    { src: './assets/fancon_frames/aya_05.jpg', title: '261220 팬콘 · 아야 #5 (현장)' },
+    { src: './assets/fancon_frames/aya_06.jpg', title: '261220 팬콘 · 아야 #6 (사탕)' },
+    { src: './assets/fancon_frames/aya_07.jpg', title: '261220 팬콘 · 아야 #7 (선물 언박싱)' },
+    { src: './assets/fancon_frames/aya_08.jpg', title: '261220 팬콘 · 아야 #8 (생일카페 슬리브)' },
+    { src: './assets/fancon_frames/aya_09.jpg', title: '261220 팬콘 · 아야 #9 (포토카드 인증)' },
+    { src: './assets/fancon_frames/aya_10.jpg', title: '261220 팬콘 · 아야 #10 (굿즈 테이블)' },
+  ];
+  const FRAME_FAN_IDXS = [2, 3];        // 침대 쪽(서쪽 벽) 액자 2개 — world.js frameSpecs idx 2 · 3
+  const FRAME_FAN_DEFAULT = { 2: 0, 3: 9 };   // 고정 기본 배치: 2번 = aya_01(티켓 인증) · 3번 = aya_10(굿즈 테이블)
+  const isFanFrameIdx = (fi) => FRAME_FAN_IDXS.includes(fi);
+  const framePhotoList = (fi) => (isFanFrameIdx(fi) ? CABIN_FAN_PHOTOS : CABIN_PHOTOS);
   const INSTA_FRAME_IDX = 1;
-  /* 1번 자동 회전 액자도 같은 팬콘 사진 24장을 그대로 쓴다 (예전 INSTA_PHOTOS 는 아래 LEGACY 에 보존) */
+  /* 1번 액자도 같은 한음이 사진 목록을 그대로 쓴다 (예전 INSTA_PHOTOS 는 아래 LEGACY 에 보존) */
   const INSTA_PHOTOS = CABIN_PHOTOS;
   /* ------------------------------------------- (백업 · 2026-12-23 이전) 오두막 액자 사진 목록 — 되돌리기용, 지우지 않는다 */
   const CABIN_PHOTOS_LEGACY = [
@@ -21093,11 +21277,11 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   }
   function applyFramePhoto(frameGroup, photoIdx) {
     if (!frameGroup) return;
-    const isInsta = (frameGroup.userData && frameGroup.userData.frameIdx === INSTA_FRAME_IDX);
-    const list = isInsta ? INSTA_PHOTOS : CABIN_PHOTOS;
+    /* 2026-12-23 pm4 — 액자마다 사진 풀이 다르다: 침대 쪽 2개(2·3)는 팬 후기(aya_*), 나머지는 한음이 사진(kkikki_*) */
+    const frameIdx = frameGroup.userData ? frameGroup.userData.frameIdx : undefined;
+    const list = framePhotoList(frameIdx);
     const pIdx = ((photoIdx % list.length) + list.length) % list.length;
     if (!list[pIdx]) return;
-    const frameIdx = frameGroup.userData ? frameGroup.userData.frameIdx : undefined;
     if (!cabinPhotoWarm) {
       /* 아직 안 보이는 실내 액자 — 선택만 기억하고 이미지는 나중에 */
       if (typeof frameIdx === 'number') {
@@ -21157,20 +21341,22 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     };
     const defaultIdxFor = (rf) => {
       const fi = rf.userData.frameIdx;
-      if (fi === INSTA_FRAME_IDX) return INSTA_FRAME_IDX % INSTA_PHOTOS.length;   // 1번 액자는 1번 팬콘 사진부터(0번 액자와 겹치지 않게)
+      if (fi === 2 || fi === 3) return FRAME_FAN_DEFAULT[fi];   // 침대 쪽 2개: 대표 후기 사진 고정 (2→aya_01 · 3→aya_10)
+      const list = framePhotoList(fi);
       const def = String(rf.userData.defaultPhotoSrc || '');
       const tail = def ? def.split('/').pop() : '';
-      let idx = tail ? CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes(tail)) : -1;
-      if (idx < 0) idx = fi % CABIN_PHOTOS.length;
+      let idx = tail ? list.findIndex((p) => p && String(p.src || '').includes(tail)) : -1;
+      if (idx < 0) idx = fi % list.length;
       return idx;
     };
     /* 1) 기기 저장값 먼저 */
     for (const rf of world.roomFrames) {
       const fi = rf.userData.frameIdx;
-      const list = fi === INSTA_FRAME_IDX ? INSTA_PHOTOS : CABIN_PHOTOS;
-      const idx = pendingFramePhoto.has(fi) ? pendingFramePhoto.get(fi)
+      const list = framePhotoList(fi);
+      const savedIdx = pendingFramePhoto.has(fi) ? pendingFramePhoto.get(fi)
         : (saved && typeof saved[fi] === 'number' ? saved[fi] : null);
-      if (idx != null && list[idx]) applyOne(rf, idx);
+      /* 사진 풀이 24장 → 14장(한음이)/10장(팬 후기)으로 나뉘었어도 저장값은 그 풀 안의 인덱스로 접어서 유지 */
+      if (savedIdx != null) applyOne(rf, ((savedIdx % list.length) + list.length) % list.length);
     }
     pendingFramePhoto.clear();
     /* 2) 서버 상태를 읽고 나서도 남은 액자는 기본 사진으로 */
@@ -21195,19 +21381,24 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     setTimeout(() => { try { dedupeFanconFrames(); } catch (e) {} }, 250);
     setTimeout(() => { try { dedupeFanconFrames(); } catch (e) {} }, 1400);
   }
-  /* 팬콘 액자 — 일반 액자들(0,2..7)끼리 같은 사진이 겹치지 않게한다 (1번 자동 회전 액자는 제외) */
+  /* 액자 사진 — 같은 풀(한음이 사진 / 팬 후기 사진) 안에서만 겹치지 않게 다시 고른다 (2026-12-23 pm4) */
   function dedupeFanconFrames() {
     if (!world.roomFrames || !cabinPhotoWarm) return;
-    const used = new Set();
+    const usedByPool = { han: new Set(), fan: new Set() };
     for (const rf of world.roomFrames) {
       const fi = rf.userData.frameIdx;
-      if (fi === INSTA_FRAME_IDX) continue;
+      const list = framePhotoList(fi);
+      const poolKey = isFanFrameIdx(fi) ? 'fan' : 'han';
+      const used = usedByPool[poolKey];
       let cur = typeof rf.userData.curPhotoIdx === 'number' ? rf.userData.curPhotoIdx : -1;
       if (cur < 0) continue;
-      cur = ((cur % CABIN_PHOTOS.length) + CABIN_PHOTOS.length) % CABIN_PHOTOS.length;
+      cur = ((cur % list.length) + list.length) % list.length;
       if (used.has(cur)) {
-        const pick = pickFramePhotoIdx(new Set([...used, cur]));
-        const ni = pick >= 0 ? pick : (cur + 1) % CABIN_PHOTOS.length;
+        let pick = poolKey === 'han' ? pickFramePhotoIdx(new Set([...used, cur])) : -1;
+        if (pick < 0) {
+          for (let k = 1; k <= list.length; k++) { const c = (cur + k) % list.length; if (!used.has(c)) { pick = c; break; } }
+        }
+        const ni = pick >= 0 ? pick : (cur + 1) % list.length;
         applyFramePhoto(rf, ni);
         cur = ni;
       }
@@ -21221,14 +21412,18 @@ const sfInvOk = document.getElementById('sf-inv-ok');
      후보 풀에 20번 넣되, 이미 다른 액자에 걸린 사진은 빼서 같은 사진이 겹치지 않게 한다. */
   const FRAME_FEATURED_IDX = CABIN_PHOTOS.findIndex((p) => p && String(p.src || '').includes('solo_ex161'));
   const FRAME_FEATURED_WEIGHT = 20;
-  function pickFramePhotoIdx(used) {
+  function pickFromList(list, used) {
     const pool = [];
-    for (let i = 0; i < CABIN_PHOTOS.length; i++) {
+    const featured = list === CABIN_PHOTOS ? FRAME_FEATURED_IDX : -1;
+    for (let i = 0; i < list.length; i++) {
       if (used.has(i)) continue;
-      const weight = i === FRAME_FEATURED_IDX ? FRAME_FEATURED_WEIGHT : 1;
+      const weight = (i === featured && featured >= 0) ? FRAME_FEATURED_WEIGHT : 1;
       for (let k = 0; k < weight; k++) pool.push(i);
     }
     return pool.length ? pool[Math.floor(Math.random() * pool.length)] : -1;
+  }
+  function pickFramePhotoIdx(used) {
+    return pickFromList(CABIN_PHOTOS, used);
   }
   function randomizeFramePhoto(frameGroup) {
     if (!frameGroup) return;
@@ -21240,28 +21435,21 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       frameGroup = o;
     }
     const fi = frameGroup.userData.frameIdx;
-    if (fi === INSTA_FRAME_IDX) {
-      const cur = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : 0;
-      const next = (cur + 1) % INSTA_PHOTOS.length;
-      applyFramePhoto(frameGroup, next);
-      saveFramePhotos();
-      saveRoomStateRemote('room_frame_' + fi, 'room_frame', next);
-      broadcast('room_frame', { frameIdx: fi, photoIdx: next });
-      playPhotoSfx();
-      return;
-    }
-    const curIdx = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : (frameGroup.userData.frameIdx || 0);
-    const used = new Set([curIdx]);
+    /* 2026-12-23 pm4 — 수동으로 눌러 바꿀 때도 액자별 풀 안에서만(침대 쪽 2개는 팬 후기, 나머지는 한음이 사진) */
+    const list = framePhotoList(fi);
+    const curIdx = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : (fi || 0);
+    const curMod = ((curIdx % list.length) + list.length) % list.length;
+    const used = new Set([curMod]);
     if (world.roomFrames) {
       for (const rf of world.roomFrames) {
-        if (rf !== frameGroup && rf.userData.frameIdx !== INSTA_FRAME_IDX) {
+        if (rf !== frameGroup && framePhotoList(rf.userData.frameIdx) === list) {
           const ri = typeof rf.userData.curPhotoIdx === 'number' ? rf.userData.curPhotoIdx : (rf.userData.frameIdx || 0);
-          used.add(ri);
+          used.add(((ri % list.length) + list.length) % list.length);
         }
       }
     }
-    const pickedIdx = pickFramePhotoIdx(used);
-    const nextIdx = pickedIdx >= 0 ? pickedIdx : (curIdx + 1) % CABIN_PHOTOS.length;
+    const pickedIdx = pickFromList(list, used);
+    const nextIdx = pickedIdx >= 0 ? pickedIdx : (curMod + 1) % list.length;
     applyFramePhoto(frameGroup, nextIdx);
     saveFramePhotos();
     if (typeof fi === 'number') {
@@ -21275,13 +21463,19 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (!world.roomFrames) return false;
     const rf = world.roomFrames.find((f) => f.userData && f.userData.frameIdx === fi);
     if (!rf) return false;
-    const list = fi === INSTA_FRAME_IDX ? INSTA_PHOTOS : CABIN_PHOTOS;
-    if (!list[photoIdx]) return false;
-    applyFramePhoto(rf, photoIdx);
+    const list = framePhotoList(fi);
+    const n = Number(photoIdx);
+    if (!isFinite(n) || !list.length) return false;
+    /* 예전 24장 기준 서버 저장값도 이 액자의 풀(14장/10장) 안 인덱스로 접어서 적용 */
+    const idx = ((Math.trunc(n) % list.length) + list.length) % list.length;
+    applyFramePhoto(rf, idx);
     return true;
   };
   let instaTimer = null;
+  /* 2026-12-23 pm4 윤승 님 — "액자 자동으로 안바뀌게": 6초마다 1번 액자를 넘기던 자동 회전을 끈다(수동으로 눌러 바꾸는 건 유지) */
+  const FRAME_AUTO_ROTATE = false;
   function startInstaRotation() {
+    if (!FRAME_AUTO_ROTATE) return;
     if (instaTimer) return;
     instaTimer = setInterval(() => {
       if (!state.inCabin || !world.roomFrames) return;
@@ -21334,8 +21528,9 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (!world.roomOriginY) return;
     try { window.__trackClick('cabin'); } catch (_) {}
     state.inCabin = true;
-    pausePlazaBgmInCabin();          // 2026-12-23 — 오두막 안에서는 야외 BGM 정지
+    enterCabinAudioIsolation();      // 2026-12-23 pm4 — 오두막 안: 야외 소리(BGM·전광판·무대 LED) 전부 끄고 세로형 TV 소리만
     if (typeof warmCabinFrames === 'function') warmCabinFrames(true);
+    /* 2026-12-23 pm4 윤승 님 "액자 자동으로 안바뀌게" — 자동 회전 OFF (startInstaRotation 은 FRAME_AUTO_ROTATE=false 라 동작하지 않음) */
     startInstaRotation();
     startVerticalTv();
     if (world.cabinRoom) world.cabinRoom.visible = true;
@@ -21375,9 +21570,11 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (typeof getMyHgRoom === 'function' && getMyHgRoom()) leaveHalliQueue();
     stopInstaRotation();
     stopVerticalTv();
+    closeVerticalTvSheet();
     state.inCabin = false;
     state.roomPose = null;
     state._prePosePos = null;
+    exitCabinAudioIsolation();       // 2026-12-23 pm4 — 나가면 야외 소리 원래 상태로 복원
     restorePlazaBgmAfterCabin();     // 2026-12-23 — 나가면 원래 BGM ON 이었을 때만 다시 재생
     if (world.cabinRoom) world.cabinRoom.visible = false;
     if (world.concertScreen && world.concertScreen.video && !world.concertScreen.muted) {

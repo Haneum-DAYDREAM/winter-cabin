@@ -9088,6 +9088,10 @@ function createSticker(data) {
   world.xmasRudolph = gRud.group;
   world.xmasGroundPos = xmasGroundPos;
   world.xmasSkySled = skySledGroup;
+  /* 2026-12-23 pm4 윤승 님 — "루돌프썰매 하늘에 돌게" · "루돌프는 안걸어다녀도될듯":
+     하늘 산타 루돌프 썰매(skySledGroup)는 그대로 ON 유지, 땅에서 걸어다니던 루돌프(gRud)만 숨긴다. */
+  world.xmasGroundRudolphOn = false;
+  gRud.group.visible = false;
 
   world.setChristmasMode = (on) => {
     const v = !!on;
@@ -9483,20 +9487,22 @@ function createSticker(data) {
         tr.sp.scale.set(sc, sc, 1);
       }
 
-      const ga = t * 0.14;
-      const gx = Math.cos(ga) * 18.5 + Math.sin(t * 0.35) * 2.5;
-      const gz = -4 + Math.sin(ga) * 17.5 + Math.cos(t * 0.28) * 2.2;
-      const gy = groundHeight(gx, gz);
-      const dx = gx - xmasGroundPos.x;
-      const dz = gz - xmasGroundPos.z;
-      if (dx * dx + dz * dz > 1e-6) {
-        gRud.group.rotation.y = Math.atan2(dx, dz);
+      if (world.xmasGroundRudolphOn) {
+        const ga = t * 0.14;
+        const gx = Math.cos(ga) * 18.5 + Math.sin(t * 0.35) * 2.5;
+        const gz = -4 + Math.sin(ga) * 17.5 + Math.cos(t * 0.28) * 2.2;
+        const gy = groundHeight(gx, gz);
+        const dx = gx - xmasGroundPos.x;
+        const dz = gz - xmasGroundPos.z;
+        if (dx * dx + dz * dz > 1e-6) {
+          gRud.group.rotation.y = Math.atan2(dx, dz);
+        }
+        xmasGroundPos.set(gx, gy, gz);
+        gRud.group.position.set(gx, gy, gz);
+        for (const lg of gRud.legs) lg.mesh.rotation.x = Math.sin(t * 5.2 + lg.phase) * 0.42;
+        gRud.head.rotation.x = Math.sin(t * 2.6) * 0.07;
+        gRud.head.rotation.y = Math.sin(t * 1.4) * 0.15;
       }
-      xmasGroundPos.set(gx, gy, gz);
-      gRud.group.position.set(gx, gy, gz);
-      for (const lg of gRud.legs) lg.mesh.rotation.x = Math.sin(t * 5.2 + lg.phase) * 0.42;
-      gRud.head.rotation.x = Math.sin(t * 2.6) * 0.07;
-      gRud.head.rotation.y = Math.sin(t * 1.4) * 0.15;
     }
 
     // 축음기
