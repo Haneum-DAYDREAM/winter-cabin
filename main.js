@@ -4038,13 +4038,11 @@ function npcTvSofaCheerTick(dt, t) {
    · 응원봉은 야외 전광판 소파 응원(npcTvCheer)과 같은 메쉬·함수(setPetLightstick/placeLightstick)를 재사용.
    · 내가 콘서트장을 나가면(CONC.inHall=false) 들어오기 전 야외 광장 자리로 되돌리고 평소 AI 로 복귀한다.
    · 콘서트장 안에서는 pm11 야외 안전 가드 대신 콘서트 전용 가드(npcConcertGuard)가 맡는다 — 야외로 튕겨나가지 않게. */
+/* 2026-12-24 pm21 윤승 님 [#138154] "2번5번6번빼줘" — 응원 멘트 6종 중 2·5·6번 제거, 3종만 남긴다 */
 const NPC_CONC_MSGS = [
   '와아 무대 멋있다!!',
-  '같이 흔들어요 ✨',
   '여기 진짜 신난다!!',
   '노래 너무 좋다아 🎶',
-  '한음이 최고!! 💕',
-  '다 같이 소리 질러!! 📣',
 ];
 const NPC_CONC = {
   on: false,
@@ -21654,6 +21652,8 @@ function wireAdmin() {
   if (b('ap-pop-preview')) b('ap-pop-preview').addEventListener('click', () => { POP.preview = !POP.preview; refreshParty(); });
   if (b('ap-pop-public')) b('ap-pop-public').addEventListener('click', () => togglePublic('pop'));
   if (b('ap-xmas-preview')) b('ap-xmas-preview').addEventListener('click', () => { XMAS.preview = !XMAS.preview; refreshParty(); });
+  /* 🛠️ pm21 — 정각 1분 테스트 버튼 (관리자 패널 전용 · 중복 방지 키는 건드리지 않는다) */
+  if (b('ap-xmas-hour-test')) b('ap-xmas-hour-test').addEventListener('click', () => { try { toggleXmasHourTest(); } catch (e) {} });
   if (b('ap-anon-toggle')) b('ap-anon-toggle').addEventListener('click', () => toggleAdminSwitch('anon'));
   if (b('ap-gdance-toggle')) b('ap-gdance-toggle').addEventListener('click', () => toggleAdminSwitch('gdance'));
   if (b('ap-editpub-toggle')) b('ap-editpub-toggle').addEventListener('click', () => toggleAdminSwitch('editpub'));
@@ -23585,6 +23585,13 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     b.style.display = show ? 'inline-block' : 'none';
     b.style.pointerEvents = 'auto';
   }
+  /* 🛠️ pm21 — 관리자 패널 '정각 1분 테스트' 버튼 라벨/상태 표시 */
+  function paintXmasHourTestBtn() {
+    const b = document.getElementById('ap-xmas-hour-test');
+    if (!b) return;
+    b.classList.toggle('on', !!xmasHourActive);
+    b.textContent = xmasHourActive ? '⏹ 정각 1분 테스트 종료' : '🎄 정각 1분 테스트';
+  }
   /* 정각 음원 재생 시작 — 한음시 startHaneumSiTrack 과 같은 흐름(광장 BGM 페이드아웃 → 무음 play → 소리 페이드인) */
   function startXmasHourTrack() {
     if (!audio || !xmasHourActive) return false;
@@ -23707,7 +23714,31 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     xmasHourEndTimer = setTimeout(() => { finishXmasHour('timer'); }, XMAS_HOUR_DURATION_MS);
     /* 폭죽은 오디오 성공 여부와 무관하게 정각에 바로 — 황금·초록·빨강 */
     if (o.fireworks !== false) { try { launchXmasHourFireworks(); } catch (e) {} }
+    paintXmasHourTestBtn();
     return true;
+  }
+
+  /* 🛠️ 2026-12-24 pm21 윤승 님 "[#138144] 그리고 관리자모드에 매시 정각1분 테스트할수있게 버튼만들어주라"
+     지금 시각과 무관하게 정각 1분 이벤트(showXmasHour: It's Christmas 60초 + 3색 폭죽)를 바로 발동.
+     · 재생 중 다시 누르면 종료(finishXmasHour)
+     · 중복 방지 키(lastXmasHourKey · sessionStorage XMAS_HOUR_SS)는 절대 건드리지 않는다
+       → 테스트를 해도 실제 다음 정각(:00) 자동 발동에는 영향이 없다. */
+  function toggleXmasHourTest() {
+    if (xmasHourActive) {
+      finishXmasHour('timer');
+      paintXmasHourTestBtn();
+      toast('⏹ 정각 1분 테스트 종료', 2200);
+      return false;
+    }
+    const kst = new Date(Date.now() + 9 * 3600 * 1000);
+    const ok = showXmasHour({ hour: kst.getUTCHours() });
+    if (!ok) {
+      toast('🌠 한음시 별자리 재생 중이라 잠시 뒤에 다시 눌러 주세요', 2800);
+    } else {
+      toast('🎄 정각 1분 테스트 시작! (다시 누르면 종료)', 3000);
+    }
+    paintXmasHourTestBtn();
+    return ok;
   }
 
   /* 정각 1분 종료 — 60초 타이머 또는 ended 중 먼저 오는 쪽. 직전에 듣던 원천으로 깔끔히 복귀 */
@@ -23739,7 +23770,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       finished = true;
       xmasHourFinishNow = null;
       /* 그 사이 한음시가 시작됐으면 한음시에게 맡기고 복귀는 하지 않는다 */
-      if (haneumSiActive) { xmasHourActive = false; xmasHourEnding = false; return; }
+      if (haneumSiActive) { xmasHourActive = false; xmasHourEnding = false; paintXmasHourTestBtn(); return; }
       xmasHourActive = false;
       xmasHourEnding = false;
       if (audio) { audio.loop = false; audio.muted = false; }
@@ -23783,6 +23814,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       bgmDuckTick();
       /* 오두막 안이면 정각 1분 동안 비켜 뒀던 세로형 TV 소리를 다시 켠다 */
       if (state.inCabin) { try { verticalTvTrySoundPlay(); } catch (e) {} }
+      paintXmasHourTestBtn();
     };
     if (stillSounding && reason !== 'ended') {
       xmasHourFinishNow = done;
@@ -23828,6 +23860,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   /* 검증용 — 정각 1분 BGM·폭죽 상태 확인/수동 실행 (콘솔·자동 테스트에서만 쓴다) */
   window.__wcXmas = {
     trigger: (o) => showXmasHour(o || {}),
+    test: () => toggleXmasHourTest(),
     end: (reason) => { finishXmasHour(reason === 'ended' ? 'ended' : 'timer'); return true; },
     fireworks: () => launchXmasHourFireworks(),
     warm: (key) => { warmXmasHourTrack(key || 'manual'); return true; },
