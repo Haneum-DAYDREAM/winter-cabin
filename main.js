@@ -161,6 +161,8 @@ const VERTICAL_TV_PLAYLIST = [
   { title: '스물셋 (릴스)', sub: '261220 팬콘 · @1002millionstar · 1:51', src: 'tv_vertical_05.mp4', poster: 'assets/tv_vertical_05_poster.jpg', dur: 111.25 },
   /* 2026-12-23 pm10 — 승이 @1002millionstar · 👼🪽 Omnibus (2160×3840 9:16 4K · 68.161s) → tv_vertical_06.mp4 (720×1280 · 1:08) */
   { title: 'Omnibus', sub: '261220 · @1002millionstar · 1:08', src: 'tv_vertical_06.mp4', poster: 'assets/tv_vertical_06_poster.jpg', dur: 68.161 },
+  /* 2026-12-23 pm16 — 승이 @1002millionstar 인스타 릴스 DhSk2D_vuX0 · 261220 장한음 팬콘 Imperfect 편곡ver (720×1280 · 169.600s) → tv_vertical_07.mp4 (720×1280 · 2:50 · 41.6MB) */
+  { title: 'Imperfect (편곡ver)', sub: '261220 팬콘 · @1002millionstar · 2:50', src: 'tv_vertical_07.mp4', poster: 'assets/tv_vertical_07_poster.jpg', dur: 169.60 },
 ];
 /* 🕒 2026-12-23 윤승 님 — "그리고 전광판 영상들은 모두 동기화되기"
    UTC(Date.now()) 시계 기반 동기화: 각 영상 dur(초) 합 TOTAL 로 pos = (Date.now()/1000 % TOTAL) →
