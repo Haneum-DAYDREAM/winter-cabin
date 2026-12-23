@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261223am1';
+} from './world.js?v=20261223pm1';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -16946,21 +16946,18 @@ function pickAnonNick() {
   return fresh;
 }
 function isNightAnonTime() {
-  /* 2026-12-19 — 생일 모드(birthday_2026)가 켜져 있어도 23:00~23:30 익명 가면무도회는 그대로 연다.
-     (예전 생일 모드 익명 로직을 뺄 때 남은 BDAY 체크가 익명 타임을 강제로 꺼 버렸다) */
-  const kst = new Date(Date.now() + 9 * 3600 * 1000);
-  const h = kst.getUTCHours(), min = kst.getUTCMinutes();
-  return h === 23 && min < 30;
+  /* 2026-12-23 사용자 요청으로 매일 밤 23:00~23:30 자동 익명 가면무도회 제거 (관리자 수동 토글 전용) */
+  return false;
 }
 /* 🎭 익명 가면무도회 관리자 실시간 토글 (2026-12-21 윤승 님 "관리자모드에서 끄고키게해줘")
-   · 12/21(오늘 밤)은 자동 ON 없음 — 관리자가 켤 때만 익명 가면무도회가 켜진다.
-   · 12/22 이후는 기존처럼 매일 밤 23:00~23:30 자동 ON, 그 시간에도 관리자가 OFF 로 끌 수 있다.
-   · 관리자 override 는 'on@YYYY-MM-DD'/'off@YYYY-MM-DD' 로 그날(KST) 동안만 유효 → 다음 날 자동 규칙으로 복귀. */
+   · 2026-12-23 사용자 요청으로 매일 밤 23:00~23:30 자동 익명 가면무도회 제거 (관리자 수동 토글 전용)
+   · 관리자 패널의 🎭 익명 가면무도회 버튼을 켤 때만 켜진다(자동 ON 없음).
+   · 관리자 override 는 'on@YYYY-MM-DD'/'off@YYYY-MM-DD' 로 그날(KST) 동안만 유효 → 다음 날 자동 OFF. */
 const ANON_OV = { set: false, on: false };
 function kstTodayStr() { return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
 function autoAnonNow() {
-  if (kstTodayStr() === '2026-12-21') return false;   // 12-21 밤 에딧 상영회 — 자동 익명 가면무도회 끔 (관리자 토글 전용)
-  return isNightAnonTime();
+  /* 2026-12-23 사용자 요청으로 매일 밤 23:00~23:30 자동 익명 가면무도회 제거 (관리자 수동 토글 전용) */
+  return false;
 }
 function anonEffectiveNow() { return ANON_OV.set ? !!ANON_OV.on : autoAnonNow(); }
 function applyAnon(on) {
@@ -18061,14 +18058,14 @@ function refreshParty() {
     }
     if (bday) toast('🎂 12/21 생일 파티 모드' + (IS_ADMIN && BDAY.preview && !BDAY.on ? ' (미리보기)' : '') + ' — 보랏빛 하늘·폭설·케이크·고깔모자 ON', 3000);
   }
-  /* 🎭 익명 가면무도회 — 관리자 override(오늘 날짜)가 있으면 그 값, 없으면 자동 규칙
-     (12/21 밤은 자동 OFF · 12/22 이후 매일 23:00~23:30 자동 ON). 생일 모드(bday)와 무관하게 켜진다. */
+  /* 🎭 익명 가면무도회 — 관리자 override(오늘 날짜)가 있으면 그 값, 없으면 OFF
+     (2026-12-23 사용자 요청으로 매일 밤 23:00~23:30 자동 익명 가면무도회 제거 · 관리자 수동 토글 전용). 생일 모드(bday)와 무관하게 켜진다. */
   const anonNow = anonEffectiveNow();
   if (anonNow !== anonLocked) {
     applyAnon(anonNow);
     syncPartyLooks();
     if (anonNow) {
-      toast(ANON_OV.set ? '🎭 익명 가면무도회 ON! 가면을 쓰고 익명으로 참여해요' : '🎭 23:00~23:30 익명 가면무도회! 30분 동안 가면을 쓰고 익명으로 참여해요', 3000);
+      toast('🎭 익명 가면무도회 ON! 가면을 쓰고 익명으로 참여해요', 3000);
     } else {
       toast('🎭 익명 가면무도회 종료 — 원래 닉네임으로 돌아왔어요', 2400);
     }
@@ -23005,11 +23002,8 @@ function showAnonEventModal() {
 }
 
 function showAnonBannerNotice() {
-  /* 2026-12-15 윤승 님: "관리자 공지처럼 화면에 뜰수잇나 간단한 문구로" */
-  setTimeout(() => {
-    if (kstTodayStr() === '2026-12-21') return;   // 12-21 밤은 자동 익명 타임 없음 — 안내 배너도 띄우지 않는다
-    showAdminBanner('매일 밤 23:00 ~ 23:30 가면무도회 익명 타임 🎭🍿', 7500);
-  }, 350);
+  /* 2026-12-23 사용자 요청으로 매일 밤 23:00~23:30 자동 익명 가면무도회 제거 (관리자 수동 토글 전용) — 안내 배너도 띄우지 않는다 */
+  return;
 }
 
 function showUpdateNotice() {
