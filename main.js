@@ -77,7 +77,7 @@ const CONCERT_SCREEN_PLAYLIST = [
   { title: "[팬콘] elv · Standing next to you", src: 'tv_fancon_05.mp4', poster: 'assets/tv_fancon_05_poster.jpg', dur: 207.3 },
   { title: "[팬콘] elv · MidsummerNight", src: 'tv_fancon_06.mp4', poster: 'assets/tv_fancon_06_poster.jpg', dur: 85.23 },
   { title: "[팬콘] elv · 자작곡🎄", src: 'tv_fancon_07.mp4', poster: 'assets/tv_fancon_07_poster.jpg', dur: 262.1 },
-  { title: "[팬콘] 눔이", src: 'tv_edit_new_01.mp4', poster: 'assets/tv_edit_new_01_poster.jpg', dur: 7.13 },
+  /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": [팬콘] 눔이(tv_edit_new_01.mp4) 제거 → 총 7편(빵 3 + elv 4) */
 ];
 /* (백업 · 2026-12-23 이전) 콘서트장 무대 LED 재생 목록 — 되돌리기용, 지우지 않는다 */
 const CONCERT_SCREEN_PLAYLIST_LEGACY = [               // 여러 편을 순서대로 (응원법 영상 최상단 배치)
@@ -844,16 +844,7 @@ const TV_EDIT_CHANNELS = [
     poster: 'assets/tv_fancon_07_poster.jpg',
     dur: 262.1,
   },
-  {
-    n: 58,
-    cat: 'edit',
-    adminOnly: true,
-    title: '[팬콘] 눔이',
-    sub: '제보함 팬콘 · 눔이 · 0:07',
-    src: TV_MEDIA + 'tv_edit_new_01.mp4',
-    poster: 'assets/tv_edit_new_01_poster.jpg',
-    dur: 7.13,
-  },
+  /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": 8번 [팬콘] 눔이(n 58 · tv_edit_new_01.mp4) 삭제 → 팬콘 7편(빵 3 + elv 4) */
 ];
 
 /* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) / 팬콘(edit) */
@@ -13702,7 +13693,10 @@ function handlePoseTap(e) {
     if (!state.inCabin && isSittingOutside()) nextMode = 'stand';
     else if (!state.inCabin && nearestCampStool(2.8) >= 0) nextMode = 'stool';
     else if (!state.inCabin && nearestSofaSeat(3.1) >= 0) nextMode = 'outsofa';
-    else if (state.inCabin && state.roomPose) nextMode = 'stand';
+    else if (state.inCabin && state.roomPose) {
+      /* 2026-12-23 pm4 윤승 님 — "소파앉아있을 때 일어나기 버튼은 없어도 될듯": 소파에 앉았을 때는 버튼 숨김(조이스틱 이동·점프로 일어남) */
+      nextMode = (state.roomPose === 'sofa' || state.roomPose === 'tvsofa') ? 'none' : 'stand';
+    }
     else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 5.2) nextMode = 'bed';
     else if (state.inCabin && (world.roomSofaSeats ? world.roomSofaSeats.some((s) => dist2(player.pos, s) < 4.2) : (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5))) nextMode = 'sofa';
     else if (state.inCabin && world.roomTVSofaSeats && world.roomTVSofaSeats.some((s) => dist2(player.pos, s) < 4.2)) nextMode = 'sofa';
@@ -13806,6 +13800,17 @@ function doJump() {
     return;
   }
   if ((player.jumpY || 0) > 0.02) return;
+  /* 2026-12-23 pm4 — 소파 앉은 자리에서 일어나기 버튼을 숨겼으니 점프로도 일어난다 */
+  if (state.inCabin && (state.roomPose === 'sofa' || state.roomPose === 'tvsofa')) {
+    state.roomPose = null;
+    if (state._prePosePos) {
+      player.pos.set(state._prePosePos.x, world.roomOriginY + 0.04, state._prePosePos.z);
+      state._prePosePos = null;
+    }
+    player.baseY = world.roomOriginY + 0.04;
+    deer.root.rotation.x = 0; deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
+    updateContextUI();
+  }
   player.vy = 7.6;
   player.jumpY = 0.01;
   playJumpSfx();
