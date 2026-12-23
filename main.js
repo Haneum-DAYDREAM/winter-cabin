@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261223pm6';
+} from './world.js?v=20261223pm7';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat, buildSnowmanSantaHat,
-} from './characters.js?v=20261223pm6';
+} from './characters.js?v=20261223pm7';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -10132,9 +10132,15 @@ let rtRefSeq = 0;
 const roster = new Map();  // key -> { nick, style }
 const others = new Map();  // id -> avatar
 
+const _rtEnc = (typeof TextEncoder !== 'undefined') ? new TextEncoder() : null;
+/* 보낸 메시지의 UTF-8 바이트 수를 돌려준다 — 실패하면 0 (2026-12-23 pm7: 대역폭 통계용) */
 function rtSend(obj) {
-  if (!rtWs || rtWs.readyState !== 1) return false;
-  try { rtWs.send(JSON.stringify(obj)); return true; } catch (e) { return false; }
+  if (!rtWs || rtWs.readyState !== 1) return 0;
+  try {
+    const s = JSON.stringify(obj);
+    rtWs.send(s);
+    return _rtEnc ? _rtEnc.encode(s).length : s.length;
+  } catch (e) { return 0; }
 }
 
 function rtConnect() {
@@ -10170,6 +10176,8 @@ function rtConnect() {
     rtJoined = false;
     clearInterval(rtHbTimer);
     clearInterval(rtPosTimer);
+    /* 2026-12-23 pm7 — 다시 붙으면 첫 pos 는 닉네임·스타일까지 싣고 곧바로 보낸다 */
+    rtPosLast.sent = false; rtPosLast.at = 0;
     paintOnline();
     scheduleRtRetry();
   };
@@ -10216,7 +10224,7 @@ function handleRt(msg) {
          reply 플래그가 붙은 hello에는 다시 답장하지 않아 무한 응답이 되지 않는다. */
       if (rtJoined) {
         if (!p.reply) rtHelloReply();
-        broadcastPos();
+        broadcastPos(true);           // 새로 온 밤비에게는 그대로인 자리라도 곧바로 한 번 알린다
       }
     } else if (ev === 'vote_cast') {
       if (p.ownerId && VOTE_KEYS.includes(p.option)) {
@@ -10628,7 +10636,8 @@ function startRtTimers() {
     beforeHeartbeat();
     rtSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: 'hb' + (++rtRefSeq) });
   }, 25000);
-  rtPosTimer = setInterval(broadcastPos, 220);
+  /* 2026-12-23 pm7 — Render 무료 대역폭 절감: 220ms(초당 ~4.5회) → RT_POS_MS(초당 ~2.2회) */
+  rtPosTimer = setInterval(broadcastPos, RT_POS_MS);
 }
 
 function beforeHeartbeat() {
@@ -10673,8 +10682,8 @@ function rtHelloReply() {
 }
 
 function broadcast(event, payload) {
-  if (!rtJoined) return;
-  rtSend({
+  if (!rtJoined) return 0;
+  return rtSend({
     topic: RT_TOPIC,
     event: 'broadcast',
     payload: { type: 'broadcast', event, payload: { id: myId, ...payload } },
@@ -10682,60 +10691,77 @@ function broadcast(event, payload) {
   });
 }
 
-function broadcastPos() {
+/* 2026-12-23 pm7 — Render 무료 대역폭 절감 (윤승 님 승인: "전송 주기 완화 + 정지 시 스킵")
+   · 전송 주기 220ms(초당 ~4.5회) → RT_POS_MS 450ms(초당 ~2.2회)
+   · 위치(x·y·z)·시선(yaw)·상태(act·스케이트·루돌프·춤 등)가 직전 전송값과 사실상 같으면 보내지 않는다.
+     접속 직후·상태 변경 시엔 즉시, 아주 오래 가만히 있으면 RT_POS_KEEPALIVE_MS 마다 1회만 keepalive
+     (상대 화면은 12초 무신호면 아바타를 치우므로 그보다 짧게 — 같은 닉네임 유령 기준도 함께 맞췄다)
+   · 바뀐 필드만 싣고(기본값 false·0·빈 문자열은 생략, 안 쓰는 sit 필드 제거), 좌표·각도는 소수 둘째 자리.
+     닉네임·스타일은 구버전(pm6) 탭과 섞여 있어도 아바타가 깨지지 않도록 매 전송에 그대로 싣는다. */
+const RT_POS_MS = 450;            // pos 전송 주기(전송 상한 간격)
+const RT_POS_KEEPALIVE_MS = 8000; // 장기 정지 시 keepalive 주기 (아바타 정리 한도 12초보다 짧게)
+const RT_POS_EPS = 0.03;          // m — 이보다 작은 위치 변화는 '같은 자리'로 본다
+const RT_YAW_EPS = 0.03;          // rad — 약 1.7도
+const rtPosStat = { sent: 0, skipped: 0, keepalive: 0, bytes: 0 };
+let rtPosLast = { sent: false, at: 0, x: 0, y: 0, z: 0, yaw: 0, stateKey: '', nick: '', sKey: '' };
+
+function broadcastPos(force = false) {
   if (!rtJoined || document.hidden) return;
   const rud = (rudRide.active && rudRide.sled && rudRide.sled.idx != null)
-    ? { i: rudRide.sled.idx, s: rudRide.seat, t: +(+rudRide.t || 0).toFixed(2) }
+    ? { i: rudRide.sled.idx, s: rudRide.seat, t: +(+(rudRide.t || 0)).toFixed(2) }
     : undefined;
   const act = snowAngel.active ? 'angel' : state.mode === 'ride' ? 'ride' : roast.active ? 'roast'
     : isSittingOutside() ? 'sit'
     : (state.inCabin && state.roomPose === 'bed') ? 'bed' : player.moving ? 'walk' : 'idle';
-  const x = +player.pos.x.toFixed(2);
-  const y = +player.pos.y.toFixed(2);
-  const z = +player.pos.z.toFixed(2);
-  const yaw = +player.yaw.toFixed(2);
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const x = r2(player.pos.x);
+  const y = r2(player.pos.y);
+  const z = r2(player.pos.z);
+  const yaw = r2(player.yaw);
   const hg = (typeof getMyHgRoom === 'function' && getMyHgRoom()) ? (getMyHgRoom().active ? 'play' : 'wait') : '';
-  const gold = isGoldBuff() || undefined;   // 황금 버프 — 다른 화면 이름표에 👑
-  const pop = POP.applied || undefined;     // 🍿 팝콘을 들고 있음 — 다른 화면에도 같이 보임
+  const gold = isGoldBuff();                // 황금 버프 — 다른 화면 이름표에 👑
+  const pop = !!POP.applied;                // 🍿 팝콘을 들고 있음 — 다른 화면에도 같이 보임
   const disco = !!(dance.t >= 0 && dance.stageAuto);
   const dancing = dance.t >= 0;
   const inCabin = !!state.inCabin;
-  const sit = isSittingOutside();
-  const roastT = roast.active ? Math.min(1, roast.t / roast.limit) : 0;
+  const roastT = roast.active ? r2(Math.min(1, roast.t / roast.limit)) : 0;
   /* ⛸️ 스케이트 중이면 다른 화면에도 날·피겨복이 보이게, 점프 높이는 따로 보낸다 */
   const skate = !!SKATE.on && !state.inCabin;
-  const jy = skate ? +(player.jumpY || 0).toFixed(2) : 0;
-  /* 2026-12-14 윤승 님 승인 — Supabase Realtime 사용량을 아주 살짝만 줄이기.
-     가만히 서 있고(idle) 보낼 내용(x·z·yaw·상태)도 직전과 똑같으면 2.5초에 한 번만 보낸다.
-     걷거나 상태가 바뀌면 곧바로(220ms 간격) 그대로 보낸다 — 움직임은 그대로 부드럽다. */
+  const jy = skate ? r2(player.jumpY || 0) : 0;
+  const sKey = styleKey(myStyleState);
   const now = Date.now();
-  const rudKey = rud ? `${rud.i}:${rud.s}` : '';
-  const key = [x, y, z, yaw, act, hg, disco, dancing, inCabin, sit, roastT, gold, pop, myNick, styleKey(myStyleState), skate, jy, rudKey].join('|');
-  const idleStill = act === 'idle' && !dancing && key === rtPosLast.key;
-  if (idleStill && now - rtPosLast.at < RT_POS_IDLE_MS) return;
-  rtPosLast = { key, at: now };
-  broadcast('pos', {
-    hg,
-    nick: myNick,
-    style: myStyleState,
-    x, y, z, yaw, act,
-    disco,
-    dancing,
-    inCabin,
-    sit,
-    roastT,
-    gold,
-    pop,
-    skate,
-    jy,
-    rud,
-  });
+  /* 직전에 보낸 값과 비교 — 상태 문자열이 다르거나, 위치·각도가 살짝이라도 움직였으면 보낸다 */
+  const rudKey = rud ? `${rud.i}:${rud.s}:${rud.t}` : '';
+  const stateKey = [act, hg, disco ? 1 : 0, dancing ? 1 : 0, inCabin ? 1 : 0, roastT, gold ? 1 : 0, pop ? 1 : 0, skate ? 1 : 0, jy, rudKey].join('|');
+  const L = rtPosLast;
+  const sameState = stateKey === L.stateKey;
+  const near = Math.abs(x - L.x) <= RT_POS_EPS && Math.abs(y - L.y) <= RT_POS_EPS
+    && Math.abs(z - L.z) <= RT_POS_EPS && Math.abs(yaw - L.yaw) <= RT_YAW_EPS;
+  const keepalive = L.sent && now - L.at >= RT_POS_KEEPALIVE_MS;
+  const metaChanged = myNick !== L.nick || sKey !== L.sKey;
+  /* 무대 자동 춤(disco)은 상대 화면의 discoUntil(2.5초)을 계속 연장해야 해서 계속 보낸다 */
+  if (!force && L.sent && sameState && near && !disco && !keepalive && !metaChanged) { rtPosStat.skipped += 1; return; }
+  const payload = { nick: myNick, style: myStyleState, x, y, z, yaw, act };
+  if (hg) payload.hg = hg;
+  if (disco) payload.disco = true;
+  if (dancing) payload.dancing = true;
+  if (inCabin) payload.inCabin = true;
+  if (roastT) payload.roastT = roastT;
+  if (gold) payload.gold = true;
+  if (pop) payload.pop = true;
+  if (skate) payload.skate = true;
+  if (jy) payload.jy = jy;
+  if (rud) payload.rud = rud;
+  const bytes = broadcast('pos', payload);
+  if (bytes) {
+    rtPosStat.sent += 1;
+    rtPosStat.bytes += bytes;
+    if (keepalive && sameState && near) rtPosStat.keepalive += 1;
+  }
+  rtPosLast = { sent: true, at: now, x, y, z, yaw, stateKey, nick: myNick, sKey };
 }
 
 const deadIds = new Set();
-/* 직전에 보낸 pos 내용과 시각 — 유휴 시 전송 간격을 늘리는 판단에 쓴다 */
-const RT_POS_IDLE_MS = 2500;
-let rtPosLast = { key: '', at: 0 };
 function syncPresence(payload) {
   if (!payload || typeof payload !== 'object') return;
   const seen = new Set();
@@ -10994,8 +11020,14 @@ function clearOthers() {
 function handlePos(p) {
   if (p && p.id != null) deadIds.delete(p.id);
   if (typeof p.x !== 'number' || typeof p.z !== 'number') return;
-  const style = normalizeStyle(p.style);
-  const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비즈', style);
+  /* 2026-12-23 pm7 — 닉네임·스타일이 빠진 경량 pos 패킷이 와도 아바타가 깨지지 않게
+     직전 아바타/로스터 값을 그대로 쓰고, 정말 처음 보는 밤비일 때만 기본값으로 채운다. */
+  const prev = others.get(p.id);
+  const ros = roster.get(p.id);
+  const style = p.style ? normalizeStyle(p.style)
+    : (prev && prev.style) || (ros && ros.style) || normalizeStyle(p.style);
+  const nick = p.nick || (ros && ros.nick) || (prev && prev.nick) || '밤비즈';
+  const a = ensureAvatar(p.id, nick, style);
   if (!a) return;
   a.last = performance.now();
   a.target.set(
@@ -11220,7 +11252,8 @@ setInterval(() => {
   const now = performance.now();
   let changed = false;
   for (const [id, a] of others) {
-    const limit = (a.nick && a.nick === myNick) ? 4000 : 12000;
+    /* 2026-12-23 pm7 — keepalive(8초) 사이에 같은 닉네임 아바타가 사라지지 않도록 4초 → 10초 */
+    const limit = (a.nick && a.nick === myNick) ? 10000 : 12000;
     if (now - (a.last || 0) > limit) {
       deadIds.add(id);
       roster.delete(id);
@@ -16057,11 +16090,14 @@ function updateOthers(dt, t) {
     if (!Number.isFinite(a.root.position.x) || !Number.isFinite(a.root.position.y) || !Number.isFinite(a.root.position.z)) a.root.position.copy(a.target);
     const before = _otherBefore.copy(a.root.position);
     /* 썰매에 탄 밤비는 썰매 자세에 정확히 붙어야 해서 보간 없이 맞춘다 */
+    /* 2026-12-23 pm7 — pos 전송 간격이 220→450ms 로 길어져 보간 계수를 9→4.5 로 완화.
+       간격이 두 배가 되어도 속도 변화율이 예전(220ms·9)과 비슷해 끊김 없이 이어진다(정지 직전 속도가
+       0.25m/s 밑으로 떨어져 걷기 애니가 깜빡이던 문제도 없어진다). */
     if (a.rud) a.root.position.copy(a.target);
-    else a.root.position.lerp(a.target, 1 - Math.exp(-9 * dt));
+    else a.root.position.lerp(a.target, 1 - Math.exp(-4.5 * dt));
     const moved = before.distanceTo(a.root.position) / Math.max(dt, 1e-4);
     a.yaw = a.rud ? (typeof a.targetYaw === 'number' ? a.targetYaw : a.yaw)
-      : angleLerp(a.yaw, typeof a.targetYaw === 'number' ? a.targetYaw : a.yaw, 1 - Math.exp(-9 * dt));
+      : angleLerp(a.yaw, typeof a.targetYaw === 'number' ? a.targetYaw : a.yaw, 1 - Math.exp(-4.5 * dt));
     const onOtherDiscoStage = !!(a.inCabin && world.danceStagePos && dist2(a.root.position, world.danceStagePos) < 4.8);
     const isDisco = onOtherDiscoStage || !!(a.discoUntil && Date.now() < a.discoUntil);
     /* 💃 전원 군무 — 광장에 있는 모든 밤비가 같은 박자·같은 춤으로 계속 */
@@ -17811,7 +17847,7 @@ function isChristmasDate() {
   const kst = new Date(Date.now() + 9 * 3600 * 1000);
   return kst.getUTCMonth() === 11 && kst.getUTCDate() >= 23;
 }
-const CONC = { on: false, preview: false, applied: false, inHall: false, audio: null, idx: 0, playing: false, perf: null, label: null, aud: [], band: [], bandBuilt: false, noteAcc: 0, resumeBgm: false, built: false, screenManual: false };
+const CONC = { on: false, preview: false, applied: false, inHall: false, audio: null, idx: 0, playing: false, perf: null, label: null, aud: [], fans: [], band: [], bandBuilt: false, noteAcc: 0, resumeBgm: false, built: false, screenManual: false };
 const CONC_TRACKS = REELS_BGM_TRACKS;      // 광장 BGM 과 같은 '진짜 한음이 노래' 30곡
 
 function BDAY_NICK() {
@@ -18173,6 +18209,10 @@ function applyLightstick(on) {
   try { setPetLightstick(deer, v); } catch (e) {}
   others.forEach((a) => { try { setPetLightstick(a.deer, v); } catch (e) {} });
   if (CONC.built) for (const a of (CONC.aud || [])) { try { setPetLightstick(a.pet, v); } catch (e) {} }
+  /* 🐾 동물 관객 3명도 응원봉 — 각자 순환 색으로 되돌린다 */
+  for (const f of (CONC.fans || [])) {
+    try { setPetLightstick(f.pet, v); if (v) lightstickSetIdx(f.pet, f.colorIdx); } catch (e) {}
+  }
   if (v) paintLightsticks();
   if (typeof syncPartyLooks === 'function') syncPartyLooks();
   const btn = $('lightstick-btn');
@@ -18511,12 +18551,42 @@ function buildConcertPerformers() {
   }
   CONC.aud = aud;
   if (CONC.applied && CONC.perf) applyAllWhite(CONC.perf, true);
+
+  /* 🐾 2026-12-23 pm7 — 윤승 님 "콘서트장에 캐릭터 세개더 ㄱㄱ" → 응원봉 흔드는 동물 관객 3명
+     객석 1열(기존 밤비즈와 같은 원호, r 13.8)의 좌·중·우에 고양이·강아지·쥐양이를 세운다.
+     · 종이 서로 다른 3종 · 산타모자 + 빨간 산타망토(setSantaHat/setSantaCape 재사용) · 컬러 니트
+     · 응원봉은 setPetLightstick(buildLightstick) 재사용, 색은 animateDeer 의 stickShake 와 함께 순환
+     · 콘서트장 안(CONC.inHall)일 때만 보이고 갱신한다 — 밖에서는 숨겨 드로우콜이 늘지 않는다 */
+  const fanDefs = [
+    { species: 'cat',   fur: 2, scarf: 3, a: -0.24, r: 13.8, ph: 0.0, color: 1 },   // 왼쪽 — 크림 고양이
+    { species: 'dog',   fur: 0, scarf: 1, a:  0.00, r: 13.8, ph: 2.1, color: 3 },   // 가운데 — 연갈색 강아지
+    { species: 'mouse', fur: 3, scarf: 2, a:  0.24, r: 13.8, ph: 4.2, color: 2 },   // 오른쪽 — 회색 쥐양이
+  ];
+  const fans = [];
+  for (const f of fanDefs) {
+    const pt = hallPt(Math.sin(f.a) * f.r, stLocalZ + Math.cos(f.a) * f.r + 1.2);
+    const x = pt.x, z = pt.z;
+    const gy = groundHeight(x, z) + CONC.deckH;
+    const pet = buildPet({ species: f.species, fur: f.fur, scarf: f.scarf, hat: 0 });
+    pet.root.position.set(x, gy + 0.62, z);
+    pet.root.rotation.y = Math.atan2(stage.x - x, (stage.z + 3.4) - z);
+    pet.root.scale.setScalar(0.9);
+    pet.root.userData.baseScale = 0.9;
+    pet.root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+    pet.root.visible = false;
+    try { setSantaHat(pet, true); setSantaCape(pet, true); } catch (e) {}
+    try { setPetLightstick(pet, true); lightstickSetIdx(pet, f.color); } catch (e) {}
+    scene.add(pet.root);
+    fans.push({ pet, ph: f.ph, a: f.a, r: f.r, species: f.species, stickSide: 'R', colorIdx: f.color });
+  }
+  CONC.fans = fans;
 }
 
 function concertSetVisible(on) {
   if (on && !CONC.built) buildConcertPerformers();
   if (CONC.perf && CONC.perf.root) CONC.perf.root.visible = !!on;
   for (const a of CONC.aud) a.pet.root.visible = !!on;
+  for (const f of (CONC.fans || [])) f.pet.root.visible = !!(on && CONC.inHall);
 }
 
 function liteSrc(tr) { return String(tr.title || '').replace(/^장한음\s*-\s*/, ''); }
@@ -18918,6 +18988,20 @@ function concertTick(dt, t) {
     const bounce = isDancing ? Math.abs(Math.sin(t * 6.5 + a.ph)) * 0.14 : (CONC.playing ? Math.abs(Math.sin(t * 5 + a.ph)) * 0.05 : 0);
     a.pet.root.position.y = groundHeight(a.pet.root.position.x, a.pet.root.position.z) + 0.62 + (CONC.deckH || 0) + bounce;
   }
+  /* 🐾 2026-12-23 pm7 — 응원봉 흔드는 동물 관객 3명
+     · 콘서트장 안(CONC.inHall)일 때만 보이고, 밖에서는 숨겨 두고 갱신도 건너뛴다
+     · animateDeer 의 stickShake(0~1)를 천천히 오르내리게 넘겨 팔을 살랑살랑 흔들며 리듬 타게
+     · 1.4초마다 응원봉 색이 다음 파스텔 색으로 순환한다 */
+  const fansOn = !!CONC.inHall;
+  for (const a of (CONC.fans || [])) {
+    if (a.pet.root.visible !== fansOn) a.pet.root.visible = fansOn;
+    if (!fansOn) continue;
+    const tt = t + a.ph;
+    const k = 0.5 + 0.45 * Math.sin(tt * 1.9);
+    animateDeer(a.pet, dt, tt, { moving: false, stickShake: k, stickSide: a.stickSide });
+    const ci = ((Math.floor(tt / 1.4) % LS_COLORS.length) + LS_COLORS.length) % LS_COLORS.length;
+    if (ci !== a.colorIdx) { a.colorIdx = ci; lightstickSetIdx(a.pet, ci); }
+  }
   /* 밴드 세션 — 리듬에 맞춰 통통 뛰고 좌우로 흔들며 춤·연주 */
   for (const b of (CONC.band || [])) {
     const r = b.pet.root;
@@ -19063,6 +19147,11 @@ function syncPartyLooks() {
     try { applyPartyLook(p, { mask, cone }); } catch (e) {}
     try { applyAllWhite(p, conc); } catch (e) {}
     try { applyAllSanta(p); } catch (e) {}
+  }
+  /* 🐾 동물 관객 3명 — 가면/고깔과 산타모자·망토는 맞춰 주되, 올화이트는 입히지 않는다(컬러 니트 유지) */
+  for (const f of (CONC.fans || [])) {
+    try { applyPartyLook(f.pet, { mask, cone }); } catch (e) {}
+    try { applyAllSanta(f.pet); } catch (e) {}
   }
   try { setPetBirthdayCrown(deer, !!(bday && isGoldBuff())); } catch (e) {}
   others.forEach((a) => {
@@ -20575,6 +20664,23 @@ window.__WT = {
       giant: { has: !!gh, visible: !!(gh && gh.visible) }, giantLabelY: gs && gs.label ? +gs.label.position.y.toFixed(2) : null, giantPosY: gs ? +gs.pos.y.toFixed(2) : null };
   },
   xmasGiftMsg: (nick) => xmasGiftMsg(nick),
+  /* 🐾 2026-12-23 pm7 검증용 — 콘서트장 동물 관객 3명 상태 */
+  concertFansState: () => (CONC.fans || []).map((f) => ({
+    species: f.species, visible: !!f.pet.root.visible, colorIdx: f.colorIdx,
+    pos: { x: +f.pet.root.position.x.toFixed(2), y: +f.pet.root.position.y.toFixed(2), z: +f.pet.root.position.z.toFixed(2) },
+    scale: +f.pet.root.scale.x.toFixed(2),
+    santaHat: !!(f.pet._santaHat && f.pet._santaHat.visible),
+    santaCape: !!(f.pet._santaCape && f.pet._santaCape.visible),
+    white: !!(f.pet._origMats && f.pet._origMats.body && f.pet.body && f.pet.body.material === _whiteKnitMat),
+    stick: !!(f.pet.lightstick && f.pet.lightstick.visible),
+    stickSide: f.pet._stickSide || null,
+    stickRotZ: f.pet.lightstick ? +f.pet.lightstick.rotation.z.toFixed(3) : null,
+    armZ: f.pet.arms && f.pet.arms.R ? +f.pet.arms.R.rotation.z.toFixed(3) : null,
+    armX: f.pet.arms && f.pet.arms.R ? +f.pet.arms.R.rotation.x.toFixed(3) : null,
+    colorHex: (f.pet.lightstick && f.pet.lightstick.userData && f.pet.lightstick.userData.headMat)
+      ? '#' + f.pet.lightstick.userData.headMat.emissive.getHexString() : null,
+    rigY: f.pet.rig ? +f.pet.rig.position.y.toFixed(3) : null,
+  })),
   giveGiftToHaneum: () => giveBirthdayGiftToHaneum(),
   /* 효과음 검증용 — 각 함수를 직접 불러 에러 없이 끝나는지 본다 */
   sfxPlay(name) {
@@ -20632,6 +20738,8 @@ window.__WT = {
   coverApi: () => ({ scene, camera, world, renderer, buildPet, groundHeight, player, others, showHaneumSiPopup }),
   isRealtime: () => rtJoined,
   rt: () => ({ joined: rtJoined, others: others.size, roster: roster.size }),
+  /* 2026-12-23 pm7 — pos 대역폭 통계(보낸 횟수·건너뜀·keepalive·보낸 바이트) */
+  rtPosStats: () => ({ ...rtPosStat, lastAt: rtPosLast.at, keepaliveMs: RT_POS_KEEPALIVE_MS, posMs: RT_POS_MS }),
   /* 검증용: 실시간 수신 경로에 가짜 브로드캐스트 메시지를 넣는다 */
   feedRt: (event, payload, id) => handleRt({
     event: 'broadcast',
