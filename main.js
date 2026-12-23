@@ -22469,21 +22469,25 @@ function nameWithDo(nick) {
   const last = chars[chars.length - 1] || '';
   return n + (koreanHasBatchim(last) ? '이도' : '도');
 }
-/* 2026-12-23 pm4 — 크리스마스 선물 받았을 때 한음이 대답 (pm6 — {name} 자리에 '승이도/먕이도' 처럼 닉네임이 들어간다) */
+/* 2026-12-23 pm4 — 크리스마스 선물 받았을 때 한음이 대답 (pm6 — {name} 자리에 '승이도/먕이도' 처럼 닉네임이 들어간다)
+   · 말풍선(bubbleArt)은 글자를 36자에서 자르므로, 닉네임 12자(성이도 14자)가 들어가도
+     36자 안에 들어오도록 문장을 짧게 맞췄다. */
 const XMAS_GIFT_MSGS = [
-  '고마워어! 메리 크리스마스, {name} 메리 크리스마스! 🎁',
-  '우와, 크리스마스 선물이다아!! 고마워어 {name} 메리 크리스마스 🎄',
-  '메리 크리스마스! 고마워어, {name} 메리 크리스마스!! 🎁',
-  '산타 할아버지가 준 선물 같아!! 고마워어 {name} 메리 크리스마스 ✨',
-  '{name} 메리 크리스마스!! 선물도 줘서 고마워어 🎁',
-  '크리스마스가 벌써 왔나봐!! {name} 메리 크리스마스 🎄 고마워어',
-  '고마워어 {name}! 메리 크리스마스 🎄 같이 크리스마스 보내자아!',
-  '와아 선물 고마워어!! {name} 메리 크리스마스, 즐거운 연말 보내자요 🎁',
+  '고마워어! {name} 메리 크리스마스 🎁',
+  '{name} 메리 크리스마스! 고마워어 🎄',
+  '메리 크리스마스! {name} 고마워어 🎁',
+  '우와! {name} 메리 크리스마스 🎁 고마워어',
+  '산타가 준 선물 같아! {name} 고마워어 🎄',
+  '고마워어 {name} 메리 크리스마스 🎄',
+  '{name} 메리 크리스마스!! 고마워어 🎁',
+  '선물 고마워어! {name} 메리 크리스마스 ✨',
 ];
 function xmasGiftMsg(nick) {
   const who = nameWithDo(nick);
-  const tpl = XMAS_GIFT_MSGS[Math.floor(Math.random() * XMAS_GIFT_MSGS.length)] || '고마워어! {name} 메리 크리스마스! 🎁';
-  return tpl.replace(/\{name\}/g, who);
+  const tpl = XMAS_GIFT_MSGS[Math.floor(Math.random() * XMAS_GIFT_MSGS.length)] || '고마워어! {name} 메리 크리스마스 🎁';
+  let out = tpl.replace(/\{name\}/g, who);
+  if (out.length > 36) out = '고마워어! ' + who + ' 메리 크리스마스 🎁';   // 말풍선 36자 제한과 같은 기준
+  return out;
 }
 function isHaneumGiftSeason() {
   try { return (typeof BDAY !== 'undefined' && BDAY.applied) || isChristmasDate(); } catch (e) { return false; }
