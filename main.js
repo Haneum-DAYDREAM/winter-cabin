@@ -8745,8 +8745,8 @@ if (audio) {
   });
   audio.addEventListener('ended', () => {
     /* 한음시(54초 클립)가 끝나면 다음 라디오 곡으로 넘기지 않고 — 페이드아웃 후 광장 BGM 으로 되돌린다 */
-    if (xmasHourActive) { try { finishXmasHour('ended'); } catch (e) {} return; }   // pm20 — 정각 It's Christmas 60초 클립
     if (haneumSiActive) { finishHaneumSi('ended'); return; }
+    if (xmasHourActive) { try { finishXmasHour('ended'); } catch (e) {} return; }   // pm20 — 정각 It's Christmas 60초 클립
     if (musicOn) radioEndAdvance();
   });
 }
@@ -23663,6 +23663,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
 
   function showXmasHour(opt) {
     const o = opt || {};
+    if (haneumSiActive) return false;   // 한음시 별자리 1분이 최우선 — 겹치지 않게 비켜 둔다
     const kst = new Date(Date.now() + 9 * 3600 * 1000);
     xmasHourHour = String(o.hour != null ? o.hour : kst.getUTCHours()).padStart(2, '0');
     const el = document.getElementById('xmas-hour-banner');
@@ -23737,6 +23738,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       if (finished || seq !== xmasHourStartSeq) return;
       finished = true;
       xmasHourFinishNow = null;
+      /* 그 사이 한음시가 시작됐으면 한음시에게 맡기고 복귀는 하지 않는다 */
+      if (haneumSiActive) { xmasHourActive = false; xmasHourEnding = false; return; }
       xmasHourActive = false;
       xmasHourEnding = false;
       if (audio) { audio.loop = false; audio.muted = false; }
