@@ -3250,6 +3250,11 @@ function createSticker(data) {
     pillow.position.set(-RW / 2 + 1.55, 0.88, -2.25);
     room.add(pillow);
     world.roomBedPos = new THREE.Vector3(-RW / 2 + 1.55, ROOM_Y, -1.0);
+    /* 2026-12-23 pm10 윤승 님 — "침대에 누우면 이불덮게해줘" · "지금 살짝 베개에 파묻혀잇음":
+       main.js 가 누운 자세일 때 이불(blanket)을 몸 위로 올리고, 일어나면 원래 자리로 내린다 */
+    world.roomBedBlanket = blanket;
+    world.roomBedPillow = pillow;
+    world.roomBedBlanketRest = { x: blanket.position.x, y: blanket.position.y, z: blanket.position.z };
         const headBoard = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 0.18), rTrimMat);
     headBoard.position.set(-RW / 2 + 1.55, 0.88, -2.75);
     room.add(headBoard);

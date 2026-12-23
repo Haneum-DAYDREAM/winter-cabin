@@ -47,14 +47,14 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261223pm9';
+} from './world.js?v=20261223pm10';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat, buildSnowmanSantaHat,
-} from './characters.js?v=20261223pm9';
+} from './characters.js?v=20261223pm10';
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -84,6 +84,8 @@ const CONCERT_SCREEN_PLAYLIST = [
   { title: "[팬콘] 먕ㅇㅣ · After the Dream", src: 'tv_fancon_11.mp4', poster: 'assets/tv_fancon_11_poster.jpg', dur: 159.91 },
   { title: "[팬콘] 쩰리 · 261220 킹덤컴", src: 'tv_fancon_12.mp4', poster: 'assets/tv_fancon_12_poster.jpg', dur: 207.4 },
   { title: "[팬콘] 빵 · It's christmas", src: 'tv_fancon_13.mp4', poster: 'assets/tv_fancon_13_poster.jpg', dur: 189.9 },
+  /* 2026-12-23 pm10 — 빵 @ppang_hm · 261220 낮공 shine (2880×2160 4:3 · 167.709s) → tv_fancon_14.mp4 (1280×720 · 2:48) */
+  { title: "[팬콘] 빵 · shine (261220 낮공)", src: 'tv_fancon_14.mp4', poster: 'assets/tv_fancon_14_poster.jpg', dur: 167.709 },
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": [팬콘] 눔이(tv_edit_new_01.mp4) 제거 → 총 7편(빵 3 + elv 4) */
 ];
 /* (백업 · 2026-12-23 이전) 콘서트장 무대 LED 재생 목록 — 되돌리기용, 지우지 않는다 */
@@ -157,6 +159,8 @@ const VERTICAL_TV_PLAYLIST = [
   { title: '몽이 · 스물셋', sub: '제보함 · 몽이 · 1:00', src: 'tv_vertical_03.mp4', poster: 'assets/tv_vertical_03_poster.jpg', dur: 60.02 },
   { title: '로미 · imagine-daydream-fireflower', sub: '제보함 · 로미 · 8:37', src: 'tv_vertical_04.mp4', poster: 'assets/tv_vertical_04_poster.jpg', dur: 517.00 },
   { title: '스물셋 (릴스)', sub: '261220 팬콘 · @1002millionstar · 1:51', src: 'tv_vertical_05.mp4', poster: 'assets/tv_vertical_05_poster.jpg', dur: 111.25 },
+  /* 2026-12-23 pm10 — 승이 @1002millionstar · 👼🪽 Omnibus (2160×3840 9:16 4K · 68.161s) → tv_vertical_06.mp4 (720×1280 · 1:08) */
+  { title: 'Omnibus', sub: '261220 · @1002millionstar · 1:08', src: 'tv_vertical_06.mp4', poster: 'assets/tv_vertical_06_poster.jpg', dur: 68.161 },
 ];
 /* 🕒 2026-12-23 윤승 님 — "그리고 전광판 영상들은 모두 동기화되기"
    UTC(Date.now()) 시계 기반 동기화: 각 영상 dur(초) 합 TOTAL 로 pos = (Date.now()/1000 % TOTAL) →
@@ -280,6 +284,7 @@ function verticalTvClockSync(force = false) {
   const r = world && world.roomTV;
   if (!r || !state.inCabin || !VERTICAL_TV_PLAYLIST.length) return false;
   if (verticalTvManual) return false;
+  if (document.hidden) return false;
   const c = clockLoopAt(VERTICAL_TV_PLAYLIST);
   if (!c) return false;
   if (r.plIdx !== c.idx) {
@@ -293,14 +298,16 @@ function verticalTvClockSync(force = false) {
   }
   const v = r.video;
   if (!v) return false;
-  if (v.readyState >= 1) {
+  if (v.readyState >= 1 && !v.seeking) {
     const cur = Number(v.currentTime) || 0;
     const diff = Math.abs(cur - c.off);
-    if ((diff > 2.5 || (force && diff > 1.2)) && c.off < (Number(v.duration) || 1e9)) {
+    const tol = force ? 2.0 : TV_CLOCK_TOL_SEC;
+    if (diff > tol && c.off < (Number(v.duration) || 1e9) && (force || Date.now() - vtvLastSeekAt > TV_SEEK_COOLDOWN_MS)) {
+      vtvLastSeekAt = Date.now();
       try { v.currentTime = c.off; } catch (e) {}
     }
   }
-  if (v.paused && !v.ended) {
+  if (v.paused && !v.ended && !v.seeking) {
     if (verticalTvUserMuted) {
       try { v.play().catch(() => {}); } catch (e) {}          // 사용자가 직접 끈 경우: 무음으로만 이어 재생
     } else if (r.muted && verticalTvSoundPending) {
@@ -421,6 +428,34 @@ function paintVtvSheet() {
     if (badge) badge.textContent = on ? '▶ 재생 중' : '';
   });
 }
+/* 📜 2026-12-23 pm10 윤승 님 — "오두막안 세로형 티비 스크롤 보이게해줘 목록에":
+   목록을 스크롤할 수 있으면 아래 페데·힌트를 보이고, 끝까지 내리면 힌트를 줄인다 */
+function updateVtvScrollHint() {
+  const wrap = document.getElementById('vtv-list-wrap');
+  const listEl = document.getElementById('vtv-list');
+  const thumb = document.getElementById('vtv-scrollthumb');
+  if (!wrap || !listEl) return null;
+  const canScroll = listEl.scrollHeight > listEl.clientHeight + 2;
+  const atEnd = listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 6;
+  wrap.classList.toggle('scrollable', canScroll);
+  wrap.classList.toggle('at-end', !canScroll || atEnd);
+  /* DOM 스크롤바 썸 — iOS 사파리는 기본 스크롤바를 숨기므로 JS 로 높이·위치를 옮긴다 */
+  let thumbBox = null;
+  if (thumb) {
+    const track = Math.max(1, listEl.clientHeight - 18);     // #vtv-scrollbar top 8 + bottom 10
+    if (!canScroll) {
+      thumb.style.height = '0px'; thumb.style.transform = 'translateY(0px)';
+    } else {
+      const th = Math.max(26, Math.round(track * listEl.clientHeight / listEl.scrollHeight));
+      const maxTop = Math.max(1, track - th);
+      const top = Math.round(maxTop * (listEl.scrollTop / Math.max(1, listEl.scrollHeight - listEl.clientHeight)));
+      thumb.style.height = th + 'px';
+      thumb.style.transform = `translateY(${top}px)`;
+      thumbBox = { h: th, top };
+    }
+  }
+  return { canScroll, atEnd, scrollHeight: listEl.scrollHeight, clientHeight: listEl.clientHeight, scrollTop: listEl.scrollTop, thumb: thumbBox };
+}
 function buildVtvRows() {
   const listEl = document.getElementById('vtv-list');
   if (!listEl || listEl._built) return;
@@ -447,6 +482,8 @@ function openVerticalTvSheet() {
   buildVtvRows();
   modal.classList.add('open');
   paintVtvSheet();
+  requestAnimationFrame(() => { try { updateVtvScrollHint(); } catch (e) {} });
+  setTimeout(() => { try { updateVtvScrollHint(); } catch (e) {} }, 120);
   return true;
 }
 function closeVerticalTvSheet() {
@@ -463,11 +500,14 @@ function closeVerticalTvSheet() {
   });
   document.getElementById('vtv-sync')?.addEventListener('click', (e) => { e.stopPropagation(); verticalTvReturnAuto(); });
   modal.addEventListener('click', (e) => { if (e.target === modal) closeVerticalTvSheet(); });
-  document.getElementById('vtv-list')?.addEventListener('click', (e) => {
+  const vtvListEl = document.getElementById('vtv-list');
+  vtvListEl?.addEventListener('scroll', () => { try { updateVtvScrollHint(); } catch (e) {} }, { passive: true });
+  vtvListEl?.addEventListener('click', (e) => {
     const row = e.target.closest('[data-vtv-i]');
     if (!row) return;
     verticalTvSelect(Number(row.dataset.vtvI));
   });
+  window.addEventListener('resize', () => { try { if (document.getElementById('vtv-modal')?.classList.contains('open')) updateVtvScrollHint(); } catch (e) {} });
   document.addEventListener('keydown', (e) => {
     const m = document.getElementById('vtv-modal');
     if (e.key === 'Escape' && m && m.classList.contains('open')) closeVerticalTvSheet();
@@ -1023,6 +1063,17 @@ const TV_EDIT_CHANNELS = [
     src: TV_MEDIA + 'tv_fancon_13.mp4',
     poster: 'assets/tv_fancon_13_poster.jpg',
     dur: 189.9,
+  },
+  /* 2026-12-23 pm10 — 빵 @ppang_hm · 261220 낮공 shine (2880×2160 · 167.709s) → tv_fancon_14.mp4 · n 64 */
+  {
+    n: 64,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 빵 · shine (261220 낮공)',
+    sub: 'X @ppang_hm · 261220 낮공 · 2:48',
+    src: TV_MEDIA + 'tv_fancon_14.mp4',
+    poster: 'assets/tv_fancon_14_poster.jpg',
+    dur: 167.709,
   },
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": 8번 [팬콘] 눔이(n 58 · tv_edit_new_01.mp4) 삭제 → 팬콘 7편(빵 3 + elv 4) */
 ];
@@ -2820,6 +2871,18 @@ const NPC_STYLE = { species: 'deer', fur: 0, scarf: 0, hat: 1 };    // 갈색 �
 const NPC_SCALE = 0.96;              // 밤비 0.82·쥐양이 0.72 보다 살짝 큰 정도 (2026-12-12 윤승 님 지시)
 const NPC_HOME_X = -3.1;             // 처음 서 있는 자리 — 광장 입구 안쪽 왼편
 const NPC_HOME_Z = 5.3;
+/* 2026-12-23 pm10 윤승 님 — "침대에 누우면 이불덮게해줘" · "그리고 지금 살짝 베개에 파묻혀잇음"
+   · 예전: baseY = roomOriginY + 0.85 · rotation.x = -π/2 · z = bedPos.z + 0.15 → 머리(반지름 0.49)가 베개(윗면 0.99)에 반쯤 박혔고
+     몸통은 이불(0.65~0.87)에 반쯤 잠겨 있었다.
+   · 지금: 몸을 살짝 올리고(y) 머리 쪽을 0.34 rad 올려 기대게(tilt) 머리 중심을 베개 위(zOff)로 당긴다.
+     이불은 누운 사람의 가슴~발 위로 올라와 덮는다(blanketY/Z) — 일어나면 원래 자리로 돌아간다. */
+const BED_LIE = {
+  y: 1.02,            // 누운 몸 루트 높이 (예전 0.85)
+  tilt: 0.34,         // rotation.x = -π/2 + tilt — 머리가 베개 위로 살짝 기대진다
+  zOff: -0.22,        // bedPos.z 기준 — 머리 중심이 베개 위에 오도록 당긴다 (예전 +0.15)
+  blanketY: 1.50,     // 누웠을 때 이불(덮개) 높이 — 몸통 위(윗면 ~1.57)를 덮는다
+  blanketZ: -0.80,    // 이불 위치 — 턱 아래~발까지
+};
 const NPC_NEAR_WAVE = 5.5;           // 인사에 반응하는 거리(m)
 const NPC_NEAR_DANCE = 6.0;          // 춤에 반응하는 거리(m)
 const NPC_DELAY = 0.34;              // 부르면 한 박자 늦게 반응
@@ -2947,6 +3010,8 @@ const npcSkate = {
 
 const npcDuel = { nextThrow: 0.8 };
 const npcDk = { t: 0, mode: 'make', target: null, popped: false };
+/* 2026-12-23 pm10 — 장한음 NPC '가힘' 탈출 안전장치 상태 (윤승 님 "장한음 npc가가혀잇어ㅠ") */
+const npcEsc = { t: 0, n: 0, lastAt: 0, ax: NaN, az: NaN, detourAt: false, lastWarp: null };
 
 const npcEase = (x) => {
   const k = Math.max(0, Math.min(1, x));
@@ -5352,6 +5417,63 @@ function npcStop() {
   npc.speed = 0;
 }
 
+/* ============================================ 🆘 2026-12-23 pm10 — 장한음 NPC '갇힘' 탈출 안전장치
+   윤승 님 — "장한음 npc가갇혀잇어ㅠ"
+   이동 중(travel) 목표 쪽으로 나아가지 못하고 제자리에 막혀 있으면
+     ① 2.5초: 경로를 다시 찾고, 반대쪽으로 돌아 본다(우회)
+     ② 5.5초: 그래도 못 빠져나오면 가장 가까운 '열린 광장 자리'로 옮긴다(탈출)
+   앉기·취·두리번 같은 제자리 행동은 세지 않는다 — 'travel 중 막힘'만 센다. */
+function npcStuckEscapeTick(dt) {
+  if (!npc.root) return;
+  const p = npc.root.position;
+  const traveling = (npcB.phase === 'travel') && npcB.travelKind !== 'skate' && npcB.travelKind !== 'jump';
+  if (!traveling) {
+    npcEsc.t = Math.max(0, npcEsc.t - dt * 3);
+    return;
+  }
+  /* 실제 자리(0.7m 반경)를 벗어나지 못한 시간을 센다 — 목표가 바뀌어도(잡기 휴식 등) 초기화하지 않는다.
+     (실측: 눈사람 3개 + 모닥불 스툴에 둘러시인 자리에서 목표만 바꿔 가며 10분 넘게 꼼짝 못했다) */
+  if (!Number.isFinite(npcEsc.ax) || Math.hypot(p.x - npcEsc.ax, p.z - npcEsc.az) > 0.7) {
+    npcEsc.ax = p.x; npcEsc.az = p.z; npcEsc.t = 0; npcEsc.detourAt = false;
+  } else {
+    npcEsc.t += dt;
+  }
+  /* ① 2.5초 — 우회: 경로를 비우고 반대쪽으로 돌아 본다 */
+  if (npcEsc.t > 2.5 && !npcEsc.detourAt) {
+    npcEsc.detourAt = true;
+    npcB.path = null; npcB.pathI = 0;
+    npc.avoidSide = -(npc.avoidSide || 1);
+    npc.avoidT = 0.9;
+  }
+  /* ② 5.0초 — 탈출: 가까운 열린 광장 자리로 옮긴다 */
+  if (npcEsc.t > 5.0) npcEscapeWarp();
+}
+
+/* 갇힌 자리에서 가장 가까운 '열린 광장 자리'(npcGroundSpots)로 — 콜라이더·케이크 계단·눈사람에 막히지 않은 곳 */
+function npcEscapeWarp() {
+  if (!npc.root) return false;
+  const p = npc.root.position;
+  const cands = npcGroundSpots().filter((s) => {
+    if (world.inCakeStairZone && world.inCakeStairZone(s.x, s.z)) return false;
+    if (npcInCakeZone(s.x, s.z)) return false;
+    return npcPointFree(s.x, s.z, NPC_RADIUS + 0.2);
+  });
+  if (!cands.length) return false;
+  cands.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+  const s = cands[0];
+  const from = { x: +p.x.toFixed(2), z: +p.z.toFixed(2) };
+  if (npcTvCheer.on) { try { npcTvCheerEnd(true); } catch (e) {} }
+  npcB.phase = 'think'; npcB.act = ''; npcB.path = null; npcB.pathI = 0;
+  npcB.seat = null; npcB.jump = null; npcB.throws = null; npcB.hasBuddy = false;
+  npc.stuckT = 0; npc.avoidSide = 0; npc.avoidT = 0;
+  npcEsc.t = 0; npcEsc.detourAt = false; npcEsc.ax = NaN; npcEsc.az = NaN;
+  npcEsc.n += 1; npcEsc.lastAt = Date.now();
+  npcEsc.lastWarp = { from, to: { x: +s.x.toFixed(2), z: +s.z.toFixed(2) }, at: Date.now(), n: npcEsc.n };
+  p.set(s.x, groundHeight(s.x, s.z) + 0.01, s.z);
+  npc.root.position.copy(p);
+  return true;
+}
+
 /* ============================================ 눈덩이 주고받기 */
 function npcThrowSnowball(target, deterministic) {
   if (!npc.root || npc.throwCd > 0) return false;
@@ -5496,11 +5618,12 @@ function updateNpc(dt, t) {
     }
   }
 
-  /* --- 🦌 루돌프 썰매에 동승 중이면 AI 대신 2번 자리에 붙어 있는다 --- */
+  /* --- 🎂 루돌프 썰매에 동승 중이면 AI 대신 2번 자리에 붙어 있는다 --- */
   if (npcRideStep(dt, t)) return;
 
   /* --- 랜덤 행동 AI: 위치·자세를 여기서 정한다 (이동·충돌은 npcWalkTo 안에서) --- */
   npcBrainStep(dt, t);
+  try { npcStuckEscapeTick(dt); } catch (e) {}
   const p = npc.root.position;
   if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) { p.set(NPC_HOME_X, groundHeight(NPC_HOME_X, NPC_HOME_Z) + 0.01, NPC_HOME_Z); }
   p.y = groundHeight(p.x, p.z) + (npcPose.y || 0) + (npcB.onCake ? npcCakeLift(p.x, p.z) : 0) + 0.01;
@@ -12382,8 +12505,10 @@ function tvMakeVideo(i) {
   el.addEventListener('ratechange', () => lockVideoPitch(el));
   tv.part[i] = 0;
   el.src = ch.src;
-  /* iOS 사파리는 opacity:0 또는 z-index:-1 이면 프레임 디코딩을 아예 멈추거나 끊기게 렌더링한다 — 0.001로 둔다 */
-  el.style.cssText = 'position:fixed;left:-9999px;top:0;width:16px;height:9px;opacity:0.001;pointer-events:none;';
+  /* iOS 사파리는 opacity:0 또는 z-index:-1 이면 프레임 디코딩을 아예 멈추거나 끊기게 렌더링한다 — 0.001로 둔다
+     2026-12-23 pm10 — left:-9999px(화면 밖)는 iOS 사파리가 저전력 쓰로틀(끊김)을 걸어서,
+     무대 LED·세로형 TV·액자 영상과 같은 '뷰포트 안 2x2px' 규칙으로 맞춘다 */
+  el.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
   el.addEventListener('playing', () => { tv.ready = true; });
   /* 첫 프레임이 실제로 준비되면 그때 전광판 화면을 영상으로 갈아 끼운다 (검은 화면 방지) */
   el.addEventListener('loadeddata', () => {
@@ -12696,18 +12821,20 @@ function resumeOutdoorAudioAfterCabin() {
 let cabinAudioSaved = null;
 function cabinAudioIsolationTick() {
   if (!state.inCabin) return;
-  /* 1) 광장 메인 전광판 영상 — 전부 음소거 */
+  /* 1) 광장 메인 전광판 영상 — 전부 음소거 + 일시정지 (2026-12-23 pm10: 소리뿐 아니라 디코더도 쉬게) */
   try {
     if (tv.els) tv.els.forEach((e) => { if (e && !e.muted) e.muted = true; });
     const el = (typeof tvCurEl === 'function') ? tvCurEl() : null;
     if (el && !el.muted) el.muted = true;
+    if (el && !el.paused) { try { el.pause(); } catch (e) {} }
   } catch (e) {}
-  /* 2) 무대 전광판(콘서트장 LED) — 음소거 + 아이폰 Web Audio gain 0 */
+  /* 2) 무대 전광판(콘서트장 LED) — 음소거 + 아이폰 Web Audio gain 0 + 일시정지 */
   try {
     const scr = world && world.concertScreen;
     if (scr) {
       if (!scr.muted) { scr.setMuted(true); try { paintConcertTvUI(); } catch (e) {} }
       if (scr.video && !scr.video.muted) scr.video.muted = true;
+      if (scr.video && !scr.video.paused) { try { scr.video.pause(); } catch (e) {} }
     }
     if (CONC_AUDIO.gain) { try { CONC_AUDIO.gain.gain.value = 0; } catch (e) {} }
   } catch (e) {}
@@ -13347,9 +13474,37 @@ function watchBarTick(dt) {
    UTC 시계(clockLoopAt)로 맞춘다. 사용자가 수동으로 채널을 고르면(tv.manual) 그 재생을 존중하고,
    영상이 끝나거나 탭으로 돌아올 때 다시 자동 동기화로 합류한다. */
 const TV_AUTO_SYNC = { on: true };
+/* 2026-12-23 pm10 — 광장 전광판 / 무대 LED '끊김' 수정
+   원인: ① pm2 UTC 시계 동기화(tvClockSync)가 2초 타이머에서 paused 영상에 play() 를 걸면, 같은 타이머 아래
+          pm6 '디코더 절전'(멀거나 콘서트장 안이면 pause)이 곧바로 다시 pause() 를 걸어
+          매 2초 play↔pause 를 반복했다(실측: 2초마다 seeking·waiting·play·pause). 그 사이 시계가 어긋나
+          매번 currentTime 시크까지 붙어 아이폰 사파리에서 버퍼링이 끊임없이 이어졌다.
+        ② tvDriftTick 이 1.5초마다 '0.8초 이상 벌어지면 강제 시크' — 작은 버벅임도 즉시 시크로 번져
+          seek→재버퍼링→또 seek 고리가 생겼다.
+        ③ 광장 전광판 <video> 만 화면 밖(left:-9999px)에 있어 iOS 사파리의 백그라운드 쓰로틀을 받았다.
+        ④ 오두막 안에서도 야외 전광판·무대 LED <video> 가 계속 디코딩되고 있었다(최대 5개 동시 디코더).
+   수정: 디코더 가동 여부를 tvBoardDecoderShouldRun() 한 곳에서 정하고 시계 동기화·절전이 같은 판단을 쓴다.
+        시계 시크 허용 오차를 넉넉히(5초) 두고, seeking 중이거나 시크 직후(쿨다운)에는 다시 시크하지 않는다. */
+const TV_CLOCK_TOL_SEC = 5.0;         // UTC 시계와 이만큼(초) 벌어졌을 때만 시크 — 잦은 시크(끊김) 방지
+const TV_SEEK_COOLDOWN_MS = 6000;     // 한 번 시크한 뒤 이 시간 안에는 다시 시크하지 않는다
+let tvLastSeekAt = 0, concLastSeekAt = 0, vtvLastSeekAt = 0;
+/* 광장 전광판 <video> 디코더가 지금 돌아야 하는가 — 오두막 안 · 콘서트장 안 · (무대 LED 단일 소스일 때) 28m 밖이면 쉰다 */
+function tvBoardDecoderShouldRun() {
+  if (!TV_PUBLIC) return false;
+  if (state.inCabin) return false;
+  if (!world || !world.tiktokBoard) return true;
+  if (CONC.inHall) return false;
+  if (!CONC.applied) return true;
+  if (boardSoundChosenByUser()) return true;      // 사용자가 전광판 소리를 직접 켠 경우 — 거리와 무관하게 유지
+  const tb = world.tiktokBoard;
+  const dTv = Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
+  return dTv <= 28;
+}
 function tvClockSync(force = false) {
   if (!TV_PUBLIC || !TV_AUTO_SYNC.on || tv.manual) return false;
   if (Date.now() < CONSTELLATION_ONLY_UNTIL) return false;
+  if (document.hidden) return false;
+  if (!tvBoardDecoderShouldRun()) return false;     // pm10 — 보이지 않거나 절전 중이면 채널·시크·play 를 건드리지 않는다
   if (TV_CHANNELS.length < TV_BASE_COUNT + TV_EDIT_CHANNELS.length) return false;
   const c = clockLoopAt(TV_EDIT_CHANNELS);
   if (!c) return false;
@@ -13364,15 +13519,17 @@ function tvClockSync(force = false) {
   if (tv.paused) return false;
   const el = tvCurEl();
   if (!el) return false;
-  if (el.readyState >= 1) {
+  if (el.readyState >= 1 && !el.seeking) {
     const cur = Number(el.currentTime) || 0;
     const diff = Math.abs(cur - c.off);
     const dur = Number(el.duration) || 0;
-    if ((diff > 2.5 || (force && diff > 1.2)) && c.off < (dur || 1e9)) {
+    const tol = force ? 2.0 : TV_CLOCK_TOL_SEC;
+    if (diff > tol && c.off < (dur || 1e9) && (force || Date.now() - tvLastSeekAt > TV_SEEK_COOLDOWN_MS)) {
+      tvLastSeekAt = Date.now();
       try { el.currentTime = c.off; } catch (e) {}
     }
   }
-  if (el.paused && !el.ended) { try { el.play().catch(() => {}); } catch (e) {} }
+  if (el.paused && !el.ended && !el.seeking) { try { el.play().catch(() => {}); } catch (e) {} }
   return true;
 }
 /* 1.5초마다 '지금쯤 이 장면이어야 한다'와 비교해 0.8초 이상 벌어지면 다시 맞춘다 */
@@ -13382,52 +13539,61 @@ function tvDriftStart() {
   tvDriftTick();
 }
 function tvDriftTick() {
+  if (document.hidden) return;
   if (tv.idx == null || tv.paused) return;
   const el = tvCurEl();
   if (!el || el.paused) return;
+  if (!tvBoardDecoderShouldRun()) return;      // pm10 — 절전 중에는 시크·play 를 하지 않는다
   const dur = tvDuration();
   if (!dur) return;
   const exp = tvElapsedSec() % dur;
   if (tvPartList(tv.idx)) {
     const { k, off } = tvPartAt(tv.idx, exp);
     if ((tv.part[tv.idx] || 0) !== k) { tvUsePart(tv.idx, k, { off }); return; }
-    if (Math.abs((el.currentTime || 0) - off) > 0.8 && el.readyState >= 1) {
+    if (Math.abs((el.currentTime || 0) - off) > 2.5 && el.readyState >= 1 && !el.seeking && Date.now() - tvLastSeekAt > TV_SEEK_COOLDOWN_MS) {
+      tvLastSeekAt = Date.now();
       try { el.currentTime = off; } catch (err) {}
     }
     return;
   }
+  /* pm10 — 자동 UTC 시계 동기화가 도는 동안에는 tvClockSync 가 기준 — 여기서 또 시크하지 않는다 */
+  if (TV_AUTO_SYNC.on && !tv.manual && Date.now() >= CONSTELLATION_ONLY_UNTIL) return;
+  if (el.seeking || el.readyState < 2) return;      // 버퍼링·시크 중에는 잡지 않는다
   const cur = el.currentTime || 0;
   let diff = Math.abs(cur - exp);
   if (diff > dur / 2) diff = dur - diff;      // 반 바퀴 넘게 차이 나면 반대쪽이 가깝다
-  if (diff > 0.8) { try { el.currentTime = exp; } catch (err) {} }
+  if (diff > 3.0 && Date.now() - tvLastSeekAt > TV_SEEK_COOLDOWN_MS) {
+    tvLastSeekAt = Date.now();
+    try { el.currentTime = exp; } catch (err) {}
+  }
 }
 
 /* 콘서트 무대 전광판: 영상이 멈춰 있으면 이어서 play()만 해 준다 (재생 중에는 절대 강제 seek를 걸지 않아 끊김 방지) */
 setInterval(() => {
-  /* 🕒 2026-12-23 — 2초마다 세 화면(팬콘 8편 · 무대 LED · 세로형 TV) UTC 시계 동기화 점검 (2.5초 이상 벌어지면 재시크) */
+  /* 🕒 2026-12-23 — 2초마다 세 화면(팬콘 · 무대 LED · 세로형 TV) UTC 시계 동기화 점검 (pm10 — 5초 이상 벌어질 때만 시크) */
   try { tvClockSync(false); } catch (e) {}
   try { concertClockSync(false); } catch (e) {}
   try { verticalTvClockSync(false); } catch (e) {}
   const scr = world.concertScreen;
   if (CONC.applied && scr && scr.video) {
     const v = scr.video;
-    if (v.paused && !v.ended && (!scr.muted || CONC.inHall)) {
+    /* pm10 — 오두막 안에서는 무대 LED 디코더도 쉰다 (pm4 격리는 소리만 끄고 영상은 계속 디코딩했다) */
+    if (state.inCabin) {
+      if (!v.paused) { try { v.pause(); } catch (e) {} }
+    } else if (v.paused && !v.ended && !v.seeking && (!scr.muted || CONC.inHall)) {
       try { v.play().catch(() => {}); } catch (e) {}
     }
   }
-  /* 메인 전광판 디코더 절전 — 무대 LED 가 단일 소스인 야외에서는 멀어지면(28m 밖) 메인 전광판 영상 디코더를 쉬게 해
-     무대 전광판 영상이 끊기지 않게 한다. 2026-12-23 pm6 — 사용자가 메인 전광판 소리를 직접 켠 경우
-     (audiblyPreferStage() false)에는 거리와 상관없이 디코더를 살려 둔다(전광판 소리가 광장 어디서나 들리게). */
+  /* 메인 전광판 디코더 절전 — 판단은 tvBoardDecoderShouldRun() 한 곳에서 (pm10)
+     · 오두막 안 · 콘서트장 안 → 정지 (보이지 않는다)
+     · 야외에서 무대 LED 가 단일 소스이고 28m 넘게 멀면 → 절전 (사용자가 전광판 소리를 직접 켰으면 유지)
+     시계 동기화(tvClockSync)도 같은 판단을 따르므로 이제 play↔pause 를 되돌리지 않는다. */
   const tb = world.tiktokBoard;
   const tvEl = tvCurEl();
-  if (CONC.applied && tb && tvEl && !tv.paused) {
-    const dTv = Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
-    const stagePreferred = audiblyPreferStage();
-    if ((CONC.inHall || (stagePreferred && dTv > 28)) && !tvEl.paused && Date.now() >= cabinExitSoundUntil) {
-      try { tvEl.pause(); } catch (e) {}
-    } else if (!CONC.inHall && tvEl.paused && tv.idx != null && (!stagePreferred || dTv <= 26)) {
-      try { tvEl.play().catch(() => {}); } catch (e) {}
-    }
+  if (tb && tvEl && !tv.paused && tv.idx != null) {
+    const run = tvBoardDecoderShouldRun();
+    if (!run && !tvEl.paused) { try { tvEl.pause(); } catch (e) {} }
+    else if (run && tvEl.paused && !tvEl.seeking) { try { tvEl.play().catch(() => {}); } catch (e) {} }
   }
 }, 2000);
 
@@ -14171,11 +14337,11 @@ function handlePoseTap(e) {
       state._prePosePos = { x: player.pos.x, z: player.pos.z };
       if (world.roomBedPos && dist2(player.pos, world.roomBedPos) < 5.2) {
         state.roomPose = 'bed';
-        player.pos.set(world.roomBedPos.x, world.roomOriginY + 0.85, world.roomBedPos.z + 0.15);
-        player.baseY = world.roomOriginY + 0.85;
+        player.pos.set(world.roomBedPos.x, world.roomOriginY + BED_LIE.y, world.roomBedPos.z + BED_LIE.zOff);
+        player.baseY = world.roomOriginY + BED_LIE.y;
         player.yaw = 0; player.targetYaw = 0;
         frameRoomPose('bed');
-        toast('🛏️ 포근한 침대에 누웠어요');
+        toast('🛏️ 포근한 침대에 누웠어요 · 이불을 덮어 줄게요');
         playSitSfx(true);
       } else if (world.roomSofaSeats ? world.roomSofaSeats.some((s) => dist2(player.pos, s) < 4.2) : (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5)) {
         state.roomPose = 'sofa';
@@ -14261,7 +14427,7 @@ function handlePoseTap(e) {
       }
       deer.root.position.copy(player.pos);
       deer.root.rotation.y = player.yaw;
-      if (state.roomPose === 'bed') deer.root.rotation.x = -Math.PI / 2;
+      if (state.roomPose === 'bed') deer.root.rotation.x = -Math.PI / 2 + BED_LIE.tilt;
       else if (state.roomPose) { deer.root.rotation.x = 0; deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82); }
       updateContextUI();
     }
@@ -15830,6 +15996,18 @@ function updatePlayer(dt, t) {
 
   player.yaw = angleLerp(player.yaw, player.targetYaw, 1 - Math.exp(-12 * dt));
 
+  /* 2026-12-23 pm10 — 누워 있으면 이불(roomBedBlanket)을 몸 위로 올리고, 일어나면 원래 자리로 내린다 */
+  if (world && world.roomBedBlanket) {
+    const rest = world.roomBedBlanketRest || { x: world.roomBedBlanket.position.x, y: 0.76, z: -0.38 };
+    const lying = !!(state.inCabin && state.roomPose === 'bed');
+    const b = world.roomBedBlanket;
+    const ty = lying ? BED_LIE.blanketY : rest.y;
+    const tz = lying ? BED_LIE.blanketZ : rest.z;
+    const kb = 1 - Math.exp(-10 * dt);
+    b.position.y += (ty - b.position.y) * kb;
+    b.position.z += (tz - b.position.z) * kb;
+  }
+
   if (snowAngelDecals.length) {
     const nowMs = Date.now();
     for (let i = snowAngelDecals.length - 1; i >= 0; i--) {
@@ -15864,8 +16042,8 @@ function updatePlayer(dt, t) {
     }
   }
   if (state.inCabin && state.roomPose === 'bed') {
-    player.baseY = world.roomOriginY + 0.85;
-    deer.root.rotation.x = -Math.PI / 2;
+    player.baseY = world.roomOriginY + BED_LIE.y;
+    deer.root.rotation.x = -Math.PI / 2 + BED_LIE.tilt;
   } else if (state.outSeat != null && world.campStools && world.campStools[state.outSeat]) {
     player.baseY = world.campStools[state.outSeat].pos.y + 0.5;
     deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
@@ -16244,7 +16422,7 @@ function updateOthers(dt, t) {
       }
       a.root.rotation.order = (a.act === 'bed' || a.act === 'angel') ? 'YXZ' : 'XYZ';
       a.root.rotation.y = a.yaw;
-      a.root.rotation.x = (a.act === 'bed' || a.act === 'angel') ? -Math.PI / 2 : 0;
+      a.root.rotation.x = (a.act === 'bed') ? -Math.PI / 2 + BED_LIE.tilt : (a.act === 'angel' ? -Math.PI / 2 : 0);
       /* 썰매에 탄 밤비는 썰매가 기우는 만큼 함께 기운다 */
       if (a.rud && a.rudTilt) {
         a.root.rotation.order = 'YXZ';
@@ -18545,6 +18723,8 @@ function concertClockSync(force = false) {
   if (!scr || !scr.playlist || !scr.playlist.length) return false;
   if (Date.now() < CONSTELLATION_ONLY_UNTIL) return false;
   if (CONC.screenManual) return false;
+  if (document.hidden) return false;
+  if (state.inCabin) return false;                   // pm10 — 오두막 안에서는 무대 LED 디코더 정지(2초 타이머가 pause 유지)
   const c = clockLoopAt(CONCERT_SCREEN_PLAYLIST);
   if (!c) return false;
   const startedAt = Date.now() - c.off * 1000;
@@ -18555,15 +18735,17 @@ function concertClockSync(force = false) {
   }
   const v = scr.video;
   if (!v) return false;
-  if (v.readyState >= 1) {
+  if (v.readyState >= 1 && !v.seeking) {
     const cur = Number(v.currentTime) || 0;
     const diff = Math.abs(cur - c.off);
     const dur = Number(v.duration) || 0;
-    if ((diff > 2.5 || (force && diff > 1.2)) && c.off < (dur || 1e9)) {
+    const tol = force ? 2.0 : TV_CLOCK_TOL_SEC;
+    if (diff > tol && c.off < (dur || 1e9) && (force || Date.now() - concLastSeekAt > TV_SEEK_COOLDOWN_MS)) {
+      concLastSeekAt = Date.now();
       try { v.currentTime = c.off; } catch (e) {}
     }
   }
-  if (v.paused && !v.ended && (!scr.muted || CONC.inHall)) { try { v.play().catch(() => {}); } catch (e) {} }
+  if (v.paused && !v.ended && !v.seeking && (!scr.muted || CONC.inHall)) { try { v.play().catch(() => {}); } catch (e) {} }
   return true;
 }
 function buildConcertPerformers() {
@@ -18633,17 +18815,22 @@ function buildConcertPerformers() {
   /* 밴드 세션 — 한음이 뒤쪽(무대 안쪽)에 드럼·건반·기타·베이스 */
   buildConcertBand();
 
-  /* 객석의 밤비즈들 — 가운데 시야 통로를 완전히 열고 좌우 3명씩 부채꼴 배치 (총 6명) */
+  /* 객석의 밤비즈들 — 가운데 시야 통로를 열고 좌우 부채꼴 배치 (총 6명)
+     🐾 2026-12-23 pm10 윤승 님 — "공연장에 응원하고 있는 애들, 1열에 있는 애들 2, 3열에 좀 나누어 주고
+     크기는 다른 캐릭터 크기만큼 다시 작게 해 줘."
+     · 1열(r 13.8)은 비우고 2열(r 17.2 · 좌우 1명씩)과 3열(r 20.6 · 좌우 2명씩)에 나눠 세운다.
+     · 크기는 buildPet 이 종(種)별로 정한 일반 캐릭터 크기(SPECIES_SCALE: 밤비 0.82·고양이 0.78·강아지 0.86·쥐양이 0.72)
+       그대로 둔다 — 예전엔 0.82·0.9 로 덮어써 일반 캐릭터보다 크게 보였다. */
   const aud = [];
   const audPositions = [
-    /* 왼쪽 열 3명 (각도 -0.72, -0.58, -0.42 rad) */
-    { r: 13.8, a: -0.48 },
-    { r: 17.2, a: -0.62 },
-    { r: 20.6, a: -0.75 },
-    /* 오른쪽 열 3명 (각도 +0.42, +0.58, +0.72 rad) */
-    { r: 13.8, a: 0.48 },
-    { r: 17.2, a: 0.62 },
-    { r: 20.6, a: 0.75 },
+    /* 2열 (r 17.2) — 좌우 1명씩 */
+    { r: 17.2, a: -0.56 },
+    { r: 17.2, a: 0.56 },
+    /* 3열 (r 20.6) — 좌우 2명씩 */
+    { r: 20.6, a: -0.82 },
+    { r: 20.6, a: -0.63 },
+    { r: 20.6, a: 0.63 },
+    { r: 20.6, a: 0.82 },
   ];
   let k = 0;
   for (const pos of audPositions) {
@@ -18654,8 +18841,7 @@ function buildConcertPerformers() {
     if (CONC.applied) applyAllWhite(pet, true);
     pet.root.position.set(x, gy + 0.62, z);
     pet.root.rotation.y = Math.atan2(stage.x - x, (stage.z + 3.4) - z);
-    pet.root.scale.setScalar(0.82);
-    pet.root.userData.baseScale = 0.82;
+    pet.root.scale.setScalar(pet.root.userData.baseScale || 0.82);   // 일반 캐릭터와 같은 종별 크기
     pet.root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
     pet.root.visible = false;
     scene.add(pet.root);
@@ -18666,14 +18852,14 @@ function buildConcertPerformers() {
   if (CONC.applied && CONC.perf) applyAllWhite(CONC.perf, true);
 
   /* 🐾 2026-12-23 pm7 — 윤승 님 "콘서트장에 캐릭터 세개더 ㄱㄱ" → 응원봉 흔드는 동물 관객 3명
-     객석 1열(기존 밤비즈와 같은 원호, r 13.8)의 좌·중·우에 고양이·강아지·쥐양이를 세운다.
+     객석 2열(r 17.2)의 좌·중·우에 고양이·강아지·쥐양이를 세운다 (pm10 — 1열 → 2열로 내리고 크기를 일반 캐릭터 크기로).
      · 종이 서로 다른 3종 · 산타모자 + 빨간 산타망토(setSantaHat/setSantaCape 재사용) · 컬러 니트
      · 응원봉은 setPetLightstick(buildLightstick) 재사용, 색은 animateDeer 의 stickShake 와 함께 순환
      · 콘서트장 안(CONC.inHall)일 때만 보이고 갱신한다 — 밖에서는 숨겨 드로우콜이 늘지 않는다 */
   const fanDefs = [
-    { species: 'cat',   fur: 2, scarf: 3, a: -0.24, r: 13.8, ph: 0.0, color: 1 },   // 왼쪽 — 크림 고양이
-    { species: 'dog',   fur: 0, scarf: 1, a:  0.00, r: 13.8, ph: 2.1, color: 3 },   // 가운데 — 연갈색 강아지
-    { species: 'mouse', fur: 3, scarf: 2, a:  0.24, r: 13.8, ph: 4.2, color: 2 },   // 오른쪽 — 회색 쥐양이
+    { species: 'cat',   fur: 2, scarf: 3, a: -0.26, r: 17.2, ph: 0.0, color: 1 },   // 2열 왼쪽 — 크림 고양이
+    { species: 'dog',   fur: 0, scarf: 1, a:  0.00, r: 17.2, ph: 2.1, color: 3 },   // 2열 가운데 — 연갈색 강아지
+    { species: 'mouse', fur: 3, scarf: 2, a:  0.26, r: 17.2, ph: 4.2, color: 2 },   // 2열 오른쪽 — 회색 쥐양이
   ];
   const fans = [];
   for (const f of fanDefs) {
@@ -18683,8 +18869,7 @@ function buildConcertPerformers() {
     const pet = buildPet({ species: f.species, fur: f.fur, scarf: f.scarf, hat: 0 });
     pet.root.position.set(x, gy + 0.62, z);
     pet.root.rotation.y = Math.atan2(stage.x - x, (stage.z + 3.4) - z);
-    pet.root.scale.setScalar(0.9);
-    pet.root.userData.baseScale = 0.9;
+    pet.root.scale.setScalar(pet.root.userData.baseScale || 0.82);   // 2026-12-23 pm10 — 일반 캐릭터와 같은 종별 크기(고양이 0.78·강아지 0.86·쥐양이 0.72)
     pet.root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
     pet.root.visible = false;
     try { setSantaHat(pet, true); setSantaCape(pet, true); } catch (e) {}
@@ -20477,7 +20662,14 @@ window.__WT = {
     socialCd: +(npcB.socialCd / 1000).toFixed(1), seat: !!npcB.seat, jump: !!npcB.jump,
     duel: npcSfOpponent(), duckwar: npcDkOpponent(),
     onCake: !!npcB.onCake, cakeUp: !!npcB.cakeUp, cakeT: +(npcB.cakeT || 0).toFixed(2), cakeDur: +(npcB.cakeDur || 0).toFixed(2), cakeTopCd: +(npcB.cakeTopCd || 0).toFixed(1),
+    /* 2026-12-23 pm10 — NPC 갇힘 진단용 */
+    tx: +Number(npcB.tx || 0).toFixed(2), tz: +Number(npcB.tz || 0).toFixed(2),
+    travelT: +Number(npcB.travelT || 0).toFixed(1), travelMax: +Number(npcB.travelMax || 0).toFixed(1),
+    stuckT: +Number(npc.stuckT || 0).toFixed(2), stuckEsc: +(npcEsc.t || 0).toFixed(2), escN: npcEsc.n || 0,
+    pathI: npcB.pathI || 0, pathLen: npcB.path ? npcB.path.length : -1, avoidSide: npc.avoidSide || 0,
   }),
+  npcTvCheerState: () => ({ on: npcTvCheer.on, seatIdx: npcTvCheer.seatIdx, traveling: npcTvCheer.traveling, idx: npcTvCheer.idx,
+    bestD: +npcTvCheer.bestD.toFixed(2), noProg: +npcTvCheer.noProg.toFixed(2), coolT: +npcTvCheer.coolT.toFixed(2), repathT: +(npcTvCheer.repathT || 0).toFixed(2) }),
   /* 🎂 2026-12-20 — 장한음 케이크 연출 검증용 */
   npcCakeMode: () => npcCakeMode(),
   npcCakeInfo: () => npcCakeInfo(),
@@ -20654,7 +20846,8 @@ window.__WT = {
   /* 전광판 검증용 — 채널 선택·화살표·현재 동기화 상태 */
   tvSelect, tvJoin, tvSetSound, loadTvSyncRemote, tvNext, tvPrev, tvBoardTap,
   /* 2026-12-23 pm4 — 오두막 세로형 TV 채널 시트 검증용 */
-  verticalTvNow, verticalTvSelect, verticalTvReturnAuto, openVerticalTvSheet, closeVerticalTvSheet,
+  verticalTvNow, verticalTvSelect, verticalTvReturnAuto, openVerticalTvSheet, closeVerticalTvSheet, updateVtvScrollHint,
+  npcEscapeWarp, npcStuckEscapeTick,
   framePhotoInfo: () => (world.roomFrames || []).map((f) => ({
     idx: f.userData.frameIdx, cur: f.userData.curPhotoIdx,
     pool: isFanFrameIdx(f.userData.frameIdx) ? 'fan' : 'haneum',
@@ -22114,22 +22307,41 @@ const sfInvOk = document.getElementById('sf-inv-ok');
 
   const frameTexLoader = new THREE.TextureLoader();
   const FRAME_LS_KEY = 'wc_room_frames_v1';
-  /* ------------------------------------------- (2026-12-23 pm8) 침대 쪽 팬 후기 액자 2개(2·3) — 움직이는 무음 루프 영상 액자
+  /* ------------------------------------------- (2026-12-23 pm8 · pm10) 침대 쪽 팬 후기 액자 2개(2·3) — 움직이는 무음 루프 영상 액자
      윤승 님 — "아그럼 액자 그 두개에 추가할까" → "둘다" → "그 후기몰아넣엇던 액자러"
-     · 2번 액자 = 늠곰팡(261220 한음포즈 · 540×960 세로 · 5.30초 · 647KB)
-     · 3번 액자 = 🍚(IMG_7472 · 540×960 세로 · 1.87초 · 353KB — 원본 rice.mov 는 1920×1080 + 회전(-90°) 메타라 실제로 보이는 화면은 세로다)
-     둘 다 H.264 yuv420p bt709 +faststart · 오디오 트랙 없는 완전 무음(muted) 장식용 영상 액자.
-     세로형 TV·콘서트장 오디오와는 완전히 독립 — 소리를 내지 않는다.
-     오두막 밖(!state.inCabin)에서는 pause() 로 디코더·CPU 를 아끼고, 오두막 안(state.inCabin)에서만 play().
-     포스터(jpg)를 먼저 걸어 두고 readyState>=2 가 되면 VideoTexture 로 바꿔 검은 화면 깜빡임이 없다.
-     클릭하면 영상 → 팬 후기 사진(aya_01~10) 슬라이드 → 한 바퀴 돌면 다시 영상 순으로 순환한다.
+     · 2번 액자 = 늠곰팡(261220 한음포즈 · 540×960 세로 · 5.30초 · 647KB) → 눔이(제보함 27993 · 540×960 · 7.13초)
+     · 3번 액자 = 🍚(IMG_7472 · 540×960 세로 · 1.87초 · 353KB — 원본 rice.mov 는 1920×1080 + 회전(-90°) 메타라 실제로 보이는 화면은 세로다) → 아야(261220🤍 · 540×960 · 3.90초)
+     2026-12-23 pm10 윤승 님 — "우리 제외했던 눔이랑 아야 영상도, 오두막 안에 움직이는 팬 후기 영상, 그 액자 2개 있잖아. 거기에 넣어 주라."
+     → 각 액자를 '영상 목록(playlist)'으로 늘렸다: 한 영상이 끝나면(ended) 다음 영상으로 자동 전환, 목록 끝 → 처음으로 무한 순환.
+     · 모두 H.264 yuv420p bt709 +faststart · 오디오 트랙 없는 완전 무음(muted) 장식용 영상 액자.
+     · 세로형 TV·콘서트장 오디오와는 완전히 독립 — 소리를 내지 않는다.
+     · 오두막 밖(!state.inCabin)에서는 pause() 로 디코더·CPU 를 아끼고, 오두막 안(state.inCabin)에서만 play().
+     · 포스터(jpg)를 먼저 걸어 두고 readyState>=2 가 되면 VideoTexture 로 바꿔 검은 화면 깜빡임이 없다.
+     · 액자를 톡 누르면: 영상 → 다음 영상(있으면) → 팬 후기 사진(aya_01~10) 슬라이드 → 한 바퀴 돌면 다시 첫 영상.
      기존 aya_01~10 사진 파일·목록은 지우지 않고 그대로 보존. */
   const CABIN_FRAME_VIDEOS = {
-    2: { src: './assets/fancon_frames/video_neum.mp4', poster: './assets/fancon_frames/video_neum_poster.jpg', title: '늠곰팡 · 261220 한음포즈', w: 540, h: 960 },
-    3: { src: './assets/fancon_frames/video_rice.mp4', poster: './assets/fancon_frames/video_rice_poster.jpg', title: '🍚 · 261220 팬콘', w: 540, h: 960 },
+    2: { playlist: [
+      { src: './assets/fancon_frames/video_neum.mp4', poster: './assets/fancon_frames/video_neum_poster.jpg', title: '늠곰팡 · 261220 한음포즈', w: 540, h: 960 },
+      { src: './assets/fancon_frames/video_num.mp4', poster: './assets/fancon_frames/video_num_poster.jpg', title: '눔이 · 261220 팬콘', w: 540, h: 960 },
+    ] },
+    3: { playlist: [
+      { src: './assets/fancon_frames/video_rice.mp4', poster: './assets/fancon_frames/video_rice_poster.jpg', title: '🍚 · 261220 팬콘', w: 540, h: 960 },
+      { src: './assets/fancon_frames/video_aya.mp4', poster: './assets/fancon_frames/video_aya_poster.jpg', title: '아야 · 261220🤍', w: 540, h: 960 },
+    ] },
   };
   const CABIN_FRAME_VIDEO_IDXS = [2, 3];
-  const cabinFrameVideo = {};   // fi → { video, tex, usingVideo, mode:'video'|'photo', posterTex, posterSrc }
+  const cabinFrameVideo = {};   // fi → { video, tex, usingVideo, mode:'video'|'photo', vi: 지금 영상 번호, posterTex, posterSrc, started }
+  function cabinFrameSt(fi) {
+    return cabinFrameVideo[fi] || (cabinFrameVideo[fi] = { video: null, tex: null, usingVideo: false, mode: 'video', vi: 0, posterTex: null, posterSrc: '', failed: false });
+  }
+  function cabinFramePlaylist(fi) { const s = CABIN_FRAME_VIDEOS[fi]; return (s && Array.isArray(s.playlist)) ? s.playlist : []; }
+  function cabinFrameItem(fi) {
+    const pl = cabinFramePlaylist(fi);
+    if (!pl.length) return null;
+    const st = cabinFrameVideo[fi];
+    const i = (((st && st.vi) || 0) % pl.length + pl.length) % pl.length;
+    return pl[i] || pl[0];
+  }
   function isCabinFrameVideoIdx(fi) { return !!CABIN_FRAME_VIDEOS[fi]; }
   function cabinFramePic(frameGroup) {
     let pic = null;
@@ -22145,11 +22357,11 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   }
   /* 포스터(jpg) — 영상 준비 전·실패 시에도 빈 검정 화면 대신 이 사진이 보인다 */
   function applyCabinFrameVideoPoster(fi) {
-    const spec = CABIN_FRAME_VIDEOS[fi];
+    const item = cabinFrameItem(fi);
     const fg = cabinFrameGroup(fi);
     const pic = cabinFramePic(fg);
-    if (!spec || !fg || !pic) return;
-    const st = cabinFrameVideo[fi] || (cabinFrameVideo[fi] = { video: null, tex: null, usingVideo: false, mode: 'video', posterTex: null, posterSrc: '' });
+    if (!item || !fg || !pic) return;
+    const st = cabinFrameSt(fi);
     const applyTex = (tex) => {
       if (st.mode !== 'video') return;          // 그새 사진 모드로 바뀌었으면 무시
       if (st.usingVideo && st.tex && pic.material.map === st.tex) return;   // 이미 영상이 붙었으면 그대로
@@ -22160,11 +22372,12 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       pic.material.needsUpdate = true;
       pic.receiveShadow = false;
       pic.castShadow = false;
-      try { fitCabinFrameToPhoto(fg, spec.w, spec.h); } catch (e) {}
+      try { fitCabinFrameToPhoto(fg, item.w, item.h); } catch (e) {}
     };
-    if (st.posterTex && st.posterSrc === spec.poster) { applyTex(st.posterTex); return; }
-    st.posterSrc = spec.poster;
-    frameTexLoader.load(spec.poster, (pt) => {
+    if (st.posterTex && st.posterSrc === item.poster) { applyTex(st.posterTex); return; }
+    st.posterSrc = item.poster;
+    frameTexLoader.load(item.poster, (pt) => {
+      if (st.posterSrc !== item.poster) return;
       const maxAniso = (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8;
       pt.colorSpace = THREE.SRGBColorSpace;
       pt.generateMipmaps = true;
@@ -22176,11 +22389,11 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       applyTex(pt);
     }, undefined, () => {});
   }
-  /* 영상 준비 완료(readyState>=2) → THREE.VideoTexture 로 교체 (원본 색감: SRGB · 톤매핑/안개 없음) */
+  /* 영상 준비 완료(readyState>=2) → THREE.VideoTexture 로 교체 (원본 색강: SRGB · 톤매핑/안개 없음) */
   function attachCabinFrameVideoTexture(fi) {
-    const spec = CABIN_FRAME_VIDEOS[fi];
+    const item = cabinFrameItem(fi);
     const st = cabinFrameVideo[fi];
-    if (!spec || !st || !st.video) return;
+    if (!item || !st || !st.video) return;
     if (st.mode !== 'video') return;
     const v = st.video;
     if (v.readyState < 2) return;               // 아직 첫 프레임 전 — 포스터 유지
@@ -22209,14 +22422,30 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       pic.castShadow = false;
     }
     st.usingVideo = true;
-    try { fitCabinFrameToPhoto(fg, spec.w, spec.h); } catch (e) {}
+    try { fitCabinFrameToPhoto(fg, item.w, item.h); } catch (e) {}
+  }
+  /* 액자 영상 목록에서 idx 번째 영상으로 (같은 <video> 요소의 src 만 바꿔 VideoTexture 를 그대로 재사용) */
+  function cabinFrameSetVideo(fi, idx, autoplay) {
+    const st = cabinFrameSt(fi);
+    const pl = cabinFramePlaylist(fi);
+    if (!pl.length || !st.video) return;
+    const i = ((Number(idx) || 0) % pl.length + pl.length) % pl.length;
+    st.vi = i;
+    const item = pl[i];
+    const v = st.video;
+    v.muted = true; v.defaultMuted = true; v.volume = 0;
+    v.loop = (pl.length === 1);          // 한 편이면 loop · 여러 편이면 ended 로 다음 편
+    st.usingVideo = false;
+    try { v.src = item.src; v.load(); } catch (e) {}
+    if (st.mode === 'video') { applyCabinFrameVideoPoster(fi); }
+    if (autoplay) { try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   }
   function cabinFrameVideoEl(fi) {
-    const spec = CABIN_FRAME_VIDEOS[fi];
-    if (!spec) return null;
-    let st = cabinFrameVideo[fi];
-    if (!st) st = cabinFrameVideo[fi] = { video: null, tex: null, usingVideo: false, mode: 'video', posterTex: null, posterSrc: '' };
+    const pl = cabinFramePlaylist(fi);
+    if (!pl.length) return null;
+    let st = cabinFrameVideo[fi] || (cabinFrameVideo[fi] = { video: null, tex: null, usingVideo: false, mode: 'video', vi: 0, posterTex: null, posterSrc: '', failed: false });
     if (st.video) return st;
+    const item = pl[0];
     const v = document.createElement('video');
     v.id = 'cabin-frame-video-' + fi;
     v.className = 'cabin-frame-video';
@@ -22228,17 +22457,25 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     v.muted = true;
     v.defaultMuted = true;
     v.volume = 0;
-    v.loop = true;
+    v.loop = (pl.length === 1);
     v.playsInline = true;
-    v.src = spec.src;
-    if (spec.poster) v.poster = spec.poster;
-    /* iOS 사파리는 opacity:0·z-index:-1 이면 프레임 디코딩을 멈추거나 검게 뜬다 — 0.001 로 둔다 (세로형 TV 영상과 같은 방식) */
+    v.src = item.src;
+    if (item.poster) v.poster = item.poster;
+    /* iOS 사파리는 opacity:0·z-index:-1 이면 프레임 디코딩을 멈추거나 검게 뜨다 — 0.001 로 둔다 (세로형 TV 영상과 같은 방식) */
     v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
     const swap = () => { if (st.video === v) attachCabinFrameVideoTexture(fi); };
     v.addEventListener('loadeddata', swap);
     v.addEventListener('canplay', swap);
     v.addEventListener('playing', swap);
     v.addEventListener('error', () => { if (st.video === v) st.failed = true; });
+    /* 2026-12-23 pm10 — 무한 반복 보장: ended → 다음 영상(있으면) 또는 처음부터 다시 재생.
+       (아이폰 사파리는 loop=true 만으로도 한 바퀴 뒤 자주 멈춘다 — ended 리스너 + 아래 워치독이 이중으로 밀어 준다) */
+    v.addEventListener('ended', () => {
+      if (st.video !== v || st.mode !== 'video') return;
+      const list = cabinFramePlaylist(fi);
+      if (list.length > 1) { cabinFrameSetVideo(fi, st.vi + 1, true); return; }
+      try { v.currentTime = 0; v.play().catch(() => {}); } catch (e) {}
+    });
     document.body.appendChild(v);
     st.video = v;
     return st;
@@ -22247,18 +22484,20 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   function startCabinFrameVideos() {
     if (!world || !world.roomFrames) return;
     for (const fi of CABIN_FRAME_VIDEO_IDXS) {
-      const spec = CABIN_FRAME_VIDEOS[fi];
-      if (!spec) continue;
+      const pl = cabinFramePlaylist(fi);
+      if (!pl.length) continue;
       const st = cabinFrameVideoEl(fi);
       if (!st || !st.video) continue;
       const v = st.video;
       st.mode = 'video';
       st.usingVideo = false;
       v.muted = true; v.defaultMuted = true; v.volume = 0;
-      v.loop = true; v.playsInline = true;
+      v.playsInline = true;
+      if (!st.started) { st.started = true; st.vi = 0; v.loop = (pl.length === 1); }
+      else { v.loop = (pl.length === 1); }
       applyCabinFrameVideoPoster(fi);           // 먼저 포스터 — 영상이 준비되면 VideoTexture 로 교체
       attachCabinFrameVideoTexture(fi);         // 이미 준비돼 있으면 바로 영상
-      if (v.paused) { try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+      if (v.paused || v.ended) { try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
     }
   }
   /* 오두막을 나가면: 두 영상 모두 pause() — CPU·디코더 절약 (사운드는 원래 내지 않는다) */
@@ -22268,16 +22507,42 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       if (st && st.video) { try { st.video.pause(); } catch (e) {} }
     }
   }
-  /* 액자 2·3 클릭: 영상 → 팬 후기 사진 슬라이드 → 한 바퀴 다 돌면 다시 영상 */
+  /* 2026-12-23 pm10 — 오두막 액자 영상 워치독 (2초마다)
+     inCabin + 영상 모드인데 paused / ended 로 멈춰 있으면 다시 재생해 '무조건 무한 반복'을 보장한다. */
+  function cabinFrameVideoWatchdog() {
+    if (!state.inCabin || document.hidden) return;
+    for (const fi of CABIN_FRAME_VIDEO_IDXS) {
+      const st = cabinFrameVideo[fi];
+      if (!st || !st.video || st.mode !== 'video') continue;
+      const v = st.video;
+      if (v.error) continue;
+      if (v.ended) {
+        const pl = cabinFramePlaylist(fi);
+        if (pl.length > 1) cabinFrameSetVideo(fi, st.vi + 1, true);
+        else { try { v.currentTime = 0; v.play().catch(() => {}); } catch (e) {} }
+      } else if (v.paused && !v.seeking) {
+        try { v.play().catch(() => {}); } catch (e) {}
+      }
+    }
+  }
+  setInterval(() => { try { cabinFrameVideoWatchdog(); } catch (e) {} }, 2000);
+  /* 액자 2·3 클릭: (영상 여러 편이면) 다음 영상 → 팬 후기 사진 슬라이드 → 한 바퀴 다 돌면 다시 첫 영상 */
   function cycleCabinFrameVideoPhoto(frameGroup) {
     if (!frameGroup) return;
     const fi = frameGroup.userData ? frameGroup.userData.frameIdx : undefined;
-    const spec = CABIN_FRAME_VIDEOS[fi];
-    if (!spec) return;
+    const pl = cabinFramePlaylist(fi);
+    if (!pl.length) return;
     const list = framePhotoList(fi);
-    const st = cabinFrameVideo[fi] || (cabinFrameVideo[fi] = { video: null, tex: null, usingVideo: false, mode: 'video', posterTex: null, posterSrc: '' });
+    const st = cabinFrameSt(fi);
     const def = (typeof FRAME_FAN_DEFAULT[fi] === 'number') ? FRAME_FAN_DEFAULT[fi] : 0;
     if (st.mode === 'video') {
+      /* 2026-12-23 pm10 — 여러 편이면 먼저 '다음 영상'으로, 마지막 영상 다음에는 팬 후기 사진으로 */
+      if (st.vi < pl.length - 1) {
+        cabinFrameSetVideo(fi, st.vi + 1, state.inCabin);
+        playPhotoSfx();
+        toast(`🎞️ ${pl[st.vi].title}`, 1500);
+        return;
+      }
       st.mode = 'photo';
       st.usingVideo = false;
       if (st.video) { try { st.video.pause(); } catch (e) {} }
@@ -22291,13 +22556,10 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     const cur = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : def;
     const next = ((cur + 1) % list.length + list.length) % list.length;
     if (next === def) {
-      /* 후기 사진을 한 바퀴 다 돌았으면 다시 움직이는 영상 액자로 */
+      /* 후기 사진을 한 바퀴 다 돌았으면 다시 움직이는 영상 액자(첫 영상)로 */
       st.mode = 'video';
       st.usingVideo = false;
-      if (st.video) {
-        st.video.muted = true; st.video.volume = 0; st.video.loop = true;
-        if (st.video.paused) { try { const p = st.video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
-      }
+      cabinFrameSetVideo(fi, 0, state.inCabin);
       applyCabinFrameVideoPoster(fi);
       attachCabinFrameVideoTexture(fi);
       playPhotoSfx();
@@ -22311,12 +22573,15 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   window.__cabinFrameVideos = () => CABIN_FRAME_VIDEO_IDXS.map((fi) => {
     const st = cabinFrameVideo[fi] || {};
     const v = st.video || null;
+    const pl = cabinFramePlaylist(fi);
     const fg = cabinFrameGroup(fi);
     const pic = cabinFramePic(fg);
     return {
       idx: fi, mode: st.mode || 'video', usingVideo: !!st.usingVideo,
+      vi: st.vi || 0, playlist: pl.map((it) => ({ title: it.title, src: it.src.split('/').pop() })),
       src: v ? (v.currentSrc || v.src || '') : null,
       paused: v ? v.paused : null, muted: v ? v.muted : null, loop: v ? v.loop : null,
+      ended: v ? v.ended : null,
       readyState: v ? v.readyState : 0,
       currentTime: v ? +Number(v.currentTime || 0).toFixed(2) : null,
       w: v ? v.videoWidth : 0, h: v ? v.videoHeight : 0,
@@ -22328,6 +22593,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     };
   });
   window.__cycleCabinFrameVideoPhoto = cycleCabinFrameVideoPhoto;
+  window.__cabinFrameVideoWatchdog = cabinFrameVideoWatchdog;
   /* 2026-12-11 로딩 최적화 — 액자 사진(28장 풀 · 기본 8장)은 광장 첫 화면에 보이지 않는다.
      저장된 선택만 기억해 두고, 오두막에 다가가거나 들어갈 때 실제 이미지를 받아 건다. */
   let cabinPhotoWarm = false;

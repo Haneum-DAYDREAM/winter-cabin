@@ -1277,7 +1277,22 @@ body.is-admin #admin-fab { display:flex; }
 #vtv-close { width:30px; height:30px; border-radius:50%; border:1px solid rgba(255,200,150,.35); background:rgba(255,255,255,.07); color:#ffe9d2; font-size:14px; cursor:pointer; flex:0 0 auto; }
 #vtv-now-wrap { padding:9px 14px; border-bottom:1px solid rgba(255,190,130,.16); font-size:12px; color:#f1dcc8; }
 #vtv-now { color:#ffe066; }
-#vtv-list { flex:1; min-height:0; overflow-y:auto; padding:10px 12px 14px; -webkit-overflow-scrolling:touch; touch-action:pan-y !important; display:flex; flex-direction:column; gap:8px; }
+#vtv-list-wrap { position:relative; flex:1; min-height:0; display:flex; flex-direction:column; }
+#vtv-list { flex:1; min-height:0; overflow-y:auto; padding:10px 18px 22px 12px; -webkit-overflow-scrolling:touch; touch-action:pan-y !important; display:flex; flex-direction:column; gap:8px; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(255,214,255,.75) rgba(255,255,255,.10); }
+/* 📜 2026-12-23 pm10 윤승 님 — "오두막안 세로형 티비 스크롤 보이게해줘 목록에": iOS 사파리는 기본 스크롤바를 숨기므로
+   DOM 스크롤바(트랙 + 썸)를 항상 띄우고, 스크롤할 수 있을 때만 보인다(씸 위치는 JS 가 실시간으로 옮긴다) */
+#vtv-list::-webkit-scrollbar { width:9px; }
+#vtv-list::-webkit-scrollbar-track { background:rgba(255,255,255,.09); border-radius:999px; margin:6px 0; }
+#vtv-list::-webkit-scrollbar-thumb { background:linear-gradient(180deg,rgba(255,235,255,.88),rgba(214,190,255,.78)); border-radius:999px; border:1px solid rgba(255,255,255,.28); box-shadow:0 0 6px rgba(255,200,255,.35); }
+#vtv-list::-webkit-scrollbar-thumb:active { background:rgba(255,244,255,.98); }
+#vtv-scrollbar { position:absolute; top:8px; bottom:10px; right:5px; width:7px; border-radius:999px; background:rgba(255,255,255,.11); opacity:0; transition:opacity .2s; pointer-events:none; z-index:2; box-shadow:inset 0 0 0 1px rgba(255,220,255,.12); }
+#vtv-list-wrap.scrollable #vtv-scrollbar { opacity:1; }
+#vtv-scrollthumb { position:absolute; left:0; top:0; width:100%; border-radius:999px; background:linear-gradient(180deg,rgba(255,238,255,.95),rgba(214,190,255,.85)); box-shadow:0 0 7px rgba(255,200,255,.45); will-change:transform; }
+#vtv-list-wrap::after { content:''; position:absolute; left:0; right:14px; bottom:0; height:28px; pointer-events:none; background:linear-gradient(180deg,rgba(13,8,20,0),rgba(13,8,20,.94)); transition:opacity .22s; }
+#vtv-list-wrap.at-end::after { opacity:0; }
+#vtv-scroll-hint { position:absolute; right:18px; bottom:6px; font-size:10px; line-height:1; color:#f0d9fa; background:rgba(34,18,48,.88); border:1px solid rgba(255,206,255,.42); border-radius:999px; padding:3px 9px 4px; pointer-events:none; transition:opacity .22s; z-index:3; }
+#vtv-list-wrap.at-end #vtv-scroll-hint { opacity:0; visibility:hidden; }
+#vtv-list-wrap:not(.scrollable) #vtv-scroll-hint { display:none; }
 .vtv-row { display:flex; align-items:center; gap:10px; width:100%; padding:8px 10px; border-radius:13px; border:1.5px solid transparent; background:rgba(255,255,255,.05); color:#f3e7f5; font-size:13px; text-align:left; cursor:pointer; font-family:inherit; -webkit-tap-highlight-color:transparent; }
 .vtv-row:hover { background:rgba(255,190,130,.12); }
 .vtv-row.on { border-color:#ffe066; background:rgba(255,224,102,.14); color:#fff; }
@@ -1618,7 +1633,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261223pm9" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261223pm10" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1747,7 +1762,11 @@ body.is-admin #admin-fab { display:flex; }
       </div>
     </div>
     <div id="vtv-now-wrap">지금 세로형 TV <b id="vtv-now">—</b></div>
-    <div id="vtv-list"></div>
+    <div id="vtv-list-wrap">
+      <div id="vtv-list"></div>
+      <div id="vtv-scrollbar"><div id="vtv-scrollthumb"></div></div>
+      <div id="vtv-scroll-hint">↕ 스크롤</div>
+    </div>
   </div>
 </div>
 
