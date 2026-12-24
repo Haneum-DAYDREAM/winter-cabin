@@ -11939,6 +11939,9 @@ function handleRt(msg) {
       }
     } else if (ev === 'hg_join' || ev === 'hg_leave' || ev === 'hg_sync' || ev === 'hg_state' || ev === 'hg_flip' || ev === 'hg_bell' || ev === 'hg_win' || ev === 'hg_presence') {
       handleHgBroadcast(ev, p);
+    } else if (ev === 'tag_join' || ev === 'tag_leave' || ev === 'tag_start' || ev === 'tag_steal' || ev === 'tag_dash' || ev === 'tag_end') {
+      /* 👑 2026-12-24 am12 — 밤비즈 꼬리잡기 멀티(기존 광장 릴레이 broadcast 재사용 · 추가 서버 0) */
+      handleTagBroadcast(ev, p);
     } else if (ev === 'room_frame' && typeof p.frameIdx === 'number') {
       if (typeof window.__applyRoomFrameByIdx === 'function') {
         window.__applyRoomFrameByIdx(p.frameIdx, p.photoIdx);
@@ -18781,49 +18784,72 @@ const dk = {
   isHost: false, isBot: false, endsAt: 0, lastSec: -1, botTick: 0,
 };
 
-/* ============================================================ 👑 밤비즈 꼬리잡기 미니게임 (2026-12-24 am11)
+/* ============================================================ 👑 밤비즈 꼬리잡기 미니게임 (2026-12-24 am11 → am12)
    윤승 님 확정 사항 —
    · 이름은 〈밤비즈 꼬리잡기〉(‘밤비’ 아님, ‘밤비즈’로 통일) · Winter Daydream 의 밤비즈(사슴) 그대로.
-   · 시작 전 4줄 룰 카드 + [시작하기] → 60초 경기: 왕관(👑)+민트 깃발(꼬리) 밤비즈를 터치하면 뺏기(뺏긴 뒤 2초 무적)
-     · 💨 대시(쿨타임 4초 · 오른쪽 아래 버튼 / 스페이스바) · 60초 동안 왕관을 가장 오래 지킨 밤비즈가 우승.
-   · 서버 부하 0: 로컬 AI 밤비즈 4마리(눈송이·핫초코·루돌프·종소리)와 겨루는 광장 미니게임 모드.
-     기존 실시간 소켓에는 아무 패킷도 얹지 않는다(위치 브로드캐스트는 종전 그대로).
+   · 시작 전 4줄 룰 카드 + [시작하기] → 60초 경기: 왕관(👑)+민트 깃발(꼬리) 밤비즈를 터치하면 뺏기(뺏긴 뒤 2.2초 무적)
+     · 💨 대시(쿨타임 2.5초 · 오른쪽 아래 버튼 / 스페이스바) · 60초 동안 왕관을 가장 오래 지킨 밤비즈가 우승.
+   · am12 — 난이도 완화: AI 봇 이동속도 기존 대비 65~72% · AI 대시 빈도/배율 축소 · 왕관 봇은 도망만(느리게)
+     · 내 뺏기 판정 2.4m / 봇 판정 1.45m(+0.3초 머묾) · 내 대시 쿨 2.5초·0.95초·×1.85 · 무적 2.2초.
+   · am12 — 실시간 멀티: 기존 광장 릴레이 broadcast() 재사용(추가 서버 0 · 위치는 기존 pos 패킷 그대로).
+     tag_join/tag_leave(대기 명단) · tag_start(라운드) · tag_steal(왕관 뺏기) · tag_dash(대시 효과) · tag_end(결과).
+   · am12 — 5명 정원: 실제 참가자 N명이면 max(0, 5-N)마리 AI 봇(눈송이·핫초코·루돌프·종소리) 자동 충원.
+     룰 카드에 현재 대기 인원 표시. 혼자여도 봇 4마리와 바로 출발.
    · 스케이트장(빙판 타원) 가운데 전용 경기 링에서만 진행, [나가기]/[광장으로] 로 언제든 원래 자리·시점으로 복귀.
    · 참여 버튼(👑 꼬리잡기)은 광장 야외에서만 — 오두막 실내·콘서트장 내부에서는 숨김. */
 const TT_DUR = 60;
-const TT_DASH_TIME = 0.75;
-const TT_DASH_CD = 4.0;
-const TT_DASH_MUL = 1.72;
+const TT_DASH_TIME = 0.95;        /* am12: 0.75 → 0.95 */
+const TT_DASH_CD = 2.5;           /* am12: 4.0 → 2.5 */
+const TT_DASH_MUL = 1.85;         /* am12: 1.72 → 1.85 */
 const TT_SPEED_ME = 6.6;
-const TT_STEAL_R = 1.55;
-const TT_GRACE = 2.0;
+const TT_STEAL_R = 2.4;           /* am12: 1.55 → 2.4 — 내가 왕관을 뺏는 터치 판정(모바일도 시원하게) */
+const TT_STEAL_R_BOT = 1.45;      /* am12 — AI 봇이 왕관을 뺏는 판정(플레이어보다 좁게) */
+const TT_BOT_DWELL = 0.30;        /* am12 — 봇이 왕관 밤비 곁에 이만큼 머물러야 뺏는다(인간적 딜레이) */
+const TT_BOT_REACT = 0.45;        /* am12 — 뺏긴 직후 봇 반응 지연 */
+const TT_GRACE = 2.2;             /* am12: 2.0 → 2.2 */
+const TT_AI_DASH_TIME = 0.60;     /* am12 — AI 대시 지속 축소 */
+const TT_AI_DASH_CD = 7.5;        /* am12 — AI 대시 쿨타임 확대(빈도 축소) */
+const TT_AI_DASH_MUL = 1.30;      /* am12: 1.72 → 1.30 (AI 대시 배율 축소) */
+const TT_AI_HOLDER_MUL = 0.86;    /* am12 — 왕관 든 봇은 도망만, 너무 빠르지 않게 */
+const TT_MAX = 5;                 /* 정원 5명 — 부족한 자리는 AI 봇 자동 충원 */
 /* 경기 링 — 스케이트장 타원(SKATE_RINK: cx -3, cz -44.5, rx 33, rz 21) 안쪽의 전용 링 */
 const TT_RINK = { cx: -3.0, cz: -44.5, rx: 20.0, rz: 12.8 };
 const TT_COLORS = [0x37e0ff, 0xff9a3c, 0x7dff5a, 0xff4dd2, 0xffe24d];
-/* AI 밤비즈 4마리 — 실제 방문자·장한음(나다) 닉네임은 절대 쓰지 않는다 */
+/* AI 봇 4마리 — 실제 방문자·장한음(나다) 닉네임은 절대 쓰지 않는다.
+   am12 — 이동속도 기존(6.15~6.75) 대비 65~72% 수준으로 대폭 하향 */
 const TT_AI_DEFS = [
-  { nick: '눈송이', style: { species: 'deer', fur: 2, scarf: 2, hat: 3 }, speed: 6.35, skill: 0.94, swirl: 1 },
-  { nick: '핫초코', style: { species: 'deer', fur: 1, scarf: 0, hat: 1 }, speed: 6.55, skill: 1.00, swirl: -1 },
-  { nick: '루돌프', style: { species: 'deer', fur: 0, scarf: 1, hat: 5 }, speed: 6.75, skill: 0.98, swirl: 1 },
-  { nick: '종소리', style: { species: 'deer', fur: 3, scarf: 5, hat: 2 }, speed: 6.15, skill: 0.88, swirl: -1 },
+  { nick: '눈송이', style: { species: 'deer', fur: 2, scarf: 2, hat: 3 }, speed: 4.30, skill: 0.94, swirl: 1 },
+  { nick: '핫초코', style: { species: 'deer', fur: 1, scarf: 0, hat: 1 }, speed: 4.45, skill: 1.00, swirl: -1 },
+  { nick: '루돌프', style: { species: 'deer', fur: 0, scarf: 1, hat: 5 }, speed: 4.65, skill: 0.98, swirl: 1 },
+  { nick: '종소리', style: { species: 'deer', fur: 3, scarf: 5, hat: 2 }, speed: 4.15, skill: 0.88, swirl: -1 },
 ];
 const TAIL_TAG = {
   active: false, ended: false, rulesOpen: false,
   t: 0, dur: TT_DUR, lastSec: -1,
-  players: [], me: null, holderId: null, graceUntil: 0,
+  players: [], me: null, holderId: null, graceUntil: 0, botReactUntil: 0,
   group: null, boundary: null, shield: null, streaks: [], streakHead: 0,
   saved: null, btnShown: null, lastToastAt: -10,
   myDash: { until: 0, readyAt: 0 },
   hud: { sec: -1, lead: '', mine: '', dashCool: null, dashTxt: '' },
+  /* am12 — 멀티(기존 광장 릴레이 broadcast 재사용) · AI 봇 자동 충원 */
+  roundId: null, startedAt: 0, isHost: false, hostId: null, seed: 0, rng: null, endSent: false,
+  lobby: new Map(),            // 대기 중인 다른 실제 밤비즈 id -> { id, nick, style, at }
+  lobbySentAt: 0, lobbyReplyAt: 0,
+  botFill: true,               // am12b — 룰 카드 'AI 봇 채우기' 토글(기본 ON) · OFF 면 실제 유저끼리만
+  roundBotFill: null,          // 이번 라운드에 적용된 토글 값(tag_start 로 모두 함께 적용)
+  botPool: [], remoteCache: new Map(),
+  lastDashAt: {},
+  netStats: { sent: 0, recv: 0 },
 };
 const ttEls = {
   openBtn: $('tt-open-btn'), hud: $('tt-hud'), timeChip: $('tt-time-chip'), time: $('tt-time'), lead: $('tt-lead'), mine: $('tt-mine'),
   leave: $('tt-leave'), dash: $('tt-dash'), dashMask: $('tt-dash-mask'), dashCd: $('tt-dash-cd'),
   rules: $('tt-rules'), start: $('tt-start'), rulesClose: $('tt-rules-close'),
+  lobbyLine: $('tt-lobby-line'), lobbyNames: $('tt-lobby-names'),
+  botFill: $('tt-botfill'), botFillState: $('tt-botfill-state'),
   result: $('tt-result'), resultList: $('tt-result-list'), resultSub: $('tt-result-sub'),
   resultMine: $('tt-result-mine'), resultRank: $('tt-result-rank'), again: $('tt-again'), exit: $('tt-exit'),
 };
-
 /* ---------- 소리 (기존 🔇 음소거 존중 — 상단 스피커가 🔇 이면 조용) ---------- */
 function ttSfxAllowed() {
   if (document.hidden) return false;
@@ -18998,6 +19024,100 @@ function ttSpawnStreak(x, y, z, yaw, side) {
   s.mat.opacity = 0.62;
 }
 
+/* ---------- 참가자(player) 객체 — 내 밤비즈 · AI 봇 풀 · 원격 실제 밤비즈 ---------- */
+function ttMakeRng(seed) {
+  let a = (seed >>> 0) || 1;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function ttSetRingColor(p, color) {
+  if (!p || !p.ring || !p.ring.userData) return;
+  const ud = p.ring.userData;
+  if (ud.m1) ud.m1.color.setHex(color);
+  if (ud.m2) ud.m2.color.setHex(color);
+}
+function ttNewPlayerBase(o) {
+  const T = TAIL_TAG;
+  const ring = ttBuildRing(TT_COLORS[0]);
+  ring.visible = false;
+  T.group.add(ring);
+  const p = {
+    id: o.id, nick: o.nick, isMe: !!o.isMe, isBot: !!o.isBot, isRemote: !!o.isRemote, style: o.style,
+    x: 0, z: 0, yaw: 0, targetYaw: 0, curSpeed: 0, moving: false,
+    hold: 0, dashUntil: 0, dashReadyAt: 0, fxT: 0, stealCharge: 0,
+    _vx: 0, _vz: 0, _missingSince: 0,
+    deer: o.deer || null, root: o.root || null, label: o.label || null, ring,
+    crown: ttBuildCrown(), flag: null, flagCloth: null,
+    ai: o.ai || null,
+  };
+  const fl = ttBuildFlag();
+  p.flag = fl.group;
+  p.flagCloth = fl.cloth;
+  return p;
+}
+function ttCreateMePlayer() {
+  const p = ttNewPlayerBase({
+    id: myId, nick: myNick, isMe: true,
+    style: normalizeStyle(myStyleState), deer, root: deer.root, label: myLabel || null,
+  });
+  ttAttachCrown(p);
+  ttAttachFlag(p);
+  return p;
+}
+function ttCreateBotPlayer(def, i) {
+  const style = normalizeStyle(def.style);
+  const pet = buildPet(style);
+  const root = pet.root;
+  root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+  root.visible = false;
+  scene.add(root);
+  const label = makeLabel(def.nick, { maxLen: 12 });
+  label.position.y = 2.85;
+  root.add(label);
+  const p = ttNewPlayerBase({
+    id: 'bot' + i, nick: def.nick, isBot: true, style, deer: pet, root, label,
+    ai: { speed: def.speed, skill: def.skill, swirlDir: def.swirl || 1, phase: i * 1.7 + 0.4, wob: 0.5 + (i % 2) * 0.4 },
+  });
+  ttAttachCrown(p);
+  ttAttachFlag(p);
+  return p;
+}
+function ttCreateRemotePlayer(part) {
+  const T = TAIL_TAG;
+  let p = T.remoteCache.get(part.id);
+  if (!p) {
+    let av = others.get(part.id);
+    const st = normalizeStyle(part.style || (av && av.style));
+    if (!av) { try { av = ensureAvatar(part.id, part.nick || '밤비즈', st); } catch (e) { av = null; } }
+    p = ttNewPlayerBase({
+      id: part.id, nick: part.nick || (av && av.nick) || '밤비즈', isRemote: true, style: st,
+      deer: av ? av.deer : null, root: av ? av.root : null, label: av ? av.label : null,
+    });
+    T.remoteCache.set(part.id, p);
+  } else {
+    if (part.nick) p.nick = part.nick;
+    if (part.style) p.style = normalizeStyle(part.style);
+  }
+  return p;
+}
+function ttHidePlayerObjs(p) {
+  if (!p) return;
+  if (p.ring) p.ring.visible = false;
+  if (p.crown) p.crown.visible = false;
+  if (p.flag) p.flag.visible = false;
+  if (p.isBot && p.root) p.root.visible = false;
+}
+function ttDetachRemotePlayer(p) {
+  if (!p) return;
+  if (p.ring && p.ring.parent) p.ring.parent.remove(p.ring);
+  if (p.crown && p.crown.parent) p.crown.parent.remove(p.crown);
+  if (p.flag && p.flag.parent) p.flag.parent.remove(p.flag);
+}
+
 /* ---------- 경기장 조립 ---------- */
 function ttBuild() {
   const T = TAIL_TAG;
@@ -19021,44 +19141,11 @@ function ttBuild() {
   group.add(line);
   T.boundary = line;
 
-  const defs = [{ id: 'me', nick: myNick, isMe: true, style: normalizeStyle(myStyleState) }];
-  TT_AI_DEFS.forEach((d, i) => defs.push({ id: 'ai' + i, nick: d.nick, isMe: false, style: normalizeStyle(d.style), ai: d }));
-  defs.forEach((d, i) => {
-    let pet, root, label = null;
-    if (d.isMe) {
-      pet = deer;
-      root = deer.root;
-    } else {
-      pet = buildPet(d.style);
-      root = pet.root;
-      root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
-      root.visible = false;
-      scene.add(root);
-      label = makeLabel(d.nick, { maxLen: 12 });
-      label.position.y = 2.85;
-      root.add(label);
-    }
-    const ring = ttBuildRing(TT_COLORS[i % TT_COLORS.length]);
-    ring.visible = false;
-    group.add(ring);
-    const p = {
-      id: d.id, nick: d.nick, isMe: !!d.isMe, style: d.style,
-      x: 0, z: 0, yaw: 0, targetYaw: 0, curSpeed: 0, moving: false,
-      hold: 0, dashUntil: 0, dashReadyAt: 0, fxT: 0,
-      _vx: 0, _vz: 0,
-      deer: pet, root, label, ring,
-      crown: ttBuildCrown(), flag: null, flagCloth: null,
-      ai: d.ai ? { speed: d.ai.speed, skill: d.ai.skill, swirlDir: d.ai.swirl || 1, phase: i * 1.7 + 0.4, wob: 0.5 + (i % 2) * 0.4 } : null,
-    };
-    const fl = ttBuildFlag();
-    p.flag = fl.group;
-    p.flagCloth = fl.cloth;
-    ttAttachCrown(p);
-    ttAttachFlag(p);
-    T.players.push(p);
-  });
-  T.me = T.players.find((p) => p.isMe) || null;
-  /* 무적 2초 반짝 버블 */
+  T.me = ttCreateMePlayer();
+  T.players = [];
+  T.botPool = TT_AI_DEFS.map((d, i) => ttCreateBotPlayer(d, i));
+  T.remoteCache = new Map();
+  /* 무적 2.2초 반짝 버블 */
   const shield = new THREE.Mesh(
     new THREE.SphereGeometry(1.25, 24, 16),
     new THREE.MeshBasicMaterial({ color: 0x9ff5dc, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
@@ -19069,6 +19156,73 @@ function ttBuild() {
   T.shield = shield;
   ttInitStreaks();
   group.visible = false;
+}
+
+/* ---------- 라운드 참가자 구성 — 실제 N명 + 부족한 만큼(5-N) AI 봇 자동 충원 ---------- */
+function ttMakeParts(realOthers, botFill) {
+  /* parts: [{ id, nick, isBot, style }] — 모든 화면이 같은 순서(tag_start)로 배치한다
+     am12b — botFill(기본 true): ON 이면 max(0, 5-실제참가자수) 만큼 AI 봇 자동 충원,
+     OFF 면 실제 참가자끼리만 (단, 혼자뿐일 때는 최소 봇 1마리로 게임이 망가지지 않게) */
+  const list = [{ id: myId, nick: myNick, isBot: false, style: normalizeStyle(myStyleState) }];
+  for (const e of (realOthers || [])) {
+    if (list.length >= TT_MAX) break;
+    if (!e || !e.id || e.id === myId) continue;
+    if (list.some((x) => x.id === e.id)) continue;
+    list.push({ id: e.id, nick: e.nick || '밤비즈', isBot: false, style: e.style || null });
+  }
+  const realN = list.length;
+  let need = 0;
+  if (botFill !== false) need = Math.max(0, TT_MAX - realN);
+  else if (realN < 2) need = 1;         // 안전망 — ON 을 끈 채 혼자면 최소 봇 1마리
+  for (let i = 0; i < need && i < TT_AI_DEFS.length; i++) {
+    const d = TT_AI_DEFS[i];
+    list.push({ id: 'bot' + i, nick: d.nick, isBot: true, style: d.style });
+  }
+  return list;
+}
+function ttSetupPlayers(parts) {
+  const T = TAIL_TAG;
+  const next = [];
+  parts.forEach((part, i) => {
+    if (part.id === myId) {
+      if (!T.me) T.me = ttCreateMePlayer();
+      const p = T.me;
+      p.nick = myNick;
+      p.style = normalizeStyle(myStyleState);
+      p.deer = deer;
+      p.root = deer.root;
+      ttAttachCrown(p);
+      ttAttachFlag(p);
+      ttSetRingColor(p, TT_COLORS[i % TT_COLORS.length]);
+      next.push(p);
+      return;
+    }
+    if (part.isBot) {
+      const b = T.botPool.find((q) => q.id === part.id);
+      if (!b) return;
+      ttSetRingColor(b, TT_COLORS[i % TT_COLORS.length]);
+      next.push(b);
+      return;
+    }
+    const r = ttCreateRemotePlayer(part);
+    ttSetRingColor(r, TT_COLORS[i % TT_COLORS.length]);
+    next.push(r);
+  });
+  /* 이번 라운드에 없는 원격 밤비즈·봇은 정리 */
+  for (const [id, p] of [...T.remoteCache]) {
+    if (next.includes(p)) continue;
+    ttDetachRemotePlayer(p);
+    T.remoteCache.delete(id);
+  }
+  for (const b of T.botPool) {
+    if (!next.includes(b)) ttHidePlayerObjs(b);
+  }
+  T.players = next;
+  T.me = next.find((p) => p.isMe) || T.me;
+  for (const p of T.players) {
+    p.hold = 0; p.dashUntil = 0; p.dashReadyAt = 0; p.fxT = 0; p.stealCharge = 0;
+    p.curSpeed = 0; p.moving = false; p._vx = 0; p._vz = 0; p._missingSince = 0;
+  }
 }
 
 function ttClampToRink(x, z) {
@@ -19082,16 +19236,17 @@ function ttClampToRink(x, z) {
 function ttPlaceParticipants() {
   const T = TAIL_TAG;
   const { cx, cz, rx, rz } = TT_RINK;
-  const n = T.players.length;
+  const n = T.players.length || 1;
   T.players.forEach((p, i) => {
-    /* 나(0번)는 남쪽부터 시계 방향으로 72° 간격 */
+    /* 나와 참가자 전원이 남쪽부터 시계 방향으로 같은 간격 — 화면마다 같은 순서(parts)로 같은 자리 */
     const a = Math.PI / 2 + (i * Math.PI * 2) / n;
     const x = cx + Math.cos(a) * rx * 0.56;
     const z = cz + Math.sin(a) * rz * 0.56;
     p.x = x; p.z = z;
     p.yaw = p.targetYaw = Math.atan2(cx - x, cz - z);
     p.curSpeed = 0; p.moving = false; p.hold = 0;
-    p.dashUntil = 0; p.dashReadyAt = 0; p.fxT = 0; p._vx = 0; p._vz = 0;
+    p.dashUntil = 0; p.dashReadyAt = 0; p.fxT = 0; p._vx = 0; p._vz = 0; p.stealCharge = 0;
+    p._missingSince = 0;
     const gy = groundHeight(x, z);
     if (p.isMe) {
       player.pos.set(x, gy, z);
@@ -19102,35 +19257,158 @@ function ttPlaceParticipants() {
       player.speed = 0; player.moving = false; player.jumpY = 0; player.vy = 0;
       deer.root.position.copy(player.pos);
       deer.root.rotation.set(0, p.yaw, 0);
-    } else {
+    } else if (p.isBot) {
       p.root.position.set(x, gy, z);
       p.root.rotation.y = p.yaw;
       p.root.visible = true;
+    } else if (p.isRemote) {
+      const av = others.get(p.id);
+      if (av && av.root) {
+        av.root.position.set(x, gy, z);
+        if (av.target) av.target.set(x, gy, z);
+        av.yaw = p.yaw; av.targetYaw = p.yaw;
+      }
     }
     p.ring.visible = true;
+    if (p.crown) p.crown.visible = false;
+    if (p.flag) p.flag.visible = false;
   });
 }
 
-/* ---------- 시작 · 다시하기 · 나가기 ---------- */
+/* ---------- 대기(룰 카드) · 멀티 브로드캐스트 (기존 광장 릴레이 broadcast 재사용) ---------- */
+function ttSendTagJoin(reply) {
+  const T = TAIL_TAG;
+  T.lobbySentAt = Date.now();
+  if (reply) T.lobbyReplyAt = Date.now();
+  T.netStats.sent += 1;
+  broadcast('tag_join', { nick: myNick, style: myStyleState, reply: !!reply });
+}
+function ttLobbyN() {
+  return Math.min(TT_MAX, 1 + TAIL_TAG.lobby.size);
+}
+function ttLobbyLineText() {
+  const T = TAIL_TAG;
+  const N = ttLobbyN();
+  const M = Math.max(0, TT_MAX - N);
+  if (!T.botFill) {
+    /* am12b — AI 봇 채우기 OFF: 실제 유저끼리만 */
+    if (N < 2) return `현재 참가 ${N}명 · 혼자서는 최소 봇 1마리 또는 ON을 켜 주세요!`;
+    return `현재 참가 ${N}명 · 실제 유저끼리만 뛰어요!`;
+  }
+  return M > 0
+    ? `함께 뛰는 밤비즈: 나 포함 ${N}명 · 나머지 ${M}자리는 귀여운 AI 봇이 채워요!`
+    : `함께 뛰는 밤비즈: 나 포함 ${N}명 · ${TT_MAX}명 정원이 가득 찼어요!`;
+}
+function ttCanStart() {
+  const T = TAIL_TAG;
+  return !!T.botFill || ttLobbyN() >= 2;
+}
+function ttPaintLobby() {
+  const T = TAIL_TAG;
+  if (ttEls.lobbyLine) ttEls.lobbyLine.textContent = ttLobbyLineText();
+  if (ttEls.lobbyNames) {
+    const names = [...T.lobby.values()].slice(0, TT_MAX - 1).map((e) => e.nick).filter(Boolean);
+    ttEls.lobbyNames.textContent = names.length
+      ? `같이 대기 중: ${names.join(', ')}`
+      : '아직 혼자예요 — 친구가 광장에서 꼬리잡기를 열면 함께 달려요!';
+  }
+  if (ttEls.botFill) ttEls.botFill.checked = !!T.botFill;
+  if (ttEls.botFillState) {
+    ttEls.botFillState.textContent = T.botFill ? 'ON' : 'OFF';
+    ttEls.botFillState.classList.toggle('off', !T.botFill);
+  }
+  if (ttEls.start) {
+    const ok = ttCanStart();
+    ttEls.start.disabled = !ok;
+    ttEls.start.title = ok ? '' : '혼자서는 최소 봇 1마리 또는 ON을 켜 주세요';
+  }
+}
 function tailTagOpenRules() {
   const T = TAIL_TAG;
   if (T.active || !state.started || state.intro || state.inCabin || window.__concInHall) return;
   T.rulesOpen = true;
+  T.lobby = new Map();
+  T.lobbySentAt = 0;
+  T.lobbyReplyAt = 0;
   if (ttEls.rules) ttEls.rules.classList.add('on');
   if (ttEls.openBtn) ttEls.openBtn.classList.remove('show');
   T.btnShown = false;
+  ttSendTagJoin(false);
+  ttPaintLobby();
 }
-function tailTagCloseRules() {
-  TAIL_TAG.rulesOpen = false;
+function tailTagCloseRules(silent) {
+  const T = TAIL_TAG;
+  const was = T.rulesOpen;
+  T.rulesOpen = false;
   if (ttEls.rules) ttEls.rules.classList.remove('on');
+  if (was && !silent) {
+    T.netStats.sent += 1;
+    broadcast('tag_leave', { lobby: true });
+    T.lobby = new Map();
+  }
 }
 function tailTagStartFromRules() {
-  tailTagCloseRules();
+  tailTagCloseRules(true);
   tailTagBegin();
 }
+
+/* ---------- 내가 방장이 되어 시작 (대기 중인 실제 밤비즈 + 부족한 만큼 AI 봇) ---------- */
 function tailTagBegin() {
   const T = TAIL_TAG;
   if (!state.started || state.intro || state.inCabin) return;
+  if (!T.group) ttBuild();
+  const nowMs = Date.now();
+  let realOthers;
+  let botFill = !!T.botFill;
+  if (T.active) {
+    /* 다시하기 — 직전 라운드의 실제 참가자 중 아직 광장에 있는 밤비즈 · 직전 라운드 토글 설정 유지 */
+    botFill = (T.roundBotFill == null) ? !!T.botFill : !!T.roundBotFill;
+    const seen = new Set();
+    realOthers = [];
+    for (const p of T.players) {
+      if (p.isMe || p.isBot || seen.has(p.id)) continue;
+      seen.add(p.id);
+      const av = others.get(p.id);
+      if (av && performance.now() - (av.last || 0) < 9000) realOthers.push({ id: p.id, nick: p.nick, style: p.style });
+    }
+    if (!botFill && realOthers.length < 1) botFill = true;   // 혼자 남았으면 최소 봇과 함께
+  } else {
+    realOthers = [...T.lobby.values()].filter((e) => nowMs - e.at <= 9000).slice(0, TT_MAX - 1);
+    if (!botFill && realOthers.length < 1) {
+      /* am12b — AI 봇 채우기 OFF 인데 혼자면 시작하지 않고 안내 */
+      toast('🤖 혼자서는 최소 봇 1마리 또는 ON을 켜 주세요!', 2200);
+      ttPaintLobby();
+      return;
+    }
+  }
+  const parts = ttMakeParts(realOthers, botFill);
+  T.roundBotFill = botFill;
+  const seed = (Math.floor(Math.random() * 0x7fffffff) >>> 0) || 1;
+  const rng = ttMakeRng(seed);
+  const pickIdx = Math.floor(rng() * parts.length);
+  const holderId = parts[pickIdx].id;
+  const startedAt = Date.now();
+  const roundId = 'tt' + startedAt.toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  /* 대기 명단에서 빠지고 라운드 시작을 알린다 — 추가 서버 0(기존 광장 broadcast 재사용) */
+  T.netStats.sent += 1;
+  broadcast('tag_leave', { lobby: true });
+  broadcast('tag_start', {
+    roundId, startedAt, dur: TT_DUR, hostId: myId, holderId, seed, botFill: botFill ? 1 : 0,
+    participants: parts.map((x) => {
+      const o = { id: x.id, n: x.nick };
+      if (x.isBot) o.b = 1;
+      if (x.style) o.s = x.style;
+      return o;
+    }),
+  });
+  ttBeginRound({ roundId, seed, hostId: myId, isHost: true, parts, holderId, startedAt, dur: TT_DUR, botFill });
+  try { if (typeof window.__trackClick === 'function') window.__trackClick('tailtag'); } catch (e) {}
+}
+
+/* ---------- 라운드 시작(공통) — 내 시작 · 원격 tag_start 수신 모두 여기로 ---------- */
+function ttBeginRound(o) {
+  const T = TAIL_TAG;
+  if (!T.group) ttBuild();
   if (!T.active) {
     T.saved = { x: player.pos.x, z: player.pos.z, yaw: player.yaw, viewYaw: view.yaw, viewPitch: view.pitch, viewDist: view.dist };
     try { exitAnyRide(); } catch (e) {}
@@ -19139,26 +19417,38 @@ function tailTagBegin() {
     if (snowAngel.active) { snowAngel.active = false; deer.root.rotation.x = 0; }
     if (state.roomPose) state.roomPose = null;
     try { closeTopSheet(); } catch (e) {}
-    if (!T.group) ttBuild();
     T.group.visible = true;
     T.active = true;
     document.body.classList.add('tt-on');
     if (ttEls.hud) { ttEls.hud.classList.add('on'); ttEls.hud.setAttribute('aria-hidden', 'false'); }
   }
   T.ended = false;
-  T.t = 0;
+  T.endSent = false;
+  T.rulesOpen = false;
+  T.roundBotFill = (o.botFill === undefined) ? !!T.botFill : !!o.botFill;
+  T.roundId = o.roundId || ('tt' + Date.now().toString(36));
+  T.startedAt = o.startedAt || Date.now();
+  T.seed = (o.seed >>> 0) || 1;
+  T.rng = ttMakeRng(T.seed);
+  T.isHost = !!o.isHost;
+  T.hostId = o.hostId || myId;
+  T.dur = Math.max(10, Math.min(120, Number(o.dur) || TT_DUR));
+  T.t = Math.max(0, Math.min(T.dur - 0.5, (Date.now() - T.startedAt) / 1000));
   T.lastSec = -1;
-  T.graceUntil = 1.2;
+  T.graceUntil = T.t + 1.2;
+  T.botReactUntil = T.t + 1.2;
   T.lastToastAt = -10;
   T.hud = { sec: -1, lead: '', mine: '', dashCool: null, dashTxt: '' };
   T.myDash.until = 0;
   T.myDash.readyAt = 0;
-  if (T.me) { T.me.nick = myNick; T.me.style = normalizeStyle(myStyleState); ttAttachCrown(T.me); ttAttachFlag(T.me); }
-  for (const p of T.players) { if (p.crown) p.crown.visible = false; if (p.flag) p.flag.visible = false; }
+  T.lastDashAt = {};
+  T.lobby = new Map();
+  if (ttEls.rules) ttEls.rules.classList.remove('on');
   if (ttEls.result) ttEls.result.classList.remove('on');
+  ttSetupPlayers(o.parts);
   ttPlaceParticipants();
-  const pick = T.players[Math.floor(Math.random() * T.players.length)];
-  T.holderId = pick.id;
+  T.holderId = (o.holderId && T.players.some((p) => p.id === o.holderId)) ? o.holderId : (T.players[0] ? T.players[0].id : null);
+  for (const p of T.players) { if (p.crown) p.crown.visible = false; if (p.flag) p.flag.visible = false; }
   view.yaw = 0;
   view.pitch = 0.5;
   view.dist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 20 : 16.5;
@@ -19166,16 +19456,44 @@ function tailTagBegin() {
   snapCamera();
   ttPaintHud(true);
   ttPlayStart();
-  toast(`👑 밤비즈 꼬리잡기 시작! 왕관은 ${pick.isMe ? myNick : pick.nick}!`, 2600);
-  try { if (typeof window.__trackClick === 'function') window.__trackClick('tailtag'); } catch (e) {}
+  const holder = T.players.find((p) => p.id === T.holderId);
+  toast(`👑 밤비즈 꼬리잡기 시작! 왕관은 ${holder && holder.isMe ? myNick : (holder ? holder.nick : '—')}!`, 2600);
 }
+
+/* ---------- 원격 tag_start 수신 — 참가자면 같은 라운드에 합류 ---------- */
+function ttHandleTagStart(p) {
+  const T = TAIL_TAG;
+  if (!p || p.hostId === myId) return;
+  if (state.intro || state.inCabin) return;
+  const parts = Array.isArray(p.participants) ? p.participants : [];
+  if (!parts.some((x) => x && x.id === myId)) return;
+  if (T.roundId === p.roundId) return;
+  if (T.active && !T.ended) {
+    /* 진행 중인 라운드가 있으면 — 더 이른(작은) roundId 쪽으로 합류해 두 화면이 같은 라운드로 모인다 */
+    if (!(String(p.roundId) < String(T.roundId))) return;
+  }
+  if (ttEls.rules) ttEls.rules.classList.remove('on');
+  T.rulesOpen = false;
+  ttBeginRound({
+    roundId: p.roundId, seed: p.seed || 1, hostId: p.hostId, isHost: false,
+    parts: parts.map((x) => ({ id: x.id, nick: x.n || '밤비즈', isBot: !!x.b, style: x.s || null })),
+    holderId: p.holderId, startedAt: p.startedAt || Date.now(), dur: Number(p.dur) || TT_DUR,
+    botFill: (p.botFill === undefined) ? true : !!p.botFill,
+  });
+}
+
 function tailTagExit() {
   const T = TAIL_TAG;
   if (!T.active) return;
+  T.netStats.sent += 1;
+  broadcast('tag_leave', { inGame: true, roundId: T.roundId });
   T.active = false;
   T.ended = false;
   T.rulesOpen = false;
   T.holderId = null;
+  T.roundId = null;
+  T.isHost = false;
+  T.hostId = null;
   document.body.classList.remove('tt-on');
   if (ttEls.hud) { ttEls.hud.classList.remove('on'); ttEls.hud.setAttribute('aria-hidden', 'true'); }
   if (ttEls.result) ttEls.result.classList.remove('on');
@@ -19183,12 +19501,10 @@ function tailTagExit() {
   if (T.group) T.group.visible = false;
   if (T.shield) T.shield.visible = false;
   for (const s of T.streaks) { s.life = 0; s.mesh.visible = false; }
-  for (const p of T.players) {
-    if (p.crown) p.crown.visible = false;
-    if (p.flag) p.flag.visible = false;
-    if (p.ring) p.ring.visible = false;
-    if (!p.isMe && p.root) p.root.visible = false;
-  }
+  for (const p of T.players) ttHidePlayerObjs(p);
+  for (const [id, p] of [...T.remoteCache]) { ttDetachRemotePlayer(p); T.remoteCache.delete(id); }
+  T.players = [];
+  T.lobby = new Map();
   const sv = T.saved;
   if (sv) {
     const gy = groundHeight(sv.x, sv.z);
@@ -19206,6 +19522,62 @@ function tailTagExit() {
   }
   toast('👑 꼬리잡기에서 나왔어요', 1800);
   try { updateContextUI(); } catch (e) {}
+}
+
+/* ---------- 원격 밤비즈가 중간에 나갔을 때 ---------- */
+function ttRemotePlayerLeft(id) {
+  const T = TAIL_TAG;
+  const idx = T.players.findIndex((p) => p.id === id && p.isRemote);
+  if (idx < 0) return;
+  const wasHolder = T.holderId === id;
+  const p = T.players[idx];
+  ttDetachRemotePlayer(p);
+  T.remoteCache.delete(id);
+  T.players.splice(idx, 1);
+  if (wasHolder) {
+    T.holderId = null;
+    if (T.isHost && T.players.length) {
+      const pick = T.players[Math.floor((T.rng ? T.rng() : Math.random()) * T.players.length)];
+      ttStealTo(pick);
+    }
+  }
+  ttPaintHud(true);
+}
+
+/* ---------- 원격 브로드캐스트 수신 (handleRt 에서 호출) ---------- */
+function handleTagBroadcast(ev, p) {
+  const T = TAIL_TAG;
+  if (!T || !p) return;
+  T.netStats.recv += 1;
+  if (ev === 'tag_join') {
+    if (!T.rulesOpen || !p.id) return;
+    T.lobby.set(p.id, { id: p.id, nick: String(p.nick || '밤비즈').slice(0, 12), style: p.style || null, at: Date.now() });
+    ttPaintLobby();
+    if (!p.reply && Date.now() - T.lobbyReplyAt > 1500) ttSendTagJoin(true);
+  } else if (ev === 'tag_leave') {
+    if (p.id && T.lobby.delete(p.id)) ttPaintLobby();
+    if (p.id) ttRemotePlayerLeft(p.id);
+  } else if (ev === 'tag_start') {
+    ttHandleTagStart(p);
+  } else if (ev === 'tag_steal') {
+    if (!T.active || T.ended) return;
+    if (p.roundId && T.roundId && p.roundId !== T.roundId) return;
+    const nh = T.players.find((q) => q.id === p.newHolderId);
+    if (!nh || nh.id === T.holderId) return;
+    ttStealTo(nh, { remote: true });
+  } else if (ev === 'tag_dash') {
+    if (!T.active || T.ended) return;
+    if (p.roundId && T.roundId && p.roundId !== T.roundId) return;
+    const nowMs = Date.now();
+    if (nowMs - (T.lastDashAt[p.id] || 0) < 900) return;   // 같은 밤비의 대시 효과 공유 스로틀
+    T.lastDashAt[p.id] = nowMs;
+    const q = T.players.find((x) => x.id === p.id);
+    if (q) { q.dashUntil = T.t + TT_DASH_TIME; q.fxT = 0; }
+  } else if (ev === 'tag_end') {
+    if (!T.active) return;
+    if (p.roundId && T.roundId && p.roundId !== T.roundId) return;
+    ttApplyTagEnd(p);
+  }
 }
 
 /* ---------- 내 이동(꼬리잡기 전용) — updatePlayer 에서 호출 ---------- */
@@ -19259,27 +19631,28 @@ function tailTagUpdatePlayer(dt, t) {
   animateDeer(deer, dt, t, { moving: player.moving, speed: player.speed });
 }
 
-/* ---------- AI 밤비즈 ---------- */
+/* ---------- AI 봇 (am12 — 느리게 · 대시 드물게 · 왕관 봇은 도망만) ---------- */
 function ttAiDash(p) {
   const T = TAIL_TAG;
-  p.dashUntil = T.t + TT_DASH_TIME;
-  p.dashReadyAt = T.t + TT_DASH_CD + Math.random() * 0.5;
+  p.dashUntil = T.t + TT_AI_DASH_TIME;
+  p.dashReadyAt = T.t + TT_AI_DASH_CD + (T.rng ? T.rng() : Math.random()) * 1.2;
 }
 function ttUpdateAi(p, dt) {
   const T = TAIL_TAG;
   const t = T.t;
   const holder = T.players.find((q) => q.id === T.holderId);
+  const isHolder = T.holderId === p.id;
   let dx = 0, dz = 0;
   if (!T.ended) {
-    if (T.holderId === p.id) {
-      /* 도망 — 추격자들로부터 반발 + 가장자리면 중앙으로 + 완만한 선회 */
+    if (isHolder) {
+      /* 도망 — 플레이어에게서 가장 멀어지도록 + 가장자리면 중앙으로 + 완만한 선회 */
       let nd = 1e9;
       for (const q of T.players) {
         if (q === p) continue;
         const ddx = p.x - q.x, ddz = p.z - q.z;
         const d = Math.hypot(ddx, ddz) || 0.001;
         if (d < nd) nd = d;
-        const w = 1 / Math.max(1.6, d * d);
+        const w = (q.isMe ? 1.6 : 1) / Math.max(1.8, d * d);
         dx += (ddx / d) * w * 5.0;
         dz += (ddz / d) * w * 5.0;
       }
@@ -19294,10 +19667,10 @@ function ttUpdateAi(p, dt) {
       const swirl = 0.5 + 0.3 * Math.sin(t * 0.9 + p.ai.phase);
       dx += (tx / tl) * swirl * p.ai.swirlDir;
       dz += (tz / tl) * swirl * p.ai.swirlDir;
-      if (nd < 6.5 && t >= p.dashReadyAt) ttAiDash(p);
+      if (nd < 3.4 && t >= p.dashReadyAt && t >= T.botReactUntil) ttAiDash(p);
     } else if (holder) {
-      /* 추격 — 왕관 밤비즈의 살짝 앞을 예측 + 좌우로 흔들며 접근 */
-      const lead = 0.2 * p.ai.skill;
+      /* 추격 — 왕관 밤비즈의 살짝 앞을 예측(축소) + 좌우로 흔들며 접근 */
+      const lead = 0.12 * p.ai.skill;
       const tx = holder.x + (holder._vx || 0) * lead;
       const tz = holder.z + (holder._vz || 0) * lead;
       dx = tx - p.x;
@@ -19307,7 +19680,7 @@ function ttUpdateAi(p, dt) {
       const wob = Math.sin(t * 1.6 + p.ai.phase) * 0.22 * p.ai.wob;
       dx = nx + (-nz) * wob;
       dz = nz + nx * wob;
-      if (d < 10 && d > 2.0 && t >= p.dashReadyAt) ttAiDash(p);
+      if (d < 7.5 && d > 2.4 && t >= p.dashReadyAt) ttAiDash(p);
     }
     /* 서로 너무 뭉치지 않게 살짝 밀어내기 */
     for (const q of T.players) {
@@ -19325,7 +19698,9 @@ function ttUpdateAi(p, dt) {
   if (len > 1e-4 && !T.ended) {
     const ux = dx / len, uz = dz / len;
     p.targetYaw = Math.atan2(ux, uz);
-    const targetSpd = p.ai.speed * (dashing ? TT_DASH_MUL : 1);
+    let mul = dashing ? TT_AI_DASH_MUL : 1;
+    if (isHolder) mul *= TT_AI_HOLDER_MUL;          // am12 — 왕관 봇은 도망만, 너무 빠르지 않게
+    const targetSpd = p.ai.speed * mul;
     p.curSpeed = lerp(p.curSpeed, targetSpd, 1 - Math.exp(-8 * dt));
     const cl = ttClampToRink(p.x + ux * p.curSpeed * dt, p.z + uz * p.curSpeed * dt);
     p.x = cl[0]; p.z = cl[1];
@@ -19347,10 +19722,14 @@ function ttJosa(nick) {
   if (c < 0xac00 || c > 0xd7a3) return '가';
   return ((c - 0xac00) % 28) ? '이' : '가';
 }
-function ttStealTo(p) {
+function ttStealTo(p, opts) {
   const T = TAIL_TAG;
+  opts = opts || {};
+  const prevId = T.holderId;
   T.holderId = p.id;
   T.graceUntil = T.t + TT_GRACE;
+  T.botReactUntil = T.t + TT_BOT_REACT;
+  for (const q of T.players) q.stealCharge = 0;
   const gy = groundHeight(p.x, p.z);
   burst(new THREE.Vector3(p.x, gy + 1.5, p.z), 14, 2.4, 2.0);
   if (T.t - T.lastToastAt > 1.1) {
@@ -19358,17 +19737,34 @@ function ttStealTo(p) {
     toast(`👑 ${p.nick}${ttJosa(p.nick)} 왕관을 뺏었어요!`, 1700);
   }
   ttPlaySteal(!!p.isMe);
+  if (!opts.remote) {
+    T.netStats.sent += 1;
+    broadcast('tag_steal', { roundId: T.roundId, newHolderId: p.id, prevHolderId: prevId, ts: Date.now() });
+  }
 }
-function ttCheckSteals() {
+function ttCheckSteals(dt) {
   const T = TAIL_TAG;
-  if (T.t < T.graceUntil) return;
+  if (T.t < T.graceUntil) { for (const q of T.players) q.stealCharge = 0; return; }
   const holder = T.players.find((p) => p.id === T.holderId);
   if (!holder) return;
-  let best = null, bd = TT_STEAL_R;
+  /* 1) 내가 왕관을 뺏기 — 판정 2.4m (모바일 터치도 시원하게) */
+  const me = T.me;
+  if (me && me.isMe && me !== holder) {
+    const dm = Math.hypot(me.x - holder.x, me.z - holder.z);
+    if (dm <= TT_STEAL_R) { ttStealTo(me); return; }
+  }
+  /* 2) AI 봇이 왕관을 뺏기 — 방장 화면에서만 판정 · 판정 1.45m + 0.3초 머묾(인간적 딜레이) */
+  if (!T.isHost) return;
+  if (T.t < (T.botReactUntil || 0)) return;
+  let best = null, bd = Infinity;
   for (const q of T.players) {
-    if (q === holder) continue;
+    if (!q.isBot) continue;
+    if (q === holder) { q.stealCharge = 0; continue; }
     const d = Math.hypot(q.x - holder.x, q.z - holder.z);
-    if (d < bd) { bd = d; best = q; }
+    if (d <= TT_STEAL_R_BOT) {
+      q.stealCharge = (q.stealCharge || 0) + dt;
+      if (q.stealCharge >= TT_BOT_DWELL && d < bd) { bd = d; best = q; }
+    } else q.stealCharge = 0;
   }
   if (best) ttStealTo(best);
 }
@@ -19383,18 +19779,19 @@ function tailTagDashMe() {
     const gy = groundHeight(me.x, me.z);
     burst(new THREE.Vector3(me.x, gy + 0.1, me.z), 8, 2.0, 1.2);
     for (let i = 0; i < 3; i++) ttSpawnStreak(me.x, gy, me.z, me.yaw, (i - 1) * 0.32);
+    me.dashUntil = T.t + TT_DASH_TIME;
+    me.fxT = 0;
   }
   ttPlayDash();
+  T.netStats.sent += 1;
+  broadcast('tag_dash', { roundId: T.roundId, ts: Date.now() });
   ttPaintHud(false);
   return true;
 }
 
 /* ---------- 결과 ---------- */
-function ttFinish() {
+function ttRenderResult() {
   const T = TAIL_TAG;
-  if (T.ended) return;
-  T.ended = true;
-  T.t = T.dur;
   const sorted = [...T.players].sort((a, b) => b.hold - a.hold);
   const medals = ['🥇', '🥈', '🥉'];
   const list = ttEls.resultList;
@@ -19428,11 +19825,35 @@ function ttFinish() {
   if (ttEls.resultMine) ttEls.resultMine.textContent = (T.me ? T.me.hold.toFixed(1) : '0.0') + 's';
   if (ttEls.resultRank) ttEls.resultRank.textContent = myRank > 0 ? myRank + '위' : '—';
   if (ttEls.resultSub) ttEls.resultSub.textContent = sorted[0] ? `👑 ${sorted[0].nick} 밤비즈 우승! (${sorted[0].hold.toFixed(1)}s)` : '';
+  return sorted;
+}
+function ttFinish() {
+  const T = TAIL_TAG;
+  if (T.ended) return;
+  T.ended = true;
+  T.t = T.dur;
+  for (const p of T.players) { p.moving = false; p.curSpeed = 0; }
+  const sorted = ttRenderResult();
+  if (T.isHost && !T.endSent) {
+    T.endSent = true;
+    T.netStats.sent += 1;
+    broadcast('tag_end', { roundId: T.roundId, ts: Date.now(), scores: sorted.map((p) => ({ id: p.id, n: p.nick, h: +p.hold.toFixed(2) })) });
+  }
   if (ttEls.result) ttEls.result.classList.add('on');
   ttPaintHud(true);
   ttPlayEnd();
   const w = sorted[0];
   if (w) burst(new THREE.Vector3(w.x, groundHeight(w.x, w.z) + 1.7, w.z), 22, 3.2, 2.6);
+}
+function ttApplyTagEnd(p) {
+  const T = TAIL_TAG;
+  if (!p || !Array.isArray(p.scores)) return;
+  for (const sc of p.scores) {
+    const q = T.players.find((x) => x.id === sc.id);
+    if (q) q.hold = Math.max(0, Number(sc.h) || 0);
+  }
+  if (!T.ended) ttFinish();
+  else ttRenderResult();
 }
 
 /* ---------- HUD ---------- */
@@ -19475,10 +19896,25 @@ function ttUpdateVisuals(dt, t) {
   if (T.me) {
     T.me.nick = myNick;
     /* 스타일·외형이 바뀌어 머리/몸통이 새로 만들어졌으면 왕관·깃발을 다시 붙인다 */
-    if (T.me.crown && T.me.crown.parent !== T.me.deer.head) ttAttachCrown(T.me);
-    if (T.me.flag && T.me.flag.parent !== T.me.deer.rig) ttAttachFlag(T.me);
+    if (T.me.crown && T.me.deer && T.me.crown.parent !== T.me.deer.head) ttAttachCrown(T.me);
+    if (T.me.flag && T.me.deer && T.me.flag.parent !== T.me.deer.rig) ttAttachFlag(T.me);
   }
   for (const p of T.players) {
+    if (p.isRemote) {
+      /* 원격 실제 밤비즈 — 위치는 기존 광장 pos 패킷으로 움직이는 아바타 그대로 쓴다(추가 위치 패킷 0) */
+      const av = others.get(p.id);
+      if (av && av.root) {
+        p.deer = av.deer; p.root = av.root; p.label = av.label;
+        if (av.nick) p.nick = av.nick;
+        p.x = av.root.position.x; p.z = av.root.position.z;
+        p.yaw = (typeof av.yaw === 'number') ? av.yaw : (av.root.rotation.y || 0);
+        p.moving = !!av.moving;
+        p.curSpeed = av.speed || 0;
+        if (p.crown && p.deer && p.crown.parent !== p.deer.head) ttAttachCrown(p);
+        if (p.flag && p.deer && p.flag.parent !== p.deer.rig) ttAttachFlag(p);
+        p._missingSince = 0;
+      } else if (!p._missingSince) p._missingSince = performance.now();
+    }
     const gy = groundHeight(p.x, p.z);
     const isHolder = p.id === T.holderId;
     p.ring.visible = true;
@@ -19499,7 +19935,7 @@ function ttUpdateVisuals(dt, t) {
     }
     if (p.flag) p.flag.visible = isHolder;
     if (p.flagCloth && isHolder) p.flagCloth.rotation.y = Math.sin(t * 7.5) * 0.22;
-    if (!p.isMe) {
+    if (p.isBot && p.root) {
       p.root.position.set(p.x, gy, p.z);
       p.root.rotation.y = p.yaw;
       animateDeer(p.deer, dt, t, { moving: p.moving, speed: p.curSpeed });
@@ -19538,13 +19974,28 @@ function updateTailTag(dt, t) {
     const show = !!state.started && !state.intro && !state.inCabin && !window.__concInHall && !CONC.inHall && !T.active && !T.rulesOpen;
     if (show !== T.btnShown) { T.btnShown = show; ttEls.openBtn.classList.toggle('show', show); }
   }
+  /* am12 — 대기(룰 카드) 중 참가자 하트비트(2.5초) · 9초 넘게 소식 없는 대기자는 정리 */
+  if (T.rulesOpen) {
+    const nowMs = Date.now();
+    let changed = false;
+    for (const [id, ent] of T.lobby) {
+      if (nowMs - ent.at > 9000) { T.lobby.delete(id); changed = true; }
+    }
+    if (nowMs - T.lobbySentAt > 2500) ttSendTagJoin(false);
+    if (changed) ttPaintLobby();
+  }
   if (!T.active) return;
   if (!T.ended) {
     T.t = Math.min(T.dur, T.t + dt);
     const holder = T.players.find((p) => p.id === T.holderId);
     if (holder) holder.hold += dt;
-    for (const p of T.players) if (!p.isMe) ttUpdateAi(p, dt);
-    ttCheckSteals();
+    for (const p of T.players) if (p.isBot) ttUpdateAi(p, dt);
+    ttCheckSteals(dt);
+    /* am12 — 원격 밤비즈 아바타가 6초 넘게 사라졌으면 이번 라운드에서 제외 */
+    const pnow = performance.now();
+    for (const p of [...T.players]) {
+      if (p.isRemote && p._missingSince && pnow - p._missingSince > 6000) ttRemotePlayerLeft(p.id);
+    }
     const sec = Math.ceil(T.dur - T.t);
     if (sec !== T.lastSec) {
       if (T.lastSec >= 0 && sec <= 5 && sec >= 1) ttPlayTick(sec);
@@ -19552,7 +20003,7 @@ function updateTailTag(dt, t) {
     }
     if (T.t >= T.dur) ttFinish();
   } else {
-    for (const p of T.players) if (!p.isMe) ttUpdateAi(p, dt);
+    for (const p of T.players) if (p.isBot) ttUpdateAi(p, dt);
   }
   ttUpdateVisuals(dt, t);
   ttPaintHud(false);
@@ -19578,6 +20029,8 @@ function updateTailTag(dt, t) {
   if (ttEls.again) ttEls.again.addEventListener('click', (e) => { stop(e); tailTagBegin(); });
   if (ttEls.exit) ttEls.exit.addEventListener('click', (e) => { stop(e); tailTagExit(); });
   if (ttEls.rules) ttEls.rules.addEventListener('pointerdown', (e) => { if (e.target === ttEls.rules) tailTagCloseRules(); });
+  /* am12b — AI 봇 채우기 ON/OFF 토글(기본 ON) */
+  if (ttEls.botFill) ttEls.botFill.addEventListener('change', () => { TAIL_TAG.botFill = !!ttEls.botFill.checked; ttPaintLobby(); });
 })();
 
 
@@ -23713,19 +24166,40 @@ window.__WT = {
   tailTagExit: () => tailTagExit(),
   tailTagDash: () => tailTagDashMe(),
   tailTagEnd: () => { if (TAIL_TAG.active) { TAIL_TAG.t = TAIL_TAG.dur; if (!TAIL_TAG.ended) ttFinish(); } },
-  tailTagSetHolder: (id) => { if (TAIL_TAG.active) { TAIL_TAG.holderId = id; TAIL_TAG.graceUntil = TAIL_TAG.t + 2.0; } },
+  tailTagSetHolder: (id) => { const T = TAIL_TAG; if (!T.active) return; const h = T.players.find((q) => q.id === id || (id === 'me' && q.isMe)); if (h) { T.holderId = h.id; T.graceUntil = T.t + TT_GRACE; } },
   tailTagStep: (dt) => { const d = Math.max(0.001, Math.min(0.1, Number(dt) || 0.05)); elapsed += d; tailTagUpdatePlayer(d, elapsed); updateTailTag(d, elapsed); },
-  tailTagDebugPut: (id, x, z) => { const p = TAIL_TAG.players.find((q) => q.id === id); if (!p) return null; p.x = x; p.z = z; if (p.isMe) { player.pos.x = x; player.pos.z = z; } return { x: p.x, z: p.z }; },
+  tailTagDebugPut: (id, x, z) => {
+    const T = TAIL_TAG;
+    const key = id === 'me' ? (T.me ? T.me.id : myId) : id;
+    const p = T.players.find((q) => q.id === key);
+    if (!p) return null;
+    p.x = x; p.z = z;
+    if (p.isMe) { player.pos.x = x; player.pos.z = z; }
+    else if (p.isBot && p.root) { p.root.position.x = x; p.root.position.z = z; }
+    else if (p.isRemote) { const av = others.get(p.id); if (av && av.root) { av.root.position.x = x; av.root.position.z = z; if (av.target) { av.target.x = x; av.target.z = z; } } }
+    return { x: p.x, z: p.z };
+  },
+  tailTagParams: () => ({
+    dur: TT_DUR, dashTime: TT_DASH_TIME, dashCd: TT_DASH_CD, dashMul: TT_DASH_MUL, speedMe: TT_SPEED_ME,
+    stealR: TT_STEAL_R, stealRBot: TT_STEAL_R_BOT, botDwell: TT_BOT_DWELL, botReact: TT_BOT_REACT, grace: TT_GRACE,
+    aiDashTime: TT_AI_DASH_TIME, aiDashCd: TT_AI_DASH_CD, aiDashMul: TT_AI_DASH_MUL, aiHolderMul: TT_AI_HOLDER_MUL,
+    aiSpeeds: TT_AI_DEFS.map((d) => d.speed), max: TT_MAX,
+  }),
+  tailTagLobbyLine: () => (ttEls.lobbyLine ? ttEls.lobbyLine.textContent : ''),
+  tailTagSetBotFill: (on) => { TAIL_TAG.botFill = !!on; ttPaintLobby(); return TAIL_TAG.botFill; },
   tailTagState: () => ({
     active: TAIL_TAG.active, ended: TAIL_TAG.ended, rulesOpen: TAIL_TAG.rulesOpen,
+    botFill: !!TAIL_TAG.botFill, roundBotFill: TAIL_TAG.roundBotFill, canStart: ttCanStart(),
     t: +TAIL_TAG.t.toFixed(2), dur: TAIL_TAG.dur, graceUntil: +TAIL_TAG.graceUntil.toFixed(2),
     graceLeft: +Math.max(0, TAIL_TAG.graceUntil - TAIL_TAG.t).toFixed(2),
+    roundId: TAIL_TAG.roundId, isHost: TAIL_TAG.isHost, hostId: TAIL_TAG.hostId, seed: TAIL_TAG.seed,
+    lobbyCount: ttLobbyN(), lobbySize: TAIL_TAG.lobby.size, lobbyNicks: [...TAIL_TAG.lobby.values()].map((e) => e.nick),
     holderId: TAIL_TAG.holderId, holderNick: (TAIL_TAG.players.find((p) => p.id === TAIL_TAG.holderId) || {}).nick || null,
     dashCd: +Math.max(0, TAIL_TAG.myDash.readyAt - TAIL_TAG.t).toFixed(2),
     dashUntil: +TAIL_TAG.myDash.until.toFixed(2),
     leader: (() => { const s = [...TAIL_TAG.players].sort((a, b) => b.hold - a.hold)[0]; return s ? { nick: s.nick, isMe: !!s.isMe, hold: +s.hold.toFixed(2) } : null; })(),
     players: TAIL_TAG.players.map((p) => ({
-      id: p.id, nick: p.nick, isMe: !!p.isMe, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(2),
+      id: p.id, nick: p.nick, isMe: !!p.isMe, isBot: !!p.isBot, isRemote: !!p.isRemote, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(2),
       hold: +p.hold.toFixed(2), dashUntil: +p.dashUntil.toFixed(2), dashReadyAt: +p.dashReadyAt.toFixed(2), curSpeed: +p.curSpeed.toFixed(2),
       crownVisible: !!(p.crown && p.crown.visible), flagVisible: !!(p.flag && p.flag.visible), ringVisible: !!(p.ring && p.ring.visible),
       ringPos: p.ring ? { x: +p.ring.position.x.toFixed(2), y: +p.ring.position.y.toFixed(2), z: +p.ring.position.z.toFixed(2) } : null,
@@ -23736,9 +24210,14 @@ window.__WT = {
       dashCool: !!(ttEls.dash && ttEls.dash.classList.contains('cool')), dashReady: !!(ttEls.dash && ttEls.dash.classList.contains('ready')),
       rulesOn: !!(ttEls.rules && ttEls.rules.classList.contains('on')), resultOn: !!(ttEls.result && ttEls.result.classList.contains('on')),
       openBtn: !!(ttEls.openBtn && ttEls.openBtn.classList.contains('show')), bodyOn: document.body.classList.contains('tt-on'),
+      lobbyLine: ttEls.lobbyLine ? ttEls.lobbyLine.textContent : null, lobbyNames: ttEls.lobbyNames ? ttEls.lobbyNames.textContent : null,
+      botFillChecked: !!(ttEls.botFill && ttEls.botFill.checked), botFillState: ttEls.botFillState ? ttEls.botFillState.textContent : null,
+      startDisabled: !!(ttEls.start && ttEls.start.disabled),
+      ruleLines: [...document.querySelectorAll('#tt-rules .tt-rules li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim()),
       resultRows: [...document.querySelectorAll('#tt-result-list li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim()),
       resultMine: ttEls.resultMine ? ttEls.resultMine.textContent : null, resultRank: ttEls.resultRank ? ttEls.resultRank.textContent : null,
     },
+    net: { sent: TAIL_TAG.netStats.sent, recv: TAIL_TAG.netStats.recv },
   }),
   /* 전광판 검증용 — 채널 선택·화살표·현재 동기화 상태 */
   tvSelect, tvJoin, tvSetSound, loadTvSyncRemote, tvNext, tvPrev, tvBoardTap,
