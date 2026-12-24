@@ -4386,7 +4386,7 @@ function npcConcertEnter() {
      지금 서 있는 자리에서 출발해 좌석(또는 곁)까지 걸어간다. */
   C.goalX = 0; C.goalZ = 0; C.goalPX = player.pos.x; C.goalPZ = player.pos.z;
   C.hasGoal = false; C.goalT = 0; C.stuckT = 0; C.wanderT = 7 + Math.random() * 5;
-  C.bubbleT = 1.6 + Math.random() * 0.8; C.bubbleIdx = 0;
+  C.bubbleT = 10 + Math.random() * 5; C.bubbleIdx = 0;   // am15 — 들어가자마자 떠들지 않게 10~15초 여유(윤승 님 "무대볼때 말 좀 덜하게")
   C.hopT = 3.5 + Math.random() * 2.5; C.hopU = 0.0001; C.hopH = 0.3; C.hopDur = 0.55; C.cheerT = 0;
   C.nav = null;
   npc.root.visible = true;
@@ -4538,11 +4538,11 @@ function npcConcertTick(dt, t) {
   C.colorT += dt;
   if (C.colorT > 2.4) { C.colorT = 0; C.colorIdx = (C.colorIdx + 1) % LS_COLORS.length; try { lightstickSetIdx(npc.deer, C.colorIdx); } catch (e) {} }
 
-  /* 콘서트 반응 말풍선 — 몇 초에 한 번씩 따뜻한 한 마디 (pm18 그래핌 말풍선이라 이모지도 안전) */
+  /* 콘서트 반응 말풍선 — am15 부터 25~40초에 한 번씩 가끔 한 마디 (pm18 그래핌 말풍선이라 이모지도 안전) */
   C.bubbleT -= dt;
   if (C.bubbleT <= 0) {
     if (npc.waveT < 0 && !bubbles.some((b) => b.host === npc.root)) {
-      C.bubbleT = 7.5 + Math.random() * 5.5;
+      C.bubbleT = 25 + Math.random() * 15;
       const msg = NPC_CONC_MSGS[C.bubbleIdx % NPC_CONC_MSGS.length];
       C.bubbleIdx += 1;
       try { showBubble(npc.root, msg, 3.2, NPC_BUBBLE_LIFT); } catch (e) {}
@@ -4893,12 +4893,12 @@ function npcSyncTick(dt, t) {
       NPCT.lightOn = true; NPCT.colorIdx = ci;
       npcTourStick(true, ci);
     }
-    /* 응원 말풍선 — 12초마다 한 마디 (같은 시각·같은 문구) */
-    const bk = o.cycle + ':' + Math.floor(o.lt / 12);
-    if (o.lt > 1.5 && o.lt < 57 && bk !== NPCT.bubbleKey) {
+    /* 응원 말풍선 — am15 부터 30초마다 한 마디(60초 응원 동안 약 2번, 같은 시각·같은 문구) */
+    const bk = o.cycle + ':' + Math.floor(o.lt / 30);
+    if (o.lt > 5 && o.lt < 57 && bk !== NPCT.bubbleKey) {
       NPCT.bubbleKey = bk;
       if (!bubbles.some((b) => b.host === npc.root)) {
-        const mi = (Math.floor(o.lt / 12) + o.cycle) % NPC_CONC_MSGS.length;
+        const mi = (Math.floor(o.lt / 30) + o.cycle) % NPC_CONC_MSGS.length;
         try { showBubble(npc.root, NPC_CONC_MSGS[mi], 3.2, NPC_BUBBLE_LIFT); } catch (e) {}
       }
     }
