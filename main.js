@@ -23713,7 +23713,7 @@ const CAKE_CANDLE_KIND = 'cake_candle';
 const CAKE_MY_MAX = 5;
 const LS_MY_CANDLES = 'wc_my_candles_v1';
 const FIREWORK_DUR = 2.4;
-const FW = { queue: [], rockets: [], sparks: [], shells: [], playing: false, t: 0 };
+const FW = { queue: [], rockets: [], sparks: [], shells: [], playing: false, t: 0, freeze: false };
 /* 2026-12-18 윤승 님 — "폭죽 5개까지, 쓸때마다 하나씩차감" (예전 1인 3회 → 1인 5개)
    2026-12-19 윤승 님 — "매일 5개, 매일 자정에 리셋" — 누적 5개가 아니라 매일(KST 자정 기준)
    2026-12-20 윤승 님 — "폭죽 초기화 + 하루 10개 지급" · "9개 이하로 떨어지면 1시간마다 1개씩
@@ -24400,6 +24400,7 @@ function updateXmasConfetti(dt, snap = false) {
 
 function updateFireworks(dt) {
   if (!FW.playing && !FW.sparks.length && !FW.rockets.length && !FW.shells.length) return;
+  if (FW.freeze) return;                     /* QA 검증용 일시정지(기본 false) */
   FW.t += dt;
   for (let i = FW.rockets.length - 1; i >= 0; i--) {
     const rk = FW.rockets[i];
@@ -27394,6 +27395,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     fwRockets: () => FW.rockets.map((r) => ({ tx: +r.tx.toFixed(1), ty: +r.ty.toFixed(1), tz: +r.tz.toFixed(1), startAt: +r.startAt.toFixed(2), inHall: !!r.inHall, xmas: !!r.xmas })),
     fwShells: () => FW.shells.length,
     fwShellTs: () => FW.shells.map((s) => +s.t.toFixed(2)),
+    fwFreeze: (on) => { FW.freeze = !!on; return FW.freeze; },
     confettiOn: () => startXmasConfetti(),
     confettiOff: () => stopXmasConfetti(),
     warm: (key) => { warmXmasHourTrack(key || 'manual'); return true; },
