@@ -4291,7 +4291,10 @@ function npcConcertGuard(p) {
   let bad = !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z);
   if (!bad) {
     const dh = Math.hypot(p.x - HC.x, p.z - HC.z);
-    bad = dh > (world.concertDeckR || 24.2) + 6 || p.y < -2.5 || p.y > 26;
+    /* 🎤 2026-12-24 am5 — 4열 소파에 앉은 나를 만나러 광장에서 콘서트장으로 걸어오는 중에는
+       콘서트 가드가 가로채지 않는다(예전엔 마당 밖이면 'bad' 로 보고 곁으로 순간이동시켰다). */
+    if (dh > (world.concertDeckR || 24.2) + 6) return false;
+    bad = p.y < -2.5 || p.y > 26;
   }
   const seated = C.state === 'sit' || C.state === 'sitOut';
   if (!bad && !seated && C.state !== 'hop') {
@@ -4435,7 +4438,8 @@ function npcConcertTick(dt, t) {
     const idx = npcConcPickNearSeat(pSeat);
     if (idx >= 0) {
       const s = world.sofaSeats[idx];
-      const dSeat = s ? Math.hypot(s.pos.x - p.x, s.pos.z - p.z) : 0;
+      const npx = npc.root.position.x, npz = npc.root.position.z;
+      const dSeat = s ? Math.hypot(s.pos.x - npx, s.pos.z - npz) : 0;
       if (dSeat > 2.0) {
         /* 2026-12-24 am5 — 자리에서 툭 나타나지 않고 걸어가서 앉는다(멀면 길찾기·벤치 줄은 폴짝) */
         const ax = s.pos.x + Math.sin(s.yaw) * 1.25, az = s.pos.z + Math.cos(s.yaw) * 1.25;
