@@ -1498,6 +1498,8 @@ body.sd-on #firework-btn { display:none !important; }
 .sd-tool:active, .sd-act:active { transform:scale(.95); }
 .sd-act { border-color:rgba(255,220,170,.55); background:rgba(255,214,150,.12); color:#ffe7c2; }
 #sd-reset { border-color:rgba(255,170,170,.55); background:rgba(255,120,120,.12); color:#ffd6d6; }
+#sd-undo { border-color:rgba(170,240,205,.55); background:rgba(150,235,190,.13); color:#d8ffe9; }
+#sd-undo:disabled, #sd-undo.off { opacity:.38; cursor:default; }
 .sd-modal { position:fixed; inset:0; z-index:130; display:none; align-items:center; justify-content:center; padding:18px;
   background:rgba(6,12,24,.72); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); }
 .sd-modal.on { display:flex; }
@@ -1720,7 +1722,7 @@ body.sd-on #firework-btn { display:none !important; }
 <div id="snow-draw-ui" aria-hidden="true">
   <div class="sd-top">
     <div class="sd-title">✍️ 눈밭 그리기</div>
-    <div class="sd-sub">🎨 다 같이 공유 · 내가 그린 눈밭 그림·발자국이 다른 사람들한테도 보여요!</div>
+    <div class="sd-sub">🎨 다 같이 공유 · 두 손가락으로 확대·이동(마우스 휠 확대) · 한 손가락으로 그려요!</div>
     <div class="sd-status" id="sd-status">눈밭을 불러오는 중…</div>
   </div>
   <button type="button" id="sd-done" aria-label="완료하고 나가기">✕ 완료</button>
@@ -1737,6 +1739,7 @@ body.sd-on #firework-btn { display:none !important; }
       <button type="button" class="sd-tool sd-stamp" data-stamp="star">⭐ 별</button>
     </div>
     <div class="sd-row">
+      <button type="button" class="sd-act" id="sd-undo" disabled>↩ 되돌리기</button>
       <button type="button" class="sd-act" id="sd-reset">🧹 눈으로 덮기</button>
       <button type="button" class="sd-act" id="sd-photo">📸 사진 저장</button>
     </div>
@@ -1979,7 +1982,7 @@ body.sd-on #firework-btn { display:none !important; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261224am17" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261225am18" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

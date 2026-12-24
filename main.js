@@ -1621,21 +1621,18 @@ const view = {
 };
 /* 사용자가 화면을 직접 돌린 직후 잠깐은 카메라가 마음대로 따라가지 않는다 */
 let manualCamT = 0;
-/* ✍️ 2026-12-24 am17 — 케이크 앞 눈밭 그림그리기 상태 (메시·그리기 함수는 아래 am17 섹션에서 채운다) */
+/* ✍️ 2026-12-24 am17 / am18 — 눈밭 그림그리기 공용 상태.
+   패치(1호·2호)별 상태(하이트맵·메시·undo·저장·원격)는 아래 am18 섹션의 SD_SLOT_DEFS/slots 가 맡는다.
+   (slots 는 이 객체를 프로토타입으로 물려받아 active·tool·stamp 같은 공용 값을 읽는다) */
 const SNOW_DRAW = {
-  active: false, ready: false,
-  cx: 64.0, cz: -15.3, w: 12.0, d: 9.6,          /* 패치: x 58~70 · z -20.1~-10.5 (케이크 바로 앞 빈 설원) */
-  W: 512, H: 410,                                /* 하이트맵·표시 캔버스 픽셀 (1px = 2.34cm) */
-  Hh: null, shadeCv: null, shadeCtx: null, img: null, tex: null, mesh: null, mat: null,
+  active: false, ready: false, cur: 0, slots: [],
   tool: 'twig', stamp: 'hoof',
-  drawing: false, lastPt: null, lastStamp: null, pointerId: null,
-  dirty: true, lastPaint: 0, paintCount: 0,
-  saveTimer: 0, pendingSave: false, saving: false, dirtyAt: 0,
-  saveCount: 0, savedAt: 0, lastSaveAt: 0, lastSize: 0, lastDataUrl: '', lastSaveMode: '', savedOk: false,
-  remote: null, remoteAppliedAt: 0, remoteNotice: null, remoteFetchAt: 0, remoteFetching: false,
-  savedCam: null, btnShown: false, confirmOpen: false,
-  strokeCount: 0, stampCount: 0, sfxCount: 0, sfxAt: 0,
-  encCv: null,
+  drawing: false, lastPt: null, lastStamp: null, pointerId: null, touchedStroke: false, strokeAt: 0,
+  savedCam: null, btnShown: false, btnSlot: -1, confirmOpen: false, photoCount: 0,
+  sfxCount: 0, sfxAt: 0,
+  /* am18 — 멀티터치 핀치·팬 + 되돌리기 */
+  ptrs: new Map(), pinch: null, pinchActive: false, panX: 0, panZ: 0,
+  undoMax: 18,
 };
 camera.position.set(0, 9, 30);
 camera.lookAt(view.target);
@@ -1828,7 +1825,8 @@ canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 
 canvas.addEventListener('wheel', (e) => {
-  if (state.intro || SNOW_DRAW.active) return;
+  if (state.intro) return;
+  if (SNOW_DRAW.active) { try { sdWheel(e); } catch (err) {} e.preventDefault(); return; }
   view.dist = clamp(view.dist + e.deltaY * 0.006, 5, 34);
   manualCamT = 1.2;
   e.preventDefault();
@@ -18668,8 +18666,9 @@ function updateCamera(dt) {
   const inCakeZone = !!(!state.inCabin && world.birthdayCakeOn && world.birthdayCakePos && dist2(player.pos, world.birthdayCakePos) < 28 && (player.pos.y || 0) < 2.0);
   const targetPos = _camTargetPos;
   if (SNOW_DRAW.active && !state.intro) {
-    /* ✍️ 눈밭 그리기 — 케이크 앞 눈밭을 내려다보는 비스듬한 탑뷰 */
-    targetPos.set(SNOW_DRAW.cx, sdGroundY() + 0.15, SNOW_DRAW.cz);
+    /* ✍️ 눈밭 그리기 — 고른 눈밭(1호/2호)을 내려다보는 비스듬한 탑뷰 · 두 손가락 팬은 panX/panZ 로 더한다 */
+    const sdC = sdCur();
+    targetPos.set(sdC.cx + SNOW_DRAW.panX, sdGroundY() + 0.15, sdC.cz + SNOW_DRAW.panZ);
   } else if (state.intro) {
     targetPos.set(0, 5.0, -4);
   } else if (roast.active || eat.active) {
@@ -20508,33 +20507,68 @@ function moveToTailTagArena() {
   toast('👑 꼬리잡기 경기장으로 이동했어요! [👑 꼬리잡기] 버튼을 눌러 주세요', 2400);
 }
 
-/* ============================================================ ✍️ 2026-12-24 am17 — 케이크 앞 눈밭 그림그리기
-   · 케이크 바로 앞 빈 설원(12m × 9.6m · x 58~70 · z -20.1~-10.5)에 평평한 캔버스 패치 1장(드로우콜 1~2개)
-   · 내부 512×410 하이트맵(255 = 안 판 눈, 0 = 깊이 판 눈) → 기울기로 입체 쉐이딩한 CanvasTexture
-   · ✏️ 나뭇가지·손가락 드로잉 + 🦌🐾🐶❤️⭐ 도장 + 🧹 눈으로 덮기 + 📸 사진 저장 + 🔊 뽀득뽀득 소리
-   · 🎨 다 같이 공유 — Supabase winter_snow_creations kind='snow_canvas' 1행(PATCH/upsert) · 광장 릴레이 broadcast('snow_draw') 알림 */
-const SD_X0 = SNOW_DRAW.cx - SNOW_DRAW.w / 2, SD_X1 = SNOW_DRAW.cx + SNOW_DRAW.w / 2;
-const SD_Z0 = SNOW_DRAW.cz - SNOW_DRAW.d / 2, SD_Z1 = SNOW_DRAW.cz + SNOW_DRAW.d / 2;
-const SD_REMOTE_ID = 'snow_canvas_main';
+/* ============================================================ ✍️ 2026-12-24 am17 — 눈밭 그림그리기
+   am18 — 1호·2호 공용 엔진(슬롯) · 핀치 줌+팬/휠 줌 · ↩ 되돌리기 · INSERT 후 이전 행 DELETE 저장
+   · 1호(kind='snow_canvas')   : 케이크 바로 앞 설원 (x 58~70 · z -20.1~-10.5)
+   · 2호(kind='snow_canvas_2') : 케이크 북서쪽 뒤 ~ 스케이트장 울타리·미니트리 사이 빈 설원 (x 40~52 · z -59.2~-49.6)
+   · 내부 512×410 하이트맵(1 = 안 판 눈, 0 = 깊이 판 눈) → 기울기로 입체 쉐이딩한 CanvasTexture
+   · ✏️ 나뭇가지·손가락 드로잉 + 🦌🐾🐶❤️⭐ 도장 + 🧹 눈으로 덮기 + ↩ 되돌리기 + 📸 사진 저장 + 🔊 뽀득뽀득
+   · 🎨 다 같이 공유 — Supabase winter_snow_creations 새 행 INSERT(anon POST) 후 성공하면 이전 행 DELETE.
+     (이 테이블은 anon 에 UPDATE/PATCH 가 401 이라 덮어쓰기가 안 된다 — 2026-12-25 am18)
+   · 👆 한 손가락 = 그리기/도장 · 두 손가락 = 핀치 확대(6~32)·이동(팬) · 마우스 휠 = 확대/축소
+   · 광장 릴레이 broadcast('snow_draw', { slot, kind, nick, at }) 로 다른 화면에 새 그림을 알린다 */
+const SD_SLOT_DEFS = [
+  { idx: 0, kind: 'snow_canvas',   cx: 64.0, cz: -15.3, w: 12.0, d: 9.6 },   /* 1호 — 케이크 앞 */
+  { idx: 1, kind: 'snow_canvas_2', cx: 46.0, cz: -54.4, w: 12.0, d: 9.6 },   /* 2호 — 케이크 뒤쪽(북서) ~ 숲 전나무·스케이트장 울타리 사이 빈 설원 */
+];
 const SD_STAMP_SIZE = { hoof: 0.56, cat: 0.48, dog: 0.58, heart: 0.66, star: 0.72 };
 const SD_BASE = [240, 245, 253], SD_SHADOW = [112, 136, 188], SD_DEEP = [182, 197, 224], SD_HI = [255, 255, 255];
+const SD_ZOOM_MIN = 6, SD_ZOOM_MAX = 32;
 const sdEls = {
   ui: $('snow-draw-ui'), btn: $('snow-draw-btn'), done: $('sd-done'), status: $('sd-status'),
-  toolTwig: $('sd-tool-twig'), toolFinger: $('sd-tool-finger'), reset: $('sd-reset'), photo: $('sd-photo'),
+  toolTwig: $('sd-tool-twig'), toolFinger: $('sd-tool-finger'), reset: $('sd-reset'), photo: $('sd-photo'), undo: $('sd-undo'),
   confirm: $('sd-confirm'), confirmYes: $('sd-confirm-yes'), confirmNo: $('sd-confirm-no'),
   stamps: [...document.querySelectorAll('.sd-stamp')],
 };
-function sdGroundY() { return groundHeight(SNOW_DRAW.cx, SNOW_DRAW.cz); }
 
-function sdBuild() {
-  const SD = SNOW_DRAW;
-  if (SD.ready) return true;
+/* 슬롯(눈밭 1장)은 SNOW_DRAW(공용 상태 함수·도구·카메라 등)를 프로토타입으로 물려받는다.
+   → 슬롯에 없는 값(active·tool·stamp·confirmOpen…)은 SNOW_DRAW 에서 읽고,
+     하이트맵·메시·undo·저장·원격 상태는 슬롯마다 따로 가진다. */
+function sdInitSlots() {
+  if (SNOW_DRAW.slots.length) return;
+  for (const def of SD_SLOT_DEFS) {
+    const W = 512, H = Math.round(W * def.d / def.w);
+    const s = {
+      idx: def.idx, kind: def.kind, cx: def.cx, cz: def.cz, w: def.w, d: def.d, W, H,
+      x0: def.cx - def.w / 2, x1: def.cx + def.w / 2, z0: def.cz - def.d / 2, z1: def.cz + def.d / 2,
+      built: false, Hh: null, undo: [], shadeCv: null, shadeCtx: null, img: null, tex: null, mesh: null, mat: null, encCv: null,
+      dirty: true, lastPaint: 0, paintCount: 0, dirtyAt: 0,
+      saveTimer: 0, pendingSave: false, saving: false, saveCount: 0, savedAt: 0, lastSaveAt: 0,
+      lastSize: 0, lastDataUrl: '', lastSaveMode: '', savedOk: false, lastSaveErr: '', lastDeleteErr: '',
+      remote: null, remoteAppliedAt: 0, remoteNotice: null, remoteFetchAt: 0, remoteFetching: false, remoteSize: 0,
+      strokeCount: 0, stampCount: 0, sfxCount: 0,
+    };
+    Object.setPrototypeOf(s, SNOW_DRAW);
+    SNOW_DRAW.slots.push(s);
+  }
+  /* 바깥 코드 호환 — SNOW_DRAW.mesh / .Hh / .cx 처럼 현재 슬롯 값을 읽을 수 있게 */
+  for (const k of ['idx', 'kind', 'cx', 'cz', 'w', 'd', 'x0', 'x1', 'z0', 'z1', 'W', 'H', 'Hh', 'mesh', 'tex', 'mat', 'shadeCv', 'shadeCtx', 'img', 'undo']) {
+    Object.defineProperty(SNOW_DRAW, k, { configurable: true, get() { return sdCur()[k]; } });
+  }
+}
+function sdSlot(i) { sdInitSlots(); return SNOW_DRAW.slots[i] || null; }
+function sdCur() { sdInitSlots(); return SNOW_DRAW.slots[SNOW_DRAW.cur] || SNOW_DRAW.slots[0]; }
+function sdGroundY() { const s = sdCur(); return groundHeight(s.cx, s.cz); }
+
+function sdBuild(slot) {
+  const SD = slot || sdCur();
+  if (SD.built) return true;
   const W = SD.W, H = SD.H;
   SD.Hh = new Float32Array(W * H).fill(1);
   SD.shadeCv = document.createElement('canvas'); SD.shadeCv.width = W; SD.shadeCv.height = H;
   SD.shadeCtx = SD.shadeCv.getContext('2d');
   SD.img = SD.shadeCtx.createImageData(W, H);
-  /* 패치 메사 — 지형 높이에 맞춰 굽은 12×9.6m 판(정점 25×21) */
+  /* 패치 메사 — 지형 높이에 맞춰 굽은 판(정점 25×21) */
   const nx = 24, nz = 20;
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array((nx + 1) * (nz + 1) * 3);
@@ -20543,7 +20577,7 @@ function sdBuild() {
   let pi = 0, ui = 0;
   for (let iz = 0; iz <= nz; iz++) for (let ix = 0; ix <= nx; ix++) {
     const u = ix / nx, v = iz / nz;
-    const x = SD_X0 + u * SD.w, z = SD_Z0 + v * SD.d;
+    const x = SD.x0 + u * SD.w, z = SD.z0 + v * SD.d;
     pos[pi++] = x; pos[pi++] = groundHeight(x, z) + 0.035; pos[pi++] = z;
     uvs[ui++] = u; uvs[ui++] = v;
   }
@@ -20569,18 +20603,18 @@ function sdBuild() {
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   });
   SD.mesh = new THREE.Mesh(geo, SD.mat);
-  SD.mesh.name = 'snowDrawPatch';
+  SD.mesh.name = 'snowDrawPatch' + (SD.idx ? SD.idx + 1 : '');
   SD.mesh.renderOrder = 1;
   SD.mesh.frustumCulled = true;
   scene.add(SD.mesh);
-  SD.ready = true;
-  sdRepaint();
+  SD.built = true; SNOW_DRAW.ready = true;
+  sdRepaint(SD);
   return true;
 }
 
 /* 입체 쉐이딩 — 하이트맵 기울기(gradient)로 왼쪽·위 패인 그늘(#9db0d4)과 오른쪽·아래 밀려 올라온 밝은 눈결(#ffffff)을 그린다 */
-function sdRepaint() {
-  const SD = SNOW_DRAW; if (!SD.img) return;
+function sdRepaint(slot) {
+  const SD = slot || sdCur(); if (!SD.img) return;
   const W = SD.W, H = SD.H, Hh = SD.Hh, d = SD.img.data;
   const FADE = 30;                             /* px — 가장자리 알파 페이드(약 0.7m) */
   let j = 0;
@@ -20621,7 +20655,7 @@ function sdRepaint() {
 
 /* 동그란 붓 자국 하나 */
 function sdStampDisc(px, py, rpx, depth) {
-  const SD = SNOW_DRAW, W = SD.W, H = SD.H, Hh = SD.Hh;
+  const SD = sdCur(), W = SD.W, H = SD.H, Hh = SD.Hh;
   const x0 = Math.max(0, Math.floor(px - rpx - 1)), x1 = Math.min(W - 1, Math.ceil(px + rpx + 1));
   const y0 = Math.max(0, Math.floor(py - rpx - 1)), y1 = Math.min(H - 1, Math.ceil(py + rpx + 1));
   const r2 = rpx * rpx;
@@ -20698,7 +20732,7 @@ function sdShapeCover(kind, nx, ny) {
   return 0;
 }
 function sdStampShape(kind, cxPx, cyPx, rotRad, sizeM, depth) {
-  const SD = SNOW_DRAW, W = SD.W, H = SD.H, Hh = SD.Hh;
+  const SD = sdCur(), W = SD.W, H = SD.H, Hh = SD.Hh;
   const pxPerM = W / SD.w;
   const rpx = sizeM * 1.28 * pxPerM;
   const x0 = Math.max(0, Math.floor(cxPx - rpx)), x1 = Math.min(W - 1, Math.ceil(cxPx + rpx));  const y0 = Math.max(0, Math.floor(cyPx - rpx)), y1 = Math.min(H - 1, Math.ceil(cyPx + rpx));
@@ -20721,15 +20755,15 @@ function sdStampShape(kind, cxPx, cyPx, rotRad, sizeM, depth) {
 
 /* 🔊 눈 뽀득뽀득 — 밴드패스 노이즈 + 짧은 크런치 (상단 🔇 음소거 존중) */
 function sdPlayCrunch(strength) {
-  const SD = SNOW_DRAW;
-  if (!SD.active) return;
+  const C = SNOW_DRAW;
+  if (!C.active) return;
   if (document.hidden) return;
   try { if (typeof ttSfxAllowed === 'function' && !ttSfxAllowed()) return; } catch (e) {}
   const ctx = sfxReady();
   if (!ctx) return;
   const now = ctx.currentTime;
-  if (now - SD.sfxAt < 0.05) return;
-  SD.sfxAt = now; SD.sfxCount += 1;
+  if (now - C.sfxAt < 0.05) return;
+  C.sfxAt = now; C.sfxCount += 1;
   const k = strength == null ? 0.8 : strength;
   const grains = 1 + (Math.random() < 0.55 ? 1 : 0);
   for (let i = 0; i < grains; i++) {
@@ -20741,23 +20775,54 @@ function sdPlayCrunch(strength) {
   }
 }
 
+/* ---------------- ↩ 되돌리기 (획·도장 1단계) ---------------- */
+function sdRefreshUndoBtn() {
+  const SD = sdCur();
+  const has = !!(SD.Hh && SD.undo && SD.undo.length);
+  if (sdEls.undo) { sdEls.undo.disabled = !has; sdEls.undo.classList.toggle('off', !has); }
+  return has;
+}
+function sdPushUndo() {
+  const SD = sdCur();
+  if (!SD.Hh) return;
+  const u = new Uint8Array(SD.Hh.length);
+  for (let i = 0; i < SD.Hh.length; i++) u[i] = Math.round(SD.Hh[i] * 255);
+  SD.undo.push(u);
+  if (SD.undo.length > (SNOW_DRAW.undoMax || 18)) SD.undo.shift();
+  sdRefreshUndoBtn();
+}
+function sdUndo() {
+  const C = SNOW_DRAW;
+  if (!C.active) return false;
+  const SD = sdCur();
+  if (!SD.undo || !SD.undo.length) return false;
+  const u = SD.undo.pop();
+  for (let i = 0; i < SD.Hh.length; i++) SD.Hh[i] = u[i] / 255;
+  SD.dirty = true; SD.dirtyAt = Date.now();
+  sdRepaint(SD);
+  sdRefreshUndoBtn();
+  sdScheduleSave(1500);
+  try { sdPlayCrunch(0.4); } catch (e) {}
+  return true;
+}
+
 /* ---------------- 포인터 → 눈밭 UV (레이캐스트) ---------------- */
 const sdRay = new THREE.Raycaster();
 const sdNdc = new THREE.Vector2();
 function sdPickUV(clientX, clientY) {
-  const SD = SNOW_DRAW; if (!SD.mesh) return null;
+  const SD = sdCur(); if (!SD.mesh) return null;
   const r = renderer.domElement.getBoundingClientRect();
   sdNdc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
   sdRay.setFromCamera(sdNdc, camera);
   const hits = sdRay.intersectObject(SD.mesh, false);
   if (!hits.length) return null;
   const h = hits[0];
-  const u = h.uv ? h.uv.x : (h.point.x - SD_X0) / SD.w;
-  const v = h.uv ? h.uv.y : (h.point.z - SD_Z0) / SD.d;
+  const u = h.uv ? h.uv.x : (h.point.x - SD.x0) / SD.w;
+  const v = h.uv ? h.uv.y : (h.point.z - SD.z0) / SD.d;
   return { u, v, px: u * SD.W, py: v * SD.H, x: h.point.x, z: h.point.z };
 }
 function sdPlaceStamp(px, py, first) {
-  const SD = SNOW_DRAW;
+  const SD = sdCur();
   const kind = SD.stamp;
   const sizeM = SD_STAMP_SIZE[kind] || 0.16;
   const rot = first ? (Math.random() - 0.5) * 0.5 : (Math.random() - 0.5) * 0.34;
@@ -20765,44 +20830,115 @@ function sdPlaceStamp(px, py, first) {
   SD.stampCount += 1; SD.dirty = true; SD.dirtyAt = Date.now();
   sdPlayCrunch(0.95);
 }
-function sdPointerDown(e) {
-  const SD = SNOW_DRAW;
-  if (!SD.active) return;
-  if (e.button != null && e.button > 0) return;
-  const hit = sdPickUV(e.clientX, e.clientY);
-  if (!hit || hit.u < 0 || hit.u > 1 || hit.v < 0 || hit.v > 1) return;
-  try { e.preventDefault(); } catch (err) {}
-  SD.pointerId = e.pointerId; SD.drawing = true; SD.touchedStroke = true;
-  try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
-  if (SD.tool === 'stamp') {
-    sdPlaceStamp(hit.px, hit.py, true);
-    SD.lastStamp = { px: hit.px, py: hit.py };
-  } else {
-    const rpx = SD.tool === 'finger' ? 13.5 : 5.6;
-    const dep = SD.tool === 'finger' ? 0.88 : 0.76;
-    sdStampDisc(hit.px, hit.py, rpx, dep);
-    SD.strokeCount += 1;
-    sdPlayCrunch(SD.tool === 'finger' ? 0.9 : 0.62);
-    SD.dirty = true; SD.dirtyAt = Date.now();
+
+/* 두 손가락 핀치 — 확대(6~32배 거리) + 가운데점 이동(팬) */
+function sdBeginPinch() {
+  const C = SNOW_DRAW;
+  if (C.drawing) {
+    const SD = sdCur();
+    const quick = performance.now() - (C.strokeAt || 0) < 420;
+    sdEndStroke(false);
+    if (quick && SD.undo.length) {
+      /* 방금 시작한 획(두 손가락이 거의 동시에 닿으며 남긴 첫 점)은 지운다 */
+      const u = SD.undo.pop();
+      for (let i = 0; i < SD.Hh.length; i++) SD.Hh[i] = u[i] / 255;
+      if (C.strokeKind === 'stamp') SD.stampCount = Math.max(0, SD.stampCount - 1); else SD.strokeCount = Math.max(0, SD.strokeCount - 1);
+      SD.dirty = true; SD.dirtyAt = Date.now();
+      sdRepaint(SD);
+      sdRefreshUndoBtn();
+    } else {
+      sdScheduleSave(1500);
+    }
   }
-  SD.lastPt = hit;
+  const pts = [...C.ptrs.values()];
+  if (pts.length < 2) return;
+  const d0 = Math.max(24, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+  C.pinchActive = true;
+  C.pinch = { d0, dist0: view.dist, midX: (pts[0].x + pts[1].x) / 2, midY: (pts[0].y + pts[1].y) / 2 };
+}
+function sdApplyPinch() {
+  const C = SNOW_DRAW, P = C.pinch; if (!P) return;
+  const pts = [...C.ptrs.values()]; if (pts.length < 2) return;
+  const a = pts[0], b = pts[1];
+  const d = Math.hypot(a.x - b.x, a.y - b.y);
+  if (d > 0) view.dist = clamp(P.dist0 * (P.d0 / d), SD_ZOOM_MIN, SD_ZOOM_MAX);
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  const dx = mx - P.midX, dy = my - P.midY;
+  P.midX = mx; P.midY = my;
+  const SD = sdCur();
+  const mPerPx = (2 * view.dist * Math.tan((camera.fov * Math.PI / 180) / 2)) / Math.max(1, window.innerHeight);
+  const vs = mPerPx / Math.max(0.4, Math.abs(Math.sin(view.pitch)));
+  const rx = Math.cos(view.yaw), rz = -Math.sin(view.yaw);      /* 화면 오른쪽(지면) */
+  const fx = -Math.sin(view.yaw), fz = -Math.cos(view.yaw);     /* 화면 위 = 먼 쪽(지면) */
+  const limX = SD.w * 0.5, limZ = SD.d * 0.5;
+  C.panX = clamp(C.panX - dx * rx * mPerPx + dy * fx * vs, -limX, limX);
+  C.panZ = clamp(C.panZ - dx * rz * mPerPx + dy * fz * vs, -limZ, limZ);
+  manualCamT = 0;
+}
+function sdWheel(e) {
+  const C = SNOW_DRAW; if (!C.active) return;
+  view.dist = clamp(view.dist + (e.deltaY || 0) * 0.01, SD_ZOOM_MIN, SD_ZOOM_MAX);
+}
+function sdEndStroke(schedule) {
+  const C = SNOW_DRAW;
+  const was = C.drawing;
+  C.drawing = false; C.pointerId = null; C.lastPt = null; C.lastStamp = null;
+  if (was && C.touchedStroke) {
+    C.touchedStroke = false;
+    const SD = sdCur(); SD.dirty = true; SD.dirtyAt = Date.now();
+    if (schedule !== false) sdScheduleSave(1500);   /* 끝나고 1.5초 디바운스 */
+  }
+}
+function sdPointerDown(e) {
+  const C = SNOW_DRAW, SD = sdCur();
+  if (!C.active) return;
+  if (e.button != null && e.button > 0) return;
+  try { e.preventDefault(); } catch (err) {}
+  C.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (C.ptrs.size === 1) {
+    if (C.pinchActive) return;
+    const hit = sdPickUV(e.clientX, e.clientY);
+    if (!hit || hit.u < 0 || hit.u > 1 || hit.v < 0 || hit.v > 1) return;
+    C.pointerId = e.pointerId; C.drawing = true; C.touchedStroke = true; C.strokeAt = performance.now();
+    C.strokeKind = SD.tool === 'stamp' ? 'stamp' : 'stroke';
+    try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
+    sdPushUndo();                       /* 이 획/도장을 되돌릴 수 있게 직전 스냅샷 저장 */
+    if (SD.tool === 'stamp') {
+      sdPlaceStamp(hit.px, hit.py, true);
+      C.lastStamp = { px: hit.px, py: hit.py };
+    } else {
+      const rpx = SD.tool === 'finger' ? 13.5 : 5.6;
+      const dep = SD.tool === 'finger' ? 0.88 : 0.76;
+      sdStampDisc(hit.px, hit.py, rpx, dep);
+      SD.strokeCount += 1;
+      sdPlayCrunch(SD.tool === 'finger' ? 0.9 : 0.62);
+      SD.dirty = true; SD.dirtyAt = Date.now();
+    }
+    C.lastPt = hit;
+    return;
+  }
+  if (C.ptrs.size === 2) sdBeginPinch();   /* 두 손가락 → 그리던 획 끊고 핀치 줌·팬 */
 }
 function sdPointerMove(e) {
-  const SD = SNOW_DRAW;
-  if (!SD.active || !SD.drawing || e.pointerId !== SD.pointerId) return;
+  const C = SNOW_DRAW;
+  if (!C.active) return;
+  if (C.ptrs.has(e.pointerId)) C.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (C.pinchActive) { sdApplyPinch(); return; }
+  if (!C.drawing || e.pointerId !== C.pointerId) return;
+  const SD = sdCur();
   const hit = sdPickUV(e.clientX, e.clientY);
   if (!hit) return;
   if (SD.tool === 'stamp') {
     const sizeM = SD_STAMP_SIZE[SD.stamp] || 0.16;
     const spacing = Math.max(16, sizeM * 1.75 * (SD.W / SD.w));
-    if (!SD.lastStamp || Math.hypot(hit.px - SD.lastStamp.px, hit.py - SD.lastStamp.py) >= spacing) {
+    if (!C.lastStamp || Math.hypot(hit.px - C.lastStamp.px, hit.py - C.lastStamp.py) >= spacing) {
       sdPlaceStamp(hit.px, hit.py, false);
-      SD.lastStamp = { px: hit.px, py: hit.py };
+      C.lastStamp = { px: hit.px, py: hit.py };
     }
     return;
   }
-  const last = SD.lastPt;
-  if (!last) { SD.lastPt = hit; return; }
+  const last = C.lastPt;
+  if (!last) { C.lastPt = hit; return; }
   const rpx = SD.tool === 'finger' ? 13.5 : 5.6;
   const dep = SD.tool === 'finger' ? 0.88 : 0.76;
   const dist = Math.hypot(hit.px - last.px, hit.py - last.py);
@@ -20813,22 +20949,28 @@ function sdPointerMove(e) {
     const t = i / n;
     sdStampDisc(last.px + (hit.px - last.px) * t, last.py + (hit.py - last.py) * t, rpx * (0.88 + Math.random() * 0.24), dep * (0.88 + Math.random() * 0.16));
   }
-  SD.lastPt = hit; SD.dirty = true; SD.dirtyAt = Date.now();
+  C.lastPt = hit; SD.dirty = true; SD.dirtyAt = Date.now();
   sdPlayCrunch(SD.tool === 'finger' ? 0.9 : 0.62);
 }
 function sdPointerUp(e) {
-  const SD = SNOW_DRAW;
-  if (!SD.active) return;
-  if (SD.pointerId != null && e.pointerId !== SD.pointerId) return;
-  const was = SD.drawing;
-  SD.drawing = false; SD.pointerId = null; SD.lastPt = null; SD.lastStamp = null;
+  const C = SNOW_DRAW;
+  if (!C.active) return;
+  C.ptrs.delete(e.pointerId);
+  if (C.pinchActive) {
+    if (C.ptrs.size < 2) { C.pinchActive = false; C.pinch = null; }
+    if (C.pointerId != null && e.pointerId === C.pointerId) sdEndStroke(true);
+    try { renderer.domElement.releasePointerCapture(e.pointerId); } catch (err) {}
+    return;
+  }
+  if (C.pointerId != null && e.pointerId !== C.pointerId) return;
+  sdEndStroke(true);
   try { renderer.domElement.releasePointerCapture(e.pointerId); } catch (err) {}
-  if (was && SD.touchedStroke) { SD.touchedStroke = false; SD.dirty = true; sdScheduleSave(1500); }   /* 끝나고 1.5초 디바운스 */
 }
 
-/* ---------------- 저장 · 불러오기 (Supabase 1행 · kind='snow_canvas') ---------------- */
-function sdEncodeHeight() {
-  const SD = SNOW_DRAW, W = SD.W, H = SD.H, Hh = SD.Hh;
+/* ---------------- 저장 · 불러오기 (Supabase · INSERT 후 이전 행 DELETE) ---------------- */
+function sdEncodeHeight(SD) {
+  SD = SD || sdCur();
+  const W = SD.W, H = SD.H, Hh = SD.Hh;
   const w2 = 256, h2 = Math.round(w2 * H / W);      /* 256×205 그레이스케일 JPEG dataURL */
   const c = SD.encCv || (SD.encCv = document.createElement('canvas'));
   c.width = w2; c.height = h2;
@@ -20853,13 +20995,14 @@ function sdEncodeHeight() {
   g.putImageData(im, 0, 0);
   return c.toDataURL('image/jpeg', 0.8);
 }
-function sdApplyDataUrl(dataUrl) {
+function sdApplyDataUrl(dataUrl, SD) {
+  SD = SD || sdCur();
   return new Promise((resolve) => {
     try {
       const img = new Image();
       img.onload = () => {
         try {
-          const SD = SNOW_DRAW, W = SD.W, H = SD.H, Hh = SD.Hh;
+          const W = SD.W, H = SD.H, Hh = SD.Hh;
           const c = document.createElement('canvas'); c.width = W; c.height = H;
           const g = c.getContext('2d');
           g.drawImage(img, 0, 0, W, H);
@@ -20869,7 +21012,8 @@ function sdApplyDataUrl(dataUrl) {
             if (h > 0.955) h = 1; else if (h < 0.02) h = 0;
             Hh[i] = h;
           }
-          SD.dirty = true;
+          SD.dirty = true; SD.dirtyAt = Date.now();
+          if (SD.idx === SNOW_DRAW.cur) { try { sdRepaint(SD); } catch (e) {} }
           resolve(true);
         } catch (e) { resolve(false); }
       };
@@ -20878,109 +21022,115 @@ function sdApplyDataUrl(dataUrl) {
     } catch (e) { resolve(false); }
   });
 }
-async function sdLoadRemote(force) {
-  const SD = SNOW_DRAW;
+async function sdLoadRemote(force, slotIdx) {
+  sdInitSlots();
+  const SD = slotIdx == null ? sdCur() : sdSlot(slotIdx);
+  if (!SD || !SD.built) return null;
   if (SD.remoteFetching) return null;
   const now = Date.now();
   if (!force && now - SD.remoteFetchAt < 1200) return null;
-  if (SD.active && (SD.drawing || SD.saveTimer || SD.saving || SD.pendingSave)) return null;   /* 내가 그리는 중엔 내 저장이 우선 */
+  const isCur = SD.idx === SNOW_DRAW.cur;
+  if (isCur && SNOW_DRAW.active && (SNOW_DRAW.drawing || SD.saveTimer || SD.saving || SD.pendingSave)) return null;   /* 내가 그리는 중엔 내 저장이 우선 */
   SD.remoteFetchAt = now; SD.remoteFetching = true;
   try {
-    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.snow_canvas&order=created_at.desc&limit=1&select=id,nickname,species,created_at`, { headers: SB_HEADERS, cache: 'no-store' });
+    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.${SD.kind}&order=created_at.desc&limit=1&select=id,nickname,species,created_at`, { headers: SB_HEADERS, cache: 'no-store' });
     if (!res.ok) return null;
     const rows = await res.json();
     const row = Array.isArray(rows) && rows.length ? rows[0] : null;
     if (!row) return null;
-    SD.remote = { id: String(row.id || SD_REMOTE_ID), nick: String(row.nickname || '밤비즈').slice(0, 12), at: row.created_at || '' };
+    SD.remote = { id: String(row.id || ''), nick: String(row.nickname || '밤비즈').slice(0, 12), at: row.created_at || '' };
     if (row.species && typeof row.species === 'string' && row.species.indexOf('data:image') === 0) {
-      const ok = await sdApplyDataUrl(row.species);
+      const ok = await sdApplyDataUrl(row.species, SD);
       if (ok) { SD.remoteAppliedAt = Date.now(); SD.remoteSize = row.species.length; }
     }
-    sdPaintStatus();
+    if (isCur) sdPaintStatus();
     return SD.remote;
   } catch (e) { return null; }
   finally { SD.remoteFetching = false; }
 }
-/* 광장 릴레이로 다른 밤비가 그렸다는 알림(snow_draw)만 받아 최신 눈밭을 다시 읽는다 */
+/* 광장 릴레이로 다른 밤비가 눈밭을 그렸다는 알림(snow_draw)만 받아 최신 그림을 다시 읽는다 */
 function snowDrawRemoteChanged(p) {
-  const SD = SNOW_DRAW;
-  if (!SD.ready) return;
-  SD.remoteNotice = { nick: String((p && p.nick) || '밤비즈').slice(0, 12), at: Date.now() };
-  if (SD.active && (SD.drawing || SD.saveTimer || SD.saving || SD.pendingSave)) return;
-  setTimeout(() => { try { sdLoadRemote(false); } catch (e) {} }, 120);
-  sdPaintStatus();
+  sdInitSlots();
+  const idx = (p && p.slot != null) ? Number(p.slot) : (p && p.kind ? (p.kind === 'snow_canvas_2' ? 1 : 0) : null);
+  const list = idx == null ? SNOW_DRAW.slots : [sdSlot(idx)].filter(Boolean);
+  for (const SD of list) {
+    if (!SD.built) continue;
+    SD.remoteNotice = { nick: String((p && p.nick) || '밤비즈').slice(0, 12), at: Date.now() };
+    const isCur = SD.idx === SNOW_DRAW.cur;
+    if (isCur && SNOW_DRAW.active && (SNOW_DRAW.drawing || SD.saveTimer || SD.saving || SD.pendingSave)) continue;
+    setTimeout(() => { try { sdLoadRemote(false, SD.idx); } catch (e) {} }, 120);
+  }
+  if (idx == null || idx === SNOW_DRAW.cur) sdPaintStatus();
 }
-function sdScheduleSave(delay) {
-  const SD = SNOW_DRAW;
+function sdScheduleSaveFor(SD, delay) {
   SD.pendingSave = true; SD.dirtyAt = Date.now(); SD.savedOk = false;
   if (SD.saveTimer) clearTimeout(SD.saveTimer);
   SD.saveTimer = setTimeout(() => {
     SD.saveTimer = 0;
-    if (SD.pendingSave) { try { sdSaveNow(); } catch (e) {} }
+    if (SD.pendingSave) { try { sdSaveNow(SD); } catch (e) {} }
   }, delay == null ? 1500 : delay);
-  sdPaintStatus();
+  if (SD.idx === SNOW_DRAW.cur) sdPaintStatus();
 }
-async function sdSaveNow() {
-  const SD = SNOW_DRAW;
-  if (!SD.ready) return false;
+function sdScheduleSave(delay) { return sdScheduleSaveFor(sdCur(), delay); }
+async function sdSaveNow(slot) {
+  const SD = slot || sdCur();
+  if (!SD.built || !SD.Hh) return false;
   if (SD.saveTimer) { clearTimeout(SD.saveTimer); SD.saveTimer = 0; }
   if (SD.saving) { SD.pendingSave = true; return false; }
   SD.pendingSave = false; SD.saving = true;
-  SD.saveCount += 1;
-  sdPaintStatus();
-  let ok = false, mode = 'patch';
+  SD.saveCount += 1; SD.lastSaveErr = ''; SD.lastDeleteErr = '';
+  if (SD.idx === SNOW_DRAW.cur) sdPaintStatus();
+  let ok = false; let mode = 'insert';
   try {
-    const url = sdEncodeHeight();
+    const url = sdEncodeHeight(SD);
     SD.lastDataUrl = url; SD.lastSize = url.length;
     const nowISO = new Date().toISOString();
+    const prevId = (SD.remote && SD.remote.id) ? String(SD.remote.id) : '';
+    /* 고정 id PATCH/upsert 는 anon 401 — 매번 새 행 INSERT 후 성공하면 이전 행 DELETE */
+    const newId = SD.kind + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
     const row = {
-      id: SD_REMOTE_ID, kind: 'snow_canvas', x: 0, z: 0, rot: 0, scarf: 0,
+      id: newId, kind: SD.kind, x: 0, z: 0, rot: 0, scarf: 0,
       nickname: String(myNick || '밤비즈').slice(0, 12), species: url, owner_id: myOwnerId, created_at: nowISO,
     };
-    let haveRow = !!(SD.remote && SD.remote.id);
-    if (haveRow) {
-      mode = 'patch';
-      const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(SD.remote.id)}`, {
-        method: 'PATCH', headers: { ...SB_HEADERS, Prefer: 'return=minimal' }, body: JSON.stringify(row), keepalive: true,
-      });
-      const cr = res.headers.get('content-range') || '';
-      if (res.ok && !/\/0$/.test(cr)) { ok = true; SD.remote = { id: SD.remote.id, nick: row.nickname, at: nowISO }; }
-    }
-    if (!ok) {
-      mode = 'upsert';
-      const res2 = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?on_conflict=id`, {
-        method: 'POST', headers: { ...SB_HEADERS, Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(row), keepalive: true,
-      });
-      if (res2.ok) { ok = true; SD.remote = { id: row.id, nick: row.nickname, at: nowISO }; }
-      else {
-        mode = 'post';
-        const res3 = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
-          method: 'POST', headers: { ...SB_HEADERS, Prefer: 'return=minimal' }, body: JSON.stringify(row), keepalive: true,
-        });
-        if (res3.ok) { ok = true; SD.remote = { id: row.id, nick: row.nickname, at: nowISO }; }
+    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST', headers: { ...SB_HEADERS, Prefer: 'return=minimal' }, body: JSON.stringify(row), keepalive: true,
+    });
+    if (res.ok) {
+      ok = true;
+      SD.remote = { id: newId, nick: row.nickname, at: nowISO };
+      if (prevId && prevId !== newId) {
+        try {
+          const dr = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(prevId)}`, {
+            method: 'DELETE', headers: { ...SB_HEADERS, Prefer: 'return=minimal' }, keepalive: true,
+          });
+          if (!dr.ok && dr.status !== 404) SD.lastDeleteErr = String(dr.status);
+        } catch (e) { SD.lastDeleteErr = 'ERR'; }
       }
+      SD.savedAt = Date.now();
+      try { broadcast('snow_draw', { nick: row.nickname, at: nowISO, slot: SD.idx, kind: SD.kind }); } catch (e) {}
+    } else {
+      SD.lastSaveErr = 'POST ' + res.status;
     }
     SD.lastSaveMode = mode + (ok ? ':ok' : ':fail');
     SD.savedOk = ok; SD.lastSaveAt = Date.now();
-    if (ok) {
-      SD.savedAt = Date.now();
-      try { broadcast('snow_draw', { nick: row.nickname, at: nowISO }); } catch (e) {}
-    }
-  } catch (e) { SD.lastSaveMode = 'error'; SD.savedOk = false; }
+  } catch (e) {
+    SD.lastSaveMode = 'error'; SD.savedOk = false;
+    SD.lastSaveErr = 'ERR ' + String((e && e.message) || e).slice(0, 32);
+  }
   SD.saving = false;
-  if (SD.pendingSave) { SD.pendingSave = false; sdScheduleSave(900); }
-  sdPaintStatus();
+  if (SD.pendingSave) { SD.pendingSave = false; sdScheduleSaveFor(SD, 900); }
+  if (SD.idx === SNOW_DRAW.cur) sdPaintStatus();
   return ok;
 }
 
 /* ---------------- 상태 문구 · 도구 선택 ---------------- */
 let _sdStatusCache = '';
 function sdPaintStatus() {
-  const SD = SNOW_DRAW, el = sdEls.status; if (!el) return;
+  const SD = sdCur(), el = sdEls.status; if (!el) return;
   let txt = ''; let busy = false;
   if (SD.saving) { txt = '💾 눈밭을 저장하는 중…'; busy = true; }
   else if (SD.pendingSave) { txt = '✏️ 그리는 중… 잠시 후 자동 저장돼요'; busy = true; }
-  else if (SD.lastSaveAt && !SD.savedOk) { txt = '⚠️ 저장에 실패했어요 — 다시 그리면 또 시도해요'; busy = true; }
+  else if (SD.lastSaveAt && !SD.savedOk) { txt = `⚠️ 저장에 실패했어요(${SD.lastSaveErr || '오류'}) — 다시 그리면 또 시도해요`; busy = true; }
   else if (SD.savedAt) {
     txt = `💾 저장됨 · 모두에게 보여요 (${(SD.lastSize / 1024).toFixed(1)}KB · by ${String(myNick || '밤비즈').slice(0, 12)})`;
     if (SD.remoteNotice && Date.now() - SD.remoteNotice.at < 6000) txt += ` · ${SD.remoteNotice.nick} 님이 방금 그렸어요 ✨`;
@@ -20988,69 +21138,74 @@ function sdPaintStatus() {
     txt = `🎨 ${SD.remote.nick} 님이 함께 그린 눈밭이에요`;
     if (SD.remoteNotice && Date.now() - SD.remoteNotice.at < 6000) txt += ` · ${SD.remoteNotice.nick} 님이 방금 그렸어요 ✨`;
   } else txt = '🎨 다 같이 그리는 눈밭 — 첫 그림을 남겨 보세요!';
-  if (txt === _sdStatusCache) { return; }
-  _sdStatusCache = txt;
-  el.textContent = txt;
+  if (txt !== _sdStatusCache) { _sdStatusCache = txt; el.textContent = txt; }
   el.classList.toggle('busy', busy);
 }
 function sdSetTool(tool, stamp) {
-  const SD = SNOW_DRAW;
-  if (tool) SD.tool = tool;
-  if (stamp) { SD.stamp = stamp; SD.tool = 'stamp'; }
-  if (sdEls.toolTwig) sdEls.toolTwig.classList.toggle('on', SD.tool === 'twig');
-  if (sdEls.toolFinger) sdEls.toolFinger.classList.toggle('on', SD.tool === 'finger');
-  sdEls.stamps.forEach((b) => b.classList.toggle('on', SD.tool === 'stamp' && b.dataset.stamp === SD.stamp));
+  const C = SNOW_DRAW;
+  if (tool) C.tool = tool;
+  if (stamp) { C.stamp = stamp; C.tool = 'stamp'; }
+  if (sdEls.toolTwig) sdEls.toolTwig.classList.toggle('on', C.tool === 'twig');
+  if (sdEls.toolFinger) sdEls.toolFinger.classList.toggle('on', C.tool === 'finger');
+  sdEls.stamps.forEach((b) => b.classList.toggle('on', C.tool === 'stamp' && b.dataset.stamp === C.stamp));
 }
 
 /* ---------------- 입장 · 퇴장 · 초기화 · 사진 ---------------- */
-function snowDrawEnter() {
-  const SD = SNOW_DRAW;
-  if (!SD.ready) sdBuild();
-  if (SD.active || !state.started || state.intro || state.inCabin || window.__concInHall || CONC.inHall) return false;
+function snowDrawEnter(slotIdx) {
+  const C = SNOW_DRAW;
+  if (C.active || !state.started || state.intro || state.inCabin || window.__concInHall || CONC.inHall) return false;
   if (TAIL_TAG.active || TAIL_TAG.rulesOpen) { toast('👑 꼬리잡기 중에는 눈밭에 그림을 그릴 수 없어요', 2000); return false; }
+  const SD = sdSlot(slotIdx == null ? (C.btnSlot >= 0 ? C.btnSlot : 0) : slotIdx);
+  if (!SD) return false;
+  if (!SD.built) sdBuild(SD);
+  C.cur = SD.idx;
   try { exitAnyRide(); } catch (e) {}
   if (isSittingOutside()) { try { standUpOutside(); } catch (e) {} }
   if (SKATE.on) { try { skateToggle(false); } catch (e) {} }
   if (state.roomPose) state.roomPose = null;
   try { closeTopSheet(); } catch (e) {}
-  SD.active = true; SD.drawing = false; SD.pointerId = null; SD.lastPt = null; SD.lastStamp = null;
-  SD.savedCam = { viewYaw: view.yaw, viewPitch: view.pitch, viewDist: view.dist, yaw: player.yaw };
-  /* 눈밭 남쪽 가장자리에 서서 케이크(북쪽)를 바라본다 */
-  const px = SD.cx, pz = SD_Z1 - 0.55;
+  C.active = true; C.drawing = false; C.pointerId = null; C.lastPt = null; C.lastStamp = null; C.touchedStroke = false;
+  C.ptrs.clear(); C.pinchActive = false; C.pinch = null; C.panX = 0; C.panZ = 0;
+  C.savedCam = { viewYaw: view.yaw, viewPitch: view.pitch, viewDist: view.dist, yaw: player.yaw };
+  /* 눈밭 남쪽 가장자리에 서서 북쪽을 바라본다 */
+  const px = SD.cx, pz = SD.z1 - 0.55;
   const gy = groundHeight(px, pz);
   player.pos.set(px, gy, pz); player.baseY = gy; player.pos.y = gy;
   player.yaw = player.targetYaw = Math.PI;
   player.speed = 0; player.moving = false; player.jumpY = 0; player.vy = 0;
   deer.root.position.copy(player.pos);
   deer.root.rotation.set(0, Math.PI, 0);
-  /* 카메라 — 눈밭을 내려다보는 비스듬한 탑뷰 (세로 화면은 패치 폭 12m 가 화면에 다 들어오게 더 멀리) */
+  /* 카메라 — 눈밭을 내려다보는 비스듬한 탑뷰 (세로 화면은 패치가 화면에 다 들어오게 더 멀리) */
   const sdPortrait = (window.innerWidth / Math.max(1, window.innerHeight)) < 0.72;
-  view.yaw = 0; view.pitch = 1.17; view.dist = sdPortrait ? 27 : 17.5;
+  view.yaw = 0; view.pitch = 1.17;
+  view.dist = clamp(Math.max((sdPortrait ? 2.25 : 1.46) * SD.w, (sdPortrait ? 2.8 : 1.8) * SD.d), SD_ZOOM_MIN, SD_ZOOM_MAX);
   view.target.set(SD.cx, sdGroundY() + 0.15, SD.cz);
   snapCamera();
   document.body.classList.add('sd-on');
   if (sdEls.ui) sdEls.ui.classList.add('on');
-  sdSetTool(SD.tool);
-  _sdStatusCache = ''; sdPaintStatus();
-  try { sdLoadRemote(true); } catch (e) {}
-  toast('✍️ 눈밭 그리기! 손가락으로 그리거나 도장을 콕콕 찍어 보세요', 2600);
+  sdSetTool(C.tool);
+  _sdStatusCache = ''; sdPaintStatus(); sdRefreshUndoBtn();
+  try { sdLoadRemote(true, SD.idx); } catch (e) {}
+  toast('✍️ 눈밭 그리기! 한 손가락으로 그리고 · 두 손가락으로 확대·이동', 2600);
   return true;
 }
 function snowDrawExit() {
-  const SD = SNOW_DRAW;
-  if (!SD.active) return false;
-  SD.active = false; SD.drawing = false; SD.pointerId = null; SD.lastPt = null; SD.lastStamp = null;
-  if (SD.confirmOpen) sdConfirmClose();
-  if (SD.pendingSave) { try { sdSaveNow(); } catch (e) {} }
+  const C = SNOW_DRAW;
+  if (!C.active) return false;
+  const SD = sdCur();
+  C.active = false; C.drawing = false; C.pointerId = null; C.lastPt = null; C.lastStamp = null; C.touchedStroke = false;
+  C.ptrs.clear(); C.pinchActive = false; C.pinch = null; C.panX = 0; C.panZ = 0;
+  if (C.confirmOpen) sdConfirmClose();
+  if (SD.pendingSave) { try { sdSaveNow(SD); } catch (e) {} }
   document.body.classList.remove('sd-on');
   if (sdEls.ui) sdEls.ui.classList.remove('on');
-  const sv = SD.savedCam;
+  const sv = C.savedCam;
   if (sv) {
     view.yaw = sv.viewYaw; view.pitch = sv.viewPitch; view.dist = sv.viewDist;
     player.yaw = player.targetYaw = sv.yaw;
     view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
     snapCamera();
-    SD.savedCam = null;
+    C.savedCam = null;
   }
   toast('❄️ 눈밭에서 나왔어요 — 그린 그림은 모두에게 보여요!', 2200);
   return true;
@@ -21058,17 +21213,19 @@ function snowDrawExit() {
 function sdConfirmOpen() { SNOW_DRAW.confirmOpen = true; if (sdEls.confirm) sdEls.confirm.classList.add('on'); }
 function sdConfirmClose() { SNOW_DRAW.confirmOpen = false; if (sdEls.confirm) sdEls.confirm.classList.remove('on'); }
 function sdResetNow() {
-  const SD = SNOW_DRAW;
+  const SD = sdCur();
   if (!SD.Hh) return false;
+  sdPushUndo();                       /* 눈으로 덮기도 ↩ 되돌리기로 살릴 수 있게 */
   SD.Hh.fill(1);
   SD.dirty = true; SD.dirtyAt = Date.now();
+  sdRepaint(SD);
   sdConfirmClose();
   sdScheduleSave(300);
-  toast('🧹 눈을 고르게 덮었어요', 1800);
+  toast('🧹 눈을 고르게 덮었어요 (↩ 되돌리기로 살릴 수 있어요)', 1800);
   return true;
 }
 function sdMakePhotoDataUrl() {
-  const SD = SNOW_DRAW;
+  const SD = sdCur();
   const Wp = 760, Hp = 720;
   const c = document.createElement('canvas'); c.width = Wp; c.height = Hp;
   const g = c.getContext('2d');
@@ -21111,20 +21268,27 @@ function sdDownloadPhoto() {
 
 /* ---------------- 매 프레임 (메인 루프에서 호출) ---------------- */
 function updateSnowDrawTick() {
-  const SD = SNOW_DRAW; if (!SD.ready) return;
+  sdInitSlots();
+  const C = SNOW_DRAW, SD = sdCur();
   const now = performance.now();
-  if (SD.dirty && (now - SD.lastPaint > 40 || !SD.active)) sdRepaint();
+  for (const s of C.slots) if (s.built && s.dirty && (now - s.lastPaint > 40 || !C.active)) sdRepaint(s);
   if (sdEls.btn) {
-    let show = false;
+    let show = false, near = -1;
     if (state.started && !state.intro && !state.inCabin && !window.__concInHall && !CONC.inHall
-      && !TAIL_TAG.active && !TAIL_TAG.rulesOpen && !SD.active && !SD.confirmOpen) {
+      && !TAIL_TAG.active && !TAIL_TAG.rulesOpen && !C.active && !C.confirmOpen) {
       const px = player.pos.x, pz = player.pos.z;
-      const dx = Math.max(SD_X0 - px, 0, px - SD_X1), dz = Math.max(SD_Z0 - pz, 0, pz - SD_Z1);
-      show = Math.hypot(dx, dz) < 6.5;
+      let best = 99;
+      for (const s of C.slots) {
+        const dx = Math.max(s.x0 - px, 0, px - s.x1), dz = Math.max(s.z0 - pz, 0, pz - s.z1);
+        const d = Math.hypot(dx, dz);
+        if (d < 6.5 && d < best) { best = d; near = s.idx; }
+      }
+      show = near >= 0;
     }
-    if (show !== SD.btnShown) { SD.btnShown = show; sdEls.btn.classList.toggle('show', show); }
+    C.btnSlot = near;
+    if (show !== C.btnShown) { C.btnShown = show; sdEls.btn.classList.toggle('show', show); }
   }
-  if (SD.active) sdPaintStatus();
+  if (C.active) sdPaintStatus();
 }
 
 /* ---------------- 연결 ---------------- */
@@ -21142,11 +21306,12 @@ function updateSnowDrawTick() {
   sdEls.stamps.forEach((b) => bindTap(b, () => sdSetTool('stamp', b.dataset.stamp)));
   bindTap(sdEls.reset, () => sdConfirmOpen());
   bindTap(sdEls.photo, () => sdDownloadPhoto());
+  bindTap(sdEls.undo, () => sdUndo());
   bindTap(sdEls.confirmYes, () => sdResetNow());
   bindTap(sdEls.confirmNo, () => sdConfirmClose());
   if (sdEls.confirm) sdEls.confirm.addEventListener('pointerdown', (e) => { if (e.target === sdEls.confirm) sdConfirmClose(); });
-  try { sdBuild(); } catch (e) {}
-  setTimeout(() => { try { sdLoadRemote(true); } catch (e) {} }, 2400);
+  try { sdInitSlots(); sdBuild(sdSlot(0)); sdBuild(sdSlot(1)); } catch (e) {}
+  setTimeout(() => { try { sdLoadRemote(true, 0); sdLoadRemote(true, 1); } catch (e) {} }, 2400);
 })();
 
 /* ------------------------------------------------------------------ 루프 */
@@ -25428,46 +25593,55 @@ window.__WT = {
     } : null,
     records: ttRecords.length,
   }),
-  /* ✍️ 2026-12-24 am17 — 케이크 앞 눈밭 그림그리기 검증용 */
+  /* ✍️ 2026-12-24 am17 / am18 — 눈밭 그림그리기 검증용 (1호·2호 슬롯 · 핀치줌/팬 · 되돌리기 · INSERT+DELETE) */
   snowDraw: SNOW_DRAW,
   snowDrawEls: sdEls,
-  snowDrawEnter: () => snowDrawEnter(),
+  snowDrawEnter: (i) => snowDrawEnter(i),
   snowDrawExit: () => snowDrawExit(),
-  snowDrawState: () => ({
+  snowDrawSlots: () => SNOW_DRAW.slots.map((s) => ({ idx: s.idx, kind: s.kind, cx: s.cx, cz: s.cz, w: s.w, d: s.d, x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, built: !!s.built, undo: s.undo ? s.undo.length : 0 })),
+  snowDrawSelect: (i) => { const s = sdSlot(i); if (!s || SNOW_DRAW.active) return false; SNOW_DRAW.cur = s.idx; return true; },
+  snowDrawState: () => { const SD = sdCur(); return {
     active: SNOW_DRAW.active, tool: SNOW_DRAW.tool, stamp: SNOW_DRAW.stamp, drawing: !!SNOW_DRAW.drawing,
-    patch: { x0: SD_X0, x1: SD_X1, z0: SD_Z0, z1: SD_Z1, cx: SNOW_DRAW.cx, cz: SNOW_DRAW.cz, w: SNOW_DRAW.w, d: SNOW_DRAW.d },
-    W: SNOW_DRAW.W, H: SNOW_DRAW.H,
-    btnShown: !!SNOW_DRAW.btnShown, uiOn: !!(sdEls.ui && sdEls.ui.classList.contains('on')), bodyOn: document.body.classList.contains('sd-on'),
+    cur: SD.idx, kind: SD.kind,
+    patch: { idx: SD.idx, kind: SD.kind, x0: SD.x0, x1: SD.x1, z0: SD.z0, z1: SD.z1, cx: SD.cx, cz: SD.cz, w: SD.w, d: SD.d },
+    W: SD.W, H: SD.H,
+    btnShown: !!SNOW_DRAW.btnShown, btnSlot: SNOW_DRAW.btnSlot,
+    uiOn: !!(sdEls.ui && sdEls.ui.classList.contains('on')), bodyOn: document.body.classList.contains('sd-on'),
     confirmOn: !!(sdEls.confirm && sdEls.confirm.classList.contains('on')),
     toolOn: { twig: !!(sdEls.toolTwig && sdEls.toolTwig.classList.contains('on')), finger: !!(sdEls.toolFinger && sdEls.toolFinger.classList.contains('on')),
       stamps: sdEls.stamps.filter((b) => b.classList.contains('on')).map((b) => b.dataset.stamp) },
-    paintCount: SNOW_DRAW.paintCount, strokeCount: SNOW_DRAW.strokeCount, stampCount: SNOW_DRAW.stampCount, sfxCount: SNOW_DRAW.sfxCount,
-    dirty: !!SNOW_DRAW.dirty, pendingSave: !!SNOW_DRAW.pendingSave, saving: !!SNOW_DRAW.saving, saveCount: SNOW_DRAW.saveCount,
-    lastSize: SNOW_DRAW.lastSize, lastDataUrlPrefix: (SNOW_DRAW.lastDataUrl || '').slice(0, 32), lastSaveMode: SNOW_DRAW.lastSaveMode,
-    savedOk: !!SNOW_DRAW.savedOk, savedAt: SNOW_DRAW.savedAt, savedAgeMs: SNOW_DRAW.savedAt ? Date.now() - SNOW_DRAW.savedAt : null,
-    remote: SNOW_DRAW.remote ? { ...SNOW_DRAW.remote } : null, remoteAppliedAt: SNOW_DRAW.remoteAppliedAt || 0, remoteNotice: SNOW_DRAW.remoteNotice ? { ...SNOW_DRAW.remoteNotice } : null,
+    paintCount: SD.paintCount, strokeCount: SD.strokeCount, stampCount: SD.stampCount, sfxCount: SNOW_DRAW.sfxCount,
+    dirty: !!SD.dirty, pendingSave: !!SD.pendingSave, saving: !!SD.saving, saveCount: SD.saveCount,
+    lastSize: SD.lastSize, lastDataUrlPrefix: (SD.lastDataUrl || '').slice(0, 32), lastSaveMode: SD.lastSaveMode,
+    savedOk: !!SD.savedOk, savedAt: SD.savedAt, savedAgeMs: SD.savedAt ? Date.now() - SD.savedAt : null,
+    lastSaveErr: SD.lastSaveErr || '', lastDeleteErr: SD.lastDeleteErr || '',
+    remote: SD.remote ? { ...SD.remote } : null, remoteAppliedAt: SD.remoteAppliedAt || 0, remoteNotice: SD.remoteNotice ? { ...SD.remoteNotice } : null,
     photoCount: SNOW_DRAW.photoCount || 0,
     status: sdEls.status ? sdEls.status.textContent : '',
-    cam: { yaw: +view.yaw.toFixed(3), pitch: +view.pitch.toFixed(3), dist: +view.dist.toFixed(2), ty: +view.target.y.toFixed(2), tz: +view.target.z.toFixed(2) },
+    cam: { yaw: +view.yaw.toFixed(3), pitch: +view.pitch.toFixed(3), dist: +view.dist.toFixed(2), tx: +view.target.x.toFixed(2), ty: +view.target.y.toFixed(2), tz: +view.target.z.toFixed(2) },
+    pan: { x: +SNOW_DRAW.panX.toFixed(2), z: +SNOW_DRAW.panZ.toFixed(2) }, pinchActive: !!SNOW_DRAW.pinchActive, ptrs: SNOW_DRAW.ptrs.size,
     player: { x: +player.pos.x.toFixed(2), z: +player.pos.z.toFixed(2), yaw: +player.yaw.toFixed(2) },
-    heightStats: (() => { const Hh = SNOW_DRAW.Hh; if (!Hh) return null; let carved = 0, min = 1, sum = 0;
+    undos: { depth: SD.undo ? SD.undo.length : 0, has: !!(SD.undo && SD.undo.length), btnExists: !!sdEls.undo, btnDisabled: !!(sdEls.undo && sdEls.undo.disabled), btnText: sdEls.undo ? sdEls.undo.textContent : '' },
+    slots: SNOW_DRAW.slots.map((s) => ({ idx: s.idx, kind: s.kind, cx: s.cx, cz: s.cz, x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, built: !!s.built, undo: s.undo ? s.undo.length : 0, savedOk: !!s.savedOk, remoteId: s.remote ? s.remote.id : null })),
+    heightStats: (() => { const Hh = SD.Hh; if (!Hh) return null; let carved = 0, min = 1, sum = 0;
       for (let i = 0; i < Hh.length; i++) { const v = Hh[i]; if (v < 0.9) carved++; if (v < min) min = v; sum += v; }
       return { carved, min: +min.toFixed(3), avg: +(sum / Hh.length).toFixed(4) }; })(),
-    texHash: (() => { const Hh = SNOW_DRAW.Hh; if (!Hh) return 0; let h = 0; for (let i = 0; i < Hh.length; i += 97) h = (h * 31 + Math.round(Hh[i] * 1000)) | 0; return h; })(),
-  }),
-  snowDrawPixel: (u, v) => { const Hh = SNOW_DRAW.Hh; if (!Hh) return null; const x = Math.max(0, Math.min(SNOW_DRAW.W - 1, Math.round(u * SNOW_DRAW.W))), y = Math.max(0, Math.min(SNOW_DRAW.H - 1, Math.round(v * SNOW_DRAW.H))); return +Hh[y * SNOW_DRAW.W + x].toFixed(3); },
-  snowDrawUVToScreen: (u, v) => { const SD = SNOW_DRAW; if (!SD.mesh) return null; const p = new THREE.Vector3(SD_X0 + u * SD.w, groundHeight(SD_X0 + u * SD.w, SD_Z0 + v * SD.d) + 0.035, SD_Z0 + v * SD.d); p.project(camera); const r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height }; },
+    texHash: (() => { const Hh = SD.Hh; if (!Hh) return 0; let h = 0; for (let i = 0; i < Hh.length; i += 97) h = (h * 31 + Math.round(Hh[i] * 1000)) | 0; return h; })(),
+  }; },
+  snowDrawPixel: (u, v) => { const SD = sdCur(); const Hh = SD.Hh; if (!Hh) return null; const x = Math.max(0, Math.min(SD.W - 1, Math.round(u * SD.W))), y = Math.max(0, Math.min(SD.H - 1, Math.round(v * SD.H))); return +Hh[y * SD.W + x].toFixed(3); },
+  snowDrawUVToScreen: (u, v, slotIdx) => { const SD = slotIdx == null ? sdCur() : sdSlot(slotIdx); if (!SD.mesh) return null; const p = new THREE.Vector3(SD.x0 + u * SD.w, groundHeight(SD.x0 + u * SD.w, SD.z0 + v * SD.d) + 0.035, SD.z0 + v * SD.d); p.project(camera); const r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height }; },
   snowDrawSetTool: (tool, stamp) => sdSetTool(tool, stamp),
-  snowDrawStampAt: (kind, u, v, rot) => { const SD = SNOW_DRAW; const t = sdStampShape(kind, u * SD.W, v * SD.H, rot || 0, SD_STAMP_SIZE[kind] || 0.16, 0.86); SD.dirty = true; SD.dirtyAt = Date.now(); return t; },
-  snowDrawLineAt: (u1, v1, u2, v2, rpx) => { const SD = SNOW_DRAW; const n = 40; for (let i = 0; i <= n; i++) sdStampDisc(u1 * SD.W + (u2 - u1) * SD.W * i / n, v1 * SD.H + (v2 - v1) * SD.H * i / n, rpx || 5.6, 0.76); SD.dirty = true; SD.dirtyAt = Date.now(); return true; },
-  snowDrawSaveNow: () => sdSaveNow(),
-  snowDrawLoadRemote: (force) => sdLoadRemote(force !== false),
+  snowDrawStampAt: (kind, u, v, rot) => { sdPushUndo(); const SD = sdCur(); const t = sdStampShape(kind, u * SD.W, v * SD.H, rot || 0, SD_STAMP_SIZE[kind] || 0.16, 0.86); SD.dirty = true; SD.dirtyAt = Date.now(); return t; },
+  snowDrawLineAt: (u1, v1, u2, v2, rpx) => { sdPushUndo(); const SD = sdCur(); const n = 40; for (let i = 0; i <= n; i++) sdStampDisc(u1 * SD.W + (u2 - u1) * SD.W * i / n, v1 * SD.H + (v2 - v1) * SD.H * i / n, rpx || 5.6, 0.76); SD.dirty = true; SD.dirtyAt = Date.now(); return true; },
+  snowDrawUndo: () => sdUndo(),
+  snowDrawSaveNow: (idx) => sdSaveNow(idx == null ? undefined : sdSlot(idx)),
+  snowDrawLoadRemote: (force, idx) => sdLoadRemote(force !== false, idx),
   snowDrawResetNow: () => sdResetNow(),
   snowDrawPhotoUrl: () => sdMakePhotoDataUrl(),
   snowDrawPhoto: () => sdDownloadPhoto(),
-  snowDrawRepaint: () => sdRepaint(),
+  snowDrawRepaint: (idx) => sdRepaint(idx == null ? undefined : sdSlot(idx)),
   projectPoint: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: +(v.x * 0.5 + 0.5).toFixed(3), y: +(-v.y * 0.5 + 0.5).toFixed(3), z: +v.z.toFixed(3) }; },
-  snowDrawEncode: () => sdEncodeHeight(),
+  snowDrawEncode: (idx) => sdEncodeHeight(idx == null ? undefined : sdSlot(idx)),
   snowDrawRemoteChanged: (p) => snowDrawRemoteChanged(p),
   /* 전광판 검증용 — 채널 선택·화살표·현재 동기화 상태 */
   tvSelect, tvJoin, tvSetSound, loadTvSyncRemote, tvNext, tvPrev, tvBoardTap,
