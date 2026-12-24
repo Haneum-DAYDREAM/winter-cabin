@@ -1468,13 +1468,20 @@ export function buildWorld(scene, renderer, opts = {}) {
   /* 🎆 2026-12-24 am5 — 정각 1분(매시 :00) 핑크빛 하늘.
      윤승 님 "훨씬 더 드라마틱하게 하늘색도 핑크색으로 핑크빛으로 좀 물들고"
      · pinkSkyLevel 0~1 을 main.js(정각 1분 이벤트)가 프레임마다 올리고 내린다.
-     · 1 이면 시간대와 무관하게(낮·밤 모두) 장밋빛 노을 밤하늘(로즈핑크 지평선 + 자주빛 천정)로 물든다.
-     · 0 으로 돌아가면 원래 시간대별 하늘(SKY_KEYS — 밤 #14243f 등) 그대로 복귀한다. */
+     · 1 이면 시간대와 무관하게(낮·밤 모두) 하늘이 핑크빛으로 물든다.
+     · 0 으로 돌아가면 원래 시간대별 하늘(SKY_KEYS — 밤 #14243f 등) 그대로 복귀한다.
+     🎀 2026-12-24 am6 — 윤승 님 "핑크빛 하늘은 조금 더 연해도 될 것 같아. 원래 보랏빛 하늘이랑
+     비슷한 톤에서 비슷한 밝기에서 약간 핑크만 톤이 바뀐 정도?"
+     · am5 의 새된 장밋빛(#c8417e·#ff6d9c·#ffb0c4, 채도 100% + 조명 1.16배)을 걷어내고,
+       pm19 이전 보랏빛 밤하늘(#2b2259 → #cfc3f2, 밤 반구광 1.50·달빛 1.55·노출 1.15)과
+       같은 명도 곡선(상대 휘도 0.03 → 0.60)을 유지한 채 색상만 보라(≈250°) → 더스티 로즈(≈315~341°)로
+       살짝 돌린 저채도 핑크로 바꿨다. 조명·노출은 밤 기준에서 조금 낮춰(아래 pv 배율) 옛 보랏빛 밤과
+       비슷한 밝기로 맞춘다. */
   let pinkSkyLevel = 0;
   const PINK_SKY = {
-    top: '#33184a', mid1: '#7a2a68', mid2: '#c8417e', hor1: '#ff6d9c', hor2: '#ffb0c4', bot: '#8a446f',
-    fog: '#d6789d', hemiTop: '#ffc0d6', hemiBot: '#fbd3e2', dir: '#ffd6de',
-    aurora: '#ff8fbc', mount: '#7d4270', mountSnow: '#ffb9d2',
+    top: '#4d2343', mid1: '#713859', mid2: '#955073', hor1: '#b6728e', hor2: '#d199ae', bot: '#e7c1cd',
+    fog: '#93637f', hemiTop: '#ecd0e0', hemiBot: '#e6c3d6', dir: '#fbe6f0',
+    aurora: '#e9b0cc', mount: '#8e5972', mountSnow: '#dcb8c9',
   };
   world.pinkSky = () => pinkSkyLevel;
   world.setPinkSky = (v) => {
@@ -1525,13 +1532,15 @@ export function buildWorld(scene, renderer, opts = {}) {
     if (scene.fog) {
       lastSkyMinute = minKey;
       scene.fog.color.set(pick(lerpHex(k0[7], k1[7], u), PINK_SKY.fog));
-      scene.fog.density = lerp(k0[8], k1[8], u) * (1 + 0.5 * pv);
+      /* am6 — 핑크빛 동안은 안개를 더 짙게 하지 않는다(옛 보랏빛 밤 0.0026 ≈ 밤 0.0030×0.87) */
+      scene.fog.density = lerp(k0[8], k1[8], u) * (1 - 0.13 * pv);
     }
     hemi.color.set(pick(lerpHex(k0[9], k1[9], u), PINK_SKY.hemiTop));
     hemi.groundColor.set(pick(lerpHex(k0[10], k1[10], u), PINK_SKY.hemiBot));
-    hemi.intensity = Math.max(0.95, lerp(k0[11], k1[11], u) * 1.18) * (1 + 0.16 * pv);
+    /* am6 — am5 는 핑크빛에 조명을 1.16배로 올려 더 밝았다. 이제는 밤 기준에서 살짝 낮춰(옛 보랏빛 밤 수준) */
+    hemi.intensity = Math.max(0.95, lerp(k0[11], k1[11], u) * 1.18) * (1 - 0.12 * pv);
     moonLight.color.set(pick(lerpHex(k0[12], k1[12], u), PINK_SKY.dir));
-    moonLight.intensity = Math.max(1.05, lerp(k0[13], k1[13], u) * 1.15) * (1 + 0.14 * pv);
+    moonLight.intensity = Math.max(1.05, lerp(k0[13], k1[13], u) * 1.15) * (1 - 0.20 * pv);
 
     const night = lerp(k0[14], k1[14], u);
     skyNightLevel = night;
@@ -1545,6 +1554,8 @@ export function buildWorld(scene, renderer, opts = {}) {
     } else if (renderer && renderer.toneMappingExposure !== 1.15) {
       renderer.toneMappingExposure = 1.15;
     }
+    /* am6 — 핑크빛 동안 노출을 옛 보랏빛 밤하늘(1.15) 수준으로 살짝 낮춘다(밤 1.29 → ≈1.17) */
+    if (pv > 0.0004 && renderer) renderer.toneMappingExposure *= 1 - 0.09 * pv;
     if (starsMat) starsMat.opacity = 0.9 * Math.max(night, 0.35 * pv);
     if (world.aurora) {
       world.aurora.material.opacity = 0.32 * Math.max(night, pv * 0.55);
@@ -7976,8 +7987,10 @@ function createSticker(data) {
       const matVelvet = new THREE.MeshStandardMaterial({ color: 0x8f1526, roughness: 0.86, metalness: 0.03, emissive: 0x2a0408, emissiveIntensity: 0.35 });
       const matVelvetTop = new THREE.MeshStandardMaterial({ color: 0xa81d31, roughness: 0.78, metalness: 0.04, emissive: 0x350609, emissiveIntensity: 0.4 });
       const matCreamPip = new THREE.MeshStandardMaterial({ color: 0xfff7ea, roughness: 0.62, metalness: 0.02 });
-      const matRibbon = new THREE.MeshStandardMaterial({ color: 0xf2d596, roughness: 0.34, metalness: 0.62, emissive: 0x6b4a10, emissiveIntensity: 0.38 });
-      const matRibbonDeep = new THREE.MeshStandardMaterial({ color: 0xe0bb72, roughness: 0.4, metalness: 0.58, emissive: 0x5a3c0c, emissiveIntensity: 0.34 });
+      /* 2026-12-24 am6 — 윤승 님 "리본이 너무 가짜처럼 반짝이는 것 같고" : 금속성 반짝임(metalness 0.6·거친 roughness·emissive)을
+         걷어내고 부드러운 매트~새틴 패브릭 리본 천 느낌의 차분한 샴페인 골드로. (상자 십자 띠도 같은 톤으로 맞춤) */
+      const matRibbon = new THREE.MeshStandardMaterial({ color: 0xd9b56d, roughness: 0.58, metalness: 0.20, emissive: 0x3a2a0c, emissiveIntensity: 0.12 });
+      const matRibbonDeep = new THREE.MeshStandardMaterial({ color: 0xc7a45e, roughness: 0.64, metalness: 0.18, emissive: 0x2e2108, emissiveIntensity: 0.10 });
       const matHolly = new THREE.MeshStandardMaterial({ color: 0x2f7a46, roughness: 0.7, metalness: 0.02 });
       const matBerryR = new THREE.MeshStandardMaterial({ color: 0xd6273b, roughness: 0.38, metalness: 0.06, emissive: 0x3a060b, emissiveIntensity: 0.4 });
 
@@ -8070,8 +8083,9 @@ function createSticker(data) {
             ⑤ 매듭에서 앞(+z, 계단 쪽)으로 흘러내리는 꼬리 2갈래(끝이 살짝 들림)
          · 골드 샴페인 색은 그대로. 안쪽 촛불 고리(r 0.70)·바깥 촛불 고리(r 1.23)와 겹치지 않게
            높이·반지름을 맞췄다(고리 띠는 r 0.7 부근에서 이미 불꽃 높이 위, 꼬리는 안쪽 촛불 안쪽에서 끝난다). */
-      const matRibSat = new THREE.MeshStandardMaterial({ color: 0xf8de9e, roughness: 0.24, metalness: 0.72, emissive: 0x74500f, emissiveIntensity: 0.42, side: THREE.DoubleSide });
-      const matRibSatD = new THREE.MeshStandardMaterial({ color: 0xe8c47c, roughness: 0.30, metalness: 0.66, emissive: 0x60400c, emissiveIntensity: 0.38, side: THREE.DoubleSide });
+      /* am6 — 윗면 리본도 매트~새틴 패브릭: metalness 0.72→0.20, roughness 0.24→0.55, emissive 0.42→0.12 */
+      const matRibSat = new THREE.MeshStandardMaterial({ color: 0xdcb972, roughness: 0.55, metalness: 0.20, emissive: 0x3a2a0c, emissiveIntensity: 0.12, side: THREE.DoubleSide });
+      const matRibSatD = new THREE.MeshStandardMaterial({ color: 0xc9a65f, roughness: 0.62, metalness: 0.18, emissive: 0x2e2108, emissiveIntensity: 0.10, side: THREE.DoubleSide });
       /* 커브를 따라 폭·두께가 있는 리본 띠 (8각 단면 → 새틴처럼 모서리가 부드럽다) */
       const ribbonBand = (pts, width, thick, opt) => {
         const o = opt || {};
@@ -8113,7 +8127,13 @@ function createSticker(data) {
       };
 
       const bow = new THREE.Group();
+      bow.name = 'ribbonBow';
       bow.position.set(0, tyTop + 0.06, 0);
+      /* 🎀 2026-12-24 am6 — 윤승 님 "너무 큰 것 같긴 해. 맨 위에 있는 게. 왜냐하면 맨 위에 사람들이 좀 서야 하는데"
+         윗면 리본 장식을 기존의 46%(0.46배)로 줄인다 — 최대 반경 ≈1.3→0.60(로컬, 실측 0.605), 높이 1.09→0.50.
+         안쪽 촛불 고리(r 0.695) 안에 들어와 촛불과 최소 0.047(로컬 ≈ 0.2m) 여유로 겹치지 않고, 3단 윗면(r 1.58) 둘레에
+         사람이 설 자리가 넉넉해진다. */
+      bow.scale.setScalar(0.46);
       /* 매듭 — 둥근 덩어리 + 가운데를 감은 띠 */
       const knot = new THREE.Mesh(new THREE.SphereGeometry(0.27, 20, 14), matRibSatD);
       knot.scale.set(1.02, 0.92, 0.94);
@@ -8182,7 +8202,9 @@ function createSticker(data) {
     floorGlow.position.y = 0.04;
     cake.add(floorGlow);
 
-    /* 📸 4단(꼭대기) 생일 포토존 링 (2026-12-15 윤승 님) */
+    /* 📸 4단(꼭대기) 생일 포토존 링 (2026-12-15 윤승 님)
+       🚫 2026-12-24 am6 — 윤승 님 "생일포토존 찍기도 없어도 될 듯": 버튼과 함께 케이크 위 포토존 표시(보라 링·글로우)도
+       숨긴다. 기하·함수는 되돌릴 수 있게 그대로 두고 visible 만 끈다. */
     const topPhotoY = tiers[2].y + tiers[2].h + 0.025;
     const photoSpotRing = new THREE.Mesh(
       new THREE.RingGeometry(0.62, 0.80, 36),
@@ -8190,6 +8212,8 @@ function createSticker(data) {
     );
     photoSpotRing.rotation.x = -Math.PI / 2;
     photoSpotRing.position.set(0, topPhotoY, 0);
+    photoSpotRing.visible = false;
+    photoSpotRing.name = 'cakePhotoSpotRing';
     cake.add(photoSpotRing);
     const photoSpotGlow = new THREE.Mesh(
       new THREE.CircleGeometry(0.95, 32),
@@ -8197,6 +8221,8 @@ function createSticker(data) {
     );
     photoSpotGlow.rotation.x = -Math.PI / 2;
     photoSpotGlow.position.set(0, topPhotoY - 0.005, 0);
+    photoSpotGlow.visible = false;
+    photoSpotGlow.name = 'cakePhotoSpotGlow';
     cake.add(photoSpotGlow);
     world.nearCakePhotoSpot = (px, pz, py) => {
       if (!world.birthdayCakeOn) return false;

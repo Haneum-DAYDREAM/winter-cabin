@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261224am2';
+} from './world.js?v=20261224am6';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1327,7 +1327,8 @@ const ctxGift = $('ctx-gift');
 const ctxRoomFire = $('ctx-roomfire');
 const ctxMusic = $('ctx-music');
 const ctxCake = $('ctx-cake');          // 🕯️ 촛불 붙이기 / 끄기 (2026-12-14)
-const ctxCakePhoto = $('ctx-cake-photo'); // 📸 생일 포토존 찍기 (2026-12-15)
+/* 2026-12-24 am6 — 윤승 님 "생일포토존 찍기도 없어도 될 듯": #ctx-cake-photo(📸 생일 포토존 찍기) 버튼 제거.
+   일반 사진 찍기(#btn-photo → openPhoto)와 Merry Christmas 2026 폴라로이드 프레임은 그대로다. */
 /* 2026-12-18 윤승 님 — "생일케이크 후 불기더없애줘": #ctx-cake-blow (후— 촛불 불기) 버튼·기능 제거 */
 const btnFw = $('firework-btn');        // 🎆 폭죽 1/1
 const cakeEatBtn = $('cake-eat-btn');    // 🍰 케이크 먹기 (2026-12-19 — 케이크 근처에서만 표시)
@@ -15530,11 +15531,6 @@ function updateContextUI() {
     /* 2026-12-18 윤승 님 — "하나로 만들어 / 왼쪽만 두는게 낫겟지":
        오른쪽 컨텍스트 🍰 케이크 먹기 버튼은 없앴다(왼쪽 고정 #cake-eat-btn 하나만 쓴다)
        같은 날 "생일케이크 후 불기더없애줘"로 #ctx-cake-blow 도 제거했다. */
-    const nextPhotoSpot = !!(free && world.nearCakePhotoSpot && world.nearCakePhotoSpot(player.pos.x, player.pos.z, player.pos.y));
-    if (ctxCakePhoto && ctxCakePhoto._lastShow !== nextPhotoSpot) {
-      ctxCakePhoto._lastShow = nextPhotoSpot;
-      if (nextPhotoSpot) ctxCakePhoto.classList.add('show'); else hideContext(ctxCakePhoto);
-    }
   }
   if (btnFw) {
     const inHall = !!window.__concInHall;
@@ -21774,12 +21770,6 @@ if (ctxCake) {
     pushCakeCandleRemote();
     broadcast('cake-candles', { count: nextCnt });
     try { window.__trackClick('candle'); } catch (_) {}
-  });
-}
-if (ctxCakePhoto) {
-  ctxCakePhoto.addEventListener('click', (e) => {
-    e.stopPropagation();
-    openPhoto();
   });
 }
 /* 매시 21분(:21) 촛불 72개 자동 점등 (생일 모드) → 21분이 끝나면(:22) 자동 소등
