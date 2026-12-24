@@ -293,7 +293,8 @@ async def main():
         fails.append(chk({'one': len(res['guard5']['audible']) <= 1, 'leftCleared': res['guard5']['leftPage'] is False}, 'audio guard: pageshow → ≤1 again'))
         res['errorsA'] = {'pageerror': errs[:5], 'console': cerr[:5], 'http4xx': http_bad[:8]}
         fails.append(chk({'pageerror': len(errs) == 0, 'console': len(cerr) == 0, 'http4xx': len(http_bad) == 0}, 'page 1: no pageerror / console error / 4xx'))
-        await pg.close()
+        await pg.close(); await ctxA.close(); await br.close()
+        br = await pw.chromium.launch(args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'])
 
         # ===================== PAGE 2/3 : NPC 두 브라우저 좌표 일치 =====================
         ctxB = await br.new_context(viewport={'width': 360, 'height': 640})
