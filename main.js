@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261224am6';
+} from './world.js?v=20261224am7';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -86,6 +86,10 @@ const CONCERT_SCREEN_PLAYLIST = [
   { title: "[팬콘] 빵 · It's christmas", src: 'tv_fancon_13.mp4', poster: 'assets/tv_fancon_13_poster.jpg', dur: 189.9 },
   /* 2026-12-23 pm10 — 빵 @ppang_hm · 261220 낮공 shine (2880×2160 4:3 · 167.709s) → tv_fancon_14.mp4 (1280×720 · 2:48) */
   { title: "[팬콘] 빵 · shine (261220 낮공)", src: 'tv_fancon_14.mp4', poster: 'assets/tv_fancon_14_poster.jpg', dur: 167.709 },
+  /* 2026-12-24 am7 — 빵 @ppang_hm · 261220 밤공 FIND YOUR OWN WAY (4:04 · 4:3 블러 레터박스) · 빵 · omnibus (3:40 · 16:9) · 먕이.. @neumnnh_ · Omnibus (0:41 · 3:2 블러 레터박스) → 총 17편 */
+  { title: "[팬콘] 빵 · FIND YOUR OWN WAY", src: 'tv_fancon_15.mp4', poster: 'assets/tv_fancon_15_poster.jpg', dur: 244.48 },
+  { title: "[팬콘] 빵 · omnibus", src: 'tv_fancon_16.mp4', poster: 'assets/tv_fancon_16_poster.jpg', dur: 219.88 },
+  { title: "[팬콘] 먕이.. · Omnibus", src: 'tv_fancon_17.mp4', poster: 'assets/tv_fancon_17_poster.jpg', dur: 41.28 },
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": [팬콘] 눔이(tv_edit_new_01.mp4) 제거 → 총 7편(빵 3 + elv 4) */
 ];
 /* (백업 · 2026-12-23 이전) 콘서트장 무대 LED 재생 목록 — 되돌리기용, 지우지 않는다 */
@@ -1091,6 +1095,37 @@ const TV_EDIT_CHANNELS = [
     src: TV_MEDIA + 'tv_fancon_14.mp4',
     poster: 'assets/tv_fancon_14_poster.jpg',
     dur: 167.709,
+  },
+  /* 2026-12-24 am7 — 빵 @ppang_hm · FIND YOUR OWN WAY (n 65) · 빵 · omnibus (n 66) · 먕이.. @neumnnh_ · Omnibus (n 67) → 팬콘 17편 */
+  {
+    n: 65,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 빵 · FIND YOUR OWN WAY',
+    sub: 'X @ppang_hm · 261220 밤공 · 4:04',
+    src: TV_MEDIA + 'tv_fancon_15.mp4',
+    poster: 'assets/tv_fancon_15_poster.jpg',
+    dur: 244.48,
+  },
+  {
+    n: 66,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 빵 · omnibus',
+    sub: 'X @ppang_hm · 261220 밤공 · 3:40',
+    src: TV_MEDIA + 'tv_fancon_16.mp4',
+    poster: 'assets/tv_fancon_16_poster.jpg',
+    dur: 219.88,
+  },
+  {
+    n: 67,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 먕이.. · Omnibus',
+    sub: 'X @neumnnh_ · 261220 밤공 · 0:41',
+    src: TV_MEDIA + 'tv_fancon_17.mp4',
+    poster: 'assets/tv_fancon_17_poster.jpg',
+    dur: 41.28,
   },
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": 8번 [팬콘] 눔이(n 58 · tv_edit_new_01.mp4) 삭제 → 팬콘 7편(빵 3 + elv 4) */
 ];
@@ -4382,7 +4417,8 @@ function npcConcertTick(dt, t) {
   /* 🎤 2026-12-24 am5 — 콘서트장에 들어왔다고 툭 내 앞에 나타나지 않는다.
      기본은 UTC 순회 감독(모두 같은 위치)이 콘서트장 방문을 맡고, 여기서는 '내가 콘서트 소파석에 앉았을 때
      옆자리로 걸어와 나란히 앉는' 개인 상호작용만 맡는다. */
-  const want = !!(CONC.inHall && npcConcPlayerSeatIdx() >= 0 && !state.inCabin && !state.intro && state.started && !npcRide.on);
+  /* am7 — UTC 순회 해제로 콘서트장 안(CONC.inHall)이면 언제나 한음이가 함께 응원하러 온다(걸어서 합류). */
+  const want = !!(CONC.inHall && !state.inCabin && !state.intro && state.started && !npcRide.on);
   if (!NPC_CONC.on) {
     if (!want) return false;
     npcConcertEnter();
@@ -4547,6 +4583,7 @@ function npcConcertTick(dt, t) {
    · 경로 좌표는 world.js 콜라이더 기준으로 미리 계산해 박아 둔 고정 폴리라인이라 클라이언트마다 같다.
    · 개인 상호작용(인사·춤 따라추기·선물 반응·전광판/콘서트 소파 동반 착석·눈싸움·눈오리 대결·루돌프 동승·전원 군무)은
      그 클라이언트에서만 잠시 우선하고(로컬 예외), 끝나면 순회 위치로 걸어 복귀(멀면 즉시 합류)한다. */
+const NPC_TOUR_ENABLED = false;   // 🎅 2026-12-24 am7 — 윤승 님 "자유롭게돌아다니는개 나을듯": UTC 고정 순회 해제 → 자유 이동(npcBrainStep) 복원
 const NPC_TOUR = {
   P0: [2.6, 2.4], C0: [48.0, -27.9], B0: [2.0, 40.5], EW: [46.89, 19.67], H0: [50.17, 21.37],
   legPC: [[2.6, 2.4], [40.25, -27.75], [48.0, -27.9]],
@@ -4661,6 +4698,7 @@ function npcSyncPersonalActive() {
 
 /* 매 프레임 — true 를 돌려주면 순회 감독이 위치·자세를 정했다(npcBrainStep 생략) */
 function npcSyncTick(dt, t) {
+  if (!NPC_TOUR_ENABLED) return false;    // am7 — UTC 고정 순회 비활성화: 예전처럼 자유롭게 돌아다니는 AI(npcBrainStep)가 맡는다
   if (!npc.root) return false;
   if (!state.started || state.intro) return false;
   const now = Date.now();
@@ -5954,6 +5992,33 @@ function buildNpc() {
   noseGlow.position.set(0, -0.055, 0.70);
   noseGlow.scale.set(0.52, 0.52, 1);
   d.head.add(noseGlow);
+  /* 🎅 2026-12-24 am7 — 산타 한음이 미니 솜수염: 눈·빨간 코·볼·표정을 절대 가리지 않게
+     턱 밑에만 앙증맞고 동글동글하게 붙는 흰 솜뭉치 8개(작은 구 조합 · 1그룹). */
+  {
+    const beardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, emissive: 0x2b2b2b, emissiveIntensity: 0.16 });
+    const beard = new THREE.Group();
+    beard.name = 'npcMiniBeard';
+    const puffGeo = new THREE.SphereGeometry(1, 10, 8);
+    const puffs = [
+      [0, -0.330, 0.470, 0.082],
+      [-0.135, -0.365, 0.435, 0.086],
+      [0.135, -0.365, 0.435, 0.086],
+      [-0.262, -0.390, 0.345, 0.080],
+      [0.262, -0.390, 0.345, 0.080],
+      [0, -0.428, 0.430, 0.098],
+      [-0.128, -0.452, 0.372, 0.080],
+      [0.128, -0.452, 0.372, 0.080],
+    ];
+    for (const [bx, by, bz, br] of puffs) {
+      const m = new THREE.Mesh(puffGeo, beardMat);
+      m.position.set(bx, by, bz);
+      m.scale.set(br * 1.12, br, br * 0.82);
+      m.castShadow = false;
+      beard.add(m);
+    }
+    d.head.add(beard);
+    npc.beard = beard;
+  }
   /* 머리 위 라벨 — 커진 몸집(1.45배)에 맞춰 높이를 올리고 크기는 그대로 보이게 */
   const label = makeNpcLabel(NPC_NAME);
   label.position.y = 3.05;
@@ -13891,8 +13956,43 @@ function tvApplyMute() {
      무대 LED(콘서트장) 소리가 그대로 들린다.
    · 단, 사용자가 메인 전광판 소리를 직접 켠 경우(!tv.muted && !tv.soundByUser)에는 메인 전광판이 우선(무대 LED 음소거).
    · 콘서트장 안(CONC.inHall) → 무대 LED만. */
+/* 2026-12-24 am7 — 야외 기본 소스는 '콘서트장(무대 LED) 소리' 고정.
+   메인 전광판 소리(tv.muted=false)는 사용자가 전광판 근처(TV_BOARD_SOUND_NEAR 안)에서 직접 켰을 때만 유효하고,
+   그 밖으로 멀어지면(TV_BOARD_SOUND_FAR 밖) 자동으로 꺼져 콘서트장 기본 소리로 돌아간다. */
+const TV_BOARD_SOUND_NEAR = 22;      // 전광판 상호작용 반경(TV_AUDIBLE_RANGE)과 같게
+const TV_BOARD_SOUND_FAR = 27;       // 히스테리시스 — 이 밖으로 나가면 전광판 소리 자동 해제
+let tvBoardNear = false;
+function boardDistNow() {
+  const tb = world.tiktokBoard;
+  if (!tb || !tb.pos || !player || !player.pos) return Infinity;
+  return Math.hypot(player.pos.x - tb.pos.x, player.pos.z - tb.pos.z);
+}
+function tvBoardNearNow() {
+  const d = boardDistNow();
+  if (d <= TV_BOARD_SOUND_NEAR) tvBoardNear = true;
+  else if (d > TV_BOARD_SOUND_FAR) {
+    const was = tvBoardNear;
+    tvBoardNear = false;
+    /* 멀어짐을 감지한 그 순간 바로 전광판 소리를 끈다 (프레임을 기다리지 않아 끼어들 틈이 없다) */
+    if (was && !tv.muted && !tv.soundByUser) { try { tvBoardSoundAutoRelease(); } catch (e) {} }
+  }
+  return tvBoardNear;
+}
+/* 사용자가 전광판 근처에서 직접 켠 메인 전광판 소리인가 (야외·기본 상태에서만) */
 function boardSoundChosenByUser() {
-  return !state.inCabin && !tv.muted && !tv.soundByUser;
+  if (state.inCabin || tv.muted || tv.soundByUser || prioAudioOn() || songPreviewActive) return false;
+  return tvBoardNearNow();
+}
+/* 멀어졌으면 전광판 소리를 끄고 콘서트장 기본 소리로 복귀 (매 프레임 enforceSingleAudibleSource 가 부른다) */
+function tvBoardSoundAutoRelease() {
+  if (state.intro || !state.started) return false;
+  if (tv.muted || tv.soundByUser) return false;
+  if (boardDistNow() <= TV_BOARD_SOUND_FAR) return false;
+  tvBoardNear = false;
+  tv.muted = true; tv.soundByUser = false; tv.autoplayBlocked = false;
+  try { tvApplyMute(); } catch (e) {}
+  try { tvPaintSound(); } catch (e) {}
+  return true;
 }
 function audiblyPreferStage() {
   if (state.inCabin) return false;
@@ -13900,13 +14000,17 @@ function audiblyPreferStage() {
   if (!sp) return false;
   if (CONC.inHall) return true;
   if (!CONC.applied) return false;
-  if (boardSoundChosenByUser()) return false;    // 사용자가 직접 메인 전광판 소리를 켠 경우
+  if (concSoundByUser) return false;             // 사용자가 무대 LED 소리를 직접 끈 경우(광장 노래 우선)
+  if (boardSoundChosenByUser()) return false;    // 사용자가 전광판 근처에서 직접 전광판 소리를 켠 경우
   return true;                                   // 야외 광장 어디서나 콘서트장(무대 LED) 소리
 }
 function enforceSingleAudibleSource() {
-  if (!state.started || state.intro || state.inCabin) return;
-  if (songPreviewActive) return;           // pm15 — 미리듣기 중에는 야외 소리를 깨우지 않는다
+  if (!state.started || state.intro) return;
+  /* am7 — 전광판에서 멀어졌으면 전광판 소리를 자동 해제(콘서트장 기본 소리로 복귀) */
   let changed = false;
+  try { if (tvBoardSoundAutoRelease()) changed = true; } catch (e) {}
+  if (state.inCabin) return;
+  if (songPreviewActive) return;           // pm15 — 미리듣기 중에는 야외 소리를 깨우지 않는다
   const scr = world.concertScreen;
   if (audiblyPreferStage()) {
     /* 무대 LED 만 소리 — 메인 전광판 강제 무음 */
@@ -14020,15 +14124,15 @@ function resumeOutdoorAudioAfterCabin() {
     if (wasOn) musicOn = true;
     return;
   }
-  if (audiblyPreferStage()) {
-    /* 공연장 무대 LED 우선 */
+  if (audiblyPreferStage() || (CONC.applied && scr && !concSoundByUser)) {
+    /* 공연장 무대 LED 우선 (야외 기본 소스) */
     if (CONC.applied && scr) {
       if (scr.muted && !concSoundByUser) { try { scr.setMuted(false); paintConcertTvUI(); } catch (e) {} }
       try { if (scr.video && scr.video.paused) scr.video.play().catch(() => {}); } catch (e) {}
       try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol || 0; } catch (e) {}
       try { if (scr.video && !scr.muted) scr.video.volume = concertScreenTargetVol(); } catch (e) {}
     }
-  } else {
+  } else if (boardSoundChosenByUser() || !CONC.applied) {
     /* 메인 전광판 소리 — 사용자가 직접 끄지 않았으면(tv.muted=false) 바로 재생·음소거 해제 */
     try { if (scr && !scr.muted) { scr.setMuted(true); paintConcertTvUI(); } } catch (e) {}
     try {
@@ -14048,8 +14152,8 @@ function resumeOutdoorAudioAfterCabin() {
         }
       }
     } catch (e) {}
-    try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
   }
+  try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
   try { if (wasOn) setMusic(true, true); } catch (e) {}   // bgmMustYield() 이면 BGM 은 양보(tvBgmPaused)만 걸고 멈춤
   try { if (typeof bgmDuckTick === 'function') bgmDuckTick(); } catch (e) {}
 }
@@ -14231,6 +14335,24 @@ function bgmDuckTick() {
     if (musicOn && !tvBgmPaused) { tvBgmPaused = true; paintSound(); }
     return;
   }
+  /* 2026-12-24 am7 — 야외 기본 소스가 '콘서트장(무대 LED)'로 정해져 있으면, 영상이 버퍼링·시크·일시정지·끊김으로
+     잠깐 소리를 못 내더라도 광장 BGM·메인 전광판 소리가 절대 끼어들지 않는다(단일 소스 고정). */
+  if (stageIsDesignatedSource()) {
+    try {
+      (tv.els || []).forEach((e) => { if (e && (!e.muted || e.volume > 0)) { setMediaMuted(e, true); setMediaVol(e, 0); } });
+    } catch (e) {}
+    if (audio && (!audio.paused || !audio.muted)) {
+      audio.muted = true;
+      try { audio.pause(); } catch (e) {}
+    }
+    if (musicOn && !tvBgmPaused) { tvBgmPaused = true; paintSound(); }
+    if (musicOn) CONC.resumeBgm = true;
+    const scrD = world.concertScreen;
+    if (scrD && scrD.muted && !concSoundByUser && state.started && !state.intro && !prioAudioOn() && audiblyPreferStage()) {
+      try { scrD.setMuted(false); paintConcertTvUI(); } catch (e) {}
+    }
+    return;
+  }
   if (tvAudibleNow()) {
     if (world.concertScreen && !world.concertScreen.muted) {
       world.concertScreen.setMuted(true);
@@ -14383,13 +14505,19 @@ function tvSelect(idx) {
      2026-12-23 pm11 — 그 영상이 끝날 때까지(tv.manualUntil) 다른 화면들도 이 채널을 같이 본다 */
   tv.manual = true;
   tv.manualUntil = Date.now() + Math.max(20000, tvDurMsOf(idx) || 120000);
-  /* 내가 직접 누른 것 = 사용자 제스처 — 이때는 소리를 켜고 무대 전광판 소리는 끈다 */
-  tv.muted = false;
-  tv.soundByUser = false;
-  tv.autoplayBlocked = false;
-  if (world.concertScreen && !world.concertScreen.muted) {
-    world.concertScreen.setMuted(true);
-    paintConcertTvUI();
+  /* 내가 직접 누른 것 = 사용자 제스처 — 전광판 근처에서 직접 골랐을 때만 소리를 켜고 무대 전광판 소리는 끈다.
+     (am7 — 멀리서 채널만 바꾼 경우엔 콘서트장 기본 소리를 건드리지 않는다) */
+  const nearBoardSel = tvBoardNearNow();
+  if (nearBoardSel) {
+    tv.muted = false;
+    tv.soundByUser = false;
+    tv.autoplayBlocked = false;
+    if (world.concertScreen && !world.concertScreen.muted) {
+      world.concertScreen.setMuted(true);
+      paintConcertTvUI();
+    }
+  } else {
+    tv.muted = true;
   }
   const same = tv.idx === idx && !tv.paused && tv.startedAt && (Date.now() - tv.startedAt) < TV_SYNC_FRESH_MS;
   const startedAt = same ? tv.startedAt : Date.now();
@@ -14497,6 +14625,11 @@ function tvBoardTap() {
 
 /* 소리 켜기/음소거 — 켜면 광장 BGM 은 잠시 멈추고, 끄면 다시 이어진다 */
 function tvSetSound(on) {
+  /* am7 — 전광판 소리는 전광판 근처에서 직접 켤 때만 켜진다 (기본은 콘서트장 소리) */
+  if (on && !tvBoardNearNow()) {
+    toast('📺 전광판 가까이 가서 소리를 켜 주세요', 2000);
+    return;
+  }
   tv.muted = !on;
   if (on) {
     tv.soundByUser = false;
@@ -18428,6 +18561,7 @@ renderer.setAnimationLoop(() => {
   updateDance(dt);
   updateDanceNotes(dt);
   updateFireworks(dt);
+  try { updateXmasConfetti(dt); } catch (e) {}   // 🎊 am7 — 정각 1분 컨페티
   try { xmasHourTick(); } catch (e) {}   // 🎆 2026-12-24 am5 — 정각 1분 핑크빛 하늘 곡선
   updateBdayGifts(dt);
   updateCakeEat(dt);
@@ -21470,6 +21604,112 @@ function launchXmasHourFireworks(opts) {
   return { total: shot, waves: waveTimes.length, seed };
 }
 
+/* 🎊 2026-12-24 am7 — 매시 정각 1분 내내 떨어지는 금색·빨강·초록 컨페티
+   윤승 님 — "정각에는 폭죽이랑 그 금색 레드 그린 컨페티 걔속 쭉 떨어지게"
+   · InstancedMesh 1개(드로우콜 1) · 260장 · instanceColor 로 금색(#ffd447/#f5c542)·빨강(#ef4444)·초록(#22c55e)
+   · 정각 1분(xmasHourActive) 동안 플레이어 주변 하늘에서 계속 흩날리며 내려오고, 바닥에 닿으면 위로 다시 스폰.
+   · 정각 종료(finishXmasHour) 시 1.2초 페이드아웃 후 멈춘다. */
+const XMAS_CONF = { active: false, fading: false, fade: 0, fadeDur: 1.2, mesh: null, dummy: null, N: 300, items: [], t: 0 };
+const XMAS_CONF_COLORS = [0xffd447, 0xf5c542, 0xef4444, 0x22c55e];
+function xmasConfettiSpawn(p, scatter) {
+  const a = Math.random() * Math.PI * 2;
+  const r = Math.sqrt(Math.random()) * 15;
+  const cx = player && player.pos ? player.pos.x : 0;
+  const cz = player && player.pos ? player.pos.z : 0;
+  p.x = cx + Math.cos(a) * r;
+  p.z = cz + Math.sin(a) * r;
+  const gy = groundHeight ? groundHeight(p.x, p.z) : 0;
+  p.y = gy + (scatter ? (1.5 + Math.random() * 17) : (11 + Math.random() * 7));
+  p.fall = 1.15 + Math.random() * 0.95;
+  p.sway = 0.35 + Math.random() * 0.55;
+  p.phase = Math.random() * Math.PI * 2;
+  p.spin = 1.6 + Math.random() * 3.2;
+  p.rx = Math.random() * Math.PI * 2;
+  p.rz = Math.random() * Math.PI * 2;
+  p.s = 0.75 + Math.random() * 0.55;
+}
+function buildXmasConfetti() {
+  if (XMAS_CONF.mesh) return XMAS_CONF.mesh;
+  const geo = new THREE.PlaneGeometry(0.185, 0.30);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.96,
+    depthWrite: false, fog: false, toneMapped: false,
+  });
+  const mesh = new THREE.InstancedMesh(geo, mat, XMAS_CONF.N);
+  mesh.name = 'xmasConfetti';
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 6;
+  mesh.visible = false;
+  const col = new THREE.Color();
+  XMAS_CONF.items = [];
+  for (let i = 0; i < XMAS_CONF.N; i++) {
+    col.setHex(XMAS_CONF_COLORS[i % XMAS_CONF_COLORS.length]);
+    mesh.setColorAt(i, col);
+    const p = { x: 0, y: 0, z: 0, fall: 1.5, sway: 0.5, phase: 0, spin: 2, rx: 0, rz: 0, s: 1 };
+    xmasConfettiSpawn(p, true);
+    XMAS_CONF.items.push(p);
+  }
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+  XMAS_CONF.mesh = mesh;
+  XMAS_CONF.dummy = new THREE.Object3D();
+  return mesh;
+}
+function startXmasConfetti() {
+  const mesh = buildXmasConfetti();
+  XMAS_CONF.active = true; XMAS_CONF.fading = false; XMAS_CONF.fade = 0; XMAS_CONF.t = 0;
+  for (const p of XMAS_CONF.items) xmasConfettiSpawn(p, true);
+  mesh.visible = true;
+  try { updateXmasConfetti(0, true); } catch (e) {}
+  return true;
+}
+function stopXmasConfetti() {
+  if (!XMAS_CONF.active) return false;
+  XMAS_CONF.active = false;
+  XMAS_CONF.fading = true;
+  XMAS_CONF.fade = XMAS_CONF.fadeDur;
+  return true;
+}
+function updateXmasConfetti(dt, snap = false) {
+  const C = XMAS_CONF;
+  if (!C.mesh) return;
+  if (!C.active && !C.fading) { if (C.mesh.visible) C.mesh.visible = false; return; }
+  if (!snap) C.t += dt;
+  if (C.fading) {
+    C.fade -= dt;
+    if (C.fade <= 0) { C.fading = false; C.mesh.visible = false; return; }
+  }
+  const dummy = C.dummy;
+  const fadeK = C.fading ? Math.max(0, Math.min(1, C.fade / C.fadeDur)) : 1;
+  const px = player && player.pos ? player.pos.x : 0;
+  const pz = player && player.pos ? player.pos.z : 0;
+  for (let i = 0; i < C.N; i++) {
+    const p = C.items[i];
+    if (!snap) {
+      p.y -= p.fall * dt;
+      p.x += Math.sin(C.t * 1.6 + p.phase) * p.sway * dt;
+      p.z += Math.cos(C.t * 1.25 + p.phase * 1.4) * p.sway * 0.55 * dt;
+      /* 플레이어가 멀리 걸어가면 컨페티도 따라와 화면 안에 계속 보이게 */
+      if (Math.abs(p.x - px) > 24) p.x = px + (p.x > px ? -22 : 22);
+      if (Math.abs(p.z - pz) > 24) p.z = pz + (p.z > pz ? -22 : 22);
+    }
+    const gy = (typeof groundHeight === 'function' ? groundHeight(p.x, p.z) : 0) + 0.03;
+    if (p.y <= gy) {
+      if (C.active && !C.fading) xmasConfettiSpawn(p, false);
+      else p.y = gy;
+    }
+    dummy.position.set(p.x, p.y, p.z);
+    dummy.rotation.set(C.t * p.spin + p.rx, C.t * p.spin * 0.7 + p.phase, C.t * p.spin * 1.3 + p.rz);
+    const sc = p.s * fadeK;
+    const flut = 0.45 + 0.55 * Math.abs(Math.sin(C.t * 3.8 + p.phase));
+    dummy.scale.set(sc, sc * flut, sc);
+    dummy.updateMatrix();
+    C.mesh.setMatrixAt(i, dummy.matrix);
+  }
+  C.mesh.instanceMatrix.needsUpdate = true;
+  C.mesh.visible = true;
+}
+
 function updateFireworks(dt) {
   if (!FW.playing && !FW.sparks.length && !FW.rockets.length && !FW.shells.length) return;
   FW.t += dt;
@@ -22222,7 +22462,7 @@ window.__WT = {
   /* 🧭 2026-12-24 am5 — UTC 순회 감독(전원 동일 위치) 검증용 */
   npcTourAt: (ms) => { const o = npcTourAt(ms); return { cycle: o.cycle, seg: o.seg.pose + ':' + o.kind, lt: +o.lt.toFixed(2), x: +o.x.toFixed(2), z: +o.z.toFixed(2), yaw: +o.yaw.toFixed(3), y: +(o.y || 0).toFixed(2), spd: o.spd || 0 }; },
   npcTourState: () => ({
-    built: NPCT.built, period: (NPCT.period || 0), override: !!NPCT.override, rejoin: NPCT.rejoin ? +NPCT.rejoin.t.toFixed(2) : null,
+    enabled: NPC_TOUR_ENABLED, built: NPCT.built, period: (NPCT.period || 0), override: !!NPCT.override, rejoin: NPCT.rejoin ? +NPCT.rejoin.t.toFixed(2) : null,
     seg: NPCT.segName, lt: +(NPCT.lt || 0).toFixed(2), cycle: NPCT.cycle,
     hallCheer: !!NPCT.hallCheer, lightOn: !!NPCT.lightOn, tick: null,
   }),
@@ -22529,6 +22769,9 @@ window.__WT = {
       concMuted: scr ? !!scr.muted : null, concVideoMuted: v ? !!v.muted : null, concVideoPaused: v ? !!v.paused : null,
       concVol: v ? +(Number(v.volume) || 0).toFixed(2) : null, targetVol: +concertScreenTargetVol().toFixed(2),
       bgm: audio ? { paused: audio.paused, muted: audio.muted } : null,
+      /* am7 — 전광판 근처 판정·현재 단일 소스 */
+      boardDist: +boardDistNow().toFixed(1), boardNear: tvBoardNear,
+      source: stageIsDesignatedSource() ? 'stage' : (boardSoundChosenByUser() ? 'board' : (audio && !audio.paused && !audio.muted ? 'bgm' : (tvAudibleNow() ? 'board' : 'none'))),
     };
   },
   flightPerfState: () => ({ ornLodHidden, flightDprLow, ornLayerVisible: !!(world.tree && world.tree.layer && world.tree.layer.visible), pixelRatio: renderer.getPixelRatio() }),
@@ -22563,6 +22806,12 @@ window.__WT = {
     rigY: f.pet.rig ? +f.pet.rig.position.y.toFixed(3) : null,
   })),
   giveGiftToHaneum: () => giveBirthdayGiftToHaneum(),
+  santaState: () => ({
+    beard: !!(npc.beard && npc.beard.visible), beardPuffs: npc.beard ? npc.beard.children.length : 0,
+    beardColor: (npc.beard && npc.beard.children[0]) ? '#' + npc.beard.children[0].material.color.getHexString() : null,
+    msgs: SANTA_GIFT_MSGS.length, gifts: BDAY_GIFTS.length,
+  }),
+  santaGiftMsg: (nick) => santaGiftMsg(nick),
   /* 효과음 검증용 — 각 함수를 직접 불러 에러 없이 끝나는지 본다 */
   sfxPlay(name) {
     const fn = {
@@ -23898,7 +24147,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
      · 상단 배너(🎄 It's Christmas · HH : 00) + 자동재생 차단 시 [🎵 듣기] 버튼
      ※ 한음시(00:21 / 12:21) 별자리 기능은 그대로 두고, 상태 플래그와 타이머만 따로 쓴다(겹치지 않는다). */
   const XMAS_HOUR_SRC = './assets/bgm_xmas_its_christmas.mp3';
-  const XMAS_HOUR_VOLUME = 0.55;          // 피크 -4.0 dB → 0.55 에서 약 -9 dB, 클리핑 없음
+  const XMAS_HOUR_VOLUME = 0.80;          // 2026-12-24 am7 — 윤승 님 "노래도 살짝 더 크게": 0.55 → 0.80 (피크 -1.9 dB, 리미터·버스 거쳐 클리핑 없음)
   const XMAS_HOUR_DURATION_MS = 60000;    // 클립 길이 60.00초
   const XMAS_HOUR_BGM_FADE_OUT_MS = 900;
   const XMAS_HOUR_FADE_IN_MS = 1100;
@@ -24063,6 +24312,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     xmasHourEndTimer = setTimeout(() => { finishXmasHour('timer'); }, XMAS_HOUR_DURATION_MS);
     /* 폭죽은 오디오 성공 여부와 무관하게 정각에 바로 — 황금·초록·빨강 */
     if (o.fireworks !== false) { try { launchXmasHourFireworks(); } catch (e) {} }
+    if (o.confetti !== false) { try { startXmasConfetti(); } catch (e) {} }
     paintXmasHourTestBtn();
     return true;
   }
@@ -24108,6 +24358,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     clearTimeout(xmasHourTimer); xmasHourTimer = null;
     /* 🎆 2026-12-24 am5 — 아직 하늘로 오르지 않은 정각 폭죽은 접고, 핑크빛 하늘도 원래대로 */
     try { stopXmasHourFireworks(); } catch (e) {}
+    try { stopXmasConfetti(); } catch (e) {}
     try { xmasHourPink = 0; world.setPinkSky(0); } catch (e) {}
     const bn = document.getElementById('xmas-hour-banner');
     if (bn) bn.style.display = 'none';
@@ -24238,6 +24489,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     test: () => toggleXmasHourTest(),
     end: (reason) => { finishXmasHour(reason === 'ended' ? 'ended' : 'timer'); return true; },
     fireworks: () => launchXmasHourFireworks(),
+    confettiOn: () => startXmasConfetti(),
+    confettiOff: () => stopXmasConfetti(),
     warm: (key) => { warmXmasHourTrack(key || 'manual'); return true; },
     check: () => { checkXmasHourTime(); return lastXmasHourKey; },
     resetKey: () => { lastXmasHourKey = ''; try { sessionStorage.removeItem(XMAS_HOUR_SS); } catch (_) {} return true; },
@@ -24265,6 +24518,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       musicEnded: xmasHourMusicEnded,
       userMuted: xmasHourUserMuted,
       elapsed: +Math.max(0, (performance.now() - xmasHourT0) / 1000).toFixed(2),
+      confetti: { active: XMAS_CONF.active, fading: XMAS_CONF.fading, visible: !!(XMAS_CONF.mesh && XMAS_CONF.mesh.visible), count: XMAS_CONF.N, colors: XMAS_CONF_COLORS.map((c) => '#' + c.toString(16).padStart(6, '0')) },
     }),
   };
 
@@ -25493,14 +25747,52 @@ function launchBdayGift(fromPos, mine, byNick) {
   }
 }
 
+/* 🎅 2026-12-24 am7 — 산타 한음이: 한음이를 누르면 이제 '산타 한음이가 나(유저)에게 선물을 건네는' 연출.
+   윤승 님 — "한음이 누르면 한음이가 선물주는걸로할까 산타로"
+   6줄 랜덤 말풍선(다정하고 귀여운 산타 한음이 톤) · 토스트 · 선물이 한음이 가슴에서 내 쪽으로 날아온다. */
+const SANTA_GIFT_MSGS = [
+  '메리 크리스마스! 선물 받아~ 🎁',
+  '올해도 함께해 줘서 고마워어!',
+  '산타 한음이 왔어! 행복만 가득해 🎅',
+  '{name} 메리 크리스마스! 🎄',
+  '짠! {name} 생각하면서 골랐어 ✨',
+  '따뜻한 크리스마스 보내, {name}! ❤️',
+];
+function santaGiftMsg(nick) {
+  const tpl = SANTA_GIFT_MSGS[Math.floor(Math.random() * SANTA_GIFT_MSGS.length)] || SANTA_GIFT_MSGS[0];
+  return fillGiftTpl(tpl, nick);
+}
+function launchSantaGiftToPlayer() {
+  if (!npc.root) return;
+  const p = npc.root.position;
+  const sx = p.x, sy = p.y + 1.55, sz = p.z;       // 산타 한음이 가슴 높이에서 출발
+  const mesh = makeBdayGiftMesh();
+  mesh.position.set(sx, sy, sz);
+  scene.add(mesh);
+  BDAY_GIFTS.push({
+    mesh, sx, sy, sz, t: 0, dur: 0.82, mine: true, santaToPlayer: true,
+    by: myNick, from: new THREE.Vector3(sx, 0, sz),
+  });
+  npc.targetYaw = Math.atan2(player.pos.x - sx, player.pos.z - sz);
+  npc.faceT = 3.4;
+  if (typeof dance !== 'undefined') { dance.on = false; }
+  playBdayGiftSfx();
+  /* 산타 한음이 손 흔들기 — 인사 말풍선(npcReact)은 쓰지 않는다(선물 말풍선이 주인공이 되도록) */
+  try {
+    if (!(npcB.phase === 'act' && npcB.act === 'sit')) npcStopForReact('wave', NPC_WAVE_ACT_DUR);
+  } catch (e) {}
+}
+
 function updateBdayGifts(dt) {
   for (let i = BDAY_GIFTS.length - 1; i >= 0; i--) {
     const g = BDAY_GIFTS[i];
     g.t += dt;
     const k = Math.min(1, g.t / g.dur);
-    const tx = npc.root ? npc.root.position.x : g.sx;
-    const ty = (npc.root ? npc.root.position.y : g.sy) + 1.15;
-    const tz = npc.root ? npc.root.position.z : g.sz;
+    /* 산타 한음이 → 나에게: 선물이 내 가슴 쪽으로 날아온다 */
+    const toMe = !!g.santaToPlayer;
+    const tx = toMe ? player.pos.x : (npc.root ? npc.root.position.x : g.sx);
+    const ty = toMe ? (player.pos.y + 1.05) : ((npc.root ? npc.root.position.y : g.sy) + 1.15);
+    const tz = toMe ? player.pos.z : (npc.root ? npc.root.position.z : g.sz);
     g.mesh.position.x = g.sx + (tx - g.sx) * k;
     g.mesh.position.z = g.sz + (tz - g.sz) * k;
     g.mesh.position.y = g.sy + (ty - g.sy) * k + Math.sin(k * Math.PI) * 1.45;
@@ -25510,6 +25802,14 @@ function updateBdayGifts(dt) {
     if (k >= 1) {
       scene.remove(g.mesh);
       BDAY_GIFTS.splice(i, 1);
+      if (toMe) {
+        /* 선물 도착 — 산타 한음이 말풍선 + 토스트 + 반짝이 */
+        try { showBubble(npc.root, santaGiftMsg(myNick), 3.6, NPC_BUBBLE_LIFT); } catch (e) {}
+        try { toast('🎁 한음이가 크리스마스 선물을 건넸어요!', 2600); } catch (e) {}
+        try { spawnGoldFx(new THREE.Vector3(player.pos.x, player.pos.y + 1.0, player.pos.z), 16); } catch (e) {}
+        try { playPickSfx(); } catch (e) {}
+        continue;
+      }
       if (npc.root) {
         npc.targetYaw = Math.atan2(g.from.x - npc.root.position.x, g.from.z - npc.root.position.z);
         npc.faceT = 4.6;
@@ -25540,11 +25840,11 @@ function giveBirthdayGiftToHaneum() {
   bdayGiftCd = now;
   const d = Math.hypot(player.pos.x - npc.root.position.x, player.pos.z - npc.root.position.z);
   if (d > 14) {
-    toast('🎁 한음이 조금 더 가까이 가서 선물을 건네 볼까요?', 2200);
+    toast('🎅 산타 한음이 조금 더 가까이 와 볼까요?', 2200);
     return;
   }
-  launchBdayGift(player.pos, true, myNick);
-  broadcast('bday_gift', { x: player.pos.x, y: player.pos.y, z: player.pos.z, nick: myNick });
+  /* 🎅 am7 — 이제 한음이를 누르면 산타 한음이가 나에게 선물을 건넨다 (기존 '선물 주기' 뒤집기) */
+  launchSantaGiftToPlayer();
 }
 
 if (sfInvOk) sfInvOk.addEventListener('click', () => { const fn = pendingInvite && pendingInvite.onOk; hideSfInvite(); if (fn) fn(); });

@@ -337,6 +337,65 @@ function auroraTexture() {
   return tex(c);
 }
 
+/* 🎆 2026-12-24 am7 — "약간 오로라빛 하늘": 정각 1분(핑크빛 하늘) 동안 또렷하게 번지는 오로라 띠.
+   연핑크 · 라벤더 · 민트 · 시안 4가닥이 물결치고, 그 아래로 커튼처럼 빛줄기가 내려온다.
+   (am6 의 어두운 밤 밝기·더스티 로즈 바탕은 그대로 두고 오로라 결만 더한다) */
+function auroraPinkTexture() {
+  const W = 1024, H = 320;
+  const c = makeCanvas(W, H), g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  const R = mulberry32(4242);
+  const bands = [
+    { y: 150, h: 74, amp: 20, ph: 0.0, col: '255,150,205', a: 0.56 },   // 연핑크
+    { y: 118, h: 88, amp: 26, ph: 1.3, col: '196,160,255', a: 0.46 },   // 라벤더
+    { y: 168, h: 66, amp: 18, ph: 2.4, col: '130,247,208', a: 0.44 },   // 민트
+    { y: 132, h: 78, amp: 22, ph: 3.6, col: '140,220,255', a: 0.42 },   // 시안
+  ];
+  for (const b of bands) {
+    const gr = g.createLinearGradient(0, b.y - b.h / 2, 0, b.y + b.h / 2);
+    gr.addColorStop(0, `rgba(${b.col},0)`);
+    gr.addColorStop(0.42, `rgba(${b.col},${b.a})`);
+    gr.addColorStop(0.62, `rgba(${b.col},${b.a * 0.8})`);
+    gr.addColorStop(1, `rgba(${b.col},0)`);
+    g.fillStyle = gr;
+    g.beginPath();
+    for (let x = 0; x <= W; x += 8) {
+      const y = b.y - b.h * 0.5 + Math.sin(x * 0.008 + b.ph) * b.amp + Math.sin(x * 0.021 + b.ph * 2) * b.amp * 0.35;
+      if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    for (let x = W; x >= 0; x -= 8) {
+      const y = b.y + b.h * 0.5 + Math.sin(x * 0.007 + b.ph + 0.8) * b.amp * 0.9 + Math.sin(x * 0.019 + b.ph) * b.amp * 0.3;
+      g.lineTo(x, y);
+    }
+    g.closePath(); g.fill();
+  }
+  /* 커튼 빛줄기 — 위에서 아래로 가늘게 떨어지는 오로라 사광 */
+  for (let i = 0; i < 120; i++) {
+    const b = bands[Math.floor(R() * bands.length)];
+    const x = R() * W, w = 2.5 + R() * 5.5;
+    const top = b.y - b.h * 0.42 + Math.sin(x * 0.008 + b.ph) * b.amp;
+    const len = 40 + R() * 74;
+    const gr = g.createLinearGradient(0, top, 0, top + len);
+    gr.addColorStop(0, `rgba(${b.col},0)`);
+    gr.addColorStop(0.25, `rgba(${b.col},${0.26 + R() * 0.18})`);
+    gr.addColorStop(1, `rgba(${b.col},0)`);
+    g.fillStyle = gr;
+    g.fillRect(x, top, w, len);
+  }
+  g.globalCompositeOperation = 'destination-out';
+  const fade = g.createLinearGradient(0, 0, 0, H);
+  fade.addColorStop(0, 'rgba(0,0,0,1)');
+  fade.addColorStop(0.12, 'rgba(0,0,0,0)');
+  fade.addColorStop(0.86, 'rgba(0,0,0,0)');
+  fade.addColorStop(1, 'rgba(0,0,0,1)');
+  g.fillStyle = fade;
+  g.fillRect(0, 0, W, H);
+  const t = tex(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}
+
 /* --------------------------------------------------------------- 오너먼트 3D */
 const ornTexCache = new Map();
 function ornamentTexture(hex, pattern) {
@@ -1303,6 +1362,20 @@ export function buildWorld(scene, renderer, opts = {}) {
     scene.add(a);
     world.aurora = a;
   }
+  /* am7 — 정각 1분(핑크빛 하늘) 전용 오로라 띠: 연핑크·라벤더·민트·시안이 은은하게 번진다 */
+  {
+    const pm = new THREE.MeshBasicMaterial({
+      map: auroraPinkTexture(), transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, color: 0xffffff,
+    });
+    const pa = new THREE.Mesh(new THREE.PlaneGeometry(240, 74), pm);
+    pa.position.set(-8, 55, -139);
+    pa.rotation.z = 0.025;
+    pa.visible = false;
+    pa.name = 'pinkAurora';
+    scene.add(pa);
+    world.pinkAurora = pa;
+  }
 
   // 먼 산
   /* 2026-12-16 pm6 — 콘서트장 바깥 일주 순환길이 동쪽 93m 까지 나가므로 먼 산을 96~130m →
@@ -1560,6 +1633,10 @@ export function buildWorld(scene, renderer, opts = {}) {
     if (world.aurora) {
       world.aurora.material.opacity = 0.32 * Math.max(night, pv * 0.55);
       world.aurora.material.color.set(pv > 0.0004 ? pick('#ffffff', PINK_SKY.aurora) : '#ffffff');
+    }
+    if (world.pinkAurora) {
+      world.pinkAurora.visible = pv > 0.01;
+      world.pinkAurora.material.opacity = 0.70 * pv;
     }
     if (moonHalo) moonHalo.material.opacity = 0.55 * night;
     if (moonDisc) moonDisc.material.opacity = 0.95 * night;
@@ -4364,6 +4441,7 @@ function createSticker(data) {
     scene.add(stones);
 
     // 광장 둘레 울타리 (트리 뒤쪽은 비워 둔다)
+    const plazaFence = { posts: [], rails: [] };     // 2026-12-24 am7 — 리본·호랑가시 가랜드용 좌표
     const fenceArc = (from, to, rad, segs) => {
       for (let i = 0; i <= segs; i++) {
         const a = lerp(from, to, i / segs);
@@ -4377,11 +4455,13 @@ function createSticker(data) {
         cap.position.set(x, y + 1.12, z);
         cap.scale.z = 0.6;
         scene.add(cap);
+        plazaFence.posts.push({ x, y, z });
         if (i < segs) {
           const a2 = lerp(from, to, (i + 1) / segs);
           const x2 = Math.cos(a2) * rad, z2 = Math.sin(a2) * rad - 4;
           const mx = (x + x2) / 2, mz = (z + z2) / 2;
           const my = groundHeight(mx, mz);
+          plazaFence.rails.push({ ax: x, ay: y, az: z, bx: x2, by: groundHeight(x2, z2), bz: z2 });
           for (const hh of [0.42, 0.86]) {
             const len = Math.hypot(x2 - x, z2 - z) * 1.05;
             const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, len), matLog);
@@ -4424,11 +4504,13 @@ function createSticker(data) {
         cap.position.set(x, y + 1.12, z);
         cap.scale.z = 0.6;
         scene.add(cap);
+        plazaFence.posts.push({ x, y, z });
         if (i < segs) {
           const a2 = lerp(from, to, (i + 1) / segs);
           const x2 = 28 + Math.cos(a2) * rad, z2 = -12 + Math.sin(a2) * rad;
           const mx = (x + x2) / 2, mz = (z + z2) / 2;
           const my = groundHeight(mx, mz);
+          plazaFence.rails.push({ ax: x, ay: y, az: z, bx: x2, by: groundHeight(x2, z2), bz: z2 });
           for (const hh of [0.42, 0.86]) {
             const len = Math.hypot(x2 - x, z2 - z) * 1.05;
             const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, len), matLog);
@@ -4441,6 +4523,7 @@ function createSticker(data) {
     };
     fenceArc2(-1.85, 0.45, 11.8, 10);
     fenceArc2(0.85, 2.35, 11.8, 7);
+    world.plazaFence = plazaFence;
 
     // 제2의 마을 밝은 랜턴 기둥 4개 + 조명
     const v2Lanterns = [[20.5, -9.2], [24.2, -3.5], [35.5, -7.5], [31.5, -19.8]];
@@ -4581,6 +4664,7 @@ function createSticker(data) {
       [-7.5, 22.0, true], [9.5, 25.5, false], [-15.5, 36.0, true], [2.5, 41.0, false], [19.5, 39.0, false],
       [25.5, 19.0, true], [-19.5, 13.5, false], [17.0, 49.5, false], [-4.5, 53.5, true], [34.5, 31.0, false],
     ];
+    world.plazaLamps = plazaLamps.map(([x, z]) => ({ x, z, y: groundHeight(x, z) }));   // am7 — 리본·호랑가시 가랜드용
     for (const [x, z, withLight] of plazaLamps) {
       const y = groundHeight(x, z);
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.0, 8), new THREE.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.85 }));
@@ -4884,6 +4968,68 @@ function createSticker(data) {
       scene.add(starHalo);
 
       world.firDeco = { stars: trees.length * 2 + (world.rimFirPts || []).length, bulbs: bulbPts.length, ornaments: ornSlots.length };
+
+      /* 🎄 2026-12-24 am7 — 윤승 님(IMG_6515) "이런 트리에도 전구 달아주고":
+         별만 달려 있던 바깥 숲 테두리 전나무 30그루(100~116m)와 숲 전나무 9그루에
+         금색·따뜻한 노랑·빨강·초록 알전구를 InstancedMesh 1개(+후광 Points 1개)로 통합해 달았다.
+         · 테두리 전나무: 꼭대기 아래~밑동 위로 나선 2.4바퀴 · 38개씩 (나무 크기에 비례한 크기)
+         · 숲 전나무 9그루: 기존 금빛 전구띠 사이사이에 컬러 전구 24개씩 */
+      {
+        const R3 = mulberry32(20261224);
+        const ACC_COLS = [0xffd447, 0xffe08a, 0xff5a4a, 0x4ade80, 0xff8a5c, 0xffc94a];
+        const accPts = [];
+        (world.rimFirPts || []).forEach((t, ti) => {
+          const TURNS = 2.4, NB = 38;
+          const baseY = t.y - 0.4, apexY = baseY + t.h;
+          for (let i = 0; i < NB; i++) {
+            const k = i / (NB - 1);
+            const y = apexY - 0.10 * t.h - k * (t.h * 0.66);
+            const u = Math.max(0, Math.min(1, (y - baseY) / t.h));
+            const rr = t.h * 0.34 * (1 - u) + 0.22;
+            const a = ti * 1.7 + k * Math.PI * 2 * TURNS;
+            accPts.push({ x: t.x + Math.cos(a) * rr, y, z: t.z + Math.sin(a) * rr, s: t.h * 0.017 + 0.09, c: ACC_COLS[(i + ti) % ACC_COLS.length] });
+          }
+        });
+        trees.forEach((tr, ti) => {
+          const gy = groundHeight(tr.x, tr.z), s = tr.s;
+          const NB = 24;
+          for (let i = 0; i < NB; i++) {
+            const k = (i + 0.5) / NB;
+            const y = 1.15 + k * 3.95;
+            const rr = silR(y) + 0.15;
+            const a = tr.rot + 0.45 + k * Math.PI * 2 * 2.5;
+            accPts.push({ x: tr.x + Math.cos(a) * rr * s, y: gy + y * s, z: tr.z + Math.sin(a) * rr * s, s: 0.125 * s + 0.035, c: ACC_COLS[(i + ti * 2 + 1) % ACC_COLS.length] });
+          }
+        });
+        if (accPts.length) {
+          const accGeo = new THREE.SphereGeometry(1, 6, 4);
+          const accMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false });
+          const accInst = new THREE.InstancedMesh(accGeo, accMat, accPts.length);
+          accInst.name = 'firAccentBulb'; accInst.frustumCulled = false; accInst.castShadow = false;
+          const dm2 = new THREE.Object3D(); const c2 = new THREE.Color();
+          const haloPos = new Float32Array(accPts.length * 3);
+          accPts.forEach((p, i) => {
+            dm2.position.set(p.x, p.y, p.z); dm2.rotation.set(0, 0, 0); dm2.scale.setScalar(p.s); dm2.updateMatrix();
+            accInst.setMatrixAt(i, dm2.matrix);
+            c2.setHex(p.c); accInst.setColorAt(i, c2);
+            haloPos[i * 3] = p.x; haloPos[i * 3 + 1] = p.y; haloPos[i * 3 + 2] = p.z;
+          });
+          if (accInst.instanceColor) accInst.instanceColor.needsUpdate = true;
+          scene.add(accInst);
+          const accHaloGeo = new THREE.BufferGeometry();
+          accHaloGeo.setAttribute('position', new THREE.BufferAttribute(haloPos, 3));
+          const accHaloMat = new THREE.PointsMaterial({
+            map: glowTex, color: 0xffc98a, size: 0.9, sizeAttenuation: true,
+            transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+          });
+          const accHalo = new THREE.Points(accHaloGeo, accHaloMat);
+          accHalo.name = 'firAccentHalo'; accHalo.frustumCulled = false;
+          scene.add(accHalo);
+          world.firAccent = { count: accPts.length, colors: ACC_COLS.length, haloMat: accHaloMat, mesh: accInst };
+          world.firDeco.bulbs += accPts.length;
+          world.firDeco.accent = accPts.length;
+        }
+      }
     }
   }
 
@@ -5777,6 +5923,8 @@ function createSticker(data) {
 
       /* 함께 모아 두는 인스턴스 목록 */
       const bulbPts = [];        // 울타리 가랜드 + 아치 + 미니 트리 전구
+      const colorBulbs = [];     // am7 — 미니 트리 컬러 알전구(금·노랑·빨강·초록)
+      const MINI_ACC_COLS = [0xffd447, 0xff8a5c, 0xff5a4a, 0x4ade80, 0xffe08a];
       const starInst = [];       // 미니 트리 꼭대기 별 + 아치 별
       const snowBasePts = [];    // 아치 기둥 밑동 눈더미
       const lanternPts = [];     // 아치 랜턴
@@ -6048,6 +6196,23 @@ function createSticker(data) {
             z + Math.sin(ang) * rr * 1.02 * s,
           ]);
         }
+        /* am7 — 미니 트리에도 금·노랑·빨강·초록 알전구 14개씩 (더 잘 보이게 큼직하게) */
+        for (let j = 0; j < 14; j++) {
+          const tt = (j + 0.5) / 14;
+          const hAbove = 0.5 + tt * 2.05;
+          let rr = 0.14;
+          for (const L of TIER) {
+            if (hAbove >= L.b && hAbove <= L.b + L.h) rr = Math.max(rr, L.r * (1 - (hAbove - L.b) / L.h));
+          }
+          const ang = tt * Math.PI * 2 * 3.1 + ti * 2.1 + 0.8;
+          colorBulbs.push({
+            x: x + Math.cos(ang) * rr * 1.07 * s,
+            y: gy + hAbove * s,
+            z: z + Math.sin(ang) * rr * 1.07 * s,
+            s: 0.085 * s,
+            c: MINI_ACC_COLS[(j + ti) % MINI_ACC_COLS.length],
+          });
+        }
         starInst.push({ x, y: gy + 2.9 * s, z, s: 0.44 * s, yaw: yaw0 });
         /* 밤에 트리 둘레가 따뜻하게 번지도록 — 스프라이트 1장(트리당 1개) */
         {
@@ -6120,6 +6285,18 @@ function createSticker(data) {
         decoGrp.add(pts);
         return pts;
       })();
+      /* am7 — 미니 트리 컬러 알전구 (InstancedMesh 1개 · instanceColor) */
+      if (colorBulbs.length) {
+        const cbMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false });
+        const cbInst = instMesh(bulbGeo, cbMat, colorBulbs, (p) => {
+          _d.position.set(p.x, p.y, p.z);
+          _d.rotation.set(0, 0, 0);
+          _d.quaternion.identity();
+          _d.scale.setScalar(p.s / 0.068);
+        }, false, (p) => p.c);
+        if (cbInst) cbInst.name = 'miniTreeColorBulbs';
+        world.miniTreeBulbs = colorBulbs.length;
+      }
       /* 미니 트리 */
       instMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.95 }), trTrunk, (t) => {
         _d.position.set(t.x, t.y, t.z);
@@ -8643,10 +8820,103 @@ function createSticker(data) {
       scrMesh.name = 'concertStageScreen';
       hall.add(scrMesh);
 
+      /* 2026-12-24 am7 — 콘서트장 영상 '끊김' 완화: 다음 편을 미리 버퍼링해 두는 숨은 <video> 1개.
+         현재 영상이 끝나면(onEnded → setIndex) 미리 받아 둔 요소를 그대로 갈아끼워 로딩 공백을 줄인다. */
+      let stageAniso = 8;
+      try { stageAniso = Math.min(8, (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8); } catch (e) {}
+      const attachStageTex = (v) => {
+        if (scrRef.videoTex) { try { scrRef.videoTex.dispose(); } catch (e) {} scrRef.videoTex = null; }
+        const vt = new THREE.VideoTexture(v);
+        vt.colorSpace = THREE.SRGBColorSpace;
+        vt.minFilter = THREE.LinearFilter;
+        vt.magFilter = THREE.LinearFilter;
+        vt.anisotropy = stageAniso;
+        vt.generateMipmaps = false;
+        scrRef.videoTex = vt;
+        scrMat2.map = vt;
+        scrMat2.color.setHex(0xffffff);
+        scrMat2.toneMapped = false;
+        scrMat2.fog = false;
+        scrMat2.needsUpdate = true;
+        scrRef.usingVideo = true;
+      };
+      const makeStageVideo = (src) => {
+        const v = document.createElement('video');
+        v.src = src;
+        v.loop = false;
+        v.muted = true;
+        v.defaultMuted = true;
+        v.volume = 0;
+        v.playsInline = true;
+        v.setAttribute('playsinline', '');
+        v.setAttribute('webkit-playsinline', '');
+        v.setAttribute('aria-hidden', 'true');
+        v.setAttribute('preload', 'auto');
+        v.crossOrigin = 'anonymous';
+        /* 🎚️ 2026-12-19 — "가끔 전광판 소리가 피치가 이상해" 대응: 항상 1배속·피치 보존. */
+        try {
+          v.defaultPlaybackRate = 1;
+          v.playbackRate = 1;
+          v.preservesPitch = true;
+          if ('webkitPreservesPitch' in v) v.webkitPreservesPitch = true;
+        } catch (e) {}
+        v.addEventListener('ratechange', () => {
+          try {
+            if (v.playbackRate !== 1) v.playbackRate = 1;
+            if (!v.preservesPitch) v.preservesPitch = true;
+            if ('webkitPreservesPitch' in v && !v.webkitPreservesPitch) v.webkitPreservesPitch = true;
+          } catch (e) {}
+        });
+        /* iOS 사파리는 뷰포트 밖 비디오를 저전력 쓰로틀하므로 뷰포트 안 2x2px 로 유지 */
+        v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
+        document.body.appendChild(v);
+        v.addEventListener('loadeddata', () => {
+          if (scrRef.video !== v) return;
+          attachStageTex(v);
+        });
+        /* 조각/목록 재생 — 끝나면 자동으로 다음 영상으로 넘어가고 UI 도 갱신 */
+        v.addEventListener('ended', () => {
+          if (scrRef.video !== v) return;
+          scrRef.startedAt = Date.now();
+          /* 2026-12-23 — main.js 가 UTC 시계 동기화(onEnded)를 걸어 두면 그쪽이 다음 장면을 정한다 */
+          if (typeof scrRef.onEnded === 'function') { try { scrRef.onEnded(); } catch (e) {} return; }
+          if (scrRef.playlist && scrRef.playlist.length > 1) {
+            const next = (scrRef.plIdx + 1) % scrRef.playlist.length;
+            scrRef.plIdx = next;
+            scrRef.setVideoSource(scrRef.playlist[next], Object.assign({}, scrRef.plOpts, { loop: false, startedAt: scrRef.startedAt }));
+            if (scrRef.onChange) try { scrRef.onChange(); } catch (e) {}
+          } else {
+            try { v.currentTime = 0; v.play().catch(() => {}); } catch (e) {}
+          }
+        });
+        return v;
+      };
+      /* 다음 편 미리 버퍼링 (재생은 하지 않는다 — 조용히 데이터만 받아 둔다) */
+      const preloadStageNext = () => {
+        try {
+          const pl = scrRef.playlist || [];
+          if (pl.length < 2 || scrRef.plIdx < 0) return;
+          const nxt = (scrRef.plIdx + 1) % pl.length;
+          const src = pl[nxt];
+          if (src === scrRef.videoSrc) return;
+          if (scrRef._pre && scrRef._pre.src === src) return;
+          if (scrRef._pre) {
+            try { scrRef._pre.v.pause(); } catch (e) {}
+            if (scrRef._pre.v.parentNode) scrRef._pre.v.parentNode.removeChild(scrRef._pre.v);
+            scrRef._pre = null;
+          }
+          const v = makeStageVideo(src);
+          v.preload = 'auto';
+          v.muted = true;
+          v.volume = 0;
+          try { v.load(); } catch (e) {}
+          scrRef._pre = { src, idx: nxt, v };
+        } catch (e) { scrRef._pre = null; }
+      };
       const scrRef = {
         mesh: scrMesh, mat: scrMat2, canvas: scrC, ctx: sg, tex: scrTex2,
         draw: drawConcertIdle, lastDraw: -1, usingVideo: false, video: null, videoTex: null, videoSrc: '',
-        playlist: [], plIdx: -1, plOpts: null, muted: true, onChange: null, onEnded: null, startedAt: 0,
+        playlist: [], plIdx: -1, plOpts: null, muted: true, onChange: null, onEnded: null, startedAt: 0, _pre: null,
         setMuted(m) {
           scrRef.muted = !!m;
           if (scrRef.video) {
@@ -8689,7 +8959,6 @@ function createSticker(data) {
           if (scrRef.video && scrRef.videoSrc === src) {
             scrRef.video.muted = scrRef.muted;
             scrRef.video.volume = scrRef.muted ? 0 : 0.60;
-            /* 🎚️ 2026-12-19 — 피치 고정: 배속·varispeed 재생 방지 */
             try { scrRef.video.playbackRate = 1; scrRef.video.defaultPlaybackRate = 1; scrRef.video.preservesPitch = true; if ('webkitPreservesPitch' in scrRef.video) scrRef.video.webkitPreservesPitch = true; } catch (e) {}
             if (seekOff > 1 && isFinite(scrRef.video.duration) && scrRef.video.duration > 0) {
               try { scrRef.video.currentTime = seekOff % scrRef.video.duration; } catch (e) {}
@@ -8698,86 +8967,50 @@ function createSticker(data) {
             return true;
           }
           const old = scrRef.video;
-          const v = document.createElement('video');
-          v.src = src;
+          let v = null, fromPre = false;
+          const pre = scrRef._pre;
+          if (pre && pre.src === src && pre.v && !pre.v.error) {
+            v = pre.v; fromPre = true;
+            scrRef._pre = null;
+          } else {
+            if (pre) {
+              try { pre.v.pause(); } catch (e) {}
+              if (pre.v.parentNode) pre.v.parentNode.removeChild(pre.v);
+              scrRef._pre = null;
+            }
+            v = makeStageVideo(src);
+          }
           v.loop = o.loop !== false;
           v.muted = scrRef.muted;
           v.defaultMuted = scrRef.muted;
           v.volume = scrRef.muted ? 0 : 0.60;
-          v.playsInline = true;
-          v.setAttribute('playsinline', '');
-          v.setAttribute('webkit-playsinline', '');
-          v.setAttribute('aria-hidden', 'true');
-          v.setAttribute('preload', 'auto');
-          v.crossOrigin = 'anonymous';
-          /* 🎚️ 2026-12-19 — "가끔 전광판 소리가 피치가 이상해" 대응: 항상 1배속·피치 보존.
-             WebKit 은 MediaElementSource 로 묶인 영상의 rate/pitch 를 잘못 다루는 버그가 있어
-             (bug 240405·311000) playbackRate 가 1 이 아니거나 preservesPitch 가 꺼지면 소리가
-             변조된다. 생성 시·바뀔 때마다 바로 1배속·피치 보존으로 되돌린다. */
-          try {
-            v.defaultPlaybackRate = 1;
-            v.playbackRate = 1;
-            v.preservesPitch = true;
-            if ('webkitPreservesPitch' in v) v.webkitPreservesPitch = true;
-          } catch (e) {}
-          v.addEventListener('ratechange', () => {
-            try {
-              if (v.playbackRate !== 1) v.playbackRate = 1;
-              if (!v.preservesPitch) v.preservesPitch = true;
-              if ('webkitPreservesPitch' in v && !v.webkitPreservesPitch) v.webkitPreservesPitch = true;
-            } catch (e) {}
-          });
-          /* iOS 사파리는 뷰포트 밖(left:-9999px) 비디오를 저전력 쓰로틀하므로 뷰포트 안 2x2px 로 유지 */
-          v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
-          document.body.appendChild(v);
-          v.addEventListener('loadedmetadata', () => {
-            /* 2026-12-23 — setIndex 로 나중에 바뀐 startedAt(UTC 시계 동기화)까지 반영해 시작 지점을 맞춘다 */
-            const so = scrRef.startedAt ? Math.max(0, (Date.now() - scrRef.startedAt) / 1000) : seekOff;
-            if (so > 1 && isFinite(v.duration) && v.duration > 0) {
-              try { v.currentTime = so % v.duration; } catch (e) {}
+          try { v.playbackRate = 1; v.preservesPitch = true; if ('webkitPreservesPitch' in v) v.webkitPreservesPitch = true; } catch (e) {}
+          if (fromPre) {
+            /* 미리 받아 둔 영상 — 메타데이터가 이미 있으니 바로 시작 지점만 맞춘다 */
+            if (seekOff > 1 && isFinite(v.duration) && v.duration > 0) {
+              try { v.currentTime = seekOff % v.duration; } catch (e) {}
             }
-          });
-          v.addEventListener('loadeddata', () => {
-            if (scrRef.video !== v) return;
-            if (scrRef.videoTex) { try { scrRef.videoTex.dispose(); } catch (e) {} scrRef.videoTex = null; }
-            const vt = new THREE.VideoTexture(v);
-            vt.colorSpace = THREE.SRGBColorSpace;
-            vt.minFilter = THREE.LinearFilter;
-            vt.magFilter = THREE.LinearFilter;
-            vt.anisotropy = Math.min(8, (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8);
-            vt.generateMipmaps = false;
-            scrRef.videoTex = vt;
-            scrMat2.map = vt;
-            scrMat2.color.setHex(0xffffff);
-            scrMat2.toneMapped = false;
-            scrMat2.fog = false;
-            scrMat2.needsUpdate = true;
-            scrRef.usingVideo = true;
-          });
-          /* 조각/목록 재생 — 끝나면 자동으로 다음 영상으로 넘어가고 UI 도 갱신 */
-          v.addEventListener('ended', () => {
-            if (scrRef.video !== v) return;
-            scrRef.startedAt = Date.now();
-            /* 2026-12-23 — main.js 가 UTC 시계 동기화(onEnded)를 걸어 두면 그쪽이 다음 장면을 정한다 */
-            if (typeof scrRef.onEnded === 'function') { try { scrRef.onEnded(); } catch (e) {} return; }
-            if (scrRef.playlist && scrRef.playlist.length > 1) {
-              const next = (scrRef.plIdx + 1) % scrRef.playlist.length;
-              scrRef.plIdx = next;
-              scrRef.setVideoSource(scrRef.playlist[next], Object.assign({}, scrRef.plOpts, { loop: false, startedAt: scrRef.startedAt }));
-              if (scrRef.onChange) try { scrRef.onChange(); } catch (e) {}
-            } else {
-              try { v.currentTime = 0; v.play().catch(() => {}); } catch (e) {}
-            }
-          });
-          v.play().catch(() => {});
+          } else {
+            v.addEventListener('loadedmetadata', () => {
+              if (scrRef.video !== v) return;
+              const so = scrRef.startedAt ? Math.max(0, (Date.now() - scrRef.startedAt) / 1000) : seekOff;
+              if (so > 1 && isFinite(v.duration) && v.duration > 0) {
+                try { v.currentTime = so % v.duration; } catch (e) {}
+              }
+            });
+          }
           scrRef.video = v;
           scrRef.videoSrc = src;
           scrRef.usingVideo = false;              // 첫 프레임이 올 때까지는 기본 그래픽
+          if (v.readyState >= 2) attachStageTex(v);   // 미리 받아 둔 영상은 첫 프레임이 이미 준비됨
+          try { v.play().catch(() => {}); } catch (e) {}
           if (old && old !== v) { try { old.pause(); } catch (e) {} if (old.parentNode) old.parentNode.removeChild(old); }
+          preloadStageNext();
           return true;
         },
         useIdle() {
           if (scrRef.video) { try { scrRef.video.pause(); } catch (e) {} if (scrRef.video.parentNode) scrRef.video.parentNode.removeChild(scrRef.video); }
+          if (scrRef._pre) { try { scrRef._pre.v.pause(); } catch (e) {} if (scrRef._pre.v.parentNode) scrRef._pre.v.parentNode.removeChild(scrRef._pre.v); scrRef._pre = null; }
           scrRef.video = null; scrRef.videoSrc = ''; scrRef.usingVideo = false;
           scrMat2.map = scrTex2;
           scrMat2.needsUpdate = true;
@@ -8785,6 +9018,7 @@ function createSticker(data) {
           scrTex2.needsUpdate = true;
         },
       };
+
       world.concertScreen = scrRef;
       world.setConcertScreenSource = (src, opts) => scrRef.setVideoSource(src, opts);
       world.setConcertScreenPlaylist = (list, opts) => scrRef.setPlaylist(list, opts);
@@ -9463,6 +9697,244 @@ function createSticker(data) {
     try { if (world.setXmasCakeMode) world.setXmasCakeMode(v); } catch (e) {}
   };
 
+  /* ================================================================ 🎄 2026-12-24 am7 — 크리스마스 분위기 장치 3종
+     ① 광장 가로등·울타리에 빨간 리본 + 호랑가시 가랜드
+     ② 광장 중앙 ↔ 오두막 ↔ 콘서트장 길목 따뜻한 스트링 라이트(전구줄)
+     ③ 하늘에 은은하게 떠다니는 반짝이 금색/빨강 별가루
+     전부 InstancedMesh / Points / Line 으로 묶어 드로우콜 증가를 최소화한다. */
+  const festiveInfo = { bows: 0, holly: 0, berries: 0, stringPoles: 0, stringBulbs: 0, stardust: 0 };
+  {
+    const R = mulberry32(20261224);
+    const _fd = new THREE.Object3D();
+
+    /* ---------- ① 리본·호랑가시 가랜드 ---------- */
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xc9182b, roughness: 0.55, metalness: 0.04 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf3c64e, roughness: 0.35, metalness: 0.5 });
+    const hollyMat = new THREE.MeshStandardMaterial({ color: 0x1e6b3a, roughness: 0.78, flatShading: true, emissive: 0x0a2412, emissiveIntensity: 0.5 });
+    const berryMat = new THREE.MeshStandardMaterial({ color: 0xe0243a, roughness: 0.4, emissive: 0x5a0812, emissiveIntensity: 0.6 });
+
+    const bowSpots = [];          // { x, y, z, yaw, s }
+    const holly = [];             // { x, y, z, s, ry }
+    const berries = [];           // { x, y, z, s }
+    const bandSpots = [];         // 램프 기둥 리본 띠
+
+    (world.plazaLamps || []).forEach((L) => {
+      const topY = L.y + 1.98;
+      bandSpots.push({ x: L.x, y: topY, z: L.z });
+      const yaw = Math.atan2(0 - L.x, -4 - L.z);       // 광장 중앙(0,-4) 쪽을 바라보게
+      bowSpots.push({ x: L.x + Math.sin(yaw) * 0.14, y: topY + 0.12, z: L.z + Math.cos(yaw) * 0.14, yaw, s: 1.3 });
+      /* 기둥에 호랑가시 잔가지 스웨그 */
+      for (let k = 0; k < 6; k++) {
+        const a = yaw + (k - 2.5) * 0.5;
+        holly.push({ x: L.x + Math.sin(a) * 0.18, y: topY - 0.16 - (k % 2) * 0.06, z: L.z + Math.cos(a) * 0.18, s: 1.2 + (k % 3) * 0.12, ry: a });
+        if (k % 2 === 0) berries.push({ x: L.x + Math.sin(a) * 0.21, y: topY - 0.12 - (k % 3) * 0.04, z: L.z + Math.cos(a) * 0.21, s: 1.0 });
+      }
+    });
+    (world.plazaFence ? world.plazaFence.rails : []).forEach((r) => {
+      const dx = r.bx - r.ax, dz = r.bz - r.az;
+      const L = Math.hypot(dx, dz);
+      if (L < 0.2 || L > 6.5) return;
+      const n = Math.max(2, Math.round(L / 0.5));
+      const yaw = Math.atan2(dx, dz);
+      for (let k = 0; k <= n; k++) {
+        const t = k / n;
+        const x = r.ax + dx * t, z = r.az + dz * t;
+        const y = r.ay + (r.by - r.ay) * t + 0.93 - Math.sin(Math.PI * t) * 0.05;
+        holly.push({ x, y, z, s: 1.0 + R() * 0.35, ry: yaw + R() * 1.2 });
+        if (R() < 0.6) berries.push({ x: x + (R() - 0.5) * 0.16, y: y + 0.05, z: z + (R() - 0.5) * 0.16, s: 0.9 + R() * 0.3 });
+      }
+    });
+    (world.plazaFence ? world.plazaFence.posts : []).forEach((p, i) => {
+      if (i % 2 !== 0) return;
+      const yaw = Math.atan2(0 - p.x, -4 - p.z);
+      bowSpots.push({ x: p.x + Math.sin(yaw) * 0.1, y: p.y + 1.0, z: p.z + Math.cos(yaw) * 0.1, yaw, s: 0.9 });
+    });
+
+    if (bandSpots.length) {
+      const bandGeo = new THREE.TorusGeometry(0.135, 0.038, 6, 14);
+      const bandInst = new THREE.InstancedMesh(bandGeo, redMat, bandSpots.length);
+      bandInst.name = 'xmasLampRibbon';
+      bandSpots.forEach((b, i) => {
+        _fd.position.set(b.x, b.y, b.z); _fd.rotation.set(Math.PI / 2, 0, 0.3); _fd.scale.setScalar(1.0); _fd.updateMatrix();
+        bandInst.setMatrixAt(i, _fd.matrix);
+      });
+      bandInst.frustumCulled = false; bandInst.castShadow = false;
+      scene.add(bandInst);
+    }
+    if (bowSpots.length) {
+      const loopGeo = new THREE.SphereGeometry(1, 8, 6);
+      const loopInst = new THREE.InstancedMesh(loopGeo, redMat, bowSpots.length * 2);
+      const knotInst = new THREE.InstancedMesh(loopGeo, goldMat, bowSpots.length);
+      loopInst.name = 'xmasRibbonBow'; knotInst.name = 'xmasRibbonKnot';
+      bowSpots.forEach((b, i) => {
+        for (let sgn = -1; sgn <= 1; sgn += 2) {
+          const lx = b.x + Math.cos(b.yaw) * sgn * 0.105 * b.s;
+          const lz = b.z - Math.sin(b.yaw) * sgn * 0.105 * b.s;
+          _fd.position.set(lx, b.y, lz);
+          _fd.rotation.set(0, b.yaw, sgn * 0.42);
+          _fd.scale.set(0.115 * b.s, 0.072 * b.s, 0.04 * b.s);
+          _fd.updateMatrix();
+          loopInst.setMatrixAt(i * 2 + (sgn > 0 ? 1 : 0), _fd.matrix);
+        }
+        _fd.position.set(b.x, b.y - 0.005, b.z);
+        _fd.rotation.set(0, b.yaw, 0);
+        _fd.scale.set(0.05 * b.s, 0.05 * b.s, 0.045 * b.s);
+        _fd.updateMatrix();
+        knotInst.setMatrixAt(i, _fd.matrix);
+      });
+      loopInst.frustumCulled = false; knotInst.frustumCulled = false;
+      scene.add(loopInst, knotInst);
+    }
+    if (holly.length) {
+      const leafGeo = new THREE.IcosahedronGeometry(1, 0);
+      const leafInst = new THREE.InstancedMesh(leafGeo, hollyMat, holly.length);
+      const berryGeo = new THREE.SphereGeometry(1, 6, 5);
+      const berryInst = new THREE.InstancedMesh(berryGeo, berryMat, Math.max(1, berries.length));
+      leafInst.name = 'xmasHollyGarland'; berryInst.name = 'xmasHollyBerry';
+      holly.forEach((h, i) => {
+        _fd.position.set(h.x, h.y, h.z);
+        _fd.rotation.set(0, h.ry, 0.2);
+        _fd.scale.set(0.15 * h.s, 0.075 * h.s, 0.11 * h.s);
+        _fd.updateMatrix(); leafInst.setMatrixAt(i, _fd.matrix);
+      });
+      berries.forEach((b, i) => {
+        _fd.position.set(b.x, b.y, b.z); _fd.rotation.set(0, 0, 0); _fd.scale.setScalar(0.042 * b.s);
+        _fd.updateMatrix(); berryInst.setMatrixAt(i, _fd.matrix);
+      });
+      leafInst.frustumCulled = false; berryInst.frustumCulled = false;
+      scene.add(leafInst, berryInst);
+    }
+    festiveInfo.bows = bowSpots.length; festiveInfo.holly = holly.length; festiveInfo.berries = berries.length;
+
+    /* ---------- ② 광장 중앙 ↔ 오두막 ↔ 콘서트장 길목 스트링 라이트 ---------- */
+    const cabinY = groundHeight(-16.5, -17);
+    const legA = [
+      { x: -5.6, z: 0.8 },
+      { x: -8.6, z: -4.4 },
+      { x: -10.9, z: -8.0 },
+      { x: -14.25, z: -13.15, y: cabinY + 4.5, anchor: true },   // 오두막 앞 처마
+    ];
+    const legB = [
+      { x: 5.2, z: 9.0 },
+      { x: 13.0, z: 11.6 },
+      { x: 21.5, z: 13.2 },
+      { x: 30.0, z: 14.2 },
+      { x: 34.6, z: 14.9 },
+      { x: 38.8, z: 15.6 },
+    ];
+    const chainPts = (leg) => leg.map((p) => ({ x: p.x, z: p.z, y: p.y != null ? p.y : groundHeight(p.x, p.z) + 4.05, anchor: !!p.anchor }));
+    const chains = [chainPts(legA), chainPts(legB)];
+    const polePts = [];
+    const bulbPts2 = [];
+    const wireVerts = [];
+    const SCOL = [0xffd27a, 0xffb347, 0xfff0c8, 0xff6b5a, 0x6ee7a0];
+    chains.forEach((ch) => {
+      for (let i = 0; i < ch.length; i++) {
+        if (!ch[i].anchor) polePts.push(ch[i]);
+        if (i === 0) continue;
+        const a = ch[i - 1], b = ch[i];
+        const L = Math.hypot(b.x - a.x, b.z - a.z);
+        const sag = Math.min(1.15, 0.045 * L + 0.18);
+        const SEG = Math.max(8, Math.round(L / 0.6));
+        for (let k = 0; k <= SEG; k++) {
+          const t = k / SEG;
+          const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
+          const y = a.y + (b.y - a.y) * t - Math.sin(Math.PI * t) * sag;
+          if (k < SEG) wireVerts.push(x, y, z);
+          if (k > 0 && k < SEG) {
+            const y2 = a.y + (b.y - a.y) * ((k + 0.0) / SEG) - Math.sin(Math.PI * (k / SEG)) * sag;
+            bulbPts2.push({ x, y: y - 0.085, z, c: SCOL[(bulbPts2.length + k) % SCOL.length] });
+          }
+          if (k < SEG) {
+            const t2 = (k + 1) / SEG;
+            wireVerts.push(a.x + (b.x - a.x) * t2, a.y + (b.y - a.y) * t2 - Math.sin(Math.PI * t2) * sag, a.z + (b.z - a.z) * t2);
+          }
+        }
+      }
+    });
+    if (polePts.length) {
+      const poleGeo = new THREE.CylinderGeometry(0.055, 0.085, 4.35, 6);
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.9 });
+      const poleInst = new THREE.InstancedMesh(poleGeo, poleMat, polePts.length);
+      poleInst.name = 'xmasStringPole';
+      polePts.forEach((p, i) => {
+        _fd.position.set(p.x, p.y - 4.05 + 2.175, p.z); _fd.rotation.set(0, 0, 0); _fd.scale.set(1, 1, 1); _fd.updateMatrix();
+        poleInst.setMatrixAt(i, _fd.matrix);
+      });
+      poleInst.frustumCulled = false; poleInst.castShadow = false;
+      scene.add(poleInst);
+    }
+    if (wireVerts.length) {
+      const wg = new THREE.BufferGeometry();
+      wg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(wireVerts), 3));
+      const wire = new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x2e241c, transparent: true, opacity: 0.85 }));
+      wire.name = 'xmasStringWire'; wire.frustumCulled = false;
+      scene.add(wire);
+    }
+    if (bulbPts2.length) {
+      const bGeo = new THREE.SphereGeometry(0.062, 6, 5);
+      const bMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false });
+      const bInst = new THREE.InstancedMesh(bGeo, bMat, bulbPts2.length);
+      bInst.name = 'xmasStringBulb';
+      const cTmp = new THREE.Color();
+      const hp = new Float32Array(bulbPts2.length * 3), hc = new Float32Array(bulbPts2.length * 3);
+      bulbPts2.forEach((p, i) => {
+        _fd.position.set(p.x, p.y, p.z); _fd.rotation.set(0, 0, 0); _fd.scale.setScalar(1); _fd.updateMatrix();
+        bInst.setMatrixAt(i, _fd.matrix);
+        cTmp.setHex(p.c); bInst.setColorAt(i, cTmp);
+        hp[i * 3] = p.x; hp[i * 3 + 1] = p.y; hp[i * 3 + 2] = p.z;
+        hc[i * 3] = cTmp.r; hc[i * 3 + 1] = cTmp.g; hc[i * 3 + 2] = cTmp.b;
+      });
+      if (bInst.instanceColor) bInst.instanceColor.needsUpdate = true;
+      bInst.frustumCulled = false;
+      scene.add(bInst);
+      const hg = new THREE.BufferGeometry();
+      hg.setAttribute('position', new THREE.BufferAttribute(hp, 3));
+      hg.setAttribute('color', new THREE.BufferAttribute(hc, 3));
+      const hm = new THREE.PointsMaterial({
+        map: glowTex, size: 0.62, sizeAttenuation: true, vertexColors: true,
+        transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+      });
+      const hpts = new THREE.Points(hg, hm);
+      hpts.name = 'xmasStringHalo'; hpts.frustumCulled = false;
+      scene.add(hpts);
+      world.stringLights = { bulbMat: bMat, haloMat: hm, count: bulbPts2.length };
+    }
+    festiveInfo.stringPoles = polePts.length; festiveInfo.stringBulbs = bulbPts2.length;
+
+    /* ---------- ③ 하늘에 은은하게 떠다니는 반짝이 금색/빨강 별가루 ---------- */
+    {
+      const N = 300;
+      const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), ph = new Float32Array(N), spd = new Float32Array(N);
+      const R2 = mulberry32(202612243);
+      const cGold = new THREE.Color(0xffd98a), cRed = new THREE.Color(0xff7b7b), cWarm = new THREE.Color(0xfff1c9);
+      for (let i = 0; i < N; i++) {
+        pos[i * 3] = -34 + R2() * 84;            // x -34..50
+        pos[i * 3 + 1] = 5.5 + R2() * 21;        // y 5.5..26.5
+        pos[i * 3 + 2] = -30 + R2() * 78;        // z -30..48
+        const pick = R2();
+        const c = pick < 0.55 ? cGold : pick < 0.85 ? cWarm : cRed;
+        const b = 0.75 + R2() * 0.45;
+        col[i * 3] = c.r * b; col[i * 3 + 1] = c.g * b; col[i * 3 + 2] = c.b * b;
+        ph[i] = R2() * Math.PI * 2;
+        spd[i] = 0.12 + R2() * 0.25;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const m = new THREE.PointsMaterial({
+        map: glowTex, size: 0.85, sizeAttenuation: true, vertexColors: true,
+        transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+      });
+      const pts = new THREE.Points(g, m);
+      pts.name = 'xmasStardust'; pts.frustumCulled = false;
+      scene.add(pts);
+      world.stardust = { points: pts, mat: m, pos, ph, spd, N };
+      festiveInfo.stardust = N;
+    }
+    world.festiveDeco = festiveInfo;
+  }
+
   world.update = (dt, t, playerPos, cameraPos) => {
     /* ---- 12/21 생일 케이크 : 촛불 일렁임 · 토퍼 반짝 · 등장 팝 ---- */
     if (world.birthdayCake && world.birthdayCake.visible) {
@@ -9551,6 +10023,20 @@ function createSticker(data) {
     }
     /* ---- 북쪽 스케이트장 연말 장식 : 금빛 전구·별이 천천히 숨쉬듯 반짝인다 ---- */
     if (world.skateDeco) world.skateDeco.update(t);
+    /* am7 — 배경 전나무 전구 반짝임 · 하늘 별가루 · 스트링 라이트 은은한 깜빡임 */
+    if (world.firAccent) world.firAccent.haloMat.opacity = 0.30 + 0.16 * Math.sin(t * 1.8);
+    if (world.stringLights) world.stringLights.haloMat.opacity = 0.44 + 0.18 * Math.sin(t * 2.1);
+    if (world.stardust) {
+      const sd = world.stardust; const arr = sd.pos;
+      for (let i = 0; i < sd.N; i++) {
+        arr[i * 3 + 1] += sd.spd[i] * dt * 0.6;
+        arr[i * 3] += Math.sin(t * 0.55 + sd.ph[i]) * dt * 0.22;
+        arr[i * 3 + 2] += Math.cos(t * 0.48 + sd.ph[i] * 1.3) * dt * 0.18;
+        if (arr[i * 3 + 1] > 27.5) arr[i * 3 + 1] = 5.0;
+      }
+      sd.points.geometry.attributes.position.needsUpdate = true;
+      sd.mat.opacity = 0.56 + 0.2 * Math.sin(t * 1.3) + 0.08 * Math.sin(t * 2.9);
+    }
     updateSkyByTime();
     // 불꽃
     world.flames.forEach((f, i) => {
@@ -9930,6 +10416,16 @@ function createSticker(data) {
       const auOp = (0.26 + Math.sin(t * 0.4) * 0.07) * Math.max(skyNightLevel, pinkSkyLevel * 0.55);
       world.aurora.material.opacity = auOp;
       world.aurora.visible = auOp > 0.01;
+    }
+    /* am7 — 핑크빛 하늘 동안 오로라 띠가 천천히 흐르며 번쩍인다 */
+    if (world.pinkAurora) {
+      if (pinkSkyLevel > 0.01) {
+        world.pinkAurora.visible = true;
+        world.pinkAurora.material.map.offset.x = (t * 0.012) % 1;
+        world.pinkAurora.material.opacity = pinkSkyLevel * (0.58 + 0.14 * Math.sin(t * 0.6) + 0.06 * Math.sin(t * 1.7));
+      } else if (world.pinkAurora.visible) {
+        world.pinkAurora.visible = false;
+      }
     }
     // 눈
     {
