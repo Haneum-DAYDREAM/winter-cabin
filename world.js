@@ -1465,6 +1465,25 @@ export function buildWorld(scene, renderer, opts = {}) {
   let haneumSiSky = false;
   let bdaySkyOn = false;
   let bdaySnowHeavy = false;
+  /* 🎆 2026-12-24 am5 — 정각 1분(매시 :00) 핑크빛 하늘.
+     윤승 님 "훨씬 더 드라마틱하게 하늘색도 핑크색으로 핑크빛으로 좀 물들고"
+     · pinkSkyLevel 0~1 을 main.js(정각 1분 이벤트)가 프레임마다 올리고 내린다.
+     · 1 이면 시간대와 무관하게(낮·밤 모두) 장밋빛 노을 밤하늘(로즈핑크 지평선 + 자주빛 천정)로 물든다.
+     · 0 으로 돌아가면 원래 시간대별 하늘(SKY_KEYS — 밤 #14243f 등) 그대로 복귀한다. */
+  let pinkSkyLevel = 0;
+  const PINK_SKY = {
+    top: '#33184a', mid1: '#7a2a68', mid2: '#c8417e', hor1: '#ff6d9c', hor2: '#ffb0c4', bot: '#8a446f',
+    fog: '#d6789d', hemiTop: '#ffc0d6', hemiBot: '#fbd3e2', dir: '#ffd6de',
+    aurora: '#ff8fbc', mount: '#7d4270', mountSnow: '#ffb9d2',
+  };
+  world.pinkSky = () => pinkSkyLevel;
+  world.setPinkSky = (v) => {
+    const nv = Math.max(0, Math.min(1, Number(v) || 0));
+    if (Math.abs(nv - pinkSkyLevel) < 0.0004) return;
+    pinkSkyLevel = nv;
+    lastSkyMinute = -1;
+    updateSkyByTime(true);
+  };
   /* 2026-12-19 — 하늘 밝기(밤 정도) 0=한낮 ~ 1=한밤. 촛불 광원·글로우 세기를 낮에는 줄이고
      밤에는 은은하게 살리기 위해 updateSkyByTime 이 매번 갱신한다. */
   let skyNightLevel = 1;
@@ -1489,27 +1508,30 @@ export function buildWorld(scene, renderer, opts = {}) {
     const rawT = clamp((hr - k0[0]) / span, 0, 1);
     const u = rawT * rawT * (3 - 2 * rawT);
 
+    /* 2026-12-24 am5 — 정각 1분 핑크빛: 시간대 기본색 → PINK_SKY 로 pinkSkyLevel 만큼 섞는다 */
+    const pv = pinkSkyLevel;
+    const pick = (base, pinkHex) => (pv > 0.0004 ? ('#' + _cA.set(base).lerp(_cB.set(pinkHex), pv).getHexString()) : base);
     const g = skyCanvas.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 0, 256);
-    gr.addColorStop(0.0,  lerpHex(k0[1], k1[1], u));
-    gr.addColorStop(0.34, lerpHex(k0[2], k1[2], u));
-    gr.addColorStop(0.52, lerpHex(k0[3], k1[3], u));
-    gr.addColorStop(0.62, lerpHex(k0[4], k1[4], u));
-    gr.addColorStop(0.72, lerpHex(k0[5], k1[5], u));
-    gr.addColorStop(1.0,  lerpHex(k0[6], k1[6], u));
+    gr.addColorStop(0.0,  pick(lerpHex(k0[1], k1[1], u), PINK_SKY.top));
+    gr.addColorStop(0.34, pick(lerpHex(k0[2], k1[2], u), PINK_SKY.mid1));
+    gr.addColorStop(0.52, pick(lerpHex(k0[3], k1[3], u), PINK_SKY.mid2));
+    gr.addColorStop(0.62, pick(lerpHex(k0[4], k1[4], u), PINK_SKY.hor1));
+    gr.addColorStop(0.72, pick(lerpHex(k0[5], k1[5], u), PINK_SKY.hor2));
+    gr.addColorStop(1.0,  pick(lerpHex(k0[6], k1[6], u), PINK_SKY.bot));
     g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
     skyTex.needsUpdate = true;
 
     if (scene.fog) {
       lastSkyMinute = minKey;
-      scene.fog.color.set(lerpHex(k0[7], k1[7], u));
-      scene.fog.density = lerp(k0[8], k1[8], u);
+      scene.fog.color.set(pick(lerpHex(k0[7], k1[7], u), PINK_SKY.fog));
+      scene.fog.density = lerp(k0[8], k1[8], u) * (1 + 0.5 * pv);
     }
-    hemi.color.set(lerpHex(k0[9], k1[9], u));
-    hemi.groundColor.set(lerpHex(k0[10], k1[10], u));
-    hemi.intensity = Math.max(0.95, lerp(k0[11], k1[11], u) * 1.18);
-    moonLight.color.set(lerpHex(k0[12], k1[12], u));
-    moonLight.intensity = Math.max(1.05, lerp(k0[13], k1[13], u) * 1.15);
+    hemi.color.set(pick(lerpHex(k0[9], k1[9], u), PINK_SKY.hemiTop));
+    hemi.groundColor.set(pick(lerpHex(k0[10], k1[10], u), PINK_SKY.hemiBot));
+    hemi.intensity = Math.max(0.95, lerp(k0[11], k1[11], u) * 1.18) * (1 + 0.16 * pv);
+    moonLight.color.set(pick(lerpHex(k0[12], k1[12], u), PINK_SKY.dir));
+    moonLight.intensity = Math.max(1.05, lerp(k0[13], k1[13], u) * 1.15) * (1 + 0.14 * pv);
 
     const night = lerp(k0[14], k1[14], u);
     skyNightLevel = night;
@@ -1523,13 +1545,16 @@ export function buildWorld(scene, renderer, opts = {}) {
     } else if (renderer && renderer.toneMappingExposure !== 1.15) {
       renderer.toneMappingExposure = 1.15;
     }
-    if (starsMat) starsMat.opacity = 0.9 * night;
-    if (world.aurora) world.aurora.material.opacity = 0.32 * night;
+    if (starsMat) starsMat.opacity = 0.9 * Math.max(night, 0.35 * pv);
+    if (world.aurora) {
+      world.aurora.material.opacity = 0.32 * Math.max(night, pv * 0.55);
+      world.aurora.material.color.set(pv > 0.0004 ? pick('#ffffff', PINK_SKY.aurora) : '#ffffff');
+    }
     if (moonHalo) moonHalo.material.opacity = 0.55 * night;
     if (moonDisc) moonDisc.material.opacity = 0.95 * night;
     /* 먼 산도 하늘 밝기에 맞춰 — 한낮엔 연하늘빛(공기 원근), 밤엔 하늘과 어우리는 남보라 실루엣 */
-    if (mMountMat) mMountMat.color.set(lerpHex('#8ea8d6', '#3b4a78', night));
-    if (mMountSnowMat) mMountSnowMat.color.set(lerpHex('#e8f0ff', '#c8d8f0', night));
+    if (mMountMat) mMountMat.color.set(pick(lerpHex('#8ea8d6', '#3b4a78', night), PINK_SKY.mount));
+    if (mMountSnowMat) mMountSnowMat.color.set(pick(lerpHex('#e8f0ff', '#c8d8f0', night), PINK_SKY.mountSnow));
     /* 생일·한음시 파스텔 하늘에서 물들였던 전나무를 일반 하늘의 원래 짙은 초록으로 되돌린다 */
     if (matFir) matFir.color.set(FIR_BASE.fir);
     if (matFirDark) matFirDark.color.set(FIR_BASE.firDark);
@@ -8036,28 +8061,94 @@ function createSticker(data) {
       const topBandB = new THREE.Mesh(new THREE.BoxGeometry(r3 * 2.02, 0.06, 0.3), matRibbon);
       topBandB.position.set(0, tyTop + 0.004, 0);
       xmasGift.add(topBandB);
+      /* 🎀 2026-12-24 am5 — 윤승 님 "리본 자체는 예쁜데 ... 게임이 구현됐을 때 너무 납작한 가짜 같아서.
+         90° 로 세워져 있지 않고 바닥에 붙어 있는 것 같아. 일단 지금 그대로 입체만 세워 주되, 최대한 진짜 리본처럼 다듬어 줘."
+         · 기존: 납작한 토러스 고리 2개 + 바닥에 누운 상자 꼬리 2개(베개 모양 토퍼 위에 눌어붙어 보였다).
+         · 지금: 커브를 따라 폭·두께가 흐르는 곡면 리본 띠(ribbonBand)로 다시 만든 진짜 입체 리본.
+            ① 위로 크게 선 고리 2개(왼·오른) ② 옆·앞으로 누운 작은 고리 2개(45°·135°)
+            ③ 뒤로 젖힌 고리 2개 ④ 볼륨 있는 매듭(둥근 덩어리 + 감은 띠)
+            ⑤ 매듭에서 앞(+z, 계단 쪽)으로 흘러내리는 꼬리 2갈래(끝이 살짝 들림)
+         · 골드 샴페인 색은 그대로. 안쪽 촛불 고리(r 0.70)·바깥 촛불 고리(r 1.23)와 겹치지 않게
+           높이·반지름을 맞췄다(고리 띠는 r 0.7 부근에서 이미 불꽃 높이 위, 꼬리는 안쪽 촛불 안쪽에서 끝난다). */
+      const matRibSat = new THREE.MeshStandardMaterial({ color: 0xf8de9e, roughness: 0.24, metalness: 0.72, emissive: 0x74500f, emissiveIntensity: 0.42, side: THREE.DoubleSide });
+      const matRibSatD = new THREE.MeshStandardMaterial({ color: 0xe8c47c, roughness: 0.30, metalness: 0.66, emissive: 0x60400c, emissiveIntensity: 0.38, side: THREE.DoubleSide });
+      /* 커브를 따라 폭·두께가 있는 리본 띠 (8각 단면 → 새틴처럼 모서리가 부드럽다) */
+      const ribbonBand = (pts, width, thick, opt) => {
+        const o = opt || {};
+        const upArr = o.up || [0, 0, 1];
+        const upV = new THREE.Vector3(upArr[0], upArr[1], upArr[2]).normalize();
+        const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(q[0], q[1], q[2])), false, 'catmullrom', 0.5);
+        const segs = o.segs || 44;
+        const pos = [], idx = [];
+        const P = new THREE.Vector3(), Tn = new THREE.Vector3(), Wv = new THREE.Vector3(), Nv = new THREE.Vector3();
+        const wf = o.widthFn || ((t) => width * (0.86 + 0.26 * Math.sin(Math.PI * Math.min(1, t))));
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          curve.getPointAt(t, P); curve.getTangentAt(t, Tn);
+          Wv.crossVectors(Tn, upV);
+          if (Wv.lengthSq() < 1e-8) Wv.set(1, 0, 0); else Wv.normalize();
+          Nv.crossVectors(Wv, Tn).normalize();
+          const hw = Math.max(0.01, wf(t)) * 0.5, ht = Math.max(0.012, thick) * 0.5;
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+            const cw = Math.cos(a) * hw, sn = Math.sin(a) * ht;
+            pos.push(P.x + Wv.x * cw + Nv.x * sn, P.y + Wv.y * cw + Nv.y * sn, P.z + Wv.z * cw + Nv.z * sn);
+          }
+          if (i < segs) {
+            const a0 = i * 8, b0 = (i + 1) * 8;
+            for (let k = 0; k < 8; k++) {
+              const k2 = (k + 1) % 8;
+              idx.push(a0 + k, b0 + k, b0 + k2, a0 + k, b0 + k2, a0 + k2);
+            }
+          }
+        }
+        /* 양 끝 마감 (꼬리 끝이 뚫려 보이지 않게) */
+        const e0 = 0, e1 = segs * 8;
+        for (let k = 1; k < 7; k++) { idx.push(e0, e0 + k, e0 + k + 1); idx.push(e1, e1 + k + 1, e1 + k); }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        return new THREE.Mesh(geo, o.mat || matRibSat);
+      };
+
       const bow = new THREE.Group();
       bow.position.set(0, tyTop + 0.06, 0);
-      /* 매듭 중심 */
-      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), matRibbonDeep);
-      knot.scale.set(1, 0.82, 0.9);
-      knot.position.y = 0.2;
+      /* 매듭 — 둥근 덩어리 + 가운데를 감은 띠 */
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.27, 20, 14), matRibSatD);
+      knot.scale.set(1.02, 0.92, 0.94);
+      knot.position.set(0, 0.22, 0);
       bow.add(knot);
-      /* 양쪽 고리 — 납작한 토러스 두 개를 좌우로 벌려 */
+      const knotBand = new THREE.Mesh(new THREE.TorusGeometry(0.262, 0.055, 10, 26), matRibSat);
+      knotBand.rotation.y = Math.PI / 2;
+      knotBand.scale.set(1.0, 0.92, 0.95);
+      knotBand.position.set(0, 0.22, 0);
+      bow.add(knotBand);
+
+      const addLoop = (pts, width, thick, ry, rx, mat) => {
+        const g = new THREE.Group();
+        g.rotation.order = 'YXZ';
+        g.rotation.y = ry || 0; g.rotation.x = rx || 0;
+        g.add(ribbonBand(pts, width, thick, { up: [0, 0, 1], segs: 46, mat: mat || matRibSat }));
+        bow.add(g);
+        return g;
+      };
+      /* ① 위로 크게 선 두 고리 — 케이크 윗면에서 거의 90° 로 봉긋이 */
       for (const sgn of [-1, 1]) {
-        const loop = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.185, 12, 30), matRibbon);
-        loop.scale.set(1.0, 0.72, 0.42);
-        loop.position.set(sgn * 0.66, 0.36, 0);
-        loop.rotation.z = sgn * -0.38;
-        loop.rotation.y = sgn * 0.22;
-        bow.add(loop);
-        /* 리본 꼬리 — 꼭대기 위로 펼쳐지는 두 갈래 */
-        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.86), matRibbon);
-        tail.position.set(sgn * 0.55, 0.02, 0.45);
-        tail.rotation.y = sgn * 0.5;
-        tail.rotation.z = sgn * 0.1;
-        bow.add(tail);
+        addLoop([
+          [sgn * 0.10, 0.20, 0.00], [sgn * 0.34, 0.70, -0.04], [sgn * 0.68, 1.02, -0.10], [sgn * 0.98, 1.08, -0.16],
+          [sgn * 1.12, 0.90, -0.14], [sgn * 0.98, 0.74, -0.08], [sgn * 0.74, 0.64, -0.02], [sgn * 0.44, 0.50, 0.00], [sgn * 0.14, 0.24, 0.02],
+        ], 0.36, 0.075, sgn * -0.20, 0, matRibSat);
       }
+      /* ② 옆·앞으로 누운 작은 고리 두 개 (45°·135° — 촛불 없는 사이로) */
+      addLoop([[0.10, 0.16, 0], [0.42, 0.48, 0], [0.78, 0.54, 0], [0.96, 0.40, 0], [0.78, 0.24, 0], [0.14, 0.10, 0]], 0.30, 0.06, -0.785, 0, matRibSatD);
+      addLoop([[-0.10, 0.16, 0], [-0.42, 0.48, 0], [-0.78, 0.54, 0], [-0.96, 0.40, 0], [-0.78, 0.24, 0], [-0.14, 0.10, 0]], 0.30, 0.06, 0.785, 0, matRibSatD);
+      /* ③ 뒤로 젖힌 고리 두 개 — 위에서 내려다볼 때도 볼륨이 살아나게 */
+      addLoop([[0.08, 0.26, 0], [0.22, 0.66, -0.08], [0.42, 0.94, -0.22], [0.58, 0.97, -0.30], [0.50, 0.74, -0.22], [0.10, 0.20, -0.06]], 0.32, 0.06, 0.26, -0.30, matRibSat);
+      addLoop([[-0.08, 0.26, 0], [-0.22, 0.66, -0.08], [-0.42, 0.94, -0.22], [-0.58, 0.97, -0.30], [-0.50, 0.74, -0.22], [-0.10, 0.20, -0.06]], 0.32, 0.06, -0.26, -0.30, matRibSat);
+      /* ④ 꼬리 두 갈래 — 매듭에서 앞(+z, 계단 쪽)으로 흘러내리며 끝이 살짝 들린다 */
+      bow.add(ribbonBand([[0.08, 0.17, 0.06], [0.15, 0.11, 0.22], [0.18, 0.055, 0.40], [0.18, 0.035, 0.58]], 0.32, 0.055, { up: [0, 1, 0], segs: 26, mat: matRibSat, widthFn: (t) => 0.22 + 0.12 * t }));
+      bow.add(ribbonBand([[-0.08, 0.17, 0.06], [-0.15, 0.11, 0.22], [-0.18, 0.055, 0.40], [-0.17, 0.035, 0.55]], 0.32, 0.055, { up: [0, 1, 0], segs: 26, mat: matRibSatD, widthFn: (t) => 0.22 + 0.12 * t }));
       xmasGift.add(bow);
     }
 
@@ -9810,7 +9901,7 @@ function createSticker(data) {
       /* 2026-12-23 pm5 윤승 님 — "이 각도에서 좀 불투명하자나 아예투명으로해줘":
          낮에는 오로라 막(200×48 반투명 평면)이 하늘에 뿌연 네모로 떠 보여서 아예 투명(안 보이게)으로 */
       world.aurora.material.map.offset.x = (t * 0.004) % 1;
-      const auOp = (0.26 + Math.sin(t * 0.4) * 0.07) * skyNightLevel;
+      const auOp = (0.26 + Math.sin(t * 0.4) * 0.07) * Math.max(skyNightLevel, pinkSkyLevel * 0.55);
       world.aurora.material.opacity = auOp;
       world.aurora.visible = auOp > 0.01;
     }

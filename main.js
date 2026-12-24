@@ -4218,7 +4218,7 @@ function npcConcSitAt(idx) {
 /* 응원봉 흔들기 세기 — animateDeer stickShake(0~1 진행도)에 넘긴다.
    인사·춤 반응·폴짝 이동 중에는 0(양팔 동작이 우선) */
 function npcConcertStickShake(t) {
-  if (!NPC_CONC.on) return 0;
+  if (!NPC_CONC.on && !(typeof NPCT !== 'undefined' && NPCT.hallCheer)) return 0;
   if (npc.waveT >= 0) return 0;
   if (npcB.phase === 'act' && (npcB.act === 'greet' || npcB.act === 'wave' || npcB.act === 'reactdance' || npcB.act === 'dance')) return 0;
   if (NPC_CONC.state === 'hop') return 0;
@@ -4246,17 +4246,15 @@ function npcConcertEnter() {
   /* 응원봉 — 콘서트장 안에 있는 동안 항상 손에 */
   C.colorIdx = (LIGHT.idx + 2) % LS_COLORS.length; C.colorT = 0;
   try { setPetLightstick(npc.deer, true); placeLightstick(npc.deer, 'R'); lightstickSetIdx(npc.deer, C.colorIdx); } catch (e) {}
-  /* 첫 자리 — 내 곁(1.5~2.5m) 빈 플로어, 없으면 무대 앞 1열 */
-  const spot = npcConcPickSideSpot() || npcConcRow1Spot() || npcConcFallbackSpot() || { x: world.concertHallPos.x, z: world.concertHallPos.z };
-  C.goalX = spot.x; C.goalZ = spot.z; C.goalPX = player.pos.x; C.goalPZ = player.pos.z;
-  C.hasGoal = true; C.goalT = 0; C.stuckT = 0; C.wanderT = 7 + Math.random() * 5;
+  /* 🎤 2026-12-24 am5 — 예전처럼 '내 앞 1.9m'로 툭 순간이동하지 않는다.
+     지금 서 있는 자리에서 출발해 좌석(또는 곁)까지 걸어간다. */
+  C.goalX = 0; C.goalZ = 0; C.goalPX = player.pos.x; C.goalPZ = player.pos.z;
+  C.hasGoal = false; C.goalT = 0; C.stuckT = 0; C.wanderT = 7 + Math.random() * 5;
   C.bubbleT = 1.6 + Math.random() * 0.8; C.bubbleIdx = 0;
   C.hopT = 3.5 + Math.random() * 2.5; C.hopU = 0.0001; C.hopH = 0.3; C.hopDur = 0.55; C.cheerT = 0;
-  const gy = groundHeight(spot.x, spot.z) + npcDeckLiftAt(spot.x, spot.z);
-  npc.root.position.set(spot.x, (Number.isFinite(gy) ? gy : 0) + 0.01, spot.z);
+  C.nav = null;
   npc.root.visible = true;
-  npc.yaw = npcConcStageYaw(spot.x, spot.z); npc.targetYaw = npc.yaw; npc.faceT = 0;
-  npcPose.kind = 'concertCheer'; npcPose.y = 0; npcPose.moving = false; npcPose.speed = 0;
+  npcPose.kind = 'idle'; npcPose.y = 0; npcPose.moving = false; npcPose.speed = 0;
   npcPose.sitting = false; npcPose.jumping = false; npcPose.dance = 0; npcPose.danceUp = 0; npcPose.yaw = npc.yaw;
 }
 
@@ -4274,28 +4272,10 @@ function npcConcertExit() {
   npc.danceT = -1; npc.waveT = -1; npc.reactIn = 0; npc.reactKind = ''; npc.greetOn = false;
   npcPose.kind = 'idle'; npcPose.sitting = false; npcPose.jumping = false; npcPose.y = 0; npcPose.moving = false; npcPose.speed = 0;
   npcDanceVisReset();
-  /* 원래 야외 자리로 복귀 — 그 자리가 콘서트장 안/근처면 광장의 안전한 자리로 */
-  let tx = saved && Number.isFinite(saved.x) ? saved.x : NaN;
-  let tz = saved && Number.isFinite(saved.z) ? saved.z : NaN;
-  const nearHall = (x, z) => !!(world.concertHallPos && Math.hypot(x - world.concertHallPos.x, z - world.concertHallPos.z) < ((world.concertDeckR || 24.2) + 3.5));
-  if (!Number.isFinite(tx) || !Number.isFinite(tz) || nearHall(tx, tz)) {
-    const spots = npcGroundSpots().filter((s) => !nearHall(s.x, s.z) && npcSpotSafe(s.x, s.z));
-    const ex = world.concertExitPos || { x: 2, z: 10 };
-    let best = null, bd = 1e9;
-    for (const s of spots) {
-      const d = Math.hypot(s.x - (Number.isFinite(tx) ? tx : ex.x), s.z - (Number.isFinite(tz) ? tz : ex.z));
-      if (d < bd) { bd = d; best = s; }
-    }
-    if (!best) best = { x: NPC_HOME_X, z: NPC_HOME_Z };
-    tx = best.x; tz = best.z;
-  }
-  const gy = groundHeight(tx, tz) + npcDeckLiftAt(tx, tz);
-  npc.root.position.set(tx, (Number.isFinite(gy) ? gy : 0) + 0.01, tz);
-  npc.root.visible = true;
-  npc.targetYaw = npc.yaw; npc.faceT = 0;
-  npcB.tx = tx; npcB.tz = tz; npcB.path = null; npcB.pathI = 0; npcB.pathLen = 0;
-  npcEsc.t = 0; npcEsc.detourAt = false; npcEsc.ax = NaN; npcEsc.az = NaN;
+  /* 🎤 2026-12-24 am5 — 예전에는 들어오기 전 야외 자리로 즉시 되돌렸지만(텔레포트), 이제는
+     지금 자리에 그대로 두고 다음 프레임의 UTC 순회 감독(npcSyncTick)이 자연스럽게 이어 간다. */
   C.saved = null;
+  C.nav = null;
 }
 
 /* 콘서트 전용 안전 가드 — pm11 야외 가드(npcSafetyGuard) 대신 콘서트장 안에서만 맡는다.
@@ -4350,10 +4330,55 @@ function npcConcertGuard(p) {
   return true;
 }
 
+/* 🎤 2026-12-24 am5 — 콘서트장 안 목표 지점까지 걸어간다(텔레포트 없음). 도착하면 true.
+   · 5m 넘게 멀면 격자 A*(npcNavPath)로 장애물을 피해 가고(콘서트장 안은 벤치 줄로 막혀 있어
+     못 찾으면 콘서트장 입구 EW 를 경유해 들어간다), 가까우면 곧장 가다 막히면 폴짝 건너뛴다. */
+function npcConcWalkTo(dt, C, gx, gz) {
+  const p = npc.root.position;
+  const d = Math.hypot(gx - p.x, gz - p.z);
+  C.goalX = gx; C.goalZ = gz;
+  if (d < 0.55) { C.nav = null; return true; }
+  const spd = d > 7 ? NPC_RUN_SPEED : d > 1.5 ? NPC_TROT_SPEED : NPC_WALK_SPEED;
+  if (d > 5.0) {
+    if (!C.nav || C.navGX !== gx || C.navGZ !== gz) {
+      let nv = npcNavPath(p.x, p.z, gx, gz);
+      if (!nv) {
+        const ew = { x: NPC_TOUR.EW[0], z: NPC_TOUR.EW[1] };
+        const p1 = npcNavPath(p.x, p.z, ew.x, ew.z);
+        nv = p1 ? p1.concat([{ x: ew.x, z: ew.z }, { x: gx, z: gz }]) : [{ x: gx, z: gz }];
+      }
+      C.nav = nv; C.navI = 0; C.navGX = gx; C.navGZ = gz; C.navT = 0; C.navBest = d;
+    }
+    while (C.navI < C.nav.length - 1 && Math.hypot(C.nav[C.navI].x - p.x, C.nav[C.navI].z - p.z) < 0.65) C.navI++;
+    const wp = C.nav[C.navI] || { x: gx, z: gz };
+    npcWalkTo(wp.x, wp.z, dt, spd, 0);
+    npcPose.kind = 'walk'; npcPose.moving = npc.moving; npcPose.speed = npc.speed; npcPose.yaw = npc.targetYaw;
+    C.navT += dt;
+    if (d < C.navBest - 0.4) { C.navBest = d; C.navT = 0; }
+    if (C.navT > 3.0 && d > 5.0) { C.nav = null; C.navT = 0; }
+    return false;
+  }
+  const bx = p.x, bz = p.z;
+  npcWalkTo(gx, gz, dt, spd, 0);
+  npcPose.kind = 'walk'; npcPose.moving = npc.moving; npcPose.speed = npc.speed; npcPose.yaw = npc.targetYaw;
+  const prog = Math.hypot(p.x - bx, p.z - bz);
+  if (prog < spd * dt * 0.35) C.stuckT += dt; else C.stuckT = Math.max(0, C.stuckT - dt * 2.5);
+  if (C.stuckT > 1.1) {
+    const span = Math.hypot(gx - p.x, gz - p.z);
+    C.hopFx = { fx: p.x, fz: p.z, tx: gx, tz: gz, t: 0, dur: Math.max(0.42, Math.min(0.9, 0.32 + span / 14)), h: 0.7 + Math.min(1.0, span * 0.055) };
+    C.state = 'hop'; C.stuckT = 0;
+    npcPose.kind = 'jump'; npcPose.y = 0.04; npcPose.moving = false; npcPose.speed = 0;
+  }
+  return false;
+}
+
 /* 매 프레임 — true 를 돌려주면 이번 프레임 NPC 는 '콘서트 응원'만 한다 */
 function npcConcertTick(dt, t) {
   if (!npc.root) return false;
-  const want = !!(CONC.inHall && !state.inCabin && !state.intro && state.started && !npcRide.on);
+  /* 🎤 2026-12-24 am5 — 콘서트장에 들어왔다고 툭 내 앞에 나타나지 않는다.
+     기본은 UTC 순회 감독(모두 같은 위치)이 콘서트장 방문을 맡고, 여기서는 '내가 콘서트 소파석에 앉았을 때
+     옆자리로 걸어와 나란히 앉는' 개인 상호작용만 맡는다. */
+  const want = !!(CONC.inHall && npcConcPlayerSeatIdx() >= 0 && !state.inCabin && !state.intro && state.started && !npcRide.on);
   if (!NPC_CONC.on) {
     if (!want) return false;
     npcConcertEnter();
@@ -4396,7 +4421,7 @@ function npcConcertTick(dt, t) {
 
   /* ② 내가 콘서트 소파석에 앉아 있으면 → 옆 빈 좌석에 나란히 앉아 응원봉을 흔든다 (야외 전광판 소파처럼) */
   const pSeat = npcConcPlayerSeatIdx();
-  if (pSeat >= 0) {
+  if (pSeat >= 0 && C.state !== 'hop') {
     if (C.state === 'sit' && C.seatIdx >= 0 && !npcConcSeatTaken(C.seatIdx)) {
       if (npcDance.on) { try { npcDanceEnd(); } catch (e) {} }
       if (!(npcB.phase === 'act' && npcB.act === 'sit')) npcConcSitAt(C.seatIdx);
@@ -4408,7 +4433,18 @@ function npcConcertTick(dt, t) {
       return true;
     }
     const idx = npcConcPickNearSeat(pSeat);
-    if (idx >= 0) { npcConcSitAt(idx); return true; }
+    if (idx >= 0) {
+      const s = world.sofaSeats[idx];
+      const dSeat = s ? Math.hypot(s.pos.x - p.x, s.pos.z - p.z) : 0;
+      if (dSeat > 2.0) {
+        /* 2026-12-24 am5 — 자리에서 툭 나타나지 않고 걸어가서 앉는다(멀면 길찾기·벤치 줄은 폴짝) */
+        const ax = s.pos.x + Math.sin(s.yaw) * 1.25, az = s.pos.z + Math.cos(s.yaw) * 1.25;
+        const arrived = npcConcWalkTo(dt, C, ax, az);
+        if (arrived) { npcConcSitAt(idx); return true; }
+        return true;
+      }
+      npcConcSitAt(idx); return true;
+    }
     /* 옆자리가 다 찼으면 아래 서서 응원 로직으로 */
     if (C.state === 'sit' || C.state === 'sitOut') { C.state = 'follow'; C.seated = false; C.seatIdx = -1; npcB.seat = null; npcB.phase = 'concert'; npcB.act = ''; }
   } else if (C.state === 'sit' || C.state === 'sitOut') {
@@ -4470,23 +4506,8 @@ function npcConcertTick(dt, t) {
     }
   }
   if (C.hasGoal && dGoal > 0.42) {
-    const spd = dGoal > 7 ? NPC_RUN_SPEED : dGoal > 1.5 ? NPC_TROT_SPEED : NPC_WALK_SPEED;
-    const bx = p.x, bz = p.z;
-    npcWalkTo(C.goalX, C.goalZ, dt, spd, 0);
-    npcPose.kind = 'walk';
-    npcPose.moving = npc.moving; npcPose.speed = npc.speed;
-    npcPose.yaw = npc.targetYaw;
-    const prog = Math.hypot(p.x - bx, p.z - bz);
-    if (prog < spd * dt * 0.35) C.stuckT += dt; else C.stuckT = Math.max(0, C.stuckT - dt * 2.5);
-    /* 벤치 줄을 뛰어넘거나 막혀 못 오면 폴짝 건너 곁으로 */
-    if (C.stuckT > 1.6 || dGoal > 6.0) {
-      const hx = C.goalX, hz = C.goalZ;
-      const span = Math.hypot(hx - p.x, hz - p.z);
-      C.hopFx = { fx: p.x, fz: p.z, tx: hx, tz: hz, t: 0, dur: Math.max(0.42, Math.min(0.9, 0.32 + span / 14)), h: 0.7 + Math.min(1.0, span * 0.055) };
-      C.state = 'hop'; C.stuckT = 0;
-      npcPose.kind = 'jump'; npcPose.y = 0.04; npcPose.moving = false; npcPose.speed = 0;
-      return true;
-    }
+    /* 2026-12-24 am5 — 먼 거리는 A* 길찾기, 벤치 줄은 폴짝 (npcConcWalkTo) */
+    npcConcWalkTo(dt, C, C.goalX, C.goalZ);
     return true;
   }
 
@@ -4508,6 +4529,234 @@ function npcConcertTick(dt, t) {
   npcPose.moving = false; npcPose.speed = 0;
   npcPose.y = y;
   npcPose.yaw = npcConcStageYaw(p.x, p.z) + Math.sin(t * 0.8) * 0.16;
+  return true;
+}
+
+/* ============================================ 🧭 장한음 NPC UTC 순회 감독 (2026-12-24 am5)
+   윤승 님 — "지금 콘서트장 들어가면 바로 장한음 NPC 가 뜨게 되어 있는데, 꼭 그럴 필요는 없고
+   그냥 콘서트장에 있으면 자연스럽게 그쪽으로 오게 하면 돼. 그리고 한음이 위치는 모든 사람들이 다 똑같이 볼 수 있게."
+   · 서버(Render) 패킷을 더 보내지 않고, 모든 클라이언트가 **UTC 시계**만으로 같은 장한음 위치·방향·상태를 계산한다.
+     (UTC 초 % 주기 → 지금 구간(정지·이동·점프) → 미리 계산해 둔 경로 위 위치)
+   · 순회: 광장 중앙 → (걸어서) 케이크 앞 → (걸어서) 콘서트장 입구 → 4열 소파를 폴짝 넘어 무대 앞 대기 →
+     응원 60초 → 4열 소파를 폴짝 넘어 나와 → (걸어서) 전광판 앞 → (걸어서) 광장 중앙 → 반복.
+   · 경로 좌표는 world.js 콜라이더 기준으로 미리 계산해 박아 둔 고정 폴리라인이라 클라이언트마다 같다.
+   · 개인 상호작용(인사·춤 따라추기·선물 반응·전광판/콘서트 소파 동반 착석·눈싸움·눈오리 대결·루돌프 동승·전원 군무)은
+     그 클라이언트에서만 잠시 우선하고(로컬 예외), 끝나면 순회 위치로 걸어 복귀(멀면 즉시 합류)한다. */
+const NPC_TOUR = {
+  P0: [2.6, 2.4], C0: [48.0, -27.9], B0: [2.0, 40.5], EW: [46.89, 19.67], H0: [50.17, 21.37],
+  legPC: [[2.6, 2.4], [40.25, -27.75], [48.0, -27.9]],
+  legCW: [[48.0, -27.9], [46.89, 19.67]],
+  legWB: [[46.89, 19.67], [12.75, 40.75], [2.0, 40.5]],
+  legBP: [[2.0, 40.5], [5.75, 32.75], [5.75, 27.75], [2.6, 2.4]],
+  hopDur: 0.74, hopH: 1.05,
+  plazaYaw: Math.atan2(0 - 2.6, 9.5 - 2.4),
+  cakeYaw: Math.atan2(64 - 48.0, -37 - (-27.9)),
+  boardYaw: Math.atan2(-2 - 2.0, 44 - 40.5),
+};
+const NPCT = {
+  built: false, segs: [], period: 0,
+  override: false, rejoin: null,
+  lightOn: false, hallCheer: false, bubbleKey: '',
+  segName: '', lt: 0, cycle: 0,
+};
+
+function npcTourBuild() {
+  if (NPCT.built) return;
+  const T = NPC_TOUR;
+  const segs = [];
+  const addWalk = (pts, spd) => {
+    let len = 0;
+    for (let i = 0; i < pts.length - 1; i++) len += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+    segs.push({ kind: 'walk', pose: 'walk', pts, spd, len, dur: len / spd });
+  };
+  const addHop = (a, b, dur, h) => segs.push({ kind: 'hop', pose: 'jump', a, b, dur: dur || T.hopDur, h: h || T.hopH });
+  const addStay = (pose, x, z, dur) => segs.push({ kind: 'stay', pose, x, z, dur });
+  addStay('plaza', T.P0[0], T.P0[1], 12);
+  addWalk(T.legPC, 3.6);
+  addStay('cake', T.C0[0], T.C0[1], 10);
+  addWalk(T.legCW, 3.8);
+  addHop(T.EW, T.H0, T.hopDur, T.hopH);
+  addStay('hall', T.H0[0], T.H0[1], 60);
+  addHop(T.H0, T.EW, T.hopDur, T.hopH);
+  addWalk(T.legWB, 3.8);
+  addStay('board', T.B0[0], T.B0[1], 10);
+  addWalk(T.legBP, 3.2);
+  let t = 0;
+  for (const sg of segs) { sg.start = t; t += sg.dur; sg.end = t; }
+  NPCT.segs = segs; NPCT.period = t; NPCT.built = true;
+}
+
+/* UTC 시계 → 지금 장한음이 있어야 할 자리·방향·자세 (모든 클라이언트가 같은 값) */
+function npcTourAt(utcMs) {
+  npcTourBuild();
+  const sec = (utcMs == null ? Date.now() : utcMs) / 1000;
+  const period = NPCT.period;
+  const cycle = Math.floor(sec / period);
+  const tc = sec - cycle * period;
+  let seg = NPCT.segs[NPCT.segs.length - 1];
+  for (let i = 0; i < NPCT.segs.length; i++) { if (tc < NPCT.segs[i].end) { seg = NPCT.segs[i]; break; } }
+  const lt = Math.max(0, tc - seg.start);
+  const out = { cycle, seg, lt, kind: seg.kind, pose: seg.pose, y: 0, yaw: 0, spd: 0, moving: false, x: seg.x || 0, z: seg.z || 0 };
+  if (seg.kind === 'walk') {
+    const d = Math.min(seg.len, seg.spd * lt);
+    let acc = 0;
+    for (let i = 0; i < seg.pts.length - 1; i++) {
+      const a = seg.pts[i], b = seg.pts[i + 1];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (d <= acc + L || i === seg.pts.length - 2) {
+        const k = L > 1e-6 ? Math.max(0, Math.min(1, (d - acc) / L)) : 1;
+        out.x = a[0] + (b[0] - a[0]) * k; out.z = a[1] + (b[1] - a[1]) * k;
+        out.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
+        out.spd = seg.spd; out.moving = d < seg.len - 0.03;
+        break;
+      }
+      acc += L;
+    }
+  } else if (seg.kind === 'hop') {
+    const u = Math.max(0, Math.min(1, lt / seg.dur));
+    out.x = seg.a[0] + (seg.b[0] - seg.a[0]) * u;
+    out.z = seg.a[1] + (seg.b[1] - seg.a[1]) * u;
+    out.y = 4 * seg.h * u * (1 - u);
+    out.yaw = Math.atan2(seg.b[0] - seg.a[0], seg.b[1] - seg.a[1]);
+  } else if (seg.pose === 'plaza') {
+    out.yaw = NPC_TOUR.plazaYaw;
+  } else if (seg.pose === 'cake') {
+    out.yaw = NPC_TOUR.cakeYaw;
+  } else if (seg.pose === 'board') {
+    out.yaw = NPC_TOUR.boardYaw;
+  } else if (seg.pose === 'hall') {
+    out.yaw = world.concertStagePos ? Math.atan2(world.concertStagePos.x - out.x, (world.concertStagePos.z + 3.4) - out.z) : (CONC.hallYaw || 0) + Math.PI;
+  }
+  return out;
+}
+
+function npcTourStick(on, idx) {
+  try {
+    if (on) {
+      setPetLightstick(npc.deer, true); placeLightstick(npc.deer, 'R');
+      if (idx != null) lightstickSetIdx(npc.deer, idx);
+    } else {
+      setPetLightstick(npc.deer, false);
+    }
+  } catch (e) {}
+}
+
+/* 이 클라이언트에서만 잠시 우선하는 개인 상호작용인가 (→ 레거시 AI 가 맡는다) */
+function npcSyncPersonalActive() {
+  if (!npc || !npc.root) return false;
+  if (npcRide.on) return true;
+  if (npc.reactIn > 0 || npc.greetOn) return true;
+  if (npcDance.on) return true;
+  if (npcTvCheer.on || NPC_CONC.on) return true;
+  if (typeof GD !== 'undefined' && GD && GD.on) return true;       // 💃 관리자 전원 군무 — 모두와 같은 춤
+  if (npcB.phase === 'act' && (npcB.act === 'greet' || npcB.act === 'wave' || npcB.act === 'reactdance' || npcB.act === 'dance' || npcB.act === 'sit')) return true;
+  if (npcSfOpponent() || npcDkOpponent()) return true;
+  return false;
+}
+
+/* 매 프레임 — true 를 돌려주면 순회 감독이 위치·자세를 정했다(npcBrainStep 생략) */
+function npcSyncTick(dt, t) {
+  if (!npc.root) return false;
+  if (!state.started || state.intro) return false;
+  const now = Date.now();
+  /* ① 이번 프레임에 새로 시작될 수 있는 개인 상호작용 트리거를 먼저 살핀다 */
+  try {
+    if (!NPC_CONC.on && CONC.inHall && npcConcPlayerSeatIdx() >= 0 && !npcRide.on) { if (npcConcertTick(dt, t)) return false; }
+  } catch (e) {}
+  try { if (npcTvSofaCheerTick(dt, t)) return false; } catch (e) {}
+  /* ② 진행 중인 개인 상호작용 — 로컬 예외 */
+  if (npcSyncPersonalActive()) { NPCT.override = true; NPCT.rejoin = null; return false; }
+  if (NPCT.override) { NPCT.override = false; NPCT.rejoin = { t: 0 }; }
+
+  const p = npc.root.position;
+  /* ③ 개인 상호작용이 끝났으면 순회 위치로 걸어 합류 (가깝게 붙으면 그대로 합류, 너무 멀면 즉시) */
+  if (NPCT.rejoin) {
+    const cur = npcTourAt(now);
+    const dx = cur.x - p.x, dz = cur.z - p.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.9 || NPCT.rejoin.t > 16 || d > 26) {
+      NPCT.rejoin = null;
+    } else {
+      NPCT.rejoin.t += dt;
+      const spd = d > 6 ? 4.8 : d > 1.6 ? 3.4 : 2.4;
+      const bx = p.x, bz = p.z;
+      npcWalkTo(cur.x, cur.z, dt, spd, 0);
+      npcPose.kind = 'walk'; npcPose.moving = npc.moving; npcPose.speed = npc.speed;
+      npcPose.yaw = npc.targetYaw; npcPose.y = 0; npcPose.sitting = false; npcPose.jumping = false;
+      npc.yaw = npcPose.yaw; npc.targetYaw = npcPose.yaw; npc.faceT = 0;
+      if (NPCT.hallCheer || NPCT.lightOn) { NPCT.hallCheer = false; NPCT.lightOn = false; npcTourStick(false); }
+      const moved = Math.hypot(p.x - bx, p.z - bz);
+      NPCT.rejoin.stuck = moved < spd * dt * 0.25 ? (NPCT.rejoin.stuck || 0) + dt : 0;
+      if ((NPCT.rejoin.stuck || 0) > 1.4) NPCT.rejoin = null;   // 막히면 합류(순간이동)
+      return true;
+    }
+  }
+
+  /* ④ 순회 감독 — UTC 시계만으로 위치·방향·자세를 정한다 */
+  const o = npcTourAt(now);
+  NPCT.segName = o.seg.pose + (o.kind === 'walk' ? ':walk' : o.kind === 'hop' ? ':hop' : ':stay');
+  NPCT.lt = o.lt; NPCT.cycle = o.cycle;
+  npc.faceT = 0;
+  npcPose.moving = false; npcPose.speed = 0; npcPose.sitting = false; npcPose.jumping = false; npcPose.crouch = 0;
+  npcPose.y = o.y || 0;
+  p.x = o.x; p.z = o.z;
+
+  if (o.kind === 'walk') {
+    npcPose.kind = 'walk';
+    npcPose.moving = !!o.moving;
+    npcPose.speed = o.spd || 2.4;
+    npcPose.yaw = o.yaw;
+  } else if (o.kind === 'hop') {
+    npcPose.kind = 'jump';
+    npcPose.jumping = (o.y || 0) > 0.05;
+    npcPose.yaw = o.yaw;
+  } else if (o.pose === 'hall') {
+    /* 응원 — 무대 쪽을 보며 리듬 타기 + 가끔 폴짝 + 응원봉(색은 시간으로 순환) + 응원 멘트 */
+    const uS = (now / 1000);
+    let y = Math.abs(Math.sin(t * 6.2)) * 0.075;
+    const hu = (uS % 5.6) / 0.62;
+    if (hu < 1) y += 4 * 0.34 * hu * (1 - hu);
+    npcPose.kind = 'concertCheer';
+    npcPose.y = y;
+    npcPose.yaw = o.yaw + Math.sin(t * 0.8) * 0.16;
+    NPCT.hallCheer = true;
+    const ci = Math.floor(uS / 2.4) % LS_COLORS.length;
+    if (!NPCT.lightOn || NPCT.colorIdx !== ci) {
+      NPCT.lightOn = true; NPCT.colorIdx = ci;
+      npcTourStick(true, ci);
+    }
+    /* 응원 말풍선 — 12초마다 한 마디 (같은 시각·같은 문구) */
+    const bk = o.cycle + ':' + Math.floor(o.lt / 12);
+    if (o.lt > 1.5 && o.lt < 57 && bk !== NPCT.bubbleKey) {
+      NPCT.bubbleKey = bk;
+      if (!bubbles.some((b) => b.host === npc.root)) {
+        const mi = (Math.floor(o.lt / 12) + o.cycle) % NPC_CONC_MSGS.length;
+        try { showBubble(npc.root, NPC_CONC_MSGS[mi], 3.2, NPC_BUBBLE_LIFT); } catch (e) {}
+      }
+    }
+  } else {
+    /* 광장 · 케이크 앞 · 전광판 앞 — 서서 두리번/작게 폴짝, 광장에서는 가끔 춤 */
+    npcPose.kind = 'idle';
+    npcPose.yaw = o.yaw + Math.sin(t * 0.9 + o.cycle) * 0.2;
+    npcPose.y = Math.abs(Math.sin(t * 1.9)) * 0.02;
+    if (o.pose === 'plaza') {
+      if (o.lt > 4.2 && o.lt < 11.0) {
+        npcPose.kind = 'dance';
+        npcPose.danceStyle = ((o.cycle % 3) + 3) % 3;
+        npcPose.yaw = o.yaw;
+      }
+    } else if (o.pose === 'cake' || o.pose === 'board') {
+      const h0 = o.pose === 'cake' ? 3.2 : 4.4;
+      const hu = (o.lt - h0) / 0.6;
+      if (hu >= 0 && hu < 1) npcPose.y += 4 * 0.42 * hu * (1 - hu);
+    }
+  }
+
+  /* 응원봉·응원 자세는 콘서트장 안(응원 구간)에서만 */
+  if (!(o.pose === 'hall' && o.kind === 'stay')) {
+    if (NPCT.hallCheer || NPCT.lightOn) { NPCT.hallCheer = false; NPCT.lightOn = false; npcTourStick(false); }
+  }
+  npc.yaw = npcPose.yaw; npc.targetYaw = npcPose.yaw;
   return true;
 }
 
@@ -6395,8 +6644,9 @@ function updateNpc(dt, t) {
   /* --- 🎂 루돌프 썰매에 동승 중이면 AI 대신 2번 자리에 붙어 있는다 --- */
   if (npcRideStep(dt, t)) return;
 
-  /* --- 랜덤 행동 AI: 위치·자세를 여기서 정한다 (이동·충돌은 npcWalkTo 안에서) --- */
-  npcBrainStep(dt, t);
+  /* --- 🧭 2026-12-24 am5 — UTC 순회 감독이 먼저 위치·자세를 정한다(전원 동일 위치).
+     개인 상호작용 중이면 레거시 랜덤 AI(npcBrainStep)가 맡는다. --- */
+  if (!npcSyncTick(dt, t)) npcBrainStep(dt, t);
   try { npcStuckEscapeTick(dt); } catch (e) {}
   const p = npc.root.position;
   if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) { p.set(NPC_HOME_X, groundHeight(NPC_HOME_X, NPC_HOME_Z) + 0.01, NPC_HOME_Z); }
@@ -8744,7 +8994,14 @@ if (audio) {
   audio.addEventListener('ended', () => {
     /* 한음시(54초 클립)가 끝나면 다음 라디오 곡으로 넘기지 않고 — 페이드아웃 후 광장 BGM 으로 되돌린다 */
     if (haneumSiActive) { finishHaneumSi('ended'); return; }
-    if (xmasHourActive) { try { finishXmasHour('ended'); } catch (e) {} return; }   // pm20 — 정각 It's Christmas 60초 클립
+    /* 🎆 2026-12-24 am5 — 정각 1분 클립이 54초로 짧아졌다: 노래가 먼저 끝나도 60초 타이머까지는
+       핑크빛 하늘·폭죽을 그대로 이어 간다(다음 라디오 곡으로 넘기지도 않는다).
+       페이드아웃 중(finishXmasHour('ended'))일 때만 예전처럼 끝맺는다. */
+    if (xmasHourActive) {
+      if (xmasHourEnding) { try { finishXmasHour('ended'); } catch (e) {} }
+      else xmasHourMusicEnded = true;
+      return;
+    }
     if (musicOn) radioEndAdvance();
   });
 }
@@ -8759,6 +9016,11 @@ let haneumSiActive = false;
    전광판·무대 LED·오두막 세로형 TV 는 무음(화면은 유지), 광장 BGM·라디오 시크·덕킹은 이 1분 동안 비켜 준다.
    정각(:00)과 한음시(:21)는 겹치지 않도록 상태 플래그는 따로 두고, 기존 가드들은 prioAudioOn() 으로 묶는다. */
 let xmasHourActive = false;
+/* 🎆 2026-12-24 am5 — 정각 1분 드라마틱 업그레이드용 상태 */
+let xmasHourT0 = 0;             // 이벤트 시작(performance.now)
+let xmasHourPink = 0;           // 지금 적용 중인 핑크빛 하늘 세기(0~1)
+let xmasHourMusicEnded = false; // 54초 클립이 끝나 60초 타이머를 기다리는 중
+let xmasHourUserMuted = false;  // 이벤트 시작 시 사용자가 🔇 로 꺼 둔 상태였나
 function prioAudioOn() { return haneumSiActive || xmasHourActive; }
 /* 한음시가 끝난 뒤 광장 BGM 을 0 → 원래 볼륨으로 페이드인하는 동안에는 setMusic 이 볼륨을 바로 올리지 않는다 */
 let haneumSiFadeGuard = false;
@@ -18166,6 +18428,7 @@ renderer.setAnimationLoop(() => {
   updateDance(dt);
   updateDanceNotes(dt);
   updateFireworks(dt);
+  try { xmasHourTick(); } catch (e) {}   // 🎆 2026-12-24 am5 — 정각 1분 핑크빛 하늘 곡선
   updateBdayGifts(dt);
   updateCakeEat(dt);
   watchBarTick(dt);
@@ -20950,7 +21213,7 @@ function fwShell(sh) {
   fl.scale.set(3.4 * scale, 3.4 * scale, 1);
   scene.add(fl);
   FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.48, s0: 3.4 * scale, flash: true });
-  try { playFireworkSfx(scale); } catch (e) {}
+  try { playFireworkSfx(scale, !!sh.xmas); } catch (e) {}
 }
 
 /* 2026-12-20 — 자정 피날레용 대형 불꽃 한 발을 Points 입자 하나로 그린다.
@@ -21004,7 +21267,7 @@ function fwShellBig(sh, scale) {
   fl.scale.set(3.4 * scale, 3.4 * scale, 1);
   scene.add(fl);
   FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.48, s0: 3.4 * scale, flash: true });
-  try { playFireworkSfx(scale); } catch (e) {}
+  try { playFireworkSfx(scale, !!sh.xmas); } catch (e) {}
 }
 
 /* 불꽃놀이 시작 — 로켓이 하늘 높이 솟구쳐 오르며 다섯 발이 펑펑 터진다 */
@@ -21118,16 +21381,30 @@ function launchBirthdayGrandFireworks(opts) {
   return { total: shot, waves: WAVE_TIMES.length, seed };
 }
 
-/* 🎄 2026-12-24 pm20 — 매시 정각 크리스마스 폭죽 (황금·초록·빨강 3색, 5웨이브 25발).
-   윤승 님 [#137959] — 기존 폭죽 엔진(FW.rockets → fwShell → fwShellBig Points 1드로우콜)을 그대로 쓰고
-   색만 크리스마스 팔레트로 바꿨다. 밤/낮 상관없이 광장 하늘에 연속으로 펑펑 터진다.
-   개인 폭죽 잔여 개수(wc_firework_daily_v3)는 건드리지 않는다. */
+/* 🎄 2026-12-24 pm20 — 매시 정각 크리스마스 폭죽 (황금·초록·빨강 3색).
+   🎆 2026-12-24 am5 — 윤승 님 "폭죽들도 1분 내내 좀 터졌으면 좋겠어"
+     · 기존 5웨이브(3.2초·25발) → 약 1.6~2.1초 간격 파도로 60초 전체(약 30파도 · 120발 안팎)로 확장
+     · 기존 폭죽 엔진(FW.rockets → fwShell → fwShellBig Points 1드로우콜) 그대로 재사용 — 발당 1 드로우콜이라
+       여러 발이 겹쳐도 모바일 드로우콜이 폭주하지 않는다(동시에 떠 있는 불꽃 ~4~5발).
+     · 개인 폭죽 잔여 개수(wc_firework_daily_v3)는 건드리지 않는다. */
 const XMAS_FW_PALETTE = [
   [0xffd447, 0xffea8a],   // 황금
   [0x22c55e, 0x4ade80],   // 초록
   [0xef4444, 0xff6b6b],   // 빨강
 ];
+/* 정각 1분이 일찍 끝났을 때 — 아직 하늘로 오르지 않은 정각 폭죽 예약만 접는다 */
+function stopXmasHourFireworks() {
+  for (let i = FW.rockets.length - 1; i >= 0; i--) {
+    const rk = FW.rockets[i];
+    if (rk && rk.xmas && FW.t < rk.startAt) FW.rockets.splice(i, 1);
+  }
+  for (let i = FW.queue.length - 1; i >= 0; i--) {
+    if (FW.queue[i] && FW.queue[i].xmas && FW.t < FW.queue[i].at) FW.queue.splice(i, 1);
+  }
+}
 function launchXmasHourFireworks(opts) {
+  const o = opts || {};
+  const dur = Math.max(3, Math.min(60, Number(o.duration) || 60));
   const seed = Math.floor(Math.random() * 900000) + 1;
   const R = mulberry32(seed);
   const wasPlaying = FW.playing;
@@ -21143,13 +21420,15 @@ function launchXmasHourFireworks(opts) {
   if (!anchors.length) anchors.push({ x: ppos.x, z: ppos.z, rMin: 6, rMax: 16 });
   const fwdX = -Math.sin(view.yaw), fwdZ = -Math.cos(view.yaw);
   const rightX = Math.cos(view.yaw), rightZ = -Math.sin(view.yaw);
-  /* 0.8초 간격 5웨이브 — 웨이브마다 앞쪽 부채꼴 3발 + 광장 상공 2발 (총 25발) */
-  const WAVE_TIMES = [0, 0.8, 1.6, 2.4, 3.2];
-  const FAN_OFFS = [0, -0.36, 0.36, -0.18, 0.18, -0.52, 0.52];
+  /* 60초 내내 — 약 1.6~2.05초 간격 파도(마지막 발사 ~57.8초, 꽃은 60초 언저리에 자연스럽게 사그라든다) */
+  const waveTimes = [];
+  let wt = 0;
+  while (wt < dur - 2.0) { waveTimes.push(wt); wt += 1.55 + R() * 0.5; }
+  const FAN_OFFS = [0, -0.36, 0.36, -0.18, 0.18, -0.52, 0.52, -0.28, 0.28];
   let shot = 0, fanShot = 0, anchorShot = 0;
-  const pushRocket = (tx, tz, startAt) => {
+  const pushRocket = (tx, tz, startAt, big) => {
     const gy = groundHeight(tx, tz);
-    const alt = 15.5 + R() * 7.0;
+    const alt = big ? (18.2 + R() * 5.2) : (15.5 + R() * 7.2);
     const ty = gy + alt;
     const pi = shot % 3;                     // 금 → 초록 → 빨강 순환
     const color = XMAS_FW_PALETTE[pi][0];
@@ -21161,30 +21440,34 @@ function launchXmasHourFireworks(opts) {
       sx, sy: groundHeight(sx, sz) + 1.2, sz,
       tx, ty, tz,
       color, altColor,
-      n: 118 + Math.floor(R() * 28),
-      scale: 1.18 + R() * 0.1,
+      n: big ? (148 + Math.floor(R() * 30)) : (112 + Math.floor(R() * 30)),
+      scale: big ? (1.42 + R() * 0.16) : (1.16 + R() * 0.24),
       seed: Math.floor(R() * 1e6) + shot * 7919,
+      xmas: true,
     });
     shot++;
   };
-  for (let wi = 0; wi < WAVE_TIMES.length; wi++) {
-    for (let j = 0; j < 3; j++) {
+  for (let wi = 0; wi < waveTimes.length; wi++) {
+    const T = waveTimes[wi];
+    /* 파도마다 앞쪽 부채꼴 2발 + 광장 상공(케이크·트리) 2발, 5파도마다 앞쪽 대형 1발 */
+    for (let j = 0; j < 2; j++) {
       const off = FAN_OFFS[fanShot % FAN_OFFS.length] + (R() - 0.5) * 0.1;
       const c = Math.cos(off), s = Math.sin(off);
       const dx = fwdX * c + rightX * s, dz = fwdZ * c + rightZ * s;
       const d = 24 + (fanShot % 3) * 6 + R() * 8;
-      pushRocket(ppos.x + dx * d, ppos.z + dz * d, t0 + WAVE_TIMES[wi] + j * 0.07);
+      pushRocket(ppos.x + dx * d, ppos.z + dz * d, t0 + T + j * 0.07, false);
       fanShot++;
     }
     for (let j = 0; j < 2; j++) {
       const an = anchors[anchorShot % anchors.length];
       const ang = R() * Math.PI * 2;
       const rad = an.rMin + R() * (an.rMax - an.rMin);
-      pushRocket(an.x + Math.cos(ang) * rad, an.z + Math.sin(ang) * rad, t0 + WAVE_TIMES[wi] + 0.21 + j * 0.07);
+      pushRocket(an.x + Math.cos(ang) * rad, an.z + Math.sin(ang) * rad, t0 + T + 0.18 + j * 0.07, false);
       anchorShot++;
     }
+    if (wi % 5 === 2) pushRocket(ppos.x + fwdX * 30, ppos.z + fwdZ * 30, t0 + T + 0.3, true);
   }
-  return { total: shot, waves: WAVE_TIMES.length, seed };
+  return { total: shot, waves: waveTimes.length, seed };
 }
 
 function updateFireworks(dt) {
@@ -21193,9 +21476,11 @@ function updateFireworks(dt) {
   for (let i = FW.rockets.length - 1; i >= 0; i--) {
     const rk = FW.rockets[i];
     if (FW.t < rk.startAt) continue;
+    /* 🎆 2026-12-24 am5 — 정각 폭죽은 로켓이 솟구치는 '쉬이익' 소리도 낸다 */
+    if (rk.xmas && !rk.snd) { rk.snd = true; try { playXmasRocketSfx(); } catch (e) {} }
     const p = (FW.t - rk.startAt) / rk.dur;
     if (p >= 1) {
-      fwShell({ x: rk.tx, y: rk.ty, z: rk.tz, color: rk.color, altColor: rk.altColor, n: rk.n, seed: rk.seed, scale: rk.scale });
+      fwShell({ x: rk.tx, y: rk.ty, z: rk.tz, color: rk.color, altColor: rk.altColor, n: rk.n, seed: rk.seed, scale: rk.scale, xmas: rk.xmas });
       FW.rockets.splice(i, 1);
       continue;
     }
@@ -21266,7 +21551,62 @@ function updateFireworks(dt) {
 }
 
 let fwSfxLastAt = -10;
-function playFireworkSfx(scale = 1) {
+/* 🎆 2026-12-24 am5 — 정각 폭죽 소리: 팡(저음 thump + 노이즈) · 탁/치지직(잔불) · 발사 쉬이익.
+   · 사용자 음소거(🔇) · 오두막 안 격리 상태에서는 울리지 않는다.
+   · sfxBus(0.72) → 리미터(-8dB) → 마스터(0.65) 를 그대로 거쳐 It's Christmas(볼륨 0.55) 와 겹쳐도 찢어지지 않는다. */
+function xmasFwSfxAllowed() {
+  if (state.inCabin) return false;
+  if (CONC.inHall) return true;
+  if (!xmasHourActive) return !xmasHourUserMuted;
+  return !xmasHourUserMuted && (musicOn || tvBgmPaused);
+}
+let xmasFwBurstAt = -10, xmasFwRocketAt = -10;
+function playXmasRocketSfx() {
+  if (!xmasFwSfxAllowed()) return;
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  if (now - xmasFwRocketAt < 0.09) return;
+  xmasFwRocketAt = now;
+  sfxNoiseBurst(ctx, now, { dur: 0.42, freq: 900, endFreq: 2600, type: 'bandpass', Q: 1.4, gain: 0.038, attack: 0.02 });
+  const osc = ctx.createOscillator(); const g = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(360, now);
+  osc.frequency.exponentialRampToValueAtTime(1040, now + 0.34);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.028, now + 0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.40);
+  osc.connect(g); g.connect(sfxBusOf(ctx));
+  osc.start(now); osc.stop(now + 0.42);
+}
+function playXmasFireworkSfx(scale) {
+  if (!xmasFwSfxAllowed()) return;
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  if (now - xmasFwBurstAt < 0.055) return;
+  xmasFwBurstAt = now;
+  const k = Math.max(0.8, Math.min(1.5, Number(scale) || 1));
+  const g0 = 0.86 + Math.random() * 0.3;
+  /* 팡 — 낮은 저음 thump */
+  sfxNoiseBurst(ctx, now, { dur: 0.46 * k, freq: 760, endFreq: 110, type: 'lowpass', Q: 0.6, gain: 0.26 * k * g0, attack: 0.003 });
+  const osc = ctx.createOscillator(); const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(150 * g0, now);
+  osc.frequency.exponentialRampToValueAtTime(40, now + 0.40);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.30 * k * g0, now + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+  osc.connect(g); g.connect(sfxBusOf(ctx));
+  osc.start(now); osc.stop(now + 0.48);
+  /* 탁·치지직 — 높은 대역 잔불이 조금 늦게 흩날린다 */
+  for (let i = 0; i < 3; i++) {
+    const at = now + 0.05 + i * (0.055 + Math.random() * 0.04) + Math.random() * 0.03;
+    sfxNoiseBurst(ctx, at, { dur: 0.09 + Math.random() * 0.06, freq: 1900 + Math.random() * 1500, endFreq: 900, type: 'bandpass', Q: 1.2, gain: 0.075 * g0, attack: 0.004 });
+  }
+}
+function playFireworkSfx(scale = 1, xmas = false) {
+  if (xmas) { try { playXmasFireworkSfx(scale); } catch (e) {} return; }
   const ctx = sfxReady();
   if (!ctx) return;
   const now = ctx.currentTime;
@@ -21885,6 +22225,14 @@ window.__WT = {
     bubbles: bubbles.filter((b) => b.host === npc.root).map((b) => b.text || ''),
   }),
   npcDeckLiftAt, seatTailState,
+  /* 🧭 2026-12-24 am5 — UTC 순회 감독(전원 동일 위치) 검증용 */
+  npcTourAt: (ms) => { const o = npcTourAt(ms); return { cycle: o.cycle, seg: o.seg.pose + ':' + o.kind, lt: +o.lt.toFixed(2), x: +o.x.toFixed(2), z: +o.z.toFixed(2), yaw: +o.yaw.toFixed(3), y: +(o.y || 0).toFixed(2), spd: o.spd || 0 }; },
+  npcTourState: () => ({
+    built: NPCT.built, period: (NPCT.period || 0), override: !!NPCT.override, rejoin: NPCT.rejoin ? +NPCT.rejoin.t.toFixed(2) : null,
+    seg: NPCT.segName, lt: +(NPCT.lt || 0).toFixed(2), cycle: NPCT.cycle,
+    hallCheer: !!NPCT.hallCheer, lightOn: !!NPCT.lightOn, tick: null,
+  }),
+  npcTourSegs: () => { npcTourBuild(); return NPCT.segs.map((sg) => ({ kind: sg.kind, pose: sg.pose, start: +sg.start.toFixed(2), end: +sg.end.toFixed(2), dur: +sg.dur.toFixed(2), spd: sg.spd || 0, len: sg.len ? +sg.len.toFixed(1) : 0 })); },
   npcTvCheerState: () => ({ on: npcTvCheer.on, seatIdx: npcTvCheer.seatIdx, traveling: npcTvCheer.traveling, idx: npcTvCheer.idx,
     bestD: +npcTvCheer.bestD.toFixed(2), noProg: +npcTvCheer.noProg.toFixed(2), coolT: +npcTvCheer.coolT.toFixed(2), repathT: +(npcTvCheer.repathT || 0).toFixed(2) }),
   npcEscState: () => ({ n: npcEsc.n, t: +(npcEsc.t || 0).toFixed(2), lastWarp: npcEsc.lastWarp }),
@@ -23692,6 +24040,13 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     xmasHourActive = true;
     xmasHourEnding = false;
     xmasHourFinishNow = null;
+    xmasHourT0 = performance.now();
+    xmasHourMusicEnded = false;
+    /* 시작 전 소리 상태 — 🔇 로 꺼 둔 사람에게는 폭죽 소리를 얹지 않는다(콘서트장에서 무대 소리를 듣는 사람은 제외) */
+    try {
+      const soundOnNow = (musicOn && !tvBgmPaused) || CONC.inHall || stageScreenSounding() || tvAudibleNow();
+      xmasHourUserMuted = !soundOnNow;
+    } catch (e) { xmasHourUserMuted = false; }
     tvBgmPaused = false;
     /* 시작 즉시 화면 소리(전광판·무대 LED·오두막 세로형 TV)를 무음으로 — 화면은 계속 */
     try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (_) {}
@@ -23757,6 +24112,9 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     xmasHourLastEnd = reason;
     clearTimeout(xmasHourEndTimer); xmasHourEndTimer = null;
     clearTimeout(xmasHourTimer); xmasHourTimer = null;
+    /* 🎆 2026-12-24 am5 — 아직 하늘로 오르지 않은 정각 폭죽은 접고, 핑크빛 하늘도 원래대로 */
+    try { stopXmasHourFireworks(); } catch (e) {}
+    try { xmasHourPink = 0; world.setPinkSky(0); } catch (e) {}
     const bn = document.getElementById('xmas-hour-banner');
     if (bn) bn.style.display = 'none';
     paintXmasHourBtn(false);
@@ -23773,6 +24131,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       if (haneumSiActive) { xmasHourActive = false; xmasHourEnding = false; paintXmasHourTestBtn(); return; }
       xmasHourActive = false;
       xmasHourEnding = false;
+      xmasHourMusicEnded = false;
+      try { xmasHourPink = 0; world.setPinkSky(0); } catch (e) {}
       if (audio) { audio.loop = false; audio.muted = false; }
       xmasHourVolumeBack = null;
       /* 직전 소스로 복귀 — 한음시 pm19 복귀와 같은 순서(직전에 소리 내던 원천 먼저) */
@@ -23857,6 +24217,27 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   }
   checkXmasHourTime();
   setInterval(checkXmasHourTime, 1000);
+  /* 🎆 2026-12-24 am5 — 정각 1분 핑크빛 하늘 곡선: 2.6초에 걸쳐 물들고 → 55.4초까지 머물다 → 4.2초에 걸쳐 원래 밤하늘로 복귀 */
+  function xmasHourPinkAt(el) {
+    const IN = 2.6, HOLD = 55.4, OUT = 4.2;
+    if (el <= 0) return 0;
+    if (el < IN) { const k = el / IN; return k * k * (3 - 2 * k); }
+    if (el < HOLD) return 1;
+    if (el < HOLD + OUT) { const k = Math.max(0, 1 - (el - HOLD) / OUT); return k * k * (3 - 2 * k); }
+    return 0;
+  }
+  function xmasHourTick() {
+    if (!xmasHourActive) {
+      if (xmasHourPink > 0) { xmasHourPink = 0; try { world.setPinkSky(0); } catch (e) {} }
+      return;
+    }
+    const el = (performance.now() - xmasHourT0) / 1000;
+    const lv = xmasHourPinkAt(el);
+    if (Math.abs(lv - xmasHourPink) > 0.0008 || (lv === 0 && xmasHourPink !== 0)) {
+      xmasHourPink = lv;
+      try { world.setPinkSky(lv); } catch (e) {}
+    }
+  }
   /* 검증용 — 정각 1분 BGM·폭죽 상태 확인/수동 실행 (콘솔·자동 테스트에서만 쓴다) */
   window.__wcXmas = {
     trigger: (o) => showXmasHour(o || {}),
@@ -23885,6 +24266,11 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       pill: (() => { const b = document.getElementById('xmas-hour-pill'); return b ? b.textContent : null; })(),
       musicOn, tvBgmPaused, haneumSiActive, xmasHourActive,
       rockets: FW.rockets.length, shells: FW.shells.length, sparks: FW.sparks.length, fwPlaying: FW.playing,
+      pink: +(+xmasHourPink).toFixed(3),
+      pinkWorld: (() => { try { return world.pinkSky ? +world.pinkSky().toFixed(3) : null; } catch (e) { return null; } })(),
+      musicEnded: xmasHourMusicEnded,
+      userMuted: xmasHourUserMuted,
+      elapsed: +Math.max(0, (performance.now() - xmasHourT0) / 1000).toFixed(2),
     }),
   };
 
