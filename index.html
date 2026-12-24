@@ -562,9 +562,13 @@
   .list-body::-webkit-scrollbar-track{ background:rgba(255,255,255,.08); border-radius:999px; }
   .list-body::-webkit-scrollbar-thumb{ background:rgba(232,194,122,.72); border-radius:999px; }
   #mg-panel-sf, #mg-panel-dk, #mg-panel-tt{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
-  .tt-rec-meta{ font-size:11.5px; color:#cfe6ff; margin-top:2px; font-weight:700; }
-  .tt-rec-ranks{ font-size:11px; color:#9eb5cc; line-height:1.5; margin-top:2px; font-weight:600; }
-  .tt-rec .sf-rec-time{ color:#7a654a; }
+  /* am17 — 크림색 카드(#fdf6e6~#f2e5c9) 위에서도 또렷하게: 진한 슬레이트·호박골드 */
+  .tt-rec .sf-rec-main{ color:#1e293b; }
+  .tt-rec .sf-rec-main b{ color:#1e293b; }
+  .tt-rec-meta{ font-size:11.5px; color:#334155; margin-top:2px; font-weight:700; }
+  .tt-rec-ranks{ font-size:11px; color:#475569; line-height:1.5; margin-top:2px; font-weight:600; }
+  .tt-rec .sf-rec-time{ color:#5c4a35; }
+  .tt-rec .tt-rec-time{ color:#9a5b00; font-weight:800; font-variant-numeric:tabular-nums; }
   .list-empty{ text-align:center; color:#cfe4d6; font-family:var(--hand); font-size:16px; line-height:1.6; padding:26px 10px; }
   .memo-card{
     display:flex; gap:10px; align-items:flex-start; text-align:left; width:100%;
@@ -1435,6 +1439,78 @@ body.tt-on #cake-eat-btn, body.tt-on #firework-btn { display:none !important; }
   #tt-dash { width:86px; height:86px; }
   #tt-dash .ico { font-size:24px; }
 }
+
+/* ============================================================ 👑 꼬리잡기 모집 배너 (2026-12-24 am17 — 룰 카드를 안 연 사람 화면에도) */
+#tt-invite-banner { position:fixed; top:calc(var(--safe-t) + 98px); left:50%; transform:translateX(-50%);
+  z-index:60; display:none; align-items:center; gap:5px; width:max-content; max-width:calc(100vw - 14px); box-sizing:border-box;
+  padding:7px 7px 7px 11px; border-radius:999px;
+  background:linear-gradient(180deg, rgba(18,42,44,.95), rgba(8,22,28,.94));
+  border:1.5px solid rgba(150,240,210,.7); color:#ecfff8;
+  box-shadow:0 10px 26px rgba(0,0,0,.5), 0 0 0 3px rgba(120,240,205,.14);
+  font-family:var(--ui); font-size:12px; font-weight:800; white-space:nowrap; }
+#tt-invite-banner.on { display:flex; animation:popIn .22s cubic-bezier(.2,1.4,.5,1); }
+#tt-invite-banner .tt-ib-text { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+#tt-invite-join { flex:0 0 auto; padding:6px 11px 7px; border-radius:999px; border:1.5px solid #b8ffe6;
+  background:linear-gradient(180deg,#8ff0d2,#35b091); color:#04261f; font-family:inherit; font-size:11.5px; font-weight:900; cursor:pointer; }
+#tt-invite-join:active { transform:scale(.95); }
+#tt-invite-x { flex:0 0 auto; width:26px; height:26px; border-radius:50%; border:1px solid rgba(255,255,255,.28);
+  background:rgba(255,255,255,.08); color:#dbeee8; font-family:inherit; font-size:12px; cursor:pointer; }
+
+/* ============================================================ ✍️ 눈밭 그리기 (2026-12-24 am17) */
+#snow-draw-btn { display:none; align-self:flex-end; order:-4;
+  padding:9px 15px 10px 12px; border-radius:999px; border:1.5px solid #cfe4ff;
+  background:linear-gradient(135deg,#3b6fb8,#6aa6ee 55%,#bfe0ff); color:#06203f;
+  font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer;
+  box-shadow:0 8px 22px rgba(0,0,0,.45), 0 0 0 3px rgba(150,200,255,.18), inset 0 1px 0 rgba(235,246,255,.6);
+  -webkit-tap-highlight-color:transparent; white-space:nowrap; }
+#snow-draw-btn.show { display:inline-flex; align-items:center; gap:6px; animation:popIn .2s cubic-bezier(.2,1.4,.5,1); }
+#snow-draw-btn:active { transform:scale(.95); }
+body.sd-on .topbar, body.sd-on #actions, body.sd-on #chat-bar, body.sd-on #hint,
+body.sd-on #stick, body.sd-on #ctx-gift, body.sd-on #giftbubble, body.sd-on #tt-open-btn,
+body.sd-on #concert-btn, body.sd-on #concert-song-btn, body.sd-on #popcorn-btn,
+body.sd-on #firework-btn { display:none !important; }
+#snow-draw-ui { position:fixed; inset:0; z-index:66; pointer-events:none; display:none; font-family:var(--ui); }
+#snow-draw-ui.on { display:block; }
+.sd-top { position:absolute; top:calc(var(--safe-t) + 8px); left:50%; transform:translateX(-50%);
+  width:max-content; max-width:calc(100vw - 96px); text-align:center; padding:8px 14px 9px; border-radius:16px;
+  background:linear-gradient(180deg, rgba(14,30,54,.9), rgba(8,18,34,.84)); border:1px solid rgba(170,210,255,.45);
+  box-shadow:0 8px 22px rgba(0,0,0,.4); }
+.sd-title { font-size:15.5px; font-weight:900; color:#eaf4ff; letter-spacing:.3px; }
+.sd-sub { margin-top:2px; font-size:11px; font-weight:700; color:#a9d2ff; line-height:1.35; word-break:keep-all; }
+.sd-status { margin-top:3px; font-size:10.5px; font-weight:700; color:#8fd8c0; min-height:13px; }
+.sd-status.busy { color:#ffe2a0; }
+#sd-done { position:absolute; top:calc(var(--safe-t) + 12px); right:10px; pointer-events:auto;
+  padding:9px 13px 10px; border-radius:999px; border:1.5px solid #ffd9a8;
+  background:linear-gradient(180deg,#ffe3b8,#f0ab5e); color:#3c2208; font-family:inherit; font-size:13px; font-weight:900;
+  box-shadow:0 8px 20px rgba(0,0,0,.4); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#sd-done:active { transform:scale(.95); }
+.sd-bar { position:absolute; left:50%; bottom:calc(var(--safe-b) + 10px); transform:translateX(-50%);
+  pointer-events:auto; display:flex; flex-direction:column; gap:6px; align-items:center;
+  width:max-content; max-width:calc(100vw - 12px); padding:8px 9px 9px; border-radius:20px;
+  background:linear-gradient(180deg, rgba(16,32,58,.92), rgba(8,16,30,.88)); border:1px solid rgba(170,210,255,.4);
+  box-shadow:0 12px 30px rgba(0,0,0,.5); }
+.sd-row { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
+.sd-tool, .sd-act { padding:8px 11px 9px; border-radius:999px; border:1.5px solid rgba(170,210,255,.4);
+  background:rgba(255,255,255,.07); color:#e6f2ff; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer;
+  -webkit-tap-highlight-color:transparent; white-space:nowrap; }
+.sd-tool.on { border-color:#bfe4ff; background:linear-gradient(180deg,#bfe4ff,#6aa6ee); color:#06203f;
+  box-shadow:0 0 0 3px rgba(150,205,255,.22), inset 0 1px 0 rgba(240,250,255,.7); }
+.sd-tool:active, .sd-act:active { transform:scale(.95); }
+.sd-act { border-color:rgba(255,220,170,.55); background:rgba(255,214,150,.12); color:#ffe7c2; }
+#sd-reset { border-color:rgba(255,170,170,.55); background:rgba(255,120,120,.12); color:#ffd6d6; }
+.sd-modal { position:fixed; inset:0; z-index:130; display:none; align-items:center; justify-content:center; padding:18px;
+  background:rgba(6,12,24,.72); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); }
+.sd-modal.on { display:flex; }
+.sd-confirm-card { width:min(330px,92vw); padding:18px 16px 14px; border-radius:20px; text-align:center;
+  background:linear-gradient(180deg,#1c2c4c,#101b33); border:1.5px solid rgba(170,210,255,.55); color:#eaf4ff;
+  box-shadow:0 20px 50px rgba(0,0,0,.6); }
+.sd-confirm-emo { font-size:30px; line-height:1; }
+.sd-confirm-title { margin-top:6px; font-size:17px; font-weight:900; color:#fff3d6; }
+.sd-confirm-msg { margin:6px 0 14px; font-size:12.5px; color:#b9d2f0; line-height:1.5; word-break:keep-all; }
+.sd-confirm-btns { display:flex; gap:8px; }
+.sd-confirm-btns button { flex:1; padding:11px 10px 12px; border-radius:13px; font-family:inherit; font-size:14px; font-weight:900; cursor:pointer; }
+#sd-confirm-no { border:1px solid rgba(170,210,255,.4); background:rgba(255,255,255,.08); color:#dbe9ff; }
+#sd-confirm-yes { border:1px solid #ffd9a8; background:linear-gradient(180deg,#ffd9a8,#e69a54); color:#3c2208; }
 </style>
 </head>
 <body>
@@ -1510,6 +1586,7 @@ body.tt-on #cake-eat-btn, body.tt-on #firework-btn { display:none !important; }
 
 <div id="sf-hud" class="sf-hud"><span class="sf-t" id="sf-timer">⏱ 30초</span><span id="sf-score">나 0 : 0 상대</span></div>
   <div id="actions" class="actions">
+    <button type="button" id="snow-draw-btn" aria-label="케이크 앞 눈밭에 그림 그리기"><span>✍️</span> 눈밭 그리기</button>
     <button type="button" id="tt-open-btn" aria-label="밤비즈 꼬리잡기 미니게임"><span>👑</span> 꼬리잡기</button>
     <button type="button" id="skate-btn" title="켜면 빙판·얼음길에서 미끄러져요">⛸️ 스케이트</button>
     <button type="button" id="lightstick-btn" title="누르면 응원봉을 흔들며 불빛 색이 바뀌어요!">🪄 응원봉 흔들기</button>
@@ -1601,6 +1678,12 @@ body.tt-on #cake-eat-btn, body.tt-on #firework-btn { display:none !important; }
   </div>
 </div>
 
+<div id="tt-invite-banner" role="status" aria-live="polite">
+  <span class="tt-ib-text" id="tt-invite-text">👑 꼬리잡기 모집 중! · 10초</span>
+  <button type="button" id="tt-invite-join">참여하기</button>
+  <button type="button" id="tt-invite-x" aria-label="모집 알림 닫기">✕</button>
+</div>
+
 <div id="tt-countdown" class="tt-modal" role="dialog" aria-modal="true" aria-label="밤비즈 꼬리잡기 출발 대기">
   <div class="tt-card">
     <div class="tt-kicker">⏳ 출발 준비</div>
@@ -1625,9 +1708,48 @@ body.tt-on #cake-eat-btn, body.tt-on #firework-btn { display:none !important; }
     <p class="tt-sub" id="tt-result-sub">왕관을 가장 오래 지킨 밤비즈는?</p>
     <ol class="tt-result-list" id="tt-result-list"></ol>
     <p class="tt-my">내 왕관 보유 시간 <b id="tt-result-mine">0.0s</b> · <b id="tt-result-rank">—</b></p>
+    <!-- am17 — 한 판 하고 깔끔하게 끝: [다시하기] 없이 [닫기 · 광장으로] 만 -->
     <div class="tt-btns">
-      <button type="button" class="tt-btn" id="tt-exit">광장으로</button>
-      <button type="button" class="tt-btn primary" id="tt-again">다시하기</button>
+      <button type="button" class="tt-btn primary" id="tt-exit">✕ 닫기 · 광장으로 돌아가기</button>
+    </div>
+    <p class="tt-sub" style="margin:9px 0 0">한 판에 한 번! 다시 하려면 광장의 👑 꼬리잡기 버튼을 다시 눌러 새 판을 시작해요.</p>
+  </div>
+</div>
+
+<!-- ============================================================ ✍️ 눈밭 그리기 (2026-12-24 am17) -->
+<div id="snow-draw-ui" aria-hidden="true">
+  <div class="sd-top">
+    <div class="sd-title">✍️ 눈밭 그리기</div>
+    <div class="sd-sub">🎨 다 같이 공유 · 내가 그린 눈밭 그림·발자국이 다른 사람들한테도 보여요!</div>
+    <div class="sd-status" id="sd-status">눈밭을 불러오는 중…</div>
+  </div>
+  <button type="button" id="sd-done" aria-label="완료하고 나가기">✕ 완료</button>
+  <div class="sd-bar">
+    <div class="sd-row">
+      <button type="button" class="sd-tool on" id="sd-tool-twig" data-tool="twig">🌿 나뭇가지</button>
+      <button type="button" class="sd-tool" id="sd-tool-finger" data-tool="finger">👆 손가락</button>
+    </div>
+    <div class="sd-row">
+      <button type="button" class="sd-tool sd-stamp" data-stamp="hoof">🦌 밤비 발굽</button>
+      <button type="button" class="sd-tool sd-stamp" data-stamp="cat">🐾 고양이</button>
+      <button type="button" class="sd-tool sd-stamp" data-stamp="dog">🐶 강아지</button>
+      <button type="button" class="sd-tool sd-stamp" data-stamp="heart">❤️ 하트</button>
+      <button type="button" class="sd-tool sd-stamp" data-stamp="star">⭐ 별</button>
+    </div>
+    <div class="sd-row">
+      <button type="button" class="sd-act" id="sd-reset">🧹 눈으로 덮기</button>
+      <button type="button" class="sd-act" id="sd-photo">📸 사진 저장</button>
+    </div>
+  </div>
+</div>
+<div id="sd-confirm" class="sd-modal" role="dialog" aria-modal="true" aria-label="눈으로 덮기 확인">
+  <div class="sd-confirm-card">
+    <div class="sd-confirm-emo">🧹</div>
+    <div class="sd-confirm-title">눈으로 덮을까요?</div>
+    <div class="sd-confirm-msg">다 같이 그린 눈밭 그림·발자국이 모두 지워져요.</div>
+    <div class="sd-confirm-btns">
+      <button type="button" id="sd-confirm-no">취소</button>
+      <button type="button" id="sd-confirm-yes">눈으로 덮기</button>
     </div>
   </div>
 </div>
@@ -1857,7 +1979,7 @@ body.tt-on #cake-eat-btn, body.tt-on #firework-btn { display:none !important; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261224am16" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261224am17" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

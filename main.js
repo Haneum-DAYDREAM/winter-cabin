@@ -1621,6 +1621,22 @@ const view = {
 };
 /* 사용자가 화면을 직접 돌린 직후 잠깐은 카메라가 마음대로 따라가지 않는다 */
 let manualCamT = 0;
+/* ✍️ 2026-12-24 am17 — 케이크 앞 눈밭 그림그리기 상태 (메시·그리기 함수는 아래 am17 섹션에서 채운다) */
+const SNOW_DRAW = {
+  active: false, ready: false,
+  cx: 64.0, cz: -15.3, w: 12.0, d: 9.6,          /* 패치: x 58~70 · z -20.1~-10.5 (케이크 바로 앞 빈 설원) */
+  W: 512, H: 410,                                /* 하이트맵·표시 캔버스 픽셀 (1px = 2.34cm) */
+  Hh: null, shadeCv: null, shadeCtx: null, img: null, tex: null, mesh: null, mat: null,
+  tool: 'twig', stamp: 'hoof',
+  drawing: false, lastPt: null, lastStamp: null, pointerId: null,
+  dirty: true, lastPaint: 0, paintCount: 0,
+  saveTimer: 0, pendingSave: false, saving: false, dirtyAt: 0,
+  saveCount: 0, savedAt: 0, lastSaveAt: 0, lastSize: 0, lastDataUrl: '', lastSaveMode: '', savedOk: false,
+  remote: null, remoteAppliedAt: 0, remoteNotice: null, remoteFetchAt: 0, remoteFetching: false,
+  savedCam: null, btnShown: false, confirmOpen: false,
+  strokeCount: 0, stampCount: 0, sfxCount: 0, sfxAt: 0,
+  encCv: null,
+};
 camera.position.set(0, 9, 30);
 camera.lookAt(view.target);
 
@@ -1743,6 +1759,7 @@ let pinchDist = 0;
 let tapStart = 0;
 
 canvas.addEventListener('pointerdown', (e) => {
+  if (SNOW_DRAW.active) { try { sdPointerDown(e); } catch (err) {} return; }
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 1) {
     dragMoved = 0;
@@ -1765,6 +1782,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
+  if (SNOW_DRAW.active) { try { sdPointerMove(e); } catch (err) {} return; }
   if (!pointers.has(e.pointerId)) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 1) {
@@ -1794,6 +1812,7 @@ function stickBlocksPinch() {
 }
 
 function endPointer(e) {
+  if (SNOW_DRAW.active) { try { sdPointerUp(e); } catch (err) {} return; }
   const wasSingle = pointers.size === 1;
   pointers.delete(e.pointerId);
   if (pointers.size === 0) {
@@ -1809,7 +1828,7 @@ canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 
 canvas.addEventListener('wheel', (e) => {
-  if (state.intro) return;
+  if (state.intro || SNOW_DRAW.active) return;
   view.dist = clamp(view.dist + e.deltaY * 0.006, 5, 34);
   manualCamT = 1.2;
   e.preventDefault();
@@ -1834,11 +1853,14 @@ function typingNow(e) {
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'escape') {
+    if (SNOW_DRAW.confirmOpen) { sdConfirmClose(); return; }
+    if (SNOW_DRAW.active) { snowDrawExit(); return; }
     if (TAIL_TAG.rulesOpen) { tailTagCloseRules(); return; }
     if (!state.intro) closeTopSheet();
     return;
   }
   if (state.intro) return;
+  if (SNOW_DRAW.active) return;            /* ✍️ 눈밭 그리기 중에는 게임 키를 막는다 */
   if (typingNow(e) || anySheetOpen()) return;
   if (k === 'w' || k === 'arrowup') keys.up = true;
   else if (k === 's' || k === 'arrowdown') keys.down = true;
@@ -4701,6 +4723,8 @@ const NPCT = {
   override: false, rejoin: null, rideStay: null,
   lightOn: false, hallCheer: false, bubbleKey: '',
   segName: '', lt: 0, cycle: 0,
+  /* am17 — 저프레임(렉) 지터 완화: 실제 프레임 간격으로 부드럽게 따라가고 미세 바운스를 진정시킨다 */
+  smoothOn: true, realDt: 0, lastRealMs: 0, tReal: 0, animDt: 0, tourActive: false,
 };
 
 function npcTourBuild() {
@@ -4803,6 +4827,16 @@ function npcSyncTick(dt, t) {
   if (!npc.root) return false;
   if (!state.started || state.intro) return false;
   const now = Date.now();
+  /* am17 — 실제 프레임 간격(저프레임 보정용; 루프의 dt 는 0.05 로 잘려 있어 실시간과 어긋난다) */
+  {
+    const pm = performance.now();
+    if (!NPCT.lastRealMs) NPCT.lastRealMs = pm;
+    const rdt = (pm - NPCT.lastRealMs) / 1000;
+    NPCT.lastRealMs = pm;
+    NPCT.realDt = Math.max(0.008, Math.min(0.2, rdt > 0 ? rdt : 0.016));
+    NPCT.tReal = (NPCT.tReal || 0) + NPCT.realDt;
+    NPCT.tourActive = false;
+  }
   /* ① 이번 프레임에 새로 시작될 수 있는 개인 상호작용 트리거를 먼저 살핀다 */
   try {
     if (!NPC_CONC.on && CONC.inHall && npcConcPlayerSeatIdx() >= 0 && !npcRide.on) { if (npcConcertTick(dt, t)) return false; }
@@ -4864,10 +4898,25 @@ function npcSyncTick(dt, t) {
   const o = npcTourAt(now);
   NPCT.segName = o.seg.pose + (o.kind === 'walk' ? ':walk' : o.kind === 'hop' ? ':hop' : ':stay');
   NPCT.lt = o.lt; NPCT.cycle = o.cycle;
+  NPCT.tourActive = true;
+  NPCT.animDt = NPCT.realDt || dt;          /* 걸음 사이클은 실제 시간 기준(저프레임에서 발과 이동이 따로 놀지 않게) */
+  const tr = NPCT.tReal || t;               /* 미세 바운스·시선 흔들림도 실제 시간 기준 */
   npc.faceT = 0;
   npcPose.moving = false; npcPose.speed = 0; npcPose.sitting = false; npcPose.jumping = false; npcPose.crouch = 0;
   npcPose.y = o.y || 0;
-  p.x = o.x; p.z = o.z;
+  /* am17 — UTC 목표로 지수 평활 추종: 프레임이 들쭉날쭉해도 위치가 튀지 않는다.
+     6m 넘게 벌어지면(순간이동·합류 직후) 그대로 스냅. 같은 k 를 쓰므로 화면끼리도 0.1~0.2m 안에서 일치한다. */
+  {
+    const tx = o.x, tz = o.z;
+    const gap = Math.hypot(tx - p.x, tz - p.z);
+    if (!NPCT.smoothOn || gap > 6) { p.x = tx; p.z = tz; }
+    else if (gap > 0.0005) {
+      /* k=20 /s — 걷기 속도에서 평균 지연 약 0.15~0.2m, 같은 k 를 쓰는 화면끼리는 0.1~0.2m 안에서 일치 */
+      const rdt = Math.max(0.008, Math.min(0.2, NPCT.realDt || dt));
+      const a = 1 - Math.exp(-20 * rdt);
+      p.x += (tx - p.x) * a; p.z += (tz - p.z) * a;
+    }
+  }
 
   if (o.kind === 'walk') {
     npcPose.kind = 'walk';
@@ -4881,12 +4930,13 @@ function npcSyncTick(dt, t) {
   } else if (o.pose === 'hall') {
     /* 응원 — 무대 쪽을 보며 리듬 타기 + 가끔 폴짝 + 응원봉(색은 시간으로 순환) + 응원 멘트 */
     const uS = (now / 1000);
-    let y = Math.abs(Math.sin(t * 6.2)) * 0.075;
+    /* am17 — 빠른 |sin| 바운스(6.2·0.075) → 매끄러운 코사인 바운스로 진정(저프레임 별칭 튀림 방지) */
+    let y = (0.5 - 0.5 * Math.cos(tr * 4.4)) * 0.052;
     const hu = (uS % 5.6) / 0.62;
     if (hu < 1) y += 4 * 0.34 * hu * (1 - hu);
     npcPose.kind = 'concertCheer';
     npcPose.y = y;
-    npcPose.yaw = o.yaw + Math.sin(t * 0.8) * 0.16;
+    npcPose.yaw = o.yaw + Math.sin(tr * 0.8) * 0.12;
     NPCT.hallCheer = true;
     const ci = Math.floor(uS / 2.4) % LS_COLORS.length;
     if (!NPCT.lightOn || NPCT.colorIdx !== ci) {
@@ -4905,8 +4955,9 @@ function npcSyncTick(dt, t) {
   } else {
     /* 광장 · 케이크 앞 · 전광판 앞 — 서서 두리번/작게 폴짝, 광장에서는 가끔 춤 */
     npcPose.kind = 'idle';
-    npcPose.yaw = o.yaw + Math.sin(t * 0.9 + o.cycle) * 0.2;
-    npcPose.y = Math.abs(Math.sin(t * 1.9)) * 0.02;
+    /* am17 — 시선 흔들림(0.9·0.2rad)·미세 바운스(1.9·2cm)를 살짝 진정시켜 부들부들 느끼을 줄인다 */
+    npcPose.yaw = o.yaw + Math.sin(tr * 0.7 + o.cycle) * 0.14;
+    npcPose.y = (0.5 - 0.5 * Math.cos(tr * 1.5)) * 0.012;
     if (o.pose === 'plaza') {
       if (o.lt > 4.2 && o.lt < 11.0) {
         npcPose.kind = 'dance';
@@ -6854,6 +6905,8 @@ function updateNpc(dt, t) {
   /* --- 🧭 2026-12-24 am5 — UTC 순회 감독이 먼저 위치·자세를 정한다(전원 동일 위치).
      개인 상호작용 중이면 레거시 랜덤 AI(npcBrainStep)가 맡는다. --- */
   if (!npcSyncTick(dt, t)) npcBrainStep(dt, t);
+  const npcAnimDt = (NPCT.tourActive && NPCT.animDt) ? NPCT.animDt : dt;   /* am17 — 순회 걷기 사이클은 실제 프레임 간격 기준 */
+  const npcYawDt = (NPCT.tourActive && NPCT.realDt) ? Math.max(dt, Math.min(0.1, NPCT.realDt)) : dt;
   try { npcStuckEscapeTick(dt); } catch (e) {}
   const p = npc.root.position;
   if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) { p.set(NPC_HOME_X, groundHeight(NPC_HOME_X, NPC_HOME_Z) + 0.01, NPC_HOME_Z); }
@@ -6872,10 +6925,10 @@ function updateNpc(dt, t) {
   if (npcPose.kind === 'jump') npc.yaw = npcPose.yaw;
   else {
     const aimYaw = npc.faceT > 0 ? npc.targetYaw : npcPose.yaw;
-    let dyaw = angDiff(npc.yaw, aimYaw) * (1 - Math.exp(-yawRate * dt));
+    let dyaw = angDiff(npc.yaw, aimYaw) * (1 - Math.exp(-yawRate * npcYawDt));
     /* 🦌 2026-12-19 — 걷는 중에 방향이 휙 뒤집혀도 제자리서 빙글빙글 돌지 않게 회전 속도에 상한(12 rad/s) */
     if (npcPose.kind === 'walk') {
-      const cap = 12 * dt;
+      const cap = 12 * npcYawDt;
       if (dyaw > cap) dyaw = cap; else if (dyaw < -cap) dyaw = -cap;
     }
     npc.yaw += dyaw;
@@ -6951,7 +7004,7 @@ function updateNpc(dt, t) {
   const visDancing = npcDanceVis.up > 0.0005;
   const dancing = visDancing ? 1 : triggeredDance;
   const danceAmt = visDancing ? npcDanceVis.up : undefined;
-  animateDeer(npc.deer, dt, t, {
+  animateDeer(npc.deer, npcAnimDt, t, {
     moving: npc.moving, speed: npc.speed,
     roasting: false, roastT: 0,
     sitting: !!npcPose.sitting,
@@ -11942,6 +11995,9 @@ function handleRt(msg) {
     } else if (ev === 'tag_join' || ev === 'tag_leave' || ev === 'tag_start' || ev === 'tag_steal' || ev === 'tag_dash' || ev === 'tag_end') {
       /* 👑 2026-12-24 am12 — 밤비즈 꼬리잡기 멀티(기존 광장 릴레이 broadcast 재사용 · 추가 서버 0) */
       handleTagBroadcast(ev, p);
+    } else if (ev === 'snow_draw') {
+      /* ✍️ 2026-12-24 am17 — 누군가 눈밭을 그리면 가벼운 알림만 받아 최신 눈밭을 다시 읽는다 (추가 서버 0) */
+      try { snowDrawRemoteChanged(p); } catch (e) {}
     } else if (ev === 'room_frame' && typeof p.frameIdx === 'number') {
       if (typeof window.__applyRoomFrameByIdx === 'function') {
         window.__applyRoomFrameByIdx(p.frameIdx, p.photoIdx);
@@ -16180,7 +16236,9 @@ function handlePoseTap(e) {
   }
   if (ctxPose) {
     let nextMode = 'none';
-    if (!state.inCabin && isSittingOutside()) nextMode = 'stand';
+    /* am17 — 윤승 님 "전광판 앞에 일어나기 버튼 없어도 될 것 같다": 야외 소파·전광판 앞 소파·스툴에 앉았을 때도
+       실내 소파처럼 [일어나기] 버튼을 숨긴다 (조이스틱 이동·점프로 자연스럽게 일어난다) */
+    if (!state.inCabin && isSittingOutside()) nextMode = 'none';
     else if (!state.inCabin && nearestCampStool(2.8) >= 0) nextMode = 'stool';
     else if (!state.inCabin && nearestSofaSeat(3.1) >= 0) nextMode = 'outsofa';
     else if (state.inCabin && state.roomPose) {
@@ -16280,6 +16338,8 @@ function doJump() {
     return;
   }
   if (state.riding) return;
+  /* am17 — 야외 소파·스툴에 앉은 자리에서도 [일어나기] 버튼을 숨겼으니 점프로도 일어난다 */
+  if (!state.inCabin && isSittingOutside()) { try { standUpOutside(); } catch (e) {} }
   /* ⛸️ 빙판 위 점프는 피겨 점프 — 한 번 누르면 싱글(1.5바퀴).
      공중이거나 착지 직후(0.35초) 한 번 더 누르면 더블 악셀(2.5바퀴) → 트리플 악셀(3.5바퀴),
      그 이상은 없음(무한 상승 방지). 착지 후 0.35초가 지나면 콤보는 싱글부터 다시. */
@@ -17511,7 +17571,7 @@ function updatePlayer(dt, t) {
 
   let mag = Math.hypot(ix, iy);
   if (mag > 1) { ix /= mag; iy /= mag; mag = 1; }
-  if (state.mode === 'roast' || eat.active || (GD.on && !state.inCabin)) { ix = 0; iy = 0; mag = 0; }   // 💃 전원 군무 중에는 제자리에서 춤만
+  if (state.mode === 'roast' || eat.active || (GD.on && !state.inCabin) || SNOW_DRAW.active) { ix = 0; iy = 0; mag = 0; }   // 💃 전원 군무·✍️ 눈밭 그리기 중에는 제자리
 
   /* 같은 방향으로 꾹 누르고 걸으면 약 1.8초 뒤부터 최대 1.7배로 빨라진다 */
   if (mag > 0.25) {
@@ -18607,7 +18667,10 @@ function updateCamera(dt) {
   const inConcertZone = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
   const inCakeZone = !!(!state.inCabin && world.birthdayCakeOn && world.birthdayCakePos && dist2(player.pos, world.birthdayCakePos) < 28 && (player.pos.y || 0) < 2.0);
   const targetPos = _camTargetPos;
-  if (state.intro) {
+  if (SNOW_DRAW.active && !state.intro) {
+    /* ✍️ 눈밭 그리기 — 케이크 앞 눈밭을 내려다보는 비스듬한 탑뷰 */
+    targetPos.set(SNOW_DRAW.cx, sdGroundY() + 0.15, SNOW_DRAW.cz);
+  } else if (state.intro) {
     targetPos.set(0, 5.0, -4);
   } else if (roast.active || eat.active) {
     targetPos.copy(player.pos).lerp(nearestFirePos(), 0.34);
@@ -18844,6 +18907,8 @@ const TAIL_TAG = {
   netStats: { sent: 0, recv: 0 },
   /* am16 — 10초 모집 카운트다운 · 자동 난이도 · 대회장 기록 */
   cd: null, cdLastSec: -1,       // { startedAt, hostId, hostNick, sec, botFill, lastSentAt }
+  /* am17 — 룰 카드를 안 연 사람 화면에도 뜨는 모집 배너 */
+  invite: null, inviteClosedAt: 0, inviteJoinAt: 0, inviteLastSec: -1,
   skillMul: 1, rubberMul: 1, autoMul: 1,   // 판별 배율 · 실시간 고무줄 · 합성(0.70~1.28)
   lastSkillChange: null, recordSaved: false,
 };
@@ -18882,6 +18947,7 @@ const ttEls = {
   resultMine: $('tt-result-mine'), resultRank: $('tt-result-rank'), again: $('tt-again'), exit: $('tt-exit'),
   skillVal: $('tt-skill-val'),
   cd: $('tt-countdown'), cdNum: $('tt-cd-num'), cdMsg: $('tt-cd-msg'), cdNames: $('tt-cd-names'), cdGo: $('tt-cd-go'), cdCancel: $('tt-cd-cancel'),
+  invite: $('tt-invite-banner'), inviteText: $('tt-invite-text'), inviteJoin: $('tt-invite-join'), inviteX: $('tt-invite-x'),
 };
 /* ---------- 소리 (기존 🔇 음소거 존중 — 상단 스피커가 🔇 이면 조용) ---------- */
 function ttSfxAllowed() {
@@ -19432,6 +19498,52 @@ function ttCountdownCancelHost() {
     broadcast('tag_cancel', { hostId: myId, reason: 'cancel' });
   }
 }
+/* ---------- am17 — 모집 배너: 룰 카드를 아직 안 연 광장의 다른 밤비즈 화면에도 10초 모집을 알려 준다 ---------- */
+function ttInviteShow(p) {
+  const T = TAIL_TAG;
+  const startedAt = Number(p.startedAt) || Date.now();
+  const sec = Math.max(1, Math.min(30, Number(p.sec) || TT_CD_SEC));
+  if (T.inviteClosedAt && T.inviteClosedAt === startedAt) return;      /* ✕ 로 닫은 라운드는 다시 띄우지 않는다 */
+  if (T.invite && T.invite.startedAt === startedAt) return;            /* 같은 라운드 — 이미 떠 있음 */
+  T.invite = {
+    startedAt, hostId: String(p.hostId), hostNick: String(p.hostNick || '방장').slice(0, 12),
+    sec, botFill: (p.botFill === undefined) ? true : !!p.botFill, at: Date.now(),
+  };
+  T.inviteLastSec = -1;
+  ttInvitePaint();
+  if (ttEls.invite) ttEls.invite.classList.add('on');
+}
+function ttInvitePaint() {
+  const T = TAIL_TAG, inv = T.invite;
+  if (!inv) return;
+  const remain = Math.max(0, Math.ceil((inv.startedAt + inv.sec * 1000 - Date.now()) / 1000));
+  if (remain !== T.inviteLastSec) {
+    T.inviteLastSec = remain;
+    if (ttEls.inviteText) ttEls.inviteText.textContent = `👑 ${inv.hostNick} 님이 꼬리잡기 모집 중! · ${remain}초`;
+  }
+}
+function ttInviteHide(keepClosed) {
+  const T = TAIL_TAG;
+  if (keepClosed && T.invite) T.inviteClosedAt = T.invite.startedAt;
+  T.invite = null; T.inviteLastSec = -1;
+  if (ttEls.invite) ttEls.invite.classList.remove('on');
+}
+function ttInviteJoin() {
+  const T = TAIL_TAG, inv = T.invite;
+  if (!inv) return false;
+  if (state.intro || state.inCabin || window.__concInHall || CONC.inHall || T.active) { ttInviteHide(false); return false; }
+  const startedAt = inv.startedAt;
+  ttInviteHide(false);
+  if (!T.rulesOpen) tailTagOpenRules();            /* 룰 카드를 열고 */
+  if (T.roundId && T.active) return false;
+  T.cd = { startedAt, hostId: inv.hostId, hostNick: inv.hostNick, sec: inv.sec, botFill: !!inv.botFill, lastSentAt: 0, lastJoinAt: Date.now() };
+  T.cdLastSec = -1;
+  ttCountdownPaint();                               /* 바로 그 카운트다운 모달에 합류 */
+  T.netStats.sent += 1;
+  ttSendTagJoin(false);
+  toast(`⏳ ${inv.hostNick} 님의 꼬리잡기에 합류했어요! ${Math.ceil(ttCountdownRemainMs() / 1000)}초 뒤 출발해요`, 2200);
+  return true;
+}
 function tailTagOpenRules() {
   const T = TAIL_TAG;
   if (T.active || !state.started || state.intro || state.inCabin || window.__concInHall) return;
@@ -19441,6 +19553,7 @@ function tailTagOpenRules() {
   T.lobbyReplyAt = 0;
   T.skillMul = ttLoadSkillMul();
   ttCountdownClearUi();
+  ttInviteHide(false);
   if (ttEls.rules) ttEls.rules.classList.add('on');
   if (ttEls.openBtn) ttEls.openBtn.classList.remove('show');
   T.btnShown = false;
@@ -19682,14 +19795,19 @@ function handleTagBroadcast(ev, p) {
     if (p.id && T.lobby.delete(p.id)) ttPaintLobby();
     if (p.id) ttRemotePlayerLeft(p.id);
   } else if (ev === 'tag_countdown') {
-    /* am16 — 방장이 [시작하기]를 누름: 대기 중인 친구도 같은 10초 카운트다운 화면을 보고 자동 합류 */
+    /* am16 — 방장이 [시작하기]를 누름: 대기 중인 친구도 같은 10초 카운트다운 화면을 보고 자동 합류
+       am17 — 룰 카드를 아직 안 연 광장의 다른 밤비즈 화면에는 작은 모집 배너(#tt-invite-banner)를 띄운다 */
     if (state.intro || state.inCabin || T.active) return;
     if (!p.hostId || !p.startedAt || p.hostId === myId) return;
-    if (!T.rulesOpen) return;               // 룰 카드(대기)를 연 사람만
+    if (!T.rulesOpen) {
+      if (window.__concInHall || CONC.inHall) return;      /* 콘서트장 안에서는 방해하지 않는다 */
+      ttInviteShow(p);
+      return;
+    }
     if (T.cd && T.cd.startedAt === p.startedAt) return;
     T.cd = {
       startedAt: Number(p.startedAt) || Date.now(), hostId: String(p.hostId), hostNick: String(p.hostNick || '방장').slice(0, 12),
-      sec: Math.max(1, Math.min(30, Number(p.sec) || TT_CD_SEC)), botFill: (p.botFill === undefined) ? true : !!p.botFill, lastSentAt: 0,
+      sec: Math.max(1, Math.min(30, Number(p.sec) || TT_CD_SEC)), botFill: (p.botFill === undefined) ? true : !!p.botFill, lastSentAt: 0, lastJoinAt: Date.now(),
     };
     T.cdLastSec = -1;
     ttCountdownPaint();
@@ -19697,7 +19815,9 @@ function handleTagBroadcast(ev, p) {
     toast(`⏳ ${T.cd.hostNick} 님이 꼬리잡기를 준비 중! ${Math.ceil(ttCountdownRemainMs() / 1000)}초 뒤 출발해요`, 2200);
   } else if (ev === 'tag_cancel') {
     if (T.cd && T.cd.hostId === p.hostId) { ttCountdownClearUi(); toast('⏳ 출발 대기가 취소됐어요', 1600); }
+    if (T.invite && T.invite.hostId === p.hostId) ttInviteHide(false);
   } else if (ev === 'tag_start') {
+    ttInviteHide(false);
     ttHandleTagStart(p);
   } else if (ev === 'tag_steal') {
     if (!T.active || T.ended) return;
@@ -20009,7 +20129,13 @@ function ttFinish() {
       createdAt: new Date().toISOString(),
     });
   }
+  /* am17 — 결과창은 [닫기 · 광장으로] 하나만 (다시하기 버튼 제거 → 한 판 끝나면 깔끔하게 종료) */
   if (ttEls.result) ttEls.result.classList.add('on');
+  if (ttEls.again) ttEls.again.style.display = 'none';
+  if (ttEls.exit) {
+    ttEls.exit.classList.add('primary');
+    ttEls.exit.textContent = '✕ 닫기 · 광장으로 돌아가기';
+  }
   ttPaintHud(true);
   ttPlayEnd();
   const w = sorted[0];
@@ -20155,6 +20281,11 @@ function updateTailTag(dt, t) {
     if (changed) ttPaintLobby();
   }
   /* am16 — 10초 모집 카운트다운: 매초 표시 갱신 · 방장은 자동 출발 / 새 친구에게 재알림 */
+  if (T.invite) {
+    /* am17 — 모집 배너: 1초마다 남은 시간 갱신, 0초가 되면 자동 숨김 */
+    ttInvitePaint();
+    if (T.invite.startedAt + T.invite.sec * 1000 - Date.now() <= 0) ttInviteHide(false);
+  }
   if (T.cd) {
     const cd = T.cd;
     const remMs = cd.startedAt + cd.sec * 1000 - Date.now();
@@ -20177,14 +20308,20 @@ function updateTailTag(dt, t) {
           tailTagBegin();               // 0초 → 자동 tag_start 로 다 같이 출발!
         }
       }
-    } else if (remMs <= -2500) {
-      /* 방장이 출발 신호를 보내지 않음 — 카운트다운만 정리 */
-      ttCountdownClearUi();
+    } else {
+      /* am17 — 게스트도 2.2초마다 tag_join 을 다시 보내 방장의 대기 명단(9초 만료)에서 빠지지 않게 */
+      if (Date.now() - (cd.lastJoinAt || 0) > 2200) { cd.lastJoinAt = Date.now(); ttSendTagJoin(false); }
+      if (remMs <= -2500) {
+        /* 방장이 출발 신호를 보내지 않음 — 카운트다운만 정리 */
+        ttCountdownClearUi();
+      }
     }
   }
   if (!T.active) return;
   if (!T.ended) {
-    T.t = Math.min(T.dur, T.t + dt);
+    /* am17 — 타이머는 시작 시각(UTC) 기준으로도 보정: 저프레임에서도 60초에 정확히 1회 종료 */
+    const wallT = Math.max(0, (Date.now() - T.startedAt) / 1000);
+    T.t = Math.min(T.dur, Math.max(T.t + dt, wallT));
     ttUpdateAutoMul();                  // am16 — 실시간 고무줄 밸런스 배율
     const holder = T.players.find((p) => p.id === T.holderId);
     if (holder) holder.hold += dt;
@@ -20216,6 +20353,14 @@ function updateTailTag(dt, t) {
     ttEls.openBtn.addEventListener('click', (e) => { stop(e); tailTagOpenRules(); });
   }
   if (ttEls.start) ttEls.start.addEventListener('click', (e) => { stop(e); tailTagStartFromRules(); });
+  if (ttEls.inviteJoin) {
+    ttEls.inviteJoin.addEventListener('pointerdown', stop);
+    ttEls.inviteJoin.addEventListener('click', (e) => { stop(e); ttInviteJoin(); });
+  }
+  if (ttEls.inviteX) {
+    ttEls.inviteX.addEventListener('pointerdown', stop);
+    ttEls.inviteX.addEventListener('click', (e) => { stop(e); ttInviteHide(true); });
+  }
   if (ttEls.rulesClose) ttEls.rulesClose.addEventListener('click', (e) => { stop(e); tailTagCloseRules(); });
   if (ttEls.leave) {
     ttEls.leave.addEventListener('pointerdown', stop);
@@ -20339,7 +20484,7 @@ function paintTtBoard() {
     return `
     <div class="sf-rec tt-rec">
       <div class="sf-rec-main">
-        <div>👑 <b>${escapeHtml(String(r.winner || '밤비즈'))}</b> · <span style="color:#ffe9a8">${Number(r.winnerSec || 0).toFixed(1)}s</span></div>
+        <div>👑 <b>${escapeHtml(String(r.winner || '밤비즈'))}</b> · <span class="tt-rec-time">${Number(r.winnerSec || 0).toFixed(1)}s</span></div>
         <div class="tt-rec-meta">참가 ${scores.length}명 · 사람 ${humanN} · 봇 ${botN}${r.botFill === false ? ' (봇 채우기 OFF)' : ''}</div>
         <div class="tt-rec-ranks">${rows}</div>
       </div>
@@ -20363,6 +20508,646 @@ function moveToTailTagArena() {
   toast('👑 꼬리잡기 경기장으로 이동했어요! [👑 꼬리잡기] 버튼을 눌러 주세요', 2400);
 }
 
+/* ============================================================ ✍️ 2026-12-24 am17 — 케이크 앞 눈밭 그림그리기
+   · 케이크 바로 앞 빈 설원(12m × 9.6m · x 58~70 · z -20.1~-10.5)에 평평한 캔버스 패치 1장(드로우콜 1~2개)
+   · 내부 512×410 하이트맵(255 = 안 판 눈, 0 = 깊이 판 눈) → 기울기로 입체 쉐이딩한 CanvasTexture
+   · ✏️ 나뭇가지·손가락 드로잉 + 🦌🐾🐶❤️⭐ 도장 + 🧹 눈으로 덮기 + 📸 사진 저장 + 🔊 뽀득뽀득 소리
+   · 🎨 다 같이 공유 — Supabase winter_snow_creations kind='snow_canvas' 1행(PATCH/upsert) · 광장 릴레이 broadcast('snow_draw') 알림 */
+const SD_X0 = SNOW_DRAW.cx - SNOW_DRAW.w / 2, SD_X1 = SNOW_DRAW.cx + SNOW_DRAW.w / 2;
+const SD_Z0 = SNOW_DRAW.cz - SNOW_DRAW.d / 2, SD_Z1 = SNOW_DRAW.cz + SNOW_DRAW.d / 2;
+const SD_REMOTE_ID = 'snow_canvas_main';
+const SD_STAMP_SIZE = { hoof: 0.56, cat: 0.48, dog: 0.58, heart: 0.66, star: 0.72 };
+const SD_BASE = [240, 245, 253], SD_SHADOW = [112, 136, 188], SD_DEEP = [182, 197, 224], SD_HI = [255, 255, 255];
+const sdEls = {
+  ui: $('snow-draw-ui'), btn: $('snow-draw-btn'), done: $('sd-done'), status: $('sd-status'),
+  toolTwig: $('sd-tool-twig'), toolFinger: $('sd-tool-finger'), reset: $('sd-reset'), photo: $('sd-photo'),
+  confirm: $('sd-confirm'), confirmYes: $('sd-confirm-yes'), confirmNo: $('sd-confirm-no'),
+  stamps: [...document.querySelectorAll('.sd-stamp')],
+};
+function sdGroundY() { return groundHeight(SNOW_DRAW.cx, SNOW_DRAW.cz); }
+
+function sdBuild() {
+  const SD = SNOW_DRAW;
+  if (SD.ready) return true;
+  const W = SD.W, H = SD.H;
+  SD.Hh = new Float32Array(W * H).fill(1);
+  SD.shadeCv = document.createElement('canvas'); SD.shadeCv.width = W; SD.shadeCv.height = H;
+  SD.shadeCtx = SD.shadeCv.getContext('2d');
+  SD.img = SD.shadeCtx.createImageData(W, H);
+  /* 패치 메사 — 지형 높이에 맞춰 굽은 12×9.6m 판(정점 25×21) */
+  const nx = 24, nz = 20;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array((nx + 1) * (nz + 1) * 3);
+  const uvs = new Float32Array((nx + 1) * (nz + 1) * 2);
+  const idx = [];
+  let pi = 0, ui = 0;
+  for (let iz = 0; iz <= nz; iz++) for (let ix = 0; ix <= nx; ix++) {
+    const u = ix / nx, v = iz / nz;
+    const x = SD_X0 + u * SD.w, z = SD_Z0 + v * SD.d;
+    pos[pi++] = x; pos[pi++] = groundHeight(x, z) + 0.035; pos[pi++] = z;
+    uvs[ui++] = u; uvs[ui++] = v;
+  }
+  for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
+    const a = iz * (nx + 1) + ix, b = a + 1, c = a + nx + 1, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  SD.tex = new THREE.CanvasTexture(SD.shadeCv);
+  SD.tex.flipY = false;                       /* 캔버스 왼쪽위 = 패치 북서쪽(px→x, py→z) */
+  SD.tex.colorSpace = THREE.SRGBColorSpace;
+  SD.tex.anisotropy = 4;
+  SD.tex.generateMipmaps = false;
+  SD.tex.minFilter = THREE.LinearFilter;
+  SD.tex.magFilter = THREE.LinearFilter;
+  SD.mat = new THREE.MeshStandardMaterial({
+    map: SD.tex, color: 0xdbe8fb, roughness: 0.93, metalness: 0,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  SD.mesh = new THREE.Mesh(geo, SD.mat);
+  SD.mesh.name = 'snowDrawPatch';
+  SD.mesh.renderOrder = 1;
+  SD.mesh.frustumCulled = true;
+  scene.add(SD.mesh);
+  SD.ready = true;
+  sdRepaint();
+  return true;
+}
+
+/* 입체 쉐이딩 — 하이트맵 기울기(gradient)로 왼쪽·위 패인 그늘(#9db0d4)과 오른쪽·아래 밀려 올라온 밝은 눈결(#ffffff)을 그린다 */
+function sdRepaint() {
+  const SD = SNOW_DRAW; if (!SD.img) return;
+  const W = SD.W, H = SD.H, Hh = SD.Hh, d = SD.img.data;
+  const FADE = 30;                             /* px — 가장자리 알파 페이드(약 0.7m) */
+  let j = 0;
+  for (let y = 0; y < H; y++) {
+    const y0 = y > 0 ? y - 1 : 0, y1 = y < H - 1 ? y + 1 : H - 1;
+    const row = y * W, rowU = y0 * W, rowD = y1 * W;
+    const ey = Math.min(1, Math.min(y, H - 1 - y) / FADE);
+    for (let x = 0; x < W; x++) {
+      const i = row + x;
+      const dep = 1 - Hh[i];
+      const gx = Hh[row + (x < W - 1 ? x + 1 : x)] - Hh[row + (x > 0 ? x - 1 : x)];
+      const gy = Hh[rowD + x] - Hh[rowU + x];
+      let s = (gx + gy) * 5.2;                 /* + → 왼쪽·위 벽(그늘) / - → 오른쪽·아래 테두리(밝은 결) */
+      if (s > 1) s = 1; else if (s < -1) s = -1;
+      let r = SD_BASE[0], g = SD_BASE[1], b = SD_BASE[2];
+      if (dep > 0.004) {
+        const dk = Math.min(1, dep * 1.7) * 0.62;   /* 패인 바닥 — 차가운 연보라·연파랑 그들 */
+        r += (SD_DEEP[0] - r) * dk; g += (SD_DEEP[1] - g) * dk; b += (SD_DEEP[2] - b) * dk;
+      }
+      if (s > 0) {
+        const a = Math.min(1, s * 1.35) * Math.min(1, dep * 5.0 + 0.10);
+        r += (SD_SHADOW[0] - r) * a; g += (SD_SHADOW[1] - g) * a; b += (SD_SHADOW[2] - b) * a;
+      } else if (s < 0) {
+        const a = Math.min(1, -s * 1.55) * Math.min(1, dep * 5.0 + 0.12);
+        r += (SD_HI[0] - r) * a; g += (SD_HI[1] - g) * a; b += (SD_HI[2] - b) * a;
+      }
+      d[j] = r; d[j + 1] = g; d[j + 2] = b;
+      const ex = Math.min(1, Math.min(x, W - 1 - x) / FADE);
+      const e = Math.min(ex, ey);
+      d[j + 3] = Math.round(255 * (e * e * (3 - 2 * e)));
+      j += 4;
+    }
+  }
+  SD.shadeCtx.putImageData(SD.img, 0, 0);
+  if (SD.tex) SD.tex.needsUpdate = true;
+  SD.dirty = false; SD.lastPaint = performance.now(); SD.paintCount += 1;
+}
+
+/* 동그란 붓 자국 하나 */
+function sdStampDisc(px, py, rpx, depth) {
+  const SD = SNOW_DRAW, W = SD.W, H = SD.H, Hh = SD.Hh;
+  const x0 = Math.max(0, Math.floor(px - rpx - 1)), x1 = Math.min(W - 1, Math.ceil(px + rpx + 1));
+  const y0 = Math.max(0, Math.floor(py - rpx - 1)), y1 = Math.min(H - 1, Math.ceil(py + rpx + 1));
+  const r2 = rpx * rpx;
+  for (let y = y0; y <= y1; y++) {
+    const dy = y + 0.5 - py;
+    for (let x = x0; x <= x1; x++) {
+      const dx = x + 0.5 - px;
+      const dd = dx * dx + dy * dy;
+      if (dd >= r2) continue;
+      const f = 1 - Math.sqrt(dd) / rpx;
+      const nh = 1 - depth * (f * f * (3 - 2 * f));
+      const i = y * W + x;
+      if (nh < Hh[i]) Hh[i] = nh;
+    }
+  }
+}
+
+/* 도장 모양들 — 정규화 좌표(1 = sizeM 미터, y 아래) */
+function sdEllD(nx, ny, cx, cy, rx, ry) { const dx = (nx - cx) / rx, dy = (ny - cy) / ry; return Math.sqrt(dx * dx + dy * dy); }
+function sdEllCov(nx, ny, cx, cy, rx, ry) {
+  const dd = sdEllD(nx, ny, cx, cy, rx, ry);
+  if (dd >= 1) return 0;
+  const k = Math.max(0, Math.min(1, (1 - dd) / 0.3));
+  return k * k * (3 - 2 * k);
+}
+const SD_STAR_PTS = (() => { const a = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.46 : 1.0; const ang = -Math.PI / 2 + i * Math.PI / 5; a.push([Math.cos(ang) * r, Math.sin(ang) * r]); } return a; })();
+function sdStarCov(nx, ny) {
+  if (nx * nx + ny * ny > 1.08) return 0;
+  let inside = false;
+  for (let i = 0, j = SD_STAR_PTS.length - 1; i < SD_STAR_PTS.length; j = i++) {
+    const xi = SD_STAR_PTS[i][0], yi = SD_STAR_PTS[i][1], xj = SD_STAR_PTS[j][0], yj = SD_STAR_PTS[j][1];
+    if (((yi > ny) !== (yj > ny)) && (nx < (xj - xi) * (ny - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside ? 1 : 0;
+}
+function sdHeartCov(nx, ny) {
+  const xx = nx * 1.12, yy = -ny * 1.12 + 0.10;
+  if (xx * xx + yy * yy > 2.6) return 0;
+  const v = xx * xx + yy * yy - 1;
+  const f = v * v * v - xx * xx * yy * yy * yy;
+  if (f >= 0) return 0;
+  return Math.min(1, -f * 4.2);
+}
+function sdShapeCover(kind, nx, ny) {
+  if (nx < -1.25 || nx > 1.25 || ny < -1.25 || ny > 1.25) return 0;
+  if (kind === 'hoof') {
+    let c = 0;
+    for (const sx of [-1, 1]) {
+      /* 밤비 발굽 — 갈라진 두 조각(안쪽이 살짝 벌어지게 비틀어) */
+      const a = sx * 0.16, cs = Math.cos(a), sn = Math.sin(a);
+      const lx = (nx - sx * 0.40) * cs - ny * sn, ly = (nx - sx * 0.40) * sn + ny * cs;
+      const d1 = sdEllCov(lx, ly, 0, 0.02, 0.30, 0.56);
+      if (d1 > c) c = d1;
+    }
+    return c;
+  }
+  if (kind === 'cat') {
+    let c = sdEllCov(nx, ny, 0, 0.17, 0.46, 0.36);
+    for (const [tx, ty] of [[-0.58, -0.30], [-0.20, -0.52], [0.20, -0.52], [0.58, -0.30]]) {
+      const d = sdEllCov(nx, ny, tx, ty, 0.20, 0.24); if (d > c) c = d;
+    }
+    return c;
+  }
+  if (kind === 'dog') {
+    let c = sdEllCov(nx, ny, 0, 0.20, 0.50, 0.38);
+    for (const [tx, ty] of [[-0.56, -0.30], [-0.20, -0.56], [0.20, -0.56], [0.56, -0.30]]) {
+      const d = sdEllCov(nx, ny, tx, ty, 0.22, 0.27); if (d > c) c = d;
+      const cl = sdEllCov(nx, ny, tx * 1.12, ty - 0.34, 0.075, 0.085); if (cl > c) c = cl;
+    }
+    return c;
+  }
+  if (kind === 'heart') return sdHeartCov(nx, ny);
+  if (kind === 'star') return sdStarCov(nx, ny);
+  return 0;
+}
+function sdStampShape(kind, cxPx, cyPx, rotRad, sizeM, depth) {
+  const SD = SNOW_DRAW, W = SD.W, H = SD.H, Hh = SD.Hh;
+  const pxPerM = W / SD.w;
+  const rpx = sizeM * 1.28 * pxPerM;
+  const x0 = Math.max(0, Math.floor(cxPx - rpx)), x1 = Math.min(W - 1, Math.ceil(cxPx + rpx));  const y0 = Math.max(0, Math.floor(cyPx - rpx)), y1 = Math.min(H - 1, Math.ceil(cyPx + rpx));
+  const cs = Math.cos(-rotRad), sn = Math.sin(-rotRad);
+  let touched = 0;
+  for (let y = y0; y <= y1; y++) {
+    const dy = (y + 0.5 - cyPx) / pxPerM / sizeM;
+    for (let x = x0; x <= x1; x++) {
+      const dx = (x + 0.5 - cxPx) / pxPerM / sizeM;
+      const lx = dx * cs - dy * sn, ly = dx * sn + dy * cs;
+      const c = sdShapeCover(kind, lx, ly);
+      if (c <= 0) continue;
+      const nh = 1 - depth * c;
+      const i = y * W + x;
+      if (nh < Hh[i]) { Hh[i] = nh; touched += 1; }
+    }
+  }
+  return touched;
+}
+
+/* 🔊 눈 뽀득뽀득 — 밴드패스 노이즈 + 짧은 크런치 (상단 🔇 음소거 존중) */
+function sdPlayCrunch(strength) {
+  const SD = SNOW_DRAW;
+  if (!SD.active) return;
+  if (document.hidden) return;
+  try { if (typeof ttSfxAllowed === 'function' && !ttSfxAllowed()) return; } catch (e) {}
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  if (now - SD.sfxAt < 0.05) return;
+  SD.sfxAt = now; SD.sfxCount += 1;
+  const k = strength == null ? 0.8 : strength;
+  const grains = 1 + (Math.random() < 0.55 ? 1 : 0);
+  for (let i = 0; i < grains; i++) {
+    const at = now + i * (0.034 + Math.random() * 0.028);
+    sfxNoiseBurst(ctx, at, {
+      dur: 0.052 + Math.random() * 0.05, freq: 1450 + Math.random() * 1300, endFreq: 620 + Math.random() * 420,
+      type: 'bandpass', Q: 0.95, gain: 0.05 * k * (0.8 + Math.random() * 0.4), attack: 0.004,
+    });
+  }
+}
+
+/* ---------------- 포인터 → 눈밭 UV (레이캐스트) ---------------- */
+const sdRay = new THREE.Raycaster();
+const sdNdc = new THREE.Vector2();
+function sdPickUV(clientX, clientY) {
+  const SD = SNOW_DRAW; if (!SD.mesh) return null;
+  const r = renderer.domElement.getBoundingClientRect();
+  sdNdc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+  sdRay.setFromCamera(sdNdc, camera);
+  const hits = sdRay.intersectObject(SD.mesh, false);
+  if (!hits.length) return null;
+  const h = hits[0];
+  const u = h.uv ? h.uv.x : (h.point.x - SD_X0) / SD.w;
+  const v = h.uv ? h.uv.y : (h.point.z - SD_Z0) / SD.d;
+  return { u, v, px: u * SD.W, py: v * SD.H, x: h.point.x, z: h.point.z };
+}
+function sdPlaceStamp(px, py, first) {
+  const SD = SNOW_DRAW;
+  const kind = SD.stamp;
+  const sizeM = SD_STAMP_SIZE[kind] || 0.16;
+  const rot = first ? (Math.random() - 0.5) * 0.5 : (Math.random() - 0.5) * 0.34;
+  sdStampShape(kind, px, py, rot, sizeM, kind === 'hoof' ? 0.84 : 0.9);
+  SD.stampCount += 1; SD.dirty = true; SD.dirtyAt = Date.now();
+  sdPlayCrunch(0.95);
+}
+function sdPointerDown(e) {
+  const SD = SNOW_DRAW;
+  if (!SD.active) return;
+  if (e.button != null && e.button > 0) return;
+  const hit = sdPickUV(e.clientX, e.clientY);
+  if (!hit || hit.u < 0 || hit.u > 1 || hit.v < 0 || hit.v > 1) return;
+  try { e.preventDefault(); } catch (err) {}
+  SD.pointerId = e.pointerId; SD.drawing = true; SD.touchedStroke = true;
+  try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
+  if (SD.tool === 'stamp') {
+    sdPlaceStamp(hit.px, hit.py, true);
+    SD.lastStamp = { px: hit.px, py: hit.py };
+  } else {
+    const rpx = SD.tool === 'finger' ? 13.5 : 5.6;
+    const dep = SD.tool === 'finger' ? 0.88 : 0.76;
+    sdStampDisc(hit.px, hit.py, rpx, dep);
+    SD.strokeCount += 1;
+    sdPlayCrunch(SD.tool === 'finger' ? 0.9 : 0.62);
+    SD.dirty = true; SD.dirtyAt = Date.now();
+  }
+  SD.lastPt = hit;
+}
+function sdPointerMove(e) {
+  const SD = SNOW_DRAW;
+  if (!SD.active || !SD.drawing || e.pointerId !== SD.pointerId) return;
+  const hit = sdPickUV(e.clientX, e.clientY);
+  if (!hit) return;
+  if (SD.tool === 'stamp') {
+    const sizeM = SD_STAMP_SIZE[SD.stamp] || 0.16;
+    const spacing = Math.max(16, sizeM * 1.75 * (SD.W / SD.w));
+    if (!SD.lastStamp || Math.hypot(hit.px - SD.lastStamp.px, hit.py - SD.lastStamp.py) >= spacing) {
+      sdPlaceStamp(hit.px, hit.py, false);
+      SD.lastStamp = { px: hit.px, py: hit.py };
+    }
+    return;
+  }
+  const last = SD.lastPt;
+  if (!last) { SD.lastPt = hit; return; }
+  const rpx = SD.tool === 'finger' ? 13.5 : 5.6;
+  const dep = SD.tool === 'finger' ? 0.88 : 0.76;
+  const dist = Math.hypot(hit.px - last.px, hit.py - last.py);
+  if (dist < 0.9) return;
+  const step = Math.max(1.1, rpx * 0.4);
+  const n = Math.max(1, Math.min(80, Math.ceil(dist / step)));
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    sdStampDisc(last.px + (hit.px - last.px) * t, last.py + (hit.py - last.py) * t, rpx * (0.88 + Math.random() * 0.24), dep * (0.88 + Math.random() * 0.16));
+  }
+  SD.lastPt = hit; SD.dirty = true; SD.dirtyAt = Date.now();
+  sdPlayCrunch(SD.tool === 'finger' ? 0.9 : 0.62);
+}
+function sdPointerUp(e) {
+  const SD = SNOW_DRAW;
+  if (!SD.active) return;
+  if (SD.pointerId != null && e.pointerId !== SD.pointerId) return;
+  const was = SD.drawing;
+  SD.drawing = false; SD.pointerId = null; SD.lastPt = null; SD.lastStamp = null;
+  try { renderer.domElement.releasePointerCapture(e.pointerId); } catch (err) {}
+  if (was && SD.touchedStroke) { SD.touchedStroke = false; SD.dirty = true; sdScheduleSave(1500); }   /* 끝나고 1.5초 디바운스 */
+}
+
+/* ---------------- 저장 · 불러오기 (Supabase 1행 · kind='snow_canvas') ---------------- */
+function sdEncodeHeight() {
+  const SD = SNOW_DRAW, W = SD.W, H = SD.H, Hh = SD.Hh;
+  const w2 = 256, h2 = Math.round(w2 * H / W);      /* 256×205 그레이스케일 JPEG dataURL */
+  const c = SD.encCv || (SD.encCv = document.createElement('canvas'));
+  c.width = w2; c.height = h2;
+  const g = c.getContext('2d');
+  const im = g.createImageData(w2, h2);
+  const d = im.data;
+  const sx = W / w2, sy = H / h2;
+  for (let y = 0; y < h2; y++) {
+    const y0 = Math.floor(y * sy);
+    for (let x = 0; x < w2; x++) {
+      const x0 = Math.floor(x * sx);
+      let s = 0, n = 0;
+      for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+        const xx = Math.min(W - 1, x0 + dx), yy = Math.min(H - 1, y0 + dy);
+        s += Hh[yy * W + xx]; n += 1;
+      }
+      const v = Math.max(0, Math.min(255, Math.round((s / n) * 255)));
+      const j = (y * w2 + x) * 4;
+      d[j] = v; d[j + 1] = v; d[j + 2] = v; d[j + 3] = 255;
+    }
+  }
+  g.putImageData(im, 0, 0);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+function sdApplyDataUrl(dataUrl) {
+  return new Promise((resolve) => {
+    try {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const SD = SNOW_DRAW, W = SD.W, H = SD.H, Hh = SD.Hh;
+          const c = document.createElement('canvas'); c.width = W; c.height = H;
+          const g = c.getContext('2d');
+          g.drawImage(img, 0, 0, W, H);
+          const d = g.getImageData(0, 0, W, H).data;
+          for (let i = 0, j = 0; i < Hh.length; i++, j += 4) {
+            let h = d[j] / 255;
+            if (h > 0.955) h = 1; else if (h < 0.02) h = 0;
+            Hh[i] = h;
+          }
+          SD.dirty = true;
+          resolve(true);
+        } catch (e) { resolve(false); }
+      };
+      img.onerror = () => resolve(false);
+      img.src = dataUrl;
+    } catch (e) { resolve(false); }
+  });
+}
+async function sdLoadRemote(force) {
+  const SD = SNOW_DRAW;
+  if (SD.remoteFetching) return null;
+  const now = Date.now();
+  if (!force && now - SD.remoteFetchAt < 1200) return null;
+  if (SD.active && (SD.drawing || SD.saveTimer || SD.saving || SD.pendingSave)) return null;   /* 내가 그리는 중엔 내 저장이 우선 */
+  SD.remoteFetchAt = now; SD.remoteFetching = true;
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.snow_canvas&order=created_at.desc&limit=1&select=id,nickname,species,created_at`, { headers: SB_HEADERS, cache: 'no-store' });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    const row = Array.isArray(rows) && rows.length ? rows[0] : null;
+    if (!row) return null;
+    SD.remote = { id: String(row.id || SD_REMOTE_ID), nick: String(row.nickname || '밤비즈').slice(0, 12), at: row.created_at || '' };
+    if (row.species && typeof row.species === 'string' && row.species.indexOf('data:image') === 0) {
+      const ok = await sdApplyDataUrl(row.species);
+      if (ok) { SD.remoteAppliedAt = Date.now(); SD.remoteSize = row.species.length; }
+    }
+    sdPaintStatus();
+    return SD.remote;
+  } catch (e) { return null; }
+  finally { SD.remoteFetching = false; }
+}
+/* 광장 릴레이로 다른 밤비가 그렸다는 알림(snow_draw)만 받아 최신 눈밭을 다시 읽는다 */
+function snowDrawRemoteChanged(p) {
+  const SD = SNOW_DRAW;
+  if (!SD.ready) return;
+  SD.remoteNotice = { nick: String((p && p.nick) || '밤비즈').slice(0, 12), at: Date.now() };
+  if (SD.active && (SD.drawing || SD.saveTimer || SD.saving || SD.pendingSave)) return;
+  setTimeout(() => { try { sdLoadRemote(false); } catch (e) {} }, 120);
+  sdPaintStatus();
+}
+function sdScheduleSave(delay) {
+  const SD = SNOW_DRAW;
+  SD.pendingSave = true; SD.dirtyAt = Date.now(); SD.savedOk = false;
+  if (SD.saveTimer) clearTimeout(SD.saveTimer);
+  SD.saveTimer = setTimeout(() => {
+    SD.saveTimer = 0;
+    if (SD.pendingSave) { try { sdSaveNow(); } catch (e) {} }
+  }, delay == null ? 1500 : delay);
+  sdPaintStatus();
+}
+async function sdSaveNow() {
+  const SD = SNOW_DRAW;
+  if (!SD.ready) return false;
+  if (SD.saveTimer) { clearTimeout(SD.saveTimer); SD.saveTimer = 0; }
+  if (SD.saving) { SD.pendingSave = true; return false; }
+  SD.pendingSave = false; SD.saving = true;
+  SD.saveCount += 1;
+  sdPaintStatus();
+  let ok = false, mode = 'patch';
+  try {
+    const url = sdEncodeHeight();
+    SD.lastDataUrl = url; SD.lastSize = url.length;
+    const nowISO = new Date().toISOString();
+    const row = {
+      id: SD_REMOTE_ID, kind: 'snow_canvas', x: 0, z: 0, rot: 0, scarf: 0,
+      nickname: String(myNick || '밤비즈').slice(0, 12), species: url, owner_id: myOwnerId, created_at: nowISO,
+    };
+    let haveRow = !!(SD.remote && SD.remote.id);
+    if (haveRow) {
+      mode = 'patch';
+      const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(SD.remote.id)}`, {
+        method: 'PATCH', headers: { ...SB_HEADERS, Prefer: 'return=minimal' }, body: JSON.stringify(row), keepalive: true,
+      });
+      const cr = res.headers.get('content-range') || '';
+      if (res.ok && !/\/0$/.test(cr)) { ok = true; SD.remote = { id: SD.remote.id, nick: row.nickname, at: nowISO }; }
+    }
+    if (!ok) {
+      mode = 'upsert';
+      const res2 = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?on_conflict=id`, {
+        method: 'POST', headers: { ...SB_HEADERS, Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(row), keepalive: true,
+      });
+      if (res2.ok) { ok = true; SD.remote = { id: row.id, nick: row.nickname, at: nowISO }; }
+      else {
+        mode = 'post';
+        const res3 = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+          method: 'POST', headers: { ...SB_HEADERS, Prefer: 'return=minimal' }, body: JSON.stringify(row), keepalive: true,
+        });
+        if (res3.ok) { ok = true; SD.remote = { id: row.id, nick: row.nickname, at: nowISO }; }
+      }
+    }
+    SD.lastSaveMode = mode + (ok ? ':ok' : ':fail');
+    SD.savedOk = ok; SD.lastSaveAt = Date.now();
+    if (ok) {
+      SD.savedAt = Date.now();
+      try { broadcast('snow_draw', { nick: row.nickname, at: nowISO }); } catch (e) {}
+    }
+  } catch (e) { SD.lastSaveMode = 'error'; SD.savedOk = false; }
+  SD.saving = false;
+  if (SD.pendingSave) { SD.pendingSave = false; sdScheduleSave(900); }
+  sdPaintStatus();
+  return ok;
+}
+
+/* ---------------- 상태 문구 · 도구 선택 ---------------- */
+let _sdStatusCache = '';
+function sdPaintStatus() {
+  const SD = SNOW_DRAW, el = sdEls.status; if (!el) return;
+  let txt = ''; let busy = false;
+  if (SD.saving) { txt = '💾 눈밭을 저장하는 중…'; busy = true; }
+  else if (SD.pendingSave) { txt = '✏️ 그리는 중… 잠시 후 자동 저장돼요'; busy = true; }
+  else if (SD.lastSaveAt && !SD.savedOk) { txt = '⚠️ 저장에 실패했어요 — 다시 그리면 또 시도해요'; busy = true; }
+  else if (SD.savedAt) {
+    txt = `💾 저장됨 · 모두에게 보여요 (${(SD.lastSize / 1024).toFixed(1)}KB · by ${String(myNick || '밤비즈').slice(0, 12)})`;
+    if (SD.remoteNotice && Date.now() - SD.remoteNotice.at < 6000) txt += ` · ${SD.remoteNotice.nick} 님이 방금 그렸어요 ✨`;
+  } else if (SD.remote) {
+    txt = `🎨 ${SD.remote.nick} 님이 함께 그린 눈밭이에요`;
+    if (SD.remoteNotice && Date.now() - SD.remoteNotice.at < 6000) txt += ` · ${SD.remoteNotice.nick} 님이 방금 그렸어요 ✨`;
+  } else txt = '🎨 다 같이 그리는 눈밭 — 첫 그림을 남겨 보세요!';
+  if (txt === _sdStatusCache) { return; }
+  _sdStatusCache = txt;
+  el.textContent = txt;
+  el.classList.toggle('busy', busy);
+}
+function sdSetTool(tool, stamp) {
+  const SD = SNOW_DRAW;
+  if (tool) SD.tool = tool;
+  if (stamp) { SD.stamp = stamp; SD.tool = 'stamp'; }
+  if (sdEls.toolTwig) sdEls.toolTwig.classList.toggle('on', SD.tool === 'twig');
+  if (sdEls.toolFinger) sdEls.toolFinger.classList.toggle('on', SD.tool === 'finger');
+  sdEls.stamps.forEach((b) => b.classList.toggle('on', SD.tool === 'stamp' && b.dataset.stamp === SD.stamp));
+}
+
+/* ---------------- 입장 · 퇴장 · 초기화 · 사진 ---------------- */
+function snowDrawEnter() {
+  const SD = SNOW_DRAW;
+  if (!SD.ready) sdBuild();
+  if (SD.active || !state.started || state.intro || state.inCabin || window.__concInHall || CONC.inHall) return false;
+  if (TAIL_TAG.active || TAIL_TAG.rulesOpen) { toast('👑 꼬리잡기 중에는 눈밭에 그림을 그릴 수 없어요', 2000); return false; }
+  try { exitAnyRide(); } catch (e) {}
+  if (isSittingOutside()) { try { standUpOutside(); } catch (e) {} }
+  if (SKATE.on) { try { skateToggle(false); } catch (e) {} }
+  if (state.roomPose) state.roomPose = null;
+  try { closeTopSheet(); } catch (e) {}
+  SD.active = true; SD.drawing = false; SD.pointerId = null; SD.lastPt = null; SD.lastStamp = null;
+  SD.savedCam = { viewYaw: view.yaw, viewPitch: view.pitch, viewDist: view.dist, yaw: player.yaw };
+  /* 눈밭 남쪽 가장자리에 서서 케이크(북쪽)를 바라본다 */
+  const px = SD.cx, pz = SD_Z1 - 0.55;
+  const gy = groundHeight(px, pz);
+  player.pos.set(px, gy, pz); player.baseY = gy; player.pos.y = gy;
+  player.yaw = player.targetYaw = Math.PI;
+  player.speed = 0; player.moving = false; player.jumpY = 0; player.vy = 0;
+  deer.root.position.copy(player.pos);
+  deer.root.rotation.set(0, Math.PI, 0);
+  /* 카메라 — 눈밭을 내려다보는 비스듬한 탑뷰 (세로 화면은 패치 폭 12m 가 화면에 다 들어오게 더 멀리) */
+  const sdPortrait = (window.innerWidth / Math.max(1, window.innerHeight)) < 0.72;
+  view.yaw = 0; view.pitch = 1.17; view.dist = sdPortrait ? 27 : 17.5;
+  view.target.set(SD.cx, sdGroundY() + 0.15, SD.cz);
+  snapCamera();
+  document.body.classList.add('sd-on');
+  if (sdEls.ui) sdEls.ui.classList.add('on');
+  sdSetTool(SD.tool);
+  _sdStatusCache = ''; sdPaintStatus();
+  try { sdLoadRemote(true); } catch (e) {}
+  toast('✍️ 눈밭 그리기! 손가락으로 그리거나 도장을 콕콕 찍어 보세요', 2600);
+  return true;
+}
+function snowDrawExit() {
+  const SD = SNOW_DRAW;
+  if (!SD.active) return false;
+  SD.active = false; SD.drawing = false; SD.pointerId = null; SD.lastPt = null; SD.lastStamp = null;
+  if (SD.confirmOpen) sdConfirmClose();
+  if (SD.pendingSave) { try { sdSaveNow(); } catch (e) {} }
+  document.body.classList.remove('sd-on');
+  if (sdEls.ui) sdEls.ui.classList.remove('on');
+  const sv = SD.savedCam;
+  if (sv) {
+    view.yaw = sv.viewYaw; view.pitch = sv.viewPitch; view.dist = sv.viewDist;
+    player.yaw = player.targetYaw = sv.yaw;
+    view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
+    snapCamera();
+    SD.savedCam = null;
+  }
+  toast('❄️ 눈밭에서 나왔어요 — 그린 그림은 모두에게 보여요!', 2200);
+  return true;
+}
+function sdConfirmOpen() { SNOW_DRAW.confirmOpen = true; if (sdEls.confirm) sdEls.confirm.classList.add('on'); }
+function sdConfirmClose() { SNOW_DRAW.confirmOpen = false; if (sdEls.confirm) sdEls.confirm.classList.remove('on'); }
+function sdResetNow() {
+  const SD = SNOW_DRAW;
+  if (!SD.Hh) return false;
+  SD.Hh.fill(1);
+  SD.dirty = true; SD.dirtyAt = Date.now();
+  sdConfirmClose();
+  sdScheduleSave(300);
+  toast('🧹 눈을 고르게 덮었어요', 1800);
+  return true;
+}
+function sdMakePhotoDataUrl() {
+  const SD = SNOW_DRAW;
+  const Wp = 760, Hp = 720;
+  const c = document.createElement('canvas'); c.width = Wp; c.height = Hp;
+  const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, Hp);
+  bg.addColorStop(0, '#c9dcf6'); bg.addColorStop(0.5, '#e6f0fd'); bg.addColorStop(1, '#d7e5fb');
+  g.fillStyle = bg; g.fillRect(0, 0, Wp, Hp);
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = `rgba(255,255,255,${0.2 + Math.random() * 0.5})`;
+    g.beginPath(); g.arc(Math.random() * Wp, Math.random() * Hp, 0.8 + Math.random() * 2.2, 0, 7); g.fill();
+  }
+  const pw = 700, ph = Math.round(pw * SD.H / SD.W);
+  const px = (Wp - pw) / 2, py = 78;
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  g.save(); rr(px, py, pw, ph, 26); g.clip();
+  g.fillStyle = '#f2f7ff'; g.fillRect(px, py, pw, ph);
+  if (SD.shadeCv) g.drawImage(SD.shadeCv, px, py, pw, ph);
+  g.restore();
+  g.lineWidth = 3; g.strokeStyle = 'rgba(110,150,215,.6)'; rr(px, py, pw, ph, 26); g.stroke();
+  g.textAlign = 'center';
+  g.fillStyle = '#28466e'; g.font = 'bold 27px sans-serif';
+  g.fillText('❄️ Winter Daydream · 눈밭 그림', Wp / 2, 52);
+  const d = new Date(); const pad = (n) => String(n).padStart(2, '0');
+  g.fillStyle = '#557295'; g.font = 'bold 18px sans-serif';
+  g.fillText(`${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())} · by ${String(myNick || '밤비즈').slice(0, 12)}`, Wp / 2, Hp - 24);
+  return c.toDataURL('image/jpeg', 0.92);
+}
+function sdDownloadPhoto() {
+  try {
+    const url = sdMakePhotoDataUrl();
+    const d = new Date(); const pad = (n) => String(n).padStart(2, '0');
+    const a = document.createElement('a');
+    a.href = url; a.download = `winter-daydream-snowfield-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.jpg`;
+    a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    SNOW_DRAW.photoCount = (SNOW_DRAW.photoCount || 0) + 1;
+    toast('📸 눈밭 그림을 사진으로 저장했어요!', 2200);
+    return true;
+  } catch (e) { toast('사진 저장에 실패했어요', 1800); return false; }
+}
+
+/* ---------------- 매 프레임 (메인 루프에서 호출) ---------------- */
+function updateSnowDrawTick() {
+  const SD = SNOW_DRAW; if (!SD.ready) return;
+  const now = performance.now();
+  if (SD.dirty && (now - SD.lastPaint > 40 || !SD.active)) sdRepaint();
+  if (sdEls.btn) {
+    let show = false;
+    if (state.started && !state.intro && !state.inCabin && !window.__concInHall && !CONC.inHall
+      && !TAIL_TAG.active && !TAIL_TAG.rulesOpen && !SD.active && !SD.confirmOpen) {
+      const px = player.pos.x, pz = player.pos.z;
+      const dx = Math.max(SD_X0 - px, 0, px - SD_X1), dz = Math.max(SD_Z0 - pz, 0, pz - SD_Z1);
+      show = Math.hypot(dx, dz) < 6.5;
+    }
+    if (show !== SD.btnShown) { SD.btnShown = show; sdEls.btn.classList.toggle('show', show); }
+  }
+  if (SD.active) sdPaintStatus();
+}
+
+/* ---------------- 연결 ---------------- */
+(function sdWire() {
+  const stop = (e) => { try { e.stopPropagation(); } catch (_) {} };
+  const bindTap = (el, fn) => {
+    if (!el) return;
+    el.addEventListener('pointerdown', stop);
+    el.addEventListener('click', (e) => { stop(e); try { fn(e); } catch (err) {} });
+  };
+  bindTap(sdEls.btn, () => snowDrawEnter());
+  bindTap(sdEls.done, () => snowDrawExit());
+  bindTap(sdEls.toolTwig, () => sdSetTool('twig'));
+  bindTap(sdEls.toolFinger, () => sdSetTool('finger'));
+  sdEls.stamps.forEach((b) => bindTap(b, () => sdSetTool('stamp', b.dataset.stamp)));
+  bindTap(sdEls.reset, () => sdConfirmOpen());
+  bindTap(sdEls.photo, () => sdDownloadPhoto());
+  bindTap(sdEls.confirmYes, () => sdResetNow());
+  bindTap(sdEls.confirmNo, () => sdConfirmClose());
+  if (sdEls.confirm) sdEls.confirm.addEventListener('pointerdown', (e) => { if (e.target === sdEls.confirm) sdConfirmClose(); });
+  try { sdBuild(); } catch (e) {}
+  setTimeout(() => { try { sdLoadRemote(true); } catch (e) {} }, 2400);
+})();
 
 /* ------------------------------------------------------------------ 루프 */
 stopAt(5);
@@ -20381,6 +21166,7 @@ renderer.setAnimationLoop(() => {
   updatePlayer(dt, elapsed);
   updateSkate(dt, elapsed);
   updateTailTag(dt, elapsed);
+  updateSnowDrawTick();
   updateRide(dt);
   updateRudRide(dt, elapsed);
   updateSledFlights(dt);
@@ -22450,6 +23236,7 @@ function enterConcertHall() {
   snapCamera();
   CONC.inHall = true;
   window.__concInHall = true;
+  try { if (xmasHourActive) xmasHourAnchorTopUp(); } catch (e) {}   // am17 — 정각 폭죽 중 입장: 콘서트장 상공에도 바로 보강
   /* 🕒 2026-12-23 — 콘서트장 입장 시 무대 LED 를 UTC 시계 동기화로 맞춘다 */
   CONC.screenManual = false;
   CONC.manualUntil = 0;
@@ -22483,6 +23270,7 @@ function enterConcertHall() {
 function leaveConcertHall() {
   CONC.inHall = false;
   window.__concInHall = false;
+  try { if (xmasHourActive) xmasHourAnchorTopUp(); } catch (e) {}   // am17 — 정각 폭죽 중 퇴장: 광장 상공으로 바로 보강
   if (tv && tv.video && tv.video.paused && tv.idx >= 0) { try { tv.video.play().catch(() => {}); } catch (e) {} }
   closeConcertTvSheet();
   refreshAllSitLabels();
@@ -22532,6 +23320,7 @@ function concertTick(dt, t) {
     if (!CONC.inHall && dHall < 25) {
       CONC.inHall = true;
       window.__concInHall = true;
+      try { if (xmasHourActive) xmasHourAnchorTopUp(); } catch (e) {}
       if (tv && tv.video && !tv.video.paused) { try { tv.video.pause(); } catch (e) {} }
       if (musicOn && audio && (!audio.paused || !audio.muted)) { CONC.resumeBgm = true; audio.muted = true; try { audio.pause(); } catch (e) {} }
       try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
@@ -22543,6 +23332,7 @@ function concertTick(dt, t) {
     } else if (CONC.inHall && dHall > 29) {
       CONC.inHall = false;
       window.__concInHall = false;
+      try { if (xmasHourActive) xmasHourAnchorTopUp(); } catch (e) {}
       if (tv && tv.video && tv.video.paused && tv.idx >= 0) { try { tv.video.play().catch(() => {}); } catch (e) {} }
       closeConcertTvSheet();
       closeConcertSheet();
@@ -23366,6 +24156,34 @@ function stopXmasHourFireworks() {
     if (FW.queue[i] && FW.queue[i].xmas && FW.t < FW.queue[i].at) FW.queue.splice(i, 1);
   }
 }
+/* 🎄 2026-12-24 am17 — 정각 폭죽 앵커/발사 지점을 지금 내가 있는 곳에 맞춘다.
+   · 콘서트장 안(CONC.inHall) — 별빛 벽(높이 약 10.9m) 뒤·위로 넘겨 무대 상공과 객석 상공에서 터지게,
+     앞쪽 부채꼴은 마당 안(11~21m)에서 상대적으로 낮게(12.5~17.5m) 쏘아 화면에 들어오게 한다.
+   · 광장 — 기존 그대로(케이크·트리 상공 + 앞쪽 24~40m · 15.5~22.7m). */
+function xmasFwSpot() {
+  const ppos = player && player.pos ? player.pos : { x: 0, y: 0, z: 0 };
+  const inHall = !!(CONC.inHall || window.__concInHall);
+  if (inHall && world.concertHallPos) {
+    const hp = world.concertHallPos, sp = world.concertStagePos || hp;
+    const fy = (world.concertFacingYaw != null ? world.concertFacingYaw : 0);
+    const fdx = Math.sin(fy), fdz = Math.cos(fy);
+    return {
+      inHall: true, ppos,
+      anchors: [
+        { x: sp.x, z: sp.z, rMin: 5, rMax: 14, aMin: 17, aMax: 23.5 },                       /* 무대 상공 */
+        { x: hp.x - fdx * 3, z: hp.z - fdz * 3, rMin: 5, rMax: 13, aMin: 13.5, aMax: 19 },    /* 객석 상공 */
+      ],
+      fanD0: 11, fanStep: 3.5, fanRand: 3, fanAMin: 12.5, fanAMax: 17.5,
+      bigD: 12, bigAMin: 16, bigAMax: 21.5,
+    };
+  }
+  const anchors = [];
+  const cake = world.birthdayCakePos, tree = world.tree && world.tree.pos ? world.tree.pos : null;
+  if (cake) anchors.push({ x: cake.x, z: cake.z, rMin: 5, rMax: 15, aMin: 15.5, aMax: 22.7 });
+  if (tree) anchors.push({ x: tree.x, z: tree.z, rMin: 8, rMax: 18, aMin: 15.5, aMax: 22.7 });
+  if (!anchors.length) anchors.push({ x: ppos.x, z: ppos.z, rMin: 6, rMax: 16, aMin: 15.5, aMax: 22.7 });
+  return { inHall: false, ppos, anchors, fanD0: 24, fanStep: 6, fanRand: 8, fanAMin: 15.5, fanAMax: 22.7, bigD: 30, bigAMin: 18.2, bigAMax: 23.4 };
+}
 function launchXmasHourFireworks(opts) {
   const o = opts || {};
   const dur = Math.max(3, Math.min(60, Number(o.duration) || 60));
@@ -23375,13 +24193,8 @@ function launchXmasHourFireworks(opts) {
   const t0 = wasPlaying ? FW.t : 0;
   if (!wasPlaying) FW.t = 0;
   FW.playing = true;
-  const ppos = player && player.pos ? player.pos : { x: 0, y: 0, z: 0 };
-  const cake = world.birthdayCakePos;
-  const tree = world.tree && world.tree.pos ? world.tree.pos : null;
-  const anchors = [];
-  if (cake) anchors.push({ x: cake.x, z: cake.z, rMin: 5, rMax: 15 });
-  if (tree) anchors.push({ x: tree.x, z: tree.z, rMin: 8, rMax: 18 });
-  if (!anchors.length) anchors.push({ x: ppos.x, z: ppos.z, rMin: 6, rMax: 16 });
+  const spot = xmasFwSpot();
+  const ppos = spot.ppos, anchors = spot.anchors;
   const fwdX = -Math.sin(view.yaw), fwdZ = -Math.cos(view.yaw);
   const rightX = Math.cos(view.yaw), rightZ = -Math.sin(view.yaw);
   /* 60초 내내 — 약 1.6~2.05초 간격 파도(마지막 발사 ~57.8초, 꽃은 60초 언저리에 자연스럽게 사그라든다) */
@@ -23390,9 +24203,11 @@ function launchXmasHourFireworks(opts) {
   while (wt < dur - 2.0) { waveTimes.push(wt); wt += 1.55 + R() * 0.5; }
   const FAN_OFFS = [0, -0.36, 0.36, -0.18, 0.18, -0.52, 0.52, -0.28, 0.28];
   let shot = 0, fanShot = 0, anchorShot = 0;
-  const pushRocket = (tx, tz, startAt, big) => {
+  const pushRocket = (tx, tz, startAt, big, aMin, aMax) => {
     const gy = groundHeight(tx, tz);
-    const alt = big ? (18.2 + R() * 5.2) : (15.5 + R() * 7.2);
+    const lo = aMin != null ? aMin : (big ? spot.bigAMin : spot.fanAMin);
+    const hi = aMax != null ? aMax : (big ? spot.bigAMax : spot.fanAMax);
+    const alt = lo + R() * (hi - lo);
     const ty = gy + alt;
     const pi = shot % 3;                     // 금 → 초록 → 빨강 순환
     const color = XMAS_FW_PALETTE[pi][0];
@@ -23407,18 +24222,18 @@ function launchXmasHourFireworks(opts) {
       n: big ? (148 + Math.floor(R() * 30)) : (112 + Math.floor(R() * 30)),
       scale: big ? (1.42 + R() * 0.16) : (1.16 + R() * 0.24),
       seed: Math.floor(R() * 1e6) + shot * 7919,
-      xmas: true,
+      xmas: true, inHall: spot.inHall,
     });
     shot++;
   };
   for (let wi = 0; wi < waveTimes.length; wi++) {
     const T = waveTimes[wi];
-    /* 파도마다 앞쪽 부채꼴 2발 + 광장 상공(케이크·트리) 2발, 5파도마다 앞쪽 대형 1발 */
+    /* 파도마다 앞쪽 부채꼴 2발 + 상공(광장=케이크·트리 / 콘서트장=무대·객석) 2발, 5파도마다 앞쪽 대형 1발 */
     for (let j = 0; j < 2; j++) {
       const off = FAN_OFFS[fanShot % FAN_OFFS.length] + (R() - 0.5) * 0.1;
       const c = Math.cos(off), s = Math.sin(off);
       const dx = fwdX * c + rightX * s, dz = fwdZ * c + rightZ * s;
-      const d = 24 + (fanShot % 3) * 6 + R() * 8;
+      const d = spot.fanD0 + (fanShot % 3) * spot.fanStep + R() * spot.fanRand;
       pushRocket(ppos.x + dx * d, ppos.z + dz * d, t0 + T + j * 0.07, false);
       fanShot++;
     }
@@ -23426,12 +24241,55 @@ function launchXmasHourFireworks(opts) {
       const an = anchors[anchorShot % anchors.length];
       const ang = R() * Math.PI * 2;
       const rad = an.rMin + R() * (an.rMax - an.rMin);
-      pushRocket(an.x + Math.cos(ang) * rad, an.z + Math.sin(ang) * rad, t0 + T + 0.18 + j * 0.07, false);
+      pushRocket(an.x + Math.cos(ang) * rad, an.z + Math.sin(ang) * rad, t0 + T + 0.18 + j * 0.07, false, an.aMin, an.aMax);
       anchorShot++;
     }
-    if (wi % 5 === 2) pushRocket(ppos.x + fwdX * 30, ppos.z + fwdZ * 30, t0 + T + 0.3, true);
+    if (wi % 5 === 2) pushRocket(ppos.x + fwdX * spot.bigD, ppos.z + fwdZ * spot.bigD, t0 + T + 0.3, true);
   }
-  return { total: shot, waves: waveTimes.length, seed };
+  return { total: shot, waves: waveTimes.length, seed, inHall: spot.inHall };
+}
+/* am17 — 정각 폭죽이 도는 중에 콘서트장을 드나들 때: 새 위치에서 바로 4발(앞쪽 2 + 상공 2)을 보강 */
+let xmasFwTopUpSeq = 0;
+function xmasHourAnchorTopUp() {
+  if (!xmasHourActive || xmasHourEnding) return 0;
+  const spot = xmasFwSpot();
+  const t0 = FW.playing ? FW.t : 0;
+  if (!FW.playing) FW.t = 0;
+  FW.playing = true;
+  const fwdX = -Math.sin(view.yaw), fwdZ = -Math.cos(view.yaw);
+  const rightX = Math.cos(view.yaw), rightZ = -Math.sin(view.yaw);
+  const FAN_OFFS = [0, -0.42, 0.42, -0.2, 0.2];
+  let n = 0;
+  const one = (tx, tz, startAt, big, aMin, aMax) => {
+    const gi = xmasFwTopUpSeq++;
+    const pi = gi % 3;
+    const gy = groundHeight(tx, tz);
+    const lo = aMin != null ? aMin : (big ? spot.bigAMin : spot.fanAMin);
+    const hi = aMax != null ? aMax : (big ? spot.bigAMax : spot.fanAMax);
+    const alt = lo + Math.random() * (hi - lo);
+    const sx = tx + (Math.random() - 0.5) * 2.0, sz = tz + (Math.random() - 0.5) * 2.0;
+    FW.rockets.push({
+      startAt, dur: 0.5 + Math.random() * 0.1,
+      sx, sy: groundHeight(sx, sz) + 1.2, sz, tx, ty: gy + alt, tz,
+      color: XMAS_FW_PALETTE[pi][0], altColor: XMAS_FW_PALETTE[pi][1],
+      n: big ? (140 + Math.floor(Math.random() * 28)) : (108 + Math.floor(Math.random() * 28)),
+      scale: big ? 1.4 : 1.2, seed: Math.floor(Math.random() * 1e6) + gi * 7919, xmas: true, inHall: spot.inHall,
+    });
+    n++;
+  };
+  for (let j = 0; j < 2; j++) {
+    const off = FAN_OFFS[j] + (Math.random() - 0.5) * 0.1;
+    const c = Math.cos(off), s = Math.sin(off);
+    const d = spot.fanD0 + 0.25 * spot.fanStep + Math.random() * spot.fanRand;
+    one(spot.ppos.x + (fwdX * c + rightX * s) * d, spot.ppos.z + (fwdZ * c + rightZ * s) * d, t0 + 0.12 + j * 0.08, false);
+  }
+  for (let j = 0; j < 2; j++) {
+    const an = spot.anchors[j % spot.anchors.length];
+    const ang = Math.random() * Math.PI * 2;
+    const rad = an.rMin + Math.random() * (an.rMax - an.rMin);
+    one(an.x + Math.cos(ang) * rad, an.z + Math.sin(ang) * rad, t0 + 0.32 + j * 0.08, false, an.aMin, an.aMax);
+  }
+  return n;
 }
 
 /* 🎊 2026-12-24 am7 — 매시 정각 1분 내내 떨어지는 금색·빨강·초록 컨페티
@@ -24551,6 +25409,9 @@ window.__WT = {
       cdOn: !!(ttEls.cd && ttEls.cd.classList.contains('on')), cdNum: ttEls.cdNum ? ttEls.cdNum.textContent : null, cdMsg: ttEls.cdMsg ? ttEls.cdMsg.textContent : null,
       cdNames: ttEls.cdNames ? ttEls.cdNames.textContent : null, cdGoDisplay: ttEls.cdGo ? ttEls.cdGo.style.display : null,
       cdCancel: ttEls.cdCancel ? ttEls.cdCancel.textContent : null, skillVal: ttEls.skillVal ? ttEls.skillVal.textContent : null,
+      inviteOn: !!(ttEls.invite && ttEls.invite.classList.contains('on')),
+      inviteText: ttEls.inviteText ? ttEls.inviteText.textContent : null,
+      inviteJoin: ttEls.inviteJoin ? ttEls.inviteJoin.textContent : null,
       ruleLines: [...document.querySelectorAll('#tt-rules .tt-rules li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim()),
       resultRows: [...document.querySelectorAll('#tt-result-list li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim()),
       resultMine: ttEls.resultMine ? ttEls.resultMine.textContent : null, resultRank: ttEls.resultRank ? ttEls.resultRank.textContent : null,
@@ -24558,12 +25419,55 @@ window.__WT = {
     net: { sent: TAIL_TAG.netStats.sent, recv: TAIL_TAG.netStats.recv },
     skillMul: +(TAIL_TAG.skillMul || 1).toFixed(2), rubberMul: +(TAIL_TAG.rubberMul || 1).toFixed(3), autoMul: +(TAIL_TAG.autoMul || 1).toFixed(3),
     lastSkillChange: TAIL_TAG.lastSkillChange, recordSaved: !!TAIL_TAG.recordSaved,
+    invite: TAIL_TAG.invite ? { hostId: TAIL_TAG.invite.hostId, hostNick: TAIL_TAG.invite.hostNick, startedAt: TAIL_TAG.invite.startedAt, sec: TAIL_TAG.invite.sec } : null,
+    inviteClosedAt: TAIL_TAG.inviteClosedAt || 0,
     cd: TAIL_TAG.cd ? {
       startedAt: TAIL_TAG.cd.startedAt, hostId: TAIL_TAG.cd.hostId, hostNick: TAIL_TAG.cd.hostNick, sec: TAIL_TAG.cd.sec, botFill: !!TAIL_TAG.cd.botFill,
       remainMs: ttCountdownRemainMs(), remainSec: Math.max(0, Math.ceil(ttCountdownRemainMs() / 1000)),
     } : null,
     records: ttRecords.length,
   }),
+  /* ✍️ 2026-12-24 am17 — 케이크 앞 눈밭 그림그리기 검증용 */
+  snowDraw: SNOW_DRAW,
+  snowDrawEls: sdEls,
+  snowDrawEnter: () => snowDrawEnter(),
+  snowDrawExit: () => snowDrawExit(),
+  snowDrawState: () => ({
+    active: SNOW_DRAW.active, tool: SNOW_DRAW.tool, stamp: SNOW_DRAW.stamp, drawing: !!SNOW_DRAW.drawing,
+    patch: { x0: SD_X0, x1: SD_X1, z0: SD_Z0, z1: SD_Z1, cx: SNOW_DRAW.cx, cz: SNOW_DRAW.cz, w: SNOW_DRAW.w, d: SNOW_DRAW.d },
+    W: SNOW_DRAW.W, H: SNOW_DRAW.H,
+    btnShown: !!SNOW_DRAW.btnShown, uiOn: !!(sdEls.ui && sdEls.ui.classList.contains('on')), bodyOn: document.body.classList.contains('sd-on'),
+    confirmOn: !!(sdEls.confirm && sdEls.confirm.classList.contains('on')),
+    toolOn: { twig: !!(sdEls.toolTwig && sdEls.toolTwig.classList.contains('on')), finger: !!(sdEls.toolFinger && sdEls.toolFinger.classList.contains('on')),
+      stamps: sdEls.stamps.filter((b) => b.classList.contains('on')).map((b) => b.dataset.stamp) },
+    paintCount: SNOW_DRAW.paintCount, strokeCount: SNOW_DRAW.strokeCount, stampCount: SNOW_DRAW.stampCount, sfxCount: SNOW_DRAW.sfxCount,
+    dirty: !!SNOW_DRAW.dirty, pendingSave: !!SNOW_DRAW.pendingSave, saving: !!SNOW_DRAW.saving, saveCount: SNOW_DRAW.saveCount,
+    lastSize: SNOW_DRAW.lastSize, lastDataUrlPrefix: (SNOW_DRAW.lastDataUrl || '').slice(0, 32), lastSaveMode: SNOW_DRAW.lastSaveMode,
+    savedOk: !!SNOW_DRAW.savedOk, savedAt: SNOW_DRAW.savedAt, savedAgeMs: SNOW_DRAW.savedAt ? Date.now() - SNOW_DRAW.savedAt : null,
+    remote: SNOW_DRAW.remote ? { ...SNOW_DRAW.remote } : null, remoteAppliedAt: SNOW_DRAW.remoteAppliedAt || 0, remoteNotice: SNOW_DRAW.remoteNotice ? { ...SNOW_DRAW.remoteNotice } : null,
+    photoCount: SNOW_DRAW.photoCount || 0,
+    status: sdEls.status ? sdEls.status.textContent : '',
+    cam: { yaw: +view.yaw.toFixed(3), pitch: +view.pitch.toFixed(3), dist: +view.dist.toFixed(2), ty: +view.target.y.toFixed(2), tz: +view.target.z.toFixed(2) },
+    player: { x: +player.pos.x.toFixed(2), z: +player.pos.z.toFixed(2), yaw: +player.yaw.toFixed(2) },
+    heightStats: (() => { const Hh = SNOW_DRAW.Hh; if (!Hh) return null; let carved = 0, min = 1, sum = 0;
+      for (let i = 0; i < Hh.length; i++) { const v = Hh[i]; if (v < 0.9) carved++; if (v < min) min = v; sum += v; }
+      return { carved, min: +min.toFixed(3), avg: +(sum / Hh.length).toFixed(4) }; })(),
+    texHash: (() => { const Hh = SNOW_DRAW.Hh; if (!Hh) return 0; let h = 0; for (let i = 0; i < Hh.length; i += 97) h = (h * 31 + Math.round(Hh[i] * 1000)) | 0; return h; })(),
+  }),
+  snowDrawPixel: (u, v) => { const Hh = SNOW_DRAW.Hh; if (!Hh) return null; const x = Math.max(0, Math.min(SNOW_DRAW.W - 1, Math.round(u * SNOW_DRAW.W))), y = Math.max(0, Math.min(SNOW_DRAW.H - 1, Math.round(v * SNOW_DRAW.H))); return +Hh[y * SNOW_DRAW.W + x].toFixed(3); },
+  snowDrawUVToScreen: (u, v) => { const SD = SNOW_DRAW; if (!SD.mesh) return null; const p = new THREE.Vector3(SD_X0 + u * SD.w, groundHeight(SD_X0 + u * SD.w, SD_Z0 + v * SD.d) + 0.035, SD_Z0 + v * SD.d); p.project(camera); const r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height }; },
+  snowDrawSetTool: (tool, stamp) => sdSetTool(tool, stamp),
+  snowDrawStampAt: (kind, u, v, rot) => { const SD = SNOW_DRAW; const t = sdStampShape(kind, u * SD.W, v * SD.H, rot || 0, SD_STAMP_SIZE[kind] || 0.16, 0.86); SD.dirty = true; SD.dirtyAt = Date.now(); return t; },
+  snowDrawLineAt: (u1, v1, u2, v2, rpx) => { const SD = SNOW_DRAW; const n = 40; for (let i = 0; i <= n; i++) sdStampDisc(u1 * SD.W + (u2 - u1) * SD.W * i / n, v1 * SD.H + (v2 - v1) * SD.H * i / n, rpx || 5.6, 0.76); SD.dirty = true; SD.dirtyAt = Date.now(); return true; },
+  snowDrawSaveNow: () => sdSaveNow(),
+  snowDrawLoadRemote: (force) => sdLoadRemote(force !== false),
+  snowDrawResetNow: () => sdResetNow(),
+  snowDrawPhotoUrl: () => sdMakePhotoDataUrl(),
+  snowDrawPhoto: () => sdDownloadPhoto(),
+  snowDrawRepaint: () => sdRepaint(),
+  projectPoint: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: +(v.x * 0.5 + 0.5).toFixed(3), y: +(-v.y * 0.5 + 0.5).toFixed(3), z: +v.z.toFixed(3) }; },
+  snowDrawEncode: () => sdEncodeHeight(),
+  snowDrawRemoteChanged: (p) => snowDrawRemoteChanged(p),
   /* 전광판 검증용 — 채널 선택·화살표·현재 동기화 상태 */
   tvSelect, tvJoin, tvSetSound, loadTvSyncRemote, tvNext, tvPrev, tvBoardTap,
   /* 2026-12-23 pm4 — 오두막 세로형 TV 채널 시트 검증용 */
@@ -26485,6 +27389,11 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     test: () => toggleXmasHourTest(),
     end: (reason) => { finishXmasHour(reason === 'ended' ? 'ended' : 'timer'); return true; },
     fireworks: () => launchXmasHourFireworks(),
+    fwSpot: () => { const s = xmasFwSpot(); return { inHall: s.inHall, anchors: s.anchors, fanD0: s.fanD0, fanAMin: s.fanAMin, fanAMax: s.fanAMax }; },
+    fwTopUp: () => xmasHourAnchorTopUp(),
+    fwRockets: () => FW.rockets.map((r) => ({ tx: +r.tx.toFixed(1), ty: +r.ty.toFixed(1), tz: +r.tz.toFixed(1), startAt: +r.startAt.toFixed(2), inHall: !!r.inHall, xmas: !!r.xmas })),
+    fwShells: () => FW.shells.length,
+    fwShellTs: () => FW.shells.map((s) => +s.t.toFixed(2)),
     confettiOn: () => startXmasConfetti(),
     confettiOff: () => stopXmasConfetti(),
     warm: (key) => { warmXmasHourTrack(key || 'manual'); return true; },
