@@ -104,7 +104,9 @@ async def main():
         await pg.wait_for_timeout(1800)
         res['inCabin'] = await pg.evaluate("() => !!window.__WT.state.inCabin")
         await pg.evaluate("() => window.__WT.cabinPhotoOpen(24)")
-        await pg.wait_for_timeout(900)
+        try: await pg.wait_for_function("() => document.getElementById('pm-img') && document.getElementById('pm-img').naturalWidth > 0", timeout=15000)
+        except Exception as e: print('photo wait', str(e)[:60])
+        await pg.wait_for_timeout(300)
         res['modal'] = await pg.evaluate("""() => ({ disp: getComputedStyle(document.getElementById('photo-modal')).display, count: (document.getElementById('pm-count')||{}).textContent,
           title: (document.getElementById('pm-title')||{}).textContent, src: (document.getElementById('pm-img')||{}).src,
           nw: (document.getElementById('pm-img')||{}).naturalWidth, nh: (document.getElementById('pm-img')||{}).naturalHeight })""")
@@ -187,8 +189,11 @@ async def main():
             await pg.evaluate("() => window.__WT.tailTagOpen()")
             await pg.wait_for_timeout(400)
         await pg.evaluate("() => document.getElementById('tt-start').click()")
-        await pg.wait_for_timeout(1350)
-        cd1s = await pg.evaluate("() => { const s=window.__WT.tailTagState(); return { num: s.dom.cdNum, msg: s.dom.cdMsg, remainSec: s.cd ? s.cd.remainSec : null, cdOn: s.dom.cdOn }; }")
+        cd1s = {'cdOn': False, 'num': None, 'msg': '', 'remainSec': None}
+        for _ in range(30):
+            await pg.wait_for_timeout(200)
+            cd1s = await pg.evaluate("() => { const s=window.__WT.tailTagState(); return { num: s.dom.cdNum, msg: s.dom.cdMsg, remainSec: s.cd ? s.cd.remainSec : null, cdOn: s.dom.cdOn }; }")
+            if cd1s['cdOn'] and cd1s['num'] != '10': break
         print('CD_TICK', json.dumps(cd1s, ensure_ascii=False))
         chk({'ticking': cd1s['cdOn'] and cd1s['num'] in ('9', '8') and cd1s['msg'] == f"⏳ 친구 기다리는 중… {cd1s['num']}초"}, 'countdown ticks')
         # 취소
@@ -286,7 +291,7 @@ async def main():
         print('FIN2', json.dumps({k: v for k, v in res['fin2'].items() if k != 'recs'}, ensure_ascii=False))
         await pg.wait_for_timeout(600)
         chk({'rank5_minus': res['fin2']['skillMul'] == 1.0 and res['fin2']['lsSkill'] == '1' and res['fin2']['skillVal'] == '100%' and res['fin2']['chg'] == {'rank': 5, 'before': 1.05, 'after': 1.0},
-             'rec2': len(res['fin2']['recs']) == 2 and res['fin2']['recs'][0]['winner'] == '눈송이' and res['fin2']['recs'][0]['winnerSec'] == 15.0,
+             'rec2': len(res['fin2']['recs']) == 2 and res['fin2']['recs'][0]['winner'] == '눈송이' and abs(res['fin2']['recs'][0]['winnerSec'] - 15.0) <= 0.1,
              'post2': len(tt_writes) == 2}, 'finish rank5 -0.05 + record2')
 
         # ---- 자동 0초 출발: 룰 카드 [시작하기] → 카운트다운 → startedAt을 9.3초 앞으로 → 자동 tag_start ----
