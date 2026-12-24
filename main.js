@@ -164,6 +164,9 @@ const TV_MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
         → tv_vertical_04.mp4 (720×1280 · H.264 yuv420p 30fps · AAC 44.1kHz · 45.5MB) — 2026-12-23 pm9 추가
    · 5번 스물셋 (릴스) — @1002millionstar 인스타 릴스 DhSOJKiRHFo (261220 장한음 팬콘 스물셋 · 720×1280 · 1:51)
         → tv_vertical_05.mp4 (720×1280 · H.264 yuv420p 30fps · AAC 44.1kHz · 27.7MB) — 2026-12-23 pm9 추가
+   7번 Imperfect (편곡ver) — @1002millionstar 인스타 릴스 DhSk2D_vuX0 (261220 장한음 팬콘 · 2:50) → tv_vertical_07.mp4
+   · 8번 i&i (릴스) — @1002millionstar 인스타 릴스 DhU4IM8vxlX (261220 장한음 팬콘 · 1:40)
+        → tv_vertical_08.mp4 (720×1280 · H.264 yuv420p 30fps · AAC-LC 44.1kHz · faststart · 26.7MB) — 2026-12-24 am11 추가 (7편 → 8편)
    오두막에 들어가면 세로형 TV 가 바로 자동 재생(기본 소리 ON — pm9 · 다섯 편 순환)되고,
    TV 화면을 터치하면 채널 목록 시트(채널 선택 · 소리 ON/OFF)가 뜬다. 세로 영상을 더 받으면 이 배열에 한 줄만 추가하면 된다. */
 const VERTICAL_TV_PLAYLIST = [
@@ -176,6 +179,9 @@ const VERTICAL_TV_PLAYLIST = [
   { title: 'Omnibus', sub: '261220 · @1002millionstar · 1:08', src: 'tv_vertical_06.mp4', poster: 'assets/tv_vertical_06_poster.jpg', dur: 68.161 },
   /* 2026-12-23 pm16 — 승이 @1002millionstar 인스타 릴스 DhSk2D_vuX0 · 261220 장한음 팬콘 Imperfect 편곡ver (720×1280 · 169.600s) → tv_vertical_07.mp4 (720×1280 · 2:50 · 41.6MB) */
   { title: 'Imperfect (편곡ver)', sub: '261220 팬콘 · @1002millionstar · 2:50', src: 'tv_vertical_07.mp4', poster: 'assets/tv_vertical_07_poster.jpg', dur: 169.60 },
+  /* 2026-12-24 am11 — 승이 @1002millionstar 인스타 릴스 DhU4IM8vxlX · 261220 장한음 팬콘 i&i (720×1280 · 100.067s)
+        → tv_vertical_08.mp4 (720×1280 · 1:40 · 26.7MB · H.264 yuv420p 30fps · AAC-LC 44.1kHz · faststart) — 세로형 TV 7편 → 8편 */
+  { title: 'i&i (릴스)', sub: '261220 팬콘 · @1002millionstar · 1:40', src: 'tv_vertical_08.mp4', poster: 'assets/tv_vertical_08_poster.jpg', dur: 100.07 },
 ];
 /* 🕒 2026-12-23 윤승 님 — "그리고 전광판 영상들은 모두 동기화되기"
    UTC(Date.now()) 시계 기반 동기화: 각 영상 dur(초) 합 TOTAL 로 pos = (Date.now()/1000 % TOTAL) →
@@ -1828,6 +1834,7 @@ function typingNow(e) {
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'escape') {
+    if (TAIL_TAG.rulesOpen) { tailTagCloseRules(); return; }
     if (!state.intro) closeTopSheet();
     return;
   }
@@ -1837,9 +1844,11 @@ window.addEventListener('keydown', (e) => {
   else if (k === 's' || k === 'arrowdown') keys.down = true;
   else if (k === 'a' || k === 'arrowleft') keys.left = true;
   else if (k === 'd' || k === 'arrowright') keys.right = true;
-  else if (k === ' ' || k === 'spacebar' || k === 'j' || k === 'shift') { doJump(); if (k === ' ' || k === 'spacebar') e.preventDefault(); }
-  else if (k === 'g') { throwSnowball(); }
-  else if (k === 'e') { contextAction(); }
+  /* 2026-12-24 am11 — 꼬리잡기 중 스페이스바는 대시, 점프·눈덩이·상호작용은 막는다 */
+  else if (k === ' ' || k === 'spacebar') { if (TAIL_TAG.active) tailTagDashMe(); else doJump(); e.preventDefault(); }
+  else if (k === 'j' || k === 'shift') { if (!TAIL_TAG.active) doJump(); }
+  else if (k === 'g') { if (!TAIL_TAG.active) throwSnowball(); }
+  else if (k === 'e') { if (!TAIL_TAG.active) contextAction(); }
 });
 window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
@@ -1957,6 +1966,7 @@ function isDescendant(o, root) {
 }
 
 function handleTap(x, y) {
+  if (TAIL_TAG.active) return;     // 👑 꼬리잡기 중에는 광장 톡 동작(눈천사·눈사람 등)을 막는다
   ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   if (!state.inCabin && !state.riding && !state.intro && deer && deer.root) {
@@ -16151,6 +16161,7 @@ function handlePoseTap(e) {
 
   window.addEventListener('keydown', (e) => {
     if (state.intro) return;
+    if (TAIL_TAG.active) return;
     const ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
     if (e.key === 'e' || e.key === 'E') {
@@ -16256,6 +16267,7 @@ if (btnSnowman) {
   btnSnowman.addEventListener('click', (e) => { e.stopPropagation(); if (!state.inCabin) buildMySnowman(); });
 }
 function doJump() {
+  if (TAIL_TAG.active) return;
   if (state.intro || roast.active || eat.active) return;
   if (ride.active) {
     if ((ride.flyT || 0) > 0) return;
@@ -17490,6 +17502,11 @@ function updatePlayer(dt, t) {
     });
     return;
   }
+  /* 👑 밤비즈 꼬리잡기 — 경기 링 안에서는 전용 이동·대시·애니메이션만 돌린다 (2026-12-24 am11) */
+  if (TAIL_TAG.active) {
+    tailTagUpdatePlayer(dt, t);
+    return;
+  }
 
   let ix = 0, iy = 0;
   if (stick.id !== null || Math.abs(stick.x) + Math.abs(stick.y) > 0.01) { ix = stick.x; iy = stick.y; }
@@ -18612,7 +18629,8 @@ function updateCamera(dt) {
     targetPos.y += isMobilePortraitCam ? 2.7 : 3.1;
   } else {
     targetPos.copy(player.pos);
-    targetPos.y += inCakeZone ? (isMobilePortraitCam ? 5.2 : 4.2) : ((CONC.inHall || inConcertZone) ? (isMobilePortraitCam ? 2.65 : 2.35) : 1.15);
+    targetPos.y += TAIL_TAG.active ? (isMobilePortraitCam ? 3.0 : 2.6)
+      : inCakeZone ? (isMobilePortraitCam ? 5.2 : 4.2) : ((CONC.inHall || inConcertZone) ? (isMobilePortraitCam ? 2.65 : 2.35) : 1.15);
   }
 
   if (state.intro) {
@@ -18763,6 +18781,806 @@ const dk = {
   isHost: false, isBot: false, endsAt: 0, lastSec: -1, botTick: 0,
 };
 
+/* ============================================================ 👑 밤비즈 꼬리잡기 미니게임 (2026-12-24 am11)
+   윤승 님 확정 사항 —
+   · 이름은 〈밤비즈 꼬리잡기〉(‘밤비’ 아님, ‘밤비즈’로 통일) · Winter Daydream 의 밤비즈(사슴) 그대로.
+   · 시작 전 4줄 룰 카드 + [시작하기] → 60초 경기: 왕관(👑)+민트 깃발(꼬리) 밤비즈를 터치하면 뺏기(뺏긴 뒤 2초 무적)
+     · 💨 대시(쿨타임 4초 · 오른쪽 아래 버튼 / 스페이스바) · 60초 동안 왕관을 가장 오래 지킨 밤비즈가 우승.
+   · 서버 부하 0: 로컬 AI 밤비즈 4마리(눈송이·핫초코·루돌프·종소리)와 겨루는 광장 미니게임 모드.
+     기존 실시간 소켓에는 아무 패킷도 얹지 않는다(위치 브로드캐스트는 종전 그대로).
+   · 스케이트장(빙판 타원) 가운데 전용 경기 링에서만 진행, [나가기]/[광장으로] 로 언제든 원래 자리·시점으로 복귀.
+   · 참여 버튼(👑 꼬리잡기)은 광장 야외에서만 — 오두막 실내·콘서트장 내부에서는 숨김. */
+const TT_DUR = 60;
+const TT_DASH_TIME = 0.75;
+const TT_DASH_CD = 4.0;
+const TT_DASH_MUL = 1.72;
+const TT_SPEED_ME = 6.6;
+const TT_STEAL_R = 1.55;
+const TT_GRACE = 2.0;
+/* 경기 링 — 스케이트장 타원(SKATE_RINK: cx -3, cz -44.5, rx 33, rz 21) 안쪽의 전용 링 */
+const TT_RINK = { cx: -3.0, cz: -44.5, rx: 20.0, rz: 12.8 };
+const TT_COLORS = [0x37e0ff, 0xff9a3c, 0x7dff5a, 0xff4dd2, 0xffe24d];
+/* AI 밤비즈 4마리 — 실제 방문자·장한음(나다) 닉네임은 절대 쓰지 않는다 */
+const TT_AI_DEFS = [
+  { nick: '눈송이', style: { species: 'deer', fur: 2, scarf: 2, hat: 3 }, speed: 6.35, skill: 0.94, swirl: 1 },
+  { nick: '핫초코', style: { species: 'deer', fur: 1, scarf: 0, hat: 1 }, speed: 6.55, skill: 1.00, swirl: -1 },
+  { nick: '루돌프', style: { species: 'deer', fur: 0, scarf: 1, hat: 5 }, speed: 6.75, skill: 0.98, swirl: 1 },
+  { nick: '종소리', style: { species: 'deer', fur: 3, scarf: 5, hat: 2 }, speed: 6.15, skill: 0.88, swirl: -1 },
+];
+const TAIL_TAG = {
+  active: false, ended: false, rulesOpen: false,
+  t: 0, dur: TT_DUR, lastSec: -1,
+  players: [], me: null, holderId: null, graceUntil: 0,
+  group: null, boundary: null, shield: null, streaks: [], streakHead: 0,
+  saved: null, btnShown: null, lastToastAt: -10,
+  myDash: { until: 0, readyAt: 0 },
+  hud: { sec: -1, lead: '', mine: '', dashCool: null, dashTxt: '' },
+};
+const ttEls = {
+  openBtn: $('tt-open-btn'), hud: $('tt-hud'), timeChip: $('tt-time-chip'), time: $('tt-time'), lead: $('tt-lead'), mine: $('tt-mine'),
+  leave: $('tt-leave'), dash: $('tt-dash'), dashMask: $('tt-dash-mask'), dashCd: $('tt-dash-cd'),
+  rules: $('tt-rules'), start: $('tt-start'), rulesClose: $('tt-rules-close'),
+  result: $('tt-result'), resultList: $('tt-result-list'), resultSub: $('tt-result-sub'),
+  resultMine: $('tt-result-mine'), resultRank: $('tt-result-rank'), again: $('tt-again'), exit: $('tt-exit'),
+};
+
+/* ---------- 소리 (기존 🔇 음소거 존중 — 상단 스피커가 🔇 이면 조용) ---------- */
+function ttSfxAllowed() {
+  if (document.hidden) return false;
+  try {
+    if (typeof concertSoundTopMode === 'function' && concertSoundTopMode()) return !!concertSoundIsOn();
+    return !!musicOn;
+  } catch (e) { return !!musicOn; }
+}
+function ttTone(ctx, t0, f0, f1, dur, type, vol) {
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type || 'triangle';
+  osc.frequency.setValueAtTime(f0, t0);
+  if (f1 && f1 !== f0) osc.frequency.exponentialRampToValueAtTime(f1, t0 + dur * 0.8);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(vol == null ? 0.1 : vol, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+  osc.connect(g);
+  g.connect(sfxBusOf(ctx));
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.02);
+}
+function ttPlaySteal(isMe) {
+  if (!ttSfxAllowed()) return;
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime + 0.005;
+  const notes = isMe ? [659.25, 880, 1318.5] : [587.33, 783.99];
+  notes.forEach((f, i) => ttTone(ctx, now + i * 0.07, f, f * 1.01, 0.24, 'triangle', 0.11));
+}
+function ttPlayDash() {
+  if (!ttSfxAllowed()) return;
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  sfxNoiseBurst(ctx, now, { dur: 0.22, freq: 600, endFreq: 2800, Q: 0.8, gain: 0.085, attack: 0.01 });
+  ttTone(ctx, now, 320, 760, 0.2, 'sine', 0.055);
+}
+function ttPlayTick(sec) {
+  if (!ttSfxAllowed()) return;
+  const ctx = sfxReady();
+  if (!ctx) return;
+  ttTone(ctx, ctx.currentTime + 0.005, sec <= 1 ? 880 : 660, 0, 0.12, 'square', 0.045);
+}
+function ttPlayStart() {
+  if (!ttSfxAllowed()) return;
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime + 0.005;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => ttTone(ctx, now + i * 0.075, f, f * 1.005, 0.3, 'triangle', 0.1));
+}
+function ttPlayEnd() {
+  if (!ttSfxAllowed()) return;
+  const ctx = sfxReady();
+  if (!ctx) return;
+  const now = ctx.currentTime + 0.005;
+  [783.99, 659.25, 523.25, 1046.5].forEach((f, i) => ttTone(ctx, now + i * 0.11, f, f, 0.42, 'triangle', 0.11));
+}
+
+/* ---------- 3D 소품: 발밑 링 · 금색 왕관 · 민트 삼각 깃발(꼬리) ---------- */
+function ttBuildRing(color) {
+  const g = new THREE.Group();
+  /* 메인 링은 일반 블렌딩(진한 색) — 밝은 빙판 위에서도 알록달록한 색이 그대로 보이게 */
+  const m1 = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+  const r1 = new THREE.Mesh(new THREE.RingGeometry(0.64, 0.86, 46), m1);
+  r1.rotation.x = -Math.PI / 2;
+  g.add(r1);
+  /* 바깥 글로우는 가산 혼합 */
+  const m2 = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const r2 = new THREE.Mesh(new THREE.RingGeometry(0.56, 1.04, 46), m2);
+  r2.rotation.x = -Math.PI / 2;
+  g.add(r2);
+  g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+  g.userData = { m1, m2 };
+  return g;
+}
+function ttBuildCrown() {
+  const g = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffce45, metalness: 0.72, roughness: 0.24, emissive: 0xb07a08, emissiveIntensity: 0.55 });
+  const gemA = new THREE.MeshStandardMaterial({ color: 0xff5d7a, emissive: 0xff2d55, emissiveIntensity: 0.5, roughness: 0.3 });
+  const gemB = new THREE.MeshStandardMaterial({ color: 0x62d9ff, emissive: 0x2a9bd8, emissiveIntensity: 0.5, roughness: 0.3 });
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.26, 0.17, 18), gold);
+  band.position.y = 0.085;
+  g.add(band);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.265, 0.032, 8, 26), gold);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.0;
+  g.add(rim);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.26, 8), gold);
+    spike.position.set(Math.cos(a) * 0.245, 0.3, Math.sin(a) * 0.245);
+    g.add(spike);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), i % 2 ? gemA : gemB);
+    ball.position.set(Math.cos(a) * 0.245, 0.45, Math.sin(a) * 0.245);
+    g.add(ball);
+  }
+  g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+  return g;
+}
+function ttAttachCrown(p) {
+  const head = p.deer && p.deer.head;
+  if (!head || !p.crown) return;
+  const hat = (p.style && p.style.hat) || 0;
+  const y = hat === 1 ? 0.99 : hat === 2 ? 0.95 : (hat === 3 || hat === 4) ? 0.66 : 0.57;
+  p.crown.position.set(0, y, -0.03);
+  p.crown.scale.setScalar(0.92);
+  p.crown.rotation.y = 0;
+  p.crown.userData.baseY = y;
+  p.crown.visible = false;
+  if (p.crown.parent !== head) head.add(p.crown);
+}
+function ttBuildFlag() {
+  const g = new THREE.Group();
+  const mint = new THREE.MeshStandardMaterial({ color: 0x5df2c4, emissive: 0x1fb98f, emissiveIntensity: 0.75, roughness: 0.42, side: THREE.DoubleSide });
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0xf4fbff, roughness: 0.5, metalness: 0.1 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, 1.08, 8), poleMat);
+  pole.position.y = 0.54;
+  g.add(pole);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), mint);
+  knob.position.y = 1.1;
+  g.add(knob);
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(0.82, 0.26);
+  shape.lineTo(0, 0.52);
+  shape.closePath();
+  const cloth = new THREE.Mesh(new THREE.ShapeGeometry(shape), mint);
+  cloth.position.set(0.04, 0.6, 0);
+  g.add(cloth);
+  g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+  return { group: g, cloth };
+}
+function ttAttachFlag(p) {
+  const rig = p.deer && p.deer.rig;
+  if (!rig || !p.flag) return;
+  /* 등 오른쪽 뒤에 꽂힌 깃대 — 머리·몸통 바깥으로 비켜 세우고 깃발 천이 오른쪽 위로 뻗어 뒤에서도 잘 보인다 */
+  p.flag.position.set(0.52, 0.86, -0.5);
+  p.flag.rotation.set(0.12, 0.34, 0.14);
+  p.flag.visible = false;
+  if (p.flag.parent !== rig) rig.add(p.flag);
+}
+
+/* ---------- 대시 바람줄(흰 줄) 풀 ---------- */
+function ttInitStreaks() {
+  const geo = new THREE.PlaneGeometry(0.06, 1.15);
+  geo.rotateX(-Math.PI / 2);
+  for (let i = 0; i < 28; i++) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.visible = false;
+    mesh.frustumCulled = false;
+    TAIL_TAG.group.add(mesh);
+    TAIL_TAG.streaks.push({ mesh, mat, life: 0, max: 0.34 });
+  }
+}
+function ttSpawnStreak(x, y, z, yaw, side) {
+  const T = TAIL_TAG;
+  if (!T.streaks.length) return;
+  const s = T.streaks[T.streakHead++ % T.streaks.length];
+  const lx = Math.cos(yaw), lz = -Math.sin(yaw);
+  const bx = Math.sin(yaw), bz = Math.cos(yaw);
+  s.mesh.position.set(
+    x - bx * 0.35 + lx * side + (Math.random() - 0.5) * 0.2,
+    y + 0.5 + Math.random() * 0.55,
+    z - bz * 0.35 + lz * side + (Math.random() - 0.5) * 0.2
+  );
+  s.mesh.rotation.y = yaw + (Math.random() - 0.5) * 0.12;
+  s.mesh.scale.z = 0.8 + Math.random() * 0.6;
+  s.life = s.max;
+  s.mesh.visible = true;
+  s.mat.opacity = 0.62;
+}
+
+/* ---------- 경기장 조립 ---------- */
+function ttBuild() {
+  const T = TAIL_TAG;
+  const group = new THREE.Group();
+  group.name = 'tailTagGroup';
+  scene.add(group);
+  T.group = group;
+  /* 경기 링 경계선(민트 실선) — 지형 높이를 따라 */
+  const pts = [];
+  for (let i = 0; i < 128; i++) {
+    const a = (i / 128) * Math.PI * 2;
+    const x = TT_RINK.cx + Math.cos(a) * TT_RINK.rx;
+    const z = TT_RINK.cz + Math.sin(a) * TT_RINK.rz;
+    pts.push(new THREE.Vector3(x, groundHeight(x, z) + 0.085, z));
+  }
+  const line = new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: 0x9ff5dc, transparent: true, opacity: 0.6 })
+  );
+  line.frustumCulled = false;
+  group.add(line);
+  T.boundary = line;
+
+  const defs = [{ id: 'me', nick: myNick, isMe: true, style: normalizeStyle(myStyleState) }];
+  TT_AI_DEFS.forEach((d, i) => defs.push({ id: 'ai' + i, nick: d.nick, isMe: false, style: normalizeStyle(d.style), ai: d }));
+  defs.forEach((d, i) => {
+    let pet, root, label = null;
+    if (d.isMe) {
+      pet = deer;
+      root = deer.root;
+    } else {
+      pet = buildPet(d.style);
+      root = pet.root;
+      root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+      root.visible = false;
+      scene.add(root);
+      label = makeLabel(d.nick, { maxLen: 12 });
+      label.position.y = 2.85;
+      root.add(label);
+    }
+    const ring = ttBuildRing(TT_COLORS[i % TT_COLORS.length]);
+    ring.visible = false;
+    group.add(ring);
+    const p = {
+      id: d.id, nick: d.nick, isMe: !!d.isMe, style: d.style,
+      x: 0, z: 0, yaw: 0, targetYaw: 0, curSpeed: 0, moving: false,
+      hold: 0, dashUntil: 0, dashReadyAt: 0, fxT: 0,
+      _vx: 0, _vz: 0,
+      deer: pet, root, label, ring,
+      crown: ttBuildCrown(), flag: null, flagCloth: null,
+      ai: d.ai ? { speed: d.ai.speed, skill: d.ai.skill, swirlDir: d.ai.swirl || 1, phase: i * 1.7 + 0.4, wob: 0.5 + (i % 2) * 0.4 } : null,
+    };
+    const fl = ttBuildFlag();
+    p.flag = fl.group;
+    p.flagCloth = fl.cloth;
+    ttAttachCrown(p);
+    ttAttachFlag(p);
+    T.players.push(p);
+  });
+  T.me = T.players.find((p) => p.isMe) || null;
+  /* 무적 2초 반짝 버블 */
+  const shield = new THREE.Mesh(
+    new THREE.SphereGeometry(1.25, 24, 16),
+    new THREE.MeshBasicMaterial({ color: 0x9ff5dc, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  shield.visible = false;
+  shield.frustumCulled = false;
+  group.add(shield);
+  T.shield = shield;
+  ttInitStreaks();
+  group.visible = false;
+}
+
+function ttClampToRink(x, z) {
+  const ex = (x - TT_RINK.cx) / TT_RINK.rx;
+  const ez = (z - TT_RINK.cz) / TT_RINK.rz;
+  const en = Math.hypot(ex, ez);
+  if (en > 1) return [TT_RINK.cx + (x - TT_RINK.cx) / en, TT_RINK.cz + (z - TT_RINK.cz) / en];
+  return [x, z];
+}
+
+function ttPlaceParticipants() {
+  const T = TAIL_TAG;
+  const { cx, cz, rx, rz } = TT_RINK;
+  const n = T.players.length;
+  T.players.forEach((p, i) => {
+    /* 나(0번)는 남쪽부터 시계 방향으로 72° 간격 */
+    const a = Math.PI / 2 + (i * Math.PI * 2) / n;
+    const x = cx + Math.cos(a) * rx * 0.56;
+    const z = cz + Math.sin(a) * rz * 0.56;
+    p.x = x; p.z = z;
+    p.yaw = p.targetYaw = Math.atan2(cx - x, cz - z);
+    p.curSpeed = 0; p.moving = false; p.hold = 0;
+    p.dashUntil = 0; p.dashReadyAt = 0; p.fxT = 0; p._vx = 0; p._vz = 0;
+    const gy = groundHeight(x, z);
+    if (p.isMe) {
+      player.pos.set(x, gy, z);
+      player.baseY = gy;
+      player.pos.y = gy;
+      player.yaw = p.yaw;
+      player.targetYaw = p.yaw;
+      player.speed = 0; player.moving = false; player.jumpY = 0; player.vy = 0;
+      deer.root.position.copy(player.pos);
+      deer.root.rotation.set(0, p.yaw, 0);
+    } else {
+      p.root.position.set(x, gy, z);
+      p.root.rotation.y = p.yaw;
+      p.root.visible = true;
+    }
+    p.ring.visible = true;
+  });
+}
+
+/* ---------- 시작 · 다시하기 · 나가기 ---------- */
+function tailTagOpenRules() {
+  const T = TAIL_TAG;
+  if (T.active || !state.started || state.intro || state.inCabin || window.__concInHall) return;
+  T.rulesOpen = true;
+  if (ttEls.rules) ttEls.rules.classList.add('on');
+  if (ttEls.openBtn) ttEls.openBtn.classList.remove('show');
+  T.btnShown = false;
+}
+function tailTagCloseRules() {
+  TAIL_TAG.rulesOpen = false;
+  if (ttEls.rules) ttEls.rules.classList.remove('on');
+}
+function tailTagStartFromRules() {
+  tailTagCloseRules();
+  tailTagBegin();
+}
+function tailTagBegin() {
+  const T = TAIL_TAG;
+  if (!state.started || state.intro || state.inCabin) return;
+  if (!T.active) {
+    T.saved = { x: player.pos.x, z: player.pos.z, yaw: player.yaw, viewYaw: view.yaw, viewPitch: view.pitch, viewDist: view.dist };
+    try { exitAnyRide(); } catch (e) {}
+    if (isSittingOutside()) { try { standUpOutside(); } catch (e) {} }
+    if (SKATE.on) { try { skateToggle(false); } catch (e) {} }
+    if (snowAngel.active) { snowAngel.active = false; deer.root.rotation.x = 0; }
+    if (state.roomPose) state.roomPose = null;
+    try { closeTopSheet(); } catch (e) {}
+    if (!T.group) ttBuild();
+    T.group.visible = true;
+    T.active = true;
+    document.body.classList.add('tt-on');
+    if (ttEls.hud) { ttEls.hud.classList.add('on'); ttEls.hud.setAttribute('aria-hidden', 'false'); }
+  }
+  T.ended = false;
+  T.t = 0;
+  T.lastSec = -1;
+  T.graceUntil = 1.2;
+  T.lastToastAt = -10;
+  T.hud = { sec: -1, lead: '', mine: '', dashCool: null, dashTxt: '' };
+  T.myDash.until = 0;
+  T.myDash.readyAt = 0;
+  if (T.me) { T.me.nick = myNick; T.me.style = normalizeStyle(myStyleState); ttAttachCrown(T.me); ttAttachFlag(T.me); }
+  for (const p of T.players) { if (p.crown) p.crown.visible = false; if (p.flag) p.flag.visible = false; }
+  if (ttEls.result) ttEls.result.classList.remove('on');
+  ttPlaceParticipants();
+  const pick = T.players[Math.floor(Math.random() * T.players.length)];
+  T.holderId = pick.id;
+  view.yaw = 0;
+  view.pitch = 0.5;
+  view.dist = (window.innerWidth / Math.max(1, window.innerHeight) < 0.72) ? 20 : 16.5;
+  view.target.copy(player.pos).add(new THREE.Vector3(0, 2.0, 0));
+  snapCamera();
+  ttPaintHud(true);
+  ttPlayStart();
+  toast(`👑 밤비즈 꼬리잡기 시작! 왕관은 ${pick.isMe ? myNick : pick.nick}!`, 2600);
+  try { if (typeof window.__trackClick === 'function') window.__trackClick('tailtag'); } catch (e) {}
+}
+function tailTagExit() {
+  const T = TAIL_TAG;
+  if (!T.active) return;
+  T.active = false;
+  T.ended = false;
+  T.rulesOpen = false;
+  T.holderId = null;
+  document.body.classList.remove('tt-on');
+  if (ttEls.hud) { ttEls.hud.classList.remove('on'); ttEls.hud.setAttribute('aria-hidden', 'true'); }
+  if (ttEls.result) ttEls.result.classList.remove('on');
+  if (ttEls.rules) ttEls.rules.classList.remove('on');
+  if (T.group) T.group.visible = false;
+  if (T.shield) T.shield.visible = false;
+  for (const s of T.streaks) { s.life = 0; s.mesh.visible = false; }
+  for (const p of T.players) {
+    if (p.crown) p.crown.visible = false;
+    if (p.flag) p.flag.visible = false;
+    if (p.ring) p.ring.visible = false;
+    if (!p.isMe && p.root) p.root.visible = false;
+  }
+  const sv = T.saved;
+  if (sv) {
+    const gy = groundHeight(sv.x, sv.z);
+    player.pos.set(sv.x, gy, sv.z);
+    player.baseY = gy;
+    player.pos.y = gy;
+    player.yaw = player.targetYaw = sv.yaw;
+    player.speed = 0; player.moving = false; player.jumpY = 0; player.vy = 0;
+    deer.root.position.copy(player.pos);
+    deer.root.rotation.set(0, player.yaw, 0);
+    view.yaw = sv.viewYaw; view.pitch = sv.viewPitch; view.dist = sv.viewDist;
+    view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
+    snapCamera();
+    T.saved = null;
+  }
+  toast('👑 꼬리잡기에서 나왔어요', 1800);
+  try { updateContextUI(); } catch (e) {}
+}
+
+/* ---------- 내 이동(꼬리잡기 전용) — updatePlayer 에서 호출 ---------- */
+function tailTagUpdatePlayer(dt, t) {
+  const T = TAIL_TAG;
+  const p = T.me;
+  if (!p) return;
+  let ix = 0, iy = 0;
+  if (stick.id !== null || Math.abs(stick.x) + Math.abs(stick.y) > 0.01) { ix = stick.x; iy = stick.y; }
+  if (keys.left) ix -= 1;
+  if (keys.right) ix += 1;
+  if (keys.up) iy -= 1;
+  if (keys.down) iy += 1;
+  let mag = Math.hypot(ix, iy);
+  if (mag > 1) { ix /= mag; iy /= mag; mag = 1; }
+  if (T.ended) mag = 0;
+  const fx = -Math.sin(view.yaw), fz = -Math.cos(view.yaw);
+  const rx = Math.cos(view.yaw), rz = -Math.sin(view.yaw);
+  let mx = fx * (-iy) + rx * ix;
+  let mz = fz * (-iy) + rz * ix;
+  const ml = Math.hypot(mx, mz);
+  const dashing = T.t < T.myDash.until && !T.ended;
+  if (mag > 0.06 && ml > 1e-4) {
+    mx /= ml; mz /= ml;
+    p.targetYaw = Math.atan2(mx, mz);
+    const targetSpd = TT_SPEED_ME * Math.min(1, mag) * (dashing ? TT_DASH_MUL : 1);
+    p.curSpeed = lerp(p.curSpeed, targetSpd, 1 - Math.exp(-12 * dt));
+    const cl = ttClampToRink(p.x + mx * p.curSpeed * dt, p.z + mz * p.curSpeed * dt);
+    p.x = cl[0]; p.z = cl[1];
+    p._vx = mx * p.curSpeed; p._vz = mz * p.curSpeed;
+  } else {
+    p.curSpeed = lerp(p.curSpeed, 0, 1 - Math.exp(-12 * dt));
+    p._vx = 0; p._vz = 0;
+  }
+  p.yaw = angleLerp(p.yaw, p.targetYaw, 1 - Math.exp(-12 * dt));
+  p.moving = p.curSpeed > 0.4;
+  player.pos.x = p.x;
+  player.pos.z = p.z;
+  player.baseY = groundHeight(p.x, p.z);
+  player.pos.y = player.baseY;
+  player.yaw = p.yaw;
+  player.targetYaw = p.targetYaw;
+  player.speed = p.curSpeed;
+  player.moving = p.moving;
+  player.jumpY = 0;
+  player.vy = 0;
+  deer.root.position.copy(player.pos);
+  deer.root.rotation.y = player.yaw;
+  deer.root.rotation.x = 0;
+  deer.root.rotation.z = 0;
+  animateDeer(deer, dt, t, { moving: player.moving, speed: player.speed });
+}
+
+/* ---------- AI 밤비즈 ---------- */
+function ttAiDash(p) {
+  const T = TAIL_TAG;
+  p.dashUntil = T.t + TT_DASH_TIME;
+  p.dashReadyAt = T.t + TT_DASH_CD + Math.random() * 0.5;
+}
+function ttUpdateAi(p, dt) {
+  const T = TAIL_TAG;
+  const t = T.t;
+  const holder = T.players.find((q) => q.id === T.holderId);
+  let dx = 0, dz = 0;
+  if (!T.ended) {
+    if (T.holderId === p.id) {
+      /* 도망 — 추격자들로부터 반발 + 가장자리면 중앙으로 + 완만한 선회 */
+      let nd = 1e9;
+      for (const q of T.players) {
+        if (q === p) continue;
+        const ddx = p.x - q.x, ddz = p.z - q.z;
+        const d = Math.hypot(ddx, ddz) || 0.001;
+        if (d < nd) nd = d;
+        const w = 1 / Math.max(1.6, d * d);
+        dx += (ddx / d) * w * 5.0;
+        dz += (ddz / d) * w * 5.0;
+      }
+      const rn = Math.hypot((p.x - TT_RINK.cx) / TT_RINK.rx, (p.z - TT_RINK.cz) / TT_RINK.rz);
+      if (rn > 0.66) {
+        dx += ((TT_RINK.cx - p.x) / TT_RINK.rx) * 1.8;
+        dz += ((TT_RINK.cz - p.z) / TT_RINK.rz) * 1.8;
+      }
+      const tx = -(p.z - TT_RINK.cz) / TT_RINK.rz;
+      const tz = (p.x - TT_RINK.cx) / TT_RINK.rx;
+      const tl = Math.hypot(tx, tz) || 1;
+      const swirl = 0.5 + 0.3 * Math.sin(t * 0.9 + p.ai.phase);
+      dx += (tx / tl) * swirl * p.ai.swirlDir;
+      dz += (tz / tl) * swirl * p.ai.swirlDir;
+      if (nd < 6.5 && t >= p.dashReadyAt) ttAiDash(p);
+    } else if (holder) {
+      /* 추격 — 왕관 밤비즈의 살짝 앞을 예측 + 좌우로 흔들며 접근 */
+      const lead = 0.2 * p.ai.skill;
+      const tx = holder.x + (holder._vx || 0) * lead;
+      const tz = holder.z + (holder._vz || 0) * lead;
+      dx = tx - p.x;
+      dz = tz - p.z;
+      const d = Math.hypot(dx, dz) || 1;
+      const nx = dx / d, nz = dz / d;
+      const wob = Math.sin(t * 1.6 + p.ai.phase) * 0.22 * p.ai.wob;
+      dx = nx + (-nz) * wob;
+      dz = nz + nx * wob;
+      if (d < 10 && d > 2.0 && t >= p.dashReadyAt) ttAiDash(p);
+    }
+    /* 서로 너무 뭉치지 않게 살짝 밀어내기 */
+    for (const q of T.players) {
+      if (q === p) continue;
+      const ddx = p.x - q.x, ddz = p.z - q.z;
+      const d = Math.hypot(ddx, ddz);
+      if (d > 0.01 && d < 1.7) {
+        dx += (ddx / d) * (1.7 - d) * 1.4;
+        dz += (ddz / d) * (1.7 - d) * 1.4;
+      }
+    }
+  }
+  const len = Math.hypot(dx, dz);
+  const dashing = t < p.dashUntil && !T.ended;
+  if (len > 1e-4 && !T.ended) {
+    const ux = dx / len, uz = dz / len;
+    p.targetYaw = Math.atan2(ux, uz);
+    const targetSpd = p.ai.speed * (dashing ? TT_DASH_MUL : 1);
+    p.curSpeed = lerp(p.curSpeed, targetSpd, 1 - Math.exp(-8 * dt));
+    const cl = ttClampToRink(p.x + ux * p.curSpeed * dt, p.z + uz * p.curSpeed * dt);
+    p.x = cl[0]; p.z = cl[1];
+    p._vx = ux * p.curSpeed; p._vz = uz * p.curSpeed;
+  } else {
+    p.curSpeed = lerp(p.curSpeed, 0, 1 - Math.exp(-10 * dt));
+    p._vx = 0; p._vz = 0;
+  }
+  p.yaw = angleLerp(p.yaw, p.targetYaw, 1 - Math.exp(-9 * dt));
+  p.moving = p.curSpeed > 0.4;
+}
+
+/* ---------- 뺏기 · 대시 ---------- */
+/* 받침 유무에 따른 주격 조사 — ‘눈송이가’, ‘핫초코가’, ‘루돌프가’, ‘종소리가’ 처럼 자연스럽게 */
+function ttJosa(nick) {
+  const s = String(nick || '').trim();
+  if (!s) return '가';
+  const c = s.charCodeAt(s.length - 1);
+  if (c < 0xac00 || c > 0xd7a3) return '가';
+  return ((c - 0xac00) % 28) ? '이' : '가';
+}
+function ttStealTo(p) {
+  const T = TAIL_TAG;
+  T.holderId = p.id;
+  T.graceUntil = T.t + TT_GRACE;
+  const gy = groundHeight(p.x, p.z);
+  burst(new THREE.Vector3(p.x, gy + 1.5, p.z), 14, 2.4, 2.0);
+  if (T.t - T.lastToastAt > 1.1) {
+    T.lastToastAt = T.t;
+    toast(`👑 ${p.nick}${ttJosa(p.nick)} 왕관을 뺏었어요!`, 1700);
+  }
+  ttPlaySteal(!!p.isMe);
+}
+function ttCheckSteals() {
+  const T = TAIL_TAG;
+  if (T.t < T.graceUntil) return;
+  const holder = T.players.find((p) => p.id === T.holderId);
+  if (!holder) return;
+  let best = null, bd = TT_STEAL_R;
+  for (const q of T.players) {
+    if (q === holder) continue;
+    const d = Math.hypot(q.x - holder.x, q.z - holder.z);
+    if (d < bd) { bd = d; best = q; }
+  }
+  if (best) ttStealTo(best);
+}
+function tailTagDashMe() {
+  const T = TAIL_TAG;
+  if (!T.active || T.ended) return false;
+  if (T.t < T.myDash.readyAt) return false;
+  T.myDash.until = T.t + TT_DASH_TIME;
+  T.myDash.readyAt = T.t + TT_DASH_CD;
+  const me = T.me;
+  if (me) {
+    const gy = groundHeight(me.x, me.z);
+    burst(new THREE.Vector3(me.x, gy + 0.1, me.z), 8, 2.0, 1.2);
+    for (let i = 0; i < 3; i++) ttSpawnStreak(me.x, gy, me.z, me.yaw, (i - 1) * 0.32);
+  }
+  ttPlayDash();
+  ttPaintHud(false);
+  return true;
+}
+
+/* ---------- 결과 ---------- */
+function ttFinish() {
+  const T = TAIL_TAG;
+  if (T.ended) return;
+  T.ended = true;
+  T.t = T.dur;
+  const sorted = [...T.players].sort((a, b) => b.hold - a.hold);
+  const medals = ['🥇', '🥈', '🥉'];
+  const list = ttEls.resultList;
+  if (list) {
+    list.innerHTML = '';
+    sorted.forEach((p, i) => {
+      const li = document.createElement('li');
+      li.className = 'r' + (i + 1) + (p.isMe ? ' me' : '');
+      const rk = document.createElement('span');
+      rk.className = 'rk';
+      rk.textContent = i < 3 ? medals[i] : (i + 1) + '위';
+      const nm = document.createElement('span');
+      nm.className = 'nm';
+      nm.textContent = p.nick;
+      if (p.isMe) {
+        const tag = document.createElement('span');
+        tag.className = 'me-tag';
+        tag.textContent = '나';
+        nm.appendChild(tag);
+      }
+      const tm = document.createElement('span');
+      tm.className = 'tm';
+      tm.textContent = p.hold.toFixed(1) + 's';
+      li.appendChild(rk);
+      li.appendChild(nm);
+      li.appendChild(tm);
+      list.appendChild(li);
+    });
+  }
+  const myRank = sorted.findIndex((p) => p.isMe) + 1;
+  if (ttEls.resultMine) ttEls.resultMine.textContent = (T.me ? T.me.hold.toFixed(1) : '0.0') + 's';
+  if (ttEls.resultRank) ttEls.resultRank.textContent = myRank > 0 ? myRank + '위' : '—';
+  if (ttEls.resultSub) ttEls.resultSub.textContent = sorted[0] ? `👑 ${sorted[0].nick} 밤비즈 우승! (${sorted[0].hold.toFixed(1)}s)` : '';
+  if (ttEls.result) ttEls.result.classList.add('on');
+  ttPaintHud(true);
+  ttPlayEnd();
+  const w = sorted[0];
+  if (w) burst(new THREE.Vector3(w.x, groundHeight(w.x, w.z) + 1.7, w.z), 22, 3.2, 2.6);
+}
+
+/* ---------- HUD ---------- */
+function ttPaintHud(force) {
+  const T = TAIL_TAG;
+  const H = T.hud;
+  const sec = Math.max(0, Math.ceil(T.dur - T.t));
+  if (force || sec !== H.sec) {
+    H.sec = sec;
+    if (ttEls.time) ttEls.time.textContent = String(sec);
+    if (ttEls.timeChip) ttEls.timeChip.classList.toggle('urgent', sec <= 10 && sec > 0 && !T.ended);
+  }
+  const me = T.me;
+  const mineTxt = me ? me.hold.toFixed(1) : '0.0';
+  if (force || mineTxt !== H.mine) { H.mine = mineTxt; if (ttEls.mine) ttEls.mine.textContent = mineTxt; }
+  let lead = null;
+  for (const p of T.players) { if (!lead || p.hold > lead.hold + 0.001) lead = p; }
+  if (lead && lead.hold <= 0.001) lead = T.players.find((p) => p.id === T.holderId) || lead;
+  const leadTxt = lead ? lead.nick : '—';
+  if (force || leadTxt !== H.lead) { H.lead = leadTxt; if (ttEls.lead) ttEls.lead.textContent = leadTxt; }
+  if (ttEls.dash) {
+    const cd = Math.max(0, T.myDash.readyAt - T.t);
+    const cooling = cd > 0.001 && !T.ended;
+    if (force || cooling !== H.dashCool) {
+      H.dashCool = cooling;
+      ttEls.dash.classList.toggle('cool', cooling);
+      ttEls.dash.classList.toggle('ready', !cooling && !T.ended);
+    }
+    if (ttEls.dashMask) ttEls.dashMask.style.setProperty('--p', cooling ? (cd / TT_DASH_CD).toFixed(3) : '0');
+    const cdTxt = cooling ? cd.toFixed(1) : '';
+    if (cdTxt !== H.dashTxt) { H.dashTxt = cdTxt; if (ttEls.dashCd) ttEls.dashCd.textContent = cdTxt; }
+  }
+}
+
+/* ---------- 3D 표현(링·왕관·깃발·바람줄·실드) 매 프레임 ---------- */
+function ttUpdateVisuals(dt, t) {
+  const T = TAIL_TAG;
+  const holder = T.players.find((p) => p.id === T.holderId);
+  const grace = T.t < T.graceUntil;
+  if (T.me) {
+    T.me.nick = myNick;
+    /* 스타일·외형이 바뀌어 머리/몸통이 새로 만들어졌으면 왕관·깃발을 다시 붙인다 */
+    if (T.me.crown && T.me.crown.parent !== T.me.deer.head) ttAttachCrown(T.me);
+    if (T.me.flag && T.me.flag.parent !== T.me.deer.rig) ttAttachFlag(T.me);
+  }
+  for (const p of T.players) {
+    const gy = groundHeight(p.x, p.z);
+    const isHolder = p.id === T.holderId;
+    p.ring.visible = true;
+    p.ring.position.set(p.x, gy + 0.095, p.z);
+    const ph = p.isMe ? 0 : (p.ai ? p.ai.phase : 1);
+    const pulse = 1 + Math.sin(t * (isHolder ? 7.5 : 3.6) + ph) * 0.06;
+    p.ring.scale.set(pulse, 1, pulse);
+    const ud = p.ring.userData;
+    ud.m1.opacity = isHolder ? (grace ? 0.62 + 0.3 * Math.sin(t * 22) : 0.98) : 0.85;
+    ud.m2.opacity = isHolder ? 0.46 : 0.24;
+    if (p.crown) {
+      p.crown.visible = isHolder;
+      if (isHolder) {
+        const baseY = p.crown.userData.baseY || 0.57;
+        p.crown.position.y = baseY + Math.sin(t * 4.2) * 0.03;
+        p.crown.rotation.y = t * 1.8;
+      }
+    }
+    if (p.flag) p.flag.visible = isHolder;
+    if (p.flagCloth && isHolder) p.flagCloth.rotation.y = Math.sin(t * 7.5) * 0.22;
+    if (!p.isMe) {
+      p.root.position.set(p.x, gy, p.z);
+      p.root.rotation.y = p.yaw;
+      animateDeer(p.deer, dt, t, { moving: p.moving, speed: p.curSpeed });
+    }
+    if (!T.ended && T.t < p.dashUntil) {
+      p.fxT -= dt;
+      if (p.fxT <= 0) {
+        p.fxT = 0.045;
+        ttSpawnStreak(p.x, gy, p.z, p.yaw, 0.28 + Math.random() * 0.25);
+        ttSpawnStreak(p.x, gy, p.z, p.yaw, -(0.28 + Math.random() * 0.25));
+        burst(new THREE.Vector3(p.x, gy + 0.08, p.z), 2, 1.4, 0.7);
+      }
+    }
+  }
+  if (T.shield) {
+    if (holder && grace && !T.ended) {
+      T.shield.visible = true;
+      T.shield.position.set(holder.x, groundHeight(holder.x, holder.z) + 1.25, holder.z);
+      T.shield.material.opacity = 0.1 + 0.1 * Math.sin(t * 14);
+      T.shield.rotation.y = t * 1.5;
+    } else T.shield.visible = false;
+  }
+  for (const s of T.streaks) {
+    if (s.life <= 0) continue;
+    s.life -= dt;
+    if (s.life <= 0) { s.mesh.visible = false; s.mat.opacity = 0; continue; }
+    s.mat.opacity = Math.min(0.62, (s.life / s.max) * 0.62);
+  }
+}
+
+/* ---------- 매 프레임 (메인 루프에서 호출) ---------- */
+function updateTailTag(dt, t) {
+  const T = TAIL_TAG;
+  /* 참여 버튼 — 광장 야외에서만 노출(오두막 실내·콘서트장 내부·게임 중 숨김) */
+  if (ttEls.openBtn) {
+    const show = !!state.started && !state.intro && !state.inCabin && !window.__concInHall && !CONC.inHall && !T.active && !T.rulesOpen;
+    if (show !== T.btnShown) { T.btnShown = show; ttEls.openBtn.classList.toggle('show', show); }
+  }
+  if (!T.active) return;
+  if (!T.ended) {
+    T.t = Math.min(T.dur, T.t + dt);
+    const holder = T.players.find((p) => p.id === T.holderId);
+    if (holder) holder.hold += dt;
+    for (const p of T.players) if (!p.isMe) ttUpdateAi(p, dt);
+    ttCheckSteals();
+    const sec = Math.ceil(T.dur - T.t);
+    if (sec !== T.lastSec) {
+      if (T.lastSec >= 0 && sec <= 5 && sec >= 1) ttPlayTick(sec);
+      T.lastSec = sec;
+    }
+    if (T.t >= T.dur) ttFinish();
+  } else {
+    for (const p of T.players) if (!p.isMe) ttUpdateAi(p, dt);
+  }
+  ttUpdateVisuals(dt, t);
+  ttPaintHud(false);
+}
+
+/* ---------- 이벤트 연결 ---------- */
+(function ttWire() {
+  const stop = (e) => { try { e.stopPropagation(); } catch (_) {} };
+  if (ttEls.openBtn) {
+    ttEls.openBtn.addEventListener('pointerdown', stop);
+    ttEls.openBtn.addEventListener('click', (e) => { stop(e); tailTagOpenRules(); });
+  }
+  if (ttEls.start) ttEls.start.addEventListener('click', (e) => { stop(e); tailTagStartFromRules(); });
+  if (ttEls.rulesClose) ttEls.rulesClose.addEventListener('click', (e) => { stop(e); tailTagCloseRules(); });
+  if (ttEls.leave) {
+    ttEls.leave.addEventListener('pointerdown', stop);
+    ttEls.leave.addEventListener('click', (e) => { stop(e); tailTagExit(); });
+  }
+  if (ttEls.dash) {
+    ttEls.dash.addEventListener('pointerdown', stop);
+    ttEls.dash.addEventListener('click', (e) => { stop(e); tailTagDashMe(); });
+  }
+  if (ttEls.again) ttEls.again.addEventListener('click', (e) => { stop(e); tailTagBegin(); });
+  if (ttEls.exit) ttEls.exit.addEventListener('click', (e) => { stop(e); tailTagExit(); });
+  if (ttEls.rules) ttEls.rules.addEventListener('pointerdown', (e) => { if (e.target === ttEls.rules) tailTagCloseRules(); });
+})();
+
+
 /* ------------------------------------------------------------------ 루프 */
 stopAt(5);
 const clock = new THREE.Clock();
@@ -18779,6 +19597,7 @@ renderer.setAnimationLoop(() => {
 
   updatePlayer(dt, elapsed);
   updateSkate(dt, elapsed);
+  updateTailTag(dt, elapsed);
   updateRide(dt);
   updateRudRide(dt, elapsed);
   updateSledFlights(dt);
@@ -22885,6 +23704,42 @@ window.__WT = {
   tapAt: (x, y) => handleTap(x, y),
   nearestSofaSeat: (d) => nearestSofaSeat(d == null ? 3 : d),
   standUp: () => standUpOutside(),
+  /* 👑 2026-12-24 am11 — 밤비즈 꼬리잡기 검증용 */
+  tailTag: TAIL_TAG,
+  tailTagEls: ttEls,
+  tailTagOpen: () => tailTagOpenRules(),
+  tailTagClose: () => tailTagCloseRules(),
+  tailTagStart: () => tailTagStartFromRules(),
+  tailTagExit: () => tailTagExit(),
+  tailTagDash: () => tailTagDashMe(),
+  tailTagEnd: () => { if (TAIL_TAG.active) { TAIL_TAG.t = TAIL_TAG.dur; if (!TAIL_TAG.ended) ttFinish(); } },
+  tailTagSetHolder: (id) => { if (TAIL_TAG.active) { TAIL_TAG.holderId = id; TAIL_TAG.graceUntil = TAIL_TAG.t + 2.0; } },
+  tailTagStep: (dt) => { const d = Math.max(0.001, Math.min(0.1, Number(dt) || 0.05)); elapsed += d; tailTagUpdatePlayer(d, elapsed); updateTailTag(d, elapsed); },
+  tailTagDebugPut: (id, x, z) => { const p = TAIL_TAG.players.find((q) => q.id === id); if (!p) return null; p.x = x; p.z = z; if (p.isMe) { player.pos.x = x; player.pos.z = z; } return { x: p.x, z: p.z }; },
+  tailTagState: () => ({
+    active: TAIL_TAG.active, ended: TAIL_TAG.ended, rulesOpen: TAIL_TAG.rulesOpen,
+    t: +TAIL_TAG.t.toFixed(2), dur: TAIL_TAG.dur, graceUntil: +TAIL_TAG.graceUntil.toFixed(2),
+    graceLeft: +Math.max(0, TAIL_TAG.graceUntil - TAIL_TAG.t).toFixed(2),
+    holderId: TAIL_TAG.holderId, holderNick: (TAIL_TAG.players.find((p) => p.id === TAIL_TAG.holderId) || {}).nick || null,
+    dashCd: +Math.max(0, TAIL_TAG.myDash.readyAt - TAIL_TAG.t).toFixed(2),
+    dashUntil: +TAIL_TAG.myDash.until.toFixed(2),
+    leader: (() => { const s = [...TAIL_TAG.players].sort((a, b) => b.hold - a.hold)[0]; return s ? { nick: s.nick, isMe: !!s.isMe, hold: +s.hold.toFixed(2) } : null; })(),
+    players: TAIL_TAG.players.map((p) => ({
+      id: p.id, nick: p.nick, isMe: !!p.isMe, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(2),
+      hold: +p.hold.toFixed(2), dashUntil: +p.dashUntil.toFixed(2), dashReadyAt: +p.dashReadyAt.toFixed(2), curSpeed: +p.curSpeed.toFixed(2),
+      crownVisible: !!(p.crown && p.crown.visible), flagVisible: !!(p.flag && p.flag.visible), ringVisible: !!(p.ring && p.ring.visible),
+      ringPos: p.ring ? { x: +p.ring.position.x.toFixed(2), y: +p.ring.position.y.toFixed(2), z: +p.ring.position.z.toFixed(2) } : null,
+    })),
+    dom: {
+      hudOn: !!(ttEls.hud && ttEls.hud.classList.contains('on')), time: ttEls.time ? ttEls.time.textContent : null,
+      lead: ttEls.lead ? ttEls.lead.textContent : null, mine: ttEls.mine ? ttEls.mine.textContent : null,
+      dashCool: !!(ttEls.dash && ttEls.dash.classList.contains('cool')), dashReady: !!(ttEls.dash && ttEls.dash.classList.contains('ready')),
+      rulesOn: !!(ttEls.rules && ttEls.rules.classList.contains('on')), resultOn: !!(ttEls.result && ttEls.result.classList.contains('on')),
+      openBtn: !!(ttEls.openBtn && ttEls.openBtn.classList.contains('show')), bodyOn: document.body.classList.contains('tt-on'),
+      resultRows: [...document.querySelectorAll('#tt-result-list li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim()),
+      resultMine: ttEls.resultMine ? ttEls.resultMine.textContent : null, resultRank: ttEls.resultRank ? ttEls.resultRank.textContent : null,
+    },
+  }),
   /* 전광판 검증용 — 채널 선택·화살표·현재 동기화 상태 */
   tvSelect, tvJoin, tvSetSound, loadTvSyncRemote, tvNext, tvPrev, tvBoardTap,
   /* 2026-12-23 pm4 — 오두막 세로형 TV 채널 시트 검증용 */

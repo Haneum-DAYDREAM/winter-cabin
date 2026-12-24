@@ -1303,6 +1303,106 @@ body.is-admin #admin-fab { display:flex; }
 .vtv-sub2 { font-size:11px; color:#c3a6c9; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .vtv-badge { flex:0 0 auto; color:#ffe066; font-size:11px; font-weight:700; white-space:nowrap; }
 @media (max-width:430px){ #vtv-panel { width:96vw; } #vtv-sound, #vtv-sync { padding:0 8px; font-size:10.5px; } }
+/* ============================================================ 👑 밤비즈 꼬리잡기 (2026-12-24 am11) ============================================================ */
+#tt-open-btn { display:none; align-self:flex-end; order:-3;
+  padding:9px 15px 10px 12px; border-radius:999px; border:1.5px solid #b8ffe6;
+  background:linear-gradient(135deg,#1f6b5c,#33a98c 55%,#6fe0c0); color:#04261f;
+  font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer;
+  box-shadow:0 8px 22px rgba(0,0,0,.45), 0 0 0 3px rgba(120,240,205,.18), inset 0 1px 0 rgba(230,255,248,.55);
+  -webkit-tap-highlight-color:transparent; white-space:nowrap; }
+#tt-open-btn.show { display:inline-flex; align-items:center; gap:6px; animation:popIn .2s cubic-bezier(.2,1.4,.5,1); }
+#tt-open-btn:active { transform:scale(.95); }
+
+body.tt-on .topbar, body.tt-on #actions, body.tt-on #chat-bar, body.tt-on #hint,
+body.tt-on #ctx-gift, body.tt-on #giftbubble { display:none !important; }
+
+#tt-hud { position:fixed; inset:0; z-index:62; pointer-events:none; display:none; font-family:var(--ui); }
+#tt-hud.on { display:block; }
+.tt-top { position:absolute; top:calc(var(--safe-t) + 10px); left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; justify-content:center; gap:7px; flex-wrap:wrap; width:max-content; max-width:calc(100vw - 16px); }
+.tt-chip { display:inline-flex; align-items:center; gap:5px; padding:8px 12px 9px; border-radius:999px;
+  background:linear-gradient(180deg, rgba(14,34,40,.88), rgba(7,18,28,.8)); border:1px solid rgba(150,240,210,.42);
+  color:#ecfff8; font-size:12.5px; line-height:1; white-space:nowrap;
+  box-shadow:0 8px 22px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.12); }
+.tt-chip b { font-variant-numeric:tabular-nums; font-weight:800; }
+.tt-chip.tt-time { border-color:rgba(255,226,120,.62); color:#fff3c4; font-size:14.5px; font-weight:800; }
+.tt-chip.tt-time.urgent { border-color:#ff8080; color:#ffe0e0; animation:ttPulse .55s ease-in-out infinite; }
+.tt-chip.tt-lead { color:#ffe9a8; border-color:rgba(255,214,120,.55); max-width:44vw; overflow:hidden; text-overflow:ellipsis; }
+.tt-chip.tt-mine { color:#a9f8e2; }
+#tt-leave { pointer-events:auto; padding:8px 13px 9px; border-radius:999px; border:1px solid rgba(255,255,255,.34);
+  background:rgba(34,16,24,.8); color:#ffdada; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; }
+#tt-leave:active { transform:scale(.95); }
+
+#tt-dash { position:absolute; right:14px; bottom:calc(var(--safe-b) + 18px); width:96px; height:96px; border-radius:50%;
+  pointer-events:auto; border:2.5px solid #b8ffe6; color:#052a22; font-family:inherit; font-weight:900; cursor:pointer; overflow:hidden;
+  background:radial-gradient(circle at 35% 30%, #eafff6 0%, #8ff0d2 36%, #33b592 72%, #1c7a65 100%);
+  box-shadow:0 10px 26px rgba(0,0,0,.5), 0 0 0 5px rgba(130,240,210,.22), inset 0 2px 0 rgba(255,255,255,.65);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; line-height:1;
+  transition:transform .1s ease, filter .15s ease; touch-action:none; -webkit-tap-highlight-color:transparent; }
+#tt-dash:active { transform:scale(.94); }
+#tt-dash .ico { font-size:27px; }
+#tt-dash .lbl { font-size:12.5px; letter-spacing:.6px; }
+#tt-dash .sub { font-size:9.5px; font-weight:800; opacity:.72; letter-spacing:.3px; }
+#tt-dash .cdmask { position:absolute; inset:0; border-radius:50%; pointer-events:none;
+  background:conic-gradient(rgba(3,16,20,.66) calc(var(--p, 0) * 360deg), transparent 0); }
+#tt-dash .cdtxt { position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+  font-size:18px; font-weight:900; color:#ffffff; text-shadow:0 1px 5px rgba(0,0,0,.7); font-variant-numeric:tabular-nums; }
+#tt-dash.cool { filter:grayscale(.45) brightness(.8); border-color:rgba(200,225,220,.45); cursor:default; }
+#tt-dash.cool .cdtxt { display:flex; }
+#tt-dash.cool .ico, #tt-dash.cool .lbl, #tt-dash.cool .sub { opacity:.3; }
+#tt-dash.ready { animation:ttDashGlow 1.5s ease-in-out infinite; }
+@keyframes ttDashGlow {
+  0%,100% { box-shadow:0 10px 26px rgba(0,0,0,.5), 0 0 0 5px rgba(130,240,210,.22), inset 0 2px 0 rgba(255,255,255,.65); }
+  50% { box-shadow:0 10px 26px rgba(0,0,0,.5), 0 0 0 9px rgba(130,240,210,.36), inset 0 2px 0 rgba(255,255,255,.65), 0 0 30px rgba(110,240,205,.65); }
+}
+@keyframes ttPulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.07); } }
+
+.tt-modal { position:fixed; inset:0; z-index:120; display:none; align-items:center; justify-content:center;
+  padding:calc(var(--safe-t) + 14px) 14px calc(var(--safe-b) + 14px);
+  background:rgba(4,10,18,.72); backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px); }
+.tt-modal.on { display:flex; }
+.tt-card { width:min(440px, 94vw); max-height:90dvh; overflow-y:auto; border-radius:22px; padding:18px 18px 16px;
+  background:linear-gradient(180deg,#0e2436 0%,#0a1826 55%,#07121d 100%);
+  border:2px solid rgba(140,240,210,.55); color:#eafcf6; font-family:var(--ui); text-align:center;
+  box-shadow:0 24px 60px rgba(0,0,0,.65), 0 0 34px rgba(90,220,185,.22); }
+.tt-kicker { display:inline-block; padding:4px 11px; border-radius:999px; background:rgba(126,240,208,.14);
+  border:1px solid rgba(140,240,210,.55); color:#9ff5dc; font-size:10.5px; font-weight:800; letter-spacing:1px; margin-bottom:8px; }
+.tt-card h2 { margin:0 0 4px; font-size:clamp(21px,5.4vw,25px); letter-spacing:.3px; color:#f2fffb;
+  text-shadow:0 2px 12px rgba(90,220,185,.45); }
+.tt-sub { margin:0 0 13px; font-size:12px; color:#9fc2bc; }
+.tt-rules { list-style:none; margin:0 0 15px; padding:0; display:flex; flex-direction:column; gap:8px; text-align:left; }
+.tt-rules li { display:flex; align-items:flex-start; gap:9px; padding:10px 12px; border-radius:14px;
+  background:rgba(255,255,255,.055); border:1px solid rgba(160,240,215,.18); font-size:13px; line-height:1.45; color:#dff7f1; }
+.tt-rules li .n { flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+  background:linear-gradient(180deg,#7ff0d2,#2eaa8c); color:#04261f; font-size:12px; font-weight:900; margin-top:1px; }
+.tt-rules li b { color:#fff8d8; font-weight:800; }
+.tt-rules li .k { color:#8ff5d6; font-weight:800; }
+.tt-btns { display:flex; gap:8px; }
+.tt-btn { flex:1; padding:13px 12px 14px; border-radius:14px; font-family:inherit; font-size:15px; font-weight:900; cursor:pointer;
+  border:1.5px solid rgba(255,255,255,.28); background:rgba(255,255,255,.08); color:#dceee9; }
+.tt-btn:active { transform:scale(.97); }
+.tt-btn.primary { border-color:#b8ffe6; color:#04261f;
+  background:linear-gradient(180deg,#9ff7dd,#45c9a6 60%,#2a9a80); box-shadow:0 10px 24px rgba(30,140,115,.45), inset 0 1px 0 rgba(255,255,255,.75); }
+.tt-result-list { list-style:none; margin:8px 0 12px; padding:0; display:flex; flex-direction:column; gap:6px; text-align:left; }
+.tt-result-list li { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:13px;
+  background:rgba(255,255,255,.05); border:1px solid rgba(160,240,215,.14); font-size:13.5px; }
+.tt-result-list li.r1 { background:linear-gradient(90deg, rgba(255,214,90,.22), rgba(255,214,90,.06)); border-color:rgba(255,214,90,.7); }
+.tt-result-list li.r2 { background:linear-gradient(90deg, rgba(205,225,245,.18), rgba(205,225,245,.05)); border-color:rgba(205,225,245,.55); }
+.tt-result-list li.r3 { background:linear-gradient(90deg, rgba(230,160,105,.2), rgba(230,160,105,.05)); border-color:rgba(230,160,105,.55); }
+.tt-result-list li.me { box-shadow:0 0 0 2px rgba(140,240,210,.55) inset; }
+.tt-result-list .rk { flex:0 0 auto; width:28px; text-align:center; font-size:17px; }
+.tt-result-list .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; }
+.tt-result-list .nm .me-tag { font-size:10.5px; color:#04261f; background:#8ff5d6; border-radius:999px; padding:2px 6px 3px; margin-left:5px; font-weight:900; }
+.tt-result-list .tm { flex:0 0 auto; font-variant-numeric:tabular-nums; font-weight:800; color:#fff3c4; }
+.tt-my { margin:2px 0 13px; font-size:13px; color:#c8ebe2; }
+.tt-my b { color:#ffe9a8; }
+@keyframes ttFade { from { opacity:0; } to { opacity:1; } }
+@media (max-width:430px){
+  .tt-chip { font-size:11.5px; padding:7px 10px 8px; }
+  .tt-chip.tt-time { font-size:13.5px; }
+  #tt-dash { width:86px; height:86px; }
+  #tt-dash .ico { font-size:24px; }
+}
 </style>
 </head>
 <body>
@@ -1378,6 +1478,7 @@ body.is-admin #admin-fab { display:flex; }
 
 <div id="sf-hud" class="sf-hud"><span class="sf-t" id="sf-timer">⏱ 30초</span><span id="sf-score">나 0 : 0 상대</span></div>
   <div id="actions" class="actions">
+    <button type="button" id="tt-open-btn" aria-label="밤비즈 꼬리잡기 미니게임"><span>👑</span> 꼬리잡기</button>
     <button type="button" id="skate-btn" title="켜면 빙판·얼음길에서 미끄러져요">⛸️ 스케이트</button>
     <button type="button" id="lightstick-btn" title="누르면 응원봉을 흔들며 불빛 색이 바뀌어요!">🪄 응원봉 흔들기</button>
     <button class="ctx" id="ctx-fire"><span class="emo">🍡</span><span class="lbl">마시멜로 굽기</span></button>
@@ -1420,6 +1521,55 @@ body.is-admin #admin-fab { display:flex; }
 
   <div id="toast" class="toast"></div>
   <div id="floaters" class="floaters"></div>
+</div>
+
+<!-- ============================================================ 👑 밤비즈 꼬리잡기 (2026-12-24 am11) ============================================================ -->
+<div id="tt-hud" aria-hidden="true">
+  <div class="tt-top">
+    <span class="tt-chip tt-time" id="tt-time-chip">⏱ <b id="tt-time">60</b>s</span>
+    <span class="tt-chip tt-lead">👑 1등 <b id="tt-lead">—</b></span>
+    <span class="tt-chip tt-mine">내 왕관 <b id="tt-mine">0.0</b>s</span>
+    <button type="button" id="tt-leave">나가기</button>
+  </div>
+  <button type="button" id="tt-dash" aria-label="대시 (스페이스바)">
+    <span class="cdmask" id="tt-dash-mask"></span>
+    <span class="ico">💨</span>
+    <span class="lbl">대시</span>
+    <span class="sub">Space</span>
+    <span class="cdtxt" id="tt-dash-cd">0.0</span>
+  </button>
+</div>
+
+<div id="tt-rules" class="tt-modal" role="dialog" aria-modal="true" aria-label="밤비즈 꼬리잡기 규칙">
+  <div class="tt-card">
+    <div class="tt-kicker">🦌 WINTER DAYDREAM MINI GAME</div>
+    <h2>👑 밤비즈 꼬리잡기</h2>
+    <p class="tt-sub">스케이트장에서 펼쳐지는 60초 왕관 쟁탈전!</p>
+    <ol class="tt-rules">
+      <li><span class="n">1</span><span><b>시작</b> — 참가한 밤비즈 중 1명에게 <b>👑 왕관 + 민트 깃발(꼬리)</b>이 주어져요.</span></li>
+      <li><span class="n">2</span><span><b>뺏고 뺏기기</b> — 왕관 밤비즈에게 다가가서 <b>터치</b>하면 왕관을 뺏어 와요! <span class="k">(뺏긴 뒤 2초 무적)</span></span></li>
+      <li><span class="n">3</span><span><b>대시(💨)</b> — 오른쪽 아래 <b>대시 버튼</b>(또는 스페이스바)으로 순간 가속! <span class="k">(쿨타임 4초)</span></span></li>
+      <li><span class="n">4</span><span><b>우승</b> — <b>60초</b> 동안 왕관을 가장 오래 지킨 밤비즈가 1등 우승!</span></li>
+    </ol>
+    <div class="tt-btns">
+      <button type="button" class="tt-btn" id="tt-rules-close">닫기</button>
+      <button type="button" class="tt-btn primary" id="tt-start">시작하기</button>
+    </div>
+  </div>
+</div>
+
+<div id="tt-result" class="tt-modal" role="dialog" aria-modal="true" aria-label="밤비즈 꼬리잡기 결과">
+  <div class="tt-card">
+    <div class="tt-kicker">🏁 60초 종료!</div>
+    <h2>👑 꼬리잡기 결과</h2>
+    <p class="tt-sub" id="tt-result-sub">왕관을 가장 오래 지킨 밤비즈는?</p>
+    <ol class="tt-result-list" id="tt-result-list"></ol>
+    <p class="tt-my">내 왕관 보유 시간 <b id="tt-result-mine">0.0s</b> · <b id="tt-result-rank">—</b></p>
+    <div class="tt-btns">
+      <button type="button" class="tt-btn" id="tt-exit">광장으로</button>
+      <button type="button" class="tt-btn primary" id="tt-again">다시하기</button>
+    </div>
+  </div>
 </div>
 
 <!-- 오너먼트 꾸미기 -->
@@ -1640,7 +1790,7 @@ body.is-admin #admin-fab { display:flex; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261224am10" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261224am11" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
