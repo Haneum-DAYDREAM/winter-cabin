@@ -90,6 +90,15 @@ const CONCERT_SCREEN_PLAYLIST = [
   { title: "[팬콘] 빵 · FIND YOUR OWN WAY", src: 'tv_fancon_15.mp4', poster: 'assets/tv_fancon_15_poster.jpg', dur: 244.48 },
   { title: "[팬콘] 빵 · omnibus", src: 'tv_fancon_16.mp4', poster: 'assets/tv_fancon_16_poster.jpg', dur: 219.88 },
   { title: "[팬콘] 먕이.. · Omnibus", src: 'tv_fancon_17.mp4', poster: 'assets/tv_fancon_17_poster.jpg', dur: 41.28 },
+  /* 2026-12-24 am10 — 먕이.. @neumnnh_ · 밖이 춥잖아 (2:26 · 3:2) · i & i (2:51 · 3:2) · 믄 @12muen21 · Kingdom come (3:25 · 4:3) · 스물셋-Standing Next To You (5:30 · 4:3) · FIND YOUR OWN WAY (3:59 · 4:3) · LUCKY BOY (2:57 · 3:2) · It's Christmas (3:38 · 3:2) · 쩰리 @jelluvee · i&i (2:54 · 3:2) → 총 25편 */
+  { title: "[팬콘] 먕이.. · 밖이 춥잖아", src: 'tv_fancon_18.mp4', poster: 'assets/tv_fancon_18_poster.jpg', dur: 145.88 },
+  { title: "[팬콘] 먕이.. · i & i", src: 'tv_fancon_19.mp4', poster: 'assets/tv_fancon_19_poster.jpg', dur: 171.07 },
+  { title: "[팬콘] 믄 · Kingdom come", src: 'tv_fancon_20.mp4', poster: 'assets/tv_fancon_20_poster.jpg', dur: 204.77 },
+  { title: "[팬콘] 믄 · 스물셋-Standing Next To You", src: 'tv_fancon_21.mp4', poster: 'assets/tv_fancon_21_poster.jpg', dur: 330.23 },
+  { title: "[팬콘] 믄 · FIND YOUR OWN WAY", src: 'tv_fancon_22.mp4', poster: 'assets/tv_fancon_22_poster.jpg', dur: 239.47 },
+  { title: "[팬콘] 믄 · LUCKY BOY", src: 'tv_fancon_23.mp4', poster: 'assets/tv_fancon_23_poster.jpg', dur: 176.73 },
+  { title: "[팬콘] 믄 · It's Christmas", src: 'tv_fancon_24.mp4', poster: 'assets/tv_fancon_24_poster.jpg', dur: 218.3 },
+  { title: "[팬콘] 쩰리 · i&i", src: 'tv_fancon_25.mp4', poster: 'assets/tv_fancon_25_poster.jpg', dur: 174.3 },
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": [팬콘] 눔이(tv_edit_new_01.mp4) 제거 → 총 7편(빵 3 + elv 4) */
 ];
 /* (백업 · 2026-12-23 이전) 콘서트장 무대 LED 재생 목록 — 되돌리기용, 지우지 않는다 */
@@ -1126,6 +1135,87 @@ const TV_EDIT_CHANNELS = [
     src: TV_MEDIA + 'tv_fancon_17.mp4',
     poster: 'assets/tv_fancon_17_poster.jpg',
     dur: 41.28,
+  },
+  /* 2026-12-24 am10 — 먕이.. (18·19) · 믄 (20~24) · 쩰리 (25) → 팬콘 25편 */
+  {
+    n: 68,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 먕이.. · 밖이 춥잖아',
+    sub: 'X @neumnnh_ · 261220 밤공 · 2:26',
+    src: TV_MEDIA + 'tv_fancon_18.mp4',
+    poster: 'assets/tv_fancon_18_poster.jpg',
+    dur: 145.88,
+  },
+  {
+    n: 69,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 먕이.. · i & i',
+    sub: 'X @neumnnh_ · 261220 밤공 · 2:51',
+    src: TV_MEDIA + 'tv_fancon_19.mp4',
+    poster: 'assets/tv_fancon_19_poster.jpg',
+    dur: 171.07,
+  },
+  {
+    n: 70,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 믄 · Kingdom come',
+    sub: 'X @12muen21 · 261220 낮공 · 3:25',
+    src: TV_MEDIA + 'tv_fancon_20.mp4',
+    poster: 'assets/tv_fancon_20_poster.jpg',
+    dur: 204.77,
+  },
+  {
+    n: 71,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 믄 · 스물셋-Standing Next To You',
+    sub: 'X @12muen21 · 261220 낮공 · 5:30',
+    src: TV_MEDIA + 'tv_fancon_21.mp4',
+    poster: 'assets/tv_fancon_21_poster.jpg',
+    dur: 330.23,
+  },
+  {
+    n: 72,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 믄 · FIND YOUR OWN WAY',
+    sub: 'X @12muen21 · 261220 낮공 · 3:59',
+    src: TV_MEDIA + 'tv_fancon_22.mp4',
+    poster: 'assets/tv_fancon_22_poster.jpg',
+    dur: 239.47,
+  },
+  {
+    n: 73,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 믄 · LUCKY BOY',
+    sub: 'X @12muen21 · 261220 낮공 · 2:57',
+    src: TV_MEDIA + 'tv_fancon_23.mp4',
+    poster: 'assets/tv_fancon_23_poster.jpg',
+    dur: 176.73,
+  },
+  {
+    n: 74,
+    cat: 'edit',
+    adminOnly: true,
+    title: "[팬콘] 믄 · It's Christmas",
+    sub: 'X @12muen21 · 261220 팬콘 · 3:38',
+    src: TV_MEDIA + 'tv_fancon_24.mp4',
+    poster: 'assets/tv_fancon_24_poster.jpg',
+    dur: 218.3,
+  },
+  {
+    n: 75,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] 쩰리 · i&i',
+    sub: 'X @jelluvee · 261220 · 2:54',
+    src: TV_MEDIA + 'tv_fancon_25.mp4',
+    poster: 'assets/tv_fancon_25_poster.jpg',
+    dur: 174.3,
   },
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": 8번 [팬콘] 눔이(n 58 · tv_edit_new_01.mp4) 삭제 → 팬콘 7편(빵 3 + elv 4) */
 ];
@@ -24670,7 +24760,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
      2026-12-23 윤승 님 지시("오두막안 액자들 모두 팬콘때사진으로 일단넣구싶어" · "제보함 끼끼 14장 + 아야 10장 다 넣어 줘")
      → 같은 날 추가 지시 "팬들 후기사진이랑 한음이사진 분리해서 액자 더 따로 해야겠다" · "후기사진은 침대쪽 두개에만".
      제보함 사진 24장(assets/fancon_frames/)을 실제 내용으로 분류:
-       · CABIN_PHOTOS — 한음이 본인·무대 사진 15장(kkikki_01~14 + bambiz_01) → 침대 쪽 액자 2개를 뺀 나머지 액자 6개(0·1·4·5·6·7)
+       · CABIN_PHOTOS — 한음이 본인·무대 사진 24장(kkikki_01~14 + bambiz_01 + myangi_01~02 + ppang_01~04 + muen_01~03) → 침대 쪽 액자 2개를 뺀 나머지 액자 6개(0·1·4·5·6·7)
+         (2026-12-24 am10 — 먕이.. @neumnnh_ 2장(myangi_01~02) · 빵 @ppang_hm 4장(ppang_01~04: 261220 낮공 쓰리피스 수트 2 + 밤공 2) · 믄 @12muen21 3장(muen_01~03) 추가, 긴 변 1200px JPEG)
          (2026-12-24 am4 — 12-23 23:22 밤비즈 제보함 사진 `pu_my082eyx_c88gsm`(downloads/polaroid_1223_2322_bambiz.jpg · 흰 비니·흰 오버올에 토끼 인형)을 bambiz_01.jpg 로 추가)
        · CABIN_FAN_PHOTOS — 팬들 후기·인증 사진 10장(aya_01~10: 티켓·LUCKY DRAW·포토카드·생일카페·굿즈 테이블)
          → 침대 쪽(서쪽 벽) 액자 2개(FRAME_FAN_IDXS = [2, 3])에만
@@ -24694,6 +24785,16 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/fancon_frames/kkikki_13.jpg', title: '261220 팬콘 · 끼끼 #13' },
     { src: './assets/fancon_frames/kkikki_14.jpg', title: '261220 팬콘 · 끼끼 #14' },
     { src: './assets/fancon_frames/bambiz_01.jpg', title: '261220 팬콘 · 밤비즈 제보 #1' },
+    /* 2026-12-24 am10 추가 9장 — 먕이.. 2 · 빵 4 · 믄 3 → 총 24장 */
+    { src: './assets/fancon_frames/myangi_01.jpg', title: '261220 팬콘 · 먕이.. #1' },
+    { src: './assets/fancon_frames/myangi_02.jpg', title: '261220 팬콘 · 먕이.. #2' },
+    { src: './assets/fancon_frames/ppang_01.jpg', title: '261220 팬콘 · 빵 쓰리피스 수트 #1' },
+    { src: './assets/fancon_frames/ppang_02.jpg', title: '261220 팬콘 · 빵 쓰리피스 수트 #2' },
+    { src: './assets/fancon_frames/ppang_03.jpg', title: '261220 팬콘 · 빵 밤공 #1' },
+    { src: './assets/fancon_frames/ppang_04.jpg', title: '261220 팬콘 · 빵 밤공 #2' },
+    { src: './assets/fancon_frames/muen_01.jpg', title: '261220 팬콘 · 믄 #1' },
+    { src: './assets/fancon_frames/muen_02.jpg', title: '261220 팬콘 · 믄 #2' },
+    { src: './assets/fancon_frames/muen_03.jpg', title: '261220 팬콘 · 믄 #3' },
   ];
   /* 팬들 후기·인증 사진 11장 — 침대 쪽 액자 2개(idx 2, 3) 전용
      (2026-12-23 pm15 윤승 님 — "액자에 넣어 주는데 팬들 후기 영상, 후기 이미지에 넣어 줘. 후기 액자."
