@@ -6018,31 +6018,41 @@ function buildNpc() {
   noseGlow.scale.set(0.52, 0.52, 1);
   d.head.add(noseGlow);
   /* 🎅 2026-12-24 am7 — 산타 한음이 미니 솜수염: 눈·빨간 코·볼·표정을 절대 가리지 않게
-     턱 밑에만 앙증맞고 동글동글하게 붙는 흰 솜뭉치 8개(작은 구 조합 · 1그룹).
-     🎅 2026-12-24 am8 — "수염은 입 가리게 좀더위로": 솜뭉치 전체를 얼굴 쪽으로 올리고(Y +0.11)
-     윗줄은 앞으로도(Z +0.04~0.11) — 입(입꼬리·입선)은 가리고 눈·코는 그대로 보이게. */
+     턱 밑에만 앙증맞고 동글동글하게 붙는 흰 솜뭉치(작은 구 조합 · 1그룹).
+     🎅 2026-12-24 am8 — "수염은 입 가리게 좀더위로": 솜뭉치 전체를 얼굴 쪽으로 올려 입만 가리게.
+     🎅 2026-12-24 am9 — 윤승 님 "수염 한 덩어리가 더 귀여울들": 솜뭉치 8개 → 폭신한 흰 수염 "한 덩어리".
+     얼굴 곡면을 따라 휘어 붙는 둥근 물방울형 단일 메쉬 1개(윗면은 넓고 둥글게, 아래로 부드럽게 좁아지는 둥근 끝).
+     입(입꼬리·입선)만 가리고 빨간 코·눈은 그대로 보이게 — 뒤쪽·위 끝은 얼굴 안에 살짝 파묻혀 밀착한다. */
   {
     const beardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, emissive: 0x2b2b2b, emissiveIntensity: 0.16 });
     const beard = new THREE.Group();
     beard.name = 'npcMiniBeard';
-    const puffGeo = new THREE.SphereGeometry(1, 10, 8);
-    const puffs = [
-      [0, -0.220, 0.530, 0.086],
-      [-0.135, -0.246, 0.545, 0.086],
-      [0.135, -0.246, 0.545, 0.086],
-      [-0.262, -0.280, 0.380, 0.080],
-      [0.262, -0.280, 0.380, 0.080],
-      [0, -0.318, 0.465, 0.098],
-      [-0.128, -0.342, 0.405, 0.080],
-      [0.128, -0.342, 0.405, 0.080],
-    ];
-    for (const [bx, by, bz, br] of puffs) {
-      const m = new THREE.Mesh(puffGeo, beardMat);
-      m.position.set(bx, by, bz);
-      m.scale.set(br * 1.12, br, br * 0.82);
-      m.castShadow = false;
-      beard.add(m);
+    /* 머리 구(반지름 0.6 · y 0.93배 · x 1.04배) 위의 좌표로 직접 감는다 — 이음매는 뒤(z<0)로 돌려 얼굴 안에 숨긴다 */
+    const HR = 0.6, HRY = HR * 0.93, HRX = HR * 1.04;
+    const beardGeo = new THREE.SphereGeometry(1, 48, 32, -Math.PI / 2, Math.PI * 2);
+    const bp = beardGeo.attributes.position;
+    for (let i = 0; i < bp.count; i++) {
+      const ux = bp.getX(i), uy = bp.getY(i), uz = bp.getZ(i);
+      /* 물방울 실루엣: 윗면은 넓고 둥글게, 아래로 갈수록 부드럽게 좁아진다 */
+      const low = Math.max(0, -uy);
+      const w = 1 - 0.50 * low * low - 0.06 * low * low * low;
+      const X = ux * w * 0.30;
+      /* 윗면 정면(코 바로 아래)은 살짝 꼭지처럼 내려가고 양옆이 동글동글 올라온 둥근 하트 아랫입술 꼴 */
+      const az = Math.atan2(ux, uz);
+      const dip = uy > 0 ? 0.030 * uy * uy * Math.exp(-(az * az) / 0.2) : 0;
+      const Y = -0.292 + uy * (uy >= 0 ? 0.170 : 0.185) - dip;
+      /* 얼굴 구 곡면 높이 + 앞으로 불룩한 두께(가운데가 제일 도톰) — 옆으로 갈수록 얼굴에 붙고,
+         턱 아래로는 목도리 앞으로 살짝 불룩 내려와 둥근 끝이 목도리 위에 얹힌다 */
+      const fy = Y / HRY, fx = X / HRX;
+      const faceZ = HR * Math.sqrt(Math.max(0.04, 1 - fy * fy - fx * fx));
+      const ht = Math.min(1, Math.max(0, (-0.28 - Y) / 0.13));
+      const hang = 0.19 * ht * ht * (3 - 2 * ht);
+      bp.setXYZ(i, X, Y, faceZ - 0.035 + hang + uz * w * 0.135);
     }
+    beardGeo.computeVertexNormals();
+    const beardMesh = new THREE.Mesh(beardGeo, beardMat);
+    beardMesh.castShadow = false;
+    beard.add(beardMesh);
     d.head.add(beard);
     npc.beard = beard;
   }
