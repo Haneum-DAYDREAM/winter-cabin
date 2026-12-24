@@ -1457,7 +1457,7 @@ const ctxTiktok = $('ctx-tiktok');
 const ctxGift = $('ctx-gift');
 const ctxRoomFire = $('ctx-roomfire');
 const ctxMusic = $('ctx-music');
-const ctxCake = $('ctx-cake');          // 🕯️ 촛불 붙이기 / 끄기 (2026-12-14)
+const ctxCake = $('ctx-cake');          // 🕯️ 촛불 꽂기 (2026-12-14 · am16 끄기 제거)
 /* 2026-12-24 am6 — 윤승 님 "생일포토존 찍기도 없어도 될 듯": #ctx-cake-photo(📸 생일 포토존 찍기) 버튼 제거.
    일반 사진 찍기(#btn-photo → openPhoto)와 Merry Christmas 2026 폴라로이드 프레임은 그대로다. */
 /* 2026-12-18 윤승 님 — "생일케이크 후 불기더없애줘": #ctx-cake-blow (후— 촛불 불기) 버튼·기능 제거 */
@@ -12114,15 +12114,6 @@ function handleRt(msg) {
       const cnt = typeof p.count === 'number' ? p.count : (p.on ? CAKE_FX.max : 0);
       /* 2026-12-20 — 같은 날 촛불 수는 줄지 않는다: 받은 수가 지금보다 많을 때만 올린다 (서버 수·:21 72개 유지) */
       if (cnt > (CAKE_FX.count || 0)) setCakeCandles(cnt, { toast: false });
-    } else if (ev === 'bday_blow_candles') {
-      myLitCandles = 0;
-      setCakeCandles(0, { toast: false });
-      const bp = world.birthdayCakePos || { x: 64, z: -37 };
-      for (let k = 0; k < 3; k++) {
-        spawnFirework(bp.x + (k - 1) * 3.5, bp.z + (k % 2 === 0 ? -2 : 2), Math.floor(Math.random() * 10000));
-      }
-      const av = others.get(p.id);
-      if (av && av.root) showBubble(av.root, '🌬️ 후— 생일 축하해!! 🎂', 2.6);
     } else if (ev === 'popcorn') {
       /* 다른 밤비가 팝콘 냠냠 */
       const av = others.get(p.id);
@@ -18815,6 +18806,14 @@ const TT_AI_DASH_CD = 5.5;        /* am14: 7.5 → 5.5 — AI 대시 쿨타임 5
 const TT_AI_DASH_MUL = 1.45;      /* am14: 1.30 → 1.45 (AI 대시 배율) */
 const TT_AI_HOLDER_MUL = 0.92;    /* am14: 0.86 → 0.92 — 왕관 든 봇 도망 배율 */
 const TT_MAX = 5;                 /* 정원 5명 — 부족한 자리는 AI 봇 자동 충원 */
+/* am16 — 출발 전 10초 모집 카운트다운 · 자동 난이도 조절 · 대회장 기록 */
+const TT_CD_SEC = 10;             /* 방장 [시작하기] → 10초 모집 카운트다운 뒤 자동 tag_start */
+const TT_SKILL_LS_KEY = 'wc_tt_skill_mul_v1';   /* 판마다 자동 난이도 배율(로컬 저장 · 기본 1.00) */
+const TT_SKILL_MIN = 0.75, TT_SKILL_MAX = 1.20, TT_SKILL_STEP = 0.05;
+const TT_AUTO_MIN = 0.70, TT_AUTO_MAX = 1.28;   /* 판별 × 실시간 합성 배율 클램프 */
+const TT_RUBBER_MIN = 0.84, TT_RUBBER_MAX = 1.14, TT_RUBBER_K = 0.02;   /* 실시간 고무줄 배율 */
+const TT_REC_LS_KEY = 'wc_tt_records_v1';       /* 대회장 기록 로컬 백업(최대 30건) */
+const TT_REC_MAX = 30;
 /* 경기 링 — 스케이트장 타원(SKATE_RINK: cx -3, cz -44.5, rx 33, rz 21) 안쪽의 전용 링 */
 const TT_RINK = { cx: -3.0, cz: -44.5, rx: 20.0, rz: 12.8 };
 const TT_COLORS = [0x37e0ff, 0xff9a3c, 0x7dff5a, 0xff4dd2, 0xffe24d];
@@ -18843,7 +18842,36 @@ const TAIL_TAG = {
   botPool: [], remoteCache: new Map(),
   lastDashAt: {},
   netStats: { sent: 0, recv: 0 },
+  /* am16 — 10초 모집 카운트다운 · 자동 난이도 · 대회장 기록 */
+  cd: null, cdLastSec: -1,       // { startedAt, hostId, hostNick, sec, botFill, lastSentAt }
+  skillMul: 1, rubberMul: 1, autoMul: 1,   // 판별 배율 · 실시간 고무줄 · 합성(0.70~1.28)
+  lastSkillChange: null, recordSaved: false,
 };
+function ttClampNum(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function ttLoadSkillMul() {
+  try {
+    const v = parseFloat(localStorage.getItem(TT_SKILL_LS_KEY));
+    if (isFinite(v)) return ttClampNum(Math.round(v * 100) / 100, TT_SKILL_MIN, TT_SKILL_MAX);
+  } catch (e) {}
+  return 1.0;
+}
+function ttSaveSkillMul(v) {
+  try { localStorage.setItem(TT_SKILL_LS_KEY, String(Math.round(v * 100) / 100)); } catch (e) {}
+}
+/* 실시간 고무줄 — 내 보유(myScore)와 1위 봇 보유의 차이로 부드럽게(±6~7초에서 0.84 / 1.14) */
+function ttUpdateAutoMul() {
+  const T = TAIL_TAG;
+  const bots = T.players.filter((p) => p.isBot);
+  let rubber = 1;
+  if (bots.length && T.me && T.active && !T.ended) {
+    const topBot = Math.max(...bots.map((b) => b.hold || 0));
+    const diff = (T.me.hold || 0) - topBot;
+    rubber = ttClampNum(1 + diff * TT_RUBBER_K, TT_RUBBER_MIN, TT_RUBBER_MAX);
+  }
+  T.rubberMul = rubber;
+  T.autoMul = ttClampNum((T.skillMul || 1) * rubber, TT_AUTO_MIN, TT_AUTO_MAX);
+  return T.autoMul;
+}
 const ttEls = {
   openBtn: $('tt-open-btn'), hud: $('tt-hud'), timeChip: $('tt-time-chip'), time: $('tt-time'), lead: $('tt-lead'), mine: $('tt-mine'),
   leave: $('tt-leave'), dash: $('tt-dash'), dashMask: $('tt-dash-mask'), dashCd: $('tt-dash-cd'),
@@ -18852,6 +18880,8 @@ const ttEls = {
   botFill: $('tt-botfill'), botFillState: $('tt-botfill-state'),
   result: $('tt-result'), resultList: $('tt-result-list'), resultSub: $('tt-result-sub'),
   resultMine: $('tt-result-mine'), resultRank: $('tt-result-rank'), again: $('tt-again'), exit: $('tt-exit'),
+  skillVal: $('tt-skill-val'),
+  cd: $('tt-countdown'), cdNum: $('tt-cd-num'), cdMsg: $('tt-cd-msg'), cdNames: $('tt-cd-names'), cdGo: $('tt-cd-go'), cdCancel: $('tt-cd-cancel'),
 };
 /* ---------- 소리 (기존 🔇 음소거 존중 — 상단 스피커가 🔇 이면 조용) ---------- */
 function ttSfxAllowed() {
@@ -19320,10 +19350,86 @@ function ttPaintLobby() {
     ttEls.botFillState.textContent = T.botFill ? 'ON' : 'OFF';
     ttEls.botFillState.classList.toggle('off', !T.botFill);
   }
+  if (ttEls.skillVal) ttEls.skillVal.textContent = Math.round((T.skillMul || 1) * 100) + '%';
   if (ttEls.start) {
     const ok = ttCanStart();
     ttEls.start.disabled = !ok;
     ttEls.start.title = ok ? '' : '혼자서는 최소 봇 1마리 또는 ON을 켜 주세요';
+  }
+}
+/* ---------- am16 — 출발 전 10초 모집 카운트다운 (광장 릴레이 broadcast 재사용: tag_countdown · tag_cancel) ---------- */
+function ttCountdownRemainMs(cd) {
+  const c = cd || TAIL_TAG.cd;
+  if (!c) return 0;
+  return Math.max(0, c.startedAt + c.sec * 1000 - Date.now());
+}
+function ttCountdownNames() {
+  const T = TAIL_TAG, cd = T.cd;
+  const names = [];
+  const push = (nick, tag) => {
+    const n = String(nick || '').trim().slice(0, 12);
+    if (!n) return;
+    if (names.some((x) => x.nick === n)) return;
+    names.push({ nick: n, tag: tag || '' });
+  };
+  push(myNick, cd && cd.hostId === myId ? '방장' : '');
+  if (cd && cd.hostId !== myId) push(cd.hostNick || '방장', '방장');
+  for (const e of T.lobby.values()) push(e && e.nick, '');
+  return names.slice(0, TT_MAX);
+}
+function ttCountdownPaint() {
+  const T = TAIL_TAG, cd = T.cd;
+  if (!cd) return;
+  const isHost = cd.hostId === myId;
+  const sec = Math.max(0, Math.ceil(ttCountdownRemainMs(cd) / 1000));
+  const names = ttCountdownNames();
+  const n = names.length;
+  const need = Math.max(0, TT_MAX - n);
+  const botNote = cd.botFill ? (need > 0 ? ` · 나머지 ${need}자리 AI 봇` : '') : (n < 2 ? ' · 혼자서는 최소 봇 1마리' : ' · AI 봇 없이');
+  if (ttEls.cdNum) ttEls.cdNum.textContent = String(sec);
+  if (ttEls.cdMsg) ttEls.cdMsg.textContent = sec > 0 ? `⏳ 친구 기다리는 중… ${sec}초` : (isHost ? '⏳ 출발!' : '⏳ 곧 출발해요!');
+  if (ttEls.cdNames) ttEls.cdNames.textContent = `참가자 ${n}명: ${names.map((x) => x.nick + (x.tag ? ` (${x.tag})` : '')).join(', ')}${botNote}`;
+  if (ttEls.cdGo) ttEls.cdGo.style.display = isHost ? '' : 'none';
+  if (ttEls.cdCancel) ttEls.cdCancel.textContent = isHost ? '취소' : '나가기';
+  if (ttEls.cd) ttEls.cd.classList.add('on');
+}
+function ttCountdownClearUi() {
+  const T = TAIL_TAG;
+  T.cd = null;
+  T.cdLastSec = -1;
+  if (ttEls.cd) ttEls.cd.classList.remove('on');
+}
+function ttCountdownSendCd() {
+  const T = TAIL_TAG, cd = T.cd;
+  if (!cd) return;
+  cd.lastSentAt = Date.now();
+  T.netStats.sent += 1;
+  broadcast('tag_countdown', { startedAt: cd.startedAt, hostId: cd.hostId, hostNick: cd.hostNick, sec: cd.sec, botFill: !!cd.botFill });
+}
+function ttCountdownStartHost() {
+  const T = TAIL_TAG;
+  if (!state.started || state.intro || state.inCabin) return false;
+  if (T.active || T.cd) return false;
+  if (!ttCanStart()) {
+    toast('🤖 혼자서는 최소 봇 1마리 또는 ON을 켜 주세요!', 2200);
+    ttPaintLobby();
+    return false;
+  }
+  T.cd = { startedAt: Date.now(), hostId: myId, hostNick: myNick, sec: TT_CD_SEC, botFill: !!T.botFill, lastSentAt: 0 };
+  T.cdLastSec = -1;
+  ttCountdownSendCd();
+  ttCountdownPaint();
+  ttPlayTick(TT_CD_SEC);
+  return true;
+}
+function ttCountdownCancelHost() {
+  const T = TAIL_TAG;
+  if (!T.cd) return;
+  const wasHost = T.cd.hostId === myId;
+  ttCountdownClearUi();
+  if (wasHost) {
+    T.netStats.sent += 1;
+    broadcast('tag_cancel', { hostId: myId, reason: 'cancel' });
   }
 }
 function tailTagOpenRules() {
@@ -19333,6 +19439,8 @@ function tailTagOpenRules() {
   T.lobby = new Map();
   T.lobbySentAt = 0;
   T.lobbyReplyAt = 0;
+  T.skillMul = ttLoadSkillMul();
+  ttCountdownClearUi();
   if (ttEls.rules) ttEls.rules.classList.add('on');
   if (ttEls.openBtn) ttEls.openBtn.classList.remove('show');
   T.btnShown = false;
@@ -19342,6 +19450,12 @@ function tailTagOpenRules() {
 function tailTagCloseRules(silent) {
   const T = TAIL_TAG;
   const was = T.rulesOpen;
+  if (T.cd) {
+    /* 카운트다운 중 창을 닫거나 취소하면 해제 — 방장이면 모두에게 해제 알림 */
+    if (T.cd.hostId === myId && !silent) { ttCountdownCancelHost(); }
+    else if (T.cd.hostId === myId) { ttCountdownClearUi(); }
+    else { ttCountdownClearUi(); }
+  }
   T.rulesOpen = false;
   if (ttEls.rules) ttEls.rules.classList.remove('on');
   if (was && !silent) {
@@ -19351,8 +19465,9 @@ function tailTagCloseRules(silent) {
   }
 }
 function tailTagStartFromRules() {
-  tailTagCloseRules(true);
-  tailTagBegin();
+  /* am16 — 방장 [시작하기] → 바로 경기 대신 10초 모집 카운트다운 시작 */
+  if (TAIL_TAG.cd) return;
+  ttCountdownStartHost();
 }
 
 /* ---------- 내가 방장이 되어 시작 (대기 중인 실제 밤비즈 + 부족한 만큼 AI 봇) ---------- */
@@ -19428,6 +19543,11 @@ function ttBeginRound(o) {
   T.ended = false;
   T.endSent = false;
   T.rulesOpen = false;
+  ttCountdownClearUi();                 // am16 — 카운트다운 화면 정리
+  T.recordSaved = false;
+  T.skillMul = ttLoadSkillMul();        // am16 — 판마다 자동 난이도 배율
+  T.rubberMul = 1;
+  T.autoMul = ttClampNum(T.skillMul, TT_AUTO_MIN, TT_AUTO_MAX);
   T.roundBotFill = (o.botFill === undefined) ? !!T.botFill : !!o.botFill;
   T.roundId = o.roundId || ('tt' + Date.now().toString(36));
   T.startedAt = o.startedAt || Date.now();
@@ -19487,6 +19607,7 @@ function ttHandleTagStart(p) {
 
 function tailTagExit() {
   const T = TAIL_TAG;
+  if (T.cd) { if (T.cd.hostId === myId) ttCountdownCancelHost(); else ttCountdownClearUi(); }
   if (!T.active) return;
   T.netStats.sent += 1;
   broadcast('tag_leave', { inGame: true, roundId: T.roundId });
@@ -19560,6 +19681,22 @@ function handleTagBroadcast(ev, p) {
   } else if (ev === 'tag_leave') {
     if (p.id && T.lobby.delete(p.id)) ttPaintLobby();
     if (p.id) ttRemotePlayerLeft(p.id);
+  } else if (ev === 'tag_countdown') {
+    /* am16 — 방장이 [시작하기]를 누름: 대기 중인 친구도 같은 10초 카운트다운 화면을 보고 자동 합류 */
+    if (state.intro || state.inCabin || T.active) return;
+    if (!p.hostId || !p.startedAt || p.hostId === myId) return;
+    if (!T.rulesOpen) return;               // 룰 카드(대기)를 연 사람만
+    if (T.cd && T.cd.startedAt === p.startedAt) return;
+    T.cd = {
+      startedAt: Number(p.startedAt) || Date.now(), hostId: String(p.hostId), hostNick: String(p.hostNick || '방장').slice(0, 12),
+      sec: Math.max(1, Math.min(30, Number(p.sec) || TT_CD_SEC)), botFill: (p.botFill === undefined) ? true : !!p.botFill, lastSentAt: 0,
+    };
+    T.cdLastSec = -1;
+    ttCountdownPaint();
+    ttSendTagJoin(false);                   // 방장이 나를 확인할 수 있게 바로 tag_join
+    toast(`⏳ ${T.cd.hostNick} 님이 꼬리잡기를 준비 중! ${Math.ceil(ttCountdownRemainMs() / 1000)}초 뒤 출발해요`, 2200);
+  } else if (ev === 'tag_cancel') {
+    if (T.cd && T.cd.hostId === p.hostId) { ttCountdownClearUi(); toast('⏳ 출발 대기가 취소됐어요', 1600); }
   } else if (ev === 'tag_start') {
     ttHandleTagStart(p);
   } else if (ev === 'tag_steal') {
@@ -19704,6 +19841,8 @@ function ttUpdateAi(p, dt) {
     p.targetYaw = Math.atan2(ux, uz);
     let mul = dashing ? TT_AI_DASH_MUL : 1;
     if (isHolder) mul *= TT_AI_HOLDER_MUL;          // am12 — 왕관 봇은 도망만, 너무 빠르지 않게
+    /* am16 — 자동 난이도: am14 기본속도 × 판별 배율 × 실시간 고무줄(합성 0.70~1.28 클램프, 로컬 봇 AI에만) */
+    mul *= (T.autoMul || 1);
     const targetSpd = p.ai.speed * mul;
     p.curSpeed = lerp(p.curSpeed, targetSpd, 1 - Math.exp(-8 * dt));
     const cl = ttClampToRink(p.x + ux * p.curSpeed * dt, p.z + uz * p.curSpeed * dt);
@@ -19842,6 +19981,33 @@ function ttFinish() {
     T.endSent = true;
     T.netStats.sent += 1;
     broadcast('tag_end', { roundId: T.roundId, ts: Date.now(), scores: sorted.map((p) => ({ id: p.id, n: p.nick, h: +p.hold.toFixed(2) })) });
+  }
+  /* am16 — 판마다 자동 난이도 조절: 1위 +0.05 · 4~5위 -0.05 · 2~3위 유지 (0.75~1.20 클램프 · 로컬 저장) */
+  const myRank = sorted.findIndex((p) => p.isMe) + 1;
+  if (myRank >= 1) {
+    const before = ttLoadSkillMul();
+    let after = before;
+    if (myRank === 1) after = ttClampNum(Math.round((before + TT_SKILL_STEP) * 100) / 100, TT_SKILL_MIN, TT_SKILL_MAX);
+    else if (myRank >= 4) after = ttClampNum(Math.round((before - TT_SKILL_STEP) * 100) / 100, TT_SKILL_MIN, TT_SKILL_MAX);
+    T.skillMul = after;
+    if (after !== before) ttSaveSkillMul(after);
+    T.lastSkillChange = { rank: myRank, before, after };
+    ttPaintLobby();
+  }
+  /* am16 — 대회장 기록 저장(방장 또는 단독 플레이어가 라운드당 1회만) */
+  if (T.isHost && !T.recordSaved && sorted.length) {
+    T.recordSaved = true;
+    const rows = sorted.map((p) => ({ nick: p.nick, sec: +p.hold.toFixed(2), isBot: !!p.isBot }));
+    saveTtRecord({
+      roundId: T.roundId || ('tt' + Date.now().toString(36)),
+      dur: T.dur || TT_DUR,
+      botFill: (T.roundBotFill == null) ? !!T.botFill : !!T.roundBotFill,
+      count: rows.length,
+      scores: rows,
+      winner: rows[0].nick,
+      winnerSec: rows[0].sec,
+      createdAt: new Date().toISOString(),
+    });
   }
   if (ttEls.result) ttEls.result.classList.add('on');
   ttPaintHud(true);
@@ -19988,9 +20154,38 @@ function updateTailTag(dt, t) {
     if (nowMs - T.lobbySentAt > 2500) ttSendTagJoin(false);
     if (changed) ttPaintLobby();
   }
+  /* am16 — 10초 모집 카운트다운: 매초 표시 갱신 · 방장은 자동 출발 / 새 친구에게 재알림 */
+  if (T.cd) {
+    const cd = T.cd;
+    const remMs = cd.startedAt + cd.sec * 1000 - Date.now();
+    const sec = Math.max(0, Math.ceil(remMs / 1000));
+    if (sec !== T.cdLastSec) {
+      T.cdLastSec = sec;
+      ttCountdownPaint();
+      if (cd.hostId === myId && sec > 0 && sec <= 3) ttPlayTick(sec);
+    }
+    if (cd.hostId === myId) {
+      if (Date.now() - (cd.lastSentAt || 0) > 1200) ttCountdownSendCd();   // 중간에 들어온 친구도 같은 화면
+      if (remMs <= 0) {
+        if (!ttCanStart()) {            // 대기하던 친구가 모두 나감 — 룰 카드로
+          ttCountdownClearUi();
+          T.lobbySentAt = 0;
+          ttPaintLobby();
+        } else {
+          ttCountdownClearUi();
+          tailTagCloseRules(true);
+          tailTagBegin();               // 0초 → 자동 tag_start 로 다 같이 출발!
+        }
+      }
+    } else if (remMs <= -2500) {
+      /* 방장이 출발 신호를 보내지 않음 — 카운트다운만 정리 */
+      ttCountdownClearUi();
+    }
+  }
   if (!T.active) return;
   if (!T.ended) {
     T.t = Math.min(T.dur, T.t + dt);
+    ttUpdateAutoMul();                  // am16 — 실시간 고무줄 밸런스 배율
     const holder = T.players.find((p) => p.id === T.holderId);
     if (holder) holder.hold += dt;
     for (const p of T.players) if (p.isBot) ttUpdateAi(p, dt);
@@ -20033,9 +20228,140 @@ function updateTailTag(dt, t) {
   if (ttEls.again) ttEls.again.addEventListener('click', (e) => { stop(e); tailTagBegin(); });
   if (ttEls.exit) ttEls.exit.addEventListener('click', (e) => { stop(e); tailTagExit(); });
   if (ttEls.rules) ttEls.rules.addEventListener('pointerdown', (e) => { if (e.target === ttEls.rules) tailTagCloseRules(); });
+  /* am16 — 10초 모집 카운트다운: [지금 바로 시작!] 즉시 출발 · [취소/나가기] */
+  if (ttEls.cdGo) ttEls.cdGo.addEventListener('click', (e) => {
+    stop(e);
+    const T = TAIL_TAG;
+    if (!T.cd || T.cd.hostId !== myId) return;
+    ttCountdownClearUi();
+    tailTagCloseRules(true);
+    tailTagBegin();
+  });
+  if (ttEls.cdCancel) ttEls.cdCancel.addEventListener('click', (e) => {
+    stop(e);
+    const T = TAIL_TAG;
+    if (!T.cd) return;
+    if (T.cd.hostId === myId) { ttCountdownCancelHost(); ttPaintLobby(); toast('⏳ 출발 대기를 취소했어요', 1600); }
+    else { tailTagCloseRules(false); }
+  });
   /* am12b — AI 봇 채우기 ON/OFF 토글(기본 ON) */
   if (ttEls.botFill) ttEls.botFill.addEventListener('change', () => { TAIL_TAG.botFill = !!ttEls.botFill.checked; ttPaintLobby(); });
 })();
+
+/* ------------------------------------------------------------------ am16 — 🏆 미니게임 대회장: 꼬리잡기 경기 기록
+   · 저장은 ttFinish() 에서 방장(또는 단독 플레이어)이 라운드당 1회만: Supabase winter_snow_creations
+     kind='tt_match' · nickname=우승자 · species=JSON(기록) · owner_id=myOwnerId (기존 chat·tv_sync·gift_win 행과 같은 칸 규칙)
+   · 로컬 백업 wc_tt_records_v1 (최대 30건) — 오프라인·즉시 반영용 */
+let ttRecords = [];
+function ttLoadRecordsLocal() {
+  try { const a = JSON.parse(localStorage.getItem(TT_REC_LS_KEY) || '[]'); return Array.isArray(a) ? a.filter((r) => r && Array.isArray(r.scores)) : []; } catch (e) { return []; }
+}
+function ttSaveRecordsLocal(list) {
+  try { localStorage.setItem(TT_REC_LS_KEY, JSON.stringify(list.slice(0, TT_REC_MAX))); } catch (e) {}
+}
+function ttRecordNorm(r) {
+  if (!r || !Array.isArray(r.scores) || !r.scores.length) return null;
+  const scores = r.scores.map((s) => ({ nick: String((s && s.nick) || '밤비즈').slice(0, 12), sec: Math.max(0, Number(s && s.sec) || 0), isBot: !!(s && s.isBot) }));
+  const top = scores.slice().sort((a, b) => b.sec - a.sec)[0];
+  return {
+    roundId: String(r.roundId || ''), dur: Number(r.dur) || TT_DUR, botFill: r.botFill !== false, count: scores.length, scores,
+    winner: String(r.winner || top.nick).slice(0, 12), winnerSec: Number(r.winnerSec != null ? r.winnerSec : top.sec) || 0,
+    createdAt: String(r.createdAt || r.created_at || new Date().toISOString()),
+  };
+}
+function ttRecordMerge(remote, local) {
+  const seen = new Set(); const out = [];
+  for (const rec of [...(remote || []), ...(local || [])]) {
+    const key = rec.roundId || (rec.winner + '|' + rec.createdAt);
+    if (seen.has(key)) continue;
+    seen.add(key); out.push(rec);
+  }
+  out.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  return out.slice(0, TT_REC_MAX);
+}
+async function fetchTtRecords() {
+  const local = ttLoadRecordsLocal();
+  ttRecords = local;
+  paintTtBoard();
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.tt_match&order=created_at.desc&limit=${TT_REC_MAX}`, { headers: SB_HEADERS, cache: 'no-store' });
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows)) {
+        const remote = rows.map((r) => {
+          try { return ttRecordNorm(JSON.parse(r.species || '{}')); } catch (e) { return null; }
+        }).filter(Boolean);
+        ttRecords = ttRecordMerge(remote, local);
+        ttSaveRecordsLocal(ttRecords);
+        paintTtBoard();
+      }
+    }
+  } catch (e) {}
+}
+async function saveTtRecord(rec) {
+  const norm = ttRecordNorm(rec);
+  if (!norm) return;
+  const local = ttLoadRecordsLocal();
+  local.unshift(norm);
+  ttRecords = ttRecordMerge([], local);
+  ttSaveRecordsLocal(ttRecords);
+  paintTtBoard();
+  try {
+    await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST',
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        id: 'tt_' + (norm.roundId || Date.now().toString(36)) + '_' + Math.random().toString(36).slice(2, 5),
+        kind: 'tt_match',
+        x: 0, z: 0, rot: 0, scarf: 0,
+        nickname: norm.winner.slice(0, 12),
+        species: JSON.stringify(norm),
+        owner_id: myOwnerId,
+        created_at: norm.createdAt,
+      }),
+      keepalive: true,
+    });
+  } catch (e) {}
+}
+function paintTtBoard() {
+  const el = document.getElementById('tt-board-body');
+  if (!el) return;
+  if (!ttRecords.length) {
+    el.innerHTML = '<div class="list-empty">아직 꼬리잡기 대회 기록이 없어요!<br>스케이트장에서 👑 밤비즈 꼬리잡기 한 판 어때요?</div>';
+    return;
+  }
+  const medals = ['🥇', '🥈', '🥉'];
+  el.innerHTML = ttRecords.map((r) => {
+    const scores = Array.isArray(r.scores) ? r.scores : [];
+    const botN = scores.filter((s) => s && s.isBot).length;
+    const humanN = scores.length - botN;
+    const rows = scores.map((s, i) => `${i < 3 ? medals[i] : (i + 1) + '위'} ${escapeHtml(String(s.nick || '밤비즈'))} ${Number(s.sec || 0).toFixed(1)}s`).join(' · ');
+    return `
+    <div class="sf-rec tt-rec">
+      <div class="sf-rec-main">
+        <div>👑 <b>${escapeHtml(String(r.winner || '밤비즈'))}</b> · <span style="color:#ffe9a8">${Number(r.winnerSec || 0).toFixed(1)}s</span></div>
+        <div class="tt-rec-meta">참가 ${scores.length}명 · 사람 ${humanN} · 봇 ${botN}${r.botFill === false ? ' (봇 채우기 OFF)' : ''}</div>
+        <div class="tt-rec-ranks">${rows}</div>
+      </div>
+      <div class="sf-rec-time">${fmtDate(r.createdAt || new Date().toISOString())}</div>
+    </div>`;
+  }).join('');
+}
+/* 대회장 [📍 꼬리잡기 바로가기] — 스케이트장 꼬리잡기 링 남쪽으로 이동 */
+function moveToTailTagArena() {
+  closeSfSheet();
+  if (state.inCabin) { toast('🏠 오두막 밖 광장에서 꼬리잡기를 열 수 있어요!', 2200); return; }
+  const x = TT_RINK.cx, z = TT_RINK.cz + TT_RINK.rz + 2.6;
+  const gy = groundHeight(x, z);
+  player.pos.set(x, gy, z);
+  player.baseY = gy;
+  player.pos.y = gy;
+  player.yaw = player.targetYaw = Math.PI;
+  view.target.copy(player.pos).add(new THREE.Vector3(0, 1.15, 0));
+  snapCamera();
+  broadcastPos();
+  toast('👑 꼬리잡기 경기장으로 이동했어요! [👑 꼬리잡기] 버튼을 눌러 주세요', 2400);
+}
 
 
 /* ------------------------------------------------------------------ 루프 */
@@ -22584,7 +22910,7 @@ function concPreviewOnly() { return !CONC.on && CONC.preview; }
 /* ================================================================ 🕯️ 케이크 촛불 · 🎆 폭죽 불꽃놀이 (2026-12-14)
    윤승 님 — "촛불 붙이기 폭죽 터뜨리기잇으면 좋겟어 / 폭죽터뜨리면 불꽃놀이"
             "케이크가서 누르는거야 보툰" / "인당 1번씩만 터뜨릴수있게 미리알려줘 / 1/1 이렇게"
-   · 케이크 가까이 걸어가면 컨텍스트 버튼 🕯️ 촛불 붙이기(켜져 있으면 촛불 끄기)가 뜬다.
+   · 케이크 가까이 걸어가면 컨텍스트 버튼 🕯️ 촛불 꽂기 가 뜬다. (am16 — 촛불 끄기 버튼·동작 제거)
    · 폭죽은 화면 버튼 🎆 폭죽 1/1 — 한 사람당 한 번(localStorage). 누르면 하늘에 불꽃놀이가
      터지고, 접속해 있는 모든 밤비 화면에도 같이 터진다(broadcast 'firework'). */
 const CAKE_FX = { lit: false, count: 0, max: 72 };
@@ -22622,10 +22948,8 @@ function paintCakeBtn() {
   if (!ctxCake) return;
   const lbl = ctxCake.querySelector('.lbl');
   const cnt = CAKE_FX.count || 0;
-  if (lbl) {
-    if (cnt >= CAKE_FX.max) lbl.textContent = `🕯️ 촛불 끄기 (${cnt}/${CAKE_FX.max})`;
-    else lbl.textContent = `🕯️ 촛불 켜기 (${cnt}/${CAKE_FX.max})`;
-  }
+  /* am16 — 윤승 님 "촛불끄기 기능은 없어도 될 듯 버튼이랑": 끄기 버튼 없이 항상 '촛불 꽂기'만 표시 */
+  if (lbl) lbl.textContent = `🕯️ 촛불 꽂기 (${cnt}/${CAKE_FX.max})`;
   ctxCake.classList.toggle('lit', cnt > 0);
 }
 function setCakeCandles(val, opts) {
@@ -22633,16 +22957,15 @@ function setCakeCandles(val, opts) {
   let nextCnt = 0;
   if (typeof val === 'number') nextCnt = Math.max(0, Math.min(CAKE_FX.max, val));
   else if (typeof val === 'boolean') nextCnt = val ? CAKE_FX.max : 0;
-  else nextCnt = (CAKE_FX.count >= CAKE_FX.max) ? 0 : ((CAKE_FX.count || 0) + 1);
+  else nextCnt = Math.min(CAKE_FX.max, (CAKE_FX.count || 0) + 1);   // am16 — 끄기 토글 제거(켜기만)
 
   CAKE_FX.count = nextCnt;
   CAKE_FX.lit = nextCnt > 0;
   if (world.setCakeCandles) world.setCakeCandles(nextCnt);
   paintCakeBtn();
   if (o.toast !== false) {
-    if (nextCnt === 0) toast('🕯️ 케이크 촛불을 모두 껐어요', 2000);
-    else if (nextCnt >= CAKE_FX.max) toast(`🕯️ ${CAKE_FX.max}개 촛불이 모두 켜졌어요! 생일 축하해요! 🎂✨`, 2600);
-    else toast(`🕯️ 촛불을 켰어요! (${nextCnt}/${CAKE_FX.max})`, 1600);
+    if (nextCnt >= CAKE_FX.max) toast(`🕯️ ${CAKE_FX.max}개 촛불이 모두 켜졌어요! 생일 축하해요! 🎂✨`, 2600);
+    else toast(`🕯️ 촛불을 꽂았어요! (${nextCnt}/${CAKE_FX.max})`, 1600);
   }
   if (nextCnt > 0 && o.toast !== false) {
     try { playPickSfx(); } catch (e) {}
@@ -24157,6 +24480,7 @@ window.__WT = {
   /* 전광판 앞 소파 검증용 */
   sofaSeats: () => (world.sofaSeats || []).map((s, i) => ({ i, sofa: s.sofa, seat: s.seat, x: +s.pos.x.toFixed(2), y: +s.pos.y.toFixed(2), z: +s.pos.z.toFixed(2), yaw: +s.yaw.toFixed(3) })),
   sofaState: () => ({ outSofa: state.outSofa, outSeat: state.outSeat, sitting: isSittingOutside(), pos: { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2) }, yaw: +player.yaw.toFixed(3) }),
+  openSfSheet, closeSfSheet, moveToTailTagArena,
   sitOnSofa: (i) => sitOnSofa(i == null ? nearestSofaSeat(9) : i),
   tapAt: (x, y) => handleTap(x, y),
   nearestSofaSeat: (d) => nearestSofaSeat(d == null ? 3 : d),
@@ -24167,6 +24491,10 @@ window.__WT = {
   tailTagOpen: () => tailTagOpenRules(),
   tailTagClose: () => tailTagCloseRules(),
   tailTagStart: () => tailTagStartFromRules(),
+  tailTagStartCountdown: () => ttCountdownStartHost(),
+  tailTagRemote: (ev, p) => handleTagBroadcast(ev, Object.assign({ id: 'qaPeer', nick: 'QA친구' }, p || {})),
+  tailTagRecords: () => ttRecords,
+  tailTagFetchRecords: () => fetchTtRecords(),
   tailTagExit: () => tailTagExit(),
   tailTagDash: () => tailTagDashMe(),
   tailTagEnd: () => { if (TAIL_TAG.active) { TAIL_TAG.t = TAIL_TAG.dur; if (!TAIL_TAG.ended) ttFinish(); } },
@@ -24188,6 +24516,9 @@ window.__WT = {
     stealR: TT_STEAL_R, stealRBot: TT_STEAL_R_BOT, botDwell: TT_BOT_DWELL, botReact: TT_BOT_REACT, grace: TT_GRACE,
     aiDashTime: TT_AI_DASH_TIME, aiDashCd: TT_AI_DASH_CD, aiDashMul: TT_AI_DASH_MUL, aiHolderMul: TT_AI_HOLDER_MUL,
     aiSpeeds: TT_AI_DEFS.map((d) => d.speed), max: TT_MAX,
+    cdSec: TT_CD_SEC, skillMin: TT_SKILL_MIN, skillMax: TT_SKILL_MAX, skillStep: TT_SKILL_STEP,
+    autoMin: TT_AUTO_MIN, autoMax: TT_AUTO_MAX, rubberMin: TT_RUBBER_MIN, rubberMax: TT_RUBBER_MAX, rubberK: TT_RUBBER_K,
+    skillMul: +(TAIL_TAG.skillMul || 1).toFixed(2), rubberMul: +(TAIL_TAG.rubberMul || 1).toFixed(3), autoMul: +(TAIL_TAG.autoMul || 1).toFixed(3),
   }),
   tailTagLobbyLine: () => (ttEls.lobbyLine ? ttEls.lobbyLine.textContent : ''),
   tailTagSetBotFill: (on) => { TAIL_TAG.botFill = !!on; ttPaintLobby(); return TAIL_TAG.botFill; },
@@ -24217,11 +24548,21 @@ window.__WT = {
       lobbyLine: ttEls.lobbyLine ? ttEls.lobbyLine.textContent : null, lobbyNames: ttEls.lobbyNames ? ttEls.lobbyNames.textContent : null,
       botFillChecked: !!(ttEls.botFill && ttEls.botFill.checked), botFillState: ttEls.botFillState ? ttEls.botFillState.textContent : null,
       startDisabled: !!(ttEls.start && ttEls.start.disabled),
+      cdOn: !!(ttEls.cd && ttEls.cd.classList.contains('on')), cdNum: ttEls.cdNum ? ttEls.cdNum.textContent : null, cdMsg: ttEls.cdMsg ? ttEls.cdMsg.textContent : null,
+      cdNames: ttEls.cdNames ? ttEls.cdNames.textContent : null, cdGoDisplay: ttEls.cdGo ? ttEls.cdGo.style.display : null,
+      cdCancel: ttEls.cdCancel ? ttEls.cdCancel.textContent : null, skillVal: ttEls.skillVal ? ttEls.skillVal.textContent : null,
       ruleLines: [...document.querySelectorAll('#tt-rules .tt-rules li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim()),
       resultRows: [...document.querySelectorAll('#tt-result-list li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim()),
       resultMine: ttEls.resultMine ? ttEls.resultMine.textContent : null, resultRank: ttEls.resultRank ? ttEls.resultRank.textContent : null,
     },
     net: { sent: TAIL_TAG.netStats.sent, recv: TAIL_TAG.netStats.recv },
+    skillMul: +(TAIL_TAG.skillMul || 1).toFixed(2), rubberMul: +(TAIL_TAG.rubberMul || 1).toFixed(3), autoMul: +(TAIL_TAG.autoMul || 1).toFixed(3),
+    lastSkillChange: TAIL_TAG.lastSkillChange, recordSaved: !!TAIL_TAG.recordSaved,
+    cd: TAIL_TAG.cd ? {
+      startedAt: TAIL_TAG.cd.startedAt, hostId: TAIL_TAG.cd.hostId, hostNick: TAIL_TAG.cd.hostNick, sec: TAIL_TAG.cd.sec, botFill: !!TAIL_TAG.cd.botFill,
+      remainMs: ttCountdownRemainMs(), remainSec: Math.max(0, Math.ceil(ttCountdownRemainMs() / 1000)),
+    } : null,
+    records: ttRecords.length,
   }),
   /* 전광판 검증용 — 채널 선택·화살표·현재 동기화 상태 */
   tvSelect, tvJoin, tvSetSound, loadTvSyncRemote, tvNext, tvPrev, tvBoardTap,
@@ -24233,6 +24574,9 @@ window.__WT = {
     pool: isFanFrameIdx(f.userData.frameIdx) ? 'fan' : 'haneum',
     src: (framePhotoList(f.userData.frameIdx)[f.userData.curPhotoIdx] || {}).src || null,
   })),
+  /* am16 — 오두막 한음이 사진 목록 29장 검증용 */
+  cabinPhotos: () => CABIN_PHOTOS.map((p) => ({ src: p.src, title: p.title })),
+  cabinPhotoOpen: (i) => { try { openPhotoModal(i); return true; } catch (e) { return false; } },
   /* 2026-12-23 pm8 — 침대 쪽 액자 2·3 영상 액자 상태(검증용) */
   cabinFrameVideos: () => window.__cabinFrameVideos(),
   cycleCabinFrameVideoPhoto,
@@ -26220,6 +26564,12 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/fancon_frames/muen_01.jpg', title: '261220 팬콘 · 믄 #1' },
     { src: './assets/fancon_frames/muen_02.jpg', title: '261220 팬콘 · 믄 #2' },
     { src: './assets/fancon_frames/muen_03.jpg', title: '261220 팬콘 · 믄 #3' },
+    /* 2026-12-24 pm7(am16) 추가 5장 — 헤브(12-24 19:37 polaroid_upload) 옴니버스 3 · 늠깅 2 → 총 29장 */
+    { src: './assets/fancon_frames/heb_01.jpg', title: '261220 팬콘 · 헤브 옴니버스 #1' },
+    { src: './assets/fancon_frames/heb_02.jpg', title: '261220 팬콘 · 헤브 옴니버스 #2' },
+    { src: './assets/fancon_frames/heb_03.jpg', title: '261220 팬콘 · 헤브 옴니버스 #3' },
+    { src: './assets/fancon_frames/heb_04.jpg', title: '261220 팬콘 · 헤브 늠깅 #1' },
+    { src: './assets/fancon_frames/heb_05.jpg', title: '261220 팬콘 · 헤브 늠깅 #2' },
   ];
   /* 팬들 후기·인증 사진 11장 — 침대 쪽 액자 2개(idx 2, 3) 전용
      (2026-12-23 pm15 윤승 님 — "액자에 넣어 주는데 팬들 후기 영상, 후기 이미지에 넣어 줘. 후기 액자."
@@ -27248,6 +27598,7 @@ function openSfSheet() {
   if (sfSheet) sfSheet.classList.add('open');
   paintSfPick();
   fetchSfRecords();
+  fetchTtRecords();
 }
 function closeSfSheet() {
   if (sfSheet) sfSheet.classList.remove('open');
@@ -28002,18 +28353,34 @@ function paintDkBoard() {
 document.getElementById('mg-tab-sf')?.addEventListener('click', () => {
   document.getElementById('mg-tab-sf')?.classList.add('on');
   document.getElementById('mg-tab-dk')?.classList.remove('on');
+  document.getElementById('mg-tab-tt')?.classList.remove('on');
   document.getElementById('mg-panel-sf').style.display = 'flex';
   document.getElementById('mg-panel-dk').style.display = 'none';
+  document.getElementById('mg-panel-tt').style.display = 'none';
 });
 document.getElementById('mg-tab-dk')?.addEventListener('click', () => {
   document.getElementById('mg-tab-dk')?.classList.add('on');
   document.getElementById('mg-tab-sf')?.classList.remove('on');
+  document.getElementById('mg-tab-tt')?.classList.remove('on');
   document.getElementById('mg-panel-dk').style.display = 'flex';
   document.getElementById('mg-panel-sf').style.display = 'none';
+  document.getElementById('mg-panel-tt').style.display = 'none';
   paintDkPlayers();
   paintDkLobby();
   fetchDkRecords();
 });
+/* am16 — 🏆 미니게임 대회장 👑 꼬리잡기 탭: 최신 기록 조회 */
+document.getElementById('mg-tab-tt')?.addEventListener('click', () => {
+  document.getElementById('mg-tab-tt')?.classList.add('on');
+  document.getElementById('mg-tab-sf')?.classList.remove('on');
+  document.getElementById('mg-tab-dk')?.classList.remove('on');
+  document.getElementById('mg-panel-tt').style.display = 'flex';
+  document.getElementById('mg-panel-sf').style.display = 'none';
+  document.getElementById('mg-panel-dk').style.display = 'none';
+  paintTtBoard();
+  fetchTtRecords();
+});
+document.getElementById('tt-move-btn')?.addEventListener('click', () => moveToTailTagArena());
 document.getElementById('dk-move-btn')?.addEventListener('click', () => {
   document.getElementById('sf-sheet')?.classList.remove('open');
   const base = world.duckArenaPos || new THREE.Vector3(34, 0, 24);
