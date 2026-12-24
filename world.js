@@ -1572,15 +1572,77 @@ export function buildWorld(scene, renderer, opts = {}) {
      밤에는 은은하게 살리기 위해 updateSkyByTime 이 매번 갱신한다. */
   let skyNightLevel = 1;
   function updateSkyByTime(force) {
-    /* 🚫💜 2026-12-24 pm19 — 윤승 님 "[#137916/#137927] 보랏빛 하늘 원래대로 / 원래 보랏빛 아니었으니까"
-       생일·한음시에만 보랏빛·연보라 파스텔 하늘로 바꾸던 분기(12-09 한음시 · 12-15 생일 모드에서 추가)를 없앴다.
-       지금은 생일 모드(birthday_2026 = on)가 켜져 있어서 밤낮없이 보랏빛 하늘이 보였는데,
-       원래(12-09 이전)의 시간대별 하늘(SKY_KEYS — 밤은 진한 파란 하늘 + 오로라, 낮은 맑은 하늘)로 되돌린다.
-       · 한음시(setHaneumSiSky)·생일 모드(setBirthdaySkySnow)의 다른 연출(별똥별·메테오·폭설)은 그대로 유지하고
-         하늘 색·안개·조명·전나무 색만 원래 하늘로 돌아간다. (생일 모드의 폭설 크기 bdaySnowHeavy 는 그대로) */
     const now = new Date();
     const minKey = now.getHours() * 60 + now.getMinutes();
     if (!force && minKey === lastSkyMinute) return;
+    /* 💜 2026-12-25 am19 — 한음시(00:21 · 12:21) 보랏빛 하늘 복원 (윤승 님 "엉 복원").
+       pm19 에서 제거했던 '한음시 전용 보랏빛·연보라 파스텔 하늘' 분기를 되살렸다.
+       · 한음시(setHaneumSiSky)에만 적용 — 생일 모드(bdaySkyOn)는 pm19 그대로 시간대별 원래 하늘 유지.
+       · 별똥별·메테오 연출은 popup 쪽에서 그대로 돌아간다.
+       · 밤에는 옛 보랏빛 밤하늘(#2b2259 → #cfc3f2 · 반구광 1.50 · 달빛 1.55 · 노출 1.15), 낮에는 연보라 파스텔. */
+    if (haneumSiSky) {
+      const hr = minKey / 60;
+      const isDay = (hr >= 6.8 && hr <= 17.5);
+      /* 밤에는 밤으로 느껴지게 skyNightLevel 을 밤 1.0 으로 두어 촛불 광원·글로우가 은은하게 살아나게 한다 */
+      skyNightLevel = isDay ? 0.0 : 1.0;
+      const g = skyCanvas.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 0, 256);
+      if (isDay) {
+        /* 2026-12-15 윤승 님 — "보랏빛 하늘인데 밝기는 평소처럼 낮에는 밝게" / 12-18 "좀 더 밝고 옅게" */
+        gr.addColorStop(0.0,  '#8f80d6');
+        gr.addColorStop(0.28, '#a696e4');
+        gr.addColorStop(0.52, '#c0b2ef');
+        gr.addColorStop(0.72, '#d9cff6');
+        gr.addColorStop(1.0,  '#f1eaff');
+        g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+        skyTex.needsUpdate = true;
+        if (scene.fog) { scene.fog.color.set('#d2c6ee'); scene.fog.density = 0.0022; }
+        hemi.color.set('#fbf6ff');
+        hemi.groundColor.set('#d6c9f0');
+        hemi.intensity = 1.62;
+        moonLight.color.set('#fff6fc');
+        moonLight.intensity = 1.92;
+        if (renderer) renderer.toneMappingExposure = 1.20;
+        if (starsMat) starsMat.opacity = 0.30;
+        if (world.aurora) { world.aurora.material.opacity = 0; world.aurora.visible = false; }
+        if (world.pinkAurora) world.pinkAurora.visible = false;
+        if (moonHalo) moonHalo.material.opacity = 0.35;
+        if (moonDisc) moonDisc.material.opacity = 0.78;
+        if (mMountMat) mMountMat.color.set('#a99ee2');
+        if (mMountSnowMat) mMountSnowMat.color.set('#efe9ff');
+      } else {
+        gr.addColorStop(0.0,  '#2b2259');
+        gr.addColorStop(0.34, '#44387d');
+        gr.addColorStop(0.52, '#6354a3');
+        gr.addColorStop(0.62, '#8575c2');
+        gr.addColorStop(0.72, '#aa9be0');
+        gr.addColorStop(1.0,  '#cfc3f2');
+        g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+        skyTex.needsUpdate = true;
+        if (scene.fog) { scene.fog.color.set('#7567ab'); scene.fog.density = 0.0026; }
+        hemi.color.set('#d9ccff');
+        hemi.groundColor.set('#cbbcf5');
+        hemi.intensity = 1.50;
+        moonLight.color.set('#f5e8ff');
+        moonLight.intensity = 1.55;
+        if (renderer) renderer.toneMappingExposure = 1.15;
+        if (starsMat) starsMat.opacity = 0.75;
+        if (world.aurora) world.aurora.material.opacity = 0.35;
+        if (world.pinkAurora) world.pinkAurora.visible = false;
+        if (moonHalo) moonHalo.material.opacity = 0.55;
+        if (moonDisc) moonDisc.material.opacity = 0.92;
+        if (mMountMat) mMountMat.color.set('#6c5fa6');
+        if (mMountSnowMat) mMountSnowMat.color.set('#c4b8eb');
+      }
+      /* 파스텔 하늘에서는 전나무들도 파스텔로 — 검은 나무 실루엣이 하늘에 뜨지 않게 */
+      if (matFir) matFir.color.set(FIR_PASTEL.fir);
+      if (matFirDark) matFirDark.color.set(FIR_PASTEL.firDark);
+      lastSkyMinute = minKey;
+      return;
+    }
+    /* 🚫💜 2026-12-24 pm19 — 윤승 님 "[#137916/#137927] 보랏빛 하늘 원래대로 / 원래 보랏빛 아니었으니까"
+       생일 모드(bdaySkyOn)의 보랏빛·연보라 파스텔 하늘 분기는 없앴다 — 시간대별 하늘(SKY_KEYS)로 되돌린다.
+       (한음시 보랏빛 하늘은 am19 에서 위 분기로 복원 — 생일 모드는 원래 하늘 유지) */
     const hr = minKey / 60;
     let k0 = SKY_KEYS[0], k1 = SKY_KEYS[SKY_KEYS.length - 1];
     for (let i = 0; i < SKY_KEYS.length - 1; i++) {
@@ -1687,13 +1749,13 @@ export function buildWorld(scene, renderer, opts = {}) {
     st.life = Math.random() * st.maxLife;
     shootingStars.push(st);
   }
-  /* 2026-12-24 pm19 — 한음시 하늘은 이제 보랏빛으로 바뀌지 않는다(원래 하늘 유지). 별똥별·메테오는 popup 쪽에서 그대로.
-     함수는 기존 호출부(showHaneumSiPopup/finishHaneumSi) 호환을 위해 남겨 둔다. */
+  /* 2026-12-25 am19 — 한음시(00:21·12:21) 보랏빛 하늘 복원(윤승 님 "엉 복원"). 별똥별·메테오는 popup 쪽에서 그대로. */
   world.setHaneumSiSky = (on) => {
     haneumSiSky = !!on;
     lastSkyMinute = -1;
     updateSkyByTime(true);
   };
+  world.haneumSiSkyOn = () => haneumSiSky;
   world.setBirthdaySkySnow = (on) => {
     bdaySkyOn = !!on;              // (pm19 — 이제 하늘 색에는 쓰지 않는다: 보랏빛 하늘 제거)
     bdaySnowHeavy = !!on;          // 생일 모드의 굵은 폭설은 그대로 유지

@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261224am13';
+} from './world.js?v=20261225am19';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -99,6 +99,20 @@ const CONCERT_SCREEN_PLAYLIST = [
   { title: "[팬콘] 믄 · LUCKY BOY", src: 'tv_fancon_23.mp4', poster: 'assets/tv_fancon_23_poster.jpg', dur: 176.73 },
   { title: "[팬콘] 믄 · It's Christmas", src: 'tv_fancon_24.mp4', poster: 'assets/tv_fancon_24_poster.jpg', dur: 218.3 },
   { title: "[팬콘] 쩰리 · i&i", src: 'tv_fancon_25.mp4', poster: 'assets/tv_fancon_25_poster.jpg', dur: 174.3 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #26", src: 'tv_fancon_26.mp4', poster: 'assets/tv_fancon_26_poster.jpg', dur: 318.25 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #27", src: 'tv_fancon_27.mp4', poster: 'assets/tv_fancon_27_poster.jpg', dur: 172.45 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #28", src: 'tv_fancon_28.mp4', poster: 'assets/tv_fancon_28_poster.jpg', dur: 168.07 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #29", src: 'tv_fancon_29.mp4', poster: 'assets/tv_fancon_29_poster.jpg', dur: 508.8 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #30", src: 'tv_fancon_30.mp4', poster: 'assets/tv_fancon_30_poster.jpg', dur: 191.2 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #31", src: 'tv_fancon_31.mp4', poster: 'assets/tv_fancon_31_poster.jpg', dur: 259.57 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #32", src: 'tv_fancon_32.mp4', poster: 'assets/tv_fancon_32_poster.jpg', dur: 216.75 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #33", src: 'tv_fancon_33.mp4', poster: 'assets/tv_fancon_33_poster.jpg', dur: 113.73 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #34", src: 'tv_fancon_34.mp4', poster: 'assets/tv_fancon_34_poster.jpg', dur: 207.3 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #35", src: 'tv_fancon_35.mp4', poster: 'assets/tv_fancon_35_poster.jpg', dur: 241.87 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #36", src: 'tv_fancon_36.mp4', poster: 'assets/tv_fancon_36_poster.jpg', dur: 201.3 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #37", src: 'tv_fancon_37.mp4', poster: 'assets/tv_fancon_37_poster.jpg', dur: 159.52 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #38", src: 'tv_fancon_38.mp4', poster: 'assets/tv_fancon_38_poster.jpg', dur: 170.92 },
+  { title: "[팬콘] elv · 261220 팬콘 직캠 #39", src: 'tv_fancon_39.mp4', poster: 'assets/tv_fancon_39_poster.jpg', dur: 186.63 },
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": [팬콘] 눔이(tv_edit_new_01.mp4) 제거 → 총 7편(빵 3 + elv 4) */
 ];
 /* (백업 · 2026-12-23 이전) 콘서트장 무대 LED 재생 목록 — 되돌리기용, 지우지 않는다 */
@@ -942,6 +956,18 @@ const TV_CHANNELS = [
     partDur: [254.254, 230.464],
     poster: 'assets/tv_ch31_poster.jpg',
   },
+  /* 🎵 2026-12-25 am19 — 윤승 님 "이것두커버곡으로 넣어죠" → "엇아니 전광판에 영상으로넣어줘":
+     JANG HANEUM - Santa tell me (Cover · 원곡 Ariana Grande · 1280×720 · 3:56 · 42.49MB · H.264/AAC · faststart)
+     → winter-tv-media tv_cover_santa_tell_me.mp4 · 포스터 assets/tv_cover_santa_tell_me_poster.jpg.
+     기본 채널(0~45) index 는 그대로 두고 맨 뒤에 붙인다(기존 커버곡 Little Star · Seishun Sick 과 같은 music). */
+  {
+    n: 52,
+    cat: 'music',
+    title: 'Santa tell me (Cover)',
+    sub: '원곡: Ariana Grande · JANG HANEUM · 3:56',
+    src: TV_MEDIA + 'tv_cover_santa_tell_me.mp4',
+    poster: 'assets/tv_cover_santa_tell_me_poster.jpg',
+  },
 ];
 
 /* ------------------------------------------- 팬콘 8편 (빵 새 제보 3편 + elv X 4편 + 눔이 · 2026-12-23am1 교체 → pm1 눔이 맨 마지막으로 이동)
@@ -1222,6 +1248,150 @@ const TV_EDIT_CHANNELS = [
     src: TV_MEDIA + 'tv_fancon_25.mp4',
     poster: 'assets/tv_fancon_25_poster.jpg',
     dur: 174.3,
+  },
+  /* 2026-12-25 am19 — elv @12elv21 · 261220 Haneum's Birthday Dream 팬콘 직캠 14편 (tv_fancon_26~39 · 총 3116.36초)
+     X @12elv21 2136118266267664550 (원문: "261220 Haneum's Birthday Dream") · 4:3 → 960×720(29번만 800×600) H.264 High@4.0 yuv420p 30fps ·
+     AAC-LC 96k 44.1kHz stereo · faststart · 전부 44MB 미만. 곡명을 알 수 없어 파일 번호 그대로 'elv · 261220 팬콘 직캠 #N' 로 표기.
+     → 팬콘 25편 → 39편 (n 76~89). */
+  {
+    n: 76,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #26',
+    sub: 'X @12elv21 · 261220 · 5:18',
+    src: TV_MEDIA + 'tv_fancon_26.mp4',
+    poster: 'assets/tv_fancon_26_poster.jpg',
+    dur: 318.25,
+  },
+  {
+    n: 77,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #27',
+    sub: 'X @12elv21 · 261220 · 2:52',
+    src: TV_MEDIA + 'tv_fancon_27.mp4',
+    poster: 'assets/tv_fancon_27_poster.jpg',
+    dur: 172.45,
+  },
+  {
+    n: 78,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #28',
+    sub: 'X @12elv21 · 261220 · 2:48',
+    src: TV_MEDIA + 'tv_fancon_28.mp4',
+    poster: 'assets/tv_fancon_28_poster.jpg',
+    dur: 168.07,
+  },
+  {
+    n: 79,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #29',
+    sub: 'X @12elv21 · 261220 · 8:29',
+    src: TV_MEDIA + 'tv_fancon_29.mp4',
+    poster: 'assets/tv_fancon_29_poster.jpg',
+    dur: 508.8,
+  },
+  {
+    n: 80,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #30',
+    sub: 'X @12elv21 · 261220 · 3:11',
+    src: TV_MEDIA + 'tv_fancon_30.mp4',
+    poster: 'assets/tv_fancon_30_poster.jpg',
+    dur: 191.2,
+  },
+  {
+    n: 81,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #31',
+    sub: 'X @12elv21 · 261220 · 4:20',
+    src: TV_MEDIA + 'tv_fancon_31.mp4',
+    poster: 'assets/tv_fancon_31_poster.jpg',
+    dur: 259.57,
+  },
+  {
+    n: 82,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #32',
+    sub: 'X @12elv21 · 261220 · 3:37',
+    src: TV_MEDIA + 'tv_fancon_32.mp4',
+    poster: 'assets/tv_fancon_32_poster.jpg',
+    dur: 216.75,
+  },
+  {
+    n: 83,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #33',
+    sub: 'X @12elv21 · 261220 · 1:54',
+    src: TV_MEDIA + 'tv_fancon_33.mp4',
+    poster: 'assets/tv_fancon_33_poster.jpg',
+    dur: 113.73,
+  },
+  {
+    n: 84,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #34',
+    sub: 'X @12elv21 · 261220 · 3:27',
+    src: TV_MEDIA + 'tv_fancon_34.mp4',
+    poster: 'assets/tv_fancon_34_poster.jpg',
+    dur: 207.3,
+  },
+  {
+    n: 85,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #35',
+    sub: 'X @12elv21 · 261220 · 4:02',
+    src: TV_MEDIA + 'tv_fancon_35.mp4',
+    poster: 'assets/tv_fancon_35_poster.jpg',
+    dur: 241.87,
+  },
+  {
+    n: 86,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #36',
+    sub: 'X @12elv21 · 261220 · 3:21',
+    src: TV_MEDIA + 'tv_fancon_36.mp4',
+    poster: 'assets/tv_fancon_36_poster.jpg',
+    dur: 201.3,
+  },
+  {
+    n: 87,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #37',
+    sub: 'X @12elv21 · 261220 · 2:40',
+    src: TV_MEDIA + 'tv_fancon_37.mp4',
+    poster: 'assets/tv_fancon_37_poster.jpg',
+    dur: 159.52,
+  },
+  {
+    n: 88,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #38',
+    sub: 'X @12elv21 · 261220 · 2:51',
+    src: TV_MEDIA + 'tv_fancon_38.mp4',
+    poster: 'assets/tv_fancon_38_poster.jpg',
+    dur: 170.92,
+  },
+  {
+    n: 89,
+    cat: 'edit',
+    adminOnly: true,
+    title: '[팬콘] elv · 261220 팬콘 직캠 #39',
+    sub: 'X @12elv21 · 261220 · 3:07',
+    src: TV_MEDIA + 'tv_fancon_39.mp4',
+    poster: 'assets/tv_fancon_39_poster.jpg',
+    dur: 186.63,
   },
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": 8번 [팬콘] 눔이(n 58 · tv_edit_new_01.mp4) 삭제 → 팬콘 7편(빵 3 + elv 4) */
 ];
@@ -4537,8 +4707,10 @@ function npcConcertTick(dt, t) {
   /* 🎤 2026-12-24 am5 — 콘서트장에 들어왔다고 툭 내 앞에 나타나지 않는다.
      기본은 UTC 순회 감독(모두 같은 위치)이 콘서트장 방문을 맡고, 여기서는 '내가 콘서트 소파석에 앉았을 때
      옆자리로 걸어와 나란히 앉는' 개인 상호작용만 맡는다. */
-  /* am7 — UTC 순회 해제로 콘서트장 안(CONC.inHall)이면 언제나 한음이가 함께 응원하러 온다(걸어서 합류). */
-  const want = !!(CONC.inHall && !state.inCabin && !state.intro && state.started && !npcRide.on);
+  /* am19 — '콘서트장에 들어오면 로컬 NPC 가 나를 따라다니는' 분기를 되돌린다(2026-12-24 밤 제보: "내 옆에 있음" vs "여깄는데" · "나만 따라옴").
+     기본(서 있기·돌아다니기)은 UTC 순회 감독(NPCT)이 전원 같은 위치·행동을 보여 주고,
+     여기서는 am5 처럼 '내가 콘서트 소파석에 앉았을 때 옆자리로 와 나란히 앉는' 개인 상호작용만 맡는다. */
+  const want = !!(CONC.inHall && npcConcPlayerSeatIdx() >= 0 && !state.inCabin && !state.intro && state.started && !npcRide.on);
   if (!NPC_CONC.on) {
     if (!want) return false;
     npcConcertEnter();
@@ -4704,7 +4876,7 @@ function npcConcertTick(dt, t) {
    · 개인 상호작용(인사·춤 따라추기·선물 반응·전광판/콘서트 소파 동반 착석·눈싸움·눈오리 대결·루돌프 동승·전원 군무)은
      그 클라이언트에서만 잠시 우선하고(로컬 예외), 끝나면 순회 위치로 걸어 복귀(멀면 즉시 합류)한다. */
 const NPC_TOUR_ENABLED = true;    // am8 — UTC 시간 기반 자유 이동으로 전원 동기화(서버 패킷 0) 복원 · 썰매 하차 뒤에는 하차한 자리에 잠시 머뭇다 걸어 합류
-const NPC_RIDE_STAY_SEC = 13;     // am8 — 썰매에서 내린 직후 제자리(내 옆)에 머무는 시간(초) · 유저가 멀어져도 일찍 끝
+const NPC_RIDE_STAY_SEC = 3;      // am19 — 13→3초: 하차 직후 잠깐만 내 옆에(로컬 예외 최소화) → 곧바로 UTC 순회 자리로 합류
 const NPC_TOUR = {
   P0: [2.6, 2.4], C0: [48.0, -27.9], B0: [2.0, 40.5], EW: [46.89, 19.67], H0: [50.17, 21.37],
   legPC: [[2.6, 2.4], [40.25, -27.75], [48.0, -27.9]],
@@ -4861,7 +5033,7 @@ function npcSyncTick(dt, t) {
       return true;
     }
     NPCT.rideStay = null;
-    NPCT.rejoin = { t: 0, ride: true };
+    NPCT.rejoin = { t: 0 };           // am19 — 긴 '걸어서 합류(최대 75초)' 제거 → 짧게/즉시 UTC 자리로 합류
   }
 
   if (NPCT.override) { NPCT.override = false; NPCT.rejoin = { t: 0 }; }
@@ -4872,13 +5044,14 @@ function npcSyncTick(dt, t) {
     const cur = npcTourAt(now);
     const dx = cur.x - p.x, dz = cur.z - p.z;
     const d = Math.hypot(dx, dz);
-    const ride = !!NPCT.rejoin.ride;                      // am8 — 썰매 하차 뒤 합류는 멀어도 순간이동하지 않고 걸어서(최대 75초)
-    const maxT = ride ? 75 : 16;
-    if (d < 0.9 || NPCT.rejoin.t > maxT || (!ride && d > 26)) {
+    /* am19 — 개인 상호작용(인사·춤·소파 동반·썰매 하차 등)이 끝나면 모든 기기가 보는 UTC 순회 자리로 곧바로 합류한다.
+       am8 의 '썰매 하차 뒤 최대 75초 걸어 합류'·'최대 16초 합류 걷기'는 그 시간 동안 그 기기만 다른 좌표를 보여
+       "왜 나만 달라 · 나만 따라옴"의 원인이 됐다. 2.6m 안일 때만 짧게(1.2초 이내) 걸어가고, 그 밖은 즉시 합류. */
+    if (d < 0.9 || d > 2.6 || NPCT.rejoin.t > 1.2) {
       NPCT.rejoin = null;
     } else {
       NPCT.rejoin.t += dt;
-      const spd = d > 6 ? 4.8 : d > 1.6 ? 3.4 : 2.4;
+      const spd = d > 1.6 ? 3.4 : 2.4;
       const bx = p.x, bz = p.z;
       npcWalkTo(cur.x, cur.z, dt, spd, 0);
       npcPose.kind = 'walk'; npcPose.moving = npc.moving; npcPose.speed = npc.speed;
@@ -4887,7 +5060,7 @@ function npcSyncTick(dt, t) {
       if (NPCT.hallCheer || NPCT.lightOn) { NPCT.hallCheer = false; NPCT.lightOn = false; npcTourStick(false); }
       const moved = Math.hypot(p.x - bx, p.z - bz);
       NPCT.rejoin.stuck = moved < spd * dt * 0.25 ? (NPCT.rejoin.stuck || 0) + dt : 0;
-      if ((NPCT.rejoin.stuck || 0) > (ride ? 3.0 : 1.4)) NPCT.rejoin = null;   // 막히면 합류(순간이동)
+      if ((NPCT.rejoin.stuck || 0) > 1.0) NPCT.rejoin = null;   // 막히면 즉시 합류(순간이동)
       return true;
     }
   }
@@ -5369,8 +5542,9 @@ function npcChooseNext() {
     npcB.socialCd = 9000 + Math.random() * 9000;
   }
 
-  /* 2) 곁에 있는 밤비에게 새로 다가가 볼까 */
-  const users = npcUsersNear(16);
+  /* 2) 곁에 있는 밤비에게 새로 다가가 볼까 — am19: UTC 순회 동기화 중에는 끈다.
+     로컬 AI 가 이 기기에서만 보이는 사람을 골라 따라다녀 '나만 따라옴'이 생겼다(2026-12-24 밤 제보). */
+  const users = NPC_TOUR_ENABLED ? [] : npcUsersNear(16);
   if (users.length && npcB.socialCd <= 0 && Math.random() < 0.5) {
     const u = Math.random() < 0.7 ? users[0] : users[Math.floor(Math.random() * users.length)];
     npcB.hasBuddy = true;
@@ -6024,6 +6198,7 @@ function makeNpcLabel(name, opt = {}) {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+    sp.renderOrder = 8;   /* am19 — 눈밭 패치 위에 이름표가 묻히지 않게 */
     const bh = 0.52 / NPC_SCALE;
     const bw = (W / H) * bh;
     sp.userData.aspect = W / H;
@@ -6076,6 +6251,7 @@ function makeNpcLabel(name, opt = {}) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  sp.renderOrder = 8;   /* am19 — 눈밭 패치 위에 이름표가 묻히지 않게 */
   sp.userData.aspect = W / H;
   /* 라벨은 보통 크기로 줄이고 몸집 배율과 무관하게 일정하게 보이게 단다 */
   const bh = 0.58 / NPC_SCALE;
@@ -11957,6 +12133,9 @@ function handleRt(msg) {
       toast(`${p.fromNick} 님이 눈오리 대결을 거절했어요.`, 2200);
     } else if (ev === 'room_tree' && typeof p.treeIdx === 'number') {
       applyRoomTreeColor(p.treeIdx, p.colorIdx);
+    } else if (ev === 'santa_gift') {
+      /* 🎅 am19 — 남이 누른 산타 한음이 선물·말풍선을 내 화면에도 (초경량 1회 이벤트) */
+      try { spawnSantaGiftForOther(p); } catch (e) {}
     } else if (ev === 'snow_angel' && p.id !== myId) {
       spawnSnowAngelDecal(p.x, p.z, p.yaw);
     } else if (ev === 'room_fire' && typeof p.on === 'boolean') {
@@ -12575,6 +12754,8 @@ function makeLabel(text, opt = {}) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  /* am19 — 닉네임 라벨이 눈밭 패치(renderOrder 1, alpha 1) 뒤로 그려져 묻히지 않게 항상 나중에(위에) 그린다 */
+  sp.renderOrder = 8;
   const baseH = plain ? 0.52 : (wide ? 0.7 : 0.76);
   sp.userData.aspect = c.width / c.height;
   const baseScaleX = (c.width / c.height) * baseH;
@@ -14286,6 +14467,173 @@ function enforceSingleAudibleSource() {
   }
   if (changed) { try { bgmDuckTick(); } catch (e) {} }
 }
+
+/* ============================================================ 🔊 오디오 겹침 하드 가드 (2026-12-25 am19)
+   2026-12-25 00:55:16 광장 방문자 하뜨 제보 — "튕겼는데 오디오 3개 정도 겹치기 함 그래서 소리 안 듣고 있음".
+   윤승 님 — "오디오 겹치는 오류 앞으로 없게 같이 확인해 줘."
+   · 상태 플래그(musicOn · tv.muted · scr.muted …)가 재접속·튕김·bfcache 복귀·채널 전환·타이머로 꼬여도
+     '실제로 소리를 내는 미디어 요소'는 언제나 1개 이하가 되도록 매 프레임 + 400ms 틱 + play 이벤트 + 페이지 복귀마다 강제한다.
+   · 지금 소리를 내야 하는 단 하나의 소스(우선순위): 미리듣기 > 한음시·정각 최우선 BGM > (오두막 무대 댄스)
+       > 콘서트 떼창 음원 > 오두막 세로형 TV > 콘서트장(무대 LED) > 광장 메인 전광판(근처 직접 ON) > 무대 LED 기본 > 광장 BGM.
+   · 목록에 없는(중복 생성·이전 페이지 잔류·bfcache 잔향) <video>/<audio> 가 소리를 내면 즉시 pause + mute. */
+const AUDIO_GUARD = { kicks: 0, strayKicks: 0, checks: 0, lastWinner: '', lastAt: 0, leftPage: false };
+function agElAudible(el) {
+  if (!el) return false;
+  try {
+    if (el.paused || el.ended) return false;
+    if (el.muted) return false;
+    if (Number(el.volume || 0) <= 0.0001) return false;
+    return true;
+  } catch (e) { return false; }
+}
+function agForceMute(el) {
+  if (!el) return false;
+  let hit = false;
+  try {
+    if (!el.muted) { el.muted = true; hit = true; }
+    if (Number(el.volume || 0) > 0) { try { el.volume = 0; } catch (e) {} hit = true; }
+  } catch (e) {}
+  return hit;
+}
+function agForcePause(el) {
+  if (!el) return false;
+  if (!el.paused) { try { el.pause(); return true; } catch (e) {} }
+  return false;
+}
+/* 지금 소리를 내야 하는 단 하나의 소스 */
+function audioGuardWinner() {
+  if (songPreviewActive) return 'preview';
+  if (prioAudioOn()) return 'bgm';
+  if (state._discoAudio && !state._discoAudio.paused) return 'disco';
+  if (CONC.audio && !CONC.audio.paused) return 'concertSong';
+  if (state.inCabin) {
+    const r = world && world.roomTV;
+    return (r && r.video && !r.muted) ? 'roomTV' : 'none';
+  }
+  if (CONC.inHall) {
+    const scr = world.concertScreen;
+    const v = scr && scr.video;
+    if (CONC.applied && scr && !concSoundByUser && !prioAudioOn() && !(v && v.error)) return 'stage';
+    return 'none';
+  }
+  if (boardSoundChosenByUser() || tvAudibleNow()) return 'board';
+  if (stageIsDesignatedSource() || stageScreenSounding()) return 'stage';
+  if (concertSilencedByUser()) return 'none';
+  if (musicOn && audio) return 'bgm';
+  return 'none';
+}
+/* 가드가 알고 있는 '정상 싱글톤' 미디어 요소들 — 여기 없는 요소가 소리를 내면 중복·유령으로 본다 */
+function audioGuardKnownSet() {
+  const s = new Set();
+  try { if (audio) s.add(audio); } catch (e) {}
+  try { if (songPreviewAudio) s.add(songPreviewAudio); } catch (e) {}
+  try { if (CONC.audio) s.add(CONC.audio); } catch (e) {}
+  try { if (state._discoAudio) s.add(state._discoAudio); } catch (e) {}
+  try { if (world && world.roomTV && world.roomTV.video) s.add(world.roomTV.video); } catch (e) {}
+  try {
+    const scr = world && world.concertScreen;
+    if (scr) { if (scr.video) s.add(scr.video); if (scr._pre && scr._pre.v) s.add(scr._pre.v); }
+  } catch (e) {}
+  try { (tv.els || []).forEach((e) => { if (e) s.add(e); }); } catch (e) {}
+  return s;
+}
+/* 지금 실제로 소리를 내고 있는 요소들의 이름표 — 진단·검증용 */
+function audioGuardAudibleTags() {
+  const out = [];
+  try { if (agElAudible(audio)) out.push('bgm'); } catch (e) {}
+  try { if (songPreviewAudio && agElAudible(songPreviewAudio)) out.push('preview'); } catch (e) {}
+  try { if (CONC.audio && agElAudible(CONC.audio)) out.push('concertSong'); } catch (e) {}
+  try { if (state._discoAudio && agElAudible(state._discoAudio)) out.push('disco'); } catch (e) {}
+  try { const r = world && world.roomTV; if (r && agElAudible(r.video)) out.push('roomTV'); } catch (e) {}
+  try { const scr = world && world.concertScreen; if (scr && agElAudible(scr.video)) out.push('stage'); } catch (e) {}
+  try { (tv.els || []).forEach((e, i) => { if (agElAudible(e)) out.push('tv:' + i); }); } catch (e) {}
+  try {
+    const known = audioGuardKnownSet();
+    document.querySelectorAll('video,audio').forEach((el) => {
+      if (known.has(el)) return;
+      if (agElAudible(el)) out.push('stray:' + (el.id || el.tagName.toLowerCase()));
+    });
+  } catch (e) {}
+  return out;
+}
+function audioExclusiveHardGuard() {
+  if (!state.started || state.intro) return null;
+  AUDIO_GUARD.checks += 1;
+  const winner = audioGuardWinner();
+  let hit = false;
+  try {
+    /* 1) 메인 전광판 */
+    if (winner !== 'board') {
+      const cur = (typeof tvCurEl === 'function') ? tvCurEl() : null;
+      (tv.els || []).forEach((e) => {
+        if (!e) return;
+        if (agElAudible(e) || !e.muted) { if (agForceMute(e)) hit = true; }
+        if (e !== cur && !e.paused) agForcePause(e);
+      });
+    }
+    /* 2) 무대 LED(콘서트장) */
+    if (winner !== 'stage') {
+      const scr = world && world.concertScreen;
+      if (scr) {
+        if (!scr.muted) { try { scr.setMuted(true); paintConcertTvUI(); hit = true; } catch (e) {} }
+        if (scr.video && agElAudible(scr.video)) { agForceMute(scr.video); hit = true; }
+        if (scr._pre && scr._pre.v && agElAudible(scr._pre.v)) { agForceMute(scr._pre.v); hit = true; }
+        try { if (CONC_AUDIO.gain && CONC_AUDIO.gain.gain.value !== 0) { CONC_AUDIO.gain.gain.value = 0; hit = true; } } catch (e) {}
+      }
+    }
+    /* 3) 오두막 세로형 TV */
+    if (winner !== 'roomTV') {
+      const r = world && world.roomTV;
+      if (r) {
+        if (!r.muted) { try { r.setMuted(true); hit = true; } catch (e) {} }
+        if (r.video && agElAudible(r.video)) { agForceMute(r.video); hit = true; }
+      }
+    }
+    /* 4) 광장 BGM */
+    if (winner !== 'bgm' && audio) {
+      if (agForceMute(audio)) hit = true;
+      if (agForcePause(audio)) hit = true;
+    }
+    /* 5) 콘서트장 떼창 음원 */
+    if (winner !== 'concertSong' && CONC.audio) {
+      if (!CONC.audio.paused) { agForcePause(CONC.audio); hit = true; }
+    }
+    /* 6) 최애곡 미리듣기 */
+    if (winner !== 'preview' && songPreviewAudio) {
+      if (!songPreviewAudio.paused) { agForcePause(songPreviewAudio); hit = true; }
+    }
+    /* 7) 오두막 무대 자동 댄스 */
+    if (winner !== 'disco' && state._discoAudio) {
+      if (!state._discoAudio.paused) { agForcePause(state._discoAudio); hit = true; }
+    }
+    /* 8) 목록에 없는 미디어(중복 생성·이전 페이지 잔류·bfcache 잔향) */
+    const known = audioGuardKnownSet();
+    document.querySelectorAll('video,audio').forEach((el) => {
+      if (known.has(el)) return;
+      if (agElAudible(el)) { agForceMute(el); agForcePause(el); hit = true; AUDIO_GUARD.strayKicks += 1; }
+    });
+  } catch (e) {}
+  if (hit) { AUDIO_GUARD.kicks += 1; AUDIO_GUARD.lastAt = Date.now(); }
+  AUDIO_GUARD.lastWinner = winner;
+  return winner;
+}
+/* 페이지를 떠날 때(뒤로가기·bfcache·앱 전환): 이 문서의 모든 미디어를 멈춘다 — 돌아왔을 때 옛 소리와 새 소리가 겹치지 않게 */
+function silenceAllMediaOnLeave() {
+  AUDIO_GUARD.leftPage = true;
+  try { document.querySelectorAll('video,audio').forEach((el) => { try { el.muted = true; el.pause(); } catch (e) {} }); } catch (e) {}
+  try { if (songPreviewAudio && !songPreviewAudio.paused) songPreviewAudio.pause(); } catch (e) {}
+  try { if (CONC.audio && !CONC.audio.paused) CONC.audio.pause(); } catch (e) {}
+  try { if (state._discoAudio && !state._discoAudio.paused) state._discoAudio.pause(); } catch (e) {}
+}
+/* 누가 play() 를 걸든 한 박자 뒤 가드를 다시 적용 — 겹침이 생길 틈을 주지 않는다 */
+let agPlayDebounce = 0;
+try {
+  document.addEventListener('play', () => {
+    if (agPlayDebounce) return;
+    agPlayDebounce = setTimeout(() => { agPlayDebounce = 0; try { audioExclusiveHardGuard(); } catch (e) {} }, 30);
+  }, true);
+} catch (e) {}
+setInterval(() => { try { if (state.started && !state.intro && !document.hidden) audioExclusiveHardGuard(); } catch (e) {} }, 400);
 
 /* 지금 전광판이 실제로 소리를 내고 있는가 — 음소거·일시정지·오두막 안·한음시·무대 LED 차례면 아니다. */
 function tvAudibleNow() {
@@ -20509,8 +20857,9 @@ function moveToTailTagArena() {
 
 /* ============================================================ ✍️ 2026-12-24 am17 — 눈밭 그림그리기
    am18 — 1호·2호 공용 엔진(슬롯) · 핀치 줌+팬/휠 줌 · ↩ 되돌리기 · INSERT 후 이전 행 DELETE 저장
-   · 1호(kind='snow_canvas')   : 케이크 바로 앞 설원 (x 58~70 · z -20.1~-10.5)
-   · 2호(kind='snow_canvas_2') : 케이크 북서쪽 뒤 ~ 스케이트장 울타리·미니트리 사이 빈 설원 (x 40~52 · z -59.2~-49.6)
+   · 1호(kind='snow_canvas')   : 케이크 바로 앞 설원 — am19 에서 북쪽을 케이크 명판 앞까지 확장 (x 58~70 · z -24.0~-10.5)
+   · 2호(kind='snow_canvas_2') : 케이크 북서쪽 뒤 넓은 설원 — am19 에서 확장 (x 35~56 · z -68.5~-49.6)
+   · am19 — 그릴 수 없는 곳(케이크 콜라이더/받침 · 계단 통로 · 얼음길 · 정적 콜라이더)은 슬롯 마스크로 잘라 낸다(sdSlotBlocked/sdBuildMask).
    · 내부 512×410 하이트맵(1 = 안 판 눈, 0 = 깊이 판 눈) → 기울기로 입체 쉐이딩한 CanvasTexture
    · ✏️ 나뭇가지·손가락 드로잉 + 🦌🐾🐶❤️⭐ 도장 + 🧹 눈으로 덮기 + ↩ 되돌리기 + 📸 사진 저장 + 🔊 뽀득뽀득
    · 🎨 다 같이 공유 — Supabase winter_snow_creations 새 행 INSERT(anon POST) 후 성공하면 이전 행 DELETE.
@@ -20518,12 +20867,17 @@ function moveToTailTagArena() {
    · 👆 한 손가락 = 그리기/도장 · 두 손가락 = 핀치 확대(6~32)·이동(팬) · 마우스 휠 = 확대/축소
    · 광장 릴레이 broadcast('snow_draw', { slot, kind, nick, at }) 로 다른 화면에 새 그림을 알린다 */
 const SD_SLOT_DEFS = [
-  { idx: 0, kind: 'snow_canvas',   cx: 64.0, cz: -15.3, w: 12.0, d: 9.6 },   /* 1호 — 케이크 앞 */
-  { idx: 1, kind: 'snow_canvas_2', cx: 46.0, cz: -54.4, w: 12.0, d: 9.6 },   /* 2호 — 케이크 뒤쪽(북서) ~ 숲 전나무·스케이트장 울타리 사이 빈 설원 */
+  /* am19 — 윤승 님 제보(IMG_6647) "이 구역에 안쓰여져": 1호 북쪽 경계(옛 z -20.1)가 케이크 명판보다 3.7m 남쪽에 있어
+     명판 바로 앞 빈 눈밭에 그림이 안 그려졌다. → 북쪽 경계를 걷기 콜라이더(3.10×scale+0.15 = 13.17) 바로 앞
+     z -24.0 까지 확장(x 58~70 · z -24.0~-10.5). 북서쪽 계단 통로·케이크 콜라이더·얼음길은 마스크로 제외. */
+  { idx: 0, kind: 'snow_canvas',   cx: 64.0, cz: -17.25, w: 12.0, d: 13.5 },   /* 1호 — 케이크 명판 앞까지 */
+  /* am19 — 윤승 님 "두번째 눈밭구역도 좁은거같아": 2호를 주변(케이크 받침 r 16.59 · 전나무 · 얼음길 x≤29.5 · 울타리)과
+     겹치지 않는 최대 범위로 확장 — x 35~56 · z -68.5~-49.6 (12×9.6 → 21×18.9, 약 3.4배). */
+  { idx: 1, kind: 'snow_canvas_2', cx: 45.5, cz: -59.05, w: 21.0, d: 18.9 },   /* 2호 — 케이크 북서쪽 뒤 넓은 설원 */
 ];
-const SD_STAMP_SIZE = { hoof: 0.56, cat: 0.48, dog: 0.58, heart: 0.66, star: 0.72 };
+const SD_STAMP_SIZE = { hoof: 0.56, cat: 0.48, dog: 0.58, heart: 0.68 };   /* am19 — ⭐ 별 제거(윤승 님 "별은빼줘") · 하트 0.66→0.68 */
 const SD_BASE = [240, 245, 253], SD_SHADOW = [112, 136, 188], SD_DEEP = [182, 197, 224], SD_HI = [255, 255, 255];
-const SD_ZOOM_MIN = 6, SD_ZOOM_MAX = 32;
+const SD_ZOOM_MIN = 6, SD_ZOOM_MAX = 60;   /* am19 — 2호 확장(21×18.9)에 맞춰 최대 줌아웃 32 → 60 */
 const sdEls = {
   ui: $('snow-draw-ui'), btn: $('snow-draw-btn'), done: $('sd-done'), status: $('sd-status'),
   toolTwig: $('sd-tool-twig'), toolFinger: $('sd-tool-finger'), reset: $('sd-reset'), photo: $('sd-photo'), undo: $('sd-undo'),
@@ -20560,11 +20914,90 @@ function sdSlot(i) { sdInitSlots(); return SNOW_DRAW.slots[i] || null; }
 function sdCur() { sdInitSlots(); return SNOW_DRAW.slots[SNOW_DRAW.cur] || SNOW_DRAW.slots[0]; }
 function sdGroundY() { const s = sdCur(); return groundHeight(s.cx, s.cz); }
 
+/* 슬롯에서 그릴 수 없는 곳인가 — 케이크(1호: 걷기 콜라이더 앞까지 / 2호: 받침 밖) · 계단 통로 · 얼음길 · 정적 콜라이더 */
+function sdSlotBlocked(SD, x, z) {
+  const ck = world && world.birthdayCakePos;
+  if (ck) {
+    const d = Math.hypot(x - ck.x, z - ck.z);
+    const blk = (SD.idx === 0) ? 13.36 : 16.75;
+    if (d < blk) return true;
+  }
+  if (SD.idx === 0 && typeof world.inCakeStairZone === 'function' && world.inCakeStairZone(x, z)) return true;
+  try { if (world && world.skate && world.skate.iceAt && world.skate.iceAt(x, z)) return true; } catch (e) {}
+  const cols = (world && world.colliders) || [];
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i];
+    if (!c || c.cake) continue;
+    if (c.type === 'circle') { if (Math.hypot(x - c.x, z - c.z) < c.r + 0.15) return true; }
+    else if (c.type === 'box') {
+      const cr = Math.cos(c.rot), sr = Math.sin(c.rot);
+      const dx = x - c.x, dz = z - c.z;
+      const lx = dx * cr - dz * sr, lz = dx * sr + dz * cr;
+      if (Math.abs(lx) < c.hw + 0.15 && Math.abs(lz) < c.hd + 0.15) return true;
+    }
+  }
+  return false;
+}
+function sdMaskAt(SD, px, py) {
+  if (!SD || !SD.mask) return 1;
+  const x = Math.max(0, Math.min(SD.W - 1, Math.floor(px))), y = Math.max(0, Math.min(SD.H - 1, Math.floor(py)));
+  return SD.mask[y * SD.W + x];
+}
+/* 슬롯 마스크 — 막힌 칸 0 · 가장자리는 0.45m 페이드(2패스 chamfer 거리) — 한 번만 계산한다 */
+function sdBuildMask(SD) {
+  const W = SD.W, H = SD.H;
+  const RAW = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const wz = SD.z0 + ((y + 0.5) / H) * SD.d;
+    for (let x = 0; x < W; x++) {
+      const wx = SD.x0 + ((x + 0.5) / W) * SD.w;
+      RAW[y * W + x] = sdSlotBlocked(SD, wx, wz) ? 1 : 0;
+    }
+  }
+  const INF = 1e9;
+  const D = new Float32Array(W * H);
+  let anyBlocked = false;
+  for (let i = 0; i < D.length; i++) { if (RAW[i]) { D[i] = 0; anyBlocked = true; } else D[i] = INF; }
+  if (!anyBlocked) { SD.mask = null; return; }
+  const a = 1, b = 1.4142;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (D[i] === 0) continue;
+    let m = D[i];
+    if (x > 0) m = Math.min(m, D[i - 1] + a);
+    if (y > 0) {
+      m = Math.min(m, D[i - W] + a);
+      if (x > 0) m = Math.min(m, D[i - W - 1] + b);
+      if (x < W - 1) m = Math.min(m, D[i - W + 1] + b);
+    }
+    D[i] = m;
+  }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+    const i = y * W + x; if (D[i] === 0) continue;
+    let m = D[i];
+    if (x < W - 1) m = Math.min(m, D[i + 1] + a);
+    if (y < H - 1) {
+      m = Math.min(m, D[i + W] + a);
+      if (x < W - 1) m = Math.min(m, D[i + W + 1] + b);
+      if (x > 0) m = Math.min(m, D[i + W - 1] + b);
+    }
+    D[i] = m;
+  }
+  const FADE_PX = Math.max(1, 0.45 * (W / SD.w));
+  const mask = new Float32Array(W * H);
+  for (let i = 0; i < mask.length; i++) {
+    if (RAW[i]) { mask[i] = 0; continue; }
+    const k = Math.min(1, D[i] / FADE_PX);
+    mask[i] = k * k * (3 - 2 * k);
+  }
+  SD.mask = mask;
+}
+
 function sdBuild(slot) {
   const SD = slot || sdCur();
   if (SD.built) return true;
   const W = SD.W, H = SD.H;
   SD.Hh = new Float32Array(W * H).fill(1);
+  sdBuildMask(SD);                             /* 그릴 수 없는 곳(케이크·계단·얼음길·콜라이더) 마스크 */
   SD.shadeCv = document.createElement('canvas'); SD.shadeCv.width = W; SD.shadeCv.height = H;
   SD.shadeCtx = SD.shadeCv.getContext('2d');
   SD.img = SD.shadeCtx.createImageData(W, H);
@@ -20644,7 +21077,7 @@ function sdRepaint(slot) {
       d[j] = r; d[j + 1] = g; d[j + 2] = b;
       const ex = Math.min(1, Math.min(x, W - 1 - x) / FADE);
       const e = Math.min(ex, ey);
-      d[j + 3] = Math.round(255 * (e * e * (3 - 2 * e)));
+      d[j + 3] = Math.round(255 * (e * e * (3 - 2 * e)) * (SD.mask ? SD.mask[i] : 1));
       j += 4;
     }
   }
@@ -20666,8 +21099,9 @@ function sdStampDisc(px, py, rpx, depth) {
       const dd = dx * dx + dy * dy;
       if (dd >= r2) continue;
       const f = 1 - Math.sqrt(dd) / rpx;
-      const nh = 1 - depth * (f * f * (3 - 2 * f));
       const i = y * W + x;
+      if (SD.mask ? (SD.mask[i] <= 0.02) : false) continue;
+      const nh = 1 - depth * (f * f * (3 - 2 * f));
       if (nh < Hh[i]) Hh[i] = nh;
     }
   }
@@ -20681,23 +21115,20 @@ function sdEllCov(nx, ny, cx, cy, rx, ry) {
   const k = Math.max(0, Math.min(1, (1 - dd) / 0.3));
   return k * k * (3 - 2 * k);
 }
-const SD_STAR_PTS = (() => { const a = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.46 : 1.0; const ang = -Math.PI / 2 + i * Math.PI / 5; a.push([Math.cos(ang) * r, Math.sin(ang) * r]); } return a; })();
-function sdStarCov(nx, ny) {
-  if (nx * nx + ny * ny > 1.08) return 0;
-  let inside = false;
-  for (let i = 0, j = SD_STAR_PTS.length - 1; i < SD_STAR_PTS.length; j = i++) {
-    const xi = SD_STAR_PTS[i][0], yi = SD_STAR_PTS[i][1], xj = SD_STAR_PTS[j][0], yj = SD_STAR_PTS[j][1];
-    if (((yi > ny) !== (yj > ny)) && (nx < (xj - xi) * (ny - yi) / (yj - yi) + xi)) inside = !inside;
-  }
-  return inside ? 1 : 0;
-}
+/* ❤️ 하트 도장 — 2026-12-25 am19 (윤승 님 "하트가이상해")
+   옛 식은 경계 근처에서만 값이 커지고(-f×4.2) 가운데가 얇아, 볼이 링처럼 비고 가운데가 뭉개진 '찌그러진' 모양이었다.
+   → 같은 고전 하트 곡선 (x²+y²−1)³ = x²y³ 을 쓰되, 경계에서 안쪽까지의 거리(-F/|∇F|)로 고른 강도를 줘서
+     통통하고 좌우 대칭인 하트로. 화면 위 = 북(-z, ny<0) → 두 둥근 볼이 위, 뾰족한 끝이 아래(정방향). */
 function sdHeartCov(nx, ny) {
-  const xx = nx * 1.12, yy = -ny * 1.12 + 0.10;
-  if (xx * xx + yy * yy > 2.6) return 0;
-  const v = xx * xx + yy * yy - 1;
-  const f = v * v * v - xx * xx * yy * yy * yy;
+  const S = 0.96;
+  const xx = nx * S, yy = (-ny) * S + 0.125 * S;      /* 고전 하트: 볼 yy>0(화면 위) · 끝 yy≈-0.98(화면 아래) */
+  const q = xx * xx + yy * yy - 1;
+  const f = q * q * q - xx * xx * yy * yy * yy;
   if (f >= 0) return 0;
-  return Math.min(1, -f * 4.2);
+  const fx = 6 * xx * q * q - 2 * xx * yy * yy * yy;
+  const fy = 6 * yy * q * q - 3 * xx * xx * yy * yy;
+  const d = -f / (Math.hypot(fx, fy) + 1e-9);          /* 경계에서 안쪽으로의 거리(곡선 단위) */
+  return Math.min(1, d * 6.5 + 0.12);                  /* 가장자리 0.12 → 안쪽 1 (통통) */
 }
 function sdShapeCover(kind, nx, ny) {
   if (nx < -1.25 || nx > 1.25 || ny < -1.25 || ny > 1.25) return 0;
@@ -20728,7 +21159,6 @@ function sdShapeCover(kind, nx, ny) {
     return c;
   }
   if (kind === 'heart') return sdHeartCov(nx, ny);
-  if (kind === 'star') return sdStarCov(nx, ny);
   return 0;
 }
 function sdStampShape(kind, cxPx, cyPx, rotRad, sizeM, depth) {
@@ -20745,8 +21175,9 @@ function sdStampShape(kind, cxPx, cyPx, rotRad, sizeM, depth) {
       const lx = dx * cs - dy * sn, ly = dx * sn + dy * cs;
       const c = sdShapeCover(kind, lx, ly);
       if (c <= 0) continue;
-      const nh = 1 - depth * c;
       const i = y * W + x;
+      if (SD.mask ? (SD.mask[i] <= 0.02) : false) continue;
+      const nh = 1 - depth * c;
       if (nh < Hh[i]) { Hh[i] = nh; touched += 1; }
     }
   }
@@ -20823,9 +21254,10 @@ function sdPickUV(clientX, clientY) {
 }
 function sdPlaceStamp(px, py, first) {
   const SD = sdCur();
-  const kind = SD.stamp;
+  const kind = SD_STAMP_SIZE[SD.stamp] ? SD.stamp : 'hoof';
   const sizeM = SD_STAMP_SIZE[kind] || 0.16;
-  const rot = first ? (Math.random() - 0.5) * 0.5 : (Math.random() - 0.5) * 0.34;
+  /* ❤️ 하트는 기울이지 않고 정방향 — 나머지 도장만 살짝 자연스럽게 기울인다 */
+  const rot = kind === 'heart' ? 0 : (first ? (Math.random() - 0.5) * 0.5 : (Math.random() - 0.5) * 0.34);
   sdStampShape(kind, px, py, rot, sizeM, kind === 'hoof' ? 0.84 : 0.9);
   SD.stampCount += 1; SD.dirty = true; SD.dirtyAt = Date.now();
   sdPlayCrunch(0.95);
@@ -20899,6 +21331,7 @@ function sdPointerDown(e) {
     if (C.pinchActive) return;
     const hit = sdPickUV(e.clientX, e.clientY);
     if (!hit || hit.u < 0 || hit.u > 1 || hit.v < 0 || hit.v > 1) return;
+    if (sdMaskAt(SD, hit.px, hit.py) <= 0.05) return;        /* am19 — 케이크·계단·얼음길 등 막힌 곳은 안 그려진다 */
     C.pointerId = e.pointerId; C.drawing = true; C.touchedStroke = true; C.strokeAt = performance.now();
     C.strokeKind = SD.tool === 'stamp' ? 'stamp' : 'stroke';
     try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
@@ -20928,6 +21361,7 @@ function sdPointerMove(e) {
   const SD = sdCur();
   const hit = sdPickUV(e.clientX, e.clientY);
   if (!hit) return;
+  if (sdMaskAt(SD, hit.px, hit.py) <= 0.05) { C.lastStamp = null; return; }   /* 막힌 곳은 건너뛴다 */
   if (SD.tool === 'stamp') {
     const sizeM = SD_STAMP_SIZE[SD.stamp] || 0.16;
     const spacing = Math.max(16, sizeM * 1.75 * (SD.W / SD.w));
@@ -21144,7 +21578,8 @@ function sdPaintStatus() {
 function sdSetTool(tool, stamp) {
   const C = SNOW_DRAW;
   if (tool) C.tool = tool;
-  if (stamp) { C.stamp = stamp; C.tool = 'stamp'; }
+  if (stamp) { C.stamp = SD_STAMP_SIZE[stamp] ? stamp : 'hoof'; C.tool = 'stamp'; }
+  if (C.tool === 'stamp' && !SD_STAMP_SIZE[C.stamp]) C.stamp = 'hoof';   /* ⭐ 별 제거 뒤 남은 값 대비 기본값 */
   if (sdEls.toolTwig) sdEls.toolTwig.classList.toggle('on', C.tool === 'twig');
   if (sdEls.toolFinger) sdEls.toolFinger.classList.toggle('on', C.tool === 'finger');
   sdEls.stamps.forEach((b) => b.classList.toggle('on', C.tool === 'stamp' && b.dataset.stamp === C.stamp));
@@ -21247,24 +21682,51 @@ function sdMakePhotoDataUrl() {
   g.textAlign = 'center';
   g.fillStyle = '#28466e'; g.font = 'bold 27px sans-serif';
   g.fillText('❄️ Winter Daydream · 눈밭 그림', Wp / 2, 52);
-  const d = new Date(); const pad = (n) => String(n).padStart(2, '0');
-  g.fillStyle = '#557295'; g.font = 'bold 18px sans-serif';
-  g.fillText(`${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())} · by ${String(myNick || '밤비즈').slice(0, 12)}`, Wp / 2, Hp - 24);
-  return c.toDataURL('image/jpeg', 0.92);
+  /* am19 — 날짜·닉네임은 아래 폴라로이드 프레임(composePhoto)이 그린다 */
+  return c.toDataURL('image/jpeg', 0.94);
 }
-function sdDownloadPhoto() {
+/* 📸 사진 저장 — 2026-12-25 am19 (윤승 님 "사진저장도 폴라저장이랑 똑같이"):
+   기존 폴라로이드 저장 파이프라인(openPhoto → composePhoto → savePhoto)을 그대로 재사용한다.
+   · 폴라로이드 프레임(크리스마스 기간엔 크림+빨간 리본 Merry Christmas 프레임) + 날짜 + 메모
+   · 미리보기 모달(#photo) — 💾 사진 저장 / 공유하기(Web Share) / 아이폰은 이미지를 꾹 눌러 사진첩 저장 */
+function sdOpenPolaroidPhoto() {
   try {
-    const url = sdMakePhotoDataUrl();
-    const d = new Date(); const pad = (n) => String(n).padStart(2, '0');
-    const a = document.createElement('a');
-    a.href = url; a.download = `winter-daydream-snowfield-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.jpg`;
-    a.style.display = 'none';
-    document.body.appendChild(a); a.click(); a.remove();
+    const data = sdMakePhotoDataUrl();
+    const d = new Date();
+    photoStamp = `${d.getFullYear()}.${photoPad2(d.getMonth() + 1)}.${photoPad2(d.getDate())}`;
+    photoFileName = `${PHOTO_CFG.filenameBase}-snowfield-${d.getFullYear()}${photoPad2(d.getMonth() + 1)}${photoPad2(d.getDate())}-${photoPad2(d.getHours())}${photoPad2(d.getMinutes())}.png`;
+    photoHaneumSi = haneumSiActive ? { hour: (haneumSiHour === '00' ? '00' : '12') } : null;
+    photoXmasFrame = (() => { try { return !!(isChristmasDate() || XMAS.applied); } catch (e) { return false; } })();
+    if (photoXmasFrame) {
+      try {
+        if (document.fonts && document.fonts.load) {
+          Promise.all([document.fonts.load('italic 700 40px "Playfair Display"'), document.fonts.load('400 60px "Great Vibes"')])
+            .then(() => document.fonts.ready)
+            .then(() => { if (photoSheetOpen() && photoSrcImg) composePhoto(); })
+            .catch(() => {});
+        }
+      } catch (e) {}
+    }
+    if (photoTitleEl) photoTitleEl.textContent = '📸 눈밭 그림';
+    if (photoMemoEl) { photoMemoEl.value = ''; photoMemoEl.placeholder = '예: 오늘 함께 그린 눈밭 ⛄'; }
+    if (photoMemoCountEl) photoMemoCountEl.textContent = '0/28';
+    photoSrcImg = null;
+    if (!photoSheetEl) return false;
+    photoSheetEl.classList.add('open', 'sd-photo');
+    photoImgEl.src = data;
+    if (photoBoxEl) photoBoxEl.style.transform = '';
+    setTimeout(photoFitForKeyboard, 120);
+    playShutterSfx(); flashCamera();
+    const im = new Image();
+    im.onload = () => { photoSrcImg = im; composePhoto(); };
+    im.onerror = () => { toast('사진을 불러오지 못했어요', 2400); };
+    im.src = data;
     SNOW_DRAW.photoCount = (SNOW_DRAW.photoCount || 0) + 1;
-    toast('📸 눈밭 그림을 사진으로 저장했어요!', 2200);
+    toast('📸 눈밭 그림 — 폴라로이드로 저장해 보세요!', 2200);
     return true;
   } catch (e) { toast('사진 저장에 실패했어요', 1800); return false; }
 }
+function sdDownloadPhoto() { return sdOpenPolaroidPhoto(); }
 
 /* ---------------- 매 프레임 (메인 루프에서 호출) ---------------- */
 function updateSnowDrawTick() {
@@ -21408,6 +21870,8 @@ if (dk.active) {
   cabinAudioIsolationTick();
   /* 2026-12-23 pm4 — 야외에서도 메인 전광판 ↔ 무대 LED 소리가 동시에 나지 않게(한 번에 하나만) */
   enforceSingleAudibleSource();
+  /* am19 — 어떤 경우에도 소리는 한 곳에서만: 오디오 겹침 하드 가드 */
+  audioExclusiveHardGuard();
   tvFrameTick(dt, performance.now());   // 전광판 ◀ ▶ 자리 잡기 + 주변 BGM 처리
   updateGiftBubble();
   world.update(dt, elapsed, player.pos, camera.position);
@@ -21520,7 +21984,12 @@ function wakeRealtime() {
 }
 
 
+/* am19 — 복귀 이벤트는 여러 경로(pointer·touchend·keydown·focus·pageshow)로 겹쳐 불리므로 끝나고 항상 하드 가드를 한 번 더 적용한다 */
 function resumeAllAudioAfterReturn() {
+  resumeAllAudioAfterReturnCore();
+  try { audioExclusiveHardGuard(); } catch (e) {}
+}
+function resumeAllAudioAfterReturnCore() {
   if (document.hidden) return;
   if (songPreviewActive) return;                     // pm15 — 미리듣기 중에는 전광판/무대 LED 를 다시 틀지 않는다
   if (sfxCtx && sfxCtx.state !== 'running') {
@@ -21573,15 +22042,18 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     broadcast('bye', {});
   } else {
+    AUDIO_GUARD.leftPage = false;
     clock.getDelta();
     wakeRealtime();
     resumeAllAudioAfterReturn();
+    try { audioExclusiveHardGuard(); } catch (e) {}
   }
 });
-window.addEventListener('pagehide', () => { broadcast('bye', {}); });
-window.addEventListener('beforeunload', () => { broadcast('bye', {}); });
-window.addEventListener('pageshow', () => { if (!document.hidden) { wakeRealtime(); resumeAllAudioAfterReturn(); } });
-window.addEventListener('focus', () => { if (!document.hidden) resumeAllAudioAfterReturn(); });
+/* am19 — 떠날 때 이 문서의 모든 미디어를 멈춘다(bfcache·앱 전환에 소리가 살아남아 겹치는 것 방지) */
+window.addEventListener('pagehide', () => { silenceAllMediaOnLeave(); broadcast('bye', {}); });
+window.addEventListener('beforeunload', () => { silenceAllMediaOnLeave(); broadcast('bye', {}); });
+window.addEventListener('pageshow', () => { if (!document.hidden) { AUDIO_GUARD.leftPage = false; wakeRealtime(); resumeAllAudioAfterReturn(); try { audioExclusiveHardGuard(); } catch (e) {} } });
+window.addEventListener('focus', () => { if (!document.hidden) { resumeAllAudioAfterReturn(); try { audioExclusiveHardGuard(); } catch (e) {} } });
 window.addEventListener('pointerdown', () => { resumeAllAudioAfterReturn(); }, { passive: true });
 window.addEventListener('touchend', () => { resumeAllAudioAfterReturn(); }, { passive: true });
 window.addEventListener('keydown', () => { resumeAllAudioAfterReturn(); }, { passive: true });
@@ -25752,6 +26224,30 @@ window.__WT = {
     ios: IS_IOS_AUDIO, busGain: sfxOut ? sfxOut.gain.value : null,
   }),
   /* 2026-12-23 pm6 검증용 — 야외 단일 오디오 소스 상태·썰매 비행 LOD·눈사람 산타모자·선물 멘트 */
+  /* 🔊 am19 — 오디오 겹침 하드 가드 상태 (지금 소리를 내는 요소 목록 · 가드가 끊은 횟수) */
+  audioGuardState: () => ({
+    winner: audioGuardWinner(), audible: audioGuardAudibleTags(),
+    kicks: AUDIO_GUARD.kicks, strayKicks: AUDIO_GUARD.strayKicks, checks: AUDIO_GUARD.checks,
+    lastWinner: AUDIO_GUARD.lastWinner, lastAt: AUDIO_GUARD.lastAt, leftPage: AUDIO_GUARD.leftPage,
+    mediaCount: document.querySelectorAll('video,audio').length,
+  }),
+  /* 🎅 am19 — 산타 한음이 선물(브로드캐스트 포함) 검증용 */
+  santaGiftState: () => ({
+    gifts: BDAY_GIFTS.map((g) => ({ t: +g.t.toFixed(2), dur: g.dur, toMe: !!g.santaToPlayer && !g.remote, remote: !!g.remote, msg: g.msg || '', by: g.by || '' })),
+    npcBubbles: bubbles.filter((b) => b.host === npc.root).map((b) => b.text || ''),
+    npcGiftCount: BDAY_GIFTS.length,
+  }),
+  /* ❄️ am19 — 눈밭 슬롯 마스크/확장 검증용 */
+  snowDrawBlockedAt: (x, z, slotIdx) => sdSlotBlocked(slotIdx == null ? sdCur() : sdSlot(slotIdx), x, z),
+  snowDrawMaskAt: (u, v, slotIdx) => { const SD = slotIdx == null ? sdCur() : sdSlot(slotIdx); return sdMaskAt(SD, u * SD.W, v * SD.H); },
+  snowDrawMaskStats: (slotIdx) => {
+    const SD = slotIdx == null ? sdCur() : sdSlot(slotIdx);
+    if (!SD.mask) return { hasMask: false, blocked: 0, faded: 0, free: SD.W * SD.H };
+    let blocked = 0, faded = 0, free = 0;
+    for (let i = 0; i < SD.mask.length; i++) { if (SD.mask[i] <= 0.001) blocked += 1; else if (SD.mask[i] < 0.999) faded += 1; else free += 1; }
+    return { hasMask: true, blocked, faded, free, total: SD.mask.length };
+  },
+  sdOpenPolaroidPhoto: () => sdOpenPolaroidPhoto(),
   outdoorAudioState: () => {
     const scr = world.concertScreen; const v = scr && scr.video;
     return {
@@ -25957,6 +26453,7 @@ const PHOTO_FONT = "'Galmuri11', 'Apple SD Gothic Neo', 'AppleSDGothicNeo-Regula
 const photoSheetEl = document.getElementById('photo');
 const photoImgEl = document.getElementById('photo-img');
 const photoMemoEl = document.getElementById('photo-memo');
+const photoTitleEl = document.getElementById('photo-title');
 const photoMemoCountEl = document.getElementById('photo-memo-count');
 const photoSaveEl = document.getElementById('photo-save');
 const photoShareEl = document.getElementById('photo-share');
@@ -26497,9 +26994,11 @@ function openPhoto() {
     } catch (e) {}
   }
 
-  if (photoMemoEl) photoMemoEl.value = '';
+  if (photoTitleEl) photoTitleEl.textContent = '📸 광장 사진';
+  if (photoMemoEl) { photoMemoEl.value = ''; photoMemoEl.placeholder = '예: 한음이 트리 앞에서 🎄'; }
   if (photoMemoCountEl) photoMemoCountEl.textContent = '0/28';
   photoSrcImg = null;
+  photoSheetEl.classList.remove('sd-photo');
 
   /* 찍은 화면을 먼저 바로 보여 주고, 로드되면 폴라로이드로 합성해 갈아 끼운다 */
   photoImgEl.src = data;
@@ -26515,7 +27014,7 @@ function openPhoto() {
 
 function closePhoto() {
   if (!photoSheetOpen()) return;
-  photoSheetEl.classList.remove('open');
+  photoSheetEl.classList.remove('open', 'sd-photo');
   if (photoBoxEl) photoBoxEl.style.transform = '';
   photoSrcImg = null;
   photoHaneumSi = null;
@@ -28873,11 +29372,12 @@ function launchSantaGiftToPlayer() {
   if (!npc.root) return;
   const p = npc.root.position;
   const sx = p.x, sy = p.y + 1.55, sz = p.z;       // 산타 한음이 가슴 높이에서 출발
+  const msg = santaGiftMsg(myNick);                 // 말풍선 문구를 먼저 정해 내 화면·남의 화면에 같은 문구가 뜨게
   const mesh = makeBdayGiftMesh();
   mesh.position.set(sx, sy, sz);
   scene.add(mesh);
   BDAY_GIFTS.push({
-    mesh, sx, sy, sz, t: 0, dur: 0.82, mine: true, santaToPlayer: true,
+    mesh, sx, sy, sz, t: 0, dur: 0.82, mine: true, santaToPlayer: true, msg,
     by: myNick, from: new THREE.Vector3(sx, 0, sz),
   });
   npc.targetYaw = Math.atan2(player.pos.x - sx, player.pos.z - sz);
@@ -28888,6 +29388,40 @@ function launchSantaGiftToPlayer() {
   try {
     if (!(npcB.phase === 'act' && npcB.act === 'sit')) npcStopForReact('wave', NPC_WAVE_ACT_DUR);
   } catch (e) {}
+  /* 🎅 am19 — 윤승 님 "한음이가 말하는거랑 선물주는거 남들한테도 다 보이게해줘":
+     초경량 1회 이벤트(문구 + 닉네임)만 브로드캐스트 — Render 무료 한도 보호. 받는 쪽은 spawnSantaGiftForOther() */
+  try { broadcast('santa_gift', { msg, nick: myNick }); } catch (e) {}
+}
+
+/* 🎅 am19 — 다른 사람이 누른 산타 한음이 선물을 이 화면에도: 한음이 가슴 → 그 사람 캐릭터로 포물선 + 같은 말풍선 */
+function spawnSantaGiftForOther(p) {
+  if (!npc.root || !p) return;
+  const msg = String(p.msg || '').slice(0, 64) || '메리 크리스마스! 🎁';
+  const p0 = npc.root.position;
+  const sx = p0.x, sy = p0.y + 1.55, sz = p0.z;
+  const av = p.id ? others.get(p.id) : null;
+  let tx, ty, tz;
+  if (av && av.root) {
+    tx = av.root.position.x; ty = av.root.position.y + 1.05; tz = av.root.position.z;
+  } else {
+    const yw = npc.targetYaw || npc.yaw || 0;
+    tx = sx + Math.sin(yw) * 1.8; ty = p0.y + 1.05; tz = sz + Math.cos(yw) * 1.8;
+  }
+  try {
+    const mesh = makeBdayGiftMesh();
+    mesh.position.set(sx, sy, sz);
+    scene.add(mesh);
+    BDAY_GIFTS.push({
+      mesh, sx, sy, sz, t: 0, dur: 0.82, mine: false, santaToPlayer: true, remote: true, msg,
+      toPos: new THREE.Vector3(tx, ty, tz),
+      by: String(p.nick || '밤비즈').slice(0, 12), from: new THREE.Vector3(sx, 0, sz),
+    });
+    npc.targetYaw = Math.atan2(tx - sx, tz - sz);
+    npc.faceT = 3.4;
+    if (typeof dance !== 'undefined') { dance.on = false; }
+    playBdayGiftSfx();
+    try { if (!(npcB.phase === 'act' && npcB.act === 'sit')) npcStopForReact('wave', NPC_WAVE_ACT_DUR); } catch (e) {}
+  } catch (e) {}
 }
 
 function updateBdayGifts(dt) {
@@ -28895,11 +29429,13 @@ function updateBdayGifts(dt) {
     const g = BDAY_GIFTS[i];
     g.t += dt;
     const k = Math.min(1, g.t / g.dur);
-    /* 산타 한음이 → 나에게: 선물이 내 가슴 쪽으로 날아온다 */
-    const toMe = !!g.santaToPlayer;
-    const tx = toMe ? player.pos.x : (npc.root ? npc.root.position.x : g.sx);
-    const ty = toMe ? (player.pos.y + 1.05) : ((npc.root ? npc.root.position.y : g.sy) + 1.15);
-    const tz = toMe ? player.pos.z : (npc.root ? npc.root.position.z : g.sz);
+    /* 산타 한음이 → 나에게(또는 브로드캐스트로 받은 남의 선물 → 그 사람에게): 가슴 쪽으로 날아온다 */
+    const toMe = !!g.santaToPlayer && !g.remote;
+    const toOther = !!g.santaToPlayer && !!g.remote;
+    const toPos = g.toPos || null;
+    const tx = toMe ? player.pos.x : (toOther ? (toPos ? toPos.x : g.sx) : (npc.root ? npc.root.position.x : g.sx));
+    const ty = toMe ? (player.pos.y + 1.05) : (toOther ? (toPos ? toPos.y : g.sy) : ((npc.root ? npc.root.position.y : g.sy) + 1.15));
+    const tz = toMe ? player.pos.z : (toOther ? (toPos ? toPos.z : g.sz) : (npc.root ? npc.root.position.z : g.sz));
     g.mesh.position.x = g.sx + (tx - g.sx) * k;
     g.mesh.position.z = g.sz + (tz - g.sz) * k;
     g.mesh.position.y = g.sy + (ty - g.sy) * k + Math.sin(k * Math.PI) * 1.45;
@@ -28909,12 +29445,17 @@ function updateBdayGifts(dt) {
     if (k >= 1) {
       scene.remove(g.mesh);
       BDAY_GIFTS.splice(i, 1);
-      if (toMe) {
-        /* 선물 도착 — 산타 한음이 말풍선 + 토스트 + 반짝이 */
-        try { showBubble(npc.root, santaGiftMsg(myNick), 3.6, NPC_BUBBLE_LIFT); } catch (e) {}
-        try { toast('🎁 한음이가 크리스마스 선물을 건넸어요!', 2600); } catch (e) {}
-        try { spawnGoldFx(new THREE.Vector3(player.pos.x, player.pos.y + 1.0, player.pos.z), 16); } catch (e) {}
-        try { playPickSfx(); } catch (e) {}
+      if (toMe || toOther) {
+        /* 선물 도착 — 산타 한음이 말풍선(미리 정한 그 문구) + 반짝이. 토스트는 내 선물일 때만 */
+        const msg = g.msg || santaGiftMsg(toMe ? myNick : (g.by || '밤비즈'));
+        try { showBubble(npc.root, msg, 3.6, NPC_BUBBLE_LIFT); } catch (e) {}
+        if (toMe) {
+          try { toast('🎁 한음이가 크리스마스 선물을 건넸어요!', 2600); } catch (e) {}
+          try { spawnGoldFx(new THREE.Vector3(player.pos.x, player.pos.y + 1.0, player.pos.z), 16); } catch (e) {}
+          try { playPickSfx(); } catch (e) {}
+        } else {
+          try { spawnGoldFx(new THREE.Vector3(tx, ty, tz), 12); } catch (e) {}
+        }
         continue;
       }
       if (npc.root) {

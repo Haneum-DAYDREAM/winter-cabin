@@ -700,6 +700,7 @@
     background:rgba(3,8,14,.74);
   }
   .photo-pop.open{ display:flex; animation:fadeIn .2s ease; }
+  .photo-pop.sd-photo{ z-index:140; }   /* am19 — 눈밭 그리기(UI z 66) 위로: 📸 사진 저장 → 폴라로이드 미리보기 */
   .photo-box{
     width:100%; max-width:430px; max-height:100%;
     display:flex; flex-direction:column; gap:9px; min-height:0;
@@ -1471,8 +1472,9 @@ body.sd-on #concert-btn, body.sd-on #concert-song-btn, body.sd-on #popcorn-btn,
 body.sd-on #firework-btn { display:none !important; }
 #snow-draw-ui { position:fixed; inset:0; z-index:66; pointer-events:none; display:none; font-family:var(--ui); }
 #snow-draw-ui.on { display:block; }
-.sd-top { position:absolute; top:calc(var(--safe-t) + 8px); left:50%; transform:translateX(-50%);
-  width:max-content; max-width:calc(100vw - 96px); text-align:center; padding:8px 14px 9px; border-radius:16px;
+.sd-top { position:absolute; top:calc(var(--safe-t) + 8px); left:8px;
+  /* am19 — 우상단 [✕ 완료](#sd-done · right:10px) 버튼 자리를 비워 두고 왼쪽 정렬 — 배너가 버튼과 겹치지 않는다 (IMG_6647) */
+  width:max-content; max-width:min(440px, calc(100vw - 104px)); text-align:left; padding:8px 13px 9px; border-radius:16px;
   background:linear-gradient(180deg, rgba(14,30,54,.9), rgba(8,18,34,.84)); border:1px solid rgba(170,210,255,.45);
   box-shadow:0 8px 22px rgba(0,0,0,.4); }
 .sd-title { font-size:15.5px; font-weight:900; color:#eaf4ff; letter-spacing:.3px; }
@@ -1722,7 +1724,7 @@ body.sd-on #firework-btn { display:none !important; }
 <div id="snow-draw-ui" aria-hidden="true">
   <div class="sd-top">
     <div class="sd-title">✍️ 눈밭 그리기</div>
-    <div class="sd-sub">🎨 다 같이 공유 · 두 손가락으로 확대·이동(마우스 휠 확대) · 한 손가락으로 그려요!</div>
+    <div class="sd-sub">🎨 다 같이 공유 · 두 손가락 확대·이동(휠 확대) · 한 손가락으로 그려요!</div>
     <div class="sd-status" id="sd-status">눈밭을 불러오는 중…</div>
   </div>
   <button type="button" id="sd-done" aria-label="완료하고 나가기">✕ 완료</button>
@@ -1736,7 +1738,6 @@ body.sd-on #firework-btn { display:none !important; }
       <button type="button" class="sd-tool sd-stamp" data-stamp="cat">🐾 고양이</button>
       <button type="button" class="sd-tool sd-stamp" data-stamp="dog">🐶 강아지</button>
       <button type="button" class="sd-tool sd-stamp" data-stamp="heart">❤️ 하트</button>
-      <button type="button" class="sd-tool sd-stamp" data-stamp="star">⭐ 별</button>
     </div>
     <div class="sd-row">
       <button type="button" class="sd-act" id="sd-undo" disabled>↩ 되돌리기</button>
@@ -1900,7 +1901,7 @@ body.sd-on #firework-btn { display:none !important; }
 <div id="photo" class="photo-pop" role="dialog" aria-modal="true" aria-label="광장 사진 찍기">
   <div class="photo-box">
     <div class="photo-head">
-      <b>📸 광장 사진</b>
+      <b id="photo-title">📸 광장 사진</b>
       <button id="photo-close" class="xbtn photo-x" aria-label="닫기">✕ 닫기</button>
     </div>
     <div class="photo-stage">
@@ -1982,7 +1983,7 @@ body.sd-on #firework-btn { display:none !important; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261225am18" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261225am19" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
