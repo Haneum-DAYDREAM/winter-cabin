@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261224am8';
+} from './world.js?v=20261224am13';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -23111,8 +23111,8 @@ function launchXmasHourFireworks(opts) {
    윤승 님 — "정각에는 폭죽이랑 그 금색 레드 그린 컨페티 걔속 쭉 떨어지게"
    · InstancedMesh 1개(드로우콜 1) · 260장 · instanceColor 로 금색(#ffd447/#f5c542)·빨강(#ef4444)·초록(#22c55e)
    · 정각 1분(xmasHourActive) 동안 플레이어 주변 하늘에서 계속 흩날리며 내려오고, 바닥에 닿으면 위로 다시 스폰.
-   · 정각 종료(finishXmasHour) 시 1.2초 페이드아웃 후 멈춘다. */
-const XMAS_CONF = { active: false, fading: false, fade: 0, fadeDur: 1.2, mesh: null, dummy: null, N: 300, items: [], t: 0 };
+   · 정각 종료(finishXmasHour) 시 페이드아웃 후 멈춘다 (2026-12-24 am13 — 1.2초 → 0.5초: 하늘 페이드아웃과 같은 박자) */
+const XMAS_CONF = { active: false, fading: false, fade: 0, fadeDur: 0.5, mesh: null, dummy: null, N: 300, items: [], t: 0 };
 const XMAS_CONF_COLORS = [0xffd447, 0xf5c542, 0xef4444, 0x22c55e];
 function xmasConfettiSpawn(p, scatter) {
   const a = Math.random() * Math.PI * 2;
@@ -25509,6 +25509,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       clearTimeout(haneumSiTimer);
       haneumSiTimer = setTimeout(() => { el.style.display = 'none'; }, 12000);
     }
+    /* am13 — 정각 1분이 페이드아웃 중이면 즉시 취소하고 핑크 하늘을 0 으로 비운 뒤 한음시로 넘어간다 */
+    try { cancelXmasHourPinkFade(true); } catch (e) {}
     if (typeof world.setHaneumSiSky === 'function') world.setHaneumSiSky(true);
     startMeteorShower();
     /* 폴라로이드 배너 알약 — 00:21 한음시는 '00 : 21', 그 외(12:21·수동 실행)는 화면 배너처럼 '12 : 21' */
@@ -25720,10 +25722,20 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   const XMAS_HOUR_FADE_OUT_MS = 1200;
   const XMAS_HOUR_BGM_FADE_IN_MS = 1200;
   const XMAS_HOUR_SS = 'wc_xmas_hour_key_v1';
+  /* 🌅 2026-12-24 am13 — 윤승 님 "그 정각에 표시되는 It's Christmas 그 조명도 한 80% 정도로 좀 해 주고,
+     한 0.5초 정도 자연스럽게 페이드아웃하게 해 줘."
+     · 조명(핑크빛 하늘·핑크 오로라) 최대 세기 = 기존의 80% (xmasHourPink 최대 1.0 → 0.80)
+       — world.setPinkSky(v) 가 하늘·안개·반구광·달빛·노출·오로라·pinkAurora 를 모두 v 에 비례해 섞으므로
+         여기서 v 의 최대만 0.80 으로 낮추면 모든 조명이 정확히 ×0.80 이 된다.
+     · 종료 시 즉시 0 이 아니라 0.5초 동안 스무스스텝으로 0 까지 내려가는 페이드아웃(xmasHourPinkFade). */
+  const XMAS_HOUR_PINK_MAX = 0.80;
+  const XMAS_HOUR_PINK_FADE_OUT_MS = 500;
   let xmasHourTimer = null;
   let xmasHourEndTimer = null;
   let xmasHourEnding = false;
   let xmasHourFinishNow = null;
+  let xmasHourPinkFade = null;        // { from, t0, ms } — 종료 페이드아웃 진행 중이면 채워진다
+  let xmasHourBannerHideTimer = null; // 배너 opacity 0.5초 페이드가 끝난 뒤 display:none
   let xmasHourStartSeq = 0;
   let xmasHourCtx = null;
   let xmasHourVolumeBack = null;
@@ -25746,8 +25758,22 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   function paintXmasHourTestBtn() {
     const b = document.getElementById('ap-xmas-hour-test');
     if (!b) return;
-    b.classList.toggle('on', !!xmasHourActive);
-    b.textContent = xmasHourActive ? '⏹ 정각 1분 테스트 종료' : '🎄 정각 1분 테스트';
+    /* am13 — 종료(페이드아웃) 중에는 '종료'가 아니라 다시 시작할 수 있는 '🎄 정각 1분 테스트'로 보인다 */
+    const running = !!xmasHourActive && !xmasHourEnding;
+    b.classList.toggle('on', running);
+    b.textContent = running ? '⏹ 정각 1분 테스트 종료' : '🎄 정각 1분 테스트';
+  }
+  /* am13 — 배너 닫기: 0.5초 CSS opacity 페이드아웃 뒤 display:none (index.html #xmas-hour-banner transition:opacity .5s) */
+  function hideXmasHourBanner() {
+    const el = document.getElementById('xmas-hour-banner');
+    if (!el) return;
+    clearTimeout(xmasHourTimer); xmasHourTimer = null;
+    clearTimeout(xmasHourBannerHideTimer);
+    el.style.opacity = '0';
+    xmasHourBannerHideTimer = setTimeout(() => {
+      xmasHourBannerHideTimer = null;
+      if (el.style.opacity === '0') el.style.display = 'none';
+    }, 500);
   }
   /* 정각 음원 재생 시작 — 한음시 startHaneumSiTrack 과 같은 흐름(광장 BGM 페이드아웃 → 무음 play → 소리 페이드인) */
   function startXmasHourTrack() {
@@ -25834,9 +25860,11 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (el) {
       const pill = document.getElementById('xmas-hour-pill');
       if (pill) pill.textContent = `🎄 ${xmasHourHour} : 00`;
-      el.style.display = 'block';
       clearTimeout(xmasHourTimer);
-      xmasHourTimer = setTimeout(() => { el.style.display = 'none'; }, 12000);
+      clearTimeout(xmasHourBannerHideTimer); xmasHourBannerHideTimer = null;
+      el.style.display = 'block';
+      el.style.opacity = '1';
+      xmasHourTimer = setTimeout(() => { hideXmasHourBanner(); }, 12000);
     }
     const prevMode = bgmMode;
     const prevConcUnmuted = !!(CONC.inHall && world.concertScreen && !world.concertScreen.muted);
@@ -25846,6 +25874,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     try { prevStageOn = stageScreenSounding(); prevTvOn = tvAudibleNow(); } catch (_) {}
     xmasHourCtx = { prevMode, prevConcUnmuted, prevWasPlaying, prevStageOn, prevTvOn };
     /* 이 60초는 정각 음원이 최우선 — 전광판 덕킹(tvBgmPaused)도 여기서 풀어 둔다 */
+    /* am13 — 페이드아웃 도중 다시 시작하면 즉시 취소하고 새 곡선(0 → 0.80)으로 넘어간다 */
+    cancelXmasHourPinkFade(false);
     xmasHourActive = true;
     xmasHourEnding = false;
     xmasHourFinishNow = null;
@@ -25889,11 +25919,21 @@ const sfInvOk = document.getElementById('sf-inv-ok');
      · 중복 방지 키(lastXmasHourKey · sessionStorage XMAS_HOUR_SS)는 절대 건드리지 않는다
        → 테스트를 해도 실제 다음 정각(:00) 자동 발동에는 영향이 없다. */
   function toggleXmasHourTest() {
-    if (xmasHourActive) {
+    if (xmasHourActive && !xmasHourEnding) {
       finishXmasHour('timer');
       paintXmasHourTestBtn();
       toast('⏹ 정각 1분 테스트 종료', 2200);
       return false;
+    }
+    if (xmasHourEnding) {
+      /* am13 — 페이드아웃(종료) 도중 다시 누르면 진행 중인 종료를 즉시 취소하고 새 이벤트로 넘어간다 */
+      clearTimeout(xmasHourEndTimer); xmasHourEndTimer = null;
+      clearTimeout(xmasHourTimer); xmasHourTimer = null;
+      xmasHourFinishNow = null;
+      xmasHourEnding = false;
+      xmasHourActive = false;
+      cancelXmasHourPinkFade(false);
+      try { siCancelFade(); } catch (e) {}
     }
     const kst = new Date(Date.now() + 9 * 3600 * 1000);
     const ok = showXmasHour({ hour: kst.getUTCHours() });
@@ -25922,13 +25962,14 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     xmasHourLastEnd = reason;
     clearTimeout(xmasHourEndTimer); xmasHourEndTimer = null;
     clearTimeout(xmasHourTimer); xmasHourTimer = null;
-    /* 🎆 2026-12-24 am5 — 아직 하늘로 오르지 않은 정각 폭죽은 접고, 핑크빛 하늘도 원래대로 */
+    /* 🎆 2026-12-24 am5 — 아직 하늘로 오르지 않은 정각 폭죽은 접는다 */
     try { stopXmasHourFireworks(); } catch (e) {}
     try { stopXmasConfetti(); } catch (e) {}
-    try { xmasHourPink = 0; world.setPinkSky(0); } catch (e) {}
-    const bn = document.getElementById('xmas-hour-banner');
-    if (bn) bn.style.display = 'none';
+    /* 🌅 am13 — 핑크빛 하늘·오로라를 뚝 끄지 않고 0.5초 동안 부드럽게 0 으로(페이드아웃은 xmasHourTick 이 이어 맡는다) */
+    try { beginXmasHourPinkFadeOut(); } catch (e) {}
+    hideXmasHourBanner();
     paintXmasHourBtn(false);
+    paintXmasHourTestBtn();
     const seq = ++xmasHourStartSeq;
     const ctx = xmasHourCtx || { prevMode: bgmMode, prevConcUnmuted: false, prevWasPlaying: !!musicOn };
     const back = xmasHourVolumeBack != null ? xmasHourVolumeBack : 0.28;
@@ -25943,7 +25984,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       xmasHourActive = false;
       xmasHourEnding = false;
       xmasHourMusicEnded = false;
-      try { xmasHourPink = 0; world.setPinkSky(0); } catch (e) {}
+      /* am13 — 핑크빛은 여기서 0 으로 끊지 않는다: beginXmasHourPinkFadeOut() 이 시작한 0.5초 페이드아웃을 xmasHourTick 이 마무리 */
       if (audio) { audio.loop = false; audio.muted = false; }
       xmasHourVolumeBack = null;
       /* 직전 소스로 복귀 — 한음시 pm19 복귀와 같은 순서(직전에 소리 내던 원천 먼저) */
@@ -26028,7 +26069,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   }
   checkXmasHourTime();
   setInterval(checkXmasHourTime, 1000);
-  /* 🎆 2026-12-24 am5 — 정각 1분 핑크빛 하늘 곡선: 2.6초에 걸쳐 물들고 → 55.4초까지 머물다 → 4.2초에 걸쳐 원래 밤하늘로 복귀 */
+  /* 🎆 2026-12-24 am5 — 정각 1분 핑크빛 하늘 곡선: 2.6초에 걸쳐 물들고 → 55.4초까지 머물다 → 4.2초에 걸쳐 원래 밤하늘로 복귀
+     (0~1 상대 곡선 — 실제 세기는 xmasHourTick 이 여기에 XMAS_HOUR_PINK_MAX(0.80, am13)를 곱해 쓴다) */
   function xmasHourPinkAt(el) {
     const IN = 2.6, HOLD = 55.4, OUT = 4.2;
     if (el <= 0) return 0;
@@ -26037,13 +26079,53 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (el < HOLD + OUT) { const k = Math.max(0, 1 - (el - HOLD) / OUT); return k * k * (3 - 2 * k); }
     return 0;
   }
+  /* 🌅 am13 — 종료 페이드아웃 시작: 지금 세기(from)에서 0 까지 0.5초 동안 스무스스텝으로 내려간다 */
+  function beginXmasHourPinkFadeOut() {
+    if (!(xmasHourPink > 0.0005)) {
+      xmasHourPinkFade = null;
+      xmasHourPink = 0;
+      try { world.setPinkSky(0); } catch (e) {}
+      return;
+    }
+    xmasHourPinkFade = { from: xmasHourPink, t0: performance.now(), ms: XMAS_HOUR_PINK_FADE_OUT_MS };
+  }
+  /* 🌅 am13 — 페이드아웃 취소. dropToZero=true(한음시 시작처럼 새 이벤트에 자리를 비울 때)면 즉시 0 으로 */
+  function cancelXmasHourPinkFade(dropToZero) {
+    const had = !!xmasHourPinkFade;
+    xmasHourPinkFade = null;
+    if (dropToZero) {
+      xmasHourPink = 0;
+      try { world.setPinkSky(0); } catch (e) {}
+    }
+    return had;
+  }
   function xmasHourTick() {
-    if (!xmasHourActive) {
+    const now = performance.now();
+    /* 🌅 am13 — 종료 페이드아웃(0.5초): 활성 여부와 무관하게 먼저 처리해 끝까지 0 으로 내려간다 */
+    if (xmasHourPinkFade) {
+      const f = xmasHourPinkFade;
+      const p = Math.max(0, Math.min(1, (now - f.t0) / f.ms));
+      if (p >= 1) {
+        xmasHourPinkFade = null;
+        if (xmasHourPink !== 0) { xmasHourPink = 0; try { world.setPinkSky(0); } catch (e) {} }
+      } else {
+        const k = 1 - p;
+        const lv = f.from * k * k * (3 - 2 * k);
+        if (Math.abs(lv - xmasHourPink) > 0.0008) {
+          xmasHourPink = lv;
+          try { world.setPinkSky(lv); } catch (e) {}
+        }
+      }
+      return;
+    }
+    /* am13 — 종료 중(ending: 페이드아웃이 끝난 뒤 오디오 복귀를 기다리는 동안)에는 곡선으로 돌아가지 않는다.
+       0.5초 페이드아웃이 끝난 뒤 다시 0.80 으로 되살아났다가 뚝 꺼지지 않게. */
+    if (!xmasHourActive || xmasHourEnding) {
       if (xmasHourPink > 0) { xmasHourPink = 0; try { world.setPinkSky(0); } catch (e) {} }
       return;
     }
-    const el = (performance.now() - xmasHourT0) / 1000;
-    const lv = xmasHourPinkAt(el);
+    const el = (now - xmasHourT0) / 1000;
+    const lv = xmasHourPinkAt(el) * XMAS_HOUR_PINK_MAX;
     if (Math.abs(lv - xmasHourPink) > 0.0008 || (lv === 0 && xmasHourPink !== 0)) {
       xmasHourPink = lv;
       try { world.setPinkSky(lv); } catch (e) {}
@@ -26081,6 +26163,11 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       rockets: FW.rockets.length, shells: FW.shells.length, sparks: FW.sparks.length, fwPlaying: FW.playing,
       pink: +(+xmasHourPink).toFixed(3),
       pinkWorld: (() => { try { return world.pinkSky ? +world.pinkSky().toFixed(3) : null; } catch (e) { return null; } })(),
+      pinkMax: XMAS_HOUR_PINK_MAX,
+      pinkFading: !!xmasHourPinkFade,
+      pinkFadeFrom: xmasHourPinkFade ? +(+xmasHourPinkFade.from).toFixed(3) : null,
+      pinkFadeDurMs: XMAS_HOUR_PINK_FADE_OUT_MS,
+      bannerOpacity: (() => { const b = document.getElementById('xmas-hour-banner'); return b ? (b.style.opacity || '1') : null; })(),
       musicEnded: xmasHourMusicEnded,
       userMuted: xmasHourUserMuted,
       elapsed: +Math.max(0, (performance.now() - xmasHourT0) / 1000).toFixed(2),

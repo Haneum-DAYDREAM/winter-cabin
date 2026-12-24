@@ -1557,6 +1557,10 @@ export function buildWorld(scene, renderer, opts = {}) {
     aurora: '#e9b0cc', mount: '#8e5972', mountSnow: '#dcb8c9',
   };
   world.pinkSky = () => pinkSkyLevel;
+  /* 🌅 2026-12-24 am13 — 정각 1분 'It's Christmas' 조명 세기 80%.
+     v(0~1)는 main.js xmasHourTick 이 보내는 값으로, 최대가 이미 XMAS_HOUR_PINK_MAX = 0.80 이다.
+     아래 updateSkyByTime 의 하늘 그라데이션·안개·반구광·달빛·노출·오로라 와 pinkAurora opacity(0.70*pv / pv*(0.58+…))는
+     모두 이 pinkSkyLevel(pv)에 정비례하므로 — 최대 세기는 기존(1.0) 대비 정확히 ×0.80 이 된다. */
   world.setPinkSky = (v) => {
     const nv = Math.max(0, Math.min(1, Number(v) || 0));
     if (Math.abs(nv - pinkSkyLevel) < 0.0004) return;
@@ -1635,6 +1639,7 @@ export function buildWorld(scene, renderer, opts = {}) {
       world.aurora.material.color.set(pv > 0.0004 ? pick('#ffffff', PINK_SKY.aurora) : '#ffffff');
     }
     if (world.pinkAurora) {
+      /* am13 — pv 최대 0.80(main.js XMAS_HOUR_PINK_MAX) → opacity 최대 0.70×0.80 = 0.56 */
       world.pinkAurora.visible = pv > 0.01;
       world.pinkAurora.material.opacity = 0.70 * pv;
     }
@@ -10422,6 +10427,7 @@ function createSticker(data) {
       if (pinkSkyLevel > 0.01) {
         world.pinkAurora.visible = true;
         world.pinkAurora.material.map.offset.x = (t * 0.012) % 1;
+        /* am13 — pinkSkyLevel 최대 0.80 → pinkAurora opacity 최대 ≈0.624 (기존 1.0 기준 ≈0.78 의 ×0.80) */
         world.pinkAurora.material.opacity = pinkSkyLevel * (0.58 + 0.14 * Math.sin(t * 0.6) + 0.06 * Math.sin(t * 1.7));
       } else if (world.pinkAurora.visible) {
         world.pinkAurora.visible = false;
