@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261224am7';
+} from './world.js?v=20261224am8';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -4583,7 +4583,8 @@ function npcConcertTick(dt, t) {
    · 경로 좌표는 world.js 콜라이더 기준으로 미리 계산해 박아 둔 고정 폴리라인이라 클라이언트마다 같다.
    · 개인 상호작용(인사·춤 따라추기·선물 반응·전광판/콘서트 소파 동반 착석·눈싸움·눈오리 대결·루돌프 동승·전원 군무)은
      그 클라이언트에서만 잠시 우선하고(로컬 예외), 끝나면 순회 위치로 걸어 복귀(멀면 즉시 합류)한다. */
-const NPC_TOUR_ENABLED = false;   // 🎅 2026-12-24 am7 — 윤승 님 "자유롭게돌아다니는개 나을듯": UTC 고정 순회 해제 → 자유 이동(npcBrainStep) 복원
+const NPC_TOUR_ENABLED = true;    // am8 — UTC 시간 기반 자유 이동으로 전원 동기화(서버 패킷 0) 복원 · 썰매 하차 뒤에는 하차한 자리에 잠시 머뭇다 걸어 합류
+const NPC_RIDE_STAY_SEC = 13;     // am8 — 썰매에서 내린 직후 제자리(내 옆)에 머무는 시간(초) · 유저가 멀어져도 일찍 끝
 const NPC_TOUR = {
   P0: [2.6, 2.4], C0: [48.0, -27.9], B0: [2.0, 40.5], EW: [46.89, 19.67], H0: [50.17, 21.37],
   legPC: [[2.6, 2.4], [40.25, -27.75], [48.0, -27.9]],
@@ -4597,7 +4598,7 @@ const NPC_TOUR = {
 };
 const NPCT = {
   built: false, segs: [], period: 0,
-  override: false, rejoin: null,
+  override: false, rejoin: null, rideStay: null,
   lightOn: false, hallCheer: false, bubbleKey: '',
   segName: '', lt: 0, cycle: 0,
 };
@@ -4709,6 +4710,28 @@ function npcSyncTick(dt, t) {
   try { if (npcTvSofaCheerTick(dt, t)) return false; } catch (e) {}
   /* ② 진행 중인 개인 상호작용 — 로컬 예외 */
   if (npcSyncPersonalActive()) { NPCT.override = true; NPCT.rejoin = null; return false; }
+
+  /* ②-b am8 — 🦌 썰매에서 막 내린 직후: 하차한 자리(내 옆)에 잠시(NPC_RIDE_STAY_SEC 초 또는 내가 멀어질 때까지)
+     그대로 머문다. 투어 위치로 순간이동하지 않고, 끝나면 천천히 걸어 합류(NPCT.rejoin.ride)한다. */
+  if (NPCT.rideStay) {
+    const R = NPCT.rideStay;
+    R.t += dt;
+    const pd = Math.hypot(player.pos.x - npc.root.position.x, player.pos.z - npc.root.position.z);
+    if (R.t < R.dur && pd < 16) {
+      NPCT.override = false;
+      NPCT.segName = 'ridestay'; NPCT.lt = R.t;
+      npcPose.kind = 'idle'; npcPose.moving = false; npcPose.speed = 0;
+      npcPose.sitting = false; npcPose.jumping = false; npcPose.crouch = 0;
+      npcPose.y = Math.abs(Math.sin(t * 1.9)) * 0.02;
+      npcPose.yaw = npc.yaw;
+      npc.yaw = npcPose.yaw; npc.targetYaw = npcPose.yaw; npc.faceT = 0;
+      if (NPCT.hallCheer || NPCT.lightOn) { NPCT.hallCheer = false; NPCT.lightOn = false; npcTourStick(false); }
+      return true;
+    }
+    NPCT.rideStay = null;
+    NPCT.rejoin = { t: 0, ride: true };
+  }
+
   if (NPCT.override) { NPCT.override = false; NPCT.rejoin = { t: 0 }; }
 
   const p = npc.root.position;
@@ -4717,7 +4740,9 @@ function npcSyncTick(dt, t) {
     const cur = npcTourAt(now);
     const dx = cur.x - p.x, dz = cur.z - p.z;
     const d = Math.hypot(dx, dz);
-    if (d < 0.9 || NPCT.rejoin.t > 16 || d > 26) {
+    const ride = !!NPCT.rejoin.ride;                      // am8 — 썰매 하차 뒤 합류는 멀어도 순간이동하지 않고 걸어서(최대 75초)
+    const maxT = ride ? 75 : 16;
+    if (d < 0.9 || NPCT.rejoin.t > maxT || (!ride && d > 26)) {
       NPCT.rejoin = null;
     } else {
       NPCT.rejoin.t += dt;
@@ -4730,7 +4755,7 @@ function npcSyncTick(dt, t) {
       if (NPCT.hallCheer || NPCT.lightOn) { NPCT.hallCheer = false; NPCT.lightOn = false; npcTourStick(false); }
       const moved = Math.hypot(p.x - bx, p.z - bz);
       NPCT.rejoin.stuck = moved < spd * dt * 0.25 ? (NPCT.rejoin.stuck || 0) + dt : 0;
-      if ((NPCT.rejoin.stuck || 0) > 1.4) NPCT.rejoin = null;   // 막히면 합류(순간이동)
+      if ((NPCT.rejoin.stuck || 0) > (ride ? 3.0 : 1.4)) NPCT.rejoin = null;   // 막히면 합류(순간이동)
       return true;
     }
   }
@@ -5993,21 +6018,23 @@ function buildNpc() {
   noseGlow.scale.set(0.52, 0.52, 1);
   d.head.add(noseGlow);
   /* 🎅 2026-12-24 am7 — 산타 한음이 미니 솜수염: 눈·빨간 코·볼·표정을 절대 가리지 않게
-     턱 밑에만 앙증맞고 동글동글하게 붙는 흰 솜뭉치 8개(작은 구 조합 · 1그룹). */
+     턱 밑에만 앙증맞고 동글동글하게 붙는 흰 솜뭉치 8개(작은 구 조합 · 1그룹).
+     🎅 2026-12-24 am8 — "수염은 입 가리게 좀더위로": 솜뭉치 전체를 얼굴 쪽으로 올리고(Y +0.11)
+     윗줄은 앞으로도(Z +0.04~0.11) — 입(입꼬리·입선)은 가리고 눈·코는 그대로 보이게. */
   {
     const beardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, emissive: 0x2b2b2b, emissiveIntensity: 0.16 });
     const beard = new THREE.Group();
     beard.name = 'npcMiniBeard';
     const puffGeo = new THREE.SphereGeometry(1, 10, 8);
     const puffs = [
-      [0, -0.330, 0.470, 0.082],
-      [-0.135, -0.365, 0.435, 0.086],
-      [0.135, -0.365, 0.435, 0.086],
-      [-0.262, -0.390, 0.345, 0.080],
-      [0.262, -0.390, 0.345, 0.080],
-      [0, -0.428, 0.430, 0.098],
-      [-0.128, -0.452, 0.372, 0.080],
-      [0.128, -0.452, 0.372, 0.080],
+      [0, -0.220, 0.530, 0.086],
+      [-0.135, -0.246, 0.545, 0.086],
+      [0.135, -0.246, 0.545, 0.086],
+      [-0.262, -0.280, 0.380, 0.080],
+      [0.262, -0.280, 0.380, 0.080],
+      [0, -0.318, 0.465, 0.098],
+      [-0.128, -0.342, 0.405, 0.080],
+      [0.128, -0.342, 0.405, 0.080],
     ];
     for (const [bx, by, bz, br] of puffs) {
       const m = new THREE.Mesh(puffGeo, beardMat);
@@ -8665,6 +8692,10 @@ function npcRideDismount(reason) {
   npcB.phase = 'think'; npcB.act = ''; npcB.t = 0; npcB.seat = null; npcB.sitFrom = null;
   npcB.tx = spot.x; npcB.tz = spot.z; npcB.travelKind = ''; npcB.hasBuddy = false;
   npcB.path = null; npcB.pathI = 0; npcB.pathLen = 0;
+  /* am8 — 하차 직후에는 하차한 자리(내 옆)에 잠시 머문다 — 곧바로 투어 위치로 순간이동하지 않는다 */
+  NPCT.rideStay = { t: 0, dur: NPC_RIDE_STAY_SEC };
+  NPCT.rejoin = null;
+  NPCT.override = false;
   burst(npc.root.position.clone().setY(gy + 0.4), 8, 1.4, 1.2);
   if (reason === 'friend') showBubble(npc.root, '자리.. 비켜줄게에 🛷', 1.7, NPC_BUBBLE_LIFT);
 }
@@ -9105,7 +9136,7 @@ function resumeAutoMusic() {
       world.concertScreen.setMuted(false);
       paintConcertTvUI();
     }
-  } else if (!state.inCabin && pendingAutoMusic && !musicOn && !tvAudibleNow() && !stageScreenSounding()) {
+  } else if (!state.inCabin && pendingAutoMusic && !musicOn && !tvAudibleNow() && !stageScreenSounding() && !concertSilencedByUser()) {
     setMusic(true, true);
   }
   pendingAutoMusic = false;
@@ -9161,7 +9192,7 @@ function setMusic(on, isAuto = false) {
      광장 BGM 은 켜지 않는다 (전광판이 조용해지면 bgmDuckTick 이 이어서 재생한다).
      2026-12-23 pm6 — 콘서트 모드(CONC.applied)에서는 야외 단일 소스가 무대 LED 로 정해져 있으므로
      첫 프레임이 오기 전에도 BGM 은 양보(대기)한다 — 콘서트장 오디오가 자리를 잡는다. */
-  if (on && (bgmMustYield() || stageIsDesignatedSource())) {
+  if (on && (bgmMustYield() || stageIsDesignatedSource() || concertSilencedByUser())) {
     audio.muted = true;
     try { audio.pause(); } catch (e) {}
     musicOn = true;
@@ -9217,13 +9248,80 @@ function setMusic(on, isAuto = false) {
   paintSound();
 }
 
+/* 2026-12-24 am8 — 야외 기본 소리는 콘서트장(무대 LED) 소리.
+   상단 스피커 버튼(#btn-sound)도 이 소리를 켜고 끈다 — 한음이 노래 30곡(광장 BGM)으로 넘기지 않는다. */
+function concertSilencedByUser() {
+  return !!(concSoundByUser && CONC.applied && world.concertScreen && !state.inCabin && !prioAudioOn() && !songPreviewActive);
+}
+function concertSoundTopMode() {
+  if (state.inCabin || prioAudioOn() || songPreviewActive) return false;
+  if (!(CONC.applied && world.concertScreen)) return false;
+  const v = world.concertScreen.video;
+  if (v && v.error) return false;                   // 무대 영상이 완전히 고장 났을 때만(안전 폴백) 기존 광장 노래 토글
+  return true;
+}
+function concertSoundIsOn() {
+  const scr = world.concertScreen;
+  if (!(CONC.applied && scr)) return false;
+  if (state.inCabin || prioAudioOn() || songPreviewActive) return false;
+  if (concSoundByUser) return false;
+  return !scr.muted;
+}
+function toggleConcertSoundTop() {
+  const scr = world.concertScreen;
+  if (!scr) return;
+  if (concertSoundIsOn()) {
+    /* 끄기 — 무대 LED 음소거. 광장 BGM(한음이 노래 30곡)은 절대 켜지 않는다 */
+    concSoundByUser = true;
+    try { scr.setMuted(true); } catch (e) {}
+    try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
+    try { if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} } } catch (e) {}
+    if (musicOn) CONC.resumeBgm = true;
+    tvBgmPaused = true;
+    try { paintConcertTvUI(); } catch (e) {}
+    paintSound();
+    toast('🔇 콘서트장 소리를 껐어요', 2200);
+    return;
+  }
+  /* 켜기 — 콘서트장(무대 LED) 소리 ON. 전광판 소리를 직접 켜 둔 상태면 전광판 소리도 끈다 */
+  concSoundByUser = false;
+  try { concAudioUnlock(); } catch (e) {}
+  let boardWasOn = false;
+  try { boardWasOn = boardSoundChosenByUser(); } catch (e) {}
+  try {
+    if (boardWasOn || (!tv.muted && !tv.soundByUser)) {
+      tv.muted = true; tv.soundByUser = true; tv.autoplayBlocked = false;
+      tvApplyMute(); tvPaintSound();
+    }
+  } catch (e) {}
+  try { scr.setMuted(false); } catch (e) {}
+  try { if (scr.video && scr.video.paused) scr.video.play().catch(() => {}); } catch (e) {}
+  try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol || 0; } catch (e) {}
+  try { if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} } } catch (e) {}
+  musicOn = true; tvBgmPaused = true;
+  try { paintConcertTvUI(); } catch (e) {}
+  paintSound();
+  toast('🔊 콘서트장 소리를 켰어요', 2200);
+}
+
 function paintSound() {
+  /* 2026-12-24 am8 — 야외 콘서트 모드: 상단 버튼은 '콘서트장 소리' ON/OFF 를 나타낸다 */
+  if (concertSoundTopMode()) {
+    const on = concertSoundIsOn();
+    btnSound.textContent = on ? '🔊' : '🔇';
+    btnSound.classList.toggle('off', !on);
+    btnSound.title = on ? '콘서트장 소리 끄기' : '콘서트장 소리 켜기';
+    btnSound.setAttribute('aria-label', btnSound.title);
+    if (ctxMusic) ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
+    return;
+  }
   const active = musicOn && !tvBgmPaused;
   btnSound.textContent = active ? '🔊' : '🔇';
   btnSound.classList.toggle('off', !active);
   /* 전광판 소리 때문에 잠시 멈춰 둔 상태면 그 이유를 버튼에 적어 둔다 */
   btnSound.title = active ? '광장 노래 끄기'
     : (tvBgmPaused ? '전광판 소리가 켜져 있어요 — 누르면 전광판을 끄고 광장 노래를 켭니다' : '광장 노래 켜기');
+  btnSound.setAttribute('aria-label', btnSound.title);
   if (ctxMusic) ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
 }
 
@@ -9291,6 +9389,8 @@ function nextBgmTrack(showToast = true, manual = false) {
 }
 
 function toggleMusic() {
+  /* 2026-12-24 am8 — 야외 콘서트 모드에서는 상단 🔊 버튼 = 콘서트장(무대 LED) 소리 켜기/끄기 */
+  if (concertSoundTopMode()) { toggleConcertSoundTop(); return; }
   if (tvBgmPaused || (musicOn && audio && (audio.paused || audio.muted))) {
     tvBgmPaused = false;
     if (audio) audio.muted = false;
@@ -14012,6 +14112,11 @@ function enforceSingleAudibleSource() {
   if (state.inCabin) return;
   if (songPreviewActive) return;           // pm15 — 미리듣기 중에는 야외 소리를 깨우지 않는다
   const scr = world.concertScreen;
+  /* 2026-12-24 am8 — 사용자가 상단 🔊 버튼으로 콘서트장 소리를 꺼 둔 상태: 야외(콘서트장 포함)에서 무대 LED 는 음소거 유지 */
+  if (concSoundByUser && CONC.applied && scr && !prioAudioOn()) {
+    if (!scr.muted) { try { scr.setMuted(true); paintConcertTvUI(); changed = true; } catch (e) {} }
+    try { if (CONC_AUDIO.gain && CONC_AUDIO.gain.gain.value !== 0) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
+  }
   if (audiblyPreferStage()) {
     /* 무대 LED 만 소리 — 메인 전광판 강제 무음 */
     try { (tv.els || []).forEach((e) => { if (e && !e.muted) { e.muted = true; e.volume = 0; } }); } catch (e) {}
@@ -14124,6 +14229,16 @@ function resumeOutdoorAudioAfterCabin() {
     if (wasOn) musicOn = true;
     return;
   }
+  /* 2026-12-24 am8 — 사용자가 상단 🔊 버튼으로 콘서트장 소리를 꺼 둔 상태: 나와도 무대 LED 무음 유지, 광장 BGM 도 켜지 않는다 */
+  if (concertSilencedByUser()) {
+    try { if (scr && !scr.muted) { scr.setMuted(true); paintConcertTvUI(); } } catch (e) {}
+    try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
+    try { if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} } } catch (e) {}
+    tvBgmPaused = true;
+    try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
+    try { paintSound(); } catch (e) {}
+    return;
+  }
   if (audiblyPreferStage() || (CONC.applied && scr && !concSoundByUser)) {
     /* 공연장 무대 LED 우선 (야외 기본 소스) */
     if (CONC.applied && scr) {
@@ -14204,7 +14319,7 @@ function enterCabinAudioIsolation() {
 function exitCabinAudioIsolation() {
   const saved = cabinAudioSaved;
   cabinAudioSaved = null;
-  try { if (world && world.concertScreen) world.concertScreen.setMuted(prioAudioOn() ? true : (saved ? !!saved.concMuted : !!concSoundByUser)); } catch (e) {}
+  try { if (world && world.concertScreen) world.concertScreen.setMuted((prioAudioOn() || concSoundByUser) ? true : (saved ? !!saved.concMuted : false)); } catch (e) {}
   try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol || 0; } catch (e) {}
   try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
   try { if (typeof paintConcertTvUI === 'function') paintConcertTvUI(); } catch (e) {}
@@ -14370,6 +14485,13 @@ function bgmDuckTick() {
     }
     return;
   }
+  /* 2026-12-24 am8 — 사용자가 상단 🔊 버튼으로 콘서트장 소리를 직접 끈 상태(concSoundByUser):
+     무대 LED·전광판 모두 조용하면 광장 BGM(한음이 노래 30곡)을 자동으로 켜지 않는다 — 무음 유지 */
+  if (concertSilencedByUser() && !tvAudibleNow()) {
+    if (audio && (!audio.paused || !audio.muted)) { audio.muted = true; try { audio.pause(); } catch (e) {} }
+    if (musicOn && !tvBgmPaused) { tvBgmPaused = true; paintSound(); }
+    return;
+  }
   if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !prioAudioOn() && !state.inCabin && state.started && !state.intro && audiblyPreferStage()) {
     world.concertScreen.setMuted(false);
     paintConcertTvUI();
@@ -14424,7 +14546,7 @@ function bgmDuckTick() {
      않는다는 뜻 그대로 이 자리에서 같은 식으로 계산한다. */
   const nearConcNow = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
   const concertAudioPlaying = !!((CONC.inHall || nearConcNow) && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
-  if (musicOn && !prioAudioOn() && state.started && !document.hidden && !state.inCabin && audio && audio.paused && !audio.ended && !concertAudioPlaying && !stageIsDesignatedSource()) {
+  if (musicOn && !prioAudioOn() && state.started && !document.hidden && !state.inCabin && audio && audio.paused && !audio.ended && !concertAudioPlaying && !stageIsDesignatedSource() && !concertSilencedByUser()) {
     const now = Date.now();
     if (now - tvBgmResumeAt > 1500) {
       tvBgmResumeAt = now;
@@ -14448,12 +14570,18 @@ function plazaMusicTakesOverTv() {
     toast('🔇 전광판 소리를 끄고 광장 노래를 켰어요', 2400);
     return true;
   }
-  /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 광장 노래를 직접 켜면 무대 전광판 소리도 비켜 준다 */
-  if (stageScreenSounding() || stageIsDesignatedSource()) {
-    concSoundByUser = true;
-    world.concertScreen.setMuted(true);
-    paintConcertTvUI();
-    toast('🔇 무대 전광판 소리를 끄고 광장 노래를 켰어요', 2400);
+  /* 2026-12-24 am8 — 야외 기본 소리는 콘서트장(무대 LED) 소리 고정.
+     무대 LED 가 살아 있으면 광장 노래로 넘기지 않는다(상단 🔊 버튼도 콘서트장 소리 토글).
+     무대 영상이 v.error 로 완전히 고장 난 경우에만 안전 폴백으로 무대 LED 를 끄고 광장 노래를 허용한다. */
+  const scr = world.concertScreen;
+  const cv = scr && scr.video;
+  if (CONC.applied && scr) {
+    if (cv && cv.error) {
+      concSoundByUser = true;
+      try { scr.setMuted(true); } catch (e) {}
+      try { paintConcertTvUI(); } catch (e) {}
+      toast('🔇 무대 전광판 소리를 끄고 광장 노래를 켰어요', 2400);
+    }
     return true;
   }
   return false;
@@ -14663,6 +14791,7 @@ function tvSetSound(on) {
 function stageSoundTakeover() {
   /* pm19 — 한음시 동안에는 별자리 BGM 이 최우선이라 무대 LED 소리를 켜지 않는다 */
   if (prioAudioOn()) { try { paintConcertTvUI(); } catch (e) {} return; }
+  concSoundByUser = false;          // am8 — 무대 LED 를 직접 눌러 소리를 켜면 '사용자가 꺼 둔 상태'도 풀린다
   try {
     if (!state.inCabin && !tv.muted) {
       tv.muted = true; tv.soundByUser = true; tv.autoplayBlocked = false;
@@ -20515,6 +20644,8 @@ function paintConcertTvUI() {
       if (pl) pl.textContent = on ? '▶' : '';
     });
   }
+  /* am8 — 무대 LED 소리 상태가 바뀔 때마다 상단 🔊 버튼(콘서트장 소리 ON/OFF)도 함께 갱신 */
+  try { paintSound(); } catch (e) {}
 }
 
 function buildConcertTvList() {
@@ -20641,10 +20772,10 @@ function enterConcertHall() {
     try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
   } else {
     if (!tv.muted) tvSetSound(false);
-    if (world.concertScreen) world.concertScreen.setMuted(false);
+    if (world.concertScreen) world.concertScreen.setMuted(!!concSoundByUser);   // am8 — 사용자가 끈 콘서트장 소리는 입장해도 유지
   }
   paintConcertTvUI();
-  toast('🎤 콘서트장 입장! 📺 무대 전광판 소리가 켜졌어요', 2800);
+  toast(concSoundByUser ? '🎤 콘서트장 입장! (무대 전광판 소리는 꺼 둔 상태예요 — 상단 🔊 로 켤 수 있어요)' : '🎤 콘서트장 입장! 📺 무대 전광판 소리가 켜졌어요', 2800);
 }
 
 function leaveConcertHall() {
@@ -20702,7 +20833,7 @@ function concertTick(dt, t) {
       if (tv && tv.video && !tv.video.paused) { try { tv.video.pause(); } catch (e) {} }
       if (musicOn && audio && (!audio.paused || !audio.muted)) { CONC.resumeBgm = true; audio.muted = true; try { audio.pause(); } catch (e) {} }
       try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
-      if (world.concertScreen) world.concertScreen.setMuted(!!prioAudioOn());   // pm19/pm20 — 한음시·정각엔 무음 유지
+      if (world.concertScreen) world.concertScreen.setMuted(!!prioAudioOn() || !!concSoundByUser);   // pm19/pm20 — 한음시·정각엔 무음 유지 · am8 — 사용자가 끈 콘서트장 소리도 유지
       refreshAllSitLabels();
       applyPopcorn(POP.applied);
       paintConcertBtn();
@@ -21974,9 +22105,9 @@ function eatBirthdayCake() {
   CAKE_EAT.t = CAKE_EAT_DUR;
   setPetCakeSlice(deer, true);
   playEatSfx();
-  const msgs = ['🍰 맛있다!', '생크림 최고 🍰', '달달해 🎂'];
+  const msgs = ['🍰 맛있다!', '생크림 최고 🍰', '달달해 🍰'];
   showBubble(deer.root, msgs[Math.floor(Math.random() * msgs.length)], 2.4);
-  toast('🍰 생일 케이크를 한 입 냠냠!', 2000);
+  toast('🍰 크리스마스 케이크를 냠냠!', 2000);
   broadcast('cake_eat', {});
 }
 function updateCakeEat(dt) {
@@ -22463,6 +22594,7 @@ window.__WT = {
   npcTourAt: (ms) => { const o = npcTourAt(ms); return { cycle: o.cycle, seg: o.seg.pose + ':' + o.kind, lt: +o.lt.toFixed(2), x: +o.x.toFixed(2), z: +o.z.toFixed(2), yaw: +o.yaw.toFixed(3), y: +(o.y || 0).toFixed(2), spd: o.spd || 0 }; },
   npcTourState: () => ({
     enabled: NPC_TOUR_ENABLED, built: NPCT.built, period: (NPCT.period || 0), override: !!NPCT.override, rejoin: NPCT.rejoin ? +NPCT.rejoin.t.toFixed(2) : null,
+    rejoinRide: !!(NPCT.rejoin && NPCT.rejoin.ride), rideStay: NPCT.rideStay ? +NPCT.rideStay.t.toFixed(2) : null, rideStayDur: NPC_RIDE_STAY_SEC,
     seg: NPCT.segName, lt: +(NPCT.lt || 0).toFixed(2), cycle: NPCT.cycle,
     hallCheer: !!NPCT.hallCheer, lightOn: !!NPCT.lightOn, tick: null,
   }),
@@ -25749,13 +25881,14 @@ function launchBdayGift(fromPos, mine, byNick) {
 
 /* 🎅 2026-12-24 am7 — 산타 한음이: 한음이를 누르면 이제 '산타 한음이가 나(유저)에게 선물을 건네는' 연출.
    윤승 님 — "한음이 누르면 한음이가 선물주는걸로할까 산타로"
-   6줄 랜덤 말풍선(다정하고 귀여운 산타 한음이 톤) · 토스트 · 선물이 한음이 가슴에서 내 쪽으로 날아온다. */
+   7줄 랜덤 말풍선(다정하고 귀여운 산타 한음이 톤) · 토스트 · 선물이 한음이 가슴에서 내 쪽으로 날아온다. */
 const SANTA_GIFT_MSGS = [
   '메리 크리스마스! 선물 받아~ 🎁',
   '올해도 함께해 줘서 고마워어!',
   '산타 한음이 왔어! 행복만 가득해 🎅',
   '{name} 메리 크리스마스! 🎄',
-  '짠! {name} 생각하면서 골랐어 ✨',
+  '메리크리스마스!',
+  '행복한 연말보내자아',
   '따뜻한 크리스마스 보내, {name}! ❤️',
 ];
 function santaGiftMsg(nick) {
