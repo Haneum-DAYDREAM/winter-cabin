@@ -484,6 +484,7 @@ async def main():
             if (performance.now() - t0 < 6500) requestAnimationFrame(step); else resolve(samples); }
           requestAnimationFrame(step); });""")
         await pg.evaluate("() => { if (window.__TT_DATE_RESTORE) window.__TT_DATE_RESTORE(); }")
+        if len(npc) > 6: npc = npc[3:]   # 시계를 걷기 구간으로 옮긴 직후의 합류 스냅 제외
         print('NPC_N', len(npc), 'first', npc[0], 'last', npc[-1])
         steps = []; lags = []; yaws = []; revs = 0; prevd = None; tsteps = []; ratios = []
         for i in range(1, len(npc)):
@@ -526,6 +527,11 @@ async def main():
         chk({'idle_stay': bool(npc_idle) and ('stay' in (res['npcIdle']['seg'] or '')), 'calm_yaw': res['npcIdle']['maxDyaw'] < 0.25, 'calm_bounce': res['npcIdle']['yRange'] <= 0.06}, 'NPC idle calm')
 
         # ============================================================ ⑤ 콘서트장 정각 폭죽
+        # (NPC 테스트의 Date.now 이동으로 정각 쇼가 저절로 튔 수 있으니 먼저 정리)
+        await pg.evaluate("() => { try { if (window.__wcXmas.state().active) window.__wcXmas.end('timer'); } catch (e) {} const b = document.getElementById('xmas-hour-banner'); if (b) b.style.display = 'none'; }")
+        await pg.wait_for_timeout(1200)
+        pre = await pg.evaluate("() => ({ active: window.__wcXmas.state().active, banner: getComputedStyle(document.getElementById('xmas-hour-banner')).display, pink: window.__wcXmas.state().pink })")
+        print('FW_PRE', json.dumps(pre))
         await pg.evaluate("() => { window.__party.enterConcertHall(); }")
         await pg.wait_for_timeout(1500)
         res['hall'] = await pg.evaluate("() => ({ inHall: !!window.__party.CONC.inHall, pos: { x: +window.__WT.player.pos.x.toFixed(1), z: +window.__WT.player.pos.z.toFixed(1) }, viewYaw: +window.__WT.view.yaw.toFixed(2), hall: { x: window.__WT.world.concertHallPos.x, z: window.__WT.world.concertHallPos.z }, stage: { x: +window.__WT.world.concertStagePos.x.toFixed(1), z: +window.__WT.world.concertStagePos.z.toFixed(1) } })")
@@ -548,7 +554,11 @@ async def main():
         print('FW2', json.dumps({'waitedTs': best, **res['fw2']}, ensure_ascii=False))
         # 스샷 동안 폭죽이 식지 않도록 잠시 얼려 두고 찍는다
         await pg.evaluate("() => window.__wcXmas.fwFreeze(true)")
+        ts_b = await pg.evaluate("() => window.__wcXmas.fwShellTs()")
         await shot(pg, f'{DL}/am17_hall_fireworks.png')
+        ts_a = await pg.evaluate("() => window.__wcXmas.fwShellTs()")
+        res['fwPost'] = await pg.evaluate("() => { const s = window.__wcXmas.state(); return { shells: s.shells, sparks: s.sparks, rockets: s.rockets, playing: s.fwPlaying, info: window.__wcXmas.fwShellInfo(), cam: window.__wcXmas.camInfo(), toasts: document.getElementById('toast').textContent }; }")
+        print('FW_POST', json.dumps({'before': ts_b, 'after': ts_a, **res['fwPost']}, ensure_ascii=False))
         await pg.evaluate("() => window.__wcXmas.fwFreeze(false)")
         chk({'bursting': res['fw2']['shells'] > 0 and max(res['fw2'].get('shellTs') or [0]) >= 0.6, 'on_screen_ratio': res['fw2']['projOnScreen'] >= res['fw2']['projTot'] * 0.45}, 'hall fireworks visible particles')
 

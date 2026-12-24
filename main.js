@@ -27396,6 +27396,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     fwShells: () => FW.shells.length,
     fwShellTs: () => FW.shells.map((s) => +s.t.toFixed(2)),
     fwFreeze: (on) => { FW.freeze = !!on; return FW.freeze; },
+    fwShellInfo: () => FW.shells.map((s) => ({ t: +s.t.toFixed(2), life: +s.life.toFixed(2), op: +s.mat.opacity.toFixed(2), size: +s.mat.size.toFixed(2), inScene: !!(s.pts && s.pts.parent), vis: !!(s.pts && s.pts.visible), map: !!(s.mat && s.mat.map), n: s.pos ? s.pos.length / 3 : 0, c: s.pos ? [Math.round(s.pos[0]), Math.round(s.pos[1]), Math.round(s.pos[2])] : null })),
+    camInfo: () => ({ x: +camera.position.x.toFixed(1), y: +camera.position.y.toFixed(1), z: +camera.position.z.toFixed(1), pitch: +view.pitch.toFixed(2), dist: +view.dist.toFixed(1), yaw: +view.yaw.toFixed(2), ty: +view.target.y.toFixed(1), tz: +view.target.z.toFixed(1) }),
     confettiOn: () => startXmasConfetti(),
     confettiOff: () => stopXmasConfetti(),
     warm: (key) => { warmXmasHourTrack(key || 'manual'); return true; },
