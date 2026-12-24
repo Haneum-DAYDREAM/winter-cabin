@@ -18784,13 +18784,16 @@ const dk = {
   isHost: false, isBot: false, endsAt: 0, lastSec: -1, botTick: 0,
 };
 
-/* ============================================================ 👑 밤비즈 꼬리잡기 미니게임 (2026-12-24 am11 → am12)
+/* ============================================================ 👑 밤비즈 꼬리잡기 미니게임 (2026-12-24 am11 → am12 → am14)
    윤승 님 확정 사항 —
    · 이름은 〈밤비즈 꼬리잡기〉(‘밤비’ 아님, ‘밤비즈’로 통일) · Winter Daydream 의 밤비즈(사슴) 그대로.
-   · 시작 전 4줄 룰 카드 + [시작하기] → 60초 경기: 왕관(👑)+민트 깃발(꼬리) 밤비즈를 터치하면 뺏기(뺏긴 뒤 2.2초 무적)
-     · 💨 대시(쿨타임 2.5초 · 오른쪽 아래 버튼 / 스페이스바) · 60초 동안 왕관을 가장 오래 지킨 밤비즈가 우승.
+   · 시작 전 4줄 룰 카드 + [시작하기] → 60초 경기: 왕관(👑)+민트 깃발(꼬리) 밤비즈를 터치하면 뺏기(뺏긴 뒤 2초 무적)
+     · 💨 대시(쿨타임 3초 · 오른쪽 아래 버튼 / 스페이스바) · 60초 동안 왕관을 가장 오래 지킨 밤비즈가 우승.
    · am12 — 난이도 완화: AI 봇 이동속도 기존 대비 65~72% · AI 대시 빈도/배율 축소 · 왕관 봇은 도망만(느리게)
      · 내 뺏기 판정 2.4m / 봇 판정 1.45m(+0.3초 머묾) · 내 대시 쿨 2.5초·0.95초·×1.85 · 무적 2.2초.
+   · am14 — ⚖️ 딱 중간 쫀득 밸런스: 봇 이동속도 am11 원본의 ~82%(5.20/5.37/5.54/5.04) · 왕관 봇 도망 ×0.92
+     · AI 대시 0.68초·쿨 5.5~6.5초·×1.45 · 내 뺏기 1.85m / 봇 뺏기 1.65m(+0.15초 머묾·반응지연 0.25초)
+     · 내 대시 쿨 3.0초·0.85초·×1.78 · 무적 2.0초.
    · am12 — 실시간 멀티: 기존 광장 릴레이 broadcast() 재사용(추가 서버 0 · 위치는 기존 pos 패킷 그대로).
      tag_join/tag_leave(대기 명단) · tag_start(라운드) · tag_steal(왕관 뺏기) · tag_dash(대시 효과) · tag_end(결과).
    · am12 — 5명 정원: 실제 참가자 N명이면 max(0, 5-N)마리 AI 봇(눈송이·핫초코·루돌프·종소리) 자동 충원.
@@ -18798,30 +18801,30 @@ const dk = {
    · 스케이트장(빙판 타원) 가운데 전용 경기 링에서만 진행, [나가기]/[광장으로] 로 언제든 원래 자리·시점으로 복귀.
    · 참여 버튼(👑 꼬리잡기)은 광장 야외에서만 — 오두막 실내·콘서트장 내부에서는 숨김. */
 const TT_DUR = 60;
-const TT_DASH_TIME = 0.95;        /* am12: 0.75 → 0.95 */
-const TT_DASH_CD = 2.5;           /* am12: 4.0 → 2.5 */
-const TT_DASH_MUL = 1.85;         /* am12: 1.72 → 1.85 */
+const TT_DASH_TIME = 0.85;        /* am14: 0.95 → 0.85 */
+const TT_DASH_CD = 3.0;           /* am14: 2.5 → 3.0 */
+const TT_DASH_MUL = 1.78;         /* am14: 1.85 → 1.78 */
 const TT_SPEED_ME = 6.6;
-const TT_STEAL_R = 2.4;           /* am12: 1.55 → 2.4 — 내가 왕관을 뺏는 터치 판정(모바일도 시원하게) */
-const TT_STEAL_R_BOT = 1.45;      /* am12 — AI 봇이 왕관을 뺏는 판정(플레이어보다 좁게) */
-const TT_BOT_DWELL = 0.30;        /* am12 — 봇이 왕관 밤비 곁에 이만큼 머물러야 뺏는다(인간적 딜레이) */
-const TT_BOT_REACT = 0.45;        /* am12 — 뺏긴 직후 봇 반응 지연 */
-const TT_GRACE = 2.2;             /* am12: 2.0 → 2.2 */
-const TT_AI_DASH_TIME = 0.60;     /* am12 — AI 대시 지속 축소 */
-const TT_AI_DASH_CD = 7.5;        /* am12 — AI 대시 쿨타임 확대(빈도 축소) */
-const TT_AI_DASH_MUL = 1.30;      /* am12: 1.72 → 1.30 (AI 대시 배율 축소) */
-const TT_AI_HOLDER_MUL = 0.86;    /* am12 — 왕관 든 봇은 도망만, 너무 빠르지 않게 */
+const TT_STEAL_R = 1.85;          /* am14: 2.4 → 1.85 — 내가 왕관을 뺏는 터치 판정 */
+const TT_STEAL_R_BOT = 1.65;      /* am14: 1.45 → 1.65 — AI 봇이 왕관을 뺏는 판정 */
+const TT_BOT_DWELL = 0.15;        /* am14: 0.30 → 0.15 — 봇이 왕관 밤비 곁에 이만큼 머물러야 뺏는다 */
+const TT_BOT_REACT = 0.25;        /* am14: 0.45 → 0.25 — 뺏긴 직후 봇 반응 지연 */
+const TT_GRACE = 2.0;             /* am14: 2.2 → 2.0 */
+const TT_AI_DASH_TIME = 0.68;     /* am14: 0.60 → 0.68 — AI 대시 지속 */
+const TT_AI_DASH_CD = 5.5;        /* am14: 7.5 → 5.5 — AI 대시 쿨타임 5.5~6.5초 */
+const TT_AI_DASH_MUL = 1.45;      /* am14: 1.30 → 1.45 (AI 대시 배율) */
+const TT_AI_HOLDER_MUL = 0.92;    /* am14: 0.86 → 0.92 — 왕관 든 봇 도망 배율 */
 const TT_MAX = 5;                 /* 정원 5명 — 부족한 자리는 AI 봇 자동 충원 */
 /* 경기 링 — 스케이트장 타원(SKATE_RINK: cx -3, cz -44.5, rx 33, rz 21) 안쪽의 전용 링 */
 const TT_RINK = { cx: -3.0, cz: -44.5, rx: 20.0, rz: 12.8 };
 const TT_COLORS = [0x37e0ff, 0xff9a3c, 0x7dff5a, 0xff4dd2, 0xffe24d];
 /* AI 봇 4마리 — 실제 방문자·장한음(나다) 닉네임은 절대 쓰지 않는다.
-   am12 — 이동속도 기존(6.15~6.75) 대비 65~72% 수준으로 대폭 하향 */
+   am14 — ⚖️ 딱 중간 쫀득 밸런스: am11 원본(6.35/6.55/6.75/6.15)의 ~82% 수준 */
 const TT_AI_DEFS = [
-  { nick: '눈송이', style: { species: 'deer', fur: 2, scarf: 2, hat: 3 }, speed: 4.30, skill: 0.94, swirl: 1 },
-  { nick: '핫초코', style: { species: 'deer', fur: 1, scarf: 0, hat: 1 }, speed: 4.45, skill: 1.00, swirl: -1 },
-  { nick: '루돌프', style: { species: 'deer', fur: 0, scarf: 1, hat: 5 }, speed: 4.65, skill: 0.98, swirl: 1 },
-  { nick: '종소리', style: { species: 'deer', fur: 3, scarf: 5, hat: 2 }, speed: 4.15, skill: 0.88, swirl: -1 },
+  { nick: '눈송이', style: { species: 'deer', fur: 2, scarf: 2, hat: 3 }, speed: 5.20, skill: 0.94, swirl: 1 },
+  { nick: '핫초코', style: { species: 'deer', fur: 1, scarf: 0, hat: 1 }, speed: 5.37, skill: 1.00, swirl: -1 },
+  { nick: '루돌프', style: { species: 'deer', fur: 0, scarf: 1, hat: 5 }, speed: 5.54, skill: 0.98, swirl: 1 },
+  { nick: '종소리', style: { species: 'deer', fur: 3, scarf: 5, hat: 2 }, speed: 5.04, skill: 0.88, swirl: -1 },
 ];
 const TAIL_TAG = {
   active: false, ended: false, rulesOpen: false,
@@ -19145,7 +19148,7 @@ function ttBuild() {
   T.players = [];
   T.botPool = TT_AI_DEFS.map((d, i) => ttCreateBotPlayer(d, i));
   T.remoteCache = new Map();
-  /* 무적 2.2초 반짝 버블 */
+  /* 무적 2.0초 반짝 버블 */
   const shield = new THREE.Mesh(
     new THREE.SphereGeometry(1.25, 24, 16),
     new THREE.MeshBasicMaterial({ color: 0x9ff5dc, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
@@ -19635,7 +19638,8 @@ function tailTagUpdatePlayer(dt, t) {
 function ttAiDash(p) {
   const T = TAIL_TAG;
   p.dashUntil = T.t + TT_AI_DASH_TIME;
-  p.dashReadyAt = T.t + TT_AI_DASH_CD + (T.rng ? T.rng() : Math.random()) * 1.2;
+  /* am14 — 쿨타임 5.5~6.5초 (기본 5.5 + 0~1.0초 랜덤) */
+  p.dashReadyAt = T.t + TT_AI_DASH_CD + (T.rng ? T.rng() : Math.random()) * 1.0;
 }
 function ttUpdateAi(p, dt) {
   const T = TAIL_TAG;
@@ -19747,13 +19751,13 @@ function ttCheckSteals(dt) {
   if (T.t < T.graceUntil) { for (const q of T.players) q.stealCharge = 0; return; }
   const holder = T.players.find((p) => p.id === T.holderId);
   if (!holder) return;
-  /* 1) 내가 왕관을 뺏기 — 판정 2.4m (모바일 터치도 시원하게) */
+  /* 1) 내가 왕관을 뺏기 — 판정 1.85m */
   const me = T.me;
   if (me && me.isMe && me !== holder) {
     const dm = Math.hypot(me.x - holder.x, me.z - holder.z);
     if (dm <= TT_STEAL_R) { ttStealTo(me); return; }
   }
-  /* 2) AI 봇이 왕관을 뺏기 — 방장 화면에서만 판정 · 판정 1.45m + 0.3초 머묾(인간적 딜레이) */
+  /* 2) AI 봇이 왕관을 뺏기 — 방장 화면에서만 판정 · 판정 1.65m + 0.15초 머묾(인간적 딜레이) */
   if (!T.isHost) return;
   if (T.t < (T.botReactUntil || 0)) return;
   let best = null, bd = Infinity;
