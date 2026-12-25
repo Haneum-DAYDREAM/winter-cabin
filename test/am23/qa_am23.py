@@ -10,6 +10,7 @@ from playwright.async_api import async_playwright
 ROOT = '/workspace/work/haneum-winter-cabin-git'; PORT = 8396
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'local'
 VER = sys.argv[2] if len(sys.argv) > 2 else '20261225am23'
+SECT = (sys.argv[3] if len(sys.argv) > 3 else 'all').lower()
 OUT = f'{ROOT}/test/am23/qa_{MODE}'; os.makedirs(OUT, exist_ok=True)
 DL = '/workspace/downloads'
 URL = f'http://127.0.0.1:{PORT}/?v={VER}' if MODE == 'local' else f'https://haneum-daydream.github.io/winter-cabin/?v={VER}'
@@ -133,7 +134,7 @@ BTN_JS = """() => {
     return { id, show: el.classList.contains('show'), text: el.textContent.trim(),
       rect: { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2), r: +r.right.toFixed(2), b: +r.bottom.toFixed(2) },
       css: { paddingTop: cs.paddingTop, paddingRight: cs.paddingRight, paddingBottom: cs.paddingBottom, paddingLeft: cs.paddingLeft,
-        fontSize: cs.fontSize, fontWeight: cs.fontWeight, borderWidth: cs.borderTopWidth, gap: cs.gap, lineHeight: cs.lineHeight } };
+        fontSize: cs.fontSize, fontWeight: cs.fontWeight, borderWidth: cs.borderTopWidth, gap: cs.gap, lineHeight: cs.lineHeight, transform: cs.transform, height: cs.height } };
   };
   return { tt: one('tt-open-btn'), skate: one('skate-btn') };
 }"""
@@ -181,10 +182,12 @@ async def run_view(label, vp, is_mobile, br):
         st = await pg.evaluate("() => ({t: document.getElementById('tt-open-btn').classList.contains('show'), s: document.getElementById('skate-btn').classList.contains('show')})")
         if st['t'] and st['s']: break
         await pg.wait_for_timeout(500)
+    await pg.wait_for_timeout(1200)   # popIn(.2s) 애니메이션(scale .92→1) 이 끝난 뒤 실측
     b = await pg.evaluate(BTN_JS)
     res['hud'] = b
     tt, sk = b['tt']['rect'], b['skate']['rect']
     chk({'tt show': b['tt']['show'] and b['skate']['show'], 'tt text': '꼬리잡기' in b['tt']['text'] and b['tt']['text'].startswith('👑'),
+         'anim done (transform none)': b['tt']['css']['transform'] in ('none', None) and b['skate']['css']['transform'] in ('none', None),
          'height diff<=1': abs(tt['h'] - sk['h']) <= 1, 'width diff<=1': abs(tt['w'] - sk['w']) <= 1,
          'right edge same': abs(tt['r'] - sk['r']) <= 1, 'tt above skate': tt['b'] <= sk['y']},
         f'{label} HUD 꼬리잡기 {tt["w"]}x{tt["h"]} vs 스케이트 {sk["w"]}x{sk["h"]} (Δw={round(tt["w"]-sk["w"],2)}, Δh={round(tt["h"]-sk["h"],2)})')
@@ -272,12 +275,14 @@ async def main():
     if MODE == 'local': threading.Thread(target=serve, daemon=True).start()
     async with async_playwright() as p:
         for key, label, vp, is_mob in [('mobile', '모바일390', {'width': 390, 'height': 844}, True), ('desktop', '데스크톱1280', {'width': 1280, 'height': 800}, False)]:
+            if SECT not in ('all', key): continue
             STATE['writes'].clear()
             br = await p.chromium.launch(headless=True, args=BR_ARGS)
             try:
                 out[key] = await run_view(label, vp, is_mob, br)
             finally:
                 await br.close()
+            json.dump({key: out[key]}, open(f'{OUT}/result_{key}.json', 'w'), ensure_ascii=False, indent=1)
     json.dump(out, open(f'{OUT}/result.json', 'w'), ensure_ascii=False, indent=1)
     print('SUMMARY', json.dumps({'mode': MODE, 'pass': sum(1 for _, o in FAILS if o), 'fail': sum(1 for _, o in FAILS if not o)}, ensure_ascii=False))
     print('DONE', MODE)
