@@ -51,7 +51,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261225am22';
+} from './world.js?v=20261225am23';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -11750,6 +11750,16 @@ function setListFilter(mode) {
 if (listTabAll) listTabAll.addEventListener('click', () => { setListFilter('all'); paintList(); });
 if (listTabSm) listTabSm.addEventListener('click', () => { setListFilter('snowman'); paintList(); });
 if (listBtnSmAdd) listBtnSmAdd.addEventListener('click', () => { closeList(); openDeco('snowman'); });
+/* am23 — 윤승 님 "트리 편지함 눌렀을 때 오른쪽 위에 편지 쓰기라는 칸 … 바로 편지 쓸 수 있게":
+   트리 편지함을 닫고 기존 편지(오너먼트) 작성 시트를 바로 연다.
+   지금 보고 있는 탭의 대상을 그대로 따른다 — 전체 탭이면 🎄 트리, 장한음 왕눈사람 탭이면 ⛄ 왕눈사람.
+   (빈 슬롯은 world.freeSlotIndex 가 기존 규칙대로 고른다 — 자리가 없을 때 따로 막는 경우는 원래 없다) */
+const listBtnWrite = document.getElementById('list-btn-write');
+if (listBtnWrite) listBtnWrite.addEventListener('click', () => {
+  const tgt = listFilter === 'snowman' ? 'snowman' : 'tree';
+  closeList();
+  openDeco(tgt);
+});
 
 function openList(mode = 'all') {
   playUiClickSfx();

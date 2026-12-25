@@ -1,0 +1,300 @@
+{
+ "mobile": {
+  "buttons": [
+   {
+    "id": "tt-open-btn",
+    "show": true,
+    "text": "👑 꼬리잡기",
+    "rect": {
+     "x": 270,
+     "y": 418,
+     "w": 108,
+     "h": 39
+    },
+    "css": {
+     "display": "flex",
+     "padding": "9px 15px 10px 12px",
+     "border": "1px",
+     "fontSize": "13.5px",
+     "fontWeight": "800",
+     "lineHeight": "normal",
+     "gap": "6px",
+     "fontFamily": "Galmuri11, -apple-system, BlinkMacSystem",
+     "boxSizing": "border-box",
+     "letterSpacing": "normal"
+    }
+   },
+   {
+    "id": "skate-btn",
+    "show": true,
+    "text": "⛸️ 스케이트",
+    "rect": {
+     "x": 278,
+     "y": 465,
+     "w": 100,
+     "h": 36
+    },
+    "css": {
+     "display": "flex",
+     "padding": "8px 14px 9px 11px",
+     "border": "1px",
+     "fontSize": "13px",
+     "fontWeight": "800",
+     "lineHeight": "normal",
+     "gap": "5px",
+     "fontFamily": "Galmuri11, -apple-system, BlinkMacSystem",
+     "boxSizing": "border-box",
+     "letterSpacing": "normal"
+    }
+   },
+   {
+    "id": "lightstick-btn",
+    "show": true,
+    "text": "🪄 응원봉 흔들기",
+    "rect": {
+     "x": 247,
+     "y": 509,
+     "w": 131,
+     "h": 36
+    },
+    "css": {
+     "display": "flex",
+     "padding": "8px 14px 9px 11px",
+     "border": "1px",
+     "fontSize": "13px",
+     "fontWeight": "800",
+     "lineHeight": "normal",
+     "gap": "5px",
+     "fontFamily": "Galmuri11, -apple-system, BlinkMacSystem",
+     "boxSizing": "border-box",
+     "letterSpacing": "normal"
+    }
+   },
+   {
+    "id": "snow-draw-btn",
+    "show": false,
+    "text": "✍️ 눈밭 그리기",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "css": {
+     "display": "none",
+     "padding": "9px 15px 10px 12px",
+     "border": "1px",
+     "fontSize": "13.5px",
+     "fontWeight": "800",
+     "lineHeight": "normal",
+     "gap": "normal",
+     "fontFamily": "Galmuri11, -apple-system, BlinkMacSystem",
+     "boxSizing": "border-box",
+     "letterSpacing": "normal"
+    }
+   }
+  ],
+  "listhead": {
+   "card": {
+    "x": 0,
+    "y": 145.3,
+    "w": 390,
+    "h": 728.7,
+    "r": 390,
+    "b": 874
+   },
+   "head": {
+    "x": 14,
+    "y": 165.3,
+    "w": 362,
+    "h": 51,
+    "r": 376,
+    "b": 216.3
+   },
+   "h2": {
+    "x": 14,
+    "y": 165.3,
+    "w": 184,
+    "h": 32,
+    "r": 198,
+    "b": 197.3
+   },
+   "p": {
+    "x": 14,
+    "y": 200.3,
+    "w": 184,
+    "h": 16,
+    "r": 198,
+    "b": 216.3
+   },
+   "close": {
+    "x": 344,
+    "y": 165.3,
+    "w": 32,
+    "h": 32,
+    "r": 376,
+    "b": 197.3
+   },
+   "write": null,
+   "headScrollW": 362,
+   "headClientW": 362,
+   "cardScrollW": 390,
+   "cardClientW": 390,
+   "writeText": null
+  },
+  "err": {
+   "pageerror": 0,
+   "console_error": 0,
+   "http_bad": 0
+  }
+ },
+ "desktop": {
+  "buttons": [
+   {
+    "id": "tt-open-btn",
+    "show": true,
+    "text": "👑 꼬리잡기",
+    "rect": {
+     "x": 1146,
+     "y": 366,
+     "w": 108,
+     "h": 39
+    },
+    "css": {
+     "display": "flex",
+     "padding": "9px 15px 10px 12px",
+     "border": "1px",
+     "fontSize": "13.5px",
+     "fontWeight": "800",
+     "lineHeight": "normal",
+     "gap": "6px",
+     "fontFamily": "Galmuri11, -apple-system, BlinkMacSystem",
+     "boxSizing": "border-box",
+     "letterSpacing": "normal"
+    }
+   },
+   {
+    "id": "skate-btn",
+    "show": true,
+    "text": "⛸️ 스케이트",
+    "rect": {
+     "x": 1154,
+     "y": 413,
+     "w": 100,
+     "h": 36
+    },
+    "css": {
+     "display": "flex",
+     "padding": "8px 14px 9px 11px",
+     "border": "1px",
+     "fontSize": "13px",
+     "fontWeight": "800",
+     "lineHeight": "normal",
+     "gap": "5px",
+     "fontFamily": "Galmuri11, -apple-system, BlinkMacSystem",
+     "boxSizing": "border-box",
+     "letterSpacing": "normal"
+    }
+   },
+   {
+    "id": "lightstick-btn",
+    "show": true,
+    "text": "🪄 응원봉 흔들기",
+    "rect": {
+     "x": 1123,
+     "y": 457,
+     "w": 131,
+     "h": 36
+    },
+    "css": {
+     "display": "flex",
+     "padding": "8px 14px 9px 11px",
+     "border": "1px",
+     "fontSize": "13px",
+     "fontWeight": "800",
+     "lineHeight": "normal",
+     "gap": "5px",
+     "fontFamily": "Galmuri11, -apple-system, BlinkMacSystem",
+     "boxSizing": "border-box",
+     "letterSpacing": "normal"
+    }
+   },
+   {
+    "id": "snow-draw-btn",
+    "show": false,
+    "text": "✍️ 눈밭 그리기",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    },
+    "css": {
+     "display": "none",
+     "padding": "9px 15px 10px 12px",
+     "border": "1px",
+     "fontSize": "13.5px",
+     "fontWeight": "800",
+     "lineHeight": "normal",
+     "gap": "normal",
+     "fontFamily": "Galmuri11, -apple-system, BlinkMacSystem",
+     "boxSizing": "border-box",
+     "letterSpacing": "normal"
+    }
+   }
+  ],
+  "listhead": {
+   "card": {
+    "x": 360,
+    "y": 76.5,
+    "w": 560,
+    "h": 687,
+    "r": 920,
+    "b": 763.5
+   },
+   "head": {
+    "x": 374,
+    "y": 96.5,
+    "w": 532,
+    "h": 51,
+    "r": 906,
+    "b": 147.5
+   },
+   "h2": {
+    "x": 374,
+    "y": 96.5,
+    "w": 184,
+    "h": 32,
+    "r": 558,
+    "b": 128.5
+   },
+   "p": {
+    "x": 374,
+    "y": 131.5,
+    "w": 184,
+    "h": 16,
+    "r": 558,
+    "b": 147.5
+   },
+   "close": {
+    "x": 874,
+    "y": 96.5,
+    "w": 32,
+    "h": 32,
+    "r": 906,
+    "b": 128.5
+   },
+   "write": null,
+   "headScrollW": 532,
+   "headClientW": 532,
+   "cardScrollW": 560,
+   "cardClientW": 560,
+   "writeText": null
+  },
+  "err": {
+   "pageerror": 0,
+   "console_error": 0,
+   "http_bad": 0
+  }
+ }
+}

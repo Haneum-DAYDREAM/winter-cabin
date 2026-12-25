@@ -556,6 +556,19 @@
   .list-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
   .list-head h2{ margin:0; font-size:24px; font-weight:400; color:#fff1cf; }
   .list-head p{ margin:3px 0 0; font-size:11.5px; color:#b7d3c2; }
+  /* am23 — 트리 편지함 오른쪽 위 [✉️ 편지 쓰기] 버튼 (닫기 ✕ 바로 왼쪽) */
+  #list .list-head > div:first-child{ flex:1 1 auto; min-width:0; }
+  .list-head-btns{ display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+  #list-btn-write{ display:inline-flex; align-items:center; justify-content:center; height:32px; padding:0 12px;
+    border-radius:999px; border:1px solid #ffd782; background:rgba(255,214,120,.24); color:#fff5d6;
+    font-family:var(--ui); font-size:12.5px; font-weight:700; line-height:1; white-space:nowrap; cursor:pointer;
+    box-shadow:0 4px 12px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,244,214,.35);
+    -webkit-tap-highlight-color:transparent; transition:transform .12s ease; }
+  #list-btn-write:active{ transform:scale(.95); }
+  @media (max-width: 360px){
+    #list-btn-write{ font-size:11.5px; padding:0 10px; }
+    .list-head h2{ font-size:21px; }
+  }
   .list-body{
     flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y;
     display:flex; flex-direction:column; gap:8px; padding:12px 6px 6px 2px; min-height:0;
@@ -1181,12 +1194,11 @@ body.is-admin #admin-fab { display:flex; }
 #popcorn-btn.show + #cake-eat-btn.show + #firework-btn { top:calc(var(--safe-t) + 222px); }
 /* ---------- 🪄 팬콘 응원봉 흔들기 (2026-12-14 윤승 님: 오른쪽 액션/트리 편지함 맨 위 줄 자동 배치) ---------- */
 /* ---------- ⛸️ 스케이트 모드 토글 (2026-12-16, 같은 날 본섭 공개) — 조이스틱·채팅창과 겹치지 않게 액션 줄 맨 위 ---------- */
-#skate-btn { display:none; align-self:flex-end; order:-2;
-  padding:8px 14px 9px 11px; border-radius:999px; border:1.5px solid rgba(186,232,255,.95);
+#skate-btn { order:-2; height:36px;
+  border-color:rgba(186,232,255,.95);
   background:linear-gradient(135deg, rgba(24,52,84,.95), rgba(38,84,118,.95)); color:#e9f8ff;
-  font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; box-shadow:0 8px 20px rgba(0,0,0,.45);
-  -webkit-tap-highlight-color:transparent; white-space:nowrap; }
-#skate-btn.show { display:inline-flex; align-items:center; gap:5px; animation:popIn .2s cubic-bezier(.2,1.4,.5,1); }
+  box-shadow:0 8px 20px rgba(0,0,0,.45); }
+#skate-btn.show { display:inline-flex; align-items:center; justify-content:center; gap:5px; animation:popIn .2s cubic-bezier(.2,1.4,.5,1); }
 #skate-btn.on { background:linear-gradient(135deg,#2fa8d8,#8ce6ff); color:#06283c; border-color:#f2ffff;
   box-shadow:0 8px 22px rgba(80,200,255,.5), 0 0 0 3px rgba(150,228,255,.22); }
 #lightstick-btn { display:none; align-self:flex-end;
@@ -1315,13 +1327,17 @@ body.is-admin #admin-fab { display:flex; }
 .vtv-badge { flex:0 0 auto; color:#ffe066; font-size:11px; font-weight:700; white-space:nowrap; }
 @media (max-width:430px){ #vtv-panel { width:96vw; } #vtv-sound, #vtv-sync { padding:0 8px; font-size:10.5px; } }
 /* ============================================================ 👑 밤비즈 꼬리잡기 (2026-12-24 am11) ============================================================ */
-#tt-open-btn { display:none; align-self:flex-end; order:-3;
-  padding:9px 15px 10px 12px; border-radius:999px; border:1.5px solid #b8ffe6;
-  background:linear-gradient(135deg,#1f6b5c,#33a98c 55%,#6fe0c0); color:#04261f;
-  font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer;
-  box-shadow:0 8px 22px rgba(0,0,0,.45), 0 0 0 3px rgba(120,240,205,.18), inset 0 1px 0 rgba(230,255,248,.55);
+/* am23 — 윤승 님 "꼬리 잡기 버튼도 밑에 있는 스케이트 버튼이랑 크기가 똑같은데 살짝 더 큰 것 같아서 같이 맞춰 줘":
+   패딩·폰트·간격·박스 크기를 #skate-btn 과 같은 값으로 통일 (앞으로 한쪽만 바뀌지 않게 한 규칙으로 묶는다) */
+#tt-open-btn, #skate-btn { display:none; align-self:flex-end;
+  padding:8px 14px 9px 11px; border-radius:999px; border:1.5px solid;
+  font-family:inherit; font-size:13px; font-weight:800; cursor:pointer;
   -webkit-tap-highlight-color:transparent; white-space:nowrap; }
-#tt-open-btn.show { display:inline-flex; align-items:center; gap:6px; animation:popIn .2s cubic-bezier(.2,1.4,.5,1); }
+#tt-open-btn { order:-3; height:36px;
+  border-color:#b8ffe6;
+  background:linear-gradient(135deg,#1f6b5c,#33a98c 55%,#6fe0c0); color:#04261f;
+  box-shadow:0 8px 22px rgba(0,0,0,.45), 0 0 0 3px rgba(120,240,205,.18), inset 0 1px 0 rgba(230,255,248,.55); }
+#tt-open-btn.show { display:inline-flex; align-items:center; justify-content:center; gap:5px; animation:popIn .2s cubic-bezier(.2,1.4,.5,1); }
 #tt-open-btn:active { transform:scale(.95); }
 
 body.tt-on .topbar, body.tt-on #actions, body.tt-on #chat-bar, body.tt-on #hint,
@@ -1813,7 +1829,11 @@ body.sd-on #firework-btn { display:none !important; }
         <h2>트리 편지함</h2>
         <p id="list-sub">아직 달린 메모가 없어요</p>
       </div>
-      <button id="list-close" class="xbtn" aria-label="닫기">✕</button>
+      <div class="list-head-btns">
+        <!-- am23 — 윤승 님: 트리 편지함 오른쪽 위에서 바로 편지 쓰기 -->
+        <button type="button" id="list-btn-write" aria-label="트리에 편지 쓰기">✉️ 편지 쓰기</button>
+        <button id="list-close" class="xbtn" aria-label="닫기">✕</button>
+      </div>
     </div>
     <div class="list-tabs">
       <button type="button" id="list-tab-all" class="list-tab on">🎄 전체</button>
@@ -1987,7 +2007,7 @@ body.sd-on #firework-btn { display:none !important; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261225am22" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261225am23" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
