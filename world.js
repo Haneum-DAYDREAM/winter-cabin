@@ -9003,6 +9003,84 @@ vec3 tvBlur( vec2 uv ) {
         scrGeo.computeVertexNormals();
       }
       const scrMat2 = new THREE.MeshBasicMaterial({ map: scrTex2, color: 0xffffff, toneMapped: false, fog: false });
+      /* am28 — 2026-12-26 윤승 님 "콘서트장 전광판에도 비율에 맞게 임의로 자르지 말고 그 빈 구간, 빈 부분 넣어 줘. 지금 비율, 그 블러 부분 안 돼서 좀 찌그러진 것 같아."
+         광장 전광판(am20)과 같은 GPU 셰이더 contain + 블러 여백 피팅. 영상 비율(4:3·3:2·세로형 등)이 이 화면 비율(20.2 : 11.2 ≈ 16:9)과 3% 넘게 다르면
+         원본은 절대 자르지 않고 가운데 contain, 남는 좌우/상하 칸은 같은 영상 프레임을 부드럽게 블러·어둡게 깐 배경으로 채운다.
+         16:9 영상과 기본 무대 그래픽(idle)은 예전처럼 꽉 채운다(fitOn=0). 색 공간: map_fragment 의 VideoTexture sRGB 디코드(DECODE_VIDEO_TEXTURE)를 csSample 안에서 그대로 해 준다. */
+      const csScreenAspect = SCR_W / SCR_H;
+      const csFit = {
+        tvFitOn: { value: 0 },        // 1 = contain + 블러 사이드, 0 = 그대로 꽉 채우기
+        tvVideoAspect: { value: csScreenAspect },
+        tvScreenAspect: { value: csScreenAspect },
+      };
+      scrMat2.onBeforeCompile = (shader) => {
+        shader.uniforms.tvFitOn = csFit.tvFitOn;
+        shader.uniforms.tvVideoAspect = csFit.tvVideoAspect;
+        shader.uniforms.tvScreenAspect = csFit.tvScreenAspect;
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
+uniform float tvFitOn;
+uniform float tvVideoAspect;
+uniform float tvScreenAspect;
+vec4 csSample( vec2 uv ) {
+	vec4 c = texture2D( map, clamp( uv, vec2( 0.0 ), vec2( 1.0 ) ) );
+	#ifdef DECODE_VIDEO_TEXTURE
+		c = vec4( mix( pow( c.rgb * 0.9478672986 + vec3( 0.0521327014 ), vec3( 2.4 ) ), c.rgb * 0.0773993808, vec3( lessThanEqual( c.rgb, vec3( 0.04045 ) ) ) ), c.w );
+	#endif
+	return c;
+}
+vec3 csBlur( vec2 uv ) {
+	vec3 c = csSample( uv ).rgb * 0.121;
+	c += csSample( uv + vec2( 0.010, 0.0 ) ).rgb * 0.0856;
+	c += csSample( uv - vec2( 0.010, 0.0 ) ).rgb * 0.0856;
+	c += csSample( uv + vec2( 0.0, 0.010 ) ).rgb * 0.0856;
+	c += csSample( uv - vec2( 0.0, 0.010 ) ).rgb * 0.0856;
+	c += csSample( uv + vec2( 0.0071, 0.0071 ) ).rgb * 0.0856;
+	c += csSample( uv - vec2( 0.0071, 0.0071 ) ).rgb * 0.0856;
+	c += csSample( uv + vec2( 0.0071, -0.0071 ) ).rgb * 0.0856;
+	c += csSample( uv - vec2( 0.0071, -0.0071 ) ).rgb * 0.0856;
+	c += csSample( uv + vec2( 0.020, 0.0 ) ).rgb * 0.0301;
+	c += csSample( uv - vec2( 0.020, 0.0 ) ).rgb * 0.0301;
+	c += csSample( uv + vec2( 0.0, 0.020 ) ).rgb * 0.0301;
+	c += csSample( uv - vec2( 0.0, 0.020 ) ).rgb * 0.0301;
+	c += csSample( uv + vec2( 0.0165, 0.0165 ) ).rgb * 0.0184;
+	c += csSample( uv - vec2( 0.0165, 0.0165 ) ).rgb * 0.0184;
+	c += csSample( uv + vec2( 0.0165, -0.0165 ) ).rgb * 0.0184;
+	c += csSample( uv - vec2( 0.0165, -0.0165 ) ).rgb * 0.0184;
+	return c;
+}`)
+          .replace('#include <map_fragment>', `#ifdef USE_MAP
+	vec4 sampledDiffuseColor;
+	if ( tvFitOn > 0.5 ) {
+		float fa = max( 0.05, tvVideoAspect ), sa = max( 0.05, tvScreenAspect );
+		vec2 uv = vMapUv;
+		vec2 bgUv;
+		float fgMask;
+		vec3 fg;
+		if ( fa < sa ) {
+			/* 4:3·3:2·세로 — 좌우에 블러 배경, 가운데는 높이를 꽉 채운 원본 */
+			bgUv = vec2( uv.x, 0.5 + ( uv.y - 0.5 ) * ( fa / sa ) );
+			float f = fa / sa;
+			float c0 = 0.5 - f * 0.5;
+			fgMask = smoothstep( c0 - 0.0016, c0 + 0.0016, uv.x ) * ( 1.0 - smoothstep( 1.0 - c0 - 0.0016, 1.0 - c0 + 0.0016, uv.x ) );
+			fg = csSample( vec2( ( uv.x - c0 ) / f, uv.y ) ).rgb;
+		} else {
+			/* 이 화면(≈16:9)보다 넓은 영상 — 위아래 블러 배경, 가운데는 너비를 꽉 채운 원본 */
+			bgUv = vec2( 0.5 + ( uv.x - 0.5 ) * ( sa / fa ), uv.y );
+			float f = sa / fa;
+			float c0 = 0.5 - f * 0.5;
+			fgMask = smoothstep( c0 - 0.0016, c0 + 0.0016, uv.y ) * ( 1.0 - smoothstep( 1.0 - c0 - 0.0016, 1.0 - c0 + 0.0016, uv.y ) );
+			fg = csSample( vec2( uv.x, ( uv.y - c0 ) / f ) ).rgb;
+		}
+		vec3 bg = csBlur( bgUv ) * 0.42;
+		sampledDiffuseColor = vec4( mix( bg, fg, fgMask ), 1.0 );
+	} else {
+		sampledDiffuseColor = csSample( vMapUv );
+	}
+	diffuseColor *= sampledDiffuseColor;
+#endif`);
+      };
+      scrMat2.customProgramCacheKey = () => 'concert-screen-fit-v1';
       const scrMesh = new THREE.Mesh(scrGeo, scrMat2);
       scrMesh.position.set(0, SCR_CY, STAGE_Z);
       scrMesh.receiveShadow = false;
@@ -9014,7 +9092,19 @@ vec3 tvBlur( vec2 uv ) {
          현재 영상이 끝나면(onEnded → setIndex) 미리 받아 둔 요소를 그대로 갈아끼워 로딩 공백을 줄인다. */
       let stageAniso = 8;
       try { stageAniso = Math.min(8, (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8); } catch (e) {}
+      /* am28 — 지금 올라온 영상의 실제 비율(videoWidth / videoHeight)이 화면 비율과 3% 넘게 다르면 contain + 블러 여백 피팅을 켠다.
+         메타데이터 로드 · 첫 프레임(loadeddata) · 프리로드 <video> 교체 · 영상 크기 변경(resize) 때마다 갱신한다. */
+      const updateStageFit = (v) => {
+        try {
+          const vw = Number(v && v.videoWidth) || 0, vh = Number(v && v.videoHeight) || 0;
+          if (!(vw > 0 && vh > 0)) return;
+          const va = vw / vh;
+          csFit.tvVideoAspect.value = va;
+          csFit.tvFitOn.value = (Math.abs(va / csScreenAspect - 1) > 0.03) ? 1 : 0;
+        } catch (e) {}
+      };
       const attachStageTex = (v) => {
+        updateStageFit(v);
         if (scrRef.videoTex) { try { scrRef.videoTex.dispose(); } catch (e) {} scrRef.videoTex = null; }
         const vt = new THREE.VideoTexture(v);
         vt.colorSpace = THREE.SRGBColorSpace;
@@ -9023,6 +9113,7 @@ vec3 tvBlur( vec2 uv ) {
         vt.anisotropy = stageAniso;
         vt.generateMipmaps = false;
         scrRef.videoTex = vt;
+        updateStageFit(v);
         scrMat2.map = vt;
         scrMat2.color.setHex(0xffffff);
         scrMat2.toneMapped = false;
@@ -9063,6 +9154,13 @@ vec3 tvBlur( vec2 uv ) {
         v.addEventListener('loadeddata', () => {
           if (scrRef.video !== v) return;
           attachStageTex(v);
+        });
+        /* am28 — 메타데이터만 먼저 온 순간과 영상 해상도가 바뀐 순간에도 비율 피팅을 즉시 맞춘다 */
+        v.addEventListener('loadedmetadata', () => {
+          if (scrRef.video === v) updateStageFit(v);
+        });
+        v.addEventListener('resize', () => {
+          if (scrRef.video === v) updateStageFit(v);
         });
         /* 조각/목록 재생 — 끝나면 자동으로 다음 영상으로 넘어가고 UI 도 갱신 */
         v.addEventListener('ended', () => {
@@ -9107,6 +9205,14 @@ vec3 tvBlur( vec2 uv ) {
         mesh: scrMesh, mat: scrMat2, canvas: scrC, ctx: sg, tex: scrTex2,
         draw: drawConcertIdle, lastDraw: -1, usingVideo: false, video: null, videoTex: null, videoSrc: '',
         playlist: [], plIdx: -1, plOpts: null, muted: true, onChange: null, onEnded: null, startedAt: 0, _pre: null,
+        /* am28 — 콘서트장 무대 전광판 피팅 상태(검증용): fitOn=1 이면 4:3 등 비-16:9 영상을 원본 비율 그대로 + 블러 여백으로 표시 중 */
+        videoFit: () => ({
+          fitOn: csFit.tvFitOn.value === 1,
+          videoAspect: +csFit.tvVideoAspect.value.toFixed(4),
+          screenAspect: +csScreenAspect.toFixed(4),
+          videoWidth: (scrRef.video && scrRef.video.videoWidth) || 0,
+          videoHeight: (scrRef.video && scrRef.video.videoHeight) || 0,
+        }),
         setMuted(m) {
           scrRef.muted = !!m;
           if (scrRef.video) {
@@ -9202,6 +9308,8 @@ vec3 tvBlur( vec2 uv ) {
           if (scrRef.video) { try { scrRef.video.pause(); } catch (e) {} if (scrRef.video.parentNode) scrRef.video.parentNode.removeChild(scrRef.video); }
           if (scrRef._pre) { try { scrRef._pre.v.pause(); } catch (e) {} if (scrRef._pre.v.parentNode) scrRef._pre.v.parentNode.removeChild(scrRef._pre.v); scrRef._pre = null; }
           scrRef.video = null; scrRef.videoSrc = ''; scrRef.usingVideo = false;
+          csFit.tvFitOn.value = 0;                 // am28 — 기본 무대 그래픽은 예전처럼 꽉 차게
+          csFit.tvVideoAspect.value = csScreenAspect;
           scrMat2.map = scrTex2;
           scrMat2.needsUpdate = true;
           drawConcertIdle(0);
