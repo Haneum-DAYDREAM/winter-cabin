@@ -1539,6 +1539,82 @@ body.sd-on #firework-btn { display:none !important; }
 .sd-confirm-btns button { flex:1; padding:11px 10px 12px; border-radius:13px; font-family:inherit; font-size:14px; font-weight:900; cursor:pointer; }
 #sd-confirm-no { border:1px solid rgba(170,210,255,.4); background:rgba(255,255,255,.08); color:#dbe9ff; }
 #sd-confirm-yes { border:1px solid #ffd9a8; background:linear-gradient(180deg,#ffd9a8,#e69a54); color:#3c2208; }
+
+/* ============================================================ 📱 am25 — 카카오톡 인앱 · 짧은 세로 화면 컴팩트 HUD
+   · html.inapp-kakao : KAKAOTALK UA
+   · html.inapp-short : 세로 화면 + window.innerHeight <= 730 (예: 카톡 인앱 402×675)
+   · 일반 사파리 세로(390×844 이상) · 데스크톱(1280×800)에는 적용되지 않는다. */
+html.inapp-short .topbar { top:calc(var(--safe-t) + 7px); left:5px; right:5px; gap:2px; }
+html.inapp-short .topleft { gap:2px; }
+html.inapp-short .brand { padding:2px 6px 3px; font-size:9.5px; gap:2px; }
+html.inapp-short .brand .tree { font-size:11px; }
+html.inapp-short .topright { gap:2px; }
+html.inapp-short .pill { padding:2px 5px 3px; font-size:9.5px; gap:2px; }
+html.inapp-short .pill b { font-size:10px; }
+html.inapp-short .topbar .iconbtn { width:24px; height:24px; font-size:12px; }
+
+html.inapp-short .hint { top:calc(var(--safe-t) + 44px); left:calc(50% + 12px); font-size:10px; padding:4px 10px; }
+
+html.inapp-short .chat-bar { right:152px; left:auto; top:40%; width:min(186px, calc(100vw - 176px)); padding:3px 4px 3px 9px; }
+html.inapp-short .chat-send { padding:4px 9px 5px; font-size:11px; }
+html.inapp-short .chat-log-line { font-size:10.5px; }
+/* 토스트도 오른쪽 액션 열(폭이 좁아진 왼쪽 빈 자리 가운데)에 띄워 버튼을 가리지 않게 한다 */
+html.inapp-short .toast { left:calc((100vw - 134px) / 2); max-width:calc(100vw - 158px); bottom:calc(var(--safe-b) + 150px); font-size:12px; padding:8px 13px 9px; }
+
+html.inapp-short .stick { left:12px; bottom:calc(var(--safe-b) + 14px); width:100px; height:100px; }
+html.inapp-short .stick .ring { inset:8px; }
+html.inapp-short .knob { width:46px; height:46px; margin:-23px 0 0 -23px; }
+html.inapp-short .knob::after { width:13px; height:13px; margin:-6.5px 0 0 -6.5px; }
+
+html.inapp-short .actions { right:10px; bottom:calc(var(--safe-b) + 12px); gap:5px; }
+html.inapp-short #tt-open-btn, html.inapp-short #skate-btn { height:31px; padding:5px 11px 6px 9px; font-size:11.5px; }
+html.inapp-short #lightstick-btn { padding:6px 11px 7px 9px; font-size:11.5px; }
+html.inapp-short #snow-draw-btn { padding:7px 11px 8px 9px; font-size:11.5px; }
+html.inapp-short .ctx { padding:6px 11px 7px 9px; font-size:11.5px; gap:5px; }
+html.inapp-short .ctx .emo { font-size:14px; }
+html.inapp-short .treebtn { padding:8px 12px 9px 10px; font-size:13px; gap:5px; }
+html.inapp-short .treebtn .emo { font-size:15px; }
+html.inapp-short .snowmanbtn { padding:7px 11px 8px 9px; font-size:12.5px; gap:5px; }
+html.inapp-short .snowmanbtn .emo { font-size:15px; }
+html.inapp-short .snowmanbtn .cnt { font-size:10px; }
+html.inapp-short .dismountbtn { padding:9px 14px 10px 11px; font-size:13px; }
+html.inapp-short .act-row { gap:6px; }
+html.inapp-short .act-col { gap:4px; margin-bottom:11px; }
+html.inapp-short .wavebtn { padding:7px 10px 8px 8px; font-size:11.5px; gap:4px; }
+html.inapp-short .wavebtn .emo { font-size:13px; }
+html.inapp-short .snowbtn { width:64px; height:64px; font-size:25px; }
+html.inapp-short .snowbtn .badge { min-width:21px; height:21px; padding:0 5px; font-size:11px; }
+html.inapp-short .act-main { gap:2px; }
+html.inapp-short .act-main .cap { font-size:9.5px; }
+
+/* 왼쪽 위 고정 버튼 (🎤 콘서트장 · 🎆 폭죽 등) — 한 칸 간격을 42px → 34px 로 줄여 자연스럽게 이어 붙인다 */
+html.inapp-short #concert-btn, html.inapp-short #concert-tv-btn { top:calc(var(--safe-t) + 44px); padding:6px 10px 7px; font-size:11.5px; }
+html.inapp-short #concert-song-btn { top:calc(var(--safe-t) + 78px); padding:6px 10px 7px; font-size:11.5px; }
+html.inapp-short #popcorn-btn, html.inapp-short #cake-eat-btn { top:calc(var(--safe-t) + 112px); padding:6px 10px 7px; font-size:11.5px; }
+html.inapp-short #firework-btn { top:calc(var(--safe-t) + 146px); padding:6px 10px 7px; font-size:11.5px; }
+html.inapp-short #cake-eat-btn:not(.show) + #firework-btn { top:calc(var(--safe-t) + 112px); }
+html.inapp-short #popcorn-btn.show + #cake-eat-btn:not(.show) + #firework-btn { top:calc(var(--safe-t) + 146px); }
+html.inapp-short #popcorn-btn.show + #cake-eat-btn.show { top:calc(var(--safe-t) + 146px); }
+html.inapp-short #popcorn-btn.show + #cake-eat-btn.show + #firework-btn { top:calc(var(--safe-t) + 180px); }
+
+/* am25 — 바텀시트·팝업이 열려 있는 동안 왼쪽 위 고정 버튼(🎆 폭죽 등)은 시트 제목을 가리지 않게 잠시 숨긴다 (html.sheet-open 은 main.js 가 토글) */
+html.sheet-open #firework-btn, html.sheet-open #cake-eat-btn, html.sheet-open #popcorn-btn,
+html.sheet-open #concert-btn, html.sheet-open #concert-song-btn, html.sheet-open #concert-tv-btn { display:none !important; }
+/* JS 클래스가 늦어도 바로 숨도록 :has() 보강 */
+body:has(.sheet.open) #firework-btn, body:has(.sheet.open) #cake-eat-btn, body:has(.sheet.open) #popcorn-btn,
+body:has(.sheet.open) #concert-btn, body:has(.sheet.open) #concert-song-btn, body:has(.sheet.open) #concert-tv-btn { display:none !important; }
+body:has(.photo-pop.open) #firework-btn, body:has(.photo-pop.open) #cake-eat-btn, body:has(.photo-pop.open) #popcorn-btn,
+body:has(.photo-pop.open) #concert-btn, body:has(.photo-pop.open) #concert-song-btn, body:has(.photo-pop.open) #concert-tv-btn { display:none !important; }
+
+/* am25 — 시트·팝업은 실제로 보이는 높이(--vvh, visualViewport)를 기준으로: 카톡 인앱 상·하단 바나 키보드에 잘리지 않게 */
+html.inapp-kakao .sheet, html.inapp-short .sheet { padding-bottom:var(--kb-h, 0px); }
+html.inapp-kakao #concert-sheet { padding-bottom:var(--kb-h, 0px); }
+html.inapp-kakao .sheet .card { max-height:min(94dvh, calc(var(--vvh, 100dvh) - var(--kb-h, 0px) - 8px)); }
+html.inapp-kakao .sheet .list-card { max-height:min(88dvh, calc(var(--vvh, 100dvh) - var(--kb-h, 0px) - 8px)); }
+html.inapp-kakao .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh) - var(--kb-h, 0px) - 8px)); }
+html.inapp-short .sheet .card { max-height:min(94dvh, calc(var(--vvh, 100dvh) - var(--kb-h, 0px) - 8px)); }
+html.inapp-short .sheet .list-card { max-height:min(88dvh, calc(var(--vvh, 100dvh) - var(--kb-h, 0px) - 8px)); }
+html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh) - var(--kb-h, 0px) - 8px)); }
 </style>
 </head>
 <body>
@@ -2013,7 +2089,7 @@ body.sd-on #firework-btn { display:none !important; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261225am24" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261225am25" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

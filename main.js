@@ -43,6 +43,46 @@ if (typeof document !== 'undefined') {
   }
 }
 
+/* ------------------------------------------------------------------ am25 — 카카오톡 인앱 · 짧은 세로 화면 대응
+   · KAKAOTALK UA → html.inapp-kakao
+   · 세로 화면 + window.innerHeight <= 730 (예: 카톡 인앱 402×675) → html.inapp-short : 컴팩트 HUD
+   · 실제로 보이는 높이(visualViewport) → --vvh / 키보드에 가린 높이 --kb-h (시트가 잘리지 않게)
+   · 카톡 인앱은 GPU 부하를 줄이려고 렌더 픽셀 비율 상한을 1.05 로 낮춘다 (비행 중 1.0 은 기존 그대로) */
+const UA_STR = navigator.userAgent || '';
+const isKakaoInApp = /KAKAOTALK/i.test(UA_STR);
+function syncViewportMode() {
+  const de = document.documentElement;
+  if (!de) return;
+  const w = window.innerWidth || 0;
+  const h = window.innerHeight || 0;
+  de.classList.toggle('inapp-kakao', isKakaoInApp);
+  de.classList.toggle('inapp-short', h <= 730 && w > 0 && w < h);
+  const vv = window.visualViewport;
+  const vvh = Math.round(vv && vv.height ? Math.min(h || vv.height, vv.height) : h);
+  de.style.setProperty('--vvh', vvh + 'px');
+  const kb = Math.max(0, Math.round(h - vvh));
+  de.style.setProperty('--kb-h', (kb > 60 ? kb : 0) + 'px');
+}
+syncViewportMode();
+window.addEventListener('resize', syncViewportMode);
+window.addEventListener('orientationchange', () => { syncViewportMode(); setTimeout(syncViewportMode, 260); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewportMode);
+
+/* am25 — 바텀시트·모달이 열려 있는 동안 html.sheet-open → 왼쪽 위 고정 버튼(🎆 폭죽 · 🎤 콘서트장 등)을 잠시 숨겨
+   시트 제목을 가리지 않게 한다 (am23 보고 버그). */
+(function watchOverlaySheets() {
+  const sel = '.sheet.open, .photo-pop.open, .memo-pop.open, #hg-modal.on, #hg-room-modal.on';
+  let last = null;
+  const sync = () => {
+    const on = !!document.querySelector(sel);
+    if (on === last) return;
+    last = on;
+    document.documentElement.classList.toggle('sheet-open', on);
+  };
+  try { new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true }); } catch (e) {}
+  sync();
+})();
+
 /*
  * 한음의 크리스마스 트리 — 조작 · 밤비 캐릭터 · 오너먼트/메모 · 실시간 함께 꾸미기
  */
@@ -51,7 +91,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261225am24';
+} from './world.js?v=20261225am25';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1737,7 +1777,7 @@ try {
     throw err2;
   }
 }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isKakaoInApp ? 1.05 : 1.35));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -19338,7 +19378,8 @@ function snapCamera() {
    변수는 onResize 보다 먼저 선언해야 TDZ 없이 onResize() 초기 호출에서 쓸 수 있다. */
 let flightDprLow = false;
 function applyRendererPixelRatio() {
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, flightDprLow ? 1.0 : 1.35));
+  /* am25 — 카톡 인앱은 상한 1.05 (썰매 비행 중 1.0 은 기존 그대로) */
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, flightDprLow ? 1.0 : (isKakaoInApp ? 1.05 : 1.35)));
 }
 function onResize() {
   const w = window.innerWidth, h = window.innerHeight;
