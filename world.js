@@ -3733,9 +3733,11 @@ function createSticker(data) {
         group: vtvGroup, groupS: vtvGroupS, mesh: vtvScreen, meshS: vtvScreenS, mat: vtvMat, canvas: vtvCv, tex: vtvTex,
         video: null, videoTex: null, videoSrc: '', usingVideo: false, posterTex: null, posterSrc: '',
         playlist: [], plIdx: -1, plOpts: null, muted: true, onChange: null, onEnded: null, startedAt: 0,
+        _prewarmed: false,
         posters: [],
         setMuted(m) {
           vtvRef.muted = !!m;
+          if (!vtvRef.muted) vtvRef._prewarmed = false;
           if (vtvRef.video) {
             vtvRef.video.muted = vtvRef.muted;
             vtvRef.video.defaultMuted = vtvRef.muted;
@@ -3756,6 +3758,39 @@ function createSticker(data) {
           vtvRef.plIdx = si;
           vtvRef.startedAt = (opts && opts.startedAt) || Date.now();
           return vtvRef.setVideoSource(arr[si], Object.assign({}, vtvRef.plOpts, { loop: arr.length === 1, startedAt: vtvRef.startedAt, poster: vtvRef.posters[si] || '' }));
+        },
+        /* 2026-12-25 am20 — 오두막 진입 직전 프리워밍: 지금 UTC 채널 1편을 미리 받아 둔다.
+           · 무음 · 숨김으로 바로 play() 해서 (iOS Safari 는 preload="auto" 만으론 버퍼하지 않는다) 첫 프레임·버퍼를 미리 채운다.
+           · 들어갈 때 startVerticalTv → setPlaylist(같은 시작 항목) → setVideoSource(같은 src) 가 이 <video> 를 그대로 이어 쓴다.
+           · 오두막 밖이므로 화면(roomTV)은 보이지 않고, 가드는 음소거된 이 비디오를 그대로 통과한다. */
+        prewarm(list, opts) {
+          const arr = (list || []).filter(Boolean);
+          if (!arr.length) return false;
+          const o = opts || {};
+          const n = arr.length;
+          const si = Number.isInteger(o.startIdx) ? (((o.startIdx % n) + n) % n) : 0;
+          const src = arr[si];
+          if (vtvRef.video && vtvRef.videoSrc === src) {
+            try { if (vtvRef.video.paused && !vtvRef.video.ended) vtvRef.video.play().catch(() => {}); } catch (e) {}
+            return true;
+          }
+          vtvRef.playlist = arr.slice();
+          vtvRef.plOpts = opts || {};
+          vtvRef.posters = Array.isArray(o.posters) ? o.posters.slice() : [];
+          vtvRef.plIdx = si;
+          vtvRef.startedAt = o.startedAt || Date.now();
+          vtvRef.muted = true;                 // 프리워밍 중에는 항상 무음(소리는 오두막에 들어가면 켜진다)
+          return vtvRef.setVideoSource(src, Object.assign({}, vtvRef.plOpts, { loop: n === 1, startedAt: vtvRef.startedAt, poster: vtvRef.posters[si] || '', prewarm: true }));
+        },
+        /* 프리워밍 취소 — 오두막에서 멀어져 들어가지 않았을 때: 받던 것을 멈추고 지운다 */
+        cancelPrewarm() {
+          if (!vtvRef._prewarmed || !vtvRef.video) return false;
+          const v = vtvRef.video;
+          try { v.pause(); } catch (e) {}
+          if (v.parentNode) v.parentNode.removeChild(v);
+          vtvRef.video = null; vtvRef.videoSrc = ''; vtvRef.usingVideo = false; vtvRef.plIdx = -1; vtvRef.startedAt = 0;
+          vtvRef._prewarmed = false;
+          return true;
         },
         /* 2026-12-23 — UTC 시계 동기화용: idx·시작 시각으로 영상을 맞춘다 */
         setIndex(idx, startedAt = Date.now()) {
@@ -3797,14 +3832,15 @@ function createSticker(data) {
           }
           if (vtvRef.video && vtvRef.videoSrc === src) {
             const sv = vtvRef.video;
+            vtvRef._prewarmed = false;
             sv.muted = vtvRef.muted;
             sv.defaultMuted = vtvRef.muted;
             sv.volume = vtvRef.muted ? 0 : 0.6;
             try { sv.playbackRate = 1; sv.defaultPlaybackRate = 1; sv.preservesPitch = true; if ('webkitPreservesPitch' in sv) sv.webkitPreservesPitch = true; } catch (e) {}
-            if (o.startedAt && isFinite(sv.duration) && sv.duration > 0) {
+            if (o.startedAt && !o.skipSeek && isFinite(sv.duration) && sv.duration > 0 && sv.readyState >= 3 && !sv.seeking) {
               const want = ((seekOff % sv.duration) + sv.duration) % sv.duration;
               if (Math.abs((sv.currentTime || 0) - want) > 0.5) { try { sv.currentTime = want; } catch (e) {} }
-            } else if (seekOff > 1 && isFinite(sv.duration) && sv.duration > 0) {
+            } else if (!o.skipSeek && seekOff > 1 && isFinite(sv.duration) && sv.duration > 0) {
               try { sv.currentTime = seekOff % sv.duration; } catch (e) {}
             }
             if (!vtvRef.usingVideo && sv.readyState >= 2) attachVideoTex(sv);
@@ -3812,12 +3848,12 @@ function createSticker(data) {
             return true;
           }
           const old = vtvRef.video;
+          const isPrewarm = !!o.prewarm;
           const v = document.createElement('video');
-          v.src = src;
           v.loop = o.loop !== false;
-          v.muted = vtvRef.muted;
-          v.defaultMuted = vtvRef.muted;
-          v.volume = vtvRef.muted ? 0 : 0.6;
+          v.muted = isPrewarm ? true : vtvRef.muted;
+          v.defaultMuted = v.muted;
+          v.volume = v.muted ? 0 : 0.6;
           v.playsInline = true;
           v.setAttribute('playsinline', '');
           v.setAttribute('webkit-playsinline', '');
@@ -3826,9 +3862,11 @@ function createSticker(data) {
           v.crossOrigin = 'anonymous';
           try { v.defaultPlaybackRate = 1; v.playbackRate = 1; v.preservesPitch = true; if ('webkitPreservesPitch' in v) v.webkitPreservesPitch = true; } catch (e) {}
           v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
+          v.src = src;                       // preload·속성을 먼저 세운 뒤 src (불필요한 재로드 방지)
           document.body.appendChild(v);
           vtvRef.video = v;
           vtvRef.videoSrc = src;
+          vtvRef._prewarmed = isPrewarm;
           vtvRef.usingVideo = false;
           /* 포스터 이미지를 먼저 올려 두고(없거나 실패하면 기존 대기 캔버스 유지) 영상이 준비되면 바꾼다 */
           const posterUrl = o.poster || '';
@@ -3882,7 +3920,7 @@ function createSticker(data) {
         },
         useIdle() {
           if (vtvRef.video) { try { vtvRef.video.pause(); } catch (e) {} if (vtvRef.video.parentNode) vtvRef.video.parentNode.removeChild(vtvRef.video); }
-          vtvRef.video = null; vtvRef.videoSrc = ''; vtvRef.usingVideo = false; vtvRef.plIdx = -1;
+          vtvRef.video = null; vtvRef.videoSrc = ''; vtvRef.usingVideo = false; vtvRef.plIdx = -1; vtvRef._prewarmed = false;
           vtvMat.map = vtvTex; vtvMat.needsUpdate = true;
         },
         pause() { if (vtvRef.video) { try { vtvRef.video.pause(); } catch (e) {} } },
@@ -7352,6 +7390,84 @@ function createSticker(data) {
     /* toneMapped:false — 영상이 ACES 톤매핑(exposure 1.15)에 함께 걸리면 밝은 무대가 하얗게 날아간다.
        2026-12-23 윤승 님 — "영상화질 최댜한 좋게 원본이랑 최대한 색감똑같게": color 0xffffff · fog:false 로 원본 색 그대로. */
     const screenMat = new THREE.MeshBasicMaterial({ map: scrTex, color: 0xffffff, toneMapped: false, fog: false });
+    /* am20 — 윤승 님 "이거 비율이 블러로 맞출 수 없는 거야, 양쪽?": 비-16:9 영상(4:3 elv 14편 등)을
+       '가운데 contain(원본 비율 유지·선명) + 양쪽은 같은 영상 cover·가우시안 블러·살짝 어둡게'로 그린다.
+       영상 파일 재인코딩 없이 GPU 셰이더(map_fragment 교체)로 처리 — 비율이 16:9 와 3% 안이면 예전처럼 그대로 직결.
+       색 공간: map_fragment 가 하던 VideoTexture sRGB 디코드(DECODE_VIDEO_TEXTURE)를 tvSample() 안에서 그대로 해 준다. */
+    const tkScreenAspect = SCREEN_W / SCREEN_H;
+    const tkFit = {
+      tvFitOn: { value: 0 },        // 1 = contain + 블러 사이드, 0 = 그대로 꽉 채우기
+      tvVideoAspect: { value: tkScreenAspect },
+      tvScreenAspect: { value: tkScreenAspect },
+    };
+    screenMat.onBeforeCompile = (shader) => {
+      shader.uniforms.tvFitOn = tkFit.tvFitOn;
+      shader.uniforms.tvVideoAspect = tkFit.tvVideoAspect;
+      shader.uniforms.tvScreenAspect = tkFit.tvScreenAspect;
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
+uniform float tvFitOn;
+uniform float tvVideoAspect;
+uniform float tvScreenAspect;
+vec4 tvSample( vec2 uv ) {
+	vec4 c = texture2D( map, clamp( uv, vec2( 0.0 ), vec2( 1.0 ) ) );
+	#ifdef DECODE_VIDEO_TEXTURE
+		c = vec4( mix( pow( c.rgb * 0.9478672986 + vec3( 0.0521327014 ), vec3( 2.4 ) ), c.rgb * 0.0773993808, vec3( lessThanEqual( c.rgb, vec3( 0.04045 ) ) ) ), c.w );
+	#endif
+	return c;
+}
+vec3 tvBlur( vec2 uv ) {
+	vec3 c = tvSample( uv ).rgb * 0.121;
+	c += tvSample( uv + vec2( 0.010, 0.0 ) ).rgb * 0.0856;
+	c += tvSample( uv - vec2( 0.010, 0.0 ) ).rgb * 0.0856;
+	c += tvSample( uv + vec2( 0.0, 0.010 ) ).rgb * 0.0856;
+	c += tvSample( uv - vec2( 0.0, 0.010 ) ).rgb * 0.0856;
+	c += tvSample( uv + vec2( 0.0071, 0.0071 ) ).rgb * 0.0856;
+	c += tvSample( uv - vec2( 0.0071, 0.0071 ) ).rgb * 0.0856;
+	c += tvSample( uv + vec2( 0.0071, -0.0071 ) ).rgb * 0.0856;
+	c += tvSample( uv - vec2( 0.0071, -0.0071 ) ).rgb * 0.0856;
+	c += tvSample( uv + vec2( 0.020, 0.0 ) ).rgb * 0.0301;
+	c += tvSample( uv - vec2( 0.020, 0.0 ) ).rgb * 0.0301;
+	c += tvSample( uv + vec2( 0.0, 0.020 ) ).rgb * 0.0301;
+	c += tvSample( uv - vec2( 0.0, 0.020 ) ).rgb * 0.0301;
+	c += tvSample( uv + vec2( 0.0165, 0.0165 ) ).rgb * 0.0184;
+	c += tvSample( uv - vec2( 0.0165, 0.0165 ) ).rgb * 0.0184;
+	c += tvSample( uv + vec2( 0.0165, -0.0165 ) ).rgb * 0.0184;
+	c += tvSample( uv - vec2( 0.0165, -0.0165 ) ).rgb * 0.0184;
+	return c;
+}`)
+        .replace('#include <map_fragment>', `#ifdef USE_MAP
+	vec4 sampledDiffuseColor;
+	if ( tvFitOn > 0.5 ) {
+		float fa = max( 0.05, tvVideoAspect ), sa = max( 0.05, tvScreenAspect );
+		vec2 uv = vMapUv;
+		vec2 bgUv;
+		float fgMask;
+		vec3 fg;
+		if ( fa < sa ) {
+			/* 4:3·세로 — 좌우에 블러 배경, 가운데는 높이를 꽉 채운 원본 */
+			bgUv = vec2( uv.x, 0.5 + ( uv.y - 0.5 ) * ( fa / sa ) );
+			float f = fa / sa;
+			float c0 = 0.5 - f * 0.5;
+			fgMask = smoothstep( c0 - 0.0016, c0 + 0.0016, uv.x ) * ( 1.0 - smoothstep( 1.0 - c0 - 0.0016, 1.0 - c0 + 0.0016, uv.x ) );
+			fg = tvSample( vec2( ( uv.x - c0 ) / f, uv.y ) ).rgb;
+		} else {
+			/* 16:9 보다 넓은 영상 — 위아래 블러 배경, 가운데는 너비를 꽉 채운 원본 */
+			bgUv = vec2( 0.5 + ( uv.x - 0.5 ) * ( sa / fa ), uv.y );
+			float f = sa / fa;
+			float c0 = 0.5 - f * 0.5;
+			fgMask = smoothstep( c0 - 0.0016, c0 + 0.0016, uv.y ) * ( 1.0 - smoothstep( 1.0 - c0 - 0.0016, 1.0 - c0 + 0.0016, uv.y ) );
+			fg = tvSample( vec2( uv.x, ( uv.y - c0 ) / f ) ).rgb;
+		}
+		vec3 bg = tvBlur( bgUv ) * 0.42;
+		sampledDiffuseColor = vec4( mix( bg, fg, fgMask ), 1.0 );
+	} else {
+		sampledDiffuseColor = tvSample( vMapUv );
+	}
+	diffuseColor *= sampledDiffuseColor;
+#endif`);
+    };
+    screenMat.customProgramCacheKey = () => 'tk-screen-fit-v1';
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN_W, SCREEN_H), screenMat);
     screen.position.set(0, SCREEN_CY, 0.235);
     screen.receiveShadow = false;
@@ -7468,9 +7584,13 @@ function createSticker(data) {
       glowMat,
       bulbMat,
       videoOn: false,        // 지금 화면에 영상이 올라가 있는지 (main.js 가 관리)
-      /* MP4 프레임(VideoTexture)을 전광판 화면에 입힌다 */
-      setVideoTexture(texture, ch) {
+      /* MP4 프레임(VideoTexture)을 전광판 화면에 입힌다 — videoAspect(w/h)가 16:9 와 3% 넘게 다르면
+         contain + 블러 사이드 피팅(am20). 비율 인자가 없으면 예전처럼 그대로 입힌다. */
+      setVideoTexture(texture, ch, videoAspect) {
         if (!texture) return;
+        const va = (Number(videoAspect) > 0.05) ? Number(videoAspect) : tkScreenAspect;
+        tkFit.tvVideoAspect.value = va;
+        tkFit.tvFitOn.value = (Math.abs(va / tkScreenAspect - 1) > 0.03) ? 1 : 0;
         screenMat.map = texture;
         screenMat.toneMapped = false;            // 영상은 톤매핑 없이 원본 색·명암 그대로
         screenMat.fog = false;
@@ -7481,6 +7601,7 @@ function createSticker(data) {
       },
       /* 영상이 없을 때(대기·정지) 채널 카드로 되돌린다 */
       useIdleScreen(i) {
+        tkFit.tvFitOn.value = 0;
         screenMat.map = scrTex;
         screenMat.toneMapped = true;             // 채널 카드(캔버스)는 지금까지 보던 밝기 그대로
         screenMat.color.setHex(0xffffff);
@@ -7489,6 +7610,8 @@ function createSticker(data) {
         drawIdle(i == null ? tkRef.active : i);
       },
       setChannelPlate(ch) { drawSign(ch); },
+      /* am20 — 전광판 피팅 상태(검증용): fitOn=1 이면 4:3 등 비-16:9 영상을 블러 사이드로 피팅 중 */
+      videoFit: () => ({ fitOn: tkFit.tvFitOn.value === 1, videoAspect: +tkFit.tvVideoAspect.value.toFixed(4), screenAspect: +tkScreenAspect.toFixed(4) }),
       warmPosters: warmTvPosters,
       posterFor: posterImgFor,
     };

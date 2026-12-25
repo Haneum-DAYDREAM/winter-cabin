@@ -47,7 +47,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261225am19';
+} from './world.js?v=20261225am20';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -99,20 +99,20 @@ const CONCERT_SCREEN_PLAYLIST = [
   { title: "[팬콘] 믄 · LUCKY BOY", src: 'tv_fancon_23.mp4', poster: 'assets/tv_fancon_23_poster.jpg', dur: 176.73 },
   { title: "[팬콘] 믄 · It's Christmas", src: 'tv_fancon_24.mp4', poster: 'assets/tv_fancon_24_poster.jpg', dur: 218.3 },
   { title: "[팬콘] 쩰리 · i&i", src: 'tv_fancon_25.mp4', poster: 'assets/tv_fancon_25_poster.jpg', dur: 174.3 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #26", src: 'tv_fancon_26.mp4', poster: 'assets/tv_fancon_26_poster.jpg', dur: 318.25 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #27", src: 'tv_fancon_27.mp4', poster: 'assets/tv_fancon_27_poster.jpg', dur: 172.45 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #28", src: 'tv_fancon_28.mp4', poster: 'assets/tv_fancon_28_poster.jpg', dur: 168.07 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #29", src: 'tv_fancon_29.mp4', poster: 'assets/tv_fancon_29_poster.jpg', dur: 508.8 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #30", src: 'tv_fancon_30.mp4', poster: 'assets/tv_fancon_30_poster.jpg', dur: 191.2 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #31", src: 'tv_fancon_31.mp4', poster: 'assets/tv_fancon_31_poster.jpg', dur: 259.57 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #32", src: 'tv_fancon_32.mp4', poster: 'assets/tv_fancon_32_poster.jpg', dur: 216.75 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #33", src: 'tv_fancon_33.mp4', poster: 'assets/tv_fancon_33_poster.jpg', dur: 113.73 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #34", src: 'tv_fancon_34.mp4', poster: 'assets/tv_fancon_34_poster.jpg', dur: 207.3 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #35", src: 'tv_fancon_35.mp4', poster: 'assets/tv_fancon_35_poster.jpg', dur: 241.87 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #36", src: 'tv_fancon_36.mp4', poster: 'assets/tv_fancon_36_poster.jpg', dur: 201.3 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #37", src: 'tv_fancon_37.mp4', poster: 'assets/tv_fancon_37_poster.jpg', dur: 159.52 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #38", src: 'tv_fancon_38.mp4', poster: 'assets/tv_fancon_38_poster.jpg', dur: 170.92 },
-  { title: "[팬콘] elv · 261220 팬콘 직캠 #39", src: 'tv_fancon_39.mp4', poster: 'assets/tv_fancon_39_poster.jpg', dur: 186.63 },
+  { title: "[팬콘] elv · Midsummer Night + Hélas + WANNA", src: 'tv_fancon_26.mp4', poster: 'assets/tv_fancon_26_poster.jpg', dur: 318.25 },
+  { title: "[팬콘] elv · LUCKY BOY", src: 'tv_fancon_27.mp4', poster: 'assets/tv_fancon_27_poster.jpg', dur: 172.45 },
+  { title: "[팬콘] elv · SHINE", src: 'tv_fancon_28.mp4', poster: 'assets/tv_fancon_28_poster.jpg', dur: 168.07 },
+  { title: "[팬콘] elv · Imagine + Daydream + FIRE FLOWER", src: 'tv_fancon_29.mp4', poster: 'assets/tv_fancon_29_poster.jpg', dur: 508.8 },
+  { title: "[팬콘] elv · Santa tell me + Underneath the tree", src: 'tv_fancon_30.mp4', poster: 'assets/tv_fancon_30_poster.jpg', dur: 191.2 },
+  { title: "[팬콘] elv · It's Christmas", src: 'tv_fancon_31.mp4', poster: 'assets/tv_fancon_31_poster.jpg', dur: 259.57 },
+  { title: "[팬콘] elv · Omnibus", src: 'tv_fancon_32.mp4', poster: 'assets/tv_fancon_32_poster.jpg', dur: 216.75 },
+  { title: "[팬콘] elv · 스물셋", src: 'tv_fancon_33.mp4', poster: 'assets/tv_fancon_33_poster.jpg', dur: 113.73 },
+  { title: "[팬콘] elv · Standing Next to You", src: 'tv_fancon_34.mp4', poster: 'assets/tv_fancon_34_poster.jpg', dur: 207.3 },
+  { title: "[팬콘] elv · find your own way", src: 'tv_fancon_35.mp4', poster: 'assets/tv_fancon_35_poster.jpg', dur: 241.87 },
+  { title: "[팬콘] elv · Kingdom come", src: 'tv_fancon_36.mp4', poster: 'assets/tv_fancon_36_poster.jpg', dur: 201.3 },
+  { title: "[팬콘] elv · After the dream", src: 'tv_fancon_37.mp4', poster: 'assets/tv_fancon_37_poster.jpg', dur: 159.52 },
+  { title: "[팬콘] elv · i&i", src: 'tv_fancon_38.mp4', poster: 'assets/tv_fancon_38_poster.jpg', dur: 170.92 },
+  { title: "[팬콘] elv · Imperfect", src: 'tv_fancon_39.mp4', poster: 'assets/tv_fancon_39_poster.jpg', dur: 186.63 },
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": [팬콘] 눔이(tv_edit_new_01.mp4) 제거 → 총 7편(빵 3 + elv 4) */
 ];
 /* (백업 · 2026-12-23 이전) 콘서트장 무대 LED 재생 목록 — 되돌리기용, 지우지 않는다 */
@@ -342,10 +342,12 @@ function verticalTvClockSync(force = false) {
   if (v.readyState >= 1 && !v.seeking) {
     const cur = Number(v.currentTime) || 0;
     const diff = Math.abs(cur - c.off);
-    const tol = force ? 2.0 : TV_CLOCK_TOL_SEC;
+    const tol = force ? 2.0 : VTV_CLOCK_TOL_SEC;
+    /* am20 — 프리워밍으로 막 들어온 직후에는 시크하지 않는다(받아 둔 데이터를 버리고 다시 받지 않게) */
+    const inGrace = Date.now() < vtvEnterGraceUntil;
     /* pm17 — 버퍼가 모자란(readyState < 3) 영상은 시크하지 않는다. 시크가 새 범위 요청을 불러 더 밀리고,
        6초 뒤 또 시크하는 '따라잡기' 끊김 루프를 막는다. 데이터가 충분할 때만 맞춘다. */
-    if (diff > tol && c.off < (Number(v.duration) || 1e9) && (force || (v.readyState >= 3 && Date.now() - vtvLastSeekAt > TV_SEEK_COOLDOWN_MS))) {
+    if (diff > tol && c.off < (Number(v.duration) || 1e9) && !inGrace && (force || (v.readyState >= 3 && Date.now() - vtvLastSeekAt > TV_SEEK_COOLDOWN_MS))) {
       vtvLastSeekAt = Date.now();
       try { v.currentTime = c.off; } catch (e) {}
     }
@@ -372,9 +374,12 @@ let verticalTvStarted = false;
 function startVerticalTv() {
   if (!world || !world.setVerticalTvPlaylist || !VERTICAL_TV_PLAYLIST.length) return;
   const r = world.roomTV;
+  vtvPrewarmOn = false;              // am20 — 프리워밍으로 받아 둔 진행을 이제 본 재생으로 넘긴다
   verticalTvManual = false;        // 2026-12-23 pm4 — 오두막에 들어오면 기본은 UTC 시계 동기화로 시작
   verticalTvUserMuted = false;     // pm9 — 들어올 때마다 기본은 소리 ON
   verticalTvSoundPending = false;
+  const prewarmedEnter = !!(r && r._prewarmed);
+  if (prewarmedEnter) vtvEnterGraceUntil = Date.now() + 6000;   // 받아 둔 위치에서 바로 재생 — 6초 동안 시크 보류
   if (!verticalTvStarted) {
     verticalTvStarted = true;
     try {
@@ -385,6 +390,7 @@ function startVerticalTv() {
       world.setVerticalTvPlaylist(verticalTvListNow(), {
         loop: true, muted: false, posters: verticalTvPostersNow(),
         startIdx: c0 ? c0.idx : 0, startedAt: c0 ? (Date.now() - c0.off * 1000) : Date.now(),
+        skipSeek: prewarmedEnter,          // am20 — 프리워밍 <video> 가 이미 UTC 위치로 받아 둔 상태 — 다시 시크하지 않는다
       });
       if (r) r.onEnded = () => { try {
         if (verticalTvManual) {
@@ -416,12 +422,50 @@ function stopVerticalTv() {
   try { r.pause(); } catch (e) {}
   try { r.setMuted(true); } catch (e) {}
 }
+/* 2026-12-25 am20 — 세로형 TV 재생 시작 최적화(윤승 님 "오두막 안에 들어왔을 때 세로형 영상 재생 시간이 조금 느린데"):
+   오두막 문 근처(26m)에 오면 지금 UTC 채널 1편을 미리 받아 둔다(prewarm — 무음·숨김 재생으로 버퍼링).
+   들어가면 startVerticalTv → setPlaylist(같은 항목) → setVideoSource(같은 src) 가 그 <video> 를 그대로 이어 받아 바로 첫 프레임을 보여 준다.
+   들어가지 않고 36m 밖으로 멀어지면 받던 것을 멈추고 지운다. 400ms 간격으로만 확인. */
+let vtvPrewarmOn = false, vtvPrewarmAt = 0, vtvEnterGraceUntil = 0;
+function prewarmVerticalTv() {
+  const r = world && world.roomTV;
+  if (!r || !r.prewarm || state.inCabin || document.hidden) return false;
+  if (!VERTICAL_TV_PLAYLIST.length) return false;
+  const c0 = clockLoopAt(VERTICAL_TV_PLAYLIST);
+  if (!c0) return false;
+  const ok = r.prewarm(verticalTvListNow(), {
+    loop: true, muted: true, posters: verticalTvPostersNow(),
+    startIdx: c0.idx, startedAt: Date.now() - c0.off * 1000,
+  });
+  vtvPrewarmOn = true;
+  return ok;
+}
+function cancelVerticalTvPrewarm() {
+  if (!vtvPrewarmOn) return false;
+  vtvPrewarmOn = false;
+  const r = world && world.roomTV;
+  if (r && r.cancelPrewarm) { try { return r.cancelPrewarm(); } catch (e) {} }
+  return false;
+}
+function verticalTvPrewarmTick() {
+  if (state.inCabin) return;
+  const now = performance.now();
+  if (now - vtvPrewarmAt < 400) return;
+  vtvPrewarmAt = now;
+  const door = world && world.cabinDoorPos;
+  if (!door) return;
+  const d = Math.hypot(player.pos.x - door.x, player.pos.z - door.z);
+  if (d < 26) { if (!vtvPrewarmOn) { try { prewarmVerticalTv(); } catch (e) {} } }
+  else if (d > 36) { if (vtvPrewarmOn) cancelVerticalTvPrewarm(); }
+}
+setInterval(() => { try { verticalTvPrewarmTick(); } catch (e) {} }, 350);
 function verticalTvNow() {
   const r = world && world.roomTV;
   if (!r) return null;
   const item = VERTICAL_TV_PLAYLIST[r.plIdx] || VERTICAL_TV_PLAYLIST[0] || null;
   const v = r.video;
   return { idx: r.plIdx, title: item ? item.title : null, muted: !!r.muted, usingVideo: !!r.usingVideo,
+    prewarmed: !!r._prewarmed, prewarmOn: vtvPrewarmOn, src: r.videoSrc || '',
     userMuted: verticalTvUserMuted, soundPending: verticalTvSoundPending, videoMuted: v ? !!v.muted : null, volume: v ? +Number(v.volume).toFixed(2) : null,
     readyState: v ? v.readyState : 0, paused: v ? v.paused : null, currentTime: v ? +v.currentTime.toFixed(2) : null,
     duration: v && isFinite(v.duration) ? +v.duration.toFixed(2) : null, w: v ? v.videoWidth : 0, h: v ? v.videoHeight : 0 };
@@ -963,6 +1007,10 @@ const TV_CHANNELS = [
   {
     n: 52,
     cat: 'music',
+    /* am20 — 윤승 님 "산타텔미 커버를 맨 위 목록으로": 음악방송 목록 맨 위에 올린다.
+       기본 채널 index(0~45) 는 그대로 두고 renderTkList 가 music 탭에서 newest:true 를 맨 앞으로 모은다.
+       → 앞으로 새 영상을 보낼 때도 이 채널처럼 newest:true 를 달면(또는 music 블록 맨 앞에 넣으면) 맨 위에 올라온다. */
+    newest: true,
     title: 'Santa tell me (Cover)',
     sub: '원곡: Ariana Grande · JANG HANEUM · 3:56',
     src: TV_MEDIA + 'tv_cover_santa_tell_me.mp4',
@@ -1251,13 +1299,13 @@ const TV_EDIT_CHANNELS = [
   },
   /* 2026-12-25 am19 — elv @12elv21 · 261220 Haneum's Birthday Dream 팬콘 직캠 14편 (tv_fancon_26~39 · 총 3116.36초)
      X @12elv21 2136118266267664550 (원문: "261220 Haneum's Birthday Dream") · 4:3 → 960×720(29번만 800×600) H.264 High@4.0 yuv420p 30fps ·
-     AAC-LC 96k 44.1kHz stereo · faststart · 전부 44MB 미만. 곡명을 알 수 없어 파일 번호 그대로 'elv · 261220 팬콘 직캠 #N' 로 표기.
-     → 팬콘 25편 → 39편 (n 76~89). */
+     AAC-LC 96k 44.1kHz stereo · faststart · 전부 44MB 미만. → 팬콘 25편 → 39편 (n 76~89).
+     · 2026-12-25 am20 — 윤승 님 확정 곡명으로 제목 교체(#26~#39 · 번호 표기 → 곡명). */
   {
     n: 76,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #26',
+    title: '[팬콘] elv · Midsummer Night + Hélas + WANNA',
     sub: 'X @12elv21 · 261220 · 5:18',
     src: TV_MEDIA + 'tv_fancon_26.mp4',
     poster: 'assets/tv_fancon_26_poster.jpg',
@@ -1267,7 +1315,7 @@ const TV_EDIT_CHANNELS = [
     n: 77,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #27',
+    title: '[팬콘] elv · LUCKY BOY',
     sub: 'X @12elv21 · 261220 · 2:52',
     src: TV_MEDIA + 'tv_fancon_27.mp4',
     poster: 'assets/tv_fancon_27_poster.jpg',
@@ -1277,7 +1325,7 @@ const TV_EDIT_CHANNELS = [
     n: 78,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #28',
+    title: '[팬콘] elv · SHINE',
     sub: 'X @12elv21 · 261220 · 2:48',
     src: TV_MEDIA + 'tv_fancon_28.mp4',
     poster: 'assets/tv_fancon_28_poster.jpg',
@@ -1287,7 +1335,7 @@ const TV_EDIT_CHANNELS = [
     n: 79,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #29',
+    title: '[팬콘] elv · Imagine + Daydream + FIRE FLOWER',
     sub: 'X @12elv21 · 261220 · 8:29',
     src: TV_MEDIA + 'tv_fancon_29.mp4',
     poster: 'assets/tv_fancon_29_poster.jpg',
@@ -1297,7 +1345,7 @@ const TV_EDIT_CHANNELS = [
     n: 80,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #30',
+    title: '[팬콘] elv · Santa tell me + Underneath the tree',
     sub: 'X @12elv21 · 261220 · 3:11',
     src: TV_MEDIA + 'tv_fancon_30.mp4',
     poster: 'assets/tv_fancon_30_poster.jpg',
@@ -1307,7 +1355,7 @@ const TV_EDIT_CHANNELS = [
     n: 81,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #31',
+    title: '[팬콘] elv · It\'s Christmas',
     sub: 'X @12elv21 · 261220 · 4:20',
     src: TV_MEDIA + 'tv_fancon_31.mp4',
     poster: 'assets/tv_fancon_31_poster.jpg',
@@ -1317,7 +1365,7 @@ const TV_EDIT_CHANNELS = [
     n: 82,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #32',
+    title: '[팬콘] elv · Omnibus',
     sub: 'X @12elv21 · 261220 · 3:37',
     src: TV_MEDIA + 'tv_fancon_32.mp4',
     poster: 'assets/tv_fancon_32_poster.jpg',
@@ -1327,7 +1375,7 @@ const TV_EDIT_CHANNELS = [
     n: 83,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #33',
+    title: '[팬콘] elv · 스물셋',
     sub: 'X @12elv21 · 261220 · 1:54',
     src: TV_MEDIA + 'tv_fancon_33.mp4',
     poster: 'assets/tv_fancon_33_poster.jpg',
@@ -1337,7 +1385,7 @@ const TV_EDIT_CHANNELS = [
     n: 84,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #34',
+    title: '[팬콘] elv · Standing Next to You',
     sub: 'X @12elv21 · 261220 · 3:27',
     src: TV_MEDIA + 'tv_fancon_34.mp4',
     poster: 'assets/tv_fancon_34_poster.jpg',
@@ -1347,7 +1395,7 @@ const TV_EDIT_CHANNELS = [
     n: 85,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #35',
+    title: '[팬콘] elv · find your own way',
     sub: 'X @12elv21 · 261220 · 4:02',
     src: TV_MEDIA + 'tv_fancon_35.mp4',
     poster: 'assets/tv_fancon_35_poster.jpg',
@@ -1357,7 +1405,7 @@ const TV_EDIT_CHANNELS = [
     n: 86,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #36',
+    title: '[팬콘] elv · Kingdom come',
     sub: 'X @12elv21 · 261220 · 3:21',
     src: TV_MEDIA + 'tv_fancon_36.mp4',
     poster: 'assets/tv_fancon_36_poster.jpg',
@@ -1367,7 +1415,7 @@ const TV_EDIT_CHANNELS = [
     n: 87,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #37',
+    title: '[팬콘] elv · After the dream',
     sub: 'X @12elv21 · 261220 · 2:40',
     src: TV_MEDIA + 'tv_fancon_37.mp4',
     poster: 'assets/tv_fancon_37_poster.jpg',
@@ -1377,7 +1425,7 @@ const TV_EDIT_CHANNELS = [
     n: 88,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #38',
+    title: '[팬콘] elv · i&i',
     sub: 'X @12elv21 · 261220 · 2:51',
     src: TV_MEDIA + 'tv_fancon_38.mp4',
     poster: 'assets/tv_fancon_38_poster.jpg',
@@ -1387,7 +1435,7 @@ const TV_EDIT_CHANNELS = [
     n: 89,
     cat: 'edit',
     adminOnly: true,
-    title: '[팬콘] elv · 261220 팬콘 직캠 #39',
+    title: '[팬콘] elv · Imperfect',
     sub: 'X @12elv21 · 261220 · 3:07',
     src: TV_MEDIA + 'tv_fancon_39.mp4',
     poster: 'assets/tv_fancon_39_poster.jpg',
@@ -14318,7 +14366,10 @@ function tvApplyBoard() {
   const tex = tvTextureOf(tv.idx);
   if (!tex) return;
   tb.active = tv.idx;
-  if (tb.setVideoTexture) tb.setVideoTexture(tex, ch);
+  /* am20 — 영상 실제 비율(w/h)을 넘겨 준다: 16:9 와 3% 넘게 다르면(4:3 elv 14편 등) 전광판이
+     가운데 contain + 양쪽 블러로 피팅한다. */
+  const va = (el.videoWidth && el.videoHeight) ? (el.videoWidth / el.videoHeight) : 0;
+  if (tb.setVideoTexture) tb.setVideoTexture(tex, ch, va);
   if (tb.setChannelPlate) tb.setChannelPlate(ch);
 }
 
@@ -15544,6 +15595,7 @@ const TV_AUTO_SYNC = { on: true };
    수정: 디코더 가동 여부를 tvBoardDecoderShouldRun() 한 곳에서 정하고 시계 동기화·절전이 같은 판단을 쓴다.
         시계 시크 허용 오차를 넉넉히(5초) 두고, seeking 중이거나 시크 직후(쿨다운)에는 다시 시크하지 않는다. */
 const TV_CLOCK_TOL_SEC = 5.0;         // UTC 시계와 이만큼(초) 벌어졌을 때만 시크 — 잦은 시크(끊김) 방지
+const VTV_CLOCK_TOL_SEC = 8.0;        // am20 — 오두막 세로형 TV: 프리워밍 버퍼링만큼 늦게 시작할 수 있어 8초까지는 시크하지 않는다
 const TV_SEEK_COOLDOWN_MS = 6000;     // 한 번 시크한 뒤 이 시간 안에는 다시 시크하지 않는다
 let tvLastSeekAt = 0, concLastSeekAt = 0, vtvLastSeekAt = 0;
 /* 광장 전광판 <video> 디코더가 지금 돌아야 하는가 — 오두막 안 · 콘서트장 안이면 쉰다
@@ -15709,7 +15761,11 @@ function buildTvSheet() {
   });
   if (tkListEl && !tkRowsBuilt) {
     tkRowsBuilt = true;
-    let tvTab = 'music';
+    /* am20 — 탭 순서: 🎤 팬콘 → 🎵 음악방송 → 🎬 자컨 브이로그. 기본 활성 탭은 🎤 팬콘(edit) 고정.
+       edit 탭이 공개/편수가 아니면 2번째 탭인 🎵 음악방송(music) 으로 안전 전환. */
+    const editCntNow = () => TV_CHANNELS.filter((c) => tvChannelCat(c) === 'edit').length;
+    const defaultTvTab = () => ((editTabAllowed() && editCntNow() > 0) ? 'edit' : 'music');
+    let tvTab = defaultTvTab();
     const tkTabsEl = document.getElementById('tk-tabs');
     const syncTkBar = () => {
       const bar = document.getElementById('tk-scrollbar');
@@ -15730,8 +15786,8 @@ function buildTvSheet() {
       const vlogCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'vlog').length;
       const editCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'edit').length;
       const showEdit = editTabAllowed() && editCnt > 0;
-      /* 일반 유저가 '🎤 팬콘' 탭을 보고 있다가 공개가 꺼지면 첫 번째 탭(자컨 브이로그)으로 안전 전환 */
-      if (tvTab === 'edit' && !showEdit) tvTab = 'vlog';
+      /* am20 — '🎤 팬콘' 탭이 숨겨지면 2번째 탭인 '🎵 음악방송'으로 안전 전환 */
+      if (tvTab === 'edit' && !showEdit) tvTab = 'music';
       tkTabsEl.querySelectorAll('[data-tv-tab]').forEach((btn) => {
         const key = btn.dataset.tvTab;
         const active = key === tvTab;
@@ -15751,6 +15807,15 @@ function buildTvSheet() {
     const renderTkList = (keepScroll = false) => {
       tkListEl.innerHTML = '';
       const items = TV_CHANNELS.map((ch, i) => ({ ch, i })).filter((x) => tvChannelCat(x.ch) === tvTab);
+      /* 🎵 음악방송 — 가장 최신에 올린 영상(newest:true)을 맨 위로. 지금은 Santa tell me (Cover)가 1번. */
+      if (tvTab === 'music') {
+        const newest = items.filter((x) => x.ch.newest);
+        if (newest.length) {
+          const rest = items.filter((x) => !x.ch.newest);
+          items.length = 0;
+          items.push(...newest, ...rest);
+        }
+      }
       /* 🎤 팬콘 탭은 첫 번째 팬콘(CH 47)부터 TV_EDIT_CHANNELS 전편이 순서 그대로 깔린다 */
       if (tvTab === 'vlog') {
         const units = [];
@@ -15801,7 +15866,7 @@ function buildTvSheet() {
     };
     tkListEl._syncBar = syncTkBar;
     tkListEl._setTab = (tab) => {
-      if (tab === 'edit' && !editTabAllowed()) tab = 'vlog';
+      if (tab === 'edit' && !(editTabAllowed() && editCntNow() > 0)) tab = 'music';
       tvTab = (tab === 'vlog' || tab === 'edit') ? tab : 'music';
       renderTkTabs();
       renderTkList(false);
@@ -15832,8 +15897,10 @@ function openTvSheet() {
   if (!TV_PUBLIC) return;
   if (!buildTvSheet()) return;
   try { window.__trackClick('tv'); } catch (_) {}
-  if (tkListEl && tkListEl._setTab && tv.idx >= 0 && TV_CHANNELS[tv.idx]) {
-    tkListEl._setTab(tvChannelCat(TV_CHANNELS[tv.idx]));
+  /* am20 — 시트를 열 때 기본 활성 탭은 🎤 팬콘(edit) 고정 (지금 재생 중인 채널 종류와 무관).
+     edit 탭이 숨겨지는 상태(비공개 · 편수 0)면 _setTab 안에서 🎵 음악방송(music)으로 안전 전환된다. */
+  if (tkListEl && tkListEl._setTab) {
+    tkListEl._setTab('edit');
   }
   tvSheetOpen = true;
   tkModalEl.style.display = 'flex';
@@ -20858,7 +20925,7 @@ function moveToTailTagArena() {
 /* ============================================================ ✍️ 2026-12-24 am17 — 눈밭 그림그리기
    am18 — 1호·2호 공용 엔진(슬롯) · 핀치 줌+팬/휠 줌 · ↩ 되돌리기 · INSERT 후 이전 행 DELETE 저장
    · 1호(kind='snow_canvas')   : 케이크 바로 앞 설원 — am19 에서 북쪽을 케이크 명판 앞까지 확장 (x 58~70 · z -24.0~-10.5)
-   · 2호(kind='snow_canvas_2') : 케이크 북서쪽 뒤 넓은 설원 — am19 에서 확장 (x 35~56 · z -68.5~-49.6)
+   · 2호(kind='snow_canvas_2') : 케이크 북서쪽 뒤 넓은 설원 — am20 에서 다시 확장 (x 35.5~57.75 · z -75.5~-49.6)
    · am19 — 그릴 수 없는 곳(케이크 콜라이더/받침 · 계단 통로 · 얼음길 · 정적 콜라이더)은 슬롯 마스크로 잘라 낸다(sdSlotBlocked/sdBuildMask).
    · 내부 512×410 하이트맵(1 = 안 판 눈, 0 = 깊이 판 눈) → 기울기로 입체 쉐이딩한 CanvasTexture
    · ✏️ 나뭇가지·손가락 드로잉 + 🦌🐾🐶❤️⭐ 도장 + 🧹 눈으로 덮기 + ↩ 되돌리기 + 📸 사진 저장 + 🔊 뽀득뽀득
@@ -20871,13 +20938,18 @@ const SD_SLOT_DEFS = [
      명판 바로 앞 빈 눈밭에 그림이 안 그려졌다. → 북쪽 경계를 걷기 콜라이더(3.10×scale+0.15 = 13.17) 바로 앞
      z -24.0 까지 확장(x 58~70 · z -24.0~-10.5). 북서쪽 계단 통로·케이크 콜라이더·얼음길은 마스크로 제외. */
   { idx: 0, kind: 'snow_canvas',   cx: 64.0, cz: -17.25, w: 12.0, d: 13.5 },   /* 1호 — 케이크 명판 앞까지 */
-  /* am19 — 윤승 님 "두번째 눈밭구역도 좁은거같아": 2호를 주변(케이크 받침 r 16.59 · 전나무 · 얼음길 x≤29.5 · 울타리)과
-     겹치지 않는 최대 범위로 확장 — x 35~56 · z -68.5~-49.6 (12×9.6 → 21×18.9, 약 3.4배). */
-  { idx: 1, kind: 'snow_canvas_2', cx: 45.5, cz: -59.05, w: 21.0, d: 18.9 },   /* 2호 — 케이크 북서쪽 뒤 넓은 설원 */
+  /* am20 — 윤승 님 "여기 눈밭도 그릴 수 있는 영역 최대한 좀 넓혀 주고":
+     주변과 겹치지 않는 빈 설원을 프로버(sdSlotBlocked + 울타리 타원 + 92m 이동 경계)로 0.25m 격자 스캔해 확인했다.
+     · 서: 스케이트장 울타리 타원(FENCE_K 1.19 · z -49.6 지점 x 35.44) → x0 35.5
+     · 남동: 케이크 받침(r 16.75) 모서리는 am19 처럼 마스크가 잘라 낸다
+     · 북: 92m 이동 경계(중심 0,-4) — x 57.75 지점에서 z -75.6
+     · 동/서로 더 넓히면 어느 변에서나 울타리·케이크에 걸리고, 남쪽 경계는 기존 그림을 자르지 않게 -49.6 그대로.
+     → 21×18.9(396.9㎡) → 22.25×25.9(576.3㎡ · +45.2%) · 기존 영역을 100% 포함. */
+  { idx: 1, kind: 'snow_canvas_2', cx: 46.625, cz: -62.55, w: 22.25, d: 25.9 },   /* 2호 — 케이크 북서쪽 뒤 넓은 설원 */
 ];
 const SD_STAMP_SIZE = { hoof: 0.56, cat: 0.48, dog: 0.58, heart: 0.68 };   /* am19 — ⭐ 별 제거(윤승 님 "별은빼줘") · 하트 0.66→0.68 */
 const SD_BASE = [240, 245, 253], SD_SHADOW = [112, 136, 188], SD_DEEP = [182, 197, 224], SD_HI = [255, 255, 255];
-const SD_ZOOM_MIN = 6, SD_ZOOM_MAX = 60;   /* am19 — 2호 확장(21×18.9)에 맞춰 최대 줌아웃 32 → 60 */
+const SD_ZOOM_MIN = 6, SD_ZOOM_MAX = 96;   /* am19 — 2호 확장(21×18.9)에 맞춰 32 → 60 · am20 — 2호 재확장(22.25×25.9, 세로 기본거리 72.5)에 맞춰 60 → 96 */
 const sdEls = {
   ui: $('snow-draw-ui'), btn: $('snow-draw-btn'), done: $('sd-done'), status: $('sd-status'),
   toolTwig: $('sd-tool-twig'), toolFinger: $('sd-tool-finger'), reset: $('sd-reset'), photo: $('sd-photo'), undo: $('sd-undo'),
@@ -21001,8 +21073,8 @@ function sdBuild(slot) {
   SD.shadeCv = document.createElement('canvas'); SD.shadeCv.width = W; SD.shadeCv.height = H;
   SD.shadeCtx = SD.shadeCv.getContext('2d');
   SD.img = SD.shadeCtx.createImageData(W, H);
-  /* 패치 메사 — 지형 높이에 맞춰 굽은 판(정점 25×21) */
-  const nx = 24, nz = 20;
+  /* 패치 메사 — 지형 높이에 맞춰 굽은 판 (am20: 판이 커져도 칸 크기가 ~1m 이하가 되게 분할 수를 올림) */
+  const nx = Math.max(24, Math.round(SD.w)), nz = Math.max(20, Math.round(SD.d));
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array((nx + 1) * (nz + 1) * 3);
   const uvs = new Float32Array((nx + 1) * (nz + 1) * 2);
@@ -21439,7 +21511,24 @@ function sdApplyDataUrl(dataUrl, SD) {
           const W = SD.W, H = SD.H, Hh = SD.Hh;
           const c = document.createElement('canvas'); c.width = W; c.height = H;
           const g = c.getContext('2d');
-          g.drawImage(img, 0, 0, W, H);
+          /* am20 — 2호 눈밭 확장 전에 저장된 그림(옛 저장 비율)은 옛 자리·옛 크기 그대로 놓는다
+             (새 슬롯 비율로 늘어나거나 이동하지 않게).
+             · am19 2호: x 35~56 · z -68.5~-49.6 (저장 256×231)
+             · am18 2호: x 40~52 · z -59.2~-49.6 (저장 256×205) */
+          let ddx = 0, ddy = 0, ddw = W, ddh = H;
+          if (SD.idx === 1) {
+            const ia = img.naturalWidth / img.naturalHeight;
+            const legacy = [
+              { a: 256 / 231, x0: 35, x1: 56, z0: -68.5, z1: -49.6 },
+              { a: 256 / 205, x0: 40, x1: 52, z0: -59.2, z1: -49.6 },
+            ].find((L) => Math.abs(ia - L.a) < 0.008);
+            if (legacy) {
+              ddx = ((legacy.x0 - SD.x0) / SD.w) * W; ddy = ((legacy.z0 - SD.z0) / SD.d) * H;
+              ddw = ((legacy.x1 - legacy.x0) / SD.w) * W; ddh = ((legacy.z1 - legacy.z0) / SD.d) * H;
+            }
+          }
+          g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);     // am20 — 레거시 그림 바깥은 '안 팔 눈'(255=흰색)으로 채운다
+          g.drawImage(img, ddx, ddy, ddw, ddh);
           const d = g.getImageData(0, 0, W, H).data;
           for (let i = 0, j = 0; i < Hh.length; i++, j += 4) {
             let h = d[j] / 255;
@@ -26119,6 +26208,9 @@ window.__WT = {
   tvSelect, tvJoin, tvSetSound, loadTvSyncRemote, tvNext, tvPrev, tvBoardTap,
   /* 2026-12-23 pm4 — 오두막 세로형 TV 채널 시트 검증용 */
   verticalTvNow, verticalTvSelect, verticalTvReturnAuto, openVerticalTvSheet, closeVerticalTvSheet, updateVtvScrollHint,
+  /* am20 — 세로형 TV 프리워밍 · 전광판 비율 피팅 검증용 */
+  prewarmVerticalTv, cancelVerticalTvPrewarm,
+  tvBoardFit: () => (world.tiktokBoard && world.tiktokBoard.videoFit ? world.tiktokBoard.videoFit() : null),
   npcEscapeWarp, npcStuckEscapeTick,
   framePhotoInfo: () => (world.roomFrames || []).map((f) => ({
     idx: f.userData.frameIdx, cur: f.userData.curPhotoIdx,
@@ -29184,7 +29276,11 @@ function openSfSheet() {
   if (sfSheet) sfSheet.classList.add('open');
   paintSfPick();
   fetchSfRecords();
-  fetchTtRecords();
+  /* am20 — 윤승 님 "트로피 들렀을 때 나오는 기록은 꼬리 잡기가 제일 먼저 나오게":
+     열 때 기본 탭은 👑 꼬리잡기. 탭 클릭 핸들러를 그대로 불러 .on·패널·기록 조회를 한 곳으로 모은다.
+     (눈오리 간판처럼 다른 탭을 명시하는 경로는 이 뒤에 mg-tab-dk 를 다시 click 한다) */
+  const ttTab = document.getElementById('mg-tab-tt');
+  if (ttTab) ttTab.click(); else fetchTtRecords();
 }
 function closeSfSheet() {
   if (sfSheet) sfSheet.classList.remove('open');

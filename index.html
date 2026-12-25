@@ -9,6 +9,9 @@
 <title>Winter Daydream</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- am20 — 세로형 TV·전광판 영상(winter-tv-media)은 같은 호스트 — 미리 연결을 열어 둔다 -->
+<link rel="preconnect" href="https://haneum-daydream.github.io" crossorigin>
+<link rel="dns-prefetch" href="https://haneum-daydream.github.io">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@700&display=swap">
@@ -1832,11 +1835,12 @@ body.sd-on #firework-btn { display:none !important; }
       <button id="sf-close" class="xbtn" aria-label="닫기">✕</button>
     </div>
     <div class="list-tabs" style="margin-bottom:10px;">
-      <button type="button" id="mg-tab-sf" class="list-tab on">❄️ 1:1 눈싸움</button>
+      <!-- am20 — 윤승 님: 트로피를 열면 👑 꼬리잡기 기록이 먼저 보이게 (기본 탭) -->
+      <button type="button" id="mg-tab-tt" class="list-tab on">👑 꼬리잡기</button>
+      <button type="button" id="mg-tab-sf" class="list-tab">❄️ 1:1 눈싸움</button>
       <button type="button" id="mg-tab-dk" class="list-tab">🐥 눈오리 대결</button>
-      <button type="button" id="mg-tab-tt" class="list-tab">👑 꼬리잡기</button>
     </div>
-    <div id="mg-panel-sf">
+    <div id="mg-panel-sf" style="display:none;">
     <div class="sf-actions">
       <button type="button" id="sf-start-btn" class="sf-go">🤖 눈사람 봇과 30초 연습</button>
       <button type="button" id="sf-move-btn" class="sf-move">📍 대회장 가기</button>
@@ -1863,7 +1867,7 @@ body.sd-on #firework-btn { display:none !important; }
       <div id="dk-pick" class="sf-pick"></div>
       <div id="dk-body" class="list-body"></div>
     </div>
-    <div id="mg-panel-tt" style="display:none;">
+    <div id="mg-panel-tt">
       <div class="sf-actions">
         <button type="button" id="tt-move-btn" class="sf-move">📍 꼬리잡기 바로가기</button>
       </div>
@@ -1983,7 +1987,7 @@ body.sd-on #firework-btn { display:none !important; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261225am19" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261225am20" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -2084,9 +2088,10 @@ body.sd-on #firework-btn { display:none !important; }
         <input type="range" id="tk-seek" min="0" max="1000" step="1" value="0" aria-label="전광판 재생 위치 이동" />
       </div>
       <div id="tk-tabs" role="tablist" aria-label="전광판 카테고리">
-        <button type="button" class="tk-tab" data-tv-tab="edit" role="tab" aria-selected="false" hidden>🎤 팬콘</button>
+        <!-- am20 — 탭 순서: 🎤 팬콘(기본) → 🎵 음악방송 → 🎬 자컨 브이로그 -->
+        <button type="button" class="tk-tab on" data-tv-tab="edit" role="tab" aria-selected="true" hidden>🎤 팬콘</button>
+        <button type="button" class="tk-tab" data-tv-tab="music" role="tab" aria-selected="false">🎵 음악방송</button>
         <button type="button" class="tk-tab" data-tv-tab="vlog" role="tab" aria-selected="false">🎬 자컨 브이로그</button>
-        <button type="button" class="tk-tab on" data-tv-tab="music" role="tab" aria-selected="true">🎵 음악방송</button>
       </div>
       <div id="tk-list-wrap">
         <div id="tk-list"></div>
