@@ -2399,7 +2399,7 @@ function createSticker(data) {
     grp.userData.gameDuckId = id;
     grp.userData.gameDuckTeam = team;
     gameDuckLayer.add(grp);
-    const obj = { id, team, group: grp, x, z };
+    const obj = { id, team, group: grp, x, z, matchId, createdAt: Date.now() };   // am22 — 판(match)별 정리·오래된 눈오리 자동 청소가 실제로 동작하게
     world.gameDucks.push(obj);
     return obj;
   };
@@ -10201,8 +10201,11 @@ vec3 tvBlur( vec2 uv ) {
     }
     if (world.arena && world.arena.bots) {
       for (const b of world.arena.bots) {
-        const sway = Math.sin(t * 1.45 + b.phase) * 1.8;
-        b.root.position.z = b.baseZ + sway;
+        /* am22 — 봇 대결 중에는 main.js(sfBotUpdate)가 위치를 몬다. 평소엔 기존 좌우 스웨이 그대로. */
+        if (!b.aiOn) {
+          const sway = Math.sin(t * 1.45 + b.phase) * 1.8;
+          b.root.position.z = b.baseZ + sway;
+        }
         if (b.hitShake > 0) {
           b.hitShake = Math.max(0, b.hitShake - dt * 3.5);
           b.root.rotation.z = Math.sin(t * 42) * 0.22 * b.hitShake;

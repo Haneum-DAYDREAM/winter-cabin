@@ -51,7 +51,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261225am21';
+} from './world.js?v=20261225am22';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2797,6 +2797,15 @@ function clampOutOfTvNoSnowZone(x, z) {
   }
   return [zc.tkx + zc.rx * lxOut + zc.nx * lzOut, zc.tkz + zc.rz * lxOut + zc.nz * lzOut];
 }
+/* am22 — 눈오리 대결 중 빈 눈밭을 톡 누르면 내 팀 눈오리를 놓는다 (탭 경로·QA 경로가 같은 함수를 쓴다) */
+function dkSpawnDuckAt(x, z, broadcastIt = true) {
+  const gid = `${myId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const rot = Math.random() * Math.PI * 2;
+  world.spawnGameDuck(gid, x, z, dk.myTeam, rot, dk.matchId);
+  if (broadcastIt) broadcast('dk_spawn', { matchId: dk.matchId, duckId: gid, x, z, team: dk.myTeam, rot });
+  paintDkHud();
+  return gid;
+}
 function tapSnowDuckGround(x, y) {
   if (!world.snowField) return false;
   ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
@@ -2806,11 +2815,7 @@ function tapSnowDuckGround(x, y) {
   const p = hit.point;
   if (dk.active) {
     if (dk.prepUntil && Date.now() < dk.prepUntil) return true;
-    const gid = `${myId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    const rot = Math.random() * Math.PI * 2;
-    world.spawnGameDuck(gid, p.x, p.z, dk.myTeam, rot, dk.matchId);
-    broadcast('dk_spawn', { matchId: dk.matchId, duckId: gid, x: p.x, z: p.z, team: dk.myTeam, rot });
-    paintDkHud();
+    dkSpawnDuckAt(p.x, p.z);
     return true;
   }
   const d = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
@@ -7574,6 +7579,7 @@ function spawnRemoteSnowball(p) {
   scene.add(mesh);
   snowballs.push({
     mesh, life: 3.2, remote: true, gold: goldBall, trail: 0,
+    fromBot: !!p.bot,        // am22 — 눈사람 봇이 던진 눈덩이(맞았다고 봇 점수를 올리는 표식)
     vel: new THREE.Vector3(Number(p.vx) || 0, Number(p.vy) || 0, Number(p.vz) || 0),
   });
   if (snowballs.length > 22) {
@@ -18541,10 +18547,14 @@ function updateSnowballs(dt) {
     let hitSomething = false;
 
     if (!b.remote && sf.active && world.arena && world.arena.bots) {
+      const botDuel = sf.oppId === '__bot__';
       for (const bot of world.arena.bots) {
+        /* am22 — 봇전: 맞은 직후 SF_BOT.IFRAME(1.0초)은 무적(납작해짐) — 연타로 점수가 한꺼번에 쌓이지 않는다 */
+        if (botDuel && (bot.invulnT || 0) > 0) continue;
         const bp = bot.root.position;
-        if (Math.hypot(pos.x - bp.x, pos.z - bp.z) < 0.72 && pos.y >= bp.y - 0.1 && pos.y <= bp.y + 1.95) {
+        if (Math.hypot(pos.x - bp.x, pos.z - bp.z) < SF_BOT.HIT_R && pos.y >= bp.y - 0.1 && pos.y <= bp.y + 1.95) {
           bot.hitShake = 1.0;
+          if (botDuel) { bot.invulnT = SF_BOT.IFRAME; sf.botMyHits = (sf.botMyHits || 0) + 1; }
           burst(pos.clone(), 16, 2.2, 2.6);
           playSnowHitSfx();
           sfOnHit(myId, myNick, '__bot__', '눈사람 봇');
@@ -18634,6 +18644,10 @@ function updateSnowballs(dt) {
       if (dx * dx + dy * dy + dz * dz < 0.78 * 0.78) {
         state.hitT = HIT_DUR;
         state.hitCooldown = 0.5;
+        if (b.fromBot && sf.active && sf.oppId === '__bot__') {
+          sf.botHit = (sf.botHit || 0) + 1;                             // am22 — 눈사람 봇의 눈덩이가 맞혔을 때 봇 점수
+          sfOnHit('__bot__', '눈사람 봇', myId, myNick);
+        }
         if (npcSfOpponent()) sfOnHit(NPC_ID, NPC_NAME, myId, myNick);   // 장한음이 맞혔을 때 상대 점수
         burst(pos.clone(), 20, 3.2, 2.4);
         showBubble(deer.root, '앗 차거! ❄️');
@@ -19347,6 +19361,7 @@ function pickFreeDuckArena() {
 const dk = {
   active: false, matchId: null, mode: '1:1', myTeam: 'pink', teams: {}, names: {},
   isHost: false, isBot: false, endsAt: 0, lastSec: -1, botTick: 0,
+  botSpawnT: 0, botKillT: 0, botSpawns: 0, botKills: 0,   // am22 — 눈오리 봇 타이머·기록
 };
 
 /* ============================================================ 👑 밤비즈 꼬리잡기 미니게임 (2026-12-24 am11 → am12 → am14)
@@ -22015,13 +22030,7 @@ renderer.setAnimationLoop(() => {
     const remMs = sf.endsAt - Date.now();
     const sec = Math.max(0, Math.ceil(remMs / 1000));
     if (sec !== sf.lastSec) { sf.lastSec = sec; paintSfHud(); }
-    if (sf.oppId === '__bot__') {
-      sf.botTick += dt;
-      if (sf.botTick > 5.2) {
-        sf.botTick = 0;
-        if (Math.random() < 0.55) { sf.oppScore += 1; paintSfHud(); }
-      }
-    }
+    if (sf.oppId === '__bot__') sfBotUpdate(dt);   // am22 — 눈사람 봇 AI (진짜 눈덩이 투척·회피 이동·무적)
     if (remMs <= 0) finishSnowfight();
   }
 if (dk.active) {
@@ -22029,21 +22038,7 @@ if (dk.active) {
     const sec = Math.ceil(remMs / 1000);
     if (sec !== dk.lastSec) { dk.lastSec = sec; paintDkHud(); }
     if (dk.isBot && (!dk.prepUntil || Date.now() >= dk.prepUntil)) {
-      dk.botTick += dt;
-      if (dk.botTick > 1.35) {
-        dk.botTick = 0;
-        const oppTeam = dk.myTeam === 'pink' ? 'sky' : 'pink';
-        const base = world.duckArenaPos || { x: 34, z: 24 };
-        const rx = base.x + (Math.random() - 0.5) * 14;
-        const rz = base.z + (Math.random() - 0.5) * 14;
-        const bid = `bot_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
-        world.spawnGameDuck(bid, rx, rz, oppTeam, Math.random() * Math.PI * 2, dk.matchId);
-        if (Math.random() < 0.35 && world.gameDucks) {
-          const mine = world.gameDucks.filter((d) => d.team === dk.myTeam);
-          if (mine.length) world.removeGameDuck(mine[Math.floor(Math.random() * mine.length)].id);
-        }
-        paintDkHud();
-      }
+      dkBotUpdate(dt);   // am22 — 눈오리 봇 AI (생성·견제 각각 독립 타이머 + 고무줄 밸런스)
     }
     if (remMs <= 0) finishDuckWar();
   }
@@ -26529,6 +26524,32 @@ window.__WT = {
   }),
   getMySnowmen: () => (world.snowmen || []).filter((s) => s.mine && s.melting == null).length,
   getDucks: () => (world.ducks || []).filter((d) => d.melting == null).length,
+  /* 🤖 am22 — 봇 밸런스 검증용 상태 */
+  sfBotState: () => ({
+    active: sf.active, oppId: sf.oppId, my: sf.myScore, opp: sf.oppScore,
+    shot: sf.botShot || 0, hit: sf.botHit || 0, myHits: sf.botMyHits || 0,
+    leftMs: Math.max(0, (sf.endsAt || 0) - Date.now()),
+    bots: ((world.arena && world.arena.bots) || []).map((b) => ({
+      on: !!b.aiOn, x: +b.root.position.x.toFixed(2), z: +b.root.position.z.toFixed(2),
+      invuln: +(b.invulnT || 0).toFixed(2),
+      scale: +b.root.scale.x.toFixed(2), rotY: +b.root.rotation.y.toFixed(2),
+      throwT: +(b.aiThrowT || 0).toFixed(2), rad: +(b.aiRad || 0).toFixed(2), spin: b.aiSpin || 0, turn: +(b.aiTurn || 0).toFixed(2),
+    })),
+    botBalls: snowballs.filter((s) => s.fromBot).length,
+    arenaShown: !!(world.arenaGroup && world.arenaGroup.visible),
+    cfg: SF_BOT,
+  }),
+  dkState: () => ({
+    active: dk.active, isBot: dk.isBot, mode: dk.mode, myTeam: dk.myTeam,
+    counts: getDkCounts(), ducks: (world.gameDucks || []).length,
+    spawns: dk.botSpawns || 0, kills: dk.botKills || 0,
+    spawnT: +(dk.botSpawnT || 0).toFixed(2), killT: +(dk.botKillT || 0).toFixed(2),
+    prepMs: Math.max(0, (dk.prepUntil || 0) - Date.now()), leftMs: Math.max(0, (dk.endsAt || 0) - Date.now()),
+    cfg: DK_BOT,
+  }),
+  botEndNow: () => { if (sf.active) sf.endsAt = Date.now() - 1; if (dk.active) dk.endsAt = Date.now() - 1; return true; },   // am22 QA — 경기를 바로 종료시켜 종료 처리 검증
+  sfBotTune: (o) => Object.assign(SF_BOT, o || {}),   // am22 QA — 밸런스 상수 튜닝 실험용
+  dkPlaceAt: (x, z) => { if (!dk.active || (dk.prepUntil && Date.now() < dk.prepUntil)) return false; dkSpawnDuckAt(x, z, false); return true; },   // am22 QA — 탭과 같은 경로로 내 눈오리 놓기
   spawnRemoteSnowball,
   snowballs,
   flakes,
@@ -26549,6 +26570,8 @@ window.__WT = {
       updateDance(dt);
       updateDanceNotes(dt);
       updateSnowballs(dt);
+      if (sf.active && sf.oppId === '__bot__') sfBotUpdate(dt);                       // am22 — QA 단축 시뮬용
+      if (dk.active && dk.isBot && (!dk.prepUntil || Date.now() >= dk.prepUntil)) dkBotUpdate(dt);
       updateFlakes(dt);
       updateParticles(dt);
       updateGoldFx(dt);
@@ -29861,6 +29884,7 @@ function startDuel(oppId, oppNick, isHost, endsAt, arenaMode) {
     if (!state.inCabin && typeof window.__enterCabinForGame === 'function') window.__enterCabinForGame();
   }
   dk.active = false;
+  sfBotStop();                 // am22 — 이전 봇전이 남긴 눈사람 위치·무적 상태를 먼저 정리
   sf.active = true;
   sf.isHost = isHost;
   sf.oppId = oppId;
@@ -29870,6 +29894,7 @@ function startDuel(oppId, oppNick, isHost, endsAt, arenaMode) {
   sf.botTick = 0;
   sf.myScore = 0;
   sf.oppScore = 0;
+  if (oppId === '__bot__') sfBotStart();   // am22 — 눈사람 봇 AI 준비(진짜 투척·회피 이동)
   paintSfHud();
   toast(`❄️ ${oppNick}님과 30초 1:1 눈싸움 시작!`, 2600);
 }
@@ -29889,6 +29914,7 @@ function sfOnHit(fromId, fromNick, toId, toNick) {
 }
 
 function finishSnowfight() {
+  sfBotStop();                 // am22 — 경기가 끝나면 눈사람 봇을 제자리·평소 스웨이로 되돌린다
   sf.active = false;
   paintSfHud();
   playWhistleSfx();
@@ -29932,8 +29958,179 @@ if (btnArena) btnArena.addEventListener('click', (e) => { e.stopPropagation(); i
 if (ctxArena) ctxArena.addEventListener('click', (e) => { e.stopPropagation(); openSfSheet(); });
 if (sfClose) sfClose.addEventListener('click', closeSfSheet);
 if (sfSheet) sfSheet.addEventListener('click', (e) => { if (e.target === sfSheet) closeSfSheet(); });
-if (sfStartBtn) sfStartBtn.addEventListener('click', () => startDuel('__bot__', '눈사람 봇', true, Date.now() + 30000));
+if (sfStartBtn) sfStartBtn.addEventListener('click', () => startDuel('__bot__', '눈사람 봇', true, Date.now() + 30000, 'outdoor'));
 if (sfMoveBtn) sfMoveBtn.addEventListener('click', () => moveToArena(1));
+
+/* ------------------------------------------------------------------ 🤖 am22 — 눈싸움 봇 밸런스 패치
+   am21까지: 봇은 5.2초마다 55% 확률로 1점(30초 기대 ≈3.2점)만 쌓는, 가만히 서 있는 큰 표적이었다.
+   → 유저가 30초에 59:2 · 44:4 · 25:3 으로 일방적인 '학살' (나다 님 12/09 봇전 3판).
+   am22부터: 대회장 눈사람 봇 2마리가 '진짜' 눈덩이를 던진다 — 궤적·중력·피격·파티클은 기존 눈덩이 시스템 그대로.
+   · 던지기: 마리당 1.9~2.6초 간격 · 수평 속도 12.5m/s(플레이어 17.5보다 느려 피할 틈) · 조준 오차 σ1.05m · 이동 예측 0.5배
+   · 움직이기: 대회장 링 안을 4.0m/s로 원을 그리며 스트레이프(플레이어 4.7m/s보다 느림 · 0.35~0.75초마다 꺾는다)
+              · 날아오는 눈덩이가 5m 안으로 들어오면 75% 확률로 사이드 스텝(6m/s · 0.22초)
+   · 맞은 직후 1.0초 무적(눈사람이 납작해짐) — 연타로 점수가 한꺼번에 쌓이지 않는다
+   · 1:1 실제 유저 대결(PvP)에는 이 AI를 전혀 쓰지 않는다 — 봇전(sf.active && sf.oppId === '__bot__') 전용.
+   기대 스코어(30초): 보통 유저 10~18 : 봇 10~15 · 잘 맞히는 유저 20 내외 : 11~14. */
+const SF_BOT = {
+  THROW_MIN: 1.9, THROW_MAX: 2.6,        // 마리당 투척 간격(초) → 두 마리 합쳐 30초에 ~26구
+  BALL_SPEED: 12.5,                      // 눈덩이 수평 속도(m/s) — 플레이어 17.5보다 느려 피할 틈을 준다
+  AIM_SIGMA: 1.05,                       // 수평 조준 오차(m, 표준편차) → 가만히 서 있으면 명중률 ~50%
+  AIM_Y_JITTER: 0.15,
+  LEAD: 0.5,                             // 플레이어 속도 예측 비율(움직이면 더 잘 피할 수 있다)
+  MOVE_SPEED: 4.0,                       // 회피 이동 속도(m/s) — 플레이어 4.7보다 느림
+  RAD_MIN: 3.2, RAD_PAD: 1.6,            // 중앙에서 도는 반지름: RAD_MIN ~ (링 반지름 - RAD_PAD) = 3.2~7.0
+  TURN_MIN: 0.35, TURN_MAX: 0.75,        // 방향·반지름을 바꾸는 간격(초) — 자주 꺾어 예측을 어렵게
+  NEAR_PLAYER: 4.2,                      // 플레이어에게 이보다 가까워지면 궤도를 반대로
+  DODGE_RANGE: 5.0, DODGE_SPEED: 6.0, DODGE_TIME: 0.22, DODGE_CD: 0.85, DODGE_CHANCE: 0.75,
+  IFRAME: 1.0,                           // 맞은 뒤 무적(초) — 연타로 점수가 한꺼번에 쌓이지 않는다
+  HIT_R: 0.58,                           // 내 눈덩이가 봇을 맞히는 수평 반경(m)
+  MAX_RANGE: 15,                         // 이보다 멀면 던지지 않는다
+};
+
+function sfBotStop() {
+  const bots = (world.arena && world.arena.bots) || [];
+  for (const b of bots) {
+    if (!b.aiOn) continue;
+    b.aiOn = false;
+    b.invulnT = 0;
+    b.root.position.x = b.baseX;
+    b.root.position.z = b.baseZ;
+    b.root.rotation.y = Math.PI * 0.45;
+    b.root.scale.setScalar(1);
+  }
+  /* 봇전 동안 잠깐 보여 줬던 대회장은 원래대로 — 스케이트장이 켜져 있으면 다시 숨김 */
+  if (sf._arenaShown) {
+    sf._arenaShown = false;
+    if (world.arenaGroup) world.arenaGroup.visible = !world.arenaHiddenBySkate;
+  }
+  sf._pvx = 0; sf._pvz = 0; sf._ppx = null; sf._ppz = null;
+}
+
+function sfBotStart() {
+  sfBotStop();
+  const bots = (world.arena && world.arena.bots) || [];
+  const A = (world.arena && world.arena.pos) || { x: -2, z: -32 };
+  const R = (world.arena && world.arena.radius) || 8.6;
+  sf.botShot = 0; sf.botHit = 0; sf.botMyHits = 0;
+  sf._pvx = 0; sf._pvz = 0; sf._ppx = player.pos.x; sf._ppz = player.pos.z;
+  /* 스케이트장(SKATE_PUBLIC, 기본 켜짐)이 눈싸움 대회장 그룹을 숨기고 있다 → 봇전 동안에만 보여 준다.
+     안 보이는 눈사람이 던지는 눈덩이는 피할 수도 맞힐 수도 없기 때문. 끝나면 sfBotStop 이 원래대로 숨긴다. */
+  if (world.arenaGroup && !world.arenaGroup.visible) {
+    world.arenaGroup.visible = true;
+    sf._arenaShown = true;
+  }
+  bots.forEach((b, i) => {
+    b.aiOn = true;
+    b.aiRad = clamp(Math.hypot(b.baseX - A.x, b.baseZ - A.z), SF_BOT.RAD_MIN, R - SF_BOT.RAD_PAD);
+    b.aiRadT = SF_BOT.RAD_MIN + Math.random() * Math.max(0.4, R - SF_BOT.RAD_PAD - SF_BOT.RAD_MIN);
+    b.aiSpin = i % 2 === 0 ? 1 : -1;
+    b.aiTurn = SF_BOT.TURN_MIN + Math.random() * (SF_BOT.TURN_MAX - SF_BOT.TURN_MIN);
+    b.aiDodgeT = 0; b.aiDodgeCd = 0; b.aiDodgeVx = 0; b.aiDodgeVz = 0;
+    b.aiThrowT = 0.8 + i * 0.9 + Math.random() * 0.8;   // 두 마리가 번갈아 던진다
+    b.invulnT = 0;
+    b.root.scale.setScalar(1);
+  });
+}
+
+function sfBotThrow(b) {
+  const bx = b.root.position.x, bz = b.root.position.z;
+  const sy = (b.baseY || 0) + 1.35;
+  const dist = Math.hypot(player.pos.x - bx, player.pos.z - bz);
+  if (dist > SF_BOT.MAX_RANGE || dist < 0.9) return;
+  const t = dist / SF_BOT.BALL_SPEED;
+  let dx = player.pos.x + sf._pvx * t * SF_BOT.LEAD - bx;
+  let dz = player.pos.z + sf._pvz * t * SF_BOT.LEAD - bz;
+  const dh = Math.hypot(dx, dz) || 1;
+  const px = -dz / dh, pz = dx / dh;
+  // 표준정규 난수(Box–Muller) — 수평 조준 오차
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  const err = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) * SF_BOT.AIM_SIGMA;
+  dx += px * err; dz += pz * err;
+  const ty = player.pos.y + 0.72 + (Math.random() * 2 - 1) * SF_BOT.AIM_Y_JITTER;
+  const th = Math.hypot(dx, dz) || 1;
+  const tt = th / SF_BOT.BALL_SPEED;
+  const vx = dx / tt, vz = dz / tt;
+  const vy = (ty - sy + 0.5 * 15 * tt * tt) / tt;   // 기존 눈덩이 중력(15)에 맞춘 포물선
+  spawnRemoteSnowball({ x: bx, y: sy, z: bz, vx, vy, vz, bot: true });
+  sf.botShot = (sf.botShot || 0) + 1;
+  try { playThrowSfx(); } catch (e) {}
+}
+
+function sfBotUpdate(dt) {
+  const bots = (world.arena && world.arena.bots) || [];
+  if (!bots.length) return;
+  const A = (world.arena && world.arena.pos) || { x: -2, z: -32 };
+  const R = (world.arena && world.arena.radius) || 8.6;
+  // 플레이어 속도(지수 평활) — 봇이 살짝 앞을 예측해 던진다
+  if (sf._ppx == null) { sf._ppx = player.pos.x; sf._ppz = player.pos.z; sf._pvx = 0; sf._pvz = 0; }
+  const sdt = Math.max(1e-3, dt);
+  const kk = 1 - Math.exp(-6 * dt);
+  sf._pvx += ((player.pos.x - sf._ppx) / sdt - sf._pvx) * kk;
+  sf._pvz += ((player.pos.z - sf._ppz) / sdt - sf._pvz) * kk;
+  sf._ppx = player.pos.x; sf._ppz = player.pos.z;
+
+  for (const b of bots) {
+    if (!b.aiOn) continue;
+    // 1) 맞은 직후 무적 — 납작해져서 '지금은 안 맞는다'를 보여 준다
+    if (b.invulnT > 0) b.invulnT = Math.max(0, b.invulnT - dt);
+    const wantS = b.invulnT > 0 ? 0.84 : 1;
+    if (Math.abs(b.root.scale.x - wantS) > 0.004) b.root.scale.setScalar(b.root.scale.x + (wantS - b.root.scale.x) * Math.min(1, dt * 18));
+
+    // 2) 방향 전환 타이머
+    if (b.aiDodgeCd > 0) b.aiDodgeCd -= dt;
+    b.aiTurn -= dt;
+    if (b.aiTurn <= 0) {
+      b.aiTurn = SF_BOT.TURN_MIN + Math.random() * (SF_BOT.TURN_MAX - SF_BOT.TURN_MIN);
+      if (Math.random() < 0.4) b.aiSpin *= -1;
+      b.aiRadT = SF_BOT.RAD_MIN + Math.random() * Math.max(0.4, R - SF_BOT.RAD_PAD - SF_BOT.RAD_MIN);
+    }
+    // 다가오는(플레이어가 던진) 눈덩이에 사이드 스텝
+    if (b.aiDodgeCd <= 0) {
+      for (const sb of snowballs) {
+        if (sb.remote) continue;
+        const rx = sb.mesh.position.x - b.root.position.x, rz = sb.mesh.position.z - b.root.position.z;
+        const d = Math.hypot(rx, rz);
+        if (d > SF_BOT.DODGE_RANGE) continue;
+        const vs = Math.hypot(sb.vel.x, sb.vel.z) || 1;
+        const closing = -((rx / (d || 1)) * sb.vel.x + (rz / (d || 1)) * sb.vel.z);
+        if (closing < 3) continue;
+        if (Math.random() < SF_BOT.DODGE_CHANCE) {
+          const sgn = (sb.vel.x * rz - sb.vel.z * rx) >= 0 ? 1 : -1;   // 눈덩이 궤적 바깥쪽으로
+          b.aiDodgeVx = (-sb.vel.z / vs) * sgn * SF_BOT.DODGE_SPEED;
+          b.aiDodgeVz = (sb.vel.x / vs) * sgn * SF_BOT.DODGE_SPEED;
+          b.aiDodgeT = SF_BOT.DODGE_TIME;
+        }
+        b.aiDodgeCd = SF_BOT.DODGE_CD;
+        break;
+      }
+    }
+    // 3) 이동 — 대회장 중앙 둘레를 도는 궤도 위에서 각도·반지름을 갱신
+    let ang = Math.atan2(b.root.position.z - A.z, b.root.position.x - A.x);
+    let rad = Math.hypot(b.root.position.x - A.x, b.root.position.z - A.z) || SF_BOT.RAD_MIN;
+    ang += b.aiSpin * (SF_BOT.MOVE_SPEED / Math.max(2.0, rad)) * dt;
+    rad = clamp(rad + clamp(b.aiRadT - rad, -0.8 * dt, 0.8 * dt), SF_BOT.RAD_MIN, R - SF_BOT.RAD_PAD);
+    let nx = A.x + Math.cos(ang) * rad, nz = A.z + Math.sin(ang) * rad;
+    if (b.aiDodgeT <= 0 && b.aiTurn < 0.2 && Math.hypot(nx - player.pos.x, nz - player.pos.z) < SF_BOT.NEAR_PLAYER) {
+      b.aiSpin *= -1;                       // 플레이어 코앞이면 궤도를 반대로
+      b.aiRadT = Math.min(R - SF_BOT.RAD_PAD, rad + 1.2);
+      b.aiTurn = 0.5;
+    }
+    if (b.aiDodgeT > 0) { b.aiDodgeT -= dt; nx += b.aiDodgeVx * dt; nz += b.aiDodgeVz * dt; }
+    { const ox = nx - A.x, oz = nz - A.z, od = Math.hypot(ox, oz);
+      if (od > R - 1.2) { nx = A.x + (ox / od) * (R - 1.2); nz = A.z + (oz / od) * (R - 1.2); } }
+    b.root.position.x = nx; b.root.position.z = nz;
+    b.root.rotation.y = Math.atan2(player.pos.x - nx, player.pos.z - nz);   // 플레이어 쪽을 바라본다
+
+    // 4) 던지기
+    b.aiThrowT -= dt;
+    if (b.aiThrowT <= 0) {
+      b.aiThrowT = SF_BOT.THROW_MIN + Math.random() * (SF_BOT.THROW_MAX - SF_BOT.THROW_MIN);
+      sfBotThrow(b);
+    }
+  }
+}
 
 
 /* ------------------------------------------------------------------ 눈오리 땅따먹기 (1:1 / 2:2 / 혼자 봇전) */
@@ -30023,7 +30220,8 @@ function showDkRuleBanner(team, teams = {}, names = {}) {
 }
 function startDuckWar({ matchId, mode, teams, names, isHost, isBot = false, arenaNo = 1 }) {
   if (state.inCabin && typeof window.__exitCabinForGame === 'function') window.__exitCabinForGame();
-  if (world.clearGameDucks) world.clearGameDucks(dk.matchId);
+  /* am22 — 이전 판에서 남은 눈오리까지 이번 판 점수로 세지 않도록 전부 지우고 시작(한 경기장만 쓴다). */
+  if (world.clearGameDucks) world.clearGameDucks();
   dk.active = true;
   dk.matchId = matchId;
   dk.mode = mode;
@@ -30038,6 +30236,9 @@ function startDuckWar({ matchId, mode, teams, names, isHost, isBot = false, aren
   dk.endsAt = Date.now() + 32000;
   dk.lastSec = 30;
   dk.botTick = 0;
+  dk.botSpawnT = 0.25 + Math.random() * 0.25;    // am22 — 준비! 끝나고 첫 눈오리는 약 0.3초 뒤
+  dk.botKillT = 1.0 + Math.random() * 0.5;
+  dk.botSpawns = 0; dk.botKills = 0;
   dkLobby = null;
   paintDkLobby();
   clearDuckLobbyBubbles(teams);
@@ -30095,6 +30296,54 @@ function finishDuckWar() {
   if (dk.isHost) {
     saveDkRecord(rec);
     if (!dk.isBot) broadcast('dk_result', rec);
+  }
+}
+/* ------------------------------------------------------------------ 🤖 am22 — 눈오리 봇 밸런스 패치
+   am21까지: 1.35초마다 상대 눈오리 1마리 생성 + 같은 틱에 35% 확률로 내 눈오리 1마리 제거.
+   → 30초에 봇 ~20마리, 봇전 기록 108:19(밤비 #9919, 12/15)처럼 한쪽으로 기운다.
+   am22부터: 생성·견제를 각각 독립 타이머로 두고, 점수 차에 따라 속도를 조절하는 고무줄(꼬리잡기 am14와 같은 방식).
+   · 생성 기본 0.95초 간격(12% 확률로 2마리 한꺼번에) · 견제(내 눈오리 제거) 기본 1.60초 간격
+   · 고무줄 k = clamp(1 + (내 마리 − 상대 마리) × 0.04, 0.5, 2.4) — 내가 앞서면 봇이 빨라지고, 뒤지면 느려진다
+   · 생성 위치는 경기장 링(반지름 7.4) 안쪽 원형 분포
+   기대 스코어(28초·시뮬): 보통 탭(1.8회/s) 32:33 · 빠른 탭(3.6회/s) 72:54 · 느린 탭(1.0회/s) 15:25 */
+const DK_BOT = {
+  SPAWN_GAP: 0.95, KILL_GAP: 1.60, BURST: 0.12,
+  RUBBER_K: 0.04, RUBBER_MIN: 0.5, RUBBER_MAX: 2.4,
+  JITTER_MIN: 0.85, JITTER_MAX: 1.15,
+  RING_R: 7.4,
+};
+function dkBotUpdate(dt) {
+  const base = world.duckArenaPos || { x: 34, z: 24 };
+  const cnt = getDkCounts();
+  const mineN = dk.myTeam === 'pink' ? cnt.pink : cnt.sky;
+  const theirN = dk.myTeam === 'pink' ? cnt.sky : cnt.pink;
+  const k = clamp(1 + (mineN - theirN) * DK_BOT.RUBBER_K, DK_BOT.RUBBER_MIN, DK_BOT.RUBBER_MAX);
+  const jit = () => DK_BOT.JITTER_MIN + Math.random() * (DK_BOT.JITTER_MAX - DK_BOT.JITTER_MIN);
+  dk.botSpawnT -= dt;
+  if (dk.botSpawnT <= 0) {
+    dk.botSpawnT += (DK_BOT.SPAWN_GAP / k) * jit();
+    const oppTeam = dk.myTeam === 'pink' ? 'sky' : 'pink';
+    const n = Math.random() < DK_BOT.BURST ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const rr = Math.sqrt(Math.random()) * DK_BOT.RING_R;
+      const bid = `bot_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+      world.spawnGameDuck(bid, base.x + Math.cos(ang) * rr, base.z + Math.sin(ang) * rr, oppTeam, Math.random() * Math.PI * 2, dk.matchId);
+      dk.botSpawns = (dk.botSpawns || 0) + 1;
+    }
+    paintDkHud();
+  }
+  dk.botKillT -= dt;
+  if (dk.botKillT <= 0) {
+    dk.botKillT += (DK_BOT.KILL_GAP / k) * jit();
+    if (world.gameDucks && world.gameDucks.length) {
+      const mineDucks = world.gameDucks.filter((d) => d.team === dk.myTeam);
+      if (mineDucks.length) {
+        world.removeGameDuck(mineDucks[Math.floor(Math.random() * mineDucks.length)].id);
+        dk.botKills = (dk.botKills || 0) + 1;
+        paintDkHud();
+      }
+    }
   }
 }
 function paintDkPlayers() {
