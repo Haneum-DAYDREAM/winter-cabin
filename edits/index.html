@@ -158,7 +158,7 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
       <div class="kicker">WINTER DAYDREAM</div>
       <h1>밤비즈 에딧 상영관</h1>
       <div class="hero-meta">
-        <span class="badge">🎬 에딧 <b id="countTotal">23</b>편 <span class="dot"></span> <span class="small" id="countSub">영상 22 · 원본 링크 1</span></span>
+        <span class="badge">🎬 에딧 <b id="countTotal">23</b>편 <span class="dot"></span> <span class="small" id="countSub">모두 바로 재생</span></span>
       </div>
     </header>
     <div class="rule"></div>
@@ -209,8 +209,9 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
   var P = 'assets/posters/';
   /* ord: 최신순 기준(큰 값 = 최신). 상영회 편성 역순(19→00) + 12/25 신규 제보 */
   var EDITS = [
-    {id:'l2', kind:'link', creator:'치규!', title:'에딧 · 원본 링크', dur:'', tag:'12/25 제보 · Google Drive',
-     link:'https://drive.google.com/file/d/13VlenVJxXl_pVNKpy19mR9nofdwAk39I/view?usp=drivesdk', ord:202612252208},
+    {id:'e23', kind:'video', creator:'치규!', title:'완벽한미소년이니까', dur:'0:34', tag:'12/25 제보 · Google Drive',
+     src:MEDIA+'tv_edit_23.mp4', poster:P+'tv_edit_23_poster.jpg',
+     credit:'Google Drive', link:'https://drive.google.com/file/d/13VlenVJxXl_pVNKpy19mR9nofdwAk39I/view?usp=drivesdk', ord:202612252208},
     {id:'e21', kind:'video', creator:'듀', title:'natural', dur:'1:22', tag:'12/25 제보 · X',
      src:MEDIA+'tv_edit_21.mp4', poster:P+'tv_edit_21_poster.jpg',
      credit:'X @neummm_', link:'https://x.com/neummm_/status/2134665130730217676', ord:202612252033},
@@ -244,7 +245,7 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
   EDITS.forEach(function(e){ BY[e.id] = e; });
   /* 플레이어 넘김 순서 = 최신순 23편 전체 */
   var SEQ = EDITS.slice().sort(function(a,b){ return b.ord - a.ord; }).map(function(e){ return e.id; });
-  var DEFAULT_ID = 'e21'; /* 첫 화면 기본 선택: 바로 재생 가능한 최신 영상 (듀 · natural) */
+  var DEFAULT_ID = 'e23'; /* 첫 화면 기본 선택: 최신 1번 (치규! · 완벽한미소년이니까) */
 
   var listEl = document.getElementById('list');
   var stage = document.getElementById('stage');
@@ -289,7 +290,7 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
     listEl.innerHTML = '<div class="grid">' + ordered().map(cardHTML).join('') + '</div>';
     var total = EDITS.length, vids = EDITS.filter(function(e){return e.kind==='video';}).length;
     document.getElementById('countTotal').textContent = total;
-    document.getElementById('countSub').textContent = '영상 ' + vids + ' · 원본 링크 ' + (total - vids);
+    document.getElementById('countSub').textContent = vids === total ? '모두 바로 재생' : '영상 ' + vids + ' · 원본 링크 ' + (total - vids);
     markCurrent();
   }
 
