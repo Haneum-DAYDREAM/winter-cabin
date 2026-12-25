@@ -391,6 +391,31 @@ async def run_kakao(br):
          'firework hit self': after['hit'] == 'firework-btn'},
         f'카톡402×675 편지함 닫기 → 🎆 폭죽 버튼 복귀 (display={after["fwDisplay"]} · hit={after["hit"]} · {json.dumps(after["r"])})')
 
+    # 7b) 키보드가 올라오면(visualViewport 높이 675→380) --kb-h 만큼 시트가 위로 올라와 키보드에 가리지 않는다
+    await pg.click('#orn-pill'); await pg.wait_for_timeout(400)
+    for _ in range(25):
+        tr = await pg.evaluate("() => { const c = document.querySelector('#list .list-card'); return c ? getComputedStyle(c).transform : null; }")
+        if tr == 'none': break
+        await pg.wait_for_timeout(200)
+    kb = await pg.evaluate("""() => {
+      const vv = window.visualViewport; const orig = vv.height; const de = document.documentElement;
+      let ok = true;
+      try { Object.defineProperty(vv, 'height', { configurable: true, get: () => 380 }); } catch (e) { ok = false; }
+      vv.dispatchEvent(new Event('resize'));
+      return new Promise(res => setTimeout(() => {
+        const card = document.querySelector('#list .list-card').getBoundingClientRect();
+        const out = { ok, kbh: getComputedStyle(de).getPropertyValue('--kb-h').trim(), sheetPad: getComputedStyle(document.getElementById('list')).paddingBottom, cardBottom: +card.bottom.toFixed(1), cardTop: +card.y.toFixed(1) };
+        try { delete vv.height; } catch (e) {}   // 384행 대입으로 덮어쓴 own property 제거 → 실제 visualViewport 로 복원
+        vv.dispatchEvent(new Event('resize'));
+        setTimeout(() => { const c2 = document.querySelector('#list .list-card').getBoundingClientRect(); out.kbhAfter = getComputedStyle(de).getPropertyValue('--kb-h').trim(); out.bottomAfter = +c2.bottom.toFixed(1); res(out); }, 250);
+      }, 350));
+    }""")
+    res['keyboard'] = kb
+    chk({'kb simulated': kb['ok'], '--kb-h 295px': kb['kbh'] == '295px', 'card bottom at keyboard top (<=380.5)': kb['cardBottom'] <= 380.5 and kb['cardTop'] >= 0,
+         'restored --kb-h 0px': kb['kbhAfter'] == '0px', 'restored bottom 675': abs(kb['bottomAfter'] - 675) <= 0.5},
+        f'카톡402×675 키보드 시뮬(visualViewport 380) — --kb-h={kb["kbh"]} · 시트 padding-bottom={kb["sheetPad"]} · 카드 bottom {kb["cardBottom"]} (380 이하) · 복원 {kb["kbhAfter"]}/{kb["bottomAfter"]}')
+    await pg.click('#list-close'); await pg.wait_for_timeout(500)
+
     # 8) 다른 시트들 (#sf-sheet · #deco) 도 화면 안에 · 폭죽 버튼 숨김
     for sid, opener in [('sf-sheet', "() => window.__WT.openSfSheet()"), ('deco', "() => window.__WT.openDeco()")]:
         await pg.evaluate(opener); await pg.wait_for_timeout(500)
