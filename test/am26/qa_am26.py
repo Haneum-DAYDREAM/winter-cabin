@@ -169,12 +169,25 @@ async def snap(pg):
     return await pg.evaluate(SNAP_JS)
 
 
-async def face_npc(pg):
-    """카메라가 한음이 쪽을 보도록 view.yaw 를 맞춘다 (스크린샷용)"""
-    await pg.evaluate("""() => { const W = window.__WT; const n = W.npc.root.position; const p = W.player.pos;
-        const dx = n.x - p.x, dz = n.z - p.z; if (Math.hypot(dx, dz) > 0.5) W.view.yaw = Math.atan2(-dx, -dz);
-        W.view.pitch = 0.22; W.view.dist = Math.max(9.5, Math.min(16, Math.hypot(dx, dz) * 0.9 + 6)); }""")
+async def face_npc(pg, tx=0.30, ty=0.33):
+    """카메라가 한음이 쪽을 보도록 view.yaw 를 맞춘다 (스크린샷용)
+       한음이가 HUD(채팅바·버튼)에 가리지 않는 화면 위치(tx,ty)에 오도록 yaw 를 조금씩 돌려 찾는다"""
+    info = await pg.evaluate("""([tx, ty]) => { const W = window.__WT; const n = W.npc.root.position; const p = W.player.pos;
+        const dx = n.x - p.x, dz = n.z - p.z; const dist = Math.hypot(dx, dz);
+        const base = Math.atan2(-dx, -dz);
+        if (dist < 6) { W.view.yaw = base; W.view.pitch = 0.22; W.view.dist = Math.max(9.5, Math.min(16, dist * 0.9 + 6)); W.snapCamera(); return { near: true, dist: +dist.toFixed(1) }; }
+        const dist2 = Math.max(10.5, Math.min(24, dist * 0.8 + 4));
+        let best = null;
+        for (let d = -1.2; d <= 1.2; d += 0.05) {
+          W.view.yaw = base + d; W.view.pitch = 0.27; W.view.dist = dist2; W.snapCamera(); W.camera.updateMatrixWorld(true);
+          const v = W.projectPoint(n.x, n.y + 1.1, n.z);
+          const sc = Math.hypot(v.x - tx, v.y - ty) + (v.z > 1 ? 0.5 : 0);
+          if (!best || sc < best.sc) best = { sc: +sc.toFixed(3), d: +d.toFixed(2), v };
+        }
+        W.view.yaw = base + best.d; W.view.pitch = 0.27; W.view.dist = dist2; W.snapCamera(); W.camera.updateMatrixWorld(true);
+        return { best, dist: +dist.toFixed(1) }; }""", [tx, ty])
     await pg.wait_for_timeout(1200)
+    return info
 
 
 async def wait_sled_free(pg, idx=0, max_ms=90000):
@@ -247,8 +260,15 @@ async def hill_checks(pg, label, is_mobile, res):
          'hill sled dismounted': not samples[-1]['ride'] and not samples[-1]['riding'],
          'sled still visible (am24)': all(s['sled0']['vis'] for s in samples)},
         f'{label} 🛷 언덕 썰매 하차 — 한음이 visible {[s["npcVis"] for s in samples]} · y-ground {[round(s["pos"]["y"] - s["ground"], 2) for s in samples]} · dTour {[s["dTour"] for s in samples]}')
-    # 스크린샷: 카메라를 한음이 쪽으로 돌려 한 화면에 담는다
-    await face_npc(pg)
+    # 스크린샷: 한음이가 광장 쪽(언덕에서 가장 가까운 ~24m)에 올 때를 기다렸다가 카메라를 한음이 쪽으로 돌려 한 화면에 담는다
+    dn = None
+    for _ in range(110):
+        st = await pg.evaluate("() => { const W = window.__WT; const n = W.npc.root.position; const p = W.player.pos; const ts = W.npcTourState(); return { d: +Math.hypot(n.x - p.x, n.z - p.z).toFixed(1), seg: ts.seg }; }")
+        dn = st['d']
+        if dn < 31 and str(st['seg']).endswith(':stay'): break   # 머무는 순간(정지) — 스크린샷 사이에 걸어가 버리지 않게
+        await pg.wait_for_timeout(1000)
+    res['hillNpcDistAtShot'] = dn
+    res['hillFace'] = await face_npc(pg)
     after = await snap(pg)
     res['hillShot'] = after
     scr_ok = 0.02 <= after['screen']['x'] <= 0.98 and 0.02 <= after['screen']['y'] <= 0.98
@@ -302,7 +322,7 @@ async def rudolph_checks(pg, label, is_mobile, res):
          'player dismounted': not samples[-1]['rud'] and not samples[-1]['riding']},
         f'{label} 🦌 루돌프 하차 — 한음이 visible {[s["npcVis"] for s in samples]} · y-ground {[round(s["pos"]["y"] - s["ground"], 2) for s in samples]} · dTour {[s["dTour"] for s in samples]}')
     # 스크린샷 — 하차 직후 한음이가 내 옆에 멀쩡히 서 있는 화면 (카메라가 한음이를 향하게)
-    await face_npc(pg)
+    res['rudFace'] = await face_npc(pg, 0.30, 0.40)
     shot_s = await snap(pg)
     res['rudShot'] = shot_s
     chk({'npc in camera view right after dismount': 0.02 <= shot_s['screen']['x'] <= 0.98 and 0.02 <= shot_s['screen']['y'] <= 0.98 and shot_s['npcVis']},
