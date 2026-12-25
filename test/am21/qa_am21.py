@@ -121,6 +121,15 @@ async def prep_page(ctx, nick='QA점검용', with_tt=False):
     for _ in range(30):
         if await pg.evaluate("() => window.__WT.rt && window.__WT.rt().joined"): break
         await pg.wait_for_timeout(250)
+    # 라이브(첫 로드가 느림)에서는 모듈이 늦게 떠서 업데이트 공지 모달이 나중에 뜬다 — 준비된 뒤 한 번 더 닫는다
+    for _ in range(8):
+        st = await pg.evaluate("() => ({ n: !!(document.getElementById('update-notice-modal') && document.getElementById('update-notice-modal').classList.contains('open')), intro: !!(window.__WT && window.__WT.state && window.__WT.state.intro), started: !!(window.__WT && window.__WT.state && window.__WT.state.started) })")
+        if st['n']:
+            await pg.evaluate("() => document.getElementById('un-ok').click()"); await pg.wait_for_timeout(350); continue
+        if st['intro'] or not st['started']:
+            await pg.evaluate("() => { if (window.__wcEnter) window.__wcEnter(); }"); await pg.wait_for_timeout(700); continue
+        break
+    await pg.wait_for_timeout(300)
     return pg, errs, cerr, http_bad
 
 
