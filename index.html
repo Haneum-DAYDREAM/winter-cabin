@@ -1521,6 +1521,11 @@ body.sd-on #firework-btn { display:none !important; }
 #sd-reset { border-color:rgba(255,170,170,.55); background:rgba(255,120,120,.12); color:#ffd6d6; }
 #sd-undo { border-color:rgba(170,240,205,.55); background:rgba(150,235,190,.13); color:#d8ffe9; }
 #sd-undo:disabled, #sd-undo.off { opacity:.38; cursor:default; }
+/* am24 — 모바일 390px: 도장 4개는 2×2 로 가지런히, 버튼 글자는 줄임없이 한 줄 */
+@media (max-width:480px){
+  .sd-row.sd-stamps { display:grid; grid-template-columns:repeat(2, auto); justify-content:center; gap:6px 8px; }
+  .sd-tool, .sd-act { padding:8px 9px 9px; font-size:12px; }
+}
 .sd-modal { position:fixed; inset:0; z-index:130; display:none; align-items:center; justify-content:center; padding:18px;
   background:rgba(6,12,24,.72); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); }
 .sd-modal.on { display:flex; }
@@ -1743,7 +1748,7 @@ body.sd-on #firework-btn { display:none !important; }
 <div id="snow-draw-ui" aria-hidden="true">
   <div class="sd-top">
     <div class="sd-title">✍️ 눈밭 그리기</div>
-    <div class="sd-sub">🎨 다 같이 공유 · 두 손가락 확대·이동(휠 확대) · 한 손가락으로 그려요!</div>
+    <div class="sd-sub">🎨 한 손가락 그리기 · 두 손가락 확대·이동(휠 확대) · 🧽 부분 지우개 · 🧹 전체 다 지우기</div>
     <div class="sd-status" id="sd-status">눈밭을 불러오는 중…</div>
   </div>
   <button type="button" id="sd-done" aria-label="완료하고 나가기">✕ 완료</button>
@@ -1751,8 +1756,9 @@ body.sd-on #firework-btn { display:none !important; }
     <div class="sd-row">
       <button type="button" class="sd-tool on" id="sd-tool-twig" data-tool="twig">🌿 나뭇가지</button>
       <button type="button" class="sd-tool" id="sd-tool-finger" data-tool="finger">👆 손가락</button>
+      <button type="button" class="sd-tool" id="sd-tool-eraser" data-tool="eraser">🧽 부분 지우개</button>
     </div>
-    <div class="sd-row">
+    <div class="sd-row sd-stamps">
       <button type="button" class="sd-tool sd-stamp" data-stamp="hoof">🦌 밤비 발굽</button>
       <button type="button" class="sd-tool sd-stamp" data-stamp="cat">🐾 고양이</button>
       <button type="button" class="sd-tool sd-stamp" data-stamp="dog">🐶 강아지</button>
@@ -1760,19 +1766,19 @@ body.sd-on #firework-btn { display:none !important; }
     </div>
     <div class="sd-row">
       <button type="button" class="sd-act" id="sd-undo" disabled>↩ 되돌리기</button>
-      <button type="button" class="sd-act" id="sd-reset">🧹 눈으로 덮기</button>
+      <button type="button" class="sd-act" id="sd-reset">🧹 전체 다 지우기</button>
       <button type="button" class="sd-act" id="sd-photo">📸 사진 저장</button>
     </div>
   </div>
 </div>
-<div id="sd-confirm" class="sd-modal" role="dialog" aria-modal="true" aria-label="눈으로 덮기 확인">
+<div id="sd-confirm" class="sd-modal" role="dialog" aria-modal="true" aria-label="눈밭 전체 다 지우기 확인">
   <div class="sd-confirm-card">
     <div class="sd-confirm-emo">🧹</div>
-    <div class="sd-confirm-title">눈으로 덮을까요?</div>
-    <div class="sd-confirm-msg">다 같이 그린 눈밭 그림·발자국이 모두 지워져요.</div>
+    <div class="sd-confirm-title">눈밭 전체를 다 지울까요?</div>
+    <div class="sd-confirm-msg">다 같이 그린 눈밭 그림·발자국이 모두 지워져요. 지우고 나서도 ↩ 되돌리기로 다시 살릴 수 있어요.</div>
     <div class="sd-confirm-btns">
       <button type="button" id="sd-confirm-no">취소</button>
-      <button type="button" id="sd-confirm-yes">눈으로 덮기</button>
+      <button type="button" id="sd-confirm-yes">전체 다 지우기</button>
     </div>
   </div>
 </div>
@@ -2007,7 +2013,7 @@ body.sd-on #firework-btn { display:none !important; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261225am23" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261225am24" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

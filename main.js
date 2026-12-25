@@ -51,7 +51,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261225am23';
+} from './world.js?v=20261225am24';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -5018,25 +5018,36 @@ function npcConcertTick(dt, t) {
 /* ============================================ 🧭 장한음 NPC UTC 순회 감독 (2026-12-24 am5)
    윤승 님 — "지금 콘서트장 들어가면 바로 장한음 NPC 가 뜨게 되어 있는데, 꼭 그럴 필요는 없고
    그냥 콘서트장에 있으면 자연스럽게 그쪽으로 오게 하면 돼. 그리고 한음이 위치는 모든 사람들이 다 똑같이 볼 수 있게."
+   am24 — 2026-12-25 윤승 님 "한음이 콘서트장방문은 고정으로 두지말자":
+     매 주기 꼭 거치던 '콘서트장 무대 앞 60초 응원·소파 폴짝 넘기'를 고정 순회에서 뺐다. 이제 광장을 자연스럽게 돈다:
+     광장 중앙 → (걸어서) 케이크 앞 → (걸어서) 스케이트장 남쪽 → (걸어서) 광장 중앙·전광판 앞 → 투표판 앞 → (걸어서) 광장 중앙 → 반복.
+     콘서트장은 이제 '내가 콘서트 소파석에 앉았을 때 옆자리로 걸어와 나란히 앉는' 개인 상호작용(npcConcertTick)에서만 간다.
    · 서버(Render) 패킷을 더 보내지 않고, 모든 클라이언트가 **UTC 시계**만으로 같은 장한음 위치·방향·상태를 계산한다.
      (UTC 초 % 주기 → 지금 구간(정지·이동·점프) → 미리 계산해 둔 경로 위 위치)
-   · 순회: 광장 중앙 → (걸어서) 케이크 앞 → (걸어서) 콘서트장 입구 → 4열 소파를 폴짝 넘어 무대 앞 대기 →
-     응원 60초 → 4열 소파를 폴짝 넘어 나와 → (걸어서) 전광판 앞 → (걸어서) 광장 중앙 → 반복.
    · 경로 좌표는 world.js 콜라이더 기준으로 미리 계산해 박아 둔 고정 폴리라인이라 클라이언트마다 같다.
+     (world 콜라이더·스케이트장 타원과 0.65m 이상 여유를 두고 검증된 경로)
    · 개인 상호작용(인사·춤 따라추기·선물 반응·전광판/콘서트 소파 동반 착석·눈싸움·눈오리 대결·루돌프 동승·전원 군무)은
      그 클라이언트에서만 잠시 우선하고(로컬 예외), 끝나면 순회 위치로 걸어 복귀(멀면 즉시 합류)한다. */
 const NPC_TOUR_ENABLED = true;    // am8 — UTC 시간 기반 자유 이동으로 전원 동기화(서버 패킷 0) 복원 · 썰매 하차 뒤에는 하차한 자리에 잠시 머뭇다 걸어 합류
 const NPC_RIDE_STAY_SEC = 3;      // am19 — 13→3초: 하차 직후 잠깐만 내 옆에(로컬 예외 최소화) → 곧바로 UTC 순회 자리로 합류
 const NPC_TOUR = {
-  P0: [2.6, 2.4], C0: [48.0, -27.9], B0: [2.0, 40.5], EW: [46.89, 19.67], H0: [50.17, 21.37],
+  P0: [2.6, 2.4],        // 광장 중앙
+  C0: [48.0, -27.9],     // 케이크 앞
+  S0: [-3.0, -22.0],     // 스케이트장 남쪽 가장자리
+  B0: [2.0, 40.5],       // 전광판 앞
+  V0: [18.0, 47.5],      // 투표판 앞
+  EW: [46.89, 19.67], H0: [50.17, 21.37],   // 콘서트장 입구·무대 앞 — am24 부터 고정 순회에는 안 쓰고 개인 동반 착석(npcConcWalkTo) 경유지로만
   legPC: [[2.6, 2.4], [40.25, -27.75], [48.0, -27.9]],
-  legCW: [[48.0, -27.9], [46.89, 19.67]],
-  legWB: [[46.89, 19.67], [12.75, 40.75], [2.0, 40.5]],
-  legBP: [[2.0, 40.5], [5.75, 32.75], [5.75, 27.75], [2.6, 2.4]],
+  legCS: [[48.0, -27.9], [12.0, -24.2], [-3.0, -22.0]],            // 케이크 → 스케이트장 남쪽 (빙판 테두리 밖 0.9m 이상)
+  legSB: [[-3.0, -22.0], [8.0, -14.0], [10.0, 4.0], [2.6, 2.4], [5.75, 27.75], [5.75, 32.75], [2.0, 40.5]],   // 스케이트장 → 광장 → 전광판
+  legBV: [[2.0, 40.5], [18.0, 47.5]],                              // 전광판 → 투표판
+  legVP: [[18.0, 47.5], [2.0, 40.5], [5.75, 32.75], [5.75, 27.75], [2.6, 2.4]],   // 투표판 → 전광판 거쳐 광장 중앙 복귀
   hopDur: 0.74, hopH: 1.05,
   plazaYaw: Math.atan2(0 - 2.6, 9.5 - 2.4),
   cakeYaw: Math.atan2(64 - 48.0, -37 - (-27.9)),
   boardYaw: Math.atan2(-2 - 2.0, 44 - 40.5),
+  skateYaw: Math.atan2(-3 - (-3), -44.5 - (-22.0)),
+  voteYaw: Math.atan2(20 - 18.0, 53 - 47.5),
 };
 const NPCT = {
   built: false, segs: [], period: 0,
@@ -5058,16 +5069,16 @@ function npcTourBuild() {
   };
   const addHop = (a, b, dur, h) => segs.push({ kind: 'hop', pose: 'jump', a, b, dur: dur || T.hopDur, h: h || T.hopH });
   const addStay = (pose, x, z, dur) => segs.push({ kind: 'stay', pose, x, z, dur });
-  addStay('plaza', T.P0[0], T.P0[1], 12);
+  addStay('plaza', T.P0[0], T.P0[1], 14);
   addWalk(T.legPC, 3.6);
   addStay('cake', T.C0[0], T.C0[1], 10);
-  addWalk(T.legCW, 3.8);
-  addHop(T.EW, T.H0, T.hopDur, T.hopH);
-  addStay('hall', T.H0[0], T.H0[1], 60);
-  addHop(T.H0, T.EW, T.hopDur, T.hopH);
-  addWalk(T.legWB, 3.8);
-  addStay('board', T.B0[0], T.B0[1], 10);
-  addWalk(T.legBP, 3.2);
+  addWalk(T.legCS, 3.8);
+  addStay('skate', T.S0[0], T.S0[1], 8);
+  addWalk(T.legSB, 3.4);
+  addStay('board', T.B0[0], T.B0[1], 9);
+  addWalk(T.legBV, 3.4);
+  addStay('vote', T.V0[0], T.V0[1], 8);
+  addWalk(T.legVP, 3.4);
   let t = 0;
   for (const sg of segs) { sg.start = t; t += sg.dur; sg.end = t; }
   NPCT.segs = segs; NPCT.period = t; NPCT.built = true;
@@ -5111,6 +5122,10 @@ function npcTourAt(utcMs) {
     out.yaw = NPC_TOUR.cakeYaw;
   } else if (seg.pose === 'board') {
     out.yaw = NPC_TOUR.boardYaw;
+  } else if (seg.pose === 'skate') {
+    out.yaw = NPC_TOUR.skateYaw;
+  } else if (seg.pose === 'vote') {
+    out.yaw = NPC_TOUR.voteYaw;
   } else if (seg.pose === 'hall') {
     out.yaw = world.concertStagePos ? Math.atan2(world.concertStagePos.x - out.x, (world.concertStagePos.z + 3.4) - out.z) : (CONC.hallYaw || 0) + Math.PI;
   }
@@ -5285,8 +5300,8 @@ function npcSyncTick(dt, t) {
         npcPose.danceStyle = ((o.cycle % 3) + 3) % 3;
         npcPose.yaw = o.yaw;
       }
-    } else if (o.pose === 'cake' || o.pose === 'board') {
-      const h0 = o.pose === 'cake' ? 3.2 : 4.4;
+    } else if (o.pose === 'cake' || o.pose === 'board' || o.pose === 'vote' || o.pose === 'skate') {
+      const h0 = o.pose === 'cake' ? 3.2 : o.pose === 'board' ? 4.4 : o.pose === 'vote' ? 3.0 : 2.4;
       const hu = (o.lt - h0) / 0.6;
       if (hu >= 0 && hu < 1) npcPose.y += 4 * 0.42 * hu * (1 - hu);
     }
@@ -8364,7 +8379,8 @@ const ride = {
   active: false, speed: 0, dir: new THREE.Vector3(), yaw: 0,
   time: 0, spray: 0, turn: 0, flatT: 0, sled: null,
 };
-let sledReturnTimer = 0;
+/* am24 — 하차한 언덕 썰매가 사라지지 않고 제자리에서 언덕 위 home 으로 미끄러져 돌아가는 연출(썰매별 상태) */
+const sledReturns = [];
 const RIDE_R = 57;
 
 /* 가까이 있는 썰매 찾기 (3대 중 아무거나) */
@@ -8426,18 +8442,53 @@ function endSled() {
   const s = ride.sled || world.sled;
   ride.sled = null;
   if (!s) return;
-  s.riding = false;
+  /* s.riding 은 돌아가는 동안 그대로 true — 돌아가는 썰매에 바로 다시 타지 않게. home 에 도착하면 false */
   const g = s.group;
-  g.visible = false;
-  clearTimeout(sledReturnTimer);
-  sledReturnTimer = setTimeout(() => {
-    g.position.copy(s.home);
-    g.rotation.set(0, s.homeRot, 0);
-    g.visible = true;
-    burst(s.home.clone().add(new THREE.Vector3(0, 0.4, 0)), 18, 2.2, 1.6);
-    toast('썰매가 다시 언덕 위로 올라갔어요', 2200);
-  }, 2400);
+  /* am24 — 2026-12-25 윤승 님 "썰매내렸다가 갑자기 사라짐":
+     예전엔 endSled 가 썰매를 바로 visible=false 로 숨기고 2.4초 뒤 홈으로 순간이동시켰다(하차 순간 눈앞에서 증발).
+     → 이제 하차한 자리에 그대로 남아 있고, 잠시 뒤 스르륵 언덕 위 home 으로 미끄러져 돌아간다(사라지는 순간 없음).
+     타이머도 썰매별 상태(sledReturns)로 관리해 여러 썰매가 겹쳐도 서로 취소되지 않는다. */
+  g.visible = true;
+  const from = g.position.clone();
+  const dHome = from.distanceTo(s.home);
+  sledReturns.push({
+    s, t: 0, delay: 0.8, dur: 1.7, from, fromRotY: g.rotation.y,
+    arc: dHome < 0.6 ? 0 : Math.min(3.2, Math.max(1.0, dHome * 0.09)),
+  });
   toast('썰매 한 번, 시원했어요! ❄️', 2600);
+}
+
+/* 하차한 썰매가 하늘로 살짝 떠서 언덕 위 home 으로 돌아간다 — 끝나면 원래 자세로 내려놓는다 */
+function updateSledReturns(dt) {
+  if (!sledReturns.length) return;
+  for (let i = sledReturns.length - 1; i >= 0; i--) {
+    const R = sledReturns[i];
+    const s = R.s, g = s.group;
+    R.t += dt;
+    g.visible = true;
+    if (R.t < R.delay) continue;
+    const u = Math.min(1, (R.t - R.delay) / R.dur);
+    const e = u * u * (3 - 2 * u);
+    const gx = (groundHeight(s.home.x + 1, s.home.z) - groundHeight(s.home.x - 1, s.home.z)) / 2;
+    const gz = (groundHeight(s.home.x, s.home.z + 1) - groundHeight(s.home.x, s.home.z - 1)) / 2;
+    const slopeF = gx * Math.sin(s.homeRot) + gz * Math.cos(s.homeRot);
+    const homeRotX = -Math.atan(slopeF) * 0.85;
+    if (u >= 1) {
+      g.position.copy(s.home);
+      g.rotation.order = 'XYZ';
+      g.rotation.set(homeRotX, s.homeRot, 0);
+      g.visible = true;
+      s.riding = false;
+      burst(s.home.clone().add(new THREE.Vector3(0, 0.4, 0)), 14, 2.0, 1.5);
+      toast('🛷 썰매가 다시 언덕 위로 올라갔어요', 2200);
+      sledReturns.splice(i, 1);
+      continue;
+    }
+    g.position.lerpVectors(R.from, s.home, e);
+    g.position.y += Math.sin(Math.PI * e) * R.arc;
+    g.rotation.order = 'XYZ';
+    g.rotation.set(homeRotX * e, angleLerp(R.fromRotY, s.homeRot, e), 0);
+  }
 }
 
 function updateRide(dt) {
@@ -21070,11 +21121,12 @@ const SD_SLOT_DEFS = [
   { idx: 1, kind: 'snow_canvas_2', cx: 46.625, cz: -62.55, w: 22.25, d: 25.9 },   /* 2호 — 케이크 북서쪽 뒤 넓은 설원 */
 ];
 const SD_STAMP_SIZE = { hoof: 0.56, cat: 0.48, dog: 0.58, heart: 0.68 };   /* am19 — ⭐ 별 제거(윤승 님 "별은빼줘") · 하트 0.66→0.68 */
+const SD_ERASER_RPX = 20;   /* am24 — 🧽 부분 지우개 브러시 반지름(px) — 문지른 부분만 눈으로 덮는다 */
 const SD_BASE = [240, 245, 253], SD_SHADOW = [112, 136, 188], SD_DEEP = [182, 197, 224], SD_HI = [255, 255, 255];
 const SD_ZOOM_MIN = 6, SD_ZOOM_MAX = 96;   /* am19 — 2호 확장(21×18.9)에 맞춰 32 → 60 · am20 — 2호 재확장(22.25×25.9, 세로 기본거리 72.5)에 맞춰 60 → 96 */
 const sdEls = {
   ui: $('snow-draw-ui'), btn: $('snow-draw-btn'), done: $('sd-done'), status: $('sd-status'),
-  toolTwig: $('sd-tool-twig'), toolFinger: $('sd-tool-finger'), reset: $('sd-reset'), photo: $('sd-photo'), undo: $('sd-undo'),
+  toolTwig: $('sd-tool-twig'), toolFinger: $('sd-tool-finger'), toolEraser: $('sd-tool-eraser'), reset: $('sd-reset'), photo: $('sd-photo'), undo: $('sd-undo'),
   confirm: $('sd-confirm'), confirmYes: $('sd-confirm-yes'), confirmNo: $('sd-confirm-no'),
   stamps: [...document.querySelectorAll('.sd-stamp')],
 };
@@ -21299,6 +21351,33 @@ function sdStampDisc(px, py, rpx, depth) {
       if (nh < Hh[i]) Hh[i] = nh;
     }
   }
+}
+
+/* 🧽 부분 지우개 — am24 (윤승 님 "눈으로 덮기에 원하는 부분만 지울 수 있게 혹은 다 지울 수 있게")
+   문지른 자리만 동그란 브러시로 부드럽게 눈을 덮어(높이 1 로 복원) 지운다. 되돌리기는 획과 똑같이 sdPushUndo 가 맡는다. */
+function sdEraseDisc(px, py, rpx) {
+  const SD = sdCur(), W = SD.W, H = SD.H, Hh = SD.Hh;
+  const x0 = Math.max(0, Math.floor(px - rpx - 1)), x1 = Math.min(W - 1, Math.ceil(px + rpx + 1));
+  const y0 = Math.max(0, Math.floor(py - rpx - 1)), y1 = Math.min(H - 1, Math.ceil(py + rpx + 1));
+  const r2 = rpx * rpx;
+  let touched = 0;
+  for (let y = y0; y <= y1; y++) {
+    const dy = y + 0.5 - py;
+    for (let x = x0; x <= x1; x++) {
+      const dx = x + 0.5 - px;
+      const dd = dx * dx + dy * dy;
+      if (dd >= r2) continue;
+      const i = y * W + x;
+      if (SD.mask ? (SD.mask[i] <= 0.02) : false) continue;
+      if (Hh[i] >= 0.999) continue;
+      const f = 1 - Math.sqrt(dd) / rpx;
+      const s = f * f * (3 - 2 * f);
+      Hh[i] = Hh[i] + (1 - Hh[i]) * s;
+      if (Hh[i] > 0.995) Hh[i] = 1;
+      touched += 1;
+    }
+  }
+  return touched;
 }
 
 /* 도장 모양들 — 정규화 좌표(1 = sizeM 미터, y 아래) */
@@ -21545,6 +21624,12 @@ function sdPointerDown(e) {
     if (SD.tool === 'stamp') {
       sdPlaceStamp(hit.px, hit.py, true);
       C.lastStamp = { px: hit.px, py: hit.py };
+    } else if (SD.tool === 'eraser') {
+      /* am24 — 🧽 부분 지우개: 문지른 부분만 눈으로 덮는다 */
+      sdEraseDisc(hit.px, hit.py, SD_ERASER_RPX);
+      SD.strokeCount += 1;
+      sdPlayCrunch(0.7);
+      SD.dirty = true; SD.dirtyAt = Date.now();
     } else {
       const rpx = SD.tool === 'finger' ? 13.5 : 5.6;
       const dep = SD.tool === 'finger' ? 0.88 : 0.76;
@@ -21579,7 +21664,8 @@ function sdPointerMove(e) {
   }
   const last = C.lastPt;
   if (!last) { C.lastPt = hit; return; }
-  const rpx = SD.tool === 'finger' ? 13.5 : 5.6;
+  const erasing = SD.tool === 'eraser';
+  const rpx = erasing ? SD_ERASER_RPX : (SD.tool === 'finger' ? 13.5 : 5.6);
   const dep = SD.tool === 'finger' ? 0.88 : 0.76;
   const dist = Math.hypot(hit.px - last.px, hit.py - last.py);
   if (dist < 0.9) return;
@@ -21587,10 +21673,12 @@ function sdPointerMove(e) {
   const n = Math.max(1, Math.min(80, Math.ceil(dist / step)));
   for (let i = 1; i <= n; i++) {
     const t = i / n;
-    sdStampDisc(last.px + (hit.px - last.px) * t, last.py + (hit.py - last.py) * t, rpx * (0.88 + Math.random() * 0.24), dep * (0.88 + Math.random() * 0.16));
+    const tx = last.px + (hit.px - last.px) * t, ty = last.py + (hit.py - last.py) * t;
+    if (erasing) sdEraseDisc(tx, ty, rpx);
+    else sdStampDisc(tx, ty, rpx * (0.88 + Math.random() * 0.24), dep * (0.88 + Math.random() * 0.16));
   }
   C.lastPt = hit; SD.dirty = true; SD.dirtyAt = Date.now();
-  sdPlayCrunch(SD.tool === 'finger' ? 0.9 : 0.62);
+  sdPlayCrunch(erasing ? 0.55 : (SD.tool === 'finger' ? 0.9 : 0.62));
 }
 function sdPointerUp(e) {
   const C = SNOW_DRAW;
@@ -21805,6 +21893,7 @@ function sdSetTool(tool, stamp) {
   if (C.tool === 'stamp' && !SD_STAMP_SIZE[C.stamp]) C.stamp = 'hoof';   /* ⭐ 별 제거 뒤 남은 값 대비 기본값 */
   if (sdEls.toolTwig) sdEls.toolTwig.classList.toggle('on', C.tool === 'twig');
   if (sdEls.toolFinger) sdEls.toolFinger.classList.toggle('on', C.tool === 'finger');
+  if (sdEls.toolEraser) sdEls.toolEraser.classList.toggle('on', C.tool === 'eraser');
   sdEls.stamps.forEach((b) => b.classList.toggle('on', C.tool === 'stamp' && b.dataset.stamp === C.stamp));
 }
 
@@ -21881,34 +21970,61 @@ function sdResetNow() {
   sdRepaint(SD);
   sdConfirmClose();
   sdScheduleSave(300);
-  toast('🧹 눈을 고르게 덮었어요 (↩ 되돌리기로 살릴 수 있어요)', 1800);
+  toast('🧹 눈밭 전체를 새로 덮었어요 (↩ 되돌리기로 살릴 수 있어요)', 1900);
   return true;
 }
+/* am24 — 2026-12-25 윤승 님 "눈밭사진은 폴라로이드 위에 문구없이 깔끔하게" · "그리고 너무 확대돼" ·
+   "실제 폴라랑 똑같이 화면 그대로 담기게 해줘" · "나까지 보이게":
+   기존에는 2D 평면 눈밭 캔버스(shadeCv)만 잘라 붙이고 '❄️ Winter Daydream · 눈밭 그림' 문구 + 파란 둥근 테두리를
+   그린 뒤 composePhoto() 폴라로이드 프레임까지 또 씌워 이중 테두리·과확대가 됐고, 내 캐릭터는 전혀 안 보였다.
+   → 이제 일반 광장 폴라로이드(openPhoto 와 같은 captureSceneFrame)로 실제 3D 화면을 그대로 찍는다.
+     문구·테두리 없음. 폴라로이드 3:4 크롭은 composePhoto 가 sd-photo 일 때 '가운데 크롭'으로 잡아 내 캐릭터까지 담는다. */
+function sdPhotoPlayerInFrame() {
+  /* 지금 카메라 화면의 3:4 가운데 크롭(폴라로이드 사진 영역) 안에 내 캐릭터(발~머리)가 들어오는지 */
+  try {
+    const cw = renderer.domElement.width, ch = renderer.domElement.height;
+    if (!cw || !ch) return false;
+    const cropH = Math.min(ch, Math.round(cw * 4 / 3));
+    const cropY = Math.round((ch - cropH) / 2);
+    camera.updateMatrixWorld(true);
+    camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+    const p = player.pos;
+    for (const dy of [0, 0.9, 1.8]) {
+      const v = new THREE.Vector3(p.x, p.y + dy, p.z).project(camera);
+      if (!(v.z < 1)) return false;
+      const px = (v.x * 0.5 + 0.5) * cw, py = (-v.y * 0.5 + 0.5) * ch;
+      if (px < cw * 0.05 || px > cw * 0.95) return false;
+      if (py < cropY + cropH * 0.05 || py > cropY + cropH * 0.96) return false;
+    }
+    return true;
+  } catch (e) { return false; }
+}
 function sdMakePhotoDataUrl() {
-  const SD = sdCur();
-  const Wp = 760, Hp = 720;
-  const c = document.createElement('canvas'); c.width = Wp; c.height = Hp;
-  const g = c.getContext('2d');
-  const bg = g.createLinearGradient(0, 0, 0, Hp);
-  bg.addColorStop(0, '#c9dcf6'); bg.addColorStop(0.5, '#e6f0fd'); bg.addColorStop(1, '#d7e5fb');
-  g.fillStyle = bg; g.fillRect(0, 0, Wp, Hp);
-  for (let i = 0; i < 90; i++) {
-    g.fillStyle = `rgba(255,255,255,${0.2 + Math.random() * 0.5})`;
-    g.beginPath(); g.arc(Math.random() * Wp, Math.random() * Hp, 0.8 + Math.random() * 2.2, 0, 7); g.fill();
+  const C = SNOW_DRAW, SD = sdCur();
+  /* 기본 구도(진입 때와 같은 전체 화면)면 보고 있는 3D 화면 그대로 찍는다.
+     확대·이동해서 내 캐릭터가 폴라로이드 안에 안 들어오면, 저장 순간만 '내 캐릭터 + 눈밭 전체' 기본 구도로
+     찍고 원래 보고 있던 시점으로 되돌린다(그리기 조작 시점은 그대로). */
+  let restore = null;
+  try {
+    if (C.active && !sdPhotoPlayerInFrame()) {
+      restore = { yaw: view.yaw, pitch: view.pitch, dist: view.dist, tx: view.target.x, ty: view.target.y, tz: view.target.z, panX: C.panX, panZ: C.panZ };
+      const sdPortrait = (window.innerWidth / Math.max(1, window.innerHeight)) < 0.72;
+      C.panX = 0; C.panZ = 0;
+      view.yaw = 0; view.pitch = 1.17;
+      view.dist = clamp(Math.max((sdPortrait ? 2.25 : 1.46) * SD.w, (sdPortrait ? 2.8 : 1.8) * SD.d), SD_ZOOM_MIN, SD_ZOOM_MAX);
+      view.target.set(SD.cx, sdGroundY() + 0.15, SD.cz);
+      snapCamera();
+    }
+  } catch (e) { restore = null; }
+  const data = captureSceneFrame();
+  if (restore) {
+    view.yaw = restore.yaw; view.pitch = restore.pitch; view.dist = restore.dist;
+    view.target.set(restore.tx, restore.ty, restore.tz);
+    C.panX = restore.panX; C.panZ = restore.panZ;
+    snapCamera();
   }
-  const pw = 700, ph = Math.round(pw * SD.H / SD.W);
-  const px = (Wp - pw) / 2, py = 78;
-  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-  g.save(); rr(px, py, pw, ph, 26); g.clip();
-  g.fillStyle = '#f2f7ff'; g.fillRect(px, py, pw, ph);
-  if (SD.shadeCv) g.drawImage(SD.shadeCv, px, py, pw, ph);
-  g.restore();
-  g.lineWidth = 3; g.strokeStyle = 'rgba(110,150,215,.6)'; rr(px, py, pw, ph, 26); g.stroke();
-  g.textAlign = 'center';
-  g.fillStyle = '#28466e'; g.font = 'bold 27px sans-serif';
-  g.fillText('❄️ Winter Daydream · 눈밭 그림', Wp / 2, 52);
-  /* am19 — 날짜·닉네임은 아래 폴라로이드 프레임(composePhoto)이 그린다 */
-  return c.toDataURL('image/jpeg', 0.94);
+  C.lastPhotoFraming = restore ? 'default' : 'screen';
+  return data;
 }
 /* 📸 사진 저장 — 2026-12-25 am19 (윤승 님 "사진저장도 폴라저장이랑 똑같이"):
    기존 폴라로이드 저장 파이프라인(openPhoto → composePhoto → savePhoto)을 그대로 재사용한다.
@@ -21990,6 +22106,7 @@ function updateSnowDrawTick() {
   bindTap(sdEls.done, () => snowDrawExit());
   bindTap(sdEls.toolTwig, () => sdSetTool('twig'));
   bindTap(sdEls.toolFinger, () => sdSetTool('finger'));
+  if (sdEls.toolEraser) bindTap(sdEls.toolEraser, () => { sdSetTool('eraser'); toast('🧽 부분 지우개 — 문지른 부분만 눈으로 덮여요', 1800); });
   sdEls.stamps.forEach((b) => bindTap(b, () => sdSetTool('stamp', b.dataset.stamp)));
   bindTap(sdEls.reset, () => sdConfirmOpen());
   bindTap(sdEls.photo, () => sdDownloadPhoto());
@@ -22020,6 +22137,7 @@ renderer.setAnimationLoop(() => {
   updateTailTag(dt, elapsed);
   updateSnowDrawTick();
   updateRide(dt);
+  updateSledReturns(dt);   // am24 — 하차한 언덕 썰매가 사라지지 않고 언덕 위로 돌아가는 연출
   updateRudRide(dt, elapsed);
   updateSledFlights(dt);
   updateFlightPerf();          // 2026-12-23 pm6 — 썰매 비행 중 오너먼트 LOD·해상도 절감
@@ -26290,6 +26408,7 @@ window.__WT = {
     uiOn: !!(sdEls.ui && sdEls.ui.classList.contains('on')), bodyOn: document.body.classList.contains('sd-on'),
     confirmOn: !!(sdEls.confirm && sdEls.confirm.classList.contains('on')),
     toolOn: { twig: !!(sdEls.toolTwig && sdEls.toolTwig.classList.contains('on')), finger: !!(sdEls.toolFinger && sdEls.toolFinger.classList.contains('on')),
+      eraser: !!(sdEls.toolEraser && sdEls.toolEraser.classList.contains('on')),
       stamps: sdEls.stamps.filter((b) => b.classList.contains('on')).map((b) => b.dataset.stamp) },
     paintCount: SD.paintCount, strokeCount: SD.strokeCount, stampCount: SD.stampCount, sfxCount: SNOW_DRAW.sfxCount,
     dirty: !!SD.dirty, pendingSave: !!SD.pendingSave, saving: !!SD.saving, saveCount: SD.saveCount,
@@ -26312,6 +26431,8 @@ window.__WT = {
   snowDrawPixel: (u, v) => { const SD = sdCur(); const Hh = SD.Hh; if (!Hh) return null; const x = Math.max(0, Math.min(SD.W - 1, Math.round(u * SD.W))), y = Math.max(0, Math.min(SD.H - 1, Math.round(v * SD.H))); return +Hh[y * SD.W + x].toFixed(3); },
   snowDrawUVToScreen: (u, v, slotIdx) => { const SD = slotIdx == null ? sdCur() : sdSlot(slotIdx); if (!SD.mesh) return null; const p = new THREE.Vector3(SD.x0 + u * SD.w, groundHeight(SD.x0 + u * SD.w, SD.z0 + v * SD.d) + 0.035, SD.z0 + v * SD.d); p.project(camera); const r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height }; },
   snowDrawSetTool: (tool, stamp) => sdSetTool(tool, stamp),
+  snowDrawEraseAt: (u, v, rpx) => { sdPushUndo(); const SD = sdCur(); const t = sdEraseDisc(u * SD.W, v * SD.H, rpx || SD_ERASER_RPX); SD.dirty = true; SD.dirtyAt = Date.now(); return t; },
+  snowDrawPhotoFraming: () => SNOW_DRAW.lastPhotoFraming || null,
   snowDrawStampAt: (kind, u, v, rot) => { sdPushUndo(); const SD = sdCur(); const t = sdStampShape(kind, u * SD.W, v * SD.H, rot || 0, SD_STAMP_SIZE[kind] || 0.16, 0.86); SD.dirty = true; SD.dirtyAt = Date.now(); return t; },
   snowDrawLineAt: (u1, v1, u2, v2, rpx) => { sdPushUndo(); const SD = sdCur(); const n = 40; for (let i = 0; i <= n; i++) sdStampDisc(u1 * SD.W + (u2 - u1) * SD.W * i / n, v1 * SD.H + (v2 - v1) * SD.H * i / n, rpx || 5.6, 0.76); SD.dirty = true; SD.dirtyAt = Date.now(); return true; },
   snowDrawUndo: () => sdUndo(),
@@ -26571,6 +26692,7 @@ window.__WT = {
       updatePlayer(dt, elapsed);
       updateSkate(dt, elapsed);
       updateRide(dt);
+      updateSledReturns(dt);
       updateRudRide(dt, elapsed);
       updateSledFlights(dt);
       updateRoast(dt);
@@ -27098,6 +27220,10 @@ function composePhoto() {
   if (!iw || !ih) return;
 
   const srcH = ih > Math.round(iw * 4 / 3) ? Math.round(iw * 4 / 3) : ih;
+  /* am24 — 눈밭 그림(📸 사진 저장)은 세로 폰 화면에서 가운데 3:4 크롭: 위 3:4 만 자르면 아래쪽 내 캐릭터가 잘린다.
+     (비율·폴라로이드 프레임은 일반 광장 폴라로이드와 완전히 같다) */
+  const sdPhoto = !!(photoSheetEl && photoSheetEl.classList.contains('sd-photo'));
+  const srcY = (sdPhoto && ih > srcH) ? Math.round((ih - srcH) / 2) : 0;
   const OUT = Math.min(iw, 1280);            // 저장·공유가 무겁지 않게 고해상도 상한
   const k = OUT / iw;
   const w = Math.round(iw * k);
@@ -27136,7 +27262,7 @@ function composePhoto() {
 
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
-  g.drawImage(img, 0, 0, iw, srcH, pad, pad, w, h);
+  g.drawImage(img, 0, srcY, iw, srcH, pad, pad, w, h);
 
   g.strokeStyle = bdayFrame ? 'rgba(138,85,205,.38)' : (xmasFrame ? 'rgba(118,88,54,.24)' : 'rgba(70,50,30,.16)');
   g.lineWidth = Math.max(1, cw / 900);
