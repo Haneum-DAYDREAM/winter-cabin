@@ -198,7 +198,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   </div>
 </footer>
 
-<audio id="bgm" src="assets/its_christmas.mp3" loop preload="auto" playsinline webkit-playsinline></audio>
+<audio id="bgm" data-src="assets/its_christmas.mp3" loop preload="auto" playsinline webkit-playsinline></audio>
 
 <script src="vendor/page-flip.browser.js"></script>
 <script>
@@ -268,16 +268,23 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   var sfxOn = true;
   try { sfxOn = localStorage.getItem('wc_book_sfx') !== '0'; } catch(e){}
   var SFX_SRC = 'assets/flip_turn.wav';
-  var SFX_POOL = []; var sfxIdx = 0; var sfxPlays = 0;
-  for(var si = 0; si < 3; si++){
-    try {
-      var sa = new Audio(SFX_SRC);
-      sa.preload = 'auto'; sa.volume = 0.16;
-      SFX_POOL.push(sa);
-    } catch(e){}
+  var SFX_POOL = []; var sfxIdx = 0; var sfxPlays = 0; var sfxBlobUrl = null;
+  function buildSfxPool(srcUrl){
+    SFX_POOL = [];
+    for(var si = 0; si < 3; si++){
+      try { var sa = new Audio(srcUrl); sa.preload = 'auto'; sa.volume = 0.16; SFX_POOL.push(sa); } catch(e){}
+    }
   }
+  // v3.3: 효과음도 fetch → Blob(objectURL) 로 선적재한 뒤 HTMLAudio 풀 3개로 재생 (미디어 중단(ERR_ABORTED) 없이 즉시 재생)
+  (function loadSfxBlob(){
+    if(!window.fetch || !window.URL || !URL.createObjectURL){ buildSfxPool(SFX_SRC); return; }
+    fetch(SFX_SRC, {cache: 'force-cache'}).then(function(r){ if(!r.ok){ throw new Error('http ' + r.status); } return r.blob(); })
+      .then(function(bl){ sfxBlobUrl = URL.createObjectURL(bl); buildSfxPool(sfxBlobUrl); })
+      .catch(function(){ buildSfxPool(SFX_SRC); });
+  })();
   function playFlipSound(){
-    if(!sfxOn || !SFX_POOL.length){ return; }
+    if(!sfxOn){ return; }
+    if(!SFX_POOL.length){ buildSfxPool(sfxBlobUrl || SFX_SRC); }
     try{
       var a = SFX_POOL[sfxIdx++ % SFX_POOL.length];
       a.currentTime = 0;
@@ -304,20 +311,20 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   bgm.volume = 0.55;
   var bgmStats = { waiting: 0, stalled: 0, error: 0, resumes: 0, gesture_plays: 0, blob: false };
   var bgmBlobUrl = null;
-  var bgmGitSrc = bgm.getAttribute('src');
-  // v3.3: 네트워크 스트리밍 대신 fetch → Blob(objectURL) 로 통째 선적재 → 재생 중 버퍼링·끊김 방지 (실패 시 원본 src 그대로)
+  var bgmGitSrc = bgm.getAttribute('data-src') || 'assets/its_christmas.mp3';
+  // v3.3: <audio> 에 src 를 두지 않고 fetch → Blob(objectURL) 로 통째 선적재 후 연결 → 미디어 스트리밍 요청·중단 없음 (실패 시 원본 경로로 폴백)
   (function preloadBgmBlob(){
-    if(!window.fetch || !window.URL || !URL.createObjectURL){ return; }
+    function attachNative(){ try { bgm.src = bgmGitSrc; bgm.load(); } catch(e){} tryPlayBgm(); }
+    if(!window.fetch || !window.URL || !URL.createObjectURL){ attachNative(); return; }
     fetch(bgmGitSrc, {cache: 'force-cache'}).then(function(r){
       if(!r.ok){ throw new Error('http ' + r.status); }
       return r.blob();
     }).then(function(bl){
-      var wasPaused = bgm.paused, t = bgm.currentTime;
       bgmBlobUrl = URL.createObjectURL(bl);
-      bgm.src = bgmBlobUrl; bgm.load();
       bgmStats.blob = true;
-      if(!wasPaused){ try { bgm.currentTime = t; } catch(e){} tryPlayBgm(); }
-    }).catch(function(){ bgmStats.blob = false; });
+      bgm.src = bgmBlobUrl; bgm.load();
+      tryPlayBgm();
+    }).catch(attachNative);
   })();
   function renderBgmBtn(){
     var playing = !bgm.paused && !bgm.ended;
@@ -353,7 +360,9 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   bgm.addEventListener('suspend', function(){ setTimeout(recoverBgm, 350); });
   bgm.addEventListener('error', function(){
     bgmStats.error++;
-    try { if(bgmBlobUrl && bgm.src.indexOf('blob:') === 0){ bgm.src = bgmGitSrc; bgm.load(); } } catch(e){}
+    if(bgmStats.error === 1){
+      try { if(bgmBlobUrl && bgm.src.indexOf('blob:') === 0){ bgm.src = bgmGitSrc; bgm.load(); } } catch(e){}
+    }
     setTimeout(recoverBgm, 500);
   });
   document.addEventListener('visibilitychange', function(){
