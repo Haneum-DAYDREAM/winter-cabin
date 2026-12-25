@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF8F1">
+<title>밤비즈 에딧 상영관 · Winter Daydream</title>
+<meta name="description" content="Winter Daydream — 한음이와 밤비즈가 만든 겨울 에딧을 한곳에서 감상하는 상영관">
+<style>
+@font-face{font-family:'Galmuri11';src:url('assets/fonts/Galmuri11.woff2') format('woff2');font-weight:400;font-display:swap;}
+@font-face{font-family:'Galmuri11';src:url('assets/fonts/Galmuri11-Bold.woff2') format('woff2');font-weight:700;font-display:swap;}
+@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-Regular.woff2') format('woff2');font-weight:400;font-display:swap;}
+@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-Bold.woff2') format('woff2');font-weight:700;font-display:swap;}
+@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-ExtraBold.woff2') format('woff2');font-weight:800;font-display:swap;}
+:root{
+  --cream:#FBF8F1; --card:#FFFDF9; --line:#DCD0BD; --line2:#E6DCC9; --frame:#DED3BF;
+  --navy:#1B2547; --red:#C7434A; --muted:#6B7488; --soft:#F3ECDF; --ink2:#2B3548;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  font-family:'NanumGothic','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;
+  color:var(--navy); background-color:var(--cream);
+  background-image:radial-gradient(rgba(27,37,71,.06) 1px, transparent 1.3px);
+  background-size:24px 24px;
+  -webkit-font-smoothing:antialiased; min-height:100vh;
+  word-break:keep-all;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;}
+a{color:inherit;}
+img{display:block;}
+
+.page{max-width:1040px;margin:0 auto;padding:14px 10px 40px;}
+.frame{
+  position:relative; background:rgba(251,248,241,.72);
+  border:1.6px solid var(--frame); border-radius:26px;
+  padding:26px 18px 22px;
+}
+@media(min-width:700px){ .page{padding:24px 20px 56px;} .frame{padding:40px 38px 32px;} }
+
+/* ---------- hero ---------- */
+.hero{text-align:center;position:relative;padding:2px 0 16px;}
+.hero .flake{position:absolute;font-size:18px;line-height:1;color:var(--navy);opacity:.35;user-select:none;pointer-events:none;}
+.hero .f1{left:6px;top:2px;} .hero .f2{right:8px;top:14px;} .hero .f3{left:22px;bottom:26px;} .hero .f4{right:26px;bottom:6px;}
+.kicker{font-family:'Galmuri11',monospace;font-weight:700;font-size:13px;letter-spacing:2.5px;color:var(--navy);}
+h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(25px,7.4vw,38px);line-height:1.22;letter-spacing:.5px;margin-top:8px;color:var(--navy);text-shadow:2px 2px 0 rgba(199,67,74,.13);}
+.hero-sub{color:var(--red);font-weight:800;font-size:clamp(13px,3.9vw,16px);letter-spacing:.2px;margin-top:9px;}
+.hero-meta{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-top:14px;}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;color:var(--navy);box-shadow:0 2px 0 rgba(27,37,71,.05);}
+.badge b{color:var(--red);font-weight:800;}
+.badge .dot{width:5px;height:5px;border-radius:50%;background:var(--line);}
+.badge .small{font-weight:700;font-size:12px;color:var(--muted);}
+.rule{height:1px;background:linear-gradient(90deg,transparent,var(--line) 15%,var(--line) 85%,transparent);margin:4px 0 0;}
+
+/* ---------- sort tabs ---------- */
+.bar{position:sticky;top:0;z-index:30;display:flex;justify-content:center;gap:8px;padding:12px 0 10px;
+  background:linear-gradient(var(--cream) 62%,rgba(251,248,241,.88) 84%,rgba(251,248,241,0));}
+.tab{display:inline-flex;align-items:center;gap:5px;padding:8px 15px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--card);font-weight:800;font-size:13.5px;color:var(--muted);transition:all .15s ease;}
+.tab.on{background:var(--navy);border-color:var(--navy);color:#FFFDF9;box-shadow:0 3px 0 rgba(27,37,71,.16);}
+.tab:active{transform:translateY(1px);}
+
+/* ---------- grid & cards ---------- */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;}
+@media(min-width:620px){ .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;} }
+@media(min-width:920px){ .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;} }
+
+.card{display:flex;flex-direction:column;text-align:left;width:100%;background:var(--card);border:1.5px solid var(--line);
+  border-radius:16px;padding:8px 8px 11px;box-shadow:0 3px 0 rgba(27,37,71,.05);transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;}
+.card:hover{border-color:#C9B99E;box-shadow:0 6px 0 rgba(27,37,71,.07);transform:translateY(-2px);}
+.card:active{transform:translateY(0);}
+.thumb{position:relative;width:100%;aspect-ratio:16/9;border-radius:11px;overflow:hidden;background:#EDE6D8;border:1.5px solid #E6DCC9;}
+.thumb img{width:100%;height:100%;object-fit:cover;}
+.dur{position:absolute;right:6px;bottom:6px;background:rgba(27,37,71,.86);color:#FFFDF9;font-weight:800;font-size:11px;
+  line-height:1;padding:4px 7px;border-radius:7px;letter-spacing:.2px;}
+.playic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;
+  background:rgba(27,37,71,.68);color:#FFFDF9;display:flex;align-items:center;justify-content:center;font-size:14px;opacity:.92;
+  transition:transform .14s ease, background .14s ease;}
+.card:hover .playic{transform:translate(-50%,-50%) scale(1.08);background:rgba(199,67,74,.92);}
+.thumb.link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;
+  background:
+    repeating-linear-gradient(135deg, rgba(27,37,71,.045) 0 9px, transparent 9px 18px),
+    linear-gradient(160deg,#F6EFE1 0%,#EFE5D2 100%);border-style:dashed;border-color:#CDBEA3;}
+.thumb.link .ph-ico{font-size:24px;line-height:1;}
+.thumb.link .ph-txt{font-weight:800;font-size:12.5px;color:var(--navy);line-height:1.25;}
+.thumb.link .ph-sub{font-size:10px;font-weight:800;color:#FFFDF9;background:var(--red);border-radius:6px;padding:3px 7px;line-height:1.2;letter-spacing:.2px;}
+.meta{display:flex;flex-direction:column;gap:3px;padding:8px 3px 0;min-width:0;}
+.who{font-size:11.5px;font-weight:800;color:var(--red);letter-spacing:.2px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ttl{font-size:13.5px;font-weight:800;color:var(--navy);line-height:1.32;letter-spacing:-.1px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.64em;}
+@media(min-width:620px){ .ttl{font-size:15px;} .who{font-size:12.5px;} }
+.card .flag{display:inline-block;font-size:10.5px;font-weight:800;color:var(--muted);margin-top:1px;}
+
+/* ---------- creator grouped ---------- */
+.group{margin-bottom:26px;}
+.group:last-child{margin-bottom:4px;}
+.ghead{display:flex;align-items:baseline;gap:8px;padding:4px 2px 10px;}
+.ghead .gname{font-family:'Galmuri11',monospace;font-weight:700;font-size:16px;color:var(--navy);letter-spacing:.3px;}
+.ghead .gnum{font-size:11.5px;font-weight:800;color:var(--red);background:rgba(199,67,74,.09);border-radius:999px;padding:3px 8px;}
+.ghead .gline{flex:1;height:1px;background:var(--line2);align-self:center;}
+.by-creator .who{display:none;}
+.by-creator .ttl{min-height:0;margin-top:7px;}
+
+/* ---------- footer ---------- */
+.foot{margin-top:30px;text-align:center;}
+.home{display:inline-flex;align-items:center;gap:8px;background:var(--navy);color:#FFFDF9;text-decoration:none;
+  font-weight:800;font-size:14.5px;padding:13px 22px;border-radius:999px;box-shadow:0 4px 0 rgba(27,37,71,.2);transition:transform .14s ease;}
+.home:hover{transform:translateY(-1px);}
+.home:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(27,37,71,.2);}
+.foot-note{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6;}
+.foot-sign{margin-top:8px;font-family:'Galmuri11',monospace;font-size:11.5px;letter-spacing:1.4px;color:#7C869B;}
+
+/* ---------- modal ---------- */
+.modal[hidden]{display:none;}
+.modal{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;}
+.backdrop{position:absolute;inset:0;background:rgba(20,26,44,.55);backdrop-filter:blur(2px);}
+.sheet{position:relative;width:100%;max-width:900px;max-height:94vh;overflow:auto;-webkit-overflow-scrolling:touch;
+  background:var(--cream);border:1.6px solid var(--frame);border-radius:22px 22px 0 0;
+  padding:14px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(15,20,40,.28);
+  animation:sheetUp .22s ease;}
+@keyframes sheetUp{from{transform:translateY(26px);opacity:.4;}to{transform:translateY(0);opacity:1;}}
+@media(min-width:760px){ .modal{align-items:center;padding:20px;} .sheet{border-radius:22px;padding:20px 22px 20px;max-height:92vh;} }
+
+.sheet-head{display:flex;align-items:flex-start;gap:10px;padding:2px 2px 10px;}
+.sh-titles{flex:1;min-width:0;}
+.sh-who{display:inline-block;font-size:12px;font-weight:800;color:var(--red);letter-spacing:.2px;}
+.sh-ttl{font-size:18px;font-weight:800;color:var(--navy);line-height:1.3;margin-top:2px;word-break:keep-all;}
+@media(min-width:620px){ .sh-ttl{font-size:21px;} }
+.head-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding-top:2px;}
+.idx{font-family:'Galmuri11',monospace;font-size:11.5px;color:var(--muted);letter-spacing:.5px;}
+.close{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--navy);
+  font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;}
+.close:active{transform:scale(.94);}
+
+.stage{position:relative;width:100%;aspect-ratio:16/9;background:#0C1122;border-radius:13px;overflow:hidden;border:1.5px solid #2A3352;}
+.stage video{width:100%;height:100%;object-fit:contain;background:#0C1122;display:block;}
+.stage[hidden]{display:none;}
+.linkbox{border:1.5px dashed #CDBEA3;border-radius:14px;background:linear-gradient(160deg,#F8F1E4,#F0E6D3);
+  padding:26px 18px;text-align:center;}
+.linkbox[hidden]{display:none;}
+.lb-ico{font-size:30px;line-height:1;}
+.lb-t{font-weight:800;font-size:15.5px;margin-top:10px;color:var(--navy);}
+.lb-s{font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:6px;}
+.lb-btn{display:inline-flex;align-items:center;gap:6px;margin-top:14px;background:var(--red);color:#FFFDF9;text-decoration:none;
+  font-weight:800;font-size:14px;padding:12px 20px;border-radius:999px;box-shadow:0 3px 0 rgba(160,45,52,.35);}
+.lb-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(160,45,52,.35);}
+
+.sheet-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:10px 3px 0;font-size:12px;color:var(--muted);font-weight:700;}
+.sheet-meta .info{line-height:1.5;}
+.src-link{color:var(--red);font-weight:800;text-decoration:none;border-bottom:1.5px solid rgba(199,67,74,.35);padding-bottom:1px;white-space:nowrap;}
+.src-link[hidden]{display:none;}
+
+.navrow{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px;}
+.nav{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--card);border:1.5px solid var(--line);
+  border-radius:13px;padding:10px 12px;min-width:0;transition:border-color .14s ease, transform .14s ease;}
+.nav:hover{border-color:#C9B99E;transform:translateY(-1px);}
+.nav.next{align-items:flex-end;text-align:right;}
+.nav .nl{font-size:10.5px;font-weight:800;color:var(--red);letter-spacing:.3px;}
+.nav .nt{font-size:13px;font-weight:800;color:var(--navy);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nav .nw{font-size:11px;font-weight:700;color:var(--muted);}
+
+/* focus */
+.card:focus-visible,.tab:focus-visible,.close:focus-visible,.nav:focus-visible,.home:focus-visible,.lb-btn:focus-visible{outline:2.5px solid var(--red);outline-offset:2px;}
+@media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="frame">
+    <header class="hero">
+      <span class="flake f1" aria-hidden="true">✦</span>
+      <span class="flake f2" aria-hidden="true">❄</span>
+      <span class="flake f3" aria-hidden="true">❄</span>
+      <span class="flake f4" aria-hidden="true">✦</span>
+      <div class="kicker">WINTER DAYDREAM</div>
+      <h1>밤비즈 에딧 상영관</h1>
+      <p class="hero-sub">한음이와 밤비즈가 만든 겨울 에딧 컬렉션</p>
+      <div class="hero-meta">
+        <span class="badge">🎬 에딧 <b id="countTotal">23</b>편 <span class="dot"></span> <span class="small" id="countSub">영상 21 · 원본 링크 2</span></span>
+      </div>
+    </header>
+    <div class="rule"></div>
+
+    <div class="bar" role="tablist" aria-label="정렬">
+      <button class="tab on" role="tab" aria-selected="true" data-mode="new">🕰 최신순</button>
+      <button class="tab" role="tab" aria-selected="false" data-mode="creator">🎬 제작자별</button>
+    </div>
+
+    <main id="list" aria-live="polite"></main>
+
+    <footer class="foot">
+      <a class="home" href="https://haneum-daydream.github.io/winter-cabin/">🌲 트리 광장으로 돌아가기</a>
+      <p class="foot-note">트리 메시지북의 QR을 찍어 오셨다면, 반가워요 ✨<br>밤비즈가 만든 에딧을 편하게 감상하고 가세요.</p>
+      <p class="foot-sign">2026.12.21 · HANEUM'S BIRTHDAY · FROM. BAMBIZ</p>
+    </footer>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="backdrop" data-close></div>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+    <div class="sheet-head">
+      <div class="sh-titles">
+        <span class="sh-who" id="shWho"></span>
+        <h3 class="sh-ttl" id="shTitle"></h3>
+      </div>
+      <div class="head-right">
+        <span class="idx" id="shIdx"></span>
+        <button class="close" id="btnClose" aria-label="닫기">✕</button>
+      </div>
+    </div>
+    <div class="stage" id="stage"><video id="player" playsinline controls preload="auto"></video></div>
+    <div class="linkbox" id="linkbox" hidden>
+      <div class="lb-ico">🔗</div>
+      <p class="lb-t">원본 링크로 보는 에딧이에요</p>
+      <p class="lb-s">Google Drive에 올라온 영상이에요.<br>로그인이나 접근 권한이 필요할 수 있어요.</p>
+      <a class="lb-btn" id="lbBtn" href="#" target="_blank" rel="noopener">Google Drive에서 열기 ↗</a>
+    </div>
+    <div class="sheet-meta">
+      <span class="info" id="shInfo"></span>
+      <a class="src-link" id="shSrc" href="#" target="_blank" rel="noopener" hidden>원본 게시물 보기 ↗</a>
+    </div>
+    <div class="navrow">
+      <button class="nav prev" id="btnPrev"><span class="nl">◀ 이전 에딧</span><span class="nt" id="prevT"></span><span class="nw" id="prevW"></span></button>
+      <button class="nav next" id="btnNext"><span class="nl">다음 에딧 ▶</span><span class="nt" id="nextT"></span><span class="nw" id="nextW"></span></button>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
+  var P = 'assets/posters/';
+  /* ord: 최신순 기준(큰 값 = 최신). 상영회 편성 역순(19→00) + 12/25 신규 제보 */
+  var EDITS = [
+    {id:'l2', kind:'link', creator:'치규!', title:'에딧 · 원본 링크', dur:'', tag:'12/25 제보 · Google Drive',
+     link:'https://drive.google.com/file/d/13VlenVJxXl_pVNKpy19mR9nofdwAk39I/view?usp=drivesdk', ord:202612252208},
+    {id:'e21', kind:'video', creator:'듀', title:'natural', dur:'1:22', tag:'12/25 제보 · X',
+     src:MEDIA+'tv_edit_21.mp4', poster:P+'tv_edit_21_poster.jpg',
+     credit:'X @neummm_', link:'https://x.com/neummm_/status/2134665130730217676', ord:202612252033},
+    {id:'e20', kind:'video', creator:'Bam', title:'눈 깜빡하면 어른이 될 거예요', dur:'0:55', tag:'12/25 제보 · X',
+     src:MEDIA+'tv_edit_20.mp4', poster:P+'tv_edit_20_poster.jpg',
+     credit:'X @cheese_neum', link:'https://x.com/cheese_neum/status/2135992389043106136', ord:202612252032},
+    {id:'l1', kind:'link', creator:'믄', title:'에딧 · 원본 링크', dur:'', tag:'12/25 제보 · Google Drive',
+     link:'https://drive.google.com/file/d/1Jl2Ms4ter3wo-iWHaOU_nuhFDPmc6Vj1/view?usp=drivesdk', ord:202612252031},
+    {id:'e19', kind:'video', creator:'추가 에딧', title:'히로인 실격 · 12월 대개봉', dur:'1:24', tag:'추가 에딧', src:MEDIA+'tv_edit_19.mp4', poster:P+'tv_edit_19_poster.jpg', ord:202612212230},
+    {id:'e18', kind:'video', creator:'추가 에딧', title:'한음오빠 생일 축하해', dur:'0:30', tag:'추가 에딧', src:MEDIA+'tv_edit_18.mp4', poster:P+'tv_edit_18_poster.jpg', ord:202612211900},
+    {id:'e17', kind:'video', creator:'추가 에딧', title:'우리 만난지 벌써 100일째', dur:'1:19', tag:'추가 에딧', src:MEDIA+'tv_edit_17.mp4', poster:P+'tv_edit_17_poster.jpg', ord:202612211855},
+    {id:'e16', kind:'video', creator:'♡', title:'My Dear', dur:'1:07', tag:'제보함 에딧', src:MEDIA+'tv_edit_16.mp4', poster:P+'tv_edit_16_poster.jpg', ord:202612211757},
+    {id:'e15', kind:'video', creator:'믕팡', title:'GEE..', dur:'0:21', tag:'제보함 에딧', src:MEDIA+'tv_edit_15.mp4', poster:P+'tv_edit_15_poster.jpg', ord:202612211550},
+    {id:'e14', kind:'video', creator:'믕팡', title:'아가씨 쟁탈전', dur:'0:39', tag:'제보함 에딧', src:MEDIA+'tv_edit_14.mp4', poster:P+'tv_edit_14_poster.jpg', ord:202612211540},
+    {id:'e13', kind:'video', creator:'믕팡', title:'강아지', dur:'1:27', tag:'제보함 에딧', src:MEDIA+'tv_edit_13.mp4', poster:P+'tv_edit_13_poster.jpg', ord:202612211530},
+    {id:'e12', kind:'video', creator:'믕팡', title:'I San U', dur:'1:04', tag:'제보함 에딧', src:MEDIA+'tv_edit_12.mp4', poster:P+'tv_edit_12_poster.jpg', ord:202612211520},
+    {id:'e11', kind:'video', creator:'마이디어', title:'생일축하해🫶🏻🫶🏻', dur:'1:07', tag:'제보함 에딧', src:MEDIA+'tv_edit_11.mp4', poster:P+'tv_edit_11_poster.jpg', ord:202612211510},
+    {id:'e10', kind:'video', creator:'밤비즈으', title:'에딧', dur:'0:15', tag:'제보함 에딧', src:MEDIA+'tv_edit_10.mp4', poster:P+'tv_edit_10_poster.jpg', ord:202612211200},
+    {id:'e09', kind:'video', creator:'헤브', title:'에딧', dur:'0:58', tag:'제보함 에딧', src:MEDIA+'tv_edit_09.mp4', poster:P+'tv_edit_09_poster.jpg', ord:202612211150},
+    {id:'e08', kind:'video', creator:'먕이', title:'스물셋', dur:'1:11', tag:'제보함 에딧', src:MEDIA+'tv_edit_08.mp4', poster:P+'tv_edit_08_poster.jpg', ord:202612211140},
+    {id:'e06', kind:'video', creator:'ㅋㅇㅇ', title:'에딧', dur:'0:26', tag:'제보함 에딧', src:MEDIA+'tv_edit_06.mp4', poster:P+'tv_edit_06_poster.jpg', ord:202612192000},
+    {id:'e05', kind:'video', creator:'에딧에딧', title:'에딧', dur:'0:23', tag:'제보함 에딧', src:MEDIA+'tv_edit_05.mp4', poster:P+'tv_edit_05_poster.jpg', ord:202612191900},
+    {id:'e04', kind:'video', creator:'먕이', title:'사실은 작년 생일 에딧', dur:'1:23', tag:'제보함 에딧', src:MEDIA+'tv_edit_04.mp4', poster:P+'tv_edit_04_poster.jpg', ord:202612191800},
+    {id:'e03', kind:'video', creator:'먕이', title:'이것도 작년..', dur:'1:12', tag:'제보함 에딧', src:MEDIA+'tv_edit_03.mp4', poster:P+'tv_edit_03_poster.jpg', ord:202612191700},
+    {id:'e02', kind:'video', creator:'먕이', title:'넘어져도 어차피 구름 위!', dur:'0:18', tag:'제보함 에딧', src:MEDIA+'tv_edit_02.mp4', poster:P+'tv_edit_02_poster.jpg', ord:202612191600},
+    {id:'e01', kind:'video', creator:'먕이', title:'키 조금 크고 장한음 살짝 닮고', dur:'0:35', tag:'제보함 에딧', src:MEDIA+'tv_edit_01.mp4', poster:P+'tv_edit_01_poster.jpg', ord:202612191500},
+    {id:'e00', kind:'video', creator:'오프닝', title:'밤비즈 에딧 상영회 오프닝', dur:'0:07', tag:'오프닝', src:MEDIA+'tv_edit_00_opening.mp4', poster:P+'tv_edit_00_opening_poster.jpg', ord:202612191000}
+  ];
+  var BY = {};
+  EDITS.forEach(function(e){ BY[e.id] = e; });
+
+  var listEl = document.getElementById('list');
+  var modal = document.getElementById('modal');
+  var stage = document.getElementById('stage');
+  var player = document.getElementById('player');
+  var linkbox = document.getElementById('linkbox');
+  var lbBtn = document.getElementById('lbBtn');
+  var shWho = document.getElementById('shWho'), shTitle = document.getElementById('shTitle'), shIdx = document.getElementById('shIdx');
+  var shInfo = document.getElementById('shInfo'), shSrc = document.getElementById('shSrc');
+  var btnPrev = document.getElementById('btnPrev'), btnNext = document.getElementById('btnNext');
+  var prevT = document.getElementById('prevT'), prevW = document.getElementById('prevW');
+  var nextT = document.getElementById('nextT'), nextW = document.getElementById('nextW');
+  var mode = 'new';
+  var viewIds = [];
+  var cur = -1;
+  var lastFocus = null;
+
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function ordered(){
+    return EDITS.slice().sort(function(a,b){ return b.ord - a.ord; });
+  }
+  function creatorGroups(){
+    var map = {}, order = [];
+    ordered().forEach(function(e){
+      if(!map[e.creator]){ map[e.creator] = []; order.push(e.creator); }
+      map[e.creator].push(e);
+    });
+    return order.map(function(name){ return {name:name, items:map[name]}; })
+      .sort(function(a,b){
+        if(b.items.length !== a.items.length) return b.items.length - a.items.length;
+        return b.items[0].ord - a.items[0].ord;
+      });
+  }
+
+  function cardHTML(e){
+    var thumb = e.kind === 'video'
+      ? '<div class="thumb"><img src="'+e.poster+'" alt="'+esc(e.title)+'" loading="lazy" decoding="async">'
+        + '<span class="playic" aria-hidden="true">▶</span><span class="dur">'+e.dur+'</span></div>'
+      : '<div class="thumb link"><span class="ph-ico" aria-hidden="true">🔗</span><span class="ph-txt">원본 링크로 보기</span>'
+        + '<span class="ph-sub">Google Drive</span></div>';
+    return '<button class="card" type="button" data-id="'+e.id+'" aria-label="'+esc(e.creator+' · '+e.title)+(e.kind==='video'?' · '+e.dur:' · 원본 링크')+'">'
+      + thumb + '<span class="meta"><span class="who">'+esc(e.creator)+'</span><span class="ttl">'+esc(e.title)+'</span></span></button>';
+  }
+
+  function render(){
+    listEl.className = mode === 'creator' ? 'by-creator' : '';
+    var html = '';
+    viewIds = [];
+    if(mode === 'new'){
+      var items = ordered();
+      viewIds = items.map(function(e){ return e.id; });
+      html = '<div class="grid">' + items.map(cardHTML).join('') + '</div>';
+    } else {
+      var groups = creatorGroups();
+      groups.forEach(function(g){
+        html += '<section class="group"><h2 class="ghead"><span class="gname">'+esc(g.name)+'</span><span class="gnum">'+g.items.length+'편</span><span class="gline"></span></h2><div class="grid">';
+        g.items.forEach(function(e){ viewIds.push(e.id); html += cardHTML(e); });
+        html += '</div></section>';
+      });
+    }
+    listEl.innerHTML = html;
+    var total = EDITS.length, vids = EDITS.filter(function(e){return e.kind==='video';}).length;
+    document.getElementById('countTotal').textContent = total;
+    document.getElementById('countSub').textContent = '영상 ' + vids + ' · 원본 링크 ' + (total - vids);
+  }
+
+  listEl.addEventListener('click', function(ev){
+    var c = ev.target.closest('.card');
+    if(c) openById(c.dataset.id, c);
+  });
+
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click', function(){
+      if(t.dataset.mode === mode) return;
+      mode = t.dataset.mode;
+      document.querySelectorAll('.tab').forEach(function(x){
+        var on = x === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      render();
+    });
+  });
+
+  /* ---------------- modal ---------------- */
+  function setHash(id){
+    try{ history.replaceState(null, '', id ? '#' + id : location.pathname + location.search); }
+    catch(err){ /* file:// 등 */ }
+  }
+  function showAt(i){
+    if(!viewIds.length) return;
+    var n = viewIds.length;
+    cur = ((i % n) + n) % n;
+    var e = BY[viewIds[cur]];
+    shWho.textContent = e.creator;
+    shTitle.textContent = e.title;
+    shIdx.textContent = (cur + 1) + ' / ' + n;
+    var info = e.tag + (e.kind === 'video' ? ' · ' + e.dur : '');
+    shInfo.textContent = info;
+    if(e.kind === 'video'){
+      stage.hidden = false; linkbox.hidden = true;
+      if(player.getAttribute('data-id') !== e.id){
+        player.setAttribute('data-id', e.id);
+        player.poster = e.poster;
+        player.src = e.src;
+      }
+      try{ player.currentTime = 0; }catch(err){}
+      var pr = player.play();
+      if(pr && pr.catch) pr.catch(function(){});
+    } else {
+      try{ player.pause(); }catch(err){}
+      stage.hidden = true; linkbox.hidden = false;
+      lbBtn.href = e.link;
+    }
+    if(e.link){
+      shSrc.hidden = false;
+      shSrc.href = e.link;
+      shSrc.textContent = (e.kind === 'video' && e.credit) ? (e.credit + ' 원본 보기 ↗') : '원본 보기 ↗';
+    } else {
+      shSrc.hidden = true; shSrc.removeAttribute('href');
+    }
+    var p = BY[viewIds[(cur - 1 + n) % n]], q = BY[viewIds[(cur + 1) % n]];
+    prevT.textContent = p.title; prevW.textContent = p.creator;
+    if(e.kind === 'video') nextT.textContent = q.title; else nextT.textContent = q.title;
+    nextW.textContent = q.creator;
+    setHash(e.id);
+  }
+  function openById(id, trigger){
+    var i = viewIds.indexOf(id);
+    if(i < 0){ mode = 'new'; document.querySelectorAll('.tab').forEach(function(x){ var on = x.dataset.mode === 'new'; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); }); render(); i = viewIds.indexOf(id); }
+    if(i < 0) return;
+    lastFocus = trigger || document.activeElement;
+    modal.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    showAt(i);
+    document.getElementById('btnClose').focus({preventScroll:true});
+  }
+  function closeModal(){
+    if(modal.hidden) return;
+    try{ player.pause(); }catch(err){}
+    player.removeAttribute('src'); player.setAttribute('data-id',''); try{ player.load(); }catch(err){}
+    modal.hidden = true;
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+    cur = -1;
+    setHash(null);
+    if(lastFocus && lastFocus.focus) lastFocus.focus({preventScroll:true});
+  }
+  document.getElementById('btnClose').addEventListener('click', closeModal);
+  modal.querySelector('.backdrop').addEventListener('click', closeModal);
+  btnPrev.addEventListener('click', function(){ if(cur >= 0) showAt(cur - 1); });
+  btnNext.addEventListener('click', function(){ if(cur >= 0) showAt(cur + 1); });
+  document.addEventListener('keydown', function(ev){
+    if(modal.hidden) return;
+    if(ev.key === 'Escape'){ ev.preventDefault(); closeModal(); }
+    else if(ev.key === 'ArrowLeft'){ ev.preventDefault(); showAt(cur - 1); }
+    else if(ev.key === 'ArrowRight'){ ev.preventDefault(); showAt(cur + 1); }
+  });
+  window.addEventListener('hashchange', function(){
+    var id = decodeURIComponent(location.hash.slice(1));
+    if(!id) closeModal();
+    else if(!modal.hidden && viewIds[cur] === id) return;
+    else openById(id, null);
+  });
+
+  render();
+  var startId = decodeURIComponent(location.hash.slice(1));
+  if(startId && BY[startId]) openById(startId, null);
+})();
+</script>
+</body>
+</html>
