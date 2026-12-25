@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF8F1">
+<title>Winter Daydream 메시지북 · 한음이와 밤비즈의 겨울 동화</title>
+<meta name="description" content="Winter Daydream — 한음이와 밤비즈의 겨울 동화 메시지북 (B5 48p · 355 메시지 · 폴라로이드 · 와이드샷) 디지털 플립북">
+<style>
+@font-face{font-family:'Galmuri11';src:url('assets/fonts/Galmuri11.woff2') format('woff2');font-weight:400;font-display:swap;}
+@font-face{font-family:'Galmuri11';src:url('assets/fonts/Galmuri11-Bold.woff2') format('woff2');font-weight:700;font-display:swap;}
+@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-Regular.woff2') format('woff2');font-weight:400;font-display:swap;}
+@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-Bold.woff2') format('woff2');font-weight:700;font-display:swap;}
+@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-ExtraBold.woff2') format('woff2');font-weight:800;font-display:swap;}
+:root{
+  --cream:#FBF8F1; --paper:#FFFDF9; --line:#DCD0BD; --line2:#E6DCC9; --frame:#DED3BF;
+  --navy:#1B2547; --red:#C7434A; --muted:#6B7488; --ink2:#2B3548; --soft:#F3ECDF;
+  --top-h:58px; --bot-h:92px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  font-family:'NanumGothic','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;
+  color:var(--navy); background:var(--cream);
+  background-image:radial-gradient(circle at 12% 8%, rgba(255,255,255,.9), rgba(255,255,255,0) 42%),
+                   radial-gradient(circle at 88% 92%, rgba(243,236,223,.9), rgba(243,236,223,0) 46%);
+  overflow:hidden; -webkit-font-smoothing:antialiased;
+  min-height:100dvh;
+}
+button{font-family:inherit;color:inherit;cursor:pointer;}
+a{color:inherit;text-decoration:none;}
+
+/* ---------- top bar ---------- */
+.top{
+  position:fixed;left:0;right:0;top:0;height:var(--top-h);z-index:20;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:0 max(14px, env(safe-area-inset-left));
+  background:linear-gradient(180deg, rgba(251,248,241,.98), rgba(251,248,241,.86) 70%, rgba(251,248,241,0));
+}
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0;overflow:hidden;flex:1 1 auto;}
+.brand .logo{font-family:'Galmuri11';font-weight:700;font-size:19px;letter-spacing:1.2px;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.brand .sub{font-weight:700;font-size:12.5px;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.top-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;
+  border:1.5px solid var(--line);background:var(--paper);font-weight:800;font-size:12.5px;color:var(--navy);
+  white-space:nowrap;box-shadow:0 2px 6px rgba(74,48,22,.06);
+}
+.pill.red{border-color:#E9B9B4;color:var(--red);}
+.pill.ghost{background:transparent;}
+.pill:hover{background:var(--soft);}
+
+/* ---------- stage ---------- */
+.stage{
+  position:fixed;left:0;right:0;top:var(--top-h);bottom:var(--bot-h);
+  display:flex;align-items:center;justify-content:center;
+  padding:8px 14px;touch-action:pan-y;z-index:5;
+}
+.book{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;}
+.pages{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  height:100%;max-width:100%;border-radius:8px;
+  transition:opacity .16s ease;
+}
+.pages img{
+  display:block;height:100%;width:auto;max-height:100%;max-width:100%;
+  border-radius:6px;background:var(--cream);
+  box-shadow:0 14px 34px rgba(74,48,22,.18), 0 2px 6px rgba(74,48,22,.10);
+  -webkit-user-drag:none;user-select:none;
+}
+.pages.two img{max-width:50%;border-radius:0;}
+.pages.two img:first-child{border-radius:8px 0 0 8px;box-shadow:-10px 14px 26px rgba(74,48,22,.14), -1px 2px 5px rgba(74,48,22,.08);}
+.pages.two img:last-child{border-radius:0 8px 8px 0;box-shadow:10px 14px 26px rgba(74,48,22,.14), 1px 2px 5px rgba(74,48,22,.08);}
+.pages.two::after{
+  content:'';position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);
+  background:linear-gradient(90deg, rgba(90,70,40,0), rgba(90,70,40,.16) 46%, rgba(90,70,40,.22) 50%, rgba(90,70,40,.16) 54%, rgba(90,70,40,0));
+  pointer-events:none;
+}
+.pages.fade{opacity:0;}
+.loading{
+  position:absolute;font-family:'Galmuri11';font-size:13px;color:var(--muted);letter-spacing:1px;
+  opacity:.9;transition:opacity .2s;
+}
+.loading.hide{opacity:0;pointer-events:none;}
+
+/* edge arrows (desktop) */
+.edge{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:8;
+  width:46px;height:74px;border-radius:14px;border:1.5px solid var(--line);
+  background:rgba(255,253,249,.82);color:var(--navy);font-size:26px;line-height:1;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(74,48,22,.10);backdrop-filter:blur(4px);
+}
+.edge:hover{background:var(--paper);}
+.edge:disabled{opacity:.28;cursor:default;}
+.edge.prev{left:8px;}
+.edge.next{right:8px;}
+
+/* ---------- bottom bar ---------- */
+.bar{
+  position:fixed;left:0;right:0;bottom:0;height:var(--bot-h);z-index:20;
+  display:flex;flex-direction:column;justify-content:center;gap:6px;
+  padding:0 max(16px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-bottom));
+  background:linear-gradient(0deg, rgba(251,248,241,.99), rgba(251,248,241,.9) 64%, rgba(251,248,241,0));
+}
+.bar-row{display:flex;align-items:center;gap:10px;}
+.navbtn{
+  flex:0 0 auto;height:40px;min-width:74px;padding:0 14px;border-radius:12px;
+  border:1.5px solid var(--line);background:var(--paper);font-weight:800;font-size:14px;color:var(--navy);
+  box-shadow:0 2px 8px rgba(74,48,22,.07);
+}
+.navbtn:hover{background:var(--soft);}
+.navbtn:disabled{opacity:.35;cursor:default;}
+.slide-wrap{flex:1 1 auto;display:flex;flex-direction:column;gap:3px;min-width:0;}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer;
+}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:var(--line2);}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin-top:-7px;
+  border-radius:50%;background:var(--red);border:2.5px solid #fff;box-shadow:0 2px 6px rgba(74,48,22,.25);}
+input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:var(--line2);}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--red);border:2.5px solid #fff;}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);min-width:0;}
+.meta .page-label{font-family:'Galmuri11';font-weight:700;font-size:14px;color:var(--navy);letter-spacing:.6px;white-space:nowrap;}
+.meta .page-name{font-weight:700;color:var(--red);margin-left:6px;font-family:'NanumGothic';letter-spacing:0;font-size:12px;}
+.meta .credit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;}
+.meta .credit b{color:var(--navy);font-weight:800;}
+
+@media (max-width:860px){
+  :root{--top-h:52px;--bot-h:96px;}
+  .brand .sub{display:none;}
+  .brand .logo{font-size:16px;letter-spacing:.8px;}
+  .pill{height:32px;padding:0 10px;font-size:11.5px;}
+  .pill .long{display:none;}
+  .edge{display:none;}
+  .stage{padding:6px 10px;}
+  .meta .credit{display:none;}
+  .navbtn{min-width:64px;height:38px;font-size:13.5px;padding:0 12px;}
+}
+@media (max-width:600px){
+  .top{padding:0 max(10px, env(safe-area-inset-left));gap:8px;}
+  .brand .logo{font-size:15px;letter-spacing:.5px;}
+  .pill{height:30px;padding:0 9px;font-size:11px;gap:4px;}
+  .pill#toPlaza{display:none;}
+}
+@media (max-width:480px){
+  #modeBtn{display:none;}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">WINTER DAYDREAM</span>
+    <span class="sub">한음이와 밤비즈의 겨울 동화 메시지북</span>
+  </div>
+  <nav class="top-actions">
+    <a class="pill ghost" id="toPlaza" href="../" title="겨울 광장으로">← <span class="long">겨울 광장</span></a>
+    <button class="pill" id="modeBtn" type="button" title="한 쪽 / 두 쪽 보기 전환">한 쪽 보기</button>
+    <a class="pill red" id="toEdits" href="https://haneum-daydream.github.io/winter-cabin/edits/" target="_blank" rel="noopener">🎬 <span><span class="long">밤비즈 </span>에딧 상영관</span></a>
+  </nav>
+</header>
+
+<main class="stage" id="stage" aria-label="메시지북 플립북">
+  <div class="book">
+    <button class="edge prev" id="edgePrev" type="button" aria-label="이전 페이지">‹</button>
+    <div class="pages" id="pages" aria-live="polite"></div>
+    <button class="edge next" id="edgeNext" type="button" aria-label="다음 페이지">›</button>
+    <div class="loading" id="loading">LOADING…</div>
+  </div>
+</main>
+
+<footer class="bar">
+  <div class="bar-row">
+    <button class="navbtn" id="btnPrev" type="button" aria-label="이전 페이지">‹ 이전</button>
+    <div class="slide-wrap">
+      <input id="slider" type="range" min="1" max="24" step="1" value="1" aria-label="페이지 이동">
+      <div class="meta">
+        <span><span class="page-label" id="pageLabel">p.01–02</span><span class="page-name" id="pageName"></span></span>
+        <span class="credit">EDITORIAL · <b>@1002millionstar</b> · 2026 WINTER EDITION · v3</span>
+      </div>
+    </div>
+    <button class="navbtn" id="btnNext" type="button" aria-label="다음 페이지">다음 ›</button>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var PAGES = [{"src": "assets/pages/p01.webp"}, {"src": "assets/pages/p02.webp"}, {"src": "assets/pages/p03.webp"}, {"src": "assets/pages/p04.webp"}, {"src": "assets/pages/p05.webp"}, {"src": "assets/pages/p06.webp"}, {"src": "assets/pages/p07.webp"}, {"src": "assets/pages/p08.webp"}, {"src": "assets/pages/p09.webp"}, {"src": "assets/pages/p10.webp"}, {"src": "assets/pages/p11.webp"}, {"src": "assets/pages/p12.webp"}, {"src": "assets/pages/p13.webp"}, {"src": "assets/pages/p14.webp"}, {"src": "assets/pages/p15.webp"}, {"src": "assets/pages/p16.webp"}, {"src": "assets/pages/p17.webp"}, {"src": "assets/pages/p18.webp"}, {"src": "assets/pages/p19.webp"}, {"src": "assets/pages/p20.webp"}, {"src": "assets/pages/p21.webp"}, {"src": "assets/pages/p22.webp"}, {"src": "assets/pages/p23.webp"}, {"src": "assets/pages/p24.webp"}, {"src": "assets/pages/p25.webp"}, {"src": "assets/pages/p26.webp"}, {"src": "assets/pages/p27.webp"}, {"src": "assets/pages/p28.webp"}, {"src": "assets/pages/p29.webp"}, {"src": "assets/pages/p30.webp"}, {"src": "assets/pages/p31.webp"}, {"src": "assets/pages/p32.webp"}, {"src": "assets/pages/p33.webp"}, {"src": "assets/pages/p34.webp"}, {"src": "assets/pages/p35.webp"}, {"src": "assets/pages/p36.webp"}, {"src": "assets/pages/p37.webp"}, {"src": "assets/pages/p38.webp"}, {"src": "assets/pages/p39.webp"}, {"src": "assets/pages/p40.webp"}, {"src": "assets/pages/p41.webp"}, {"src": "assets/pages/p42.webp"}, {"src": "assets/pages/p43.webp"}, {"src": "assets/pages/p44.webp"}, {"src": "assets/pages/p45.webp"}, {"src": "assets/pages/p46.webp"}, {"src": "assets/pages/p47.webp"}, {"src": "assets/pages/p48.webp"}];
+  var TOTAL = PAGES.length;              // 48
+  var SPREADS = TOTAL / 2;               // 24
+  var NAME = {1:'앞표지', 2:'속표지', 3:'차례', 4:'인트로', 47:'에필로그', 48:'뒷표지'};
+
+  var pagesEl = document.getElementById('pages');
+  var loadingEl = document.getElementById('loading');
+  var slider = document.getElementById('slider');
+  var pageLabel = document.getElementById('pageLabel');
+  var pageName = document.getElementById('pageName');
+  var btnPrev = document.getElementById('btnPrev');
+  var btnNext = document.getElementById('btnNext');
+  var edgePrev = document.getElementById('edgePrev');
+  var edgeNext = document.getElementById('edgeNext');
+  var modeBtn = document.getElementById('modeBtn');
+
+  var twoPref = null;                    // null = 자동(넓은 화면에서 두 쪽)
+  var view = 1;                          // 1-based view index (spread or page)
+  var fadeTimer = null;
+
+  function isTwo(){ return twoPref === null ? window.innerWidth >= 900 : twoPref; }
+  function viewCount(){ return isTwo() ? SPREADS : TOTAL; }
+  function pagesOfView(v){ return isTwo() ? [ (v-1)*2+1, (v-1)*2+2 ] : [ v ]; }
+
+  function label(v){
+    var ps = pagesOfView(v);
+    if(ps.length === 1){
+      var n = ps[0];
+      return { num: 'p.' + String(n).padStart(2,'0'), name: NAME[n] || '' };
+    }
+    return { num: 'p.' + String(ps[0]).padStart(2,'0') + '–' + String(ps[1]).padStart(2,'0'), name: '' };
+  }
+
+  function render(){
+    var ps = pagesOfView(view);
+    pagesEl.className = 'pages ' + (ps.length === 2 ? 'two' : 'one');
+    pagesEl.innerHTML = '';
+    ps.forEach(function(n, i){
+      var img = new Image();
+      img.src = PAGES[n-1].src;
+      img.alt = 'Winter Daydream 메시지북 ' + n + '쪽' + (NAME[n] ? ' (' + NAME[n] + ')' : '');
+      img.decoding = 'async';
+      img.draggable = false;
+      img.addEventListener('load', function(){ loadingEl.classList.add('hide'); });
+      img.addEventListener('error', function(){ img.alt = '이미지를 불러오지 못했어요 (p.' + n + ')'; });
+      pagesEl.appendChild(img);
+    });
+    var lb = label(view);
+    pageLabel.textContent = lb.num;
+    pageName.textContent = lb.name;
+    slider.max = String(viewCount());
+    slider.value = String(view);
+    var first = view <= 1, last = view >= viewCount();
+    btnPrev.disabled = edgePrev.disabled = first;
+    btnNext.disabled = edgeNext.disabled = last;
+    modeBtn.textContent = isTwo() ? '한 쪽 보기' : '두 쪽 보기';
+    try { history.replaceState(null, '', location.pathname + location.search + '#' + (isTwo() ? 's=' : 'p=') + view); } catch(e){}
+    preload(view);
+  }
+
+  function preload(v){
+    var n = viewCount();
+    [v-1, v+1, v+2].forEach(function(x){
+      if(x < 1 || x > n) return;
+      pagesOfView(x).forEach(function(p){ var i = new Image(); i.src = PAGES[p-1].src; });
+    });
+  }
+
+  function go(v, animate){
+    var n = viewCount();
+    v = Math.max(1, Math.min(n, v));
+    if(v === view && animate !== 'force') { return; }
+    if(animate){
+      pagesEl.classList.add('fade');
+      clearTimeout(fadeTimer);
+      fadeTimer = setTimeout(function(){
+        view = v; render();
+        requestAnimationFrame(function(){ pagesEl.classList.remove('fade'); });
+      }, 140);
+    } else {
+      view = v; render(); pagesEl.classList.remove('fade');
+    }
+  }
+  function next(){ go(view + 1, true); }
+  function prev(){ go(view - 1, true); }
+
+  btnPrev.addEventListener('click', prev);
+  btnNext.addEventListener('click', next);
+  edgePrev.addEventListener('click', prev);
+  edgeNext.addEventListener('click', next);
+
+  slider.addEventListener('input', function(){ go(parseInt(slider.value, 10) || 1, false); });
+
+  modeBtn.addEventListener('click', function(){
+    var page = isTwo() ? (view-1)*2+1 : view;   // 현재 왼쪽(또는 현재) 페이지 유지
+    twoPref = !isTwo();
+    view = isTwo() ? Math.floor((page-1)/2) + 1 : page;
+    pagesEl.classList.remove('fade');
+    render();
+  });
+
+  window.addEventListener('keydown', function(e){
+    if(e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if(k === 'ArrowRight' || k === 'PageDown' || k === ' '){ e.preventDefault(); next(); }
+    else if(k === 'ArrowLeft' || k === 'PageUp'){ e.preventDefault(); prev(); }
+    else if(k === 'Home'){ e.preventDefault(); go(1, true); }
+    else if(k === 'End'){ e.preventDefault(); go(viewCount(), true); }
+  });
+
+  // 터치 스와이프
+  var sx = 0, sy = 0, st = 0, tracking = false;
+  var stage = document.getElementById('stage');
+  stage.addEventListener('touchstart', function(e){
+    if(e.touches.length !== 1) return;
+    tracking = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+  }, {passive:true});
+  stage.addEventListener('touchend', function(e){
+    if(!tracking) return; tracking = false;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - sx, dy = t.clientY - sy, dt = Date.now() - st;
+    if(Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.15 && dt < 900){
+      if(dx < 0) next(); else prev();
+    }
+  }, {passive:true});
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      var page = isTwo() ? (view-1)*2+1 : view;
+      var n = viewCount();
+      view = Math.max(1, Math.min(n, isTwo() ? Math.floor((page-1)/2) + 1 : page));
+      render();
+    }, 120);
+  });
+
+  // 초기 해시 (#p=12 또는 #s=3)
+  (function init(){
+    var h = location.hash.replace('#','');
+    var m = /^(p|s)=(\d+)$/.exec(h);
+    if(m){
+      if(m[1] === 's'){ twoPref = true; view = Math.max(1, Math.min(SPREADS, parseInt(m[2],10) || 1)); }
+      else { twoPref = false; view = Math.max(1, Math.min(TOTAL, parseInt(m[2],10) || 1)); }
+    }
+    render();
+  })();
+})();
+</script>
+</body>
+</html>
