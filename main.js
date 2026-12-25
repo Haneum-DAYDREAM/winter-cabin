@@ -91,7 +91,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261225am25';
+} from './world.js?v=20261226am26';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -5172,6 +5172,21 @@ function npcTourAt(utcMs) {
   return out;
 }
 
+/* am26 — 🛷 썰매 하차 뒤 '걸어서 합류'의 목표: UTC 순회가 지금 머무는 자리,
+   또는 지금 걷고 있는 길의 도착지(= 다음 정지 자리). 순회 경로 좌표 그대로라 모든 기기에서 같은 자리다. */
+function npcTourJoinTarget(utcMs) {
+  npcTourBuild();
+  const sec = (utcMs == null ? Date.now() : utcMs) / 1000;
+  const period = NPCT.period;
+  const tc = sec - Math.floor(sec / period) * period;
+  const segs = NPCT.segs;
+  let sg = segs[segs.length - 1];
+  for (let i = 0; i < segs.length; i++) { if (tc < segs[i].end) { sg = segs[i]; break; } }
+  if (sg.kind === 'walk') { const e = sg.pts[sg.pts.length - 1]; return { x: e[0], z: e[1] }; }
+  if (sg.kind === 'hop') return { x: sg.b[0], z: sg.b[1] };
+  return { x: sg.x, z: sg.z };
+}
+
 function npcTourStick(on, idx) {
   try {
     if (on) {
@@ -5209,6 +5224,8 @@ function npcSyncTick(dt, t) {
     const rdt = (pm - NPCT.lastRealMs) / 1000;
     NPCT.lastRealMs = pm;
     NPCT.realDt = Math.max(0.008, Math.min(0.2, rdt > 0 ? rdt : 0.016));
+    /* am26 — 아주 느린 기기(≤5fps)에서도 '걸어서 합류'가 벽시계 순회를 따라잡을 수 있게, 실제 간격을 0.5초까지 허용 */
+    NPCT.rawDt = Math.max(0.008, Math.min(0.5, rdt > 0 ? rdt : 0.016));
     NPCT.tReal = (NPCT.tReal || 0) + NPCT.realDt;
     NPCT.tourActive = false;
   }
@@ -5238,7 +5255,7 @@ function npcSyncTick(dt, t) {
       return true;
     }
     NPCT.rideStay = null;
-    NPCT.rejoin = { t: 0 };           // am19 — 긴 '걸어서 합류(최대 75초)' 제거 → 짧게/즉시 UTC 자리로 합류
+    NPCT.rejoin = { t: 0, ride: true };   // am26 — 하차한 자리에서 UTC 순회 자리까지 '즉시 스냅' 대신 눈에 보이게 걸어서 합류
   }
 
   if (NPCT.override) { NPCT.override = false; NPCT.rejoin = { t: 0 }; }
@@ -5249,10 +5266,60 @@ function npcSyncTick(dt, t) {
     const cur = npcTourAt(now);
     const dx = cur.x - p.x, dz = cur.z - p.z;
     const d = Math.hypot(dx, dz);
-    /* am19 — 개인 상호작용(인사·춤·소파 동반·썰매 하차 등)이 끝나면 모든 기기가 보는 UTC 순회 자리로 곧바로 합류한다.
-       am8 의 '썰매 하차 뒤 최대 75초 걸어 합류'·'최대 16초 합류 걷기'는 그 시간 동안 그 기기만 다른 좌표를 보여
-       "왜 나만 달라 · 나만 따라옴"의 원인이 됐다. 2.6m 안일 때만 짧게(1.2초 이내) 걸어가고, 그 밖은 즉시 합류. */
-    if (d < 0.9 || d > 2.6 || NPCT.rejoin.t > 1.2) {
+    /* am26 — 🛷 썰매 하차 뒤 합류(ride):
+       am19 부터 하차 3초(rideStay) 뒤 UTC 순회 자리로 '즉시 스냅'해서, 하차한 자리에서 내 옆에 서 있던 한음이가
+       화면에서 뚝 사라졌다(2026-12-26 윤승 님 "썰매에서내리면 한음이가사라져").
+       → 이제 하차한 자리에서 순회 자리까지 눈에 보이게 뛰어서(4.4m/s) 따라잡는다. 내 옆을 계속 쫓아오는 게 아니라
+         UTC 순회 자리로 돌아가는 길이라, 도착하면 곧바로 다른 기기와 같은 UTC 좌표가 된다.
+         (인사·춤·선물 반응 같은 다른 개인 상호작용의 am19 즉시 합류 규칙은 그대로 둔다) */
+    if (NPCT.rejoin.ride) {
+      if (d < 0.9) {
+        NPCT.rejoin = null;                       // 도착 — 이 아래 ④ 순회 감독으로 넘어가 UTC와 똑같아진다
+      } else {
+        const R = NPCT.rejoin;
+        /* UTC 순회는 벽시계(Date.now) 기준이라, 저프레임에서도 같은 속도로 움직이도록 실시간 간격을 쓴다 */
+        const rdt = NPCT.rawDt || Math.max(0.008, Math.min(0.2, NPCT.realDt || dt));
+        const spd = 4.4;                          // 순회 걷기(3.2~3.8)보다 조금 빠르게 — 도착지에서 만난다
+        R.t += rdt;
+        /* 목표 = 순회가 지금 머무는 자리, 또는 지금 걷고 있는 길의 도착지(다음 정지 자리).
+           그 자리에 먼저 가서 기다리다가, 순회가 그 자리에 닿는 순간(d<0.9) 자연스럽게 합류한다. */
+        R.tgtT = (R.tgtT || 0) - rdt;
+        if (!R.tgt || R.tgtT <= 0) { R.tgt = npcTourJoinTarget(now); R.tgtT = 0.5; R.path = null; R.pathI = 0; }
+        const tg = R.tgt;
+        const dT = Math.hypot(tg.x - p.x, tg.z - p.z);
+        const bx = p.x, bz = p.z;
+        if (dT > 0.45) {
+          R.repathT = (R.repathT || 0) - rdt;
+          const atEnd = R.path && R.pathI >= R.path.length - 1 && Math.hypot(R.path[R.pathI].x - p.x, R.path[R.pathI].z - p.z) < 0.7;
+          if (!R.path || R.pathI >= R.path.length || R.repathT <= 0 || atEnd) {
+            R.path = npcNavPath(p.x, p.z, tg.x, tg.z) || [{ x: tg.x, z: tg.z }];   // A* 우회 — 장애물을 돌아간다
+            R.pathI = 0; R.repathT = 0.9; R.stuck = 0;
+          }
+          while (R.pathI < R.path.length - 1 && Math.hypot(R.path[R.pathI].x - p.x, R.path[R.pathI].z - p.z) < 0.6) R.pathI++;
+          const wp = R.path[R.pathI] || { x: tg.x, z: tg.z };
+          npcWalkTo(wp.x, wp.z, rdt, spd, 0);
+          npcPose.kind = 'walk'; npcPose.moving = npc.moving; npcPose.speed = npc.speed;
+          npcPose.yaw = npc.targetYaw; npcPose.y = 0; npcPose.sitting = false; npcPose.jumping = false;
+          npc.yaw = npcPose.yaw; npc.targetYaw = npcPose.yaw; npc.faceT = 0;
+          const moved = Math.hypot(p.x - bx, p.z - bz);
+          R.stuck = moved < spd * rdt * 0.25 ? (R.stuck || 0) + rdt : 0;
+          if (R.stuck > 1.1) { R.path = null; R.stuck = 0; R.tries = (R.tries || 0) + 1; }   // 막히면 길을 다시 찾는다
+        } else {
+          /* 도착 — 순회가 이 자리에 닿기를 잠시 기다린다 */
+          npcPose.kind = 'idle'; npcPose.moving = false; npcPose.speed = 0;
+          npcPose.sitting = false; npcPose.jumping = false;
+          npcPose.y = Math.abs(Math.sin(t * 1.9)) * 0.02;
+          npcPose.yaw = npc.yaw;
+          npc.moving = false; npc.speed = 0;
+        }
+        if (NPCT.hallCheer || NPCT.lightOn) { NPCT.hallCheer = false; NPCT.lightOn = false; npcTourStick(false); }
+        if ((R.tries || 0) > 3 || R.t > 45) { NPCT.rejoin = null; R.ride = false; }   // 그래도 안 되면 그때만 즉시 합류
+        return true;
+      }
+    } else if (d < 0.9 || d > 2.6 || NPCT.rejoin.t > 1.2) {
+      /* am19 — 개인 상호작용(인사·춤·소파 동반 등)이 끝나면 모든 기기가 보는 UTC 순회 자리로 곧바로 합류한다.
+         am8 의 '걸어서 합류(최대 75초)'는 그 시간 동안 그 기기만 다른 좌표를 보여
+         "왜 나만 달라 · 나만 따라옴"의 원인이 됐다. 2.6m 안일 때만 짧게(1.2초 이내) 걸어가고, 그 밖은 즉시 합류. */
       NPCT.rejoin = null;
     } else {
       NPCT.rejoin.t += dt;
