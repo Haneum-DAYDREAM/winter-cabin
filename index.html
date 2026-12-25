@@ -1987,7 +1987,7 @@ body.sd-on #firework-btn { display:none !important; }
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261225am20" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261225am21" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -1996,7 +1996,7 @@ body.sd-on #firework-btn { display:none !important; }
     if (e.target && (/^(INPUT|TEXTAREA|SELECT)$/i.test(e.target.tagName) || (e.target.closest && e.target.closest('.list-body, .deco-scroll, .sheet-scroll, .memo-body, .who-card, #tk-list, #ctv-list')))) return;
     var now = Date.now();
     if (now - lastEnd < 550) {
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();   /* am21 — non-cancelable touchend 에 preventDefault 를 부르면 콘솔 오류가 남는다 */
       var btn = e.target && e.target.closest ? e.target.closest('button, a') : null;
       if (btn && btn.click) btn.click();
     }

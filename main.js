@@ -1,5 +1,18 @@
 // iOS Safari / X 인앱 브라우저 강제 확대(핀치·더블탭·입력창 줌) 완전 차단
 // (2026-12-11) 전광판은 3D VideoTexture 라 iframe 예외가 필요 없다 — 채널 목록만 예외.
+/* am21 — 2026-12-25: 이 함수가 아래 if 블록 안에 있으면 모듈(엄격 모드)에서 블록 스코프라
+   채팅 입력창 blur 핸들러(main.js 후반)에서 부를 때 ReferenceError "resetViewportZoom is not defined" 가 났다 → 모듈 최상위로 꺼낸다. */
+function resetViewportZoom() {
+  try {
+    const vp = document.querySelector('meta[name="viewport"]');
+    if (vp) {
+      vp.setAttribute('content', 'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+    }
+    window.scrollTo(0, 0);
+    if (document.documentElement) document.documentElement.scrollTop = 0;
+    if (document.body) document.body.scrollTop = 0;
+  } catch {}
+}
 if (typeof document !== 'undefined') {
   const inVideoFrame = (t) => {
     try { return !!(t && t.closest && t.closest('#tiktok-modal')); } catch { return false; }
@@ -13,23 +26,14 @@ if (typeof document !== 'undefined') {
   let lastTapAt = 0;
   document.addEventListener('touchend', (e) => {
     const t = Date.now();
-    if (t - lastTapAt < 260 && e.target && !/^(INPUT|TEXTAREA|BUTTON)$/i.test(e.target.tagName)) {
+    /* am21 — cancelable 이 아닌 touchend(스크롤 중·이미 처리된 터치)에 preventDefault 를 부르면
+       브라우저가 콘솔 오류("Ignored attempt to cancel a touchend event with cancelable=false")를 남긴다 — 그럴 땐 건너뛴다 */
+    if (e.cancelable && t - lastTapAt < 260 && e.target && !/^(INPUT|TEXTAREA|BUTTON)$/i.test(e.target.tagName)) {
       e.preventDefault();
     }
     lastTapAt = t;
   }, { passive: false });
 
-  function resetViewportZoom() {
-    try {
-      const vp = document.querySelector('meta[name="viewport"]');
-      if (vp) {
-        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
-      }
-      window.scrollTo(0, 0);
-      if (document.documentElement) document.documentElement.scrollTop = 0;
-      if (document.body) document.body.scrollTop = 0;
-    } catch {}
-  }
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => {
       if (window.visualViewport.scale > 1.02) {
@@ -47,7 +51,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261225am20';
+} from './world.js?v=20261225am21';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1975,7 +1979,17 @@ let tapStart = 0;
 
 canvas.addEventListener('pointerdown', (e) => {
   if (SNOW_DRAW.active) { try { sdPointerDown(e); } catch (err) {} return; }
+  /* am21 — 2026-12-25 시시·멜랑 "모바일에서 카메라 시점이 안 돈다":
+     ① 손가락이 캔버스 밖(HUD 버튼·알림·화면 끝)으로 나가 lifted 되면 pointerup 이 canvas 에 오지 않아
+        pointers Map 에 유령 포인터가 남고, 이후 한 손가락 드래그가 두 손가락(핀치)으로 오인됐다.
+        → 캔버스가 그 포인터를 잡아 둔다(setPointerCapture).
+     ② 새 터치 시퀀스의 첫 손가락(isPrimary)이 닿았다면 이전 터치는 이미 끝난 것 — 남은 유령 포인터를 비운다. */
+  if (e.pointerType !== 'mouse' && e.isPrimary && (pointers.size || pinchStart)) {
+    pointers.clear(); pinchStart = 0; pinchDist = 0;
+  }
+  pointers.delete(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
   if (pointers.size === 1) {
     dragMoved = 0;
     dragLast = { x: e.clientX, y: e.clientY };
@@ -2028,10 +2042,12 @@ function stickBlocksPinch() {
 
 function endPointer(e) {
   if (SNOW_DRAW.active) { try { sdPointerUp(e); } catch (err) {} return; }
+  if (!pointers.has(e.pointerId)) return;         /* 내가 추적하지 않는 포인터(다른 UI·전역 리스너)는 무시 */
   const wasSingle = pointers.size === 1;
   pointers.delete(e.pointerId);
+  try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
   if (pointers.size === 0) {
-    if (wasSingle && !state.intro && dragMoved < 9 && performance.now() - tapStart < 420) {
+    if (wasSingle && !state.intro && dragMoved < 9 && performance.now() - tapStart < 420 && e.type !== 'pointercancel' && e.type !== 'lostpointercapture') {
       handleTap(e.clientX, e.clientY);
     }
     pinchStart = 0;
@@ -2039,8 +2055,89 @@ function endPointer(e) {
     pinchStart = 0;
   }
 }
-canvas.addEventListener('pointerup', endPointer);
-canvas.addEventListener('pointercancel', endPointer);
+/* am21 — canvas 에만 걸면 캔버스 밖에서 lifted 된 포인터의 끝을 놓친다 → 창(window)에서도 받는다.
+   포인터가 캡처를 잃어도(lostpointercapture) 그 손가락은 끝난 것으로 보고 정리한다. */
+window.addEventListener('pointerup', endPointer);
+window.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('lostpointercapture', endPointer);
+
+/* ------------------------------------------------------------------ am21 — HUD 위에서 시작한 터치 드래그로도 카메라 회전
+   2026-12-25 — 폰 화면(393×852)은 오른쪽 절반이 동작 버튼(꼬리잡기·스케이트·트리 꾸미기·점프·춤·인사·눈덩이…)과
+   투명한 채팅 입력창으로 덮여 있어, 거기에 손가락을 대고 끌면 터치가 캔버스에 전달되지 않아 카메라가 안 돌았다.
+   → 터치가 9px 넘게 미끄러지면 버튼 클릭을 취소하고 카메라를 돌린다. 짧게 톡 치면 기존처럼 버튼/입력창이 동작한다.
+   (조이스틱 · 눈밭 그리기 모드 · 모달/시트는 제외) */
+const hudDrag = { id: null, x: 0, y: 0, moved: 0, active: false, suppressClick: false, dragEndAt: 0 };
+const HUD_DRAG_SEL = '#hud, #chat-bar, #tt-hud, #concert-btn, #firework-btn, #concert-song-btn, #concert-tv-btn, #popcorn-btn, #cake-eat-btn';
+function hudDragDown(e) {
+  if (e.pointerType !== 'touch' || e.isPrimary === false) return;
+  if (!state.started || state.intro || SNOW_DRAW.active) return;
+  if (hudDrag.id != null) return;
+  const t = e.target;
+  if (!t || !t.closest) return;
+  if (t.closest('#stick')) return;                       /* 조이스틱은 자기 포인터로 걷기를 맡는다 */
+  if (!t.closest(HUD_DRAG_SEL)) return;                  /* 모달·시트·캔버스는 기존 경로 그대로 */
+  hudDrag.id = e.pointerId; hudDrag.x = e.clientX; hudDrag.y = e.clientY; hudDrag.moved = 0; hudDrag.active = false; hudDrag.suppressClick = false;
+  try { t.setPointerCapture(e.pointerId); } catch (err) {}
+}
+function hudDragMove(e) {
+  if (hudDrag.id !== e.pointerId) return;
+  const dx = e.clientX - hudDrag.x, dy = e.clientY - hudDrag.y;
+  hudDrag.x = e.clientX; hudDrag.y = e.clientY;
+  hudDrag.moved += Math.abs(dx) + Math.abs(dy);
+  if (!hudDrag.active) {
+    if (hudDrag.moved < 9) return;
+    hudDrag.active = true; hudDrag.suppressClick = true;
+    /* 채팅 입력창에서 끌기 시작했다면 키보드가 올라오지 않게 포커스를 풀어 준다 */
+    if (typeof chatInput !== 'undefined' && chatInput && document.activeElement === chatInput) { try { chatInput.blur(); } catch (err) {} }
+  }
+  view.yaw -= dx * 0.0062;
+  view.pitch = clamp(view.pitch + dy * 0.0042, -0.24, 1.2);
+  manualCamT = 1.4;
+}
+function hudDragUp(e) {
+  if (hudDrag.id !== e.pointerId) return;
+  const wasDrag = hudDrag.active;
+  hudDrag.id = null; hudDrag.active = false;
+  try { e.target.releasePointerCapture(e.pointerId); } catch (err) {}
+  if (wasDrag) hudDrag.dragEndAt = performance.now();
+}
+window.addEventListener('pointerdown', hudDragDown, true);
+window.addEventListener('pointermove', hudDragMove, true);
+window.addEventListener('pointerup', hudDragUp, true);
+window.addEventListener('pointercancel', hudDragUp, true);
+window.addEventListener('click', (e) => {
+  /* 드래그로 카메라를 돌린 터치의 뒤따르는 click 은 삼킨다(버튼 오작동 방지 · 220ms 안에 온 것만) */
+  if (!hudDrag.suppressClick) return;
+  if (performance.now() - hudDrag.dragEndAt > 220) { hudDrag.suppressClick = false; return; }
+  hudDrag.suppressClick = false;
+  try { e.stopPropagation(); e.preventDefault(); } catch (err) {}
+}, true);
+
+/* am21 — 터치 상태를 안전하게 비운다 — 탭 숨김·앱 전환·포커스 잃음·화면 회전 등에서
+   pointerup/pointercancel 이 끝내 오지 않아도 유령 포인터·핀치·드래그·조이스틱이 남지 않게. */
+function resetTouchControls() {
+  try { pointers.clear(); } catch (e) {}
+  pinchStart = 0; pinchDist = 0; dragMoved = 0;
+  try { stickPointers.clear(); } catch (e) {}
+  try {
+    stick.id = null; stick.x = 0; stick.y = 0;
+    stickPinchStart = 0; stickResizeOK = false;
+    if (knobEl) knobEl.style.transform = 'translate(0px, 0px)';
+  } catch (e) {}
+  try { hudDrag.id = null; hudDrag.active = false; hudDrag.suppressClick = false; } catch (e) {}
+  try {
+    const C = SNOW_DRAW;
+    if (C) {
+      if (C.drawing) { try { sdEndStroke(true); } catch (e) {} }
+      C.ptrs.clear(); C.pinchActive = false; C.pinch = null; C.pointerId = null; C.drawing = false;
+      C.lastPt = null; C.lastStamp = null; C.touchedStroke = false;
+    }
+  } catch (e) {}
+}
+window.addEventListener('blur', resetTouchControls);
+window.addEventListener('pagehide', resetTouchControls);
+window.addEventListener('orientationchange', () => { resetTouchControls(); setTimeout(resetTouchControls, 260); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) resetTouchControls(); });
 
 canvas.addEventListener('wheel', (e) => {
   if (state.intro) return;
@@ -21398,9 +21495,21 @@ function sdPointerDown(e) {
   if (!C.active) return;
   if (e.button != null && e.button > 0) return;
   try { e.preventDefault(); } catch (err) {}
+  /* am21 — 2026-12-25 윤승 님 "2호 눈밭에서 줌인했더니 글씨가 잘 안 써져":
+     핀치 줌을 하다가 손가락이 캔버스 밖(하단 도구줄·완료 버튼·화면 끝)에서 lifted 되면 pointerup 이 안 와
+     SNOW_DRAW.ptrs 에 유령 포인터가 남고 pinchActive 가 안 풀려, 이후 한 손가락으로 글을 쓸 때마다
+     '두 손가락 핀치'로 오인돼 그리기가 통째로 무시됐다.
+     → ① 모든 포인터를 캔버스가 캡처하고(window pointerup 으로도 받음) ② 새 터치 시퀀스의 첫 손가락이면
+        남은 유령 포인터·핀치 상태를 버리고 바로 새 획을 받는다. */
+  if (e.pointerType !== 'mouse' && e.isPrimary && (C.ptrs.size || C.pinchActive || C.drawing)) {
+    if (C.drawing) { try { sdEndStroke(true); } catch (err) {} }
+    C.ptrs.clear(); C.pinchActive = false; C.pinch = null; C.pointerId = null;
+  }
+  C.ptrs.delete(e.pointerId);
   C.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
   if (C.ptrs.size === 1) {
-    if (C.pinchActive) return;
+    if (C.pinchActive) { C.pinchActive = false; C.pinch = null; }   /* 핀치가 깨끗이 끝나지 않았어도 한 손가락이면 바로 그리기 */
     const hit = sdPickUV(e.clientX, e.clientY);
     if (!hit || hit.u < 0 || hit.u > 1 || hit.v < 0 || hit.v > 1) return;
     if (sdMaskAt(SD, hit.px, hit.py) <= 0.05) return;        /* am19 — 케이크·계단·얼음길 등 막힌 곳은 안 그려진다 */
@@ -21461,16 +21570,16 @@ function sdPointerMove(e) {
 function sdPointerUp(e) {
   const C = SNOW_DRAW;
   if (!C.active) return;
+  if (!C.ptrs.has(e.pointerId)) return;           /* am21 — 내가 추적하지 않는 포인터(다른 UI·전역 리스너)는 무시 */
   C.ptrs.delete(e.pointerId);
+  try { renderer.domElement.releasePointerCapture(e.pointerId); } catch (err) {}
   if (C.pinchActive) {
     if (C.ptrs.size < 2) { C.pinchActive = false; C.pinch = null; }
     if (C.pointerId != null && e.pointerId === C.pointerId) sdEndStroke(true);
-    try { renderer.domElement.releasePointerCapture(e.pointerId); } catch (err) {}
     return;
   }
   if (C.pointerId != null && e.pointerId !== C.pointerId) return;
   sdEndStroke(true);
-  try { renderer.domElement.releasePointerCapture(e.pointerId); } catch (err) {}
 }
 
 /* ---------------- 저장 · 불러오기 (Supabase · INSERT 후 이전 행 DELETE) ---------------- */
@@ -21688,6 +21797,7 @@ function snowDrawEnter(slotIdx) {
   if (SKATE.on) { try { skateToggle(false); } catch (e) {} }
   if (state.roomPose) state.roomPose = null;
   try { closeTopSheet(); } catch (e) {}
+  resetTouchControls();
   C.active = true; C.drawing = false; C.pointerId = null; C.lastPt = null; C.lastStamp = null; C.touchedStroke = false;
   C.ptrs.clear(); C.pinchActive = false; C.pinch = null; C.panX = 0; C.panZ = 0;
   C.savedCam = { viewYaw: view.yaw, viewPitch: view.pitch, viewDist: view.dist, yaw: player.yaw };
@@ -21717,6 +21827,7 @@ function snowDrawExit() {
   const C = SNOW_DRAW;
   if (!C.active) return false;
   const SD = sdCur();
+  resetTouchControls();                 /* am21 — 그리던 중이면 획을 정리하고 터치 상태를 비운다(유령 포인터 방지) */
   C.active = false; C.drawing = false; C.pointerId = null; C.lastPt = null; C.lastStamp = null; C.touchedStroke = false;
   C.ptrs.clear(); C.pinchActive = false; C.pinch = null; C.panX = 0; C.panZ = 0;
   if (C.confirmOpen) sdConfirmClose();
@@ -26156,6 +26267,10 @@ window.__WT = {
   }),
   /* ✍️ 2026-12-24 am17 / am18 — 눈밭 그림그리기 검증용 (1호·2호 슬롯 · 핀치줌/팬 · 되돌리기 · INSERT+DELETE) */
   snowDraw: SNOW_DRAW,
+  /* am21 — 터치 상태 검증용 (유령 포인터·핀치·HUD 드래그 통과) */
+  touchState: () => ({ pointers: pointers.size, pinchStart: +pinchStart.toFixed(1), stickId: stick.id, stickPtrs: stickPointers.size,
+    hudDrag: { id: hudDrag.id, active: hudDrag.active, moved: +hudDrag.moved.toFixed(1) },
+    sdPtrs: SNOW_DRAW.ptrs.size, sdPinch: !!SNOW_DRAW.pinchActive, sdDrawing: !!SNOW_DRAW.drawing, sdPointerId: SNOW_DRAW.pointerId }),
   snowDrawEls: sdEls,
   snowDrawEnter: (i) => snowDrawEnter(i),
   snowDrawExit: () => snowDrawExit(),
@@ -26332,6 +26447,7 @@ window.__WT = {
   /* ❄️ am19 — 눈밭 슬롯 마스크/확장 검증용 */
   snowDrawBlockedAt: (x, z, slotIdx) => sdSlotBlocked(slotIdx == null ? sdCur() : sdSlot(slotIdx), x, z),
   snowDrawMaskAt: (u, v, slotIdx) => { const SD = slotIdx == null ? sdCur() : sdSlot(slotIdx); return sdMaskAt(SD, u * SD.W, v * SD.H); },
+  snowDrawPick: (x, y) => { const h = sdPickUV(x, y); return h ? { u: +h.u.toFixed(4), v: +h.v.toFixed(4), px: +h.px.toFixed(1), py: +h.py.toFixed(1), x: +h.x.toFixed(2), z: +h.z.toFixed(2) } : null; },
   snowDrawMaskStats: (slotIdx) => {
     const SD = slotIdx == null ? sdCur() : sdSlot(slotIdx);
     if (!SD.mask) return { hasMask: false, blocked: 0, faded: 0, free: SD.W * SD.H };
