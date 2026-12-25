@@ -91,7 +91,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261226am26';
+} from './world.js?v=20261226am27';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -7890,7 +7890,19 @@ const snowHaloTex = flakeTexture();
 const flakes = [];
 const FLAKE_COUNT = 22;
 
-function flakeSpot() {
+/* 2026-12-26 am27 — ⛸️ 스케이트를 타고 있어도 눈송이가 잘 쌓이도록
+   ① 빙판·얼음길 위를 활주할 때는 눈송이가 내 주변(4.5~22m)의 얼음 위에 새로 놓인다 —
+      가만히 서 있으면 사거리 밖이라 저절로 모이지 않는다.
+   ② 활주는 빨라서 '지난 프레임 → 이번 프레임' 실제 이동 선분과의 최단 거리로 넓게(1.7m) 잡는다.
+   ③ 활주한 실제 이동 거리 20m 마다 눈송이 +1 — 걷기(walkDist)와 같은 규칙을 스케이트에도 준다(skatePhysics). */
+const FLAKE_WALK_R2 = 1.45;      // 도보 픽업 반경² (≈1.20m) — 기존 그대로
+const FLAKE_SKATE_R2 = 2.89;     // ⛸️ 활주 픽업 반경² (1.7m)
+const FLAKE_ICE_MIN_D = 4.5;     // 새 얼음 눈송이는 내 자리에서 이만큼 떨어뜨린다 (제자리 적립 방지)
+const FLAKE_ICE_MAX_D = 22;
+const FLAKE_ROAM_D = 26;         // 활주 중 이보다 멀어진 눈송이는 가까운 얼음 자리로 다시 놓는다
+let _flakePrevX = NaN, _flakePrevZ = NaN;
+
+function flakeSpotSnow() {
   for (let n = 0; n < 26; n++) {
     const a = Math.random() * Math.PI * 2;
     const r = 6 + Math.random() * 23;
@@ -7903,6 +7915,59 @@ function flakeSpot() {
   return new THREE.Vector3(6, groundHeight(6, 8), 8);
 }
 
+/* 얼음 위(북쪽 타원 빙판 · 얼음길 6개)에서 지금 내 자리 기준 minD~maxD 떨어진 자리를 하나 고른다 */
+function flakeIceSpot(minD = FLAKE_ICE_MIN_D, maxD = FLAKE_ICE_MAX_D) {
+  const sk = world.skate;
+  if (!sk) return null;
+  const px = player.pos.x, pz = player.pos.z;
+  const minD2 = minD * minD, maxD2 = maxD * maxD;
+  const cands = [];
+  /* 1) 북쪽 타원 빙판 안쪽 — 울타리·눈 둑에서 떨어진 얼음 면 */
+  if (Math.hypot(px - sk.cx, pz - sk.cz) < maxD + Math.max(sk.rx, sk.rz)) {
+    for (let n = 0; n < 28; n++) {
+      const a = Math.random() * Math.PI * 2;
+      const k = 0.12 + Math.random() * 0.78;           // 0.12~0.90
+      const x = sk.cx + Math.cos(a) * sk.rx * k, z = sk.cz + Math.sin(a) * sk.rz * k;
+      const dx = x - px, dz = z - pz, d2 = dx * dx + dz * dz;
+      if (d2 < minD2 || d2 > maxD2) continue;
+      cands.push([x, z]);
+    }
+  }
+  /* 2) 얼음길(본선·갈래·외곽 순환·콘서트장 바깥 일주) 위 — 중심선 양옆으로 살짝 비껴 길 폭 안쪽 */
+  const routes = sk.routes || [];
+  for (let ri = 0; ri < routes.length; ri++) {
+    const pts = routes[ri];
+    for (let i = 0; i < pts.length; i += 2) {
+      const p0 = pts[i];
+      const dx = p0[0] - px, dz = p0[1] - pz, d2 = dx * dx + dz * dz;
+      if (d2 < minD2 || d2 > maxD2) continue;
+      const pa = pts[Math.max(0, i - 1)], pb = pts[Math.min(pts.length - 1, i + 1)];
+      let tx = pb[0] - pa[0], tz = pb[1] - pa[1];
+      const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      const off = (Math.random() * 2 - 1) * Math.max(0, (p0[2] || 2.5) - 0.8);
+      cands.push([p0[0] - tz * off, p0[1] + tx * off]);
+    }
+  }
+  for (let n = cands.length - 1; n > 0; n--) {          // 섞어서 아무 자리나 고른다
+    const j = (Math.random() * (n + 1)) | 0;
+    const t = cands[n]; cands[n] = cands[j]; cands[j] = t;
+  }
+  for (const [x, z] of cands) {
+    if (!sk.iceAt(x, z)) continue;
+    return new THREE.Vector3(x, groundHeight(x, z), z);
+  }
+  return null;
+}
+
+function flakeSpot() {
+  /* ⛸️ 스케이트를 타고 얼음 위에 있을 때는 얼음 주변에 — 아니면 기존 광장 눈밭 그대로 */
+  if (skateOnIce()) {
+    const p = flakeIceSpot() || flakeIceSpot(2.4, 30);
+    if (p) return p;
+  }
+  return flakeSpotSnow();
+}
+
 function placeFlake(f) {
   const p = flakeSpot();
   f.baseY = p.y + 0.82;
@@ -7911,6 +7976,22 @@ function placeFlake(f) {
   f.alive = true;
   f.t = Math.random() * 3;
   f.phase = Math.random() * Math.PI * 2;
+  /* 얼음 위인지는 놓을 때 한 번만 본다 — 매 프레임 얼음길을 다시 훑지 않게 */
+  f.onIce = !!(world.skate && world.skate.iceAt(p.x, p.z));
+}
+
+/* ⛸️ 모드를 켜고 끌 때 — 살아 있는 눈송이를 지금 조건의 자리(얼음 위/광장 눈밭)로 다시 푼다.
+   꺼져 있던 눈송이는 기다리지 않고 곧 주변에 나타난다. */
+function relocateFlakesForSkate() {
+  const onIce = skateOnIce();
+  for (const f of flakes) {
+    if (!f.alive) {
+      if (f.wait > 0.8) f.wait = 0.1 + Math.random() * 0.6;
+      continue;
+    }
+    const fOnIce = !!f.onIce;
+    if (onIce ? !fOnIce : fOnIce) placeFlake(f);
+  }
 }
 
 function buildFlakes() {
@@ -7929,13 +8010,24 @@ function buildFlakes() {
     spr.scale.set(0.52, 0.52, 1);
     grp.add(spr);
     scene.add(grp);
-    const f = { grp, spr, halo, alive: false, t: 0, phase: 0, baseY: 0, wait: 0 };
+    const f = { grp, spr, halo, alive: false, t: 0, phase: 0, baseY: 0, wait: 0, relocT: 0, onIce: false };
     placeFlake(f);
     flakes.push(f);
   }
 }
 
 function updateFlakes(dt) {
+  const px = player.pos.x, pz = player.pos.z;
+  /* 수집 판정 — 인트로·탑승 중·오두막·콘서트장 안에서는 모이지 않는다 (기존 규칙) */
+  const canPick = !state.intro && !state.riding && !state.inCabin && !window.__concInHall;
+  const skating = canPick && skateActive();
+  const onIce = skating && skateOnIce();
+  const r2 = skating ? FLAKE_SKATE_R2 : FLAKE_WALK_R2;
+  /* 지난 프레임 → 이번 프레임에 실제로 움직인 선분 (빠른 활주에 툭 지나치지 않게) */
+  const prevOk = Number.isFinite(_flakePrevX) && Number.isFinite(_flakePrevZ);
+  const sx = prevOk ? px - _flakePrevX : 0, sz = prevOk ? pz - _flakePrevZ : 0;
+  const sl2 = sx * sx + sz * sz;
+  const sweep = prevOk && sl2 > 1e-6 && sl2 < 9;         // 3m 이상은 순간이동으로 본다
   for (const f of flakes) {
     if (!f.alive) {
       f.wait -= dt;
@@ -7948,12 +8040,30 @@ function updateFlakes(dt) {
     const sc = 0.5 + Math.sin(f.t * 3.1 + f.phase) * 0.045;
     f.spr.scale.set(sc, sc, 1);
     f.halo.material.opacity = 0.2 + Math.max(0, Math.sin(f.t * 2.4 + f.phase)) * 0.24;
-    if (!state.intro && !state.riding) {
-      const dx = f.grp.position.x - player.pos.x;
-      const dz = f.grp.position.z - player.pos.z;
-      if (dx * dx + dz * dz < 1.45) collectFlake(f);
+    const fx = f.grp.position.x, fz = f.grp.position.z;
+    if (f.relocT > 0) f.relocT -= dt;
+    /* ⛸️ 활주 중 — 발밑 얼음에서 멀어졌거나 얼음이 아닌 자리의 눈송이는 가까운 얼음 위로 다시 놓는다 */
+    if (onIce && f.relocT <= 0) {
+      const mdx = fx - px, mdz = fz - pz, md2 = mdx * mdx + mdz * mdz;
+      if ((!f.onIce && md2 > 6.25) || md2 > FLAKE_ROAM_D * FLAKE_ROAM_D) {
+        placeFlake(f);
+        f.relocT = 1.5;
+        continue;
+      }
+    }
+    if (canPick) {
+      let d2;
+      if (sweep) {
+        const t = clamp(((fx - _flakePrevX) * sx + (fz - _flakePrevZ) * sz) / sl2, 0, 1);
+        const qx = _flakePrevX + sx * t, qz = _flakePrevZ + sz * t;
+        d2 = (fx - qx) * (fx - qx) + (fz - qz) * (fz - qz);
+      } else {
+        d2 = (fx - px) * (fx - px) + (fz - pz) * (fz - pz);
+      }
+      if (d2 < r2) collectFlake(f);
     }
   }
+  if (canPick) { _flakePrevX = px; _flakePrevZ = pz; } else { _flakePrevX = NaN; _flakePrevZ = NaN; }
 }
 
 function collectFlake(f) {
@@ -17979,12 +18089,14 @@ function skateToggle(force) {
     buildSkateBlades();
     ensureSkateDress();          // ✨ 반짝이는 피겨복
     setDressVisible(true);
+    relocateFlakesForSkate();    // am27 — ⛸️ 켜는 순간, 눈송이를 스케이트장 얼음 위 자리로 다시 푼다
   } else {
     for (const e of SKATE.trail) e.on = false;
     if (SKATE.trailMesh) { SKATE.trailMesh.count = 0; SKATE.trailMesh.visible = false; }
     SKATE.spinT = 0; SKATE.spinAng = 0;
     SKATE.jumpLv = 0; SKATE.landT = 0; SKATE.settleT = 0;
     setDressVisible(false);      // 원래 스웨터 의상으로 복원
+    relocateFlakesForSkate();    // am27 — 끄면 눈송이를 광장 눈밭 자리로 되돌린다
   }
   const btn = $('skate-btn');
   if (btn) {
@@ -18007,6 +18119,7 @@ function skateToggle(force) {
 /* 빙판 위 이동 — 관성 글라이딩(가속·감속·커브 기울기) */
 function skatePhysics(dt, mx, mz, ml, mag) {
   const ACC = 10.5, MAX = 13.5, INERTIA = 0.24;
+  const _px0 = player.pos.x, _pz0 = player.pos.z;      // am27 — 이번 프레임 실제 이동 거리 측정용
   const hasInput = ml > 0.06;
   let sp = Math.hypot(SKATE.vx, SKATE.vz);
   let ang = sp > 0.25 ? Math.atan2(SKATE.vx, SKATE.vz) : SKATE.heading;
@@ -18043,6 +18156,17 @@ function skatePhysics(dt, mx, mz, ml, mag) {
   _skateBefore.copy(player.pos);
   resolveWorldCollision(player.pos, 0.48, player.jumpY || 0);
   if (player.pos.distanceToSquared(_skateBefore) > 1e-4) { SKATE.vx *= 0.35; SKATE.vz *= 0.35; player.speed *= 0.35; }
+
+  /* ⛸️ am27 — 활주한 실제 이동 거리만큼 눈송이가 하나씩 모인다 (걷기 walkDist 와 같은 20m 규칙).
+     서 있으면 이동이 0 이라 쌓이지 않고, 벽에 막혀 밀리기만 해도 실제 이동이 없어 쌓이지 않는다. */
+  const _moved = Math.hypot(player.pos.x - _px0, player.pos.z - _pz0);
+  if (_moved > 1e-4) {
+    player.walkDist += _moved;
+    if (player.walkDist > 20) {
+      player.walkDist = 0;
+      addSnow(1, player.pos.clone().add(new THREE.Vector3(0, 0.35, 0)));
+    }
+  }
 
   /* 지나간 자리 궤적 — 날이 얼음에 닿아 있을 때만 남는다.
      점프·더블/트리플 악셀로 공중에 떠 있는 동안에는 바닥에 자국을 찍지 않는다.
