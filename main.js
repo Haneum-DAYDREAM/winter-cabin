@@ -18549,7 +18549,7 @@ function updateSnowballs(dt) {
     if (!b.remote && sf.active && world.arena && world.arena.bots) {
       const botDuel = sf.oppId === '__bot__';
       for (const bot of world.arena.bots) {
-        /* am22 — 봇전: 맞은 직후 SF_BOT.IFRAME(1.0초)은 무적(납작해짐) — 연타로 점수가 한꺼번에 쌓이지 않는다 */
+        /* am22 — 봇전: 맞은 직후 SF_BOT.IFRAME(1.05초)은 무적(납작해짐) — 연타로 점수가 한꺼번에 쌓이지 않는다 */
         if (botDuel && (bot.invulnT || 0) > 0) continue;
         const bp = bot.root.position;
         if (Math.hypot(pos.x - bp.x, pos.z - bp.z) < SF_BOT.HIT_R && pos.y >= bp.y - 0.1 && pos.y <= bp.y + 1.95) {
@@ -29968,7 +29968,7 @@ if (sfMoveBtn) sfMoveBtn.addEventListener('click', () => moveToArena(1));
    · 던지기: 마리당 1.9~2.6초 간격 · 수평 속도 12.5m/s(플레이어 17.5보다 느려 피할 틈) · 조준 오차 σ1.05m · 이동 예측 0.5배
    · 움직이기: 대회장 링 안을 4.0m/s로 원을 그리며 스트레이프(플레이어 4.7m/s보다 느림 · 0.35~0.75초마다 꺾는다)
               · 날아오는 눈덩이가 5m 안으로 들어오면 75% 확률로 사이드 스텝(6m/s · 0.22초)
-   · 맞은 직후 1.0초 무적(눈사람이 납작해짐) — 연타로 점수가 한꺼번에 쌓이지 않는다
+   · 맞은 직후 1.05초 무적(눈사람이 납작해짐 · 내 눈덩이 피격 반경 0.55m) — 연타로 점수가 한꺼번에 쌓이지 않는다
    · 1:1 실제 유저 대결(PvP)에는 이 AI를 전혀 쓰지 않는다 — 봇전(sf.active && sf.oppId === '__bot__') 전용.
    기대 스코어(30초): 보통 유저 10~18 : 봇 10~15 · 잘 맞히는 유저 20 내외 : 11~14. */
 const SF_BOT = {
@@ -29982,8 +29982,8 @@ const SF_BOT = {
   TURN_MIN: 0.35, TURN_MAX: 0.75,        // 방향·반지름을 바꾸는 간격(초) — 자주 꺾어 예측을 어렵게
   NEAR_PLAYER: 4.2,                      // 플레이어에게 이보다 가까워지면 궤도를 반대로
   DODGE_RANGE: 5.0, DODGE_SPEED: 6.0, DODGE_TIME: 0.22, DODGE_CD: 0.85, DODGE_CHANCE: 0.75,
-  IFRAME: 1.0,                           // 맞은 뒤 무적(초) — 연타로 점수가 한꺼번에 쌓이지 않는다
-  HIT_R: 0.58,                           // 내 눈덩이가 봇을 맞히는 수평 반경(m)
+  IFRAME: 1.05,                          // 맞은 뒤 무적(초) — 연타로 점수가 한꺼번에 쌓이지 않는다
+  HIT_R: 0.55,                           // 내 눈덩이가 봇을 맞히는 수평 반경(m)
   MAX_RANGE: 15,                         // 이보다 멀면 던지지 않는다
 };
 

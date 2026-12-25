@@ -249,63 +249,67 @@ SF_SIM_JS = """(o) => {
 }"""
 
 
-async def sf_sim(pw, profile, period, jitter, leadK, lag, tag, lo_my, hi_my, lo_opp, hi_opp, png=None):
+async def sf_sim(pw, profile, period, jitter, leadK, lag, tag, lo_my, hi_my, lo_opp, hi_opp, png=None, reps=3):
     res = {}
     br = await pw.chromium.launch(args=BR_ARGS)
     ctx = await br.new_context(viewport={'width': 1100, 'height': 720}, device_scale_factor=1)
     pg, errs, cerr, http_bad = await prep_page(ctx, 'QA점검용')
     STATE['writes'].clear()
-    # 트로피 시트 → ❄️ 1:1 눈싸움 → 🤖 눈사람 봇과 30초 연습  (UI 경로 그대로)
-    await pg.evaluate("() => window.__WT.openSfSheet()")
-    await pg.wait_for_timeout(500)
-    await pg.evaluate("() => document.getElementById('mg-tab-sf').click()")
-    await pg.wait_for_timeout(400)
-    await pg.evaluate("() => document.getElementById('sf-start-btn').click()")
-    await pg.wait_for_timeout(600)
-    s0 = await pg.evaluate("() => window.__WT.sfBotState()")
-    pl = await pg.evaluate("() => { const p = window.__WT.coverApi().player; return { x: +p.pos.x.toFixed(2), z: +p.pos.z.toFixed(2) }; }")
-    sim = await pg.evaluate(SF_SIM_JS, {'profile': profile, 'period': period, 'jitter': jitter, 'leadK': leadK, 'lag': lag, 'dur': 30.0})
-    hud = await pg.evaluate("() => ({ cls: document.getElementById('sf-hud').className, score: document.getElementById('sf-score').textContent, timer: document.getElementById('sf-timer').textContent })")
-    arena_mid = await pg.evaluate("() => window.__WT.sfBotState().arenaShown")
-    if png:
-        await aim_view(pg, 1.5708)          # 카메라를 대회장 쪽(-x)으로
-        await pg.evaluate("() => { const WT = window.__WT; for (let i = 0; i < 30; i++) WT.debugStep(1, 1/60); }")
+    runs = []
+    for rep in range(reps):
+        # 트로피 시트 → ❄️ 1:1 눈싸움 → 🤖 눈사람 봇과 30초 연습  (UI 경로 그대로)
+        if await pg.evaluate("() => document.getElementById('sf-hud').classList.contains('on')"):
+            await pg.evaluate("() => window.__WT.botEndNow()"); await pg.wait_for_timeout(900)
+        await pg.evaluate("() => window.__WT.openSfSheet()")
+        await pg.wait_for_timeout(450)
+        await pg.evaluate("() => document.getElementById('mg-tab-sf').click()")
+        await pg.wait_for_timeout(300)
+        await pg.evaluate("() => document.getElementById('sf-start-btn').click()")
+        await pg.wait_for_timeout(600)
+        s0 = await pg.evaluate("() => window.__WT.sfBotState()")
+        pl = await pg.evaluate("() => { const p = window.__WT.coverApi().player; return { x: +p.pos.x.toFixed(2), z: +p.pos.z.toFixed(2) }; }")
+        sim = await pg.evaluate(SF_SIM_JS, {'profile': profile, 'period': period, 'jitter': jitter, 'leadK': leadK, 'lag': lag, 'dur': 30.0})
+        hud = await pg.evaluate("() => ({ cls: document.getElementById('sf-hud').className, score: document.getElementById('sf-score').textContent, timer: document.getElementById('sf-timer').textContent })")
+        arena_mid = await pg.evaluate("() => window.__WT.sfBotState().arenaShown")
+        if png and rep == 0:
+            await aim_view(pg, 1.5708)          # 카메라를 대회장 쪽(-x)으로
+            await pg.evaluate("() => { const WT = window.__WT; for (let i = 0; i < 30; i++) WT.debugStep(1, 1/60); }")
+            await pg.wait_for_timeout(500)
+            await shot(pg, png)
+        await pg.evaluate("() => window.__WT.botEndNow()")
+        for _ in range(40):
+            await pg.wait_for_timeout(250)
+            e = await pg.evaluate("() => window.__WT.sfBotState()")
+            if not e['active']: break
         await pg.wait_for_timeout(500)
-        await shot(pg, png)
-    await pg.evaluate("() => window.__WT.botEndNow()")
-    for _ in range(40):
-        await pg.wait_for_timeout(250)
         e = await pg.evaluate("() => window.__WT.sfBotState()")
-        if not e['active']: break
-    await pg.wait_for_timeout(600)
-    e = await pg.evaluate("() => window.__WT.sfBotState()")
-    f = {'my': e['my'], 'opp': e['opp'], 'shot': e['shot'], 'hit': e['hit'], 'myHits': e['myHits']}
-    hud_after = await pg.evaluate("() => ({ cls: document.getElementById('sf-hud').className, banner: (() => { const b = document.getElementById('dk-rule-banner'); return b ? b.style.display + '|' + document.getElementById('dk-rule-team').textContent.slice(0, 80) : null; })() })")
-    rec = {'profile': profile, 'start': {'active': s0['active'], 'oppId': s0['oppId'], 'player': pl, 'bots_on': [b['on'] for b in s0['bots']]},
-           'final': {'my': f['my'], 'opp': f['opp'], 'shot': f['shot'], 'hit': f['hit'], 'myHits': f['myHits']},
-           'throws': sim['throws'], 'botMove': round(max(sim['maxX'] - sim['minX'], sim['maxZ'] - sim['minZ']), 2),
-           'ballMax': sim['ballMax'], 'invulnFrames': sim['invulnFrames'], 'hud': hud, 'hudAfter': hud_after,
-           'activeAfter': e['active'], 'botsAfter': [b['on'] for b in e['bots']], 'botPosAfter': [(b['x'], b['z']) for b in e['bots']],
-           'arenaMid': arena_mid, 'arenaAfter': e.get('arenaShown'), 'timeline': sim['samples']}
-    print('SF_SIM_' + tag, json.dumps({k: rec[k] for k in ('final', 'throws', 'botMove', 'ballMax', 'invulnFrames', 'hud', 'hudAfter', 'activeAfter', 'botsAfter', 'botPosAfter')}, ensure_ascii=False), flush=True)
+        hud_after = await pg.evaluate("() => ({ cls: document.getElementById('sf-hud').className, banner: (() => { const b = document.getElementById('dk-rule-banner'); return b ? b.style.display + '|' + document.getElementById('dk-rule-team').textContent.slice(0, 80) : null; })() })")
+        runs.append({'start': {'active': s0['active'], 'oppId': s0['oppId'], 'player': pl, 'bots_on': [b['on'] for b in s0['bots']]},
+                     'final': {'my': e['my'], 'opp': e['opp'], 'shot': e['shot'], 'hit': e['hit'], 'myHits': e['myHits']},
+                     'throws': sim['throws'], 'botMove': round(max(sim['maxX'] - sim['minX'], sim['maxZ'] - sim['minZ']), 2),
+                     'ballMax': sim['ballMax'], 'invulnFrames': sim['invulnFrames'], 'hud': hud, 'hudAfter': hud_after,
+                     'arenaMid': arena_mid, 'arenaAfter': e.get('arenaShown'),
+                     'activeAfter': e['active'], 'botsAfter': [b['on'] for b in e['bots']], 'botPosAfter': [(b['x'], b['z']) for b in e['bots']]})
+    n = len(runs)
+    mean = lambda k: round(sum(r['final'][k] for r in runs) / n, 1)
+    rec = {'profile': profile, 'means': {'my': mean('my'), 'opp': mean('opp'), 'shot': mean('shot'), 'hit': mean('hit'), 'myHits': mean('myHits')},
+           'runs': runs, 'timeline': sim['samples']}
+    print('SF_SIM_' + tag, json.dumps({'means': rec['means'], 'runs': [r['final'] for r in runs], 'botMove': [r['botMove'] for r in runs], 'hud': runs[0]['hud']['score'], 'arenaMid': [r['arenaMid'] for r in runs]}, ensure_ascii=False), flush=True)
     res['duel'] = rec
-    wr = [w for w in STATE['writes'] if 'slot_index' in w['body']]
-    res['writes'] = STATE['writes'][-3:]
-    rec_ok = False
-    for w in STATE['writes']:
-        if 'score_a' in w['body'] and '999' in w['body'] and 'slot_index' in w['body']:
-            rec_ok = True
-    chk({'started': rec['start']['active'] and rec['start']['oppId'] == '__bot__' and all(rec['start']['bots_on']),
-         'atArena': abs(rec['start']['player']['x'] - 2.2) < 0.6 and abs(rec['start']['player']['z'] + 32) < 0.6,
-         'botThrew': f['shot'] >= 16, 'botScored': f['hit'] >= 5 and f['opp'] == f['hit'],
-         'playerScored': lo_my <= f['my'] <= hi_my, 'oppInBand': lo_opp <= f['opp'] <= hi_opp,
-         'botMoved': rec['botMove'] >= 2.0, 'botBallSeen': rec['ballMax'] >= 1, 'iframeSeen': rec['invulnFrames'] > 0,
-         'hudOn': 'on' in (rec['hud']['cls'] or '') and '눈사람 봇' in (rec['hud']['score'] or ''),
-         'arenaShownInDuel': arena_mid is True, 'arenaHiddenAfter': rec['arenaAfter'] is False,
-         'finished': rec['activeAfter'] is False and not any(rec['botsAfter']),
-         'botsBack': abs(rec['botPosAfter'][0][0] + 5.2) < 0.2 and abs(rec['botPosAfter'][1][0] + 4.6) < 0.2,
-         'hudOff': 'on' not in (rec['hudAfter']['cls'] or ''), 'recordSaved': rec_ok},
-        f'snowfight bot duel [{profile}] 30s: 나 {f["my"]} : {f["opp"]} 봇 (봇 투척 {f["shot"]}·명중 {f["hit"]}, 내 투척 {sim["throws"]}·명중 {f["myHits"]}, 봇 이동 {rec["botMove"]}m)')
+    res['writes'] = STATE['writes'][-4:]
+    rec_ok = any('score_a' in w['body'] and '999' in w['body'] and 'slot_index' in w['body'] for w in STATE['writes'])
+    r0 = runs[0]
+    chk({'started': all(r['start']['active'] and r['start']['oppId'] == '__bot__' and all(r['start']['bots_on']) for r in runs),
+         'atArena': all(abs(r['start']['player']['x'] - 2.2) < 0.6 and abs(r['start']['player']['z'] + 32) < 0.6 for r in runs),
+         'botThrew': rec['means']['shot'] >= 20, 'botScored': rec['means']['hit'] >= 6 and all(r['final']['opp'] == r['final']['hit'] for r in runs),
+         'playerScored(mean)': lo_my <= rec['means']['my'] <= hi_my, 'oppInBand(mean)': lo_opp <= rec['means']['opp'] <= hi_opp,
+         'botMoved': all(r['botMove'] >= 2.0 for r in runs), 'botBallSeen': all(r['ballMax'] >= 1 for r in runs), 'iframeSeen': all(r['invulnFrames'] > 0 for r in runs),
+         'hudOn': all('on' in (r['hud']['cls'] or '') and '눈사람 봇' in (r['hud']['score'] or '') for r in runs),
+         'arenaShownInDuel': all(r['arenaMid'] is True for r in runs), 'arenaHiddenAfter': all(r['arenaAfter'] is False for r in runs),
+         'finished': all(r['activeAfter'] is False and not any(r['botsAfter']) for r in runs),
+         'botsBack': all(abs(r['botPosAfter'][0][0] + 5.2) < 0.2 and abs(r['botPosAfter'][1][0] + 4.6) < 0.2 for r in runs),
+         'hudOff': all('on' not in (r['hudAfter']['cls'] or '') for r in runs), 'recordSaved': rec_ok},
+        f'snowfight bot duel [{profile}] {reps}판 평균: 나 {rec["means"]["my"]} : {rec["means"]["opp"]} 봇 (봇 투척 {rec["means"]["shot"]}·명중 {rec["means"]["hit"]}, 내 명중 {rec["means"]["myHits"]})')
     res['errors'] = {'pageerror': errs[:5], 'console': cerr_hard(cerr)[:5], 'http4xx': http_bad[:8]}
     chk({'pageerror': len(errs) == 0, 'console': len(cerr_hard(cerr)) == 0, 'http4xx': len(http_bad) == 0}, f'[{profile}] no pageerror / console error / 4xx')
     await pg.close(); await ctx.close(); await br.close()
@@ -314,15 +318,15 @@ async def sf_sim(pw, profile, period, jitter, leadK, lag, tag, lo_my, hi_my, lo_
 
 
 async def run_a(pw):
-    return await sf_sim(pw, 'average', 0.56, 0.28, 0.30, 0.22, 'A', 10, 22, 8, 18, png=f'{OUT}/am22_sf_avg.png')
+    return await sf_sim(pw, 'average', 0.56, 0.28, 0.30, 0.22, 'A', 10, 19, 10, 16, png=f'{OUT}/am22_sf_avg.png')
 
 
 async def run_b(pw):
-    return await sf_sim(pw, 'skilled', 0.37, 0.08, 0.85, 0.08, 'B', 12, 30, 8, 18)
+    return await sf_sim(pw, 'skilled', 0.37, 0.08, 0.85, 0.08, 'B', 14, 26, 10, 16)
 
 
 async def run_c(pw):
-    return await sf_sim(pw, 'casual', 0.76, 0.40, 0.0, 0.30, 'C', 4, 20, 8, 18)
+    return await sf_sim(pw, 'casual', 0.76, 0.40, 0.0, 0.30, 'C', 6, 16, 10, 16)
 
 
 # ============================================================================ SECTION R — 실시간 30초 (벽시계)
