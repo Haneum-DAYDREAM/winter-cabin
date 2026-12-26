@@ -91,7 +91,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261226am34';
+} from './world.js?v=20261227am35';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1731,6 +1731,7 @@ const ctxSongVote = $('ctx-songvote');
 const ctxTiktok = $('ctx-tiktok');
 const ctxGift = $('ctx-gift');
 const ctxRoomFire = $('ctx-roomfire');
+const ctxTaeyang = $('ctx-taeyang');   // 🐶 am35 — 오두막 말티즈 태양이 '🐾 쓰다듬기'
 const ctxMusic = $('ctx-music');
 const ctxCake = $('ctx-cake');          // 🕯️ 촛불 꽂기 (2026-12-14 · am16 끄기 제거)
 /* 2026-12-24 am6 — 윤승 님 "생일포토존 찍기도 없어도 될 듯": #ctx-cake-photo(📸 생일 포토존 찍기) 버튼 제거.
@@ -2386,6 +2387,14 @@ function handleTap(x, y) {
       lastSelfTapAt = nowTap;
       return;
     }
+  }
+
+  /* 🐶 am35 — 태양이를 직접 톡 → 쓰다듬기 (오두막 실내 · 가까이 있을 때) */
+  if (state.inCabin && taeyang.root && taeyang.root.visible) {
+    const th = raycaster.intersectObject(taeyang.root, true);
+    let tHit = th.length > 0 && th[0].distance < 45;
+    if (!tHit) tHit = taeyangNearTap(x, y, 58);
+    if (tHit) { petTaeyang(); return; }
   }
 
   /* 0) 하늘색 선물상자를 톡 — 가까이 있을 때만 수집 (관리자 테스트 모드) */
@@ -7669,6 +7678,684 @@ function npcUpdateDuckProp(dt) {
 
 buildNpc();
 
+/* ============================================================================
+   🐶 am35 — 오두막 실내 전용 말티즈 NPC '태양이' (2026-12-27)
+   윤승 님: "태양이 풀어주게 하고 싶은데 말티즈거든. 오두막에만 태양이 NPC가 돌아다니게 해주고,
+            눈덩이 못 던지게 쓰다듬기로만 바꿔주라." · "눈덩이는 친구들끼리 던질 수 있는데, 태양이 근처로는 못 오게."
+   2026-12-27 새벽 나다(장한음) 님: "태양이도 한마리 오두막에 풀어주세요"
+   · 순백의 깔끔한 아기 말티즈(목도리 없음) — 복슬하게 처진 흰 귀 · 단정하고 반짝이는 까만 눈 · 작은 까만 코 ·
+     살짝 내민 핑크 혀 · 가늘고 귀여운 흰 네 다리(걸을 때 쫄래쫄래 교차 스윙) · 살짝 말려 흔들리는 짧은 복슬 꼬리.
+     (2026-12-27 02:45~02:46 윤승 님 피드백: "꼬리 좀더 짧게" · "눈도좀 작게" · "목도리는 없는 게 나을 것 같아")
+   · 오두막 실내(한음이 방 y=120)에만 산다 — 밖(!state.inCabin)에서는 보이지도, 갱신되지도 않는다.
+   · 가까이 가면 '🐾 쓰다듬기' 상황 버튼 · 태양이를 직접 톡해도 쓰다듬기(하트·반짝이·콩콩·말풍선·플레이어 손짓).
+   · 눈덩이 보호: 반경 TAEYANG_PROTECT_R(2.2m) 안이면 던지기 차단(안내 토스트),
+     날아 들어온 눈덩이는 부딪히지 않고 부드럽게 소멸(하트·눈가루). 친구끼리 던지기는 그대로.
+   ============================================================================ */
+const TAEYANG_NAME = '태양이';
+const TAEYANG_PROTECT_R = 2.2;      // 눈덩이 보호 반경(m) — 이 원 안으로는 눈덩이가 던져지지도, 날아오지도 못한다
+const TAEYANG_PET_R = 2.9;          // '🐾 쓰다듬기' 버튼이 뜨는 거리(m)
+const TAEYANG_SPEED = 1.35;         // 천천히 어슬렁거리는 속도(m/s)
+const TAEYANG_PET_DUR = 1.35;       // 쓰다듬기 기뻐 모션 길이(초)
+const TAEYANG_PET_CD = 0.45;        // 쓰다듬기 연타 방지(초)
+const TAEYANG_FLOOR_Y = 0.018;      // 오두막 바닥(러그 위)에 네 발이 닿는 높이 — 방 로컬 좌표
+const TAEYANG_HOME = { x: 3.6, z: 5.0 };   // 문으로 들어오면 바로 보이는 자리 (플레이어 입장 지점 0,7.5 앞)
+const TAEYANG_PET_LINES = ['멍! 💕', '기분 좋아요', '꼬리 살랑살랑~', '따뜻해요 🐾'];
+/* 벽·소파·책장 앞 여유 — 태양이는 이 상자 밖으로 절대 나가지 않는다 */
+const TAEYANG_BOUND = { x0: -21.2, x1: 21.2, z0: -16.1, z1: 17.0 };
+const TAEYANG_CIRCLES = [
+  [-13.0, 8.0, 3.45], [13.0, 8.0, 3.45], [-14.0, -9.5, 3.45],      // 추가 테이블 3개(+둘레 의자)
+  [14.0, -9.0, 5.25],                                              // 미러볼 댄스 스테이지
+  [-22.5, -16.5, 3.6], [22.5, -16.5, 3.6], [-22.5, 16.5, 3.6], [22.5, 16.5, 3.6],   // 구석 트리+선물 상자
+  [-24.45, -1.0, 2.9], [-25.25, 1.45, 1.0],                        // 침대 · 협탁
+  [-18.5, 12.5, 2.8],                                              // 그랜드 피아노
+  [23.3, -1.5, 1.35], [23.3, 0.6, 1.35], [23.3, 2.7, 1.35],        // 동쪽 벽 소파
+  [-1.3, 18.85, 1.15], [0.35, 18.85, 1.15], [2.0, 18.85, 1.15],    // 남쪽 TV 소파
+  [-1.55, -17.8, 1.15], [0.0, -17.8, 1.15], [1.55, -17.8, 1.15],   // 북쪽 벽난로 앞 소파
+];
+const TAEYANG_ELLIPSE = { cx: 0, cz: 0.2, rx: 6.2, rz: 4.45 };       // 가운데 타원 테이블 + 18개 의자 링
+/* 순찰 지점 — 모두 위 충돌체 밖의 안전한 자리 (오두막 전체를 골고루 돌아다닌다) */
+const TAEYANG_WAYPOINTS = [
+  [3.6, 5.0], [0.0, 8.5], [-4.5, 8.0], [-8.0, 12.0], [-11.5, 14.5],
+  [9.0, 12.0], [14.0, 14.5], [8.5, 3.0], [7.5, -6.5], [0.0, -9.0],
+  [-6.5, -8.5], [-7.5, -13.5], [-3.0, -14.8], [4.5, -13.5],
+  [-18.5, 2.5], [-19.0, 8.0], [18.5, 2.0], [-10.5, 2.0], [10.5, -2.5],
+  [-2.0, 13.5], [4.5, 15.0],
+];
+
+const taeyang = {
+  root: null, rig: null, head: null, tail: null, tongue: null, label: null, shadow: null,
+  ears: [], legs: {}, eyes: [],
+  yaw: -0.96, targetYaw: -0.96,
+  mode: 'idle', idleAct: 'stand', idleT: 0, pauseT: 2.2, tx: TAEYANG_HOME.x, tz: TAEYANG_HOME.z,
+  moving: false, speed: 0, phase: 0, stuckT: 0, lastX: TAEYANG_HOME.x, lastZ: TAEYANG_HOME.z,
+  petT: -1, petCd: 0, petCount: 0, lastPetAt: 0, lastLine: '',
+  blinkT: 2.4, blink: 0,
+};
+const taeyangHearts = [];
+const _taeyangProbe = { x: 0, z: 0 };
+const _taeyangV = new THREE.Vector3();
+
+/* 하트 파티클 텍스처 */
+let _taeyangHeartTex = null;
+function taeyangHeartTexture() {
+  if (_taeyangHeartTex) return _taeyangHeartTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 64, 64);
+  g.translate(32, 32);
+  g.beginPath();
+  g.moveTo(0, 18);
+  g.bezierCurveTo(-6, 10, -24, 0, -24, -10);
+  g.bezierCurveTo(-24, -22, -10, -24, 0, -12);
+  g.bezierCurveTo(10, -24, 24, -22, 24, -10);
+  g.bezierCurveTo(24, 0, 6, 10, 0, 18);
+  g.closePath();
+  g.fillStyle = '#ff7fae';
+  g.fill();
+  g.strokeStyle = '#ffd1e2';
+  g.lineWidth = 2.5;
+  g.stroke();
+  g.beginPath();
+  g.ellipse(-10, -12, 6, 4, -0.5, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(255,255,255,.78)';
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  _taeyangHeartTex = t;
+  return t;
+}
+
+/* 이름표 — 기존 [NPC] 장한음 라벨과 같은 둥근 틀 톤(핑크빛 테두리)에 작고 깔끔하게 [NPC] 태양이 🐾 */
+function makeTaeyangLabel() {
+  const fontFor = (px, w) => `${w || 600} ${px}px "Jua", "Apple SD Gothic Neo", "Apple Color Emoji", "Segoe UI Emoji", system-ui, sans-serif`;
+  const c = document.createElement('canvas');
+  const g0 = c.getContext('2d');
+  g0.font = fontFor(30, 800);
+  const badgeW = Math.ceil(g0.measureText('NPC').width) + 26;
+  g0.font = fontFor(44, 600);
+  const nameW = Math.ceil(g0.measureText(TAEYANG_NAME).width);
+  const PAW_W = 44;
+  const PADX = 14, GAP = 12, H = 96, BADGE_H = 46;
+  const W = PADX * 2 + badgeW + GAP + nameW + 4 + PAW_W;
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  const pillY = 14, pillH = 68;
+  g.fillStyle = 'rgba(34,26,30,.40)';
+  g.beginPath();
+  g.roundRect(1, pillY, W - 2, pillH, 30);
+  g.fill();
+  g.strokeStyle = 'rgba(255,190,214,.55)';
+  g.lineWidth = 1.8;
+  g.stroke();
+  const bx = PADX, by = (H - BADGE_H) / 2;
+  const bgr = g.createLinearGradient(bx, by, bx, by + BADGE_H);
+  bgr.addColorStop(0, 'rgba(255,206,226,.88)');
+  bgr.addColorStop(1, 'rgba(240,140,178,.88)');
+  g.fillStyle = bgr;
+  g.beginPath();
+  g.roundRect(bx, by, badgeW, BADGE_H, 15);
+  g.fill();
+  g.fillStyle = '#4a1b2c';
+  g.font = fontFor(30, 800);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('NPC', bx + badgeW / 2, by + BADGE_H / 2 + 1);
+  g.fillStyle = 'rgba(255,246,238,.96)';
+  g.font = fontFor(44, 600);
+  g.textAlign = 'left';
+  g.fillText(TAEYANG_NAME, bx + badgeW + GAP, H / 2 + 1);
+  g.font = '34px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+  g.textAlign = 'center';
+  g.fillText('🐾', bx + badgeW + GAP + nameW + 4 + PAW_W / 2, H / 2 + 2);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  sp.renderOrder = 8;
+  sp.userData.aspect = W / H;
+  const bh = 0.30;                       // [NPC] 장한음(0.58)보다 작게 — 시야를 가리지 않는다
+  sp.scale.set((W / H) * bh, bh, 1);
+  return sp;
+}
+
+function buildTaeyang() {
+  const room = world.cabinRoom;
+  if (!room) return false;
+  const root = new THREE.Group();
+  root.name = 'taeyangRoot';
+  root.userData.baseScale = 1;
+  const rig = new THREE.Group();
+  root.add(rig);
+
+  const matFur = new THREE.MeshStandardMaterial({ color: 0xfdfbf6, roughness: 0.96, metalness: 0 });
+  const matFurShade = new THREE.MeshStandardMaterial({ color: 0xf0ebe2, roughness: 0.97, metalness: 0 });
+  const matFurBright = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0 });
+  const matNose = new THREE.MeshStandardMaterial({ color: 0x1b1718, roughness: 0.28, metalness: 0.05 });
+  const matEye = new THREE.MeshStandardMaterial({ color: 0x120f10, roughness: 0.1, metalness: 0.08 });
+  const matGlint = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const matTongue = new THREE.MeshStandardMaterial({ color: 0xff8fa3, roughness: 0.48, metalness: 0 });
+
+  const sphere = (r, mat, x, y, z, parent = rig, sx = 1, sy = 1, sz = 1, seg = 16) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.max(8, Math.round(seg * 0.75))), mat);
+    m.position.set(x, y, z);
+    m.scale.set(sx, sy, sz);
+    m.castShadow = false;
+    m.receiveShadow = false;
+    parent.add(m);
+    return m;
+  };
+
+  /* ---- 몸통 (새하얀 복슬 털) ---- */
+  sphere(0.21, matFur, 0, 0.475, -0.02, rig, 0.98, 0.95, 1.6);     // 몸통
+  sphere(0.185, matFur, 0, 0.455, 0.22, rig, 1.0, 0.95, 0.95);       // 가슴 복슬
+  sphere(0.185, matFur, 0, 0.475, -0.27, rig, 1.0, 0.95, 0.95);      // 엉덩이
+  sphere(0.135, matFur, 0, 0.62, 0.27, rig, 1.0, 1.0, 1.05);       // 목
+
+  /* ---- 머리 ---- */
+  const head = new THREE.Group();
+  head.position.set(0, 0.77, 0.345);
+  rig.add(head);
+  sphere(0.175, matFur, 0, 0, 0, head, 1.06, 0.98, 1.0, 22);                       // 얼굴
+  sphere(0.105, matFurBright, 0, 0.105, 0.02, head, 1.35, 0.85, 1.15);             // 머리 꼭대기 복슬
+  sphere(0.072, matFur, 0.085, 0.095, -0.01, head);                                // 옆머리 복슬
+  sphere(0.072, matFur, -0.085, 0.095, -0.01, head);
+  sphere(0.085, matFur, 0.105, -0.055, 0.09, head, 1.0, 0.9, 0.95);                // 볼살
+  sphere(0.085, matFur, -0.105, -0.055, 0.09, head, 1.0, 0.9, 0.95);
+  sphere(0.082, matFurShade, 0, -0.048, 0.145, head, 1.08, 0.8, 0.95);             // 주둥이
+  sphere(0.036, matNose, 0, -0.03, 0.222, head, 1.25, 0.92, 0.85, 14);             // 작은 까만 코
+  const nGlint = sphere(0.008, matGlint, -0.012, -0.016, 0.25, head, 1, 1, 1, 8);  // 코 하이라이트
+  nGlint.castShadow = false;
+
+  /* 크고 반짝이는 까만 눈 2개 (+ 하이라이트 2개씩) — 2026-12-27 02:45 윤승 님 "눈도좀 작게": 기존보다 약 22% 작고 단정하게 */
+  for (const sx of [-1, 1]) {
+    const eye = sphere(0.0343, matEye, sx * 0.078, 0.018, 0.150, head, 0.95, 1.10, 0.62, 18);
+    taeyang.eyes.push(eye);
+    const g1 = sphere(0.0075, matGlint, sx * 0.078 - 0.010, 0.042, 0.168, head, 1, 1, 1, 8);
+    const g2 = sphere(0.0042, matGlint, sx * 0.078 + 0.010, 0.020, 0.171, head, 1, 1, 1, 8);
+    g1.castShadow = false; g2.castShadow = false;
+  }
+
+  /* 살짝 내민 핑크 혀 */
+  const tongue = new THREE.Group();
+  tongue.position.set(-0.012, -0.094, 0.196);
+  head.add(tongue);
+  sphere(0.024, matTongue, 0, 0, 0.012, tongue, 0.72, 0.55, 1.05, 12);
+  sphere(0.016, matTongue, 0, -0.013, 0.03, tongue, 0.85, 1.15, 0.5, 12);
+
+  /* 복슬하게 처진 흰 귀 2개 */
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Group();
+    ear.position.set(sx * 0.155, 0.075, 0.02);
+    ear.rotation.z = sx * 0.16;
+    ear.rotation.x = -0.04;
+    head.add(ear);
+    sphere(0.085, matFur, sx * 0.05, -0.10, 0.005, ear, 0.62, 1.55, 0.92, 16);
+    sphere(0.05, matFurBright, sx * 0.056, -0.185, 0.005, ear, 0.66, 1.05, 0.9, 12);
+    taeyang.ears.push(ear);
+  }
+
+  /* 위로 말려 올라간 복슬 꼬리 — 겹겹이 뭉친 복슬 플룸 (2026-12-27 02:45 윤승 님 "꼬리 좀더 짧게": 높이·마디 약 40% 축소) */
+  const tail = new THREE.Group();
+  tail.position.set(0.0, 0.61, -0.40);
+  rig.add(tail);
+  sphere(0.072, matFur, 0.0, 0.015, 0.0, tail, 1, 1, 1, 14);
+  sphere(0.075, matFur, 0.010, 0.052, -0.008, tail, 1, 1, 1, 14);
+  sphere(0.069, matFurBright, 0.024, 0.090, -0.010, tail, 1, 1, 1, 14);
+  sphere(0.060, matFur, 0.040, 0.125, 0.008, tail, 1, 1, 1, 14);
+  sphere(0.051, matFurBright, 0.050, 0.155, 0.032, tail, 1, 1, 1, 14);
+  sphere(0.041, matFur, 0.055, 0.178, 0.052, tail, 1, 1, 1, 12);
+
+  /* 가늘고 귀여운 흰 네 다리 — 걸을 때 쫄래쫄래 교차 스윙 */
+  for (const [key, sx, sz] of [['FL', -1, 0.20], ['FR', 1, 0.20], ['BL', -1, -0.25], ['BR', 1, -0.25]]) {
+    const leg = new THREE.Group();
+    leg.position.set(sx * 0.115, 0.385, sz);
+    rig.add(leg);
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.15, 4, 10), matFur);
+    upper.position.set(0, -0.09, 0);
+    leg.add(upper);
+    const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.11, 4, 10), matFurBright);
+    lower.position.set(0, -0.235, 0.006);
+    leg.add(lower);
+    sphere(0.044, matFurBright, 0, -0.26, 0.006, leg, 1.0, 0.85, 1.05, 12);   // 발목 복슬
+    sphere(0.048, matFurBright, 0, -0.32, 0.03, leg, 1.05, 0.62, 1.28, 12);   // 앞발
+    taeyang.legs[key] = leg;
+  }
+
+  /* ---- 순백의 아기 말티즈 — 2026-12-27 02:46 윤승 님 "목도리는 없는 게 나을 것 같아":
+     차콜 폼폼 목도리·방울을 완전히 빼고 목~가슴 라인이 매끄럽게 이어지게 한다 ---- */
+
+  /* 발밑 그림자 (방이 밝아 라이트 그림자맵 대신 부드러운 원) */
+  const shCv = document.createElement('canvas');
+  shCv.width = shCv.height = 64;
+  const sg = shCv.getContext('2d');
+  const sgr = sg.createRadialGradient(32, 32, 2, 32, 32, 31);
+  sgr.addColorStop(0, 'rgba(20,10,6,.55)');
+  sgr.addColorStop(0.55, 'rgba(20,10,6,.28)');
+  sgr.addColorStop(1, 'rgba(20,10,6,0)');
+  sg.fillStyle = sgr;
+  sg.fillRect(0, 0, 64, 64);
+  const shTex = new THREE.CanvasTexture(shCv);
+  shTex.colorSpace = THREE.SRGBColorSpace;
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.46, 24),
+    new THREE.MeshBasicMaterial({ map: shTex, transparent: true, opacity: 0.8, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  shadow.raycast = () => {};
+  root.add(shadow);
+
+  /* 이름표 [NPC] 태양이 🐾 — [NPC] 장한음 과 톤을 맞추되 작고 방해되지 않게 */
+  const label = makeTaeyangLabel();
+  label.position.y = 1.08;
+  root.add(label);
+
+  root.position.set(TAEYANG_HOME.x, TAEYANG_FLOOR_Y, TAEYANG_HOME.z);
+  root.rotation.y = taeyang.yaw;
+  root.visible = false;
+  room.add(root);
+
+  taeyang.root = root;
+  taeyang.rig = rig;
+  taeyang.head = head;
+  taeyang.tail = tail;
+  taeyang.tongue = tongue;
+  taeyang.label = label;
+  taeyang.shadow = shadow;
+  return true;
+}
+
+/* ---- 충돌 도우미 (원·타원) ---- */
+function taeyangPointBlocked(x, z, pad = 0) {
+  if (x < TAEYANG_BOUND.x0 + pad || x > TAEYANG_BOUND.x1 - pad || z < TAEYANG_BOUND.z0 + pad || z > TAEYANG_BOUND.z1 - pad) return true;
+  for (const [ox, oz, r] of TAEYANG_CIRCLES) {
+    const rr = r + pad;
+    const dx = x - ox, dz = z - oz;
+    if (dx * dx + dz * dz < rr * rr) return true;
+  }
+  const e = TAEYANG_ELLIPSE;
+  const ex = (x - e.cx) / (e.rx + pad), ez = (z - e.cz) / (e.rz + pad);
+  return ex * ex + ez * ez < 1;
+}
+function taeyangPushOut(p) {
+  p.x = clamp(p.x, TAEYANG_BOUND.x0, TAEYANG_BOUND.x1);
+  p.z = clamp(p.z, TAEYANG_BOUND.z0, TAEYANG_BOUND.z1);
+  for (const [ox, oz, r] of TAEYANG_CIRCLES) {
+    const dx = p.x - ox, dz = p.z - oz;
+    const d = Math.hypot(dx, dz);
+    if (d < r && d > 0.0001) {
+      p.x = ox + (dx / d) * r;
+      p.z = oz + (dz / d) * r;
+    }
+  }
+  const e = TAEYANG_ELLIPSE;
+  const nx = (p.x - e.cx) / e.rx, nz = (p.z - e.cz) / e.rz;
+  const k = Math.hypot(nx, nz);
+  if (k < 1 && k > 0.0001) {
+    p.x = e.cx + (nx / k) * e.rx;
+    p.z = e.cz + (nz / k) * e.rz;
+  }
+}
+function taeyangPathClear(ax, az, bx, bz) {
+  const d = Math.hypot(bx - ax, bz - az);
+  const n = Math.max(1, Math.ceil(d / 0.4));
+  for (let i = 1; i <= n; i++) {
+    const k = i / n;
+    if (taeyangPointBlocked(ax + (bx - ax) * k, az + (bz - az) * k, 0.15)) return false;
+  }
+  return true;
+}
+function taeyangPickIdleAct() {
+  const r = Math.random();
+  if (r < 0.34) return 'tilt';
+  if (r < 0.56) return 'stand';
+  if (r < 0.76) return 'sit';
+  if (r < 0.90) return 'wag';
+  return 'look';
+}
+/* 다음 목적지 — 대부분 순찰 지점, 가끔(5번 시도까지) 플레이어 곁(1.9~2.8m)으로 쪼르르 */
+function taeyangPickWaypoint() {
+  const root = taeyang.root;
+  const px = player.pos.x, pz = player.pos.z;
+  const dP = Math.hypot(px - root.position.x, pz - root.position.z);
+  for (let i = 0; i < 14; i++) {
+    let tx, tz;
+    if (i < 5 && dP > 2.4 && dP < 8.5) {
+      const ang = Math.atan2(root.position.x - px, root.position.z - pz) + (Math.random() - 0.5) * 1.5;
+      const rad = 1.9 + Math.random() * 0.9;
+      tx = px + Math.sin(ang) * rad;
+      tz = pz + Math.cos(ang) * rad;
+    } else {
+      const wp = TAEYANG_WAYPOINTS[Math.floor(Math.random() * TAEYANG_WAYPOINTS.length)];
+      tx = wp[0]; tz = wp[1];
+    }
+    if (Math.hypot(tx - root.position.x, tz - root.position.z) < 1.3) continue;
+    if (taeyangPointBlocked(tx, tz, 0.25)) continue;
+    if (!taeyangPathClear(root.position.x, root.position.z, tx, tz)) continue;
+    taeyang.tx = tx; taeyang.tz = tz;
+    taeyang.mode = 'walk';
+    taeyang.stuckT = 0;
+    taeyang.lastX = root.position.x; taeyang.lastZ = root.position.z;
+    return true;
+  }
+  taeyang.mode = 'idle';
+  taeyang.pauseT = 0.8 + Math.random();
+  return false;
+}
+
+/* ---- 하트 파티클 ---- */
+function spawnTaeyangHearts(pos, n = 8, spread = 0.26) {
+  const tex = taeyangHeartTexture();
+  for (let i = 0; i < n; i++) {
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false }));
+    spr.position.set(
+      pos.x + (Math.random() - 0.5) * spread * 2,
+      pos.y + (Math.random() - 0.5) * 0.25,
+      pos.z + (Math.random() - 0.5) * spread * 2
+    );
+    const s0 = 0.11 + Math.random() * 0.09;
+    spr.scale.set(s0, s0, 1);
+    scene.add(spr);
+    taeyangHearts.push({
+      spr, t: 0, life: 1.0 + Math.random() * 0.6, s0, ph: Math.random() * 6.28,
+      vel: new THREE.Vector3((Math.random() - 0.5) * 0.7, 0.55 + Math.random() * 0.75, (Math.random() - 0.5) * 0.7),
+    });
+  }
+  while (taeyangHearts.length > 60) {
+    const old = taeyangHearts.shift();
+    scene.remove(old.spr);
+    old.spr.material.dispose();
+  }
+}
+function updateTaeyangHearts(dt) {
+  for (let i = taeyangHearts.length - 1; i >= 0; i--) {
+    const h = taeyangHearts[i];
+    h.t += dt;
+    const k = h.t / h.life;
+    if (k >= 1) {
+      scene.remove(h.spr);
+      h.spr.material.dispose();
+      taeyangHearts.splice(i, 1);
+      continue;
+    }
+    h.vel.y -= 0.35 * dt;
+    h.spr.position.addScaledVector(h.vel, dt);
+    h.spr.position.x += Math.sin(h.t * 5 + h.ph) * 0.15 * dt;
+    const pop = k < 0.18 ? 0.4 + (k / 0.18) * 0.7 : 1.05;
+    const fade = k > 0.6 ? Math.max(0, (1 - k) / 0.4) : 1;
+    h.spr.scale.set(h.s0 * pop, h.s0 * pop * 0.92, 1);
+    h.spr.material.opacity = Math.min(1, h.t / 0.08) * fade * 0.95;
+  }
+}
+
+/* ---- 🐾 쓰다듬기 ---- */
+function taeyangWorldHead(out) {
+  out.set(taeyang.root.position.x, world.roomOriginY + taeyang.root.position.y + 0.86, taeyang.root.position.z);
+  return out;
+}
+/* 화면상 거리로 태양이를 톡했는지 (몸집이 작아 정확한 레이캐스트가 빗나가기 쉬워 넉넉한 판정) */
+function taeyangNearTap(x, y, maxPx) {
+  if (!taeyang.root) return false;
+  _taeyangV.set(taeyang.root.position.x, world.roomOriginY + taeyang.root.position.y + 0.45, taeyang.root.position.z);
+  const sp = _taeyangV.project(camera);
+  if (sp.z > 1) return false;
+  const sx = (sp.x * 0.5 + 0.5) * window.innerWidth;
+  const sy = (-sp.y * 0.5 + 0.5) * window.innerHeight;
+  return Math.hypot(sx - x, sy - y) < maxPx;
+}
+function petTaeyang(silent = false) {
+  if (!taeyang.root || !state.inCabin) return false;
+  if (taeyang.petCd > 0) return false;
+  const root = taeyang.root;
+  const d = Math.hypot(player.pos.x - root.position.x, player.pos.z - root.position.z);
+  if (d > TAEYANG_PET_R + 0.7) {
+    if (!silent) toast('태양이에게 조금 더 가까이 가 볼까요? 🐾', 1600);
+    return false;
+  }
+  taeyang.petCd = TAEYANG_PET_CD;
+  taeyang.petT = 0;
+  taeyang.petCount++;
+  taeyang.lastPetAt = Date.now();
+  taeyang.mode = 'idle';
+  taeyang.idleAct = 'stand';
+  taeyang.idleT = 0;
+  taeyang.pauseT = Math.max(taeyang.pauseT, 1.6);
+  taeyang.moving = false;
+  taeyang.speed = 0;
+
+  /* 하트 + 반짝이 파티클이 폴짝 올라온다 */
+  const hp = taeyangWorldHead(new THREE.Vector3());
+  spawnTaeyangHearts(hp, 9);
+  try { spawnGoldFx(hp.clone().add(new THREE.Vector3(0, 0.1, 0)), 6); } catch (e) {}
+
+  /* 귀여운 말풍선 (랜덤 — 바로 전과 같은 문구는 피한다) */
+  let line = TAEYANG_PET_LINES[Math.floor(Math.random() * TAEYANG_PET_LINES.length)];
+  if (line === taeyang.lastLine) line = TAEYANG_PET_LINES[(TAEYANG_PET_LINES.indexOf(line) + 1) % TAEYANG_PET_LINES.length];
+  taeyang.lastLine = line;
+  try { showBubble(root, line, 2.2, -1.5); } catch (e) {}
+
+  /* 플레이어 쪽 짧은 손짓 + 하트 */
+  try {
+    wave.cd = Math.max(wave.cd || 0, 0.5);
+    wave.t = 0;
+    wave.msg = '';
+    playWaveSfx();
+  } catch (e) {}
+  const pp = player.pos.clone();
+  pp.y += 1.55;
+  spawnTaeyangHearts(pp, 3, 0.7);
+  return true;
+}
+
+/* ---- 눈덩이 보호 ---- */
+/* from(플레이어)에서 방향(fx,fz)으로 던질 때 태양이 보호 반경에 닿는가 — 'near' | 'aim' | '' */
+function taeyangThrowBlocked(fx, fz) {
+  if (!state.inCabin || !taeyang.root) return '';
+  const rx = taeyang.root.position.x, rz = taeyang.root.position.z;
+  const dx = rx - player.pos.x, dz = rz - player.pos.z;
+  const d = Math.hypot(dx, dz);
+  if (d < TAEYANG_PROTECT_R) return 'near';
+  const fl = Math.hypot(fx, fz) || 1;
+  const ux = fx / fl, uz = fz / fl;
+  const along = dx * ux + dz * uz;
+  if (along > 0 && along < 14) {
+    const perp = Math.abs(dx * uz - dz * ux);
+    if (perp < TAEYANG_PROTECT_R) return 'aim';
+  }
+  return '';
+}
+/* 눈덩이가 보호 반경에 들어오면 부딪히지 않고 부드럽게 소멸 — 하트 2개 + 무해한 눈가루 */
+function taeyangSnowPoof(pos) {
+  try { burst(pos.clone(), 6, 1.0, 0.8); } catch (e) {}
+  try { spawnTaeyangHearts(pos.clone().add(new THREE.Vector3(0, 0.12, 0)), 2, 0.12); } catch (e) {}
+}
+/* 태양이 보호 반경 안인지 (눈덩이 월드 좌표 기준) */
+function taeyangProtects(pos) {
+  if (!taeyang.root || !taeyang.root.visible) return false;
+  const ty = world.roomOriginY + taeyang.root.position.y;
+  const dy = pos.y - ty;
+  if (dy < -0.4 || dy > 2.6) return false;
+  const dx = pos.x - taeyang.root.position.x, dz = pos.z - taeyang.root.position.z;
+  return dx * dx + dz * dz < TAEYANG_PROTECT_R * TAEYANG_PROTECT_R;
+}
+
+/* ---- 매 프레임: 이동 AI · 표정 · 쓰다듬기 모션 ---- */
+function updateTaeyang(dt, t) {
+  if (!taeyang.root) return;
+  if (taeyang.petCd > 0) taeyang.petCd = Math.max(0, taeyang.petCd - dt);
+  updateTaeyangHearts(dt);
+  const inCab = !!state.inCabin && !!world.cabinRoom && world.cabinRoom.visible;
+  if (taeyang.root.visible !== inCab) taeyang.root.visible = inCab;
+  if (!inCab) return;
+
+  const root = taeyang.root;
+  const rig = taeyang.rig;
+  const px = player.pos.x, pz = player.pos.z;
+  const dxp = px - root.position.x, dzp = pz - root.position.z;
+  const distP = Math.hypot(dxp, dzp);
+
+  /* ---- 🐾 쓰다듬기 기뻐 모션 ---- */
+  let hop = 0;
+  let petEnv = 0;
+  if (taeyang.petT >= 0) {
+    taeyang.petT += dt;
+    if (taeyang.petT >= TAEYANG_PET_DUR) taeyang.petT = -1;
+    else {
+      const k = taeyang.petT / TAEYANG_PET_DUR;
+      petEnv = Math.min(1, k / 0.1, (1 - k) / 0.22);
+      hop = Math.abs(Math.sin(k * Math.PI * 3)) * 0.085 * petEnv;     // 콩콩콩
+      taeyang.moving = false;
+      taeyang.speed = 0;
+      taeyang.targetYaw = Math.atan2(dxp, dzp);                         // 쓰다듬어 주는 사람을 바라본다
+    }
+  }
+
+  /* ---- 이동 / 아이돌 AI ---- */
+  if (taeyang.petT < 0) {
+    if (taeyang.mode === 'walk') {
+      const dx = taeyang.tx - root.position.x, dz = taeyang.tz - root.position.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.24) {
+        taeyang.mode = 'idle';
+        taeyang.idleT = 0;
+        taeyang.pauseT = 1.2 + Math.random() * 2.6;
+        taeyang.idleAct = taeyangPickIdleAct();
+        taeyang.speed = 0;
+        taeyang.moving = false;
+      } else {
+        const ux = dx / d, uz = dz / d;
+        /* 플레이어가 바로 앞길을 막고 있으면 멈춰서 쳐다본다 */
+        const ahead = dxp * ux + dzp * uz;
+        const perp = Math.abs(dxp * uz - dzp * ux);
+        const blockedByPlayer = distP < 0.8 || (ahead > 0 && ahead < 1.15 && perp < 0.62);
+        if (blockedByPlayer) {
+          taeyang.speed = lerp(taeyang.speed, 0, 1 - Math.exp(-9 * dt));
+          taeyang.moving = false;
+          taeyang.targetYaw = Math.atan2(dxp, dzp);
+        } else {
+          taeyang.targetYaw = Math.atan2(ux, uz);
+          taeyang.speed = lerp(taeyang.speed, TAEYANG_SPEED, 1 - Math.exp(-4.5 * dt));
+          const step = taeyang.speed * dt;
+          _taeyangProbe.x = root.position.x + ux * step;
+          _taeyangProbe.z = root.position.z + uz * step;
+          taeyangPushOut(_taeyangProbe);
+          root.position.x = _taeyangProbe.x;
+          root.position.z = _taeyangProbe.z;
+          taeyang.moving = true;
+        }
+        /* 막혀서 제자리면 잠시 뒤 다른 목적지를 고른다 */
+        taeyang.stuckT += dt;
+        if (taeyang.stuckT > 0.7) {
+          const moved = Math.hypot(root.position.x - taeyang.lastX, root.position.z - taeyang.lastZ);
+          taeyang.lastX = root.position.x;
+          taeyang.lastZ = root.position.z;
+          taeyang.stuckT = 0;
+          if (moved < 0.12) {
+            taeyang.mode = 'idle';
+            taeyang.pauseT = 0.4;
+            taeyang.idleT = 0;
+            taeyang.idleAct = 'tilt';
+            taeyang.speed = 0;
+            taeyang.moving = false;
+          }
+        }
+      }
+    } else {
+      taeyang.speed = 0;
+      taeyang.moving = false;
+      taeyang.idleT += dt;
+      if (distP < 4.6) taeyang.targetYaw = Math.atan2(dxp, dzp);         // 가까이 온 플레이어를 바라본다
+      taeyang.pauseT -= dt;
+      if (taeyang.pauseT <= 0) taeyangPickWaypoint();
+    }
+  }
+  root.position.y = TAEYANG_FLOOR_Y;                                     // 네 발은 늘 바닥에 (콩콩은 rig 가 띄운다)
+
+  /* ---- 시선 ---- */
+  taeyang.yaw += angDiff(taeyang.yaw, taeyang.targetYaw) * (1 - Math.exp(-7.5 * dt));
+  root.rotation.y = taeyang.yaw;
+
+  /* ---- 걷기 · 표정 ---- */
+  const spd = taeyang.speed;
+  const walkK = taeyang.moving ? Math.min(1, spd / TAEYANG_SPEED) : 0;
+  taeyang.phase += dt * (5.0 + spd * 5.2) * (taeyang.moving ? 1 : 0.25);
+  const ph = taeyang.phase;
+  const swing = Math.sin(ph) * 0.62 * walkK;
+  const swingOpp = Math.sin(ph + Math.PI) * 0.62 * walkK;
+
+  /* 다리 — 대각선 교차로 쫄래쫄래 */
+  const sitting = taeyang.petT < 0 && taeyang.mode === 'idle' && taeyang.idleAct === 'sit';
+  const LG = taeyang.legs;
+  if (sitting) {
+    LG.FL.rotation.x = 0.12; LG.FR.rotation.x = 0.12;
+    LG.BL.rotation.x = 1.02; LG.BR.rotation.x = 1.02;
+  } else {
+    LG.FL.rotation.x = swing; LG.BR.rotation.x = swing;
+    LG.FR.rotation.x = swingOpp; LG.BL.rotation.x = swingOpp;
+  }
+
+  /* 몸통 — 콩콩 / 앉기 / 살랑 */
+  const bob = Math.abs(Math.sin(ph)) * 0.018 * walkK;
+  let rigY = bob + hop;
+  let rigRX = 0, rigRZ = Math.sin(ph) * 0.03 * walkK;
+  if (sitting) { rigY += 0.045; rigRX = -0.24; rigRZ = 0; }
+  if (petEnv > 0) rigRZ += Math.sin(taeyang.petT * 19) * 0.045 * petEnv;
+  rig.position.y = rigY;
+  rig.rotation.x = rigRX;
+  rig.rotation.z = rigRZ;
+
+  /* 머리 — 갸우뚱 / 걷기 끄덕임 / 쓰다듬기 갸웃 */
+  let headZ = Math.sin(ph * 2) * 0.035 * walkK;
+  let headX = sitting ? 0.20 : Math.sin(ph * 2 + 0.6) * 0.03 * walkK;
+  let headY = 0;
+  if (taeyang.petT < 0 && taeyang.mode === 'idle') {
+    if (taeyang.idleAct === 'tilt') headZ += Math.sin(taeyang.idleT * 2.1) * 0.30;
+    else if (taeyang.idleAct === 'wag') headZ += Math.sin(taeyang.idleT * 5.5) * 0.12;
+    else if (taeyang.idleAct === 'look') headY = Math.sin(taeyang.idleT * 1.7) * 0.35;
+  }
+  if (petEnv > 0) { headZ += Math.sin(taeyang.petT * 16) * 0.22 * petEnv; headX -= 0.12 * petEnv; }
+  taeyang.head.rotation.z = headZ;
+  taeyang.head.rotation.x = headX;
+  taeyang.head.rotation.y = headY;
+
+  /* 꼬리 — 평소 살랑 · 걸을 땐 신나게 · 쓰다듬으면 아주 빠르게 */
+  const wagSpd = taeyang.petT >= 0 ? 24 : (taeyang.moving ? 11 : 5.2);
+  const wagAmp = taeyang.petT >= 0 ? 0.95 : (taeyang.moving ? 0.5 : (taeyang.mode === 'idle' && taeyang.idleAct === 'wag' ? 0.6 : 0.3));
+  taeyang.tail.rotation.y = Math.sin(t * wagSpd + ph * 0.5) * wagAmp;
+  taeyang.tail.rotation.x = Math.sin(t * wagSpd * 0.5) * 0.08;
+
+  /* 귀 — 걸을 때 살랑살랑 · 쓰다듬으면 펄럭 */
+  for (let i = 0; i < 2; i++) {
+    const sx = i === 0 ? -1 : 1;
+    const ear = taeyang.ears[i];
+    if (!ear) continue;
+    let rx = -0.04 + Math.sin(ph + i * 0.7) * 0.10 * walkK;
+    let rz = sx * 0.16 + Math.sin(ph + i * 1.3) * 0.06 * walkK;
+    if (petEnv > 0) { rx += Math.sin(taeyang.petT * 20 + i) * 0.22 * petEnv; rz += sx * 0.14 * petEnv; }
+    ear.rotation.x = rx;
+    ear.rotation.z = rz;
+  }
+
+  /* 혀 — 살짝 내밀었다가 살랑 (쓰다듬으면 헥헥) */
+  if (taeyang.tongue) {
+    const pant = petEnv > 0 ? 1.22 + Math.sin(t * 22) * 0.10 : 1.0 + Math.sin(t * 3.1) * 0.05;
+    taeyang.tongue.scale.set(1, pant, 1);
+    taeyang.tongue.rotation.x = 0.05 + Math.sin(t * 2.4) * 0.05;
+  }
+
+  /* 깜빡 — 쓰다듬으면 눈웃음처럼 살짝 감는다 */
+  taeyang.blinkT -= dt;
+  if (taeyang.blinkT <= 0) { taeyang.blink = 0.16; taeyang.blinkT = 2.2 + Math.random() * 3.4; }
+  if (taeyang.blink > 0) taeyang.blink = Math.max(0, taeyang.blink - dt);
+  const lidK = taeyang.blink > 0 ? Math.sin((taeyang.blink / 0.16) * Math.PI) : 0;
+  const eyeSY = (petEnv > 0 ? 0.55 : 1.0) * (1 - 0.88 * lidK);
+  for (const e of taeyang.eyes) e.scale.y = 1.10 * eyeSY;
+}
+
+buildTaeyang();
+
 /* ------------------------------------------------------------------ 눈덩이 */
 const snowballGeo = new THREE.SphereGeometry(0.105, 12, 10);
 const snowballMat = new THREE.MeshStandardMaterial({ color: 0xfcfdff, roughness: 0.55 });
@@ -7700,6 +8387,14 @@ function throwSnowball() {
   if (!sf.active && snowCount < 1) {
     toast('눈송이가 없어요 — 눈밭을 걸으며 ❄️ 를 모아 보세요!', 2600);
     return;
+  }
+  /* 🐶 am35 — 태양이 보호: 태양이 근처에서 던지거나 태양이 쪽으로 날아갈 눈덩이는 발사 자체를 막는다 */
+  if (state.inCabin) {
+    const tBlock = taeyangThrowBlocked(Math.sin(player.yaw), Math.cos(player.yaw));
+    if (tBlock) {
+      toast('태양이 근처에는 눈덩이를 던질 수 없어요 🐾', 1900);
+      return;
+    }
   }
   state.throwCooldown = 0.34;
   state.throwT = 0.34;
@@ -13648,6 +14343,7 @@ function hideContexts() {
   [ctxFire, ctxSled, ctxRudolph, ctxSign, ctxMusic, ctxTiktok, ctxGift].forEach((el) => el && el.classList.remove('show'));
   if (ctxRudolph) ctxRudolph._lastShow = false;
   if (ctxGift) { ctxGift._shown = false; ctxGift._lastIdx = -1; }
+  if (ctxTaeyang) { ctxTaeyang.classList.remove('show'); ctxTaeyang._lastShow = false; }
 }
 
 /* -------------------------------------------------- 정각 선물찾기 '찾았다!' 말풍선
@@ -17396,6 +18092,21 @@ function handlePoseTap(e) {
       }
     }
   }
+  /* 🐶 am35 — 태양이 근처 — '🐾 쓰다듬기' 상황 버튼 (태양이 가까이 왔을 때만 · 기존 눈싸움/눈덩이 버튼 대신) */
+  if (ctxTaeyang) {
+    const nearT = !!(state.inCabin && taeyang.root && taeyang.root.visible
+      && Math.hypot(player.pos.x - taeyang.root.position.x, player.pos.z - taeyang.root.position.z) <= TAEYANG_PET_R);
+    if (ctxTaeyang._lastShow !== nearT) {
+      ctxTaeyang._lastShow = nearT;
+      if (nearT) ctxTaeyang.classList.add('show'); else hideContext(ctxTaeyang);
+    }
+    if (nearT) {
+      const lbl = ctxTaeyang._lblEl || (ctxTaeyang._lblEl = ctxTaeyang.querySelector('.lbl'));
+      const petting = taeyang.petT >= 0 && taeyang.petT < TAEYANG_PET_DUR * 0.7;
+      const txt = petting ? '쓰다듬는 중…' : '쓰다듬기';
+      if (lbl && lbl.textContent !== txt) lbl.textContent = txt;
+    }
+  }
 }
 
 ctxFire.addEventListener('click', (e) => {
@@ -17435,6 +18146,7 @@ btnSnow.addEventListener('click', (e) => { e.stopPropagation(); throwSnowball();
 if (btnSnowman) {
   btnSnowman.addEventListener('click', (e) => { e.stopPropagation(); if (!state.inCabin) buildMySnowman(); });
 }
+if (ctxTaeyang) ctxTaeyang.addEventListener('click', (e) => { e.stopPropagation(); petTaeyang(); });
 function doJump() {
   if (TAIL_TAG.active) return;
   if (state.intro || roast.active || eat.active) return;
@@ -19171,6 +19883,14 @@ function updateSnowballs(dt) {
     const pos = b.mesh.position;
     let hitSomething = false;
 
+    /* 🐶 am35 — 태양이 보호 반경: 이미 날아온 눈덩이도 태양이에게 부딪히지 않고 부드럽게 소멸(하트·눈가루) */
+    if (taeyangProtects(pos)) {
+      taeyangSnowPoof(pos);
+      scene.remove(b.mesh);
+      snowballs.splice(i, 1);
+      continue;
+    }
+
     if (!b.remote && sf.active && world.arena && world.arena.bots) {
       const botDuel = sf.oppId === '__bot__';
       for (const bot of world.arena.bots) {
@@ -19281,6 +20001,12 @@ function updateSnowballs(dt) {
       }
     }
 
+    /* 🐶 am35 — 오두막 실내 바닥(러그 위)에 떨어지면 눈가루와 함께 소멸 (실내는 높이 120 — 바깥 지면 판정과 무관) */
+    if (!hitSomething && world.roomOriginY && pos.y <= world.roomOriginY + 0.09 && pos.y > world.roomOriginY - 0.8
+        && Math.abs(pos.x) < 26 && Math.abs(pos.z) < 20) {
+      burst(pos.clone(), 6, 1.3, 0.9);
+      hitSomething = true;
+    }
     if (!hitSomething && pos.y <= groundHeight(pos.x, pos.z) + 0.12) {
       burst(pos.clone(), 10, 1.8, 1.6);
       playSnowHitSfx(false);
@@ -22769,6 +23495,7 @@ if (dk.active) {
   updatePopFly(dt);
   updateOthers(dt, elapsed);
   updateNpc(dt, elapsed);
+  updateTaeyang(dt, elapsed);      // 🐶 am35 — 오두막 말티즈 NPC 태양이 (실내 전용)
   concertTick(dt, elapsed);
   syncSeatTailTuck();
   updateContextUI();
@@ -26753,6 +27480,38 @@ window.__WT = {
     stuckT: +Number(npc.stuckT || 0).toFixed(2), stuckEsc: +(npcEsc.t || 0).toFixed(2), escN: npcEsc.n || 0,
     pathI: npcB.pathI || 0, pathLen: npcB.path ? npcB.path.length : -1, avoidSide: npc.avoidSide || 0,
   }),
+  /* 🐶 am35 — 오두막 말티즈 NPC '태양이' 검증용 */
+  taeyang,
+  taeyangState: () => (taeyang.root ? ({
+    exists: true, visible: !!taeyang.root.visible, roomVisible: !!(world.cabinRoom && world.cabinRoom.visible),
+    inRoom: taeyang.root.parent === world.cabinRoom,
+    x: +taeyang.root.position.x.toFixed(2), z: +taeyang.root.position.z.toFixed(2),
+    y: +(world.roomOriginY + taeyang.root.position.y).toFixed(3), localY: +taeyang.root.position.y.toFixed(3),
+    yaw: +taeyang.yaw.toFixed(3), mode: taeyang.mode, idleAct: taeyang.idleAct,
+    moving: !!taeyang.moving, speed: +taeyang.speed.toFixed(2),
+    petT: +taeyang.petT.toFixed(2), petCd: +taeyang.petCd.toFixed(2), petCount: taeyang.petCount,
+    hearts: taeyangHearts.length, bubbles: bubbles.filter((b) => b.host === taeyang.root).length,
+    legs: Object.fromEntries(Object.entries(taeyang.legs).map(([k, v]) => [k, +v.rotation.x.toFixed(3)])),
+    tailY: taeyang.tail ? +taeyang.tail.rotation.y.toFixed(2) : 0,
+    eyeSY: taeyang.eyes[0] ? +taeyang.eyes[0].scale.y.toFixed(2) : 0,
+    rigY: taeyang.rig ? +taeyang.rig.position.y.toFixed(3) : 0,
+    label: !!(taeyang.label && taeyang.label.visible), labelY: taeyang.label ? +taeyang.label.position.y.toFixed(2) : 0,
+    protectR: TAEYANG_PROTECT_R, petR: TAEYANG_PET_R, home: TAEYANG_HOME, waypoints: TAEYANG_WAYPOINTS.length,
+    meshCount: (() => { let n = 0; taeyang.root.traverse((o) => { if (o.isMesh) n++; }); return n; })(),
+  }) : { exists: false }),
+  petTaeyang,
+  taeyangThrowBlocked: (yaw) => taeyangThrowBlocked(Math.sin(yaw == null ? player.yaw : yaw), Math.cos(yaw == null ? player.yaw : yaw)),
+  taeyangPointBlocked: (x, z, pad) => taeyangPointBlocked(x, z, pad || 0),
+  taeyangPut: (x, z, yaw) => {
+    if (!taeyang.root) return false;
+    taeyang.root.position.x = x; taeyang.root.position.z = z;
+    taeyang.mode = 'idle'; taeyang.idleAct = 'stand'; taeyang.idleT = 0; taeyang.pauseT = 999; taeyang.speed = 0; taeyang.moving = false;
+    taeyang.tx = x; taeyang.tz = z;
+    if (yaw != null) { taeyang.yaw = yaw; taeyang.targetYaw = yaw; taeyang.root.rotation.y = yaw; }
+    return true;
+  },
+  taeyangConfig: () => ({ protectR: TAEYANG_PROTECT_R, petR: TAEYANG_PET_R, petDur: TAEYANG_PET_DUR, speed: TAEYANG_SPEED, floorY: TAEYANG_FLOOR_Y, bound: TAEYANG_BOUND, waypoints: TAEYANG_WAYPOINTS, petLines: TAEYANG_PET_LINES, circles: TAEYANG_CIRCLES, ellipse: TAEYANG_ELLIPSE }),
+  taeyangHearts,
   /* 🎤 2026-12-24 pm19 — 콘서트장 한음이 합류 · 소파 꼬리 숨김 검증용 */
   npcConcertState: () => ({
     on: NPC_CONC.on, state: NPC_CONC.state, seated: NPC_CONC.seated, seatIdx: NPC_CONC.seatIdx,
@@ -27377,6 +28136,7 @@ window.__WT = {
       updateGoldFx(dt);
       updateOthers(dt, elapsed);
       updateNpc(dt, elapsed);
+      updateTaeyang(dt, elapsed);
       syncSeatTailTuck();
       updateContextUI();
       updateCamera(dt);

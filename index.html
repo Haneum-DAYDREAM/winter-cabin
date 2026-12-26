@@ -217,6 +217,14 @@
   }
   .ctx.ctx-rud .emo{ font-size:18px; }
   .ctx.ctx-rud.show{ animation:rudIn .26s cubic-bezier(.2,1.5,.5,1); }
+  /* 🐶 am35 — 오두막 말티즈 '태양이' 쓰다듬기 버튼 (포근한 핑크빛) */
+  .ctx.ctx-pet{
+    background:linear-gradient(180deg,#b8567f,#8a375f 70%,#642344);
+    border-color:#ffbfd8; color:#fff3f8;
+    box-shadow:0 8px 20px rgba(0,0,0,.42), 0 0 0 3px rgba(255,170,205,.16), inset 0 1px 0 rgba(255,225,238,.45), inset 0 -2px 4px rgba(0,0,0,.3);
+    font-weight:700;
+  }
+  .ctx.ctx-pet .emo{ font-size:18px; }
   @keyframes rudIn{
     from{ transform:translateY(10px) rotate(-3deg) scale(.88); opacity:0 }
     60%{ transform:translateY(-2px) rotate(1deg) scale(1.04); opacity:1 }
@@ -1736,6 +1744,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <button class="ctx" id="ctx-arena"><span class="emo">❄️</span><span class="lbl">30초 눈싸움</span></button>
     <button class="ctx" id="ctx-roomfire"><span class="emo">🔥</span><span class="lbl">불 켜기</span></button>
     <button class="ctx" id="ctx-pose"><span class="emo">🛏️</span><span class="lbl">눕기</span></button>
+    <button class="ctx ctx-pet" id="ctx-taeyang"><span class="emo">🐾</span><span class="lbl">쓰다듬기</span></button>
     <button class="ctx" id="ctx-cabin"><span class="emo">🚪</span><span class="lbl">들어가기</span></button>
     <button class="ctx" id="ctx-vote"><span class="emo">🐾</span><span class="lbl">동물 투표</span></button>
     <button class="ctx" id="ctx-songvote"><span class="emo">🎵</span><span class="lbl">최애곡 투표</span></button>
@@ -2132,7 +2141,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261226am34" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261227am35" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
