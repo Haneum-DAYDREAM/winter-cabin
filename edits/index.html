@@ -44,11 +44,6 @@ img{display:block;}
 .hero .f1{left:2px;top:0;} .hero .f2{right:4px;top:10px;} .hero .f3{left:18px;bottom:18px;} .hero .f4{right:22px;bottom:0;}
 .kicker{font-family:'Galmuri11',monospace;font-weight:700;font-size:13px;letter-spacing:2.5px;color:var(--navy);}
 h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,34px);line-height:1.2;letter-spacing:.5px;margin-top:5px;color:var(--navy);text-shadow:2px 2px 0 rgba(199,67,74,.13);}
-.hero-meta{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-top:9px;}
-.badge{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px;color:var(--navy);box-shadow:0 2px 0 rgba(27,37,71,.05);}
-.badge b{color:var(--red);font-weight:800;}
-.badge .dot{width:5px;height:5px;border-radius:50%;background:var(--line);}
-.badge .small{font-weight:700;font-size:12px;color:var(--muted);}
 .rule{height:1px;background:linear-gradient(90deg,transparent,var(--line) 15%,var(--line) 85%,transparent);margin:0;}
 
 /* ---------- 주제 탭 (자유 에딧 / 연말결산 에딧) ---------- */
@@ -155,8 +150,7 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
   font-weight:800;font-size:14.5px;padding:13px 22px;border-radius:999px;box-shadow:0 4px 0 rgba(27,37,71,.2);transition:transform .14s ease;}
 .home:hover{transform:translateY(-1px);}
 .home:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(27,37,71,.2);}
-.foot-note{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6;}
-.foot-sign{margin-top:8px;font-family:'Galmuri11',monospace;font-size:11.5px;letter-spacing:1.4px;color:#7C869B;}
+.foot-sign{margin-top:12px;font-family:'Galmuri11',monospace;font-size:11.5px;letter-spacing:1.4px;color:#7C869B;}
 
 /* focus */
 .card:focus-visible,.nav:focus-visible,.home:focus-visible,.lb-btn:focus-visible,.bigplay:focus-visible{outline:2.5px solid var(--red);outline-offset:2px;}
@@ -173,9 +167,6 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
       <span class="flake f4" aria-hidden="true">✦</span>
       <div class="kicker">WINTER DAYDREAM</div>
       <h1>밤비즈 에딧 상영관</h1>
-      <div class="hero-meta">
-        <span class="badge">🎬 <span id="countLabel">자유 에딧</span> <b id="countTotal">23</b>편 <span class="dot"></span> <span class="small" id="countSub">모두 바로 재생</span></span>
-      </div>
     </header>
     <div class="rule"></div>
 
@@ -225,7 +216,6 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
 
     <footer class="foot">
       <a class="home" href="https://haneum-daydream.github.io/winter-cabin/">🌲 트리 광장으로 돌아가기</a>
-      <p class="foot-note">트리 메시지북의 QR을 찍어 오셨다면, 반가워요 ✨<br>밤비즈가 만든 에딧을 편하게 감상하고 가세요.</p>
       <p class="foot-sign">2026.12.21 · HANEUM'S BIRTHDAY · FROM. BAMBIZ</p>
     </footer>
   </div>
@@ -263,10 +253,10 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
     {id:'e12', kind:'video', creator:'믕팡', title:'I San U', dur:'1:04', tag:'제보함 에딧', src:MEDIA+'tv_edit_12.mp4', poster:P+'tv_edit_12_poster.jpg', ord:202612211520},
     {id:'e11', kind:'video', creator:'마이디어', title:'생일축하해🫶🏻🫶🏻', dur:'1:07', tag:'제보함 에딧', src:MEDIA+'tv_edit_11.mp4', poster:P+'tv_edit_11_poster.jpg', ord:202612211510},
     {id:'e10', kind:'video', creator:'밤비즈으', title:'에딧', dur:'0:15', tag:'제보함 에딧', src:MEDIA+'tv_edit_10.mp4', poster:P+'tv_edit_10_poster.jpg', ord:202612211200},
-    {id:'e09', kind:'video', creator:'헤브', title:'에딧', dur:'0:58', tag:'제보함 에딧', src:MEDIA+'tv_edit_09.mp4', poster:P+'tv_edit_09_poster.jpg', ord:202612211150},
+    {id:'e09', kind:'video', creator:'헤브', title:'YELLOW', dur:'0:58', tag:'제보함 에딧', src:MEDIA+'tv_edit_09.mp4', poster:P+'tv_edit_09_poster.jpg', ord:202612211150},
     {id:'e08', kind:'video', creator:'먕이', title:'스물셋', dur:'1:11', tag:'제보함 에딧', src:MEDIA+'tv_edit_08.mp4', poster:P+'tv_edit_08_poster.jpg', ord:202612211140},
-    {id:'e06', kind:'video', creator:'ㅋㅇㅇ', title:'에딧', dur:'0:26', tag:'제보함 에딧', src:MEDIA+'tv_edit_06.mp4', poster:P+'tv_edit_06_poster.jpg', ord:202612192000},
-    {id:'e05', kind:'video', creator:'에딧에딧', title:'에딧', dur:'0:23', tag:'제보함 에딧', src:MEDIA+'tv_edit_05.mp4', poster:P+'tv_edit_05_poster.jpg', ord:202612191900},
+    {id:'e06', kind:'video', creator:'ㅋㅇㅇ', title:'사쿠란보', dur:'0:26', tag:'제보함 에딧', src:MEDIA+'tv_edit_06.mp4', poster:P+'tv_edit_06_poster.jpg', ord:202612192000},
+    {id:'e05', kind:'video', creator:'에딧에딧', title:'사쿠란보', dur:'0:23', tag:'제보함 에딧', src:MEDIA+'tv_edit_05.mp4', poster:P+'tv_edit_05_poster.jpg', ord:202612191900},
     {id:'e04', kind:'video', creator:'먕이', title:'관객이 될게', dur:'1:23', tag:'제보함 에딧', src:MEDIA+'tv_edit_04.mp4', poster:P+'tv_edit_04_poster.jpg', ord:202612191800},
     {id:'e03', kind:'video', creator:'먕이', title:'Natural', dur:'1:12', tag:'제보함 에딧', src:MEDIA+'tv_edit_03.mp4', poster:P+'tv_edit_03_poster.jpg', ord:202612191700},
     {id:'e02', kind:'video', creator:'먕이', title:'넘어져도 어차피 구름 위!', dur:'0:18', tag:'제보함 에딧', src:MEDIA+'tv_edit_02.mp4', poster:P+'tv_edit_02_poster.jpg', ord:202612191600},
@@ -281,12 +271,19 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
     { id:'yearend', label:'연말결산 에딧' }
   ];
   var CUR_CAT = 'free';
-  /* 플레이어 넘김 순서 = 현재 탭 안에서만 최신순 순환 */
+  /* 플레이어 넘김 순서 = 현재 탭 안에서만 셔플 순환 */
   var SEQ = [];
   function edCat(e){ return e.cat || 'free'; }
-  function ordered(c){ return EDITS.filter(function(e){ return edCat(e) === c; }).sort(function(a,b){ return b.ord - a.ord; }); }
+  /* 로드 시 1회 Fisher–Yates 셔플 — 그리드 · 첫 편 · 이전/다음 순환이 모두 이 순서를 따르고, 탭을 왕복해도 같은 세션 동안 유지됨 */
+  var SHUFFLED = EDITS.slice();
+  (function(a){
+    for(var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+  })(SHUFFLED);
+  function ordered(c){ return SHUFFLED.filter(function(e){ return edCat(e) === c; }); }
   function setSeq(c){ SEQ = ordered(c).map(function(e){ return e.id; }); }
-  function catLabel(c){ for(var i = 0; i < CATS.length; i++){ if(CATS[i].id === c) return CATS[i].label; } return CATS[0].label; }
 
   var listEl = document.getElementById('list');
   var stage = document.getElementById('stage');
@@ -330,10 +327,7 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
 
   function render(){
     var list = ordered(CUR_CAT);
-    var total = list.length, vids = list.filter(function(e){return e.kind==='video';}).length;
-    document.getElementById('countLabel').textContent = catLabel(CUR_CAT);
-    document.getElementById('countTotal').textContent = total;
-    document.getElementById('countSub').textContent = total === 0 ? '모으는 중' : (vids === total ? '모두 바로 재생' : '영상 ' + vids + ' · 원본 링크 ' + (total - vids));
+    var total = list.length;
     document.getElementById('tn-free').textContent = ordered('free').length;
     document.getElementById('tn-yearend').textContent = ordered('yearend').length;
     listEl.innerHTML = total ? '<div class="grid">' + list.map(cardHTML).join('') + '</div>' : '';
