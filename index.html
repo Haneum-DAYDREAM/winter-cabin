@@ -1342,24 +1342,33 @@ body.is-admin #admin-fab { display:flex; }
 .vtv-badge { flex:0 0 auto; color:#ffe066; font-size:11px; font-weight:700; white-space:nowrap; }
 @media (max-width:430px){ #vtv-panel { width:96vw; } #vtv-sound, #vtv-sync { padding:0 8px; font-size:10.5px; } }
 /* ============================================================ am36 — 관리자 모드 (심플한 시스템 코드 입력창) + 관리자 패널 ============================================================ */
-#admin-mode-modal { position:fixed; inset:0; z-index:97; display:none; align-items:center; justify-content:center; background:rgba(8,9,11,.72); padding:18px; font-family:var(--ui); }
+/* am37 — 이 둘은 #hud 안에 있다. .hud > * { pointer-events:none } 때문에 터치가 캔버스로 새어
+   입력칸 탭에 키보드가 안 뜨고 [태양이 표시] 토글도 안 눌렸다 → ID 선택자로 pointer-events:auto·터치 허용을 확실히 준다 */
+#admin-mode-modal { position:fixed; inset:0; z-index:97; display:none; align-items:center; justify-content:center; background:rgba(8,9,11,.72); padding:18px; font-family:var(--ui);
+  pointer-events:auto !important; -webkit-user-select:text !important; user-select:text !important; touch-action:manipulation !important; }
 #admin-mode-modal.open { display:flex; }
+#admin-mode-modal * { pointer-events:auto !important; touch-action:manipulation !important; }
 #admin-mode-modal .admin-card { width:min(300px, 90vw); border-radius:10px; padding:18px 16px 14px; text-align:center;
   background:#1c1e22; border:1px solid #3a3f47; box-shadow:0 14px 36px rgba(0,0,0,.5); }
 #admin-mode-modal h2 { margin:0 0 4px; font-size:16px; font-weight:700; color:#e9ecef; letter-spacing:0.5px; }
 #admin-mode-modal p { margin:0 0 10px; font-size:12px; color:#9aa3ad; }
-#admin-mode-modal input { width:100%; padding:10px 12px; border-radius:6px; border:1px solid #4a5058; background:#101215; color:#f1f3f5; font-family:inherit; font-size:15px; text-align:center; letter-spacing:1px; outline:none; box-sizing:border-box; }
+#admin-mode-modal input { width:100%; padding:10px 12px; border-radius:6px; border:1px solid #4a5058; background:#101215; color:#f1f3f5; font-family:inherit; font-size:16px; text-align:center; letter-spacing:1px; outline:none; box-sizing:border-box;
+  pointer-events:auto !important; -webkit-user-select:text !important; user-select:text !important; -webkit-touch-callout:default !important; touch-action:manipulation !important; }
 #admin-mode-modal input:focus { border-color:#8b95a1; }
 #admin-mode-modal .admin-err { min-height:16px; margin-top:6px; font-size:11.5px; color:#d98a8a; font-weight:600; }
 #admin-mode-modal .admin-btns { display:flex; gap:8px; margin-top:6px; }
-#admin-mode-modal button { flex:1; padding:9px 0 10px; border-radius:6px; border:1px solid #4a5058; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#admin-mode-modal button { flex:1; padding:9px 0 10px; border-radius:6px; border:1px solid #4a5058; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation !important; }
 #admin-mode-modal #admin-pw-cancel { background:#262a30; color:#c6ccd3; }
 #admin-mode-modal #admin-pw-ok { background:#e6e9ec; border-color:#e6e9ec; color:#15171a; }
 #admin-mode-modal .admin-card.shake { animation:adminShake .32s ease; }
 @keyframes adminShake { 0%,100%{ transform:translateX(0); } 25%{ transform:translateX(-7px); } 75%{ transform:translateX(7px); } }
-#admin-panel { position:fixed; top:104px; left:10px; z-index:90; display:none; align-items:center; gap:6px; font-family:var(--ui); }
+#admin-panel { position:fixed; top:104px; left:10px; right:auto; z-index:90; display:none; align-items:center; gap:6px; font-family:var(--ui);
+  width:auto; max-height:none; overflow:visible; padding:0; border:0; border-radius:0; background:none; box-shadow:none; color:inherit;
+  pointer-events:auto !important; touch-action:manipulation !important; -webkit-user-select:none; user-select:none; }
 #admin-panel.on { display:flex; }
-#admin-panel button { border:1px solid #4a5058; background:rgba(28,30,34,.92); color:#e6e9ec; font-family:inherit; font-size:12px; font-weight:600; padding:7px 10px; border-radius:6px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#admin-panel button { border:1px solid #4a5058; background:rgba(28,30,34,.92); color:#e6e9ec; font-family:inherit; font-size:12px; font-weight:600; padding:7px 10px; border-radius:6px; cursor:pointer; -webkit-tap-highlight-color:transparent;
+  pointer-events:auto !important; touch-action:manipulation !important; -webkit-user-select:none; user-select:none; }
+#admin-panel button:active { transform:scale(.96); }
 #admin-panel #admin-panel-close { padding:7px 8px; color:#9aa3ad; }
 /* ============================================================ 👑 밤비즈 꼬리잡기 (2026-12-24 am11) ============================================================ */
 /* am23 — 윤승 님 "꼬리 잡기 버튼도 밑에 있는 스케이트 버튼이랑 크기가 똑같은데 살짝 더 큰 것 같아서 같이 맞춰 줘":
@@ -1720,7 +1729,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
   <div class="admin-card" id="admin-pw-card">
     <h2>관리자 모드</h2>
     <p>관리자 코드를 입력하세요</p>
-    <input id="admin-pw-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="코드 입력">
+    <input id="admin-pw-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="go" maxlength="24" placeholder="코드 입력">
     <div class="admin-err" id="admin-pw-err"></div>
     <div class="admin-btns">
       <button type="button" id="admin-pw-cancel">취소</button>
@@ -1729,7 +1738,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
   </div>
 </div>
 <div id="admin-panel" aria-hidden="true">
-  <button type="button" id="admin-taeyang-toggle">태양이 표시: OFF</button>
+  <button type="button" id="admin-taeyang-toggle">태양이 표시: ON</button>
   <button type="button" id="admin-panel-close" aria-label="닫기">×</button>
 </div>
 <div id="photo-modal" style="display:none;position:fixed;inset:0;z-index:95;background:rgba(6,10,20,.88);backdrop-filter:blur(8px);align-items:center;justify-content:center;flex-direction:column;padding:18px;">
@@ -2181,7 +2190,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261227am36" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261227am37" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

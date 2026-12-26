@@ -17,18 +17,22 @@ if (typeof document !== 'undefined') {
   const inVideoFrame = (t) => {
     try { return !!(t && t.closest && t.closest('#tiktok-modal')); } catch { return false; }
   };
+  /* am37 — 관리자 코드 입력창·관리자 패널 안의 터치는 브라우저 기본 동작(포커스·키보드·클릭)을 그대로 통과시킨다 */
+  const inAdminUI = (t) => {
+    try { return !!(t && t.closest && t.closest('#admin-mode-modal, #admin-panel')); } catch { return false; }
+  };
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => {
-    document.addEventListener(ev, (e) => { if (inVideoFrame(e.target)) return; e.preventDefault(); }, { passive: false });
+    document.addEventListener(ev, (e) => { if (inVideoFrame(e.target) || inAdminUI(e.target)) return; e.preventDefault(); }, { passive: false });
   });
   document.addEventListener('touchstart', (e) => {
-    if (e.touches && e.touches.length > 1 && !inVideoFrame(e.target)) e.preventDefault();
+    if (e.touches && e.touches.length > 1 && !inVideoFrame(e.target) && !inAdminUI(e.target)) e.preventDefault();
   }, { passive: false });
   let lastTapAt = 0;
   document.addEventListener('touchend', (e) => {
     const t = Date.now();
     /* am21 — cancelable 이 아닌 touchend(스크롤 중·이미 처리된 터치)에 preventDefault 를 부르면
        브라우저가 콘솔 오류("Ignored attempt to cancel a touchend event with cancelable=false")를 남긴다 — 그럴 땐 건너뛴다 */
-    if (e.cancelable && t - lastTapAt < 260 && e.target && !/^(INPUT|TEXTAREA|BUTTON)$/i.test(e.target.tagName)) {
+    if (e.cancelable && t - lastTapAt < 260 && e.target && !/^(INPUT|TEXTAREA|BUTTON)$/i.test(e.target.tagName) && !inAdminUI(e.target)) {
       e.preventDefault();
     }
     lastTapAt = t;
@@ -91,7 +95,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261227am36';
+} from './world.js?v=20261227am37';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2195,6 +2199,7 @@ function hudDragDown(e) {
   if (hudDrag.id != null) return;
   const t = e.target;
   if (!t || !t.closest) return;
+  if (t.closest('#admin-mode-modal, #admin-panel')) return;  /* am37 — 관리자 코드 입력창·패널 터치는 카메라 회전에 끌어들이지 않는다 */
   if (t.closest('#stick')) return;                       /* 조이스틱은 자기 포인터로 걷기를 맡는다 */
   if (t.closest('#chat-bar')) return;                    /* am31 — 채팅창 위 터치는 카메라 회전으로 새지 않는다 */
   if (!t.closest(HUD_DRAG_SEL)) return;                  /* 모달·시트·캔버스는 기존 경로 그대로 */
@@ -8919,8 +8924,11 @@ const ATTIC = { modalOpen: false, bedTaps: 0, bedTapAt: 0, enteredOnce: false, h
 const ADMIN_PASSWORD = '승이짱';
 /* 🐶 2026-12-27 05:26 윤승 님 — "태양이 일단 오프로 릴리즈. 관리자 모드에서 온오프 할 수 있게"
    · 첫 릴리즈 기본값은 OFF (localStorage 에 '1' 이 저장돼 있을 때만 ON) — 일반 방문자 화면엔 태양이(본체·이름표·밥/물그릇·공·쓰다듬기·목록) 0건
-   · 침대 5탭 → 관리자 모드 코드(승이짱) 통과 후에만 보이는 [태양이 표시: OFF/ON] 토글 */
-let taeyangEnabled = (() => { try { return localStorage.getItem('wc_taeyang_on_v1') === '1'; } catch (e) { return false; } })();
+   · 침대 5탭 → 관리자 모드 코드(승이짱) 통과 후에만 보이는 [태양이 표시: OFF/ON] 토글
+   · am37 — 2026-12-27 06:24 윤승 님 "[#149122] 온해줘": 기본값을 ON 으로.
+     키를 wc_taeyang_on_v2 로 올려, 폰에 '0'이 남아 있던 방문자(윤승 님 포함)도 즉시 ON 으로 본다.
+     ('0' 일 때만 OFF, 키가 없거나 '1' 이면 ON · 관리자 패널에서 언제든 OFF/ON) */
+let taeyangEnabled = (() => { try { return localStorage.getItem('wc_taeyang_on_v2') !== '0'; } catch (e) { return true; } })();
 const ADMIN_PANEL = { unlocked: (() => { try { return sessionStorage.getItem('wc_admin_v1') === '1'; } catch (e) { return false; } })() };
 function isTaeyangEnabled() { return !!taeyangEnabled; }
 function applyTaeyangVisibility() {
@@ -8942,7 +8950,7 @@ function paintAdminToggle() {
 }
 function setTaeyangEnabled(on) {
   taeyangEnabled = !!on;
-  try { localStorage.setItem('wc_taeyang_on_v1', taeyangEnabled ? '1' : '0'); } catch (e) {}
+  try { localStorage.setItem('wc_taeyang_on_v2', taeyangEnabled ? '1' : '0'); } catch (e) {}
   applyTaeyangVisibility();
   if (taeyangEnabled) { try { taeyangSetFloor(state.inAttic ? 'attic' : 'cabin'); } catch (e) {} }
   else if (taeyang.root) { taeyang.root.visible = false; }
@@ -9280,7 +9288,13 @@ function openAdminModal() {
   ATTIC.modalOpen = true;
   m.classList.add('open');
   if (err) err.textContent = '';
-  if (inp) { inp.value = ''; try { setTimeout(() => inp.focus(), 60); } catch (e) {} }
+  /* am37 — 5번째 탭(pointerup) 처리 안에서 동기 focus() 를 먼저 시도해 iOS 키보드를 바로 올린다.
+     그래도 안 뜨면 사용자가 입력칸을 직접 탭할 때 기본 키보드가 뜬다 (pointer-events:auto + 전역 핸들러 예외). */
+  if (inp) {
+    inp.value = '';
+    try { inp.focus({ preventScroll: true }); } catch (e) { try { inp.focus(); } catch (_) {} }
+    try { setTimeout(() => { if (ATTIC.modalOpen && document.activeElement !== inp) { try { inp.focus({ preventScroll: true }); } catch (_) {} } }, 60); } catch (e) {}
+  }
   return true;
 }
 function closeAdminModal() {
@@ -9481,15 +9495,38 @@ buildHong();
   const inp = document.getElementById('admin-pw-input');
   if (ok) ok.addEventListener('click', (e) => { e.stopPropagation(); submitAdminPassword(inp ? inp.value : ''); });
   if (cancel) cancel.addEventListener('click', (e) => { e.stopPropagation(); closeAdminModal(); });
-  if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submitAdminPassword(inp.value); } });
+  if (inp) {
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submitAdminPassword(inp.value); } });
+    /* am37 — 입력칸 탭은 어떤 전역 핸들러에도 먹히지 않게 막고, 기본 포커스·키보드는 그대로 둔다 */
+    inp.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+    inp.addEventListener('touchstart', (e) => { e.stopPropagation(); }, { passive: true });
+    inp.addEventListener('click', () => { try { if (document.activeElement !== inp) inp.focus({ preventScroll: true }); } catch (e) {} });
+    inp.addEventListener('blur', () => { try { resetViewportZoom(); setTimeout(resetViewportZoom, 120); } catch (e) {} });
+  }
   m.addEventListener('click', (e) => { if (e.target === m) closeAdminModal(); });
 })();
-/* 🐶 am36 — 관리자 패널 [태양이 표시: OFF/ON] 토글 (관리자 코드 통과 후에만 표시) */
+/* 🐶 am36 — 관리자 패널 [태양이 표시: OFF/ON] 토글 (관리자 코드 통과 후에만 표시)
+   am37 — 아이폰 사파리 터치 즉각 반응: touchend 로 바로 처리하고(기본 click 은 preventDefault 로 차단),
+   350ms 안에 겹쳐 오는 click 은 무시해 두 번 토글되지 않게 한다. pointerdown 은 전역 hudDrag 로 새지 않게 막는다. */
 (function wireAdminPanel() {
   const btn = document.getElementById('admin-taeyang-toggle');
   const close = document.getElementById('admin-panel-close');
-  if (btn) btn.addEventListener('click', (e) => { e.stopPropagation(); if (!ADMIN_PANEL.unlocked) return; setTaeyangEnabled(!taeyangEnabled); });
-  if (close) close.addEventListener('click', (e) => { e.stopPropagation(); const p = document.getElementById('admin-panel'); if (p) p.classList.remove('on'); });
+  const wireTap = (el, fn) => {
+    if (!el) return;
+    let lastFire = -1e9;
+    const fire = (e) => {
+      const now = performance.now();
+      try { e.stopPropagation(); e.preventDefault(); } catch (_) {}
+      if (now - lastFire < 350) return;
+      lastFire = now;
+      fn();
+    };
+    el.addEventListener('pointerdown', (e) => { try { e.stopPropagation(); } catch (_) {} });
+    el.addEventListener('touchend', fire, { passive: false });
+    el.addEventListener('click', fire);
+  };
+  wireTap(btn, () => { if (!ADMIN_PANEL.unlocked) return; setTaeyangEnabled(!taeyangEnabled); });
+  wireTap(close, () => { const p = document.getElementById('admin-panel'); if (p) p.classList.remove('on'); });
   paintAdminToggle();
 })();
 applyTaeyangVisibility();
