@@ -951,7 +951,11 @@
   .sf-pick{ display:flex; flex-wrap:wrap; gap:6px; padding:0 18px 10px; }
   .sf-pick-btn{ padding:7px 11px; border-radius:999px; border:1px solid rgba(135,210,255,.45); background:rgba(55,125,205,.24); color:#e8f4ff; font-size:12px; font-weight:600; cursor:pointer; }
 html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-touch-callout: none; }
-.list-body, .list-body *, .deco-scroll, .deco-scroll *, .sheet-scroll, .sheet-scroll *, .memo-card, .memo-card *, .memo-body, .who-card, .who-card *, #tk-list, #tk-list *, #ctv-list, #ctv-list * { touch-action: pan-y !important; -webkit-overflow-scrolling: touch; }
+/* am32 — [#146475] 세로형 TV 목록 스크롤이 '한 번에 바로' 안 내려가던 원인:
+   위 규칙의 button{ touch-action:none !important } 가 목록의 각 행(.vtv-row = <button>)에 걸려
+   행 위에서 시작한 손가락 끌기가 브라우저 스크롤로 넘어가지 못했다(행 사이 틈에서만 스크롤됨).
+   → #tk-list · #ctv-list 처럼 #vtv-list 와 그 안 버튼에도 pan-y 를 허용한다. */
+.list-body, .list-body *, .deco-scroll, .deco-scroll *, .sheet-scroll, .sheet-scroll *, .memo-card, .memo-card *, .memo-body, .who-card, .who-card *, #tk-list, #tk-list *, #ctv-list, #ctv-list *, #vtv-list, #vtv-list *, #vtv-list-wrap { touch-action: pan-y !important; -webkit-overflow-scrolling: touch; }
 
 /* ---- 실내 할리갈리 ---- */
 #hg-room-modal { position:fixed; inset:0; z-index:84; display:none; align-items:center; justify-content:center; background:rgba(10,16,30,.72); backdrop-filter:blur(5px); padding:14px; }
@@ -1463,45 +1467,49 @@ body.tt-on #cake-eat-btn, body.tt-on #firework-btn { display:none !important; }
   #tt-dash .ico { font-size:24px; }
 }
 
-/* ============================================================ 👑 꼬리잡기 모집 배너 (2026-12-24 am17) → 중앙 팝업 카드 (2026-12-26 am31) */
+/* ============================================================ 👑 꼬리잡기 모집 배너 (2026-12-24 am17) → 중앙 팝업 카드 (2026-12-26 am31)
+   am32 — [#146729] 윤승 님 "한음시♡ 팝업처럼 투명하게 보이는 정도로 좀 작고 약간 투명하고":
+     · 어두운 전체 딤· backdrop blur 제거 — 뒤 광장이 훤히 보인다 (컨테이너는 pointer-events:none, 카드만 상호작용)
+     · 카드 축소: 360 → min(300px, 84vw) · 글자·패딩·왕관·버튼 모두 한 단계씩 작게
+     · 반투명 유리 질감 — rgba 배경 .58 + 가벼운 blur(10px) + 얇은 민트 테두리
+   am32 — [#146740] 킥커 배지(`꼬리잡기 모집`)·하단 설명 문구 삭제 (왕관 + 모집 문구 + N초 배지 + 버튼만) */
 #tt-invite-banner { position:fixed; inset:0; z-index:115; display:none; align-items:center; justify-content:center;
-  padding:calc(var(--safe-t) + 14px) 16px calc(var(--safe-b) + 16px);
-  background:rgba(4,10,18,.6); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  padding:calc(var(--safe-t) + 14px) 12px calc(var(--safe-b) + 16px);
+  background:transparent; pointer-events:none;
   font-family:var(--ui); }
 #tt-invite-banner.on { display:flex; animation:ttFade .16s ease-out; }
-#tt-invite-card { position:relative; width:min(360px, 100%); box-sizing:border-box; padding:22px 20px 18px; border-radius:24px; text-align:center;
-  background:linear-gradient(180deg,#123043 0%,#0b1e30 55%,#07121d 100%);
-  border:2px solid rgba(150,240,210,.62); color:#eafcf6;
-  box-shadow:0 26px 64px rgba(0,0,0,.68), 0 0 38px rgba(90,220,185,.26), inset 0 1px 0 rgba(255,255,255,.12);
+#tt-invite-card { position:relative; width:min(300px, 84vw); box-sizing:border-box; padding:14px 14px 12px; border-radius:20px; text-align:center;
+  background:rgba(14, 40, 54, .58);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  border:1.5px solid rgba(150,240,210,.62); color:#eafcf6;
+  box-shadow:0 14px 34px rgba(0,0,0,.42), 0 0 22px rgba(90,220,185,.2), inset 0 1px 0 rgba(255,255,255,.16);
+  pointer-events:auto;
   animation:popIn .26s cubic-bezier(.2,1.4,.5,1); }
-#tt-invite-x { position:absolute; top:10px; right:10px; width:32px; height:32px; border-radius:50%; border:1px solid rgba(255,255,255,.26);
-  background:rgba(255,255,255,.08); color:#dbeee8; font-family:inherit; font-size:13px; line-height:1; cursor:pointer; }
+#tt-invite-x { position:absolute; top:6px; right:6px; width:30px; height:30px; border-radius:50%; border:1px solid rgba(255,255,255,.26);
+  background:rgba(255,255,255,.08); color:#dbeee8; font-family:inherit; font-size:12.5px; line-height:1; cursor:pointer; }
 #tt-invite-x:active { transform:scale(.93); }
-.tt-ib-crown { width:62px; height:62px; margin:0 auto 10px; border-radius:50%; display:flex; align-items:center; justify-content:center;
-  font-size:32px; line-height:1; background:radial-gradient(circle at 34% 28%, rgba(255,240,170,.42), rgba(255,214,90,.14) 58%, rgba(255,214,90,.04) 100%);
-  border:1.5px solid rgba(255,222,120,.65); box-shadow:0 0 24px rgba(255,214,90,.32); }
-.tt-ib-kicker { display:inline-block; padding:4px 11px; border-radius:999px; background:rgba(126,240,208,.14); border:1px solid rgba(140,240,210,.55);
-  color:#9ff5dc; font-size:10.5px; font-weight:800; letter-spacing:1px; margin-bottom:7px; }
-#tt-invite-text { margin:0 0 11px; font-size:clamp(19px,5.2vw,21px); line-height:1.3; font-weight:900; color:#f2fffb; letter-spacing:.2px;
-  word-break:keep-all; overflow-wrap:anywhere; text-shadow:0 2px 12px rgba(90,220,185,.45); }
-#tt-invite-badge { display:inline-flex; align-items:baseline; gap:4px; padding:7px 16px 8px; border-radius:999px; margin:0 0 10px;
-  background:linear-gradient(180deg, rgba(126,240,208,.2), rgba(126,240,208,.07)); border:1px solid rgba(140,240,210,.6);
-  color:#dbfff5; font-size:14px; font-weight:800; }
-#tt-invite-count { font-size:26px; line-height:1; font-weight:900; color:#fff8d8; font-variant-numeric:tabular-nums;
-  text-shadow:0 0 16px rgba(140,240,210,.7), 0 2px 0 rgba(0,0,0,.3); }
+.tt-ib-crown { width:40px; height:40px; margin:0 auto 5px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:21px; line-height:1; background:radial-gradient(circle at 34% 28%, rgba(255,240,170,.42), rgba(255,214,90,.14) 58%, rgba(255,214,90,.04) 100%);
+  border:1.5px solid rgba(255,222,120,.65); box-shadow:0 0 16px rgba(255,214,90,.28); }
+#tt-invite-text { margin:0 0 8px; font-size:clamp(14.5px, 4.1vw, 16px); line-height:1.3; font-weight:900; color:#f2fffb; letter-spacing:.1px;
+  word-break:keep-all; overflow-wrap:anywhere; text-shadow:0 1px 8px rgba(30,90,80,.5); }
+#tt-invite-badge { display:inline-flex; align-items:baseline; gap:3px; padding:4px 12px 5px; border-radius:999px; margin:0 0 10px;
+  background:rgba(126,240,208,.14); border:1px solid rgba(140,240,210,.55);
+  color:#dbfff5; font-size:11.5px; font-weight:800; }
+#tt-invite-count { font-size:19px; line-height:1; font-weight:900; color:#fff8d8; font-variant-numeric:tabular-nums;
+  text-shadow:0 0 10px rgba(140,240,210,.6), 0 1px 0 rgba(0,0,0,.3); }
 #tt-invite-badge.urgent { border-color:rgba(255,190,120,.8); animation:ttPulse .55s ease-in-out infinite; }
 #tt-invite-badge.urgent #tt-invite-count { color:#ffe2b8; }
-.tt-ib-sub { margin:0 0 15px; font-size:12px; line-height:1.45; color:#9fc2bc; word-break:keep-all; }
-.tt-ib-btns { display:flex; gap:8px; }
-.tt-ib-btn { flex:1; padding:13px 10px 14px; border-radius:14px; font-family:inherit; font-size:15px; font-weight:900; cursor:pointer; letter-spacing:-.2px;
-  border:1.5px solid rgba(255,255,255,.26); background:rgba(255,255,255,.08); color:#dceee9; }
+.tt-ib-btns { display:flex; gap:6px; }
+.tt-ib-btn { flex:1; padding:11px 8px 12px; border-radius:11px; font-family:inherit; font-size:13px; font-weight:900; cursor:pointer; letter-spacing:-.2px;
+  border:1px solid rgba(255,255,255,.28); background:rgba(255,255,255,.1); color:#e2f3ee; }
 .tt-ib-btn:active { transform:scale(.97); }
-.tt-ib-btn.primary { flex:1.6; border-color:#b8ffe6; color:#04261f;
-  background:linear-gradient(180deg,#9ff7dd,#45c9a6 60%,#2a9a80); box-shadow:0 10px 24px rgba(30,140,115,.45), inset 0 1px 0 rgba(255,255,255,.75); }
+.tt-ib-btn.primary { flex:1.5; border-color:rgba(184,255,230,.8); color:#04261f;
+  background:linear-gradient(180deg, rgba(159,247,221,.94), rgba(69,201,166,.92) 60%, rgba(42,154,128,.94)); box-shadow:0 6px 16px rgba(30,140,115,.4), inset 0 1px 0 rgba(255,255,255,.6); }
 @media (max-height:620px){
-  #tt-invite-card { padding:16px 16px 14px; }
-  .tt-ib-crown { width:52px; height:52px; font-size:27px; margin-bottom:6px; }
-  .tt-ib-sub { margin-bottom:11px; }
+  #tt-invite-card { padding:11px 12px 10px; }
+  .tt-ib-crown { width:34px; height:34px; font-size:18px; margin-bottom:3px; }
+  #tt-invite-text { margin-bottom:6px; }
 }
 
 /* ============================================================ ✍️ 눈밭 그리기 (2026-12-24 am17) */
@@ -1810,14 +1818,12 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
   </div>
 </div>
 
-<div id="tt-invite-banner" role="dialog" aria-modal="true" aria-labelledby="tt-invite-text">
+<div id="tt-invite-banner" role="dialog" aria-labelledby="tt-invite-text">
   <div id="tt-invite-card">
     <button type="button" id="tt-invite-x" aria-label="모집 알림 닫기">✕</button>
     <div class="tt-ib-crown" aria-hidden="true">👑</div>
-    <div class="tt-ib-kicker">꼬리잡기 모집</div>
     <h2 id="tt-invite-text">밤비즈 님이 꼬리잡기 모집 중!</h2>
     <div id="tt-invite-badge"><b id="tt-invite-count">10</b>초 후 출발</div>
-    <p class="tt-ib-sub">스케이트장에서 펼쳐지는 60초 왕관 쟁탈전! 지금 합류해요</p>
     <div class="tt-ib-btns">
       <button type="button" class="tt-ib-btn" id="tt-invite-later">다음에</button>
       <button type="button" class="tt-ib-btn primary" id="tt-invite-join">바로 참여하기</button>
@@ -2126,7 +2132,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261226am31" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261226am32" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

@@ -91,7 +91,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261226am31';
+} from './world.js?v=20261226am32';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -225,6 +225,7 @@ const TV_MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
    7번 Imperfect (편곡ver) — @1002millionstar 인스타 릴스 DhSk2D_vuX0 (261220 장한음 팬콘 · 2:50) → tv_vertical_07.mp4
    · 8번 i&i (릴스) — @1002millionstar 인스타 릴스 DhU4IM8vxlX (261220 장한음 팬콘 · 1:40)
         → tv_vertical_08.mp4 (720×1280 · H.264 yuv420p 30fps · AAC-LC 44.1kHz · faststart · 26.7MB) — 2026-12-24 am11 추가 (7편 → 8편)
+   · 9~12번 Imagine + Daydream · Standing Next to You (cover) · Santa Tell Me (COVER) · FIRE FLOWER — 2026-12-26 am32 추가 (8편 → 12편)
    오두막에 들어가면 세로형 TV 가 바로 자동 재생(기본 소리 ON — pm9 · 다섯 편 순환)되고,
    TV 화면을 터치하면 채널 목록 시트(채널 선택 · 소리 ON/OFF)가 뜬다. 세로 영상을 더 받으면 이 배열에 한 줄만 추가하면 된다. */
 const VERTICAL_TV_PLAYLIST = [
@@ -240,6 +241,18 @@ const VERTICAL_TV_PLAYLIST = [
   /* 2026-12-24 am11 — 승이 @1002millionstar 인스타 릴스 DhU4IM8vxlX · 261220 장한음 팬콘 i&i (720×1280 · 100.067s)
         → tv_vertical_08.mp4 (720×1280 · 1:40 · 26.7MB · H.264 yuv420p 30fps · AAC-LC 44.1kHz · faststart) — 세로형 TV 7편 → 8편 */
   { title: 'i&i (릴스)', sub: '261220 팬콘 · @1002millionstar · 1:40', src: 'tv_vertical_08.mp4', poster: 'assets/tv_vertical_08_poster.jpg', dur: 100.07 },
+  /* 2026-12-26 am32 — 승이 @1002millionstar 인스타 릴스 DhYVQyYPn1T · 261220 장한음 팬콘 Imagine+Daydream (720×1280 · 244.97s)
+        → tv_vertical_09.mp4 (720×1280 · 4:05 · 46.7MB · H.264 yuv420p 30fps · AAC-LC 44.1kHz · faststart) */
+  { title: 'Imagine + Daydream', sub: '261220 팬콘 · @1002millionstar · 4:05', src: 'tv_vertical_09.mp4', poster: 'assets/tv_vertical_09_poster.jpg', dur: 244.97 },
+  /* 2026-12-26 am32 — 승이 @1002millionstar 인스타 릴스 DhXWAMiRg5d · 261220 장한음 팬콘 Standing Next to You (cover) (720×1280 · 150.00s)
+        → tv_vertical_10.mp4 (720×1280 · 2:30 · 41.8MB · H.264 yuv420p 30fps · AAC-LC 44.1kHz · faststart) */
+  { title: 'Standing Next to You (cover)', sub: '261220 팬콘 · @1002millionstar · 2:30', src: 'tv_vertical_10.mp4', poster: 'assets/tv_vertical_10_poster.jpg', dur: 150.00 },
+  /* 2026-12-26 am32 — 승이 @1002millionstar 인스타 릴스 DhTL3-WP0OX · 261220 장한음 팬콘 Santa Tell Me (COVER) (720×1280 · 49.90s)
+        → tv_vertical_11.mp4 (720×1280 · 0:50 · 14.3MB · H.264 yuv420p 30fps · AAC-LC 44.1kHz · faststart) */
+  { title: 'Santa Tell Me (COVER)', sub: '261220 팬콘 · @1002millionstar · 0:50', src: 'tv_vertical_11.mp4', poster: 'assets/tv_vertical_11_poster.jpg', dur: 49.90 },
+  /* 2026-12-26 pm8 — 승이 @1002millionstar 인스타 릴스 DhaPhksPBDP · 261220 FIRE FLOWER 장한음 팬콘 (720×1280 · 170.71s)
+        → tv_vertical_12.mp4 (720×1280 · 2:51 · 41.7MB · H.264 yuv420p 30fps · AAC-LC 44.1kHz · faststart) */
+  { title: 'FIRE FLOWER', sub: '261220 팬콘 · @1002millionstar · 2:51', src: 'tv_vertical_12.mp4', poster: 'assets/tv_vertical_12_poster.jpg', dur: 170.71 },
 ];
 /* 🕒 2026-12-23 윤승 님 — "그리고 전광판 영상들은 모두 동기화되기"
    UTC(Date.now()) 시계 기반 동기화: 각 영상 dur(초) 합 TOTAL 로 pos = (Date.now()/1000 % TOTAL) →
@@ -1782,9 +1795,23 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
+/* am32 — [#146538] 사파리 복귀 렉 방지 ①: WebGL 컨텍스트 손실/복구 가드
+   · 손실 중(glLost)에는 프레임 루프가 렌더·무거운 갱신을 건너뛰고, 복구되면 시간 점프 없이 다시 그린다
+   · 복구 시점에 시계·프레임 타이머를 리셋하고, 잠시 뒤 시차 예약(rescheduleResume)으로 오디오·소켓을 깨운다 */
+let glLost = false;
+let glLostAt = 0;
+let glRestoredCount = 0;
 renderer.domElement.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
+  glLost = true; glLostAt = performance.now();
   toast('화면을 다시 불러오는 중이에요... 잠시만요! ❄️', 2500);
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  glLost = false;
+  glRestoredCount += 1;
+  try { resetAnimClock(); } catch (e) {}
+  try { if (typeof requestResume === 'function') requestResume('webgl-restored'); } catch (e) {}
+  try { toast('화면이 돌아왔어요! ❄️', 1800); } catch (e) {}
 });
 window.addEventListener('pagehide', () => {
   try { renderer.dispose(); } catch {}
@@ -18882,16 +18909,26 @@ function updatePlayer(dt, t) {
 
   player.yaw = angleLerp(player.yaw, player.targetYaw, 1 - Math.exp(-12 * dt));
 
-  /* 2026-12-23 pm10 — 누워 있으면 이불(roomBedBlanket)을 몸 위로 올리고, 일어나면 원래 자리로 내린다 */
+  /* 2026-12-23 pm10 — 누워 있으면 이불(roomBedBlanket)을 몸 위로 올리고, 일어나면 원래 자리로 내린다
+     am32 — [#146494] 누워 있을 때 이불이 둥둥 뜨던 문제: 누운 동안은 상자 이불을 숨기고,
+     몸(턱 아래)~발끝·매트리스까지 따라 흐르는 roomBedQuilt(덮인 이불)을 보여 준다 */
   if (world && world.roomBedBlanket) {
     const rest = world.roomBedBlanketRest || { x: world.roomBedBlanket.position.x, y: 0.76, z: -0.38 };
     const lying = !!(state.inCabin && state.roomPose === 'bed');
     const b = world.roomBedBlanket;
-    const ty = lying ? BED_LIE.blanketY : rest.y;
-    const tz = lying ? BED_LIE.blanketZ : rest.z;
-    const kb = 1 - Math.exp(-10 * dt);
-    b.position.y += (ty - b.position.y) * kb;
-    b.position.z += (tz - b.position.z) * kb;
+    if (world.roomBedQuilt) {
+      if (world.roomBedQuilt.visible !== lying) world.roomBedQuilt.visible = lying;
+      if (b.visible === lying) b.visible = !lying;
+      const kb = 1 - Math.exp(-10 * dt);
+      b.position.y += (rest.y - b.position.y) * kb;
+      b.position.z += (rest.z - b.position.z) * kb;
+    } else {
+      const ty = lying ? BED_LIE.blanketY : rest.y;
+      const tz = lying ? BED_LIE.blanketZ : rest.z;
+      const kb = 1 - Math.exp(-10 * dt);
+      b.position.y += (ty - b.position.y) * kb;
+      b.position.z += (tz - b.position.z) * kb;
+    }
   }
 
   if (snowAngelDecals.length) {
@@ -22664,11 +22701,25 @@ const clock = new THREE.Clock();
 let elapsed = 0;
 let uiTick = 0;
 window.__wcLoopErr = null;   // 프레임 루프에서 던진 에러 기록용 (없으면 null)
-
-
-renderer.setAnimationLoop(() => {
+/* am32 — [#146538] 사파리 백그라운드 복귀 렉 방지 ②: 프레임 타이머 안전 가드
+   lastAnimAt = 마지막 프레임이 돈 시각. 오래 비었다 돌아온 첫 프레임(gap>1.2s)은 큰 시간 점프를 버리고 dt=0 으로 쉰다.
+   (dt 는 이미 0.05 상한이 있지만, 백그라운드 복귀 직후의 거대한 gap 이 elapsed·각종 타이머로 새는 것을 한 번 더 막는다) */
+let lastAnimAt = performance.now();
+let resumeFrameSkip = 0;
+function resetAnimClock() {
+  lastAnimAt = performance.now();
+  resumeFrameSkip = 1;
+  try { clock.getDelta(); } catch (e) {}
+}
+const frameTick = () => {
+  const nowMs = performance.now();
+  const gap = nowMs - lastAnimAt;
+  lastAnimAt = nowMs;
   try {
-  const dt = Math.min(0.05, clock.getDelta());
+  if (glLost) return;                       // 컨텍스트 손실 중 — 렌더·무거운 갱신 스킵 (복구되면 다시 그린다)
+  let dt = Math.min(0.05, clock.getDelta());
+  if (gap > 2500) dt = 0;                   // 오래 비었다 돌아온 첫 프레임(백그라운드 복귀 등) — 큰 시간 점프 없이 한 프레임 쉼
+  else if (resumeFrameSkip > 0) { resumeFrameSkip = 0; }
   if (MAX_FRAMES && ++frameCount > MAX_FRAMES) return;
   elapsed += dt;
 
@@ -22826,7 +22877,18 @@ if (dk.active) {
     window.__wcLoopErr = (loopErr && loopErr.stack) || String(loopErr);
     try { renderer.render(scene, camera); } catch {}
   }
-});
+};
+renderer.setAnimationLoop(frameTick);
+/* am32 — 프레임 타이머 안전 가드: 화면이 보이는데 프레임이 3초 넘게 안 돌면(사파리 rAF 멈춤 등) 루프를 다시 건다 */
+setInterval(() => {
+  try {
+    if (document.hidden || glLost) return;
+    if (performance.now() - lastAnimAt > 3000) {
+      resetAnimClock();
+      renderer.setAnimationLoop(frameTick);
+    }
+  } catch (e) {}
+}, 1500);
 
 /* ------ 화면 복귀 / 네트워크 복구: 끊긴 소켓은 바로 다시 잇고, 살아 있으면 존재를 다시 알린다 */
 function wakeRealtime() {
@@ -22903,22 +22965,76 @@ function resumeAllAudioAfterReturnCore() {
   }
 }
 
+/* ------------------------------------------------------------------ am32 — [#146538] 사파리 백그라운드 복귀 렉 방지 ③: 시차(staggered) 재접속
+   사파리는 앱을 전환했다 돌아오면 visibilitychange·pageshow·focus 가 한꺼번에 온다.
+   그 순간 미디어 재생(오디오·전광판·무대 LED·세로형 TV)·실시간 소켓 재연결·설정 재동기화가
+   같은 프레임에 몰려 메인 스레드가 잠깐 멈칫했다.
+   → 복귀 직후에는 [0ms] 시계·터치·프레임 리셋 → [180ms] 오디오 → [520ms] 실시간 소켓
+     → [1100ms] 하드 가드 + 설정 재동기화 순으로 시차를 두고 깨운다.
+     (그 사이 다시 백그라운드로 가면 예약된 작업은 전부 취소) */
+const RESUME_STAGGER = { audio: 180, realtime: 520, settle: 1100 };
+let resumeTimers = [];
+let resumeAt = 0;
+let resumeUntil = 0;
+let resumeRun = 0;
+function cancelResumeSchedule() {
+  for (const id of resumeTimers) { try { clearTimeout(id); } catch (e) {} }
+  resumeTimers = [];
+  resumeRun += 1;
+}
+function scheduleResume(reason) {
+  if (document.hidden) return false;
+  cancelResumeSchedule();
+  const runId = resumeRun;
+  resumeAt = Date.now();
+  resumeUntil = resumeAt + RESUME_STAGGER.settle + 250;
+  AUDIO_GUARD.leftPage = false;
+  try { resetAnimClock(); } catch (e) {}
+  try { resetTouchControls(); } catch (e) {}
+  /* 진단용: 마지막 복귀 사유·시각 */
+  try { window.__lastResumeReason = reason || ''; } catch (e) {}
+  const run = (ms, fn) => {
+    const id = setTimeout(() => {
+      resumeTimers = resumeTimers.filter((x) => x !== id);
+      if (runId !== resumeRun || document.hidden) return;
+      try { fn(); } catch (e) {}
+    }, ms);
+    resumeTimers.push(id);
+  };
+  run(RESUME_STAGGER.audio, () => { resumeAllAudioAfterReturn(); });
+  run(RESUME_STAGGER.realtime, () => { wakeRealtime(); });
+  run(RESUME_STAGGER.settle, () => {
+    try { audioExclusiveHardGuard(); } catch (e) {}
+    try { cfgSync(false); } catch (e) {}
+  });
+  return true;
+}
+/* 같은 복귀의 중복 이벤트(visibilitychange → pageshow → focus)는 한 번만 스케줄한다 */
+function requestResume(reason) {
+  if (document.hidden) return false;
+  if (Date.now() < resumeUntil) return false;
+  return scheduleResume(reason);
+}
+window.__resumeState = () => ({
+  resumeAt, resumeUntil, pending: resumeTimers.length, hidden: document.hidden, glLost: !!glLost, glRestoredCount,
+  lastAnimAt: Math.round(lastAnimAt), sinceFrameMs: Math.round(performance.now() - lastAnimAt), frameSkip: resumeFrameSkip,
+  lastReason: window.__lastResumeReason || '', stagger: RESUME_STAGGER,
+});
+window.__resumeNow = (reason) => scheduleResume(reason || 'qa');
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    cancelResumeSchedule();
     broadcast('bye', {});
   } else {
-    AUDIO_GUARD.leftPage = false;
-    clock.getDelta();
-    wakeRealtime();
-    resumeAllAudioAfterReturn();
-    try { audioExclusiveHardGuard(); } catch (e) {}
+    scheduleResume('visibility');
   }
 });
 /* am19 — 떠날 때 이 문서의 모든 미디어를 멈춘다(bfcache·앱 전환에 소리가 살아남아 겹치는 것 방지) */
-window.addEventListener('pagehide', () => { silenceAllMediaOnLeave(); broadcast('bye', {}); });
-window.addEventListener('beforeunload', () => { silenceAllMediaOnLeave(); broadcast('bye', {}); });
-window.addEventListener('pageshow', () => { if (!document.hidden) { AUDIO_GUARD.leftPage = false; wakeRealtime(); resumeAllAudioAfterReturn(); try { audioExclusiveHardGuard(); } catch (e) {} } });
-window.addEventListener('focus', () => { if (!document.hidden) { resumeAllAudioAfterReturn(); try { audioExclusiveHardGuard(); } catch (e) {} } });
+window.addEventListener('pagehide', () => { cancelResumeSchedule(); silenceAllMediaOnLeave(); broadcast('bye', {}); });
+window.addEventListener('beforeunload', () => { cancelResumeSchedule(); silenceAllMediaOnLeave(); broadcast('bye', {}); });
+window.addEventListener('pageshow', () => { if (!document.hidden) requestResume('pageshow'); });
+window.addEventListener('focus', () => { if (!document.hidden) requestResume('focus'); });
 window.addEventListener('pointerdown', () => { resumeAllAudioAfterReturn(); }, { passive: true });
 window.addEventListener('touchend', () => { resumeAllAudioAfterReturn(); }, { passive: true });
 window.addEventListener('keydown', () => { resumeAllAudioAfterReturn(); }, { passive: true });
@@ -26529,7 +26645,7 @@ function cfgStart() {
   cfgSync(true);
   if (cfgTimer) clearInterval(cfgTimer);
   cfgTimer = setInterval(() => { if (!document.hidden) cfgSync(false); }, 20000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) cfgSync(false); });
+  /* am32 — [#146538] 복귀 순간의 설정 재동기화는 시차 예약(settle 1100ms)이 이미 부른다 — 여기에 따로 걸지 않는다 */
 }
 
 /* 검증용 훅 */

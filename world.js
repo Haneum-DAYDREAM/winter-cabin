@@ -3375,6 +3375,70 @@ function createSticker(data) {
     world.roomBedBlanket = blanket;
     world.roomBedPillow = pillow;
     world.roomBedBlanketRest = { x: blanket.position.x, y: blanket.position.y, z: blanket.position.z };
+    /* 2026-12-26 am32 — [#146494] 누웠을 때 이불이 둥둥 떠 보이던 문제:
+       기존 이불(roomBedBlanket)은 두께 0.22 의 딱딱한 상자라, 누운 자세에서 y=1.50 으로 올리면
+       매트리스(윗면 0.795)와 몸 사이에 0.5~0.6m 공중에 떠 있었다.
+       → 누운 동안에는 상자 이불을 숨기고, 턱 아래부터 발끝·매트리스까지 몸을 따라 흐르는
+         '덮인 이불'(roomBedQuilt)을 보여 준다. 가운데는 몸 위에 얹히고 양옆은 매트리스 위로 흘러내린다. */
+    {
+      const Q_BX = -RW / 2 + 1.55, Q_BZ = -1.0;       // 침대 중심 (roomBedPos 와 같은 x·z)
+      const QZ0 = -0.98, QZ1 = 0.40;                   // bedPos.z 기준 dz (턱 아래 ~ 발끝 너머)
+      const Q_HALF = 1.14;                             // 이불 반폭 (매트리스 반폭 1.20)
+      const Q_RIDGE_HALF = 0.50;                       // 몸 위 평평한 부분 반폭
+      const Q_EDGE_Y = 0.84;                           // 매트리스 윗면(0.795) + 이불 두께감
+      /* 몸(누운 자세 · root y 1.02 · rot.x -π/2+0.34) 윗면을 실측(정점 스캔)해서 뽑은 능선 높이 */
+      const ridgeKeys = [[-0.98, 1.80], [-0.82, 1.75], [-0.62, 1.58], [-0.42, 1.60], [-0.22, 1.42], [-0.02, 1.30], [0.14, 1.22]];
+      const ridgeAt = (dz) => {
+        if (dz <= ridgeKeys[0][0]) return ridgeKeys[0][1];
+        for (let i = 1; i < ridgeKeys.length; i++) {
+          if (dz <= ridgeKeys[i][0]) {
+            const a = ridgeKeys[i - 1], b = ridgeKeys[i];
+            const t = (dz - a[0]) / (b[0] - a[0]);
+            return a[1] + (b[1] - a[1]) * t;
+          }
+        }
+        /* 발끝 너머: 몸 높이에서 매트리스로 부드럽게 내려앉는다 */
+        const u = clamp((dz - 0.14) / 0.16, 0, 1);
+        return Q_EDGE_Y + (ridgeKeys[ridgeKeys.length - 1][1] - Q_EDGE_Y) * (0.5 + 0.5 * Math.cos(Math.PI * u));
+      };
+      const NX = 21, NZ = 26;
+      const qPos = new Float32Array((NX + 1) * (NZ + 1) * 3);
+      const qIdx = [];
+      let qk = 0;
+      for (let iz = 0; iz <= NZ; iz++) {
+        const dz = QZ0 + (QZ1 - QZ0) * (iz / NZ);
+        const ry = ridgeAt(dz);
+        for (let ix = 0; ix <= NX; ix++) {
+          const x = -Q_HALF + 2 * Q_HALF * (ix / NX);
+          const u = clamp((Math.abs(x) - Q_RIDGE_HALF) / (Q_HALF - Q_RIDGE_HALF), 0, 1);
+          const b = 0.5 + 0.5 * Math.cos(Math.PI * u);
+          const ripple = 0.016 * Math.sin(dz * 9 + x * 3.1) * b;     // 살짝 주름
+          qPos[qk++] = x; qPos[qk++] = Q_EDGE_Y + (ry - Q_EDGE_Y) * b + ripple; qPos[qk++] = dz;
+        }
+      }
+      for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
+        const a = iz * (NX + 1) + ix, b2 = a + 1, c = a + NX + 1, d2 = c + 1;
+        qIdx.push(a, c, b2, b2, c, d2);
+      }
+      const qGeo = new THREE.BufferGeometry();
+      qGeo.setAttribute('position', new THREE.BufferAttribute(qPos, 3));
+      qGeo.setIndex(qIdx);
+      qGeo.computeVertexNormals();
+      const quilt = new THREE.Group();
+      quilt.position.set(Q_BX, 0, Q_BZ);
+      const qMat = new THREE.MeshStandardMaterial({ color: 0x7cb3e8, roughness: 0.88, side: THREE.DoubleSide });
+      const qMesh = new THREE.Mesh(qGeo, qMat);
+      qMesh.receiveShadow = true; qMesh.castShadow = false;
+      quilt.add(qMesh);
+      /* 턱 아래 접힌 이불 끝단 — 말아 놓은 둥근 테두리 (몸 위 평평한 폭만큼) */
+      const qHem = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 1.12, 12), qMat);
+      qHem.rotation.z = Math.PI / 2;
+      qHem.position.set(0, 1.80, -0.98);
+      quilt.add(qHem);
+      quilt.visible = false;
+      room.add(quilt);
+      world.roomBedQuilt = quilt;
+    }
         const headBoard = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 0.18), rTrimMat);
     headBoard.position.set(-RW / 2 + 1.55, 0.88, -2.75);
     room.add(headBoard);
@@ -3939,6 +4003,201 @@ function createSticker(data) {
       world.setVerticalTvPlaylist = (list, opts) => vtvRef.setPlaylist(list, opts);
       world.setVerticalTvSource = (src, opts) => vtvRef.setVideoSource(src, opts);
       world.clearVerticalTvSource = () => vtvRef.useIdle();
+    }
+
+    /* ------------------------------------------- 오두막 실내 창문 🪟 (2026-12-26 am32)
+       윤승 님 — "실내 좀 답답해 보이는데 오두막 안에 좀 투명한 창문 좀 놓을까? 밖에 보일 수 있게."
+       실내(한음이 방)는 지상 120m 위에 따로 만든 공간이라 바깥 광장이 그대로 비치지는 않는다.
+       → 벽마다 '밖 보기 창'을 만든다: 나무 창틀·십자 창살 + 투명 유리, 그 뒤로 밤하늘·달·별·눈 덮인 언덕·
+         전나무 숲·떨어지는 눈송이를 담은 작은 창밖 디오라마.
+       · 북쪽 벽(TV 양옆) 2개 · 서쪽 벽(침대 위) 1개 · 동쪽 벽(소파 위) 1개 = 4개
+       · 창밖 눈송이는 world.update 에서 방이 보일 때(cabinRoom.visible)만 떨어뜨린다. */
+    const cabinWindows = [];
+    world.cabinWindows = cabinWindows;
+    {
+      const makeNightViewTex = (seed, moonSide) => {
+        const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+        const g = cv.getContext('2d');
+        const R = mulberry32(seed);
+        const sky = g.createLinearGradient(0, 0, 0, 512);
+        sky.addColorStop(0, '#070f2a'); sky.addColorStop(0.42, '#16264f'); sky.addColorStop(0.7, '#33518a');
+        sky.addColorStop(0.8, '#7c9ac9'); sky.addColorStop(1, '#d5e4f7');
+        g.fillStyle = sky; g.fillRect(0, 0, 512, 512);
+        // 별
+        for (let i = 0; i < 130; i++) {
+          const sx = R() * 512, sy = R() * 310, sr = 0.5 + R() * 1.7;
+          g.globalAlpha = 0.2 + R() * 0.8;
+          g.fillStyle = i % 6 === 0 ? '#ffe7c2' : (i % 11 === 0 ? '#bcd4ff' : '#ffffff');
+          g.beginPath(); g.arc(sx, sy, sr, 0, Math.PI * 2); g.fill();
+        }
+        g.globalAlpha = 1;
+        // 달 + 달무리
+        const mx = moonSide < 0 ? 112 : 400, my = 98;
+        const halo = g.createRadialGradient(mx, my, 6, mx, my, 130);
+        halo.addColorStop(0, 'rgba(255,247,216,0.62)'); halo.addColorStop(0.35, 'rgba(196,216,255,0.2)');
+        halo.addColorStop(1, 'rgba(150,180,255,0)');
+        g.fillStyle = halo; g.fillRect(mx - 140, my - 140, 280, 280);
+        g.fillStyle = '#fff8e2'; g.beginPath(); g.arc(mx, my, 28, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(214,224,244,0.6)';
+        g.beginPath(); g.arc(mx - 9, my - 6, 5.6, 0, Math.PI * 2); g.arc(mx + 10, my + 8, 4.2, 0, Math.PI * 2); g.fill();
+        // 먼 눈 언덕 2겹
+        const hill = (baseY, amp, col, ph) => {
+          g.fillStyle = col; g.beginPath(); g.moveTo(0, 512); g.lineTo(0, baseY);
+          for (let x = 0; x <= 512; x += 16) {
+            const y = baseY - Math.sin(x * 0.011 + ph) * amp - Math.sin(x * 0.027 + ph * 2.3) * amp * 0.35;
+            g.lineTo(x, y);
+          }
+          g.lineTo(512, 512); g.closePath(); g.fill();
+        };
+        hill(342, 20, '#8fa9d4', 0.6 + R());
+        hill(372, 15, '#c2d4ee', 2.1 + R());
+        // 전나무 실루엣 (작은 것은 숲, 큰 것은 눈 얹힘)
+        const pineSil = (x, baseY, h, col, snowCol) => {
+          g.fillStyle = col;
+          for (let l = 0; l < 3; l++) {
+            const lw = h * (0.5 - l * 0.12), ly = baseY - h + h * 0.26 * l, lh = h * 0.42;
+            g.beginPath(); g.moveTo(x, ly); g.lineTo(x - lw, ly + lh); g.lineTo(x + lw, ly + lh); g.closePath(); g.fill();
+          }
+          if (snowCol) {
+            g.fillStyle = snowCol;
+            for (let l = 0; l < 3; l++) {
+              const lw = h * (0.5 - l * 0.12) * 0.86, ly = baseY - h + h * 0.26 * l, lh = h * 0.3;
+              g.beginPath(); g.moveTo(x, ly); g.lineTo(x - lw, ly + lh); g.lineTo(x - lw * 0.45, ly + lh * 0.62); g.lineTo(x, ly + lh * 0.9); g.lineTo(x + lw * 0.45, ly + lh * 0.62); g.lineTo(x + lw, ly + lh); g.closePath(); g.fill();
+            }
+          }
+        };
+        for (let i = 0; i < 26; i++) {
+          const x = 8 + R() * 496, h = 46 + R() * 54;
+          pineSil(x, 388 + R() * 16, h, i % 2 ? '#1f3f54' : '#173449', null);
+        }
+        for (let i = 0; i < 4; i++) {
+          const x = 40 + i * 132 + (R() - 0.5) * 46, h = 124 + R() * 70;
+          pineSil(x, 470, h, i % 2 ? '#12293d' : '#0f2335', 'rgba(232,244,255,0.82)');
+        }
+        // 맨 앞 눈밭 + 반짝임
+        const snowG = g.createLinearGradient(0, 420, 0, 512);
+        snowG.addColorStop(0, '#eef5ff'); snowG.addColorStop(1, '#c3d8f2');
+        g.fillStyle = snowG;
+        g.beginPath(); g.moveTo(0, 512); g.lineTo(0, 452);
+        for (let x = 0; x <= 512; x += 16) g.lineTo(x, 446 - Math.sin(x * 0.02 + seed) * 8 - Math.sin(x * 0.05 + seed * 1.7) * 3);
+        g.lineTo(512, 512); g.closePath(); g.fill();
+        for (let i = 0; i < 54; i++) {
+          g.globalAlpha = 0.35 + R() * 0.6; g.fillStyle = '#ffffff';
+          g.beginPath(); g.arc(R() * 512, 446 + R() * 64, 0.8 + R() * 1.7, 0, Math.PI * 2); g.fill();
+        }
+        g.globalAlpha = 1;
+        // 아주 먼 쪽 따뜻한 불빛 두 점 (멀리 다른 오두막 창)
+        g.fillStyle = 'rgba(255,210,130,0.85)';
+        g.fillRect(70 + R() * 60, 372, 5, 4); g.fillRect(430 + R() * 40, 380, 4, 3);
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      };
+
+      const wfMat = new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.8 });
+      const wfMat2 = new THREE.MeshStandardMaterial({ color: 0x6b452a, roughness: 0.72 });
+      const wGlassMat = new THREE.MeshStandardMaterial({
+        color: 0xcfe6ff, roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.14, depthWrite: false,
+      });
+      const wStreakMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide });
+      const wTreeCols = [0x21475b, 0x1a3a50, 0x275264];
+
+      const addCabinWindow = (cfg) => {
+        const { w, h, x, y, z, ry, seed, moonSide } = cfg;
+        const grp = new THREE.Group();
+        grp.position.set(x, y, z);
+        grp.rotation.y = ry;
+        grp.userData.isCabinWindow = true;
+        room.add(grp);
+        const R = mulberry32(seed + 77);
+
+        // 창밖 밤 풍경 (불빛 영향 없는 자체 발광 판)
+        const back = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.04, h + 0.04), new THREE.MeshBasicMaterial({ map: makeNightViewTex(seed, moonSide), toneMapped: false, fog: false }));
+        back.position.z = 0.05;
+        grp.add(back);
+
+        // 창밖 작은 입체 전나무 (깊이감)
+        for (let i = 0; i < 3; i++) {
+          const tt = new THREE.Group();
+          const th = h * (0.22 + R() * 0.16), tb = -h / 2 + 0.12 + R() * 0.2;
+          const tm = new THREE.MeshBasicMaterial({ color: wTreeCols[i % wTreeCols.length] });
+          for (let l = 0; l < 3; l++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(th * (0.36 - l * 0.085), th * 0.46, 7), tm);
+            cone.position.y = tb + l * th * 0.28;
+            tt.add(cone);
+          }
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(th * 0.15, th * 0.24, 7), new THREE.MeshBasicMaterial({ color: 0xdbe9fb }));
+          cap.position.y = tb + th * 0.82;
+          tt.add(cap);
+          tt.position.set((i - 1) * w * 0.3 + (R() - 0.5) * w * 0.12, 0, 0.09 + R() * 0.07);
+          grp.add(tt);
+        }
+
+        // 창밖 떨어지는 눈송이
+        const SN = 26;
+        const sPos = new Float32Array(SN * 3), sSpd = new Float32Array(SN), sPh = new Float32Array(SN);
+        for (let i = 0; i < SN; i++) {
+          sPos[i * 3] = (R() - 0.5) * (w - 0.25);
+          sPos[i * 3 + 1] = (R() - 0.5) * (h - 0.2);
+          sPos[i * 3 + 2] = 0.08 + R() * 0.17;
+          sSpd[i] = 0.22 + R() * 0.3;
+          sPh[i] = R() * 6.283;
+        }
+        const sGeo = new THREE.BufferGeometry();
+        sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+        const sMat = new THREE.PointsMaterial({ size: 0.1, map: flakeTex, color: 0xffffff, transparent: true, opacity: 0.92, depthWrite: false, sizeAttenuation: true });
+        const sPts = new THREE.Points(sGeo, sMat);
+        sPts.frustumCulled = false;
+        grp.add(sPts);
+
+        // 십자 창살
+        const mull = 0.09;
+        const vBar = new THREE.Mesh(new THREE.BoxGeometry(mull, h, 0.09), wfMat); vBar.position.z = 0.27; grp.add(vBar);
+        const hBar = new THREE.Mesh(new THREE.BoxGeometry(w, mull, 0.09), wfMat); hBar.position.set(0, h * 0.14, 0.27); grp.add(hBar);
+
+        // 투명 유리 + 유리 반사 (대각선 두 줄)
+        const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wGlassMat);
+        glass.position.z = 0.30; glass.renderOrder = 2; grp.add(glass);
+        for (const [gx, gw, rot] of [[-w * 0.18, 0.16, -0.55], [w * 0.06, 0.06, -0.55]]) {
+          const streak = new THREE.Mesh(new THREE.PlaneGeometry(gw * 3.4, h * 0.86), wStreakMat);
+          streak.position.set(gx, 0, 0.305); streak.rotation.z = rot; streak.renderOrder = 3;
+          grp.add(streak);
+        }
+
+        // 창틀 테두리 4변 (벽에서 0.44m 튀어나온 깊은 창틀) + 실내 쪽 창턱 선반
+        const t = 0.22, dep = 0.44, zC = 0.19;
+        const bTop = new THREE.Mesh(new THREE.BoxGeometry(w + t * 2, t, dep), wfMat); bTop.position.set(0, h / 2 + t / 2, zC); grp.add(bTop);
+        const bBot = new THREE.Mesh(new THREE.BoxGeometry(w + t * 2, t, dep), wfMat); bBot.position.set(0, -h / 2 - t / 2, zC); grp.add(bBot);
+        const bLft = new THREE.Mesh(new THREE.BoxGeometry(t, h, dep), wfMat); bLft.position.set(-w / 2 - t / 2, 0, zC); grp.add(bLft);
+        const bRgt = new THREE.Mesh(new THREE.BoxGeometry(t, h, dep), wfMat); bRgt.position.set(w / 2 + t / 2, 0, zC); grp.add(bRgt);
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(w + t * 2 + 0.34, 0.12, 0.62), wfMat2);
+        sill.position.set(0, -h / 2 - t, 0.3);
+        grp.add(sill);
+
+        cabinWindows.push({ grp, sPos, sSpd, sPh, sGeo, sPts, w, h, count: SN });
+      };
+
+      // 북쪽 벽 — 세로형 TV 양옆 2개 (기본 시야 정면)
+      addCabinWindow({ w: 3.3, h: 3.7, x: -4.35, y: 5.6, z: -RD / 2 + 0.02, ry: 0, seed: 1201, moonSide: -1 });
+      addCabinWindow({ w: 3.3, h: 3.7, x: 4.35, y: 5.6, z: -RD / 2 + 0.02, ry: 0, seed: 1202, moonSide: 1 });
+      // 서쪽 벽 — 침대 위 1개
+      addCabinWindow({ w: 3.3, h: 3.4, x: -RW / 2 + 0.02, y: 5.9, z: -1.0, ry: Math.PI / 2, seed: 1203, moonSide: 1 });
+      // 동쪽 벽 — 소파 위 1개
+      addCabinWindow({ w: 3.3, h: 3.4, x: RW / 2 - 0.02, y: 5.9, z: 0.6, ry: -Math.PI / 2, seed: 1204, moonSide: -1 });
+
+      world.updateCabinWindows = (dt, t) => {
+        if (!room.visible) return;
+        for (const cw of cabinWindows) {
+          const a = cw.sPos;
+          for (let i = 0; i < cw.count; i++) {
+            const iy = i * 3 + 1;
+            a[iy] -= dt * cw.sSpd[i];
+            a[i * 3] += Math.sin(t * 0.9 + cw.sPh[i]) * dt * 0.06;
+            if (a[iy] < -cw.h / 2) { a[iy] = cw.h / 2; a[i * 3] = (((i * 37) % 100) / 100 - 0.5) * (cw.w - 0.25); }
+          }
+          cw.sGeo.attributes.position.needsUpdate = true;
+        }
+      };
     }
   }
 
@@ -5139,8 +5398,11 @@ function createSticker(data) {
     }
   }
 
-  /* ---------------------------------------------------- 눈 내리기 */
-  const snow = { count: 520, pos: null, speed: null, phase: null, points: null };
+  /* ---------------------------------------------------- 눈 내리기
+     2026-12-26 am32 — [#146648] 윤승 님 "눈송이가 너무많은거같애":
+     화면에 내리는 눈송이 파티클 520 → 260 (약 50%, 브리프 45~55% 범위 — 시야가 깔끔해지고 모바일 프레임도 가볍게).
+     바닥 눈밭·모을 수 있는 눈송이(flakes) 게임플레이 오브젝트는 그대로 둔다. */
+  const snow = { count: 260, pos: null, speed: null, phase: null, points: null };
   {
     const N = snow.count;
     const pos = new Float32Array(N * 3);
@@ -5164,6 +5426,7 @@ function createSticker(data) {
     p.frustumCulled = false;
     scene.add(p);
     snow.pos = pos; snow.speed = spd; snow.phase = sph; snow.points = p;
+    world.snowfall = snow;
   }
 
 
@@ -10414,6 +10677,8 @@ vec3 csBlur( vec2 uv ) {
   }
 
   world.update = (dt, t, playerPos, cameraPos) => {
+    /* am32 — 오두막 실내 창문 창밖 눈송이 (방이 보일 때만) */
+    if (world.updateCabinWindows) world.updateCabinWindows(dt, t);
     /* ---- 12/21 생일 케이크 : 촛불 일렁임 · 토퍼 반짝 · 등장 팝 ---- */
     if (world.birthdayCake && world.birthdayCake.visible) {
       const fx = world.cakeFx;
