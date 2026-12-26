@@ -5401,8 +5401,9 @@ function createSticker(data) {
   /* ---------------------------------------------------- 눈 내리기
      2026-12-26 am32 — [#146648] 윤승 님 "눈송이가 너무많은거같애":
      화면에 내리는 눈송이 파티클 520 → 260 (약 50%, 브리프 45~55% 범위 — 시야가 깔끔해지고 모바일 프레임도 가볍게).
+     2026-12-26 am33 — [#146935] 윤승 님 "눈송이 좀더줄여줘": 260 → 120 (원본 520의 약 23% — 은은하게 내리는 눈송이).
      바닥 눈밭·모을 수 있는 눈송이(flakes) 게임플레이 오브젝트는 그대로 둔다. */
-  const snow = { count: 260, pos: null, speed: null, phase: null, points: null };
+  const snow = { count: 120, pos: null, speed: null, phase: null, points: null };
   {
     const N = snow.count;
     const pos = new Float32Array(N * 3);
