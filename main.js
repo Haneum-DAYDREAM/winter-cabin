@@ -2436,6 +2436,18 @@ function handleTap(x, y) {
     }
   }
 
+  /* 1-2) am29 양면 투표판 — 뒷면에서 판을 바라볼 때는 판을 먼저 잡는다.
+     뒷면에서는 판 너머로 광장의 트리가 보여 오너먼트의 화면거리 판정(46px)에 톡이 먹히므로,
+     레이캐스트로 판이 실제로 잡히면 화면거리 판정들보다 먼저 판을 연다. (앞면은 기존 순서 그대로) */
+  if (!state.inCabin && world.voteBoard && world.voteBoard.group && world.voteBoard.visible && voteBoardBackSide()) {
+    const vbHits = raycaster.intersectObject(world.voteBoard.group, true);
+    if (vbHits.length) {
+      if (dist2(player.pos, world.voteBoard.pos) < 9.5) openHairVoteSheet();
+      else toast('투표판 가까이 가서 스티커를 붙여 보세요 🗳️');
+      return;
+    }
+  }
+
   /* 2) 내가 만든 눈사람을 톡 — 치우기 (톡한 자리에 캐릭터가 있으면 캐릭터가 먼저) */
   const nearChar = characterNearTap(x, y, 56);
   const sm = nearChar ? null : pickSnowmanAt(x, y);
@@ -2526,8 +2538,11 @@ function handleTap(x, y) {
 
   const isVoteBoard = world.voteBoard && world.voteBoard.group && (() => { let p = hit; while (p) { if (p === world.voteBoard.group) return true; p = p.parent; } return false; })();
   if (isVoteBoard) {
-    if (dist2(player.pos, world.voteBoard.pos) < 9.5) openVoteSheet();
-    else toast('투표판 가까이 가서 스티커를 붙여 보세요 🗳️');
+    if (dist2(player.pos, world.voteBoard.pos) < 9.5) {
+      /* am29 양면 투표판 — 바라보는 면에 따라 모달을 연다 (앞=동물 투표 · 뒤=머리색 투표) */
+      if (hit === (world.hairVoteBoard && world.hairVoteBoard.face) || voteBoardBackSide()) openHairVoteSheet();
+      else openVoteSheet();
+    } else toast('투표판 가까이 가서 스티커를 붙여 보세요 🗳️');
     return;
   }
   const isSongVoteBoard = world.songVoteBoard && world.songVoteBoard.group && (() => { let p = hit; while (p) { if (p === world.songVoteBoard.group) return true; p = p.parent; } return false; })();
@@ -12528,10 +12543,16 @@ function handleRt(msg) {
         broadcastPos(true);           // 새로 온 밤비에게는 그대로인 자리라도 곧바로 한 번 알린다
       }
     } else if (ev === 'avote_cast') {
-      /* am29 — 동물 투표판 실시간 반영 (머리색 투표판의 'vote_cast'와 분리) */
+      /* am29 — 양면 투표판 앞면(동물) 실시간 반영 */
       if (p.ownerId && VOTE_KEYS.includes(p.option)) {
         voteServerMap[p.ownerId] = p.option;
         applyVotes();
+      }
+    } else if (ev === 'vote_cast') {
+      /* am29 — 양면 투표판 뒷면(머리색) 실시간 반영 (기존 이벤트 이름 그대로) */
+      if (p.ownerId && HAIR_VOTE_KEYS.includes(p.option)) {
+        hairVoteServerMap[p.ownerId] = p.option;
+        applyHairVotes();
       }
     } else if (ev === 'song_vote_cast') {
       if (p.ownerId && SONG_VOTE_KEYS.includes(p.option)) {
@@ -13685,6 +13706,14 @@ function stopPianoRoomEffect() {
   _pianoBannerTimer = null;
 }
 
+/* am29 양면 투표판 — 지금 플레이어가 판의 어느 쪽에 서 있는지 (앞면=광장/모닥불 쪽 · 뒷면=반대쪽) */
+function voteBoardBackSide() {
+  const vb = world.voteBoard;
+  if (!vb) return false;
+  const dx = player.pos.x - vb.pos.x, dz = player.pos.z - vb.pos.z;
+  return (dx * Math.sin(vb.yaw) + dz * Math.cos(vb.yaw)) < 0;
+}
+
 /* ---------------------------------------------- am29 · 한음이는 어떤 동물일까? 투표판
    2026-12-26 윤승 님 — 기존 머리색 투표판(은퇴·숨김) 자리에 새 주제로 교체 설치.
    후보 5종: 고양이 · 강아지 · 사슴 · 양 · 쥐양이.
@@ -13906,6 +13935,225 @@ function openVoteSheet() {
 function closeVoteSheet() {
   closeVotePhoto();
   if (voteSheetEl) voteSheetEl.style.display = 'none';
+}
+
+/* ---------------------------------------------- (양면 투표판 뒷면) 한음이 머리색 취향 투표판
+   am29 (2026-12-26) 윤승 님 — 동물 투표판과 같은 판의 뒷면으로 복귀(양면 게시판).
+   DB 행은 기존 그대로 id 'vote_<owner>' · kind 'vote' · species=머리색 키 (기존 100표 보존).
+   실시간 이벤트도 기존 'vote_cast' 를 그대로 쓴다. */
+const HAIR_VOTE_LS = 'haneum_hair_vote_v1';
+const HAIR_VOTE_KEYS = ['blonde', 'silver', 'brown', 'black', 'pink'];
+const HAIR_VOTE_LABEL = { blonde: '금발', silver: '은발', brown: '갈발', black: '흑발', pink: '핑크' };
+const HAIR_VOTE_COLOR = { blonde: '#f2c85a', silver: '#cfd8ea', brown: '#8a5a34', black: '#2b2530', pink: '#ff8fc0' };
+/* 투표 시트에서 함께 보여 줄 대표 사진 5종 — 본섭 전체 공개 */
+const HAIR_VOTE_PHOTO = {
+  blonde: './assets/solo_006.jpg',
+  silver: './assets/vote_silver.jpg',
+  brown: './assets/vote_brown.jpg',
+  black: './assets/top_12.jpg',
+  pink: './assets/vote_pink.jpg',
+};
+let hairVoteServerMap = {};      // 서버에 남아 있는 투표 (ownerId -> key)
+let hairVoteCounts = {};         // key -> 득표수
+let hairVoteMine = null;         // 내가 고른 key
+let hairVoteSheetEl = null;
+let hairVoteLoading = false;
+const hairVoteRowId = () => 'vote_' + myVoteOwnerId();
+
+function readHairVoteLocal() {
+  try {
+    const j = JSON.parse(localStorage.getItem(HAIR_VOTE_LS) || '{}');
+    return j && typeof j === 'object' ? j : {};
+  } catch (e) { return {}; }
+}
+function writeHairVoteLocal(map) {
+  try { localStorage.setItem(HAIR_VOTE_LS, JSON.stringify(map)); } catch (e) {}
+}
+function applyHairVotes() {
+  const local = readHairVoteLocal();
+  const merged = { ...hairVoteServerMap };
+  for (const [k, v] of Object.entries(local)) if (HAIR_VOTE_KEYS.includes(v)) merged[k] = v;
+  const counts = {};
+  for (const k of HAIR_VOTE_KEYS) counts[k] = 0;
+  for (const v of Object.values(merged)) if (counts[v] != null) counts[v] += 1;
+  hairVoteCounts = counts;
+  hairVoteMine = merged[myVoteOwnerId()] || null;
+  if (world.hairVoteBoard) world.hairVoteBoard.render(counts);
+  if (hairVoteSheetEl && hairVoteSheetEl.style.display !== 'none') paintHairVoteSheet();
+}
+async function loadHairVotesRemote() {
+  if (hairVoteLoading) return false;
+  hairVoteLoading = true;
+  try {
+    const res = await fetch(
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?id=like.vote_%25&select=id,species,owner_id,created_at&order=created_at.asc&limit=3000`,
+      { headers: SB_HEADERS, cache: 'no-store' }
+    );
+    if (!res.ok) throw new Error('status ' + res.status);
+    const rows = await res.json();
+    if (!Array.isArray(rows)) throw new Error('bad payload');
+    const map = {};
+    for (const r of rows) {
+      if (!r || !HAIR_VOTE_KEYS.includes(r.species)) continue;
+      map[(r.owner_id || r.id || '').replace(/^vote_/, '')] = r.species;
+    }
+    hairVoteServerMap = map;
+    applyHairVotes();
+    hairVoteLoading = false;
+    return true;
+  } catch (err) {
+    hairVoteLoading = false;
+    applyHairVotes();
+    return false;
+  }
+}
+async function castHairVote(key) {
+  if (!HAIR_VOTE_KEYS.includes(key)) return;
+  const owner = myVoteOwnerId();
+  const local = readHairVoteLocal();
+  local[owner] = key;
+  writeHairVoteLocal(local);
+  hairVoteServerMap[owner] = key;
+  applyHairVotes();
+  broadcast('vote_cast', { ownerId: owner, option: key });
+  playUiClickSfx();
+  try {
+    await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(hairVoteRowId())}`, {
+      method: 'DELETE', headers: SB_HEADERS,
+    });
+    await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST',
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        id: hairVoteRowId(), kind: 'vote', x: 0, z: 0, rot: 0, scarf: 0,
+        nickname: String(myNick || '밤비즈').slice(0, 12), species: key,
+        owner_id: owner, created_at: new Date().toISOString(),
+      }),
+      keepalive: true,
+    });
+  } catch (err) {}
+  loadHairVotesRemote();
+}
+function buildHairVoteSheet() {
+  const wrap = document.createElement('div');
+  wrap.id = 'hair-vote-sheet';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(8,12,24,.62);backdrop-filter:blur(3px);font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;';
+  const panel = document.createElement('div');
+  panel.style.cssText = 'width:min(420px,92vw);max-height:86vh;overflow:auto;background:linear-gradient(180deg,#2b1c12,#3c2618);border:2px solid rgba(255,210,150,.45);border-radius:20px;padding:18px 18px 14px;color:#ffe9c2;box-shadow:0 18px 50px rgba(0,0,0,.55);';
+  panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'
+    + '<b style="font-size:19px;">🗳️ 한음이 머리색 취향 투표</b>'
+    + '<button id="hair-vote-close" style="background:none;border:none;color:#ffdca8;font-size:20px;cursor:pointer;">✕</button></div>'
+    + '<div style="font-size:12.5px;line-height:1.5;opacity:.85;margin-bottom:12px;">마음에 드는 머리색에 스티커 1개! 다시 누르면 바뀌어요 🌟</div>'
+    + '<div id="hair-vote-opts" style="display:flex;flex-direction:column;gap:8px;"></div>'
+    + '<div id="hair-vote-foot" style="margin-top:12px;font-size:12px;opacity:.75;text-align:center;"></div>';
+  wrap.appendChild(panel);
+  document.body.appendChild(wrap);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) closeHairVoteSheet(); });
+  panel.querySelector('#hair-vote-close').addEventListener('click', closeHairVoteSheet);
+  return wrap;
+}
+/* ---------------------------------------------- 머리색 투표 사진 크게 보기
+   시트의 사진 썸네일을 누르면 이 라이트박스가 뜬다. 시트(#hair-vote-sheet)보다 위에 뜨고,
+   바깥(배경)·✕·Esc 로 닫는다. 썸네일 클릭은 stopPropagation 으로 투표를 건드리지 않는다. */
+let hairVotePhotoEl = null;
+let hairVotePhotoKey = null;
+function buildHairVotePhoto() {
+  const wrap = document.createElement('div');
+  wrap.id = 'hair-vote-photo';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(4,7,14,.88);backdrop-filter:blur(4px);font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;';
+  const img = document.createElement('img');
+  img.alt = '';
+  img.style.cssText = 'max-width:92vw;max-height:80vh;border:3px solid rgba(255,220,170,.55);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);background:#1a1208;';
+  /* 설명문(캡션)은 두지 않는다 — 사진만 깔끔하게 */
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = '✕';
+  close.setAttribute('aria-label', '사진 닫기');
+  close.style.cssText = 'position:absolute;top:14px;right:16px;width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,220,170,.5);background:rgba(30,20,12,.8);color:#ffe9c2;font-size:20px;cursor:pointer;';
+  wrap.appendChild(img);
+  wrap.appendChild(close);
+  document.body.appendChild(wrap);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) closeHairVotePhoto(); });
+  close.addEventListener('click', (e) => { e.stopPropagation(); closeHairVotePhoto(); });
+  return wrap;
+}
+function openHairVotePhoto(key) {
+  if (!HAIR_VOTE_PHOTO[key]) return;
+  if (!hairVotePhotoEl) hairVotePhotoEl = buildHairVotePhoto();
+  const img = hairVotePhotoEl.querySelector('img');
+  if (img) img.src = HAIR_VOTE_PHOTO[key];
+  hairVotePhotoEl.style.display = 'flex';
+  if (!hairVotePhotoKey) {
+    hairVotePhotoKey = (e) => { if (e.key === 'Escape') closeHairVotePhoto(); };
+    document.addEventListener('keydown', hairVotePhotoKey);
+  }
+}
+function closeHairVotePhoto() {
+  if (hairVotePhotoEl) hairVotePhotoEl.style.display = 'none';
+  if (hairVotePhotoKey) { document.removeEventListener('keydown', hairVotePhotoKey); hairVotePhotoKey = null; }
+}
+
+function paintHairVoteSheet() {
+  if (!hairVoteSheetEl) return;
+  const box = hairVoteSheetEl.querySelector('#hair-vote-opts');
+  if (!box) return;
+  const total = HAIR_VOTE_KEYS.reduce((a, k) => a + (hairVoteCounts[k] || 0), 0);
+  box.innerHTML = '';
+  for (const key of HAIR_VOTE_KEYS) {
+    const n = hairVoteCounts[key] || 0;
+    const pct = total ? Math.round((n / total) * 100) : 0;
+    const picked = hairVoteMine === key;
+    /* 사진 썸네일을 나란히 두려면 행이 버튼이면 안 된다(버튼 안에 버튼 금지) —
+       사진이 있는 행은 div 로 만들고, 사진이 없을 때만 button 한 덩어리로 둔다. */
+    const withPhoto = !!HAIR_VOTE_PHOTO[key];
+    const row = document.createElement(withPhoto ? 'div' : 'button');
+    if (row.tagName === 'BUTTON') row.type = 'button';
+    else { row.setAttribute('role', 'button'); row.tabIndex = 0; }
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;cursor:pointer;box-sizing:border-box;font-family:inherit;'
+      + (withPhoto ? 'flex:1 1 auto;min-width:0;' : 'width:100%;')
+      + `border:2px solid ${picked ? '#ffd98a' : 'rgba(255,220,170,.25)'};`
+      + `background:${picked ? 'rgba(255,217,138,.18)' : 'rgba(255,255,255,.06)'};color:#ffe9c2;font-size:15px;text-align:left;`;
+    row.innerHTML = `<span style="width:22px;height:22px;border-radius:50%;background:${HAIR_VOTE_COLOR[key]};border:2px solid #2b1c12;flex:0 0 auto;"></span>`
+      + `<b style="flex:0 0 44px;">${HAIR_VOTE_LABEL[key]}</b>`
+      + `<span style="flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;">`
+      + `<i style="display:block;height:100%;width:${pct}%;background:${HAIR_VOTE_COLOR[key]};"></i></span>`
+      + `<span style="flex:0 0 auto;font-size:13px;opacity:.9;">${n}표 <span style="opacity:.8;">(${pct}%)</span></span>`
+      + (picked ? '<span style="flex:0 0 auto;">🌟</span>' : '');
+    row.addEventListener('click', () => castHairVote(key));
+    if (row.tagName !== 'BUTTON') {
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); castHairVote(key); }
+      });
+    }
+    if (!withPhoto) { box.appendChild(row); continue; }
+    /* 행 오른쪽에 사진 썸네일 — 누르면 투표 대신 큰 사진이 뜬다 */
+    const thumb = document.createElement('button');
+    thumb.type = 'button';
+    thumb.title = `${HAIR_VOTE_LABEL[key]} 사진 크게 보기`;
+    thumb.setAttribute('aria-label', `${HAIR_VOTE_LABEL[key]} 사진 크게 보기`);
+    thumb.style.cssText = 'flex:0 0 auto;align-self:center;position:relative;width:36px;height:46px;padding:0;border-radius:9px;overflow:hidden;cursor:zoom-in;border:2px solid rgba(255,220,170,.5);background:#1a1208;';
+    thumb.innerHTML = `<img src="${HAIR_VOTE_PHOTO[key]}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;">`
+      + '<span style="position:absolute;right:1px;bottom:1px;font-size:11px;line-height:1;background:rgba(12,8,4,.72);border-radius:5px;padding:1px 2px;">🔍</span>';
+    thumb.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openHairVotePhoto(key); });
+    const line = document.createElement('div');
+    line.style.cssText = 'display:flex;align-items:stretch;gap:8px;';
+    line.appendChild(row);
+    line.appendChild(thumb);
+    box.appendChild(line);
+  }
+  const foot = hairVoteSheetEl.querySelector('#hair-vote-foot');
+  if (foot) foot.textContent = total ? `지금까지 ${total}명이 투표했어요` : '아직 아무도 투표하지 않았어요 — 첫 스티커를 붙여 보세요!';
+}
+function openHairVoteSheet() {
+  if (world.loadVotePhotos) { try { world.loadVotePhotos(); } catch (_) {} }
+  if (!hairVoteSheetEl) hairVoteSheetEl = buildHairVoteSheet();
+  hairVoteSheetEl.style.display = 'flex';
+  paintHairVoteSheet();
+  loadHairVotesRemote();
+}
+function closeHairVoteSheet() {
+  closeHairVotePhoto();
+  if (hairVoteSheetEl) hairVoteSheetEl.style.display = 'none';
 }
 
 /* ---------------------------------------------- 한음이 최애곡 투표판 (관리자 전용, 1인당 1회) */
@@ -16801,11 +17049,18 @@ function updateContextUI() {
     const nextVote = !!(free && !state.inCabin && world.voteBoard && dist2(player.pos, world.voteBoard.pos) < 9.5);
     if (ctxVote._lastShow !== nextVote) {
       ctxVote._lastShow = nextVote;
-      if (nextVote) {
-        ctxVote.classList.add('show');
-        const lbl = ctxVote.querySelector('.lbl');
-        if (lbl) lbl.textContent = voteMine ? `동물 투표 · ${VOTE_LABEL[voteMine]}` : '동물 투표';
-      } else hideContext(ctxVote);
+      if (nextVote) ctxVote.classList.add('show');
+      else hideContext(ctxVote);
+    }
+    if (nextVote) {
+      /* am29 양면 투표판 — 서 있는 쪽(앞=동물 투표 / 뒤=머리색 투표)에 맞춰 버튼 라벨을 바꾼다 */
+      const back = voteBoardBackSide();
+      const lbl = ctxVote.querySelector('.lbl');
+      const emo = ctxVote.querySelector('.emo');
+      const txt = back ? (hairVoteMine ? `머리색 투표 · ${HAIR_VOTE_LABEL[hairVoteMine]}` : '머리색 투표')
+                       : (voteMine ? `동물 투표 · ${VOTE_LABEL[voteMine]}` : '동물 투표');
+      if (lbl && lbl.textContent !== txt) lbl.textContent = txt;
+      if (emo && emo.textContent !== (back ? '🗳️' : '🐾')) emo.textContent = back ? '🗳️' : '🐾';
     }
   }
   if (ctxSongVote) {
@@ -17124,7 +17379,7 @@ roastEl.addEventListener('click', (e) => {
 });
 ctxSled.addEventListener('click', (e) => { e.stopPropagation(); startSled(); });
 if (ctxRudolph) ctxRudolph.addEventListener('click', (e) => { e.stopPropagation(); mountRudolph(); });
-if (ctxVote) ctxVote.addEventListener('click', (e) => { e.stopPropagation(); openVoteSheet(); });
+if (ctxVote) ctxVote.addEventListener('click', (e) => { e.stopPropagation(); if (voteBoardBackSide()) openHairVoteSheet(); else openVoteSheet(); });
 if (ctxSongVote) ctxSongVote.addEventListener('click', (e) => { e.stopPropagation(); openSongVoteSheet(); });
 if (ctxTiktok) ctxTiktok.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -23371,10 +23626,12 @@ paintSnow();
 buildFlakes();
 paintCharRow();
 loadRemoteSnow();          // 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
-loadVotesRemote();         // am29 동물 투표판 스티커 (서버 + 이 기기)
+loadVotesRemote();         // am29 양면 투표판 앞면(동물) 스티커 (서버 + 이 기기)
+loadHairVotesRemote();     // am29 양면 투표판 뒷면(머리색) 스티커 — 기존 vote_* 100표
 loadSongVotesRemote();   // 최애곡 투표판 전체 공개
 setInterval(() => {
   try { loadVotesRemote(); } catch (_) {}
+  try { loadHairVotesRemote(); } catch (_) {}
   try { loadSongVotesRemote(); } catch (_) {}
 }, 20000);
 /* 모든 방문자 체류·화면 규격 기록 (2026-12-16 윤승 님 지시 — 기존 2명 화이트리스트 해제).
@@ -26566,6 +26823,9 @@ window.__WT = {
   throwSnowball, startRoast, finishRoast, startSled, endSled, openDeco, closeDeco, openList, openMemo, openWho, openBuddies, openProfile,
   /* am29 — 동물 투표판 검증용 */
   openVoteSheet, closeVoteSheet, loadVotesRemote, castAnimalVote, avoidVoteBoardSightXY, inVoteBoardClearZone, VOTE_SIGHT, VOTE_CLEAR_R, VOTE_PHOTO: () => VOTE_PHOTO,
+  /* am29 양면 투표판 뒷면(머리색 투표) 검증용 */
+  openHairVoteSheet, closeHairVoteSheet, loadHairVotesRemote, castHairVote, voteBoardBackSide,
+  hairVoteState: () => ({ keys: HAIR_VOTE_KEYS, labels: HAIR_VOTE_LABEL, counts: { ...hairVoteCounts }, mine: hairVoteMine, serverN: Object.keys(hairVoteServerMap).length, lsKey: HAIR_VOTE_LS }),
   voteState: () => ({ keys: VOTE_KEYS, labels: VOTE_LABEL, colors: VOTE_COLOR, emojis: VOTE_EMOJI, counts: { ...voteCounts }, mine: voteMine, serverN: Object.keys(voteServerMap).length, lsKey: VOTE_LS, idPrefix: VOTE_ID_PREFIX }),
   openTiktok, closeTiktok,
   /* 전광판 앞 소파 검증용 */
