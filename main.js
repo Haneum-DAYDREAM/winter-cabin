@@ -91,7 +91,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261226am29';
+} from './world.js?v=20261226am30';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -29014,7 +29014,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
      2026-12-23 윤승 님 지시("오두막안 액자들 모두 팬콘때사진으로 일단넣구싶어" · "제보함 끼끼 14장 + 아야 10장 다 넣어 줘")
      → 같은 날 추가 지시 "팬들 후기사진이랑 한음이사진 분리해서 액자 더 따로 해야겠다" · "후기사진은 침대쪽 두개에만".
      제보함 사진 24장(assets/fancon_frames/)을 실제 내용으로 분류:
-       · CABIN_PHOTOS — 한음이 본인·무대 사진 24장(kkikki_01~14 + bambiz_01 + myangi_01~02 + ppang_01~04 + muen_01~03) → 침대 쪽 액자 2개를 뺀 나머지 액자 6개(0·1·4·5·6·7)
+       · CABIN_PHOTOS — 한음이 본인·무대 사진 32장(kkikki_01~14 + bambiz_01 + myangi_01~02 + ppang_01~04 + muen_01~03 + heb_01~08) → 침대 쪽 액자 2개를 뺀 나머지 액자 6개(0·1·4·5·6·7)
+         (2026-12-26 am30 — 12-26 18:17 헤브 제보함 사진 3장(pu_my47hlly_uotnih · pu_my47hlu1_tu1dit · pu_my47hlzx_wu719s) 추가 → heb_06~08, 긴 변 1200px JPEG)
          (2026-12-24 am10 — 먕이.. @neumnnh_ 2장(myangi_01~02) · 빵 @ppang_hm 4장(ppang_01~04: 261220 낮공 쓰리피스 수트 2 + 밤공 2) · 믄 @12muen21 3장(muen_01~03) 추가, 긴 변 1200px JPEG)
          (2026-12-24 am4 — 12-23 23:22 밤비즈 제보함 사진 `pu_my082eyx_c88gsm`(downloads/polaroid_1223_2322_bambiz.jpg · 흰 비니·흰 오버올에 토끼 인형)을 bambiz_01.jpg 로 추가)
        · CABIN_FAN_PHOTOS — 팬들 후기·인증 사진 10장(aya_01~10: 티켓·LUCKY DRAW·포토카드·생일카페·굿즈 테이블)
@@ -29055,6 +29056,10 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/fancon_frames/heb_03.jpg', title: '261220 팬콘 · 헤브 옴니버스 #3' },
     { src: './assets/fancon_frames/heb_04.jpg', title: '261220 팬콘 · 헤브 늠깅 #1' },
     { src: './assets/fancon_frames/heb_05.jpg', title: '261220 팬콘 · 헤브 늠깅 #2' },
+    /* 2026-12-26 am30 추가 3장 — 헤브(12-26 18:17 제보함) → 총 32장 */
+    { src: './assets/fancon_frames/heb_06.jpg', title: '261220 팬콘 · 헤브 보라 무대 #1' },
+    { src: './assets/fancon_frames/heb_07.jpg', title: '261220 팬콘 · 헤브 보라 무대 #2' },
+    { src: './assets/fancon_frames/heb_08.jpg', title: '261220 팬콘 · 헤브 루돌프 산타 #1' },
   ];
   /* 팬들 후기·인증 사진 11장 — 침대 쪽 액자 2개(idx 2, 3) 전용
      (2026-12-23 pm15 윤승 님 — "액자에 넣어 주는데 팬들 후기 영상, 후기 이미지에 넣어 줘. 후기 액자."
