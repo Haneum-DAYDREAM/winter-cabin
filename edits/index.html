@@ -83,11 +83,6 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
 .lb-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(160,45,52,.35);}
 @media(min-width:620px){ .lb-ico{font-size:30px;} .lb-t{font-size:16px;margin-top:8px;} .lb-s{font-size:12.5px;} .lb-btn{font-size:14px;padding:12px 20px;margin-top:12px;} }
 
-.now-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:8px 3px 0;font-size:12px;color:var(--muted);font-weight:700;}
-.now-meta .info{line-height:1.4;}
-.src-link{color:var(--red);font-weight:800;text-decoration:none;border-bottom:1.5px solid rgba(199,67,74,.35);padding-bottom:1px;white-space:nowrap;}
-.src-link[hidden]{display:none;}
-
 .navrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:7px;margin-top:7px;}
 .nav{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;min-width:0;background:var(--card);border:1.5px solid var(--line);
   border-radius:13px;padding:8px 10px;transition:border-color .14s ease, transform .14s ease;}
@@ -181,10 +176,6 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
         <p class="lb-s">Google Drive에 올라온 영상이에요.<br>로그인이나 접근 권한이 필요할 수 있어요.</p>
         <a class="lb-btn" id="lbBtn" href="#" target="_blank" rel="noopener">Google Drive에서 열기 ↗</a>
       </div>
-      <div class="now-meta">
-        <span class="info" id="nowInfo"></span>
-        <a class="src-link" id="nowSrc" href="#" target="_blank" rel="noopener" hidden>원본 게시물 보기 ↗</a>
-      </div>
       <div class="navrow">
         <button class="nav prev" id="btnPrev" type="button"><span class="nl">◀ 이전 에딧</span><span class="nt" id="prevT"></span><span class="nw" id="prevW"></span></button>
         <span class="idx" id="nowIdx"></span>
@@ -254,7 +245,7 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
   var linkbox = document.getElementById('linkbox');
   var lbBtn = document.getElementById('lbBtn');
   var nowWho = document.getElementById('nowWho'), nowTitle = document.getElementById('nowTitle'), nowDur = document.getElementById('nowDur');
-  var nowInfo = document.getElementById('nowInfo'), nowSrc = document.getElementById('nowSrc'), nowIdx = document.getElementById('nowIdx');
+  var nowIdx = document.getElementById('nowIdx');
   var btnPrev = document.getElementById('btnPrev'), btnNext = document.getElementById('btnNext');
   var prevT = document.getElementById('prevT'), prevW = document.getElementById('prevW');
   var nextT = document.getElementById('nextT'), nextW = document.getElementById('nextW');
@@ -316,7 +307,6 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
     nowDur.textContent = e.kind === 'video' ? e.dur : 'Google Drive';
     nowDur.classList.toggle('link', e.kind !== 'video');
     nowIdx.textContent = (cur + 1) + ' / ' + n;
-    nowInfo.textContent = e.tag;
 
     if(e.kind === 'video'){
       stage.hidden = false; linkbox.hidden = true;
@@ -337,14 +327,6 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
       try{ player.load(); }catch(err){}
       stage.hidden = true; linkbox.hidden = false;
       lbBtn.href = e.link;
-    }
-
-    if(e.link && e.kind === 'video'){
-      nowSrc.hidden = false;
-      nowSrc.href = e.link;
-      nowSrc.textContent = (e.credit || '원본') + ' 원본 보기 ↗';
-    } else {
-      nowSrc.hidden = true; nowSrc.removeAttribute('href');
     }
 
     var p = BY[SEQ[(cur - 1 + n) % n]], q = BY[SEQ[(cur + 1) % n]];
