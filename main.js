@@ -91,7 +91,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261226am33';
+} from './world.js?v=20261226am34';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -10589,10 +10589,12 @@ async function loadRemoteSnow() {
   loadingRemoteSnow = true;
   const since = encodeURIComponent(new Date(Date.now() - SNOW_TTL_MS).toISOString());
   const dateFilter = SNOW_KEEP_FOREVER ? '' : `&created_at=gte.${since}`;
-  /* 2026-12-22 윤승 님 — 최신 SNOW_LOAD_LIMIT개 밖으로 밀려난 '나다' 눈사람 2개는
-     DB created_at 을 바꾸지 않고 닉네임으로 따로 불러와 항상 광장에 보이게 한다.
-     ('판짱' 눈사람은 포함하지 않는다) */
-  const pinnedSnowQuery = `kind=eq.snowman&nickname=eq.${encodeURIComponent('나다')}`;
+  /* 2026-12-26 am34 윤승 님 "영구고정 5개" — 최신 SNOW_LOAD_LIMIT개 밖으로 밀려나거나
+     시간이 지나도 사라지지 않게, '판짱' 2개 + '나다' 3개 눈사람을 ID 로 직접 불러와
+     항상 광장에 고정 표시한다(DB created_at·좌표는 그대로, 읽기만 한다).
+     최신 500개와 겹치는 ID 는 아래에서 한 번만 세운다(중복 0). */
+  const PINNED_SNOW_IDS = ['smxefscnixqw', 'smxefvrnw9cr', 'smxfmjgrlrtf', 'smxg44y025fg', 'smy4elg5ekll'];
+  const pinnedSnowQuery = `kind=eq.snowman&id=in.(${PINNED_SNOW_IDS.join(',')})`;
   let rows = null;
   try {
     const [res, pinnedRes] = await Promise.all([
