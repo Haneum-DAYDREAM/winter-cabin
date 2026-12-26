@@ -7009,9 +7009,9 @@ function createSticker(data) {
     const VOTE_PHOTOS = {
       cat: ['./assets/animal_cat.jpg', './assets/animal_cat_2.jpg'],
       dog: ['./assets/animal_dog.jpg', './assets/animal_dog_2.jpg', './assets/animal_dog_3.jpg', './assets/animal_dog_4.jpg'],
-      deer: ['./assets/animal_deer.jpg', './assets/animal_deer_2.jpg', './assets/animal_deer_3.jpg'],
+      deer: ['./assets/animal_deer.jpg', './assets/animal_deer_3.jpg'],   // am29 — animal_deer_2 는 사용자 요청으로 제외
       sheep: ['./assets/animal_sheep.jpg', './assets/animal_sheep_2.jpg', './assets/animal_sheep_3.jpg', './assets/animal_sheep_4.jpg', './assets/animal_sheep_5.jpg'],
-      mouse: ['./assets/animal_mouse.jpg', './assets/animal_mouse_2.jpg'],
+      mouse: ['./assets/animal_mouse.jpg'],   // am29 — 야구장 사진 1장만 (animal_mouse_2 제외)
     };
     const votePhotoPick = {};
     VOTE_OPTS.forEach((op) => {
@@ -7118,13 +7118,13 @@ function createSticker(data) {
       texV.needsUpdate = true;
     }
 
-    /* 칸 바닥(968px)에 붙는 3:4 폴라로이드 카드.
-       위쪽 글씨(106·180·306·398)와 스티커 영역(약 459~702px)을 건드리지 않는 자리다. */
+    /* 칸 위쪽 "0표 (0%)"(398px) 바로 아래에 붙는 3:4 폴라로이드 카드
+       (am29 2026-12-26 윤승 님 "사진 좀 위로 올려" — 카드 430~698px, 스티커는 카드 아래 약 717~953px) */
     function drawPhotoCards(c, x0, colW) {
-      const CARD_W = 204, CARD_H = 266, CARD_BOTTOM = 968;
+      const CARD_W = 204, CARD_H = 266, CARD_TOP = 430;
       VOTE_OPTS.forEach((op, i) => {
         const cx = x0 + colW * (i + 0.5);
-        const x = cx - CARD_W / 2, y = CARD_BOTTOM - CARD_H;
+        const x = cx - CARD_W / 2, y = CARD_TOP;
         c.save();
         c.shadowColor = 'rgba(0,0,0,0.42)';
         c.shadowBlur = 16; c.shadowOffsetY = 7;
@@ -7138,9 +7138,10 @@ function createSticker(data) {
         voteRoundRect(c, ix, iy, iw, ih, 7);
         c.clip();
         if (img && img.complete && img.naturalWidth > 0) {
-          const s = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
+          /* 살짝 확대(1.04) + 위쪽 정렬 — 얼굴은 크게, 머리 상단 여유는 남기고 아래만 조금 잘라 낸다 */
+          const s = Math.max(iw / img.naturalWidth, ih / img.naturalHeight) * 1.04;
           const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-          c.drawImage(img, ix + (iw - dw) / 2, iy + (ih - dh) / 2, dw, dh);
+          c.drawImage(img, ix + (iw - dw) / 2, iy + (ih - dh) * 0.06, dw, dh);
         } else {
           /* 아직 도착하지 않은 사진 자리 — 빈 카드로 두고 도착하면 다시 그린다 */
           c.fillStyle = '#e7d9c2';
@@ -7175,12 +7176,14 @@ function createSticker(data) {
 
     const face = new THREE.Mesh(
       new THREE.PlaneGeometry(BOARD_W, BOARD_H),
-      new THREE.MeshBasicMaterial({ map: texV })
+      /* am29 (2026-12-26) 윤승 님 "사진에 필터 있는 거 같은데 없애 줘" — ACES 톤매핑·안개 영향을 끄고
+         캔버스에 그린 원본 색감 그대로(사진 포함) 보여 준다. */
+      new THREE.MeshBasicMaterial({ map: texV, toneMapped: false, fog: false })
     );
     face.position.set(0, BOARD_CY, 0.185);
     boardGrp.add(face);
 
-    /* 스티커 — 득표수만큼 판에 붙는다 (사진 카드가 붙는 판에서는 5줄까지만 — 카드 위에서 멈춘다) */
+    /* 스티커 — 득표수만큼 판에 붙는다. am29: 사진 카드가 위로 올라가 스티커는 카드 아래(약 717~953px)에 붙는다 */
     const stickerLayer = new THREE.Group();
     stickerLayer.position.set(0, BOARD_CY, 0.21);
     boardGrp.add(stickerLayer);
@@ -7209,7 +7212,7 @@ function createSticker(data) {
     const stickerGeo = new THREE.PlaneGeometry(0.24, 0.24);
     const COLS = 8, ROWS = 11;
     const colStepX = 2.0 / COLS, rowStepY = 0.268;
-    const areaTopY = 0.3;   // 판 중앙 기준 스티커 영역 위쪽 (득표수 글자 아래부터)
+    const areaTopY = -1.16;   // 판 중앙 기준 스티커 영역 위쪽 (am29: 사진 카드 아래부터 · 5줄 40개)
     const colCenterX = (i) => -BOARD_W / 2 + (BOARD_W / 5) * (i + 0.5);
     function renderStickers(counts) {
       while (stickerLayer.children.length) stickerLayer.remove(stickerLayer.children[0]);

@@ -2642,7 +2642,7 @@ function pickSnowmanAt(x, y) {
   let best = null;
   let bestD = 62;
   for (const s of list) {
-    if (s.melting != null) continue;
+    if (s.melting != null || s.hiddenAtVoteBoard) continue;
     s.group.getWorldPosition(v);
     v.y += 1.15 * s.scale;
     const sp = v.clone().project(camera);
@@ -8137,12 +8137,17 @@ function paintSnow(bump = false) {
    화면에 세울 때만 판 옆쪽 시야 밖으로 비켜 세운다(삭제·DB 수정 없음).
    레인 = 판 앞면에서 0.5~18m · 판 가운데 기준 좌우 ±6.9m (판 폭 11.8m + 여유). */
 const VOTE_SIGHT = { x: 20, z: 53, nx: -0.316227766, nz: -0.948683298, tx: -0.948683298, tz: 0.316227766, halfW: 6.9, frontMax: 18.0 };
+/* am29 (2026-12-26) 윤승 님 "주변에 있는 눈사람 다 없애 줘" — 투표판(20,53) 주변 반경 11m 의 눈사람은
+   DB 행은 그대로 두고 화면에 그리지 않는다 (실기기 스크린샷의 판 앞·밑·양옆 3~4마리 정리). */
+const VOTE_CLEAR_R = 11.0;
+function inVoteBoardClearZone(x, z) { return Math.hypot(x - 20, z - 53) <= VOTE_CLEAR_R; }
 function avoidVoteBoardSightXY(x, z) {
   const B = VOTE_SIGHT;
   const dx = x - B.x, dz = z - B.z;
   const f = dx * B.nx + dz * B.nz;        // 판 앞쪽 거리 (+가 앞면)
   const l = dx * B.tx + dz * B.tz;        // 판 가운데 기준 좌우 (+가 왼쪽)
-  if (f <= 0.5 || f >= B.frontMax || Math.abs(l) >= B.halfW) return [x, z];
+  /* 판 두께 안/바로 뒤(f ≈ 0)에 끼어 하단 모서리로 삐져나오는 눈사람도 함께 비켜 세운다 (am29: 0.5 → -1.6) */
+  if (f <= -1.6 || f >= B.frontMax || Math.abs(l) >= B.halfW) return [x, z];
   const side = l < 0 ? -1 : 1;            // 가까운 쪽 옆으로
   const hh = Math.abs(Math.round(x * 73.1) * 31 + Math.round(z * 57.7) * 17);
   const edge = B.halfW + 0.9 + (hh % 5) * 0.42;               // 7.8 ~ 9.5m
@@ -8153,6 +8158,7 @@ function avoidVoteBoardSightXY(x, z) {
 function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
   [x, z] = clampOutOfTvNoSnowZone(x, z);
   const origX = x, origZ = z;
+  const hiddenAtVoteBoard = inVoteBoardClearZone(origX, origZ);   // am29 — 판 주변 깨끗한 구역은 화면에서 숨김
   [x, z] = avoidVoteBoardSightXY(x, z);   // am29 — 투표판 앞 시야만 비켜 세움 (공유·저장 좌표는 원래 자리)
   /* 종(species) 뒤에 _gold 가 붙어 있으면 황금 눈사람 — DB·방송 모두 이 문자열 그대로 오간다.
      기존 클라이언트는 모르는 값이면 밤비로 그리므로 이전 화면도 깨지지 않는다. */
@@ -8166,6 +8172,8 @@ function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
     rec.info = { x: +Number(origX).toFixed(2), z: +Number(origZ).toFixed(2), rot: +Number(rot || 0).toFixed(3), scarf, nick: String(nick || '밤비즈').slice(0, 12), species: rawSp };
     rec.shared = !!opt.shared;
     rec.gold = isGold;
+    rec.hiddenAtVoteBoard = hiddenAtVoteBoard;
+    if (hiddenAtVoteBoard) g.visible = false;   // 그리는 즉시 숨김 (프레임 루프에서도 유지)
   }
   /* ⛄ 2026-12-19 윤승 님 "눈사람에도 고깔모자씌우ㅜ줘" — 생일 모드면 새로 만든 눈사람에도 고깔모자 */
   try {
@@ -13876,7 +13884,7 @@ function paintVoteSheet() {
     thumb.title = `${VOTE_LABEL[key]} 사진 크게 보기`;
     thumb.setAttribute('aria-label', `${VOTE_LABEL[key]} 사진 크게 보기`);
     thumb.style.cssText = 'flex:0 0 auto;align-self:center;position:relative;width:36px;height:46px;padding:0;border-radius:9px;overflow:hidden;cursor:zoom-in;border:2px solid rgba(255,220,170,.5);background:#1a1208;';
-    thumb.innerHTML = `<img src="${VOTE_PHOTO[key]}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;">`
+    thumb.innerHTML = `<img src="${VOTE_PHOTO[key]}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block;">`
       + '<span style="position:absolute;right:1px;bottom:1px;font-size:11px;line-height:1;background:rgba(12,8,4,.72);border-radius:5px;padding:1px 2px;">🔍</span>';
     thumb.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openVotePhoto(key); });
     const line = document.createElement('div');
@@ -18896,7 +18904,7 @@ function updateSnowballs(dt) {
     }
     for (const s of world.snowmen) {
       if (hitSomething || b.remote) break;
-      if (s.cooldown > 0) continue;
+      if (s.cooldown > 0 || s.hiddenAtVoteBoard) continue;
       const headHit = pos.distanceTo(s.head) < 0.55 * s.scale;
       const bodyHit = pos.distanceTo(s.center) < 1.0 * s.scale;
       if (headHit || bodyHit) {
@@ -22537,6 +22545,8 @@ if (dk.active) {
     if (world.snowmen) for (const s of world.snowmen) hideCheck(s);
     if (world.ducks) for (const d of world.ducks) hideCheck(d);
   }
+  /* am29 — 투표판 주변 깨끗한 구역의 눈사람은 매 프레임 다시 숨긴다 (DB·기기 저장 좌표는 그대로) */
+  if (world.snowmen) for (const s of world.snowmen) if (s.hiddenAtVoteBoard && s.group.visible) s.group.visible = false;
 
   if (!hgModal || !hgModal.classList.contains('on')) renderer.render(scene, camera);
   } catch (loopErr) {
@@ -26555,7 +26565,7 @@ window.__WT = {
   },
   throwSnowball, startRoast, finishRoast, startSled, endSled, openDeco, closeDeco, openList, openMemo, openWho, openBuddies, openProfile,
   /* am29 — 동물 투표판 검증용 */
-  openVoteSheet, closeVoteSheet, loadVotesRemote, castAnimalVote, avoidVoteBoardSightXY, VOTE_SIGHT, VOTE_PHOTO: () => VOTE_PHOTO,
+  openVoteSheet, closeVoteSheet, loadVotesRemote, castAnimalVote, avoidVoteBoardSightXY, inVoteBoardClearZone, VOTE_SIGHT, VOTE_CLEAR_R, VOTE_PHOTO: () => VOTE_PHOTO,
   voteState: () => ({ keys: VOTE_KEYS, labels: VOTE_LABEL, colors: VOTE_COLOR, emojis: VOTE_EMOJI, counts: { ...voteCounts }, mine: voteMine, serverN: Object.keys(voteServerMap).length, lsKey: VOTE_LS, idPrefix: VOTE_ID_PREFIX }),
   openTiktok, closeTiktok,
   /* 전광판 앞 소파 검증용 */
