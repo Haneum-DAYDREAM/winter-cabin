@@ -91,7 +91,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261226am28';
+} from './world.js?v=20261226am29';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -8132,8 +8132,28 @@ function paintSnow(bump = false) {
   refreshSnowmanBtn();
 }
 
+/* am29 (2026-12-26) 윤승 님 — "투표판 가리고 있는 눈사람 위치 좀 조정해 주고"
+   투표판(20, 53) 정면 시야 레인 안에 놓인 눈사람은 DB 행·기기 저장 좌표는 그대로 두고
+   화면에 세울 때만 판 옆쪽 시야 밖으로 비켜 세운다(삭제·DB 수정 없음).
+   레인 = 판 앞면에서 0.5~18m · 판 가운데 기준 좌우 ±6.9m (판 폭 11.8m + 여유). */
+const VOTE_SIGHT = { x: 20, z: 53, nx: -0.316227766, nz: -0.948683298, tx: -0.948683298, tz: 0.316227766, halfW: 6.9, frontMax: 18.0 };
+function avoidVoteBoardSightXY(x, z) {
+  const B = VOTE_SIGHT;
+  const dx = x - B.x, dz = z - B.z;
+  const f = dx * B.nx + dz * B.nz;        // 판 앞쪽 거리 (+가 앞면)
+  const l = dx * B.tx + dz * B.tz;        // 판 가운데 기준 좌우 (+가 왼쪽)
+  if (f <= 0.5 || f >= B.frontMax || Math.abs(l) >= B.halfW) return [x, z];
+  const side = l < 0 ? -1 : 1;            // 가까운 쪽 옆으로
+  const hh = Math.abs(Math.round(x * 73.1) * 31 + Math.round(z * 57.7) * 17);
+  const edge = B.halfW + 0.9 + (hh % 5) * 0.42;               // 7.8 ~ 9.5m
+  const f2 = Math.max(0.8, f + (((hh >> 3) % 5) - 2) * 0.35);  // ±0.7m 흩뿌림 (같은 자리 겹침 완화)
+  const nl = side * edge;
+  return [B.x + f2 * B.nx + nl * B.tx, B.z + f2 * B.nz + nl * B.tz];
+}
 function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
   [x, z] = clampOutOfTvNoSnowZone(x, z);
+  const origX = x, origZ = z;
+  [x, z] = avoidVoteBoardSightXY(x, z);   // am29 — 투표판 앞 시야만 비켜 세움 (공유·저장 좌표는 원래 자리)
   /* 종(species) 뒤에 _gold 가 붙어 있으면 황금 눈사람 — DB·방송 모두 이 문자열 그대로 오간다.
      기존 클라이언트는 모르는 값이면 밤비로 그리므로 이전 화면도 깨지지 않는다. */
   const rawSp = String(species || 'deer');
@@ -8143,7 +8163,7 @@ function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
   if (!g) return null;
   const rec = world.snowmen[world.snowmen.length - 1] || null;
   if (rec) {
-    rec.info = { x: +Number(x).toFixed(2), z: +Number(z).toFixed(2), rot: +Number(rot || 0).toFixed(3), scarf, nick: String(nick || '밤비즈').slice(0, 12), species: rawSp };
+    rec.info = { x: +Number(origX).toFixed(2), z: +Number(origZ).toFixed(2), rot: +Number(rot || 0).toFixed(3), scarf, nick: String(nick || '밤비즈').slice(0, 12), species: rawSp };
     rec.shared = !!opt.shared;
     rec.gold = isGold;
   }
@@ -12499,7 +12519,8 @@ function handleRt(msg) {
         if (!p.reply) rtHelloReply();
         broadcastPos(true);           // 새로 온 밤비에게는 그대로인 자리라도 곧바로 한 번 알린다
       }
-    } else if (ev === 'vote_cast') {
+    } else if (ev === 'avote_cast') {
+      /* am29 — 동물 투표판 실시간 반영 (머리색 투표판의 'vote_cast'와 분리) */
       if (p.ownerId && VOTE_KEYS.includes(p.option)) {
         voteServerMap[p.ownerId] = p.option;
         applyVotes();
@@ -13656,18 +13677,25 @@ function stopPianoRoomEffect() {
   _pianoBannerTimer = null;
 }
 
-/* ---------------------------------------------- 한음이 머리색 취향 투표판 */
-const VOTE_LS = 'haneum_hair_vote_v1';
-const VOTE_KEYS = ['blonde', 'silver', 'brown', 'black', 'pink'];
-const VOTE_LABEL = { blonde: '금발', silver: '은발', brown: '갈발', black: '흑발', pink: '핑크' };
-const VOTE_COLOR = { blonde: '#f2c85a', silver: '#cfd8ea', brown: '#8a5a34', black: '#2b2530', pink: '#ff8fc0' };
-/* 투표 시트에서 함께 보여 줄 대표 사진 5종 — 본섭 전체 공개 */
-const VOTE_PHOTO = {
-  blonde: './assets/solo_006.jpg',
-  silver: './assets/vote_silver.jpg',
-  brown: './assets/vote_brown.jpg',
-  black: './assets/top_12.jpg',
-  pink: './assets/vote_pink.jpg',
+/* ---------------------------------------------- am29 · 한음이는 어떤 동물일까? 투표판
+   2026-12-26 윤승 님 — 기존 머리색 투표판(은퇴·숨김) 자리에 새 주제로 교체 설치.
+   후보 5종: 고양이 · 강아지 · 사슴 · 양 · 쥐양이.
+   DB 행은 id 'avote_<owner>' · kind 'vote' · species=동물 키 — 머리색 투표(id 'vote_…')와 섞이지 않는다. */
+const VOTE_LS = 'haneum_animal_vote_v1';
+const VOTE_ID_PREFIX = 'avote_';
+const VOTE_KEYS = ['cat', 'dog', 'deer', 'sheep', 'mouse'];
+const VOTE_LABEL = { cat: '고양이', dog: '강아지', deer: '사슴', sheep: '양', mouse: '쥐양이' };
+const VOTE_EMOJI = { cat: '🐱', dog: '🐶', deer: '🦌', sheep: '🐑', mouse: '🐭' };
+const VOTE_COLOR = { cat: '#f4a95c', dog: '#c99b6a', deer: '#c08a5e', sheep: '#efe9db', mouse: '#b8a8e8' };
+/* 투표 시트 오른쪽의 대표 사진 5종 — 기존 머리색 투표판과 같은 구조 (2026-12-26 윤승 님) */
+/* 후보마다 사진 풀에서 이번 접속에 무작위로 고른 1장 — world.js 가 판 그림에 쓴 것과
+   같은 선택(world.votePhotos.pick)을 그대로 써서 판·모달이 일관된다. */
+const VOTE_PHOTO = (world.votePhotos && world.votePhotos.pick) || {
+  cat: './assets/animal_cat.jpg',
+  dog: './assets/animal_dog.jpg',
+  deer: './assets/animal_deer.jpg',
+  sheep: './assets/animal_sheep.jpg',
+  mouse: './assets/animal_mouse.jpg',
 };
 let voteServerMap = {};      // 서버에 남아 있는 투표 (ownerId -> key)
 let voteCounts = {};         // key -> 득표수
@@ -13675,7 +13703,7 @@ let voteMine = null;         // 내가 고른 key
 let voteSheetEl = null;
 let voteLoading = false;
 const myVoteOwnerId = () => myOwnerId || myId || 'me';
-const voteRowId = () => 'vote_' + myVoteOwnerId();
+const voteRowId = () => VOTE_ID_PREFIX + myVoteOwnerId();
 
 function readVoteLocal() {
   try {
@@ -13703,7 +13731,7 @@ async function loadVotesRemote() {
   voteLoading = true;
   try {
     const res = await fetch(
-      `${SB_URL}/rest/v1/${SNOW_TABLE}?id=like.vote_%25&select=id,species,owner_id,created_at&order=created_at.asc&limit=3000`,
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?id=like.${VOTE_ID_PREFIX}%25&select=id,species,owner_id,created_at&order=created_at.asc&limit=3000`,
       { headers: SB_HEADERS, cache: 'no-store' }
     );
     if (!res.ok) throw new Error('status ' + res.status);
@@ -13712,7 +13740,7 @@ async function loadVotesRemote() {
     const map = {};
     for (const r of rows) {
       if (!r || !VOTE_KEYS.includes(r.species)) continue;
-      map[(r.owner_id || r.id || '').replace(/^vote_/, '')] = r.species;
+      map[(r.owner_id || r.id || '').replace(/^avote_/, '')] = r.species;
     }
     voteServerMap = map;
     applyVotes();
@@ -13724,7 +13752,7 @@ async function loadVotesRemote() {
     return false;
   }
 }
-async function castHairVote(key) {
+async function castAnimalVote(key) {
   if (!VOTE_KEYS.includes(key)) return;
   const owner = myVoteOwnerId();
   const local = readVoteLocal();
@@ -13732,7 +13760,7 @@ async function castHairVote(key) {
   writeVoteLocal(local);
   voteServerMap[owner] = key;
   applyVotes();
-  broadcast('vote_cast', { ownerId: owner, option: key });
+  broadcast('avote_cast', { ownerId: owner, option: key });
   playUiClickSfx();
   try {
     await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(voteRowId())}`, {
@@ -13758,9 +13786,9 @@ function buildVoteSheet() {
   const panel = document.createElement('div');
   panel.style.cssText = 'width:min(420px,92vw);max-height:86vh;overflow:auto;background:linear-gradient(180deg,#2b1c12,#3c2618);border:2px solid rgba(255,210,150,.45);border-radius:20px;padding:18px 18px 14px;color:#ffe9c2;box-shadow:0 18px 50px rgba(0,0,0,.55);';
   panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'
-    + '<b style="font-size:19px;">🗳️ 한음이 머리색 취향 투표</b>'
+    + '<b style="font-size:19px;">🐾 한음이는 어떤 동물일까?</b>'
     + '<button id="vote-close" style="background:none;border:none;color:#ffdca8;font-size:20px;cursor:pointer;">✕</button></div>'
-    + '<div style="font-size:12.5px;line-height:1.5;opacity:.85;margin-bottom:12px;">마음에 드는 머리색에 스티커 1개! 한 사람당 한 표 · 다시 누르면 바뀌어요 🌟</div>'
+    + '<div style="font-size:12.5px;line-height:1.5;opacity:.85;margin-bottom:12px;">마음에 드는 동물에 스티커 1개! 다시 누르면 바뀌어요 🌟</div>'
     + '<div id="vote-opts" style="display:flex;flex-direction:column;gap:8px;"></div>'
     + '<div id="vote-foot" style="margin-top:12px;font-size:12px;opacity:.75;text-align:center;"></div>';
   wrap.appendChild(panel);
@@ -13769,7 +13797,7 @@ function buildVoteSheet() {
   panel.querySelector('#vote-close').addEventListener('click', closeVoteSheet);
   return wrap;
 }
-/* ---------------------------------------------- 투표 사진 크게 보기 (관리자 전용)
+/* ---------------------------------------------- 투표 사진 크게 보기 (기존 머리색 투표판과 동일)
    시트의 사진 썸네일을 누르면 이 라이트박스가 뜬다. 시트(#vote-sheet)보다 위에 뜨고,
    바깥(배경)·✕·Esc 로 닫는다. 썸네일 클릭은 stopPropagation 으로 투표를 건드리지 않는다. */
 let votePhotoEl = null;
@@ -13809,7 +13837,6 @@ function closeVotePhoto() {
   if (votePhotoEl) votePhotoEl.style.display = 'none';
   if (votePhotoKey) { document.removeEventListener('keydown', votePhotoKey); votePhotoKey = null; }
 }
-
 function paintVoteSheet() {
   if (!voteSheetEl) return;
   const box = voteSheetEl.querySelector('#vote-opts');
@@ -13826,20 +13853,20 @@ function paintVoteSheet() {
     const row = document.createElement(withPhoto ? 'div' : 'button');
     if (row.tagName === 'BUTTON') row.type = 'button';
     else { row.setAttribute('role', 'button'); row.tabIndex = 0; }
-    row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;cursor:pointer;box-sizing:border-box;'
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;cursor:pointer;box-sizing:border-box;font-family:inherit;'
       + (withPhoto ? 'flex:1 1 auto;min-width:0;' : 'width:100%;')
       + `border:2px solid ${picked ? '#ffd98a' : 'rgba(255,220,170,.25)'};`
       + `background:${picked ? 'rgba(255,217,138,.18)' : 'rgba(255,255,255,.06)'};color:#ffe9c2;font-size:15px;text-align:left;`;
-    row.innerHTML = `<span style="width:22px;height:22px;border-radius:50%;background:${VOTE_COLOR[key]};border:2px solid #2b1c12;flex:0 0 auto;"></span>`
-      + `<b style="flex:0 0 44px;">${VOTE_LABEL[key]}</b>`
+    row.innerHTML = `<span style="width:34px;height:34px;border-radius:50%;background:${VOTE_COLOR[key]};border:2px solid #2b1c12;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font-size:20px;line-height:1;">${VOTE_EMOJI[key]}</span>`
+      + `<b style="flex:0 0 56px;font-size:15.5px;white-space:nowrap;">${VOTE_LABEL[key]}</b>`
       + `<span style="flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;">`
       + `<i style="display:block;height:100%;width:${pct}%;background:${VOTE_COLOR[key]};"></i></span>`
-      + `<span style="flex:0 0 auto;font-size:13px;opacity:.9;">${n}표 <span style="opacity:.8;">(${pct}%)</span></span>`
+      + `<span style="flex:0 0 auto;font-size:13px;opacity:.9;white-space:nowrap;">${n}표 <span style="opacity:.8;">(${pct}%)</span></span>`
       + (picked ? '<span style="flex:0 0 auto;">🌟</span>' : '');
-    row.addEventListener('click', () => castHairVote(key));
+    row.addEventListener('click', () => castAnimalVote(key));
     if (row.tagName !== 'BUTTON') {
       row.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); castHairVote(key); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); castAnimalVote(key); }
       });
     }
     if (!withPhoto) { box.appendChild(row); continue; }
@@ -16769,7 +16796,7 @@ function updateContextUI() {
       if (nextVote) {
         ctxVote.classList.add('show');
         const lbl = ctxVote.querySelector('.lbl');
-        if (lbl) lbl.textContent = voteMine ? `머리색 투표 · ${VOTE_LABEL[voteMine]}` : '머리색 투표';
+        if (lbl) lbl.textContent = voteMine ? `동물 투표 · ${VOTE_LABEL[voteMine]}` : '동물 투표';
       } else hideContext(ctxVote);
     }
   }
@@ -23334,7 +23361,7 @@ paintSnow();
 buildFlakes();
 paintCharRow();
 loadRemoteSnow();          // 다른 밤비가 만든 눈사람·눈오리까지 서버에서 (실패하면 기기 저장으로)
-loadVotesRemote();         // 머리색 투표판 스티커 (서버 + 이 기기)
+loadVotesRemote();         // am29 동물 투표판 스티커 (서버 + 이 기기)
 loadSongVotesRemote();   // 최애곡 투표판 전체 공개
 setInterval(() => {
   try { loadVotesRemote(); } catch (_) {}
@@ -26527,6 +26554,9 @@ window.__WT = {
     snapCamera();
   },
   throwSnowball, startRoast, finishRoast, startSled, endSled, openDeco, closeDeco, openList, openMemo, openWho, openBuddies, openProfile,
+  /* am29 — 동물 투표판 검증용 */
+  openVoteSheet, closeVoteSheet, loadVotesRemote, castAnimalVote, avoidVoteBoardSightXY, VOTE_SIGHT, VOTE_PHOTO: () => VOTE_PHOTO,
+  voteState: () => ({ keys: VOTE_KEYS, labels: VOTE_LABEL, colors: VOTE_COLOR, emojis: VOTE_EMOJI, counts: { ...voteCounts }, mine: voteMine, serverN: Object.keys(voteServerMap).length, lsKey: VOTE_LS, idPrefix: VOTE_ID_PREFIX }),
   openTiktok, closeTiktok,
   /* 전광판 앞 소파 검증용 */
   sofaSeats: () => (world.sofaSeats || []).map((s, i) => ({ i, sofa: s.sofa, seat: s.seat, x: +s.pos.x.toFixed(2), y: +s.pos.y.toFixed(2), z: +s.pos.z.toFixed(2), yaw: +s.yaw.toFixed(3) })),

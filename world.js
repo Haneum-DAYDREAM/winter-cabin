@@ -4767,7 +4767,8 @@ function createSticker(data) {
     const plazaLamps = [
       [3.2, 9.6, false], [-3.6, 9.4, false], [12.2, 4.2, true], [-12.0, 2.0, true], [2.6, -13.0, false],
       [-7.5, 22.0, true], [9.5, 25.5, false], [-15.5, 36.0, true], [2.5, 41.0, false], [19.5, 39.0, false],
-      [25.5, 19.0, true], [-19.5, 13.5, false], [17.0, 49.5, false], [-4.5, 53.5, true], [34.5, 31.0, false],
+      [25.5, 19.0, true], [-19.5, 13.5, false], [-4.5, 53.5, true], [34.5, 31.0, false],
+      /* am29 (2026-12-26) 윤승 님 — 투표판(20,53) 정면 4번째 칸을 가리던 가로등 [17.0, 49.5]는 치웠다 */
     ];
     world.plazaLamps = plazaLamps.map(([x, z]) => ({ x, z, y: groundHeight(x, z) }));   // am7 — 리본·호랑가시 가랜드용
     for (const [x, z, withLight] of plazaLamps) {
@@ -6689,14 +6690,18 @@ function createSticker(data) {
     world.fires.push(new THREE.Vector3(CX, cy, CZ));
   }
 
-  /* ---------------------------------------------------- 한음이 머리색 취향 투표판 (20, 53)
-     2026-12-10 윤승 님 지시 — 판 앞에서 시선을 돌릴 때 카메라 줌이 튀지 않게
-     모닥불·전광판 동선에서 뒤쪽/바깥쪽으로 2m 남짓 더 물렸다. (예전 18, 52) */
+  /* ---------------------------------------------------- [은퇴·숨김] 한음이 머리색 취향 투표판
+     am29 (2026-12-26) 윤승 님 — "그 투표판을 뒤로 밀어 주고 안 보이게" 지시로
+     이 판은 광장 뒤쪽 설원(VZ + 30m)으로 밀어 두고 보이지 않게 숨겼다.
+     · world.voteBoard(상호작용·카메라·시트)는 이제 아래의 새 동물 투표판이 맡는다.
+     · 이 판의 DB 데이터(id 'vote_<owner>', kind 'vote', species=머리색 키)는 그대로 보존 —
+       이 블록의 그리기·득표 렌더 코드도 되살릴 수 있게 남겨 둔다(콜라이더·사진 로딩만 끔). */
   {
-    const VX = 20, VZ = 53;
+    const VX = 20, VZ = 83;   // 20, 53 → 뒤로 30m 밀어 숨김 (am29)
     const vy = groundHeight(VX, VZ);
     const boardGrp = new THREE.Group();
     boardGrp.position.set(VX, vy, VZ);
+    boardGrp.visible = false;   // 장면에서 보이지 않음 · 클릭/상호작용 비활성
     // 캠프파이어(13,32) 뒤편 설원에서 모닥불·광장 쪽을 정면으로 바라본다
     const yaw = Math.atan2(CAMP_FIRE_X - VX, CAMP_FIRE_Z - VZ);
     boardGrp.rotation.y = yaw;
@@ -6860,7 +6865,8 @@ function createSticker(data) {
     /* 사진은 필요할 때(투표판 근처에 갈 때·창을 열 때) 비동기로 받는다 —
        광장 첫 화면 로딩을 막지 않게 2026-12-11 분리. 도착하는 대로 판을 다시 그린다 */
     let votePhotosLoaded = false;
-    world.loadVotePhotos = () => {
+    /* am29 — 은퇴한 판은 사진을 받지 않는다 (이름도 분리: world.loadVotePhotos 는 새 판이 쓴다) */
+    world.loadHairVotePhotos = () => {
       if (votePhotosLoaded || !SHOW_PHOTOS) return;
       votePhotosLoaded = true;
       VOTE_OPTS.forEach((op) => {
@@ -6959,11 +6965,302 @@ function createSticker(data) {
       enumerable: true,
       configurable: true,
     });
-    world.voteBoard = boardRef;
+    /* am29 — 은퇴한 머리색 투표판은 world.hairVoteBoard 로만 남긴다 (world.voteBoard 는 새 동물 투표판) */
+    world.hairVoteBoard = boardRef;
     /* Jua 폰트가 늦게 도착하면 글자가 기본 폰트로 굳는다 — 준비되면 다시 그린다 */
     try {
       if (document.fonts) {
         document.fonts.load('bold 82px Jua').then(() => boardRef.render(boardRef.counts)).catch(() => {});
+        document.fonts.ready.then(() => boardRef.render(boardRef.counts)).catch(() => {});
+      }
+    } catch (err) {}
+    boardGrp.userData.hairVoteBoard = true;
+    /* am29 — 판을 뒤로 밀어 숨겼으므로 콜라이더는 두지 않는다 (옛 자리 콜라이더는 새 투표판이 맡는다) */
+  }
+
+  /* ---------------------------------------------------- am29 · 한음이는 어떤 동물일까? 투표판 (20, 53)
+     2026-12-26 윤승 님 — 기존 머리색 투표판을 뒤로 밀어 숨기고, 원래 그 자리(20, 53)에
+     새 주제의 투표판을 설치했다. 후보 5종: 고양이 · 강아지 · 사슴 · 양 · 쥐양이.
+     득표는 머리색 투표와 섞이지 않게 id 'avote_<owner>' · kind 'vote' 행에 species=동물 키로 쌓인다. */
+  {
+    const VX = 20, VZ = 53;
+    const vy = groundHeight(VX, VZ);
+    const boardGrp = new THREE.Group();
+    boardGrp.position.set(VX, vy, VZ);
+    // 캠프파이어(13,32) 뒤편 설원에서 모닥불·광장 쪽을 정면으로 바라본다 (옛 머리색 투표판과 같은 자리·방향)
+    const yaw = Math.atan2(CAMP_FIRE_X - VX, CAMP_FIRE_Z - VZ);
+    boardGrp.rotation.y = yaw;
+    scene.add(boardGrp);
+
+    const VOTE_OPTS = [
+      { key: 'cat', label: '고양이', emoji: '🐱', color: '#f4a95c' },
+      { key: 'dog', label: '강아지', emoji: '🐶', color: '#c99b6a' },
+      { key: 'deer', label: '사슴', emoji: '🦌', color: '#c08a5e' },
+      { key: 'sheep', label: '양', emoji: '🐑', color: '#efe9db' },
+      { key: 'mouse', label: '쥐양이', emoji: '🐭', color: '#b8a8e8' },
+    ];
+    let voteLastCounts = {};
+
+    /* 대표 사진 — 기존 머리색 투표판과 같은 하단 폴라로이드 카드 구조 (2026-12-26 윤승 님)
+       후보마다 사진 풀(배열)을 두고, 접속할 때 한 장씩 무작위로 골라 판·모달에 같은 사진을 쓴다.
+       (2026-12-26 추가 지시: "사진을 너무 많이 받아서 랜덤으로 뜰 수 있게")
+       사진은 판 근처에 가거나 투표 창을 열 때 비동기로 받는다 — 광장 첫 화면 로딩을 막지 않게 */
+    const SHOW_PHOTOS = true;
+    const VOTE_PHOTOS = {
+      cat: ['./assets/animal_cat.jpg', './assets/animal_cat_2.jpg'],
+      dog: ['./assets/animal_dog.jpg', './assets/animal_dog_2.jpg', './assets/animal_dog_3.jpg', './assets/animal_dog_4.jpg'],
+      deer: ['./assets/animal_deer.jpg', './assets/animal_deer_2.jpg', './assets/animal_deer_3.jpg'],
+      sheep: ['./assets/animal_sheep.jpg', './assets/animal_sheep_2.jpg', './assets/animal_sheep_3.jpg', './assets/animal_sheep_4.jpg', './assets/animal_sheep_5.jpg'],
+      mouse: ['./assets/animal_mouse.jpg', './assets/animal_mouse_2.jpg'],
+    };
+    const votePhotoPick = {};
+    VOTE_OPTS.forEach((op) => {
+      const pool = VOTE_PHOTOS[op.key] || [];
+      votePhotoPick[op.key] = pool.length ? pool[Math.floor(Math.random() * pool.length)] : '';
+    });
+    world.votePhotos = { pick: votePhotoPick, pools: VOTE_PHOTOS };   // am29 — main.js 모달도 같은 선택을 본다
+    const votePhotoImgs = {};
+
+    const BOARD_W = 11.8, BOARD_H = 5.8, BOARD_CY = 4.35;
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.95 });
+    // 기둥은 판 너비 바깥 양옆에 세운다 — 앞면 글씨를 하나도 가리지 않게
+    const BOARD_TOP = BOARD_CY + (BOARD_H + 0.7) / 2;
+    for (const px of [-(BOARD_W / 2 + 0.62), BOARD_W / 2 + 0.62]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, BOARD_TOP + 0.15, 10), postMat);
+      post.position.set(px, (BOARD_TOP + 0.15) / 2, -0.16);
+      post.castShadow = true; post.receiveShadow = true;
+      boardGrp.add(post);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), matSnowFlat);
+      cap.position.set(px, BOARD_TOP + 0.15, -0.16);
+      cap.scale.y = 0.5;
+      boardGrp.add(cap);
+    }
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W + 0.7, BOARD_H + 0.7, 0.34), postMat);
+    slab.position.set(0, BOARD_CY, 0);
+    slab.castShadow = true; slab.receiveShadow = true;
+    boardGrp.add(slab);
+    const snowTop = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W + 0.9, 0.16, 0.5), matSnowFlat);
+    snowTop.position.set(0, BOARD_CY + (BOARD_H + 0.7) / 2, 0.02);
+    boardGrp.add(snowTop);
+
+    /* 판 그림 (득표수는 여기에 다시 그린다)
+       1536×768 캔버스에 2048×1024 좌표로 그린다 — 머리색 투표판과 같은 경량화 방식 */
+    const VOTE_TEX_W = 1536, VOTE_TEX_H = 768;
+    const VOTE_TEX_K = VOTE_TEX_W / 2048;
+    const cv = document.createElement('canvas');
+    cv.width = VOTE_TEX_W; cv.height = VOTE_TEX_H;
+    const ctx2d = cv.getContext('2d');
+    const texV = new THREE.CanvasTexture(cv);
+    texV.colorSpace = THREE.SRGBColorSpace;
+    texV.anisotropy = 4;
+    const VOTE_FONT = 'Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    const VOTE_EMOJI_FONT = '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+    function drawBoard(counts) {
+      const c = ctx2d;
+      c.setTransform(VOTE_TEX_K, 0, 0, VOTE_TEX_K, 0, 0);
+      voteLastCounts = counts || {};
+      c.fillStyle = '#6c4526'; c.fillRect(0, 0, 2048, 1024);
+      for (let i = 0; i < 70; i++) {
+        c.strokeStyle = `rgba(0,0,0,${0.03 + (i % 5) * 0.012})`;
+        c.lineWidth = 1 + (i % 3);
+        const y = i * 15 + 4;
+        c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(600, y + 6, 1400, y - 6, 2048, y + 3); c.stroke();
+      }
+      c.fillStyle = '#7d5330'; c.fillRect(26, 26, 1996, 972);
+      c.strokeStyle = '#3f2614'; c.lineWidth = 10; c.strokeRect(26, 26, 1996, 972);
+      c.strokeStyle = 'rgba(255,226,180,0.35)'; c.lineWidth = 3; c.strokeRect(44, 44, 1960, 936);
+
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#ffe9c2';
+      c.font = `bold 86px ${VOTE_FONT}`;
+      c.fillText('🐾 한음이는 어떤 동물일까?', 1024, 106);
+      c.font = `30px ${VOTE_FONT}`;
+      c.fillStyle = '#f0d3a8';
+      c.fillText('마음에 드는 동물에 스티커 1개씩!  ·  다시 누르면 바뀌어요', 1024, 180);
+
+      const colW = 1996 / 5, x0 = 26;
+      const totalVotes = VOTE_OPTS.reduce((a, op) => a + (counts && counts[op.key] ? counts[op.key] : 0), 0);
+      VOTE_OPTS.forEach((op, i) => {
+        const cx = x0 + colW * (i + 0.5);
+        const n = counts && counts[op.key] ? counts[op.key] : 0;
+        const pct = totalVotes ? Math.round((n / totalVotes) * 100) : 0;
+        if (i > 0) {
+          c.strokeStyle = 'rgba(63,38,20,0.55)'; c.lineWidth = 6;
+          c.beginPath(); c.moveTo(x0 + colW * i, 224); c.lineTo(x0 + colW * i, 968); c.stroke();
+        }
+        // 동물 얼굴 — 옵션 색 원 위에 이모지
+        c.beginPath(); c.arc(cx - 112, 306, 54, 0, Math.PI * 2);
+        c.fillStyle = op.color; c.fill();
+        c.lineWidth = 6; c.strokeStyle = '#3f2614'; c.stroke();
+        c.textAlign = 'center';
+        c.font = `64px ${VOTE_EMOJI_FONT}`;
+        c.fillStyle = '#fff6e2';
+        c.fillText(op.emoji, cx - 112, 312);
+        // 이름
+        c.fillStyle = '#fff6e2';
+        c.font = `bold 58px ${VOTE_FONT}`;
+        c.textAlign = 'left';
+        c.fillText(op.label, cx - 42, 308);
+        c.textAlign = 'center';
+        // '18표 (18%)' — 칸 폭(399px)을 넘으면 폰트를 단계적으로 줄여 겹침을 막는다
+        const voteLine = `${n}표 (${pct}%)`;
+        let voteFs = 46;
+        c.font = `bold ${voteFs}px ${VOTE_FONT}`;
+        while (voteFs > 26 && c.measureText(voteLine).width > colW - 36) {
+          voteFs -= 2;
+          c.font = `bold ${voteFs}px ${VOTE_FONT}`;
+        }
+        c.fillStyle = '#ffd98a';
+        c.fillText(voteLine, cx, 398);
+      });
+      /* 각 칸 하단의 대표 사진 카드 (머리색 투표판과 같은 3:4 폴라로이드) */
+      if (SHOW_PHOTOS) drawPhotoCards(c, x0, colW);
+      texV.needsUpdate = true;
+    }
+
+    /* 칸 바닥(968px)에 붙는 3:4 폴라로이드 카드.
+       위쪽 글씨(106·180·306·398)와 스티커 영역(약 459~702px)을 건드리지 않는 자리다. */
+    function drawPhotoCards(c, x0, colW) {
+      const CARD_W = 204, CARD_H = 266, CARD_BOTTOM = 968;
+      VOTE_OPTS.forEach((op, i) => {
+        const cx = x0 + colW * (i + 0.5);
+        const x = cx - CARD_W / 2, y = CARD_BOTTOM - CARD_H;
+        c.save();
+        c.shadowColor = 'rgba(0,0,0,0.42)';
+        c.shadowBlur = 16; c.shadowOffsetY = 7;
+        c.fillStyle = '#f6ecda';
+        voteRoundRect(c, x, y, CARD_W, CARD_H, 12);
+        c.fill();
+        c.restore();
+        const ix = x + 9, iy = y + 9, iw = CARD_W - 18, ih = CARD_H - 18;
+        const img = votePhotoImgs[op.key];
+        c.save();
+        voteRoundRect(c, ix, iy, iw, ih, 7);
+        c.clip();
+        if (img && img.complete && img.naturalWidth > 0) {
+          const s = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
+          const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+          c.drawImage(img, ix + (iw - dw) / 2, iy + (ih - dh) / 2, dw, dh);
+        } else {
+          /* 아직 도착하지 않은 사진 자리 — 빈 카드로 두고 도착하면 다시 그린다 */
+          c.fillStyle = '#e7d9c2';
+          c.fillRect(ix, iy, iw, ih);
+        }
+        c.restore();
+      });
+    }
+    function voteRoundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+    drawBoard({});
+    /* 사진은 필요할 때(투표판 근처에 갈 때·창을 열 때) 비동기로 받는다 — 도착하는 대로 판을 다시 그린다 */
+    let votePhotosLoaded = false;
+    world.loadVotePhotos = () => {
+      if (votePhotosLoaded || !SHOW_PHOTOS) return;
+      votePhotosLoaded = true;
+      VOTE_OPTS.forEach((op) => {
+        const img = new Image();
+        img.onload = () => { try { drawBoard(voteLastCounts); } catch (e) {} };
+        img.onerror = () => {};
+        img.src = votePhotoPick[op.key];         // am29 — 이번 접속에 뽑힌 사진 1장
+        votePhotoImgs[op.key] = img;
+      });
+    };
+
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(BOARD_W, BOARD_H),
+      new THREE.MeshBasicMaterial({ map: texV })
+    );
+    face.position.set(0, BOARD_CY, 0.185);
+    boardGrp.add(face);
+
+    /* 스티커 — 득표수만큼 판에 붙는다 (사진 카드가 붙는 판에서는 5줄까지만 — 카드 위에서 멈춘다) */
+    const stickerLayer = new THREE.Group();
+    stickerLayer.position.set(0, BOARD_CY, 0.21);
+    boardGrp.add(stickerLayer);
+    function stickerTex(color) {
+      const sc = document.createElement('canvas');
+      sc.width = sc.height = 128;
+      const g = sc.getContext('2d');
+      g.beginPath(); g.arc(64, 64, 56, 0, Math.PI * 2);
+      g.fillStyle = '#ffffff'; g.fill();
+      g.beginPath(); g.arc(64, 64, 48, 0, Math.PI * 2);
+      g.fillStyle = color; g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.92)';
+      g.beginPath();
+      for (let k = 0; k < 5; k++) {
+        const a1 = -Math.PI / 2 + (k * 2 * Math.PI) / 5;
+        const a2 = a1 + Math.PI / 5;
+        g.lineTo(64 + Math.cos(a1) * 26, 64 + Math.sin(a1) * 26);
+        g.lineTo(64 + Math.cos(a2) * 11, 64 + Math.sin(a2) * 11);
+      }
+      g.closePath(); g.fill();
+      const t = new THREE.CanvasTexture(sc);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+    const stickerMats = {};
+    const stickerGeo = new THREE.PlaneGeometry(0.24, 0.24);
+    const COLS = 8, ROWS = 11;
+    const colStepX = 2.0 / COLS, rowStepY = 0.268;
+    const areaTopY = 0.3;   // 판 중앙 기준 스티커 영역 위쪽 (득표수 글자 아래부터)
+    const colCenterX = (i) => -BOARD_W / 2 + (BOARD_W / 5) * (i + 0.5);
+    function renderStickers(counts) {
+      while (stickerLayer.children.length) stickerLayer.remove(stickerLayer.children[0]);
+      VOTE_OPTS.forEach((op, i) => {
+        if (!stickerMats[op.key]) stickerMats[op.key] = new THREE.MeshBasicMaterial({ map: stickerTex(op.color), transparent: true });
+        const maxRows = SHOW_PHOTOS ? 5 : ROWS;
+        const n = Math.min(counts && counts[op.key] ? counts[op.key] : 0, COLS * maxRows);
+        const cx = colCenterX(i);
+        for (let k = 0; k < n; k++) {
+          const cc = k % COLS, rr = Math.floor(k / COLS);
+          const st = new THREE.Mesh(stickerGeo, stickerMats[op.key]);
+          st.position.set(cx - 1.0 + cc * colStepX + colStepX * 0.5, areaTopY - rr * rowStepY - rowStepY * 0.5, 0);
+          st.rotation.z = ((k * 37) % 13 - 6) * 0.05;
+          stickerLayer.add(st);
+        }
+      });
+    }
+    renderStickers({});
+
+    const boardRef = {
+      group: boardGrp,
+      pos: new THREE.Vector3(VX, vy, VZ),
+      yaw,
+      options: VOTE_OPTS,
+      counts: {},
+      canvas: cv,
+      render(counts) {
+        this.counts = counts || {};
+        drawBoard(this.counts);
+        renderStickers(this.counts);
+      },
+    };
+    boardRef.obb = {
+      cx: VX, cy: vy + BOARD_CY, cz: VZ,
+      hx: BOARD_W / 2 + 0.7,
+      hy: (BOARD_H + 0.7) / 2 + 0.15,
+      hz: 0.85,
+      yaw,
+      frontZ: 0.185,
+    };
+    Object.defineProperty(boardRef, 'visible', {
+      get() { return boardGrp.visible; },
+      set(v) { boardGrp.visible = !!v; },
+      enumerable: true,
+      configurable: true,
+    });
+    world.voteBoard = boardRef;
+    /* Jua 폰트가 늦게 도착하면 글자가 기본 폰트로 굳는다 — 준비되면 다시 그린다 */
+    try {
+      if (document.fonts) {
+        document.fonts.load('bold 86px Jua').then(() => boardRef.render(boardRef.counts)).catch(() => {});
         document.fonts.ready.then(() => boardRef.render(boardRef.counts)).catch(() => {});
       }
     } catch (err) {}
