@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
 <title>밤비즈 에딧 상영관 · Winter Daydream</title>
-<meta name="description" content="Winter Daydream — 밤비즈가 만든 겨울 에딧을 한곳에서 감상하는 상영관">
+<meta name="description" content="Winter Daydream — 밤비즈가 만든 자유 에딧과 연말결산 에딧을 한곳에서 감상하는 상영관">
 <style>
-@font-face{font-family:'Galmuri11';src:url('assets/fonts/Galmuri11.woff2') format('woff2');font-weight:400;font-display:swap;}
-@font-face{font-family:'Galmuri11';src:url('assets/fonts/Galmuri11-Bold.woff2') format('woff2');font-weight:700;font-display:swap;}
-@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-Regular.woff2') format('woff2');font-weight:400;font-display:swap;}
-@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-Bold.woff2') format('woff2');font-weight:700;font-display:swap;}
-@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-ExtraBold.woff2') format('woff2');font-weight:800;font-display:swap;}
+@font-face{font-family:'Galmuri11';src:url('assets/fonts/Galmuri11.woff2?v=2') format('woff2');font-weight:400;font-display:swap;}
+@font-face{font-family:'Galmuri11';src:url('assets/fonts/Galmuri11-Bold.woff2?v=2') format('woff2');font-weight:700;font-display:swap;}
+@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-Regular.woff2?v=2') format('woff2');font-weight:400;font-display:swap;}
+@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-Bold.woff2?v=2') format('woff2');font-weight:700;font-display:swap;}
+@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-ExtraBold.woff2?v=2') format('woff2');font-weight:800;font-display:swap;}
 :root{
   --cream:#FBF8F1; --card:#FFFDF9; --line:#DCD0BD; --line2:#E6DCC9; --frame:#DED3BF;
   --navy:#1B2547; --red:#C7434A; --muted:#6B7488; --soft:#F3ECDF; --ink2:#2B3548;
@@ -51,6 +51,16 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
 .badge .small{font-weight:700;font-size:12px;color:var(--muted);}
 .rule{height:1px;background:linear-gradient(90deg,transparent,var(--line) 15%,var(--line) 85%,transparent);margin:0;}
 
+/* ---------- 주제 탭 (자유 에딧 / 연말결산 에딧) ---------- */
+.tabs-wrap{display:flex;justify-content:center;margin-top:12px;}
+.tabs{display:inline-flex;gap:4px;padding:4px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;box-shadow:0 2px 0 rgba(27,37,71,.05);}
+.tab{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:12.5px;line-height:1.2;color:var(--muted);padding:8px 13px;border-radius:999px;white-space:nowrap;transition:background .14s ease,color .14s ease,box-shadow .14s ease;}
+.tab:hover{color:var(--navy);}
+.tab[aria-selected="true"]{background:var(--navy);color:#FFFDF9;box-shadow:0 2px 0 rgba(27,37,71,.2);}
+.tab .tn{font-family:'Galmuri11',monospace;font-size:11px;font-weight:700;letter-spacing:.2px;opacity:.75;}
+.tab[aria-selected="true"] .tn{opacity:.95;}
+@media(min-width:620px){ .tab{font-size:14px;padding:9px 18px;} .tab .tn{font-size:11.5px;} }
+
 /* ---------- 상단 메인 플레이어 ---------- */
 .theater{max-width:640px;margin:10px auto 0;padding:0 0 4px;}
 .now-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:0 3px 7px;}
@@ -82,6 +92,17 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
   font-weight:800;font-size:13.5px;padding:10px 18px;border-radius:999px;box-shadow:0 3px 0 rgba(160,45,52,.35);}
 .lb-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(160,45,52,.35);}
 @media(min-width:620px){ .lb-ico{font-size:30px;} .lb-t{font-size:16px;margin-top:8px;} .lb-s{font-size:12.5px;} .lb-btn{font-size:14px;padding:12px 20px;margin-top:12px;} }
+
+/* ---------- 연말결산 에딧 오픈 준비 안내 ---------- */
+.theater[hidden],#list[hidden],.soon[hidden]{display:none;}
+.soon{max-width:640px;margin:10px auto 0;padding:38px 18px 34px;text-align:center;border:1.6px dashed #CDBEA3;border-radius:16px;
+  background:repeating-linear-gradient(135deg, rgba(27,37,71,.03) 0 9px, transparent 9px 18px),linear-gradient(160deg,#F8F1E4,#F0E6D3);}
+.soon-ico{font-size:34px;line-height:1;}
+.soon-kicker{margin-top:10px;font-family:'Galmuri11',monospace;font-size:11.5px;font-weight:700;letter-spacing:2.4px;color:var(--red);}
+.soon-t{margin-top:5px;font-size:18px;font-weight:800;color:var(--navy);letter-spacing:-.2px;line-height:1.35;}
+.soon-s{margin-top:8px;font-size:13px;color:var(--ink2);line-height:1.65;}
+.soon-note{display:inline-block;margin-top:14px;font-size:11.5px;font-weight:700;color:var(--muted);background:rgba(255,253,249,.78);border:1px solid var(--line2);border-radius:999px;padding:6px 12px;line-height:1.3;}
+@media(min-width:620px){ .soon{padding:48px 24px 44px;} .soon-ico{font-size:40px;} .soon-t{font-size:21px;} .soon-s{font-size:14px;} .soon-note{font-size:12px;} }
 
 .navrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:7px;margin-top:7px;}
 .nav{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;min-width:0;background:var(--card);border:1.5px solid var(--line);
@@ -153,11 +174,19 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
       <div class="kicker">WINTER DAYDREAM</div>
       <h1>밤비즈 에딧 상영관</h1>
       <div class="hero-meta">
-        <span class="badge">🎬 에딧 <b id="countTotal">23</b>편 <span class="dot"></span> <span class="small" id="countSub">모두 바로 재생</span></span>
+        <span class="badge">🎬 <span id="countLabel">자유 에딧</span> <b id="countTotal">23</b>편 <span class="dot"></span> <span class="small" id="countSub">모두 바로 재생</span></span>
       </div>
     </header>
     <div class="rule"></div>
 
+    <nav class="tabs-wrap" aria-label="에딧 주제">
+      <div class="tabs" id="tabs" role="tablist" aria-label="에딧 주제">
+        <button class="tab" id="tab-free" type="button" role="tab" aria-selected="true" aria-controls="panel" data-cat="free">자유 에딧 <span class="tn" id="tn-free">23</span></button>
+        <button class="tab" id="tab-yearend" type="button" role="tab" aria-selected="false" aria-controls="panel" data-cat="yearend">연말결산 에딧 <span class="tn" id="tn-yearend">0</span></button>
+      </div>
+    </nav>
+
+    <div id="panel" role="tabpanel" aria-labelledby="tab-free">
     <section class="theater" id="theater" aria-label="메인 플레이어">
       <div class="now-head">
         <div class="now-titles">
@@ -183,7 +212,16 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
       </div>
     </section>
 
+    <section class="soon" id="soon" hidden aria-label="연말결산 에딧 준비 안내">
+      <div class="soon-ico" aria-hidden="true">🎞️</div>
+      <p class="soon-kicker">COMING SOON</p>
+      <h2 class="soon-t">연말결산 에딧을 모으고 있어요</h2>
+      <p class="soon-s">한 해 동안 한음이와 함께한 추억을 담은 에딧이에요.<br>곧 이곳에서 함께 상영됩니다 ✨</p>
+      <p class="soon-note">영상이 올라오면 이 탭에서 바로 감상할 수 있어요.</p>
+    </section>
+
     <main id="list"></main>
+    </div>
 
     <footer class="foot">
       <a class="home" href="https://haneum-daydream.github.io/winter-cabin/">🌲 트리 광장으로 돌아가기</a>
@@ -198,7 +236,10 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
   'use strict';
   var MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
   var P = 'assets/posters/';
-  /* ord: 최신순 기준(큰 값 = 최신). 상영회 편성 역순(19→00) + 12/25 신규 제보 */
+  /* ord: 최신순 기준(큰 값 = 최신). 상영회 편성 역순(19→00) + 12/25 신규 제보
+     cat: 주제 — 'free' = 자유 에딧(기본값, 생략 가능) / 'yearend' = 연말결산 에딧.
+          연말결산 영상은 {id:'y01', kind:'video', creator:'…', title:'…', dur:'0:00', tag:'연말결산', src:MEDIA+'…', poster:P+'…', cat:'yearend', ord:…} 처럼 추가하면
+          이 탭의 히어로 플레이어 · 이전/다음 · 그리드에 자동으로 반영됩니다. */
   var EDITS = [
     {id:'e23', kind:'video', creator:'치규!', title:'완벽한미소년이니까', dur:'0:34', tag:'12/25 제보 · Google Drive',
      src:MEDIA+'tv_edit_23.mp4', poster:P+'tv_edit_23_poster.jpg',
@@ -234,9 +275,18 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
   ];
   var BY = {};
   EDITS.forEach(function(e){ BY[e.id] = e; });
-  /* 플레이어 넘김 순서 = 최신순 23편 전체 */
-  var SEQ = EDITS.slice().sort(function(a,b){ return b.ord - a.ord; }).map(function(e){ return e.id; });
-  var DEFAULT_ID = 'e23'; /* 첫 화면 기본 선택: 최신 1번 (치규! · 완벽한미소년이니까) */
+  /* 주제 탭: 'free' = 자유 에딧(기본 활성), 'yearend' = 연말결산 에딧 */
+  var CATS = [
+    { id:'free', label:'자유 에딧' },
+    { id:'yearend', label:'연말결산 에딧' }
+  ];
+  var CUR_CAT = 'free';
+  /* 플레이어 넘김 순서 = 현재 탭 안에서만 최신순 순환 */
+  var SEQ = [];
+  function edCat(e){ return e.cat || 'free'; }
+  function ordered(c){ return EDITS.filter(function(e){ return edCat(e) === c; }).sort(function(a,b){ return b.ord - a.ord; }); }
+  function setSeq(c){ SEQ = ordered(c).map(function(e){ return e.id; }); }
+  function catLabel(c){ for(var i = 0; i < CATS.length; i++){ if(CATS[i].id === c) return CATS[i].label; } return CATS[0].label; }
 
   var listEl = document.getElementById('list');
   var stage = document.getElementById('stage');
@@ -250,12 +300,13 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
   var prevT = document.getElementById('prevT'), prevW = document.getElementById('prevW');
   var nextT = document.getElementById('nextT'), nextW = document.getElementById('nextW');
   var cur = -1;
+  var tabsEl = document.getElementById('tabs');
+  var tabBtns = tabsEl.querySelectorAll('.tab');
+  var panel = document.getElementById('panel');
+  var theater = document.getElementById('theater');
+  var soon = document.getElementById('soon');
 
   function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-
-  function ordered(){
-    return EDITS.slice().sort(function(a,b){ return b.ord - a.ord; });
-  }
 
   function cardHTML(e){
     var thumb = e.kind === 'video'
@@ -278,11 +329,36 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
   }
 
   function render(){
-    listEl.innerHTML = '<div class="grid">' + ordered().map(cardHTML).join('') + '</div>';
-    var total = EDITS.length, vids = EDITS.filter(function(e){return e.kind==='video';}).length;
+    var list = ordered(CUR_CAT);
+    var total = list.length, vids = list.filter(function(e){return e.kind==='video';}).length;
+    document.getElementById('countLabel').textContent = catLabel(CUR_CAT);
     document.getElementById('countTotal').textContent = total;
-    document.getElementById('countSub').textContent = vids === total ? '모두 바로 재생' : '영상 ' + vids + ' · 원본 링크 ' + (total - vids);
+    document.getElementById('countSub').textContent = total === 0 ? '모으는 중' : (vids === total ? '모두 바로 재생' : '영상 ' + vids + ' · 원본 링크 ' + (total - vids));
+    document.getElementById('tn-free').textContent = ordered('free').length;
+    document.getElementById('tn-yearend').textContent = ordered('yearend').length;
+    listEl.innerHTML = total ? '<div class="grid">' + list.map(cardHTML).join('') + '</div>' : '';
     markCurrent();
+  }
+
+  function selectCat(c, opts){
+    opts = opts || {};
+    if(c !== 'free' && c !== 'yearend') c = 'free';
+    CUR_CAT = c;
+    for(var i = 0; i < tabBtns.length; i++) tabBtns[i].setAttribute('aria-selected', tabBtns[i].dataset.cat === c ? 'true' : 'false');
+    panel.setAttribute('aria-labelledby', 'tab-' + c);
+    setSeq(c);
+    cur = -1;
+    try{ player.pause(); }catch(err){}
+    render();
+    var list = ordered(c);
+    if(list.length){
+      theater.hidden = false; soon.hidden = true; listEl.hidden = false;
+      showAt(typeof opts.start === 'number' ? opts.start : 0, {play:false});
+    } else {
+      theater.hidden = true; soon.hidden = false; listEl.hidden = true;
+      stage.hidden = true; linkbox.hidden = true;
+      setHash('');
+    }
   }
 
   /* ---------------- 메인 플레이어 ---------------- */
@@ -361,6 +437,15 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
   btnPrev.addEventListener('click', function(){ step(-1); });
   btnNext.addEventListener('click', function(){ step(1); });
 
+  tabsEl.addEventListener('click', function(ev){
+    var b = ev.target.closest ? ev.target.closest('.tab') : null;
+    if(!b || b.dataset.cat === CUR_CAT) return;
+    selectCat(b.dataset.cat);
+    if(tabsEl.getBoundingClientRect().top < 0){
+      try{ tabsEl.scrollIntoView({behavior:'smooth', block:'center'}); }catch(err){ tabsEl.scrollIntoView(); }
+    }
+  });
+
   listEl.addEventListener('click', function(ev){
     var c = ev.target.closest ? ev.target.closest('.card') : null;
     if(!c) return;
@@ -380,15 +465,23 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
   });
   window.addEventListener('hashchange', function(){
     var id = decodeURIComponent(location.hash.slice(1));
-    var i = BY[id] ? SEQ.indexOf(id) : -1;
-    if(i < 0 || i === cur) return;
+    var e = BY[id];
+    if(!e) return;
+    var c = edCat(e);
+    var switched = c !== CUR_CAT;
+    if(switched) selectCat(c);
+    var i = SEQ.indexOf(id);
+    if(i < 0 || (!switched && i === cur)) return;
     showAt(i, {play:false});
   });
 
-  render();
   var startId = decodeURIComponent(location.hash.slice(1));
-  var startIdx = BY[startId] ? SEQ.indexOf(startId) : SEQ.indexOf(DEFAULT_ID);
-  showAt(startIdx >= 0 ? startIdx : 0, {play:false});
+  var startE = BY[startId] || null;
+  selectCat(startE ? edCat(startE) : 'free');
+  if(startE){
+    var startIdx = SEQ.indexOf(startE.id);
+    if(startIdx >= 0) showAt(startIdx, {play:false});
+  }
 })();
 </script>
 </body>
