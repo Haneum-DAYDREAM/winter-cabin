@@ -152,7 +152,7 @@ async def compose(panels):
         from PIL import Image, ImageDraw, ImageFont
     except Exception as e:
         print('PIL missing', e); return None
-    fp = '/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.otf'
+    fp = '/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf'
     F1 = ImageFont.truetype(fp, 34); F2 = ImageFont.truetype(fp, 24); F3 = ImageFont.truetype(fp, 20)
     SC = 2.0 / 3.0
     ims = []
@@ -164,17 +164,15 @@ async def compose(panels):
             pr = next((q for q in p['proj'] if q['id'] == t['id']), None)
             if not pr: continue
             cx = pr['x'] * W0; cy = pr['y'] * H0
-            r = 92
-            d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(255, 64, 64), width=6)
-            tag = f"{'①②③④⑤'[IDS.index(t['id'])]} {t['nick']} · {t['id']}"
-            tw = d.textlength(tag, font=F2)
-            ty = cy - r - 42
-            if ty < 8: ty = cy + r + 8
-            d.rectangle([cx - tw / 2 - 12, ty, cx + tw / 2 + 12, ty + 36], fill=(255, 64, 64))
-            d.text((cx - tw / 2, ty + 4), tag, font=F2, fill=(255, 255, 255))
+            r = 86
+            num = IDS.index(t['id'])
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(255, 64, 64), width=7)
+            bx, by = cx - r - 14, cy - r - 14
+            d.ellipse([bx - 26, by - 26, bx + 26, by + 26], fill=(255, 64, 64))
+            d.text((bx - 12, by - 21), '①②③④⑤'[num], font=F2, fill=(255, 255, 255))
         ims.append((p, im.resize((int(W0 * SC), int(H0 * SC)))))
     pw, ph = ims[0][1].size
-    head, cap = 78, 58
+    head, cap = 78, 84
     out = Image.new('RGB', (pw * len(ims), head + ph + cap), (14, 20, 38)); dd = ImageDraw.Draw(out)
     dd.text((22, 14), 'am34 — 판짱 2 · 나다 3 눈사람 5개 영구고정 복구 (v=20261226am34)', font=F1, fill=(240, 246, 255))
     dd.text((22, 48), 'world.snowmen 대상 5개 ID 각 정확히 1개(중복 0) · hiddenAtVoteBoard false · visible true · DB 읽기 전용(쓰기 0건)', font=F3, fill=(160, 190, 220))
@@ -183,8 +181,10 @@ async def compose(panels):
         out.paste(im, (x, head))
         dd.rectangle([x, head + ph, x + pw - 1, head + ph + cap], fill=(24, 34, 60))
         dd.text((x + 14, head + ph + 6), p['label'], font=F2, fill=(255, 236, 170))
-        sub = ' / '.join(f"{t['id']} ({t['x']}, {t['z']})" for t in TARGETS if t['id'] in p['ids'])
-        dd.text((x + 14, head + ph + 32), sub, font=F3, fill=(200, 220, 240))
+        line1 = '   '.join(f"{'①②③④⑤'[IDS.index(t['id'])]} {t['id']} ({t['x']}, {t['z']})" for t in TARGETS if t['id'] in p['ids'][:2])
+        line2 = '   '.join(f"{'①②③④⑤'[IDS.index(t['id'])]} {t['id']} ({t['x']}, {t['z']})" for t in TARGETS if t['id'] in p['ids'][2:])
+        dd.text((x + 14, head + ph + 36), line1, font=F3, fill=(200, 220, 240))
+        if line2: dd.text((x + 14, head + ph + 60), line2, font=F3, fill=(200, 220, 240))
     path = f'{DL}/am34_pinned_snowmen.png'
     out.save(path)
     print('COMPOSITE', path, out.size, flush=True)
