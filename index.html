@@ -134,6 +134,7 @@
     box-shadow:none;
     backdrop-filter:none; -webkit-backdrop-filter:none;
     pointer-events:auto;
+    overscroll-behavior:contain;
   }
   .chat-bar *{ pointer-events:auto; }
   .chat-input{
@@ -144,6 +145,8 @@
     text-shadow:0 1px 3px rgba(0,0,0,.92), 0 0 6px rgba(0,0,0,.65);
   }
   .chat-input::placeholder{ color:rgba(235,242,255,.85); text-shadow:0 1px 3px rgba(0,0,0,.92), 0 0 6px rgba(0,0,0,.65); }
+  /* am31 — 좁은 화면(390px)에서도 '꾹 눌러서 이동하기…' 안내가 잘리지 않게 안내 글씨만 살짝 작게 */
+  @media (max-width:430px){ .chat-input::placeholder{ font-size:12px; letter-spacing:-.3px; } }
   .chat-send{
     flex:0 0 auto; border:0; border-radius:999px;
     padding:6px 11px; font-family:var(--ui); font-size:11.5px; font-weight:700;
@@ -1460,21 +1463,46 @@ body.tt-on #cake-eat-btn, body.tt-on #firework-btn { display:none !important; }
   #tt-dash .ico { font-size:24px; }
 }
 
-/* ============================================================ 👑 꼬리잡기 모집 배너 (2026-12-24 am17 — 룰 카드를 안 연 사람 화면에도) */
-#tt-invite-banner { position:fixed; top:calc(var(--safe-t) + 98px); left:50%; transform:translateX(-50%);
-  z-index:60; display:none; align-items:center; gap:5px; width:max-content; max-width:calc(100vw - 14px); box-sizing:border-box;
-  padding:7px 7px 7px 11px; border-radius:999px;
-  background:linear-gradient(180deg, rgba(18,42,44,.95), rgba(8,22,28,.94));
-  border:1.5px solid rgba(150,240,210,.7); color:#ecfff8;
-  box-shadow:0 10px 26px rgba(0,0,0,.5), 0 0 0 3px rgba(120,240,205,.14);
-  font-family:var(--ui); font-size:12px; font-weight:800; white-space:nowrap; }
-#tt-invite-banner.on { display:flex; animation:popIn .22s cubic-bezier(.2,1.4,.5,1); }
-#tt-invite-banner .tt-ib-text { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
-#tt-invite-join { flex:0 0 auto; padding:6px 11px 7px; border-radius:999px; border:1.5px solid #b8ffe6;
-  background:linear-gradient(180deg,#8ff0d2,#35b091); color:#04261f; font-family:inherit; font-size:11.5px; font-weight:900; cursor:pointer; }
-#tt-invite-join:active { transform:scale(.95); }
-#tt-invite-x { flex:0 0 auto; width:26px; height:26px; border-radius:50%; border:1px solid rgba(255,255,255,.28);
-  background:rgba(255,255,255,.08); color:#dbeee8; font-family:inherit; font-size:12px; cursor:pointer; }
+/* ============================================================ 👑 꼬리잡기 모집 배너 (2026-12-24 am17) → 중앙 팝업 카드 (2026-12-26 am31) */
+#tt-invite-banner { position:fixed; inset:0; z-index:115; display:none; align-items:center; justify-content:center;
+  padding:calc(var(--safe-t) + 14px) 16px calc(var(--safe-b) + 16px);
+  background:rgba(4,10,18,.6); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  font-family:var(--ui); }
+#tt-invite-banner.on { display:flex; animation:ttFade .16s ease-out; }
+#tt-invite-card { position:relative; width:min(360px, 100%); box-sizing:border-box; padding:22px 20px 18px; border-radius:24px; text-align:center;
+  background:linear-gradient(180deg,#123043 0%,#0b1e30 55%,#07121d 100%);
+  border:2px solid rgba(150,240,210,.62); color:#eafcf6;
+  box-shadow:0 26px 64px rgba(0,0,0,.68), 0 0 38px rgba(90,220,185,.26), inset 0 1px 0 rgba(255,255,255,.12);
+  animation:popIn .26s cubic-bezier(.2,1.4,.5,1); }
+#tt-invite-x { position:absolute; top:10px; right:10px; width:32px; height:32px; border-radius:50%; border:1px solid rgba(255,255,255,.26);
+  background:rgba(255,255,255,.08); color:#dbeee8; font-family:inherit; font-size:13px; line-height:1; cursor:pointer; }
+#tt-invite-x:active { transform:scale(.93); }
+.tt-ib-crown { width:62px; height:62px; margin:0 auto 10px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:32px; line-height:1; background:radial-gradient(circle at 34% 28%, rgba(255,240,170,.42), rgba(255,214,90,.14) 58%, rgba(255,214,90,.04) 100%);
+  border:1.5px solid rgba(255,222,120,.65); box-shadow:0 0 24px rgba(255,214,90,.32); }
+.tt-ib-kicker { display:inline-block; padding:4px 11px; border-radius:999px; background:rgba(126,240,208,.14); border:1px solid rgba(140,240,210,.55);
+  color:#9ff5dc; font-size:10.5px; font-weight:800; letter-spacing:1px; margin-bottom:7px; }
+#tt-invite-text { margin:0 0 11px; font-size:clamp(19px,5.2vw,21px); line-height:1.3; font-weight:900; color:#f2fffb; letter-spacing:.2px;
+  word-break:keep-all; overflow-wrap:anywhere; text-shadow:0 2px 12px rgba(90,220,185,.45); }
+#tt-invite-badge { display:inline-flex; align-items:baseline; gap:4px; padding:7px 16px 8px; border-radius:999px; margin:0 0 10px;
+  background:linear-gradient(180deg, rgba(126,240,208,.2), rgba(126,240,208,.07)); border:1px solid rgba(140,240,210,.6);
+  color:#dbfff5; font-size:14px; font-weight:800; }
+#tt-invite-count { font-size:26px; line-height:1; font-weight:900; color:#fff8d8; font-variant-numeric:tabular-nums;
+  text-shadow:0 0 16px rgba(140,240,210,.7), 0 2px 0 rgba(0,0,0,.3); }
+#tt-invite-badge.urgent { border-color:rgba(255,190,120,.8); animation:ttPulse .55s ease-in-out infinite; }
+#tt-invite-badge.urgent #tt-invite-count { color:#ffe2b8; }
+.tt-ib-sub { margin:0 0 15px; font-size:12px; line-height:1.45; color:#9fc2bc; word-break:keep-all; }
+.tt-ib-btns { display:flex; gap:8px; }
+.tt-ib-btn { flex:1; padding:13px 10px 14px; border-radius:14px; font-family:inherit; font-size:15px; font-weight:900; cursor:pointer; letter-spacing:-.2px;
+  border:1.5px solid rgba(255,255,255,.26); background:rgba(255,255,255,.08); color:#dceee9; }
+.tt-ib-btn:active { transform:scale(.97); }
+.tt-ib-btn.primary { flex:1.6; border-color:#b8ffe6; color:#04261f;
+  background:linear-gradient(180deg,#9ff7dd,#45c9a6 60%,#2a9a80); box-shadow:0 10px 24px rgba(30,140,115,.45), inset 0 1px 0 rgba(255,255,255,.75); }
+@media (max-height:620px){
+  #tt-invite-card { padding:16px 16px 14px; }
+  .tt-ib-crown { width:52px; height:52px; font-size:27px; margin-bottom:6px; }
+  .tt-ib-sub { margin-bottom:11px; }
+}
 
 /* ============================================================ ✍️ 눈밭 그리기 (2026-12-24 am17) */
 #snow-draw-btn { display:none; align-self:flex-end; order:-4;
@@ -1642,7 +1670,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 
   <form id="chat-bar" class="chat-bar" autocomplete="off">
     <div id="chat-log" class="chat-log" aria-live="polite" aria-hidden="true"></div>
-    <input id="chat-input" class="chat-input" type="text" maxlength="64" placeholder="한마디 말하기…" enterkeyhint="send" aria-label="실시간 말풍선 채팅 입력" />
+    <input id="chat-input" class="chat-input" type="text" maxlength="64" placeholder="꾹 눌러서 이동하기…" enterkeyhint="send" aria-label="실시간 말풍선 채팅 입력" />
     <button id="chat-send" class="chat-send" type="submit" aria-label="말풍선 전송">전송</button>
   </form>
 
@@ -1782,10 +1810,19 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
   </div>
 </div>
 
-<div id="tt-invite-banner" role="status" aria-live="polite">
-  <span class="tt-ib-text" id="tt-invite-text">👑 꼬리잡기 모집 중! · 10초</span>
-  <button type="button" id="tt-invite-join">참여하기</button>
-  <button type="button" id="tt-invite-x" aria-label="모집 알림 닫기">✕</button>
+<div id="tt-invite-banner" role="dialog" aria-modal="true" aria-labelledby="tt-invite-text">
+  <div id="tt-invite-card">
+    <button type="button" id="tt-invite-x" aria-label="모집 알림 닫기">✕</button>
+    <div class="tt-ib-crown" aria-hidden="true">👑</div>
+    <div class="tt-ib-kicker">꼬리잡기 모집</div>
+    <h2 id="tt-invite-text">밤비즈 님이 꼬리잡기 모집 중!</h2>
+    <div id="tt-invite-badge"><b id="tt-invite-count">10</b>초 후 출발</div>
+    <p class="tt-ib-sub">스케이트장에서 펼쳐지는 60초 왕관 쟁탈전! 지금 합류해요</p>
+    <div class="tt-ib-btns">
+      <button type="button" class="tt-ib-btn" id="tt-invite-later">다음에</button>
+      <button type="button" class="tt-ib-btn primary" id="tt-invite-join">바로 참여하기</button>
+    </div>
+  </div>
 </div>
 
 <div id="tt-countdown" class="tt-modal" role="dialog" aria-modal="true" aria-label="밤비즈 꼬리잡기 출발 대기">
@@ -2089,7 +2126,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261226am30" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261226am31" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

@@ -10289,14 +10289,9 @@ vec3 csBlur( vec2 uv ) {
     }
     festiveInfo.bows = bowSpots.length; festiveInfo.holly = holly.length; festiveInfo.berries = berries.length;
 
-    /* ---------- ② 광장 중앙 ↔ 오두막 ↔ 콘서트장 길목 스트링 라이트 ---------- */
-    const cabinY = groundHeight(-16.5, -17);
-    const legA = [
-      { x: -5.6, z: 0.8 },
-      { x: -8.6, z: -4.4 },
-      { x: -10.9, z: -8.0 },
-      { x: -14.25, z: -13.15, y: cabinY + 4.5, anchor: true },   // 오두막 앞 처마
-    ];
+    /* ---------- ② 광장 중앙 ↔ 콘서트장 길목 스트링 라이트 ----------
+       2026-12-26 am31 — 윤승 님 [#146435] "오두막 앞에 있는 이 장식 빼주라":
+       오두막 앞 처마(앵커)로 이어지던 전구줄 체인과 그 기둥 3개를 제거했다. 광장 ↔ 콘서트장 전구줄(legB)은 그대로. */
     const legB = [
       { x: 5.2, z: 9.0 },
       { x: 13.0, z: 11.6 },
@@ -10306,7 +10301,7 @@ vec3 csBlur( vec2 uv ) {
       { x: 38.8, z: 15.6 },
     ];
     const chainPts = (leg) => leg.map((p) => ({ x: p.x, z: p.z, y: p.y != null ? p.y : groundHeight(p.x, p.z) + 4.05, anchor: !!p.anchor }));
-    const chains = [chainPts(legA), chainPts(legB)];
+    const chains = [chainPts(legB)];
     const polePts = [];
     const bulbPts2 = [];
     const wireVerts = [];

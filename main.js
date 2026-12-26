@@ -91,7 +91,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261226am30';
+} from './world.js?v=20261226am31';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2107,7 +2107,9 @@ canvas.addEventListener('lostpointercapture', endPointer);
    → 터치가 9px 넘게 미끄러지면 버튼 클릭을 취소하고 카메라를 돌린다. 짧게 톡 치면 기존처럼 버튼/입력창이 동작한다.
    (조이스틱 · 눈밭 그리기 모드 · 모달/시트는 제외) */
 const hudDrag = { id: null, x: 0, y: 0, moved: 0, active: false, suppressClick: false, dragEndAt: 0 };
-const HUD_DRAG_SEL = '#hud, #chat-bar, #tt-hud, #concert-btn, #firework-btn, #concert-song-btn, #concert-tv-btn, #popcorn-btn, #cake-eat-btn';
+/* am31 — #chat-bar 는 제외: 채팅창은 꾹 눌러 '자기 위치만' 옭긴다(initDraggableChatBar) — 뒤 카메라를 같이 돌리지 않는다.
+   2026-12-26 윤승 님 [#146315] "채팅창 꾹 누르면 채팅창만 움직였는데 지금 화면도 같이 움직이는 것 같아" */
+const HUD_DRAG_SEL = '#hud, #tt-hud, #concert-btn, #firework-btn, #concert-song-btn, #concert-tv-btn, #popcorn-btn, #cake-eat-btn';
 function hudDragDown(e) {
   if (e.pointerType !== 'touch' || e.isPrimary === false) return;
   if (!state.started || state.intro || SNOW_DRAW.active) return;
@@ -2115,6 +2117,7 @@ function hudDragDown(e) {
   const t = e.target;
   if (!t || !t.closest) return;
   if (t.closest('#stick')) return;                       /* 조이스틱은 자기 포인터로 걷기를 맡는다 */
+  if (t.closest('#chat-bar')) return;                    /* am31 — 채팅창 위 터치는 카메라 회전으로 새지 않는다 */
   if (!t.closest(HUD_DRAG_SEL)) return;                  /* 모달·시트·캔버스는 기존 경로 그대로 */
   hudDrag.id = e.pointerId; hudDrag.x = e.clientX; hudDrag.y = e.clientY; hudDrag.moved = 0; hudDrag.active = false; hudDrag.suppressClick = false;
   try { t.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2968,8 +2971,9 @@ function floatText(text, worldPos) {
 }
 
 /* ------------------------------------------------------------------ 👋 인사 (팔 흔들기 + 말풍선 + 띠링) */
-const WAVE_MSGS = ['안녕! 👋', '반가워요 ✨', '메리 크리스마스 🎄'];
-const BDAY_WAVE_MSGS = ['메리 크리스마스 🎄', '해피 크리스마스! ✨', '메리 크리스마스예요 🎅'];
+/* 2026-12-26 am31 — 크리스마스가 지나 연말 인사로 통일 (인사 버튼에서 메리/해피 크리스마스가 나오지 않게) */
+const WAVE_MSGS = ['안녕! 👋', '반가워요 ✨', '행복한 연말 ❄️'];
+const BDAY_WAVE_MSGS = ['안녕! 👋', '반가워요 ✨', '행복한 연말 ❄️'];
 const WAVE_DUR = 1.8;       // 인사 모션 길이(초)
 const WAVE_CD = 1.2;        // 연타 방지 쿨타임
 const BUBBLE_DUR = 2.5;     // 말풍선이 떠 있는 시간
@@ -20057,6 +20061,7 @@ const ttEls = {
   skillVal: $('tt-skill-val'),
   cd: $('tt-countdown'), cdNum: $('tt-cd-num'), cdMsg: $('tt-cd-msg'), cdNames: $('tt-cd-names'), cdGo: $('tt-cd-go'), cdCancel: $('tt-cd-cancel'),
   invite: $('tt-invite-banner'), inviteText: $('tt-invite-text'), inviteJoin: $('tt-invite-join'), inviteX: $('tt-invite-x'),
+  inviteBadge: $('tt-invite-badge'), inviteCount: $('tt-invite-count'), inviteLater: $('tt-invite-later'),
 };
 /* ---------- 소리 (기존 🔇 음소거 존중 — 상단 스피커가 🔇 이면 조용) ---------- */
 function ttSfxAllowed() {
@@ -20607,12 +20612,13 @@ function ttCountdownCancelHost() {
     broadcast('tag_cancel', { hostId: myId, reason: 'cancel' });
   }
 }
-/* ---------- am17 — 모집 배너: 룰 카드를 아직 안 연 광장의 다른 밤비즈 화면에도 10초 모집을 알려 준다 ---------- */
+/* ---------- am17 — 모집 알림: 룰 카드를 아직 안 연 광장의 다른 밤비즈 화면에도 10초 모집을 알려 준다
+   am31 — 상단 배너 → 중앙 팝업 카드(직접 참여하기 / 다음에 / ✕ / 딤 클릭) ---------- */
 function ttInviteShow(p) {
   const T = TAIL_TAG;
   const startedAt = Number(p.startedAt) || Date.now();
   const sec = Math.max(1, Math.min(30, Number(p.sec) || TT_CD_SEC));
-  if (T.inviteClosedAt && T.inviteClosedAt === startedAt) return;      /* ✕ 로 닫은 라운드는 다시 띄우지 않는다 */
+  if (T.inviteClosedAt && T.inviteClosedAt === startedAt) return;      /* ✕·다음에로 닫은 라운드는 다시 띄우지 않는다 */
   if (T.invite && T.invite.startedAt === startedAt) return;            /* 같은 라운드 — 이미 떠 있음 */
   T.invite = {
     startedAt, hostId: String(p.hostId), hostNick: String(p.hostNick || '방장').slice(0, 12),
@@ -20628,13 +20634,16 @@ function ttInvitePaint() {
   const remain = Math.max(0, Math.ceil((inv.startedAt + inv.sec * 1000 - Date.now()) / 1000));
   if (remain !== T.inviteLastSec) {
     T.inviteLastSec = remain;
-    if (ttEls.inviteText) ttEls.inviteText.textContent = `👑 ${inv.hostNick} 님이 꼬리잡기 모집 중! · ${remain}초`;
+    if (ttEls.inviteText) ttEls.inviteText.textContent = `${inv.hostNick} 님이 꼬리잡기 모집 중!`;
+    if (ttEls.inviteCount) ttEls.inviteCount.textContent = String(remain);
+    if (ttEls.inviteBadge) ttEls.inviteBadge.classList.toggle('urgent', remain <= 3);
   }
 }
 function ttInviteHide(keepClosed) {
   const T = TAIL_TAG;
   if (keepClosed && T.invite) T.inviteClosedAt = T.invite.startedAt;
   T.invite = null; T.inviteLastSec = -1;
+  if (ttEls.inviteBadge) ttEls.inviteBadge.classList.remove('urgent');
   if (ttEls.invite) ttEls.invite.classList.remove('on');
 }
 function ttInviteJoin() {
@@ -20905,7 +20914,8 @@ function handleTagBroadcast(ev, p) {
     if (p.id) ttRemotePlayerLeft(p.id);
   } else if (ev === 'tag_countdown') {
     /* am16 — 방장이 [시작하기]를 누름: 대기 중인 친구도 같은 10초 카운트다운 화면을 보고 자동 합류
-       am17 — 룰 카드를 아직 안 연 광장의 다른 밤비즈 화면에는 작은 모집 배너(#tt-invite-banner)를 띄운다 */
+       am17 — 룰 카드를 아직 안 연 광장의 다른 밤비즈 화면에는 모집 알림(#tt-invite-banner)을 띄운다
+       am31 — 그 알림을 누구나 바로 누를 수 있는 중앙 팝업 카드로 */
     if (state.intro || state.inCabin || T.active) return;
     if (!p.hostId || !p.startedAt || p.hostId === myId) return;
     if (!T.rulesOpen) {
@@ -21391,7 +21401,7 @@ function updateTailTag(dt, t) {
   }
   /* am16 — 10초 모집 카운트다운: 매초 표시 갱신 · 방장은 자동 출발 / 새 친구에게 재알림 */
   if (T.invite) {
-    /* am17 — 모집 배너: 1초마다 남은 시간 갱신, 0초가 되면 자동 숨김 */
+    /* am17 → am31 — 모집 팝업: 1초마다 남은 시간 갱신, 0초가 되면 자동 숨김 */
     ttInvitePaint();
     if (T.invite.startedAt + T.invite.sec * 1000 - Date.now() <= 0) ttInviteHide(false);
   }
@@ -21469,6 +21479,14 @@ function updateTailTag(dt, t) {
   if (ttEls.inviteX) {
     ttEls.inviteX.addEventListener('pointerdown', stop);
     ttEls.inviteX.addEventListener('click', (e) => { stop(e); ttInviteHide(true); });
+  }
+  /* am31 — 중앙 팝업: [다음에] · 딤 배경 클릭 → 해당 라운드는 다시 안 뜸 */
+  if (ttEls.inviteLater) {
+    ttEls.inviteLater.addEventListener('pointerdown', stop);
+    ttEls.inviteLater.addEventListener('click', (e) => { stop(e); ttInviteHide(true); });
+  }
+  if (ttEls.invite) {
+    ttEls.invite.addEventListener('click', (e) => { if (e.target === ttEls.invite) { stop(e); ttInviteHide(true); } });
   }
   if (ttEls.rulesClose) ttEls.rulesClose.addEventListener('click', (e) => { stop(e); tailTagCloseRules(); });
   if (ttEls.leave) {
@@ -32148,6 +32166,10 @@ setInterval(() => {
   };
 
   bar.addEventListener('touchstart', (e) => { if (e.touches[0]) { startX = e.touches[0].clientX; startY = e.touches[0].clientY; onDown(startX, startY); } }, { passive: true });
+  /* am31 — 채팅창 위 포인터·휠 이벤트가 뒤 3D 캔버스로 새지 않는다 (카메라 회전/줌 차단 · 자신의 터치 드래그는 그대로) */
+  ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'mousedown', 'wheel'].forEach((ev) => {
+    bar.addEventListener(ev, (e) => { e.stopPropagation(); }, { passive: true });
+  });
   window.addEventListener('touchmove', (e) => { if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
   window.addEventListener('touchend', onUp);
 
