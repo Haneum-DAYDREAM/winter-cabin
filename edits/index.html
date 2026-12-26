@@ -172,7 +172,7 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
 
     <nav class="tabs-wrap" aria-label="에딧 주제">
       <div class="tabs" id="tabs" role="tablist" aria-label="에딧 주제">
-        <button class="tab" id="tab-free" type="button" role="tab" aria-selected="true" aria-controls="panel" data-cat="free">자유 에딧 <span class="tn" id="tn-free">23</span></button>
+        <button class="tab" id="tab-free" type="button" role="tab" aria-selected="true" aria-controls="panel" data-cat="free">자유 에딧 <span class="tn" id="tn-free">22</span></button>
         <button class="tab" id="tab-yearend" type="button" role="tab" aria-selected="false" aria-controls="panel" data-cat="yearend">연말결산 에딧 <span class="tn" id="tn-yearend">0</span></button>
       </div>
     </nav>
@@ -226,7 +226,7 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
   'use strict';
   var MEDIA = 'https://haneum-daydream.github.io/winter-tv-media/';
   var P = 'assets/posters/';
-  /* ord: 최신순 기준(큰 값 = 최신). 상영회 편성 역순(19→00) + 12/25 신규 제보
+  /* ord: 최신순 기준(큰 값 = 최신). 상영회 편성 역순(19→01) + 12/25 신규 제보
      cat: 주제 — 'free' = 자유 에딧(기본값, 생략 가능) / 'yearend' = 연말결산 에딧.
           연말결산 영상은 {id:'y01', kind:'video', creator:'…', title:'…', dur:'0:00', tag:'연말결산', src:MEDIA+'…', poster:P+'…', cat:'yearend', ord:…} 처럼 추가하면
           이 탭의 히어로 플레이어 · 이전/다음 · 그리드에 자동으로 반영됩니다. */
@@ -260,8 +260,7 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
     {id:'e04', kind:'video', creator:'먕이', title:'관객이 될게', dur:'1:23', tag:'제보함 에딧', src:MEDIA+'tv_edit_04.mp4', poster:P+'tv_edit_04_poster.jpg', ord:202612191800},
     {id:'e03', kind:'video', creator:'먕이', title:'Natural', dur:'1:12', tag:'제보함 에딧', src:MEDIA+'tv_edit_03.mp4', poster:P+'tv_edit_03_poster.jpg', ord:202612191700},
     {id:'e02', kind:'video', creator:'먕이', title:'넘어져도 어차피 구름 위!', dur:'0:18', tag:'제보함 에딧', src:MEDIA+'tv_edit_02.mp4', poster:P+'tv_edit_02_poster.jpg', ord:202612191600},
-    {id:'e01', kind:'video', creator:'먕이', title:'키 조금 크고 장한음 살짝 닮고', dur:'0:35', tag:'제보함 에딧', src:MEDIA+'tv_edit_01.mp4', poster:P+'tv_edit_01_poster.jpg', ord:202612191500},
-    {id:'e00', kind:'video', creator:'오프닝', title:'밤비즈 에딧 상영회 오프닝', dur:'0:07', tag:'오프닝', src:MEDIA+'tv_edit_00_opening.mp4', poster:P+'tv_edit_00_opening_poster.jpg', ord:202612191000}
+    {id:'e01', kind:'video', creator:'먕이', title:'키 조금 크고 장한음 살짝 닮고', dur:'0:35', tag:'제보함 에딧', src:MEDIA+'tv_edit_01.mp4', poster:P+'tv_edit_01_poster.jpg', ord:202612191500}
   ];
   var BY = {};
   EDITS.forEach(function(e){ BY[e.id] = e; });
