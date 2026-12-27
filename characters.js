@@ -630,6 +630,7 @@ const _snowSantaRes = (() => {
       red: new THREE.MeshStandardMaterial({ color: 0xc9182b, roughness: 0.55, metalness: 0.02 }),
       white: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.0 }),
     };
+    for (const g of [cache.coneGeo, cache.brimGeo, cache.pomGeo, cache.red, cache.white]) g.userData.shared = true;   // am40
     return cache;
   };
 })();
@@ -757,11 +758,13 @@ const _whiteKnitMat = new THREE.MeshStandardMaterial({
   roughness: 0.88,
   metalness: 0.02,
 });
+_whiteKnitMat.userData.shared = true;    // am40 — 캐릭터들이 나눠 쓰는 재질 (아바타 자원 반납 때 보호)
 const _whiteScarfMat = new THREE.MeshStandardMaterial({
   color: 0xfafcff,
   roughness: 0.92,
   metalness: 0.01,
 });
+_whiteScarfMat.userData.shared = true;    // am40 — 공유 재질
 
 export function applyAllWhite(pet, on = true) {
   if (!pet) return;
