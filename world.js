@@ -5040,11 +5040,21 @@ function createSticker(data) {
         const lidTop = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.05, 1.22), icPink); lidTop.position.y = 0.92; ig.add(lidTop);
         const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.52), new THREE.MeshStandardMaterial({ color: 0xdfe7f0, roughness: 0.3, metalness: 0.6 })); handle.position.set(0.48, 0.72, 0); ig.add(handle);
         /* 앞면 스티커 간판 */
+        /* am46 #6 — '🍦 아이스크림' 마지막 'ㅁ' 이 오른쪽으로 잘리던 문제: 글자 폭을 재서 좌우 여백(26px) 안에 꼭 들어오게 자동 축소 */
         const icTex = _textTex(420, 220, (c) => {
           c.fillStyle = '#fff8fb'; c.fillRect(0, 0, 420, 220);
           c.strokeStyle = '#ff8fae'; c.lineWidth = 12; c.strokeRect(6, 6, 408, 208);
-          c.fillStyle = '#e2577f'; c.font = '900 74px ' + KFONT; c.textAlign = 'center'; c.fillText('🍦 아이스크림', 210, 100);
-          c.fillStyle = '#6b86a8'; c.font = '700 36px ' + KFONT; c.fillText('시원하게 하나 골라요!', 210, 166);
+          const _t1 = '🍦 아이스크림';
+          let _fs = 66;
+          c.font = '900 ' + _fs + 'px ' + KFONT;
+          try { const _w = c.measureText(_t1).width || 0; if (_w > 368) _fs = Math.max(40, Math.floor(_fs * 368 / _w)); } catch (e) {}
+          c.fillStyle = '#e2577f'; c.font = '900 ' + _fs + 'px ' + KFONT; c.textAlign = 'center'; c.fillText(_t1, 210, 100);
+          const _t2 = '시원하게 하나 골라요!';
+          let _fs2 = 36;
+          c.font = '700 ' + _fs2 + 'px ' + KFONT;
+          try { const _w2 = c.measureText(_t2).width || 0; if (_w2 > 368) _fs2 = Math.max(24, Math.floor(_fs2 * 368 / _w2)); } catch (e) {}
+          c.fillStyle = '#6b86a8'; c.font = '700 ' + _fs2 + 'px ' + KFONT; c.fillText(_t2, 210, 166);
+          try { world.atticIceCreamSticker = { title: _t1, fontSize: _fs, subFont: _fs2, w: 420, h: 220 }; } catch (e) {}
         });
         const sticker = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.38), new THREE.MeshBasicMaterial({ map: icTex, toneMapped: false }));
         sticker.position.set(0.435, 0.42, 0); sticker.rotation.y = Math.PI / 2; ig.add(sticker);
@@ -5098,24 +5108,235 @@ function createSticker(data) {
           for (let i = 0; i < 4; i++) { const bd = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.34), new THREE.MeshStandardMaterial({ color: [0x4a6fa5, 0xc86a5a, 0x5a8f6b, 0xd9a441][i], roughness: 0.8 })); bd.position.set(10.1 + i * 0.11, 0.21 + (i === 3 ? 0.0 : 0), 18.75); bd.rotation.z = i === 3 ? -0.25 : 0; attic.add(bd); }
           world.atticOfficeDecor.boxes.push({ x: 9.0, z: 18.5, r: 1.05 });
         }
-        /* 직원용 책상 세트 2개 (동쪽 통창을 바라보는 자리) */
-        const _mkStaffDesk = (dx, dz, label) => {
+        /* ===== am46 #1 — 직원 모니터 2대: 픽셀 게임(팩맨풍 미로 추격 · 테트리스풍 블록 낙하) 애니메이션 화면
+           · 128×96 캔버스 텍스처(최근접 필터) · 2층(state.inAttic)일 때만 5fps 로 갱신 → 광장·1층 부하 0
+           · MeshBasic + toneMapped:false 라서 사무실 바닥에서도 밝고 또렷하게 읽힌다 ===== */
+        const _MON_GAMES = (() => {
+          const W = 128, H = 96;
+          const mkTex = () => {
+            const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+            const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+            const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+            tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+            return { cv, c, tex };
+          };
+          /* ---------- ① 팩맨풍 미로 추격 ---------- */
+          const mkPacman = () => {
+            const { cv, c, tex } = mkTex();
+            const COLS = 16, ROWS = 12, CS = 8;
+            const HC = [1, 4, 8, 11, 14], HR = [1, 3, 5, 7, 9];
+            const isWall = (x, y) => (x <= 0 || y <= 0 || x >= COLS - 1 || y >= ROWS - 1) ? true : !(HC.indexOf(x) >= 0 || HR.indexOf(y) >= 0);
+            const cells = [];
+            for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x < COLS - 1; x++) if (!isWall(x, y)) cells.push([x, y]);
+            const mkPellets = () => { const p = {}; for (const [x, y] of cells) p[x + ',' + y] = 1; return p; };
+            let pellets = mkPellets(), left = cells.length;
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            const mkActor = (x, y, sp) => ({ x, y, px: x, py: y, nx: x, ny: y, t: 0, sp, dx: 0, dy: 0 });
+            const pac = mkActor(1, 1, 5.0); pac.dx = 1; pac.dy = 0; pac.nx = 2; pac.ny = 1;
+            const ghosts = [
+              Object.assign(mkActor(8, 5, 3.7), { col: '#ff4b4b', sx: 8, sy: 5 }),
+              Object.assign(mkActor(4, 5, 3.4), { col: '#ff9ee0', sx: 4, sy: 5 }),
+              Object.assign(mkActor(11, 5, 3.2), { col: '#4fe3ff', sx: 11, sy: 5 }),
+              Object.assign(mkActor(8, 3, 3.0), { col: '#ffb347', sx: 8, sy: 3 }),
+            ];
+            const resetGhosts = () => { for (const g of ghosts) { g.x = g.sx; g.y = g.sy; g.px = g.sx; g.py = g.sy; g.nx = g.sx; g.ny = g.sy; g.t = 0; g.dx = 0; g.dy = 0; } };
+            let caught = 0, clearT = 0, tt = 0, safeT = 0;
+            const canGo = (x, y, dx, dy) => !isWall(x + dx, y + dy);
+            const pickPacDir = (a) => {
+              const opts = dirs.filter(([dx, dy]) => canGo(a.x, a.y, dx, dy));
+              if (!opts.length) return null;
+              const fwd = opts.find(([dx, dy]) => dx === a.dx && dy === a.dy);
+              const nonRev = opts.filter(([dx, dy]) => !(dx === -a.dx && dy === -a.dy));
+              const pool = nonRev.length ? nonRev : opts;
+              if (fwd && Math.random() < 0.7) return fwd;
+              return pool[Math.floor(Math.random() * pool.length)];
+            };
+            const pickGhostDir = (g) => {
+              const opts = dirs.filter(([dx, dy]) => canGo(g.x, g.y, dx, dy));
+              if (!opts.length) return null;
+              const nonRev = opts.filter(([dx, dy]) => !(dx === -g.dx && dy === -g.dy));
+              const pool = nonRev.length ? nonRev : opts;
+              if (pool.length === 1) return pool[0];
+              if (Math.random() < 0.48) {
+                let best = pool[0], bd = 1e9;
+                for (const o of pool) { const d = Math.abs(g.x + o[0] - pac.x) + Math.abs(g.y + o[1] - pac.y); if (d < bd) { bd = d; best = o; } }
+                return best;
+              }
+              return pool[Math.floor(Math.random() * pool.length)];
+            };
+            const resetAll = () => {
+              pellets = mkPellets(); left = cells.length; caught = 0; safeT = 0;
+              pac.x = 1; pac.y = 1; pac.px = 1; pac.py = 1; pac.nx = 2; pac.ny = 1; pac.t = 0; pac.dx = 1; pac.dy = 0;
+              resetGhosts();
+            };
+            const respawn = () => {
+              pac.x = 1; pac.y = 1; pac.px = 1; pac.py = 1; pac.nx = 2; pac.ny = 1; pac.t = 0; pac.dx = 1; pac.dy = 0;
+              resetGhosts(); safeT = 2.4;
+            };
+            const moveActor = (a, dt, pick) => {
+              a.t += dt * a.sp;
+              let guard = 0;
+              while (a.t >= 1 && guard++ < 4) {
+                a.t -= 1; a.x = a.nx; a.y = a.ny; a.px = a.x; a.py = a.y;
+                const d = pick(a);
+                if (d) { a.dx = d[0]; a.dy = d[1]; } else { a.dx = 0; a.dy = 0; }
+                a.nx = a.x + a.dx; a.ny = a.y + a.dy;
+                if (a === pac) { const k = a.x + ',' + a.y; if (pellets[k]) { delete pellets[k]; left--; } }
+              }
+              if (a.t >= 1) a.t = 0.99;
+            };
+            const step = (dt) => {
+              tt += dt;
+              if (clearT > 0) { clearT -= dt; if (clearT <= 0) resetAll(); return; }
+              if (caught > 0) { caught -= dt; if (caught <= 0) respawn(); return; }
+              if (safeT > 0) safeT = Math.max(0, safeT - dt);
+              const p0x = pac.x, p0y = pac.y;
+              moveActor(pac, dt, pickPacDir);
+              for (const g of ghosts) moveActor(g, dt, pickGhostDir);
+              const pk = pac.x + ',' + pac.y; if (pellets[pk]) { delete pellets[pk]; left--; }
+              if (left <= 0) { clearT = 0.6; return; }
+              if (safeT <= 0) for (const g of ghosts) if (g.x === pac.x && g.y === pac.y) { caught = 0.75; break; }
+            };
+            const drawGhost = (gx, gy, col, dir) => {
+              c.fillStyle = col;
+              c.beginPath(); c.arc(gx, gy - 1, 3.4, Math.PI, 0);
+              c.lineTo(gx + 3.4, gy + 3.1);
+              for (let i = 0; i < 3; i++) { const bx = gx + 3.4 - (i + 0.5) * (6.8 / 3); c.lineTo(bx, gy + 1.9); c.lineTo(bx - 6.8 / 6, gy + 3.1); }
+              c.lineTo(gx - 3.4, gy - 1); c.closePath(); c.fill();
+              c.fillStyle = '#ffffff'; c.fillRect(gx - 2.6 + dir * 0.6, gy - 2.3, 2.1, 2.5); c.fillRect(gx + 0.5 + dir * 0.6, gy - 2.3, 2.1, 2.5);
+              c.fillStyle = '#1b2a6b'; c.fillRect(gx - 1.8 + dir * 0.9, gy - 1.6, 1.2, 1.5); c.fillRect(gx + 1.3 + dir * 0.9, gy - 1.6, 1.2, 1.5);
+            };
+            const draw = () => {
+              c.fillStyle = '#070b1c'; c.fillRect(0, 0, W, H);
+              for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (isWall(x, y)) {
+                c.fillStyle = '#2b53f0'; c.fillRect(x * CS + 1, y * CS + 1, CS - 2, CS - 2);
+                c.fillStyle = '#7c9cff'; c.fillRect(x * CS + 1, y * CS + 1, CS - 2, 1);
+              }
+              c.fillStyle = '#ffe9a8';
+              for (const k in pellets) {
+                const p2 = k.split(','), x = +p2[0], y = +p2[1]; const big = (x === 1 || x === 14) && (y === 1 || y === 9);
+                c.beginPath(); c.arc(x * CS + CS / 2, y * CS + CS / 2, big ? 2.4 : 1.15, 0, Math.PI * 2); c.fill();
+              }
+              const kt = Math.max(0, Math.min(1, pac.t));
+              const ix = (pac.px + (pac.nx - pac.px) * kt) * CS + CS / 2;
+              const iy = (pac.py + (pac.ny - pac.py) * kt) * CS + CS / 2;
+              if (clearT <= 0) {
+                const ang = Math.atan2(pac.dy, pac.dx);
+                const mouth = caught > 0 ? 0.05 : (0.20 + 0.44 * Math.abs(Math.sin(tt * 11)));
+                c.fillStyle = (caught > 0 && Math.floor(tt * 10) % 2) ? '#8a7a30' : '#ffe14d';
+                c.beginPath(); c.moveTo(ix, iy); c.arc(ix, iy, 3.6, ang + mouth, ang + Math.PI * 2 - mouth); c.closePath(); c.fill();
+              }
+              if (caught <= 0) for (const g of ghosts) {
+                const kg = Math.max(0, Math.min(1, g.t));
+                const gx = (g.px + (g.nx - g.px) * kg) * CS + CS / 2;
+                const gy = (g.py + (g.ny - g.py) * kg) * CS + CS / 2;
+                drawGhost(gx, gy, g.col, g.dx || 0);
+              }
+            };
+            draw();
+            return { kind: 'pacman', cv, c, tex, step, draw, info: () => ({ kind: 'pacman', pelletsLeft: left, caught: caught > 0, cells: cells.length, pac: [pac.x, pac.y], ghosts: ghosts.map((g) => [g.x, g.y, g.col]) }) };
+          };
+          /* ---------- ② 테트리스풍 블록 낙하 ---------- */
+          const mkTetris = () => {
+            const { cv, c, tex } = mkTex();
+            const COLS = 10, ROWS = 8, CS = 12, OX = 4;
+            const SHAPES = [
+              { m: [[1, 1, 1, 1]], col: '#55d8ff' },
+              { m: [[1, 1], [1, 1]], col: '#ffe14d' },
+              { m: [[0, 1, 0], [1, 1, 1]], col: '#c98bff' },
+              { m: [[0, 1, 1], [1, 1, 0]], col: '#5ce07a' },
+              { m: [[1, 1, 0], [0, 1, 1]], col: '#ff5d6c' },
+              { m: [[1, 0, 0], [1, 1, 1]], col: '#5d8bff' },
+              { m: [[0, 0, 1], [1, 1, 1]], col: '#ffa64d' },
+            ];
+            let board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+            let piece = null, fallT = 0, flashRows = [], flashT = 0, tt = 0, lines = 0, pieces = 0;
+            const rotCW = (m) => m[0].map((_, i) => m.map((r) => r[i]).reverse());
+            const collide = (m, px, py) => {
+              for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) if (m[y][x]) {
+                const bx = px + x, by = py + y;
+                if (bx < 0 || bx >= COLS || by >= ROWS) return true;
+                if (by >= 0 && board[by][bx]) return true;
+              }
+              return false;
+            };
+            const spawn = () => {
+              const s = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+              const m = s.m.map((r) => r.slice());
+              const px = Math.floor((COLS - m[0].length) / 2);
+              if (collide(m, px, 0)) { for (let y = 0; y < ROWS; y++) board[y] = Array(COLS).fill(null); lines = 0; }
+              piece = { m, px, py: -m.length + 1, col: s.col };
+              pieces++;
+            };
+            const lock = () => {
+              const p = piece; if (!p) return;
+              for (let y = 0; y < p.m.length; y++) for (let x = 0; x < p.m[y].length; x++) if (p.m[y][x]) {
+                const by = p.py + y, bx = p.px + x;
+                if (by >= 0 && by < ROWS && bx >= 0 && bx < COLS) board[by][bx] = p.col;
+              }
+              const full = [];
+              for (let y = 0; y < ROWS; y++) if (board[y].every((v) => v)) full.push(y);
+              if (full.length) { flashRows = full; flashT = 0.36; }
+              piece = null;
+            };
+            const clearRows = () => {
+              flashRows.slice().sort((a, b) => a - b).forEach((y) => { board.splice(y, 1); board.unshift(Array(COLS).fill(null)); lines++; });
+              flashRows = [];
+            };
+            const step = (dt) => {
+              tt += dt;
+              if (flashT > 0) { flashT -= dt; if (flashT <= 0) { clearRows(); spawn(); } return; }
+              if (!piece) spawn();
+              if (!piece) return;
+              fallT += dt;
+              while (fallT >= 0.26) {
+                fallT -= 0.26;
+                if (!collide(piece.m, piece.px, piece.py + 1)) piece.py++;
+                else { lock(); return; }
+              }
+              if (Math.random() < dt * 1.5) {
+                const dir = Math.random() < 0.5 ? -1 : 1;
+                if (!collide(piece.m, piece.px + dir, piece.py)) piece.px += dir;
+              }
+              if (Math.random() < dt * 0.9) {
+                const rm = rotCW(piece.m);
+                if (!collide(rm, piece.px, piece.py)) piece.m = rm;
+              }
+            };
+            const drawBlock = (bx, by, col, flash) => {
+              const x = OX + bx * CS, y = by * CS;
+              c.fillStyle = flash ? '#ffffff' : col; c.fillRect(x + 1, y + 1, CS - 2, CS - 2);
+              c.fillStyle = flash ? '#ffffff' : 'rgba(255,255,255,.55)'; c.fillRect(x + 1, y + 1, CS - 2, 2);
+              c.fillStyle = 'rgba(0,0,0,.30)'; c.fillRect(x + 1, y + CS - 3, CS - 2, 2);
+            };
+            const draw = () => {
+              c.fillStyle = '#081026'; c.fillRect(0, 0, W, H);
+              c.strokeStyle = 'rgba(100,140,235,.28)'; c.lineWidth = 1;
+              for (let x = 0; x <= COLS; x++) { c.beginPath(); c.moveTo(OX + x * CS + 0.5, 0); c.lineTo(OX + x * CS + 0.5, ROWS * CS); c.stroke(); }
+              for (let y = 0; y <= ROWS; y++) { c.beginPath(); c.moveTo(OX, y * CS + 0.5); c.lineTo(OX + COLS * CS, y * CS + 0.5); c.stroke(); }
+              const on = flashT > 0 && Math.floor(tt * 22) % 2 === 0;
+              for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (board[y][x]) drawBlock(x, y, board[y][x], on && flashRows.indexOf(y) >= 0);
+              if (piece) for (let y = 0; y < piece.m.length; y++) for (let x = 0; x < piece.m[y].length; x++) if (piece.m[y][x] && piece.py + y >= 0) drawBlock(piece.px + x, piece.py + y, piece.col, false);
+            };
+            draw();
+            return { kind: 'tetris', cv, c, tex, step, draw, info: () => ({ kind: 'tetris', lines, pieces, flashing: flashT > 0 }) };
+          };
+          return { pacman: mkPacman, tetris: mkTetris };
+        })();
+        world.atticOfficeMonitors = [];
+        /* 직원용 책상 세트 2개 (동쪽 통창 쪽 · am46 #2: 벽에서 살짝 띄워 20.7 → 19.1 — 의자·검열 동선이 자연스럽게) */
+        const _mkStaffDesk = (dx, dz, label, gk) => {
           const g = new THREE.Group(); g.position.set(dx, 0, dz); g.rotation.y = Math.PI / 2;   // 책상 가로축이 z 방향으로
           const topMat = new THREE.MeshStandardMaterial({ color: 0xb9895a, roughness: 0.6 });
           const legMat = aTrimMat;
           const dtop = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.1, 1.24), topMat); dtop.position.y = 0.95; g.add(dtop);
           for (const lx of [-1.3, 1.3]) for (const lz of [-0.48, 0.48]) { const lg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.9, 0.09), legMat); lg.position.set(lx, 0.46, lz); g.add(lg); }
-          /* 모니터 + 켜진 화면 */
-          const mon = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.74, 0.06), new THREE.MeshStandardMaterial({ color: 0x161a22, roughness: 0.4 })); mon.position.set(0, 1.5, -0.32); g.add(mon);
-          const scrTex = _textTex(384, 224, (c) => {
-            c.fillStyle = '#0d1a2a'; c.fillRect(0, 0, 384, 224);
-            c.fillStyle = '#7fd4ff'; c.font = '700 26px ' + KFONT; c.fillText('ESN · ' + label, 20, 42);
-            c.fillStyle = '#ffd264'; c.font = '700 22px ' + KFONT; c.fillText('▸ 보리차 재고: 가득', 20, 96);
-            c.fillStyle = '#d7e9ff'; c.font = '600 20px ' + KFONT; c.fillText('▸ 시정 예정: 3건', 20, 140); c.fillText('▸ 오늘도 칼퇴!', 20, 180);
-            c.fillStyle = '#7dffb0'; c.fillText('● ONLINE', 20, 212);
-          });
-          const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.66), new THREE.MeshBasicMaterial({ map: scrTex, toneMapped: false })); scr.position.set(0, 1.5, -0.285); g.add(scr);
-          const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.18, 0.28, 12), new THREE.MeshStandardMaterial({ color: 0x161a22 })); stand.position.set(0, 1.05, -0.34); g.add(stand);
+          /* 모니터 + 켜진 화면 (am46 — 픽셀 게임 캔버스 텍스처 · 4:3 화면 비율에 맞춰 모니터를 살짝 키움) */
+          const mon = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.04, 0.07), new THREE.MeshStandardMaterial({ color: 0x10141c, roughness: 0.4 })); mon.position.set(0, 1.62, -0.32); g.add(mon);
+          const game = _MON_GAMES[gk]();
+          const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.93), new THREE.MeshBasicMaterial({ map: game.tex, toneMapped: false, fog: false })); scr.position.set(0, 1.62, -0.283); g.add(scr);
+          world.atticOfficeMonitors.push({ kind: gk, game, deskX: dx, deskZ: dz, scr, frames: 0 });
+          const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.2, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0x10141c })); stand.position.set(0, 1.08, -0.34); g.add(stand);
           const kb = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.035, 0.22), new THREE.MeshStandardMaterial({ color: 0x252b36, roughness: 0.6 })); kb.position.set(0, 1.01, 0.14); g.add(kb);
           const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0x252b36, roughness: 0.6 })); mouse.scale.set(1, 0.5, 1.4); mouse.position.set(0.55, 1.02, 0.2); g.add(mouse);
           /* 머그 + 서류철 + 작은 스탠드 */
@@ -5132,11 +5353,24 @@ function createSticker(data) {
           for (let i = 0; i < 5; i++) { const a2 = (i / 5) * Math.PI * 2; const sp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.08), legMat); sp.position.set(Math.cos(a2) * 0.22, 0.06, Math.sin(a2) * 0.22); sp.rotation.y = -a2; ch.add(sp); }
           g.add(ch);
           attic.add(g);
-          world.atticOfficeDecor.desks.push({ x: dx, z: dz, hw: 0.68, hd: 1.5, chairZ: dz });
+          world.atticOfficeDecor.desks.push({ x: dx, z: dz, hw: 0.68, hd: 1.5, chairZ: dz, label, monitor: gk });
           return g;
         };
-        _mkStaffDesk(20.7, 4.6, '영업팀');
-        _mkStaffDesk(20.7, 10.8, '기획팀');
+        _mkStaffDesk(19.1, 4.6, '영업팀', 'pacman');
+        _mkStaffDesk(19.1, 10.8, '기획팀', 'tetris');
+        /* am46 #1 — 2층(state.inAttic)일 때만 5fps 로 게임 화면 갱신 (다른 곳에선 완전 정지 = 부하 0) */
+        world._monAcc = 0; world._monSteps = 0;
+        world.atticOfficeMonitorTick = (dt) => {
+          const list = world.atticOfficeMonitors || []; if (!list.length) return;
+          world._monAcc = (world._monAcc || 0) + dt;
+          if (world._monAcc < 0.2) return;
+          world._monAcc = 0;
+          world._monSteps = (world._monSteps || 0) + 1;
+          for (const m of list) {
+            try { m.game.step(0.2); m.game.draw(); m.game.tex.needsUpdate = true; m.frames++; } catch (e) {}
+          }
+        };
+        world.atticOfficeMonitorState = () => (world.atticOfficeMonitors || []).map((m) => Object.assign({ deskX: m.deskX, deskZ: m.deskZ, frames: m.frames, canvas: [m.game.cv.width, m.game.cv.height] }, m.game.info ? m.game.info() : {}));
         /* 대표님 책상 위 미니 스탠드 */
         {
           const lB = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.03, 12), aTrimMat); lB.position.set(DESK_X - 1.55, 1.025, DESK_Z - 0.36); attic.add(lB);
@@ -5493,7 +5727,9 @@ function createSticker(data) {
              · 간격·높이를 여유롭게 재배치 · 유지 창문(±20.6)과 벽난로 굴뚝(8.4 · 4.1m) 자리는 비운다 */
           /* am44 — 윤승 님 "다락방 액자크기도 살짝만 줄여줘": 전체 13% 축소(0.87) + 벽난로 위 액자는 왼쪽 빈 벽으로 내려 배치
              · 서쪽 벽 세 번째 액자는 '태양이 집' 팻말·집 오른쪽 빈 벽(북서쪽 코너 쪽)으로 이동 */
-          { x: -16.2, y: 5.30, z: SNZf, ry: 0, bs: 0.87 },
+          /* am46 #12 — 윤승 님 IMG_6998: 창문과 오른쪽 액자 사이의 '가로형 영상 액자'를 1.5배 확대(0.87→1.305).
+             왼쪽 창 오른쪽 끝(-19.1)과 오른쪽 액자 왼쪽 끝(-11.44) 사이 중앙(x=-15.25)으로 옮겨 겹침 없이 균등 여백 */
+          { x: -15.25, y: 5.50, z: SNZf, ry: 0, bs: 0.87 * 1.5 },
           { x: -9.5, y: 5.30, z: SNZf, ry: 0, bs: 0.87 },
           { x: -2.8, y: 5.30, z: SNZf, ry: 0, bs: 0.87 },
           { x: 2.9, y: 5.30, z: SNZf, ry: 0, bs: 0.87 },      // am44 — 벽난로(8.4) 왼쪽 넓은 빈 벽으로 이동 + 주변 액자 라인 높이에 맞춤
@@ -6349,105 +6585,6 @@ function createSticker(data) {
         }
       }
 
-      /* ---- am45 — 윤승 님 IMG_6986 "여기 바닥에 노트 하나 만들어서 입력해서 저장되게 해줄까 / 눈그림처럼":
-         태양이 집 오른쪽 바닥 코너(북서쪽 구석 앞)에 펼쳐진 📓 다락방 노트 소품.
-         · 바닥 노트 페이지 텍스처에 가장 최근 노트(글+손그림)를 미리보기로 그린다(main.js world.atticNoteDraw(data)).
-         · 탭/클릭(또는 [📓 다락방 노트] 버튼) → 글·그림 입력 모달(main.js). 저장은 winter_snow_creations kind='attic_note'. */
-      {
-        const NX = -21.9, NZ = -22.9;
-        const ng = new THREE.Group(); ng.name = 'atticNote'; ng.position.set(NX, 0, NZ); ng.rotation.y = 0.52;
-        const coverMat = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.8 });
-        const cover = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.05, 0.98), coverMat); cover.position.y = 0.025; ng.add(cover);
-        const pagesUnder = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.04, 0.90), new THREE.MeshStandardMaterial({ color: 0xf3ead6, roughness: 0.95 })); pagesUnder.position.y = 0.06; ng.add(pagesUnder);
-        const nCv = document.createElement('canvas'); nCv.width = 512; nCv.height = 340;
-        const nCtx = nCv.getContext('2d');
-        const nTex = new THREE.CanvasTexture(nCv); nTex.colorSpace = THREE.SRGBColorSpace; nTex.anisotropy = 4;
-        const pageMat = new THREE.MeshBasicMaterial({ map: nTex, toneMapped: false });
-        const page = new THREE.Mesh(new THREE.PlaneGeometry(1.30, 0.86), pageMat);
-        page.rotation.x = -Math.PI / 2; page.position.y = 0.083; ng.add(page);
-        /* 링 스파이럴 8개 (노트 위쪽 가장자리) */
-        const ringMat = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.3, metalness: 0.7 });
-        for (let i = 0; i < 8; i++) {
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.011, 6, 10), ringMat);
-          ring.rotation.y = Math.PI / 2; ring.position.set(-0.54 + i * 0.154, 0.088, -0.42); ng.add(ring);
-        }
-        /* 옆에 놓인 작은 연필 */
-        const pencil = new THREE.Group(); pencil.position.set(0.88, 0.045, 0.12); pencil.rotation.y = 0.35;
-        const pBody = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.56, 8), new THREE.MeshStandardMaterial({ color: 0xffc94d, roughness: 0.6 })); pBody.rotation.z = Math.PI / 2; pencil.add(pBody);
-        const pTip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 8), new THREE.MeshStandardMaterial({ color: 0xf2e2c4, roughness: 0.8 })); pTip.rotation.z = -Math.PI / 2; pTip.position.x = 0.33; pencil.add(pTip);
-        const pLead = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.035, 8), new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 0.7 })); pLead.rotation.z = -Math.PI / 2; pLead.position.x = 0.395; pencil.add(pLead);
-        const pEras = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8), new THREE.MeshStandardMaterial({ color: 0xff8fae, roughness: 0.8 })); pEras.rotation.z = Math.PI / 2; pEras.position.x = -0.31; pencil.add(pEras);
-        ng.add(pencil);
-        ng.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
-        attic.add(ng);
-        const NOTE_FONT = '"Galmuri11", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif';
-        const _noteBase = (c) => {
-          c.clearRect(0, 0, 512, 340);
-          c.fillStyle = '#fffaf0'; c.fillRect(0, 0, 512, 340);
-          c.strokeStyle = '#e2d3b8'; c.lineWidth = 2;
-          for (let y = 66; y < 330; y += 30) { c.beginPath(); c.moveTo(26, y); c.lineTo(486, y); c.stroke(); }
-          c.strokeStyle = '#d98f3f'; c.lineWidth = 6; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 340); c.stroke();
-          const holes = [-48, 0, 48, 96];
-          c.fillStyle = '#fffaf0'; c.fillRect(0, 0, 42, 340);
-          c.strokeStyle = '#e2d3b8'; c.lineWidth = 2; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(18, 46 + i * 80, 7, 0, Math.PI * 2); c.stroke(); }
-          c.fillStyle = '#8a5a36'; c.font = '700 26px ' + NOTE_FONT; c.textAlign = 'left'; c.textBaseline = 'middle';
-          c.fillText('다락방 노트', 52, 30);
-          c.strokeStyle = '#d98f3f'; c.lineWidth = 2; c.beginPath(); c.moveTo(50, 48); c.lineTo(200, 48); c.stroke();
-        };
-        let _noteDrawN = 0;
-        const drawNote = (data) => {
-          _noteDrawN += 1;
-          try {
-            _noteBase(nCtx);
-            const text = String((data && data.text) || '').trim();
-            const img = data && data.img ? String(data.img) : '';
-            const nick = data && data.nick ? String(data.nick).slice(0, 12) : '';
-            if (!text && !img) {
-              nCtx.fillStyle = '#b8a988'; nCtx.font = '700 22px ' + NOTE_FONT; nCtx.textAlign = 'center';
-              nCtx.fillText('오늘의 한 줄을 남겨 보세요', 276, 152);
-              nCtx.font = '700 18px ' + NOTE_FONT; nCtx.fillText('✏️  탭해서 노트 쓰기', 276, 194);
-              /* 작은 낙서 (하트·별) */
-              nCtx.strokeStyle = '#f29bb5'; nCtx.lineWidth = 4; nCtx.beginPath(); nCtx.moveTo(276, 246); nCtx.bezierCurveTo(250, 226, 244, 250, 276, 272); nCtx.bezierCurveTo(308, 250, 302, 226, 276, 246); nCtx.stroke();
-            } else {
-              /* 글 — 최대 4줄 자동 줄바꿈 */
-              if (text) {
-                nCtx.fillStyle = '#4a3420'; nCtx.font = '700 23px ' + NOTE_FONT; nCtx.textAlign = 'left'; nCtx.textBaseline = 'top';
-                const maxW = img ? 250 : 430; const x0 = 52; const y0 = 62;
-                let line = '', row = 0;
-                for (const ch of text) {
-                  const t2 = line + ch;
-                  if (nCtx.measureText(t2).width > maxW && line) { nCtx.fillText(line, x0, y0 + row * 30); line = ch; row++; if (row >= 4) break; }
-                  else line = t2;
-                }
-                if (row < 4 && line) nCtx.fillText(line, x0, y0 + row * 30);
-              }
-              if (img) {
-                const im = new Image();
-                im.onload = () => {
-                  if (_noteDrawN !== undefined && !drawNote._lastImgId) {}
-                  try {
-                    const bx = text ? 310 : 52, bw = text ? 172 : 430, bh = 168, by = 58;
-                    nCtx.fillStyle = '#ffffff'; nCtx.fillRect(bx - 4, by - 4, bw + 8, bh + 8);
-                    nCtx.strokeStyle = '#e2d3b8'; nCtx.lineWidth = 2; nCtx.strokeRect(bx - 4, by - 4, bw + 8, bh + 8);
-                    const ar = im.naturalWidth / Math.max(1, im.naturalHeight) || 1.6;
-                    let dw = bw, dh = bw / ar; if (dh > bh) { dh = bh; dw = bh * ar; }
-                    nCtx.drawImage(im, bx + (bw - dw) / 2, by + (bh - dh) / 2, dw, dh);
-                    if (nick) { nCtx.fillStyle = '#a8977a'; nCtx.font = '700 17px ' + NOTE_FONT; nCtx.textAlign = 'right'; nCtx.fillText('by ' + nick, 486, 320); }
-                    nTex.needsUpdate = true;
-                  } catch (e) {}
-                };
-                im.src = img;
-              }
-            }
-            if (nick && !img) { nCtx.fillStyle = '#a8977a'; nCtx.font = '700 17px ' + NOTE_FONT; nCtx.textAlign = 'right'; nCtx.textBaseline = 'middle'; nCtx.fillText('by ' + nick, 486, 318); }
-            nTex.needsUpdate = true;
-          } catch (e) {}
-        };
-        world.atticNoteDraw = drawNote;
-        drawNote(null);
-        world.atticNote = { group: ng, pos: new THREE.Vector3(NX, AY, NZ), canvas: nCv, ctx: nCtx, tex: nTex, page, draw: drawNote, drawnCount: () => _noteDrawN };
-      }
-
       /* 다락방 충돌 상자 — 파티션(통로 문 포함) · 가구 · 해먹 5개 · 침대 1개 · 방석 테이블 */
       {
         const pw = AW / 2 - DOOR_HALF;
@@ -6461,7 +6598,6 @@ function createSticker(data) {
           { type: 'circle', x: HGX, z: HGZ, r: 2.02 },                                            // 할리갈리 좌식(채팅) 테이블 — 커진 만큼 넉넉히
           { type: 'circle', x: 22.5, z: AD / 2 - 1.2, r: 0.6 },                                   // 사다리
           { type: 'circle', x: -24.2, z: -19.3, r: 1.45 },                                         // am42 — 2층 태양이 작은 집
-          { type: 'circle', x: -21.9, z: -22.9, r: 0.5 },                                          // am45 — 📓 다락방 노트 (바닥)
         ];
         for (const b of world.atticBeds) world.atticColliders.push({ type: 'box', x: b.pos.x, z: b.pos.z, hw: 1.35, hd: 1.8, rot: 0 });
         if (world.atticCdPlayer) world.atticColliders.push({ type: 'circle', x: world.atticCdPlayer.pos.x, z: world.atticCdPlayer.pos.z, r: 0.62 });   // CD 플레이어 스툴
@@ -6501,9 +6637,11 @@ function createSticker(data) {
         /* am44 — ESN 사무실: 사람이 있는 사무실처럼 밝게. 거리·감쇠를 줄여 쉼터(z<0)로 새지 않게 한다
            am45 — 윤승 님 "사무실만 조금 더 밝혀줘": 사무실 구역 전용 조명 3개(ambAttic·officeLight·officeEastLight)만
            살짝 상향(250→300 · 150→190 · 170→215). 감쇠 거리·위치는 그대로 두어 안쪽 쉼터(z<0)의 따뜻한 밤 무드(66~96)는 유지한다. */
-        ambAttic.intensity = 300; ambAttic.distance = 10.5; ambAttic.decay = 1.35; ambAttic.position.set(0.0, 10.2, 12.0);
-        officeLight.intensity = 190; officeLight.distance = 9.5; officeLight.decay = 1.35; officeLight.position.set(-19.5, 8.5, 11.0);
-        if (officeEastLight) { officeEastLight.intensity = 215; officeEastLight.distance = 9.5; officeEastLight.decay = 1.35; officeEastLight.position.set(17, 9.5, 11.0); }
+        /* am46 #7 — 윤승 님 "사무실 밝기 조금 티나게 올려줘": 사무실 전용 3등만 눈에 띄게 상향
+           (ambAttic 300→460 · officeLight 190→300 · officeEastLight 215→335). 거리·감쇠는 그대로 두어 z<0 쉼터 밤 무드는 0 변화. */
+        ambAttic.intensity = 460; ambAttic.distance = 10.5; ambAttic.decay = 1.35; ambAttic.position.set(0.0, 10.2, 12.0);
+        officeLight.intensity = 300; officeLight.distance = 9.5; officeLight.decay = 1.35; officeLight.position.set(-19.5, 8.5, 11.0);
+        if (officeEastLight) { officeEastLight.intensity = 335; officeEastLight.distance = 9.5; officeEastLight.decay = 1.35; officeEastLight.position.set(17, 9.5, 11.0); }
         /* 쉼터 — am44: 훨씬 더 어둡고 깊은 따뜻한 주황/앰버 밤 무드 (하늘 반구광·달빛도 main.js 가 함께 낮춘다) */
         shelterLight.color.set(0xff9840); shelterLight.intensity = 14; shelterLight.distance = 40; shelterLight.decay = 1.45; shelterLight.position.set(0.5, 8.8, -10.5);
         fillW.color.set(0xff9a44); fillW.intensity = 1.2; fillW.distance = 22; fillW.decay = 1.6; fillW.position.set(-15.5, 7.5, -12.5);
