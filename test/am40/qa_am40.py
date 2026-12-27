@@ -33,7 +33,7 @@ def static_checks():
     chk('static · FLAKE_COUNT halved (22→11)', 'FLAKE_COUNT = 11' in mj and 'FLAKE_COUNT_BEFORE_AM40 = 22' in mj)
     chk('static · skate snow lumps halved (74→37)', 'LUMPS_AM40 = 37' in wj and 'skateSnowLumpsBefore' in wj)
     chk('static · ctx-cocoa button in index.html', 'id="ctx-cocoa"' in ij)
-    chk('static · attic default lights ON (warm) & deep-night off values', 'world.atticLightsOn = true' in wj and 'let atticLightsOn = true' in mj and 'k ? 190 : 5' in wj)
+    chk('static · attic default lights ON (warm) & deep-night off values', 'world.atticLightsOn = true' in wj and 'let atticLightsOn = true' in mj and 'k ? 190 : 2.5' in wj)
     chk('static · kick/attach hide uses inCabin||inAttic||y>50', 'syncRemoteLightstick' in mj)
 
 def serve():

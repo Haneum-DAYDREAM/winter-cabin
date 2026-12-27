@@ -1,0 +1,97 @@
+[
+ {
+  "name": "static · cache buster am40 (index→main→world)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · BGM 6 tracks in ATTIC_CAROL_TRACKS",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · bgm_carol_fireplace_jazz.mp3 exists & size ok",
+  "ok": true,
+  "info": "1660386B"
+ },
+ {
+  "name": "static · bgm_carol_snow_piano.mp3 exists & size ok",
+  "ok": true,
+  "info": "1683426B"
+ },
+ {
+  "name": "static · bgm_carol_cocoa_bossa.mp3 exists & size ok",
+  "ok": true,
+  "info": "1684157B"
+ },
+ {
+  "name": "static · window photo win_tree.jpg",
+  "ok": true,
+  "info": "37222"
+ },
+ {
+  "name": "static · window photo win_skate.jpg",
+  "ok": true,
+  "info": "33985"
+ },
+ {
+  "name": "static · window photo win_concert.jpg",
+  "ok": true,
+  "info": "37568"
+ },
+ {
+  "name": "static · window photo win_field.jpg",
+  "ok": true,
+  "info": "30036"
+ },
+ {
+  "name": "static · no WebGLRenderTarget for windows",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · FLAKE_COUNT halved (22→11)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · skate snow lumps halved (74→37)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · ctx-cocoa button in index.html",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · attic default lights ON (warm) & deep-night off values",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · kick/attach hide uses inCabin||inAttic||y>50",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "mobile · attic entered (warm default lights), cozy present",
+  "ok": true,
+  "info": "{'fairy': 152, 'lights': True}"
+ },
+ {
+  "name": "errors · pageerror 0 (mobile)",
+  "ok": true,
+  "info": "[]"
+ },
+ {
+  "name": "errors · console.error 0 (mobile)",
+  "ok": true,
+  "info": "[]"
+ },
+ {
+  "name": "errors · 4xx/5xx 0 (mobile)",
+  "ok": true,
+  "info": "[]"
+ }
+]
