@@ -95,7 +95,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261228am44';
+} from './world.js?v=20261228am45';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1875,6 +1875,7 @@ const ctxSnack = $('ctx-snack');         // 🦴 am42 — 태양이 '간식 주�
 const ctxFridge = $('ctx-fridge');       // 🧊 am36 — 다락방 냉장고 열기 / 보리차 마시기
 const ctxHong = $('ctx-hong');           // 👔 am36 — 홍동명 대표님 인사
 const ctxRps = $('ctx-rps');             // ✊ am44 — 윤성모 이사 가위바위보 미니게임
+const ctxNote = $('ctx-note');           // 📓 am45 — 2층 다락방 바닥 노트
 const ctxKaraoke = $('ctx-karaoke');     // 🎤 am44 — 노래방 기계·전광판 근처 '노래 부르기'
 const ctxMusic = $('ctx-music');
 const ctxCake = $('ctx-cake');          // 🕯️ 촛불 꽂기 (2026-12-14 · am16 끄기 제거)
@@ -2601,6 +2602,11 @@ function handleTap(x, y) {
     if (world.atticFridge) {
       const fH = raycaster.intersectObject(world.atticFridge.group, true);
       if (fH.length && fH[0].distance < 45) { atticFridgeToggle(); return; }
+    }
+    /* 📓 am45 #13 — 바닥 다락방 노트 톡 → 글·손그림 노트 모달 */
+    if (world.atticNote && world.atticNote.group) {
+      const nH = raycaster.intersectObject(world.atticNote.group, true);
+      if (nH.length && nH[0].distance < 45) { openAtticNote(); return; }
     }
     if (hong.root && hong.root.visible) {
       const hH = raycaster.intersectObject(hong.root, true);
@@ -9215,6 +9221,7 @@ function petBallSaveLocal(floor, x, z) {
    DB 스키마 변경 없이 x·z 만 갱신(디바운스 900ms · 실패해도 로컬 동작 정상) */
 function petBallSaveRemote(floor, x, z) {
   petBallSaveLocal(floor, x, z);
+  if (isStealthOn()) return;
   const rowId = 'pet_ball_' + floor;
   if (_petBallSaveTimer[floor]) { clearTimeout(_petBallSaveTimer[floor]); _petBallSaveTimer[floor] = null; }
   _petBallSaveTimer[floor] = setTimeout(async () => {
@@ -9357,10 +9364,11 @@ function handlePetBallEvent(p) {
     /* am39 — 이 층의 리더면, 다른 사람이 던진 공도 내 태양이가 달려가 물어 (던진 사람 앞으로) */
     try {
       const onThisFloor = (fl === taeyang.floor) && state.inCabin && ((fl === 'attic') ? !!state.inAttic : !state.inAttic);
-      if (onThisFloor && taeyangEnabled && !taeyang.task && (taeyangLeaderId() === myId)) {
+      /* am45 P0-2 — 공을 던지면 리더의 태양이는 자던 중이거나 먹기·간식 중이어도 무조건 깨서 공을 물어온다 */
+      if (onThisFloor && taeyangEnabled && (!taeyang.task || taeyang.task.kind !== 'fetch') && (taeyangLeaderId() === myId)) {
         taeyangWakeTaeyang();
         taeyang.task = { kind: 'fetch', phase: 'go', t: 0, ball: 0, tx: Number(p.tx), tz: Number(p.tz), throwerId: p.by || p.owner };
-        taeyang._taskHead = null; taeyang.mode = 'walk'; taeyang.speed = 0; taeyang.moving = false;
+        taeyang._taskHead = null; taeyang.mode = 'walk'; taeyang.idleAct = 'stand'; taeyang.idleT = 0; taeyang.speed = 0; taeyang.moving = false; taeyang.pauseT = 0;
         taeyangResetRigPose();
       }
     } catch (e) {}
@@ -9402,16 +9410,33 @@ const HONG_CHAT_RULES = [
   { keys: ['보리차', '목말라', '물', '차'], lines: ['보리차 한 잔 더 드릴까요?', '냉장고에 가득 있습니다!'] },
   { keys: ['피곤', '힘들', '졸려', '퇴근'], lines: ['고생하셨습니다! 해먹에서 좀 쉬다 가세요.'] },
   { keys: ['정산', '계약', '일', '스케줄'], lines: ['잠시만요, 확인해 보겠습니다… 아, 쉬실 땐 잊으세요!'] },
-  { keys: ['안녕', '반가', '대표님'], lines: ['{n} 님 오셨습니까.', '{n} 님 안녕하세요.'] },
+  { keys: ['안녕', '반가'], lines: ['{n} 님 오셨습니까.', '{n} 님 안녕하세요.'] },
 ];
 let _npcChatCd = 0;
-function npcKeywordReact(msg) {
+function npcKeywordReact(msg, senderId) {
   const text = String(msg == null ? '' : msg).trim();
   if (!text || !state.inCabin) return;
   const now = Date.now();
   if (now - _npcChatCd < 700) return;               // 연속 도배 방지
-  /* 🐶 태양이 (같은 층 실내에 있을 때 · 잠든 중이면 깨우지 않고 말풍선만) */
+  /* 🐶 am45 #10 — "태양아 사랑해" / "태양이 사랑해" → 태양이 "나도 사랑해" + 하트 + 꼬리 살랑 (공백·감탄부호 유연 매칭) */
   if (taeyangEnabled && taeyang.root && taeyang.root.visible) {
+    const _norm = text.replace(/\s+/g, '').replace(/[!?~.,ㅋㅎㅠㅜ♡♥]+$/g, '');
+    if (_norm.includes('태양아사랑해') || _norm.includes('태양이사랑해')) {
+      _npcChatCd = now;
+      const tgt = (senderId && String(senderId) !== String(myId)) ? others.get(String(senderId)) : null;
+      let fx = player.pos.x, fz = player.pos.z;
+      if (tgt && tgt.root) { fx = tgt.root.position.x; fz = tgt.root.position.z; }
+      taeyang.chatFace = { x: fx, z: fz };
+      taeyangSay('나도 사랑해', 2.6, 0.35);
+      taeyang.chatT = 2.2; taeyang.chatKind = 'love';
+      if (!taeyang.sleeping && taeyang.idleAct !== 'sleep') {
+        if (taeyang.petT < 0 && !taeyang.task) taeyang.mode = 'idle';
+        taeyang.targetYaw = Math.atan2(fx - taeyang.root.position.x, fz - taeyang.root.position.z);
+      }
+      try { spawnTaeyangHearts(taeyangWorldHead(new THREE.Vector3()), 7, 0.28); } catch (e) {}
+      try { playTaeyangPetSfx(); } catch (e) {}
+      return;
+    }
     const rule = TAEYANG_CHAT_RULES.find((r) => r.keys.some((k) => text.includes(k)));
     if (rule) {
       _npcChatCd = now;
@@ -9428,17 +9453,23 @@ function npcKeywordReact(msg) {
   /* 👔 홍동명 대표님 · 🧑‍💼 윤성모 이사 (다락방 안에서만 · 가까운 쪽이 대답) */
   if (state.inAttic) {
     /* am41 — 이름을 부르면 해당 NPC가 말풍선으로 바로 대답 (쉼터에서도·사무실에서도) */
+    /* am45 #6 — 호칭 호출 시 대상 NPC 1명만 대답:
+       · "성모야" / "성모띠니" / "윤성모씨" ... → 오직 윤성모 이사 (자연스러운 호출 응답만 · 사과/대표님용 대사 제외)
+       · "동명아" / "대표님" ... → 오직 홍동명 대표 */
     const YOON_CALL_KEYS = ['성모야', '성모띠니', '윤성모씨', '윤성모', '성모 이사'];
-    const HONG_CALL_KEYS = ['동명아', '홍동명씨', '홍동명', '동명 대표'];
+    const HONG_CALL_KEYS = ['동명아', '홍동명씨', '홍동명', '동명 대표', '대표님'];
     const callYoon = YOON_CALL_KEYS.find((k) => text.includes(k));
     const callHong = HONG_CALL_KEYS.find((k) => text.includes(k));
     if (callYoon || callHong) {
       const cnpc = callYoon ? yoon : hong;
       if (cnpc && cnpc.root && cnpc.root.visible) {
         _npcChatCd = now;
+        const _hongOnlyCall = callHong === '대표님' && !callHong.match(/동명|홍/);
         const clines = callYoon
-          ? ['네! 부르셨습니까!', '넵, 알겠습니다!', '넵, 확인해보겠습니다!', '부르셨습니까! 윤성모입니다!', '네, 알겠습니다, 대표님.', '넵, 죄송합니다!']
-          : ['어허, 대표한테 동명아라니요!', '네, {n} 님 말씀하세요!', '보리차 한 잔 더 드릴까요?', '부르셨습니까?'];
+          ? ['네! 부르셨어요?', '네, 여기 있습니다!', '오, 저 부르셨나요?']
+          : (_hongOnlyCall
+            ? ['네, {n} 님 말씀하세요!', '부르셨습니까?', '보리차 한 잔 더 드릴까요?', '네, 듣고 있습니다!']
+            : ['어허, 대표한테 동명아라니요!', '네, {n} 님 말씀하세요!', '보리차 한 잔 더 드릴까요?', '부르셨습니까?']);
         const cline = clines[Math.floor(Math.random() * clines.length)].replace('{n}', myNick || '밤비');
         try { officeNpcSay(cnpc, cline, 2.6, 0.35); } catch (e) {}
         try { cnpc.reactT = Math.max(cnpc.reactT || 0, 0.35); } catch (e) {}
@@ -9591,9 +9622,16 @@ function remoteTaeyangStep(dt, t) {
   const ex = nx - root.position.x, ez = nz - root.position.z;
   const dist = Math.hypot(ex, ez);
   const sl = !!net.sleeping || net.idleAct === 'sleep';
-  /* 🐶 am42 — 자는 중 미끄러짐 방지: sleeping 이면 미세 lerp 이동 금지 (큰 위치 차이 > 3m 만 스냅) */
+  /* 🐶 am42 → am45 #21 — 자는 중 미끄러짐 방지: sleeping 이면 lerp 금지 + sleepPin(x,z) 에 고정 (원격도 동일).
+     처음 잠드는 순간에만 현재 자리(또는 3m 이상 차이면 네트워크 좌표)로 핀을 잡는다. */
   if (taeyang.sleeping || sl) {
-    if (dist > 3.0) { root.position.x = nx; root.position.z = nz; taeyang.sleepPinX = nx; taeyang.sleepPinZ = nz; }
+    if (sl && !taeyang.sleeping) {
+      /* 잠드는 순간: 리더가 보낸 앵커 좌표로 한 번 스냅하고 이후 그 자리에 고정(원격도 미끄러짐 0) —
+         멀리서 잠들었을 때(예: 쿠션으로 강제 낮잠)도 리더와 같은 자리에 눕는다 */
+      if (isFinite(nx) && isFinite(nz)) { root.position.x = nx; root.position.z = nz; taeyang.sleepPinX = nx; taeyang.sleepPinZ = nz; }
+      if (taeyang.sleepPinX == null || !isFinite(taeyang.sleepPinX)) { taeyang.sleepPinX = root.position.x; taeyang.sleepPinZ = root.position.z; }
+    } else if (taeyang.sleepPinX == null || !isFinite(taeyang.sleepPinX)) { taeyang.sleepPinX = root.position.x; taeyang.sleepPinZ = root.position.z; }
+    root.position.x = taeyang.sleepPinX; root.position.z = taeyang.sleepPinZ;
     taeyang.moving = false; taeyang.speed = 0; taeyang.zoomT = 0;
   } else if (dist > 9) { root.position.x = nx; root.position.z = nz; }
   else { const k = 1 - Math.exp(-17 * dt); root.position.x += ex * k; root.position.z += ez * k; }
@@ -9647,11 +9685,16 @@ function remoteTaeyangStep(dt, t) {
   if (sl && !taeyang.sleeping) {
     taeyang.sleeping = true; taeyang.sleepT = 0; taeyang.sleepZzzAcc = 0.55;
     if (taeyang.sleepPinX == null || !isFinite(taeyang.sleepPinX)) { taeyang.sleepPinX = root.position.x; taeyang.sleepPinZ = root.position.z; }
+    try { taeyangClearZzz(); } catch (e) {}
   }
   if (sl) {
     taeyang.sleepT += dt; taeyang.sleepZzzAcc += dt;
     if (taeyang.sleepZzzAcc >= 0.6) { taeyang.sleepZzzAcc = 0; spawnTaeyangZzz(); }
-  } else { taeyang.sleeping = false; taeyang.sleepPinX = null; taeyang.sleepPinZ = null; }
+  } else {
+    const _wasSleep = taeyang.sleeping || taeyang.idleAct === 'sleep';
+    taeyang.sleeping = false; taeyang.sleepPinX = null; taeyang.sleepPinZ = null;
+    if (_wasSleep) { if (taeyang.idleAct === 'sleep') { taeyang.idleAct = 'stand'; taeyang.idleT = 0; } try { taeyangClearZzz(); } catch (e) {} }
+  }
   /* 쓰다듬기·쓰다듬으며 재우기 반응 */
   if (typeof net.petT === 'number' && net.petT >= 0 && net.petT < 0.2 && (taeyang.petT < 0 || taeyang.petT > net.petT + 0.4)) taeyang.petT = 0.01;
   if (taeyang.sleepPetT > 0) taeyang.sleepPetT = Math.max(0, taeyang.sleepPetT - dt);
@@ -9821,14 +9864,23 @@ function taeyangZzzTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   _taeyangZzzTex = t; return t;
 }
+/* am45 #21 — 깨어나면 zZz 를 한 개도 남기지 않고 즉시 제거 */
+function taeyangClearZzz() {
+  for (let i = taeyangZzz.length - 1; i >= 0; i--) {
+    const z = taeyangZzz[i];
+    try { scene.remove(z.spr); z.spr.material.dispose(); } catch (e) {}
+  }
+  taeyangZzz.length = 0;
+}
 function spawnTaeyangZzz() {
   const tex = taeyangZzzTexture();
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false }));
   const base = taeyangWorldHead(new THREE.Vector3());
-  spr.position.set(base.x + (Math.random() - 0.5) * 0.18, base.y + 0.24, base.z + (Math.random() - 0.5) * 0.18);
-  spr.scale.set(0.30, 0.30, 1);
+  /* am45 #21 — 머리 위로 둥실둥실 조금 더 크고 확실히 보이게 (원격도 같은 경로로 스폰) */
+  spr.position.set(base.x + (Math.random() - 0.5) * 0.2, base.y + 0.34, base.z + (Math.random() - 0.5) * 0.2);
+  spr.scale.set(0.36, 0.36, 1);
   scene.add(spr);
-  taeyangZzz.push({ spr, t: 0, life: 2.2 + Math.random() * 0.5, s0: 0.26 + Math.random() * 0.08, ph: Math.random() * 6.28 });
+  taeyangZzz.push({ spr, t: 0, life: 2.3 + Math.random() * 0.5, s0: 0.30 + Math.random() * 0.1, ph: Math.random() * 6.28 });
   while (taeyangZzz.length > 24) { const old = taeyangZzz.shift(); scene.remove(old.spr); old.spr.material.dispose(); }
 }
 function updateTaeyangZzz(dt) {
@@ -9869,6 +9921,7 @@ function taeyangWakeTaeyang() {
   if (!taeyang.sleeping && taeyang.mode !== 'sleep' && taeyang.mode !== 'sleepwalk' && taeyang.idleAct !== 'sleep') return false;
   taeyang.sleeping = false; taeyang.sleepT = 0; taeyang.sleepZzzAcc = 0; taeyang.sleepSpot = null;
   taeyang.sleepPinX = null; taeyang.sleepPinZ = null;
+  try { taeyangClearZzz(); } catch (e) {}   // am45 #21 — 깨면 zZz 즉시 제거
   taeyang.mode = 'idle'; taeyang.idleAct = 'stand'; taeyang.idleT = 0; taeyang.pauseT = 1.0;
   taeyang.speed = 0; taeyang.moving = false;
   try { taeyangPawsClear(); } catch (e) {}
@@ -10068,24 +10121,36 @@ function updateTaeyang(dt, t) {
   if (taeyang.chatT > 0) {
     taeyang.chatT = Math.max(0, taeyang.chatT - dt);
     if (taeyang.petT < 0 && !taeyang.task && !taeyang.sleeping && taeyang.idleAct !== 'sleep') {
-      const ck = 1.5 - taeyang.chatT;
+      const ck = Math.max(0, (taeyang.chatKind === 'love' ? 2.2 : 1.5) - taeyang.chatT);
       hop += Math.abs(Math.sin(ck * Math.PI * 2.4)) * 0.055 * Math.min(1, taeyang.chatT / 0.25 + 0.15);
-      if (taeyang.chatKind === 'ball') {
+      if (taeyang.chatKind === 'love' && taeyang.chatFace) {
+        /* am45 #10 — "태양아 사랑해" 보낸 사람 쪽을 바라보며 "나도 사랑해" */
+        taeyang.targetYaw = Math.atan2(taeyang.chatFace.x - root.position.x, taeyang.chatFace.z - root.position.z);
+      } else if (taeyang.chatKind === 'ball') {
         const sysC = (taeyangBallList(taeyang.floor) || [])[0];
         if (sysC) taeyang.targetYaw = Math.atan2(sysC.cx - root.position.x, sysC.cz - root.position.z);
       } else taeyang.targetYaw = Math.atan2(dxp, dzp);
     }
+    if (taeyang.chatT <= 0) taeyang.chatFace = null;
   }
   if (taeyang.sleepPetT > 0) taeyang.sleepPetT = Math.max(0, taeyang.sleepPetT - dt);
 
-  /* 🐶 am39 — 가끔 자기가 먼저 공을 물어와 발 앞에 내려놓는다 (45~90초 랜덤 · 깨어 있을 때만 · 멘트 없음) */
+  /* 🐶 am39 → am45 #22 — 가끔은 태양이가 공을 먼저 물어온다 (60~120초 랜덤 · 깨어 있는 idle/walk 일 때만)
+     · 공으로 달려가 물고 → 같은 층에서 가장 가까운 플레이어(투명인간 제외) 앞에 내려놓고
+       "공! 던져줘!" / "놀아줘!" / "여기 있어!" 중 하나를 말하며 꼬리를 흔든다 */
   if (Date.now() >= (taeyang.selfFetchAt || 0)) {
-    taeyang.selfFetchAt = Date.now() + (45 + Math.random() * 45) * 1000;
+    taeyang.selfFetchAt = Date.now() + (60 + Math.random() * 60) * 1000;
     const sysB0 = (taeyangBallList(taeyang.floor) || [])[0];
-    if (sysB0 && sysB0.state === 'rest' && !taeyang.task && taeyang.petT < 0 && taeyang.chatT <= 0 && !taeyang.sleeping
-        && taeyang.idleAct !== 'sleep' && taeyang.mode === 'idle' && distP > 1.8) {
-      taeyang.task = { kind: 'fetch', ball: 0, phase: 'go', t: 0 };
-      taeyang.idleAct = 'stand'; taeyang.idleT = 0;
+    const _awake = !taeyang.sleeping && taeyang.idleAct !== 'sleep' && taeyang.mode !== 'sleepwalk' && taeyang.mode !== 'sleep';
+    const _free = !taeyang.task && taeyang.petT < 0 && taeyang.chatT <= 0 && taeyang.photoT < 0 && !taeyang.remoteDriven && _awake
+      && (taeyang.mode === 'idle' || taeyang.mode === 'walk' || taeyang.mode === 'watch');
+    if (sysB0 && sysB0.state === 'rest' && _free) {
+      const cands = taeyangSelfFetchCandidates();
+      const tg = cands.length ? cands[0] : null;
+      if (tg && tg.d > 2.2) {
+        taeyang.task = { kind: 'fetch', ball: 0, phase: 'go', t: 0, selfFetch: true, throwerId: tg.id, tx: tg.x, tz: tg.z };
+        taeyang.mode = 'idle'; taeyang.idleAct = 'stand'; taeyang.idleT = 0; taeyang.pauseT = 0; taeyang._avT = 0;
+      }
     }
   }
 
@@ -10189,7 +10254,8 @@ function updateTaeyang(dt, t) {
           const dx = tgx - root.position.x, dz = tgz - root.position.z;
           const d = Math.hypot(dx, dz) || 0.001;
           taeyang.targetYaw = Math.atan2(dx, dz);
-          if (d > 1.25) {
+          /* am45 #23 — 공 반환도 사람 정면 약 1.0m 앞에 멈춘다 */
+          if (d > 1.0) {
             taeyang.speed = lerp(taeyang.speed, 3.2, 1 - Math.exp(-9 * dt));
             const step = taeyang.speed * dt;
             /* am41 — 장애물에 막히면 수직 방향으로 돌아간다 */
@@ -10204,13 +10270,15 @@ function updateTaeyang(dt, t) {
             sys.cx = _taeyangProbe.x; sys.cz = _taeyangProbe.z; sys.cy = sys.r + (taeyang.floor === 'attic' ? 0.06 : 0.03);
             sys.vx = sys.vz = sys.vy = 0; sys.state = 'rest'; sys.remote = false; sys.remoteLerp = false; sys._carryT = 0;
             sys.mesh.position.set(sys.cx, sys.cy, sys.cz);
-            /* am42 — 공을 던진 사람 앞에 내려놓을 때 짧고 귀여운 대사 말풍선 "여기 있어!" */
-            taeyangSay(TAEYANG_FETCH_DROP_LINE, 2.0, -1.5);
+            /* am42 — 공을 던진 사람 앞에 내려놓을 때 짧고 귀여운 대사 말풍선
+               am45 #22 — 스스로 물어온 공이면 "공! 던져줘!" / "놀아줘!" / "여기 있어!" 중 하나 + 꼬리 흔들기 */
+            const _dropLine = tk.selfFetch ? TAEYANG_SELF_FETCH_LINES[Math.floor(Math.random() * TAEYANG_SELF_FETCH_LINES.length)] : TAEYANG_FETCH_DROP_LINE;
+            taeyangSay(_dropLine, 2.2, -1.5);
             try { spawnTaeyangHearts(taeyangWorldHead(new THREE.Vector3()), 5, 0.25); } catch (e) {}
             try { spawnGoldFx(taeyangWorldHead(new THREE.Vector3()), 5); } catch (e) {}
             petBallSend('drop', taeyang.floor, sys, { tx: tgx, tz: tgz });
             petBallSaveRemote(taeyang.floor, sys.cx, sys.cz);
-            taeyang.task = null; taeyang.mode = 'idle'; taeyang.idleAct = 'wag'; taeyang.idleT = 0; taeyang.pauseT = 1.6;
+            taeyang.task = null; taeyang.mode = 'idle'; taeyang.idleAct = 'wag'; taeyang.idleT = 0; taeyang.pauseT = tk.selfFetch ? 2.4 : 1.6;
           }
           tk.t += dt;
           /* am41 — 최대 7.5초: 던진 사람에게 못 돌아가면 그 자리에서 강제로 공을 내려놓고 멈춤 (물고 멈춤 방지) */
@@ -10227,9 +10295,10 @@ function updateTaeyang(dt, t) {
         const d = Math.hypot(dx, dz) || 0.001;
         if (tk.phase === 'go') {
           taeyang.targetYaw = Math.atan2(dx, dz);
-          if (d > 1.25) {
-            /* 플레이어 앞 1.05m 지점까지 다가간다 */
-            const tx2 = px2 - (dx / d) * 1.05, tz2 = pz2 - (dz / d) * 1.05;
+          /* am45 #23 — 간식 주기도 사람 정면 0.95~1.0m 앞에서 멈춘다 */
+          if (d > 1.0) {
+            /* 플레이어 앞 0.95m 지점까지 다가간다 */
+            const tx2 = px2 - (dx / d) * 0.95, tz2 = pz2 - (dz / d) * 0.95;
             taeyang.speed = lerp(taeyang.speed, 2.6, 1 - Math.exp(-8 * dt));
             taeyang.moving = taeyangSteerStep(tk, root, tx2, tz2, taeyang.speed * dt, dt);
             if (d > 6.5) { taeyang.task = null; taeyang.mode = 'idle'; taeyang.idleAct = 'stand'; taeyang.idleT = 0; }
@@ -10350,7 +10419,8 @@ function updateTaeyang(dt, t) {
         const ahead = dxp * ux + dzp * uz;
         const perp = Math.abs(dxp * uz - dzp * ux);
         /* am41 — 따라올 때 몸에 바짝 붙지 않게 최소 간격을 살짝 띄운다 (우선 팔로우 대상은 0.85 · 일반 1.55) */
-        const _gapP = taeyangNadaCandidate() ? 0.85 : 1.55;
+        /* am45 #23 — 사람 정면 0.8~1.0m 앞에 멈춘다 (우선 팔로우 0.85 · 일반 1.0) */
+        const _gapP = taeyangNadaCandidate() ? 0.85 : 1.0;
         const blockedByPlayer = !zoom && (distP < _gapP || (ahead > 0 && ahead < 1.15 && perp < 0.62));
         if (blockedByPlayer) {
           taeyang.speed = lerp(taeyang.speed, 0, 1 - Math.exp(-9 * dt));
@@ -10405,7 +10475,11 @@ function updateTaeyang(dt, t) {
       }
       taeyang.pauseT -= dt;
       if (taeyang.pauseT <= 0) {
-        if (taeyang.sleeping) { taeyang.sleeping = false; taeyang.sleepT = 0; taeyang.sleepPinX = null; taeyang.sleepPinZ = null; }
+        if (taeyang.sleeping || taeyang.idleAct === 'sleep') {
+          taeyang.sleeping = false; taeyang.sleepT = 0; taeyang.sleepPinX = null; taeyang.sleepPinZ = null;
+          if (taeyang.idleAct === 'sleep') { taeyang.idleAct = 'stand'; taeyang.idleT = 0; }
+          try { taeyangClearZzz(); } catch (e) {}   // am45 #21 — 자연 기상 시 zZz 즉시 제거
+        }
         /* am41 — 우선 팔로우 대상이 같은 층에 있으면 자던지 놀지 않고 그것만 졸졸 따라간다 */
         if (!taeyang.task && taeyangNadaCandidate()) { taeyangPickWaypoint(); }
         else {
@@ -10421,6 +10495,9 @@ function updateTaeyang(dt, t) {
       }
     }
   }
+  /* 🐾 am45 #23 — 태양이 ↔ 플레이어/원격 아바타 소프트 충돌 방지 (같은 층 · 최소 거리 ~0.82m)
+     · 낮잠(#21) 중이면 태양이는 고정하고 사람만 밖으로 부드럽게 밀어낸다 */
+  try { taeyangSeparateFromHumans(); } catch (e) {}
   /* am44 — 게걸음 방지: 이번 프레임에 실제로 이동한 벡터 방향으로 정면을 맞춘다 */
   if (!taeyang.remoteDriven) {
     const _mvx = root.position.x - _mvPX, _mvz = root.position.z - _mvPZ;
@@ -10437,7 +10514,8 @@ function updateTaeyang(dt, t) {
     const sp = taeyang.sleepSpot;
     const onSpot = !sp || Math.hypot(root.position.x - sp.x, root.position.z - sp.z) < 0.9;
     const top = (sp && onSpot) ? Math.max(0, sp.top || 0) : 0;
-    napLift = top + 0.235 + 0.04;
+    /* am45 #11 — 윤승 님 "쿠션 낮잠 시 살짝 떠 있는 느낌": 여유 0.04 → -0.045 로 살짝 내려 방석에 포근하게 닿게 */
+    napLift = top + 0.235 - 0.045;
   }
   root.position.y = TAEYANG_FLOOR_Y + napLift * sleepK;                  // 네 발은 늘 바닥에 (낮잠은 방석 위로 뽀송하게)
   if (taeyang.task && taeyang.task.kind === 'sofa' && taeyang.task.curY != null) root.position.y = taeyang.task.curY;
@@ -10601,10 +10679,83 @@ function updateTaeyang(dt, t) {
   for (const e of taeyang.eyes) e.scale.y = 1.10 * eyeSY;
 
   /* 🐶 am42 — 자는 중엔 무슨 일이 있어도 제자리 고정 (미끄러짐 0) */
-  if (taeyang.sleeping && taeyang.sleepPinX != null && isFinite(taeyang.sleepPinX)) {
+  if ((taeyang.sleeping || taeyang.idleAct === 'sleep') && taeyang.sleepPinX != null && isFinite(taeyang.sleepPinX)) {
     root.position.x = taeyang.sleepPinX; root.position.z = taeyang.sleepPinZ;
   }
 }
+/* am45 #23 — 태양이 ↔ 사람(로컬 플레이어·같은 층 원격 아바타) 최소 거리 유지 */
+let _taeyangSepCount = 0;
+function taeyangSeparateFromHumans() {
+  if (!taeyangEnabled || !taeyang.root || !state.inCabin) return;
+  const root = taeyang.root;
+  const fl = taeyang.floor;
+  const asleep = !!(taeyang.sleeping || taeyang.idleAct === 'sleep' || taeyang.mode === 'sleep');
+  const R = 0.82;
+  const meHere = (fl === 'attic') ? (!!state.inCabin && !!state.inAttic) : (!!state.inCabin && !state.inAttic);
+  if (meHere && !state.roomPose) {
+    const dx = player.pos.x - root.position.x, dz = player.pos.z - root.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d < R) {
+      if (d < 1e-4) { player.pos.x += R; }
+      else {
+        const nx = dx / d, nz = dz / d, ov = R - d;
+        if (asleep) { player.pos.x += nx * ov; player.pos.z += nz * ov; _taeyangSepCount++; }
+        else {
+          const before = { x: root.position.x, z: root.position.z };
+          _taeyangProbe.x = before.x - nx * ov * 0.5; _taeyangProbe.z = before.z - nz * ov * 0.5;
+          try { taeyangPushOut(_taeyangProbe); } catch (e) { _taeyangProbe.x = before.x; _taeyangProbe.z = before.z; }
+          root.position.x = _taeyangProbe.x; root.position.z = _taeyangProbe.z;
+          const mv = Math.hypot(_taeyangProbe.x - before.x, _taeyangProbe.z - before.z);
+          const rem = Math.max(0, ov - Math.min(ov, mv));
+          player.pos.x += nx * rem; player.pos.z += nz * rem;
+          _taeyangSepCount++;
+        }
+      }
+    }
+  }
+  /* 같은 층 원격 아바타 — 원격 위치는 건드리지 않고 태양이만 부드럽게 비켜난다 (잠자는 중이면 그대로 고정) */
+  if (!asleep) {
+    for (const [, a] of others) {
+      if (!a || !a.root || !a.root.visible) continue;
+      const y = (a.target && typeof a.target.y === 'number') ? a.target.y : a.root.position.y;
+      const sameFloor = (fl === 'attic') ? (y > 170) : (y > 50 && y < 170);
+      if (!sameFloor) continue;
+      const dx = a.root.position.x - root.position.x, dz = a.root.position.z - root.position.z;
+      const d = Math.hypot(dx, dz);
+      if (d >= R || d < 1e-4) continue;
+      const nx = dx / d, nz = dz / d, ov = R - d;
+      const before = { x: root.position.x, z: root.position.z };
+      _taeyangProbe.x = before.x - nx * ov * 0.65; _taeyangProbe.z = before.z - nz * ov * 0.65;
+      try { taeyangPushOut(_taeyangProbe); } catch (e) { _taeyangProbe.x = before.x; _taeyangProbe.z = before.z; }
+      root.position.x = _taeyangProbe.x; root.position.z = _taeyangProbe.z;
+      _taeyangSepCount++;
+    }
+  }
+}
+/* am45 #22 — 셀프 페치 대상: 같은 층 + 태양이가 닿을 수 있는 곳(쉼터/방 경계 안)의 플레이어 중 가장 가까운 사람. 투명인간(STEALTH.on)인 나는 제외 */
+function taeyangSelfFetchCandidates() {
+  const out = [];
+  if (!taeyang.root) return out;
+  const bb = (TAEYANG_FLOORS[taeyang.floor] || {}).bound;
+  const inReach = (x, z) => !bb || (x > bb.x0 + 0.6 && x < bb.x1 - 0.6 && z > bb.z0 + 0.6 && z < bb.z1 - 0.6);
+  const root = taeyang.root;
+  const meHere = (taeyang.floor === 'attic') ? (!!state.inCabin && !!state.inAttic) : (!!state.inCabin && !state.inAttic);
+  if (meHere && !isStealthOn() && inReach(player.pos.x, player.pos.z)) {
+    out.push({ id: myId, x: player.pos.x, z: player.pos.z, d: Math.hypot(player.pos.x - root.position.x, player.pos.z - root.position.z), local: true });
+  }
+  for (const [id, a] of others) {
+    if (!a || !a.root || !a.root.visible) continue;
+    const y = (a.target && typeof a.target.y === 'number') ? a.target.y : a.root.position.y;
+    const sameFloor = (taeyang.floor === 'attic') ? (y > 170) : (y > 50 && y < 170);
+    if (!sameFloor) continue;
+    const ax = a.root.position.x, az = a.root.position.z;
+    if (!inReach(ax, az)) continue;
+    out.push({ id, x: ax, z: az, d: Math.hypot(ax - root.position.x, az - root.position.z), local: false });
+  }
+  out.sort((p, q) => p.d - q.d);
+  return out;
+}
+const TAEYANG_SELF_FETCH_LINES = ['공! 던져줘!', '놀아줘!', '여기 있어!'];
 
 taeyangInitBalls();
 buildTaeyang();
@@ -10670,6 +10821,8 @@ const hong = {
   /* am39 — 인사 버튼 대사: 다른 부가 대사 없이 딱 2종만 */
   HONG_GREET_LINES: ['{n} 님, 오셨습니까!', '{n} 님, 안녕하십니까!'],
   say: null, sayId: 0, _remoteNet: null, _seenSayId: 0, bowT: 0,
+  /* am45 #5 — ESN 사무실 자율 생활: 가끔 대표님 의자에 앉아 쉬기 */
+  sitAt: 0, sitUntil: 0, sitK: 0, _legs: [], _shoes: [],
 };
 /* 🧑‍💼 am39 — 윤성모 이사: ESN 사무실의 두 번째 사람형 NPC (홍동명 대표님과 같은 계열 · 살짝 더 통통 · 선글라스 없음) */
 const yoon = {
@@ -10680,6 +10833,8 @@ const yoon = {
   name: '윤성모 이사',
   GREET_LINES: ['{n} 님, 오셨습니까!', '{n} 님, 안녕하십니까!'],
   say: null, sayId: 0, _remoteNet: null, _seenSayId: 0,
+  /* am45 #5 — ESN 사무실 안에서 가끔 돌아다니며 두리번거리기 · #4 냉장고 10초 가드 · #18 RPS 연출 */
+  wanderAt: 0, wanderSpot: null, wanderLookT: 0, _steer: {}, iceCone: null, _legs: [], _shoes: [],
 };
 
 /* ---- 홍동명 대표님 — 사람 형태 (정장 + 셔츠 + 넥타이 + 선글라스 + 단정한 헤어 + 보리차 잔)
@@ -10712,6 +10867,7 @@ function buildHong() {
     leg.position.set(sx * 0.17, 0.56, 0); rig.add(leg);
     const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.36), matShoe);
     shoe.position.set(sx * 0.17, 0.06, 0.06); rig.add(shoe);
+    hong._legs.push(leg); hong._shoes.push(shoe);
   }
   /* 몸통 — 넓은 어깨의 정장 재킷 */
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.30, 0.46, 6, 12), matSuit);
@@ -10833,6 +10989,7 @@ function buildYoon() {
     leg.position.set(sx * 0.19, 0.53, 0); rig.add(leg);
     const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.12, 0.38), matShoe);
     shoe.position.set(sx * 0.19, 0.06, 0.06); rig.add(shoe);
+    yoon._legs.push(leg); yoon._shoes.push(shoe);
   }
   /* 몸통 — am39 정상 비율 + 살짝만 통통 (X/Z 1.15배) */
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.37, 0.42, 6, 14), matSuit);
@@ -11011,8 +11168,8 @@ function officeNpcPoke(npc, labelName) {
 function yoonPoke() { return officeNpcPoke(yoon, '윤성모 이사'); }
 function yoonStartGreet() {
   if (!yoon.root || !state.inAttic) return false;
-  if (yoon.state !== 'idle' && yoon.state !== 'return') return false;
-  yoon.state = 'greetWalk'; yoon.t = 0; yoon.mode = 'greet';
+  if (!(yoon.state === 'idle' || yoon.state === 'return' || yoon.state === 'wander' || yoon.state === 'wanderLook')) return false;
+  yoon.state = 'greetWalk'; yoon.t = 0; yoon.mode = 'greet'; yoon._steer = {};
   yoon.greetCount++;
   yoon.greetLine = officeNpcPickLine(yoon);
   officeNpcFaceTarget(yoon);
@@ -11027,7 +11184,7 @@ function officeWaveGreet(range = 5.0) {
   let npc = null;
   if (yd < hd && yd <= range) npc = yoon; else if (hd <= range) npc = hong;
   if (!npc || !npc.root) return false;
-  if (npc.state === 'idle' || npc.state === 'return') return (npc === yoon) ? yoonStartGreet() : hongStartGreet();
+  if (npc.state === 'idle' || npc.state === 'return' || npc.state === 'sit' || npc.state === 'toChair' || npc.state === 'wander' || npc.state === 'wanderLook') return (npc === yoon) ? yoonStartGreet() : hongStartGreet();
   const line = officeNpcPickLine(npc);
   npc.greetLine = line;
   try { officeNpcSay(npc, line, 2.4, 0.35); } catch (e) {}
@@ -11042,7 +11199,7 @@ function officeGreetNearest() {
   /* am40 — 윤승 님 "인사 버튼에서 아이고/아야 같은 피격 대사가 나오지 않게": 인사 버튼은 오직 순수 인사만 (피격 대사는 펀치·눈덩이 피격 시에만) */
   const _pureGreet = (npc) => {
     if (!npc || !npc.root) return false;
-    if (npc.state === 'idle' || npc.state === 'return') return (npc === yoon) ? yoonStartGreet() : hongStartGreet();
+    if (npc.state === 'idle' || npc.state === 'return' || npc.state === 'sit' || npc.state === 'toChair' || npc.state === 'wander' || npc.state === 'wanderLook') return (npc === yoon) ? yoonStartGreet() : hongStartGreet();
     const line = officeNpcPickLine(npc);
     npc.greetLine = line;
     /* 인사 중(걸어오는 중·인사 대사 중)이면 인사 대사만 다시 한 번 — 절대 hongPoke/yoonPoke 를 부르지 않는다 */
@@ -11058,8 +11215,9 @@ function officeGreetNearest() {
 /* '대표님 인사' 버튼 — "{닉} 님 오셨습니까." / "{닉} 님 안녕하세요." 두 가지 중 하나만 깔끔하게 */
 function hongStartGreet() {
   if (!hong.root || !state.inAttic) return false;
-  if (hong.state !== 'idle' && hong.state !== 'return') return false;
-  hong.state = 'greetWalk'; hong.t = 0; hong.mode = 'greet';
+  /* am45 #5 — 의자에 앉아 있다가(/가려는 중) 인사하면 즉시 일어나 90도 인사 */
+  if (!(hong.state === 'idle' || hong.state === 'return' || hong.state === 'sit' || hong.state === 'toChair')) return false;
+  hong.state = 'greetWalk'; hong.t = 0; hong.mode = 'greet'; hong.sitUntil = 0;
   hong.greetCount++;
   hong.saidLine2 = true;
   hong.greetLine = hongPickGreetLine();
@@ -11110,9 +11268,9 @@ function hongPunch() {
   if (!state.inCabin || !state.inAttic) return false;
   try {
     if (state.roomPose) { try { atticPoseToggle(); } catch (e) {} }      // 앉아 있었으면 일어나서
-    /* 가장 가까운 사람형 NPC — 홍동명 대표님 또는 윤성모 이사 (태양이는 절대 타격 대상이 아니다) */
+    /* am45 #17 — 윤승 님 "때릴 때 대표님 안 나오게": 펀치 대상·반응은 윤성모 이사 전용 (홍동명 대표님 제외 · 태양이도 타격 없음) */
     let tgt = null, best = 1e9;
-    for (const npc of [hong, yoon]) {
+    for (const npc of [yoon]) {
       if (!npc.root || !npc.root.visible) continue;
       const dd = Math.hypot(player.pos.x - npc.root.position.x, player.pos.z - npc.root.position.z);
       if (dd < best) { best = dd; tgt = npc; }
@@ -11127,61 +11285,69 @@ function hongPunch() {
     try { spawnTaeyangHearts(fxPos, 3, 0.24); } catch (e) {}
     try { showBubble(deer.root, Math.random() < 0.5 ? '뿅! 👊' : '통통! 👊', 1.1, 0.15); } catch (e) {}
     if (near && tgt) {
-      const lines = (tgt === yoon) ? ['넵, 알겠습니다!', '넵, 죄송합니다!', '넵, 확인해보겠습니다!', '네, 알겠습니다, 대표님.'] : ['아야!', '악!', '때리지 마세요!', '신고할게요!'];
-      const hitLine = (Math.random() < 0.72) ? lines[Math.floor(Math.random() * lines.length)] : officeNpcHitLine(tgt);
+      /* am45 #17 — 대사 풀에 '대표님' 호칭이 섞이지 않게 제외 */
+      const lines = ['넵, 알겠습니다!', '넵, 죄송합니다!', '넵, 확인해보겠습니다!', '아야!', '때리지 마세요!'];
+      const _hitPool = OFFICE_HIT_LINES.filter((l) => !String(l).includes('대표님'));
+      const hitLine = (Math.random() < 0.72) ? lines[Math.floor(Math.random() * lines.length)] : _hitPool[Math.floor(Math.random() * _hitPool.length)];
       try { officeNpcSay(tgt, hitLine, 2.0, 0.3); } catch (e) {}
       tgt.reactT = 0.85; tgt.t = Math.min(tgt.t, 0);
       const hp = tgt.root.position.clone(); hp.y += 1.5;
       try { spawnGoldFx(hp, 8); } catch (e) {}
       try { spawnTaeyangHearts(hp, 2, 0.3); } catch (e) {}
     } else {
-      try { toast('홍동명 대표님이나 윤성모 이사에게 조금 더 가까이 가서 펀치를 날려 보세요! 👊', 1700); } catch (e) {}
+      try { toast('윤성모 이사에게 조금 더 가까이 가서 펀치를 날려 보세요! 👊', 1700); } catch (e) {}
     }
     return true;
   } catch (e) { return false; }
 }
-/* ✊ am44 — 윤성모 이사 가위바위보 미니게임 → 이기면 아이스크림! */
-const RPS = { open: false, bound: false, iceCone: null, iceT: 0 };
+/* ✊ am44 → am45 — 윤성모 이사 가위바위보: 팝업 모달(#yrps-modal) 제거, 게임 화면 위 작은 인라인 버튼 3개만
+   선택 즉시 3D 말풍선(내 머리 위 ✌️ 가위! · 윤 이사 머리 위 ✊ 바위!) → 결과 말풍선.
+   승리 시 윤 이사가 아이스크림 통으로 걸어가 꺼낸 뒤 플레이어에게 건넨 후 원위치 복귀 (hong_state 로 같은 층 실시간 동기화) */
+const RPS = { open: false, armed: false, bound: false, inline: null, iceCone: null, iceT: 0, last: null, lastResult: null, queue: [], seq: null, busy: false, rounds: 0, winnerGiven: 0, lastPayload: null };
 const RPS_NAME = { s: '가위', r: '바위', p: '보' };
 const RPS_EMOJI = { s: '✌️', r: '✊', p: '✋' };
+const RPS_SENT = { s: '✌️ 가위!', r: '✊ 바위!', p: '✋ 보!' };
 function rpsBeats(a, b) { return (a === 's' && b === 'p') || (a === 'r' && b === 's') || (a === 'p' && b === 'r'); }
-function rpsBind() {
+function rpsResultOf(pickKey, ypick) { return pickKey === ypick ? 'draw' : (rpsBeats(pickKey, ypick) ? 'win' : 'lose'); }
+function rpsPickLine(result) {
+  if (result === 'win') return '이기셨네요! 여기 있습니다! 🍦';
+  if (result === 'draw') return '오, 비겼네요! 한 판 더?';
+  return '제가 이겼습니다! 아쉽네요~';
+}
+function rpsInlineBind() {
   if (RPS.bound) return true;
-  const m = document.getElementById('yrps-modal'); if (!m) return false;
-  RPS.modal = m; RPS.bound = true;
-  RPS.msg = document.getElementById('yrps-msg');
-  RPS.retry = document.getElementById('yrps-retry');
-  RPS.pick = document.getElementById('yrps-pick');
-  m.querySelectorAll('[data-rps]').forEach((b) => {
+  const el = document.getElementById('rps-inline'); if (!el) return false;
+  RPS.inline = el; RPS.bound = true;
+  el.querySelectorAll('[data-rps]').forEach((b) => {
     b.addEventListener('click', (e) => { e.stopPropagation(); rpsPlay(b.dataset.rps); });
   });
-  if (RPS.retry) RPS.retry.addEventListener('click', (e) => { e.stopPropagation(); rpsReset(); });
-  const cl = document.getElementById('yrps-close');
+  const cl = document.getElementById('rps-inline-close');
   if (cl) cl.addEventListener('click', (e) => { e.stopPropagation(); closeRpsModal(); });
-  m.addEventListener('click', (e) => { if (e.target === m) closeRpsModal(); });
+  el.addEventListener('click', (e) => e.stopPropagation());
   return true;
 }
-function rpsReset() {
-  if (!RPS.modal) return;
-  if (RPS.msg) RPS.msg.textContent = '어느 걸 낼까요?'; 
-  if (RPS.pick) RPS.pick.querySelectorAll('button').forEach((b) => { b.disabled = false; });
-  if (RPS.retry) RPS.retry.style.display = 'none';
+function rpsInlineShow(on) {
+  if (!rpsInlineBind()) return false;
+  RPS.armed = !!on; RPS.open = !!on;
+  if (RPS.inline) {
+    RPS.inline.classList.toggle('on', !!on); RPS.inline.setAttribute('aria-hidden', on ? 'false' : 'true');
+    RPS.inline.querySelectorAll('button').forEach((b) => { if (b.dataset && b.dataset.rps) b.disabled = !on; });
+  }
+  return true;
 }
+function rpsReset() { RPS.last = null; RPS.lastPayload = null; rpsInlineShow(false); }
+/* 이름은 호환용 그대로(openRpsModal) — 실제로는 모달 없이 인라인 버튼만 연다 */
 function openRpsModal() {
   if (!(state.inCabin && state.inAttic)) return false;
-  if (!rpsBind()) return false;
-  RPS.open = true; rpsReset();
-  RPS.modal.classList.add('on'); RPS.modal.setAttribute('aria-hidden', 'false');
+  if (!yoon.root || !yoon.root.visible) return false;
+  if (RPS.busy) return false;
+  const d = Math.hypot(player.pos.x - yoon.root.position.x, player.pos.z - yoon.root.position.z);
+  if (d > 5.2) { try { toast('윤성모 이사에게 조금 더 가까이 가 볼까요? ✊', 1500); } catch (e) {} return false; }
+  if (!rpsInlineShow(true)) return false;
   try { updateContextUI(); } catch (e) {}
   return true;
 }
-function closeRpsModal() {
-  if (!RPS.open) return false;
-  RPS.open = false;
-  if (RPS.modal) { RPS.modal.classList.remove('on'); RPS.modal.setAttribute('aria-hidden', 'true'); }
-  try { updateContextUI(); } catch (e) {}
-  return true;
-}
+function closeRpsModal() { if (!RPS.armed && !RPS.open) return false; rpsInlineShow(false); try { updateContextUI(); } catch (e) {} return true; }
 function rpsGiveIceCream() {
   try {
     if (!deer || !deer.hand) return false;
@@ -11198,30 +11364,200 @@ function rpsGiveIceCream() {
     }
     if (RPS.iceCone.parent !== deer.hand) deer.hand.add(RPS.iceCone);
     RPS.iceCone.position.set(0.02, -0.03, 0.12); RPS.iceCone.rotation.set(-0.25, 0, 0);
-    RPS.iceCone.visible = true; RPS.iceT = 5.0;
+    RPS.iceCone.visible = true; RPS.iceT = 5.0; RPS.winnerGiven += 1;
     try { const hp = player.pos.clone(); hp.y += 1.6; spawnGoldFx(hp, 10); spawnTaeyangHearts(hp, 3, 0.35); } catch (e) {}
     try { playTaeyangPetSfx(); } catch (e) {}
   } catch (e) { return false; }
   return true;
 }
+function rpsShowPickBubble(root, pickKey, dur) { try { showBubble(root, RPS_SENT[pickKey] || RPS_SENT.r, dur || 1.8, 0); } catch (e) {} }
+/* 선택(✌️/✊/✋) — 인라인 버튼 → 내 말풍선 → relay rps_play → 리더가 윤 이사 말풍선·이동을 굴린다 */
 function rpsPlay(pickKey) {
-  if (!RPS.open) return;
-  if (pickKey !== 's' && pickKey !== 'r' && pickKey !== 'p') return;
+  if (!RPS.armed && !RPS.open) return false;
+  if (pickKey !== 's' && pickKey !== 'r' && pickKey !== 'p') return false;
+  if (!(state.inCabin && state.inAttic) || !yoon.root || !yoon.root.visible) return false;
+  if (RPS.busy) return false;
   const keys = ['s', 'r', 'p'];
   const ypick = keys[Math.floor(Math.random() * 3)];
-  if (RPS.pick) RPS.pick.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-  const mine = RPS_EMOJI[pickKey] + ' ' + RPS_NAME[pickKey], his = RPS_EMOJI[ypick] + ' ' + RPS_NAME[ypick];
-  let msg = '', say = '';
-  if (pickKey === ypick) { msg = `나 ${mine} · 이사 ${his}\n오, 비겼네요! 한 판 더?`; say = '오, 비겼네요! 한 판 더?'; }
-  else if (rpsBeats(pickKey, ypick)) { msg = `나 ${mine} · 이사 ${his}\n"아이스크림 사 드릴까요?"\n이기셨네요! 여기 있습니다! 🍦`; say = '이기셨네요! 여기 있습니다!'; }
-  else { msg = `나 ${mine} · 이사 ${his}\n제가 이겼습니다! 아쉽네요~`; say = '제가 이겼습니다! 아쉽네요~'; }
-  if (RPS.msg) RPS.msg.textContent = msg;
-  try { if (yoon.root && yoon.root.visible) { officeNpcSay(yoon, say, 2.6, 0.35); yoon.reactT = Math.max(yoon.reactT || 0, 0.4); } } catch (e) {}
-  if (rpsBeats(pickKey, ypick)) {
-    try { rpsGiveIceCream(); } catch (e) {}
-    try { if (yoon.root && yoon.root.visible) officeNpcSay(yoon, '아이스크림 사 드릴까요? 이기셨네요! 여기 있습니다!', 2.8, 0.35); } catch (e) {}
+  const result = rpsResultOf(pickKey, ypick);
+  const payload = { by: myId, nick: myNick, pick: pickKey, ypick, result, x: +player.pos.x.toFixed(2), z: +player.pos.z.toFixed(2) };
+  RPS.busy = true; RPS.rounds += 1; RPS.last = payload; RPS.lastPayload = payload; RPS.lastResult = result;
+  rpsInlineShow(false);
+  rpsShowPickBubble(deer.root, pickKey, 1.8);
+  try { broadcast('rps_play', payload); } catch (e) {}
+  try { playHongSqueakSfx(); } catch (e) {}
+  try {
+    const solo = (officeAtticPeers().length <= 1) || (officeLeaderId() === myId);
+    if (solo) rpsQueuePush(payload);
+  } catch (e) {}
+  /* 비리더(구경꾼) 화면은 리더의 hong_state(yoon idle 복귀)로 풀리지만, 안전하게 9초 뒤에도 해제 */
+  setTimeout(() => { try { if (RPS.busy && !RPS.seq && !RPS.queue.length) RPS.busy = false; } catch (e) {} }, 9000);
+  try { updateContextUI(); } catch (e) {}
+  return true;
+}
+function rpsQueuePush(payload) {
+  if (!payload || !RPS_NAME[payload.pick] || !RPS_NAME[payload.ypick]) return false;
+  RPS.queue.push({ by: String(payload.by || ''), nick: String(payload.nick || ''), pick: payload.pick, ypick: payload.ypick, result: payload.result || rpsResultOf(payload.pick, payload.ypick), x: Number(payload.x) || null, z: Number(payload.z) || null, at: Date.now() });
+  /* 윤 이사를 이미 기다리게 하지 않는다: 지금 배회 중이면 그 자리에서 멈추고 RPS 로 */
+  if (yoon.state === 'wander' || yoon.state === 'wanderLook') { yoon.state = 'idle'; yoon.t = 0; yoon.mode = ''; yoon._steer = {}; }
+  return true;
+}
+function handleRpsPlayEvent(p) {
+  if (!p || p.by === myId) return;
+  const av = others.get(p.by);
+  if (av && av.root && av.root.visible) { av.last = performance.now(); rpsShowPickBubble(av.root, p.pick, 1.8); }
+  try {
+    const solo = (officeAtticPeers().length <= 1) || (officeLeaderId() === myId);
+    if (solo) rpsQueuePush({ by: p.by, nick: p.nick, pick: p.pick, ypick: p.ypick, result: p.result, x: p.x, z: p.z });
+  } catch (e) {}
+}
+function handleRpsGiveEvent(p) {
+  if (!p) return;
+  /* 리더가 아닌 도전자가 이겼을 때: 리더가 건네주는 순간 이 화면(도전자)에 아이스크림 콘을 쥐여준다 */
+  if (p.by === myId) { try { handleRpsGiveSelf(); } catch (e) {} return; }
+  const av = others.get(p.by);
+  if (av && av.root && av.root.visible) {
+    av.last = performance.now();
+    try { showBubble(av.root, '🍦 받았다!', 2.0, 0); } catch (e) {}
+    try { const hp = av.root.position.clone(); hp.y += 1.4; spawnTaeyangHearts(hp, 4, 0.3); } catch (e) {}
   }
-  if (RPS.retry) { RPS.retry.style.display = 'block'; RPS.retry.textContent = '한 판 더!'; }
+}
+function handleRpsGiveSelf() {
+  try { rpsGiveIceCream(); toast('🍦 윤성모 이사가 아이스크림 콘을 건넸어요!', 2400); } catch (e) {}
+  try { showBubble(deer.root, '고마워요! 🍦', 2.0, 0); } catch (e) {}
+}
+function yoonIceConeEnsure() {
+  if (yoon.iceCone) return yoon.iceCone;
+  try {
+    const g = new THREE.Group();
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0xd9a45b, roughness: 0.8 }));
+    cone.position.y = 0.1; cone.rotation.x = Math.PI; g.add(cone);
+    const scoop = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffe0ec, roughness: 0.65 })); scoop.position.y = 0.015; g.add(scoop);
+    g.position.set(0.02, -0.74, 0.16); g.rotation.set(-0.3, 0, 0); g.visible = false;
+    if (yoon.armR) yoon.armR.add(g);
+    yoon.iceCone = g;
+  } catch (e) { return null; }
+  return yoon.iceCone;
+}
+
+/* ================= am45 — ESN 사무실 NPC 자율 생활 도우미 (#4 냉장고 10초 가드 · #5 배회/착석) ================= */
+const OFFICE_BOUND = { x0: -24.2, x1: 24.2, z0: 1.15, z1: 18.2 };
+function officePointBlocked(x, z, pad = 0.35) {
+  if (!isFinite(x) || !isFinite(z)) return true;
+  if (x < OFFICE_BOUND.x0 + pad || x > OFFICE_BOUND.x1 - pad || z < OFFICE_BOUND.z0 + pad || z > OFFICE_BOUND.z1 - pad) return true;
+  for (const c of (world.atticColliders || [])) {
+    if (!c) continue;
+    if (c.type === 'circle') { if (Math.hypot(x - c.x, z - c.z) < c.r + pad) return true; }
+    else if (c.type === 'box') {
+      const cr = Math.cos(c.rot || 0), sr = Math.sin(c.rot || 0);
+      const dx = x - c.x, dz = z - c.z;
+      const lx = dx * cr - dz * sr, lz = dx * sr + dz * cr;
+      if (Math.abs(lx) < c.hw + pad && Math.abs(lz) < c.hd + pad) return true;
+    }
+  }
+  return false;
+}
+function officePathClear(ax, az, bx, bz, pad = 0.35) {
+  const d = Math.hypot(bx - ax, bz - az);
+  const n = Math.max(1, Math.ceil(d / 0.15));   // am45 — 작은 원형 콜라이더(기둥·스툴)도 놓치지 않게 촘촘히
+  for (let i = 1; i <= n; i++) { const k = i / n; if (officePointBlocked(ax + (bx - ax) * k, az + (bz - az) * k, pad)) return false; }
+  return true;
+}
+/* 윤성모 이사 배회 지점 — 전부 ESN 사무실(z>0.8) 안: 냉장고·아이스크림 통·화이트보드·직원 책상 주변 (쉼터 절대 진입 금지) */
+const YOON_WANDER_SPOTS = [
+  { x: -21.4, z: 15.8, name: 'fridge' }, { x: -22.2, z: 13.9, name: 'icecream' }, { x: -4.2, z: 16.6, name: 'whiteboard' },
+  { x: 18.0, z: 4.6, name: 'staffDesk1' }, { x: 18.0, z: 10.8, name: 'staffDesk2' }, { x: -21.6, z: 8.8, name: 'sign' },
+  { x: -10.5, z: 11.5, name: 'westHall' }, { x: 1.0, z: 10.6, name: 'center' }, { x: 9.5, z: 12.4, name: 'southHall' }, { x: 10.5, z: 6.2, name: 'eastHall' },
+];
+function yoonPickWanderSpot() {
+  const y = yoon.root; if (!y) return null;
+  const cands = YOON_WANDER_SPOTS.filter((sp) => Math.hypot(sp.x - y.position.x, sp.z - y.position.z) > 2.4 && !officePointBlocked(sp.x, sp.z, 0.5) && officePathClear(y.position.x, y.position.z, sp.x, sp.z, 0.5));
+  if (!cands.length) return null;
+  return cands[Math.floor(Math.random() * cands.length)];
+}
+/* 사람형 NPC 를 목표까지 장애물 피해 걷게 — stateBox(yoon._steer) 에 우회 상태 저장 */
+function officeNpcSteerMove(root, tx, tz, step, dt, sb) {
+  const dx = tx - root.position.x, dz = tz - root.position.z;
+  const d = Math.hypot(dx, dz) || 0.001;
+  let dirx = dx / d, dirz = dz / d;
+  if (sb && sb.avT > 0) {
+    sb.avT -= dt;
+    dirx = dirx * 0.3 + (sb.avx || 0) * 0.95; dirz = dirz * 0.3 + (sb.avz || 0) * 0.95;
+    const dl = Math.hypot(dirx, dirz) || 1; dirx /= dl; dirz /= dl;
+  }
+  const nx = root.position.x + dirx * step, nz = root.position.z + dirz * step;
+  if (!officePointBlocked(nx, nz, 0.26)) { root.position.x = nx; root.position.z = nz; return true; }
+  if (sb && !(sb.avT > 0)) {
+    const side = sb.avSide ? -sb.avSide : 1; sb.avSide = side;
+    sb.avx = (-dz / d) * side; sb.avz = (dx / d) * side; sb.avT = 1.2;
+  }
+  return false;
+}
+function hongChairOccupied() {
+  if (state.inCabin && state.inAttic && state.roomPose === 'chair') return true;
+  try { if (atticSeatTakenBy('chair', -1)) return true; } catch (e) {}
+  return false;
+}
+function hongSitStart() {
+  if (!hong.root || !state.inCabin || !state.inAttic) return false;
+  if (!(hong.state === 'idle' || hong.state === 'return')) return false;
+  if (hong.mode === 'welcome' || OFFICE_BANTER.active) return false;
+  if (hongChairOccupied()) return false;
+  const seat = world.atticChairSeat; if (!seat) return false;
+  hong.state = 'toChair'; hong.t = 0; hong.target.x = seat.x + 1.2; hong.target.z = seat.z + 0.05;
+  hong.sitDur = 6.5 + Math.random() * 5;   // 시뮬레이션 시간(초) 기준 — 프레임이 느려도 도착 후 온전히 앉아 쉰다
+  hong.sitUntil = Date.now() + 12000;
+  hong._steer = {};
+  return true;
+}
+function yoonWanderStart() {
+  if (!yoon.root || !state.inCabin || !state.inAttic) return false;
+  if (yoon.state !== 'idle' || OFFICE_BANTER.active || yoon.mode === 'rps') return false;
+  if (RPS.queue.length || RPS.seq) return false;
+  const sp = yoonPickWanderSpot(); if (!sp) return false;
+  yoon.state = 'wander'; yoon.t = 0; yoon.target.x = sp.x; yoon.target.z = sp.z; yoon.wanderSpot = sp; yoon.wanderLookT = 0; yoon._steer = {}; yoon._wStuckT = 0;
+  return true;
+}
+/* #4 — 보리차 냉장고 문 10초 이상 열려 있으면 윤성모 이사가 닫고 복귀 */
+const FRIDGE_GUARD = { openedAt: 0, closes: 0, lastCloseAt: 0, lastLine: '', pending: false, skipWelcome: 0 };
+const FRIDGE_AUTO_CLOSE_MS = 10000;
+const YOON_FRIDGE_CLOSE_LINES = ['넵, 제가 닫겠습니다!', '전기세 나가니까 닫겠습니다!', '아이고, 또 열어두셨네!'];
+function yoonStartFridgeClose() {
+  if (!yoon.root || !state.inCabin || !state.inAttic) return false;
+  if (!['idle', 'return', 'wander', 'wanderLook'].includes(yoon.state)) return false;
+  if (yoon.mode === 'rps' || RPS.seq) return false;
+  yoon.state = 'toFridgeClose'; yoon.t = 0; yoon.mode = 'fridgeGuard';
+  yoon.target.x = -22.55; yoon.target.z = 16.4; yoon._steer = {};
+  return true;
+}
+/* ✊ am45 #18 — RPS 시퀀스 도우미 (리더/솔로 화면에서 윤 이사가 굴린다) */
+function rpsChallengerPos(byId) {
+  if (!byId) return null;
+  if (String(byId) === String(myId)) {
+    if (state.inCabin && state.inAttic) return { x: player.pos.x, z: player.pos.z };
+    return null;
+  }
+  const a = others.get(String(byId));
+  if (a && a.root && a.root.visible) {
+    const y = (a.target && typeof a.target.y === 'number') ? a.target.y : a.root.position.y;
+    if (y > 170) return { x: a.root.position.x, z: a.root.position.z };
+  }
+  return null;
+}
+function endRpsSeq() { RPS.seq = null; RPS.busy = false; }
+function rpsBeginSeq(q) {
+  if (!q || !yoon.root) return false;
+  const c = rpsChallengerPos(q.by);
+  const px2 = c ? c.x : (q.x != null ? q.x : yoon.root.position.x);
+  const pz2 = c ? c.z : (q.z != null ? q.z : yoon.root.position.z);
+  RPS.seq = { q, saidResult: false, gave: false, px: px2, pz: pz2, startedAt: Date.now() };
+  RPS.busy = true;
+  yoon.mode = 'rps'; yoon.t = 0; yoon._steer = {}; yoon.reactT = Math.max(yoon.reactT || 0, 0.45);
+  yoon.targetYaw = Math.atan2(px2 - yoon.root.position.x, pz2 - yoon.root.position.z);
+  try { officeNpcSay(yoon, RPS_SENT[q.ypick] || RPS_SENT.r, 1.7, 0.35); } catch (e) {}
+  if (q.result === 'win') { yoon.state = 'rpsToIce'; yoon.t = 0; }
+  else { yoon.state = 'rpsResult'; yoon.t = 0; }
+  return true;
 }
 
 /* 🧊 냉장고 문 — 열기/닫기 */
@@ -11473,6 +11809,20 @@ function updateAttic(dt, t) {
       if (f.light) f.light.intensity = 3 + 9 * f.open;
     }
   }
+  /* 🧊 am45 #4 — 윤승 님 "보리차문 10초 이상 열어 있으면 윤성모가 닫는 걸로 해줘 ㅋㅋ":
+     냉장고 문이 10초 이상 계속 열려 있으면 윤성모 이사가 냉장고 앞으로 걸어가 직접 닫고 원위치 복귀.
+     웰컴 보리차 연출 중에는 방해하지 않도록 완료 후에 타이머를 센다. */
+  try {
+    const inA0 = !!state.inAttic && !!(world.atticRoom && world.atticRoom.visible);
+    if (!inA0 || !f) { FRIDGE_GUARD.openedAt = 0; FRIDGE_GUARD.pending = false; }
+    else if ((f.target || 0) > 0.5) {
+      if (hong.mode === 'welcome') { FRIDGE_GUARD.openedAt = Date.now(); FRIDGE_GUARD.pending = false; FRIDGE_GUARD.skipWelcome += 1; }
+      else if (!FRIDGE_GUARD.openedAt) FRIDGE_GUARD.openedAt = Date.now();
+      else if (Date.now() - FRIDGE_GUARD.openedAt >= FRIDGE_AUTO_CLOSE_MS && !FRIDGE_GUARD.pending) {
+        if (yoonStartFridgeClose()) FRIDGE_GUARD.pending = true;
+      }
+    } else { FRIDGE_GUARD.openedAt = 0; FRIDGE_GUARD.pending = false; }
+  } catch (e) {}
   /* 홍동명 대표님 — am38: 입장 웰컴 드링크 연출(냉장고→문 열고→보리차 꺼내→건네기) + 2종 인사 대사 */
   if (hong.root) {
     const inA = !!state.inAttic && !!(world.atticRoom && world.atticRoom.visible);
@@ -11484,6 +11834,7 @@ function updateAttic(dt, t) {
         hong.root.position.set(hong.home.x, 0.02, hong.home.z);
         if (f) f.target = 0;
       }
+      if (hong.state === 'sit' || hong.state === 'toChair') { hong.state = 'idle'; hong.t = 0; hong.sitUntil = 0; }
       return;
     }
     const root = hong.root, rig = hong.rig;
@@ -11595,9 +11946,42 @@ function updateAttic(dt, t) {
         root.position.x += (dx / d) * step; root.position.z += (dz / d) * step;
         moving = true;
       }
+    } else if (hong.state === 'toChair') {
+      /* 🪑 am45 #5 — 대표님 의자로 걸어가 앉기 (방문자가 의자에 앉아 있거나 가까이 오면 양보) */
+      hong.t += dt;
+      const seat = world.atticChairSeat;
+      const dx = hong.target.x - root.position.x, dz = hong.target.z - root.position.z;
+      const d = Math.hypot(dx, dz);
+      hong.targetYaw = Math.atan2(dx, dz);
+      const nearChair = seat ? Math.hypot(seat.x - root.position.x, seat.z - root.position.z) < 0.85 : false;
+      if (hongChairOccupied() || distP < 2.4) { hong.state = 'return'; hong.t = 0; hong.sitUntil = 0; }
+      else if (d < 0.26 || nearChair || hong.t > 9) {
+        if (seat) { root.position.x = seat.x; root.position.z = seat.z; root.position.y = 0.02; hong.targetYaw = seat.yaw; hong.yaw = seat.yaw; }
+        hong.state = 'sit'; hong.t = 0;
+        if (!hong.sitDur) hong.sitDur = 8; hong.sitUntil = Date.now() + (hong.sitDur || 8) * 1000;
+      } else {
+        moving = officeNpcSteerMove(root, hong.target.x, hong.target.z, Math.min(d, 2.3 * dt), dt, hong._steer);
+      }
+    } else if (hong.state === 'sit') {
+      /* 🪑 대표님 의자에 앉아 쉬기 — 인사·보리차·방문자 접근·시간 종료 시 바로 일어난다 */
+      hong.t += dt;
+      const seat = world.atticChairSeat;
+      if (seat) { root.position.x = seat.x; root.position.z = seat.z; root.position.y = 0.02; hong.targetYaw = seat.yaw; }
+      const nearSeat = Math.hypot(px - root.position.x, pz - root.position.z) < 1.9;
+      if (hong.mode === 'welcome' || hongChairOccupied() || nearSeat || hong.t > (hong.sitDur || 8) || hong.t > 40) {
+        hong.state = 'return'; hong.t = 0; hong.sitUntil = 0;
+      }
     } else {
       hong.targetYaw = (OFFICE_BANTER.active && yoon.root) ? Math.atan2(yoon.root.position.x - root.position.x, yoon.root.position.z - root.position.z)
         : (distP < 7 ? Math.atan2(dxp, dzp) : 0.4);
+      /* 🪑 am45 #5 — 한가할 때 가끔 대표님 의자에 앉아 쉬기 (18~33초 뒤 첫 시도 · 30~55초 간격) */
+      if (hong.mode !== 'welcome' && !OFFICE_BANTER.active) {
+        if (!hong.sitAt) hong.sitAt = Date.now() + 11000 + Math.random() * 8000;
+        else if (Date.now() >= hong.sitAt) {
+          hong.sitAt = Date.now() + 30000 + Math.random() * 25000;
+          if (!hongChairOccupied() && distP > 3.0) hongSitStart();
+        }
+      }
     }
     /* 시선·몸짓 */
     officeNpcAnimate(hong, dt, t, moving, hop);
@@ -11617,6 +12001,97 @@ function updateAttic(dt, t) {
       if (rnY) {
         moving = officeNpcApplyRemote(yoon, rnY, dt);
         yoon.t += dt;
+        /* 비리더 화면: 리더의 윤 이사가 idle 로 돌아오면 RPS 잠금 해제 */
+        if (rnY.state === 'idle' && RPS.busy && !RPS.seq && !RPS.queue.length) RPS.busy = false;
+      } else if (yoon.state === 'rpsToIce') {
+        /* ✊→🍦 am45 #18 — 승리: 아이스크림 통(냉동고)으로 걸어가 콘 꺼내기 */
+        yoon.t += dt;
+        const ic = world.atticIceCream ? { x: world.atticIceCream.pos.x + 1.3, z: world.atticIceCream.pos.z } : { x: -23.3, z: 13.9 };
+        const dx = ic.x - yroot.position.x, dz = ic.z - yroot.position.z; const d = Math.hypot(dx, dz);
+        yoon.targetYaw = Math.atan2(dx, dz);
+        if (d < 0.45 || yoon.t > 11) {
+          yroot.position.x = ic.x; yroot.position.z = ic.z; yoon.state = 'rpsTakeIce'; yoon.t = 0; yoon._rpsCone = false;
+          if (world.atticIceCream) yoon.targetYaw = Math.atan2(world.atticIceCream.pos.x - ic.x, world.atticIceCream.pos.z - ic.z);
+        } else {
+          moving = officeNpcSteerMove(yroot, ic.x, ic.z, Math.min(d, 3.0 * dt), dt, yoon._steer);
+        }
+      } else if (yoon.state === 'rpsTakeIce') {
+        yoon.t += dt;
+        if (world.atticIceCream) yoon.targetYaw = Math.atan2(world.atticIceCream.pos.x - yroot.position.x, world.atticIceCream.pos.z - yroot.position.z);
+        if (yoon.t > 0.3 && !yoon._rpsCone) { yoon._rpsCone = true; const c = yoonIceConeEnsure(); if (c) c.visible = true; try { playHongSqueakSfx(); } catch (e) {} }
+        if (yoon.t > 0.72) { yoon.state = 'rpsToPlayer'; yoon.t = 0; yoon._steer = {}; }
+      } else if (yoon.state === 'rpsToPlayer') {
+        /* 플레이어(도전자) 최신 (x,z) 로 다시 다가가 건네주기 */
+        yoon.t += dt;
+        const sq = RPS.seq ? RPS.seq.q : null;
+        const cc = sq ? rpsChallengerPos(sq.by) : null;
+        let tx = cc ? cc.x : (sq && sq.x != null ? sq.x : player.pos.x);
+        let tz = cc ? cc.z : (sq && sq.z != null ? sq.z : player.pos.z);
+        tx = clamp(tx, OFFICE_BOUND.x0 + 0.7, OFFICE_BOUND.x1 - 0.7); tz = clamp(tz, OFFICE_BOUND.z0 + 0.7, OFFICE_BOUND.z1 - 0.7);
+        if (RPS.seq) { RPS.seq.px = tx; RPS.seq.pz = tz; }
+        const dx = tx - yroot.position.x, dz = tz - yroot.position.z; const d = Math.hypot(dx, dz);
+        yoon.targetYaw = Math.atan2(dx, dz);
+        if (d < 1.15 || yoon.t > 12) {
+          if (yoon.iceCone) yoon.iceCone.visible = false; yoon._rpsCone = false;
+          try { officeNpcSay(yoon, '이기셨네요! 여기 있습니다! 🍦', 2.8, 0.35); } catch (e) {}
+          yoon.reactT = Math.max(yoon.reactT || 0, 0.5);
+          const byId = sq ? sq.by : '';
+          try { spawnTaeyangHearts(yoon.root.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 4, 0.3); } catch (e) {}
+          try { broadcast('rps_give', { by: byId, byNick: sq ? sq.nick : '' }); } catch (e) {}
+          if (sq && String(sq.by) === String(myId)) { try { handleRpsGiveSelf(); } catch (e) {} }
+          else {
+            /* 리더 화면에서도 도전자 아바타 위에 "🍦 받았다!" 말풍선을 바로 띄운다 (자기 브로드캐스트는 스스로에게 안 돌아오므로) */
+            try {
+              const cav = others.get(String(byId || ''));
+              if (cav && cav.root && cav.root.visible) { showBubble(cav.root, '🍦 받았다!', 2.0, 0); const hp2 = cav.root.position.clone(); hp2.y += 1.4; spawnTaeyangHearts(hp2, 4, 0.3); }
+            } catch (e) {}
+          }
+          if (RPS.seq) RPS.seq.gave = true;
+          yoon.state = 'rpsGive'; yoon.t = 0;
+        } else {
+          moving = officeNpcSteerMove(yroot, tx, tz, Math.min(d, 2.9 * dt), dt, yoon._steer);
+        }
+      } else if (yoon.state === 'rpsGive') {
+        yoon.t += dt;
+        const sq = RPS.seq ? RPS.seq.q : null; const cc = sq ? rpsChallengerPos(sq.by) : null;
+        if (cc) yoon.targetYaw = Math.atan2(cc.x - yroot.position.x, cc.z - yroot.position.z);
+        if (yoon.t > 1.15) { yoon.state = 'return'; yoon.t = 0; yoon.mode = ''; endRpsSeq(); }
+      } else if (yoon.state === 'rpsResult') {
+        /* 무승부·패배: 자리에서 결과 말풍선만 — 결과 후 원위치 복귀 */
+        yoon.t += dt;
+        const sq = RPS.seq ? RPS.seq.q : null; const cc = sq ? rpsChallengerPos(sq.by) : null;
+        if (cc) yoon.targetYaw = Math.atan2(cc.x - yroot.position.x, cc.z - yroot.position.z);
+        if (RPS.seq && !RPS.seq.saidResult && yoon.t > 0.8) {
+          RPS.seq.saidResult = true;
+          try { officeNpcSay(yoon, rpsPickLine(sq ? sq.result : 'lose'), 2.8, 0.35); } catch (e) {}
+          yoon.reactT = Math.max(yoon.reactT || 0, 0.4);
+        }
+        if (yoon.t > 3.4) { yoon.state = 'return'; yoon.t = 0; yoon.mode = ''; endRpsSeq(); }
+      } else if (yoon.state === 'toFridgeClose') {
+        /* 🧊 #4 — 냉장고 문이 10초 넘게 열려 있다 → 냉장고 앞으로 걸어가 닫기 */
+        yoon.t += dt;
+        const dx = yoon.target.x - yroot.position.x, dz = yoon.target.z - yroot.position.z; const d = Math.hypot(dx, dz);
+        yoon.targetYaw = Math.atan2(dx, dz);
+        if (d < 0.4 || yoon.t > 11) {
+          yroot.position.x = yoon.target.x; yroot.position.z = yoon.target.z;
+          yoon.state = 'closeFridge'; yoon.t = 0; yoon._saidClose = false;
+        } else {
+          moving = officeNpcSteerMove(yroot, yoon.target.x, yoon.target.z, Math.min(d, 3.0 * dt), dt, yoon._steer);
+        }
+      } else if (yoon.state === 'closeFridge') {
+        yoon.t += dt;
+        const f2 = world.atticFridge;
+        if (f2) yoon.targetYaw = Math.atan2(f2.pos.x - yroot.position.x, f2.pos.z - yroot.position.z);
+        if (!yoon._saidClose && yoon.t > 0.25) {
+          yoon._saidClose = true;
+          if (f2) { f2.target = 0; try { playDoorSfx(false); } catch (e) {} }
+          const line = YOON_FRIDGE_CLOSE_LINES[Math.floor(Math.random() * YOON_FRIDGE_CLOSE_LINES.length)];
+          FRIDGE_GUARD.closes += 1; FRIDGE_GUARD.lastCloseAt = Date.now(); FRIDGE_GUARD.lastLine = line;
+          try { officeNpcSay(yoon, line, 2.5, 0.35); } catch (e) {}
+          yoon.reactT = Math.max(yoon.reactT || 0, 0.35);
+          try { spawnTaeyangHearts(yoon.root.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 2, 0.25); } catch (e) {}
+        }
+        if (yoon.t > 1.25) { yoon.state = 'return'; yoon.t = 0; yoon.mode = ''; }
       } else if (yoon.state === 'greetWalk') {
         yoon.t += dt;
         const dx = yoon.target.x - yroot.position.x, dz = yoon.target.z - yroot.position.z;
@@ -11645,15 +12120,40 @@ function updateAttic(dt, t) {
           yroot.position.x += (dx / d) * step; yroot.position.z += (dz / d) * step;
           moving = true;
         }
+      } else if (yoon.state === 'wander') {
+        /* 🚶 am45 #5 — ESN 사무실 안(z>0.8) 배회: 냉장고·아이스크림 통·화이트보드·직원 책상 주변 */
+        yoon.t += dt;
+        const dx = yoon.target.x - yroot.position.x, dz = yoon.target.z - yroot.position.z; const d = Math.hypot(dx, dz);
+        yoon.targetYaw = Math.atan2(dx, dz);
+        if (d < 0.32 || yoon.t > 15) { yoon.state = 'wanderLook'; yoon.t = 0; yoon.wanderLookT = 1.5 + Math.random() * 1.3; yoon._lookYaw = yoon.yaw; }
+        else {
+          moving = officeNpcSteerMove(yroot, yoon.target.x, yoon.target.z, Math.min(d, 1.9 * dt), dt, yoon._steer);
+          if (moving) yoon._wStuckT = 0; else yoon._wStuckT = (yoon._wStuckT || 0) + dt;
+          if (yoon._wStuckT > 2.2 || (yoon.t > 3.2 && !moving)) { yoon.state = 'idle'; yoon.t = 0; yoon._wStuckT = 0; yoon.wanderAt = Date.now() + 9000 + Math.random() * 12000; }
+        }
+      } else if (yoon.state === 'wanderLook') {
+        yoon.t += dt;
+        yoon.targetYaw = (yoon._lookYaw != null ? yoon._lookYaw : yoon.yaw) + Math.sin(yoon.t * 1.9) * 0.85;
+        if (yoon.t > (yoon.wanderLookT || 2.2)) { yoon.state = 'idle'; yoon.t = 0; yoon.wanderAt = Date.now() + 10000 + Math.random() * 15000; }
       } else {
-        yoon.targetYaw = (OFFICE_BANTER.active && hong.root) ? Math.atan2(hong.root.position.x - yroot.position.x, hong.root.position.z - yroot.position.z)
-          : (distP < 7 ? Math.atan2(dxp, dzp) : yoon.homeYaw);
+        /* idle — 티키타카·RPS 대기·배회 타이머 */
+        const banterYaw = (OFFICE_BANTER.active && hong.root) ? Math.atan2(hong.root.position.x - yroot.position.x, hong.root.position.z - yroot.position.z) : null;
+        yoon.targetYaw = banterYaw != null ? banterYaw : (distP < 7 ? Math.atan2(dxp, dzp) : yoon.homeYaw);
+        if (!RPS.seq && RPS.queue.length && !OFFICE_BANTER.active) {
+          const q = RPS.queue.shift();
+          rpsBeginSeq(q);
+        } else if (!RPS.busy && !OFFICE_BANTER.active && !RPS.queue.length) {
+          if (!yoon.wanderAt) yoon.wanderAt = Date.now() + 7000 + Math.random() * 7000;
+          else if (Date.now() >= yoon.wanderAt) {
+            yoon.wanderAt = Date.now() + 10000 + Math.random() * 15000;
+            yoonWanderStart();
+          }
+        }
       }
       officeNpcAnimate(yoon, dt, t, moving, hop);
     }
   }
 }
-
 /* 🧑‍💼 am39 — 사람형 NPC(홍동명 대표님 · 윤성모 이사) 공용 애니메이션 */
 function officeNpcAnimate(npc, dt, t, moving, hop) {
   const root = npc.root, rig = npc.rig;
@@ -11667,9 +12167,15 @@ function officeNpcAnimate(npc, dt, t, moving, hop) {
     const sm = (a, b, x) => { const q = Math.max(0, Math.min(1, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
     bowK = sm(0, 0.28, k) * (1 - sm(0.74, 1, k));
   }
-  rig.position.y = bob + hop;
+  /* am45 #5 — 홍동명 대표 의자에 앉기 포즈 (다리를 앞으로 접고 엉덩이를 의자에 넣는다) */
+  const sitTgt = (npc === hong && npc.state === 'sit') ? 1 : 0;
+  npc.sitK = (npc.sitK || 0) + (sitTgt - (npc.sitK || 0)) * (1 - Math.exp(-8 * dt));
+  const sitK = Math.max(0, Math.min(1, npc.sitK || 0));
+  for (const lg of (npc._legs || [])) lg.rotation.x = -1.25 * sitK;
+  for (const sh of (npc._shoes || [])) sh.visible = sitK < 0.5;
+  rig.position.y = bob + hop - 0.22 * sitK;
   rig.position.z = -0.52 * bowK;
-  rig.rotation.x = (moving ? 0.05 : 0) + 1.32 * bowK;
+  rig.rotation.x = (moving ? 0.05 : 0) + 1.32 * bowK - 0.06 * sitK;
   rig.rotation.z = npc.reactT > 0 ? Math.sin(t * 32) * 0.11 * Math.min(1, npc.reactT / 0.25) : 0;
   /* 왼팔 — 평소엔 보리차 잔/클립보드를 들고, 인사할 땐 앞으로 내민다 */
   const offering = npc.state === 'greetTalk' ? Math.min(1, npc.t / 0.4) : 0;
@@ -11742,6 +12248,8 @@ function handleHongStateEvent(p) {
     reactT: Number(p.reactT) || 0, say: p.say || null, fridge: p.fridge, at: Date.now(),
   };
   if (npc === hong && typeof p.bow === 'number' && p.bow > 0 && hong.bowT <= 0.05) hong.bowT = p.bow;
+  /* am45 #18 — 비리더 화면: 리더의 윤 이사가 idle 로 돌아오면 RPS 잠금 해제 */
+  if (npc === yoon && p.state === 'idle' && RPS.busy && !RPS.seq && !RPS.queue.length) RPS.busy = false;
   if (typeof p.fridge === 'number' && world.atticFridge) world.atticFridge.target = p.fridge ? 1 : 0;
   if (p.say && p.say.id && p.say.id !== npc._seenSayId) {
     npc._seenSayId = p.say.id;
@@ -11814,6 +12322,158 @@ function officeBanterTick(dt) {
   hong.reactT = Math.max(hong.reactT || 0, 0.3);
 }
 
+/* ================= am45 #13 — 📓 다락방 노트 (글·손그림 → winter_snow_creations kind='attic_note') =================
+   윤승 님 "여기 바닥에 노트 하나 만들어서 입력해서 저장되게 해줄까 / 눈그림처럼":
+   · 2층 태양이 집 옆 바닥 노트 소품(world.atticNote) 탭 또는 [📓 다락방 노트] 버튼 → 모달
+   · 글(80자) + 손그림(Canvas) → Supabase kind='attic_note' (species=JSON{text,img}) · 실패 시 이 기기 저장
+   · 최신 노트는 바닥 노트 텍스처에 미리보기, ◀ 이전 / 다음 ▶ 로 역대 노트 열람
+   · 투명인간 ON 이면 저장을 건너뛰고 안내한다(기록 0건) */
+const ATTIC_NOTE_KIND = 'attic_note';
+const ATTIC_NOTE_LS = 'wc_attic_note_v1';
+const AN = { open: false, items: [], cur: -1, loading: false, saving: false, lastSaveOk: null, drawDirty: false, drawing: false, lastPt: null, color: '#5a3a22', bound: false, els: null };
+function anEls() {
+  if (AN.els) return AN.els;
+  AN.els = { modal: $('attic-note-modal'), x: $('an-x'), vtext: $('an-vtext'), vimg: $('an-vimg'), vmeta: $('an-vmeta'), prev: $('an-prev'), next: $('an-next'), count: $('an-count'), text: $('an-text'), draw: $('an-draw'), clear: $('an-clear'), save: $('an-save'), status: $('an-status') };
+  return AN.els;
+}
+function anParseRow(row) {
+  if (!row) return null;
+  let data = null;
+  try { data = JSON.parse(String(row.species || '{}')); } catch (e) { data = { text: String(row.species || '') }; }
+  return { id: String(row.id || ''), text: String((data && data.text) || '').slice(0, 80), img: (data && typeof data.img === 'string' && data.img.indexOf('data:image') === 0) ? data.img : '', nick: String(row.nickname || '밤비즈').slice(0, 12), at: row.created_at || '' };
+}
+function anLoadLocal() { try { const a = JSON.parse(localStorage.getItem(ATTIC_NOTE_LS) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function anSaveLocal(items) { try { localStorage.setItem(ATTIC_NOTE_LS, JSON.stringify((items || []).slice(-20))); } catch (e) {} }
+function anApplyPreview() {
+  try {
+    const latest = AN.items.length ? AN.items[AN.items.length - 1] : null;
+    if (world.atticNoteDraw) world.atticNoteDraw(latest ? { text: latest.text, img: latest.img, nick: latest.nick } : null);
+    if (world.atticNote) world.atticNote.lastDrawn = latest ? latest.id : null;
+  } catch (e) {}
+}
+async function atticNoteLoad() {
+  if (AN.loading) return false; AN.loading = true;
+  try {
+    let rows = [];
+    try {
+      const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.${ATTIC_NOTE_KIND}&order=created_at.asc&limit=40&select=id,nickname,species,created_at`, { headers: SB_HEADERS, cache: 'no-store' });
+      if (res.ok) { const j = await res.json(); if (Array.isArray(j)) rows = j; }
+    } catch (e) {}
+    let items = rows.map(anParseRow).filter((x) => x && (x.text || x.img));
+    if (!items.length) items = anLoadLocal().map(anParseRow).filter((x) => x && (x.text || x.img));
+    AN.items = items;
+    AN.cur = items.length - 1;
+    anApplyPreview();
+    anRender();
+    return true;
+  } finally { AN.loading = false; }
+}
+function anRender() {
+  const el = anEls(); if (!el.modal) return;
+  const n = AN.items.length;
+  if (!n || AN.cur < 0 || AN.cur >= n) {
+    if (el.vtext) el.vtext.textContent = '아직 노트가 없어요 — 첫 한 줄을 남겨 보세요 ✏️';
+    if (el.vimg) { el.vimg.style.display = 'none'; el.vimg.removeAttribute('src'); }
+    if (el.vmeta) el.vmeta.textContent = '';
+    if (el.count) el.count.textContent = '0 / 0';
+  } else {
+    const it = AN.items[AN.cur];
+    if (el.vtext) el.vtext.textContent = it.text || '(그림만 그렸어요)';
+    if (el.vimg) { if (it.img) { el.vimg.src = it.img; el.vimg.style.display = 'block'; } else { el.vimg.style.display = 'none'; el.vimg.removeAttribute('src'); } }
+    if (el.vmeta) el.vmeta.textContent = `${it.nick}${it.at ? ' · ' + String(it.at).slice(5, 16).replace('T', ' ') : ''}`;
+    if (el.count) el.count.textContent = `${AN.cur + 1} / ${n}`;
+  }
+  if (el.prev) el.prev.disabled = !(n && AN.cur > 0);
+  if (el.next) el.next.disabled = !(n && AN.cur < n - 1);
+}
+function anBind() {
+  const el = anEls(); if (AN.bound || !el.modal || !el.draw) return !!el.modal;
+  AN.bound = true;
+  el.x.addEventListener('click', (e) => { e.stopPropagation(); closeAtticNote(); });
+  el.modal.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === el.modal) closeAtticNote(); });
+  el.prev.addEventListener('click', (e) => { e.stopPropagation(); if (AN.cur > 0) { AN.cur -= 1; anRender(); } });
+  el.next.addEventListener('click', (e) => { e.stopPropagation(); if (AN.cur < AN.items.length - 1) { AN.cur += 1; anRender(); } });
+  el.clear.addEventListener('click', (e) => { e.stopPropagation(); anClearDraw(); });
+  el.save.addEventListener('click', (e) => { e.stopPropagation(); saveAtticNote(); });
+  const cv = el.draw, ctx = cv.getContext('2d');
+  const _pos = (ev) => { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * (cv.width / Math.max(1, r.width)), y: (ev.clientY - r.top) * (cv.height / Math.max(1, r.height)) }; };
+  const start = (ev) => { ev.preventDefault(); ev.stopPropagation(); AN.drawing = true; AN.lastPt = _pos(ev); ctx.fillStyle = AN.color; ctx.beginPath(); ctx.arc(AN.lastPt.x, AN.lastPt.y, 2.6, 0, Math.PI * 2); ctx.fill(); AN.drawDirty = true; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} };
+  const move = (ev) => { if (!AN.drawing) return; ev.preventDefault(); ev.stopPropagation(); const p = _pos(ev); const l = AN.lastPt || p; ctx.strokeStyle = AN.color; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(p.x, p.y); ctx.stroke(); AN.lastPt = p; AN.drawDirty = true; };
+  const end = (ev) => { if (!AN.drawing) return; AN.drawing = false; AN.lastPt = null; };
+  cv.addEventListener('pointerdown', start);
+  cv.addEventListener('pointermove', move);
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', end);
+  el.text.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+  el.text.addEventListener('keydown', (e) => { e.stopPropagation(); });
+  return true;
+}
+function anClearDraw() { try { const el = anEls(); const ctx = el.draw.getContext('2d'); ctx.clearRect(0, 0, el.draw.width, el.draw.height); AN.drawDirty = false; } catch (e) {} }
+function openAtticNote() {
+  if (!(state.inCabin && state.inAttic)) return false;
+  if (!anBind()) return false;
+  AN.open = true;
+  const el = anEls();
+  el.modal.classList.add('on'); el.modal.setAttribute('aria-hidden', 'false');
+  anClearDraw();
+  if (el.text) el.text.value = '';
+  if (el.status) el.status.textContent = isStealthOn() ? '👻 투명 모드 중에는 노트를 저장할 수 없어요' : '';
+  anRender();
+  try { atticNoteLoad(); } catch (e) {}
+  try { updateContextUI(); } catch (e) {}
+  return true;
+}
+function closeAtticNote() {
+  AN.open = false; AN.drawing = false;
+  const el = anEls(); if (el.modal) { el.modal.classList.remove('on'); el.modal.setAttribute('aria-hidden', 'true'); }
+  return true;
+}
+function anEncodeDrawing() {
+  const el = anEls(); const cv = el.draw;
+  try { const c2 = document.createElement('canvas'); c2.width = 256; c2.height = 160; const g2 = c2.getContext('2d'); g2.fillStyle = '#fffdf6'; g2.fillRect(0, 0, 256, 160); g2.drawImage(cv, 0, 0, 256, 160); return c2.toDataURL('image/jpeg', 0.72); } catch (e) { return ''; }
+}
+function anHasInk() {
+  try { const el = anEls(); const cv = el.draw; const c = cv.getContext('2d'); const d = c.getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 64) { if (d[i] > 8) n++; if (n > 12) return true; } return false; } catch (e) { return !!AN.drawDirty; }
+}
+async function saveAtticNote() {
+  if (AN.saving) return false;
+  const el = anEls();
+  const text = String(el.text ? el.text.value : '').trim().slice(0, 80);
+  const hasInk = anHasInk();
+  if (!text && !hasInk) { if (el.status) el.status.textContent = '메모를 쓰거나 그림을 그려 주세요 ✏️'; return false; }
+  if (isStealthOn()) {
+    if (el.status) el.status.textContent = '👻 투명 모드 중에는 노트를 저장할 수 없어요 (흔적이 남지 않도록 건너뛰어요)';
+    try { toast('👻 투명 모드 중에는 노트를 저장할 수 없어요', 2000); } catch (e) {}
+    return false;
+  }
+  AN.saving = true;
+  const img = hasInk ? anEncodeDrawing() : '';
+  const nowIso = new Date().toISOString();
+  const rowId = ATTIC_NOTE_KIND + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+  const species = JSON.stringify({ v: 1, text, img });
+  const row = { id: rowId, kind: ATTIC_NOTE_KIND, x: 0, z: 0, rot: 0, scarf: 0, nickname: String(myNick || '밤비즈').slice(0, 12), species, owner_id: myOwnerId, created_at: nowIso };
+  let ok = false; let err = '';
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, { method: 'POST', headers: { ...SB_HEADERS, Prefer: 'return=minimal', 'Content-Type': 'application/json' }, body: JSON.stringify(row), keepalive: true });
+    ok = res.ok; if (!ok) err = 'POST ' + res.status;
+  } catch (e) { err = 'ERR'; }
+  const item = anParseRow(row);
+  AN.items.push(item); AN.cur = AN.items.length - 1;
+  anSaveLocal(AN.items); anApplyPreview();
+  if (ok) {
+    try { broadcast('attic_note', { id: rowId, nick: row.nickname, at: nowIso }); } catch (e) {}
+    if (el.status) el.status.textContent = '💾 다락방 노트를 저장했어요! 바닥 노트에 바로 보여요 ✨';
+    try { toast('📓 다락방 노트를 저장했어요!', 1700); } catch (e) {}
+    try { spawnTaeyangHearts(player.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), 4, 0.3); } catch (e) {}
+  } else {
+    if (el.status) el.status.textContent = `⚠️ 서버 저장 실패(${err}) — 이 기기에만 저장했어요`;
+  }
+  anClearDraw(); if (el.text) el.text.value = '';
+  anRender();
+  AN.saving = false; AN.lastSaveOk = ok;
+  return ok;
+}
+function atticNoteTap() { return openAtticNote(); }
+
 
 /* ============================================================================
    🖼️ am39 — 태양이 사진·영상 액자 갤러리 (2층 다락방 쉼터 북쪽 벽 · 아담한 액자 2개)
@@ -11854,22 +12514,43 @@ const TAEYANG_GALLERY = [
   { t: 'p', src: './assets/taeyang_gallery/p30.jpg', w: 960, h: 1280 },
   { t: 'p', src: './assets/taeyang_gallery/p31.jpg', w: 1280, h: 960 },
   { t: 'p', src: './assets/taeyang_gallery/p32.jpg', w: 1280, h: 960 },
-  { t: 'v', src: './assets/taeyang_gallery/v01.mp4', poster: './assets/taeyang_gallery/v01.jpg', w: 406, h: 720 },
-  { t: 'v', src: './assets/taeyang_gallery/v02.mp4', poster: './assets/taeyang_gallery/v02.jpg', w: 406, h: 720 },
-  { t: 'v', src: './assets/taeyang_gallery/v03.mp4', poster: './assets/taeyang_gallery/v03.jpg', w: 408, h: 720 },
-  { t: 'v', src: './assets/taeyang_gallery/v04.mp4', poster: './assets/taeyang_gallery/v04.jpg', w: 360, h: 640 },
-  { t: 'v', src: './assets/taeyang_gallery/v05.mp4', poster: './assets/taeyang_gallery/v05.jpg', w: 406, h: 720 },
-  { t: 'v', src: './assets/taeyang_gallery/v06.mp4', poster: './assets/taeyang_gallery/v06.jpg', w: 406, h: 720 },
-  { t: 'v', src: './assets/taeyang_gallery/v07.mp4', poster: './assets/taeyang_gallery/v07.jpg', w: 406, h: 720 },
-  { t: 'v', src: './assets/taeyang_gallery/v08.mp4', poster: './assets/taeyang_gallery/v08.jpg', w: 720, h: 406 },
-  { t: 'v', src: './assets/taeyang_gallery/v09.mp4', poster: './assets/taeyang_gallery/v09.jpg', w: 404, h: 720 },
-  { t: 'v', src: './assets/taeyang_gallery/v10.mp4', poster: './assets/taeyang_gallery/v10.jpg', w: 406, h: 720 },
-  { t: 'v', src: './assets/taeyang_gallery/v11.mp4', poster: './assets/taeyang_gallery/v11.jpg', w: 406, h: 720 },
-  { t: 'v', src: './assets/taeyang_gallery/v12.mp4', poster: './assets/taeyang_gallery/v12.jpg', w: 406, h: 720 },
+  { t: 'v', src: './assets/taeyang_gallery/v01.mp4?v=20261228am45', poster: './assets/taeyang_gallery/v01.jpg?v=20261228am45', w: 406, h: 720 },
+  { t: 'v', src: './assets/taeyang_gallery/v02.mp4?v=20261228am45', poster: './assets/taeyang_gallery/v02.jpg?v=20261228am45', w: 406, h: 720 },
+  { t: 'v', src: './assets/taeyang_gallery/v03.mp4?v=20261228am45', poster: './assets/taeyang_gallery/v03.jpg?v=20261228am45', w: 408, h: 720 },
+  { t: 'v', src: './assets/taeyang_gallery/v04.mp4?v=20261228am45', poster: './assets/taeyang_gallery/v04.jpg?v=20261228am45', w: 360, h: 640 },
+  { t: 'v', src: './assets/taeyang_gallery/v05.mp4?v=20261228am45', poster: './assets/taeyang_gallery/v05.jpg?v=20261228am45', w: 406, h: 720 },
+  { t: 'v', src: './assets/taeyang_gallery/v06.mp4?v=20261228am45', poster: './assets/taeyang_gallery/v06.jpg?v=20261228am45', w: 406, h: 720 },
+  /* am45 #7 — 검은 배경에 원형 프로필 + Haneum. 만 뜨는 인트로 영상 v07 제거 (IMG_6984) */
+  { t: 'v', src: './assets/taeyang_gallery/v08.mp4?v=20261228am45', poster: './assets/taeyang_gallery/v08.jpg?v=20261228am45', w: 720, h: 406 },
+  { t: 'v', src: './assets/taeyang_gallery/v09.mp4?v=20261228am45', poster: './assets/taeyang_gallery/v09.jpg?v=20261228am45', w: 404, h: 720 },
+  { t: 'v', src: './assets/taeyang_gallery/v10.mp4?v=20261228am45', poster: './assets/taeyang_gallery/v10.jpg?v=20261228am45', w: 406, h: 720 },
+  { t: 'v', src: './assets/taeyang_gallery/v11.mp4?v=20261228am45', poster: './assets/taeyang_gallery/v11.jpg?v=20261228am45', w: 406, h: 720 },
+  { t: 'v', src: './assets/taeyang_gallery/v12.mp4?v=20261228am45', poster: './assets/taeyang_gallery/v12.jpg?v=20261228am45', w: 406, h: 720 },
+  /* am45 #14 — 인스타 릴스 Dc7nU_7JmYi 추가 (오디오 포함 406×720 · 85.4s) */
+  { t: 'v', src: './assets/taeyang_gallery/v13.mp4?v=20261228am45', poster: './assets/taeyang_gallery/v13.jpg?v=20261228am45', w: 406, h: 720 },
 ];
-const tgState = { idx: [0, 1], built: false, tex: {}, videos: {}, active: null, autoT: 0, autoNextAt: 0, autoCount: 0 };
-/* 🖼️ am42 — 2층 액자 11개 자동 슬라이드: 2층에 있을 때만 · 약 60초마다 전부 새 사진(중복 없음)으로 교체 — 정지 사진/포스터만 */
-const TG_AUTO_SEC = 60;
+const tgState = { idx: [0, 1], built: false, tex: {}, videos: {}, active: null, autoT: 0, autoNextAt: 0, autoCount: 0, nextAt: [], interval: [] };
+/* 🖼️ am42 → am45 — 2층 액자 11개 자동 슬라이드: 2층에 있을 때만 · 정지 사진/포스터만
+   am45 #3 — 윤승 님 "액자 바뀌는 타이밍은 살짝씩 다 다르게 자연스럽게":
+   전부 한꺼번에 바뀌지 않고, 액자마다 초기 지연(랜덤 0~60초)과 개별 주기(45~75초 랜덤)를 따로 가진다.
+   → 한 장씩 자연스럽게 엇갈려 바뀌고 텍스처 동시 디코딩 부하도 분산된다. */
+const TG_AUTO_MIN_MS = 45000, TG_AUTO_MAX_MS = 75000, TG_AUTO_OFFSET_MS = 60000;
+function taeyangGalleryRandomInterval() { return TG_AUTO_MIN_MS + Math.random() * (TG_AUTO_MAX_MS - TG_AUTO_MIN_MS); }
+/* 액자 하나(gi)만 다음 사진으로 교체 — 다른 액자와 겹치지 않게 */
+function taeyangGalleryAutoSlideOne(gi, applyNow) {
+  const frames = world.atticGalleryFrames || [];
+  const n = TAEYANG_GALLERY.length;
+  if (!frames[gi] || n < 2) return false;
+  const cur = tgState.idx[gi];
+  const others = tgState.idx.filter((_, j) => j !== gi);
+  let nxt = Math.floor(Math.random() * n), guard = 0;
+  while ((nxt === cur || others.includes(nxt)) && guard++ < 80) nxt = Math.floor(Math.random() * n);
+  tgState.idx[gi] = nxt;
+  if (applyNow !== false) _tgApplyFrame(gi, false);   // 자동 전환은 정지 포스터만 (영상 동시 디코딩 금지)
+  tgState.autoCount = (tgState.autoCount || 0) + 1;
+  tgState.lastAutoAt = Date.now();
+  return true;
+}
 function taeyangGalleryAutoSlide() {
   const frames = world.atticGalleryFrames || [];
   const n = TAEYANG_GALLERY.length;
@@ -11895,15 +12576,26 @@ function taeyangGalleryAutoSlide() {
 }
 function taeyangGalleryAutoTick(dt) {
   if (!tgState.built) return false;
-  /* 2층에 있을 때만 동작 (1층·야외·다른 탭에서는 0) */
+  /* 2층에 있을 때만 동작 (1층·야외·른 탭에서는 0) */
   if (!(state.inCabin && state.inAttic && world.atticRoom && world.atticRoom.visible)) { tgState.autoT = 0; return false; }
   if (document.hidden) return false;
   tgState.autoT += dt;
-  if (tgState.autoT >= TG_AUTO_SEC) {
-    tgState.autoT = 0;
-    return taeyangGalleryAutoSlide();
+  const frames = world.atticGalleryFrames || [];
+  if (!frames.length) return false;
+  if (!Array.isArray(tgState.nextAt) || tgState.nextAt.length !== frames.length) {
+    tgState.nextAt = frames.map(() => Date.now() + Math.random() * TG_AUTO_OFFSET_MS);
+    tgState.interval = frames.map(() => taeyangGalleryRandomInterval());
   }
-  return false;
+  const now = Date.now();
+  let any = false;
+  for (let gi = 0; gi < frames.length; gi++) {
+    if (now >= (tgState.nextAt[gi] || 0)) {
+      if (taeyangGalleryAutoSlideOne(gi)) any = true;
+      tgState.interval[gi] = taeyangGalleryRandomInterval();
+      tgState.nextAt[gi] = now + tgState.interval[gi];
+    }
+  }
+  return any;
 }
 function _tgItemForFrame(gi) { return TAEYANG_GALLERY[tgState.idx[gi] || 0]; }
 function _tgAspect(item) { return (item && item.w && item.h) ? (item.w / item.h) : 1; }
@@ -12077,7 +12769,9 @@ function initTaeyangGallery() {
   tgState.built = true;
   tgState.active = null;
   tgState.autoT = 0; tgState.autoCount = 0;
-  tgState.autoNextAt = Date.now() + TG_AUTO_SEC * 1000;
+  /* am45 #3 — 액자마다 초기 지연(0~60초)과 개별 주기(45~75초)를 따로 배정 */
+  { const now0 = Date.now(); tgState.nextAt = frames.map(() => now0 + Math.random() * TG_AUTO_OFFSET_MS); tgState.interval = frames.map(() => taeyangGalleryRandomInterval()); tgState.autoNextAt = Math.min.apply(null, tgState.nextAt); }
+  tgState.lastAutoAt = Date.now();
   for (const k in tgState.videos) { try { tgState.videos[k].pause(); } catch (e) {} }
   for (let gi = 0; gi < frames.length; gi++) _tgApplyFrame(gi, false);   // am41 — 입장 기본은 전부 정지 포스터
   return true;
@@ -12092,7 +12786,8 @@ function cycleTaeyangGalleryFrame(gi) {
   let guard = 0;
   while ((nxt === cur || others.includes(nxt)) && guard++ < 80) nxt = Math.floor(Math.random() * n);
   tgState.idx[gi] = nxt;
-  tgState.autoT = 0;                 // 직접 넘긴 뒤에는 60초를 새로 세어 자동 전환
+  /* am45 #3 — 직접 넘긴 그 액자만 자기 주기(45~75초)를 새로 세고, 다른 액자의 타이머는 건드리지 않는다 */
+  if (Array.isArray(tgState.nextAt)) tgState.nextAt[gi] = Date.now() + taeyangGalleryRandomInterval();
   _tgApplyFrame(gi, true);   // am41 — 탭한 액자 한 개만 재생 허용
   try { toast('🖼️ 액자를 넘겼어요', 1100); } catch (e) {}
   return true;
@@ -12309,7 +13004,8 @@ function enterAttic() {
   try { taeyangSetFloor('attic'); } catch (e) {}
   try { if (taeyang.label) taeyang.label.visible = true; } catch (e) {}   // am42 — 2층에서도 이름표 표시 (1층과 동일)
   /* 🏠 am38 — 입장할 때마다 무조건: 홍동명 대표님이 냉장고로 → 문 열고 → 보리차를 꺼내 건넨다 */
-  try { hongStartWelcome(); } catch (e) {}
+  /* am45 #2 — 투명인간 ON 이면 대표님 웰컴 보리차(인사·추적)를 자연스럽게 건너뛴다 */
+  try { if (!STEALTH.on) hongStartWelcome(); } catch (e) {}
   /* 다락방 가로 TV — 메인 광장 전광판과 같은 영상 상태를 공유.
      am39 — 다락방에서는 바깥 BGM 대신 이 TV 소리('2층 TV 소리')를 그대로 들린다 (음소거 토글 존중) */
   try {
@@ -12323,6 +13019,7 @@ function enterAttic() {
   /* am39 — 다락방 액자: 공식 인사 액자 사진 + 태양이 사진·영상 액자 2개 · 그리고 💡 불 상태 반영 */
   try { loadAtticInstaFrame(); } catch (e) {}
   try { initTaeyangGallery(); } catch (e) {}
+  try { atticNoteLoad(); } catch (e) {}   // 📓 am45 #13 — 최신 다락방 노트를 바닥 노트 미리보기에
   try { taeyangGalleryAutoPlayPick(); } catch (e) {}   // 🖼️ am42 — 2층 입장 즉시: 화면 정면·가장 가까운 동영상 액자 1개 자동 재생
   try { if (world && world.setAtticLights) world.setAtticLights(); } catch (e) {}
   try { applyAtticMood(true); } catch (e) {}
@@ -15017,6 +15714,7 @@ function atticCarolWant() {
 function ensureAtticCarolPlaying() {
   try {
     if (!atticCarolAudio) return false;
+    if (typeof _audioQaHold !== 'undefined' && _audioQaHold) return false;   // QA 전용: iOS 자동재생 차단 상태 재현
     if (atticCarolLoaded !== atticCarolIdx || !atticCarolAudio.src) {
       atticCarolLoaded = atticCarolIdx;
       atticCarolAudio.src = ATTIC_CAROL_TRACKS[atticCarolIdx % ATTIC_CAROL_TRACKS.length].src;
@@ -15983,6 +16681,7 @@ let loadingRemoteSnow = false;
 
 /* 내가 만든 눈사람·눈오리를 서버에도 남긴다. 테이블이 없거나 망이 죽어 있으면 조용히 기기 저장만. */
 function pushSnowRemote(kind, e) {
+  if (isStealthOn()) return;
   if (!e || !e.id || snowRemoteOK === false) return;
   const row = {
     id: String(e.id),
@@ -16013,6 +16712,7 @@ function pushSnowRemote(kind, e) {
    species 에 채팅 내용을 담는다(눈사람·방·투표 행은 kind·id 로 구분되므로 이 행과 섞이지 않는다).
    실패해도 화면에는 아무 일도 일어나지 않도록 조용히 넘긴다. */
 function pushChatRemote(nick, text) {
+  if (isStealthOn()) return;
   const msg = bubbleTrunc(String(text || ''), 40);   // pm18 — 이모지가 잘리지 않게 그래핌 단위로 자름
   if (!msg) return;
   const row = {
@@ -16041,6 +16741,7 @@ function pushChatRemote(nick, text) {
    화면에는 아무 표시도 띄우지 않는다.
    scarf 는 integer 라 권한 글자를 담을 수 없어서 nickname 에 닉네임, species 에 'admin'/'guest' 를 담는다. */
 function pushVisitRemote() {
+  if (isStealthOn()) return;
   const row = {
     id: 'visit_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     kind: 'visit',
@@ -16064,6 +16765,7 @@ function pushVisitRemote() {
 
 /* 내가 치운 눈사람·눈오리를 서버에서도 지운다 */
 function deleteSnowRemote(id) {
+  if (isStealthOn()) return;
   if (!id || snowRemoteOK === false) return;
   try {
     fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(id)}`, {
@@ -18251,6 +18953,12 @@ function handleRt(msg) {
       world.roomFireOn = p.on;
       if (world.roomFlame) world.roomFlame.visible = p.on;
       if (ctxRoomFire) ctxRoomFire._lastMode = null;
+    } else if (ev === 'attic_note') {
+      try { atticNoteLoad(); } catch (e) {}
+    } else if (ev === 'rps_play') {
+      handleRpsPlayEvent(p);
+    } else if (ev === 'rps_give') {
+      handleRpsGiveEvent(p);
     } else if (ev === 'attic_lamp' && typeof p.on === 'boolean') {
       /* am44 — 구석 침대 스탠드 ON/OFF 실시간 동기화 */
       try { atticBedLampApply(Number(p.idx) || 0, p.on, { silent: true, noBroadcast: true, noSave: true }); } catch (e) {}
@@ -18450,7 +19158,7 @@ function handleRt(msg) {
           if (d <= CHAT_LOG_RANGE || (state.inAttic && senderInAttic)) pushChatLog(a.nick || p.nick || '밤비즈', raw);
         }
       }
-      try { npcKeywordReact(raw); } catch (e) {}
+      try { npcKeywordReact(raw, p.id); } catch (e) {}
       playChatSfx(false);
     } else if (ev === 'firework') {
       /* 다른 밤비가 터뜨린 폭죽 — 내 화면에도 같은 자리·같은 모양·같은 환호 모션 */
@@ -18766,6 +19474,43 @@ function stealthToggle(force) {
   try { if (window.__WT) window.__WT._stealthChangedAt = Date.now(); } catch (e) {}
   return STEALTH.on;
 }
+/* am45 #24 — iOS Safari 길게 누르기 메뉴(붙여넣기 | 선택 | 전체 선택) 억제:
+   캔버스·HUD·버튼·라벨 등은 contextmenu 기본동작을 막고, 입력칸(input/textarea)만 허용한다 */
+try {
+  document.addEventListener('contextmenu', (e) => {
+    const t2 = e.target;
+    if (t2 && t2.closest && t2.closest('input, textarea, [contenteditable]')) return;
+    e.preventDefault();
+  }, { capture: true });
+  document.addEventListener('selectstart', (e) => {
+    const t2 = e.target;
+    if (t2 && t2.closest && t2.closest('input, textarea, [contenteditable]')) return;
+    e.preventDefault();
+  }, { capture: true });
+} catch (e) {}
+
+/* am45 #2 — 투명 ON 중에는 Supabase winter_snow_creations 쓰기(POST/DELETE/PATCH/RPC)를 전부 건너뛴다.
+   윤승 님 "고스트모드일 땐 게임 기록도 안 남게": visit · stay_log · pet_ball · 클릭 카운트 · 눈그림 · 룸 저장 · 노트 등
+   모든 쓰기가 이 한 겹을 통과하므로 신규 기록 경로가 생겨도 빠지지 않는다(읽기 GET 은 그대로). */
+let _stealthBlockedDb = 0;
+function isStealthOn() { try { return !!STEALTH.on; } catch (e) { return false; } }
+try {
+  const _origFetch = window.fetch ? window.fetch.bind(window) : null;
+  if (_origFetch) {
+    window.fetch = function (url, opts) {
+      try {
+        const u = String(url && url.url ? url.url : (url || ''));
+        const m = String((opts && opts.method) || (url && url.method) || 'GET').toUpperCase();
+        if (STEALTH.on && m !== 'GET' && m !== 'HEAD' && u.indexOf(SB_URL + '/rest/v1/') === 0) {
+          _stealthBlockedDb += 1;
+          try { if (window.__WT) window.__WT._stealthBlockedDb = _stealthBlockedDb; } catch (e) {}
+          return Promise.resolve(new Response(null, { status: 204, statusText: 'No Content' }));
+        }
+      } catch (e) {}
+      return _origFetch(url, opts);
+    };
+  }
+} catch (e) {}
 /* 기기 해시 게이트 초기화 (myOwnerId 확정 후 비동기 확인) */
 try { initStealthGate(); } catch (e) {}
 
@@ -23502,7 +24247,7 @@ function handlePoseTap(e) {
   /* ✊ am44 — 윤성모 이사 근처: [가위바위보 하기] */
   if (ctxRps) {
     let showR = false;
-    if (state.inCabin && state.inAttic && yoon.root && yoon.root.visible && !RPS.open) {
+    if (state.inCabin && state.inAttic && yoon.root && yoon.root.visible && !RPS.open && !RPS.armed && !RPS.busy) {
       const yd1 = Math.hypot(player.pos.x - yoon.root.position.x, player.pos.z - yoon.root.position.z);
       if (yd1 < 4.2) showR = true;
     }
@@ -23524,6 +24269,18 @@ function handlePoseTap(e) {
     if (ctxKaraoke._lastShow !== showK) {
       ctxKaraoke._lastShow = showK;
       if (showK) ctxKaraoke.classList.add('show'); else hideContext(ctxKaraoke);
+    }
+  }
+  /* 📓 am45 #13 — 2층 다락방 바닥 다락방 노트 근처: [다락방 노트] */
+  if (ctxNote) {
+    let showN = false;
+    if (state.inCabin && state.inAttic && world.atticNote) {
+      const dn = Math.hypot(player.pos.x - world.atticNote.pos.x, player.pos.z - world.atticNote.pos.z);
+      if (dn < 3.6) showN = true;
+    }
+    if (ctxNote._lastShow !== showN) {
+      ctxNote._lastShow = showN;
+      if (showN) ctxNote.classList.add('show'); else hideContext(ctxNote);
     }
   }
 }
@@ -23584,6 +24341,7 @@ if (ctxBedLamp) ctxBedLamp.addEventListener('click', (e) => {
 });
 if (ctxHammockSwing) ctxHammockSwing.addEventListener('click', (e) => { e.stopPropagation(); hammockSwingKick(); });
 if (ctxRps) ctxRps.addEventListener('click', (e) => { e.stopPropagation(); openRpsModal(); });
+if (ctxNote) ctxNote.addEventListener('click', (e) => { e.stopPropagation(); try { openAtticNote(); } catch (e2) {} });
 if (ctxKaraoke) ctxKaraoke.addEventListener('click', (e) => { e.stopPropagation(); openKaraokeModal(); });
 if (ctxCd) ctxCd.addEventListener('click', (e) => { e.stopPropagation(); atticCdPauseToggle(); });
 if (ctxCdNext) ctxCdNext.addEventListener('click', (e) => { e.stopPropagation(); atticCarolNext(); });
@@ -29098,6 +29856,7 @@ function updateSnowDrawTick() {
   if (sdEls.confirm) sdEls.confirm.addEventListener('pointerdown', (e) => { if (e.target === sdEls.confirm) sdConfirmClose(); });
   try { sdInitSlots(); sdBuild(sdSlot(0)); sdBuild(sdSlot(1)); } catch (e) {}
   setTimeout(() => { try { sdLoadRemote(true, 0); sdLoadRemote(true, 1); } catch (e) {} }, 2400);
+  setTimeout(() => { try { atticNoteLoad(); } catch (e) {} }, 2600);
 })();
 
 /* ------------------------------------------------------------------ 루프 */
@@ -29422,7 +30181,8 @@ function scheduleResume(reason) {
     }, ms);
     resumeTimers.push(id);
   };
-  run(RESUME_STAGGER.audio, () => { resumeAllAudioAfterReturn(); });
+  try { _armAudioReunlock(String(reason || 'resume')); } catch (e) {}
+  run(RESUME_STAGGER.audio, () => { resumeAllAudioAfterReturn(); try { audioReunlockAttempt(false, String(reason || 'resume')); } catch (e) {} });
   run(RESUME_STAGGER.realtime, () => { wakeRealtime(); });
   run(RESUME_STAGGER.settle, () => {
     try { audioExclusiveHardGuard(); } catch (e) {}
@@ -29474,7 +30234,25 @@ try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') 
 function makeSfxCtx() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  try { return new AC(); } catch (e) { return null; }
+  try { const c = new AC(); try { _attachSfxCtxStateWatch(c); } catch (e) {} return c; } catch (e) { return null; }
+}
+/* 🎧 am45 #P0 — iOS Safari 백그라운드 복귀 시 AudioContext 가 'interrupted'/'suspended' 로 바뀌면 복귀 플래그를 세운다 */
+function _attachSfxCtxStateWatch(ctx) {
+  if (!ctx || ctx.__reunlockWatch) return;
+  try {
+    ctx.__reunlockWatch = true;
+    ctx.addEventListener('statechange', () => {
+      try {
+        if (typeof AUDIO_REUNLOCK !== 'undefined') AUDIO_REUNLOCK.lastCtx = ctx.state;
+        if (ctx.state === 'interrupted' || (ctx.state === 'suspended' && !document.hidden && state.started)) {
+          if (!_audioNeedsReunlock) _armAudioReunlock('ctx:' + ctx.state);
+        } else if (ctx.state === 'running' && _audioNeedsReunlock) {
+          /* 비제스처 resume 이 실제로 성공해 running 으로 돌아오면 복귀 플래그를 바로 해제 */
+          try { audioReunlockAttempt(false, 'ctx:running'); } catch (e) {}
+        }
+      } catch (e) {}
+    });
+  } catch (e) {}
 }
 
 /* 효과음 연결 지점 — 마스터 버스를 거치게 해 녹화·동시 재생에서도 안 찢어진다 */
@@ -29641,6 +30419,99 @@ function audioUnlockPulse(force) {
 try {
   const _ulp = () => { try { audioUnlockPulse(); } catch (e) {} };
   ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((ev) => window.addEventListener(ev, _ulp, { capture: true, passive: true }));
+} catch (e) {}
+
+/* ============================================================ 🎧 am45 #P0 — iOS Safari 백그라운드 복귀 오디오 잠금 해제
+   윤승 님 "사파리 나갔다 들어오면ㅋ" — iOS Safari 는 백그라운드→포그라운드 복귀 때
+   AudioContext.state='interrupted' 전환 + <audio> 자동 일시정지를 일으킨다.
+   · visibilitychange(hidden→visible)·pageshow·focus·ctx.onstatechange 에서 _audioNeedsReunlock = true 를 세우고
+     즉시 1차 복구(ctx.resume · 캐롤 play)를 시도한다.
+   · iOS 가 무제스처 복구를 막아도, 다음 아무 버튼/터치 1회(pointerdown/touchend/click/keydown)에
+     우상단 음소거/해제 토글과 완벽히 동일한 풀 복구 경로를 한 번 실행하고 플래그를 해제한다:
+       WebAudio interrupted/suspended resume + 무음 1샘플 버퍼 언락 + 캐롤 <audio> play() 재호출 & volume 복원
+       + 1층/광장 사운드(세로형 TV·무대 LED·광장 BGM) 동일 복구 */
+let _audioNeedsReunlock = false;
+let _audioQaHold = false;    // QA 전용 — iOS 처럼 캐런 자동 복구를 잠시 막아 제스처 복구 경로를 검증
+const AUDIO_REUNLOCK = { needs: false, marked: 0, attempts: 0, gestureRuns: 0, recovered: 0, lastReason: '', lastAt: 0, lastGestureAt: 0, lastCtx: '', carolPlays: 0, lastGestureReason: '' };
+function _clearAudioReunlock() { _audioNeedsReunlock = false; AUDIO_REUNLOCK.needs = false; }
+function _armAudioReunlock(reason) {
+  if (document.hidden) return false;
+  _audioNeedsReunlock = true; AUDIO_REUNLOCK.needs = true;
+  AUDIO_REUNLOCK.marked += 1; AUDIO_REUNLOCK.lastReason = String(reason || ''); AUDIO_REUNLOCK.lastAt = Date.now();
+  try { audioReunlockAttempt(false, String(reason || '')); } catch (e) {}
+  return true;
+}
+/* gesture=true: 실제 사용자 제스처 안에서 무음 언락까지 포함한 풀 복구 1회 + 성공 시 플래그 해제 */
+function audioReunlockAttempt(gesture, reason) {
+  if (gesture) _audioQaHold = false;
+  AUDIO_REUNLOCK.attempts += 1;
+  if (gesture) { AUDIO_REUNLOCK.gestureRuns += 1; AUDIO_REUNLOCK.lastGestureAt = Date.now(); AUDIO_REUNLOCK.lastGestureReason = String(reason || ''); }
+  let did = false;
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+  /* 1) WebAudio(효과음) — suspended/interrupted/closed 모두 재개, 제스처에선 무음 1샘플 버퍼 언락까지 */
+  try {
+    if (gesture) {
+      SFX_UNLOCK.lastAt = 0;
+      sfxGestureResume(true);
+      if (sfxCtx) _attachSfxCtxStateWatch(sfxCtx);
+      did = true;
+    } else {
+      if (sfxCtx && sfxCtx.state === 'closed') { sfxCtx = null; sfxOut = null; sfxLimiterNode = null; sfxMasterNode = null; }
+      if (!sfxCtx) { ensureSfx(); did = true; }
+      if (sfxCtx) { _attachSfxCtxStateWatch(sfxCtx); if (sfxCtx.state !== 'running') { const p = sfxCtx.resume(); if (p && p.catch) p.catch(() => {}); did = true; } }
+    }
+    AUDIO_REUNLOCK.lastCtx = sfxCtx ? sfxCtx.state : 'none';
+  } catch (e) {}
+  /* 2) 2층 다락방 — 음소거/해제 토글과 같은 캐롤 <audio> 재생 경로 (play 재호출 · volume 복원) */
+  try {
+    if (state.inCabin && state.inAttic && atticCarolAudio && atticSoundOn && !atticCarolUserPaused && atticCarolWant()) {
+      const a = atticCarolAudio;
+      CAROL_WD.lastTry = 0; CAROL_WD.fails = 0; atticCarolPlayPending = false; _carolPulseAt = 0;
+      if (a.muted) a.muted = false;
+      const wantV = Math.min(0.5, Math.max(0.05, atticCarolVol || 0.05));
+      try { a.volume = wantV; } catch (e) {}
+      if (a.error || a.readyState === 0) { try { atticCarolLoaded = -1; a.load(); } catch (e) {} }
+      if (a.ended) { try { atticCarolNext(true); } catch (e) {} did = true; }
+      else if (a.paused || gesture || a.readyState < 2) {
+        try { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); AUDIO_REUNLOCK.carolPlays += 1; did = true; } catch (e) {}
+        try { const nx = ATTIC_CAROL_TRACKS[(atticCarolIdx + 1) % ATTIC_CAROL_TRACKS.length].src; if (nx) fetch(nx, { cache: 'force-cache' }).catch(() => {}); } catch (e) {}
+      }
+      if (!(atticCarolVol > 0.01)) atticCarolVol = 0.05;
+    }
+  } catch (e) {}
+  /* 3) 1층·광장 — 음소거/해제 버튼과 같은 기존 재개 경로(세로형 TV·무대 LED·광장 BGM·효과음) */
+  try { if (gesture) audioUnlockPulse(true); else if (!state.inCabin || !state.inAttic) audioUnlockPulse(false); } catch (e) {}
+  /* 플래그 해제 — 제스처는 1회 실행 후 무조건 해제, 무제스처 1차 시도는 실제로 다 돌고 있을 때만 해제 */
+  try {
+    if (gesture) { _clearAudioReunlock(); AUDIO_REUNLOCK.recovered += 1; }
+    else {
+      const ctxok = !sfxCtx || sfxCtx.state === 'running';
+      const carolok = !(state.inCabin && state.inAttic) || !atticCarolWant() || !!(atticCarolAudio && !atticCarolAudio.paused);
+      if (ctxok && carolok) { _clearAudioReunlock(); AUDIO_REUNLOCK.recovered += 1; }
+    }
+  } catch (e) {}
+  return did;
+}
+/* 백그라운드 복귀 이벤트 — 즉시 플래그를 세우고 1차 복구 시도 (scheduleResume 의 180ms 지연과 별개로 바로) */
+function _audioReunlockEvent(reason) {
+  if (document.hidden) return false;
+  if (!state.started) return false;
+  return _armAudioReunlock(reason);
+}
+try {
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) _audioReunlockEvent('visibility'); });
+  window.addEventListener('pageshow', () => _audioReunlockEvent('pageshow'));
+  window.addEventListener('focus', () => _audioReunlockEvent('focus'));
+  /* 다음 아무 버튼/터치 1회 — 플래그가 서 있을 때만, 캡처 단계에서 즉시 풀 복구 */
+  const _reunlockGesture = (ev) => {
+    if (!_audioNeedsReunlock) return;
+    try {
+      const t2 = ev && ev.target;
+      /* 긴 글 입력칸 textarea/input 자체의 포커스는 방해하지 않는다(그래도 복구는 실행) */
+      audioReunlockAttempt(true, (ev && ev.type) || 'gesture');
+    } catch (e) {}
+  };
+  ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((ev) => window.addEventListener(ev, _reunlockGesture, { capture: true, passive: true }));
 } catch (e) {}
 
 let _noiseBuf = null;
@@ -30315,7 +31186,7 @@ setInterval(() => {
       try { window.__trackClick('memo'); } catch (_) {}
     }
   };
-  const isSkipped = () => IS_ADMIN || String(myNick || '').includes('테스트');
+  const isSkipped = () => IS_ADMIN || String(myNick || '').includes('테스트') || isStealthOn();   // am45 #2 — 투명 중엔 stay_log·클릭 카운트 저장 안 함
   const flush = (useBeacon) => {
     try {
       if (isSkipped()) return;
@@ -33436,7 +34307,7 @@ window.__WT = {
   atticNearPose: () => atticNearPose(),
   atticSeatInfo: (k, i) => atticSeatInfo(k, i),
   atticSeatTakenBy: (k, i) => { const a = atticSeatTakenBy(k, i); return a ? a.nick : null; },
-  atticGallery: () => ({ n: TAEYANG_GALLERY.length, photos: TAEYANG_GALLERY.filter((x) => x.t === 'p').length, videos: TAEYANG_GALLERY.filter((x) => x.t === 'v').length, idx: tgState.idx.slice(), frames: (world.atticGalleryFrames || []).length, scales: (world.atticGalleryFrames || []).map((f) => ({ x: +f.scale.x.toFixed(3), y: +f.scale.y.toFixed(3) })), cur: tgState.idx.map((i) => { const it = TAEYANG_GALLERY[i]; return it ? { t: it.t, src: it.src, w: it.w, h: it.h } : null; }), videosPlaying: Object.keys(tgState.videos).filter((k) => !tgState.videos[k].paused), videoCount: Object.keys(tgState.videos).length }),
+  atticGallery: () => ({ n: TAEYANG_GALLERY.length, photos: TAEYANG_GALLERY.filter((x) => x.t === 'p').length, videos: TAEYANG_GALLERY.filter((x) => x.t === 'v').length, vids: TAEYANG_GALLERY.filter((x) => x.t === 'v').map((x) => x.src.split('/').pop()), idx: tgState.idx.slice(), frames: (world.atticGalleryFrames || []).length, scales: (world.atticGalleryFrames || []).map((f) => ({ x: +f.scale.x.toFixed(3), y: +f.scale.y.toFixed(3) })), cur: tgState.idx.map((i) => { const it = TAEYANG_GALLERY[i]; return it ? { t: it.t, src: it.src, w: it.w, h: it.h } : null; }), videosPlaying: Object.keys(tgState.videos).filter((k) => !tgState.videos[k].paused), videoCount: Object.keys(tgState.videos).length }),
   atticGalleryNext: (i) => cycleTaeyangGalleryFrame(i),
   atticGalleryInit: () => initTaeyangGallery(),
   atticGalleryActive: () => tgState.active,
@@ -33545,6 +34416,14 @@ window.__WT = {
   carolWd: () => ({ ...CAROL_WD, pulseAt: _carolPulseAt, playPending: !!atticCarolPlayPending, want: atticCarolWant(), paused: !!(atticCarolAudio && atticCarolAudio.paused), ended: !!(atticCarolAudio && atticCarolAudio.ended), idx: atticCarolIdx, tracks: ATTIC_CAROL_TRACKS.length }),
   carolPulse: (f) => atticCarolGestureResume(!!f),
   audioUnlockPulse: (f) => audioUnlockPulse(!!f),
+  /* 🎧 am45 #P0 — 백그라운드 복귀 오디오 재잠금 검증용 */
+  audioReunlockState: () => ({ ...AUDIO_REUNLOCK, needsFlag: _audioNeedsReunlock, ctx: sfxCtx ? sfxCtx.state : 'none', carolPaused: !!(atticCarolAudio && atticCarolAudio.paused), carolVol: atticCarolAudio ? +Number(atticCarolAudio.volume).toFixed(2) : null, carolWant: (typeof atticCarolWant === 'function') ? atticCarolWant() : null, silents: SFX_UNLOCK.silents, resumes: SFX_UNLOCK.resumes }),
+  audioReunlockMark: (r) => _armAudioReunlock(String(r || 'qa')),
+  audioQaHold: (on) => { _audioQaHold = !!on; if (_audioQaHold) { try { pauseAtticCarol(); } catch (e) {} } return _audioQaHold; },
+  audioReunlockArm: (r) => { _audioNeedsReunlock = true; AUDIO_REUNLOCK.needs = true; AUDIO_REUNLOCK.marked += 1; AUDIO_REUNLOCK.lastReason = String(r || 'qa-arm'); AUDIO_REUNLOCK.lastAt = Date.now(); return true; },
+  audioReunlockGesture: () => audioReunlockAttempt(true, 'qa-gesture'),
+  audioReunlockAttempt: () => audioReunlockAttempt(false, 'qa'),
+  audioReunlockSuspend: () => { try { return sfxCtx ? sfxCtx.suspend().then(() => true).catch(() => false) : Promise.resolve(false); } catch (e) { return Promise.resolve(false); } },
   sfxUnlock: () => ({ ...SFX_UNLOCK, ctx: sfxCtx ? sfxCtx.state : null, busGain: sfxOut ? +Number(sfxOut.gain.value).toFixed(3) : null, bus: !!sfxOut, inCabin: !!state.inCabin, inAttic: !!state.inAttic }),
   carolNext: () => atticCarolNext(true),
   atticCarolState: () => ({ paused: !!(atticCarolAudio && atticCarolAudio.paused), want: atticCarolWant(), vol: +atticCarolVol.toFixed(3), idx: atticCarolIdx, recoveries: CAROL_WD.recoveries, fails: CAROL_WD.fails, t: atticCarolAudio ? +atticCarolAudio.currentTime.toFixed(2) : 0, pending: !!atticCarolPlayPending, ended: !!(atticCarolAudio && atticCarolAudio.ended), rs: atticCarolAudio ? atticCarolAudio.readyState : 0, err: !!(atticCarolAudio && atticCarolAudio.error), lastTry: CAROL_WD.lastTry }),
@@ -33576,7 +34455,7 @@ window.__WT = {
   galleryAudioState: () => ({ on: GALLERY_AUDIO.on, vol: +GALLERY_AUDIO.vol.toFixed(3), muted: GALLERY_AUDIO.muted, dist: +GALLERY_AUDIO.dist.toFixed(2), near: GALLERY_AUDIO.near, far: GALLERY_AUDIO.far, unmutes: GALLERY_AUDIO.unmutes, ticks: GALLERY_AUDIO.ticks, gesture: !!GALLERY_AUDIO.gestureAt, activeGi: tgState.active ? tgState.active.gi : null, activeSrc: tgState.active ? tgState.active.src : null }),
   taeyangSetPetCount: (n) => { taeyang.petCount = n | 0; return taeyang.petCount; },
   taeyangForceSelfFetch: () => { taeyang.selfFetchAt = 0; return true; },
-  taeyangWake: () => { taeyang.mode = 'idle'; taeyang.sleeping = false; taeyang.sleepT = 0; taeyang.idleAct = 'stand'; taeyang.idleT = 0; taeyang.pauseT = 2; taeyang.task = null; return true; },
+  taeyangWake: () => { taeyang.mode = 'idle'; taeyang.sleeping = false; taeyang.sleepT = 0; taeyang.sleepSpot = null; taeyang.sleepPinX = null; taeyang.sleepPinZ = null; taeyang.idleAct = 'stand'; taeyang.idleT = 0; taeyang.pauseT = 2; taeyang.task = null; try { taeyangClearZzz(); } catch (e) {} return true; },
   taeyangPet: () => { const ok = petTaeyang(false); return ok; },
   taeyangSetIdleAct: (a) => { taeyang.idleAct = a; taeyang.idleT = 0; taeyang.pauseT = 30; taeyang.sleeping = (a === 'sleep'); return true; },
   taeyangPutAt: (x, z) => { taeyang.root.position.x = x; taeyang.root.position.z = z; return true; },
@@ -34370,17 +35249,45 @@ window.__WT = {
 /* ---------- am44 QA 도우미 ---------- */
 Object.assign(window.__WT, {
   stealthState: () => ({
-    allowed: !!STEALTH.allowed, on: !!STEALTH.on, blocked: window.__WT._bcBlocked || 0,
+    allowed: !!STEALTH.allowed, on: !!STEALTH.on, blocked: window.__WT._bcBlocked || 0, blockedDb: _stealthBlockedDb,
     btn: STEALTH.btn ? { on: STEALTH.btn.classList.contains('on'), active: STEALTH.btn.classList.contains('active'), text: STEALTH.btn.textContent } : null,
     matBackup: STEALTH.matBackup.length, sampleOpacity: STEALTH.matBackup.length ? +STEALTH.matBackup[0].opacity.toFixed(2) : null,
     hidden: [...stealthHiddenIds], others: [...others.keys()], roster: [...roster.keys()],
   }),
   stealthToggle: (f) => stealthToggle(f),
+  stealthFetchProbe: () => fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, { method: 'POST', headers: { ...SB_HEADERS, Prefer: 'return=minimal', 'Content-Type': 'application/json' }, body: JSON.stringify({ id: 'qa_probe', kind: 'qa_probe', x: 0, z: 0, rot: 0, scarf: 0, nickname: 'qa', species: 'x' }) }).then((r) => ({ status: r.status, ok: r.ok })).catch((e) => ({ status: 0, ok: false, err: String(e) })),
   stealthGateHash: async (oid) => stealthHex24(STEALTH_SALT + String(oid == null ? myOwnerId : oid)),
   stealthAllowed: () => STEALTH.allowed,
   bcLog: (n) => (window.__WT._bcLog || []).slice(-(n || 20)),
   rpsOpen: () => openRpsModal(), rpsClose: () => closeRpsModal(), rpsPlay: (k) => rpsPlay(k), rpsReset: () => rpsReset(),
-  rpsState: () => ({ open: !!RPS.open, msg: RPS.msg ? RPS.msg.textContent : null, iceVisible: !!(RPS.iceCone && RPS.iceCone.visible), iceT: +(RPS.iceT || 0).toFixed(2), retry: RPS.retry ? RPS.retry.style.display : null }),
+  rpsState: () => {
+    const m = document.getElementById('yrps-modal'), il = document.getElementById('rps-inline');
+    return {
+      open: !!RPS.open, armed: !!RPS.armed, busy: !!RPS.busy, rounds: RPS.rounds, winnerGiven: RPS.winnerGiven, result: RPS.lastResult,
+      inlineShown: !!(il && il.classList.contains('on')), modalShown: !!(m && m.classList.contains('on')),
+      iceVisible: !!(RPS.iceCone && RPS.iceCone.visible), iceT: +(RPS.iceT || 0).toFixed(2),
+      seq: RPS.seq ? { by: RPS.seq.q.by, pick: RPS.seq.q.pick, ypick: RPS.seq.q.ypick, result: RPS.seq.q.result, saidResult: !!RPS.seq.saidResult, gave: !!RPS.seq.gave } : null,
+      queue: RPS.queue.length, yoonState: yoon.state, yoonSay: yoon.say ? yoon.say.text : null,
+      bubblesDeer: bubbles.filter((b) => b.host === deer.root).map((b) => b.text), bubblesYoon: bubbles.filter((b) => b.host === yoon.root).map((b) => b.text), allBubbles: bubbles.map((b) => b.text),
+      coneOnYoon: !!(yoon.iceCone && yoon.iceCone.visible),
+    };
+  },
+  /* 📓 am45 #13 */
+  atticNoteState: () => { const el = anEls(); return { open: AN.open, modalOn: !!(el.modal && el.modal.classList.contains('on')), items: AN.items.length, cur: AN.cur, lastSaveOk: AN.lastSaveOk, status: el.status ? el.status.textContent : '', count: el.count ? el.count.textContent : '', vtext: el.vtext ? el.vtext.textContent : '', vimg: !!(el.vimg && el.vimg.style.display !== 'none' && el.vimg.src), lastDrawn: world.atticNote ? (world.atticNote.lastDrawn || null) : null, notePos: world.atticNote ? [+world.atticNote.pos.x.toFixed(2), +world.atticNote.pos.z.toFixed(2)] : null, drawnCount: world.atticNote ? world.atticNote.drawnCount() : 0 }; },
+  atticNoteOpen: () => openAtticNote(), atticNoteClose: () => closeAtticNote(), atticNoteSave: () => saveAtticNote(), atticNoteLoad: () => atticNoteLoad(),
+  atticNoteSimDraw: () => { try { const el = anEls(); const c = el.draw.getContext('2d'); c.strokeStyle = '#5a3a22'; c.lineWidth = 6; c.beginPath(); c.moveTo(80, 80); c.bezierCurveTo(180, 30, 300, 240, 420, 120); c.stroke(); AN.drawDirty = true; return true; } catch (e) { return false; } },
+  /* 🧊 #4 · 🪑🚶 #5 */
+  fridgeGuardState: () => ({ openedAt: FRIDGE_GUARD.openedAt, elapsed: FRIDGE_GUARD.openedAt ? Date.now() - FRIDGE_GUARD.openedAt : 0, pending: FRIDGE_GUARD.pending, closes: FRIDGE_GUARD.closes, lastLine: FRIDGE_GUARD.lastLine, lastCloseAt: FRIDGE_GUARD.lastCloseAt, skipWelcome: FRIDGE_GUARD.skipWelcome, fridgeTarget: world.atticFridge ? world.atticFridge.target : null, fridgeOpen: world.atticFridge ? +(world.atticFridge.open || 0).toFixed(2) : null }),
+  fridgeGuardBackdate: (ms) => { FRIDGE_GUARD.openedAt = Date.now() - (Number(ms) || 0); return FRIDGE_GUARD.openedAt; },
+  hongSitNow: () => hongSitStart(),
+  hongSitState: () => ({ state: hong.state, mode: hong.mode || '', roomPose: state.roomPose || null, chairOcc: hongChairOccupied(), sitK: +(hong.sitK || 0).toFixed(2), sitUntil: hong.sitUntil, t: +(hong.t || 0).toFixed(2), sitDur: hong.sitDur || null, tx: +(hong.target.x || 0).toFixed(2), tz: +(hong.target.z || 0).toFixed(2), avT: +((hong._steer && hong._steer.avT) || 0).toFixed(2), x: +hong.root.position.x.toFixed(2), z: +hong.root.position.z.toFixed(2), chair: world.atticChairSeat ? [+world.atticChairSeat.x.toFixed(2), +world.atticChairSeat.z.toFixed(2)] : null, legRX: hong._legs && hong._legs[0] ? +hong._legs[0].rotation.x.toFixed(2) : null }),
+  yoonWanderNow: () => yoonWanderStart(),
+  yoonWanderState: () => ({ state: yoon.state, x: +yoon.root.position.x.toFixed(2), z: +yoon.root.position.z.toFixed(2), spot: yoon.wanderSpot ? yoon.wanderSpot.name : null, wanderAt: yoon.wanderAt }),
+  officeNpcVars: () => ({ yoonZ: +yoon.root.position.z.toFixed(2), hongZ: +hong.root.position.z.toFixed(2) }),
+  galleryAutoState: () => ({ nextAt: (tgState.nextAt || []).map((t) => Math.round((t - Date.now()) / 100) / 10), interval: (tgState.interval || []).map((t) => Math.round(t / 100) / 10), autoCount: tgState.autoCount || 0, idx: tgState.idx.slice() }),
+  taeyangSep: () => ({ count: _taeyangSepCount }),
+  taeyangSelfFetchInfo: () => ({ selfFetchAt: taeyang.selfFetchAt, inMs: Math.round((taeyang.selfFetchAt || 0) - Date.now()), task: taeyang.task ? { kind: taeyang.task.kind, phase: taeyang.task.phase, selfFetch: !!taeyang.task.selfFetch, throwerId: taeyang.task.throwerId || null } : null, lines: TAEYANG_SELF_FETCH_LINES.slice(), candidates: taeyangSelfFetchCandidates().map((c) => ({ id: c.id, local: !!c.local, d: +c.d.toFixed(2) })) }),
+  taeyangZzz: () => ({ count: taeyangZzz.length, texts: taeyangZzz.map((z) => ({ y: +z.spr.position.y.toFixed(2), op: +z.spr.material.opacity.toFixed(2) })) }),
   taeyangWatchForce: () => taeyangStartWatchWalk(),
   taeyangSofaForce: () => taeyangStartSofaTask(),
   taeyangPlace: (x, z, keepTask) => { if (!taeyang.root) return false; if (!keepTask) taeyang.task = null; taeyang.mode = 'idle'; taeyang.idleAct = 'stand'; taeyang.idleT = 0; taeyang.sleeping = false; taeyang.sleepPinX = null; taeyang.sleepPinZ = null; taeyang.root.position.set(x, TAEYANG_FLOOR_Y, z); taeyang.lastX = x; taeyang.lastZ = z; taeyang.tx = x; taeyang.tz = z; taeyang.speed = 0; taeyang.moving = false; return true; },
@@ -34399,6 +35306,9 @@ Object.assign(window.__WT, {
   hongHitPool: () => OFFICE_HIT_LINES.slice(), yoonReplyPool: () => YOON_REPLY_POOL.slice(),
   atticSeatTaken: (kind, idx) => { const a = atticSeatTakenBy(kind, idx == null ? 0 : idx); return a ? { id: a.id, nick: a.nick } : null; },
   atticPose: (kind, idx) => atticPoseToggle(kind, idx),
+  myInfo: () => ({ id: myId, nick: myNick, ownerId: myOwnerId, stealth: !!STEALTH.on }),
+  taeyangLeader: () => ({ leader: taeyangLeaderId(), me: myId, peers: taeyangFloorPeers().map((p) => ({ id: p.id, x: +(p.x || 0).toFixed(2), z: +(p.z || 0).toFixed(2) })) }),
+  officeLeader: () => ({ leader: officeLeaderId(), peers: officeAtticPeers().length, me: myId }),
   hongForceWelcome: () => { hongStartWelcome(); return true; },
   hongWelcomeState: () => ({ state: hong.state, mode: hong.mode, x: +hong.root.position.x.toFixed(2), z: +hong.root.position.z.toFixed(2), tx: +hong.target.x.toFixed(2), tz: +hong.target.z.toFixed(2), dist: +Math.hypot(player.pos.x - hong.root.position.x, player.pos.z - hong.root.position.z).toFixed(2) }),
 });
