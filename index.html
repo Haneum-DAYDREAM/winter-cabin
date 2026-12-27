@@ -588,7 +588,7 @@
   .list-body::-webkit-scrollbar{ width:5px; }
   .list-body::-webkit-scrollbar-track{ background:rgba(255,255,255,.08); border-radius:999px; }
   .list-body::-webkit-scrollbar-thumb{ background:rgba(232,194,122,.72); border-radius:999px; }
-  #mg-panel-sf, #mg-panel-dk, #mg-panel-tt{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+  #mg-panel-sf, #mg-panel-tt{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
   /* am17 — 크림색 카드(#fdf6e6~#f2e5c9) 위에서도 또렷하게: 진한 슬레이트·호박골드 */
   .tt-rec .sf-rec-main{ color:#1e293b; }
   .tt-rec .sf-rec-main b{ color:#1e293b; }
@@ -1366,6 +1366,18 @@ body.is-admin #admin-fab { display:flex; }
   width:auto; max-height:none; overflow:visible; padding:0; border:0; border-radius:0; background:none; box-shadow:none; color:inherit;
   pointer-events:auto !important; touch-action:manipulation !important; -webkit-user-select:none; user-select:none; }
 #admin-panel.on { display:flex; }
+/* am38 — 다락방 사다리 '아래로 내려가기' 확인 */
+#attic-down-modal { position:fixed; inset:0; z-index:98; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(8,9,11,.62); pointer-events:auto !important; touch-action:manipulation !important; }
+#attic-down-modal.on { display:flex; }
+#attic-down-modal * { pointer-events:auto !important; }
+#attic-down-modal .attic-down-card { width:min(300px,90vw); padding:18px 16px 14px; border-radius:18px; text-align:center; background:linear-gradient(180deg,#221a2c,#17121f); border:1.5px solid rgba(255,214,150,.55); box-shadow:0 16px 40px rgba(0,0,0,.55); font-family:var(--ui); }
+#attic-down-modal .attic-down-emo { font-size:30px; line-height:1; }
+#attic-down-modal .attic-down-title { margin-top:7px; font-size:17px; font-weight:800; color:#fff0d2; }
+#attic-down-modal .attic-down-msg { margin:6px 0 14px; font-size:12.5px; color:#c9c2d6; }
+#attic-down-modal .attic-down-btns { display:flex; gap:8px; }
+#attic-down-modal button { flex:1; padding:11px 8px 12px; border-radius:12px; font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation !important; }
+#attic-down-modal #attic-down-no { border:1px solid rgba(200,210,230,.35); background:rgba(255,255,255,.08); color:#e6e9ef; }
+#attic-down-modal #attic-down-yes { border:1px solid #ffd9a8; background:linear-gradient(180deg,#ffd9a8,#e69a54); color:#3c2208; }
 #admin-panel button { border:1px solid #4a5058; background:rgba(28,30,34,.92); color:#e6e9ec; font-family:inherit; font-size:12px; font-weight:600; padding:7px 10px; border-radius:6px; cursor:pointer; -webkit-tap-highlight-color:transparent;
   pointer-events:auto !important; touch-action:manipulation !important; -webkit-user-select:none; user-select:none; }
 #admin-panel button:active { transform:scale(.96); }
@@ -1721,15 +1733,27 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 
   <div id="stick" class="stick"><div class="ring"></div><div id="knob" class="knob"></div></div>
 
-  <div id="sf-invite" class="sf-invite"><div id="sf-inv-msg"></div><div class="sf-inv-btns"><button type="button" id="sf-inv-ok" class="sf-inv-ok">수락</button><button type="button" id="sf-inv-mid" class="sf-inv-ok" style="display:none;background:#e86b9c;">🐥 눈오리</button><button type="button" id="sf-inv-no" class="sf-inv-no">거절</button></div></div>
+  <div id="sf-invite" class="sf-invite"><div id="sf-inv-msg"></div><div class="sf-inv-btns"><button type="button" id="sf-inv-ok" class="sf-inv-ok">수락</button><button type="button" id="sf-inv-no" class="sf-inv-no">거절</button></div></div>
   
 
 <!-- 한음이 방 사진 액자 슬라이드 뷰어 -->
+<!-- 🏠 am38 — 다락방 사다리 아래로 내려가기 확인 -->
+<div id="attic-down-modal" role="dialog" aria-modal="true" aria-label="다락방에서 내려가기 확인" aria-hidden="true">
+  <div class="attic-down-card">
+    <div class="attic-down-emo">🪜</div>
+    <div class="attic-down-title">아래로 내려갈까요?</div>
+    <div class="attic-down-msg">1층 오두막으로 내려가요.</div>
+    <div class="attic-down-btns">
+      <button type="button" id="attic-down-no">취소</button>
+      <button type="button" id="attic-down-yes">아래로 내려가기</button>
+    </div>
+  </div>
+</div>
 <div id="admin-mode-modal" role="dialog" aria-modal="true" aria-label="관리자 모드">
   <div class="admin-card" id="admin-pw-card">
     <h2>관리자 모드</h2>
     <p>관리자 코드를 입력하세요</p>
-    <input id="admin-pw-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="go" maxlength="24" placeholder="코드 입력">
+    <input id="admin-pw-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="go" maxlength="24" placeholder="코드 입력">
     <div class="admin-err" id="admin-pw-err"></div>
     <div class="admin-btns">
       <button type="button" id="admin-pw-cancel">취소</button>
@@ -1770,12 +1794,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
   <div style="font-size:11px;color:#ffe1c4;margin-top:4px;opacity:0.92;font-weight:500;">정각 크리스마스 폭죽과 함께 🎆</div>
   <button type="button" id="xmas-hour-play" style="display:none;margin-top:9px;padding:7px 14px;border-radius:999px;border:1.5px solid rgba(255,215,130,.85);background:rgba(200,40,50,.28);color:#ffd782;font-size:12.5px;font-weight:800;font-family:inherit;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;">🎵 듣기</button>
 </div>
-<!-- 눈오리 땅따먹기 규칙 배너 -->
-<div id="dk-rule-banner" style="display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;width:min(90vw,360px);padding:14px 16px;border-radius:16px;background:rgba(24,20,42,.92);border:2px solid #ff9ec9;color:#fff;text-align:center;box-shadow:0 12px 28px rgba(0,0,0,.45);pointer-events:none;">
-  <div id="dk-rule-title" style="font-size:16px;font-weight:800;margin-bottom:6px;">🐥 눈오리 땅따먹기 시작!</div>
-  <div id="dk-rule-team" style="font-size:14px;font-weight:700;margin-bottom:6px;"></div>
-  <div id="dk-rule-desc" style="font-size:12.5px;line-height:1.45;color:#dbe9ff;">30초 동안 눈밭을 눌러 <b>우리 팀 눈오리</b>를 만들고,<br><b>상대 팀 눈오리</b>를 눌러 없애세요!<br><span style="color:#ffd782;">(경기 공간 자유 · 종료 시 눈오리 자동 삭제)</span></div>
-</div>
+<!-- am38 — 눈오리 경기(땅따먹기) UI 제거됨 (일반 눈오리 만들기는 그대로) -->
 
 <div id="sf-hud" class="sf-hud"><span class="sf-t" id="sf-timer">⏱ 30초</span><span id="sf-score">나 0 : 0 상대</span></div>
   <div id="actions" class="actions">
@@ -2033,7 +2052,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <div class="list-head">
       <div>
         <h2 id="sf-modal-title" style="font-size:clamp(18px,4.8vw,22px);line-height:1.25;">🏆 미니게임 대회장</h2>
-        <p id="sf-sub">트리 뒤 눈싸움 · 오른쪽 앞 눈오리 땅따먹기 · 스케이트장 꼬리잡기</p>
+        <p id="sf-sub">트리 뒤 눈싸움 · 스케이트장 꼬리잡기</p>
       </div>
       <button id="sf-close" class="xbtn" aria-label="닫기">✕</button>
     </div>
@@ -2041,7 +2060,6 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
       <!-- am20 — 윤승 님: 트로피를 열면 👑 꼬리잡기 기록이 먼저 보이게 (기본 탭) -->
       <button type="button" id="mg-tab-tt" class="list-tab on">👑 꼬리잡기</button>
       <button type="button" id="mg-tab-sf" class="list-tab">❄️ 1:1 눈싸움</button>
-      <button type="button" id="mg-tab-dk" class="list-tab">🐥 눈오리 대결</button>
     </div>
     <div id="mg-panel-sf" style="display:none;">
     <div class="sf-actions">
@@ -2050,25 +2068,6 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     </div>
     <div id="sf-pick" class="sf-pick"></div>
     <div id="sf-body" class="list-body"></div>
-    </div>
-    <div id="mg-panel-dk" style="display:none;">
-      <div class="sf-actions">
-        <button type="button" id="dk-bot-btn" class="sf-go">🤖 혼자 봇전 연습 (30초)</button>
-        <button type="button" id="dk-move-btn" class="sf-move">📍 눈오리 경기장 가기</button>
-      </div>
-      <div id="dk-lobby-box" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;margin-bottom:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span id="dk-lobby-status" style="font-size:12.5px;color:#dbe9ff;">🌸 vs 🩵 2:2 팀전 대기방</span>
-          <div style="display:flex;gap:6px;">
-            <button type="button" id="dk-host2v2-btn" class="btn pri" style="padding:5px 10px;font-size:12px;">2:2 방 열기</button>
-            <button type="button" id="dk-join2v2-btn" class="btn sec" style="padding:5px 10px;font-size:12px;display:none;">참가하기</button>
-            <button type="button" id="dk-start2v2-btn" class="btn pri" style="padding:5px 10px;font-size:12px;display:none;">지금 시작</button>
-          </div>
-        </div>
-        <div id="dk-lobby-members" style="font-size:11.5px;color:#ffd782;margin-top:6px;"></div>
-      </div>
-      <div id="dk-pick" class="sf-pick"></div>
-      <div id="dk-body" class="list-body"></div>
     </div>
     <div id="mg-panel-tt">
       <div class="sf-actions">
@@ -2190,7 +2189,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261227am37" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261227am38" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
