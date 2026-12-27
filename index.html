@@ -1414,8 +1414,18 @@ body.is-admin #admin-fab { display:flex; }
 #karaoke-modal .kr-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px 4px 8px; }
 #karaoke-modal .kr-title { font-size:13.5px; font-weight:800; color:#ffe4a8; }
 #karaoke-modal #kr-close { width:32px; height:32px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:#fff; font-size:14px; cursor:pointer; }
-#karaoke-modal .kr-stage { width:100%; aspect-ratio:16/9; background:#07060c; border-radius:14px; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+#karaoke-modal .kr-stage { position:relative; width:100%; aspect-ratio:16/9; background:#07060c; border-radius:14px; overflow:hidden; display:flex; align-items:center; justify-content:center; }
 #karaoke-modal #kr-video { width:100%; height:100%; object-fit:contain; background:#000; display:block; }
+#karaoke-modal #kr-yt { width:100%; height:100%; border:0; display:none; background:#000; }
+#karaoke-modal .kr-card.yt #kr-video { display:none; }
+#karaoke-modal .kr-card.yt #kr-yt { display:block; }
+#karaoke-modal .kr-card.yt .kr-ctrl { display:none; }
+#karaoke-modal .kr-nav { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 2px 2px; }
+#karaoke-modal .kr-nav button { padding:7px 12px; border-radius:999px; border:1px solid #ffd9a8; background:linear-gradient(180deg,#ffd9a8,#e69a54); color:#3c2208; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
+#karaoke-modal #kr-count { font-size:12px; font-weight:800; color:#ffe4a8; font-variant-numeric:tabular-nums; }
+#karaoke-modal .kr-list { display:flex; flex-wrap:wrap; gap:6px; padding:8px 2px 2px; max-height:112px; overflow-y:auto; }
+#karaoke-modal .kr-song { flex:1 1 46%; min-width:0; padding:6px 8px; border-radius:10px; border:1px solid rgba(255,214,150,.22); background:rgba(255,255,255,.05); color:#e9dcf6; font-family:inherit; font-size:11px; font-weight:700; text-align:left; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#karaoke-modal .kr-song.on { border-color:#ffd86b; background:rgba(255,216,107,.2); color:#fff3cc; }
 #karaoke-modal .kr-ctrl { display:flex; align-items:center; gap:8px; padding:10px 4px 4px; }
 #karaoke-modal .kr-ctrl button { padding:8px 12px; border-radius:999px; border:1px solid #ffd9a8; background:linear-gradient(180deg,#ffd9a8,#e69a54); color:#3c2208; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
 #karaoke-modal #kr-mute { padding:8px 10px; }
@@ -1788,20 +1798,29 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     </div>
   </div>
 </div>
-<!-- 🎤 am42 — 2층 노래방 기계 미니 노래방 모달 플레이어 (tv_cartoon_karaoke.mp4 · 동시 재생 1개) -->
+<!-- 🎤 am42 → am43 — 2층 노래방 모달: 10곡 채널 전환 (CARTOON mp4 + 유튜브 공식 임베드 9곡) -->
 <div id="karaoke-modal" role="dialog" aria-modal="true" aria-label="미니 노래방">
   <div class="kr-card">
     <div class="kr-head">
-      <span class="kr-title">🎤 장한음 - CARTOON (노래방)</span>
+      <span class="kr-title" id="kr-title">🎤 장한음 - CARTOON (노래방)</span>
       <button type="button" id="kr-close" aria-label="노래방 닫기">✕</button>
     </div>
-    <div class="kr-stage"><video id="kr-video" playsinline webkit-playsinline preload="metadata" poster="./assets/tv_cartoon_karaoke_poster.jpg"></video></div>
+    <div class="kr-stage">
+      <video id="kr-video" playsinline webkit-playsinline preload="metadata" poster="./assets/tv_cartoon_karaoke_poster.jpg"></video>
+      <iframe id="kr-yt" title="노래방 유튜브" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
     <div class="kr-ctrl">
       <button type="button" id="kr-play">⏸ 일시정지</button>
       <button type="button" id="kr-mute">🔊</button>
       <input type="range" id="kr-seek" min="0" max="1000" value="0" step="1">
       <span id="kr-time">0:00 / 0:00</span>
     </div>
+    <div class="kr-nav">
+      <button type="button" id="kr-prev">◀ 이전 곡</button>
+      <span id="kr-count">1 / 10</span>
+      <button type="button" id="kr-next">다음 곡 ▶</button>
+    </div>
+    <div class="kr-list" id="kr-list" aria-label="노래방 곡 목록"></div>
   </div>
 </div>
 <div id="admin-mode-modal" role="dialog" aria-modal="true" aria-label="관리자 모드">
@@ -2259,7 +2278,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261227am42" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261227am43" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

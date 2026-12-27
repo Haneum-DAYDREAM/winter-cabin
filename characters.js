@@ -1562,6 +1562,7 @@ export function animateDeer(deer, dt, t, opts) {
   const sitting = !!opts.sitting;
   const roasting = !!opts.roasting;
   const throwing = opts.throwing || 0;
+  const offering = opts.offering || 0;   // am43 — 간식 주기 '손 내밀기' 0~1
   const roastT = opts.roastT || 0;          // 0~1 (굽는 진행도)
   const golden = !!opts.golden;             // 노릇노릇 다 구워짐
   const eating = opts.eating || 0;          // 0~1 (냠냠 타임라인)
@@ -1684,6 +1685,11 @@ export function animateDeer(deer, dt, t, opts) {
     const k = 1 - throwing / 0.34;
     deer.arms.R.rotation.x = -2.1 + k * 2.5;
     deer.arms.R.rotation.z = 0.4;
+  } else if (offering > 0) {
+    /* am43 — 간식 주기: 오른팔을 앞으로 쨩 내밀어 건네는 동작 */
+    deer.arms.R.rotation.x = -0.04 - 1.02 * offering;
+    deer.arms.R.rotation.z = 0.22 - 0.06 * offering;
+    deer.arms.R.rotation.y = -0.20 * offering;
   } else if (deer.skewer) {
     deer.skewer.rotation.x = 0;
   }

@@ -1715,6 +1715,8 @@ export function buildWorld(scene, renderer, opts = {}) {
     if (matFirDark) matFirDark.color.set(FIR_BASE.firDark);
   }
   updateSkyByTime();
+  /* am43 — 오두막(특히 2층)에서 am40 노출(1.15)로 고정했다가 나올 때 즉시 하늘 노출을 되돌리는 용도 */
+  world.refreshSkyNow = () => { try { updateSkyByTime(true); } catch (e) {} };
 
   /* 별똥별 — 2026-12-15 윤승 님 "별똥별은 항상 떨어지게"
      한음시 12:21 이벤트뿐만 아니라 겨울 광장 하늘에 24시간 내내 은은하게 별똥별이 쏟아진다. */
@@ -5115,11 +5117,10 @@ function createSticker(data) {
             c.fillStyle = '#f7f9fb'; c.fillRect(0, 0, w, h);
             c.strokeStyle = '#9aa4b0'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10);
             c.fillStyle = '#c22f45'; c.font = '900 56px ' + KFONT; c.fillText('이달의 목표', 30, 76);
-            /* am42 — 윤승 님 "칼퇴성공 없애고 · 장한음은 정년퇴직" → 최종 4줄 */
-            c.fillStyle = '#1f3b6e'; c.font = '800 50px ' + KFONT; c.fillText('· 윤성모 이사 퇴사', 34, 158);
-            c.fillText('· 장한음 정년퇴직', 34, 228);
-            c.fillText('· 보리차 완판! 🍵', 34, 298);
-            c.fillStyle = '#2f7a4f'; c.fillText('· 시정 예정 ✔', 34, 368);
+            /* am42 — 윤승 님 "칼퇴성공 없애고 · 장한음은 정년퇴직" → am43 — "이달의 목표 시정 예정 없애줘": 최종 3줄 */
+            c.fillStyle = '#1f3b6e'; c.font = '800 50px ' + KFONT; c.fillText('· 윤성모 이사 퇴사', 34, 164);
+            c.fillText('· 장한음 정년퇴직', 34, 240);
+            c.fillText('· 보리차 완판! 🍵', 34, 316);
             c.fillStyle = '#7b8794'; c.font = '700 34px ' + KFONT; c.fillText('오늘도 화이팅~', 34, 444);
           });
           const face = new THREE.Mesh(new THREE.PlaneGeometry(4.16, 2.6), new THREE.MeshBasicMaterial({ map: wbTex, toneMapped: false })); face.position.z = 0.045; wb.add(face);
@@ -5307,6 +5308,18 @@ function createSticker(data) {
         const panes = Math.max(1, o.panes || 1);
         const wgrp = new THREE.Group(); wgrp.position.set(wx, wy, wz); wgrp.rotation.y = rotY; attic.add(wgrp);
         const paneW = wW / panes;
+        /* am43 — 창 비율이 사진보다 세로로 길어졌을 때: 사진이 늘어나지 않게 가운데를 가득 채우고 좌우만 크롭 */
+        if (o.cropImageAspect && o.photos && o.photos[0]) {
+          const pt = (typeof world._winPhotoTex === 'function') ? world._winPhotoTex(o.photos[0]) : null;
+          if (pt) {
+            const winA = wW / wH, imgA = o.cropImageAspect;
+            if (winA < imgA) {
+              const rx = Math.max(0.2, winA / imgA);
+              pt.wrapS = THREE.ClampToEdgeWrapping;
+              pt.repeat.set(rx, 1); pt.offset.set((1 - rx) / 2, 0); pt.needsUpdate = true;
+            }
+          }
+        }
         let firstMat = null; const photos = [];
         for (let p = 0; p < panes; p++) {
           const photoName = (o.photos && o.photos[p]) ? o.photos[p] : ATTIC_WIN_PHOTOS[_awSeed % ATTIC_WIN_PHOTOS.length];
@@ -5326,6 +5339,13 @@ function createSticker(data) {
           const vdiv = new THREE.Mesh(new THREE.BoxGeometry(0.11, wH, 0.1), wf); vdiv.position.set(-wW / 2 + paneW * p, 0, 0.16); wgrp.add(vdiv);
         }
         if (panes === 1 && !o.noBar) { const vbar = new THREE.Mesh(new THREE.BoxGeometry(0.07, wH, 0.07), wf); vbar.position.z = 0.16; wgrp.add(vbar); }
+        /* am43 — 세로 창살(멀리언) 줄: 통창을 실제처럼 세로로 나눠 준다 (사진은 한 장 그대로) */
+        const nmul = Math.max(0, o.mullions | 0);
+        for (let m = 1; m <= nmul; m++) {
+          const mdiv = new THREE.Mesh(new THREE.BoxGeometry(0.11, wH, 0.1), wf);
+          mdiv.position.set(-wW / 2 + (wW / (nmul + 1)) * m, 0, 0.16); wgrp.add(mdiv);
+        }
+        wgrp.userData.mullions = nmul;
         const hbar = new THREE.Mesh(new THREE.BoxGeometry(wW, 0.07, 0.07), wf); hbar.position.set(0, wH * 0.06, 0.16); wgrp.add(hbar);
         const sill = new THREE.Mesh(new THREE.BoxGeometry(wW + 0.5, 0.1, 0.5), new THREE.MeshStandardMaterial({ color: 0x6b452a, roughness: 0.72 })); sill.position.set(0, -wH / 2 - 0.2, 0.2); wgrp.add(sill);
         world.atticWindows.push(wgrp);
@@ -5357,8 +5377,10 @@ function createSticker(data) {
       _buildAtticWindow(20.6, 7.2, wNz, 2.6, 3.0, 0, { photos: ['win_tree'] });     // IMG_6958 트리 보이는 창 — 유지
       world.atticWindow = null;
       /* am41 — 사무실 동쪽(사다리 옆) 벽: 가로로 길게 뻗은 파노라마 통창 (4칸) — 그대로 유지 */
-      /* am42 — 윤승 님 "사무실 창문은 가로형 하나의 이미지로": 4칸 이어붙임 제거 → 창 비율(13.0:3.4=3.82:1)에 맞춘 단일 와이드 야경 1장(1536×402) */
-      world.atticPanoramaWindow = _buildAtticWindow(wEx, 6.7, 8.0, 13.0, 3.4, -Math.PI / 2, { panes: 1, photos: ['win_office_pano'], snow: 26, noBar: true });
+      /* am42 — 윤승 님 "사무실 창문은 가로형 하나의 이미지로": 4칸 이어붙임 제거 → 단일 와이드 야경 1장(1536×402)
+         am43 — 윤승 님 "그 가로로 긴 창문이 좀 찌그러진 것 같아서 세로로 조금 더 늘려 주고, 세로 줄도 좀 넣어 줘":
+           높이 3.4 → 4.8 (13.0 × 4.8) · 사진은 비율 유지(좌우만 크롭 · 늘어남 0) · 세로 창살(멀리언) 4줄 추가 */
+      world.atticPanoramaWindow = _buildAtticWindow(wEx, 6.75, 8.0, 13.0, 4.8, -Math.PI / 2, { panes: 1, photos: ['win_office_pano'], snow: 34, noBar: true, mullions: 4, cropImageAspect: 1536 / 402 });
       /* am42 — 쉼터 창문을 없앤 자리(북쪽 가운데 0 · 서쪽 2)와 왼쪽(서쪽) 벽에는 태양이 액자를 더 배치 (아래 tgSpecs) */
 
       /* ---- am40 → am41 — 태양이 사진·영상 액자: 북쪽 벽 6 + 오른쪽(동쪽) 벽 5 = 11개 (4.46×5.26 · 사진면 3.3×4.1)
@@ -5369,27 +5391,22 @@ function createSticker(data) {
         const fMatG = new THREE.MeshStandardMaterial({ color: 0xe3be58, roughness: 0.32, metalness: 0.68 });
         const SNZf = SNZ + 0.10, EWF = AW / 2 - 0.10, WWF = -AW / 2 + 0.10;
         const tgSpecs = [
-          /* 북쪽 벽 왼쪽 3개 (5.5m 간격 · -20.6 은 유지 창문(IMG_6959)이라 액자 없음) */
-          { x: -16.3, y: 5.30, z: SNZf, ry: 0, bs: 1.0 },
-          { x: -10.8, y: 5.30, z: SNZf, ry: 0, bs: 1.0 },
-          { x: -5.3, y: 5.30, z: SNZf, ry: 0, bs: 1.0 },
-          /* 북쪽 벽 가운데(0.0) · 오른쪽 — 벽난로 왼쪽 · 굴뚝 위(높게) · 그 오른쪽 · 20.6(am42 창문 제거 자리) */
-          { x: 0.0, y: 5.30, z: SNZf, ry: 0, bs: 1.0 },
-          { x: 5.0, y: 5.30, z: SNZf, ry: 0, bs: 1.0 },
-          { x: 10.4, y: 7.25, z: SNZf, ry: 0, bs: 1.0 },     // 굴뚝 꼭대기(4.1m)와 0.5m 이상 여유
-          { x: 15.8, y: 5.30, z: SNZf, ry: 0, bs: 1.0 },
-          /* (20.6 은 유지 창문(IMG_6958)이라 액자 없음) */
-          /* 오른쪽(동쪽) 벽 5개 — 창문을 뺀 자리 (5.2m 간격 · 해먹 기둥 위로) */
-          { x: EWF, y: 5.95, z: -2.2, ry: -Math.PI / 2, bs: 1.0 },
-          { x: EWF, y: 5.95, z: -7.4, ry: -Math.PI / 2, bs: 1.0 },
-          { x: EWF, y: 5.95, z: -12.6, ry: -Math.PI / 2, bs: 1.0 },
+          /* am43 — 윤승 님 "액자가 너무 많은 것 같아서 조금만 줄여 줘, 자연스럽게": 16개 → 11개 (북 5 · 동 3 · 서 3)
+             · 간격·높이를 여유롭게 재배치 · 유지 창문(±20.6)과 벽난로 굴뚝(8.4 · 4.1m) 자리는 비운다 */
+          /* 북쪽 벽 4개 (5.3m 높이 · 좌우 대칭 여유) + 벽난로 굴뚝 위 1개(7.4m) */
+          { x: -16.2, y: 5.30, z: SNZf, ry: 0, bs: 1.0 },
+          { x: -9.5, y: 5.30, z: SNZf, ry: 0, bs: 1.0 },
+          { x: -2.8, y: 5.30, z: SNZf, ry: 0, bs: 1.0 },
+          { x: 8.4, y: 7.40, z: SNZf, ry: 0, bs: 1.0 },     // 굴뚝 꼭대기(4.1m) 위 — 사선으로 높낮이 변화
+          { x: 14.8, y: 5.30, z: SNZf, ry: 0, bs: 1.0 },
+          /* 오른쪽(동쪽) 벽 3개 — 6.5m 간격 */
+          { x: EWF, y: 5.95, z: -4.6, ry: -Math.PI / 2, bs: 1.0 },
+          { x: EWF, y: 5.95, z: -11.2, ry: -Math.PI / 2, bs: 1.0 },
           { x: EWF, y: 5.95, z: -17.8, ry: -Math.PI / 2, bs: 1.0 },
-          { x: EWF, y: 5.95, z: -23.0, ry: -Math.PI / 2, bs: 1.0 },
-          /* 왼쪽(서쪽) 벽 4개 — am42 새 창문 제거 자리 · 태양이 집 팻말/스티커(z≈-15.2~-19.8)는 비워 둠 */
-          { x: WWF, y: 5.95, z: -2.8, ry: Math.PI / 2, bs: 1.0 },
-          { x: WWF, y: 5.95, z: -7.8, ry: Math.PI / 2, bs: 1.0 },
-          { x: WWF, y: 5.95, z: -12.8, ry: Math.PI / 2, bs: 1.0 },
-          { x: WWF, y: 5.95, z: -22.0, ry: Math.PI / 2, bs: 1.0 },
+          /* 왼쪽(서쪽) 벽 3개 — '태양이 집' 팻말(z≈-15.5~-18.5)과 겹치지 않게 앞쪽만 */
+          { x: WWF, y: 5.80, z: -2.6, ry: Math.PI / 2, bs: 1.0 },
+          { x: WWF, y: 5.95, z: -8.0, ry: Math.PI / 2, bs: 1.0 },
+          { x: WWF, y: 6.15, z: -13.0, ry: Math.PI / 2, bs: 1.0 },
         ];
         for (let gi = 0; gi < tgSpecs.length; gi++) {
           const sp = tgSpecs[gi];
@@ -5755,6 +5772,46 @@ function createSticker(data) {
         attic.add(kg);
         atticCozy.karaoke = { group: kg, pos: new THREE.Vector3(KX, AY, KZ), screenMat: kScreenMat, glowMat: kScrGlowMat, top: AY + 1.6 };
         world.atticKaraoke = atticCozy.karaoke;
+      }
+
+      /* ---- am43 — 🎤 노래방 전광판 (남쪽 벽 · 노래방 기계 바로 위/뒤 · 사내 안내판 오른쪽 ~ 흰 냉장고 왼쪽 빈 벽) ----
+         윤승 님 "노래방은 여기에 전광판 달아 주고, 전광판 영상에 카툰 영상 뜨게 해 줘":
+         · 화면 텍스처는 main.js 가 채운다 — CARTOON 은 tv_cartoon_karaoke.mp4 VideoTexture(무음 루프),
+           그 밖의 곡은 공식 썸네일 + 곡 제목 노래방 타이틀 카드. */
+      {
+        const TVX = -17.4, TVY = 6.45, TVZ = AD / 2 - 0.07;
+        const tvw = 5.2, tvh = 2.925;                    // 16:9 가로형
+        const ktv = new THREE.Group(); ktv.name = 'atticKaraokeTv'; ktv.position.set(TVX, TVY, TVZ); ktv.rotation.y = Math.PI;
+        const kFrame = new THREE.Mesh(new THREE.BoxGeometry(tvw + 0.44, tvh + 0.44, 0.16), new THREE.MeshStandardMaterial({ color: 0x2c1c18, roughness: 0.6 }));
+        ktv.add(kFrame);
+        const kTrim = new THREE.Mesh(new THREE.BoxGeometry(tvw + 0.2, tvh + 0.2, 0.19), new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.38, metalness: 0.45, emissive: 0x6a4a10, emissiveIntensity: 0.45 }));
+        kTrim.position.z = 0.015; ktv.add(kTrim);
+        const ktvCv = document.createElement('canvas'); ktvCv.width = 1024; ktvCv.height = 576;
+        const ktvTex = new THREE.CanvasTexture(ktvCv); ktvTex.colorSpace = THREE.SRGBColorSpace; ktvTex.anisotropy = 4;
+        const ktvMat = new THREE.MeshBasicMaterial({ map: ktvTex, toneMapped: false });
+        const ktvScreen = new THREE.Mesh(new THREE.PlaneGeometry(tvw, tvh), ktvMat); ktvScreen.position.z = 0.12; ktvScreen.userData.atticKaraokeTvScreen = true; ktv.add(ktvScreen);
+        /* 위쪽 미니 네온 간판 '♪ 노래방 전광판 ♪' */
+        const ktvSignTex = _textTex(640, 96, (c) => {
+          c.fillStyle = '#1c1226'; c.fillRect(0, 0, 640, 96);
+          c.strokeStyle = '#ff9de2'; c.lineWidth = 6; c.strokeRect(4, 4, 632, 88);
+          c.fillStyle = '#ffe066'; c.font = '900 50px ' + KFONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText('♪ 노래방 전광판 ♪', 320, 52);
+        });
+        const ktvSign = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 0.46), new THREE.MeshBasicMaterial({ map: ktvSignTex, toneMapped: false }));
+        ktvSign.position.set(0, tvh / 2 + 0.52, 0.10); ktv.add(ktvSign);
+        /* 화면 완충(전구) 12개 — 노래방 전광판 느낌 */
+        const ktvBulbMat = new THREE.MeshBasicMaterial({ color: 0xffe066, toneMapped: false });
+        for (let i = 0; i < 12; i++) {
+          const bx = -tvw / 2 - 0.02 + (tvw + 0.04) * (i / 11);
+          for (const by of [tvh / 2 + 0.31, -tvh / 2 - 0.31]) {
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), ktvBulbMat);
+            bulb.position.set(bx, by, 0.13); ktv.add(bulb);
+          }
+        }
+        ktv.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+        attic.add(ktv);
+        world.atticKaraokeTv = { group: ktv, screen: ktvScreen, mat: ktvMat, canvas: ktvCv, ctx: ktvCv.getContext('2d'), tex: ktvTex, w: tvw, h: tvh, bulbs: ktvBulbMat, pos: new THREE.Vector3(TVX, AY + TVY, TVZ) };
+        world.atticKaraokeTvPos = new THREE.Vector3(TVX, AY + TVY, TVZ);
       }
 
       /* ---- am42 — 🍊 6인용 코타츠 (침대 왼쪽 · 붕어빵/간식 코너 앞 · 6명이 원형으로 둘러앉는 겨울 감성) ----
@@ -6154,47 +6211,45 @@ function createSticker(data) {
           taeyangCorner.house = hs; taeyangCorner.housePos = new THREE.Vector3(HX, AY, HZ);
         }
 
-        /* ③ ☀ '태양이 집' 팻말 + 태양 스티커 (서쪽 벽 · 펫 코너 방석/밥그릇 위) */
+        /* ③ '태양이 집' 팻말 (서쪽 벽 · 펫 코너 방석/밥그릇 위)
+           am43 — 윤승 님 "태양이 집 글씨가 기본 폰트라, 게임 UI랑 똑같이 해 줘": 게임 UI 와 같은 Galmuri11 픽셀 폰트로 통일.
+           (폰트는 비동기로 늦게 도착할 수 있어 document.fonts 로드 후 팻말을 한 번 더 그린다)
+           am43 — 윤승 님 "태양 그림은 그냥 없애 줘": 주변 태양 캐릭터 스티커 4개 제거 (집·팻말만 유지) */
         {
           const WX = -AW / 2 + 0.07;
-          const signTex = _textTex(640, 224, (c) => {
+          const SIGN_FONT = '"Galmuri11", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif';
+          const scv = document.createElement('canvas'); scv.width = 640; scv.height = 224;
+          const sctx = scv.getContext('2d');
+          const drawSign = () => {
+            const c = sctx;
             c.clearRect(0, 0, 640, 224);
             c.fillStyle = '#fff4d8'; c.beginPath(); c.roundRect(8, 8, 624, 208, 36); c.fill();
             c.strokeStyle = '#d98f3f'; c.lineWidth = 13; c.stroke();
             c.strokeStyle = '#f2c27c'; c.lineWidth = 4; c.setLineDash([14, 10]); c.beginPath(); c.roundRect(28, 28, 584, 168, 22); c.stroke(); c.setLineDash([]);
             c.textAlign = 'center'; c.textBaseline = 'middle';
-            c.fillStyle = '#7a4a1c'; c.font = '900 100px ' + KFONT;
-            c.fillText('태양이 집', 320, 102);
-            c.fillStyle = '#c47a2c'; c.font = '800 30px ' + KFONT;
-            c.fillText('☀  TAEYANG HOUSE  🐾', 320, 176);
-          });
+            c.fillStyle = '#7a4a1c'; c.font = '700 92px ' + SIGN_FONT;
+            c.fillText('태양이 집', 320, 100);
+            c.fillStyle = '#c47a2c'; c.font = '700 28px ' + SIGN_FONT;
+            c.fillText('☀  TAEYANG HOUSE  🐾', 320, 174);
+          };
+          drawSign();
+          const signTex = new THREE.CanvasTexture(scv);
+          signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = 4;
+          const redrawSign = () => { try { drawSign(); signTex.needsUpdate = true; } catch (e) {} };
+          try {
+            if (document.fonts) {
+              document.fonts.load('700 92px "Galmuri11"', '태양이 집').then(redrawSign).catch(() => {});
+              document.fonts.load('700 28px "Galmuri11"', 'TAEYANG HOUSE').then(redrawSign).catch(() => {});
+              document.fonts.ready.then(redrawSign).catch(() => {});
+            }
+          } catch (e) {}
+          try { setTimeout(redrawSign, 1500); setTimeout(redrawSign, 4000); } catch (e) {}
           const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.02), new THREE.MeshBasicMaterial({ map: signTex, transparent: true, toneMapped: false }));
           sign.position.set(WX, 3.2, -17.0); sign.rotation.y = Math.PI / 2; attic.add(sign);
           const board = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.16, 3.04), new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.75 }));
           board.position.set(WX - 0.05, 3.2, -17.0); attic.add(board);
-          taeyangCorner.sign = sign;
-          /* ☀ 태양 캐릭터 스티커 */
-          const sunStickerTex = _textTex(256, 256, (c) => {
-            c.clearRect(0, 0, 256, 256);
-            c.save(); c.translate(128, 128);
-            c.fillStyle = '#ffc233'; c.strokeStyle = '#f0a020'; c.lineWidth = 5;
-            for (let i = 0; i < 12; i++) { c.save(); c.rotate((i / 12) * Math.PI * 2); c.beginPath(); c.roundRect(-10, -124, 20, 44, 10); c.fill(); c.restore(); }
-            c.beginPath(); c.arc(0, 0, 80, 0, Math.PI * 2); c.fillStyle = '#ffe066'; c.fill(); c.lineWidth = 7; c.strokeStyle = '#f2a51e'; c.stroke();
-            c.fillStyle = 'rgba(255,138,160,.62)';
-            c.beginPath(); c.ellipse(-46, 22, 17, 11, 0, 0, Math.PI * 2); c.fill();
-            c.beginPath(); c.ellipse(46, 22, 17, 11, 0, 0, Math.PI * 2); c.fill();
-            c.strokeStyle = '#7a4a1c'; c.lineWidth = 8; c.lineCap = 'round';
-            c.beginPath(); c.arc(-28, 2, 15, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
-            c.beginPath(); c.arc(28, 2, 15, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
-            c.beginPath(); c.arc(0, 22, 20, Math.PI * 0.18, Math.PI * 0.82); c.stroke();
-            c.restore();
-          });
-          const spec = [[-19.1, 4.45, 1.30], [-15.7, 4.3, 0.96], [-19.5, 2.25, 0.62], [-15.9, 2.25, 0.60]];
-          for (const [z, y, s] of spec) {
-            const st = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ map: sunStickerTex, transparent: true, toneMapped: false, depthWrite: false }));
-            st.position.set(WX + 0.01, y, z); st.rotation.y = Math.PI / 2; st.renderOrder = 2; attic.add(st);
-            taeyangCorner.stickers.push(st);
-          }
+          taeyangCorner.sign = sign; taeyangCorner.signTex = signTex; taeyangCorner.signRedraw = redrawSign;
+          taeyangCorner.signFont = 'Galmuri11';
         }
       }
 
@@ -6237,23 +6292,27 @@ function createSticker(data) {
         }
         for (const bx of od.boxes) world.atticColliders.push({ type: 'circle', x: bx.x, z: bx.z, r: bx.r });
       }
-      /* ---- am41 — 불 끄기/켜기 버튼 삭제: am40 '불 끄기' 밝기(아늑한 밤 무드)를 2층 단일 고정 조명으로 확정 ---- */
+      /* ---- am41 — 불 끄기/켜기 버튼 삭제: 2층 단일 고정 조명 ----
+         am43 — 윤승 님 "조명이 아직도 밝아 · 원래 불 끄기 했을 때 나왔던 그 조명으로 꼭 바꿔 줘":
+           쉼터 조명을 am40(0e23fdb)의 lightsOn === false ('불 끄기' · 완전 밤) 값 그대로 복원했다(버튼 없음 · 토글 없음).
+           · am40 불 끄기: ambAttic 2.5 · shelterLight 3.5 · officeLight 1 · fillW/E 0.8 · atticAmb 0.045(0xffe9d2) · panel 0x140e08
+             · pendShade 0.10 · pendGlow 0.05 · bedLamp 1.9/0.95 · fairy 2.8/0.9 · fire baseLight 42 · fireGlow 0.58
+           · am42에서 쉼터에 새로 넣은 보조등(shelterWarm·shelterWarmW·shelterWarmE)과 벽난로 2차등(light2·fireGlow2)은 끈다(과노출 제거).
+           · ESN 사무실 조명(ambAttic·officeLight·officeEastLight)은 am42처럼 사무실(z>0) 안쪽만 비추도록 거리 제한 유지. */
       world.atticLightsOn = false;          // am41 — 고정 (토글 없음)
       world.setAtticLights = () => {
-        /* am41 — 고정 조명: 쉼터는 am40 '밤' 무드(아늑하고 포근) 그대로, ESN 사무실은 사람이 있고 정상 조명을 켜 둔 사무실처럼 밝게.
-           (사무실까지 어둡던 am40 '불 끄기' 값 그대로면 사무실·NPC·소품이 보이지 않아 — 사무실 조명만 거리 제한으로 살리고,
-            그 빛이 가벽 너머 쉼터로 새지 않게 거리(distance)를 좁혔다) */
-        /* am42 — 윤승 님 "지금 좀 밝은 것 같은데… 어둡게 불 껐을 때 주황빛에 물든 느낌": 사무실 조명(ambAttic·officeLight·officeEastLight)을
-           사무실(z>0) 안쪽으로 위치·거리(distance)를 좁혀 쉼터로 새지 않게 하고, 쉼터는 am40 '밤' 무드의 주황/호박빛으로 복구 */
+        /* ESN 사무실 — 사람이 있는 사무실처럼 밝게 (쉼터로 새지 않게 거리 제한 유지) */
         ambAttic.intensity = 200; ambAttic.distance = 13; ambAttic.position.set(0.0, 10.5, 13.5);
         officeLight.intensity = 120; officeLight.distance = 12; officeLight.position.set(-19.5, 8.5, 10.5);
         if (officeEastLight) { officeEastLight.intensity = 140; officeEastLight.distance = 12; officeEastLight.position.set(17, 9.5, 10.5); }
-        /* 쉼터 — am40 '불 꺼짐' 수준의 따뜻한 주황/호박빛 밤 무드 */
-        shelterLight.color.set(0xffa050); shelterLight.intensity = 70; shelterLight.distance = 40; shelterLight.position.set(0.5, 9.8, -9.5);
-        fillW.color.set(0xffb066); fillW.intensity = 10; fillW.distance = 34; fillW.position.set(-15.5, 7.5, -12.5);
-        fillE.color.set(0xffb066); fillE.intensity = 10; fillE.distance = 34; fillE.position.set(15.5, 7.5, -12.5);
-        if (shelterWarm) { shelterWarm.color.set(0xffa050); shelterWarm.intensity = 150; shelterWarm.distance = 30; }
-        atticAmb.color.set(0xff9d4a); atticAmb.intensity = 0.30;
+        /* 쉼터 — am40 '불 끄기' 값 그대로 (깊은 주황빛 밤 무드) */
+        shelterLight.color.set(0xffc98a); shelterLight.intensity = 3.5; shelterLight.distance = 84; shelterLight.position.set(0.5, 9.8, -9.5);
+        fillW.color.set(0xffe2c4); fillW.intensity = 0.8; fillW.distance = 42; fillW.position.set(-15.5, 7.5, -12.5);
+        fillE.color.set(0xffe2c4); fillE.intensity = 0.8; fillE.distance = 42; fillE.position.set(15.5, 7.5, -12.5);
+        if (shelterWarm) shelterWarm.intensity = 0;
+        if (shelterWarmW) shelterWarmW.intensity = 0;
+        if (shelterWarmE) shelterWarmE.intensity = 0;
+        atticAmb.color.set(0xffe9d2); atticAmb.intensity = 0.045;
         panelMat.color.set(0x140e08);
         for (const m of pendShadeMats) m.emissiveIntensity = 0.10;
         for (const m of pendGlowMats) m.opacity = 0.05;
@@ -6263,15 +6322,32 @@ function createSticker(data) {
           atticCozy.fairy.haloMat.opacity = 0.9;
         }
         if (atticCozy.fire) {
-          /* am41 — 벽난로 불꽃·빛 강화: 밤의 주 불빛답게 더 밝고 선명하게 */
-          atticCozy.fire.baseLight = 78;
-          atticCozy.fire.fireGlowMat.opacity = 0.62;
-          atticCozy.fire.fireGlow2Mat.opacity = 0.46;
+          /* am40 불 끄기 — 벽난로는 밤의 주 불빛 (baseLight 42 · fireGlow 0.58 · 2차등 없음) */
+          atticCozy.fire.baseLight = 42;
+          atticCozy.fire.fireGlowMat.opacity = 0.58;
+          if (atticCozy.fire.fireGlow2Mat) atticCozy.fire.fireGlow2Mat.opacity = 0;
           atticCozy.fire.light.intensity = atticCozy.fire.baseLight;
-          if (atticCozy.fire.light2) atticCozy.fire.light2.intensity = 30;
+          if (atticCozy.fire.light2) atticCozy.fire.light2.intensity = 0;
           if (atticCozy.fire.ashMat) atticCozy.fire.ashMat.emissiveIntensity = 1.2;
         }
         return false;
+      };
+      /* am43 — QA·검증용 조명 참조 */
+      world.atticLightRefs = { ambAttic, atticAmb, shelterLight, fillW, fillE, officeLight, officeEastLight, shelterWarm, shelterWarmW, shelterWarmE };
+      world.atticLightState = () => {
+        const L = world.atticLightRefs || {}; const g = (l) => l ? +Number(l.intensity).toFixed(2) : null;
+        return {
+          ambAttic: g(L.ambAttic), officeLight: g(L.officeLight), officeEastLight: g(L.officeEastLight),
+          shelterLight: g(L.shelterLight), fillW: g(L.fillW), fillE: g(L.fillE),
+          shelterWarm: g(L.shelterWarm), shelterWarmW: g(L.shelterWarmW), shelterWarmE: g(L.shelterWarmE),
+          atticAmb: g(L.atticAmb), atticAmbColor: L.atticAmb ? '#' + L.atticAmb.color.getHexString() : null,
+          fireBase: atticCozy.fire ? atticCozy.fire.baseLight : null,
+          fireGlow: atticCozy.fire ? +atticCozy.fire.fireGlowMat.opacity.toFixed(2) : null,
+          fireLight2: atticCozy.fire && atticCozy.fire.light2 ? +atticCozy.fire.light2.intensity.toFixed(2) : null,
+          fairy: atticCozy.fairy ? { e: +atticCozy.fairy.bulbMat.emissiveIntensity.toFixed(2), halo: +atticCozy.fairy.haloMat.opacity.toFixed(2) } : null,
+          exposure: renderer ? renderer.toneMappingExposure : null,
+          lightsOn: world.atticLightsOn,
+        };
       };
       /* am41 — 고정 조명 바로 적용 */
       try { world.setAtticLights(); } catch (e) {}
