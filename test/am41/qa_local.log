@@ -1,0 +1,60 @@
+PASS boot: no pageerror
+PASS boot: __WT ready
+PASS 1F entry: camera inside south wall (z<18.9) | {'cam': [0, 124.63, 18.6], 'dist': 11.62, 'yaw': 0, 'pitch': 0.3}
+PASS 1F entry: dist fits | {'cam': [0, 124.63, 18.6], 'dist': 11.62, 'yaw': 0, 'pitch': 0.3}
+PASS 2F entry: camera inside south wall (z<18.9) | {'cam': [0, 224.63, 18.6], 'dist': 11.62}
+PASS 2F entry: dist fits | {'cam': [0, 224.63, 18.6], 'dist': 11.62}
+PASS light: #ctx-light 버튼 DOM 없음
+PASS light: atticLights 고정 false
+PASS light: shelter night value 3.5 | 3.5
+PASS fire: 불꽃 5장 | 5
+PASS fire: fireLight 강화(>40) | 68.92
+PASS fire: fireLight2 있음(>10) | 27
+PASS fire: ASMR off (want=false, vol=0) | {'vol': 0, 'want': False, 'ctx': 'running', 'busGain': 1.55, 'duck': False}
+PASS snack/karaoke 존재
+PASS audio: 2층에서 1층 세로형 TV pause+mute | {'paused': True, 'muted': True}
+  carol {"playing": true, "paused": false, "userPaused": false, "idx": 0, "src": "bgm_carol_cozy.mp3", "vol": 0.14, "soundOn": true, "discRotY": 0.76, "cdPos": {"x": -5.6, "z": -12}}
+PASS gallery: 입장 직후 재생 중인 영상 0
+PASS gallery: 액자 11개 | 11
+PASS gallery: 탭 후 영상 1개만 재생 | ['./assets/taeyang_gallery/v03.mp4']
+PASS gallery: active 와 재생 일치 | {'gi': 0, 'src': './assets/taeyang_gallery/v03.mp4'}
+PASS gallery: 다른 사진 액자 탭 → 영상 0
+  windows {"n": 6, "list": [{"x": -20.6, "y": 7.2, "z": -26, "ry": 0}, {"x": 0, "y": 7.6, "z": -26, "ry": 0}, {"x": 20.6, "y": 7.2, "z": -26, "ry": 0}, {"x": -26, "y": 6.8, "z": -6.6, "ry": 1.57}, {"x": -26, "y": 6.8, "z": -17.6, "ry": 1.57}, {"x": 26, "y": 6.7, "z": 8, "ry": -1.57}], "off": 0, "insta": false, "gal": 11}
+PASS windows: 동쪽 쉼터 벽 창문 없음
+PASS windows: 총 개수 6 (북3·서2·동 파노라마1) | 6
+PASS frames: 사무실 액자 0 · 인스타 액자 없음 | {'n': 6, 'list': [{'x': -20.6, 'y': 7.2, 'z': -26, 'ry': 0}, {'x': 0, 'y': 7.6, 'z': -26, 'ry': 0}, {'x': 20.6, 'y': 7.2, 'z': -26, 'ry': 0}, {'x': -26, 'y': 6.8, 'z': -6.6, 'ry': 1.57}, {'x': -26, 'y': 6.8, 'z': -17.6, 'ry': 1.57}, {'x': 26, 'y': 6.7, 'z': 8, 'ry': -1.57}], 'off': 0, 'insta': False, 'gal': 11}
+PASS frames: 갤러리 11개 | 11
+PASS cocoa: 테이블 z≈-25.1 (팻말 아래) | {'x': 12.6, 'z': -25.1}
+PASS snack: (14.8,-25.1) | {'x': 14.8, 'z': -25.1}
+PASS ball: rest 상태 · 쉼터 안(z<-1.2) | [{'state': 'rest', 'remote': False, 'x': 0, 'y': 0.23, 'z': -3.6, 'carryT': 0, 'visible': True}]
+PASS ball: 옛 DB 위치(사무실) 차단 판정 · 쉼터 자리 통과 | {'old': True, 'shelter': False, 'cabin': False}
+PASS ball: 사무실 좌표 rest 적용 → 쉼터 기본 자리로 리셋 | [{'state': 'rest', 'remote': False, 'x': 0, 'y': 0.23, 'z': -3.6, 'carryT': 0, 'visible': True}]
+  throw True
+   poll 0 {'state': 'fly', 'x': 0, 'z': -3.23, 'carryT': 0, 'task': 'fetch:go', 'tx': 4.2}
+   poll 5 {'state': 'fly', 'x': 0, 'z': -1.38, 'carryT': 0, 'task': 'fetch:go', 'tx': 5.07}
+   poll 10 {'state': 'fly', 'x': 0, 'z': -3.49, 'carryT': 0, 'task': 'fetch:go', 'tx': 4.13}
+   poll 15 {'state': 'carried', 'x': 1.73, 'z': -3.79, 'carryT': 0.6, 'task': 'fetch:return', 'tx': 2.38}
+   poll 20 {'state': 'rest', 'x': 3.28, 'z': -4.27, 'carryT': 0, 'task': None, 'tx': 0.76}
+PASS ball: 던지기 → 물어와 플레이어 1.8m 이내에 내려놓음 | {'state': 'rest', 'x': 3.28, 'z': -4.27, 'carryT': 0, 'task': None, 'tx': 0.76}
+PASS taeyang: 2층 bound z1 ≤ -1.2 (사무실 금지) | {'x0': -24.4, 'x1': 24.4, 'z0': -24.4, 'z1': -1.2}
+PASS bedlamp: 3개 · 기본 ON · 점광원 16 | [{'idx': 0, 'on': True, 'light': 16, 'x': 18.9, 'z': -19.02, 'shade': 1.9, 'glow': 0.95}, {'idx': 1, 'on': True, 'light': 16, 'x': 21.9, 'z': -19.02, 'shade': 1.9, 'glow': 0.95}, {'idx': 2, 'on': True, 'light': 16, 'x': 24.9, 'z': -19.02, 'shade': 1.9, 'glow': 0.95}]
+PASS bedlamp: 0번 끄면 0번만 off·light 0 | [{'idx': 0, 'on': False, 'light': 0, 'x': 18.9, 'z': -19.02, 'shade': 0.08, 'glow': 0.02}, {'idx': 1, 'on': True, 'light': 16, 'x': 21.9, 'z': -19.02, 'shade': 1.9, 'glow': 0.95}, {'idx': 2, 'on': True, 'light': 16, 'x': 24.9, 'z': -19.02, 'shade': 1.9, 'glow': 0.95}]
+PASS bedlamp: 침대 옆 가면 [스탠드] 버튼 표시
+PASS bedlamp: 버튼 클릭 → 0번 다시 on | {'idx': 0, 'on': True, 'light': 16, 'x': 18.9, 'z': -19.02, 'shade': 1.9, 'glow': 0.95}
+PASS hammock: 눕기 상태 | hammock
+PASS hammock: [흔들기] → amp>0 | {'amp': 0.26, 'ph': 0.11, 'rotZ': 0.025, 'x': -21.85, 'y': 221.81, 'pose': 'hammock'}
+PASS hammock: 흔들림(rotZ 변화) | {'amp': 0.26, 'ph': 0.11, 'rotZ': 0.025, 'x': -21.85, 'y': 221.81, 'pose': 'hammock'}
+PASS hammock: 해먹 누운 상태에서 [흔들기] 버튼 표시
+PASS yoon: rigScale 1 (am39 정상 키) | {'exists': True, 'visible': True, 'x': -13.4, 'z': 4.2, 'state': 'idle', 'reactT': 0, 'rigScale': 1, 'say': None, 'bubbles': []}
+PASS chat: "성모야" → 윤성모 이사 대답 | ['죄송합니다, 시정하겠습니다!']
+PASS chat: "동명아" → 홍동명 대표 대답 | ['웰컴 드링크!']
+PASS banter: 대표↔이사 티키타카 시작 | {'active': {'step': 1, 'pair': ['이사님, 이번 주 보고서는요?', '죄송합니다, 시정하겠습니다!']}, 'nextAt': 1798364395326.0652}
+PASS quilt: 1층 quilt 색 == blanket 색 | {'q': '7cb3e8', 'bl': '7cb3e8', 'beds': ['c4869b', 'c4869b', 'c4869b']}
+PASS quilt: 2층 quilt 색 == c4869b | ['c4869b', 'c4869b', 'c4869b']
+PASS admin gate: 허용 해시 통과 / 임의 id 차단 | {'allow': True, 'deny': False, 'deny2': False, 'me': False}
+PASS admin gate: 미등록 기기 5탭 → 모달 안 열림 | {'open': False, 'cls': False}
+errs [] [] []
+PASS admin gate: 허용 기기(승이) 5탭 → 모달 열림 | {'open': True, 'cls': True}
+  owner omxdw1bhwqkcvsr26 errs2 []
+
+== SUMMARY 48/48 PASS ==

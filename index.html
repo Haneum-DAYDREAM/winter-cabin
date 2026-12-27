@@ -1816,6 +1816,8 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <button class="ctx ctx-rud" id="ctx-rudolph"><span class="emo">🦌</span><span class="lbl">루돌프 타기</span></button>
     <button class="ctx" id="ctx-arena"><span class="emo">❄️</span><span class="lbl">30초 눈싸움</span></button>
     <button class="ctx" id="ctx-roomfire"><span class="emo">🔥</span><span class="lbl">불 켜기</span></button>
+    <!-- am41 — 해먹에 누운 상태에서 [일어나기] 바로 위에 [흔들기] -->
+    <button class="ctx" id="ctx-hammock-swing"><span class="emo">🌀</span><span class="lbl">흔들기</span></button>
     <button class="ctx" id="ctx-pose"><span class="emo">🛏️</span><span class="lbl">눕기</span></button>
     <button class="ctx ctx-pet" id="ctx-taeyang"><span class="emo">🐾</span><span class="lbl">쓰다듬기</span></button>
     <button class="ctx" id="ctx-bowl"><span class="emo">🍚</span><span class="lbl">밥 주기</span></button>
@@ -1829,13 +1831,14 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <button class="ctx" id="ctx-sign"><span class="emo">📜</span><span class="lbl">트리 편지함</span></button>
     <!-- am39 — 2층 다락방 전용: 트리 편지함 대신 '펀치 날리기' (홍동명 대표님께 만화풍 펀치) -->
     <button class="ctx" id="ctx-punch"><span class="emo">👊</span><span class="lbl">펀치 날리기</span></button>
-    <!-- am39 — 2층 다락방 전용: 💡 불 끄기/켜기 스위치 · 🎵 캐롤 ↔ 📺 TV 소리 전환 -->
-    <button class="ctx" id="ctx-light"><span class="emo">💡</span><span class="lbl">불 끄기</span></button>
+    <!-- am41 — 💡 불 끄기/켜기 버튼 삭제 (2층 다락방은 고정 아늑한 밤 조명) -->
     <!-- am39 — 2층 다락방 전용: 🎵 CD 플레이어(캐롤 BGM) 재생/일시정지 · ⏭ 다음 곡 -->
     <button class="ctx" id="ctx-cd"><span class="emo">🎵</span><span class="lbl">캐롤 재생</span></button>
     <button class="ctx" id="ctx-cd-next"><span class="emo">⏭</span><span class="lbl">다음 곡</span></button>
     <!-- am40 — 2층 다락방 전용: ☕ 코코아 코너(탭하면 홀짝 마시기) -->
     <button class="ctx" id="ctx-cocoa"><span class="emo">☕</span><span class="lbl">코코아 마시기</span></button>
+    <!-- am41 — 2층 쉼터: 침대 스탠드 무드등 개별 ON/OFF -->
+    <button class="ctx" id="ctx-bedlamp"><span class="emo">💡</span><span class="lbl">스탠드 끄기</span></button>
     <button class="ctx" id="ctx-music" style="display:none" aria-hidden="true"><span class="emo">🎵</span><span class="lbl">축음기 켜기</span></button>
     <button class="ctx" id="ctx-cake"><span class="emo">🕯️</span><span class="lbl">촛불 꽂기</span></button>
     <!-- 2026-12-24 am6 — 윤승 님 "생일포토존 찍기도 없어도 될 듯": 생일 포토존 찍기 버튼 제거 (일반 사진 찍기 #btn-photo 는 그대로) -->
@@ -2207,7 +2210,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261227am40" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261227am41" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
