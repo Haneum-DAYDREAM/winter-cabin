@@ -3616,14 +3616,14 @@ function createSticker(data) {
        여기서 바로 받지 않고, 오두막에 들어갈 때 main.js 가 액자별 사진을 걸어 준다.
        (예전 기본 사진은 userData.defaultPhotoSrc 에 남겨 두고 그대로 쓴다) */
     const frameSpecs = [
-      { img: './assets/top_01.jpg', pos: [-9.0, 4.85, -RD / 2 + 0.25], rotY: 0, title: '금발 블랙 재킷 한음이' },
-      { img: './assets/insta_latest/insta_01.jpg', pos: [9.0, 4.85, -RD / 2 + 0.25], rotY: 0, title: '인스타그램 최신 @ihankm', isInsta: true },
-      { img: './assets/top_04.jpg', pos: [-RW / 2 + 0.25, 4.85, -6.5], rotY: Math.PI / 2, title: '보랏빛 무대 한음이' },
-      { img: './assets/top_05.jpg', pos: [-RW / 2 + 0.25, 4.85, 6.5], rotY: Math.PI / 2, title: '주근깨 클로즈업' },
-      { img: './assets/top_06.jpg', pos: [RW / 2 - 0.25, 4.85, -6.5], rotY: -Math.PI / 2, title: '책장 앞 수트 장미' },
-      { img: './assets/top_07.jpg', pos: [RW / 2 - 0.25, 4.85, 6.5], rotY: -Math.PI / 2, title: '그레이 카디건 거울셀카' },
-      { img: './assets/top_10.jpg', pos: [-11.5, 4.85, RD / 2 - 0.25], rotY: Math.PI, title: '백스테이지 네이비 재킷' },
-      { img: './assets/top_14.jpg', pos: [11.5, 4.85, RD / 2 - 0.25], rotY: Math.PI, title: '크리스마스 트리 앞 한음이' },
+      { img: './assets/top_01.jpg', pos: [-9.0, 5.30, -RD / 2 + 0.25], rotY: 0, title: '금발 블랙 재킷 한음이' },
+      { img: './assets/insta_latest/insta_01.jpg', pos: [9.0, 5.30, -RD / 2 + 0.25], rotY: 0, title: '인스타그램 최신 @ihankm', isInsta: true },
+      { img: './assets/top_04.jpg', pos: [-RW / 2 + 0.25, 5.30, -6.5], rotY: Math.PI / 2, title: '보랏빛 무대 한음이' },
+      { img: './assets/top_05.jpg', pos: [-RW / 2 + 0.25, 5.30, 6.5], rotY: Math.PI / 2, title: '주근깨 클로즈업' },
+      { img: './assets/top_06.jpg', pos: [RW / 2 - 0.25, 5.30, -6.5], rotY: -Math.PI / 2, title: '책장 앞 수트 장미' },
+      { img: './assets/top_07.jpg', pos: [RW / 2 - 0.25, 5.30, 6.5], rotY: -Math.PI / 2, title: '그레이 카디건 거울셀카' },
+      { img: './assets/top_10.jpg', pos: [-11.5, 5.30, RD / 2 - 0.25], rotY: Math.PI, title: '백스테이지 네이비 재킷' },
+      { img: './assets/top_14.jpg', pos: [11.5, 5.30, RD / 2 - 0.25], rotY: Math.PI, title: '크리스마스 트리 앞 한음이' },
     ];
     const rWalnutMat = new THREE.MeshStandardMaterial({ color: 0x3b2010, roughness: 0.55, metalness: 0.12 });
     const rAntGoldMat = new THREE.MeshStandardMaterial({ color: 0xe3be58, roughness: 0.32, metalness: 0.68 });
@@ -4566,15 +4566,20 @@ function createSticker(data) {
     ];
     world.petBall.cabin = world.petBalls.cabin[0];
 
-    /* ============================================================ 🏠 am36 → am38 — 히든 오두막 2층 다락방 (오픈형 대확장)
-       am38 윤승 님 지시 반영:
-       · 1층 오두막 수준(48×36m · 천장 12m)으로 넓고 높게 — 사무실·쉼터를 가르던 중앙 파티션/문틀 제거(탁 트인 오픈형)
-       · 액자(atticFrames) 모두 제거 · 벽면 해먹 2개(서·동 벽, 눕기 가능) · 쉼터 벽면 가로형 전광판(메인 광장 TV 와 같은 소재 공유)
-       · ESN 대표실 의자 180° 교정 + 앉기 · 단체 채팅용 의자 6개(라운지) · 태양이 놀이 공간(중앙~쉼터 앞) 넉넉히 비움
-       · 사다리는 남동쪽 구석에 아담하게(짧게) · 사내 안내판에 비밀 유지 문구 추가 */
+    /* ============================================================ 🏠 am39 — 히든 오두막 2층 다락방 (분리형 · 높은 박공 천장)
+       am39 윤승 님 지시 반영 (2026-12-27 13:02 실기기 피드백):
+       · 52×40m 유지 · ESN 사무실 ↔ 쉼터/놀이 사이 중앙 파티션/가벽(통로 문) 복원
+       · 천장 16~18m급 시원한 박공(gable) 천장 — 벽 14.8m · 용마루 19.6m + 목조 트러스
+       · 나무 받침대가 있는 독립형 해먹 4개(서·동 벽 쪽으로 살짝 밀어) · 침대 3개(1층식 곡면 이불)
+       · 마시멜로 좌식 방석 10개(할리갈리 테이블 둘레 6 + 가장자리 4) + 낮은 좌식 할리갈리 원탁(종·카드)
+       · 사내 안내판 am36 문구 원복 · 웰컴 드링크 냉장고를 왼쪽(대표 책상 바로 옆)으로 이동 · 공식 인사 액자
+       · 태양이 사진·영상 액자 2개(쉼터 북쪽 벽) · 바닥 카펫 가득 깔기 */
     {
       const AY = 220;
-      const AW = 52.0, AD = 40.0, AH = 12.0;   // am38 — 1층 오두막과 같은 52×40m · 천장 12m
+      const AW = 52.0, AD = 40.0;
+      /* am39 최종 — 윤승 님 "2층의 높이랑 층고랑 시야는 1층이랑 똑같이": 1층 오두막(RH=12.0)과 같은 12m 천장 */
+      const AH = 12.0;            // 천장 높이 (1층 오두막과 동일)
+      const EAVE = 12.0;          // 벽 높이
       const attic = new THREE.Group();
       attic.position.set(0, AY, 0);
       attic.name = 'atticRoom';
@@ -4583,48 +4588,76 @@ function createSticker(data) {
       world.atticRoom = attic;
       world.atticOriginY = AY;
       world.atticSize = { w: AW, d: AD, h: AH };
-      world.atticSpawn = { x: 0, y: AY + 0.04, z: 12.5, yaw: Math.PI };
+      world.atticSpawn = { x: 0, y: AY + 0.04, z: 7.5, yaw: Math.PI };   // am39 — 1층 입장 자리(0, 7.5)와 같은 기본 시야
       world.atticLadderPos = new THREE.Vector3(22.5, AY, AD / 2 - 1.15);
       world.atticFrames = [];
-      world.atticChairPos = new THREE.Vector3(-12.5, AY, 8.85);
-      world.atticChairSeat = { x: -12.5, z: 8.85, y: 0.56, yaw: Math.PI };
       world.atticChairs = [];
 
       const aFloorMat = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.82 });
-      const aCeilMat = new THREE.MeshStandardMaterial({ color: 0x5a3c25, roughness: 0.9 });
       const aTrimMat = new THREE.MeshStandardMaterial({ color: 0x4b2c17, roughness: 0.85 });
       const aCream = new THREE.MeshStandardMaterial({ color: 0xf7efe2, roughness: 0.9 });
       const aRose = new THREE.MeshStandardMaterial({ color: 0xe6a1b1, roughness: 0.9 });
       const aGold = new THREE.MeshStandardMaterial({ color: 0xffd264, metalness: 0.55, roughness: 0.3 });
+      /* am39 — 💡 불 끄기 스위치용 조명 레지스트리 */
+      const pendShadeMats = [], pendGlowMats = [], bedLampShades = [], bedLampGlows = [];
 
-      /* 따뜻한 베이지 벽지 + 나무 웨인스코팅 */
+      /* 따뜻한 베이지 벽지 + 나무 웨인스코팅 (높아진 벽에 맞춰 웨인스코팅 비율을 낮춤) */
       const aWallCv = document.createElement('canvas'); aWallCv.width = 256; aWallCv.height = 256;
       const awg = aWallCv.getContext('2d');
       awg.fillStyle = '#ead8b8'; awg.fillRect(0, 0, 256, 256);
       awg.fillStyle = 'rgba(196, 165, 120, 0.28)';
       for (let x = 0; x < 256; x += 32) awg.fillRect(x, 0, 10, 256);
-      awg.fillStyle = '#6e4526'; awg.fillRect(0, 196, 256, 60);
-      awg.fillStyle = 'rgba(255, 226, 170, 0.5)'; awg.fillRect(0, 194, 256, 4);
+      awg.fillStyle = '#6e4526'; awg.fillRect(0, 212, 256, 44);
+      awg.fillStyle = 'rgba(255, 226, 170, 0.5)'; awg.fillRect(0, 210, 256, 4);
       const aWallTex = new THREE.CanvasTexture(aWallCv);
       aWallTex.wrapS = aWallTex.wrapT = THREE.RepeatWrapping;
       aWallTex.repeat.set(14, 1);
       aWallTex.colorSpace = THREE.SRGBColorSpace;
       const aWallMat = new THREE.MeshStandardMaterial({ map: aWallTex, roughness: 0.88 });
 
-      /* 바닥·천장·벽 4면 */
+      /* 바닥·벽 4면 (높이 EAVE) */
       const aFloor = new THREE.Mesh(new THREE.BoxGeometry(AW, 0.25, AD), aFloorMat);
       aFloor.position.set(0, -0.12, 0); aFloor.receiveShadow = true; attic.add(aFloor);
-      const aCeil = new THREE.Mesh(new THREE.BoxGeometry(AW, 0.25, AD), aCeilMat);
-      aCeil.position.set(0, AH, 0); attic.add(aCeil);
-      const aWallN = new THREE.Mesh(new THREE.PlaneGeometry(AW, AH), aWallMat); aWallN.position.set(0, AH / 2, -AD / 2); attic.add(aWallN);
-      const aWallS = new THREE.Mesh(new THREE.PlaneGeometry(AW, AH), aWallMat); aWallS.position.set(0, AH / 2, AD / 2); aWallS.rotation.y = Math.PI; attic.add(aWallS);
-      const aWallW = new THREE.Mesh(new THREE.PlaneGeometry(AD, AH), aWallMat); aWallW.position.set(-AW / 2, AH / 2, 0); aWallW.rotation.y = Math.PI / 2; attic.add(aWallW);
-      const aWallE = new THREE.Mesh(new THREE.PlaneGeometry(AD, AH), aWallMat); aWallE.position.set(AW / 2, AH / 2, 0); aWallE.rotation.y = -Math.PI / 2; attic.add(aWallE);
-      /* 천장 나무 들보 4개 — 높은 천장을 다락방처럼 아늑하게 */
-      for (const bz of [-12.0, -4.0, 4.0, 12.0]) {
-        const beam = new THREE.Mesh(new THREE.BoxGeometry(AW, 0.24, 0.4), aTrimMat);
-        beam.position.set(0, AH - 0.35, bz); attic.add(beam);
+      const aWallN = new THREE.Mesh(new THREE.PlaneGeometry(AW, EAVE), aWallMat); aWallN.position.set(0, EAVE / 2, -AD / 2); attic.add(aWallN);
+      const aWallS = new THREE.Mesh(new THREE.PlaneGeometry(AW, EAVE), aWallMat); aWallS.position.set(0, EAVE / 2, AD / 2); aWallS.rotation.y = Math.PI; attic.add(aWallS);
+      const aWallW = new THREE.Mesh(new THREE.PlaneGeometry(AD, EAVE), aWallMat); aWallW.position.set(-AW / 2, EAVE / 2, 0); aWallW.rotation.y = Math.PI / 2; attic.add(aWallW);
+      const aWallE = new THREE.Mesh(new THREE.PlaneGeometry(AD, EAVE), aWallMat); aWallE.position.set(AW / 2, EAVE / 2, 0); aWallE.rotation.y = -Math.PI / 2; attic.add(aWallE);
+
+      /* am39 — 시원한 박공(gable) 천장: 처마 14.8m → 용마루 19.6m */
+      const ROOF_RISE = AH - EAVE;                       // 4.8m
+      const ROOF_ANG = Math.atan2(ROOF_RISE, AW / 2);    // 0.1827 rad
+      const ROOF_LEN = Math.hypot(AW / 2, ROOF_RISE) + 0.34;
+      const aRoofMat = new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x2a1a0e, emissiveIntensity: 0.45 });
+      const aRoofW = new THREE.Mesh(new THREE.BoxGeometry(ROOF_LEN, 0.26, AD + 0.5), aRoofMat);
+      aRoofW.position.set(-AW / 4, (EAVE + AH) / 2 + 0.10, 0); aRoofW.rotation.z = ROOF_ANG; attic.add(aRoofW);
+      const aRoofE = new THREE.Mesh(new THREE.BoxGeometry(ROOF_LEN, 0.26, AD + 0.5), aRoofMat);
+      aRoofE.position.set(AW / 4, (EAVE + AH) / 2 + 0.10, 0); aRoofE.rotation.z = -ROOF_ANG; attic.add(aRoofE);
+      /* 박공 삼각 벽 (남·북) + 테두리 몰딩 */
+      const aGableMat = new THREE.MeshStandardMaterial({ color: 0xe7d5b2, roughness: 0.9, side: THREE.DoubleSide });
+      const gableGeo = new THREE.BufferGeometry();
+      gableGeo.setAttribute('position', new THREE.Float32BufferAttribute([-AW / 2, EAVE, 0, AW / 2, EAVE, 0, 0, AH, 0], 3));
+      gableGeo.computeVertexNormals();
+      const gableN = new THREE.Mesh(gableGeo, aGableMat); gableN.position.z = -AD / 2 + 0.02; attic.add(gableN);
+      const gableS = new THREE.Mesh(gableGeo, aGableMat); gableS.position.z = AD / 2 - 0.02; gableS.rotation.y = Math.PI; attic.add(gableS);
+      for (const zz of [-AD / 2 + 0.12, AD / 2 - 0.12]) {
+        for (const sx of [-1, 1]) {
+          const trimB = new THREE.Mesh(new THREE.BoxGeometry(ROOF_LEN, 0.28, 0.28), aTrimMat);
+          trimB.position.set(sx * AW / 4, (EAVE + AH) / 2, zz); trimB.rotation.z = sx * ROOF_ANG; attic.add(trimB);
+        }
       }
+      /* 박공 목조 트러스 5개 — 들보 + 서까래 + 수직 기둥 + 용마루 */
+      for (const tz of [-14.0, -7.0, 0.0, 7.0, 14.0]) {
+        const tie = new THREE.Mesh(new THREE.BoxGeometry(AW, 0.26, 0.34), aTrimMat);
+        tie.position.set(0, EAVE - 0.40, tz); attic.add(tie);
+        for (const sx of [-1, 1]) {
+          const raf = new THREE.Mesh(new THREE.BoxGeometry(ROOF_LEN - 0.25, 0.2, 0.28), aTrimMat);
+          raf.position.set(sx * AW / 4, (EAVE + AH) / 2 - 0.22, tz); raf.rotation.z = sx * ROOF_ANG; attic.add(raf);
+        }
+        const king = new THREE.Mesh(new THREE.BoxGeometry(0.24, ROOF_RISE + 0.1, 0.28), aTrimMat);
+        king.position.set(0, EAVE - 0.40 + (ROOF_RISE + 0.1) / 2, tz); attic.add(king);
+      }
+      const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, AD), aTrimMat);
+      ridge.position.set(0, AH - 0.36, 0); attic.add(ridge);
 
       const _textTex = (w, h, draw) => {
         const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
@@ -4633,10 +4666,70 @@ function createSticker(data) {
       };
       const KFONT = '"Jua","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
 
-      /* ---- 앞쪽(z>0): ESN 엔터테인먼트 사무실 (파티션 없음 — 쉼터와 탁 트여 있다) ---- */
-      const offCarpet = new THREE.Mesh(new THREE.BoxGeometry(27.0, 0.02, 14.0), new THREE.MeshStandardMaterial({ color: 0x4a6a7c, roughness: 0.95 }));
-      offCarpet.position.set(-2.0, 0.012, 10.2); attic.add(offCarpet);
+      /* ---- am39 — 바닥 카펫: 사무실·쉼터 모두 빈 맨바닥 없이 큼직하게 ---- */
+      const _carpetTex = (base, tone, accent, check) => {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+        const g = cv.getContext('2d');
+        g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+        if (check) {
+          g.fillStyle = tone; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+        } else {
+          g.fillStyle = tone; g.globalAlpha = 0.35;
+          for (let i = 0; i < 128; i += 16) g.fillRect(i, 0, 4, 128);
+          g.globalAlpha = 1;
+        }
+        g.strokeStyle = accent; g.lineWidth = 3; g.globalAlpha = 0.4; g.strokeRect(2, 2, 124, 124); g.globalAlpha = 1;
+        const t = new THREE.CanvasTexture(cv);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      };
+      const _addCarpet = (w, d, x, z, y, base, tone, accent, check, tile) => {
+        const t = _carpetTex(base, tone, accent, check);
+        t.repeat.set(w / (tile || 4), d / (tile || 4));
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.96 }));
+        m.position.set(x, y, z); m.receiveShadow = true; attic.add(m); return m;
+      };
+      /* 사무실 구역(z>0): 따뜻한 크림 체크 카펫 + ESN 차분한 청록 러그 */
+      _addCarpet(47.0, 18.0, 0, 10.6, 0.010, '#efe2cb', '#e5d5ba', '#c9a97c', true, 5.0);
+      _addCarpet(31.0, 12.0, -7.5, 9.4, 0.026, '#587c90', '#517487', '#9fc1d4', false, 3.4);
+      /* 쉼터 구역(z<0): 따뜻한 로즈-베이지 체크 카펫 + 큰 원형 러그 2겹 */
+      _addCarpet(47.0, 18.0, 0, -10.6, 0.010, '#f1e5d2', '#e7d6bd', '#c9a97c', true, 5.0);
+      const sharpRug = new THREE.Mesh(new THREE.CylinderGeometry(9.3, 9.3, 0.03, 48), new THREE.MeshStandardMaterial({ color: 0xe9d3b0, roughness: 0.96 }));
+      sharpRug.position.set(0.5, 0.034, -9.6); attic.add(sharpRug);
+      const innerRug = new THREE.Mesh(new THREE.CylinderGeometry(6.9, 6.9, 0.035, 42), new THREE.MeshStandardMaterial({ color: 0xc98b76, roughness: 0.96 }));
+      innerRug.position.set(0.5, 0.042, -9.6); attic.add(innerRug);
 
+      /* ===================== 중앙 낮은 가벽 (z=0) — am39: 시야가 트이는 허리~가슴 높이(1.45m) 가벽 + 가운데 6.4m 통로 ===================== */
+      const PART_H = 1.45, DOOR_HALF = 3.2;
+      for (const sx of [-1, 1]) {
+        const pw = AW / 2 - DOOR_HALF;               // 22.8m
+        const px = sx * (DOOR_HALF + pw / 2);        // ±14.6
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(pw, PART_H, 0.26), aTrimMat);
+        wall.position.set(px, PART_H / 2, 0); attic.add(wall);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.2, 0.12, 0.54), new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.75 }));
+        cap.position.set(px, PART_H + 0.06, 0); attic.add(cap);
+        const slatMat = new THREE.MeshStandardMaterial({ color: 0xa5744a, roughness: 0.8 });
+        for (let i = 0; i < 15; i++) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(0.10, PART_H - 0.12, 0.36), slatMat);
+          slat.position.set(px - pw / 2 + 1.0 + i * (pw - 2.0) / 14, (PART_H - 0.12) / 2, 0); attic.add(slat);
+        }
+        /* 가벽 위 작은 화분 장식 2개 */
+        for (const ox of [-pw * 0.3, pw * 0.25]) {
+          const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.24, 12), new THREE.MeshStandardMaterial({ color: 0xc9785a, roughness: 0.8 }));
+          pot.position.set(px + ox, PART_H + 0.24, 0); attic.add(pot);
+          const bush = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshStandardMaterial({ color: 0x4f8a53, roughness: 0.9 }));
+          bush.position.set(px + ox, PART_H + 0.52, 0); attic.add(bush);
+        }
+      }
+      /* 통로 입구 낮은 기둥 2개 (높은 아치 없음 — 시야가 시원하게 트임) */
+      for (const sx of [-1, 1]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, PART_H + 0.3, 0.46), aTrimMat);
+        post.position.set(sx * DOOR_HALF, (PART_H + 0.3) / 2, 0); attic.add(post);
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffe9b8 }));
+        lamp.position.set(sx * DOOR_HALF, PART_H + 0.42, 0); attic.add(lamp);
+      }
+
+      /* ===================== 앞쪽(z>0): ESN 엔터테인먼트 사무실 ===================== */
       /* ESN 사인 (서쪽 벽) */
       const esnTex = _textTex(768, 288, (c) => {
         const gr = c.createLinearGradient(0, 0, 0, 288); gr.addColorStop(0, '#101826'); gr.addColorStop(1, '#1d2a44');
@@ -4648,43 +4741,37 @@ function createSticker(data) {
         c.fillStyle = '#ffd264'; c.font = '700 26px ' + KFONT; c.fillText('★', 78, 76); c.fillText('★', 690, 76);
       });
       const esnSign = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 3.05), new THREE.MeshBasicMaterial({ map: esnTex, toneMapped: false }));
-      esnSign.position.set(-AW / 2 + 0.07, 6.6, 9.2); esnSign.rotation.y = Math.PI / 2; attic.add(esnSign);
+      esnSign.position.set(-AW / 2 + 0.07, 6.9, 8.6); esnSign.rotation.y = Math.PI / 2; attic.add(esnSign);
       world.atticEsnSign = esnSign;
 
-      /* ESN 사내 안내판 (남쪽 벽 왼쪽) — am38 비밀 유지 문구 추가 */
-      const PRIVACY_LINE = '이곳에서의 모든 대화는 외부로 공유되지 않습니다.';
+      /* ESN 사내 안내판 (남쪽 벽 왼쪽) — am39: am36 원래 문구로 원복 (비밀 유지 문구 삭제) */
       const boardTex = _textTex(768, 552, (c) => {
         c.fillStyle = '#f7efdc'; c.fillRect(0, 0, 768, 552);
         c.strokeStyle = '#6e4526'; c.lineWidth = 14; c.strokeRect(7, 7, 754, 538);
         c.fillStyle = '#4b2c17'; c.font = '900 46px ' + KFONT; c.textAlign = 'center'; c.fillText('ESN 사내 안내판', 384, 66);
         c.strokeStyle = 'rgba(110,69,38,.5)'; c.lineWidth = 3; c.beginPath(); c.moveTo(40, 88); c.lineTo(728, 88); c.stroke();
-        /* 비밀 유지 안내 — 남색 띠 + 흰 글씨로 깔끔·선명하게 */
-        c.fillStyle = '#15233f'; c.fillRect(38, 104, 692, 66);
-        c.strokeStyle = '#ffd264'; c.lineWidth = 3; c.strokeRect(38, 104, 692, 66);
-        c.fillStyle = '#ffffff'; c.font = '800 29px ' + KFONT; c.textAlign = 'center';
-        c.fillText(PRIVACY_LINE, 384, 146);
-        c.textAlign = 'left'; c.fillStyle = '#3a2415'; c.font = '700 27px ' + KFONT;
+        c.textAlign = 'left'; c.fillStyle = '#3a2415'; c.font = '700 33px ' + KFONT;
         const lines = [
           '1. 웰컴 드링크 보리차는 냉장고에 가득!',
-          '2. 대표님은 언제나 웃는 얼굴로 모십니다',
-          '3. 쉼터 해먹·침대는 누구나 사용 가능 (양보!)',
-          '4. 회의가 끝나면 의자를 꼭 정리해 주세요',
+          '2. 대표님은 언제나 웃는 얼굴로 모십니다 😎',
+          '3. 뒤쪽 쉼터에서는 조용히 푹 쉬어 가세요',
+          '4. 해먹·침대는 누구나 사용 가능 (양보!)',
           '5. 오늘도 수고 많으셨습니다 — ESN 식구 일동',
         ];
-        lines.forEach((ln, i) => c.fillText(ln, 46, 232 + i * 58));
+        lines.forEach((ln, i) => c.fillText(ln, 44, 178 + i * 76));
       });
       const notice = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 3.6), new THREE.MeshBasicMaterial({ map: boardTex, toneMapped: false }));
       notice.position.set(-10.0, 5.6, AD / 2 - 0.06); notice.rotation.y = Math.PI; attic.add(notice);
       world.atticNotice = notice;
-      world.atticNoticeText = PRIVACY_LINE;
+      world.atticNoticeText = 'ESN 사내 안내판';
 
       /* ESN 명패 (남쪽 벽 오른쪽) */
       const esnTex2 = esnTex.clone(); esnTex2.needsUpdate = true;
       const logoWall = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.65), new THREE.MeshBasicMaterial({ map: esnTex2, toneMapped: false }));
       logoWall.position.set(10.0, 6.6, AD / 2 - 0.06); logoWall.rotation.y = Math.PI; attic.add(logoWall);
 
-      /* 책상 (서쪽 사무실 공간) */
-      const DESK_X = -12.5, DESK_Z = 7.2;
+      /* 책상 (서쪽 = 왼쪽 사무실 공간, 웰컴 드링크 냉장고 바로 옆) */
+      const DESK_X = -21.0, DESK_Z = 7.2;
       const deskTop = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.12, 1.4), new THREE.MeshStandardMaterial({ color: 0x9b6a3e, roughness: 0.6 }));
       deskTop.position.set(DESK_X, 0.95, DESK_Z); attic.add(deskTop);
       for (const lx of [-1.8, 1.8]) for (const lz of [-0.55, 0.55]) {
@@ -4735,7 +4822,7 @@ function createSticker(data) {
       world.atticDesk = new THREE.Vector3(DESK_X, AY, DESK_Z);
       world.atticHammer = hammer;
 
-      /* ESN 대표실 의자 — am38: 180° 교정(책상을 정면으로 보게) + 앉기 상호작용은 main.js */
+      /* ESN 대표실 의자 — 책상을 정면으로 바라본다 (등받이는 뒤쪽 +z) */
       const chair = new THREE.Group(); chair.position.set(DESK_X, 0, DESK_Z + 1.65); chair.rotation.y = 0;
       chair.name = 'atticDeskChair';
       const chSeat = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.14, 0.92), new THREE.MeshStandardMaterial({ color: 0x2e3a52, roughness: 0.8 })); chSeat.position.y = 0.58; chair.add(chSeat);
@@ -4751,64 +4838,38 @@ function createSticker(data) {
       chair.userData.atticChairIdx = -1;   // 대표실 의자
       attic.add(chair);
       world.atticChair = chair;
-      world.atticChairPos.set(DESK_X, AY, DESK_Z + 1.65);
-      world.atticChairSeat = { x: DESK_X, z: DESK_Z + 1.62, y: 0.56, yaw: Math.PI };
+      world.atticChairPos = new THREE.Vector3(DESK_X, AY, DESK_Z + 1.65);
+      /* 앉는 자리 — 책상(정면 = -z)을 정확히 바라보도록 yaw 를 계산한다 (am39: 방향 보정) */
+      world.atticChairSeat = { x: DESK_X, z: DESK_Z + 1.62, y: 0.56, yaw: Math.atan2(DESK_X - DESK_X, DESK_Z - (DESK_Z + 1.62)) };
 
-      /* ---- 우측 앞 라운지: 단체 채팅용 의자 6개 + 작은 원탁 ---- */
-      {
-        const LX = 12.0, LZ = 9.8;
-        const lRug1 = new THREE.Mesh(new THREE.CylinderGeometry(4.9, 4.9, 0.03, 36), new THREE.MeshStandardMaterial({ color: 0xe6d4b8, roughness: 0.95 }));
-        lRug1.position.set(LX, 0.022, LZ); attic.add(lRug1);
-        const lRug2 = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 0.035, 34), new THREE.MeshStandardMaterial({ color: 0xb77689, roughness: 0.95 }));
-        lRug2.position.set(LX, 0.028, LZ); attic.add(lRug2);
-        /* 작은 원탁 (채팅용) */
-        const ctTop = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.12, 26), new THREE.MeshStandardMaterial({ color: 0x9b6a3e, roughness: 0.55 }));
-        ctTop.position.set(LX, 0.66, LZ); attic.add(ctTop);
-        const ctRim = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.98, 0.025, 26), aCream); ctRim.position.set(LX, 0.725, LZ); attic.add(ctRim);
-        const ctLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.42, 0.62, 14), aTrimMat); ctLeg.position.set(LX, 0.31, LZ); attic.add(ctLeg);
-        const ctMug = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.12, 12), aCream); ctMug.position.set(LX + 0.35, 0.79, LZ - 0.15); attic.add(ctMug);
-        const ctVase = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.24, 12), aRose); ctVase.position.set(LX - 0.3, 0.85, LZ + 0.18); attic.add(ctVase);
-        const chairCols = [0x8a5870, 0x5f7f72, 0x6a77a0, 0xb07a58, 0x7c6a9e, 0xa5656b];
-        for (let i = 0; i < 6; i++) {
-          const ang = (i / 6) * Math.PI * 2 + Math.PI / 6;
-          const cx = LX + Math.cos(ang) * 3.15, cz = LZ + Math.sin(ang) * 3.15;
-          const dx = LX - cx, dz = LZ - cz;
-          const yaw = Math.atan2(-dx, -dz);           // etc
-          const cg = new THREE.Group(); cg.position.set(cx, 0, cz); cg.rotation.y = yaw;
-          cg.name = 'atticChatChair' + i;
-          const matC = new THREE.MeshStandardMaterial({ color: chairCols[i % chairCols.length], roughness: 0.85 });
-          const matSeat = new THREE.MeshStandardMaterial({ color: 0xf3e6d2, roughness: 0.9 });
-          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.14, 0.92), matSeat); seat.position.y = 0.58; cg.add(seat);
-          const cush = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.07, 0.82), matC); cush.position.y = 0.67; cg.add(cush);
-          const back = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.9, 0.14), matC); back.position.set(0, 1.12, 0.42); cg.add(back);
-          const topTrim = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.1, 0.18), aCream); topTrim.position.set(0, 1.60, 0.42); cg.add(topTrim);
-          for (const sx of [-0.36, 0.36]) for (const sz of [-0.36, 0.36]) {
-            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.54, 7), aTrimMat);
-            leg.position.set(sx, 0.27, sz); cg.add(leg);
-          }
-          cg.traverse((o) => { if (o.isMesh) o.userData.atticChairIdx = i; });
-          attic.add(cg);
-          world.atticChairs.push({
-            idx: i, group: cg, pos: new THREE.Vector3(cx, AY, cz), yaw,
-            seat: { x: cx, z: cz, y: 0.56, yaw },
-          });
+      /* 사무실 천장 조명 패널 2개 (높은 천장에 매달림) + 따뜻한 포인트 라이트 */
+      const panelMat = new THREE.MeshBasicMaterial({ color: 0xfff6dc });
+      for (const [lx, lz] of [[-20.0, 8.0], [2.0, 10.4]]) {
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.08, 0.8), panelMat);
+        panel.position.set(lx, 9.7, lz); attic.add(panel);
+        for (const sx of [-1.5, 1.5]) {
+          const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 6), aTrimMat);
+          rod.position.set(lx + sx, 10.89, lz); attic.add(rod);
         }
       }
-
-      /* 사무실 천장 형광등 패널 + 따뜻한 포인트 라이트 */
-      for (const lx of [-12.5, 4.5]) {
-        const panel = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.08, 0.8), new THREE.MeshBasicMaterial({ color: 0xfff6dc }));
-        panel.position.set(lx, AH - 0.55, 10.2); attic.add(panel);
-      }
-      const ambAttic = new THREE.PointLight(0xffe8c8, 150, 120, 1.15);
-      ambAttic.position.set(-1.0, 9.4, 4.0); attic.add(ambAttic);
+      const ambAttic = new THREE.PointLight(0xffe8c8, 190, 140, 1.15);
+      ambAttic.position.set(-2.0, 11.5, 5.0); attic.add(ambAttic);
       world.atticAmbientLight = ambAttic;
+      /* am39 — 넓어진 하늘 같은 박공 천장에서도 먼 벽면이 어둡게 죽지 않도록 은은한 전체 조명 */
+      const atticAmb = new THREE.AmbientLight(0xffe9d2, 2.0);
+      attic.add(atticAmb);
+      /* am39 — 모서리(펫 코너·침대 쪽)도 어둡게 죽지 않게 따뜻한 보조 등 2개 */
+      const fillW = new THREE.PointLight(0xffe2c4, 70, 42, 1.3); fillW.position.set(-15.5, 7.5, -12.5); attic.add(fillW);
+      const fillE = new THREE.PointLight(0xffe2c4, 70, 42, 1.3); fillE.position.set(15.5, 7.5, -12.5); attic.add(fillE);
+      const officeLight = new THREE.PointLight(0xffe2c0, 70, 46, 1.3);
+      officeLight.position.set(-19.5, 8.5, 9.4); attic.add(officeLight);
 
-      /* ---- 냉장고 + 웰컴 드링크 보리차 가득 (동쪽 벽) ---- */
+      /* ---- am39 — 웰컴 드링크 냉장고: 왼쪽(서쪽 벽) · 홍동명 대표 책상 바로 옆 ---- */
       {
+        const FRZ = 9.45;
         const fridge = new THREE.Group();
-        fridge.position.set(AW / 2 - 1.05, 0, 4.0);       // 동쪽 벽 앞
-        fridge.rotation.y = -Math.PI / 2;                  // 문(+z)이 방 안(-x) 쪽을 향한다
+        fridge.position.set(-AW / 2 + 1.05, 0, FRZ);       // 서쪽 벽 앞
+        fridge.rotation.y = Math.PI / 2;                    // 문(+z)이 방 안(+x) 쪽을 향한다
         attic.add(fridge);
         const matShell = new THREE.MeshStandardMaterial({ color: 0xf3f7fc, roughness: 0.45, metalness: 0.12 });
         const matIn = new THREE.MeshStandardMaterial({ color: 0xcfe9ff, roughness: 0.4, emissive: 0x6fb7e8, emissiveIntensity: 0.5 });
@@ -4866,145 +4927,370 @@ function createSticker(data) {
         drSign.position.set(FW / 2, 1.92, 0.105); door.add(drSign);
         const drTex2 = drTex.clone(); drTex2.needsUpdate = true;
         const topSign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.95), new THREE.MeshBasicMaterial({ map: drTex2, toneMapped: false }));
-        topSign.position.set(AW / 2 - 0.07, 4.25, 4.0); topSign.rotation.y = -Math.PI / 2; attic.add(topSign);
+        topSign.position.set(-AW / 2 + 0.07, 4.25, FRZ); topSign.rotation.y = Math.PI / 2; attic.add(topSign);
         const fLight = new THREE.PointLight(0xcfeaff, 8, 6, 1.6); fLight.position.set(0.4, 1.6, 0.9); fridge.add(fLight);
         fridge.traverse((o) => { if (o.isMesh) o.userData.atticFridge = true; });
         world.atticFridge = {
           group: fridge, door, open: 0, target: 0, light: fLight,
-          pos: new THREE.Vector3(AW / 2 - 1.05, AY, 4.0),
-          front: new THREE.Vector3(AW / 2 - 2.3, AY, 4.0),
-          stand: new THREE.Vector3(AW / 2 - 3.6, AY, 4.0),
+          pos: new THREE.Vector3(-AW / 2 + 1.05, AY, FRZ),
+          front: new THREE.Vector3(-AW / 2 + 2.3, AY, FRZ),
+          stand: new THREE.Vector3(-AW / 2 + 3.35, AY, FRZ),
+          faceYaw: -Math.PI / 2,           // 냉장고(+x 가 아니라 -x 벽) 쪽을 바라본다
         };
       }
 
-      /* ===================== 뒤쪽: 포근한 쉼터 (파티션 없이 탁 트인 오픈형) ===================== */
-      const shelterLight = new THREE.PointLight(0xffc98a, 95, 62, 1.4);
-      shelterLight.position.set(0.5, 7.8, -9.5); attic.add(shelterLight);
-      world.atticShelterLight = shelterLight;
-      /* 쉼터 펜던트 조명 3개 — 천장에서 내려오는 따뜻한 갓 */
-      for (const [px, pz] of [[-9.0, -10.0], [0.0, -10.6], [9.0, -10.0]]) {
-        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 3.4, 8), aTrimMat);
-        rod.position.set(px, AH - 1.7, pz); attic.add(rod);
-        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.62, 18, 1, true), new THREE.MeshStandardMaterial({ color: 0xffe4b8, emissive: 0xffb765, emissiveIntensity: 0.95, roughness: 0.7, side: THREE.DoubleSide }));
-        shade.position.set(px, AH - 3.5, pz); attic.add(shade);
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c8 }));
-        bulb.position.set(px, AH - 3.55, pz); attic.add(bulb);
-        const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc47a, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
-        gl.scale.set(3.2, 3.2, 1); gl.position.set(px, AH - 3.55, pz); attic.add(gl);
-      }
-
-      /* 포근한 원형 러그 2겹 */
-      const sharpRug = new THREE.Mesh(new THREE.CylinderGeometry(9.0, 9.0, 0.03, 46), new THREE.MeshStandardMaterial({ color: 0xe9d3b0, roughness: 0.96 }));
-      sharpRug.position.set(0.5, 0.02, -10.8); attic.add(sharpRug);
-      const innerRug = new THREE.Mesh(new THREE.CylinderGeometry(6.6, 6.6, 0.035, 42), new THREE.MeshStandardMaterial({ color: 0xc98b76, roughness: 0.96 }));
-      innerRug.position.set(0.5, 0.03, -10.8); attic.add(innerRug);
-
-      /* 바닥 쿠션 — 러그 둘레로 넉넉히 (가운데는 태양이 놀이 공간으로 비워 둔다) */
-      const cCols = [0xe8a3ad, 0xf6d79b, 0x9fc7b1, 0xc8b6e6, 0xf7efe2, 0xe7a87f];
-      const cPos = [[-6.8, -6.8], [-3.6, -5.4], [0.4, -5.2], [4.4, -5.5], [7.2, -7.2], [6.8, -12.0], [3.4, -15.0], [-1.6, -15.4], [-6.0, -14.2], [-8.2, -10.6], [10.4, -11.8], [-10.2, -8.0]];
-      cPos.forEach(([cx, cz], i) => {
-        const cu = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.24, 18), new THREE.MeshStandardMaterial({ color: cCols[i % cCols.length], roughness: 0.95 }));
-        cu.position.set(cx, 0.17, cz); cu.rotation.y = i * 0.7; attic.add(cu);
-      });
-
-      /* 쉼터 창문 (북쪽 벽 가운데) — 깊은 겨울밤 전나무 숲 */
+      /* ---- am39 — 웰컴 드링크 냉장고 오른쪽(위쪽) 벽면: 공식 인스타(@ihankm) 액자 1개 ---- */
       {
-        const wW = 4.0, wH = 3.6, wy = 7.2;
-        const wgrp = new THREE.Group(); wgrp.position.set(0, wy, -AD / 2 + 0.04); attic.add(wgrp);
-        const viewTex = (world._makeWindowSceneTex ? world._makeWindowSceneTex('forest', 1301) : (world._makeNightViewTex ? world._makeNightViewTex(1301, 1) : null));
-        const wback = new THREE.Mesh(new THREE.PlaneGeometry(wW, wH), new THREE.MeshBasicMaterial(viewTex ? { map: viewTex, toneMapped: false, fog: false } : { color: 0x223a66 }));
-        wgrp.add(wback);
-        const wf = new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.8 });
-        for (const [bw, bh, bx, by] of [[wW + 0.44, 0.22, 0, wH / 2 + 0.11], [wW + 0.44, 0.22, 0, -wH / 2 - 0.11], [0.22, wH, -wW / 2 - 0.11, 0], [0.22, wH, wW / 2 + 0.11, 0]]) {
-          const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.4), wf); bar.position.set(bx, by, 0.12); wgrp.add(bar);
-        }
-        const vbar = new THREE.Mesh(new THREE.BoxGeometry(0.09, wH, 0.09), wf); vbar.position.z = 0.18; wgrp.add(vbar);
-        const hbar = new THREE.Mesh(new THREE.BoxGeometry(wW, 0.09, 0.09), wf); hbar.position.set(0, 0.12, 0.18); wgrp.add(hbar);
-        const wglass = new THREE.Mesh(new THREE.PlaneGeometry(wW, wH), new THREE.MeshStandardMaterial({ color: 0xcfe6ff, roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.12, depthWrite: false }));
-        wglass.position.z = 0.21; wgrp.add(wglass);
-        const sill = new THREE.Mesh(new THREE.BoxGeometry(wW + 0.7, 0.12, 0.6), new THREE.MeshStandardMaterial({ color: 0x6b452a, roughness: 0.72 })); sill.position.set(0, -wH / 2 - 0.22, 0.24); wgrp.add(sill);
-        world.atticWindow = wgrp;
+        const fg = new THREE.Group(); fg.position.set(-AW / 2 + 0.10, 3.15, 7.1); fg.rotation.y = Math.PI / 2;
+        const fOut = new THREE.Mesh(new THREE.BoxGeometry(1.86, 2.36, 0.10), new THREE.MeshStandardMaterial({ color: 0x3b2010, roughness: 0.55, metalness: 0.12 })); fg.add(fOut);
+        const fGold = new THREE.Mesh(new THREE.BoxGeometry(1.62, 2.12, 0.12), new THREE.MeshStandardMaterial({ color: 0xe3be58, roughness: 0.32, metalness: 0.68 })); fGold.position.z = 0.012; fg.add(fGold);
+        const fMat = new THREE.Mesh(new THREE.BoxGeometry(1.46, 1.96, 0.125), aCream); fMat.position.z = 0.018; fg.add(fMat);
+        const picMat = new THREE.MeshBasicMaterial({ color: 0xdfe8f5, toneMapped: false, fog: false });
+        const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.34, 1.84), picMat); pic.position.z = 0.085; fg.add(pic);
+        fg.traverse((o) => { if (o.isMesh) { o.receiveShadow = false; o.castShadow = false; } });
+        fg.userData.isAtticInsta = true;
+        attic.add(fg);
+        world.atticInstaFrame = fg;
+        world.atticInstaPic = pic;
       }
 
-      /* 가로형 전광판 자리 — 북쪽 벽 오른쪽 (액자 제거한 벽면). 화면 소재는 아래 광장 전광판 빌더가 붙인다 */
-      const ATTV = { x: 11.5, y: 3.75, z: -16.8, w: 6.4, h: 6.4 * 9 / 16, stand: true };
-      world.atticTvMount = ATTV;
-      /* 가로형 TV 는 아래 광장 전광판 빌더 뒤에서 '독립형 TV 스탠드 가구'로 만든다 (벽걸이 아님) */
+      /* ===================== 뒤쪽(z<0): 포근한 쉼터 (파티션 너머) ===================== */
+      const shelterLight = new THREE.PointLight(0xffc98a, 130, 84, 1.35);
+      shelterLight.position.set(0.5, 9.8, -9.5); attic.add(shelterLight);
+      world.atticShelterLight = shelterLight;
+      /* 쉼터 펜던트 조명 3개 — 높은 천장(들보 14.4m)에서 내려오는 따뜻한 갓 */
+      for (const [px, pz] of [[-9.0, -10.0], [0.0, -10.6], [9.0, -10.0]]) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 4.9, 8), aTrimMat);
+        rod.position.set(px, 9.6 + 1.2, pz); attic.add(rod);   // 12m 천장에 맞춘 짧은 줄
+        const shadeMat = new THREE.MeshStandardMaterial({ color: 0xffe4b8, emissive: 0xffb765, emissiveIntensity: 0.95, roughness: 0.7, side: THREE.DoubleSide });
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.62, 18, 1, true), shadeMat);
+        shade.position.set(px, 9.6 + 0.05, pz); attic.add(shade);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c8 }));
+        bulb.position.set(px, 9.6, pz); attic.add(bulb);
+        const glMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffc47a, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false });
+        const gl = new THREE.Sprite(glMat);
+        gl.scale.set(3.2, 3.2, 1); gl.position.set(px, 9.6, pz); attic.add(gl);
+        pendShadeMats.push(shadeMat); pendGlowMats.push(glMat);
+      }
 
-      /* 벽면 해먹 2개 — 서쪽 벽·동쪽 벽에 나란히 부착 (기둥 없이 벽 브래킷에 매단 천) */
-      const _buildWallHammock = (side) => {
-        const hz = -8.0, L = 5.6, yEnd = 3.35, sag = 1.42;
-        const wallX = side * (AW / 2 - 0.06);
-        const NS = 22, NW = 8;
-        const hg = new THREE.BufferGeometry();
-        const pos = new Float32Array((NS + 1) * (NW + 1) * 3); let k = 0;
+      /* ---- am39 — 쉼터 중앙 좌식 공간: 낮은 할리갈리 원탁(종·카드) + 마시멜로 방석 ---- */
+      const HGX = 0.5, HGZ = -9.4;
+      {
+        const tg = new THREE.Group(); tg.position.set(HGX, 0, HGZ);
+        /* am39 — 채팅 테이블을 넉넉하게: 지름 2.9m → 3.8m (여럿이 둘러앉기 편하게) */
+        const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.8, 0.38, 20), aTrimMat); pedestal.position.y = 0.19; tg.add(pedestal);
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(1.86, 1.9, 0.13, 40), new THREE.MeshStandardMaterial({ color: 0x9b6a3e, roughness: 0.55 })); top.position.y = 0.41; tg.add(top);
+        const felt = new THREE.Mesh(new THREE.CylinderGeometry(1.66, 1.66, 0.02, 40), new THREE.MeshStandardMaterial({ color: 0x2f6b57, roughness: 0.92 })); felt.position.y = 0.48; tg.add(felt);
+        /* 할리갈리 종 */
+        const bellBase = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.04, 18), aTrimMat); bellBase.position.y = 0.495; tg.add(bellBase);
+        const bell = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 12), aGold); bell.scale.set(1, 0.85, 1); bell.position.y = 0.585; tg.add(bell);
+        const bellTop = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.09, 10), aGold); bellTop.position.y = 0.72; tg.add(bellTop);
+        const bellKnob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), aGold); bellKnob.position.y = 0.78; tg.add(bellKnob);
+        /* 과일 카드 4장 (딸기·바나나·멜론·블루베리) */
+        const cardCols = [0xd93a34, 0xf2c53d, 0x8fc86a, 0x5a6fc0];
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2 + 0.4;
+          const cg = new THREE.Group(); cg.position.set(Math.cos(a) * 0.66, 0.478, Math.sin(a) * 0.66); cg.rotation.y = -a + Math.PI / 2;
+          const card = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.02, 0.36), new THREE.MeshStandardMaterial({ color: 0xfdf8ec, roughness: 0.85 })); cg.add(card);
+          const dot = new THREE.Mesh(new THREE.CircleGeometry(0.085, 16), new THREE.MeshBasicMaterial({ color: cardCols[i] })); dot.rotation.x = -Math.PI / 2; dot.position.y = 0.012; cg.add(dot);
+          tg.add(cg);
+        }
+        attic.add(tg);
+        world.atticHalligalliTable = tg;
+        world.atticHalligalliPos = new THREE.Vector3(HGX, AY, HGZ);
+      }
+      /* 마시멜로 방석 — 할리갈리 테이블 둘레 6개 + 가장자리 4개 (모두 앉기 가능) */
+      const cCols = [0xe8a3ad, 0xf6d79b, 0x9fc7b1, 0xc8b6e6, 0xf7efe2, 0xe7a87f];
+      world.atticCushions = [];
+      const _buildCushion = (cx, cz, colorIdx, ring) => {
+        const grp = new THREE.Group(); grp.position.set(cx, 0, cz);
+        const col = cCols[colorIdx % cCols.length];
+        const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.95 });
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.70, 0.76, 0.24, 22), mat); base.position.y = 0.13; grp.add(base);
+        const top2 = new THREE.Mesh(new THREE.SphereGeometry(0.68, 22, 12), mat); top2.scale.set(1, 0.24, 1); top2.position.y = 0.25; grp.add(top2);
+        const idx = world.atticCushions.length;
+        grp.userData.atticCushionIdx = idx;
+        grp.traverse((o) => { if (o.isMesh) o.userData.atticCushionIdx = idx; });
+        attic.add(grp);
+        const yaw = Math.atan2(HGX - cx, HGZ - cz);        // 테이블 중앙을 바라본다
+        world.atticCushions.push({
+          idx, group: grp, pos: new THREE.Vector3(cx, AY, cz), color: col, ring: !!ring,
+          seat: { x: cx, z: cz, y: 0.27, yaw },
+        });
+        return grp;
+      };
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 + Math.PI / 6;
+        _buildCushion(HGX + Math.cos(ang) * 3.55, HGZ + Math.sin(ang) * 3.55, i, true);   // am39 — 커진 테이블에 맞춰 방석 간격도 넓게
+      }
+      [[-9.6, -4.9], [9.9, -4.7], [-6.4, -15.6], [7.2, -15.8]].forEach(([cx, cz], k) => _buildCushion(cx, cz, k + 2, false));
+
+      /* ---- am39 — 눈 펑펑 내리는 겨울밤 창문 (실시간 캔버스 텍스처 · 가벼운 2D · 공유 RT 없음) ---- */
+      const snowWinTex = (() => {
+        const W = 256, H = 320;
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const g = cv.getContext('2d');
+        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+        const flakes = [];
+        for (let i = 0; i < 52; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 1.2 + Math.random() * 2.6, s: 26 + Math.random() * 52, d: 8 + Math.random() * 16, ph: Math.random() * 6.28 });
+        const trees = [[26, 238, 46], [70, 246, 38], [196, 240, 44], [236, 248, 36], [128, 252, 30]];
+        const draw = (now) => {
+          const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0d1b3d'); gr.addColorStop(0.55, '#1d3a6e'); gr.addColorStop(1, '#3f6ea8');
+          g.fillStyle = gr; g.fillRect(0, 0, W, H);
+          g.fillStyle = 'rgba(255,255,255,0.75)';
+          for (let i = 0; i < 26; i++) { const sx = (i * 97 + 31) % W, sy = (i * 53 + 17) % 150; g.fillRect(sx, sy, 1.5, 1.5); }
+          g.beginPath(); g.arc(196, 62, 26, 0, 6.283); g.fillStyle = 'rgba(255,246,214,0.92)'; g.fill();
+          g.beginPath(); g.arc(206, 54, 22, 0, 6.283); g.fillStyle = 'rgba(36,60,106,0.92)'; g.fill();
+          g.beginPath(); g.arc(196, 62, 40, 0, 6.283); g.fillStyle = 'rgba(255,240,200,0.10)'; g.fill();
+          g.fillStyle = '#dfe9fb'; g.beginPath(); g.moveTo(0, 262); g.quadraticCurveTo(70, 228, 150, 256); g.quadraticCurveTo(210, 272, W, 244); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
+          g.fillStyle = '#f4f8ff'; g.beginPath(); g.moveTo(0, 276); g.quadraticCurveTo(90, 256, 180, 278); g.quadraticCurveTo(220, 286, W, 270); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
+          for (const [tx, ty, ts] of trees) {
+            g.fillStyle = '#16324a';
+            g.beginPath(); g.moveTo(tx, ty - ts); g.lineTo(tx + ts * 0.42, ty); g.lineTo(tx - ts * 0.42, ty); g.closePath(); g.fill();
+            g.beginPath(); g.moveTo(tx, ty - ts * 1.4); g.lineTo(tx + ts * 0.3, ty - ts * 0.55); g.lineTo(tx - ts * 0.3, ty - ts * 0.55); g.closePath(); g.fill();
+            g.fillStyle = 'rgba(240,247,255,0.9)';
+            g.beginPath(); g.moveTo(tx, ty - ts); g.lineTo(tx + ts * 0.14, ty - ts * 0.68); g.lineTo(tx - ts * 0.14, ty - ts * 0.68); g.closePath(); g.fill();
+          }
+          for (const f of flakes) {
+            g.globalAlpha = 0.55 + 0.4 * Math.abs(Math.sin(f.ph + now * 0.002));
+            g.fillStyle = '#ffffff';
+            g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.283); g.fill();
+          }
+          g.globalAlpha = 1;
+        };
+        let last = 0;
+        const tick = (now) => {
+          requestAnimationFrame(tick);
+          try {
+            if (!attic.visible) return;
+            if (now - last < 70) return;    // 약 14fps — 가볍게
+            const dt2 = Math.min(0.1, (now - (last || now)) / 1000); last = now;
+            for (const f of flakes) {
+              f.y += f.s * dt2; f.x += Math.sin(f.ph + now * 0.0013) * f.d * dt2;
+              if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
+            }
+            draw(now); tex.needsUpdate = true;
+          } catch (e) {}
+        };
+        draw(0);
+        try { requestAnimationFrame(tick); } catch (e) {}
+        return tex;
+      })();
+      world.atticSnowTex = snowWinTex;
+      /* 창문 — 북 3 · 서 4 · 동 4 (고르게 트인 겨울밤) */
+      const wf = new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.8 });
+      const _buildAtticWindow = (wx, wy, wz, wW, wH, rotY) => {
+        const wgrp = new THREE.Group(); wgrp.position.set(wx, wy, wz); wgrp.rotation.y = rotY; attic.add(wgrp);
+        const wback = new THREE.Mesh(new THREE.PlaneGeometry(wW, wH), new THREE.MeshBasicMaterial({ map: snowWinTex, toneMapped: false, fog: false }));
+        wback.position.z = 0.01; wgrp.add(wback);
+        for (const [bw, bh, bx, by] of [[wW + 0.4, 0.2, 0, wH / 2 + 0.1], [wW + 0.4, 0.2, 0, -wH / 2 - 0.1], [0.2, wH, -wW / 2 - 0.1, 0], [0.2, wH, wW / 2 + 0.1, 0]]) {
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.26), wf); bar.position.set(bx, by, 0.12); wgrp.add(bar);
+        }
+        const vbar = new THREE.Mesh(new THREE.BoxGeometry(0.07, wH, 0.07), wf); vbar.position.z = 0.16; wgrp.add(vbar);
+        const hbar = new THREE.Mesh(new THREE.BoxGeometry(wW, 0.07, 0.07), wf); hbar.position.set(0, wH * 0.06, 0.16); wgrp.add(hbar);
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(wW + 0.5, 0.1, 0.5), new THREE.MeshStandardMaterial({ color: 0x6b452a, roughness: 0.72 })); sill.position.set(0, -wH / 2 - 0.2, 0.2); wgrp.add(sill);
+        return wgrp;
+      };
+      const wNz = -AD / 2 + 0.04, wWx = -AW / 2 + 0.04, wEx = AW / 2 - 0.04;
+      _buildAtticWindow(-14.0, 7.2, wNz, 2.8, 3.2, 0);
+      world.atticWindow = _buildAtticWindow(0, 7.6, wNz, 4.0, 3.6, 0);
+      _buildAtticWindow(14.0, 8.3, wNz, 2.8, 3.0, 0);
+      for (const zz of [-3.0, -10.0, -16.0, 14.5]) {
+        _buildAtticWindow(wWx, 6.4, zz, 2.6, 3.0, Math.PI / 2);
+        _buildAtticWindow(wEx, 6.4, zz, 2.6, 3.0, -Math.PI / 2);
+      }
+
+      /* ---- am39 — 태양이 사진·영상 액자 2개 (쉼터 북쪽 벽 왼쪽 · 아담하게) ---- */
+      world.atticGalleryFrames = [];
+      {
+        const fMatW = new THREE.MeshStandardMaterial({ color: 0x3b2010, roughness: 0.55, metalness: 0.12 });
+        const fMatG = new THREE.MeshStandardMaterial({ color: 0xe3be58, roughness: 0.32, metalness: 0.68 });
+        for (const [gi, fx] of [[0, -4.9], [1, -8.2]]) {
+          const fg = new THREE.Group(); fg.position.set(fx, 5.0, -AD / 2 + 0.10);
+          fg.add(new THREE.Mesh(new THREE.BoxGeometry(2.07, 1.77, 0.10), fMatW));
+          const gTrim = new THREE.Mesh(new THREE.BoxGeometry(1.86, 1.56, 0.11), fMatG); gTrim.position.z = 0.008; fg.add(gTrim);
+          const mat = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.42, 0.115), aCream); mat.position.z = 0.014; fg.add(mat);
+          const picMat = new THREE.MeshBasicMaterial({ color: 0xe9e2d6, toneMapped: false, fog: false });
+          const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 1.32), picMat); pic.position.z = 0.085; fg.add(pic);
+          fg.traverse((o) => { if (o.isMesh) { o.receiveShadow = false; o.castShadow = false; } });
+          fg.userData.isTaeyangFrame = true; fg.userData.taeyangFrameIdx = gi; fg.userData.pic = pic;
+          fg.userData.basePic = { w: 1.62, h: 1.32 };
+          attic.add(fg);
+          world.atticGalleryFrames.push(fg);
+        }
+      }
+
+      /* am39 최종 — "쉬는 공간이니까 그냥 TV는 빼자": 2층 가로 TV·TV 스탠드 제거 (1층 오두막 TV·광장 전광판은 그대로) */
+      world.atticTvMount = null;
+      world.atticTv = null;
+
+      /* ---- am39 최종 — 🎵 레트로 CD 플레이어 소품 (쉼터 서쪽 · 재생 중이면 CD가 천천히 빙글빙글) ---- */
+      {
+        const CDX = -5.6, CDZ = -12.0;
+        const cd = new THREE.Group(); cd.name = 'atticCdPlayer'; cd.position.set(CDX, 0, CDZ);
+        /* 작은 나무 스툴 받침 */
+        const stoolMat = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.75 });
+        for (const [lx, lz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) {
+          const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.5, 8), stoolMat); lg.position.set(lx, 0.25, lz); cd.add(lg);
+        }
+        const stTop = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 24), new THREE.MeshStandardMaterial({ color: 0xa5744a, roughness: 0.7 })); stTop.position.y = 0.53; cd.add(stTop);
+        /* CD 플레이어 본체 (레트로 크림-핑크 · 둥근 모서리 느낌) */
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf6d7c8, roughness: 0.55 });
+        const bodyMat2 = new THREE.MeshStandardMaterial({ color: 0xe9a7a0, roughness: 0.6 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x3a2a28, roughness: 0.6 });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.42, 0.2, 28), bodyMat); body.position.y = 0.66; cd.add(body);
+        const body2 = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.4, 0.07, 28), bodyMat2); body2.position.y = 0.79; cd.add(body2);
+        /* 위쪽 CD 창(검은 원판 + CD + 투명 덮개) */
+        const well = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.02, 24), darkMat); well.position.y = 0.826; cd.add(well);
+        const disc = new THREE.Group(); disc.position.y = 0.845; cd.add(disc);
+        const discMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.012, 32), new THREE.MeshStandardMaterial({ color: 0xcfe0ff, roughness: 0.2, metalness: 0.65, emissive: 0x445577, emissiveIntensity: 0.35 })); disc.add(discMesh);
+        const discLabel = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.015, 20), new THREE.MeshStandardMaterial({ color: 0xffd264, roughness: 0.4, metalness: 0.3, emissive: 0x6a4a10, emissiveIntensity: 0.4 })); disc.add(discLabel);
+        /* CD 반짝임 표시 (회전 확인용 작은 조각) */
+        const shine = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.006, 0.03), new THREE.MeshBasicMaterial({ color: 0xffffff })); shine.position.set(0.08, 0.012, 0.02); shine.rotation.y = 0.6; disc.add(shine);
+        /* 덮개(투명) + 경첩 링 */
+        const lidMat = new THREE.MeshStandardMaterial({ color: 0xdff2ff, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false });
+        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 24), lidMat); lid.position.y = 0.875; cd.add(lid);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.022, 8, 28), bodyMat2); ring.rotation.x = Math.PI / 2; ring.position.y = 0.86; cd.add(ring);
+        /* 앞쪽 버튼 3개 + 스피커 구멍 2개 (앞 = -z? 쉼터 중앙 쪽(+x)을 보게 돌린다) */
+        for (let i = 0; i < 3; i++) {
+          const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 10), new THREE.MeshStandardMaterial({ color: [0xff9bb0, 0xffe066, 0x9fe0c0][i], roughness: 0.45 }));
+          btn.rotation.x = Math.PI / 2; btn.position.set(-0.14 + i * 0.14, 0.68, 0.40); cd.add(btn);
+        }
+        const grille = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 16), darkMat); grille.rotation.x = Math.PI / 2; grille.position.set(0, 0.70, -0.4); cd.add(grille);
+        /* 손잡이 (아치) */
+        const handle = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 8, 18, Math.PI), bodyMat2); handle.position.y = 0.86; cd.add(handle);
+        cd.rotation.y = Math.PI / 2;     // 앞면(버튼)이 +x (쉼터 중앙/테이블) 쪽을 바라본다
+        attic.add(cd);
+        world.atticCdPlayer = { group: cd, disc, discMesh, pos: new THREE.Vector3(CDX, AY, CDZ), top: AY + 0.86 };
+      }
+
+      /* ---- am39 — 나무 받침대가 있는 독립형 해먹 4개 (서·동 벽 쪽으로 살짝 밀어 배치) ---- */
+      const _buildFrameHammock = (side, idx, zc) => {
+        const xh = side * 22.7;                     // 벽(±26) 쪽으로 살짝 밀어 배치
+        const L = 4.1, yEnd = 2.55, sag = 1.05;
+        const pz0 = zc - L / 2 - 0.1, pz1 = zc + L / 2 + 0.1;
+        const grp = new THREE.Group(); grp.name = 'atticHammock' + idx;
+        const postMat = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.8 });
+        for (const pz of [pz0, pz1]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 2.9, 10), aTrimMat); post.position.set(xh, 1.45, pz); grp.add(post);
+          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), postMat); knob.position.set(xh, 2.98, pz); grp.add(knob);
+          /* 바닥 받침 나무 (십자 받침) */
+          const foot = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 0.32), aTrimMat); foot.position.set(xh, 0.05, pz); grp.add(foot);
+          const foot2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 1.0), aTrimMat); foot2.position.set(xh, 0.05, pz); grp.add(foot2);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.03, 6, 12), aGold); ring.position.set(xh, yEnd + 0.07, pz); ring.rotation.y = Math.PI / 2; grp.add(ring);
+        }
+        const NS = 18, NW = 8;
+        const hg = new THREE.BufferGeometry(); const pos = new Float32Array((NS + 1) * (NW + 1) * 3); let k = 0;
         for (let is = 0; is <= NS; is++) {
-          const s = is / NS, zz = hz + (s - 0.5) * L;
+          const s = is / NS; const z = zc - L / 2 + L * s;
           const sg = Math.sin(Math.PI * s);
-          const span = 0.04 + 1.72 * sg;
           const yC = yEnd - sag * sg;
+          const halfW = 0.34 + 0.36 * sg;
           for (let iw = 0; iw <= NW; iw++) {
-            const w = iw / NW;                        // 0 = 벽쪽, 1 = 방 안쪽
-            const inward = w * span;
-            const xx = wallX - side * inward;
-            const lat = 2 * w - 1;                    // -1..1
-            const yy = yC + 0.30 * lat * lat * (0.45 + 0.55 * sg);   // am38 — 옆 테두리 높이를 낮춰 누운 캐릭터가 천 위에 잘 보이게
-            pos[k++] = xx; pos[k++] = yy; pos[k++] = zz;
+            const w = iw / NW - 0.5;
+            pos[k++] = xh + w * 2 * halfW; pos[k++] = yC + 0.42 * (w * w) * (0.5 + sg); pos[k++] = z;
           }
         }
-        const idx = [];
+        const idxs = [];
         for (let is = 0; is < NS; is++) for (let iw = 0; iw < NW; iw++) {
           const a = is * (NW + 1) + iw, b2 = a + 1, c = a + NW + 1, d2 = c + 1;
-          idx.push(a, c, b2, b2, c, d2);
+          idxs.push(a, c, b2, b2, c, d2);
         }
         hg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        hg.setIndex(idx); hg.computeVertexNormals();
-        const grp = new THREE.Group(); grp.name = side < 0 ? 'atticHammockWest' : 'atticHammockEast';
-        const netMat = new THREE.MeshStandardMaterial({ color: 0xf6e0b8, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x3a2b18, emissiveIntensity: 0.25 });
+        hg.setIndex(idxs); hg.computeVertexNormals();
+        const netMat = new THREE.MeshStandardMaterial({ color: 0xf6e0b8, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x3a2b18, emissiveIntensity: 0.22 });
         const net = new THREE.Mesh(hg, netMat); grp.add(net);
-        /* 벽 브래킷 (양 끝) — 나무 판 + 팔 + 고리 */
-        for (const ez of [hz - L / 2, hz + L / 2]) {
-          const plate = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.5), aTrimMat);
-          plate.position.set(wallX, yEnd + 0.04, ez); grp.add(plate);
-          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.14), new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.75 }));
-          arm.position.set(wallX - side * 0.18, yEnd + 0.02, ez); grp.add(arm);
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.03, 6, 12), aGold);
-          ring.position.set(wallX - side * 0.38, yEnd - 0.05, ez); ring.rotation.y = Math.PI / 2; grp.add(ring);
-          const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 6), new THREE.MeshStandardMaterial({ color: 0xd9c39a, roughness: 1 }));
-          rope.position.set(wallX - side * 0.3, yEnd - 0.12, ez); rope.rotation.z = side * 0.55; grp.add(rope);
+        for (const pz of [pz0, pz1]) {
+          const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.44, 6), new THREE.MeshStandardMaterial({ color: 0xd9c39a, roughness: 1 }));
+          rope.position.set(xh, yEnd - 0.04, pz + (pz < zc ? 0.22 : -0.22)); rope.rotation.x = pz < zc ? -0.6 : 0.6; grp.add(rope);
         }
+        grp.traverse((o) => { if (o.isMesh) o.userData.atticHammockIdx = idx; });
         attic.add(grp);
-        const centerX = wallX - side * 0.88;
+        const surfaceY = yEnd - sag;
         return {
-          group: grp, net, side: side < 0 ? 'west' : 'east', pos: new THREE.Vector3(centerX, AY, hz),
-          liePos: new THREE.Vector3(centerX, AY + (yEnd - sag) + 0.31, hz),   // 천 곡면 중앙 최하단 윗표면 + 몸 두께 보정 (am38)
-          surfaceY: yEnd - sag, yaw: 0,
+          idx, side: side < 0 ? 'west' : 'east', group: grp, net, pos: new THREE.Vector3(xh, AY, zc),
+          liePos: new THREE.Vector3(xh, AY + surfaceY + 0.31, zc), surfaceY, yaw: 0,
+          posts: [new THREE.Vector3(xh, AY, pz0), new THREE.Vector3(xh, AY, pz1)],
         };
       };
-      world.atticHammocks = [_buildWallHammock(-1), _buildWallHammock(1)];
+      world.atticHammocks = [
+        _buildFrameHammock(-1, 0, -5.4), _buildFrameHammock(-1, 1, -10.6),
+        _buildFrameHammock(1, 2, -5.4), _buildFrameHammock(1, 3, -10.6),
+      ];
       world.atticHammock = world.atticHammocks[0];
 
-      /* 아늑한 침대 (북동쪽 구석) */
-      {
-        const BX = 20.2, BZ = -17.4;
+      /* ---- am39 — 침대 3개 (북동쪽 벽을 따라 나란히 · 각각 1층식 곡면 이불) ---- */
+      world.atticBeds = [];
+      const _buildAtticBed = (idx, BX, BZ, quiltCol) => {
         const frame = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.34, 3.5), aTrimMat); frame.position.set(BX, 0.17, BZ); attic.add(frame);
         const mat = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.26, 3.24), aCream); mat.position.set(BX, 0.45, BZ); attic.add(mat);
         const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 2.1), new THREE.MeshStandardMaterial({ color: 0xc4869b, roughness: 0.9 })); blanket.position.set(BX, 0.62, BZ + 0.55); attic.add(blanket);
         const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.2, 0.62), aRose); pillow.position.set(BX, 0.66, BZ - 1.25); attic.add(pillow);
         const pillow2 = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.18, 0.56), new THREE.MeshStandardMaterial({ color: 0xf2d79b, roughness: 0.9 })); pillow2.position.set(BX, 0.66, BZ - 0.52); attic.add(pillow2);
         const headBoard = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.25, 0.16), aTrimMat); headBoard.position.set(BX, 0.86, BZ - 1.72); attic.add(headBoard);
-        const stand = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.62, 0.8), aTrimMat); stand.position.set(BX - 1.9, 0.31, BZ - 1.25); attic.add(stand);
-        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.32, 12), new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffc66e, emissiveIntensity: 0.9 })); shade.position.set(BX - 1.9, 0.95, BZ - 1.25); attic.add(shade);
-        const lampGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc47a, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
-        lampGlow.scale.set(1.7, 1.7, 1); lampGlow.position.set(BX - 1.9, 0.95, BZ - 1.25); attic.add(lampGlow);
-        world.atticBedPos = new THREE.Vector3(BX, AY, BZ);
-        world.atticBedLie = { y: 0.82, tilt: 0.34, zOff: -0.22 };
-        world.atticBedGroup = [frame, mat, blanket, pillow, pillow2, headBoard];
+        /* 머리맡 벽등 무드등 */
+        const bShadeMat = new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffc66e, emissiveIntensity: 0.9 });
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.32, 12), bShadeMat); shade.position.set(BX, 2.15, BZ - 1.95); attic.add(shade);
+        const bGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffc47a, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false });
+        const lampGlow = new THREE.Sprite(bGlowMat);
+        lampGlow.scale.set(1.7, 1.7, 1); lampGlow.position.set(BX, 2.15, BZ - 1.9); attic.add(lampGlow);
+        bedLampShades.push(bShadeMat); bedLampGlows.push(bGlowMat);
+        /* 1층 roomBedQuilt 와 동일한 곡면 이불 (가슴선 ~ 발끝 매트리스 끝단) */
+        {
+          const QZ0 = -0.62, QZ1 = 1.70, Q_HALF = 1.14, Q_RIDGE_HALF = 0.50, Q_EDGE_Y = 0.84;
+          const ridgeKeys = [[-0.62, 1.58], [-0.42, 1.60], [-0.22, 1.42], [-0.02, 1.30], [0.14, 1.22]];
+          const ridgeAt = (dz) => {
+            if (dz <= ridgeKeys[0][0]) return ridgeKeys[0][1];
+            for (let i = 1; i < ridgeKeys.length; i++) {
+              if (dz <= ridgeKeys[i][0]) {
+                const a = ridgeKeys[i - 1], b2 = ridgeKeys[i];
+                const t2 = (dz - a[0]) / (b2[0] - a[0]);
+                return a[1] + (b2[1] - a[1]) * t2;
+              }
+            }
+            const u = clamp((dz - 0.14) / 0.16, 0, 1);
+            return Q_EDGE_Y + (ridgeKeys[ridgeKeys.length - 1][1] - Q_EDGE_Y) * (0.5 + 0.5 * Math.cos(Math.PI * u));
+          };
+          const NX = 21, NZ = 26;
+          const qPos = new Float32Array((NX + 1) * (NZ + 1) * 3);
+          const qIdx = []; let qk = 0;
+          for (let iz = 0; iz <= NZ; iz++) {
+            const dz = QZ0 + (QZ1 - QZ0) * (iz / NZ);
+            const ry = ridgeAt(dz);
+            for (let ix = 0; ix <= NX; ix++) {
+              const x = -Q_HALF + 2 * Q_HALF * (ix / NX);
+              const u = clamp((Math.abs(x) - Q_RIDGE_HALF) / (Q_HALF - Q_RIDGE_HALF), 0, 1);
+              const b2 = 0.5 + 0.5 * Math.cos(Math.PI * u);
+              const ripple = 0.016 * Math.sin(dz * 9 + x * 3.1) * b2;
+              qPos[qk++] = x; qPos[qk++] = Q_EDGE_Y + (ry - Q_EDGE_Y) * b2 + ripple; qPos[qk++] = dz;
+            }
+          }
+          for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
+            const a = iz * (NX + 1) + ix, b2 = a + 1, c = a + NX + 1, d2 = c + 1;
+            qIdx.push(a, c, b2, b2, c, d2);
+          }
+          const qGeo = new THREE.BufferGeometry();
+          qGeo.setAttribute('position', new THREE.BufferAttribute(qPos, 3));
+          qGeo.setIndex(qIdx); qGeo.computeVertexNormals();
+          const quilt = new THREE.Group(); quilt.position.set(BX, 0, BZ);
+          const qMat = new THREE.MeshStandardMaterial({ color: quiltCol, roughness: 0.88, side: THREE.DoubleSide });
+          const qMesh = new THREE.Mesh(qGeo, qMat); qMesh.receiveShadow = true; qMesh.castShadow = false; quilt.add(qMesh);
+          const qHem = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 1.12, 12), qMat);
+          qHem.rotation.z = Math.PI / 2; qHem.position.set(0, 1.58, -0.62); quilt.add(qHem);
+          quilt.visible = false;
+          attic.add(quilt);
+          var _quilt = quilt;
+        }
         const bedHit = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.35, 3.4), new THREE.MeshBasicMaterial({ visible: false }));
-        bedHit.position.set(BX, 0.7, BZ); bedHit.userData.atticBedHit = true; attic.add(bedHit); world.atticBedHit = bedHit;
-      }
-
-      /* am38 — 다락방 벽면 사진 액자는 모두 제거 (world.atticFrames = []). 1층 오두막 액자(world.roomFrames)는 그대로 */
+        bedHit.position.set(BX, 0.7, BZ); bedHit.userData.atticBedHit = true; bedHit.userData.atticBedIdx = idx; attic.add(bedHit);
+        world.atticBeds.push({ idx, pos: new THREE.Vector3(BX, AY, BZ), lie: { y: 0.82, tilt: 0.34, zOff: -0.22 }, hit: bedHit, quilt: _quilt, blanket, headBoard });
+      };
+      _buildAtticBed(0, 17.4, -17.4, 0x7cb3e8);
+      _buildAtticBed(1, 20.4, -17.4, 0x9db8ea);
+      _buildAtticBed(2, 23.4, -17.4, 0xb3a6e0);
+      world.atticBedPos = world.atticBeds[0].pos;
+      world.atticBedLie = world.atticBeds[0].lie;
+      world.atticBedHit = world.atticBeds[0].hit;
 
       /* 아담한 사다리 (남동쪽 구석 · 벽에 붙은 짧은 해치 사다리) */
       {
@@ -5018,7 +5304,6 @@ function createSticker(data) {
           const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.76, 8), new THREE.MeshStandardMaterial({ color: 0x9b6a3e, roughness: 0.7 }));
           rung.rotation.z = Math.PI / 2; rung.position.set(LX, 0.42 + r * 0.47, LZ); attic.add(rung);
         }
-        /* 벽의 작은 해치 (사다리 위) */
         const hatch = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.0, 0.08), new THREE.MeshBasicMaterial({ color: 0x1b120c }));
         hatch.position.set(LX, 0.12 + RAIL_H + 0.55, AD / 2 - 0.06); attic.add(hatch);
         const hatchFrame = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.14, 0.16), aTrimMat); hatchFrame.position.set(LX, 0.12 + RAIL_H + 1.1, AD / 2 - 0.12); attic.add(hatchFrame);
@@ -5036,19 +5321,44 @@ function createSticker(data) {
       world.petBalls.attic = [_buildPetBall(attic, { x: -19.0, z: -14.6, r: 0.17, variant: 0 })];
       world.petBall.attic = world.petBalls.attic[0];
 
-      /* 다락방 충돌 상자 — 중앙 파티션 없음(오픈형). 가구·의자·해먹·냉장고·사다리만 */
-      world.atticColliders = [
-        { type: 'box', x: DESK_X, z: DESK_Z, hw: 2.05, hd: 0.75, rot: 0 },       // 책상
-        { type: 'circle', x: DESK_X, z: DESK_Z + 1.65, r: 0.62 },                 // 대표실 의자
-        { type: 'circle', x: 12.0, z: 9.8, r: 1.3 },                              // 라운지 원탁
-        ...world.atticChairs.map((c) => ({ type: 'circle', x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), r: 0.62 })),  // 채팅 의자 6개
-        { type: 'box', x: 20.2, z: -17.4, hw: 1.35, hd: 1.8, rot: 0 },            // 침대
-        { type: 'circle', x: AW / 2 - 1.35, z: 4.0, r: 1.2 },                     // 냉장고
-        { type: 'circle', x: -25.05, z: -8.0, r: 1.25 }, { type: 'circle', x: 25.05, z: -8.0, r: 1.25 },  // 해먹 2개 (벽면)
-        { type: 'circle', x: 22.5, z: AD / 2 - 1.2, r: 0.6 },                     // 사다리
-        { type: 'box', x: 11.5, z: -16.8, hw: 3.7, hd: 1.05, rot: 0 },            // 독립형 TV 스탠드
-      ];
-      world.atticEnterPos = { x: 0, z: 12.5 };
+      /* 다락방 충돌 상자 — 파티션(통로 문 포함) · 가구 · 해먹 4개 · 침대 3개 · 방석 테이블 */
+      {
+        const pw = AW / 2 - DOOR_HALF;
+        world.atticColliders = [
+          { type: 'box', x: -(DOOR_HALF + pw / 2), z: 0, hw: pw / 2, hd: 0.30, rot: 0 },          // 파티션 왼쪽
+          { type: 'box', x: (DOOR_HALF + pw / 2), z: 0, hw: pw / 2, hd: 0.30, rot: 0 },           // 파티션 오른쪽
+          { type: 'box', x: DESK_X, z: DESK_Z, hw: 2.05, hd: 0.75, rot: 0 },                      // 책상
+          { type: 'circle', x: DESK_X, z: DESK_Z + 1.65, r: 0.62 },                               // 대표실 의자
+          { type: 'circle', x: -AW / 2 + 1.35, z: 9.45, r: 1.25 },                                // 웰컴 드링크 냉장고(왼쪽)
+          { type: 'circle', x: HGX, z: HGZ, r: 2.02 },                                            // 할리갈리 좌식(채팅) 테이블 — 커진 만큼 넉넉히
+          { type: 'circle', x: 22.5, z: AD / 2 - 1.2, r: 0.6 },                                   // 사다리
+        ];
+        for (const b of world.atticBeds) world.atticColliders.push({ type: 'box', x: b.pos.x, z: b.pos.z, hw: 1.35, hd: 1.8, rot: 0 });
+        if (world.atticCdPlayer) world.atticColliders.push({ type: 'circle', x: world.atticCdPlayer.pos.x, z: world.atticCdPlayer.pos.z, r: 0.62 });   // CD 플레이어 스툴
+        for (const h of world.atticHammocks) {
+          world.atticColliders.push({ type: 'circle', x: h.pos.x, z: h.pos.z, r: 1.0 });
+          for (const pp of h.posts) world.atticColliders.push({ type: 'circle', x: pp.x, z: pp.z, r: 0.3 });
+        }
+      }
+      /* ---- am39 — 💡 불 끄기/켜기: 천장 메인 조명만 부드럽게 어두워지고, 무드등·창문·TV 는 은은하게 빛나는 포근한 밤 ---- */
+      world.atticLightsOn = true;
+      world.setAtticLights = (on) => {
+        const k = !!on;
+        ambAttic.intensity = k ? 190 : 24;
+        shelterLight.intensity = k ? 130 : 42;
+        officeLight.intensity = k ? 70 : 9;
+        fillW.intensity = k ? 70 : 8;
+        fillE.intensity = k ? 70 : 8;
+        atticAmb.intensity = k ? 2.0 : 0.30;
+        panelMat.color.set(k ? 0xfff6dc : 0x3a2c1c);
+        for (const m of pendShadeMats) m.emissiveIntensity = k ? 0.95 : 0.38;
+        for (const m of pendGlowMats) m.opacity = k ? 0.45 : 0.20;
+        for (const m of bedLampShades) m.emissiveIntensity = k ? 0.9 : 1.25;   // 침대 무드등은 은은하게 더 빛난다
+        for (const m of bedLampGlows) m.opacity = k ? 0.45 : 0.62;
+        world.atticLightsOn = k;
+        return k;
+      };
+      world.atticEnterPos = { x: 0, z: 7.5 };
       world.atticFromBedPos = { x: -20.6, z: -1.0 };   // 1층으로 내려갈 때 침대 옆 자리
     }
   }
