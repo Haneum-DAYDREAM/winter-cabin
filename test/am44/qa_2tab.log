@@ -1,0 +1,23 @@
+PASS #15 A_gate_allowed | {'allowed': True, 'on': False, 'blocked': 0, 'btn': {'on': True, 'active': False, 'text': '👻 투명'}, 'matBackup': 0, 'sampleOpacity': None, 'hidden': [], 'others': ['wt3h508bhr'], 'roster': ['wt3h508bhr']}
+PASS #15 B_gate_hidden | {'allowed': False, 'on': False, 'blocked': 0, 'btn': None, 'matBackup': 0, 'sampleOpacity': None, 'hidden': [], 'others': ['wtom2m4z40'], 'roster': ['wtom2m4z40']}
+PASS #15 B_sees_A_before | {'joined': True, 'others': 1, 'roster': 1}
+PASS #15 B_A_hidden_on | {'allowed': False, 'on': False, 'blocked': 0, 'btn': None, 'matBackup': 0, 'sampleOpacity': None, 'hidden': ['wtom2m4z40'], 'others': [], 'roster': []}
+PASS #15 A_opacity | {'allowed': True, 'on': True, 'blocked': 2, 'btn': {'on': True, 'active': True, 'text': '👻 투명 ON'}, 'matBackup': 40, 'sampleOpacity': 0.35, 'hidden': [], 'others': ['wt3h508bhr'], 'roster': ['wt3h508bhr']}
+PASS #15 A_B_still_visible | {'wt3h508bhr': {'nick': '친구(테스트)', 'inAttic': True, 'visible': True}}
+PASS #15 chat_block_toast | 투명 모드 중에는 채팅을 보낼 수 없어요
+PASS #15 chat_not_broadcast | [{'ev': 'dance', 'p': {'nick': '승이(테스트)', 'style': {'species': 'deer', 'fur': 0, 'scarf': 0, 'hat': 0}, 'disco': False, 'dstyle': 1}, 'joined': True, 'at': 1798387668434, 'blocked': True}, {'ev': 'pos', 'p': {'nick': '승이(테스트)', 'style': {'species': 'deer', 'fu
+PASS #15 actions_blocked | (4, 8)
+PASS #15 B_no_bubbles_from_A | ['웰컴 드링크!']
+PASS #15 B_A_visible_off | {'allowed': False, 'on': False, 'blocked': 0, 'btn': None, 'matBackup': 0, 'sampleOpacity': None, 'hidden': [], 'others': ['wtom2m4z40'], 'roster': ['wtom2m4z40']}
+PASS #15 A_opacity_restored | {'allowed': True, 'on': False, 'blocked': 8, 'btn': {'on': True, 'active': False, 'text': '👻 투명'}, 'matBackup': 0, 'sampleOpacity': None, 'hidden': [], 'others': ['wt3h508bhr'], 'roster': ['wt3h508bhr']}
+PASS #9 A_bed_lied | {'p': 'bed', 'idx': 0}
+PASS #9 B_sees_bed_taken | {'taken': {'id': 'wtom2m4z40', 'nick': '승이(테스트)'}, 'pose': False, 'lbl': '앉기'}
+PASS #9 B_bed_button_hidden | {'taken': {'id': 'wtom2m4z40', 'nick': '승이(테스트)'}, 'pose': False, 'lbl': '앉기'}
+PASS #9 B_bed_lie_silent | (False, '🔇 소리가 잠겼어요 — 화면을 한 번 터치하면 켜져요')
+PASS #9 B_bed_free_again | {'taken': None, 'pose': True}
+PASS #Lamp B_sync_off | {'lamps': [{'idx': 0, 'on': False, 'x': 25.6, 'z': -24.62, 'light': 0}], 'bedCount': 1, 'ls': '0'}
+PASS #11 taeyang_say_sync | ['멍!']
+PASS #11 taeyang_pos_sync | {'leader': (-5, -12), 'followerNet': {'x': -5, 'z': -12, 'mode': 'idle', 'idleAct': 'stand', 'sleeping': False}, 'leaderIsB': True}
+errs A [] B []
+PASS no_errors | ([], [])
+RESULT PASS 21 FAIL 0 []

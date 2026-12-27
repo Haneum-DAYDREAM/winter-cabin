@@ -1403,6 +1403,22 @@ body.is-admin #admin-fab { display:flex; }
 #attic-down-modal button { flex:1; padding:11px 8px 12px; border-radius:12px; font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation !important; }
 #attic-down-modal #attic-down-no { border:1px solid rgba(200,210,230,.35); background:rgba(255,255,255,.08); color:#e6e9ef; }
 #attic-down-modal #attic-down-yes { border:1px solid #ffd9a8; background:linear-gradient(180deg,#ffd9a8,#e69a54); color:#3c2208; }
+/* am44 — 윤성모 이사 가위바위보 미니게임 모달 + 기기 전용 투명 토글 */
+#yrps-modal { position:fixed; inset:0; z-index:98; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(8,9,11,.62); pointer-events:auto !important; touch-action:manipulation !important; }
+#yrps-modal.on { display:flex; }
+#yrps-modal * { pointer-events:auto !important; }
+#yrps-modal .yrps-card { width:min(340px,92vw); padding:18px 16px 16px; border-radius:20px; text-align:center; background:linear-gradient(180deg,#fff7f0,#ffe9e2); border:2px solid #ffb7c9; box-shadow:0 16px 40px rgba(0,0,0,.45); font-family:var(--ui); color:#5a3140; }
+#yrps-modal .yrps-title { font-size:17px; font-weight:900; color:#c2476f; }
+#yrps-modal .yrps-msg { margin:8px 0 4px; font-size:14px; font-weight:800; min-height:42px; line-height:1.4; color:#6b2f45 !important; white-space:pre-line; text-shadow:none !important; }
+#yrps-modal .yrps-pick { display:flex; gap:8px; margin-top:10px; }
+#yrps-modal .yrps-pick button { flex:1; padding:12px 4px; border-radius:14px; border:1.5px solid #ffb7c9; background:#fff; font-family:inherit; font-size:15px; font-weight:800; color:#7a3f55; cursor:pointer; }
+#yrps-modal .yrps-pick button:disabled { opacity:.45; }
+#yrps-modal .yrps-foot { display:flex; gap:8px; margin-top:10px; }
+#yrps-modal .yrps-foot button { flex:1; padding:10px 6px; border-radius:12px; border:1px solid #e8a6bb; background:#fff; font-family:inherit; font-size:13px; font-weight:800; color:#8a4a61; cursor:pointer; }
+#yrps-modal #yrps-retry { display:none; background:linear-gradient(180deg,#ffd0dd,#ff9ab8); color:#5a2338; border-color:#ff9ab8; }
+#btn-stealth { display:none; position:fixed; right:10px; top:132px; z-index:70; padding:7px 11px; border-radius:999px; border:1.5px solid rgba(200,225,255,.5); background:rgba(20,24,40,.78); color:#e9f1ff; font-family:var(--ui); font-size:12.5px; font-weight:800; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#btn-stealth.on { display:block; }
+#btn-stealth.active { background:rgba(120,90,200,.85); border-color:#d9c8ff; color:#fff; }
 #admin-panel button { border:1px solid #4a5058; background:rgba(28,30,34,.92); color:#e6e9ec; font-family:inherit; font-size:12px; font-weight:600; padding:7px 10px; border-radius:6px; cursor:pointer; -webkit-tap-highlight-color:transparent;
   pointer-events:auto !important; touch-action:manipulation !important; -webkit-user-select:none; user-select:none; }
 #admin-panel button:active { transform:scale(.96); }
@@ -1798,6 +1814,22 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     </div>
   </div>
 </div>
+<div id="yrps-modal" role="dialog" aria-modal="true" aria-label="가위바위보" aria-hidden="true">
+  <div class="yrps-card">
+    <div class="yrps-title">✊ 윤성모 이사와 가위바위보</div>
+    <div class="yrps-msg" id="yrps-msg">어느 걸 낼까요?</div>
+    <div class="yrps-pick" id="yrps-pick">
+      <button type="button" data-rps="s">✌️ 가위</button>
+      <button type="button" data-rps="r">✊ 바위</button>
+      <button type="button" data-rps="p">✋ 보</button>
+    </div>
+    <div class="yrps-foot">
+      <button type="button" id="yrps-retry">한 판 더!</button>
+      <button type="button" id="yrps-close">닫기</button>
+    </div>
+  </div>
+</div>
+<button type="button" id="btn-stealth" class="">👻 투명</button>
 <!-- 🎤 am42 → am43 — 2층 노래방 모달: 10곡 채널 전환 (CARTOON mp4 + 유튜브 공식 임베드 9곡) -->
 <div id="karaoke-modal" role="dialog" aria-modal="true" aria-label="미니 노래방">
   <div class="kr-card">
@@ -1807,7 +1839,6 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     </div>
     <div class="kr-stage">
       <video id="kr-video" playsinline webkit-playsinline preload="metadata" poster="./assets/tv_cartoon_karaoke_poster.jpg"></video>
-      <iframe id="kr-yt" title="노래방 유튜브" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>
     <div class="kr-ctrl">
       <button type="button" id="kr-play">⏸ 일시정지</button>
@@ -1815,12 +1846,6 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
       <input type="range" id="kr-seek" min="0" max="1000" value="0" step="1">
       <span id="kr-time">0:00 / 0:00</span>
     </div>
-    <div class="kr-nav">
-      <button type="button" id="kr-prev">◀ 이전 곡</button>
-      <span id="kr-count">1 / 10</span>
-      <button type="button" id="kr-next">다음 곡 ▶</button>
-    </div>
-    <div class="kr-list" id="kr-list" aria-label="노래방 곡 목록"></div>
   </div>
 </div>
 <div id="admin-mode-modal" role="dialog" aria-modal="true" aria-label="관리자 모드">
@@ -1835,10 +1860,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     </div>
   </div>
 </div>
-<div id="admin-panel" aria-hidden="true">
-  <button type="button" id="admin-taeyang-toggle">태양이 표시: ON</button>
-  <button type="button" id="admin-panel-close" aria-label="닫기">×</button>
-</div>
+<!-- am44 — 좌측 상단 '태양이 표시: ON/OFF' 토글 제거: 태양이는 항상 기본 표시 -->
 <div id="photo-modal" style="display:none;position:fixed;inset:0;z-index:95;background:rgba(6,10,20,.88);backdrop-filter:blur(8px);align-items:center;justify-content:center;flex-direction:column;padding:18px;">
   <div style="width:min(92vw,420px);background:#151a2e;border:1.5px solid rgba(255,215,130,.55);border-radius:20px;padding:14px;box-shadow:0 18px 46px rgba(0,0,0,.65);position:relative;text-align:center;">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
@@ -1892,6 +1914,10 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <button class="ctx ctx-snack" id="ctx-snack"><span class="emo">🦴</span><span class="lbl">간식 주기</span></button>
     <button class="ctx" id="ctx-fridge"><span class="emo">🧊</span><span class="lbl">냉장고 열기</span></button>
     <button class="ctx" id="ctx-hong"><span class="emo">👔</span><span class="lbl">대표님 인사</span></button>
+    <!-- am44 — 윤성모 이사 근처: ✊ 가위바위보 미니게임 -->
+    <button class="ctx" id="ctx-rps"><span class="emo">✊</span><span class="lbl">가위바위보 하기</span></button>
+    <!-- am44 — 노래방 기계·전광판 근처: 🎤 노래 부르기 (전광판/모달 재생) -->
+    <button class="ctx" id="ctx-karaoke"><span class="emo">🎤</span><span class="lbl">노래 부르기</span></button>
     <button class="ctx" id="ctx-cabin"><span class="emo">🚪</span><span class="lbl">들어가기</span></button>
     <button class="ctx" id="ctx-vote"><span class="emo">🐾</span><span class="lbl">동물 투표</span></button>
     <button class="ctx" id="ctx-songvote"><span class="emo">🎵</span><span class="lbl">최애곡 투표</span></button>
@@ -2278,7 +2304,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261227am43" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261228am44" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
