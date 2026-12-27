@@ -1387,10 +1387,8 @@ body.is-admin #admin-fab { display:flex; }
 #admin-mode-modal #admin-pw-ok { background:#e6e9ec; border-color:#e6e9ec; color:#15171a; }
 #admin-mode-modal .admin-card.shake { animation:adminShake .32s ease; }
 @keyframes adminShake { 0%,100%{ transform:translateX(0); } 25%{ transform:translateX(-7px); } 75%{ transform:translateX(7px); } }
-#admin-panel { position:fixed; top:104px; left:10px; right:auto; z-index:90; display:none; align-items:center; gap:6px; font-family:var(--ui);
-  width:auto; max-height:none; overflow:visible; padding:0; border:0; border-radius:0; background:none; box-shadow:none; color:inherit;
-  pointer-events:auto !important; touch-action:manipulation !important; -webkit-user-select:none; user-select:none; }
-#admin-panel.on { display:flex; }
+/* am44fix — 예전 가로 버튼 바용 덮어쓰기 제거: #admin-panel.on 도 위 1137행 세로 카드 스타일(z-index 120)로 열린다 */
+#admin-panel.on { display:block; }
 /* am38 — 다락방 사다리 '아래로 내려가기' 확인 */
 #attic-down-modal { position:fixed; inset:0; z-index:98; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(8,9,11,.62); pointer-events:auto !important; touch-action:manipulation !important; }
 #attic-down-modal.on { display:flex; }
@@ -1419,10 +1417,9 @@ body.is-admin #admin-fab { display:flex; }
 #btn-stealth { display:none; position:fixed; right:10px; top:132px; z-index:70; padding:7px 11px; border-radius:999px; border:1.5px solid rgba(200,225,255,.5); background:rgba(20,24,40,.78); color:#e9f1ff; font-family:var(--ui); font-size:12.5px; font-weight:800; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 #btn-stealth.on { display:block; }
 #btn-stealth.active { background:rgba(120,90,200,.85); border-color:#d9c8ff; color:#fff; }
-#admin-panel button { border:1px solid #4a5058; background:rgba(28,30,34,.92); color:#e6e9ec; font-family:inherit; font-size:12px; font-weight:600; padding:7px 10px; border-radius:6px; cursor:pointer; -webkit-tap-highlight-color:transparent;
-  pointer-events:auto !important; touch-action:manipulation !important; -webkit-user-select:none; user-select:none; }
+/* am44fix — 버튼 터치 보조만 남기고 .ap-btn / .ap-head button 디자인을 덮어쓰던 리셋 제거 */
+#admin-panel button { pointer-events:auto !important; touch-action:manipulation !important; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
 #admin-panel button:active { transform:scale(.96); }
-#admin-panel #admin-panel-close { padding:7px 8px; color:#9aa3ad; }
 /* 🎤 am42 — 2층 미니 노래방 모달 플레이어 */
 #karaoke-modal { position:fixed; inset:0; z-index:99; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(8,9,14,.72); backdrop-filter:blur(6px); }
 #karaoke-modal.on { display:flex; }
@@ -2304,7 +2301,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261228am44" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261228am44fix" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

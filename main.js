@@ -12673,6 +12673,10 @@ try { buildYoon(); } catch (e) {}
   };
   wireTap(btn, () => { if (!ADMIN_PANEL.unlocked) return; setTaeyangEnabled(!taeyangEnabled); });
   wireTap(close, () => { const p = document.getElementById('admin-panel'); if (p) p.classList.remove('on'); });
+  /* am44fix — ?admin 없이 침대 5연속 탭 코드로 연 관리자 패널의 닫기(×). wireTap 은 touchend preventDefault 라 click 이 막혀
+     wireAdmin 쪽 닫기와 겹치지 않도록 일반 click 리스너로 둔다 */
+  const apClose = document.getElementById('ap-close');
+  if (apClose) apClose.addEventListener('click', () => { const p = document.getElementById('admin-panel'); if (p) p.classList.remove('on', 'open'); });
   paintAdminToggle();
 })();
 applyTaeyangVisibility();
@@ -33096,6 +33100,7 @@ function wireAdmin() {
   const openPanel = (on) => {
     if (!panel) return;
     panel.classList.toggle('open', on);
+    panel.classList.toggle('on', on); /* am44fix — .on 도 같은 열림 상태로 맞춰 닫기(×)·FAB 토글이 어긋나지 않게 */
     if (fab) fab.classList.toggle('on', on);
   };
   const closeBtn = $('ap-close');
