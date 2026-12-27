@@ -1,0 +1,36 @@
+PASS 34 FAIL 3
+boot.ready
+attic.windows_3
+attic.frames_16
+attic.label_visible
+attic.kotatsu_6seats
+attic.beds_corner
+attic.karaoke_office
+attic.clock_realtime
+attic.clock_moves
+attic.p23_absent
+gallery.auto_slide_fires
+gallery.auto_slide_distinct
+gallery.auto_slide_no_video
+gallery.has_video_frames
+gallery.video_autoplay
+gallery.video_muted_without_gesture
+gallery.audio_single_video
+gallery.audio_far_muted
+clamp.probe_inside
+clamp.attic_ball_stays_in_shelter
+nap.attic.cushion_lift
+nap.attic.no_slide
+nap.attic.sun_lift
+throw.attic.wake_from_sleep
+kotatsu.seat_sit
+bed.view_3_4
+karaoke.modal_open_video
+karaoke.carol_paused
+karaoke.close_pauses_video
+karaoke.carol_resumes
+banter.state_present
+office.wave_greet
+admin.gate_removed
+run.no_errors
+FAILED: gallery.audio_near_unmuted, karaoke.playing, carol.watchdog_recover

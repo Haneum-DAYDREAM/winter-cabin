@@ -1,0 +1,31 @@
+PASS 29 FAIL 1
+boot.ready
+boot.no_errors
+taeyang.cabin.exists
+taeyang.scarf.santa
+gallery.p23_removed
+nap.cabin.start
+nap.cabin.sleeping
+nap.cabin.lift_height
+sleep.pin.no_slide
+throw.wake_from_sleep
+throw.wake.floor_y_reset
+fetch.drop_bubble
+fetch.task_ends
+fetch.ball_rest
+ctx.photo_snack_visible
+photo.pose_active
+photo.distance_ok
+photo.faces_camera
+photo.ends_far
+snack.bone_appears
+snack.yum_bubble
+snack.ends
+paw.spawned
+bark.silent_asleep
+greet.hello
+say.broadcast_sent
+say.remote_shown_once
+say.other_floor_ignored
+run.no_errors
+FAILED: bark.awake

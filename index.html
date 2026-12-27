@@ -225,6 +225,22 @@
     font-weight:700;
   }
   .ctx.ctx-pet .emo{ font-size:18px; }
+  /* 📸 am42 — 태양이 '같이 찍기' 포즈 버튼 (포근한 라벤더) */
+  .ctx.ctx-photo{
+    background:linear-gradient(180deg,#6d7fd8,#4c5cb3 70%,#34418a);
+    border-color:#cdd8ff; color:#f3f6ff;
+    box-shadow:0 8px 20px rgba(0,0,0,.42), 0 0 0 3px rgba(170,190,255,.16), inset 0 1px 0 rgba(230,238,255,.45), inset 0 -2px 4px rgba(0,0,0,.3);
+    font-weight:700;
+  }
+  .ctx.ctx-photo .emo{ font-size:18px; }
+  /* 🦴 am42 — 태양이 '간식 주기' 버튼 (따뜻한 크림-골드) */
+  .ctx.ctx-snack{
+    background:linear-gradient(180deg,#c9853f,#9c6226 70%,#77481a);
+    border-color:#ffe0b0; color:#fff8ec;
+    box-shadow:0 8px 20px rgba(0,0,0,.42), 0 0 0 3px rgba(255,210,140,.16), inset 0 1px 0 rgba(255,236,205,.45), inset 0 -2px 4px rgba(0,0,0,.3);
+    font-weight:700;
+  }
+  .ctx.ctx-snack .emo{ font-size:18px; }
   @keyframes rudIn{
     from{ transform:translateY(10px) rotate(-3deg) scale(.88); opacity:0 }
     60%{ transform:translateY(-2px) rotate(1deg) scale(1.04); opacity:1 }
@@ -1391,6 +1407,20 @@ body.is-admin #admin-fab { display:flex; }
   pointer-events:auto !important; touch-action:manipulation !important; -webkit-user-select:none; user-select:none; }
 #admin-panel button:active { transform:scale(.96); }
 #admin-panel #admin-panel-close { padding:7px 8px; color:#9aa3ad; }
+/* 🎤 am42 — 2층 미니 노래방 모달 플레이어 */
+#karaoke-modal { position:fixed; inset:0; z-index:99; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(8,9,14,.72); backdrop-filter:blur(6px); }
+#karaoke-modal.on { display:flex; }
+#karaoke-modal .kr-card { width:min(620px,94vw); background:#171226; border:1.5px solid rgba(255,214,150,.55); border-radius:20px; padding:12px 12px 10px; box-shadow:0 20px 50px rgba(0,0,0,.62); font-family:var(--ui); }
+#karaoke-modal .kr-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px 4px 8px; }
+#karaoke-modal .kr-title { font-size:13.5px; font-weight:800; color:#ffe4a8; }
+#karaoke-modal #kr-close { width:32px; height:32px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:#fff; font-size:14px; cursor:pointer; }
+#karaoke-modal .kr-stage { width:100%; aspect-ratio:16/9; background:#07060c; border-radius:14px; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+#karaoke-modal #kr-video { width:100%; height:100%; object-fit:contain; background:#000; display:block; }
+#karaoke-modal .kr-ctrl { display:flex; align-items:center; gap:8px; padding:10px 4px 4px; }
+#karaoke-modal .kr-ctrl button { padding:8px 12px; border-radius:999px; border:1px solid #ffd9a8; background:linear-gradient(180deg,#ffd9a8,#e69a54); color:#3c2208; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
+#karaoke-modal #kr-mute { padding:8px 10px; }
+#karaoke-modal #kr-seek { flex:1; accent-color:#ffb45a; }
+#karaoke-modal #kr-time { font-size:12px; color:#d8cbe8; font-variant-numeric:tabular-nums; white-space:nowrap; }
 /* ============================================================ 👑 밤비즈 꼬리잡기 (2026-12-24 am11) ============================================================ */
 /* am23 — 윤승 님 "꼬리 잡기 버튼도 밑에 있는 스케이트 버튼이랑 크기가 똑같은데 살짝 더 큰 것 같아서 같이 맞춰 줘":
    패딩·폰트·간격·박스 크기를 #skate-btn 과 같은 값으로 통일 (앞으로 한쪽만 바뀌지 않게 한 규칙으로 묶는다) */
@@ -1758,6 +1788,22 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     </div>
   </div>
 </div>
+<!-- 🎤 am42 — 2층 노래방 기계 미니 노래방 모달 플레이어 (tv_cartoon_karaoke.mp4 · 동시 재생 1개) -->
+<div id="karaoke-modal" role="dialog" aria-modal="true" aria-label="미니 노래방">
+  <div class="kr-card">
+    <div class="kr-head">
+      <span class="kr-title">🎤 장한음 - CARTOON (노래방)</span>
+      <button type="button" id="kr-close" aria-label="노래방 닫기">✕</button>
+    </div>
+    <div class="kr-stage"><video id="kr-video" playsinline webkit-playsinline preload="metadata" poster="./assets/tv_cartoon_karaoke_poster.jpg"></video></div>
+    <div class="kr-ctrl">
+      <button type="button" id="kr-play">⏸ 일시정지</button>
+      <button type="button" id="kr-mute">🔊</button>
+      <input type="range" id="kr-seek" min="0" max="1000" value="0" step="1">
+      <span id="kr-time">0:00 / 0:00</span>
+    </div>
+  </div>
+</div>
 <div id="admin-mode-modal" role="dialog" aria-modal="true" aria-label="관리자 모드">
   <div class="admin-card" id="admin-pw-card">
     <h2>관리자 모드</h2>
@@ -1820,8 +1866,11 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <button class="ctx" id="ctx-hammock-swing"><span class="emo">🌀</span><span class="lbl">흔들기</span></button>
     <button class="ctx" id="ctx-pose"><span class="emo">🛏️</span><span class="lbl">눕기</span></button>
     <button class="ctx ctx-pet" id="ctx-taeyang"><span class="emo">🐾</span><span class="lbl">쓰다듬기</span></button>
-    <button class="ctx" id="ctx-bowl"><span class="emo">🍚</span><span class="lbl">밥 주기</span></button>
-    <button class="ctx" id="ctx-ball"><span class="emo">🎾</span><span class="lbl">공 던지기</span></button>
+    <button class="ctx ctx-bowl" id="ctx-bowl"><span class="emo">🍚</span><span class="lbl">밥 주기</span></button>
+    <button class="ctx ctx-ball" id="ctx-ball"><span class="emo">🎾</span><span class="lbl">공 던지기</span></button>
+    <!-- am42 — 🐶 태양이 근처: 📸 같이 찍기(옆에 나란히 앉아 고개 갸우뚱 포즈) · 🦴 간식 주기(뼈다귀 '냠냠!') -->
+    <button class="ctx ctx-photo" id="ctx-photo"><span class="emo">📸</span><span class="lbl">같이 찍기</span></button>
+    <button class="ctx ctx-snack" id="ctx-snack"><span class="emo">🦴</span><span class="lbl">간식 주기</span></button>
     <button class="ctx" id="ctx-fridge"><span class="emo">🧊</span><span class="lbl">냉장고 열기</span></button>
     <button class="ctx" id="ctx-hong"><span class="emo">👔</span><span class="lbl">대표님 인사</span></button>
     <button class="ctx" id="ctx-cabin"><span class="emo">🚪</span><span class="lbl">들어가기</span></button>
@@ -2210,7 +2259,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261227am41" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261227am42" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
