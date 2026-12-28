@@ -4627,6 +4627,103 @@ function createSticker(data) {
     ];
     world.petBall.cabin = world.petBalls.cabin[0];
 
+    /* 🫏 am52 #1 — 1층 오두막 '태양이 장난감 구석'에 동키(당나귀) 봉제 인형
+       윤승 님 "태양이 장난감 구석에 두어줘" / "동키인형"
+       · 공 옆·무드등 아래 구석(17.35, -5.15)에 앉아 있는 저폴리곤 회색/연회색 당나귀 인형.
+       · 긴 귀(핑크 안쪽·진회색 끝) · 둥근 크림색 코 · 검정 콧구멍 2개 · 복슬 갈기·꼬리 숱 · 반짝이는 눈 · 볼터치 · 핑크 리본.
+       · 보행 동선(매트·집 문·무드등)과 겹치지 않는 자리 · 충돌 반경 r=0.5 (main.js roomObs) */
+    {
+      const DKX = 17.35, DKZ = -5.15, DKYAW = -1.15;   // 장난감 공(16.0,-5.4) 바로 오른쪽 구석 · 방 안쪽을 바라본다
+      const dk = new THREE.Group(); dk.name = 'donkeyToy';
+      dk.position.set(DKX, 0, DKZ); dk.rotation.y = DKYAW;
+      const mGrey = new THREE.MeshStandardMaterial({ color: 0xb9bec8, roughness: 0.96 });    // 연회색 몸
+      const mGrey2 = new THREE.MeshStandardMaterial({ color: 0x989eab, roughness: 0.96 });   // 진회색 다리·엉덩이
+      const mMane = new THREE.MeshStandardMaterial({ color: 0x6c717d, roughness: 0.98 });    // 복슬 갈기·꼬리 숱·귀 끝
+      const mCream = new THREE.MeshStandardMaterial({ color: 0xf2ede3, roughness: 0.96 });   // 둥근 코·배 패치
+      const mPink = new THREE.MeshStandardMaterial({ color: 0xf0aebf, roughness: 0.95 });    // 귀 안쪽·볼터치·리본
+      const mDark = new THREE.MeshStandardMaterial({ color: 0x24262c, roughness: 0.5 });     // 눈·콧구멍·입
+      const mWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });     // 눈 하이라이트
+      /* 몸통 — 뒤로 살짝 기댄 앉은 자세 */
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), mGrey);
+      body.scale.set(0.95, 1.02, 1.1); body.position.set(0, 0.37, -0.04); dk.add(body);
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), mCream);
+      belly.scale.set(0.78, 0.9, 0.64); belly.position.set(0, 0.31, 0.205); dk.add(belly);
+      /* 바닥에 퍼진 엉덩이 */
+      const bum = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 10), mGrey2);
+      bum.scale.set(1.08, 0.52, 0.98); bum.position.set(0, 0.125, -0.13); dk.add(bum);
+      /* 앞다리 2개 — 앞으로 뻗은 봉제 다리 + 진회색 발굽 */
+      for (const sx of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.26, 5, 10), mGrey2);
+        leg.position.set(sx * 0.155, 0.155, 0.31); leg.rotation.x = 1.08; dk.add(leg);
+        const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.09, 0.08, 10), mMane);
+        hoof.position.set(sx * 0.155, 0.112, 0.505); hoof.rotation.x = 1.08; dk.add(hoof);
+      }
+      /* 뒷다리 2개 — 옆으로 딱 붙인 굴린 다리 */
+      for (const sx of [-1, 1]) {
+        const hleg = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), mGrey2);
+        hleg.scale.set(0.78, 0.72, 1.12); hleg.position.set(sx * 0.285, 0.155, 0.11); dk.add(hleg);
+        const hhoof = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.076, 0.07, 10), mMane);
+        hhoof.position.set(sx * 0.30, 0.135, 0.245); hhoof.rotation.x = 1.3; dk.add(hhoof);
+      }
+      /* 목 */
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.24, 10), mGrey);
+      neck.position.set(0, 0.62, 0.09); neck.rotation.x = 0.22; dk.add(neck);
+      /* 핑크 리본 목걸이 */
+      const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.172, 0.028, 6, 18), mPink);
+      ribbon.position.set(0, 0.645, 0.10); ribbon.rotation.x = Math.PI / 2 - 0.22; dk.add(ribbon);
+      /* 머리 */
+      const head = new THREE.Group(); head.position.set(0, 0.80, 0.155); dk.add(head);
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.225, 14, 12), mGrey);
+      skull.scale.set(0.96, 0.95, 1.04); head.add(skull);
+      /* 둥근 크림색 코 */
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), mCream);
+      muzzle.scale.set(1.08, 0.85, 0.95); muzzle.position.set(0, -0.075, 0.195); head.add(muzzle);
+      /* 검정 콧구멍 2개 */
+      for (const sx of [-1, 1]) {
+        const nost = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), mDark);
+        nost.scale.set(1.0, 1.35, 0.6); nost.position.set(sx * 0.052, -0.05, 0.323); head.add(nost);
+      }
+      /* 웃는 입 (실밥) */
+      const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.011, 5, 10, Math.PI), mDark);
+      mouth.position.set(0, -0.088, 0.312); mouth.rotation.set(0.36, 0, Math.PI); head.add(mouth);
+      /* 반짝이는 눈 + 볼터치 */
+      for (const sx of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), mDark);
+        eye.position.set(sx * 0.105, 0.05, 0.19); head.add(eye);
+        const hl = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 5), mWhite);
+        hl.position.set(sx * 0.105 + 0.012, 0.063, 0.217); head.add(hl);
+        const bl = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), mPink);
+        bl.scale.set(1.25, 0.7, 0.32); bl.position.set(sx * 0.148, -0.032, 0.165); head.add(bl);
+      }
+      /* 긴 귀 2개 — 연회색 겉 · 핑크 안쪽 · 진회색 끝 */
+      for (const sx of [-1, 1]) {
+        const ear = new THREE.Group(); ear.position.set(sx * 0.112, 0.185, -0.01); ear.rotation.set(-0.14, 0, sx * -0.44); head.add(ear);
+        const outer = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.30, 5, 10), mGrey);
+        outer.scale.set(1, 1, 0.55); outer.position.y = 0.17; ear.add(outer);
+        const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.22, 4, 8), mPink);
+        inner.scale.set(1, 1, 0.5); inner.position.set(0, 0.16, 0.032); ear.add(inner);
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), mMane);
+        tip.scale.set(1, 0.82, 0.55); tip.position.y = 0.345; ear.add(tip);
+      }
+      /* 복슬 갈기 — 이마→목덜미→등 위로 6덩이 */
+      for (const [mx, my, mz, mr] of [[0, 0.228, -0.045, 0.066], [0, 0.168, -0.15, 0.075]]) {
+        const tuft = new THREE.Mesh(new THREE.SphereGeometry(mr, 8, 6), mMane);
+        tuft.scale.set(0.78, 1.22, 0.86); tuft.position.set(mx, my, mz); head.add(tuft);
+      }
+      for (const [my, mz, mr] of [[0.70, -0.055, 0.082], [0.61, -0.145, 0.088], [0.51, -0.215, 0.092], [0.40, -0.275, 0.086]]) {
+        const tuft = new THREE.Mesh(new THREE.SphereGeometry(mr, 8, 6), mMane);
+        tuft.scale.set(0.74, 1.16, 0.95); tuft.position.set(0, my, mz); dk.add(tuft);
+      }
+      /* 꼬리 — 옆으로 살짝 말린 꼬리 + 복슬 숱 */
+      const tail = new THREE.Group(); tail.position.set(-0.20, 0.24, -0.30); tail.rotation.set(-0.55, 0.25, -0.95); dk.add(tail);
+      const tSeg = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.2, 6), mGrey2); tSeg.position.y = 0.10; tail.add(tSeg);
+      const tTuft = new THREE.Mesh(new THREE.SphereGeometry(0.082, 8, 6), mMane); tTuft.scale.set(0.88, 1.25, 0.88); tTuft.position.y = 0.25; tail.add(tTuft);
+      dk.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+      room.add(dk);
+      world.donkeyToy = { group: dk, x: DKX, z: DKZ, r: 0.5, yaw: DKYAW, tapT: 0, children: 0 };
+      let _dkc = 0; dk.traverse((o) => { if (o.isMesh) _dkc++; }); world.donkeyToy.children = _dkc;
+    }
+
     /* ============================================================ 🏠 am39 — 히든 오두막 2층 다락방 (분리형 · 높은 박공 천장)
        am39 윤승 님 지시 반영 (2026-12-27 13:02 실기기 피드백):
        · 52×40m 유지 · ESN 사무실 ↔ 쉼터/놀이 사이 중앙 파티션/가벽(통로 문) 복원
@@ -5583,21 +5680,30 @@ function createSticker(data) {
         /* am49 — 윤승 님 IMG_7024 "직원책상은 이렇게": 동쪽 벽 옆(19.1) → 사무실 중앙/오른쪽 앞 오픈 공간 2곳(보라색 네모 2곳)으로 이동.
            am50 #11 — 왼쪽(영업팀·pacman) 책상만 오른쪽으로 90도 회전(rotY 0) · 기획팀(tetris) 책상은 기존 방향(rotY π/2) 유지
            am51 #8 — 세 책상 배치 조정(가벽·동쪽 벽에서 떼어 겹치지 않게) · am51 #1 — 갤러그 모니터 3번째 책상(개발팀) 추가 */
-        _mkStaffDesk(10.6, 6.5, '영업팀', 'pacman', { rotY: 0 });
-        _mkStaffDesk(14.6, 7.6, '기획팀', 'tetris');
-        _mkStaffDesk(18.8, 7.2, '개발팀', 'galaga', { rotY: 0 });
+        /* am52 #3 — 윤승 님 IMG_7040 "책상 둘이 형태서로 바꿔주고 각도" / "책상 세개 다 놀이방쪽으로 좀더 당겨줘":
+           · 1번(영업팀 pacman) ↔ 2번(기획팀 tetris) 방향·형태 교환:
+               pacman = 세로형(rotY π/2 · 모니터 +x·의자 오른쪽) · tetris = 가로형(rotY 0 · 모니터 남쪽·의자 앞)
+           · 세 책상 모두 놀이방(가벽 z=0) 쪽으로 1.6m 당김: 6.5→4.9 · 7.6→6.0 · 7.2→5.6
+             (pacman 은 의자가 오른쪽(+x)으로 오므로 10.6→10.2 로 살짝 왼쪽에 두어
+              의자(11.35,4.9)와 tetris 책상 왼쪽 끝(13.1) 사이 1.25m 통로 확보 · 의자·모니터·충돌 박스는 _mkStaffDesk 가 자동 계산) */
+        _mkStaffDesk(10.2, 4.9, '영업팀', 'pacman');
+        _mkStaffDesk(14.6, 6.0, '기획팀', 'tetris', { rotY: 0 });
+        _mkStaffDesk(18.8, 5.6, '개발팀', 'galaga', { rotY: 0 });
         /* ---- 💿 am51 #14 — DAYDREAM 앨범 성 (트윈 타워 아치 성 · 사용자 승인 시안 'album_castle_2_mini')
            · am51 #14 실물 텍스처 — 윤승 님 "아니, 실제 실물 앨범 이미지 있잖아": 공식 아웃박스 5면을
              assets/daydream_box/*.webp 로 그대로 매핑(DAY Ver. 5면 · DREAM Ver. 5면 · SRGBColorSpace).
              공식 3D 모형과 같은 '가로형' 아웃박스(226×158×20mm) → 세운 앨범 = 가로 0.458 × 세로 0.32 × 두께 0.056.
            · 양옆 8단 평면 적재 타워 2개 + 각 꼭대기 1권 세움 · 가운데 아치형 연결 다리(4권 계단식 적재, 실제로 맞물려 지지 — 허공 뜸 0)
              + 꼭대기 중앙 1권 세움 · 꼭대기 3곳에 파스텔 블루 삼각 페넌트 깃발 · 택배 박스 없음
-           · ESN 사무실 중앙 블루 러그 위 (-4.0, 12.0) — 책상·대표실·냉장고 동선과 겹치지 않는 자리 · 충돌 박스 포함 */
+           · ESN 사무실 중앙 블루 러그 위 (-4.0, 12.0) — 책상·대표실·냉장고 동선과 겹치지 않는 자리 · 충돌 박스 포함
+           · am52 #4 — 윤승 님 IMG_7041 "박스옆으로 옮기고 크기 1.5배키워주":
+             블루 러그 중앙 (-4.0, 12.0) → 남쪽 벽 갈색 택배 박스(9.0, 18.5) 바로 왼쪽 옆 (5.5, 18.75) · 전체 스케일 1.5배
+             (충돌 박스 hw 1.98 · hd 0.69 · 근접 반경 2.85 · topY 1.69 · 바닥 원점 기준 확대라 성 아랫면은 그대로) */
         {
           world.atticAlbumCastle = null;
           try {
             const ALBW = 0.458, ALBH = 0.32, ALBT = 0.056;   // 공식 아웃박스 226×158×20mm 비율(가로형) · 두께는 시안처럼 살짝 도톰하게
-            const ALBX = -4.0, ALBZ = 12.0;
+            const ALBX = 5.5, ALBZ = 18.75, ALBS = 1.5;
             const TLD = new THREE.TextureLoader();
             const ldBoxTex = (name, rot) => {
               const t = TLD.load('./assets/daydream_box/' + name + '.webp', (tt) => {
@@ -5630,7 +5736,7 @@ function createSticker(data) {
               const m = M[v];
               return new THREE.Mesh(standGeo, [m.sr, m.sl, m.top, m.top, m.front, m.back]);
             };
-            const acg = new THREE.Group(); acg.name = 'atticAlbumCastle'; acg.position.set(ALBX, 0, ALBZ);
+            const acg = new THREE.Group(); acg.name = 'atticAlbumCastle'; acg.position.set(ALBX, 0, ALBZ); acg.scale.setScalar(ALBS);
             const H8 = 8 * ALBT;
             let seed = 20261228;
             const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -5666,7 +5772,7 @@ function createSticker(data) {
             mkPen(0.95, topY, -1);
             acg.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
             attic.add(acg);
-            world.atticAlbumCastle = { group: acg, x: ALBX, z: ALBZ, hw: 1.32, hd: 0.46, topY: topY + 0.36, radius: 1.9 };
+            world.atticAlbumCastle = { group: acg, x: ALBX, z: ALBZ, hw: 1.32 * ALBS, hd: 0.46 * ALBS, topY: (topY + 0.36) * ALBS, radius: 1.9 * ALBS, scale: ALBS };
           } catch (e) { world.atticAlbumCastle = null; }
         }
         /* am46 #1 — 2층(state.inAttic)일 때만 5fps 로 게임 화면 갱신 (다른 곳에선 완전 정지 = 부하 0) */
@@ -13684,6 +13790,14 @@ vec3 csBlur( vec2 uv ) {
   world.update = (dt, t, playerPos, cameraPos) => {
     /* am32 — 오두막 실내 창문 창밖 눈송이 (방이 보일 때만) */
     if (world.updateCabinWindows) world.updateCabinWindows(dt, t);
+    /* 🫏 am52 #1 — 1층 태양이 장난감 구석 동키 인형: 잔잔한 숨쉬기 + 톡(tapT)하면 말랑 말랑 "삑" 튐 */
+    if (world.donkeyToy && world.donkeyToy.group && world.cabinRoom && world.cabinRoom.visible) {
+      const dt2 = world.donkeyToy; const g2 = dt2.group;
+      if (dt2.tapT > 0) dt2.tapT = Math.max(0, dt2.tapT - dt);
+      const sq = dt2.tapT > 0 ? Math.sin((dt2.tapT / 0.55) * Math.PI) * 0.14 : 0;
+      g2.scale.set(1 + sq * 0.55, 1 - sq + Math.sin(t * 1.5) * 0.011, 1 + sq * 0.55);
+      g2.rotation.z = Math.sin(t * 0.75) * 0.012;
+    }
     /* ---- 12/21 생일 케이크 : 촛불 일렁임 · 토퍼 반짝 · 등장 팝 ---- */
     if (world.birthdayCake && world.birthdayCake.visible) {
       const fx = world.cakeFx;

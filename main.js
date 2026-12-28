@@ -95,7 +95,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261228am51';
+} from './world.js?v=20261228am52';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2604,6 +2604,25 @@ function atticSnackBite() {
   return b;
 }
 
+/* 🫏 am52 #1 — 1층 태양이 장난감 구석 동키(당나귀) 봉제 인형 톡: 삑삑 소리 + 말풍선 + 하트 + 말랑 튐 */
+let _donkeyTapAt = 0, _donkeyTapCount = 0;
+function donkeyToyTap() {
+  const dk = world.donkeyToy; if (!dk) return false;
+  const now = Date.now();
+  if (now - _donkeyTapAt < 260) return true;
+  _donkeyTapAt = now; _donkeyTapCount++;
+  dk.tapT = 0.55;
+  try { playHongSqueakSfx(); } catch (e) {}
+  const lines = ['삑삑! 🫏', '삑- 삑삑! 🎵', '동키 인형 말랑말랑 🫏'];
+  const line = lines[_donkeyTapCount % lines.length];
+  try { showBubble(deer.root, line, 1.9, 0.12); } catch (e) {}
+  try {
+    const oy1f = (world.roomOriginY != null) ? world.roomOriginY : 120;
+    spawnTaeyangHearts(new THREE.Vector3(dk.x, oy1f + 0.95, dk.z), 3, 0.32);
+  } catch (e) {}
+  return true;
+}
+
 function handleTap(x, y) {
   if (TAIL_TAG.active) return;     // 👑 꼬리잡기 중에는 광장 톡 동작(눈천사·눈사람 등)을 막는다
   ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
@@ -2652,6 +2671,11 @@ function handleTap(x, y) {
         if (sysB.state === 'carried') { toast('🎾 태양이가 공을 물고 오는 중이에요!', 1500); return; }
         taeyangThrowBall(_bi); return;
       }
+    }
+    /* 🫏 am52 #1 — 1층 태양이 장난감 구석 동키 인형 톡 → 삑삑 + 말랑 튐 */
+    if (!state.inAttic && world.donkeyToy && world.donkeyToy.group) {
+      const dkH = raycaster.intersectObject(world.donkeyToy.group, true);
+      if (dkH.length && dkH[0].distance < 42) { donkeyToyTap(); return; }
     }
     /* 🛏️ 1층 침대 연속 5탭 → 관리자 모드 (am36 히든 다락방) */
     if (!state.inAttic && world.roomBedHit) {
@@ -12016,10 +12040,10 @@ function officePathClear(ax, az, bx, bz, pad = 0.35) {
 }
 /* 윤성모 이사 배회 지점 — 전부 ESN 사무실(z>0.8) 안: 냉장고·아이스크림 통·화이트보드·직원 책상 주변 (쉼터 절대 진입 금지)
    am51 #7 — 냉장고(-24.95, 13.2) · 아이스크림(-24.85, 10.5) · 대표 책상(-21, 4.7)/의자(-21, 6.35) 이동에 맞춰 배회 지점 갱신
-   am51 #8 · #1 — 직원 책상 3세트(10.6,6.5 · 14.6,7.6 · 18.8,7.2) 주변으로 갱신 */
+   am52 #3 — 직원 책상 3세트가 놀이방 쪽으로 이동·방향 교환(영업팀 pacman 10.2,4.9 · 기획팀 tetris 14.6,6.0 · 개발팀 galaga 18.8,5.6) → 주변 지점 갱신 */
 const YOON_WANDER_SPOTS = [
   { x: -22.0, z: 13.8, name: 'fridge' }, { x: -21.9, z: 10.6, name: 'icecream' }, { x: -4.2, z: 16.6, name: 'whiteboard' },
-  { x: 8.3, z: 8.4, name: 'staffDesk1' }, { x: 16.3, z: 5.2, name: 'staffDesk2' }, { x: 21.6, z: 9.3, name: 'staffDesk3' }, { x: -21.6, z: 8.6, name: 'sign' },
+  { x: 8.2, z: 6.9, name: 'staffDesk1' }, { x: 16.7, z: 8.2, name: 'staffDesk2' }, { x: 21.4, z: 5.6, name: 'staffDesk3' }, { x: -21.6, z: 8.6, name: 'sign' },
   { x: -10.5, z: 11.5, name: 'westHall' }, { x: 1.0, z: 10.6, name: 'center' }, { x: 9.5, z: 12.4, name: 'southHall' }, { x: 17.8, z: 11.2, name: 'eastHall' },
 ];
 function yoonPickWanderSpot() {
@@ -12245,17 +12269,41 @@ function updateDrinkAnim(dt, t) {
    1) 앨범 성에 가까이/탭 → [💳 홍동명 카드로 결제하기]
    2) 클릭 → ‘삐빅-’ 거절음 + "삐빅- 한도 초과입니다." → 버튼이 [💳 윤성모 카드로 결제하기] 로 전환
    3) 클릭 → 윤성모 이사가 빠르게 달려와 "무슨 짓입니까!" (hong_state 리더 동기화로 같은 층 전원 화면에 동일)
+   4) am52 #6 — "무슨 짓입니까!" 말풍선(2.6초)이 끝나는 순간 버튼을 [💳 홍동명 카드로 결제하기] 로 즉시 리셋(2탭 동기화 · 안전 타이머 포함)
+   · am52 #4 — 앨범 성이 커진 만큼(1.5배) 근접 반경도 radius 기준으로 따라간다
+   · am52 #5 — 결제 체인 대사는 말풍선 한 곳에만(토스트와 같은 문구를 두 번 띄우지 않는다)
    · 1층/야외에서는 비추파 · 같은 층 동기화는 broadcast('album_pay') + hong_state 사용 */
-const ALBUM_PAY = { step: 0, at: 0, questUntil: 0, lastBy: '', clicks: 0 };
+const ALBUM_PAY = { step: 0, at: 0, questUntil: 0, lastBy: '', clicks: 0, resetTimer: 0, resetAt: 0, resets: 0, pendingBy: '', pendingUntil: 0 };
+const ALBUM_SCOLD_LINE_DUR = 2.6;      // "무슨 짓입니까!" 말풍선 지속(초) — 이 말풍선이 사라지는 순간 홍동명 카드로 리셋
+const ALBUM_PAY_FALLBACK_MS = 9000;    // 윤 이사가 못 달려오거나 리더가 없을 때도 반드시 리셋되는 안전 타이머
 function albumPayNear() {
   const ac = world.atticAlbumCastle; if (!ac) return false;
-  return !!(state.inCabin && state.inAttic && Math.hypot(player.pos.x - ac.x, player.pos.z - ac.z) < 4.2);
+  const nearR = (ac.radius || 1.9) + 2.3;     // am52 #4 — 1.9 → 2.85(1.5배) + 2.3 = 5.15m
+  return !!(state.inCabin && state.inAttic && Math.hypot(player.pos.x - ac.x, player.pos.z - ac.z) < nearR);
 }
 function albumPayPaint() {
   const el = document.getElementById('ctx-album'); if (!el) return;
   const lbl = el.querySelector('.lbl'); if (!lbl) return;
   const txt = (ALBUM_PAY.step === 0) ? '홍동명 카드로 결제하기' : '윤성모 카드로 결제하기';
   if (lbl.textContent !== txt) lbl.textContent = txt;
+}
+/* am52 #6 — 결제 단계를 초기(홍동명 카드)로 되돌린다. sendBroadcast=true 면 같은 층 전원에게도 알린다(2탭 동기화) */
+function albumPayReset(sendBroadcast, why) {
+  if (ALBUM_PAY.resetTimer) { try { clearTimeout(ALBUM_PAY.resetTimer); } catch (e) {} ALBUM_PAY.resetTimer = 0; }
+  const now = Date.now();
+  ALBUM_PAY.step = 0; ALBUM_PAY.questUntil = 0; ALBUM_PAY.lastBy = ''; ALBUM_PAY.resetAt = now; ALBUM_PAY.resets++;
+  ALBUM_PAY.pendingBy = ''; ALBUM_PAY.pendingUntil = 0;
+  try { albumPayPaint(); } catch (e) {}
+  if (sendBroadcast) { try { broadcast('album_pay', { by: myId, step: 0, at: now, why: why || '' }); } catch (e) {} }
+  return true;
+}
+/* am52 #6 — 안전 리셋 타이머: 리더가 윤 이사를 못 출발시키거나 대사가 끊겨도 반드시 홍동명 카드로 돌아온다 */
+function albumPayArmReset(ms) {
+  if (ALBUM_PAY.resetTimer) { try { clearTimeout(ALBUM_PAY.resetTimer); } catch (e) {} }
+  ALBUM_PAY.resetTimer = setTimeout(() => {
+    ALBUM_PAY.resetTimer = 0;
+    if (ALBUM_PAY.step !== 0) { try { albumPayReset(true, 'fallback'); } catch (e) {} }
+  }, Math.max(400, ms | 0));
 }
 function playCardDeclineSfx() {
   try {
@@ -12279,7 +12327,7 @@ function yoonStartAlbumScold(byId) {
   if (yoon.mode === 'rps' || RPS.seq || RPS.queue.length || RPS.busy || OFFICE_BANTER.active) return false;
   if (['hagenWalk', 'hagenTalk', 'albumRun', 'albumScold', 'rpsToIce', 'rpsTakeIce', 'rpsToPlayer', 'rpsResult'].includes(yoon.state)) return false;
   if (yoon.mode === 'welcome' || yoon.state === 'fridgeOpen' || yoon.state === 'takeDrink' || yoon.state === 'toPlayer') return false;
-  yoon.state = 'albumRun'; yoon.t = 0; yoon.mode = 'album'; yoon._steer = {}; yoon._wStuckT = 0; yoon._albumSaid = false;
+  yoon.state = 'albumRun'; yoon.t = 0; yoon.mode = 'album'; yoon._steer = {}; yoon._wStuckT = 0; yoon._albumSaid = false; yoon._albumReset = false; yoon._albumResetAt = 0;
   yoon.albumBy = String(byId || '');
   try { removeBubblesOf(yoon.root); } catch (e) {}
   return true;
@@ -12288,15 +12336,16 @@ function albumPayClick() {
   if (!(state.inCabin && state.inAttic)) return false;
   const ac = world.atticAlbumCastle; if (!ac) return false;
   const d = Math.hypot(player.pos.x - ac.x, player.pos.z - ac.z);
-  if (d > 4.8) { try { toast('앨범 성에 조금 더 가까이 가 볼까요? 💿', 1700); } catch (e) {} return false; }
+  const clickR = (ac.radius || 1.9) + 2.9;      // am52 #4 — 4.8 → 5.75m (1.5배 커진 성)
+  if (d > clickR) { try { toast('앨범 성에 조금 더 가까이 가 볼까요? 💿', 1700); } catch (e) {} return false; }
   const now = Date.now();
   if (now < ALBUM_PAY.questUntil) { try { toast('윤성모 이사가 달려오고 있어요! 🏃', 1500); } catch (e) {} return false; }
   ALBUM_PAY.clicks++;
   if (ALBUM_PAY.step === 0) {
-    /* 1) 💳 홍동명 카드로 결제하기 → ‘삐빅-’ 거절 + "삐빅- 한도 초과입니다." → 버튼 전환 */
+    /* 1) 💳 홍동명 카드로 결제하기 → ‘삐빅-’ 거절 + "삐빅- 한도 초과입니다." → 버튼 전환
+       am52 #5 — 같은 문구를 토스트와 말풍선에 두 번 띄우지 않는다: 대사는 캐릭터 말풍선 한 곳에만 */
     ALBUM_PAY.step = 1; ALBUM_PAY.at = now; ALBUM_PAY.lastBy = String(myId);
     playCardDeclineSfx();
-    try { toast('💳 삐빅- 한도 초과입니다.', 2600); } catch (e) {}
     try { showBubble(deer.root, '삐빅- 한도 초과입니다.', 2.6, 0.12); } catch (e) {}
     try { spawnGoldFx(player.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), 4); } catch (e) {}
     try { broadcast('album_pay', { by: myId, oid: myOwnerId, nick: myNick, step: 1, at: now }); } catch (e) {}
@@ -12304,15 +12353,19 @@ function albumPayClick() {
     return true;
   }
   if (ALBUM_PAY.step === 1) {
-    /* 2) 💳 윤성모 카드로 결제하기 → 윤성모 이사가 빠르게 달려와 "무슨 짓입니까!" */
+    /* 2) 💳 윤성모 카드로 결제하기 → 윤성모 이사가 빠르게 달려와 "무슨 짓입니까!" → 대사가 끝나면 홍동명 카드로 리셋
+       am52 #5 — 토스트 대신 캐릭터 말풍선 한 곳에만 */
     ALBUM_PAY.step = 2; ALBUM_PAY.at = now; ALBUM_PAY.lastBy = String(myId); ALBUM_PAY.questUntil = now + 9000;
+    ALBUM_PAY.pendingBy = String(myId); ALBUM_PAY.pendingUntil = now + ALBUM_PAY_FALLBACK_MS - 600;
     try { broadcast('album_pay', { by: myId, oid: myOwnerId, nick: myNick, step: 2, at: now }); } catch (e) {}
-    try { toast('💳 윤성모 카드로 결제!', 2000); } catch (e) {}
-    try { if (officeLeaderId() === String(myId)) yoonStartAlbumScold(myId); } catch (e) {}
+    try { showBubble(deer.root, '윤성모 카드로 결제!', 1.7, 0.12); } catch (e) {}
+    try { if (officeLeaderId() === String(myId)) { if (yoonStartAlbumScold(myId)) ALBUM_PAY.pendingBy = ''; } } catch (e) {}
+    albumPayArmReset(ALBUM_PAY_FALLBACK_MS);     // am52 #6 — 윤 이사가 못 달려와도 반드시 리셋
     albumPayPaint();
     return true;
   }
-  try { toast('윤성모 이사: 무슨 짓입니까! 💳', 1600); } catch (e) {}
+  /* step 2 — 윤 이사가 달려오는 중 (리셋되면 바로 다시 [홍동명 카드]로 시작할 수 있다) */
+  try { toast('윤성모 이사가 달려오고 있어요! 🏃', 1500); } catch (e) {}
   return true;
 }
 function handleAlbumPayEvent(p) {
@@ -12324,17 +12377,28 @@ function handleAlbumPayEvent(p) {
     if (String(p.by) === String(myId)) return;
     ALBUM_PAY.step = 1; ALBUM_PAY.at = now; ALBUM_PAY.lastBy = String(p.by || '');
     playCardDeclineSfx();
-    try { toast('💳 삐빅- 한도 초과입니다.', 2600); } catch (e) {}
+    /* am52 #5 — 토스트 중복 제거: 결제한 사람 아바타 말풍선 한 곳에만 (아바타가 없으면 토스트로 대신) */
     if (av && av.root) { try { showBubble(av.root, '삐빅- 한도 초과입니다.', 2.6, 0.12); } catch (e) {} }
+    else { try { toast('💳 삐빅- 한도 초과입니다.', 2400); } catch (e) {} }
     albumPayPaint();
   } else if (step === 2) {
     ALBUM_PAY.step = 2; ALBUM_PAY.at = now; ALBUM_PAY.lastBy = String(p.by || ''); ALBUM_PAY.questUntil = now + 9000;
-    if (String(p.by) !== String(myId)) { try { toast('💳 윤성모 카드로 결제!', 2000); } catch (e) {} }
+    if (String(p.by) !== String(myId)) {
+      if (av && av.root) { try { showBubble(av.root, '윤성모 카드로 결제!', 1.7, 0.12); } catch (e) {} }
+      else { try { toast('💳 윤성모 카드로 결제!', 1700); } catch (e) {} }
+    }
     /* 윤 이사 출발은 그 층 리더가 해서 hong_state 로 모두에게 같은 시트콤이 보이게 (투명 ON 유저 아바타 노출만 제한 · NPC 이벤트는 정상 동기화) */
-    try { if (state.inCabin && state.inAttic && officeLeaderId() === String(myId)) yoonStartAlbumScold(p.by); } catch (e) {}
+    try {
+      if (state.inCabin && state.inAttic && officeLeaderId() === String(myId)) {
+        ALBUM_PAY.pendingBy = String(p.by || ''); ALBUM_PAY.pendingUntil = now + ALBUM_PAY_FALLBACK_MS - 600;
+        if (yoonStartAlbumScold(p.by)) ALBUM_PAY.pendingBy = '';
+      }
+    } catch (e) {}
+    albumPayArmReset(ALBUM_PAY_FALLBACK_MS);     // am52 #6 — 리더가 리셋을 알리지 못해도 모든 탭이 스스로 되돌아온다
     albumPayPaint();
   } else {
-    ALBUM_PAY.step = 0; ALBUM_PAY.questUntil = 0; albumPayPaint();
+    /* am52 #6 — 홍동명 카드로 리셋 (리더의 리셋 방송 또는 안전 타이머) */
+    try { albumPayReset(false, p.why || 'remote'); } catch (e) { ALBUM_PAY.step = 0; ALBUM_PAY.questUntil = 0; albumPayPaint(); }
   }
 }
 function atticCocoaDrink() {
@@ -12452,6 +12516,13 @@ function updateAttic(dt, t) {
   try { officeStateTick(dt); } catch (e) {}
   /* 🧑‍💼 am41 — 사무실 회사원 티키타카 (대표 ↔ 이사) */
   try { officeBanterTick(dt); } catch (e) {}
+  /* 💿 am52 #6 — [윤성모 카드] 결제 뒤 윤 이사 출발이 다른 행동(RPS·티키타카 등)에 막혔으면, 준비되는 대로 다시 출발시킨다 */
+  try {
+    if (ALBUM_PAY.step === 2 && ALBUM_PAY.pendingBy && Date.now() < ALBUM_PAY.pendingUntil
+        && state.inCabin && state.inAttic && officeLeaderId() === String(myId)) {
+      if (yoonStartAlbumScold(ALBUM_PAY.pendingBy)) { ALBUM_PAY.pendingBy = ''; ALBUM_PAY.pendingUntil = 0; }
+    }
+  } catch (e) {}
   /* 🖥️ am47 — 직원 모니터 구역 첫 진입 시 모니터 감시 시트콤 발동 */
   try { officeInspectZoneTick(); } catch (e) {}
   /* 🍦 am49 — 아이스크림 훔쳐먹은 뒤 윤성모 이사 근처로 가면 "하겐다즈 드신 건 아니죠?" */
@@ -12766,34 +12837,38 @@ function updateAttic(dt, t) {
         const adx = atx - yroot.position.x, adz = atz - yroot.position.z; const ad = Math.hypot(adx, adz);
         yoon.targetYaw = Math.atan2(adx, adz);
         if (ad < 1.5 || yoon.t > 9) {
-          yoon.state = 'albumScold'; yoon.t = 0; yoon._albumSaid = false;
+          yoon.state = 'albumScold'; yoon.t = 0; yoon._albumSaid = false; yoon._albumReset = false; yoon._albumResetAt = 0;
         } else {
           moving = officeNpcSteerMove(yroot, atx, atz, Math.min(ad, 9.5 * dt, 1.0), dt, yoon._steer);
           if (moving) yoon._wStuckT = 0; else yoon._wStuckT = (yoon._wStuckT || 0) + dt;
-          if (yoon._wStuckT > 1.6) { yoon.state = 'albumScold'; yoon.t = 0; yoon._albumSaid = false; yoon._steer = {}; yoon._wStuckT = 0; }
+          if (yoon._wStuckT > 1.6) { yoon.state = 'albumScold'; yoon.t = 0; yoon._albumSaid = false; yoon._albumReset = false; yoon._albumResetAt = 0; yoon._steer = {}; yoon._wStuckT = 0; }
         }
       } else if (yoon.state === 'albumScold') {
-        /* 💿 am51 #14 — "무슨 짓입니까!" 말풍선 + 화난 리액션 → 복귀 */
+        /* 💿 am51 #14 — "무슨 짓입니까!" 말풍선 + 화난 리액션 → 복귀
+           am52 #6 — 말풍선이 사라지는 순간(2.6초 뒤) 버튼을 [💳 홍동명 카드로 결제하기] 로 즉시 리셋하고 전원에게 알린다(2탭 동기화) */
         yoon.t += dt;
         const ccB = rpsChallengerPos(yoon.albumBy);
         const sxB = ccB ? ccB.x : player.pos.x, szB = ccB ? ccB.z : player.pos.z;
         yoon.targetYaw = Math.atan2(sxB - yroot.position.x, szB - yroot.position.z);
         if (!yoon._albumSaid && yoon.t > 0.16) {
           yoon._albumSaid = true;
-          try { officeNpcSay(yoon, '무슨 짓입니까!', 3.0, 0.35); } catch (e) {}
+          yoon._albumResetAt = yoon.t + ALBUM_SCOLD_LINE_DUR;
+          try { officeNpcSay(yoon, '무슨 짓입니까!', ALBUM_SCOLD_LINE_DUR, 0.35); } catch (e) {}
           yoon.reactT = Math.max(yoon.reactT || 0, 0.6);
           try { playHongSqueakSfx(); } catch (e) {}
           try { spawnGoldFx(yoon.root.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 5); } catch (e) {}
           try { spawnTaeyangHearts(yoon.root.position.clone().add(new THREE.Vector3(0, 1.6, 0)), 2, 0.26); } catch (e) {}
         }
-        if (yoon.t > 2.7) {
+        if (yoon._albumSaid && !yoon._albumReset && yoon.t >= yoon._albumResetAt) {
+          yoon._albumReset = true;
+          try { albumPayReset(true, 'scold-end'); } catch (e) {}
+        }
+        if (yoon.t > (yoon._albumResetAt || 2.7) + 0.35) {
           yoon.state = 'return'; yoon.t = 0; yoon.mode = 'album';
           yoon._retRoute = [{ x: yroot.position.x, z: yroot.position.z }, { x: yoon.home.x, z: yoon.home.z }];
           yoon._retLeg = 0; yoon._steer = {}; yoon._wStuckT = 0;
           yoon.albumBy = '';
-          /* 결제 버튼을 [💳 홍동명 카드로 결제하기] 로 되돌리고 전원에게도 알린다 */
-          try { ALBUM_PAY.step = 0; ALBUM_PAY.questUntil = Date.now() + 800; albumPayPaint(); } catch (e) {}
-          try { broadcast('album_pay', { by: myId, step: 0, at: Date.now() }); } catch (e) {}
+          if (!yoon._albumReset) { yoon._albumReset = true; try { albumPayReset(true, 'scold-end2'); } catch (e) {} }
         }
       } else if (yoon.state === 'hagenWalk') {
         /* 🍦 am50 #10 — 아이스크림 훔쳐먹은 플레이어에게 빠르게 다가가기 (ESN 사무실 안에서만) */
@@ -13493,34 +13568,69 @@ function taeyangGalleryWatchdog() {
    am43 — 윤승 님 "움직이는 액자 밑에서 그 영상 소리 안 들린 것 같아": 3D 거리(액자 중심 y ≈ 5.3~7.4m vs 바닥 플레이어)로는 늘 4.5m를 넘어서
    영영 안 켜졌다 → **수평(XZ) 거리 기준 5.5m 이내** 로 판정 변경 · 사용자 제스처(이동/버튼·터치)에서도 곷바로 unmute 시도 · 캐롤은 덕킹 */
 const GALLERY_AUDIO = { on: false, vol: 0, muted: true, dist: 99, gestureAt: 0, near: 5.5, far: 6.4, unmutes: 0, ticks: 0, gain: 0 };
-/* 🔉 am51 #9 — iOS Safari 는 <video>/<audio>.volume 이 읽기 전용(항상 1)이라
-   아이폰에서는 근접 볼륨이 실제로 적용되지 않는다 → 효과음과 같은 sfxCtx(AudioContext)에
-   MediaElementSource + GainNode 를 한 번 연결해 gain 으로 실제 볼륨을 건다 (무대 전광판 CONC_AUDIO 와 같은 방식) */
-const GALLERY_VIDEO_BUS = { attached: new WeakSet(), gain: null, el: null, ctx: null, failed: false };
+/* 🔉 am51 #9 → am52 #7 — iOS Safari 는 <video>/<audio>.volume 이 읽기 전용(항상 1)이라
+   아이폰에서는 근접 볼륨·디킹이 실제로 적용되지 않는다 → 효과음과 같은 sfxCtx(AudioContext)에
+   MediaElementSource + GainNode 를 한 번 연결해 gain 으로 실제 볼륨을 건다.
+   am52 #7 — (1) ctx.state==='running' 일 때만 연결하던 게이트 제거(없으면 ensureSfx 로 만들고 resume 시도),
+              (2) 영상마다 gain 을 WeakMap 으로 따로 보관(다른 액자로 바뀌어도 이전 gain 을 잃지 않는다),
+              (3) 실패 이유를 GALLERY_VIDEO_BUS.err 에 남긴다 */
+const GALLERY_VIDEO_BUS = { gains: new WeakMap(), gain: null, el: null, ctx: null, failed: false, err: '' };
 function galleryVideoGainEnsure(v) {
   if (typeof IS_IPHONE_VOL_LOCKED === 'undefined' || !IS_IPHONE_VOL_LOCKED || !v) return null;
-  if (GALLERY_VIDEO_BUS.el === v && GALLERY_VIDEO_BUS.gain) return GALLERY_VIDEO_BUS.gain;
+  const prev = GALLERY_VIDEO_BUS.gains.get(v);
+  if (prev) return prev;
   if (GALLERY_VIDEO_BUS.failed) return null;
-  const ctx = (typeof sfxCtx !== 'undefined' && sfxCtx && sfxCtx.state === 'running') ? sfxCtx : null;
+  let ctx = (typeof sfxCtx !== 'undefined' && sfxCtx) ? sfxCtx : null;
+  if (!ctx && typeof ensureSfx === 'function') { try { ctx = ensureSfx(); } catch (e) { ctx = null; } }
   if (!ctx) return null;
-  if (GALLERY_VIDEO_BUS.attached.has(v)) return null;
+  if (ctx.state !== 'running') { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   try {
     const node = ctx.createMediaElementSource(v);
     const g = ctx.createGain();
     g.gain.value = GALLERY_AUDIO.vol || 0;
     node.connect(g);
     g.connect(ctx.destination);
-    GALLERY_VIDEO_BUS.attached.add(v);
+    GALLERY_VIDEO_BUS.gains.set(v, g);
     GALLERY_VIDEO_BUS.ctx = ctx; GALLERY_VIDEO_BUS.gain = g; GALLERY_VIDEO_BUS.el = v;
     try { v.volume = 1; } catch (e) {}
     return g;
-  } catch (e) { GALLERY_VIDEO_BUS.failed = true; return null; }
+  } catch (e) { GALLERY_VIDEO_BUS.failed = true; GALLERY_VIDEO_BUS.err = String(e); return null; }
 }
 function taeyangGalleryFrameDistXZ(a) {
   if (!a) return 99;
   const fg = (world.atticGalleryFrames || [])[a.gi]; if (!fg) return 99;
   fg.getWorldPosition(_tgWatchV);
   return Math.hypot(_tgWatchV.x - player.pos.x, _tgWatchV.z - player.pos.z);
+}
+/* 🎚️ am52 #7 — 액자 앞 캐롤 덕킹(강화 · iOS Safari 실기기 확실 적용)
+   윤승 님 "액자밑에서 브금 좀 줄어드는거는?" → "ㅇㅇ 더 낮추구 웨이브인잡아줘"
+   · am51 까지는 GALLERY_AUDIO.on(볼륨 루프·제스처 플래그·muted 상태 의존)일 때만 0.20 배로 줄여서,
+     아이폰에서는 볼륨 잠김/제스처 미해제로 on 이 거짓이 되면 덕킹이 아예 안 걸렸다.
+   · 이제는 '지금 재생 중인 동영상 액자와의 거리'로 직접 목표 배율을 계산한다:
+       액자 바로 앞(≈1.2m 이내) → 0.085 (약 -21dB · 거의 안 들리게) · 5.5m 밖 → 1.0 · smoothstep 보간
+   · 매 프레임 GALLERY_DUCK.cur 를 목표로 부드럽게 따라가고, atticCarolFadeTick 이 캐롤 gain 에 곱한다. */
+const GALLERY_DUCK = { min: 0.085, inner: 1.2, near: 5.5, cur: 1, target: 1, dist: 99, active: false, why: 'init', audioOn: false };
+function galleryCarolDuckTick(dt) {
+  let tgt = 1, d = 99, why = 'off';
+  const a = tgState.active; const v = a ? tgState.videos[a.src] : null;
+  const inAttic = !!(state.inCabin && state.inAttic && world.atticRoom && world.atticRoom.visible);
+  if (inAttic && atticSoundOn && !document.hidden && a && v && !v.paused && !v.ended) {
+    d = taeyangGalleryFrameDistXZ(a);
+    why = 'video';
+    if (d <= GALLERY_DUCK.near) {
+      const s = clamp((GALLERY_DUCK.near - d) / (GALLERY_DUCK.near - GALLERY_DUCK.inner), 0, 1);
+      const sm = s * s * (3 - 2 * s);
+      tgt = 1 - (1 - GALLERY_DUCK.min) * sm;
+      why = 'duck';
+    }
+  }
+  GALLERY_DUCK.target = tgt; GALLERY_DUCK.dist = d; GALLERY_DUCK.why = why;
+  GALLERY_DUCK.audioOn = !!(typeof GALLERY_AUDIO !== 'undefined' && GALLERY_AUDIO.on);
+  const k = 1 - Math.exp(-Math.max(0, dt) * 7.0);
+  GALLERY_DUCK.cur += (tgt - GALLERY_DUCK.cur) * k;
+  if (Math.abs(GALLERY_DUCK.cur - tgt) < 0.0015) GALLERY_DUCK.cur = tgt;
+  GALLERY_DUCK.active = GALLERY_DUCK.cur < 0.995;
+  return GALLERY_DUCK.cur;
 }
 function taeyangGalleryAudioGesture() {
   try {
@@ -13950,7 +14060,7 @@ function exitAttic() {
   try { updateContextUI(); } catch (e) {}
   try { broadcastPos(); } catch (e) {}
   /* am39 — 1층으로 내려오면 기존 오디오(세로형 TV·BGM 등)로 자연 복구 */
-  try { pauseAtticCarol(); atticCarolVol = 0; if (atticCarolAudio) atticCarolAudio.volume = 0; } catch (e) {}
+  try { pauseAtticCarol(); atticCarolVol = 0; if (atticCarolAudio) atticCarolAudio.volume = 0; try { carolApplyVol(0); } catch (e) {} } catch (e) {}
   try { paintSound(); } catch (e) {}
   try { tvApplyMute(); } catch (e) {}
   try { cabinAudioIsolationTick(); } catch (e) {}
@@ -16696,13 +16806,16 @@ function atticCarolFadeTick(dt) {
   if (!atticCarolAudio) return;
   /* am47 — 캐롤 currentTime 이 멈추는 '스톨' 감지용 진행 시각 기록 */
   try { if (atticCarolAudio.currentTime !== _carolProg.ct) { _carolProg.ct = atticCarolAudio.currentTime; _carolProg.at = performance.now(); } } catch (e) {}
+  /* am52 #7 — 액자 앞(재생 중인 동영상 액자와의 거리) 캐롤 덕킹 배율을 매 프레임 갱신 */
+  try { galleryCarolDuckTick(dt); } catch (e) {}
   const want = atticCarolWant();
   if (want) {
     atticCarolVol = Math.min(0.5, atticCarolVol + dt * 0.30);          // 부드럽게 페이드인
     if (atticCarolAudio.muted) atticCarolAudio.muted = false;
     const _dk = (Date.now() < sfxDuckUntil) ? 0.35 : 1;                 // am40 — 실내 효과음 순간 잠깐 덕킹
-    /* am51 #9 — 윤승 님 "액자 앞에서 BGM 반으로 줄어드는 거… 좀 더 낮춰줘": 영상 액자 근접 소리와 겹칠 땐 0.30 → 0.20 으로 더 깊게 덕킹 */
-    const _gd = (typeof GALLERY_AUDIO !== 'undefined' && GALLERY_AUDIO.on) ? 0.20 : 1;
+    /* am52 #7 — 윤승 님 "ㅇㅇ 더 낮추구 웨이브인잡아줘": 액자 앞에서는 GALLERY_DUCK.cur (최대로 0.085 ≈ -21dB) 로 깊게 덕킹
+       · GALLERY_AUDIO.on(볼륨 루프·제스처·muted 플래그)에 기대지 않고 거리로 직접 계산 → 아이폰에서도 반드시 걸린다 */
+    const _gd = (typeof GALLERY_DUCK !== 'undefined') ? GALLERY_DUCK.cur : 1;
     const _tv = atticCarolVol * Math.min(_dk, _gd);
     carolApplyVol(_tv);   // am51 #9 — 아이폰(iOS Safari volume 잠김)은 GainNode 로 실제 볼륨 적용
     if (atticCarolAudio.paused) ensureAtticCarolPlaying();
@@ -16712,16 +16825,21 @@ function atticCarolFadeTick(dt) {
     if (atticCarolVol <= 0.012) { try { atticCarolAudio.pause(); } catch (e) {} }
   }
 }
-/* 🔉 am51 #9 — iOS Safari 는 <audio>.volume 이 읽기 전용(항상 1) → 캐롤 BGM·덕킹이 실제로 작아지도록
-   sfxCtx(AudioContext) 에 MediaElementSource + GainNode 를 한 번 연결해 gain 으로 볼륨을 건다 */
-const CAROL_AUDIO_BUS = { ctx: null, gain: null, el: null, failed: false };
+/* 🔉 am51 #9 → am52 #7 — iOS Safari 는 <audio>.volume 이 읽기 전용(항상 1) → 캐롤 BGM·덕킹이 실제로 작아지도록
+   sfxCtx(AudioContext) 에 MediaElementSource + GainNode 를 한 번 연결해 gain 으로 볼륨을 건다.
+   am52 #7 — (1) ctx.state==='running' 일 때만 연결하던 게이트 제거(없으면 ensureSfx 로 만들고 resume 시도),
+              (2) 실패 사유를 CAROL_AUDIO_BUS.err 에 기록, (3) gain.value 적용을 매번 추적 */
+const CAROL_AUDIO_BUS = { ctx: null, gain: null, el: null, failed: false, err: '' };
 function carolGainEnsure() {
   const el = atticCarolAudio;
   if (!el || typeof IS_IPHONE_VOL_LOCKED === 'undefined' || !IS_IPHONE_VOL_LOCKED) return null;
   if (CAROL_AUDIO_BUS.el === el && CAROL_AUDIO_BUS.gain) return CAROL_AUDIO_BUS.gain;
   if (CAROL_AUDIO_BUS.failed) return null;
-  const ctx = (typeof sfxCtx !== 'undefined' && sfxCtx && sfxCtx.state === 'running') ? sfxCtx : null;
+  let ctx = (typeof sfxCtx !== 'undefined' && sfxCtx) ? sfxCtx : null;
+  if (!ctx && typeof ensureSfx === 'function') { try { ctx = ensureSfx(); } catch (e) { ctx = null; } }
   if (!ctx) return null;
+  /* am52 #7 — suspended/interrupted 여도 연결은 해둔다(연결 후 ctx 가 running 이 되면 바로 gain 이 걸린다) */
+  if (ctx.state !== 'running') { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   try {
     const node = ctx.createMediaElementSource(el);
     const g = ctx.createGain(); g.gain.value = 0;
@@ -16729,13 +16847,14 @@ function carolGainEnsure() {
     CAROL_AUDIO_BUS.ctx = ctx; CAROL_AUDIO_BUS.gain = g; CAROL_AUDIO_BUS.el = el;
     try { el.volume = 1; } catch (e) {}
     return g;
-  } catch (e) { CAROL_AUDIO_BUS.failed = true; return null; }
+  } catch (e) { CAROL_AUDIO_BUS.failed = true; CAROL_AUDIO_BUS.err = String(e); return null; }
 }
 function carolApplyVol(v) {
   const el = atticCarolAudio; if (!el) return;
-  const g = carolGainEnsure();
+  let g = null;
+  try { g = carolGainEnsure(); } catch (e) { g = null; }
   if (g) {
-    if (Math.abs(g.gain.value - v) > 0.004) { try { g.gain.value = v; } catch (e) {} }
+    if (Math.abs(g.gain.value - v) > 0.002) { try { g.gain.value = v; } catch (e) {} }
     if (el.volume !== 1) { try { el.volume = 1; } catch (e) {} }
   } else if (Math.abs(Number(el.volume) - v) > 0.012) { try { el.volume = v; } catch (e) {} }
 }
@@ -23365,7 +23484,9 @@ function exitCabinAudioIsolation() {
      (3) Web Audio 를 쓰는 기기는 볼륨이 잠긴 아이폰(iPhone/iPod)만 — iPad·안드로이드·데스크톱은
      video.volume 으로 직접 조절한다(굳이 MediaElementSource 를 안 거친다). */
 const CONC_AUDIO = { ctx: null, gain: null, nodeEl: null, attached: new WeakSet(), vol: 0.6, wasMuted: true };
-const IS_IPHONE_VOL_LOCKED = /iPhone|iPod/.test(navigator.userAgent || '');
+/* am52 #7 — iOS 볼륨 잠김 감지: iPhone/iPod 은 물론 iPad·iPadOS(데스크톱 UA로 오는 Macintosh + 터치) 도 포함 */
+const _VOL_LOCK_UA = navigator.userAgent || '';
+const IS_IPHONE_VOL_LOCKED = /iPhone|iPod|iPad/.test(_VOL_LOCK_UA) || (/Macintosh/.test(_VOL_LOCK_UA) && navigator.maxTouchPoints > 1);
 /* 전광판 영상들의 피치 고정 — playbackRate 를 1 로, preservesPitch 를 켜 둔다 */
 function lockVideoPitch(v) {
   if (!v) return;
@@ -26996,6 +27117,8 @@ function updatePlayer(dt, t) {
         [-22.5, 16.5, 2.3],
         [22.5, 16.5, 2.3],
       ];
+      /* 🫏 am52 #1 — 1층 태양이 장난감 구석 동키(당나귀) 봉제 인형은 통과하지 못하게 */
+      if (world.donkeyToy) roomObs.push([world.donkeyToy.x, world.donkeyToy.z, (world.donkeyToy.r || 0.5) + 0.12]);
       if (world.roomBedPos && state.roomPose !== 'bed') {
         roomObs.push([world.roomBedPos.x, world.roomBedPos.z, 2.35]);
       }
@@ -35881,7 +36004,7 @@ window.__WT = {
   atticCdTap: () => atticCdTap(), atticCarolNext: () => atticCarolNext(), atticCdPauseToggle: () => atticCdPauseToggle(),
   /* am40 — 코지 업그레이드(벽난로·꼬마전구·코코아·니트쿠션·책) · 전광판 동기화 검증용 */
   atticCocoaDrink: () => atticCocoaDrink(),
-  albumPay: { click: () => albumPayClick(), state: () => ({ step: ALBUM_PAY.step, clicks: ALBUM_PAY.clicks, castle: world.atticAlbumCastle ? { x: world.atticAlbumCastle.x, z: world.atticAlbumCastle.z, topY: world.atticAlbumCastle.topY } : null, yoonState: yoon.state, yoonMode: yoon.mode, yoonSay: yoon.say ? yoon.say.text : null }) },
+  albumPay: { click: () => albumPayClick(), reset: (b) => albumPayReset(!!b, 'qa'), armReset: (ms) => { albumPayArmReset(ms || 500); return true; }, state: () => ({ step: ALBUM_PAY.step, clicks: ALBUM_PAY.clicks, resets: ALBUM_PAY.resets, resetAt: ALBUM_PAY.resetAt, questUntil: ALBUM_PAY.questUntil, pendingBy: ALBUM_PAY.pendingBy, castle: world.atticAlbumCastle ? { x: world.atticAlbumCastle.x, z: world.atticAlbumCastle.z, topY: world.atticAlbumCastle.topY, hw: world.atticAlbumCastle.hw, hd: world.atticAlbumCastle.hd, radius: world.atticAlbumCastle.radius, scale: world.atticAlbumCastle.scale } : null, yoonState: yoon.state, yoonMode: yoon.mode, yoonSay: yoon.say ? yoon.say.text : null, yoonSayId: yoon.say ? yoon.say.id : 0, yoonPos: yoon.root ? [ +yoon.root.position.x.toFixed(2), +yoon.root.position.z.toFixed(2) ] : null, bubbles: bubbles.map((b) => ({ who: (b.host === deer.root ? 'deer' : (b.host === yoon.root ? 'yoon' : (b.host === hong.root ? 'hong' : 'other'))), text: b.text, t: +b.t.toFixed(2), dur: b.dur })), toasts: [{ el: (document.getElementById('toast') || {}).textContent || '', show: !!(document.getElementById('toast') && document.getElementById('toast').classList.contains('show')) }] }) },
   atticCozyState: () => {
     const ac = world.atticCozy || {}; const f = ac.fire, fr = ac.fairy, co = ac.cocoa;
     return {
@@ -35987,6 +36110,24 @@ window.__WT = {
   atticKaraokeInfo: () => world.atticKaraoke ? ({ x: +world.atticKaraoke.pos.x.toFixed(2), z: +world.atticKaraoke.pos.z.toFixed(2) }) : null,
   atticClockState: () => { const ck = world.atticClock; if (!ck) return null; const d = new Date(); return { size: ck.size, now: d.toTimeString().slice(0, 8), hourDeg: +(ck.hourHand.rotation.z * 180 / Math.PI).toFixed(1), minDeg: +(ck.minHand.rotation.z * 180 / Math.PI).toFixed(1), secDeg: +(ck.secHand.rotation.z * 180 / Math.PI).toFixed(1), expectHourDeg: +(-(((d.getHours() % 12) + (d.getMinutes() + d.getSeconds() / 60) / 60) * 30)).toFixed(1) }; },
   galleryAudioState: () => ({ on: GALLERY_AUDIO.on, vol: +GALLERY_AUDIO.vol.toFixed(3), muted: GALLERY_AUDIO.muted, dist: +GALLERY_AUDIO.dist.toFixed(2), near: GALLERY_AUDIO.near, far: GALLERY_AUDIO.far, unmutes: GALLERY_AUDIO.unmutes, ticks: GALLERY_AUDIO.ticks, gesture: !!GALLERY_AUDIO.gestureAt, activeGi: tgState.active ? tgState.active.gi : null, activeSrc: tgState.active ? tgState.active.src : null }),
+  /* 🎚️ am52 #7 — 액자 앞 캐롤 덕킹(실제 GainNode.gain · AudioContext.state) 검증용 */
+  carolDuckState: () => ({
+    iphoneVolLocked: (typeof IS_IPHONE_VOL_LOCKED !== 'undefined') ? IS_IPHONE_VOL_LOCKED : null,
+    sfxCtx: (typeof sfxCtx !== 'undefined' && sfxCtx) ? sfxCtx.state : 'none',
+    gainAttached: !!(typeof CAROL_AUDIO_BUS !== 'undefined' && CAROL_AUDIO_BUS.gain && CAROL_AUDIO_BUS.el === atticCarolAudio),
+    gainCtx: (typeof CAROL_AUDIO_BUS !== 'undefined' && CAROL_AUDIO_BUS.ctx) ? CAROL_AUDIO_BUS.ctx.state : 'none',
+    gain: (typeof CAROL_AUDIO_BUS !== 'undefined' && CAROL_AUDIO_BUS.gain) ? +CAROL_AUDIO_BUS.gain.gain.value.toFixed(4) : null,
+    failed: !!(typeof CAROL_AUDIO_BUS !== 'undefined' && CAROL_AUDIO_BUS.failed),
+    err: (typeof CAROL_AUDIO_BUS !== 'undefined' && CAROL_AUDIO_BUS.err) || '',
+    carolVol: +Number(atticCarolVol || 0).toFixed(4), elVol: atticCarolAudio ? +Number(atticCarolAudio.volume).toFixed(4) : null,
+    carolMuted: atticCarolAudio ? !!atticCarolAudio.muted : null, carolPaused: atticCarolAudio ? !!atticCarolAudio.paused : null,
+    duck: (typeof GALLERY_DUCK !== 'undefined') ? { cur: +GALLERY_DUCK.cur.toFixed(4), target: +GALLERY_DUCK.target.toFixed(4), dist: +GALLERY_DUCK.dist.toFixed(2), active: GALLERY_DUCK.active, why: GALLERY_DUCK.why, audioOn: GALLERY_DUCK.audioOn } : null,
+    gallery: { on: GALLERY_AUDIO.on, vol: +GALLERY_AUDIO.vol.toFixed(3), muted: GALLERY_AUDIO.muted, dist: +GALLERY_AUDIO.dist.toFixed(2), gesture: !!GALLERY_AUDIO.gestureAt, activeGi: tgState.active ? tgState.active.gi : null },
+    galleryBus: (typeof GALLERY_VIDEO_BUS !== 'undefined') ? { failed: GALLERY_VIDEO_BUS.failed, err: GALLERY_VIDEO_BUS.err || '', gains: (() => { let n = 0; for (const k in tgState.videos) { try { if (GALLERY_VIDEO_BUS.gains.get(tgState.videos[k])) n++; } catch (e) {} } return n; })(), gain: (() => { const a = tgState.active; const v = a ? tgState.videos[a.src] : null; const g = v ? GALLERY_VIDEO_BUS.gains.get(v) : null; return g ? +g.gain.value.toFixed(4) : null; })() } : null,
+  }),
+  /* 🫏 am52 #1 — 동키 인형 검증용 */
+  donkeyToyState: () => (world.donkeyToy ? ({ x: world.donkeyToy.x, z: world.donkeyToy.z, r: world.donkeyToy.r, yaw: world.donkeyToy.yaw, meshes: world.donkeyToy.children, tapT: +(world.donkeyToy.tapT || 0).toFixed(2), visible: !!(world.donkeyToy.group && world.donkeyToy.group.visible), parentVisible: !!(world.cabinRoom && world.cabinRoom.visible), taps: _donkeyTapCount, scaleY: +(world.donkeyToy.group ? world.donkeyToy.group.scale.y : 1).toFixed(4) }) : null),
+  donkeyToyTap: () => donkeyToyTap(),
   taeyangSetPetCount: (n) => { taeyang.petCount = n | 0; return taeyang.petCount; },
   taeyangForceSelfFetch: () => { taeyang.selfFetchAt = 0; return true; },
   taeyangWake: () => { taeyang.mode = 'idle'; taeyang.sleeping = false; taeyang.sleepT = 0; taeyang.sleepSpot = null; taeyang.sleepPinX = null; taeyang.sleepPinZ = null; taeyang.idleAct = 'stand'; taeyang.idleT = 0; taeyang.pauseT = 2; taeyang.task = null; try { taeyangClearZzz(); } catch (e) {} return true; },
