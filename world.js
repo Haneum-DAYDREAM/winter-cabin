@@ -4,6 +4,25 @@
  */
 import * as THREE from './three.module.min.js';
 
+/* ── am51 #5 (최종) — ESN 사무실 '균일 보광' 셰이더 ────────────────────────────────
+   윤승 님 "사무실 조명은 지금보다 살짝 더 밝게 · 약간 핀 조명이 있는 것 같아":
+   PointLight 3개(거리·감쇠로 인한 미세한 원형 핫스팟)를 완전히 없애고,
+   사무실 영역(다락방 높이 y 220~239 · z>0)의 조각에만 **거리와 무관한 상수 확산광**을 더한다.
+   → 광원 위치·거리 개념이 없어 핫스팟/얼룩 0%, 플레이어 위치와 무관(전환·블렌드 없음), 쉼터(z<0)/다른 층은 영향 0.
+   (albedo(diffuseColor) 곱으로 더하므로 밝은 벽·바닥은 더 밝게, 어두운 나무는 차분하게 — 빛의 감쇠 없이 균일) */
+export const OFFICE_FILL_RGB = [0.42, 0.382, 0.318];   // am51 #5 균일 사무실 보광 세기(선형) — AMBIENT_FILL
+(function patchOfficeFillShader() {
+  try {
+    const SC = THREE.ShaderChunk;
+    if (!SC || SC.__am51OfficeFill) return;
+    SC.__am51OfficeFill = true;
+    SC.common += '\n#ifdef STANDARD\nvarying vec3 vWorldPosOF;\n#endif\n';
+    SC.worldpos_vertex += '\n#ifdef STANDARD\nvWorldPosOF = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif\n';
+    const [fr, fg2, fb] = OFFICE_FILL_RGB;
+    SC.lights_fragment_end += '\n#ifdef STANDARD\n{\n  vec3 _ofw = vWorldPosOF;\n  float _ofk = smoothstep(-0.15, 0.15, _ofw.z) * smoothstep(218.5, 220.5, _ofw.y) * (1.0 - smoothstep(238.5, 240.5, _ofw.y));\n  reflectedLight.directDiffuse += diffuseColor.rgb * vec3(' + fr.toFixed(3) + ', ' + fg2.toFixed(3) + ', ' + fb.toFixed(3) + ') * _ofk;\n}\n#endif\n';
+  } catch (e) {}
+})();
+
 /* ------------------------------------------------------------------ 수학 */
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -1523,14 +1542,15 @@ export function buildWorld(scene, renderer, opts = {}) {
        밤에만 조금 더 더한다(한음시·생일 하늘은 그대로).
        2026-12-17 pm5 윤승 님 "밤하늘도 기본적으로 좀만 더 밝혀줘" — 밤 키프레임을 한 단계 더
        (하늘 위쪽·중간·지평선·안개 모두 약 1.15~1.2배, 안개 밀도는 0.0084→0.0080 으로 살짝 옅게). */
-    [0.0,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0030, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
-    [5.5,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0030, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
+    /* am51 #16 — 윤승 님 "광장 밖에 너무 어두운 것 같아": 밤 키프레임 반구광·달빛 소폭 상향 (1.30→1.40 · 1.72→1.88) · 안개 0.0030→0.0027 */
+    [0.0,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0027, '#c0d6f6', '#ebf4ff', 1.40, '#e8f2ff', 1.88, 1.0],
+    [5.5,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0027, '#c0d6f6', '#ebf4ff', 1.40, '#e8f2ff', 1.88, 1.0],
     [7.0,  '#4c78b8', '#7ba7dc', '#b4d1f0', '#ebc8cf', '#f7dcd2', '#dbe6f5', '#c8d6eb', 0.0031, '#d9e8ff', '#eef4fc', 1.12, '#ffe6cc', 1.48, 0.18],
     [9.0,  '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0026, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.75, 0.0],
     [15.8, '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0026, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.72, 0.0],
     [17.3, '#1f3266', '#564d8c', '#a86588', '#df8078', '#f5b084', '#856585', '#7d5f7d', 0.0033, '#e3b2bd', '#e4d5e3', 1.05, '#ffbe8a', 1.36, 0.35],
-    [18.8, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0030, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
-    [24.0, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0030, '#c0d6f6', '#ebf4ff', 1.30, '#e8f2ff', 1.72, 1.0],
+    [18.8, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0027, '#c0d6f6', '#ebf4ff', 1.40, '#e8f2ff', 1.88, 1.0],
+    [24.0, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0027, '#c0d6f6', '#ebf4ff', 1.40, '#e8f2ff', 1.88, 1.0],
   ];
   const _cA = new THREE.Color(), _cB = new THREE.Color();
   const lerpHex = (a, b, t) => '#' + _cA.set(a).lerp(_cB.set(b), t).getHexString();
@@ -1687,9 +1707,9 @@ export function buildWorld(scene, renderer, opts = {}) {
        눈밭과 광장이 푸른빛 속에서도 환하게 읽히게 한다(낮·한음시·생일 하늘은 그대로). */
     if (night > 0.001) {
       /* pm5 — 밤 기본 노출을 한 단계 더(1.26 → 1.29). 낮·한음시·생일 하늘은 그대로 */
-      hemi.intensity *= 1 + 0.25 * night;
-      moonLight.intensity *= 1 + 0.16 * night;
-      if (renderer) renderer.toneMappingExposure = 1.15 + 0.14 * night;
+      hemi.intensity *= 1 + 0.30 * night;   /* am51 #16 — 0.25 → 0.30 */
+      moonLight.intensity *= 1 + 0.20 * night;   /* am51 #16 — 0.16 → 0.20 */
+      if (renderer) renderer.toneMappingExposure = 1.15 + 0.17 * night;   /* am51 #16 — 밤 노출 1.29 → 1.32 */
     } else if (renderer && renderer.toneMappingExposure !== 1.15) {
       renderer.toneMappingExposure = 1.15;
     }
@@ -1715,6 +1735,8 @@ export function buildWorld(scene, renderer, opts = {}) {
     if (matFirDark) matFirDark.color.set(FIR_BASE.firDark);
     /* am44 — 2층 다락방 쉼터 전용: 하늘 반구광·달빛이 실내로 새는 양을 줄인다(사무실은 자체 조명으로 밝게 유지) */
     { const _ak = Number(world.atticSkyDimK); if (_ak >= 0 && _ak < 1) { hemi.intensity *= _ak; moonLight.intensity *= _ak; } }
+    /* am51 #5 — 다락방에서는 하늘 노출 덮어쓰기 금지 (정각 분이 바뀌어 하늘이 갱신될 때마다 노출이 1.29 로 튀었다가 되돌아오는 '뚝' 현상 방지) */
+    try { if (world.atticMoodLock && renderer) renderer.toneMappingExposure = world.atticMoodLock.exposure; } catch (e) {}
   }
   updateSkyByTime();
   /* am43 — 오두막(특히 2층)에서 am40 노출(1.15)로 고정했다가 나올 때 즉시 하늘 노출을 되돌리는 용도 */
@@ -4922,8 +4944,10 @@ function createSticker(data) {
       const logoWall = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.65), new THREE.MeshBasicMaterial({ map: esnTex2, toneMapped: false }));
       logoWall.position.set(10.0, 6.6, AD / 2 - 0.06); logoWall.rotation.y = Math.PI; attic.add(logoWall);
 
-      /* 책상 (서쪽 = 왼쪽 사무실 공간, 웰컴 드링크 냉장고 바로 옆) */
-      const DESK_X = -21.0, DESK_Z = 7.2;
+      /* 책상 (서쪽 = 왼쪽 사무실 공간, 웰컴 드링크 냉장고 바로 옆)
+         am51 #6 — 윤승 님 "대표의자를 좀더 오른쪽(놀이방쪽)으로": 책상·의자 세트를 서쪽 벽을 따라 놀이방(가벽 z=0) 쪽
+         = 오른쪽(서쪽을 바라볼 때 오른쪽 = -z) 으로 2.5m 옮겼다 (DESK_Z 7.2 → 4.7, 의자 8.85 → 6.35) */
+      const DESK_X = -21.0, DESK_Z = 4.7;
       const deskTop = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.12, 1.4), new THREE.MeshStandardMaterial({ color: 0x9b6a3e, roughness: 0.6 }));
       deskTop.position.set(DESK_X, 0.95, DESK_Z); attic.add(deskTop);
       for (const lx of [-1.8, 1.8]) for (const lz of [-0.55, 0.55]) {
@@ -5020,12 +5044,14 @@ function createSticker(data) {
       officeEastLight.position.set(17, 9.5, 9.5); attic.add(officeEastLight);
       world.atticOfficeEastLight = officeEastLight;
       /* am48 — am47에서 넣었던 '사무실 형광등' 보조 포인트라이트 5개는 제거했다 (벽·바닥에 동그란 핀조명 핫스팟의 원인).
-         대신 아래 setAtticOfficeBright 가 예전 원본(am40 0e23fdb lightsOn===true)의 고른 조명값을 그대로 적용한다. */
+         am51 #5 — 사무실·쉼터 구분 없는 고정 조명은 아래 world.setAtticLights 가 담당한다(방 중간 높이의 넓은 확산광 3개, 핫스팟 0). */
 
       /* ---- am39 — 웰컴 드링크 냉장고: 왼쪽(서쪽 벽) · 홍동명 대표 책상 바로 옆 ----
-         am41 — ESN 간판 왼쪽으로 이동 (인스타 액자 자리 · 간판 4.5~12.7 비켜서 z=16.4) ---- */
+         am41 — ESN 간판 왼쪽으로 이동 (인스타 액자 자리 · 간판 4.5~12.7 비켜서 z=16.4)
+         am51 #7 — 윤승 님 "웰컴드링크랑 아이스크림도 좀더 그쪽으로이동": 대표 의자와 같은 방향(놀이방 쪽 = -z)으로
+         냉장고 z 16.4 → 13.2 · 아이스크림 z 13.9 → 10.5 (둘 사이 간격은 기존과 같은 1.2m 유지) ---- */
       {
-        const FRZ = 16.4;
+        const FRZ = 13.2;
         const fridge = new THREE.Group();
         fridge.position.set(-AW / 2 + 1.05, 0, FRZ);       // 서쪽 벽 앞
         fridge.rotation.y = Math.PI / 2;                    // 문(+z)이 방 안(+x) 쪽을 향한다
@@ -5102,7 +5128,8 @@ function createSticker(data) {
          am45 — 윤승 님 "아이스크림을 냉장고 오른쪽으로": 냉장고를 정면(서쪽 벽)으로 봤을 때 오른쪽(북쪽, z 작은 쪽)으로 이동.
          냉장고(z 16.4 · 폭 1.7 → 15.55~17.25)와 문 열림 범위를 비켜 z 13.9 (아이스크림 통 z 13.23~14.57) ---- */
       {
-        const ICX = -24.85, ICZ = 13.9;
+        /* am51 #7 — 냉장고와 함께 놀이방 쪽(-z)으로: ICZ 13.9 → 10.5 (냉장고 z 13.2 · 아이스크림 통 z 9.86~11.14) ---- */
+        const ICX = -24.85, ICZ = 10.5;
         const ig = new THREE.Group(); ig.name = 'atticIceCreamFreezer'; ig.position.set(ICX, 0, ICZ);
         const icBody = new THREE.MeshStandardMaterial({ color: 0xcfeaff, roughness: 0.42, metalness: 0.08 });
         const icTrim = new THREE.MeshStandardMaterial({ color: 0xf7fbff, roughness: 0.5 });
@@ -5396,13 +5423,122 @@ function createSticker(data) {
             draw();
             return { kind: 'tetris', cv, c, tex, step, draw, info: () => ({ kind: 'tetris', lines, pieces, flashing: flashT > 0 }) };
           };
-          return { pacman: mkPacman, tetris: mkTetris };
+          /* ---------- ③ 갤러그(Galaga)풍 우주 슈팅 (am51 #1 — 윤승 님 "책상하나더넣을까" → "갤러그가머지" → "ㄹㅇㅇㅇ") ----------
+             · 위쪽에 줄 맞춘 외계인(보스·중간·벌레 3줄 × 8마리 · 좌우로 유유히 흔들림)
+             · 아래에서 좌우로 움직이며 빔을 쏘는 우주선 · 맞으면 폭발 → 다 잡으면 WAVE CLEAR 후 다음 웨이브
+             · 상단 1UP 점수판 · 별 배경 · 128×96 캔버스(다른 두 게임과 동일하게 5fps 로만 갱신) ---------- */
+          const mkGalaga = () => {
+            const { cv, c, tex } = mkTex();
+            const SPR = {
+              boss:  ['..#.#..', '..###..', '.#####.', '##.#.##', '#.###.#'],
+              mid:   ['.#.#.', '#####', '#.#.#', '.#.#.'],
+              bug:   ['#.#.#.#', '.#####.', '..###..', '.#.#.#.'],
+              ship:  ['...#...', '..###..', '.#####.', '#######', '#.###.#'],
+            };
+            const PAL = { bossA: '#ffd23e', bossB: '#ff5d6c', mid: '#5fe0ff', bug: '#7bff7b' };
+            const drawSpr = (rows, cx, cy, col) => {
+              const w = rows[0].length, h = rows.length;
+              c.fillStyle = col;
+              const x0 = Math.round(cx - w / 2), y0 = Math.round(cy - h / 2);
+              for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (rows[y][x] === '#') c.fillRect(x0 + x, y0 + y, 1, 1);
+            };
+            const stars = [];
+            for (let i = 0; i < 26; i++) stars.push({ x: Math.floor(Math.random() * W), y: Math.floor(Math.random() * H), sp: 3 + Math.random() * 9, b: 0.35 + Math.random() * 0.6 });
+            const COLS = 8, ROWS = 3;
+            const makeAliens = () => {
+              const list = [];
+              for (let r0 = 0; r0 < ROWS; r0++) for (let c0 = 0; c0 < COLS; c0++) {
+                list.push({ col: c0, row: r0, kind: r0 === 0 ? 'boss' : (r0 === 1 ? 'mid' : 'bug'), dead: false, boom: 0 });
+              }
+              return list;
+            };
+            let aliens = makeAliens();
+            let sway = 0, swayDir = 1, ph = 0, clearT = 0, wave = 1, score = 0, hits = 0;
+            let shipX = 64, shipVx = 18, fireT = 0.15;
+            const beams = [];
+            const alienPos = (a) => ({ x: 16 + a.col * 13 + sway, y: 20 + a.row * 11 + Math.sin(ph * 2 + a.col * 0.6) * 1.4 });
+            const step = (dt) => {
+              ph += dt;
+              for (const s of stars) { s.y += s.sp * dt * 5; if (s.y > H) { s.y = 0; s.x = Math.floor(Math.random() * W); } }
+              if (clearT > 0) { clearT -= dt; if (clearT <= 0) { aliens = makeAliens(); wave = (wave % 99) + 1; sway = 0; swayDir = 1; beams.length = 0; } return; }
+              /* 편대 좌우 흔들기 */
+              sway += dt * 10 * swayDir;
+              if (sway >= 9) { sway = 9; swayDir = -1; } else if (sway <= -9) { sway = -9; swayDir = 1; }
+              /* 우주선 좌우 이동 */
+              if (Math.random() < dt * 0.75) shipVx = (Math.random() < 0.5 ? -1 : 1) * (13 + Math.random() * 13);
+              shipX += shipVx * dt;
+              if (shipX >= 118) { shipX = 118; shipVx = -Math.abs(shipVx); }
+              if (shipX <= 10) { shipX = 10; shipVx = Math.abs(shipVx); }
+              /* 빔 발사 */
+              fireT -= dt;
+              if (fireT <= 0) { fireT = 0.5 + Math.random() * 0.35; beams.push({ x: Math.round(shipX), y: 80 }); }
+              for (let i = beams.length - 1; i >= 0; i--) {
+                const b = beams[i]; b.y -= 64 * dt;
+                if (b.y < 9) { beams.splice(i, 1); continue; }
+                for (const a of aliens) {
+                  if (a.dead || a.boom > 0) continue;
+                  const ap = alienPos(a);
+                  if (Math.abs(ap.x - b.x) <= 3.5 && Math.abs(ap.y - b.y) <= 2.6) {
+                    a.boom = 0.5; hits++; score += a.kind === 'boss' ? 150 : (a.kind === 'mid' ? 80 : 50);
+                    beams.splice(i, 1); break;
+                  }
+                }
+              }
+              for (const a of aliens) { if (a.boom > 0) { a.boom -= dt; if (a.boom <= 0) { a.boom = 0; a.dead = true; } } }
+              if (aliens.every((a) => a.dead)) clearT = 1.1;
+            };
+            const draw = () => {
+              c.fillStyle = '#04060f'; c.fillRect(0, 0, W, H);
+              for (const s of stars) {
+                const tw = 0.55 + 0.45 * Math.sin(ph * 3 + s.x);
+                c.fillStyle = 'rgba(190,215,255,' + (s.b * tw).toFixed(2) + ')';
+                c.fillRect(s.x, Math.round(s.y), 1, 1);
+              }
+              /* 1UP 점수판 */
+              c.textAlign = 'left'; c.font = '700 8px monospace';
+              c.fillStyle = '#9fd8ff'; c.fillText('1UP', 4, 8);
+              c.fillStyle = '#ffffff'; c.fillText(String(score).padStart(5, '0'), 4, 16);
+              c.textAlign = 'right'; c.fillStyle = '#ffd23e'; c.fillText('WAVE ' + wave, W - 4, 10);
+              /* 외계인 편대 */
+              for (const a of aliens) {
+                if (a.dead) continue;
+                const ap = alienPos(a);
+                if (a.boom > 0) {
+                  const bx = Math.round(ap.x), by = Math.round(ap.y);
+                  c.fillStyle = '#ffffff'; c.fillRect(bx - 3, by, 7, 1); c.fillRect(bx, by - 3, 1, 7);
+                  c.fillStyle = '#ffb347'; c.fillRect(bx - 2, by - 2, 1, 1); c.fillRect(bx + 2, by - 2, 1, 1); c.fillRect(bx - 2, by + 2, 1, 1); c.fillRect(bx + 2, by + 2, 1, 1);
+                  continue;
+                }
+                if (a.kind === 'boss') drawSpr(SPR.boss, ap.x, ap.y, ((Math.floor(ph * 4) + a.col) % 2) ? PAL.bossA : PAL.bossB);
+                else if (a.kind === 'mid') drawSpr(SPR.mid, ap.x, ap.y, PAL.mid);
+                else drawSpr(SPR.bug, ap.x, ap.y, PAL.bug);
+              }
+              /* 빔 */
+              for (const b of beams) {
+                c.fillStyle = '#bff4ff'; c.fillRect(Math.round(b.x), Math.round(b.y) - 4, 1, 5);
+                c.fillStyle = '#ffffff'; c.fillRect(Math.round(b.x), Math.round(b.y) - 4, 1, 2);
+              }
+              /* 우주선 */
+              if (Math.floor(ph * 6) % 2 === 0) { c.fillStyle = '#ff9c3f'; c.fillRect(Math.round(shipX) - 1, 88, 3, 2); }
+              drawSpr(SPR.ship, shipX, 84, '#e8f6ff');
+              if (clearT > 0) { c.textAlign = 'center'; c.fillStyle = '#ffd23e'; c.font = '700 10px monospace'; c.fillText('WAVE CLEAR!', 64, 56); }
+            };
+            draw();
+            return { kind: 'galaga', cv, c, tex, step, draw, info: () => ({ kind: 'galaga', score, hits, wave, alive: aliens.filter((a) => !a.dead && a.boom <= 0).length, clearT: +Math.max(0, clearT).toFixed(2), ship: [Math.round(shipX), 84], beams: beams.length }) };
+          };
+          return { pacman: mkPacman, tetris: mkTetris, galaga: mkGalaga };
         })();
         world.atticOfficeMonitors = [];
-        /* 직원용 책상 세트 2개 (동쪽 통창 쪽 · am46 #2: 벽에서 살짝 띄워 20.7 → 19.1 — 의자·검열 동선이 자연스럽게)
+        /* 직원용 책상 세트 3개 (동쪽 통창 쪽 · am46 #2: 벽에서 살짝 띄워 20.7 → 19.1 — 의자·검열 동선이 자연스럽게)
            am50 #11 — 윤승 님 "이 책상 오른쪽으로 90도 돌려줘" (IMG_7028 보라 동그라미 · 왼쪽 영업팀 책상):
            opt.rotY 로 책상 그룹 방향을 정한다(기본 Math.PI/2 = 모니터가 -x·의자가 +x). 영업팀 책상은 rotY 0
-           (= π/2 에서 −90° 시계 방향) → 모니터가 가벽 쪽 -z, 의자가 남쪽 +z, 화면이 남쪽(사용자 카메라)을 향한다. */
+           (= π/2 에서 −90° 시계 방향) → 모니터가 가벽 쪽 -z, 의자가 남쪽 +z, 화면이 남쪽(사용자 카메라)을 향한다.
+           am51 #8 — 윤승 님 IMG_7031 "여기도 의자좀만 이동 / 벽이랑 겹쳐서 잘 안 보여서":
+             세 책상이 가벽·오른쪽(동쪽 통창) 벽과 겹치지 않고 한눈에 보이도록 자리를 다시 잡았다.
+             · 영업팀(pacman, rotY 0): 가벽에서 1.4m 더 남쪽으로 · 서쪽(12.5 → 10.6, 5.1 → 6.5) — 의자 (10.6, 7.65)
+             · 기획팀(tetris, rotY π/2): 오른쪽 벽에서 떼어 서쪽으로 (16.4 → 14.6, 6.9 → 7.6) — 의자 (15.75, 7.6)
+             · 개발팀(galaga, rotY 0 · am51 #1 신규): 오른쪽에 나란히 (18.8, 7.2) — 모니터 남쪽(+z) · 의자 (18.8, 8.35)
+             세 책상은 x 9.1~20.3 사이에 1m 이상 간격으로 떨어져 서로 겹치지 않는다. */
         const _mkStaffDesk = (dx, dz, label, gk, opt) => {
           const rotY = (opt && typeof opt.rotY === 'number') ? opt.rotY : Math.PI / 2;
           const faceX = Math.sin(rotY), faceZ = Math.cos(rotY);   // 모니터 화면이 바라보는 방향(월드) · 의자는 그 방향에 선다
@@ -5445,9 +5581,94 @@ function createSticker(data) {
           return g;
         };
         /* am49 — 윤승 님 IMG_7024 "직원책상은 이렇게": 동쪽 벽 옆(19.1) → 사무실 중앙/오른쪽 앞 오픈 공간 2곳(보라색 네모 2곳)으로 이동.
-           am50 #11 — 왼쪽(영업팀·pacman) 책상만 오른쪽으로 90도 회전(rotY 0) · 기획팀(tetris) 책상은 기존 방향(rotY π/2) 유지 */
-        _mkStaffDesk(12.5, 5.1, '영업팀', 'pacman', { rotY: 0 });
-        _mkStaffDesk(16.4, 6.9, '기획팀', 'tetris');
+           am50 #11 — 왼쪽(영업팀·pacman) 책상만 오른쪽으로 90도 회전(rotY 0) · 기획팀(tetris) 책상은 기존 방향(rotY π/2) 유지
+           am51 #8 — 세 책상 배치 조정(가벽·동쪽 벽에서 떼어 겹치지 않게) · am51 #1 — 갤러그 모니터 3번째 책상(개발팀) 추가 */
+        _mkStaffDesk(10.6, 6.5, '영업팀', 'pacman', { rotY: 0 });
+        _mkStaffDesk(14.6, 7.6, '기획팀', 'tetris');
+        _mkStaffDesk(18.8, 7.2, '개발팀', 'galaga', { rotY: 0 });
+        /* ---- 💿 am51 #14 — DAYDREAM 앨범 성 (트윈 타워 아치 성 · 사용자 승인 시안 'album_castle_2_mini')
+           · am51 #14 실물 텍스처 — 윤승 님 "아니, 실제 실물 앨범 이미지 있잖아": 공식 아웃박스 5면을
+             assets/daydream_box/*.webp 로 그대로 매핑(DAY Ver. 5면 · DREAM Ver. 5면 · SRGBColorSpace).
+             공식 3D 모형과 같은 '가로형' 아웃박스(226×158×20mm) → 세운 앨범 = 가로 0.458 × 세로 0.32 × 두께 0.056.
+           · 양옆 8단 평면 적재 타워 2개 + 각 꼭대기 1권 세움 · 가운데 아치형 연결 다리(4권 계단식 적재, 실제로 맞물려 지지 — 허공 뜸 0)
+             + 꼭대기 중앙 1권 세움 · 꼭대기 3곳에 파스텔 블루 삼각 페넌트 깃발 · 택배 박스 없음
+           · ESN 사무실 중앙 블루 러그 위 (-4.0, 12.0) — 책상·대표실·냉장고 동선과 겹치지 않는 자리 · 충돌 박스 포함 */
+        {
+          world.atticAlbumCastle = null;
+          try {
+            const ALBW = 0.458, ALBH = 0.32, ALBT = 0.056;   // 공식 아웃박스 226×158×20mm 비율(가로형) · 두께는 시안처럼 살짝 도톰하게
+            const ALBX = -4.0, ALBZ = 12.0;
+            const TLD = new THREE.TextureLoader();
+            const ldBoxTex = (name, rot) => {
+              const t = TLD.load('./assets/daydream_box/' + name + '.webp', (tt) => {
+                tt.colorSpace = THREE.SRGBColorSpace; tt.anisotropy = 4; tt.needsUpdate = true;
+              });
+              t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+              if (rot) { t.center.set(0.5, 0.5); t.rotation = rot; }
+              return t;
+            };
+            const ROT = Math.PI / 2;   // 누인 앨범의 좌우 스핀 면(가로 0.32 × 세로 0.056)은 세로 스핀 이미지(142×1119)를 90° 돌려 매핑
+            const boxMat = (t) => new THREE.MeshStandardMaterial({ map: t, roughness: 0.62 });
+            const texMat = (ver) => {
+              const p = ver + '_';
+              return {
+                /* day_top/dream_top 이미지는 인쇄 방향이 뒤집혀 있어(180° 회전) 그대로 쓰면 책등 글자가 거꾸로 → π 회전해 바로 읽히게 */
+                front: boxMat(ldBoxTex(p + 'front')), back: boxMat(ldBoxTex(p + 'back')), top: boxMat(ldBoxTex(p + 'top', Math.PI)),
+                sl: boxMat(ldBoxTex(p + 'spine_l')), sr: boxMat(ldBoxTex(p + 'spine_r')),
+                slRot: boxMat(ldBoxTex(p + 'spine_l', ROT)), srRot: boxMat(ldBoxTex(p + 'spine_r', ROT)),
+              };
+            };
+            const M = { day: texMat('day'), dream: texMat('dream') };
+            const flatGeo = new THREE.BoxGeometry(ALBW, ALBT, ALBH);    // 눕힌 앨범: x=가로 226 · y=두께 20 · z=세로 158
+            const standGeo = new THREE.BoxGeometry(ALBW, ALBH, ALBT);   // 세운 앨범: x=가로 226 · y=세로 158 · z=두께 20
+            /* BoxGeometry 재질 배열 순서: [+x, -x, +y, -y, +z, -z] */
+            const mkFlat = (v) => {
+              const m = M[v];
+              return new THREE.Mesh(flatGeo, [m.srRot, m.slRot, m.front, m.back, m.top, m.top]);
+            };
+            const mkStand = (v) => {
+              const m = M[v];
+              return new THREE.Mesh(standGeo, [m.sr, m.sl, m.top, m.top, m.front, m.back]);
+            };
+            const acg = new THREE.Group(); acg.name = 'atticAlbumCastle'; acg.position.set(ALBX, 0, ALBZ);
+            const H8 = 8 * ALBT;
+            let seed = 20261228;
+            const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+            for (const side of [-1, 1]) {
+              const tx = side * 0.95;
+              for (let i = 0; i < 8; i++) {
+                const ver = (((i + (side > 0 ? 1 : 0)) % 2) === 0) ? 'day' : 'dream';
+                const b = mkFlat(ver);
+                b.position.set(tx + (rnd() - 0.5) * 0.03, ALBT / 2 + i * ALBT, (rnd() - 0.5) * 0.02);
+                b.rotation.y = (rnd() - 0.5) * 0.10;
+                acg.add(b);
+              }
+            }
+            const stL = mkStand('day'); stL.position.set(-0.95, H8 + ALBH / 2, 0); stL.rotation.y = -0.06; acg.add(stL);
+            const stR = mkStand('dream'); stR.position.set(0.95, H8 + ALBH / 2, 0); stR.rotation.y = 0.05; acg.add(stR);
+            const br = [[-0.60, H8 + ALBT / 2, 'day', 0.05], [-0.23, H8 + ALBT * 1.5, 'day', -0.04], [0.23, H8 + ALBT * 1.5, 'day', 0.03], [0.60, H8 + ALBT / 2, 'dream', -0.05]];
+            for (const [bx, by, bv, ry] of br) { const b = mkFlat(bv); b.position.set(bx, by, 0); b.rotation.y = ry; acg.add(b); }
+            const stC = mkStand('day'); stC.position.set(0, H8 + ALBT * 2 + ALBH / 2, 0); stC.rotation.y = 0.02; acg.add(stC);
+            const poleMat = new THREE.MeshStandardMaterial({ color: 0xc8a26a, roughness: 0.85 });
+            const flagMat = new THREE.MeshStandardMaterial({ color: 0xa9c9ee, roughness: 0.85, side: THREE.DoubleSide });
+            const fShape = new THREE.Shape(); fShape.moveTo(0, 0.13); fShape.lineTo(0.19, 0.065); fShape.lineTo(0, 0); fShape.closePath();
+            const fGeo = new THREE.ShapeGeometry(fShape);
+            const mkPen = (fx, fyTop, fdir) => {
+              const fg = new THREE.Group(); fg.position.set(fx, fyTop, 0);
+              const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.36, 6), poleMat); pole.position.y = 0.18; fg.add(pole);
+              const ball = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), poleMat); ball.position.y = 0.36; fg.add(ball);
+              const fl = new THREE.Mesh(fGeo, flagMat); fl.position.set(0.004 * fdir, 0.21, 0); fl.scale.x = fdir; fg.add(fl);
+              acg.add(fg); return fg;
+            };
+            const topY = H8 + ALBH;
+            mkPen(-0.95, topY, 1);
+            mkPen(0, H8 + ALBT * 2 + ALBH, 1);
+            mkPen(0.95, topY, -1);
+            acg.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+            attic.add(acg);
+            world.atticAlbumCastle = { group: acg, x: ALBX, z: ALBZ, hw: 1.32, hd: 0.46, topY: topY + 0.36, radius: 1.9 };
+          } catch (e) { world.atticAlbumCastle = null; }
+        }
         /* am46 #1 — 2층(state.inAttic)일 때만 5fps 로 게임 화면 갱신 (다른 곳에선 완전 정지 = 부하 0) */
         world._monAcc = 0; world._monSteps = 0;
         world.atticOfficeMonitorTick = (dt) => {
@@ -6815,8 +7036,8 @@ function createSticker(data) {
           { type: 'box', x: (DOOR_HALF + pw / 2), z: 0, hw: pw / 2, hd: 0.30, rot: 0 },           // 파티션 오른쪽
           { type: 'box', x: DESK_X, z: DESK_Z, hw: 2.05, hd: 0.75, rot: 0 },                      // 책상
           { type: 'circle', x: DESK_X, z: DESK_Z + 1.65, r: 0.62 },                               // 대표실 의자
-          { type: 'circle', x: -AW / 2 + 1.35, z: (world.atticFridge ? world.atticFridge.pos.z : 16.4), r: 1.25 },   // 웰컴 드링크 냉장고 (am41 — 간판 왼쪽으로 이동)
-          { type: 'circle', x: -24.55, z: 13.9, r: 0.85 },                                                          // am44 → am45 — 아이스크림 냉동고 (냉장고 정면 오른쪽)
+          { type: 'circle', x: -AW / 2 + 1.35, z: (world.atticFridge ? world.atticFridge.pos.z : 13.2), r: 1.25 },   // 웰컴 드링크 냉장고 (am51 #7 — 놀이방 쪽으로 이동)
+          { type: 'circle', x: -24.55, z: (world.atticIceCream ? world.atticIceCream.pos.z : 10.5), r: 0.85 },        // am44 → am45 → am51 — 아이스크림 냉동고 (냉장고 정면 오른쪽, 함께 이동)
           { type: 'circle', x: HGX, z: HGZ, r: 2.02 },                                            // 할리갈리 좌식(채팅) 테이블 — 커진 만큼 넉넉히
           { type: 'circle', x: 22.5, z: AD / 2 - 1.2, r: 0.6 },                                   // 사다리
           { type: 'circle', x: -24.2, z: -19.3, r: 1.45 },                                         // am42 — 2층 태양이 작은 집
@@ -6846,6 +7067,8 @@ function createSticker(data) {
           world.atticColliders.push({ type: 'circle', x: (dk.chairX != null ? dk.chairX : dk.x + 1.15), z: (dk.chairZ != null ? dk.chairZ : dk.z), r: 0.5 });
         }
         for (const bx of od.boxes) world.atticColliders.push({ type: 'circle', x: bx.x, z: bx.z, r: bx.r });
+        /* 💿 am51 #14 — DAYDREAM 앨범 성 충돌 박스 (트윈 타워 + 아치 다리 전체) */
+        if (world.atticAlbumCastle) world.atticColliders.push({ type: 'box', x: world.atticAlbumCastle.x, z: world.atticAlbumCastle.z, hw: world.atticAlbumCastle.hw, hd: world.atticAlbumCastle.hd, rot: 0 });
       }
       /* ---- am41 — 불 끄기/켜기 버튼 삭제: 2층 단일 고정 조명 ----
          am43 — 윤승 님 "조명이 아직도 밝아 · 원래 불 끄기 했을 때 나왔던 그 조명으로 꼭 바꿔 줘":
@@ -6856,14 +7079,15 @@ function createSticker(data) {
            · ESN 사무실 조명(ambAttic·officeLight·officeEastLight)은 am42처럼 사무실(z>0) 안쪽만 비추도록 거리 제한 유지. */
       world.atticLightsOn = false;          // am41 — 고정 (토글 없음)
       world.setAtticLights = () => {
-        /* am44 — ESN 사무실: 사람이 있는 사무실처럼 밝게. 거리·감쇠를 줄여 쉼터(z<0)로 새지 않게 한다
-           am45 — 윤승 님 "사무실만 조금 더 밝혀줘": 사무실 구역 전용 조명 3개(ambAttic·officeLight·officeEastLight)만
-           살짝 상향(250→300 · 150→190 · 170→215). 감쇠 거리·위치는 그대로 두어 안쪽 쉼터(z<0)의 따뜻한 밤 무드(66~96)는 유지한다. */
-        /* am46 #7 — 윤승 님 "사무실 밝기 조금 티나게 올려줘": 사무실 전용 3등만 눈에 띄게 상향
-           (ambAttic 300→460 · officeLight 190→300 · officeEastLight 215→335). 거리·감쇠는 그대로 두어 z<0 쉼터 밤 무드는 0 변화. */
-        ambAttic.intensity = 460; ambAttic.distance = 10.5; ambAttic.decay = 1.35; ambAttic.position.set(0.0, 10.2, 12.0);
-        officeLight.intensity = 300; officeLight.distance = 9.5; officeLight.decay = 1.35; officeLight.position.set(-19.5, 8.5, 11.0);
-        if (officeEastLight) { officeEastLight.intensity = 335; officeEastLight.distance = 9.5; officeEastLight.decay = 1.35; officeEastLight.position.set(17, 9.5, 11.0); }
+        /* 🏢 am51 #5 (최종 본정) — 다락방 조명 완전 고정 (플레이어 위치 z 로 바뀌는 전환·블렌드 없음!)
+           · 놀이방(쉼터, z<0): am44 '아늑한 주황색 밤 무드' 그대로 고정 (아래 쉼터 블록 = am50 과 동일)
+           · ESN 사무실(z>0): **PointLight 0개** — 조명 오브젝트 3개(ambAttic·officeLight·officeEastLight)는 세기 0으로 끈다.
+             대신 셰이더 상단 OFFICE_FILL_RGB 의 '거리 감쇠 없는 균일 확산 보광'(z>0·다락방 y 구간에만 적용)이 사무실을 고르게 밝힌다.
+             → 광원 거리·위치 개념이 없어 천장/벽 원형 핫스팟·얼룩이 100% 생길 수 없다(위치 무관 · 깜박임 없음).
+           · 쉼터(z<0)에는 보광이 적용되지 않아(z smoothstep 0) 아늑한 주황 밤 무드 그대로. */
+        ambAttic.color.set(0xffe8cc); ambAttic.intensity = 0; ambAttic.distance = 12.5; ambAttic.decay = 1.0; ambAttic.position.set(0.0, 5.5, 11.5);
+        officeLight.color.set(0xffe2c0); officeLight.intensity = 0; officeLight.distance = 12.5; officeLight.decay = 1.0; officeLight.position.set(-17.5, 5.5, 11.5);
+        if (officeEastLight) { officeEastLight.color.set(0xffe8cc); officeEastLight.intensity = 0; officeEastLight.distance = 12.5; officeEastLight.decay = 1.0; officeEastLight.position.set(17.5, 5.5, 11.5); }
         /* 쉼터 — am44: 훨씬 더 어둡고 깊은 따뜻한 주황/앰버 밤 무드 (하늘 반구광·달빛도 main.js 가 함께 낮춘다) */
         shelterLight.color.set(0xff9840); shelterLight.intensity = 14; shelterLight.distance = 40; shelterLight.decay = 1.45; shelterLight.position.set(0.5, 8.8, -10.5);
         fillW.color.set(0xff9a44); fillW.intensity = 1.2; fillW.distance = 22; fillW.decay = 1.6; fillW.position.set(-15.5, 7.5, -12.5);
@@ -6891,31 +7115,10 @@ function createSticker(data) {
         }
         return false;
       };
-      /* 🏢 am48 — 윤승 님 "그 원래 내가 밝다고 한 조명 알아" / "사무실 조명 핀조명 말고":
-         am47의 사무실 보조 포인트라이트 5개(핀조명 핫스팟 원인)는 제거하고,
-         예전 원본(am40 0e23fdb 의 lightsOn === true — 온 방이 고르게 환하던 세팅)을 그대로
-         ESN 사무실(z > 0.35)에 있을 때에만 적용한다.
-         · 원본 값: atticAmb(AmbientLight) 0xffe9d2 × 2.0 · ambAttic 0xffe8c8 190 (dist 140 · decay 1.15 · pos -2,11.5,5)
-                   · officeLight 0xffe2c0 70 (dist 46 · decay 1.3 · pos -19.5,8.5,9.4)
-                   · officeEastLight 0xffe8cc 120 (dist 26 · decay 1.3 · pos 17,9.5,9.5)
-         · 쉼터(z <= 0.35)는 am44 따뜻한 밤 무드 그대로 — 쉼터로 돌아오면 am46 값으로 원복. */
+      /* am51 #5 — am48 의 '사무실 존(z>0.35)에서만 밝게' 전환(setAtticOfficeBright)은 완전히 제거했다.
+         다락방은 이제 놀이방·사무실 구분 없이 위 setAtticLights 값 하나로 고정이다(위치 기반 전환·블렌드 0).
+         (am50 의 밝은 사무실 세팅: atticAmb 2.0 · ambAttic 190/dist140 · officeLight 70/dist46 · officeEastLight 120/dist26 → 폐기) */
       world.atticOfficeBrightOn = false;
-      world.setAtticOfficeBright = (on) => {
-        const b = !!on;
-        world.atticOfficeBrightOn = b;
-        if (b) {
-          atticAmb.color.set(0xffe9d2); atticAmb.intensity = 2.0;
-          ambAttic.color.set(0xffe8c8); ambAttic.intensity = 190; ambAttic.distance = 140; ambAttic.decay = 1.15; ambAttic.position.set(-2.0, 11.5, 5.0);
-          officeLight.color.set(0xffe2c0); officeLight.intensity = 70; officeLight.distance = 46; officeLight.decay = 1.3; officeLight.position.set(-19.5, 8.5, 9.4);
-          if (officeEastLight) { officeEastLight.color.set(0xffe8cc); officeEastLight.intensity = 120; officeEastLight.distance = 26; officeEastLight.decay = 1.3; officeEastLight.position.set(17, 9.5, 9.5); }
-        } else {
-          ambAttic.color.set(0xffe8c8); ambAttic.intensity = 460; ambAttic.distance = 10.5; ambAttic.decay = 1.35; ambAttic.position.set(0.0, 10.2, 12.0);
-          officeLight.color.set(0xffe2c0); officeLight.intensity = 300; officeLight.distance = 9.5; officeLight.decay = 1.35;
-          if (officeEastLight) { officeEastLight.color.set(0xffe8cc); officeEastLight.intensity = 335; officeEastLight.distance = 9.5; officeEastLight.decay = 1.35; }
-          atticAmb.color.set(0xffb878); atticAmb.intensity = 0.06;
-        }
-        return b;
-      };
       /* am43 — QA·검증용 조명 참조 */
       world.atticLightRefs = { ambAttic, atticAmb, shelterLight, fillW, fillE, officeLight, officeEastLight, shelterWarm, shelterWarmW, shelterWarmE }; 
       world.atticLightState = () => {
