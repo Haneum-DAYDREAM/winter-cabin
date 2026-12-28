@@ -1426,6 +1426,16 @@ body.is-admin #admin-fab { display:flex; }
 /* am45 — iOS Safari 길게 누르기 메뉴(붙여넣기 | 선택 | 전체 선택) 억제: 입력칸(input/textarea)만 선택 허용 */
 html, body, canvas, button, a, div, span, label, p, h1, h2, h3, img, video { -webkit-touch-callout: none !important; -webkit-user-select: none !important; user-select: none !important; }
 input, textarea { -webkit-user-select: text !important; user-select: text !important; }
+/* am47 — 2층 다락방에서 유독 뜨던 iOS '붙여넣기' 콜아웃 차단:
+   · 채팅 입력칸(#chat-input)은 타이핑·텍스트 선택(user-select:text)은 그대로 되지만, 길게 누르기 메뉴(touch-callout)는 끈다.
+   · 채팅바의 전송 버튼·기록·다락방 전용 ctx 버튼·HUD/배지 전체에 선택 금지 + touch-action:manipulation 을 확실히 건다. */
+#chat-bar, #chat-bar *, #chat-input, #chat-log, #chat-send { -webkit-touch-callout: none !important; -webkit-user-select: none; user-select: none; }
+#chat-input { -webkit-touch-callout: none !important; -webkit-user-select: text !important; user-select: text !important; touch-action: manipulation !important; }
+#chat-bar { touch-action: manipulation; }
+.ctx, .ctx *, #actions button, #actions button *, .actbtn, .actbtn *, .snowbtn, .topbar, .topbar *, .pill, .iconbtn,
+#ctx-karaoke, #ctx-hammock-swing, #ctx-icecream, #ctx-punch, #ctx-bedlamp, #ctx-cd, #ctx-cd-next, #ctx-cocoa, #btn-stealth {
+  -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; touch-action: manipulation; }
+#ctx-karaoke.singing { background:linear-gradient(180deg,#ff8fc0,#e0488f) !important; border-color:#ffe1ef !important; color:#fff !important; }
 #btn-stealth { display:none; position:fixed; right:10px; top:132px; z-index:70; padding:7px 11px; border-radius:999px; border:1.5px solid rgba(200,225,255,.5); background:rgba(20,24,40,.78); color:#e9f1ff; font-family:var(--ui); font-size:12.5px; font-weight:800; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 #btn-stealth.on { display:block; }
 #btn-stealth.active { background:rgba(120,90,200,.85); border-color:#d9c8ff; color:#fff; }
@@ -2322,7 +2332,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261228am46" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261228am47" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

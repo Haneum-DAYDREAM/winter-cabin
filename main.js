@@ -95,7 +95,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261228am46';
+} from './world.js?v=20261228am47';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1880,7 +1880,7 @@ const ctxKaraoke = $('ctx-karaoke');     // 🎤 am44 — 노래방 기계·전�
 const ctxMusic = $('ctx-music');
 const ctxCake = $('ctx-cake');          // 🕯️ 촛불 꽂기 (2026-12-14 · am16 끄기 제거)
 /* 2026-12-24 am6 — 윤승 님 "생일포토존 찍기도 없어도 될 듯": #ctx-cake-photo(📸 생일 포토존 찍기) 버튼 제거.
-   일반 사진 찍기(#btn-photo → openPhoto)와 Merry Christmas 2026 폴라로이드 프레임은 그대로다. */
+   일반 사진 찍기(#btn-photo → openPhoto)와 Happy New Year 2027 폴라로이드 프레임은 그대로다. */
 /* 2026-12-18 윤승 님 — "생일케이크 후 불기더없애줘": #ctx-cake-blow (후— 촛불 불기) 버튼·기능 제거 */
 const btnFw = $('firework-btn');        // 🎆 폭죽 1/1
 const cakeEatBtn = $('cake-eat-btn');    // 🍰 케이크 먹기 (2026-12-19 — 케이크 근처에서만 표시)
@@ -11427,7 +11427,9 @@ function makeIceCreamCone() {
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.14, 6), new THREE.MeshStandardMaterial({ color: 0x6fbf4a, roughness: 0.6, emissive: 0x4a9a2a, emissiveIntensity: 0.9 }));
   stem.position.set(0.03, 1.26, 0); stem.rotation.z = -0.35; g.add(stem);
   g.userData.sharedSubtree = true;
-  g.userData.coneHeight = 1.32;
+  /* am47 — 윤승 님 "아이스크림을 좀 작게 해 주고": 콘 전체를 0.74배로 아담하게 (너무 작지 않게 1.32 → 0.98) */
+  g.scale.setScalar(0.74);
+  g.userData.coneHeight = 1.32 * 0.74;
   return g;
 }
 function rpsGiveIceCream() {
@@ -11584,7 +11586,11 @@ function startConeEat() {
   CONE_EAT.on = true; CONE_EAT.t = 0; CONE_EAT.fx = 0;
   return true;
 }
-function stopConeEat() { CONE_EAT.on = false; CONE_EAT.t = 0; ICE_STEAL.eating = false; }
+function stopConeEat() {
+  CONE_EAT.on = false; CONE_EAT.t = 0; ICE_STEAL.eating = false;
+  /* am47 — 모션이 끝나면 콘을 원래 쥔 자세(손 앞·살짝 기울임)로 되돌린다 */
+  if (RPS.iceCone) { RPS.iceCone.rotation.x = -0.25; RPS.iceCone.position.set(0.02, -0.20, 0.14); }
+}
 function updateConeEat(dt) {
   if (!CONE_EAT.on) return;
   if (player.moving) { stopConeEat(); return; }
@@ -11594,18 +11600,25 @@ function updateConeEat(dt) {
   const up = sm(0, 0.22, k) * (1 - sm(0.84, 1, k));
   let bob = 0;
   for (const g of [0.46, 0.84, 1.22, 1.6, 1.98]) { const d = (k * CONE_EAT.dur - g) / 0.16; if (d > 0 && d < 1) bob += Math.sin(d * Math.PI) * 0.09; }
+  /* am47 — 윤승 님 "얼굴 사이 간격을 좀 줄여… 얼굴을 약간 뚫려 있는 것 같아": 팔을 덜 세우고(몸 앞으로만),
+     콘은 앞(+z)·가운데 쪽으로 살짝 내밀어 아이스크림 윗부분이 입 앞에만 닿게 한다 (머리 타원체 밖: 중심 (0,1.34,0.02)·
+     반지름 0.624×0.558×0.6 대비 안쪽 관통 없음 — updateConeEat 계산·실측 확인) */
   const arm = deer.arms && deer.arms.R;
   if (arm) {
-    arm.rotation.x = -0.04 - 0.96 * up - bob * 0.5;
-    arm.rotation.z = 0.22 + 0.2 * up;
-    arm.rotation.y = -0.2 * up;
+    arm.rotation.x = -0.04 - 0.56 * up - bob * 0.35;
+    arm.rotation.z = 0.22 + 0.18 * up;
+    arm.rotation.y = -0.35 * up;
   }
   if (deer.head) {
-    deer.head.rotation.x = deer.head.rotation.x - 0.24 * up - bob;
+    deer.head.rotation.x = deer.head.rotation.x - 0.14 * up - bob * 0.6;
     deer.head.rotation.z = (deer.head.rotation.z || 0) + Math.sin(CONE_EAT.t * 9) * 0.05 * up;
   }
-  /* ✊→🍦 콘은 팔 로컬 +y — 팔을 들면(-x 회전) 손 로컬 +y 가 등 뒤로 넘어가므로 그만큼 거꾸로 돌려 세운다 */
-  if (RPS.iceCone) RPS.iceCone.rotation.x = -0.25 + 1.16 * up - bob * 0.9;
+  /* ✊→🍦 콘은 팔 로컬 +y — 팔을 들면(-x 회전) 손 로컬 +y 가 등 뒤로 넘어가므로 그만큼 거꾸로 돌려 세운다.
+     am47 — 얼굴 앞(+z)으로 내밀며 위를 입 쪽으로 살짝 기울인다 */
+  if (RPS.iceCone) {
+    RPS.iceCone.rotation.x = -0.25 + 1.10 * up - bob * 0.7;
+    RPS.iceCone.position.set(0.02 + 0.04 * up, -0.20, 0.14 + 0.24 * up);
+  }
   if (CONE_EAT.fx === 0 && k > 0.28) {
     CONE_EAT.fx = 1;
     try { const hp = player.pos.clone(); hp.y += 1.55; spawnGoldFx(hp, 8); } catch (e) {}
@@ -11973,6 +11986,8 @@ function updateAttic(dt, t) {
   try { officeStateTick(dt); } catch (e) {}
   /* 🧑‍💼 am41 — 사무실 회사원 티키타카 (대표 ↔ 이사) */
   try { officeBanterTick(dt); } catch (e) {}
+  /* 🖥️ am47 — 직원 모니터 구역 첫 진입 시 모니터 감시 시트콤 발동 */
+  try { officeInspectZoneTick(); } catch (e) {}
   /* 🔥🎵 am40 — 2층 코지 요소(벽난로 불꽃·꼬마전구·코코아 김). am41 — WebAudio ASMR 은 끔(오디오 경합 제거) */
   try { atticCozyTick(dt, t); } catch (e) {}
   /* 🎵 CD 플레이어 — 캐롤이 나오는 동안 CD 가 천천히 빙글빙글 */
@@ -12192,8 +12207,8 @@ function updateAttic(dt, t) {
           yroot.position.x = ic.x; yroot.position.z = ic.z; yoon.state = 'rpsTakeIce'; yoon.t = 0; yoon._rpsCone = false;
           if (world.atticIceCream) yoon.targetYaw = Math.atan2(world.atticIceCream.pos.x - ic.x, world.atticIceCream.pos.z - ic.z);
         } else {
-          /* am46 #9 — 윤승 님 "아이스크림도 너무 늦게 줘": 3.0 → 11 m/s 로 빨리 뛰어간다 (한 번에 0.95m 이상 안 넘게) */
-          moving = officeNpcSteerMove(yroot, ic.x, ic.z, Math.min(d, 11.0 * dt, 0.95), dt, yoon._steer);
+          /* am46 #9 — 3.0 → 11 m/s · am47 — 윤승 님 "아이스크림 가져올 때 살짝 좀 천천히": 11 → 6.5 m/s 자연스러운 종종걸음 */
+          moving = officeNpcSteerMove(yroot, ic.x, ic.z, Math.min(d, 6.5 * dt, 0.95), dt, yoon._steer);
         }
       } else if (yoon.state === 'rpsTakeIce') {
         yoon.t += dt;
@@ -12229,8 +12244,8 @@ function updateAttic(dt, t) {
           if (RPS.seq) RPS.seq.gave = true;
           yoon.state = 'rpsGive'; yoon.t = 0;
         } else {
-          /* am46 #9 — 빨리 건네러 온다: 2.9 → 11 m/s */
-          moving = officeNpcSteerMove(yroot, tx, tz, Math.min(d, 11.0 * dt, 0.95), dt, yoon._steer);
+          /* am46 #9 — 2.9 → 11 m/s · am47 — 아이스크림을 들고 건네러 오는 속도도 6.5 m/s (살짝 천천히) */
+          moving = officeNpcSteerMove(yroot, tx, tz, Math.min(d, 6.5 * dt, 0.95), dt, yoon._steer);
         }
       } else if (yoon.state === 'rpsGive') {
         yoon.t += dt;
@@ -12579,6 +12594,33 @@ function yoonStartMonitorInspect() {
   yoon.inspectCount = (yoon.inspectCount || 0) + 1;
   return true;
 }
+/* 🖥️ am47 — 윤승 님 "사람이 그 근처로 갔을 때 … 그 대사 … 처음 그 자리에 갔을 때마다":
+   직원 책상 모니터 구역(반경 3.4m)에 밖→안으로 처음 들어설 때마다 거의 확정으로 모니터 감시 시트콤을 발동한다.
+   · 투명인간(STEALTH.on)이면 발동하지 않고, 발동 뒤에는 18초 쿨다운(제자리 반복 방지 · 나갔다 다시 들어오면 재발동) */
+const OFFICE_INSPECT_ZONE = { inZone: false, lastAt: 0, pendingUntil: 0, cooldownMs: 18000, radius: 3.4 };
+function officeInspectZoneTick() {
+  const z = OFFICE_INSPECT_ZONE;
+  if (!(state.inCabin && state.inAttic) || !world.atticRoom || !world.atticRoom.visible) { z.inZone = false; z.pendingUntil = 0; return; }
+  const ds = (world.atticOfficeDecor && world.atticOfficeDecor.desks) || [];
+  if (!ds.length) return;
+  let dmin = 999;
+  for (const dk of ds) { if (!dk) continue; const d = Math.hypot(player.pos.x - dk.x, player.pos.z - dk.z); if (d < dmin) dmin = d; }
+  const zin = dmin <= z.radius;
+  const now = Date.now();
+  if (zin && !z.inZone) {
+    z.inZone = true;
+    /* 존 밖 → 안 첫 진입: 투명인간이 아니고 쿨다운이 지났으면 거의 확정(100%)으로 예약 */
+    if (!(typeof STEALTH !== 'undefined' && STEALTH.on) && (now - z.lastAt) >= z.cooldownMs) z.pendingUntil = now + 60000;
+  } else if (!zin && z.inZone) {
+    z.inZone = false;
+    z.pendingUntil = 0;                     // 존 밖으로 나가면 예약 취소 — 다시 들어오면 새로 예약(쿨다운은 유지)
+  }
+  if (z.pendingUntil && now <= z.pendingUntil) {
+    if (typeof STEALTH !== 'undefined' && STEALTH.on) { z.pendingUntil = 0; return; }
+    /* 대표·이사가 웰컴 인사(보리차 건네기)·티키타카 등으로 잠깐 바쁘면 준비될 때까지(최대 60초) 매 틱 재시도 → 거의 확정 */
+    if (!OFFICE_BANTER.active && officeInspectKick(false)) { z.pendingUntil = 0; z.lastAt = Date.now(); }
+  } else if (z.pendingUntil && now > z.pendingUntil) z.pendingUntil = 0;
+}
 /* 채팅 "모니터" 또는 랜덤 티키타카로 발동: 홍 대표가 한 마디 던진다 */
 function officeInspectKick(byChat) {
   if (!(state.inCabin && state.inAttic)) return false;
@@ -12770,7 +12812,15 @@ function _tgApplyFrame(gi, playVideo = false) {
   const a = _tgAspect(item);
   let sx = 1, sy = 1;
   if (a >= baseA) sy = baseA / a; else sx = a / baseA;
-  const bs = (fg.userData.baseScale == null ? 1 : fg.userData.baseScale);
+  let bs = (fg.userData.baseScale == null ? 1 : fg.userData.baseScale);
+  /* am47 — 윤승 님 "가로형 영상 나올 때만 그 영상 크기를 키워 달라는 거였어": 이 액자의 '가로형 영상' 항목(w > h)일 때만
+     1.5배 + 겹침 없는 자리(x -15.25, y 5.50)로, 사진·세로형 영상이면 원래 크기·자리(am45)로 돌아온다 */
+  const wv = fg.userData.wideVideoBoost;
+  if (wv) {
+    const wideVideo = !!(item.t === 'v' && item.w && item.h && item.w > item.h);
+    if (wideVideo) { bs *= (wv.k || 1.5); fg.position.x = wv.x; fg.position.y = wv.y; }
+    else if (fg.userData.basePos) { fg.position.x = fg.userData.basePos.x; fg.position.y = fg.userData.basePos.y; }
+  }
   fg.scale.set(sx * bs, sy * bs, 1);
   /* am41 — 윤승 님 "움직이는 액자 렉이 좀 걸린다": 기본은 깨끗한 정지 포스터, 탭한 1개만 재생.
      여러 <video> 동시 디코딩·VideoTexture 갱신 금지 (iOS Safari GPU·오디오 끊김의 큰 원인) */
@@ -13109,6 +13159,8 @@ function kickCanvasTextures(root, delays) {
 }
 /* am44 — 2층 다락방 쉼터: 훨씬 더 어둡고 깊은 따뜻한 주황/앰버 밤 무드 (하늘 반구광·달빛은 13%로 억제, 노출 0.84) */
 const ATTIC_EXPOSURE = 0.84;
+/* am47 — ESN 사무실(z>0)에 있을 때만 쓰는 '낮처럼 환한 사무실' 노출. 쉼터(z<=0)는 0.84 그대로 */
+const ATTIC_OFFICE_EXPOSURE = 0.98;
 const ATTIC_SKY_DIM = 0.13;
 function applyAtticMood(on) {
   world.atticSkyDimK = on ? ATTIC_SKY_DIM : 1;
@@ -13125,6 +13177,8 @@ function enterAttic() {
   /* am41 — 2층은 단일 고정 조명 (토글 없음) */
   try { if (world && world.setAtticLights) world.setAtticLights(true); } catch (e) {}
   try { resetTouchControls(); } catch (e) {}
+  /* am47 — 다락방 진입 시 채팅 입력칸 등에 잡혀 있던 포커스를 확실히 풀어 iOS 키보드·붙여넣기 콜아웃이 남지 않게 */
+  try { const ae = document.activeElement; if (ae && (ae.id === 'chat-input' || ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) ae.blur(); } catch (e) {}
   if (world.cabinRoom) world.cabinRoom.visible = false;
   world.atticRoom.visible = true;
   try { kickCanvasTextures(world.atticRoom); } catch (e) {}
@@ -15963,6 +16017,8 @@ try {
 } catch (e) {}
 function atticCarolFadeTick(dt) {
   if (!atticCarolAudio) return;
+  /* am47 — 캐롤 currentTime 이 멈추는 '스톨' 감지용 진행 시각 기록 */
+  try { if (atticCarolAudio.currentTime !== _carolProg.ct) { _carolProg.ct = atticCarolAudio.currentTime; _carolProg.at = performance.now(); } } catch (e) {}
   const want = atticCarolWant();
   if (want) {
     atticCarolVol = Math.min(0.5, atticCarolVol + dt * 0.30);          // 부드럽게 페이드인
@@ -16184,13 +16240,30 @@ function karaokeLoadThumb(idx) {
     im.src = 'https://img.youtube.com/vi/' + ch.id + '/hqdefault.jpg';
   } catch (e) {}
 }
+/* am47 — 벽 전광판을 '영상 대신 채널 카드(정지 화면)'로 되돌린다 (노래 부르기 종료·모달 닫힘 때) */
+function karaokeTvShowCard(idx) {
+  const W = world.atticKaraokeTv; if (!W) return false;
+  try { if (W.mat.map !== W.tex) { W.mat.map = W.tex; W.mat.needsUpdate = true; } } catch (e) {}
+  try { karaokeTvDrawCard(typeof idx === 'number' && idx >= 0 ? idx : (KARAOKE.idx || 0)); } catch (e) {}
+  return true;
+}
+/* am47 — 전광판 영상(CARTOON)은 '노래 부르기' 중이거나 노래방 모달이 열려 있을 때만 재생한다.
+   평소(2층에 그냥 들어와 있을 때)와 마이크를 내려놓은 뒤에는 채널 카드가 보이고 영상은 멈춘다. */
+function karaokeTvLiveNow() {
+  return !!((typeof KARAOKE_SING !== 'undefined' && KARAOKE_SING && KARAOKE_SING.on) || KARAOKE.open);
+}
 function karaokeTvApplyChannel(idx) {
   const W = world.atticKaraokeTv; if (!W) return false;
   KARAOKE.tvChannel = idx;
   const ch = KARAOKE_CHANNELS[idx] || KARAOKE_CHANNELS[0];
   if (ch.kind === 'mp4') {
     karaokeTvEnsureVideo();
-    try { if (KARAOKE.tvTex) { W.mat.map = KARAOKE.tvTex; W.mat.needsUpdate = true; } } catch (e) {}
+    if (karaokeTvLiveNow()) {
+      try { if (KARAOKE.tvTex) { W.mat.map = KARAOKE.tvTex; W.mat.needsUpdate = true; } } catch (e) {}
+    } else {
+      try { if (KARAOKE.tvVideo && !KARAOKE.tvVideo.paused) KARAOKE.tvVideo.pause(); } catch (e) {}
+      karaokeTvShowCard(idx);
+    }
   } else {
     try { if (KARAOKE.tvVideo && !KARAOKE.tvVideo.paused) KARAOKE.tvVideo.pause(); } catch (e) {}
     try { W.mat.map = W.tex; W.mat.needsUpdate = true; } catch (e) {}
@@ -16209,12 +16282,16 @@ function karaokeTvTick(dt, force) {
   }
   if (KARAOKE.tvChannel < 0) { try { karaokeTvApplyChannel(KARAOKE.idx || 0); } catch (e) {} return; }
   const ch = KARAOKE_CHANNELS[KARAOKE.tvChannel];
-  const wantPlay = !!(ch && ch.kind === 'mp4');   // am44 — 모달이 열려 있어도 3D 전광판·모달 둘 다 재생
+  /* am44 — 모달이 열려 있어도 3D 전광판·모달 둘 다 재생 · am47 — 노래 부르기 중에만 재생 (내려놓으면 정지) */
+  const wantPlay = !!(ch && ch.kind === 'mp4' && karaokeTvLiveNow());
   const v = KARAOKE.tvVideo;
   if (!v) return;
   if (wantPlay) {
     if (v.paused && (!v.ended || v.loop !== true)) { try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
-  } else if (!v.paused) { try { v.pause(); } catch (e) {} }
+  } else if (!v.paused) {
+    try { v.pause(); } catch (e) {}
+    if (ch && ch.kind === 'mp4') karaokeTvShowCard(KARAOKE.tvChannel);
+  }
 }
 /* ---------- 채널 전환 (모달 + 벽 전광판 함께) ---------- */
 function karaokeSelectChannel(idx) {
@@ -16295,7 +16372,8 @@ function karaokeWatchdog() {
    · 모달 없이 플레이어 손에 3D 마이크 + 노래·댄스 동작 + 음표(♪ ♫) + 말풍선
    · 배경: 3D 벽 노래방 전광판에서 tv_cartoon_karaoke.mp4 재생 · 캐롤은 부드럽게 덕킹
    · 다시 탭 / 멀리 이동 / 2층 이탈 → 자동 종료 ================= */
-const KARAOKE_SING_LINES = ['🎤 라라라~ ♪', '🎵 랄랄라~ 노래한다 ♪', '🎶 두근두근♪', '🎤 라라라~ 신나게! ♪'];
+/* am47 — 노래 부르기 말풍선 대사는 '한 칸의 하루🎵' 한 줄로 통일 (윤승 님 "한 칸의 하루🎵 로 대사변경") */
+const KARAOKE_SING_LINES = ['한 칸의 하루🎵'];
 const KARAOKE_SING = { on: false, t: 0, netT: 0, noteT: 0, lineT: 0, lineIdx: 0, count: 0, lastLine: '' };
 KARAOKE.sing = false; KARAOKE.mic = null;
 function karaokeMicEnsure() {
@@ -16335,7 +16413,7 @@ function karaokeSingStart() {
   try { spawnDanceNotes(player.pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 2); } catch (e) {}
   try { playChatSfx(false); } catch (e) {}
   try { broadcast('karaoke_sing', { by: myId, nick: myNick, on: true, at: Date.now() }); } catch (e) {}
-  try { toast('🎤 마이크 잡고 노래한다~ ♪', 1800); } catch (e) {}
+  /* am47 — 윤승 님 "마이크잡고노래한다 이런문구도 빼고": 시작 토스트 없이 말풍선(한 칸의 하루🎵)만 */
   try { updateContextUI(); } catch (e) {}
   return true;
 }
@@ -16343,10 +16421,19 @@ function karaokeSingStop(silent) {
   if (!KARAOKE_SING.on) return false;
   KARAOKE_SING.on = false; KARAOKE.sing = false; KARAOKE_SING.t = 0;
   try { if (KARAOKE.mic) KARAOKE.mic.visible = false; } catch (e) {}
-  /* 전광판 영상은 다시 무음으로 (배경 반복 재생은 그대로) */
-  try { const v = KARAOKE.tvVideo; if (v) { v.muted = true; v.setAttribute('muted', ''); } } catch (e) {}
+  /* am47 — 윤승 님 "마이크 내려놓기 뜨면 노래끝나게": 누르는 즉시 마이크·말풍선·음표·전광판·캐롤 덕킹까지 전부 끝낸다 */
+  try { removeBubblesOf(deer.root); } catch (e) {}
+  try {
+    for (const n of danceNotes) { if (n.spr) { if (n.spr.parent) n.spr.parent.remove(n.spr); try { n.spr.material.dispose(); } catch (e2) {} } }
+    danceNotes.length = 0;
+  } catch (e) {}
+  /* 벽 전광판 CARTOON 재생 정지 → 채널 카드로 복귀 (karaokeTvTick 도 KARAOKE_SING.on=false 를 보고 다시 틀지 않는다) */
+  try { const v = KARAOKE.tvVideo; if (v) { v.pause(); v.muted = true; v.setAttribute('muted', ''); try { v.currentTime = 0; } catch (e2) {} } } catch (e) {}
+  try { karaokeTvShowCard(KARAOKE.tvChannel >= 0 ? KARAOKE.tvChannel : (KARAOKE.idx || 0)); } catch (e) {}
   try { broadcast('karaoke_sing', { by: myId, nick: myNick, on: false, at: Date.now() }); } catch (e) {}
-  try { if (!silent) toast('🎤 노래 끝! ♪', 1400); } catch (e) {}
+  /* 캐롤 덕킹 해제 — 다음 페이드 틱부터 바로 볼륨이 되살아나게 */
+  try { CAROL_WD.lastTry = 0; CAROL_WD.fails = 0; atticCarolPlayPending = false; if (state.inCabin && state.inAttic && atticSoundOn && !atticCarolUserPaused) ensureAtticCarolPlaying(); } catch (e) {}
+  /* am47 — 종료 토스트 없음 (윤승 님 "불필요한 토스트도 넣지 마세요") */
   try { updateContextUI(); } catch (e) {}
   return true;
 }
@@ -19756,6 +19843,8 @@ function stealthToggle(force) {
 try {
   document.addEventListener('contextmenu', (e) => {
     const t2 = e.target;
+    /* am47 — 채팅 입력칸(#chat-input)은 다락방에서 길게 누르면 iOS '붙여넣기' 메뉴가 떠서 막는다 (타이핑·전송은 그대로) */
+    if (t2 && t2.id === 'chat-input') { e.preventDefault(); return; }
     if (t2 && t2.closest && t2.closest('input, textarea, [contenteditable]')) return;
     e.preventDefault();
   }, { capture: true });
@@ -24558,6 +24647,14 @@ function handlePoseTap(e) {
     if (ctxKaraoke._lastShow !== showK) {
       ctxKaraoke._lastShow = showK;
       if (showK) ctxKaraoke.classList.add('show'); else hideContext(ctxKaraoke);
+    }
+    /* am47 — 노래 부르는 중에는 버튼 라벨이 '마이크 내려놓기' (다시 누르면 즉시 종료) */
+    const kSing = !!KARAOKE_SING.on;
+    if (ctxKaraoke._lastSing !== kSing) {
+      ctxKaraoke._lastSing = kSing;
+      const kl = ctxKaraoke.querySelector('.lbl');
+      if (kl) kl.textContent = kSing ? '마이크 내려놓기' : '노래 부르기';
+      ctxKaraoke.classList.toggle('singing', kSing);
     }
   }
 }
@@ -30048,7 +30145,7 @@ function sdMakePhotoDataUrl() {
 }
 /* 📸 사진 저장 — 2026-12-25 am19 (윤승 님 "사진저장도 폴라저장이랑 똑같이"):
    기존 폴라로이드 저장 파이프라인(openPhoto → composePhoto → savePhoto)을 그대로 재사용한다.
-   · 폴라로이드 프레임(크리스마스 기간엔 크림+빨간 리본 Merry Christmas 프레임) + 날짜 + 메모
+   · 폴라로이드 프레임(크리스마스 기간엔 크림+빨간 리본 Happy New Year 프레임) + 날짜 + 메모
    · 미리보기 모달(#photo) — 💾 사진 저장 / 공유하기(Web Share) / 아이폰은 이미지를 꾹 눌러 사진첩 저장 */
 function sdOpenPolaroidPhoto() {
   try {
@@ -30236,8 +30333,19 @@ if (dk.active) {
   try { sfxIndoorTick(); } catch (e) {}
   /* am39 — 2층 CD 플레이어 캐롤 페이드인/아웃 */
   try { if (state.inCabin && state.inAttic) { atticCarolFadeTick(dt); atticCarolWatchdog(); } else if (!state.inCabin && atticCarolAudio && !atticCarolAudio.paused) pauseAtticCarol(); } catch (e) {}
-  /* am44 — 2층 다락방 쉼터: 어둠·따뜻한 주황 무드 노출(0.84) 고정 */
-  try { if (state.inCabin && state.inAttic && Math.abs(renderer.toneMappingExposure - ATTIC_EXPOSURE) > 0.005) renderer.toneMappingExposure = ATTIC_EXPOSURE; } catch (e) {}
+  /* am44 — 2층 다락방 쉼터: 어둠·따뜻한 주황 무드 노출(0.84) 고정
+     am47 — 윤승 님 "사무실이 너무 어두워… 사무실처럼 밝게 해 주면 안 돼, 낮처럼?":
+       플레이어가 ESN 사무실(z>0.35) 안에 있으면 사무실 전용 형광등(world.setAtticOfficeBright) + 밝은 노출(1.02),
+       가벽 문을 넘어 쉼터(z<=0.35)에 들어서면 다시 어둠·따뜻한 주황 밤 무드(0.84)로 돌아간다 (부드럽게 보간) */
+  try {
+    if (state.inCabin && state.inAttic) {
+      const inOfficeZone = player.pos.z > 0.35;
+      if (world.setAtticOfficeBright && (!!world.atticOfficeBrightOn !== inOfficeZone)) world.setAtticOfficeBright(inOfficeZone);
+      const wantExp = inOfficeZone ? ATTIC_OFFICE_EXPOSURE : ATTIC_EXPOSURE;
+      const curExp = renderer.toneMappingExposure;
+      if (Math.abs(curExp - wantExp) > 0.003) renderer.toneMappingExposure = curExp + (wantExp - curExp) * Math.min(1, dt * 6);
+    }
+  } catch (e) {}
   /* am43 — 이동(조이스틱·키보드)도 '음소거 해제 버튼과 같은 재개 경로'를 가볍게 호출 (끊긴 캐롤만) */
   try { if (state.inCabin && state.inAttic && (player.moving || (typeof stick !== 'undefined' && stick && (stick.id !== null || Math.abs(stick.x) + Math.abs(stick.y) > 0.01)) || keys.up || keys.down || keys.left || keys.right)) atticCarolGestureResume(); } catch (e) {}
   /* am43 — 이동 중에도 효과음·소리 재개 펄스 (광장·1층·2층 공통 · 350ms 스로들) */
@@ -30726,6 +30834,8 @@ function _armAudioReunlock(reason) {
   _audioNeedsReunlock = true; AUDIO_REUNLOCK.needs = true;
   AUDIO_REUNLOCK.marked += 1; AUDIO_REUNLOCK.lastReason = String(reason || ''); AUDIO_REUNLOCK.lastAt = Date.now();
   try { audioReunlockAttempt(false, String(reason || '')); } catch (e) {}
+  /* am47 — 복귀 직후 1차 복구에 더해, 층/모드별 BGM 건강 확인(캐롤·1층 TV·광장 BGM·AudioContext)도 함께 실행 */
+  try { audioGestureHealthFix(String(reason || '')); } catch (e) {}
   return true;
 }
 /* gesture=true: 실제 사용자 제스처 안에서 무음 언락까지 포함한 풀 복구 1회 + 성공 시 플래그 해제 */
@@ -30799,6 +30909,84 @@ try {
     } catch (e) {}
   };
   ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((ev) => window.addEventListener(ev, _reunlockGesture, { capture: true, passive: true }));
+} catch (e) {}
+
+/* ============================================================ 🎧 am47 — "BGM 끊겼을 때 아무 버튼이나 누르면 다시 BGM 다시 나오게"
+   윤승 님 "나갔다 들어오면 BGM 끊기는 현상도 다시 확인해 줘": am45 복구에 더해, 어떤 터치/키 입력에서도
+   (플래그와 무관하게 · 스로틀만 두고) 지금 층/모드에 나와야 할 소리를 매번 '건강 확인'하고 즉시 되살린다.
+     ① AudioContext 가 suspended / interrupted → resume()
+     ② 2층 캐롤 <audio>: paused · ended · (재생 중인데 currentTime 이 2.5초 넘게 멈춘 스톨) → 뮤트 해제·볼륨 재적용·play() 재호출
+        (load() 는 error/준비 안 된 경우에만 — 노래방 모달·노래 부르기 중엔 비켜 준다)
+     ③ 1층 세로형 TV · 광장 BGM <audio>: paused/스톨이면 play() 재호출, 자동재생 차단으로 잠긴 TV 소리는 재언락 시도 */
+const AUDIO_HEALTH = { lastAt: 0, fixes: 0, lastReason: '', carolFixes: 0, tvFixes: 0, bgmFixes: 0 };
+let _carolProg = { ct: -1, at: 0 };
+function _carolIsStalled(nowP) {
+  try {
+    const a = atticCarolAudio; if (!a || a.paused || a.ended) return false;
+    if (a.currentTime !== _carolProg.ct) { _carolProg.ct = a.currentTime; _carolProg.at = nowP; return false; }
+    return (_carolProg.at > 0) && (nowP - _carolProg.at > 2500);
+  } catch (e) { return false; }
+}
+function audioGestureHealthFix(reason) {
+  if (document.hidden) return false;
+  if (!state.started) return false;
+  const now = Date.now();
+  if (now - AUDIO_HEALTH.lastAt < 220) return false;      // 터치 한 번에 이벤트가 여러 개 겹쳐 불려도 한 번만
+  AUDIO_HEALTH.lastAt = now;
+  let did = false;
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+  /* ① WebAudio 효과음 컨텍스트 — suspended / interrupted 모두 재개 */
+  try {
+    if (sfxCtx && sfxCtx.state !== 'running') { const p = sfxCtx.resume(); if (p && p.catch) p.catch(() => {}); did = true; }
+  } catch (e) {}
+  /* ② 2층 다락방 캐롤 BGM */
+  try {
+    const karaokeBusy = (typeof KARAOKE !== 'undefined' && KARAOKE.open) || (typeof KARAOKE_SING !== 'undefined' && KARAOKE_SING.on);
+    if (state.inCabin && state.inAttic && !karaokeBusy && atticCarolAudio && atticSoundOn && !atticCarolUserPaused && atticCarolWant()) {
+      const a = atticCarolAudio;
+      const stalled = _carolIsStalled(performance.now());
+      if (a.paused || a.ended || stalled || a.error) {
+        CAROL_WD.lastTry = 0; CAROL_WD.fails = 0; atticCarolPlayPending = false; _carolPulseAt = 0;
+        try { if (a.muted) a.muted = false; } catch (e) {}
+        try { a.volume = Math.min(0.5, Math.max(0.05, atticCarolVol || 0.08)); } catch (e) {}
+        if (!(atticCarolVol > 0.01)) atticCarolVol = 0.05;
+        if (a.ended) { try { atticCarolNext(true); } catch (e) {} }
+        else {
+          if (stalled) { try { a.pause(); } catch (e) {} }
+          if (a.error || a.readyState === 0) { try { atticCarolLoaded = -1; a.load(); } catch (e) {} }
+          try { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); AUDIO_REUNLOCK.carolPlays += 1; } catch (e) {}
+          /* 한 번에 안 되면 0.6초 뒤 한 번 더 (쿨다운을 풀고 와치독 경로로) */
+          setTimeout(() => { try { if (atticCarolWant() && atticCarolAudio && (atticCarolAudio.paused || _carolIsStalled(performance.now()))) { CAROL_WD.lastTry = 0; ensureAtticCarolPlaying(); } } catch (e) {} }, 600);
+        }
+        AUDIO_HEALTH.carolFixes++; did = true;
+      }
+    }
+  } catch (e) {}
+  /* ③ 1층 세로형 TV 소리 / 광장 BGM — 음소거 사용자 설정·우선 오디오(한음시·정각)는 존중 */
+  try {
+    if (state.inCabin && !state.inAttic && !prioAudioOn()) {
+      const r = world && world.roomTV;
+      if (r && r.video && !verticalTvUserMuted) {
+        const v = r.video;
+        if (v.paused && v.readyState >= 1) { try { const p = (r.resume ? r.resume() : v.play()); if (p && p.catch) p.catch(() => {}); } catch (e) {} AUDIO_HEALTH.tvFixes++; did = true; }
+        if (r.muted && verticalTvSoundPending) { try { verticalTvTrySoundPlay(); } catch (e) {} AUDIO_HEALTH.tvFixes++; did = true; }
+        else if (r.muted && !verticalTvSoundPending && v.readyState >= 1) { try { r.setMuted(false); } catch (e) {} AUDIO_HEALTH.tvFixes++; did = true; }
+      }
+    }
+  } catch (e) {}
+  try {
+    if (!state.inCabin && audio && musicOn && !prioAudioOn() && !songPreviewActive && !bgmMustYield() && audio.paused && !audio.ended) {
+      audio.muted = false;
+      try { const p = audio.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+      AUDIO_HEALTH.bgmFixes++; did = true;
+    }
+  } catch (e) {}
+  if (did) { AUDIO_HEALTH.fixes++; AUDIO_HEALTH.lastReason = String(reason || ''); }
+  return did;
+}
+try {
+  const _healthGesture = (ev) => { try { audioGestureHealthFix((ev && ev.type) || 'gesture'); } catch (e) {} };
+  ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((ev) => window.addEventListener(ev, _healthGesture, { capture: true, passive: true }));
 } catch (e) {}
 
 let _noiseBuf = null;
@@ -31555,6 +31743,13 @@ function isChristmasDate() {
   /* 2026-12-23 윤승 님 지시 — 루돌프 썰매 ON: 오늘(12/23)부터 크리스마스 시즌 내내 켜 둔다 */
   const kst = new Date(Date.now() + 9 * 3600 * 1000);
   return kst.getUTCMonth() === 11 && kst.getUTCDate() >= 23;
+}
+/* 🎂 am47 (2026-12-28) — Happy New Year 2027 새해 케이크 기간 (KST): 크리스마스 시즌(12/23~31)부터 새해 1/7까지
+   크리스마스 모드(산타·루돌프·전구·폴라로이드 프레임 등)는 12월까지만이고, 케이크 외형만 새해 케이크를 1월 첫 주까지 유지한다 */
+function isNewYearCakeDate() {
+  const kst = new Date(Date.now() + 9 * 3600 * 1000);
+  const m = kst.getUTCMonth(), d = kst.getUTCDate();
+  return (m === 11 && d >= 23) || (m === 0 && d <= 7);
 }
 const CONC = { on: false, preview: false, applied: false, inHall: false, audio: null, idx: 0, playing: false, perf: null, label: null, aud: [], fans: [], band: [], bandBuilt: false, noteAcc: 0, resumeBgm: false, built: false, screenManual: false, manualUntil: 0 };
 const CONC_TRACKS = REELS_BGM_TRACKS;      // 광장 BGM 과 같은 '진짜 한음이 노래' 30곡
@@ -33038,6 +33233,12 @@ function refreshParty() {
     try { setSantaHat(npc && npc.deer, xmas); } catch (e) {}
     if (xmas) toast('🎅🦌 크리스마스 산타 한음 & 루돌프가 광장에 찾아왔어요!', 3000);
   }
+  /* 🎂 am47 — 새해(Happy New Year 2027) 케이크: 크리스마스 모드가 끝나는 1월에도 케이크 외형은 새해 케이크를 유지
+     (setChristmasMode(true/false) 가 케이크 모드도 함께 바꾸므로, 원하는 상태와 다를 때만 한 번 더 맞춰 준다) */
+  try {
+    const nyCake = !!(isNewYearCakeDate() || (IS_ADMIN && XMAS.preview));
+    if (world.setXmasCakeMode && (!!world.cakeXmasOn !== nyCake)) world.setXmasCakeMode(nyCake);
+  } catch (e) {}
   syncPartyLooks();
   /* 💃 전원 군무 시작/종료 안내 — 모두에게 한 번씩 */
   if (GD.on !== GD._wasOn) {
@@ -34019,7 +34220,7 @@ function eatBirthdayCake() {
   playEatSfx();
   const msgs = ['🍰 맛있다!', '생크림 최고 🍰', '달달해 🍰'];
   showBubble(deer.root, msgs[Math.floor(Math.random() * msgs.length)], 2.4);
-  toast('🍰 크리스마스 케이크를 냠냠!', 2000);
+  toast('🍰 새해 케이크를 냠냠!', 2000);
   broadcast('cake_eat', {});
 }
 function updateCakeEat(dt) {
@@ -35834,7 +36035,7 @@ function drawPhotoHaneumSiBanner(g, cw, pad, w, h, hour) {
 
 /* 🎀 2026-12-24 pm20 — 크리스마스 폴라로이드 프레임 (downloads/xmas_polaroid_1_cream.png 레퍼런스)
    따뜻한 크림톤 종이 · 좌상단 빨간 벨벳 리본 + 호랑가시나무 잎/열매 · 우상단 작은 호랑가시나무 + 금빛 반짝이 ·
-   하단 두꺼운 여백에 금색 "2026" + 빨간 필기체 "Merry Christmas". 저장·공유용 합성 캔버스(photoComp)에 함께 그려진다. */
+   하단 두꺼운 여백에 금색 "2027" + 빨간 필기체 "Happy New Year" (am47). 저장·공유용 합성 캔버스(photoComp)에 함께 그려진다. */
 function photoGoldSparkle(g, x, y, r, col) {
   g.save();
   g.fillStyle = col || '#e2b863';
@@ -35976,21 +36177,21 @@ function drawPhotoXmasFrameDecor(g, cw, ch, pad, w, h) {
   }
   g.restore();
 }
-/* 하단 여백 가운데 — 금색 "2026" + 빨간 필기체 "Merry Christmas" */
+/* 하단 여백 가운데 — 금색 "2027" + 빨간 필기체 "Happy New Year" (am47: Merry Christmas → Happy New Year) */
 function drawPhotoXmasTitle(g, cx, y, size, maxW) {
   g.save();
   g.textAlign = 'left';
   g.textBaseline = 'alphabetic';
   let sz = size;
-  let f2026 = '', fMerry = '', wA = 0, wB = 0, gap = 0, total = 0;
+  let fYear = '', fNewYear = '', wA = 0, wB = 0, gap = 0, total = 0;
   /* 날짜 스탬프·양쪽 끝과 부딪히지 않게 폭(maxW) 안에 들어올 때까지 조금씩 줄인다 */
   for (let i = 0; i < 14; i++) {
-    f2026 = `italic 700 ${Math.round(sz)}px "Playfair Display", "Times New Roman", serif`;
-    fMerry = `400 ${Math.round(sz * 1.46)}px "Great Vibes", "Snell Roundhand", cursive`;
-    g.font = f2026;
-    wA = g.measureText('2026').width;
-    g.font = fMerry;
-    wB = g.measureText('Merry Christmas').width;
+    fYear = `italic 700 ${Math.round(sz)}px "Playfair Display", "Times New Roman", serif`;
+    fNewYear = `400 ${Math.round(sz * 1.46)}px "Great Vibes", "Snell Roundhand", cursive`;
+    g.font = fYear;
+    wA = g.measureText('2027').width;
+    g.font = fNewYear;
+    wB = g.measureText('Happy New Year').width;
     gap = sz * 0.34;
     total = wA + gap + wB;
     if (!maxW || total <= maxW) break;
@@ -36000,22 +36201,22 @@ function drawPhotoXmasTitle(g, cx, y, size, maxW) {
   if (x < 0) x = 0;
   const yA = y;
   const yB = y - sz * 0.04;
-  /* 2026 — 금색 */
+  /* 2027 — 금색 */
   const gd = g.createLinearGradient(0, yA - sz * 0.8, 0, yA + sz * 0.1);
   gd.addColorStop(0, '#c79a3e');
   gd.addColorStop(0.5, '#e8c878');
   gd.addColorStop(1, '#b8862c');
-  g.font = f2026;
+  g.font = fYear;
   g.fillStyle = gd;
-  g.fillText('2026', x, yA);
-  /* Merry Christmas — 빨간 필기체 */
+  g.fillText('2027', x, yA);
+  /* Happy New Year — 빨간 필기체 */
   const rd = g.createLinearGradient(0, yB - sz * 1.1, 0, yB + sz * 0.3);
   rd.addColorStop(0, '#c21f33');
   rd.addColorStop(0.55, '#de3d4a');
   rd.addColorStop(1, '#a8172a');
-  g.font = fMerry;
+  g.font = fNewYear;
   g.fillStyle = rd;
-  g.fillText('Merry Christmas', x + wA + gap, yB);
+  g.fillText('Happy New Year', x + wA + gap, yB);
   g.restore();
 }
 
@@ -36092,7 +36293,7 @@ function composePhoto() {
     g.fillStyle = 'rgba(150,112,58,.88)';
     g.font = `${Math.max(9, Math.round(dateSize * 0.74))}px ${PHOTO_FONT}`;
     if (stampOut) g.fillText(stampOut, pad, ch - Math.round(labelH * 0.05));
-    /* 🎀 pm20 — 하단 여백 가운데: 금색 2026 + 빨간 필기체 Merry Christmas */
+    /* 🎀 pm20 → am47 — 하단 여백 가운데: 금색 2027 + 빨간 필기체 Happy New Year */
     drawPhotoXmasTitle(g, Math.round(cw / 2), baseY, Math.max(16, Math.round(w * 0.056)), Math.round(w * 0.86));
   } else {
     g.textAlign = 'left';

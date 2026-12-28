@@ -4823,21 +4823,60 @@ function createSticker(data) {
       esnSign.position.set(-AW / 2 + 0.07, 6.9, 8.6); esnSign.rotation.y = Math.PI / 2; attic.add(esnSign);
       world.atticEsnSign = esnSign;
 
-      /* ESN 사내 안내판 (남쪽 벽 왼쪽) — am39: am36 원래 문구로 원복 (비밀 유지 문구 삭제) */
+      /* ESN 사내 안내판 (남쪽 벽 왼쪽) — am47: 윤승 님 확정 '엄근진 공지' 5개 문구로 교체.
+         디자인(크림 종이·나무 테두리·제목·구분선)은 그대로, 긴 항목은 글자 수에 맞춰 자동 줄바꿈·글씨 크기 조절 */
       const boardTex = _textTex(768, 552, (c) => {
         c.fillStyle = '#f7efdc'; c.fillRect(0, 0, 768, 552);
         c.strokeStyle = '#6e4526'; c.lineWidth = 14; c.strokeRect(7, 7, 754, 538);
         c.fillStyle = '#4b2c17'; c.font = '900 46px ' + KFONT; c.textAlign = 'center'; c.fillText('ESN 사내 안내판', 384, 66);
         c.strokeStyle = 'rgba(110,69,38,.5)'; c.lineWidth = 3; c.beginPath(); c.moveTo(40, 88); c.lineTo(728, 88); c.stroke();
-        c.textAlign = 'left'; c.fillStyle = '#3a2415'; c.font = '700 33px ' + KFONT;
+        c.textAlign = 'left'; c.fillStyle = '#3a2415';
         const lines = [
-          '1. 웰컴 드링크 보리차는 냉장고에 가득!',
-          '2. 대표님은 언제나 웃는 얼굴로 모십니다 😎',
-          '3. 뒤쪽 쉼터에서는 조용히 푹 쉬어 가세요',
-          '4. 해먹·침대는 누구나 사용 가능 (양보!)',
-          '5. 오늘도 수고 많으셨습니다 — ESN 식구 일동',
+          '1. 보리차 냉장고 문 — 절대 열어 두지 마십시오.',
+          '2. 근무 중 딴짓 금지 — 직원 모니터를 유심히 보시기 바랍니다.',
+          '3. 노래방 기기 — 근무 중 열창 금지.',
+          '4. 아이스크림 통 — 윤 이사님께 가위바위보로 이겨야 합법입니다. 몰래 드시지 마십시오.',
+          '5. 호칭 주의 — 채팅창에서 대표와 이사의 이름을 함부로 부르지 마십시오.',
         ];
-        lines.forEach((ln, i) => c.fillText(ln, 44, 178 + i * 76));
+        const PADX = 44, MAXW = 768 - PADX * 2, TOP = 112, BOT = 532;
+        const wrapAll = (fs) => {
+          c.font = '700 ' + fs + 'px ' + KFONT;
+          const out = [];
+          for (const ln of lines) {
+            const indentW = c.measureText(ln.split(' ')[0] + ' ').width;
+            const words = ln.split(' ');
+            const parts = []; let cur = '';
+            for (let wi = 0; wi < words.length; wi++) {
+              const wd = words[wi];
+              const nxt = cur ? cur + ' ' + wd : wd;
+              if (cur && c.measureText(nxt).width > MAXW) { parts.push(cur); cur = wd; }
+              else cur = nxt;
+            }
+            if (cur) parts.push(cur);
+            /* 이어지는 줄은 첫 항목 번호 폭만큼 들여쓰기 (숫자 '1.' 뒤 글자 시작선에 맞춤) */
+            out.push({ parts, indentW });
+          }
+          return out;
+        };
+        let fs = 32, wrapped = wrapAll(fs), lh = Math.round(fs * 1.38), total = 0;
+        for (let k = 0; k < 40; k++) {
+          wrapped = wrapAll(fs);
+          lh = Math.round(fs * 1.38);
+          total = wrapped.reduce((n, w) => n + w.parts.length, 0);
+          const gapY = 22;                       // 항목 사이 여백
+          if (total * lh + (wrapped.length - 1) * gapY <= (BOT - TOP)) break;
+          fs -= 1;
+        }
+        const gapY = 22, blockH = total * lh + (wrapped.length - 1) * gapY;
+        let y = TOP + Math.max(0, ((BOT - TOP) - blockH) / 2);
+        c.font = '700 ' + fs + 'px ' + KFONT;
+        for (const it of wrapped) {
+          for (let j = 0; j < it.parts.length; j++) {
+            c.fillText(it.parts[j], j === 0 ? PADX : PADX + it.indentW, y + fs);
+            y += lh;
+          }
+          y += gapY;
+        }
       });
       const notice = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 3.6), new THREE.MeshBasicMaterial({ map: boardTex, toneMapped: false }));
       notice.position.set(-10.0, 5.6, AD / 2 - 0.06); notice.rotation.y = Math.PI; attic.add(notice);
@@ -4946,6 +4985,18 @@ function createSticker(data) {
       const officeEastLight = new THREE.PointLight(0xffe8cc, 120, 26, 1.3);
       officeEastLight.position.set(17, 9.5, 9.5); attic.add(officeEastLight);
       world.atticOfficeEastLight = officeEastLight;
+      /* 🏢 am47 — 윤승 님 "사무실이 너무 어두워… 사무실처럼 밝게 해 주면 안 돼, 낮처럼?":
+         ESN 사무실(z>0) 안에 있을 때만 켜지는 쿨화이트 '사무실 형광등' 보조등 5개.
+         각 등은 distance = 자기 z 위치 → 빛이 닿는 범위가 가벽(z=0)에서 딱 끝나 쉼터(z<0)로 새지 않는다. */
+      const officeFluor = [
+        { light: new THREE.PointLight(0xf2f7ff, 0, 7.2, 1.2), pos: [-13.5, 8.8, 6.8] },
+        { light: new THREE.PointLight(0xf2f7ff, 0, 9.8, 1.2), pos: [0.0, 9.2, 9.6] },
+        { light: new THREE.PointLight(0xf2f7ff, 0, 7.2, 1.2), pos: [13.5, 8.8, 6.8] },
+        { light: new THREE.PointLight(0xf5f9ff, 0, 14.0, 1.25), pos: [-8.0, 9.0, 14.0] },
+        { light: new THREE.PointLight(0xf5f9ff, 0, 14.0, 1.25), pos: [8.0, 9.0, 14.0] },
+      ];
+      officeFluor.forEach((o) => { o.light.position.set(o.pos[0], o.pos[1], o.pos[2]); o.light.visible = false; attic.add(o.light); });
+      world.atticOfficeFluor = officeFluor;
 
       /* ---- am39 — 웰컴 드링크 냉장고: 왼쪽(서쪽 벽) · 홍동명 대표 책상 바로 옆 ----
          am41 — ESN 간판 왼쪽으로 이동 (인스타 액자 자리 · 간판 4.5~12.7 비켜서 z=16.4) ---- */
@@ -5332,11 +5383,13 @@ function createSticker(data) {
           const dtop = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.1, 1.24), topMat); dtop.position.y = 0.95; g.add(dtop);
           for (const lx of [-1.3, 1.3]) for (const lz of [-0.48, 0.48]) { const lg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.9, 0.09), legMat); lg.position.set(lx, 0.46, lz); g.add(lg); }
           /* 모니터 + 켜진 화면 (am46 — 픽셀 게임 캔버스 텍스처 · 4:3 화면 비율에 맞춰 모니터를 살짝 키움) */
-          const mon = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.04, 0.07), new THREE.MeshStandardMaterial({ color: 0x10141c, roughness: 0.4 })); mon.position.set(0, 1.62, -0.32); g.add(mon);
+          /* am47 — 윤승 님 "직원 책상 모니터 살짝만 더 앞으로": 모니터·화면·받침을 책상 앞쪽(방 쪽, 로컬 -z)으로 0.15 더 내밀어
+             지나가며 팩맨·테트리스 화면을 더 잘 보게 (책상 앞 끝 -0.62 안쪽이라 책상·의자와 겹치지 않는다) */
+          const mon = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.04, 0.07), new THREE.MeshStandardMaterial({ color: 0x10141c, roughness: 0.4 })); mon.position.set(0, 1.62, -0.47); g.add(mon);
           const game = _MON_GAMES[gk]();
-          const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.93), new THREE.MeshBasicMaterial({ map: game.tex, toneMapped: false, fog: false })); scr.position.set(0, 1.62, -0.283); g.add(scr);
+          const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.93), new THREE.MeshBasicMaterial({ map: game.tex, toneMapped: false, fog: false })); scr.position.set(0, 1.62, -0.433); g.add(scr);
           world.atticOfficeMonitors.push({ kind: gk, game, deskX: dx, deskZ: dz, scr, frames: 0 });
-          const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.2, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0x10141c })); stand.position.set(0, 1.08, -0.34); g.add(stand);
+          const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.2, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0x10141c })); stand.position.set(0, 1.08, -0.49); g.add(stand);
           const kb = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.035, 0.22), new THREE.MeshStandardMaterial({ color: 0x252b36, roughness: 0.6 })); kb.position.set(0, 1.01, 0.14); g.add(kb);
           const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0x252b36, roughness: 0.6 })); mouse.scale.set(1, 0.5, 1.4); mouse.position.set(0.55, 1.02, 0.2); g.add(mouse);
           /* 머그 + 서류철 + 작은 스탠드 */
@@ -5727,20 +5780,23 @@ function createSticker(data) {
              · 간격·높이를 여유롭게 재배치 · 유지 창문(±20.6)과 벽난로 굴뚝(8.4 · 4.1m) 자리는 비운다 */
           /* am44 — 윤승 님 "다락방 액자크기도 살짝만 줄여줘": 전체 13% 축소(0.87) + 벽난로 위 액자는 왼쪽 빈 벽으로 내려 배치
              · 서쪽 벽 세 번째 액자는 '태양이 집' 팻말·집 오른쪽 빈 벽(북서쪽 코너 쪽)으로 이동 */
-          /* am46 #12 — 윤승 님 IMG_6998: 창문과 오른쪽 액자 사이의 '가로형 영상 액자'를 1.5배 확대(0.87→1.305).
-             왼쪽 창 오른쪽 끝(-19.1)과 오른쪽 액자 왼쪽 끝(-11.44) 사이 중앙(x=-15.25)으로 옮겨 겹침 없이 균등 여백 */
-          { x: -15.25, y: 5.50, z: SNZf, ry: 0, bs: 0.87 * 1.5 },
+          /* am46 #12 → am47 — 윤승 님 "가로형 영상 나올 때만 크기를 키워 달라는 거였어. 액자 자체가 아니라":
+             기본 크기·위치는 am45 그대로(bs 0.87 · x -16.2, y 5.30).
+             이 액자(0번)에 '가로형 영상'(width > height 비디오)이 표시될 때만 _tgApplyFrame 이 1.5배(0.87→1.305)로
+             키우고 창문(-19.1)·오른쪽 액자(-11.44) 사이 중앙(x=-15.25, y=5.50)으로 살짝 옮겨 겹침을 피한다. */
+          { x: -16.2, y: 5.30, z: SNZf, ry: 0, bs: 0.87, wideVideoBoost: { x: -15.25, y: 5.50, k: 1.5 } },
           { x: -9.5, y: 5.30, z: SNZf, ry: 0, bs: 0.87 },
           { x: -2.8, y: 5.30, z: SNZf, ry: 0, bs: 0.87 },
           { x: 2.9, y: 5.30, z: SNZf, ry: 0, bs: 0.87 },      // am44 — 벽난로(8.4) 왼쪽 넓은 빈 벽으로 이동 + 주변 액자 라인 높이에 맞춤
           { x: 14.8, y: 5.45, z: SNZf, ry: 0, bs: 0.87 },
-          /* 오른쪽(동쪽) 벽 3개 — 6.5m 간격 */
+          /* 오른쪽(동쪽) 벽 3개 — am47: 해먹 3개와 1:1 수직 정렬 (6.6m 균등 간격 · z -4.6 · -11.2 · -17.8) */
           { x: EWF, y: 5.95, z: -4.6, ry: -Math.PI / 2, bs: 0.87 },
           { x: EWF, y: 5.95, z: -11.2, ry: -Math.PI / 2, bs: 0.87 },
           { x: EWF, y: 5.95, z: -17.8, ry: -Math.PI / 2, bs: 0.87 },
-          /* 왼쪽(서쪽) 벽 3개 — 세 번째는 '태양이 집' 팻말·집 오른쪽 빈 벽으로 이동 */
-          { x: WWF, y: 5.80, z: -2.6, ry: Math.PI / 2, bs: 0.87 },
-          { x: WWF, y: 5.95, z: -8.0, ry: Math.PI / 2, bs: 0.87 },
+          /* 왼쪽(서쪽) 벽 3개 — am47: 해먹 2개(z -5.4 · -10.6) 바로 위에 1:1 수직 가운데 정렬로 맞춤(앞의 두 액자 z -5.4 · -10.6).
+             세 번째는 해먹이 없는 '태양이 집' 옆 빈 벽(z -21.4) 그대로 */
+          { x: WWF, y: 5.80, z: -5.4, ry: Math.PI / 2, bs: 0.87 },
+          { x: WWF, y: 5.95, z: -10.6, ry: Math.PI / 2, bs: 0.87 },
           { x: WWF, y: 5.95, z: -21.4, ry: Math.PI / 2, bs: 0.87 },
         ];
         for (let gi = 0; gi < tgSpecs.length; gi++) {
@@ -5756,6 +5812,8 @@ function createSticker(data) {
           fg.userData.isTaeyangFrame = true; fg.userData.taeyangFrameIdx = gi; fg.userData.pic = pic;
           fg.userData.basePic = { w: 3.3, h: 4.1 };
           fg.userData.baseScale = sp.bs;
+          fg.userData.basePos = { x: sp.x, y: sp.y };     // am47 — 가로형 영상일 때만 확대·이동 후 원래 자리로 돌아오기 위해
+          fg.userData.wideVideoBoost = sp.wideVideoBoost || null;
           attic.add(fg);
           world.atticGalleryFrames.push(fg);
         }
@@ -6322,13 +6380,15 @@ function createSticker(data) {
           posts: [new THREE.Vector3(xh, AY, pz0), new THREE.Vector3(xh, AY, pz1)],
         };
       };
+      /* am47 — 윤승 님(IMG_7018) "해먹 누웠을 때 액자가 중앙에 와서 볼 수 있도록 … 해먹을 가운데 정렬":
+         동쪽 벽 해먹 3개(z -5.4 · -10.6 · -16.5)를 그 위 액자 3개(z -4.6 · -11.2 · -17.8) 중심에 정확히 1:1 로 맞춘다.
+         (6.6m 균등 간격 — 기둥은 z -19.95~-15.65 로 침대 상자 -21.2 에 닿지 않는다). 서쪽 해먹 2개(-5.4 · -10.6)는
+         서쪽 액자(z -5.4 · -10.6)와 이미 1:1 로 맞췄다. */
       world.atticHammocks = [
         _buildFrameHammock(-1, 0, -5.4), _buildFrameHammock(-1, 1, -10.6),
-        _buildFrameHammock(1, 2, -5.4), _buildFrameHammock(1, 3, -10.6),
-        /* am45 — 윤승 님 IMG_6990 "여기에 해먹 하나 더 추가": 구석 침대~기존 동쪽 해먹 사이 빈 벽 앞(z=-16.5) 추가.
-           · 기존 동쪽 해먹(idx 3 · z -12.75~-8.45)과 침대 상자(z -24.8~-21.2) 사이 — 기둥 z -18.65·-14.35 로 간격 확보
-           · 기존과 동일한 통째 스윙(hammock_swing)·[흔들기] 버튼·1인 잠금 자동 지원 */
-        _buildFrameHammock(1, 4, -16.5),
+        _buildFrameHammock(1, 2, -4.6), _buildFrameHammock(1, 3, -11.2),
+        /* am45 — 윤승 님 IMG_6990 "여기에 해먹 하나 더 추가": 동쪽 세 번째 해먹 (am47: z -17.8 — 위 액자와 정렬) */
+        _buildFrameHammock(1, 4, -17.8),
       ];
       world.atticHammock = world.atticHammocks[0];
 
@@ -6669,8 +6729,29 @@ function createSticker(data) {
         }
         return false;
       };
+      /* 🏢 am47 — ESN 사무실 '낮처럼 환한' 모드: 플레이어가 사무실(z>0) 안에 있을 때만 켠다.
+         · 사무실 전용 3등(ambAttic·officeLight·officeEastLight)을 쿨화이트 + 대폭 상향, 형광등 보조등 5개 점등
+         · 쉼터 조명(shelterLight·fill·shelterWarm·벽난로·페어리)은 전혀 건드리지 않는다 (z<=0 밤 무드 그대로)
+         · 끌 때는 am46 값(ambAttic 460 · officeLight 300 · officeEastLight 335 · 따뜻한 색)으로 원복 */
+      world.atticOfficeBrightOn = false;
+      world.setAtticOfficeBright = (on) => {
+        const b = !!on;
+        world.atticOfficeBrightOn = b;
+        if (b) {
+          ambAttic.color.set(0xf3f8ff); ambAttic.intensity = 640; ambAttic.distance = 12.2; ambAttic.decay = 1.22; ambAttic.position.set(0.0, 9.8, 11.5);
+          officeLight.color.set(0xf4f8ff); officeLight.intensity = 450; officeLight.distance = 11.0; officeLight.decay = 1.22;
+          if (officeEastLight) { officeEastLight.color.set(0xf4f8ff); officeEastLight.intensity = 480; officeEastLight.distance = 11.0; officeEastLight.decay = 1.22; }
+          officeFluor.forEach((o, i) => { o.light.intensity = [540, 700, 540, 580, 580][i]; o.light.visible = true; });
+        } else {
+          ambAttic.color.set(0xffe8c8); ambAttic.intensity = 460; ambAttic.distance = 10.5; ambAttic.decay = 1.35; ambAttic.position.set(0.0, 10.2, 12.0);
+          officeLight.color.set(0xffe2c0); officeLight.intensity = 300; officeLight.distance = 9.5; officeLight.decay = 1.35;
+          if (officeEastLight) { officeEastLight.color.set(0xffe8cc); officeEastLight.intensity = 335; officeEastLight.distance = 9.5; officeEastLight.decay = 1.35; }
+          officeFluor.forEach((o) => { o.light.intensity = 0; o.light.visible = false; });
+        }
+        return b;
+      };
       /* am43 — QA·검증용 조명 참조 */
-      world.atticLightRefs = { ambAttic, atticAmb, shelterLight, fillW, fillE, officeLight, officeEastLight, shelterWarm, shelterWarmW, shelterWarmE };
+      world.atticLightRefs = { ambAttic, atticAmb, shelterLight, fillW, fillE, officeLight, officeEastLight, shelterWarm, shelterWarmW, shelterWarmE, officeFluor };
       world.atticLightState = () => {
         const L = world.atticLightRefs || {}; const g = (l) => l ? +Number(l.intensity).toFixed(2) : null;
         return {
@@ -6684,6 +6765,8 @@ function createSticker(data) {
           fairy: atticCozy.fairy ? { e: +atticCozy.fairy.bulbMat.emissiveIntensity.toFixed(2), halo: +atticCozy.fairy.haloMat.opacity.toFixed(2) } : null,
           exposure: renderer ? renderer.toneMappingExposure : null,
           lightsOn: world.atticLightsOn,
+          officeBright: !!world.atticOfficeBrightOn,
+          officeFluor: (officeFluor || []).map((o) => +Number(o.light.intensity).toFixed(0)),
         };
       };
       /* am41 — 고정 조명 바로 적용 */
@@ -10998,12 +11081,9 @@ vec3 tvBlur( vec2 uv ) {
         g.closePath(); g.fill();
         return tex(c);
       })();
-      const cakeCandleMats = (() => {
-        const palettes = [
-          ['#fff8ec', '#ffb6cb', '#ffd78a'],   // 크림 + 딸기핑크 + 버터골드
-          ['#fff8ec', '#ffcf78', '#ffc0d2'],   // 크림 + 골드 + 핑크
-          ['#fff8ec', '#d9c4ff', '#ffd78a'],   // 크림 + 라일락 + 골드
-        ];
+      /* am47 — 초 사탕 줄무늬 재질을 팔레트 묶음별로 만드는 함수로 빼서
+         생일 케이크용(분홍·골드·라일락)과 새해 케이크용(파스텔 블루·실버블루)을 따로 둔다 */
+      const makeCandleMats = (palettes) => {
         const mats = [];
         for (const pal of palettes) {
           const c = makeCanvas(128, 128), g = c.getContext('2d');
@@ -11031,7 +11111,19 @@ vec3 tvBlur( vec2 uv ) {
           }));
         }
         return mats;
-      })();
+      };
+      const cakeCandleMats = makeCandleMats([
+        ['#fff8ec', '#ffb6cb', '#ffd78a'],   // 크림 + 딸기핑크 + 버터골드
+        ['#fff8ec', '#ffcf78', '#ffc0d2'],   // 크림 + 골드 + 핑크
+        ['#fff8ec', '#d9c4ff', '#ffd78a'],   // 크림 + 라일락 + 골드
+      ]);
+      /* 🎂 am47 — 새해(Happy New Year) 케이크용 초: 크림 + 파스텔 블루 + 실버블루 */
+      const nyCandleMats = makeCandleMats([
+        ['#fffaf0', '#a9d6f4', '#dbeaf7'],
+        ['#fffaf0', '#c6def2', '#8fc8f0'],
+        ['#fffaf0', '#b7cbe6', '#9ed6f5'],
+      ]);
+      const candleMeshes = [];
       const cakeCandleGeo = new THREE.CylinderGeometry(0.05, 0.058, 0.5, 12);
       const candleRings = [
         { top: tierTops[0], count: 28, ratio: 0.88 },
@@ -11055,6 +11147,7 @@ vec3 tvBlur( vec2 uv ) {
              공중에 뜬 느낌 없이 케이크에 딱 꽂힌 모양으로. (윗면 위로 0.47만 나온다) */
           candle.position.set(cx, top.y + 0.22, cz);
           cake.add(candle);
+          candleMeshes.push(candle);
           /* 2026-12-19 윤승 님 "촛불너무가짜같아" — 불꽃 크기·불투명도와
              AdditiveBlending 글로우를 이전(8ea7a8c) 그대로 되돌린다. */
           const fl = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -11127,6 +11220,8 @@ vec3 tvBlur( vec2 uv ) {
          (예전에는 intensity 를 0으로 끈 뒤의 값을 저장해 lightBase 가 0이었고, update() 의
           `fx.lightBase || 30` 이 늘 30을 촛불 수와 상관없이 쓰고 있었다.) */
       world.cakeFx = { flames, candleLight, lightBase: candleLight.userData.baseIntensity, starTop, starGlow, topper };
+      /* 🎂 am47 — 모드 전환 때 초 색(줄무늬)만 바꿔 끼우기 위한 참조 */
+      world.cakeCandleSwap = { meshes: candleMeshes, bday: cakeCandleMats, ny: nyCandleMats };
       /* 2026-12-14 윤승 님 — "초도 하나씩 켤수있게 총 24개"
          main.js 가 setCakeCandles(count: 0~24) 로 제어하며, count 에 따라 flames[0...count-1] 만 켜진다. */
       world.cakeCandlesCount = 0;
@@ -11232,30 +11327,48 @@ vec3 tvBlur( vec2 uv ) {
       plaqueOut.ang = PLAQUE_ANG;
       plaqueOut.pw = PW; plaqueOut.ph = PH; plaqueOut.pr = PR;
 
-      /* 🎁 pm20 — 크리스마스 기간에 바뀌는 명패: 레드벨벳 바탕 + 금테 + 금빛 필기체 "Merry Christmas" */
+      /* 🎂 am47 (2026-12-28) — 새해 기간에 바뀌는 명패 (2번 시안: downloads/newyear_cake_2_ivory_blue.png)
+         · 아이스 블루 그라데이션 바탕 + 실버 블루 테두리 + 네 모서리 소용돌이 장식
+         · 진한 네이비 블루 필기체 "Happy New Year" (Great Vibes) + "2 0 2 7" (Playfair Display italic) */
       const c2 = makeCanvas(512, 192);
       const g2 = c2.getContext('2d');
       const drawXmasPlaque = () => {
         g2.clearRect(0, 0, 512, 192);
         const grd2 = g2.createLinearGradient(0, 0, 0, 192);
-        grd2.addColorStop(0, '#a51f30'); grd2.addColorStop(0.55, '#8e1727'); grd2.addColorStop(1, '#74111f');
+        grd2.addColorStop(0, '#f4f9ff'); grd2.addColorStop(0.52, '#dcecfb'); grd2.addColorStop(1, '#b9d6f0');
         g2.fillStyle = grd2;
         g2.beginPath(); g2.roundRect(8, 8, 496, 176, 26); g2.fill();
-        const hi2 = g2.createLinearGradient(0, 10, 0, 80);
-        hi2.addColorStop(0, 'rgba(255,255,255,.22)'); hi2.addColorStop(1, 'rgba(255,255,255,0)');
+        const hi2 = g2.createLinearGradient(0, 10, 0, 84);
+        hi2.addColorStop(0, 'rgba(255,255,255,.85)'); hi2.addColorStop(1, 'rgba(255,255,255,0)');
         g2.fillStyle = hi2;
-        g2.beginPath(); g2.roundRect(14, 14, 484, 66, 20); g2.fill();
-        g2.strokeStyle = '#f0cd86'; g2.lineWidth = 9;
+        g2.beginPath(); g2.roundRect(14, 14, 484, 72, 20); g2.fill();
+        /* 실버 블루 테두리 — 바깥 굵은 선 → 흰 선 → 가는 블루 선 */
+        g2.strokeStyle = '#8ea9c8'; g2.lineWidth = 9;
         g2.beginPath(); g2.roundRect(8, 8, 496, 176, 26); g2.stroke();
-        g2.strokeStyle = 'rgba(255,236,196,.55)'; g2.lineWidth = 3;
+        g2.strokeStyle = 'rgba(255,255,255,.92)'; g2.lineWidth = 3;
         g2.beginPath(); g2.roundRect(18, 18, 476, 156, 19); g2.stroke();
+        g2.strokeStyle = 'rgba(142,169,200,.78)'; g2.lineWidth = 2;
+        g2.beginPath(); g2.roundRect(24, 24, 464, 144, 15); g2.stroke();
+        /* 네 모서리 소용돌이 장식 (시안 2번 명패의 코너 무늬) */
+        const corner = (cx, cy, fx, fy) => {
+          g2.save();
+          g2.translate(cx, cy); g2.scale(fx, fy);
+          g2.strokeStyle = 'rgba(128,158,196,.85)'; g2.lineWidth = 2.4; g2.lineCap = 'round';
+          g2.beginPath(); g2.moveTo(2, 28); g2.quadraticCurveTo(2, 2, 28, 2); g2.stroke();
+          g2.beginPath(); g2.arc(15, 15, 7.5, Math.PI * 0.12, Math.PI * 1.5); g2.stroke();
+          g2.beginPath(); g2.arc(15, 15, 3, 0, Math.PI * 1.55); g2.stroke();
+          g2.beginPath(); g2.arc(31, 9, 2.4, 0, Math.PI * 2); g2.stroke();
+          g2.beginPath(); g2.arc(9, 31, 2.4, 0, Math.PI * 2); g2.stroke();
+          g2.restore();
+        };
+        corner(36, 36, 1, 1); corner(476, 36, -1, 1); corner(36, 156, 1, -1); corner(476, 156, -1, -1);
         g2.textAlign = 'center'; g2.textBaseline = 'middle';
-        g2.fillStyle = '#ffd98a';
-        g2.font = '400 74px "Great Vibes", cursive';
-        g2.fillText('Merry Christmas', 256, 82);
-        g2.fillStyle = '#fff0d6';
-        g2.font = 'italic 700 34px "Playfair Display", serif';
-        g2.fillText('2 0 2 6', 256, 144);
+        g2.fillStyle = '#2b3f6b';
+        g2.font = '400 62px "Great Vibes", cursive';
+        g2.fillText('Happy New Year', 256, 84);
+        g2.fillStyle = '#223658';
+        g2.font = 'italic 700 36px "Playfair Display", serif';
+        g2.fillText('2 0 2 7', 256, 148);
       };
       drawXmasPlaque();
       const tx2 = tex(c2);
@@ -11263,8 +11376,8 @@ vec3 tvBlur( vec2 uv ) {
         try {
           const loads2 = [];
           if (document.fonts.load) {
-            loads2.push(document.fonts.load('italic 700 34px "Playfair Display"'));
-            loads2.push(document.fonts.load('400 74px "Great Vibes"'));
+            loads2.push(document.fonts.load('italic 700 36px "Playfair Display"'));
+            loads2.push(document.fonts.load('400 62px "Great Vibes"'));
           }
           Promise.all(loads2).catch(() => {}).then(() => document.fonts.ready).then(() => {
             try { drawXmasPlaque(); tx2.needsUpdate = true; } catch (e) {}
@@ -11274,33 +11387,64 @@ vec3 tvBlur( vec2 uv ) {
       plaqueOut.xmasTex = tx2;
     }
 
-    /* 🎁 2026-12-24 pm20 — 레드벨벳 선물상자 케이크 (downloads/xmas_cake_4_gift.png 레퍼런스)
-       · 진한 붉은 벨벳 몸체(3단 그대로 — 반지름·높이는 기존 tiers 와 똑같아 계단·충돌·촛불이 그대로 맞는다)
-       · 금빛(샴페인) 리본 세로띠·가로띠 + 꼭대기 큰 리본 매듭
-       · 흰 크림 파이핑(단 가장자리 · 물결 스캘럽) + 호랑가시나무 잎·빨간 열매 포인트
-       · 기존 촛불(72개)·불꽃·광원·불빛은 그대로 공유한다 */
+    /* 🎂 am47 (2026-12-28) — 새해 케이크 "Snow Ivory & Pastel Blue" (downloads/newyear_cake_2_ivory_blue.png · 2번 시안)
+       기존 Merry Christmas 레드벨벳 선물상자 케이크 자리를 그대로 물려받는다(그룹 이름 cakeXmasGift 유지).
+       · 스노우 아이보리 3단 몸체 (반지름·높이는 기존 tiers 와 똑같아 계단·충돌·촛불이 그대로 맞는다)
+       · 흰 크림 스캘럽 파이핑 + 파스텔 블루·실버 사틴 리본(가로띠 · 세로 파스텔 블루 띠 · 사선 줄무늬 띠)
+       · 호랑가시나무 잎·빨간 열매 대신 파스텔 블루·실버 별과 진주(펄) 장식
+       · 꼭대기 은실버 리본 매듭 + 명패는 아이스 블루 "Happy New Year 2027" */
     const xmasGift = new THREE.Group();
     xmasGift.name = 'cakeXmasGift';
     xmasGift.visible = false;
     cake.add(xmasGift);
     {
-      const matVelvet = new THREE.MeshStandardMaterial({ color: 0x8f1526, roughness: 0.86, metalness: 0.03, emissive: 0x2a0408, emissiveIntensity: 0.35 });
-      const matVelvetTop = new THREE.MeshStandardMaterial({ color: 0xa81d31, roughness: 0.78, metalness: 0.04, emissive: 0x350609, emissiveIntensity: 0.4 });
-      const matCreamPip = new THREE.MeshStandardMaterial({ color: 0xfff7ea, roughness: 0.62, metalness: 0.02 });
-      /* 2026-12-24 am6 — 윤승 님 "리본이 너무 가짜처럼 반짝이는 것 같고" : 금속성 반짝임(metalness 0.6·거친 roughness·emissive)을
-         걷어내고 부드러운 매트~새틴 패브릭 리본 천 느낌의 차분한 샴페인 골드로. (상자 십자 띠도 같은 톤으로 맞춤) */
-      const matRibbon = new THREE.MeshStandardMaterial({ color: 0xd9b56d, roughness: 0.58, metalness: 0.20, emissive: 0x3a2a0c, emissiveIntensity: 0.12 });
-      const matRibbonDeep = new THREE.MeshStandardMaterial({ color: 0xc7a45e, roughness: 0.64, metalness: 0.18, emissive: 0x2e2108, emissiveIntensity: 0.10 });
-      const matHolly = new THREE.MeshStandardMaterial({ color: 0x2f7a46, roughness: 0.7, metalness: 0.02 });
-      const matBerryR = new THREE.MeshStandardMaterial({ color: 0xd6273b, roughness: 0.38, metalness: 0.06, emissive: 0x3a060b, emissiveIntensity: 0.4 });
+      const matIvory = new THREE.MeshStandardMaterial({ color: 0xf5eedc, roughness: 0.84, metalness: 0.02 });
+      const matIvoryTop = new THREE.MeshStandardMaterial({ color: 0xfdf8ec, roughness: 0.78, metalness: 0.02 });
+      const matCreamPip = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.02 });
+      const matPearl = new THREE.MeshStandardMaterial({ color: 0xf8f1e3, roughness: 0.2, metalness: 0.12, emissive: 0x2b261b, emissiveIntensity: 0.1 });
+      /* 파스텔 블루 사틴 리본 — 금속성 금빛 대신 부드러운 천 질감의 파스텔 스카이 블루 */
+      const matRibBlue = new THREE.MeshStandardMaterial({ color: 0xa6d4f3, roughness: 0.5, metalness: 0.14, emissive: 0x17324a, emissiveIntensity: 0.1 });
+      const matRibBlueDeep = new THREE.MeshStandardMaterial({ color: 0x8ac3ec, roughness: 0.56, metalness: 0.12, emissive: 0x122a40, emissiveIntensity: 0.08 });
+      /* 실버 사틴 — 가로띠·꼭대기 리본 매듭·윗면 십자 띠 */
+      const matSilver = new THREE.MeshStandardMaterial({ color: 0xcdd5e3, roughness: 0.36, metalness: 0.58, emissive: 0x1a2230, emissiveIntensity: 0.08 });
+      const matSilverDeep = new THREE.MeshStandardMaterial({ color: 0xb8c2d4, roughness: 0.42, metalness: 0.54, emissive: 0x151c28, emissiveIntensity: 0.06 });
+      const matStarBlue = new THREE.MeshStandardMaterial({ color: 0x9ccff1, roughness: 0.34, metalness: 0.3, emissive: 0x1c3e5c, emissiveIntensity: 0.2 });
+      const matStarSilver = new THREE.MeshStandardMaterial({ color: 0xccd3e0, roughness: 0.28, metalness: 0.65, emissive: 0x2a3242, emissiveIntensity: 0.18 });
 
-      /* 1) 벨벳 3단 몸체 + 흰 크림 파이핑(윗둘레·아랫둘레 스캘럽) + 금빛 리본 띠 */
+      /* 크림 + 파스텔 블루 사선 줄무늬 얇은 리본 (시안 2번의 캔디 스트라이프 세로띠) */
+      const stripeTex = (() => {
+        const c = makeCanvas(64, 64), g = c.getContext('2d');
+        g.fillStyle = '#fffaf1'; g.fillRect(0, 0, 64, 64);
+        g.strokeStyle = '#a9d6f4'; g.lineWidth = 11;
+        for (let k = -2; k < 4; k++) { g.beginPath(); g.moveTo(k * 26, 70); g.lineTo(k * 26 + 70, 0); g.stroke(); }
+        g.strokeStyle = '#d3e9fb'; g.lineWidth = 4;
+        for (let k = -2; k < 4; k++) { g.beginPath(); g.moveTo(k * 26 + 13, 70); g.lineTo(k * 26 + 83, 0); g.stroke(); }
+        const tx = tex(c);
+        tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+        tx.repeat.set(1, 1.6);
+        return tx;
+      })();
+      const matStripe = new THREE.MeshStandardMaterial({ map: stripeTex, color: 0xffffff, roughness: 0.56, metalness: 0.04, emissive: 0x1c2c3c, emissiveIntensity: 0.05 });
+
+      /* 별 모양(한 꼭짓점이 위로) — 윗둘레 장식용 */
+      const nyStarShape = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI / 2 + (i * Math.PI) / 5;
+        const rr = i % 2 ? 0.085 : 0.2;
+        const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+        if (i === 0) nyStarShape.moveTo(px, py); else nyStarShape.lineTo(px, py);
+      }
+      nyStarShape.closePath();
+      const nyStarGeo = new THREE.ExtrudeGeometry(nyStarShape, { depth: 0.05, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1 });
+      nyStarGeo.center();
+
+      /* 1) 스노우 아이보리 3단 몸체 + 흰 크림 파이핑 + 파스텔 블루/실버 리본 + 별·진주 */
       const RIB_ANGLES = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
       tiers.forEach((t, i) => {
-        const bodyX = new THREE.Mesh(new THREE.CylinderGeometry(t.r * 1.004, t.r * 1.012, t.h, 48), matVelvet);
+        const bodyX = new THREE.Mesh(new THREE.CylinderGeometry(t.r * 1.004, t.r * 1.012, t.h, 48), matIvory);
         bodyX.position.y = t.y + t.h / 2;
         xmasGift.add(bodyX);
-        const topX = new THREE.Mesh(new THREE.CylinderGeometry(t.r * 1.006, t.r * 1.006, 0.1, 48), matVelvetTop);
+        const topX = new THREE.Mesh(new THREE.CylinderGeometry(t.r * 1.006, t.r * 1.006, 0.1, 48), matIvoryTop);
         topX.position.y = t.y + t.h;
         xmasGift.add(topX);
         /* 윗둘레 흰 크림 파이핑 — 매끈한 링 + 둘레를 따라 도는 스캘럽 구슬 */
@@ -11329,49 +11473,49 @@ vec3 tvBlur( vec2 uv ) {
           sc.scale.set(1, 0.8, 1);
           xmasGift.add(sc);
         }
-        /* 금빛 리본 — 세로띠 4줄 + 가로띠 1줄 (선물상자를 십자로 감은 느낌) */
+        /* 가로 사틴 리본 띠 — 윗둘레 스캘럽 바로 아래를 한 바퀴 (시안 2번의 블루-실버 가로띠) */
+        const hband = new THREE.Mesh(new THREE.TorusGeometry(t.r * 1.016, 0.07, 10, 64), i === 1 ? matSilver : matRibBlue);
+        hband.rotation.x = Math.PI / 2;
+        hband.position.y = t.y + t.h * 0.70;
+        hband.scale.set(1, 1, 0.84);
+        xmasGift.add(hband);
+        /* 세로 리본 — 파스텔 블루 넓은 띠 4줄(대각선) + 크림·블루 사선 줄무늬 얇은 띠 8줄 */
         for (const ra of RIB_ANGLES) {
-          const strip = new THREE.Mesh(new THREE.BoxGeometry(0.26, t.h + 0.02, 0.07), matRibbon);
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(0.3, t.h + 0.02, 0.07), matRibBlue);
           strip.position.set(Math.cos(ra) * t.r * 1.016, t.y + t.h / 2, Math.sin(ra) * t.r * 1.016);
           strip.rotation.y = Math.PI / 2 - ra;
           xmasGift.add(strip);
         }
-        const hband = new THREE.Mesh(new THREE.TorusGeometry(t.r * 1.016, 0.075, 8, 56), matRibbonDeep);
-        hband.rotation.x = Math.PI / 2;
-        hband.position.y = t.y + t.h * 0.62;
-        hband.scale.set(1, 1, 0.72);
-        xmasGift.add(hband);
-        /* 호랑가시나무 잎 + 빨간 열매 — 리본 사이 네 곳 */
+        for (let k = 0; k < 8; k++) {
+          const ra = (k + 0.5) * Math.PI / 4;
+          const stripS = new THREE.Mesh(new THREE.BoxGeometry(0.19, t.h + 0.02, 0.06), matStripe);
+          stripS.position.set(Math.cos(ra) * t.r * 1.016, t.y + t.h / 2, Math.sin(ra) * t.r * 1.016);
+          stripS.rotation.y = Math.PI / 2 - ra;
+          xmasGift.add(stripS);
+        }
+        /* 윗둘레 장식 — 진주(펄) 구슬 8개 + 파스텔 블루/실버 별 4개 (별은 정면 좌우로 비껴 30°·120°·210°·300°) */
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+          const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), matPearl);
+          pearl.position.set(Math.cos(a) * t.r * 0.985, t.y + t.h + 0.085, Math.sin(a) * t.r * 0.985);
+          xmasGift.add(pearl);
+        }
         for (let k = 0; k < 4; k++) {
-          const a = RIB_ANGLES[k] + Math.PI * 0.25;
-          const holly = new THREE.Group();
-          const leafGeo = new THREE.SphereGeometry(0.15, 8, 5);
-          for (const sgn of [-1, 1]) {
-            const leaf = new THREE.Mesh(leafGeo, matHolly);
-            leaf.scale.set(1.75, 0.2, 0.72);
-            leaf.position.set(sgn * 0.17, 0.02, 0);
-            leaf.rotation.y = sgn * 0.42;
-            leaf.rotation.z = sgn * 0.16;
-            holly.add(leaf);
-          }
-          for (let b = 0; b < 3; b++) {
-            const bb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), matBerryR);
-            bb.position.set((b - 1) * 0.11, 0.03, 0.14 + (b === 1 ? 0.05 : 0));
-            holly.add(bb);
-          }
-          holly.position.set(Math.cos(a) * t.r * 1.02, t.y + t.h + 0.03, Math.sin(a) * t.r * 1.02);
-          holly.rotation.y = -a + Math.PI / 2;
-          xmasGift.add(holly);
+          const a = Math.PI / 6 + (k * Math.PI) / 2;
+          const st = new THREE.Mesh(nyStarGeo, k % 2 ? matStarSilver : matStarBlue);
+          st.position.set(Math.cos(a) * t.r * 1.0, t.y + t.h + 0.15, Math.sin(a) * t.r * 1.0);
+          st.rotation.y = Math.PI / 2 - a;
+          xmasGift.add(st);
         }
       });
 
-      /* 2) 꼭대기 — 십자 리본 + 큰 리본 매듭 (금빛 샴페인) */
+      /* 2) 꼭대기 — 십자 리본 + 은실버 리본 매듭 */
       const tyTop = tierTops[2].y + 0.07;
       const r3 = tiers[2].r;
-      const topBandA = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, r3 * 2.02), matRibbon);
+      const topBandA = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, r3 * 2.02), matRibBlue);
       topBandA.position.set(0, tyTop, 0);
       xmasGift.add(topBandA);
-      const topBandB = new THREE.Mesh(new THREE.BoxGeometry(r3 * 2.02, 0.06, 0.3), matRibbon);
+      const topBandB = new THREE.Mesh(new THREE.BoxGeometry(r3 * 2.02, 0.06, 0.3), matSilver);
       topBandB.position.set(0, tyTop + 0.004, 0);
       xmasGift.add(topBandB);
       /* 🎀 2026-12-24 am5 — 윤승 님 "리본 자체는 예쁜데 ... 게임이 구현됐을 때 너무 납작한 가짜 같아서.
@@ -11381,11 +11525,11 @@ vec3 tvBlur( vec2 uv ) {
             ① 위로 크게 선 고리 2개(왼·오른) ② 옆·앞으로 누운 작은 고리 2개(45°·135°)
             ③ 뒤로 젖힌 고리 2개 ④ 볼륨 있는 매듭(둥근 덩어리 + 감은 띠)
             ⑤ 매듭에서 앞(+z, 계단 쪽)으로 흘러내리는 꼬리 2갈래(끝이 살짝 들림)
-         · 골드 샴페인 색은 그대로. 안쪽 촛불 고리(r 0.70)·바깥 촛불 고리(r 1.23)와 겹치지 않게
+         · am47 — 골드 샴페인 대신 은실버 사틴(파스텔 블루와 어울리는 시안 2번 톤). 안쪽 촛불 고리(r 0.70)·바깥 촛불 고리(r 1.23)와 겹치지 않게
            높이·반지름을 맞췄다(고리 띠는 r 0.7 부근에서 이미 불꽃 높이 위, 꼬리는 안쪽 촛불 안쪽에서 끝난다). */
-      /* am6 — 윗면 리본도 매트~새틴 패브릭: metalness 0.72→0.20, roughness 0.24→0.55, emissive 0.42→0.12 */
-      const matRibSat = new THREE.MeshStandardMaterial({ color: 0xdcb972, roughness: 0.55, metalness: 0.20, emissive: 0x3a2a0c, emissiveIntensity: 0.12, side: THREE.DoubleSide });
-      const matRibSatD = new THREE.MeshStandardMaterial({ color: 0xc9a65f, roughness: 0.62, metalness: 0.18, emissive: 0x2e2108, emissiveIntensity: 0.10, side: THREE.DoubleSide });
+      /* am6 — 윗면 리본도 매트~새틴 패브릭. am47 — 색만 은실버로 교체 */
+      const matRibSat = new THREE.MeshStandardMaterial({ color: 0xcfd4e6, roughness: 0.48, metalness: 0.22, emissive: 0x1b2030, emissiveIntensity: 0.10, side: THREE.DoubleSide });
+      const matRibSatD = new THREE.MeshStandardMaterial({ color: 0xbac2d8, roughness: 0.54, metalness: 0.20, emissive: 0x151a28, emissiveIntensity: 0.08, side: THREE.DoubleSide });
       /* 커브를 따라 폭·두께가 있는 리본 띠 (8각 단면 → 새틴처럼 모서리가 부드럽다) */
       const ribbonBand = (pts, width, thick, opt) => {
         const o = opt || {};
@@ -11486,8 +11630,15 @@ vec3 tvBlur( vec2 uv ) {
             plaqueOut.mesh.material.needsUpdate = true;
           }
         }
-        /* 계단 난간(matPink) — 크리스마스에는 벨벳 빨강으로 */
-        matPink.color.setHex(v ? 0xa81d31 : 0x8fd3ff);
+        /* 계단 난간(matPink) — 새해 케이크(2번 시안)에서는 아이시 파스텔 블루로 */
+        matPink.color.setHex(v ? 0x9ad3f3 : 0x8fd3ff);
+        /* am47 — 새해 케이크 동안 초도 크림+파스텔 블루 줄무늬로 (생일 케이크로 돌아가면 원래 핑크·골드 초) */
+        const cs = world.cakeCandleSwap;
+        if (cs && cs.meshes) {
+          cs.meshes.forEach((m, idx) => {
+            m.material = v ? cs.ny[idx % cs.ny.length] : cs.bday[idx % cs.bday.length];
+          });
+        }
         /* 꼭대기 금별 토퍼는 리본 매듭이 대신한다 */
         if (world.cakeFx && world.cakeFx.topper) world.cakeFx.topper.visible = !v;
       } catch (e) {}
