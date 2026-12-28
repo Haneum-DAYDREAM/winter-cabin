@@ -1,0 +1,55 @@
+import sys, asyncio, json
+sys.path.insert(0, '/workspace/work/haneum-winter-cabin-git/test/am48')
+from am48_util import *
+OWNER = 'omxdw1bhwqkcvsr26'
+
+async def main():
+    serve()
+    async with async_playwright() as p:
+        br = await launch(p)
+        ctx, pg, errs, cerrs, bad, posts = await open_page(br, owner=OWNER)
+        await pg.evaluate("() => window.__enterCabinForGame()"); await pg.wait_for_timeout(1200)
+        await pg.evaluate("() => window.__WT.atticEnter()"); await pg.wait_for_timeout(1600)
+        await pg.evaluate("() => window.__WT.atticSeed(-19.2, 15.6, 2.4)"); await pg.wait_for_timeout(900)
+        k0 = await pg.evaluate("() => window.__WT.karaokeSingState()")
+        print('D idle', json.dumps({k:k0[k] for k in ['on','tvPlaying','tvMuted','tvTime','tvChannel','micVisible','bubbles','carolWant']}, ensure_ascii=False), flush=True)
+        await pg.wait_for_timeout(1500)
+        k0b = await pg.evaluate("() => window.__WT.karaokeSingState()")
+        print('D idle +1.5s tvTime', k0b['tvTime'], 'playing', k0b['tvPlaying'], 'muted', k0b['tvMuted'], flush=True)
+        await pg.evaluate("() => window.__WT.karaokeSingToggle()"); await pg.wait_for_timeout(1400)
+        k1 = await pg.evaluate("() => window.__WT.karaokeSingState()")
+        print('D SING ON', json.dumps({k:k1[k] for k in ['on','tvPlaying','tvMuted','tvTime','micVisible','bubbles','carolWant','count','lastLine']}, ensure_ascii=False), flush=True)
+        await pg.screenshot(path=TMP + 'karaoke_sing_on.png')
+        await pg.wait_for_timeout(1200)
+        k1b = await pg.evaluate("() => window.__WT.karaokeSingState()")
+        print('D SING ON +1.2s', json.dumps({k:k1b[k] for k in ['on','tvPlaying','tvMuted','tvTime','micVisible','bubbles','carolWant']}, ensure_ascii=False), flush=True)
+        await pg.evaluate("() => window.__WT.karaokeSingToggle()"); await pg.wait_for_timeout(1000)
+        k2 = await pg.evaluate("() => window.__WT.karaokeSingState()")
+        await pg.wait_for_timeout(1500)
+        k2b = await pg.evaluate("() => window.__WT.karaokeSingState()")
+        print('D SING OFF', json.dumps({k:k2[k] for k in ['on','tvPlaying','tvMuted','tvTime','micVisible','bubbles','carolWant']}, ensure_ascii=False), flush=True)
+        print('D SING OFF +1.5s', json.dumps({k:k2b[k] for k in ['on','tvPlaying','tvMuted','tvTime','micVisible','bubbles','carolWant']}, ensure_ascii=False), flush=True)
+
+        # 2층 음소거 → 페이드아웃 완료까지 대기(느린 headless 라 최대 ~50s)
+        await pg.evaluate("() => window.__WT.atticSeed(0, 6.0, 0)"); await pg.wait_for_timeout(900)
+        ks0 = await pg.evaluate("() => window.__WT.karaokeState()")
+        print('D mute before', json.dumps({k:ks0.get(k) for k in ['carolPaused','carolWant','carolVol']}, ensure_ascii=False), 'btn', await pg.evaluate("() => document.getElementById('btn-sound').textContent"), flush=True)
+        await pg.click('#btn-sound'); await pg.wait_for_timeout(300)
+        paused = False; ks = None
+        for i in range(110):
+            ks = await pg.evaluate("() => window.__WT.karaokeState()")
+            if ks.get('carolPaused'): paused = True; break
+            await pg.wait_for_timeout(500)
+        btn = await pg.evaluate("() => document.getElementById('btn-sound').textContent")
+        print('D mute after (paused?)', paused, 'waited ~', round((i+1)*0.5,1), 's', json.dumps({k:ks.get(k) for k in ['carolPaused','carolWant','carolVol']}, ensure_ascii=False), 'btn', btn, flush=True)
+        await pg.mouse.click(640, 460); await pg.wait_for_timeout(700)
+        ks2 = await pg.evaluate("() => window.__WT.karaokeState()")
+        btn2 = await pg.evaluate("() => document.getElementById('btn-sound').textContent")
+        print('D mute after tap', json.dumps({k:ks2.get(k) for k in ['carolPaused','carolWant','carolVol']}, ensure_ascii=False), 'btn', btn2, flush=True)
+        await pg.click('#btn-sound'); await pg.wait_for_timeout(1200)
+        ks3 = await pg.evaluate("() => window.__WT.karaokeState()")
+        btn3 = await pg.evaluate("() => document.getElementById('btn-sound').textContent")
+        print('D mute unmute', json.dumps({k:ks3.get(k) for k in ['carolPaused','carolWant','carolVol']}, ensure_ascii=False), 'btn', btn3, flush=True)
+        print('D ERRS', len(errs), errs[:4], len(cerrs), cerrs[:4])
+        await br.close()
+asyncio.run(main())

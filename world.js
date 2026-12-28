@@ -4512,7 +4512,10 @@ function createSticker(data) {
         const bStripe = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.018, 0.15), new THREE.MeshStandardMaterial({ color: 0xe9a2b4, roughness: 0.95 }));
         bStripe.position.set(0.32, 0.445, 0.18); bStripe.rotation.y = 0.34; cushion.add(bStripe);
         out.cushion = cushion;
-        out.cushionTop = 0.36;      // am42 — 방석 윗면 높이 (낮잠 올라앉기 보정)
+        /* am48 — 방석 실제 메쉬(윗면 원통 cTop)에서 중심·윗면 높이를 그대로 계산한다 (하드코딩 제거) */
+        out.cushionTop = cTop.position.y + (cTop.geometry.parameters.height || 0) / 2;
+        out.cushionRadius = cTop.geometry.parameters.radiusTop || 0.94;
+        out.cushionPos = new THREE.Vector3(cfg.x + cushion.position.x, 0, cfg.z + cushion.position.z);
 
         /* ---- 따뜻한 스탠드 무드등 (발광 갓 + 가산 글로우 — 추가 점광원 없이 모바일 부담 최소) ---- */
         const lamp = new THREE.Group();
@@ -4548,8 +4551,10 @@ function createSticker(data) {
         const acBlanket = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.07, 0.62), new THREE.MeshStandardMaterial({ color: 0xfdf4e4, roughness: 0.96 }));
         acBlanket.position.set(0.22, 0.37, 0.14); acBlanket.rotation.y = 0.3; ac.add(acBlanket);
         out.cushion = ac;
-        out.cushionTop = 0.335;     // am42 — 방석 윗면 높이 (낮잠 올라앉기 보정)
-        out.cushionPos = new THREE.Vector3(cfg.x - 1.9, 0, cfg.z + 1.5);
+        /* am48 — 방석 실제 메쉬(윗면 원통 acTop)에서 중심·윗면 높이를 그대로 계산 */
+        out.cushionTop = acTop.position.y + (acTop.geometry.parameters.height || 0) / 2;
+        out.cushionRadius = acTop.geometry.parameters.radiusTop || 0.76;
+        out.cushionPos = new THREE.Vector3(cfg.x + ac.position.x, 0, cfg.z + ac.position.z);
       }
       return out;
     };
@@ -4824,55 +4829,84 @@ function createSticker(data) {
       world.atticEsnSign = esnSign;
 
       /* ESN 사내 안내판 (남쪽 벽 왼쪽) — am47: 윤승 님 확정 '엄근진 공지' 5개 문구로 교체.
+         am48 — 윤승 님 "타이틀 볼드처리": 1~5번 앞쪽 소제목만 굵게(800 + Jua 획 보강), 뒤쪽 '— 설명'은 일반 굵기(400).
          디자인(크림 종이·나무 테두리·제목·구분선)은 그대로, 긴 항목은 글자 수에 맞춰 자동 줄바꿈·글씨 크기 조절 */
       const boardTex = _textTex(768, 552, (c) => {
         c.fillStyle = '#f7efdc'; c.fillRect(0, 0, 768, 552);
         c.strokeStyle = '#6e4526'; c.lineWidth = 14; c.strokeRect(7, 7, 754, 538);
         c.fillStyle = '#4b2c17'; c.font = '900 46px ' + KFONT; c.textAlign = 'center'; c.fillText('ESN 사내 안내판', 384, 66);
         c.strokeStyle = 'rgba(110,69,38,.5)'; c.lineWidth = 3; c.beginPath(); c.moveTo(40, 88); c.lineTo(728, 88); c.stroke();
-        c.textAlign = 'left'; c.fillStyle = '#3a2415';
-        const lines = [
-          '1. 보리차 냉장고 문 — 절대 열어 두지 마십시오.',
-          '2. 근무 중 딴짓 금지 — 직원 모니터를 유심히 보시기 바랍니다.',
-          '3. 노래방 기기 — 근무 중 열창 금지.',
-          '4. 아이스크림 통 — 윤 이사님께 가위바위보로 이겨야 합법입니다. 몰래 드시지 마십시오.',
-          '5. 호칭 주의 — 채팅창에서 대표와 이사의 이름을 함부로 부르지 마십시오.',
+        c.textAlign = 'left';
+        const items = [
+          { t: '1. 보리차 냉장고 문', d: '절대 열어 두지 마십시오.' },
+          { t: '2. 근무 중 딴짓 금지', d: '직원 모니터를 유심히 보시기 바랍니다.' },
+          { t: '3. 노래방 기기', d: '근무 중 열창 금지.' },
+          { t: '4. 아이스크림 통', d: '윤 이사님께 가위바위보로 이겨야 합법입니다. 몰래 드시지 마십시오.' },
+          { t: '5. 호칭 주의', d: '채팅창에서 대표와 이사의 이름을 함부로 부르지 마십시오.' },
         ];
         const PADX = 44, MAXW = 768 - PADX * 2, TOP = 112, BOT = 532;
+        const titleFont = (fs) => '800 ' + fs + 'px ' + KFONT;
+        const descFont = (fs) => '400 ' + fs + 'px ' + KFONT;
         const wrapAll = (fs) => {
-          c.font = '700 ' + fs + 'px ' + KFONT;
           const out = [];
-          for (const ln of lines) {
-            const indentW = c.measureText(ln.split(' ')[0] + ' ').width;
-            const words = ln.split(' ');
-            const parts = []; let cur = '';
-            for (let wi = 0; wi < words.length; wi++) {
-              const wd = words[wi];
-              const nxt = cur ? cur + ' ' + wd : wd;
-              if (cur && c.measureText(nxt).width > MAXW) { parts.push(cur); cur = wd; }
-              else cur = nxt;
+          for (const it of items) {
+            c.font = titleFont(fs);
+            const indentW = c.measureText(it.t.split(' ')[0] + ' ').width;
+            const toks = [];
+            for (const wd of it.t.split(' ')) toks.push({ s: 't', text: wd });
+            toks.push({ s: 'd', text: '—' });
+            for (const wd of it.d.split(' ')) toks.push({ s: 'd', text: wd });
+            const tw = (tk) => { c.font = tk.s === 't' ? titleFont(fs) : descFont(fs); return c.measureText(tk.text).width; };
+            const sw = (tk) => { c.font = tk.s === 't' ? titleFont(fs) : descFont(fs); return c.measureText(' ').width; };
+            const lines = [];
+            let cur = [], curW = 0;
+            for (const tk of toks) {
+              const limit = lines.length === 0 ? MAXW : (MAXW - indentW);
+              const add = (cur.length ? sw(tk) : 0) + tw(tk);
+              if (cur.length && curW + add > limit) {
+                lines.push(cur);
+                cur = [tk]; curW = tw(tk);
+              } else { cur.push(tk); curW += add; }
             }
-            if (cur) parts.push(cur);
-            /* 이어지는 줄은 첫 항목 번호 폭만큼 들여쓰기 (숫자 '1.' 뒤 글자 시작선에 맞춤) */
-            out.push({ parts, indentW });
+            if (cur.length) lines.push(cur);
+            out.push({ lines, indentW });
           }
           return out;
         };
         let fs = 32, wrapped = wrapAll(fs), lh = Math.round(fs * 1.38), total = 0;
+        const gapY = 22;
         for (let k = 0; k < 40; k++) {
           wrapped = wrapAll(fs);
           lh = Math.round(fs * 1.38);
-          total = wrapped.reduce((n, w) => n + w.parts.length, 0);
-          const gapY = 22;                       // 항목 사이 여백
+          total = wrapped.reduce((n, w) => n + w.lines.length, 0);
           if (total * lh + (wrapped.length - 1) * gapY <= (BOT - TOP)) break;
           fs -= 1;
         }
-        const gapY = 22, blockH = total * lh + (wrapped.length - 1) * gapY;
+        const blockH = total * lh + (wrapped.length - 1) * gapY;
         let y = TOP + Math.max(0, ((BOT - TOP) - blockH) / 2);
-        c.font = '700 ' + fs + 'px ' + KFONT;
         for (const it of wrapped) {
-          for (let j = 0; j < it.parts.length; j++) {
-            c.fillText(it.parts[j], j === 0 ? PADX : PADX + it.indentW, y + fs);
+          for (let j = 0; j < it.lines.length; j++) {
+            const toks = it.lines[j];
+            let x = j === 0 ? PADX : PADX + it.indentW;
+            for (const tk of toks) {
+              if (tk.s === 't') {
+                c.font = titleFont(fs);
+                c.fillStyle = '#3a2415';
+                c.fillText(tk.text, x, y + fs);
+                /* Jua 는 단일 굵기 폰트라 800 만으로는 굵어 보이지 않는다 → 같은 색 외곽선으로 획을 보강해 확실한 볼드 */
+                c.lineJoin = 'round';
+                c.lineWidth = Math.max(1, fs * 0.055);
+                c.strokeStyle = '#3a2415';
+                c.strokeText(tk.text, x, y + fs);
+              } else {
+                c.font = descFont(fs);
+                c.fillStyle = '#4a3524';
+                c.fillText(tk.text, x, y + fs);
+              }
+              const wtxt = c.measureText(tk.text).width;
+              c.font = tk.s === 't' ? titleFont(fs) : descFont(fs);
+              x += wtxt + c.measureText(' ').width;
+            }
             y += lh;
           }
           y += gapY;
@@ -4985,18 +5019,8 @@ function createSticker(data) {
       const officeEastLight = new THREE.PointLight(0xffe8cc, 120, 26, 1.3);
       officeEastLight.position.set(17, 9.5, 9.5); attic.add(officeEastLight);
       world.atticOfficeEastLight = officeEastLight;
-      /* 🏢 am47 — 윤승 님 "사무실이 너무 어두워… 사무실처럼 밝게 해 주면 안 돼, 낮처럼?":
-         ESN 사무실(z>0) 안에 있을 때만 켜지는 쿨화이트 '사무실 형광등' 보조등 5개.
-         각 등은 distance = 자기 z 위치 → 빛이 닿는 범위가 가벽(z=0)에서 딱 끝나 쉼터(z<0)로 새지 않는다. */
-      const officeFluor = [
-        { light: new THREE.PointLight(0xf2f7ff, 0, 7.2, 1.2), pos: [-13.5, 8.8, 6.8] },
-        { light: new THREE.PointLight(0xf2f7ff, 0, 9.8, 1.2), pos: [0.0, 9.2, 9.6] },
-        { light: new THREE.PointLight(0xf2f7ff, 0, 7.2, 1.2), pos: [13.5, 8.8, 6.8] },
-        { light: new THREE.PointLight(0xf5f9ff, 0, 14.0, 1.25), pos: [-8.0, 9.0, 14.0] },
-        { light: new THREE.PointLight(0xf5f9ff, 0, 14.0, 1.25), pos: [8.0, 9.0, 14.0] },
-      ];
-      officeFluor.forEach((o) => { o.light.position.set(o.pos[0], o.pos[1], o.pos[2]); o.light.visible = false; attic.add(o.light); });
-      world.atticOfficeFluor = officeFluor;
+      /* am48 — am47에서 넣었던 '사무실 형광등' 보조 포인트라이트 5개는 제거했다 (벽·바닥에 동그란 핀조명 핫스팟의 원인).
+         대신 아래 setAtticOfficeBright 가 예전 원본(am40 0e23fdb lightsOn===true)의 고른 조명값을 그대로 적용한다. */
 
       /* ---- am39 — 웰컴 드링크 냉장고: 왼쪽(서쪽 벽) · 홍동명 대표 책상 바로 옆 ----
          am41 — ESN 간판 왼쪽으로 이동 (인스타 액자 자리 · 간판 4.5~12.7 비켜서 z=16.4) ---- */
@@ -6523,7 +6547,7 @@ function createSticker(data) {
          · ☀ 스티커 + '태양이 집' 팻말: 서쪽 벽(펫 코너 방석·밥그릇 위) */
       {
         const pcA = world.petCorners.attic;
-        const taeyangCorner = { sunCushion: null, sunCushionPos: null, sunCushionTop: 0.245, house: null, housePos: null, sign: null, stickers: [] };
+        const taeyangCorner = { sunCushion: null, sunCushionPos: null, sunCushionTop: 0.24, sunCushionRadius: 0.43, house: null, housePos: null, sign: null, stickers: [] };
         world.atticTaeyangCorner = taeyangCorner;
 
         /* ① ☀ 태양 모양 햇살 미니방석 */
@@ -6551,8 +6575,12 @@ function createSticker(data) {
           const scBtn = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 8), sunBtn); scBtn.position.y = 0.262; sc.add(scBtn);
           sc.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
           attic.add(sc);
-          taeyangCorner.sunCushion = sc; taeyangCorner.sunCushionPos = new THREE.Vector3(SCX, 0, SCZ); taeyangCorner.sunCushionTop = 0.245;
-          pcA.sunCushion = sc; pcA.sunCushionPos = new THREE.Vector3(SCX, 0, SCZ); pcA.sunCushionTop = 0.245;
+          /* am48 — 햇살 미니방석 윗면 높이도 실제 메쉬(scTop)에서 계산 */
+          const scTopY = scTop.position.y + (scTop.geometry.parameters.height || 0) / 2;
+          taeyangCorner.sunCushion = sc; taeyangCorner.sunCushionPos = new THREE.Vector3(SCX, 0, SCZ); taeyangCorner.sunCushionTop = scTopY;
+          taeyangCorner.sunCushionRadius = scTop.geometry.parameters.radiusTop || 0.43;
+          pcA.sunCushion = sc; pcA.sunCushionPos = new THREE.Vector3(SCX, 0, SCZ); pcA.sunCushionTop = scTopY;
+          pcA.sunCushionRadius = taeyangCorner.sunCushionRadius;
         }
 
         /* ② 🏠 태양이 작은 집 (북서쪽 코너 · 펫 코너 매트 쪽을 바라본다) */
@@ -6729,29 +6757,33 @@ function createSticker(data) {
         }
         return false;
       };
-      /* 🏢 am47 — ESN 사무실 '낮처럼 환한' 모드: 플레이어가 사무실(z>0) 안에 있을 때만 켠다.
-         · 사무실 전용 3등(ambAttic·officeLight·officeEastLight)을 쿨화이트 + 대폭 상향, 형광등 보조등 5개 점등
-         · 쉼터 조명(shelterLight·fill·shelterWarm·벽난로·페어리)은 전혀 건드리지 않는다 (z<=0 밤 무드 그대로)
-         · 끌 때는 am46 값(ambAttic 460 · officeLight 300 · officeEastLight 335 · 따뜻한 색)으로 원복 */
+      /* 🏢 am48 — 윤승 님 "그 원래 내가 밝다고 한 조명 알아" / "사무실 조명 핀조명 말고":
+         am47의 사무실 보조 포인트라이트 5개(핀조명 핫스팟 원인)는 제거하고,
+         예전 원본(am40 0e23fdb 의 lightsOn === true — 온 방이 고르게 환하던 세팅)을 그대로
+         ESN 사무실(z > 0.35)에 있을 때에만 적용한다.
+         · 원본 값: atticAmb(AmbientLight) 0xffe9d2 × 2.0 · ambAttic 0xffe8c8 190 (dist 140 · decay 1.15 · pos -2,11.5,5)
+                   · officeLight 0xffe2c0 70 (dist 46 · decay 1.3 · pos -19.5,8.5,9.4)
+                   · officeEastLight 0xffe8cc 120 (dist 26 · decay 1.3 · pos 17,9.5,9.5)
+         · 쉼터(z <= 0.35)는 am44 따뜻한 밤 무드 그대로 — 쉼터로 돌아오면 am46 값으로 원복. */
       world.atticOfficeBrightOn = false;
       world.setAtticOfficeBright = (on) => {
         const b = !!on;
         world.atticOfficeBrightOn = b;
         if (b) {
-          ambAttic.color.set(0xf3f8ff); ambAttic.intensity = 640; ambAttic.distance = 12.2; ambAttic.decay = 1.22; ambAttic.position.set(0.0, 9.8, 11.5);
-          officeLight.color.set(0xf4f8ff); officeLight.intensity = 450; officeLight.distance = 11.0; officeLight.decay = 1.22;
-          if (officeEastLight) { officeEastLight.color.set(0xf4f8ff); officeEastLight.intensity = 480; officeEastLight.distance = 11.0; officeEastLight.decay = 1.22; }
-          officeFluor.forEach((o, i) => { o.light.intensity = [540, 700, 540, 580, 580][i]; o.light.visible = true; });
+          atticAmb.color.set(0xffe9d2); atticAmb.intensity = 2.0;
+          ambAttic.color.set(0xffe8c8); ambAttic.intensity = 190; ambAttic.distance = 140; ambAttic.decay = 1.15; ambAttic.position.set(-2.0, 11.5, 5.0);
+          officeLight.color.set(0xffe2c0); officeLight.intensity = 70; officeLight.distance = 46; officeLight.decay = 1.3; officeLight.position.set(-19.5, 8.5, 9.4);
+          if (officeEastLight) { officeEastLight.color.set(0xffe8cc); officeEastLight.intensity = 120; officeEastLight.distance = 26; officeEastLight.decay = 1.3; officeEastLight.position.set(17, 9.5, 9.5); }
         } else {
           ambAttic.color.set(0xffe8c8); ambAttic.intensity = 460; ambAttic.distance = 10.5; ambAttic.decay = 1.35; ambAttic.position.set(0.0, 10.2, 12.0);
           officeLight.color.set(0xffe2c0); officeLight.intensity = 300; officeLight.distance = 9.5; officeLight.decay = 1.35;
           if (officeEastLight) { officeEastLight.color.set(0xffe8cc); officeEastLight.intensity = 335; officeEastLight.distance = 9.5; officeEastLight.decay = 1.35; }
-          officeFluor.forEach((o) => { o.light.intensity = 0; o.light.visible = false; });
+          atticAmb.color.set(0xffb878); atticAmb.intensity = 0.06;
         }
         return b;
       };
       /* am43 — QA·검증용 조명 참조 */
-      world.atticLightRefs = { ambAttic, atticAmb, shelterLight, fillW, fillE, officeLight, officeEastLight, shelterWarm, shelterWarmW, shelterWarmE, officeFluor };
+      world.atticLightRefs = { ambAttic, atticAmb, shelterLight, fillW, fillE, officeLight, officeEastLight, shelterWarm, shelterWarmW, shelterWarmE }; 
       world.atticLightState = () => {
         const L = world.atticLightRefs || {}; const g = (l) => l ? +Number(l.intensity).toFixed(2) : null;
         return {
@@ -6766,7 +6798,7 @@ function createSticker(data) {
           exposure: renderer ? renderer.toneMappingExposure : null,
           lightsOn: world.atticLightsOn,
           officeBright: !!world.atticOfficeBrightOn,
-          officeFluor: (officeFluor || []).map((o) => +Number(o.light.intensity).toFixed(0)),
+          officeFluor: [],   // am48 — 핀조명 보조등 제거
         };
       };
       /* am41 — 고정 조명 바로 적용 */
