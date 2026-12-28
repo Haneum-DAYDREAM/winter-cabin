@@ -1543,14 +1543,16 @@ export function buildWorld(scene, renderer, opts = {}) {
        2026-12-17 pm5 윤승 님 "밤하늘도 기본적으로 좀만 더 밝혀줘" — 밤 키프레임을 한 단계 더
        (하늘 위쪽·중간·지평선·안개 모두 약 1.15~1.2배, 안개 밀도는 0.0084→0.0080 으로 살짝 옅게). */
     /* am51 #16 — 윤승 님 "광장 밖에 너무 어두운 것 같아": 밤 키프레임 반구광·달빛 소폭 상향 (1.30→1.40 · 1.72→1.88) · 안개 0.0030→0.0027 */
-    [0.0,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0027, '#c0d6f6', '#ebf4ff', 1.40, '#e8f2ff', 1.88, 1.0],
-    [5.5,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0027, '#c0d6f6', '#ebf4ff', 1.40, '#e8f2ff', 1.88, 1.0],
+    /* am53 #1 — 윤승 님 "광장너무밝음" / "원래톤도다는 살짝 높게만": am51 상향을 되돌려 원래 톤보다 살짝만 높게
+       (반구광 1.40→1.33 · 달빛 1.88→1.78 · 안개 0.0027→0.0029 · 원래 am51 이전 = 1.30/1.72/0.0030) */
+    [0.0,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0029, '#c0d6f6', '#ebf4ff', 1.33, '#e8f2ff', 1.78, 1.0],
+    [5.5,  '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0029, '#c0d6f6', '#ebf4ff', 1.33, '#e8f2ff', 1.78, 1.0],
     [7.0,  '#4c78b8', '#7ba7dc', '#b4d1f0', '#ebc8cf', '#f7dcd2', '#dbe6f5', '#c8d6eb', 0.0031, '#d9e8ff', '#eef4fc', 1.12, '#ffe6cc', 1.48, 0.18],
     [9.0,  '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0026, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.75, 0.0],
     [15.8, '#4a8fe7', '#73b8f6', '#a8d8ff', '#d6eeff', '#eaf6ff', '#d9ecfb', '#cde3f7', 0.0026, '#e8f4ff', '#f5f9ff', 1.38, '#fff7e8', 1.72, 0.0],
     [17.3, '#1f3266', '#564d8c', '#a86588', '#df8078', '#f5b084', '#856585', '#7d5f7d', 0.0033, '#e3b2bd', '#e4d5e3', 1.05, '#ffbe8a', 1.36, 0.35],
-    [18.8, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0027, '#c0d6f6', '#ebf4ff', 1.40, '#e8f2ff', 1.88, 1.0],
-    [24.0, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0027, '#c0d6f6', '#ebf4ff', 1.40, '#e8f2ff', 1.88, 1.0],
+    [18.8, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0029, '#c0d6f6', '#ebf4ff', 1.33, '#e8f2ff', 1.78, 1.0],
+    [24.0, '#14243f', '#21355c', '#365379', '#527698', '#6d8daf', '#42597a', '#2e4a6c', 0.0029, '#c0d6f6', '#ebf4ff', 1.33, '#e8f2ff', 1.78, 1.0],
   ];
   const _cA = new THREE.Color(), _cB = new THREE.Color();
   const lerpHex = (a, b, t) => '#' + _cA.set(a).lerp(_cB.set(b), t).getHexString();
@@ -1707,9 +1709,9 @@ export function buildWorld(scene, renderer, opts = {}) {
        눈밭과 광장이 푸른빛 속에서도 환하게 읽히게 한다(낮·한음시·생일 하늘은 그대로). */
     if (night > 0.001) {
       /* pm5 — 밤 기본 노출을 한 단계 더(1.26 → 1.29). 낮·한음시·생일 하늘은 그대로 */
-      hemi.intensity *= 1 + 0.30 * night;   /* am51 #16 — 0.25 → 0.30 */
-      moonLight.intensity *= 1 + 0.20 * night;   /* am51 #16 — 0.16 → 0.20 */
-      if (renderer) renderer.toneMappingExposure = 1.15 + 0.17 * night;   /* am51 #16 — 밤 노출 1.29 → 1.32 */
+      hemi.intensity *= 1 + 0.27 * night;   /* am53 #1 — am51 0.30 → 0.27 (원래 0.25 보다 살짝만 높게) */
+      moonLight.intensity *= 1 + 0.175 * night;   /* am53 #1 — am51 0.20 → 0.175 (원래 0.16 보다 살짝만 높게) */
+      if (renderer) renderer.toneMappingExposure = 1.15 + 0.15 * night;   /* am53 #1 — am51 0.17 → 0.15 (원래 0.14 보다 살짝만 높게 · 밤 1.30) */
     } else if (renderer && renderer.toneMappingExposure !== 1.15) {
       renderer.toneMappingExposure = 1.15;
     }
@@ -3307,15 +3309,24 @@ function createSticker(data) {
     world.stageGlow = null;
 
     // 실내 조명 (따뜻한 샹들리에 + 벽난로 빛)
-    const ambRoom = new THREE.PointLight(0xffe1b5, 85, 78, 1.3);
+    /* am53 #6 — 윤승 님 "오두막 좀더 아늑하게" / "조명만 점 바꿀까": 1층 오두막 실내 주조명만 살짝 더 따뜻한 호박빛으로
+       (0xffe1b5 → 0xffc98c · 85 → 78) + 벽난로 앞 잔불 온기(roomHearthGlow) 추가.
+       광장·2층 다락방 전용 조명(ambAttic · setAtticLights · ATTIC_EXPOSURE)은 그대로 */
+    const ambRoom = new THREE.PointLight(0xffc98c, 78, 78, 1.3);
     ambRoom.position.set(0, 9.5, 0);
     room.add(ambRoom);
+    world.roomAmbLight = ambRoom;
 
     const roomFireLight = new THREE.PointLight(0xff8e3c, 32, 22, 1.5);
     roomFireLight.position.set(0, 1.2, -RD / 2 + 2.2);
     roomFireLight.visible = false;   // 벽난로를 끈 상태에서는 셰이더 광원 목록에서 제외
     room.add(roomFireLight);
     world.roomFireLight = roomFireLight;
+    /* am53 #6 — 난로 앞 은은한 호박빛 온기(벽난로 불을 꺼도 남아 있는 잔불 감성) — 1층 오두막 전용 · 아주 약하게 */
+    const roomHearthGlow = new THREE.PointLight(0xff9648, 14, 20, 1.8);
+    roomHearthGlow.position.set(0, 1.1, -RD / 2 + 3.0);
+    room.add(roomHearthGlow);
+    world.roomHearthGlow = roomHearthGlow;
 
     // 북쪽 벽 중앙 벽난로
     const fpBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.2, 0.9), matStoneTex);
@@ -5686,9 +5697,13 @@ function createSticker(data) {
            · 세 책상 모두 놀이방(가벽 z=0) 쪽으로 1.6m 당김: 6.5→4.9 · 7.6→6.0 · 7.2→5.6
              (pacman 은 의자가 오른쪽(+x)으로 오므로 10.6→10.2 로 살짝 왼쪽에 두어
               의자(11.35,4.9)와 tetris 책상 왼쪽 끝(13.1) 사이 1.25m 통로 확보 · 의자·모니터·충돌 박스는 _mkStaffDesk 가 자동 계산) */
+        /* am53 #11 — 윤승 님 IMG_7091 "여기책상두개를 / 앞으로좀만 이동 / 오른쪽책상두개":
+           오른쪽 두 책상(기획팀 tetris · 개발팀 galaga)만 놀이방 가벽(-z) 쪽으로 앞으로 당겨
+           왼쪽 영업팀(pacman z=4.9)과 한 줄로 깔끔하게 정렬한다. (6.0 → 4.9 · 5.6 → 4.9 · 의자·모니터·충돌박스 자동 갱신)
+           · 가벽(z=0, hd 0.3)과 책상 앞면(z=4.22) 사이 3.9m 통로 유지 · 책상끼리 x 간격 그대로 */
         _mkStaffDesk(10.2, 4.9, '영업팀', 'pacman');
-        _mkStaffDesk(14.6, 6.0, '기획팀', 'tetris', { rotY: 0 });
-        _mkStaffDesk(18.8, 5.6, '개발팀', 'galaga', { rotY: 0 });
+        _mkStaffDesk(14.6, 4.9, '기획팀', 'tetris', { rotY: 0 });
+        _mkStaffDesk(18.8, 4.9, '개발팀', 'galaga', { rotY: 0 });
         /* ---- 💿 am51 #14 — DAYDREAM 앨범 성 (트윈 타워 아치 성 · 사용자 승인 시안 'album_castle_2_mini')
            · am51 #14 실물 텍스처 — 윤승 님 "아니, 실제 실물 앨범 이미지 있잖아": 공식 아웃박스 5면을
              assets/daydream_box/*.webp 로 그대로 매핑(DAY Ver. 5면 · DREAM Ver. 5면 · SRGBColorSpace).
@@ -13950,6 +13965,11 @@ vec3 csBlur( vec2 uv ) {
       /* 꺼져 있으면 광원 목록에서 빠지게 visible 도 같이 끈다 */
       if (world.roomFireLight.visible !== on) world.roomFireLight.visible = on;
       world.roomFireLight.intensity = on ? (30 + Math.sin(t * 4.5) * 3.2 + Math.sin(t * 9.1) * 1.4) : 0;
+    }
+    /* am53 #6 — 벽난로 앞 잔불 온기: 불이 켜지면 살짝 줄고, 꺼져 있으면 은은하게 숨쉬는 호박빛 */
+    if (world.roomHearthGlow) {
+      const onH = !!world.roomFireOn;
+      world.roomHearthGlow.intensity = (onH ? 5 : 14) + Math.sin(t * 2.3) * 1.6 + Math.sin(t * 5.7) * 0.9;
     }
     if (world.roomFlame) {
       world.roomFlame.scale.set(1 + Math.sin(t * 7) * 0.08, 1 + Math.sin(t * 9.3) * 0.14, 1);

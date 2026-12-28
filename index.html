@@ -1448,12 +1448,15 @@ input, textarea { -webkit-user-select: text !important; user-select: text !impor
 #chat-input { -webkit-touch-callout: none !important; -webkit-user-select: text !important; user-select: text !important; touch-action: manipulation !important; }
 #chat-bar { touch-action: manipulation; }
 .ctx, .ctx *, #actions button, #actions button *, .actbtn, .actbtn *, .snowbtn, .topbar, .topbar *, .pill, .iconbtn,
-#ctx-karaoke, #ctx-hammock-swing, #ctx-icecream, #ctx-punch, #ctx-bedlamp, #ctx-cd, #ctx-cd-next, #ctx-cocoa, #btn-stealth {
+#ctx-karaoke, #ctx-hammock-swing, #ctx-icecream, #ctx-punch, #ctx-bedlamp, #ctx-cd, #ctx-cd-next, #ctx-cocoa, #btn-stealth, #btn-recfilm {
   -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; touch-action: manipulation; }
 #ctx-karaoke.singing { background:linear-gradient(180deg,#ff8fc0,#e0488f) !important; border-color:#ffe1ef !important; color:#fff !important; }
 #btn-stealth { display:none; position:fixed; right:10px; top:132px; z-index:70; padding:7px 11px; border-radius:999px; border:1.5px solid rgba(200,225,255,.5); background:rgba(20,24,40,.78); color:#e9f1ff; font-family:var(--ui); font-size:12.5px; font-weight:800; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 #btn-stealth.on { display:block; }
 #btn-stealth.active { background:rgba(120,90,200,.85); border-color:#d9c8ff; color:#fff; }
+#btn-recfilm { display:none; position:fixed; right:10px; top:170px; z-index:70; padding:7px 11px; border-radius:999px; border:1.5px solid rgba(255,170,170,.55); background:rgba(30,18,24,.8); color:#ffe9ea; font-family:var(--ui); font-size:12.5px; font-weight:800; cursor:pointer; -webkit-tap-highlight-color:transparent; font-variant-numeric:tabular-nums; }
+#btn-recfilm.on { display:block; }
+#btn-recfilm.recording { background:rgba(190,40,60,.92); border-color:#ffd0d6; color:#fff; }
 /* am44fix — 버튼 터치 보조만 남기고 .ap-btn / .ap-head button 디자인을 덮어쓰던 리셋 제거 */
 #admin-panel button { pointer-events:auto !important; touch-action:manipulation !important; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
 #admin-panel button:active { transform:scale(.96); }
@@ -1863,7 +1866,9 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     </div>
   </div>
 </div>
-<button type="button" id="btn-stealth" class="">👻 투명</button>
+<button type="button" id="btn-stealth" class="">🛡️ 관리자 모드</button>
+<!-- 🎬 am53 #9 — 본인(승이) 기기 전용 3D 캔버스 녹화 버튼 (해시 게이트 통과 시에만 표시 · 타인 비노출) -->
+<button type="button" id="btn-recfilm" class="">● 녹화</button>
 <!-- am45 — 윤성모 이사 가위바위보: 모달 없이 작은 인라인 선택 버튼 3개 -->
 <div id="rps-inline" role="group" aria-label="가위바위보 선택" aria-hidden="true">
   <button type="button" data-rps="s">✌️ 가위</button>
@@ -2349,7 +2354,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261228am52" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261229am53" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
