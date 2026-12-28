@@ -95,7 +95,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261228am49';
+} from './world.js?v=20261228am50';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1707,13 +1707,33 @@ function renderChatLog() {
     chatLogTimer = setTimeout(renderChatLog, wait);
   }
 }
-function pushChatLog(nick, msg) {
+/* am50 #4 — 윤승 님 "가끔 채팅 두 번씩 보이는 오류가 있대":
+   실시간 브로드캐스트 + 재연결/에코·DB 동기화가 겹쳐도 같은 메시지는 화면·채팅로그에 딱 한 번만.
+   키 = 보낸 메시지 고유 id(있으면) 또는 (보낸 사람, 문구) · 3.5초 안의 중복은 버린다. */
+const CHAT_DEDUPE = new Map();
+function chatDedupeSeen(key) {
+  if (!key) return false;
+  const now = Date.now();
+  for (const [k, t] of CHAT_DEDUPE) { if (now - t > 6000) CHAT_DEDUPE.delete(k); }
+  const prev = CHAT_DEDUPE.get(key);
+  if (prev != null && now - prev < 3500) return true;
+  CHAT_DEDUPE.set(key, now);
+  return false;
+}
+function chatMsgKey(ownerKey, text) { return 't:' + String(ownerKey || '') + '|' + String(text || ''); }
+function pushChatLog(nick, msg, opt) {
   const n = String(nick || '').trim();
   const m = String(msg || '').trim();
-  if (!n || !m) return;
+  if (!n || !m) return false;
+  const o = opt || {};
+  if (!o.skipDedupe) {
+    const key = o.mid ? ('m:' + o.mid) : chatMsgKey(o.ownerKey || n, m);
+    if (chatDedupeSeen(key)) return false;
+  }
   chatLogItems.push({ nick: n, msg: m, at: Date.now() });
   while (chatLogItems.length > CHAT_LOG_MAX) chatLogItems.shift();
   renderChatLog();
+  return true;
 }
 const chatInput = $('chat-input');
 const BAD_WORDS = [
@@ -1818,13 +1838,14 @@ function sendChatMsg() {
     return;
   }
   lastChatAt = now;
+  const chatMid = myId + '-' + now + '-' + Math.random().toString(36).slice(2, 7);   // am50 #4 — 메시지 고유 id(중복 제거용)
   showBubble(deer.root, msg, 4.2);
-  pushChatLog(myNick, msg);
+  pushChatLog(myNick, msg, { mid: chatMid });
   playChatSfx(true);
   /* 🦌 2026-12-19 — 한음이 앞에서 "생일 축하해" 같은 인사·축하를 채팅으로 건네면
      걷던 걸 멈추고 바라보며 인사한다 (근처일 때만 — npcReact 가 거리를 본다) */
   if (npcIsGreetText(msg)) npcReact('wave', player.pos);
-  broadcast('chat', { nick: myNick, msg, style: myStyleState, inAttic: !!state.inAttic });   // am38 — 층별 채팅 격리 플래그
+  broadcast('chat', { nick: myNick, msg, mid: chatMid, oid: myOwnerId, style: myStyleState, inAttic: !!state.inAttic });   // am38 — 층별 채팅 격리 플래그 · am50 #4 mid
   /* 🏠 am39 — 무료·비공개 클라이언트 키워드·상황 반응 대화 (홍동명 대표님 · 태양이) — 같은 층 안에서만 */
   try { npcKeywordReact(msg); } catch (e) {}
   pushChatRemote(myNick, msg);   // 관리자 로그용 — 서버 저장 실패는 채팅에 영향 없음
@@ -4064,21 +4085,23 @@ function doDance(silent = false) {
   dance.noteAcc = 0;
   dance.cd = 0.35;
   if (!silent) {
-    /* am38 — 춤 버튼: 예전처럼 장한음 'WANNA' 노래가 나오게 복원 (로컬 고음질 파일 · 실패 시 예전 iTunes 미리듣기로 대체)
+    /* am50 #2 — 윤승 님 "춤추기누르면 워너 하이라이트가 안나와ㅠ / 첫부분이나엄":
+       am38에서 바꿨던 풀트랙(0초 시작) 대신 예전처럼 iTunes 미리듣기 '하이라이트' 구간을 기본 소스로 복원하고,
+       재생/로드 실패 시에만 로컬 풀트랙(16_sc_wanna.mp3)으로 대체한다.
        · 댄스 플로어(디스코 무대)는 am38 에서 제거됐으므로 항상 WANNA 가 나온다.
        · 광장 BGM 은 WANNA 가 끝나거나 춤을 멈추면 stopDance() 가 원래대로 되살린다. */
     try {
       if (!state._wannaAudio) {
-        const wa = new Audio('./assets/bgm_sc/16_sc_wanna.mp3');
+        const wa = new Audio('https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/41/f7/f7/41f7f7ac-b7ec-45c1-a74d-2320693d6525/mzaf_5436949511004222734.plus.aac.p.m4a');
         wa.preload = 'auto';
         wa.volume = 0.65;
         wa.addEventListener('error', () => {
           try {
             if (!wa._triedFallback) {
               wa._triedFallback = true;
-              wa.src = 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/41/f7/f7/41f7f7ac-b7ec-45c1-a74d-2320693d6525/mzaf_5436949511004222734.plus.aac.p.m4a';
+              wa.src = './assets/bgm_sc/16_sc_wanna.mp3';
               wa.load();
-              if (dance.t >= 0) wa.play().catch(() => {});
+              if (dance.t >= 0) { try { wa.currentTime = 0; } catch (e4) {} wa.play().catch(() => {}); }
             }
           } catch (e2) {}
         });
@@ -10914,8 +10937,11 @@ function paintAdminToggle() {
   const btn = document.getElementById('admin-taeyang-toggle');
   if (btn) btn.textContent = '태양이 표시: ' + (taeyangEnabled ? 'ON' : 'OFF');
   const panel = document.getElementById('admin-panel');
-  /* am48 — 2층 다락방( state.inAttic )에서는 관리자 패널을 절대 보이지 않게 한다 */
-  const show = !!ADMIN_PANEL.unlocked && !state.inAttic;
+  /* am48 — 2층 다락방( state.inAttic )에서는 관리자 패널을 절대 보이지 않게 한다
+     am50 #5 — 윤승 님 "들어오자마자 관리자모드창은 안뜨게": 패널은 '직접 연' 상태(.open)일 때만 보인다.
+     잠금 해제(sessionStorage)만으로 자동으로 펼치지 않는다. */
+  const wantOpen = !!(panel && panel.classList.contains('open'));
+  const show = wantOpen && !state.inAttic;
   if (panel) { panel.classList.toggle('on', show); panel.setAttribute('aria-hidden', show ? 'false' : 'true'); }
 }
 function setTaeyangEnabled(on) {
@@ -11388,9 +11414,11 @@ function hongPunch() {
   if (!state.inCabin || !state.inAttic) return false;
   try {
     if (state.roomPose) { try { atticPoseToggle(); } catch (e) {} }      // 앉아 있었으면 일어나서
-    /* am45 #17 — 윤승 님 "때릴 때 대표님 안 나오게": 펀치 대상·반응은 윤성모 이사 전용 (홍동명 대표님 제외 · 태양이도 타격 없음) */
+    /* am50 #9 — 윤승 님 "지금 홍동명 대표 펀치가 안되고 윤성모 근처로 가라고 떠" / "때릴 때 대표님이라는 멘트가 윤성모한테 안 나오게":
+       am45 #17에서 "대표님"을 펀치 타겟 제외로 잘못 해석했다 → 윤성모 이사·홍동명 대표 둘 다 펀치 가능,
+       대신 윤성모 이사 피격 멘트에는 '대표님' 호칭이 들어간 멘트를 넣지 않는다. */
     let tgt = null, best = 1e9;
-    for (const npc of [yoon]) {
+    for (const npc of [yoon, hong]) {
       if (!npc.root || !npc.root.visible) continue;
       const dd = Math.hypot(player.pos.x - npc.root.position.x, player.pos.z - npc.root.position.z);
       if (dd < best) { best = dd; tgt = npc; }
@@ -11405,7 +11433,7 @@ function hongPunch() {
     try { spawnTaeyangHearts(fxPos, 3, 0.24); } catch (e) {}
     try { showBubble(deer.root, Math.random() < 0.5 ? '뿅! 👊' : '통통! 👊', 1.1, 0.15); } catch (e) {}
     if (near && tgt) {
-      /* am45 #17 — 대사 풀에 '대표님' 호칭이 섞이지 않게 제외 */
+      /* am50 #9 — '대표님' 호칭이 들어간 피격 멘트는 절대 나오지 않게 필터링 */
       const lines = ['넵, 알겠습니다!', '넵, 죄송합니다!', '넵, 확인해보겠습니다!', '아야!', '때리지 마세요!'];
       const _hitPool = OFFICE_HIT_LINES.filter((l) => !String(l).includes('대표님'));
       const hitLine = (Math.random() < 0.72) ? lines[Math.floor(Math.random() * lines.length)] : _hitPool[Math.floor(Math.random() * _hitPool.length)];
@@ -11415,7 +11443,7 @@ function hongPunch() {
       try { spawnGoldFx(hp, 8); } catch (e) {}
       try { spawnTaeyangHearts(hp, 2, 0.3); } catch (e) {}
     } else {
-      try { toast('윤성모 이사에게 조금 더 가까이 가서 펀치를 날려 보세요! 👊', 1700); } catch (e) {}
+      try { toast('윤성모 이사나 홍동명 대표에게 조금 더 가까이 가서 펀치를 날려 보세요! 👊', 1700); } catch (e) {}
     }
     return true;
   } catch (e) { return false; }
@@ -11612,6 +11640,24 @@ const ICE_HAGEN_LINE = '하겐다즈 드신 건 아니죠?';
 const ICE_HAGEN_RADIUS = 3.0;         // 이 거리 안으로 다가오면 발동
 const ICE_HAGEN_WINDOW_MS = 60000;    // 훔쳐먹은 뒤 60초 안에 다가가면 발동
 const ICE_STEAL_REACT = ['어! 거기 제 건데!', '아이고, 들켰네요!'];
+/* 🍦 am50 #10 — 윤승 님 "아이스크림 훔쳐먹으면 윤성모가 근처로 오고 / 하겐다즈 등 멘트":
+   훔쳐먹으면 윤성모 이사가 직접 플레이어 근처로 빠르게 다가와서 랜덤 팬서비스 멘트를 띄운다 (같은 층 동기화). */
+const ICE_HAGEN_LINES = ['하겐다즈 드신 건 아니죠?', '어! 거기 제 건데!', '그거 비싼 건데요?!', '대표님께 말씀드릴 겁니다!'];
+function yoonStartHagenChase() {
+  if (!(state.inCabin && state.inAttic) || !(world.atticRoom && world.atticRoom.visible)) return false;
+  if (typeof STEALTH !== 'undefined' && STEALTH.on) return false;
+  if (!yoon.root || !yoon.root.visible) return false;
+  if (yoon.mode === 'rps' || RPS.seq || RPS.queue.length || RPS.busy || OFFICE_BANTER.active) return false;
+  if (!['idle', 'return', 'wander', 'wanderLook', 'monitorWalk', 'monitorLook'].includes(yoon.state)) return false;
+  if (yoon.iceCone && yoon.iceCone.visible) return false;
+  yoon.state = 'hagenWalk'; yoon.t = 0; yoon.mode = 'hagen'; yoon._steer = {}; yoon._wStuckT = 0; yoon._hagenSaid = false;
+  yoon.hagenLine = ICE_HAGEN_LINES[Math.floor(Math.random() * ICE_HAGEN_LINES.length)];
+  yoon.hagenChaseCount = (yoon.hagenChaseCount || 0) + 1;
+  ICE_STEAL.chaseCount = (ICE_STEAL.chaseCount || 0) + 1;
+  ICE_STEAL.lastChaseLine = yoon.hagenLine;
+  try { removeBubblesOf(yoon.root); } catch (e) {}
+  return true;
+}
 function iceCreamSteal() {
   if (!(state.inCabin && state.inAttic)) return false;
   const ic = world.atticIceCream; if (!ic) return false;
@@ -11628,7 +11674,11 @@ function iceCreamSteal() {
   try { playTaeyangPetSfx(); } catch (e) {}
   try { const hp = player.pos.clone(); hp.y += 1.5; spawnTaeyangHearts(hp, 3, 0.3); } catch (e) {}
   const stealthNow = (typeof STEALTH !== 'undefined' && STEALTH.on);
-  const noticed = (!stealthNow) && Math.random() < 0.5 && !!(yoon.root && yoon.root.visible);
+  /* am50 #10 — 투명이 아니면 윤성모 이사가 직접 다가와 팬서비스 멘트 (am49 근접 트리거에 더해) */
+  let chasing = false;
+  if (!stealthNow) { try { chasing = yoonStartHagenChase(); } catch (e) { chasing = false; } }
+  if (chasing) ICE_STEAL.hagenArmed = false;   // 이번 훔쳐먹기는 '직접 다가와서' 말하는 것으로 처리
+  const noticed = (!stealthNow) && !chasing && Math.random() < 0.5 && !!(yoon.root && yoon.root.visible);
   ICE_STEAL.lastNoticed = !!noticed;
   try { broadcast('ice_steal', { by: myId, nick: myNick, noticed: !!noticed, at: Date.now() }); } catch (e) {}
   if (noticed) {
@@ -11663,6 +11713,7 @@ function iceHagenTick() {
   if (!(state.inCabin && state.inAttic) || !(world.atticRoom && world.atticRoom.visible)) return false;
   if (typeof STEALTH !== 'undefined' && STEALTH.on) return false;
   if (!yoon.root || !yoon.root.visible) return false;
+  if (yoon.state === 'hagenWalk' || yoon.state === 'hagenTalk') return false;   // am50 #10 — 직접 다가오는 중이면 중복 멘트 금지
   const d = Math.hypot(player.pos.x - yoon.root.position.x, player.pos.z - yoon.root.position.z);
   if (d > ICE_HAGEN_RADIUS) return false;
   ICE_STEAL.hagenArmed = false;
@@ -11770,8 +11821,8 @@ function officePathClear(ax, az, bx, bz, pad = 0.35) {
 /* 윤성모 이사 배회 지점 — 전부 ESN 사무실(z>0.8) 안: 냉장고·아이스크림 통·화이트보드·직원 책상 주변 (쉼터 절대 진입 금지) */
 const YOON_WANDER_SPOTS = [
   { x: -21.4, z: 15.8, name: 'fridge' }, { x: -22.2, z: 13.9, name: 'icecream' }, { x: -4.2, z: 16.6, name: 'whiteboard' },
-  /* am49 — 직원 책상 2세트 이동(12.5, 5.1 · 16.4, 6.9)에 맞춰 책상 주변 배회 지점도 새 자리로 */
-  { x: 10.9, z: 4.4, name: 'staffDesk1' }, { x: 16.4, z: 3.6, name: 'staffDesk2' }, { x: -21.6, z: 8.8, name: 'sign' },
+  /* am49 — 직원 책상 2세트 이동(12.5, 5.1 · 16.4, 6.9)에 맞춰 책상 주변 배회 지점도 새 자리로 · am50 #11 — 영업팀 책상 90도 회전에 맞춰 앞쪽으로 */
+  { x: 10.2, z: 7.6, name: 'staffDesk1' }, { x: 16.4, z: 3.6, name: 'staffDesk2' }, { x: -21.6, z: 8.8, name: 'sign' },
   { x: -10.5, z: 11.5, name: 'westHall' }, { x: 1.0, z: 10.6, name: 'center' }, { x: 9.5, z: 12.4, name: 'southHall' }, { x: 10.5, z: 6.2, name: 'eastHall' },
 ];
 function yoonPickWanderSpot() {
@@ -12408,6 +12459,38 @@ function updateAttic(dt, t) {
           try { spawnTaeyangHearts(yoon.root.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 2, 0.25); } catch (e) {}
         }
         if (yoon.t > 1.25) { yoon.state = 'return'; yoon.t = 0; yoon.mode = ''; }
+      } else if (yoon.state === 'hagenWalk') {
+        /* 🍦 am50 #10 — 아이스크림 훔쳐먹은 플레이어에게 빠르게 다가가기 (ESN 사무실 안에서만) */
+        yoon.t += dt;
+        const htx = clamp(player.pos.x, OFFICE_BOUND.x0 + 0.7, OFFICE_BOUND.x1 - 0.7);
+        const htz = clamp(player.pos.z, OFFICE_BOUND.z0 + 0.7, OFFICE_BOUND.z1 - 0.7);
+        const hdx = htx - yroot.position.x, hdz = htz - yroot.position.z; const hd = Math.hypot(hdx, hdz);
+        yoon.targetYaw = Math.atan2(hdx, hdz);
+        if (hd < 1.35 || yoon.t > 8) {
+          yoon.state = 'hagenTalk'; yoon.t = 0; yoon._hagenSaid = false;
+        } else {
+          moving = officeNpcSteerMove(yroot, htx, htz, Math.min(hd, 6.8 * dt, 0.75), dt, yoon._steer);
+          if (moving) yoon._wStuckT = 0; else yoon._wStuckT = (yoon._wStuckT || 0) + dt;
+          if (yoon._wStuckT > 2.0) { yoon.state = 'hagenTalk'; yoon.t = 0; yoon._hagenSaid = false; }
+        }
+      } else if (yoon.state === 'hagenTalk') {
+        yoon.t += dt;
+        yoon.targetYaw = Math.atan2(player.pos.x - yroot.position.x, player.pos.z - yroot.position.z);
+        if (!yoon._hagenSaid && yoon.t > 0.2) {
+          yoon._hagenSaid = true;
+          const hline = yoon.hagenLine || ICE_HAGEN_LINES[0];
+          try { officeNpcSay(yoon, hline, 3.0, 0.35); } catch (e) {}
+          yoon.reactT = Math.max(yoon.reactT || 0, 0.4);
+          ICE_STEAL.hagenCount = (ICE_STEAL.hagenCount || 0) + 1; ICE_STEAL.hagenLastAt = Date.now(); ICE_STEAL.hagenLastBy = String(myId || '');
+          ICE_STEAL.hagenLine = hline;
+          try { const hp = yoon.root.position.clone(); hp.y += 1.55; spawnTaeyangHearts(hp, 2, 0.26); } catch (e) {}
+          try { broadcast('ice_hagen', { by: myId, nick: myNick, text: hline }); } catch (e) {}
+        }
+        if (yoon.t > 3.2) {
+          yoon.state = 'return'; yoon.t = 0; yoon.mode = 'inspect';
+          yoon._retRoute = [{ x: yroot.position.x, z: yroot.position.z }, { x: yoon.home.x, z: yoon.home.z }];
+          yoon._retLeg = 0; yoon._steer = {}; yoon._wStuckT = 0;
+        }
       } else if (yoon.state === 'monitorWalk') {
         /* 🖥️ am46 #3 — 직원 책상 모니터 검열하러 걸어가기 (사무실 z>0.8 안에서만 · 책상 앞 2단 경유지로 우회) */
         yoon.t += dt;
@@ -12689,7 +12772,8 @@ function yoonInspectTarget() {
   const cands = [];
   for (const dk of ds) {
     if (!dk) continue;
-    const tx = dk.x + 2.25, tz = dk.z;             // 책상 동쪽(모니터 화면 정면) · 의자 뒤쪽
+    const fx = (typeof dk.faceX === 'number') ? dk.faceX : 1, fz = (typeof dk.faceZ === 'number') ? dk.faceZ : 0;
+    const tx = dk.x + fx * 2.25, tz = dk.z + fz * 2.25;   // 모니터 화면 정면 · 의자 뒤쪽 (am50 #11 — 회전된 책상은 화면이 보는 쪽으로)
     if (tx > OFFICE_BOUND.x0 && tx < OFFICE_BOUND.x1 && tz > 0.8 && tz < OFFICE_BOUND.z1 && !officePointBlocked(tx, tz, 0.24)) cands.push({ x: tx, z: tz, deskX: dk.x, deskZ: dk.z });
   }
   if (!cands.length) return null;
@@ -12901,7 +12985,20 @@ function taeyangGalleryAutoTick(dt) {
   }
   const now = Date.now();
   let any = false;
+  /* 🖼️ am50 #7 — 윤승 님 "액자 보고 있을 땐 사진 안 바뀌게 / 클릭하지 않는 이상":
+     지금 보고 있는(카메라 시야 안) 액자 · 동영상 재생 중인 액자 · 사진 크게 보기 모달이 열려 있는 동안은 자동 전환을 멈춘다.
+     (직접 톡 눌러 넘기는 cycleTaeyangGalleryFrame 은 그대로 동작하고, 시야 밖으로 벗어나면 다시 자동 전환) */
+  let photoModalOpen = false;
+  try { const pm = document.getElementById('photo-modal'); photoModalOpen = !!(pm && pm.style && pm.style.display && pm.style.display !== 'none'); } catch (e) {}
   for (let gi = 0; gi < frames.length; gi++) {
+    const playing = !!(tgState.active && tgState.active.gi === gi);
+    let watching = playing || photoModalOpen;
+    if (!watching) { try { const vi = _tgFrameVis(gi); watching = !!(vi && vi.vis); } catch (e) {} }
+    if (watching) {
+      /* 보고 있는 동안은 2.5초 뒤로 다시 확인만 하도록 미룬다 */
+      if ((tgState.nextAt[gi] || 0) - now < 2500) tgState.nextAt[gi] = now + 2500;
+      continue;
+    }
     if (now >= (tgState.nextAt[gi] || 0)) {
       if (taeyangGalleryAutoSlideOne(gi)) any = true;
       tgState.interval[gi] = taeyangGalleryRandomInterval();
@@ -16546,8 +16643,9 @@ function karaokeWatchdog() {
    · 모달 없이 플레이어 손에 3D 마이크 + 노래·댄스 동작 + 음표(♪ ♫) + 말풍선
    · 배경: 3D 벽 노래방 전광판에서 tv_cartoon_karaoke.mp4 재생 · 캐롤은 부드럽게 덕킹
    · 다시 탭 / 멀리 이동 / 2층 이탈 → 자동 종료 ================= */
-/* am47 — 노래 부르기 말풍선 대사는 '한 칸의 하루🎵' 한 줄로 통일 (윤승 님 "한 칸의 하루🎵 로 대사변경") */
-const KARAOKE_SING_LINES = ['한 칸의 하루🎵'];
+/* am47 — 노래 부르기 말풍선 대사는 '한 칸의 하루🎵' 한 줄로 통일 (윤승 님 "한 칸의 하루🎵 로 대사변경")
+   am50 #8 — 윤승 님 "한 장의 한 해🎵 도 노래할 때 가사": '한 장의 한 해🎵'을 추가해 번갈아(순환) 띄운다 */
+const KARAOKE_SING_LINES = ['한 칸의 하루🎵', '한 장의 한 해🎵'];
 const KARAOKE_SING = { on: false, t: 0, netT: 0, noteT: 0, lineT: 0, lineIdx: 0, count: 0, lastLine: '' };
 KARAOKE.sing = false; KARAOKE.mic = null;
 function karaokeMicEnsure() {
@@ -16577,7 +16675,9 @@ function karaokeSingStart() {
   if (KARAOKE_SING.on) return false;
   const mic = karaokeMicEnsure(); if (!mic || !deer.hand) return false;
   if (mic.parent !== deer.hand) deer.hand.add(mic);
-  mic.position.set(0.02, -0.14, 0.13); mic.rotation.set(0.35, 0, 0); mic.visible = true;
+  /* am50 #8 — 윤승 님 "마이크가 캐릭터에 안 파묻히게": 손 앞·바깥쪽으로 살짝 빼고 각도를 보정
+     (얼굴 타원체 밖: 중심 (0,1.34,0.02) 반지름 0.62×0.56×0.60 대비 정규화 거리 ≈ 1.43 · 얼굴 앞 0.51m·옆 0.46m) */
+  mic.position.set(0.04, -0.10, 0.24); mic.rotation.set(1.8, 0, 0); mic.visible = true;
   KARAOKE_SING.on = true; KARAOKE.sing = true; KARAOKE_SING.t = 0; KARAOKE_SING.netT = 0; KARAOKE_SING.noteT = 0; KARAOKE_SING.lineT = 0; KARAOKE_SING.count++;
   /* 배경: 3D 벽 노래방 전광판에서 CARTOON 영상 재생 (모달 없음) */
   try { karaokeTvApplyChannel(0); } catch (e) {}
@@ -16624,16 +16724,17 @@ function updateKaraokeSing(dt, t) {
   if (dm > 8.5 && dtv > 11.0) { karaokeSingStop(); return; }   // 멀리 걸어가면 자동 종료
   KARAOKE_SING.t += dt;
   const tt = KARAOKE_SING.t;
-  /* 신나게 노래하는 동세: 마이크 든 오른팔을 입 가까이 + 왼팔 흔들기 + 고개·몸통 리듬 */
+  /* 신나게 노래하는 동세: 마이크 든 오른팔을 입 가까이 + 왼팔 흔들기 + 고개·몸통 리듬
+     am50 #8 — 오른팔을 살짝 바깥·앞으로(az 0.5) 들어 마이크가 얼굴에 파묻히지 않게 */
   const beat = tt * 3.6, sw = Math.sin(beat), sw2 = Math.sin(beat * 2), swL = Math.sin(beat + 1.2);
   const arm = deer.arms && deer.arms.R;
-  if (arm) { arm.rotation.x = -1.02 + sw * 0.16; arm.rotation.z = -0.24 + sw2 * 0.1; arm.rotation.y = -0.34; }
+  if (arm) { arm.rotation.x = -1.05 + sw * 0.14; arm.rotation.z = 0.50 + sw2 * 0.09; arm.rotation.y = -0.14; }
   const armL = deer.arms && deer.arms.L;
   if (armL) { armL.rotation.x = -0.25 - Math.abs(swL) * 0.85; armL.rotation.z = -0.5 - swL * 0.25; armL.rotation.y = 0.2 * swL; }
   if (deer.head) { deer.head.rotation.z = sw * 0.17; deer.head.rotation.x = -0.12 + Math.sin(beat * 2) * 0.06; deer.head.rotation.y = swL * 0.08; }
   if (deer.rig) { deer.rig.position.y += Math.abs(Math.sin(beat)) * 0.055; deer.rig.rotation.z = sw * 0.09; }
   if (deer.root) deer.root.rotation.y = player.yaw + Math.sin(beat * 0.5) * 0.38;
-  if (KARAOKE.mic) KARAOKE.mic.rotation.x = 0.35 + sw * 0.12;
+  if (KARAOKE.mic) KARAOKE.mic.rotation.x = 1.8 + sw * 0.10;
   /* 음표(♪ ♫) · 말풍선 주기적 */
   KARAOKE_SING.noteT += dt;
   if (KARAOKE_SING.noteT >= 0.5) {
@@ -19572,6 +19673,13 @@ function handleRt(msg) {
       if (typeof window.__saveRoomFramesLocal === 'function') {
         window.__saveRoomFramesLocal();
       }
+    } else if (ev === 'conc_fan') {
+      /* 🎤 am50 #1 — 콘서트장 장한음 객석 팬서비스: 리더가 고른 관객석 스팟을 같은 방 전체가 공유 */
+      const _cyc = Number(p.cycle);
+      if (isFinite(_cyc) && typeof p.lx === 'number' && typeof p.lz === 'number' && _cyc >= (CONC_FAN.cycle || 0)) {
+        CONC_FAN.spot = { lx: Number(p.lx) || 0, lz: Number(p.lz) || 0 };
+        CONC_FAN.sentCycle = _cyc;
+      }
     } else if (ev === 'conc_sync') {
       /* 🕒 2026-12-23 — 자동 UTC 시계 동기화(기본) 중에는 시계가 기준.
          pm11 — 다만 누군가 직접 고른 무대 영상(p.manual)은 그 영상이 끝날 때까지 모두 같이 본다 */
@@ -19664,7 +19772,10 @@ function handleRt(msg) {
     } else if (ev === 'sf_hit' && p.toId === myId && p.fromId === sf.oppId) {
       if (sf.active) sfOnHit(p.fromId, sf.oppNick, myId, myNick);
     } else if (ev === 'bye' && p.id != null) {
-      deadIds.add(p.id); roster.delete(p.id); removeAvatar(p.id); paintOnline();
+      /* am50 #3 — 'bye'만 받고 곧바로 지우지 않는다: 상대가 사파리 창을 잠깐 닫거나 백그라운드로 가도
+         캐릭터가 사라지지 않게 60초 유예(무신호 타임아웃)로만 정리한다. */
+      const avB = others.get(p.id);
+      if (avB) avB._byeAt = performance.now();
     } else if (ev === 'remove' && p.id != null) {
       removeFromTree(p.id);
     } else if (ev === 'ornament_update' && p.id != null) {
@@ -19701,6 +19812,10 @@ function handleRt(msg) {
     } else if (ev === 'chat') {
       const raw = bubbleTrunc(String(p.msg || '').trim().replaceAll('밤비승', '승이짱'), 40);   // pm18 — 그래핌 단위 자르기
       if (!raw || hasProfanity(raw)) return;
+      /* am50 #4 — 같은 채팅이 브로드캐스트·재연결·에코로 두 번 들어와도 한 번만 보여 준다 */
+      const _chatMid = p.mid ? String(p.mid) : '';
+      const _chatKey = _chatMid ? ('m:' + _chatMid) : chatMsgKey(p.oid || p.id, raw);
+      if (chatDedupeSeen(_chatKey)) return;
       /* 🏠 am38 — 층별 채팅 완전 격리: 다락방(inAttic=true)과 1층·광장(inAttic=false)이 서로 새지 않는다.
          senderInAttic !== 내 층이면 말풍선·채팅로그·소리·NPC 반응 모두 실행하지 않고 즉시 return. */
       const _aPrev = others.get(p.id) || null;
@@ -19717,7 +19832,7 @@ function handleRt(msg) {
           const d = Math.hypot(a.root.position.x - deer.root.position.x, a.root.position.z - deer.root.position.z);
           /* am41 — 윤승 님 "다락방 안에서는 다락방끼리의 대화가 다 보이게 해 줘 (좀 멀리 있어도)":
              나와 상대가 둘 다 2층 다락방이면 거리 제한 없이 채팅 로그에 표시 (inAttic ↔ 1층/광장 격리는 위에서 그대로) */
-          if (d <= CHAT_LOG_RANGE || (state.inAttic && senderInAttic)) pushChatLog(a.nick || p.nick || '밤비즈', raw);
+          if (d <= CHAT_LOG_RANGE || (state.inAttic && senderInAttic)) pushChatLog(a.nick || p.nick || '밤비즈', raw, { skipDedupe: true });
         }
       }
       try { npcKeywordReact(raw, p.id); } catch (e) {}
@@ -20202,9 +20317,9 @@ function syncPresence(payload) {
   const now = performance.now();
   for (const id of [...others.keys()]) {
     if (seen.has(id)) continue;
-    /* presence 목록이 잠깐 비어도, 최근 위치를 보낸 밤비는 지우지 않는다 (20초) */
+    /* presence 목록이 잠깐 비어도, 최근 위치를 보낸 밤비는 지우지 않는다 (am50 #3 — 20초 → 60초) */
     const a = others.get(id);
-    if (a && now - (a.last || 0) < 20000) continue;
+    if (a && now - (a.last || 0) < 60000) continue;
     removeAvatar(id);
   }
   paintOnline();
@@ -20229,6 +20344,10 @@ function diffPresence(payload) {
     const meta = leaves[key] && leaves[key].metas && leaves[key].metas[0];
     const id = meta && meta.id ? meta.id : key;
     if (id === myId) continue;
+    /* am50 #3 — presence leave 만으로 곱바로 지우지 않는다: 사파리 창을 잠깐 닫으면 WebSocket 이 끊겨
+       leave 가 오지만, 60초 동안은 최근 신호가 있는 아바타를 유지(진짜 종료는 60초 무신호 타임아웃이 처리) */
+    const avL = others.get(id);
+    if (avL && performance.now() - (avL.last || 0) < 60000) continue;
     stealthHiddenIds.delete(String(id));
     roster.delete(id);
     removeAvatar(id);
@@ -20760,13 +20879,13 @@ function applyAvatarCrown(a, gold) {
   a.root.add(a.label);
 }
 
-/* 오래된 아바타 정리 — 12초 이상 신호가 없거나(살아있으면 0.13초마다 전송), 같은 닉네임 유령이 4초 이상 멈춰 있으면 즉시 퇴장 */
+/* 오래된 아바타 정리 — am50 #3: 60초 이상 신호가 없는 원격 플레이어만 치운다
+   (윤승 님 "사파리 창 잠깐 닫아도 캐릭터 유지 · 60초": 짧은 백그라운드·네트워크 흔들림에 뿅 사라지지 않게) */
 setInterval(() => {
   const now = performance.now();
   let changed = false;
   for (const [id, a] of others) {
-    /* 2026-12-23 pm7 — keepalive(8초) 사이에 같은 닉네임 아바타가 사라지지 않도록 4초 → 10초 */
-    const limit = (a.nick && a.nick === myNick) ? 10000 : 12000;
+    const limit = 60000;
     if (now - (a.last || 0) > limit) {
       deadIds.add(id);
       roster.delete(id);
@@ -30716,6 +30835,20 @@ function wakeRealtime() {
   broadcastPos();
   paintOnline();
 }
+/* am50 #3 — 윤승 님 "사파리 창 잠깐 닫아도 캐릭터 유지":
+   사파리 창을 잠깐 닫거나 백그라운드로 갔다가 돌아오면(visibilitychange visible / pageshow / focus)
+   곧바로 rtHello + 현재 위치·층(inCabin · inAttic · seat) 상태를 재동기화한다.
+   (hidden 으로 갈 때는 bye 를 쏘지 않으므로 다른 화면의 캐릭터는 60초 타임아웃 전까지 그대로 남고,
+    돌아오는 즉시 hello + pos 로 다시 살아난다 — 투명(STEALTH.on) 중에는 broadcast 가 차단된다.) */
+function rtReturnResync(reason) {
+  if (document.hidden || !state.started) return false;
+  if (!rtJoined || !rtWs || rtWs.readyState !== 1) { try { wakeRealtime(); } catch (e) {} return false; }
+  try { rtHello(); } catch (e) {}
+  try { broadcastPos(true); } catch (e) {}   // force — inCabin·attic·seat 등 현재 층 상태가 함께 실린다
+  try { paintOnline(); } catch (e) {}
+  try { window.__lastReturnResync = { reason: reason || '', at: Date.now() }; } catch (e) {}
+  return true;
+}
 
 
 /* am19 — 복귀 이벤트는 여러 경로(pointer·touchend·keydown·focus·pageshow)로 겹쳐 불리므로 끝나고 항상 하드 가드를 한 번 더 적용한다 */
@@ -30832,17 +30965,19 @@ window.__resumeNow = (reason) => scheduleResume(reason || 'qa');
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    /* am50 #3 — 사파리 창을 잠깐 닫거나 백그라운드로 가도 캐릭터가 사라지지 않게 즉시 bye 를 쏘지 않는다
+       (퇴장은 실제 탭 종료(beforeunload) 또는 60초 무신호 타임아웃으로만 처리) */
     cancelResumeSchedule();
-    broadcast('bye', {});
   } else {
     scheduleResume('visibility');
+    try { rtReturnResync('visibility'); } catch (e) {}
   }
 });
 /* am19 — 떠날 때 이 문서의 모든 미디어를 멈춘다(bfcache·앱 전환에 소리가 살아남아 겹치는 것 방지) */
-window.addEventListener('pagehide', () => { cancelResumeSchedule(); silenceAllMediaOnLeave(); broadcast('bye', {}); });
+window.addEventListener('pagehide', () => { cancelResumeSchedule(); silenceAllMediaOnLeave(); });
 window.addEventListener('beforeunload', () => { cancelResumeSchedule(); silenceAllMediaOnLeave(); broadcast('bye', {}); });
-window.addEventListener('pageshow', () => { if (!document.hidden) requestResume('pageshow'); });
-window.addEventListener('focus', () => { if (!document.hidden) requestResume('focus'); });
+window.addEventListener('pageshow', () => { if (!document.hidden) { requestResume('pageshow'); try { rtReturnResync('pageshow'); } catch (e) {} } });
+window.addEventListener('focus', () => { if (!document.hidden) { requestResume('focus'); try { rtReturnResync('focus'); } catch (e) {} } });
 window.addEventListener('pointerdown', () => { resumeAllAudioAfterReturn(); }, { passive: true });
 window.addEventListener('touchend', () => { resumeAllAudioAfterReturn(); }, { passive: true });
 window.addEventListener('keydown', () => { resumeAllAudioAfterReturn(); }, { passive: true });
@@ -33097,6 +33232,71 @@ function closeConcertSheet() {
 }
 
 /* 매 프레임 — 무대 위 장한음(무대 좌우·앞뒤로 걸어 다니며 노래)과 객석 밤비즈 */
+/* ---------------------------------------------------------- 🎤 am50 #1 — 콘서트장 장한음 객석 팬서비스
+   윤승 님 "콘서트장에 모여있으면 1분만에 무대에있는 한음이가 내려와서 자리까지" / "춤추고 다시올라가는거해줘 ㅋㅋ":
+   · 콘서트장에 플레이어가 있으면(1명 이상) 1분마다 — 공유 시계 기준 — 무대 위 장한음이 앞계단으로
+     관객석 자리 가까이 내려와 귀엽게 춤추고 하트 ♡·반짝이 이펙트 + 팬서비스 멘트를 띄운 뒤 다시 무대로 복귀.
+   · 같은 방 전체 동기화: 회차 = Math.floor(Date.now()/60000) · 리더가 고른 관객석 스팟을 conc_fan 으로 방송하고
+     모두 같은 시각·같은 자리에서 본다. */
+const CONC_FAN = {
+  periodMs: 60000, downSec: 4.0, danceSec: 7.0, backSec: 4.0,   // 0~4초 내려오기 · 4~11초 춤+하트 · 11~15초 복귀
+  spot: { lx: 0, lz: 3.25 },     // 회차 목표 스팟(홀 로컬, hallPt 좌표계) — 기본: 무대 앞계단 아래 1열 바로 앞 중앙
+  cycle: -1, phase: 'idle', t: 0, sentCycle: -1, shiftMs: 0, from: null,
+  heartT: 0, noteT: 0, bubbleT: 0, lineIdx: 0, lineCycle: -1, line: '', lastAt: 0,
+  count: 0, spotsUsed: [],
+};
+const CONC_FAN_LINES = ['여러분 사랑해요! ♡', '와 주셔서 고마워요! 🎤', '다 같이 손 흔들어요~ 🙌', '한 곡 더 들려줄까요? ♪', '가까이 와서 좋아요! 💕', '오늘 최고의 밤이에요 ✨'];
+const CONC_FAN_GAPS = [10.9, 13.5, 16.75, 20.0, 23.1];   // 무대 중심 기준 반지름(m) — 무대 앞·줄 사이 통로·뒤쪽
+function concFanNow() { return Date.now() + (CONC_FAN.shiftMs || 0); }
+function concFanPhaseAt(now) {
+  const cyc = Math.floor(now / CONC_FAN.periodMs);
+  const t = (now % CONC_FAN.periodMs) / 1000;
+  if (t < CONC_FAN.downSec) return { cyc, t, phase: 'down' };
+  if (t < CONC_FAN.downSec + CONC_FAN.danceSec) return { cyc, t: t - CONC_FAN.downSec, phase: 'dance' };
+  if (t < CONC_FAN.downSec + CONC_FAN.danceSec + CONC_FAN.backSec) return { cyc, t: t - CONC_FAN.downSec - CONC_FAN.danceSec, phase: 'back' };
+  return { cyc, t, phase: 'idle' };
+}
+/* hallPt(lx,lz) → 월드 좌표의 역변환 (hallPt 와 같은 좌표계) */
+function concHallLocal(wx, wz) {
+  const HC = world.concertHallPos; if (!HC || typeof CONC.hallYaw !== 'number') return null;
+  const hC = Math.cos(CONC.hallYaw || 0), hS = Math.sin(CONC.hallYaw || 0);
+  const dx = wx - HC.x, dz = wz - HC.z;
+  return { lx: dx * hC - dz * hS, lz: dx * hS + dz * hC };
+}
+/* 콘서트장 안에 있는 플레이어들(나 + 다른 밤비) — 1명 이상이면 팬서비스 시작 */
+function concFanSpectators() {
+  const out = [];
+  const HC = world.concertHallPos; if (!HC) return out;
+  if (CONC.inHall && !state.inCabin) out.push({ x: player.pos.x, z: player.pos.z, me: true, id: myId });
+  others.forEach((a, id) => {
+    if (!a || !a.root || !a.root.visible) return;
+    if (a.inCabin || a.inAttic) return;
+    const pos = a.root.position;
+    if (pos.y > 50) return;
+    if (Math.hypot(pos.x - HC.x, pos.z - HC.z) > 25) return;
+    out.push({ x: pos.x, z: pos.z, me: false, id: id || a.id });
+  });
+  return out;
+}
+/* 가장 가까운 관객 곁의 관객석 통로(줄 사이) 스팟을 고른다 */
+function concFanPickSpot() {
+  const st = CONC.stLocalZ || -7.5;
+  const sps = concFanSpectators();
+  if (!sps.length) return { lx: 0, lz: st + CONC_FAN_GAPS[0] };
+  let best = null, bd = 1e9;
+  for (const s of sps) {
+    const loc = concHallLocal(s.x, s.z); if (!loc) continue;
+    const d = Math.hypot(loc.lx, loc.lz - st);
+    if (d < bd) { bd = d; best = loc; }
+  }
+  if (!best) return { lx: 0, lz: st + CONC_FAN_GAPS[0] };
+  const r = best.lz - st;
+  let gap = CONC_FAN_GAPS[0], gd = 1e9;
+  for (const g of CONC_FAN_GAPS) { const dd = Math.abs(g - r); if (dd < gd) { gd = dd; gap = g; } }
+  const lx = Math.max(-7.5, Math.min(7.5, best.lx));
+  return { lx, lz: st + gap };
+}
+
 function concertTick(dt, t) {
   if (!CONC.applied && !CONC.inHall) return;
   if (CONC.applied && world.concertHallPos && !state.inCabin && !state.intro && state.started) {
@@ -33134,52 +33334,160 @@ function concertTick(dt, t) {
     const p = CONC.perf;
     const w = CONC.walk;
     const baseY = (world.concertStagePos ? world.concertStagePos.y : 0) + 0.02;
-    let isWalking = false;
-    if (w && CONC.hallPt) {
-      const dx = w.tx - w.lx, dz = w.tz - w.lz;
-      const dist = Math.hypot(dx, dz);
-      if (dist > 0.14) {
-        isWalking = true;
-        const spd = 2.05;
-        const step = Math.min(dist, spd * dt);
-        w.lx += (dx / dist) * step;
-        w.lz += (dz / dist) * step;
-        const pt = CONC.hallPt(w.lx, w.lz);
-        p.root.position.x = pt.x;
-        p.root.position.z = pt.z;
-        const moveYaw = (CONC.hallYaw || 0) + Math.atan2(dx, dz);
-        let dYaw = moveYaw - w.yaw;
-        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
-        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
-        w.yaw += dYaw * Math.min(1, dt * 6.5);
-      } else {
-        w.wait -= dt;
-        const fanYaw = (CONC.hallYaw || 0) + Math.sin(t * 1.1) * 0.24;
-        let dYaw = fanYaw - w.yaw;
-        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
-        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
-        w.yaw += dYaw * Math.min(1, dt * 4.5);
-        if (w.wait <= 0) {
-          w.idx = (w.idx + 1) % w.spots.length;
-          const [sx, szOff] = w.spots[w.idx];
-          w.tx = sx;
-          w.tz = (CONC.stLocalZ || -7.5) + szOff;
-          w.wait = 2.2 + Math.random() * 1.8;
+    const smooth01 = (v) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
+    /* 🎤 am50 #1 — 팬서비스 회차 판정 (공유 시계 · 콘서트장에 플레이어가 1명 이상일 때만) */
+    let fanPhase = 'idle', fanT = 0, fanCyc = -1;
+    if (CONC.applied && CONC.hallPt && world.concertHallPos) {
+      const sps = concFanSpectators();
+      if (sps.length) {
+        const stt = concFanPhaseAt(concFanNow());
+        fanCyc = stt.cyc; fanPhase = stt.phase; fanT = stt.t;
+        if (fanPhase !== 'idle' && CONC_FAN.cycle !== fanCyc) {
+          CONC_FAN.cycle = fanCyc;
+          CONC_FAN.lineCycle = -1; CONC_FAN.heartT = 0; CONC_FAN.noteT = 0; CONC_FAN.bubbleT = 0;
+          if (CONC_FAN.sentCycle !== fanCyc) {
+            /* 리더(콘서트장 인원 중 id 최소)가 이번 회차 관객석 스팟을 골라 방송 → 같은 방 전체가 같은 자리에서 함께 본다 */
+            let leaderId = myId;
+            for (const s of sps) if (s.id && String(s.id) < leaderId) leaderId = String(s.id);
+            if (leaderId === myId) {
+              CONC_FAN.sentCycle = fanCyc;
+              CONC_FAN.spot = concFanPickSpot();
+              CONC_FAN.spotsUsed.push({ cycle: fanCyc, lx: +CONC_FAN.spot.lx.toFixed(2), lz: +CONC_FAN.spot.lz.toFixed(2) });
+              if (CONC_FAN.spotsUsed.length > 12) CONC_FAN.spotsUsed.shift();
+              try { broadcast('conc_fan', { cycle: fanCyc, lx: +CONC_FAN.spot.lx.toFixed(2), lz: +CONC_FAN.spot.lz.toFixed(2), at: Date.now() }); } catch (e) {}
+            }
+          }
         }
       }
-      p.root.rotation.y = w.yaw;
-    } else {
-      p.root.rotation.y = (CONC.hallYaw || 0) + Math.sin(t * 1.1) * 0.22;
     }
+    const fanActive = fanPhase !== 'idle';
+    if (!fanActive && CONC_FAN.phase !== 'idle') {
+      /* 복귀 완료 → 무대 위 순회 다시 시작 (방금 올라온 무대 앞 자리로 맞추고 이어 걷게) */
+      const lipZ = (CONC.stLocalZ || -7.5) + 5.2;
+      if (w) { w.lx = 0; w.lz = lipZ; w.tx = 0; w.tz = lipZ; w.wait = 1.5; }
+      if (CONC.hallPt) { const pt0 = CONC.hallPt(0, lipZ); p.root.position.x = pt0.x; p.root.position.z = pt0.z; p.root.position.y = baseY; }
+      CONC_FAN.phase = 'idle';
+    }
+    if (fanActive) {
+      const st0 = CONC.stLocalZ || -7.5;
+      const lipZ = st0 + 5.2;
+      const spot = (CONC_FAN.spot && isFinite(CONC_FAN.spot.lx) && isFinite(CONC_FAN.spot.lz)) ? CONC_FAN.spot : { lx: 0, lz: st0 + CONC_FAN_GAPS[0] };
+      if (CONC_FAN.phase !== fanPhase) {
+        if (fanPhase === 'down') CONC_FAN.from = { lx: w ? w.lx : 0, lz: w ? w.lz : st0 + 4.2 };
+        CONC_FAN.phase = fanPhase;
+      }
+      CONC_FAN.t = fanT;
+      const from = CONC_FAN.from || { lx: 0, lz: lipZ };
+      let lx = 0, lz = spot.lz, yK = 1, yaw = (CONC.hallYaw || 0), fanMoving = false, fanDance = 0;
+      if (fanPhase === 'down') {
+        fanMoving = true;
+        if (fanT < 0.8) {
+          const k = smooth01(fanT / 0.8);
+          lx = from.lx + (0 - from.lx) * k; lz = from.lz + (lipZ - from.lz) * k; yK = 0;
+          yaw = (CONC.hallYaw || 0) + Math.atan2(0 - from.lx, lipZ - from.lz);
+        } else {
+          const k = smooth01((fanT - 0.8) / Math.max(0.1, CONC_FAN.downSec - 0.8));
+          lx = spot.lx * k; lz = lipZ + (spot.lz - lipZ) * k;
+          yK = smooth01((k - 0.78) / 0.22);   // 무대 앞계단을 내려와 바닥(데크)에 닿는 구간
+          yaw = (CONC.hallYaw || 0) + Math.atan2(spot.lx, spot.lz - lipZ);
+        }
+      } else if (fanPhase === 'dance') {
+        lx = spot.lx; lz = spot.lz; yK = 1;
+        fanDance = (t * 0.85) % 1;
+        /* 가장 가까운 관객을 바라보며 춤추기 */
+        let tgt = null, bd = 1e9;
+        for (const s of concFanSpectators()) { const d = Math.hypot(s.x - p.root.position.x, s.z - p.root.position.z); if (d < bd) { bd = d; tgt = s; } }
+        if (tgt) { const loc = concHallLocal(tgt.x, tgt.z); if (loc) yaw = (CONC.hallYaw || 0) + Math.atan2(loc.lx - lx, loc.lz - lz); }
+      } else if (fanPhase === 'back') {
+        fanMoving = true;
+        const k = smooth01(fanT / CONC_FAN.backSec);
+        lx = spot.lx * (1 - k); lz = spot.lz + (lipZ - spot.lz) * k;
+        yK = 1 - smooth01((k - 0.78) / 0.22);
+        yaw = (CONC.hallYaw || 0) + Math.atan2(-spot.lx, lipZ - spot.lz);
+      }
+      const pt = CONC.hallPt(lx, lz);
+      p.root.position.x = pt.x; p.root.position.z = pt.z;
+      const gy = groundHeight(pt.x, pt.z) + (CONC.deckH || 0) + 0.02;
+      p.root.position.y = baseY + (gy - baseY) * yK + (fanPhase === 'dance' ? Math.abs(Math.sin(t * 6.4)) * 0.06 : 0);
+      if (w) {
+        let dYawF = yaw - w.yaw;
+        while (dYawF > Math.PI) dYawF -= Math.PI * 2;
+        while (dYawF < -Math.PI) dYawF += Math.PI * 2;
+        w.yaw += dYawF * Math.min(1, dt * 6.5);
+        w.lx = lx; w.lz = lz;
+        p.root.rotation.y = w.yaw;
+      } else p.root.rotation.y = yaw;
+      animateDeer(p, dt, t, { moving: fanMoving, speed: fanMoving ? 0.8 : 0, dancing: fanMoving ? 0 : fanDance });
+      p.root.rotation.z = fanMoving ? 0 : Math.sin(t * 2.8) * 0.06;
+      /* 팬서비스 이펙트 — 하트 ♡ · 반짝이 ✨ · 음표 ♪ + 팬서비스 멘트 */
+      if (fanPhase === 'dance') {
+        CONC_FAN.heartT += dt;
+        if (CONC_FAN.heartT >= 0.55) {
+          CONC_FAN.heartT = 0; CONC_FAN.count++;
+          try { spawnTaeyangHearts(p.root.position.clone().add(new THREE.Vector3(0, 1.75, 0)), 2, 0.55); } catch (e) {}
+          try { spawnGoldFx(p.root.position.clone().add(new THREE.Vector3(0, 2.05, 0)), 2); } catch (e) {}
+        }
+        CONC_FAN.noteT += dt;
+        if (CONC_FAN.noteT >= 0.85) { CONC_FAN.noteT = 0; try { spawnDanceNotes(p.root.position.clone().add(new THREE.Vector3(0, 2.15, 0)), 1); } catch (e) {} }
+        CONC_FAN.bubbleT += dt;
+        const firstBubble = CONC_FAN.lineCycle !== fanCyc;
+        if (firstBubble || CONC_FAN.bubbleT >= 1.6) {
+          CONC_FAN.bubbleT = 0;
+          if (firstBubble) { CONC_FAN.lineCycle = fanCyc; CONC_FAN.lineIdx = 0; }
+          else CONC_FAN.lineIdx = (CONC_FAN.lineIdx || 0) + 1;
+          CONC_FAN.line = CONC_FAN_LINES[((fanCyc + CONC_FAN.lineIdx) % CONC_FAN_LINES.length + CONC_FAN_LINES.length) % CONC_FAN_LINES.length];
+          try { showBubble(p.root, CONC_FAN.line, 2.6, 0.3); } catch (e) {}
+          CONC_FAN.lastAt = Date.now();
+        }
+      }
+    } else {
+      let isWalking = false;
+      if (w && CONC.hallPt) {
+        const dx = w.tx - w.lx, dz = w.tz - w.lz;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.14) {
+          isWalking = true;
+          const spd = 2.05;
+          const step = Math.min(dist, spd * dt);
+          w.lx += (dx / dist) * step;
+          w.lz += (dz / dist) * step;
+          const pt = CONC.hallPt(w.lx, w.lz);
+          p.root.position.x = pt.x;
+          p.root.position.z = pt.z;
+          const moveYaw = (CONC.hallYaw || 0) + Math.atan2(dx, dz);
+          let dYaw = moveYaw - w.yaw;
+          while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+          while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+          w.yaw += dYaw * Math.min(1, dt * 6.5);
+        } else {
+          w.wait -= dt;
+          const fanYaw = (CONC.hallYaw || 0) + Math.sin(t * 1.1) * 0.24;
+          let dYaw = fanYaw - w.yaw;
+          while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+          while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+          w.yaw += dYaw * Math.min(1, dt * 4.5);
+          if (w.wait <= 0) {
+            w.idx = (w.idx + 1) % w.spots.length;
+            const [sx, szOff] = w.spots[w.idx];
+            w.tx = sx;
+            w.tz = (CONC.stLocalZ || -7.5) + szOff;
+            w.wait = 2.2 + Math.random() * 1.8;
+          }
+        }
+        p.root.rotation.y = w.yaw;
+      } else {
+        p.root.rotation.y = (CONC.hallYaw || 0) + Math.sin(t * 1.1) * 0.22;
+      }
 
-    animateDeer(p, dt, t, {
-      moving: isWalking,
-      speed: isWalking ? 0.78 : 0,
-      dancing: isWalking ? 0 : (CONC.playing ? dancing : (t * 0.18) % 1),
-    });
-    const beat = Math.sin(t * 5.2);
-    p.root.position.y = baseY + (isWalking ? 0 : Math.abs(beat) * 0.04);
-    p.root.rotation.z = isWalking ? 0 : Math.sin(t * 2.6) * 0.04;
+      animateDeer(p, dt, t, {
+        moving: isWalking,
+        speed: isWalking ? 0.78 : 0,
+        dancing: isWalking ? 0 : (CONC.playing ? dancing : (t * 0.18) % 1),
+      });
+      const beat = Math.sin(t * 5.2);
+      p.root.position.y = baseY + (isWalking ? 0 : Math.abs(beat) * 0.04);
+      p.root.rotation.z = isWalking ? 0 : Math.sin(t * 2.6) * 0.04;
+    }
     /* 마이크 든 손은 늘 입 쪽으로 */
     if (p.arms && p.arms.R) {
       p.arms.R.rotation.z = 0.22 + 1.15;
@@ -34724,7 +35032,9 @@ function wireAdmin() {
   const stickBtn = b('lightstick-btn');
   if (stickBtn) stickBtn.addEventListener('click', (e) => { e.stopPropagation(); lightstickShake(); });
   if (b('ap-concert-go')) b('ap-concert-go').addEventListener('click', () => { if (!CONC.applied) { CONC.preview = true; refreshParty(); } enterConcertHall(); });
-  openPanel(true);
+  /* am50 #5 — 윤승 님 "들어오자마자 관리자모드창은 안뜨게": 입장 직후 자동으로 펼치지 않는다(기본 닫힘).
+     FAB(🛠️) 버튼은 그대로 두고, 직접 눌러서 열 때만 패널이 펼쳐진다. */
+  openPanel(false);
   paintAdmin();
   try { if (state.inAttic) { ATTIC.adminWasOpen = true; atticAdminLockApply(); } } catch (e) {}
 }
@@ -35820,6 +36130,26 @@ window.__WT = {
       ? '#' + f.pet.lightstick.userData.headMat.emissive.getHexString() : null,
     rigY: f.pet.rig ? +f.pet.rig.position.y.toFixed(3) : null,
   })),
+  /* 🎤 am50 #1 — 콘서트장 장한음 객석 팬서비스 상태/QA 훅 */
+  concFanState: () => {
+    const PR = (CONC.perf && CONC.perf.root) ? CONC.perf.root : null;
+    const loc = PR ? concHallLocal(PR.position.x, PR.position.z) : null;
+    const st0 = CONC.stLocalZ || -7.5;
+    return {
+      applied: !!CONC.applied, inHall: !!CONC.inHall, built: !!CONC.built, hasPerf: !!PR, perfVisible: !!(PR && PR.visible),
+      cycle: CONC_FAN.cycle, phase: CONC_FAN.phase, t: +(CONC_FAN.t || 0).toFixed(2), spot: CONC_FAN.spot,
+      spotsUsed: CONC_FAN.spotsUsed.slice(-4), count: CONC_FAN.count, line: CONC_FAN.line, lineIdx: CONC_FAN.lineIdx,
+      bubbles: (PR ? bubbles.filter((b) => b.host === PR).map((b) => b.text) : []),
+      spectators: concFanSpectators().length,
+      perfLocal: loc ? { lx: +loc.lx.toFixed(2), lz: +loc.lz.toFixed(2), r: +((loc.lz - st0)).toFixed(2) } : null,
+      perfPos: PR ? { x: +PR.position.x.toFixed(2), y: +PR.position.y.toFixed(2), z: +PR.position.z.toFixed(2) } : null,
+      stageY: +(world.concertStagePos ? world.concertStagePos.y : 0).toFixed(2), deckH: CONC.deckH || 0,
+      stLocalZ: st0, hallYaw: CONC.hallYaw, shiftMs: CONC_FAN.shiftMs,
+      hearts: (() => { try { return taeyangHearts.length; } catch (e) { return -1; } })(),
+    };
+  },
+  concFanShift: (ms) => { CONC_FAN.shiftMs = Number(ms) || 0; return CONC_FAN.shiftMs; },
+  concFanPick: () => concFanPickSpot(),
   giveGiftToHaneum: () => giveBirthdayGiftToHaneum(),
   santaState: () => ({
     beard: !!(npc.beard && npc.beard.visible), beardPuffs: npc.beard ? npc.beard.children.length : 0,
@@ -36033,6 +36363,8 @@ Object.assign(window.__WT, {
   yoonWanderState: () => ({ state: yoon.state, x: +yoon.root.position.x.toFixed(2), z: +yoon.root.position.z.toFixed(2), spot: yoon.wanderSpot ? yoon.wanderSpot.name : null, wanderAt: yoon.wanderAt }),
   officeNpcVars: () => ({ yoonZ: +yoon.root.position.z.toFixed(2), hongZ: +hong.root.position.z.toFixed(2) }),
   galleryAutoState: () => ({ nextAt: (tgState.nextAt || []).map((t) => Math.round((t - Date.now()) / 100) / 10), interval: (tgState.interval || []).map((t) => Math.round(t / 100) / 10), autoCount: tgState.autoCount || 0, idx: tgState.idx.slice() }),
+  /* am50 #7 — QA용: 특정 액자의 다음 자동 전환 예정 시각을 ms 뒤로 당김 */
+  galleryAutoDue: (gi, ms) => { if (!Array.isArray(tgState.nextAt) || gi < 0 || gi >= tgState.nextAt.length) return null; tgState.nextAt[gi] = Date.now() + (Number(ms) || 0); return true; },
   taeyangSep: () => ({ count: _taeyangSepCount }),
   taeyangSelfFetchInfo: () => ({ selfFetchAt: taeyang.selfFetchAt, inMs: Math.round((taeyang.selfFetchAt || 0) - Date.now()), task: taeyang.task ? { kind: taeyang.task.kind, phase: taeyang.task.phase, selfFetch: !!taeyang.task.selfFetch, throwerId: taeyang.task.throwerId || null } : null, lines: TAEYANG_SELF_FETCH_LINES.slice(), candidates: taeyangSelfFetchCandidates().map((c) => ({ id: c.id, local: !!c.local, d: +c.d.toFixed(2) })) }),
   taeyangZzz: () => ({ count: taeyangZzz.length, texts: taeyangZzz.map((z) => ({ y: +z.spr.position.y.toFixed(2), op: +z.spr.material.opacity.toFixed(2) })) }),

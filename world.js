@@ -5399,9 +5399,15 @@ function createSticker(data) {
           return { pacman: mkPacman, tetris: mkTetris };
         })();
         world.atticOfficeMonitors = [];
-        /* 직원용 책상 세트 2개 (동쪽 통창 쪽 · am46 #2: 벽에서 살짝 띄워 20.7 → 19.1 — 의자·검열 동선이 자연스럽게) */
-        const _mkStaffDesk = (dx, dz, label, gk) => {
-          const g = new THREE.Group(); g.position.set(dx, 0, dz); g.rotation.y = Math.PI / 2;   // 책상 가로축이 z 방향으로
+        /* 직원용 책상 세트 2개 (동쪽 통창 쪽 · am46 #2: 벽에서 살짝 띄워 20.7 → 19.1 — 의자·검열 동선이 자연스럽게)
+           am50 #11 — 윤승 님 "이 책상 오른쪽으로 90도 돌려줘" (IMG_7028 보라 동그라미 · 왼쪽 영업팀 책상):
+           opt.rotY 로 책상 그룹 방향을 정한다(기본 Math.PI/2 = 모니터가 -x·의자가 +x). 영업팀 책상은 rotY 0
+           (= π/2 에서 −90° 시계 방향) → 모니터가 가벽 쪽 -z, 의자가 남쪽 +z, 화면이 남쪽(사용자 카메라)을 향한다. */
+        const _mkStaffDesk = (dx, dz, label, gk, opt) => {
+          const rotY = (opt && typeof opt.rotY === 'number') ? opt.rotY : Math.PI / 2;
+          const faceX = Math.sin(rotY), faceZ = Math.cos(rotY);   // 모니터 화면이 바라보는 방향(월드) · 의자는 그 방향에 선다
+          const alongX = Math.abs(faceZ) > 0.5;                   // 책상 가로축(2.9m)이 x 방향인지(z 방향인지)
+          const g = new THREE.Group(); g.position.set(dx, 0, dz); g.rotation.y = rotY;
           const topMat = new THREE.MeshStandardMaterial({ color: 0xb9895a, roughness: 0.6 });
           const legMat = aTrimMat;
           const dtop = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.1, 1.24), topMat); dtop.position.y = 0.95; g.add(dtop);
@@ -5412,7 +5418,7 @@ function createSticker(data) {
           const mon = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.04, 0.07), new THREE.MeshStandardMaterial({ color: 0x10141c, roughness: 0.4 })); mon.position.set(0, 1.62, -0.47); g.add(mon);
           const game = _MON_GAMES[gk]();
           const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.93), new THREE.MeshBasicMaterial({ map: game.tex, toneMapped: false, fog: false })); scr.position.set(0, 1.62, -0.433); g.add(scr);
-          world.atticOfficeMonitors.push({ kind: gk, game, deskX: dx, deskZ: dz, scr, frames: 0 });
+          world.atticOfficeMonitors.push({ kind: gk, game, deskX: dx, deskZ: dz, scr, frames: 0, rotY, faceX, faceZ });
           const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.2, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0x10141c })); stand.position.set(0, 1.08, -0.49); g.add(stand);
           const kb = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.035, 0.22), new THREE.MeshStandardMaterial({ color: 0x252b36, roughness: 0.6 })); kb.position.set(0, 1.01, 0.14); g.add(kb);
           const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0x252b36, roughness: 0.6 })); mouse.scale.set(1, 0.5, 1.4); mouse.position.set(0.55, 1.02, 0.2); g.add(mouse);
@@ -5430,13 +5436,17 @@ function createSticker(data) {
           for (let i = 0; i < 5; i++) { const a2 = (i / 5) * Math.PI * 2; const sp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.08), legMat); sp.position.set(Math.cos(a2) * 0.22, 0.06, Math.sin(a2) * 0.22); sp.rotation.y = -a2; ch.add(sp); }
           g.add(ch);
           attic.add(g);
-          world.atticOfficeDecor.desks.push({ x: dx, z: dz, hw: 0.68, hd: 1.5, chairZ: dz, label, monitor: gk });
+          /* am50 #11 — 회전된 책상에 맞춘 충돌·조향 정보: 가로/세로 반폭 교체(hw/hd), 의자 위치·모니터 정면 방향(faceX/faceZ) */
+          world.atticOfficeDecor.desks.push({
+            x: dx, z: dz, hw: alongX ? 1.5 : 0.68, hd: alongX ? 0.68 : 1.5,
+            chairX: dx + faceX * 1.15, chairZ: dz + faceZ * 1.15,
+            rotY, faceX, faceZ, label, monitor: gk,
+          });
           return g;
         };
         /* am49 — 윤승 님 IMG_7024 "직원책상은 이렇게": 동쪽 벽 옆(19.1) → 사무실 중앙/오른쪽 앞 오픈 공간 2곳(보라색 네모 2곳)으로 이동.
-           · 모니터 화면·의자 방향은 기존과 동일(화면 = 동쪽 +x, 의자 = 책상 동쪽) — 책상 그룹 rotation.y = π/2 유지
-           · 충돌 박스·의자 원 · monitors[].deskX/Z · desks[] 는 이 좌표에서 자동 파생된다 */
-        _mkStaffDesk(12.5, 5.1, '영업팀', 'pacman');
+           am50 #11 — 왼쪽(영업팀·pacman) 책상만 오른쪽으로 90도 회전(rotY 0) · 기획팀(tetris) 책상은 기존 방향(rotY π/2) 유지 */
+        _mkStaffDesk(12.5, 5.1, '영업팀', 'pacman', { rotY: 0 });
         _mkStaffDesk(16.4, 6.9, '기획팀', 'tetris');
         /* am46 #1 — 2층(state.inAttic)일 때만 5fps 로 게임 화면 갱신 (다른 곳에선 완전 정지 = 부하 0) */
         world._monAcc = 0; world._monSteps = 0;
@@ -6833,7 +6843,7 @@ function createSticker(data) {
         for (const pl of od.plants) world.atticColliders.push({ type: 'circle', x: pl.x, z: pl.z, r: pl.r });
         for (const dk of od.desks) {
           world.atticColliders.push({ type: 'box', x: dk.x, z: dk.z, hw: dk.hw, hd: dk.hd, rot: 0 });
-          world.atticColliders.push({ type: 'circle', x: dk.x + 1.15, z: dk.chairZ, r: 0.5 });
+          world.atticColliders.push({ type: 'circle', x: (dk.chairX != null ? dk.chairX : dk.x + 1.15), z: (dk.chairZ != null ? dk.chairZ : dk.z), r: 0.5 });
         }
         for (const bx of od.boxes) world.atticColliders.push({ type: 'circle', x: bx.x, z: bx.z, r: bx.r });
       }
