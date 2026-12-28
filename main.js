@@ -95,7 +95,7 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261228am48';
+} from './world.js?v=20261228am49';
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2550,6 +2550,34 @@ function isDescendant(o, root) {
   return false;
 }
 
+/* 🧁 am49 — 다락방 홈카페 간식 테이블 톡: 먹을 때마다 다르게! (붕어빵 위주 ❌ · 과자·쿠키 중심 + 마카롱·도넛·딸기 케이크·마시멜로)
+   윤승 님 "동그란책상에 좀더 다채롭게해주고 먹을때마다" / "붕어빵말고도 과자랑 쿠키" */
+const ATTIC_SNACK_BITES = [
+  { e: '🍪', n: '초코칩 쿠키', s: '바삭바삭!' },
+  { e: '🍪', n: '버터 쿠키 스틱', s: '고소해요!' },
+  { e: '🥨', n: '프레첼 과자', s: '짭조름!' },
+  { e: '🍟', n: '바삭한 스낵', s: '손이 멈추지 않아!' },
+  { e: '🥠', n: '크래커', s: '바삭!' },
+  { e: '🧁', n: '마카롱', s: '촉촉 달콤!' },
+  { e: '🍩', n: '딸기 글레이즈 도넛', s: '폭신폭신!' },
+  { e: '🍓', n: '딸기 생크림 케이크', s: '부드러워요!' },
+  { e: '☁️', n: '마시멜로', s: '말랑말랑!' },
+  { e: '🍬', n: '유리병 사탕', s: '달콤!' },
+  { e: '🧋', n: '빨대 음료', s: '꿀꺽!' },
+];
+let _snackBiteLast = -1;
+function atticSnackBite() {
+  const pool = ATTIC_SNACK_BITES;
+  let i = Math.floor(Math.random() * pool.length);
+  if (pool.length > 1 && i === _snackBiteLast) i = (i + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+  _snackBiteLast = i;
+  const b = pool[i];
+  try { toast(`${b.e} ${b.n} 냠냠! ${b.s}`, 1900); } catch (e) {}
+  try { showBubble(deer.root, `${b.e} ${b.n} 냠냠!`, 2.1, 0.12); } catch (e) {}
+  try { spawnTaeyangHearts(player.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), 3, 0.3); } catch (e) {}
+  return b;
+}
+
 function handleTap(x, y) {
   if (TAIL_TAG.active) return;     // 👑 꼬리잡기 중에는 광장 톡 동작(눈천사·눈사람 등)을 막는다
   ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
@@ -2687,12 +2715,11 @@ function handleTap(x, y) {
       const ccH = raycaster.intersectObject(world.atticCocoa.group, true);
       if (ccH.length && ccH[0].distance < 40) { atticCocoaDrink(); return; }
     }
-    /* 🍊 am41 — 겨울 간식 코너 3D 탭 — 붕어빵 냠냠 */
+    /* 🧁 am41 → am49 — 겨울 간식 코너(원형 홈카페 테이블) 3D 탭 — 먹을 때마다 랜덤 간식 냠냠 */
     if (world.atticSnackCorner && world.atticSnackCorner.group && state.inCabin && state.inAttic) {
       const snH = raycaster.intersectObject(world.atticSnackCorner.group, true);
       if (snH.length && snH[0].distance < 40) {
-        try { toast('🐟 붕어빵 냠냠! 따끈해요!', 1900); } catch (e) {}
-        try { spawnTaeyangHearts(player.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), 3, 0.3); } catch (e) {}
+        atticSnackBite();
         return;
       }
     }
@@ -8345,6 +8372,8 @@ const taeyang = {
   sleepPinX: null, sleepPinZ: null, barkAt: 0, barkT: -1, barkCd: 0,
   saySeq: 0, sayLast: null, _saySeen: {}, greetT: -1, zoomCd: 0,
   watchSpot: null, sofaT: 0,
+  /* am49 — 액자 바라보며 하트 ♡ 자주: 하트 누적 타이머 · 액자 보기 짧은 휴식 */
+  watchHeartAcc: 0, watchHeartCount: 0, watchWalkCount: 0, watchCd: 0,
 };
 const taeyangHearts = [];
 const _taeyangProbe = { x: 0, z: 0 };
@@ -10447,7 +10476,9 @@ function updateTaeyang(dt, t) {
           taeyang.mode = 'idle'; taeyang.idleT = 0; taeyang.idleAct = 'watchFrame';
           const wsp = taeyang.watchSpot;
           if (wsp) taeyang.targetYaw = Math.atan2(wsp.lx - root.position.x, wsp.lz - root.position.z);
-          taeyang.pauseT = 4.2 + Math.random() * 2.8;
+          /* am49 — 액자 앞에 오래 머물며 하트 ♡ 여러 번 (4.2~7.0 → 6.6~9.8초) */
+          taeyang.pauseT = 6.6 + Math.random() * 3.2;
+          taeyang.watchHeartAcc = 0.35; taeyang.watchWalkCount = (taeyang.watchWalkCount || 0) + 1;
           taeyang.speed = 0; taeyang.moving = false;
         } else if (taeyang.mode === 'sleepwalk') {
           /* 쿠션에 도착 → 동글동글 말려 잠 (zZz) · am43 — 방석 정중앙에 딱 + 방 안쪽(플레이어 쪽)을 보고 자기 */
@@ -10548,13 +10579,17 @@ function updateTaeyang(dt, t) {
         /* am41 — 우선 팔로우 대상이 같은 층에 있으면 자던지 놀지 않고 그것만 졸졸 따라간다 */
         if (!taeyang.task && taeyangNadaCandidate()) { taeyangPickWaypoint(); }
         else {
-          /* am42 — 자연스러운 리듬: 두리번·쉬기 → 가끔 낮잠 → 가끔 우다다(쿨다운) → 산책/종종걸음 */
+          /* am42 — 자연스러운 리듬: 두리번·쉬기 → 가끔 낮잠 → 가끔 우다다(쿨다운) → 산책/종종걸음
+             am49 — 윤승 님 "태양이가 액자보고 하트하는 모션좀더 자주": 액자 보기 빈도를 뚜렷하게 올린다
+             (다락방 30% · 1층 20% → 예전 11%) + 액자 앞 휴식 중 하트 ♡ 를 1.1초마다 콩콩 띄운다 */
           const rr = Math.random();
-          if (!taeyang.task && rr < 0.10) { taeyang.idleAct = 'look'; taeyang.idleT = 0; taeyang.pauseT = 2.4 + Math.random() * 2.0; }
-          else if (!taeyang.task && rr < 0.21 && taeyangStartWatchWalk()) { /* toWatch */ }
-          else if (!taeyang.task && taeyang.floor === 'cabin' && rr < 0.32 && taeyangStartSofaTask()) { /* toSofa */ }
-          else if (!taeyang.task && rr < 0.39 && taeyangStartSleepWalk()) { /* toSleep */ }
-          else if (rr < 0.49 && (taeyang.zoomCd || 0) <= 0 && taeyangStartZoomies()) { taeyang.zoomCd = 14 + Math.random() * 10; }
+          const _thWatch = 0.06 + (taeyang.floor === 'attic' ? 0.36 : 0.26);
+          const _thSofa = _thWatch + 0.10, _thSleep = _thSofa + 0.07, _thZoom = _thSleep + 0.09;
+          if (!taeyang.task && rr < 0.06) { taeyang.idleAct = 'look'; taeyang.idleT = 0; taeyang.pauseT = 2.4 + Math.random() * 2.0; }
+          else if (!taeyang.task && rr < _thWatch && taeyangStartWatchWalk()) { /* toWatch */ }
+          else if (!taeyang.task && taeyang.floor === 'cabin' && rr < _thSofa && taeyangStartSofaTask()) { /* toSofa */ }
+          else if (!taeyang.task && rr < _thSleep && taeyangStartSleepWalk()) { /* toSleep */ }
+          else if (rr < _thZoom && (taeyang.zoomCd || 0) <= 0 && taeyangStartZoomies()) { taeyang.zoomCd = 14 + Math.random() * 10; }
           else taeyangPickWaypoint();
         }
       }
@@ -10690,7 +10725,15 @@ function updateTaeyang(dt, t) {
     headX = -0.34 * _wk + Math.sin(t * 1.6) * 0.04;
     headZ += Math.sin(t * 1.4) * 0.22 * _wk;
     headY = Math.sin(t * 0.7) * 0.08;
-  }
+    /* am49 — 윤승 님 "태양이가 액자보고 하트하는 모션좀더 자주": 액자 바라보는 동안 하트 ♡ 를 1.15초마다 콩콩
+       (이 자세는 리더·원격 화면 모두 같은 watchFrame 상태로 그리므로 하트도 같은 층 함께 보인다) */
+    taeyang.watchHeartAcc = (taeyang.watchHeartAcc || 0) + dt;
+    if (taeyang.watchHeartAcc >= 1.15) {
+      taeyang.watchHeartAcc = 0;
+      taeyang.watchHeartCount = (taeyang.watchHeartCount || 0) + 1;
+      try { spawnTaeyangHearts(taeyangWorldHead(new THREE.Vector3()), Math.random() < 0.35 ? 3 : 2, 0.24); } catch (e) {}
+    }
+  } else if (taeyang.watchHeartAcc > 0.5) taeyang.watchHeartAcc = 0;
   /* 🐶 am42 — 짖을 때 살짝 고개 들고 끄덕 / 인사 답장 고개 끄덕 */
   if (barkEnv > 0) { headX -= 0.15 * barkEnv; headZ += Math.sin(t * 24) * 0.12 * barkEnv; }
   if (greetEnv > 0) { headZ += Math.sin(taeyang.greetT * 14) * 0.16 * greetEnv; headX -= 0.05 * greetEnv; }
@@ -11562,7 +11605,12 @@ function yoonIceConeEnsure() {
 }
 
 /* ================= am46 #8 — 🍦 아이스크림 훔쳐먹기 (아이스크림 통 앞 · 투명인간 아니면 윤 이사가 50% 확률로 알아챔) ================= */
-const ICE_STEAL = { count: 0, caught: 0, lastAt: 0, lastLine: '', eating: false, lastNoticed: false };
+const ICE_STEAL = { count: 0, caught: 0, lastAt: 0, lastLine: '', eating: false, lastNoticed: false,
+  /* am49 — 훔쳐먹은 뒤 윤성모 이사에게 다가가면 "하겐다즈 드신 건 아니죠?" (1회 발동 · 재훔쳐먹기 시 재장전) */
+  hagenArmed: false, hagenUntil: 0, hagenCount: 0, hagenLastAt: 0, hagenLastBy: '' };
+const ICE_HAGEN_LINE = '하겐다즈 드신 건 아니죠?';
+const ICE_HAGEN_RADIUS = 3.0;         // 이 거리 안으로 다가오면 발동
+const ICE_HAGEN_WINDOW_MS = 60000;    // 훔쳐먹은 뒤 60초 안에 다가가면 발동
 const ICE_STEAL_REACT = ['어! 거기 제 건데!', '아이고, 들켰네요!'];
 function iceCreamSteal() {
   if (!(state.inCabin && state.inAttic)) return false;
@@ -11573,6 +11621,8 @@ function iceCreamSteal() {
   if (!rpsGiveIceCream()) return false;
   RPS.winnerGiven = Math.max(0, RPS.winnerGiven - 1);      // 훔쳐먹기는 가위바위보 승리 수에 넣지 않는다
   ICE_STEAL.eating = true; ICE_STEAL.count += 1; ICE_STEAL.lastAt = Date.now();
+  /* am49 — 훔쳐먹기 성공 → 60초 동안 윤성모 이사 근처(≤3m)로 가면 "하겐다즈 드신 건 아니죠?" 재장전 */
+  ICE_STEAL.hagenArmed = true; ICE_STEAL.hagenUntil = Date.now() + ICE_HAGEN_WINDOW_MS; ICE_STEAL.hagenLastBy = String(myId || '');
   try { startConeEat(); } catch (e) {}
   try { showBubble(deer.root, '몰래 냠냠! 🍦', 2.8, 0.1); } catch (e) {}
   try { playTaeyangPetSfx(); } catch (e) {}
@@ -11601,6 +11651,41 @@ function attachAvatarCone(av, dur) {
   if (!av._iceCone) { try { av._iceCone = makeIceCreamCone(); av.deer.hand.add(av._iceCone); } catch (e) { return; } }
   const c = av._iceCone; c.position.set(0.02, -0.20, 0.14); c.rotation.set(-0.25, 0, 0); c.visible = true;
   av._iceConeUntil = Date.now() + (dur || 3.2) * 1000;
+}
+/* 🍦 am49 — 아이스크림 훔쳐먹은 뒤 윤성모 이사 근처로 다가가면 "하겐다즈 드신 건 아니죠?" 말풍선
+   · 훔쳐먹기 성공 시 60초 창(hagenUntil) 무장 · 1회 발동 후 해제 · 다시 훔쳐먹으면 재장전
+   · !STEALTH.on(투명인간 아님) · 다락방(ESN 사무실)에서만 · 윤 이사가 플레이어 쪽을 보고 살짝 리액션
+   · 같은 층 동기화: ice_hagen 릴레이로 다른 화면에도 윤 이사 말풍선 */
+function iceHagenTick() {
+  if (!ICE_STEAL.hagenArmed) return false;
+  const now = Date.now();
+  if (now > ICE_STEAL.hagenUntil) { ICE_STEAL.hagenArmed = false; return false; }
+  if (!(state.inCabin && state.inAttic) || !(world.atticRoom && world.atticRoom.visible)) return false;
+  if (typeof STEALTH !== 'undefined' && STEALTH.on) return false;
+  if (!yoon.root || !yoon.root.visible) return false;
+  const d = Math.hypot(player.pos.x - yoon.root.position.x, player.pos.z - yoon.root.position.z);
+  if (d > ICE_HAGEN_RADIUS) return false;
+  ICE_STEAL.hagenArmed = false;
+  ICE_STEAL.hagenCount = (ICE_STEAL.hagenCount || 0) + 1; ICE_STEAL.hagenLastAt = now; ICE_STEAL.hagenLastBy = String(myId || '');
+  try {
+    officeNpcSay(yoon, ICE_HAGEN_LINE, 3.0, 0.35);
+    yoon.reactT = Math.max(yoon.reactT || 0, 0.4);
+    yoon.targetYaw = Math.atan2(player.pos.x - yoon.root.position.x, player.pos.z - yoon.root.position.z);
+    const hp = yoon.root.position.clone(); hp.y += 1.55;
+    spawnTaeyangHearts(hp, 2, 0.26);
+  } catch (e) {}
+  try { broadcast('ice_hagen', { by: myId, nick: myNick, text: ICE_HAGEN_LINE }); } catch (e) {}
+  return true;
+}
+function handleIceHagenEvent(p) {
+  if (!p || String(p.by) === String(myId)) return;
+  if (!yoon.root || !yoon.root.visible) return;
+  const text = String(p.text || ICE_HAGEN_LINE);
+  /* 리더(hong_state)가 같은 말을 먼저 띄웠으면 중복으로 또 띄우지 않는다 */
+  if (yoon.say && yoon.say.text === text && Date.now() - (yoon._sayAt || 0) < 1200) return;
+  try { showBubble(yoon.root, text, 3.0, 0.35); } catch (e) {}
+  try { yoon.say = { id: 0, text, dur: 3.0 }; yoon._sayAt = Date.now(); yoon._sayUntil = Date.now() + 3000; } catch (e) {}
+  try { yoon.reactT = Math.max(yoon.reactT || 0, 0.4); } catch (e) {}
 }
 function handleIceStealEvent(p) {
   if (!p || String(p.by) === String(myId)) return;
@@ -11685,7 +11770,8 @@ function officePathClear(ax, az, bx, bz, pad = 0.35) {
 /* 윤성모 이사 배회 지점 — 전부 ESN 사무실(z>0.8) 안: 냉장고·아이스크림 통·화이트보드·직원 책상 주변 (쉼터 절대 진입 금지) */
 const YOON_WANDER_SPOTS = [
   { x: -21.4, z: 15.8, name: 'fridge' }, { x: -22.2, z: 13.9, name: 'icecream' }, { x: -4.2, z: 16.6, name: 'whiteboard' },
-  { x: 18.0, z: 4.6, name: 'staffDesk1' }, { x: 18.0, z: 10.8, name: 'staffDesk2' }, { x: -21.6, z: 8.8, name: 'sign' },
+  /* am49 — 직원 책상 2세트 이동(12.5, 5.1 · 16.4, 6.9)에 맞춰 책상 주변 배회 지점도 새 자리로 */
+  { x: 10.9, z: 4.4, name: 'staffDesk1' }, { x: 16.4, z: 3.6, name: 'staffDesk2' }, { x: -21.6, z: 8.8, name: 'sign' },
   { x: -10.5, z: 11.5, name: 'westHall' }, { x: 1.0, z: 10.6, name: 'center' }, { x: 9.5, z: 12.4, name: 'southHall' }, { x: 10.5, z: 6.2, name: 'eastHall' },
 ];
 function yoonPickWanderSpot() {
@@ -12020,6 +12106,8 @@ function updateAttic(dt, t) {
   try { officeBanterTick(dt); } catch (e) {}
   /* 🖥️ am47 — 직원 모니터 구역 첫 진입 시 모니터 감시 시트콤 발동 */
   try { officeInspectZoneTick(); } catch (e) {}
+  /* 🍦 am49 — 아이스크림 훔쳐먹은 뒤 윤성모 이사 근처로 가면 "하겐다즈 드신 건 아니죠?" */
+  try { iceHagenTick(); } catch (e) {}
   /* 🔥🎵 am40 — 2층 코지 요소(벽난로 불꽃·꼬마전구·코코아 김). am41 — WebAudio ASMR 은 끔(오디오 경합 제거) */
   try { atticCozyTick(dt, t); } catch (e) {}
   /* 🎵 CD 플레이어 — 캐롤이 나오는 동안 CD 가 천천히 빙글빙글 */
@@ -13010,6 +13098,27 @@ function initTaeyangGallery() {
   for (let gi = 0; gi < frames.length; gi++) _tgApplyFrame(gi, false);   // am41 — 입장 기본은 전부 정지 포스터
   return true;
 }
+/* 🖼️ am49 — 윤승 님 "액자를 남겼어요 토스트는 액자마다 최초 한번씩만":
+   '🖼️ 액자를 넘겼어요' 토스트를 액자(gi)마다 최초 1번만 띄우고, 본 적 있는 액자는 localStorage 에 기록해
+   다음 방문·새로고침에도 다시 띄우지 않는다. */
+const FRAME_TOAST_LS = 'wc_seen_frame_toast_v1';
+function _frameToastSeen(gi) {
+  try {
+    const raw = localStorage.getItem(FRAME_TOAST_LS);
+    if (!raw) return false;
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) && arr.indexOf(gi) >= 0;
+  } catch (e) { return false; }
+}
+function _frameToastMark(gi) {
+  try {
+    const raw = localStorage.getItem(FRAME_TOAST_LS);
+    let arr = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(arr)) arr = [];
+    if (arr.indexOf(gi) < 0) arr.push(gi);
+    localStorage.setItem(FRAME_TOAST_LS, JSON.stringify(arr));
+  } catch (e) {}
+}
 function cycleTaeyangGalleryFrame(gi) {
   const frames = world.atticGalleryFrames || [];
   if (!frames[gi]) return false;
@@ -13023,7 +13132,11 @@ function cycleTaeyangGalleryFrame(gi) {
   /* am45 #3 — 직접 넘긴 그 액자만 자기 주기(45~75초)를 새로 세고, 다른 액자의 타이머는 건드리지 않는다 */
   if (Array.isArray(tgState.nextAt)) tgState.nextAt[gi] = Date.now() + taeyangGalleryRandomInterval();
   _tgApplyFrame(gi, true);   // am41 — 탭한 액자 한 개만 재생 허용
-  try { toast('🖼️ 액자를 넘겼어요', 1100); } catch (e) {}
+  /* am49 — 액자마다 최초 1회만 안내 토스트 */
+  if (!_frameToastSeen(gi)) {
+    _frameToastMark(gi);
+    try { toast('🖼️ 액자를 넘겼어요', 1100); } catch (e) {}
+  }
   return true;
 }
 function stopTaeyangGallery() {
@@ -19402,6 +19515,9 @@ function handleRt(msg) {
     } else if (ev === 'ice_steal') {
       /* 🍦 am46 #8 — 다른 밤비가 아이스크림을 훔쳐먹으면 아바타 손에 콘 + 말풍선 */
       try { handleIceStealEvent(p); } catch (e) {}
+    } else if (ev === 'ice_hagen') {
+      /* 🍦 am49 — 훔쳐먹은 밤비가 윤성모 이사 근처로 가면 다른 화면에도 "하겐다즈 드신 건 아니죠?" 말풍선 */
+      try { handleIceHagenEvent(p); } catch (e) {}
     } else if (ev === 'karaoke_sing') {
       /* 🎤 am46 — 다른 밤비가 노래 부르면 아바타 손에 마이크 + 음표 + 말풍선 */
       try { handleKaraokeSingEvent(p); } catch (e) {}
@@ -29330,7 +29446,7 @@ const SD_SLOT_DEFS = [
      → 21×18.9(396.9㎡) → 22.25×25.9(576.3㎡ · +45.2%) · 기존 영역을 100% 포함. */
   { idx: 1, kind: 'snow_canvas_2', cx: 46.625, cz: -62.55, w: 22.25, d: 25.9 },   /* 2호 — 케이크 북서쪽 뒤 넓은 설원 */
 ];
-const SD_STAMP_SIZE = { hoof: 0.56, cat: 0.48, dog: 0.58, heart: 0.68 };   /* am19 — ⭐ 별 제거(윤승 님 "별은빼줘") · 하트 0.66→0.68 */
+const SD_STAMP_SIZE = { hoof: 0.56, cat: 0.48, dog: 0.58, heart: 0.52 };   /* am19 — ⭐ 별 제거(윤승 님 "별은빼줘") · 하트 0.66→0.68 · am49 — 윤승 님 "하트크기좀 줄여줘" 0.68→0.52 (가로 ~1.6m → ~1.04m) */
 const SD_ERASER_RPX = 20;   /* am24 — 🧽 부분 지우개 브러시 반지름(px) — 문지른 부분만 눈으로 덮는다 */
 const SD_BASE = [240, 245, 253], SD_SHADOW = [112, 136, 188], SD_DEEP = [182, 197, 224], SD_HI = [255, 255, 255];
 const SD_ZOOM_MIN = 6, SD_ZOOM_MAX = 96;   /* am19 — 2호 확장(21×18.9)에 맞춰 32 → 60 · am20 — 2호 재확장(22.25×25.9, 세로 기본거리 72.5)에 맞춰 60 → 96 */
@@ -29598,20 +29714,40 @@ function sdEllCov(nx, ny, cx, cy, rx, ry) {
   const k = Math.max(0, Math.min(1, (1 - dd) / 0.3));
   return k * k * (3 - 2 * k);
 }
-/* ❤️ 하트 도장 — 2026-12-25 am19 (윤승 님 "하트가이상해")
-   옛 식은 경계 근처에서만 값이 커지고(-f×4.2) 가운데가 얇아, 볼이 링처럼 비고 가운데가 뭉개진 '찌그러진' 모양이었다.
-   → 같은 고전 하트 곡선 (x²+y²−1)³ = x²y³ 을 쓰되, 경계에서 안쪽까지의 거리(-F/|∇F|)로 고른 강도를 줘서
-     통통하고 좌우 대칭인 하트로. 화면 위 = 북(-z, ny<0) → 두 둥근 볼이 위, 뾰족한 끝이 아래(정방향). */
+/* ❤️ 하트 도장 — 2026-12-25 am19 (윤승 님 "하트가이상해") → am49 (윤승 님 "하트크기좀 줄여줘" · "좀더하트티나게")
+   옛 고전 곡선 (x²+y²−1)³ = x²y³ 은 위쪽 홈(cleft)이 거의 안 보여 양 볼이 붙은 '찐빵'처럼 보였다.
+   → 같은 하트 곡선의 파라미터 식 x = 16 sin³t · y = 13 cos t − 5 cos 2t − 2 cos 3t − cos 4t 로 테두리 48점을 만들고,
+     안쪽 거리(SDF)로 강도를 줘서: 위 두 봉우리 · 가운데 V 홈 · 아래 뾰족 끝이 또렷한 하트 실루엣.
+   좌표: nx = 오른쪽(+) · ny = 아래(+) (화면 위 = 북) → hy 를 뒤집어 정방향. 가로세로 비율 유지(가로 2.0 × 세로 1.81 단위). */
+const SD_HEART_POLY = (() => {
+  const pts = [];
+  const N = 48;
+  const HY_TOP = 11.92325, HY_BOT = -17.0;
+  const CY = (HY_TOP + HY_BOT) / 2;                 // 세로 중심을 도장 가운데로
+  for (let i = 0; i < N; i++) {
+    const tt = (i / N) * Math.PI * 2;
+    const hx = 16 * Math.pow(Math.sin(tt), 3);
+    const hy = 13 * Math.cos(tt) - 5 * Math.cos(2 * tt) - 2 * Math.cos(3 * tt) - Math.cos(4 * tt);
+    pts.push([hx / 16, -(hy - CY) / 16]);           // nx ∈ [-1,1] · ny ∈ [-0.904, 0.904] (y 는 화면 아래 +)
+  }
+  return pts;
+})();
 function sdHeartCov(nx, ny) {
-  const S = 0.96;
-  const xx = nx * S, yy = (-ny) * S + 0.125 * S;      /* 고전 하트: 볼 yy>0(화면 위) · 끝 yy≈-0.98(화면 아래) */
-  const q = xx * xx + yy * yy - 1;
-  const f = q * q * q - xx * xx * yy * yy * yy;
-  if (f >= 0) return 0;
-  const fx = 6 * xx * q * q - 2 * xx * yy * yy * yy;
-  const fy = 6 * yy * q * q - 3 * xx * xx * yy * yy;
-  const d = -f / (Math.hypot(fx, fy) + 1e-9);          /* 경계에서 안쪽으로의 거리(곡선 단위) */
-  return Math.min(1, d * 6.5 + 0.12);                  /* 가장자리 0.12 → 안쪽 1 (통통) */
+  const P = SD_HEART_POLY, n = P.length;
+  let inside = false, mind = 1e9;
+  for (let i = 0; i < n; i++) {
+    let x1 = P[i][0], y1 = P[i][1];
+    const p2 = P[(i + 1) % n], x2 = p2[0], y2 = p2[1];
+    if (((y1 > ny) !== (y2 > ny)) && (nx < ((x2 - x1) * (ny - y1)) / (y2 - y1) + x1)) inside = !inside;
+    const vx = x2 - x1, vy = y2 - y1;
+    const L2 = vx * vx + vy * vy || 1e-9;
+    let t2 = ((nx - x1) * vx + (ny - y1) * vy) / L2;
+    t2 = t2 < 0 ? 0 : (t2 > 1 ? 1 : t2);
+    const d = Math.hypot(nx - (x1 + t2 * vx), ny - (y1 + t2 * vy));
+    if (d < mind) mind = d;
+  }
+  if (!inside) return 0;
+  return Math.min(1, mind * 8.5 + 0.14);             /* 가장자리 0.14 → 안쪽 1 (또렷한 실루엣) */
 }
 function sdShapeCover(kind, nx, ny) {
   if (nx < -1.25 || nx > 1.25 || ny < -1.25 || ny > 1.25) return 0;
@@ -34747,12 +34883,16 @@ window.__WT = {
   officeInspectState: () => ({ state: yoon.state, mode: yoon.mode, pos: yoon.root ? [+yoon.root.position.x.toFixed(2), +yoon.root.position.z.toFixed(2)] : null, target: [yoon.target.x, yoon.target.z], inspectCount: yoon.inspectCount || 0, inspectSaid: yoon.inspectSaid || 0, lastInspectLine: yoon.lastInspectLine || '', triggers: hong.inspectTriggers || 0, lastTrigger: hong.lastInspectTrigger || '', hongState: hong.state, hongMode: hong.mode, banterActive: OFFICE_BANTER.active ? { step: OFFICE_BANTER.active.step, pair: OFFICE_BANTER.active.pair, inspect: !!OFFICE_BANTER.active.inspect } : null, pairs: OFFICE_BANTER_PAIRS.length }),
   coneEatStop: () => { try { stopConeEat(); RPS.iceT = 0.01; } catch (e) {} return true; },
   iceSteal: () => iceCreamSteal(),
-  iceStealState: () => ({ count: ICE_STEAL.count, caught: ICE_STEAL.caught, lastLine: ICE_STEAL.lastLine, eating: ICE_STEAL.eating, lastNoticed: ICE_STEAL.lastNoticed, coneVisible: !!(RPS.iceCone && RPS.iceCone.visible), coneParent: !!(RPS.iceCone && RPS.iceCone.parent === deer.hand), yoonCone: !!(yoon.iceCone && yoon.iceCone.visible), animT: +(CONE_EAT.t || 0).toFixed(2), animOn: !!CONE_EAT.on }),
+  iceStealState: () => ({ count: ICE_STEAL.count, caught: ICE_STEAL.caught, lastLine: ICE_STEAL.lastLine, eating: ICE_STEAL.eating, lastNoticed: ICE_STEAL.lastNoticed, coneVisible: !!(RPS.iceCone && RPS.iceCone.visible), coneParent: !!(RPS.iceCone && RPS.iceCone.parent === deer.hand), yoonCone: !!(yoon.iceCone && yoon.iceCone.visible), animT: +(CONE_EAT.t || 0).toFixed(2), animOn: !!CONE_EAT.on, hagenArmed: !!ICE_STEAL.hagenArmed, hagenUntil: ICE_STEAL.hagenUntil || 0, hagenCount: ICE_STEAL.hagenCount || 0, hagenLastAt: ICE_STEAL.hagenLastAt || 0, hagenLine: ICE_HAGEN_LINE, hagenRadius: ICE_HAGEN_RADIUS, hagenWindowMs: ICE_HAGEN_WINDOW_MS }),
   iceSticker: () => world.atticIceCreamSticker || null,
   karaokeSingToggle: () => karaokeSingToggle(),
   karaokeSingState: () => ({ on: !!KARAOKE_SING.on, t: +(KARAOKE_SING.t || 0).toFixed(2), count: KARAOKE_SING.count, lastLine: KARAOKE_SING.lastLine, micVisible: !!(KARAOKE.mic && KARAOKE.mic.visible), micParent: !!(KARAOKE.mic && KARAOKE.mic.parent === deer.hand), modalOn: !!(KARAOKE.modal && KARAOKE.modal.classList.contains('on')), tvChannel: KARAOKE.tvChannel, tvPlaying: !!(KARAOKE.tvVideo && !KARAOKE.tvVideo.paused), tvMuted: !!(KARAOKE.tvVideo && KARAOKE.tvVideo.muted), tvTime: KARAOKE.tvVideo ? +KARAOKE.tvVideo.currentTime.toFixed(2) : 0, carolWant: (typeof atticCarolWant === 'function') ? atticCarolWant() : null, bubbles: bubbles.filter((b) => b.host === deer.root).map((b) => b.text), ctxShown: !!(typeof ctxKaraoke !== 'undefined' && ctxKaraoke && ctxKaraoke.classList.contains('show')) }),
   taeyangCmdState: () => { const b = bubbles.find((x) => x.host === taeyang.root); return { chatKind: taeyang.chatKind, chatT: +(+(taeyang.chatT || 0)).toFixed(2), rootRotY: +taeyang.root.rotation.y.toFixed(2), yaw: +taeyang.yaw.toFixed(2), rigRX: +taeyang.rig.rotation.x.toFixed(2), rigY: +taeyang.rig.position.y.toFixed(3), sleeping: !!taeyang.sleeping, idleAct: taeyang.idleAct, mode: taeyang.mode, labelY: taeyang.label ? taeyang.label.position.y : null, headY: taeyang.label ? null : undefined, bubble: b ? { text: b.text, baseY: +b.baseY.toFixed(2), bottom: +(b.baseY - b.h / 2).toFixed(2) } : null }; },
   attDesks: () => ((world.atticOfficeDecor && world.atticOfficeDecor.desks) || []).map((d) => ({ x: d.x, z: d.z, monitor: d.monitor })),
+  /* 🧁 am49 검증용 — 홈카페 간식 테이블 냠냠(랜덤 풀) · 프레임 토스트 기록 */
+  snackBite: () => atticSnackBite(),
+  snackBitePool: () => ATTIC_SNACK_BITES.map((b) => ({ e: b.e, n: b.n, s: b.s })),
+  frameToastSeen: () => { try { return JSON.parse(localStorage.getItem(FRAME_TOAST_LS) || '[]'); } catch (e) { return []; } },
   loadCakeCandlesRemote: () => window.__party.loadCakeCandlesRemote(),
   wannaState: () => window.__party.wannaState(),
   chatLogState: () => window.__party.chatLogState(),
