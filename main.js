@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261229am58';   // am55 — world.js 캐시버스트도 함께 갱신(am54 누락분 포함)
+} from './world.js?v=20261229am59';   // am59 — world.js 캐시버스트도 함께 갱신(am58 누락분 포함)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -37631,11 +37631,15 @@ window.__WT = {
   npcEscapeWarp, npcStuckEscapeTick,
   framePhotoInfo: () => (world.roomFrames || []).map((f) => ({
     idx: f.userData.frameIdx, cur: f.userData.curPhotoIdx,
-    pool: isFanFrameIdx(f.userData.frameIdx) ? 'fan' : 'haneum',
+    pool: isFanFrameIdx(f.userData.frameIdx) ? 'fan' : (isIg261229FrameIdx(f.userData.frameIdx) ? 'ig261229' : 'haneum'),
     src: (framePhotoList(f.userData.frameIdx)[f.userData.curPhotoIdx] || {}).src || null,
+    title: (framePhotoList(f.userData.frameIdx)[f.userData.curPhotoIdx] || {}).title || null,
   })),
   /* am16 — 오두막 한음이 사진 목록 29장 검증용 */
   cabinPhotos: () => CABIN_PHOTOS.map((p) => ({ src: p.src, title: p.title })),
+  /* am59 — 261229 인스타 추가 액자(idx 8) 전용 8장 검증용 */
+  cabinIg261229Photos: () => CABIN_IG_261229_PHOTOS.map((p) => ({ src: p.src, title: p.title })),
+  ig261229FrameIdx: () => IG261229_FRAME_IDX,
   cabinPhotoOpen: (i) => { try { openPhotoModal(i); return true; } catch (e) { return false; } },
   /* 2026-12-23 pm8 — 침대 쪽 액자 2·3 영상 액자 상태(검증용) */
   cabinFrameVideos: () => window.__cabinFrameVideos(),
@@ -39804,6 +39808,20 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   ];
   /* am40 — 2층 ESN 사무실 한음이 액자(4개)가 같은 목록을 쓰도록 모듈 스코프에 공유 */
   try { window.__wtCabinPhotos = CABIN_PHOTOS; } catch (e) {}
+  /* am59 — 2026-12-29 인스타그램 @haneum_official 게시물(DhiIoUCEc7d · 8장 캐러셀) 전용 추가 액자(idx 8) 사진 목록.
+     1층 오두막 남쪽 벽(7번 액자와 남동쪽 트리 사이) — 기존 36장 풀(CABIN_PHOTOS) · 2층 다락방 액자와 분리.
+     긴 변 1200px(900×1200 · 3:4) JPEG · 톡 치면 #1→#2→…→#8 순서로 넘어간다. */
+  const IG261229_FRAME_IDX = 8;
+  const CABIN_IG_261229_PHOTOS = [
+    { src: './assets/fancon_frames/ig_261229_01.jpg', title: '261229 인스타 · @haneum_official #1' },
+    { src: './assets/fancon_frames/ig_261229_02.jpg', title: '261229 인스타 · @haneum_official #2' },
+    { src: './assets/fancon_frames/ig_261229_03.jpg', title: '261229 인스타 · @haneum_official #3' },
+    { src: './assets/fancon_frames/ig_261229_04.jpg', title: '261229 인스타 · @haneum_official #4' },
+    { src: './assets/fancon_frames/ig_261229_05.jpg', title: '261229 인스타 · @haneum_official #5' },
+    { src: './assets/fancon_frames/ig_261229_06.jpg', title: '261229 인스타 · @haneum_official #6' },
+    { src: './assets/fancon_frames/ig_261229_07.jpg', title: '261229 인스타 · @haneum_official #7' },
+    { src: './assets/fancon_frames/ig_261229_08.jpg', title: '261229 인스타 · @haneum_official #8' },
+  ];
   /* 팬들 후기·인증 사진 11장 — 침대 쪽 액자 2개(idx 2, 3) 전용
      (2026-12-23 pm15 윤승 님 — "액자에 넣어 주는데 팬들 후기 영상, 후기 이미지에 넣어 줘. 후기 액자."
       → 1221 님 제보 사진(downloads/polaroid_1221_IMG_2859.jpg · 19:39 KST)을 review_1221_01.jpg 로 추가) */
@@ -39823,7 +39841,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   const FRAME_FAN_IDXS = [2, 3];        // 침대 쪽(서쪽 벽) 액자 2개 — world.js frameSpecs idx 2 · 3
   const FRAME_FAN_DEFAULT = { 2: 0, 3: 9 };   // 고정 기본 배치: 2번 = aya_01(티켓 인증) · 3번 = aya_10(굿즈 테이블)
   const isFanFrameIdx = (fi) => FRAME_FAN_IDXS.includes(fi);
-  const framePhotoList = (fi) => (isFanFrameIdx(fi) ? CABIN_FAN_PHOTOS : CABIN_PHOTOS);
+  const isIg261229FrameIdx = (fi) => fi === IG261229_FRAME_IDX;
+  const framePhotoList = (fi) => (isFanFrameIdx(fi) ? CABIN_FAN_PHOTOS : (isIg261229FrameIdx(fi) ? CABIN_IG_261229_PHOTOS : CABIN_PHOTOS));
   const INSTA_FRAME_IDX = 1;
   /* 1번 액자도 같은 한음이 사진 목록을 그대로 쓴다 (예전 INSTA_PHOTOS 는 아래 LEGACY 에 보존) */
   const INSTA_PHOTOS = CABIN_PHOTOS;
@@ -40455,11 +40474,11 @@ const sfInvOk = document.getElementById('sf-inv-ok');
   /* 액자 사진 — 같은 풀(한음이 사진 / 팬 후기 사진) 안에서만 겹치지 않게 다시 고른다 (2026-12-23 pm4) */
   function dedupeFanconFrames() {
     if (!world.roomFrames || !cabinPhotoWarm) return;
-    const usedByPool = { han: new Set(), fan: new Set() };
+    const usedByPool = { han: new Set(), fan: new Set(), ig261229: new Set() };
     for (const rf of world.roomFrames) {
       const fi = rf.userData.frameIdx;
       const list = framePhotoList(fi);
-      const poolKey = isFanFrameIdx(fi) ? 'fan' : 'han';
+      const poolKey = isFanFrameIdx(fi) ? 'fan' : (isIg261229FrameIdx(fi) ? 'ig261229' : 'han');
       const used = usedByPool[poolKey];
       let cur = typeof rf.userData.curPhotoIdx === 'number' ? rf.userData.curPhotoIdx : -1;
       if (cur < 0) continue;
@@ -40539,6 +40558,16 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     const list = framePhotoList(fi);
     const curIdx = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : (fi || 0);
     const curMod = ((curIdx % list.length) + list.length) % list.length;
+    /* am59 — 261229 인스타 추가 액자(idx 8)는 전용 8장을 순서대로(#1→#2→…→#8→#1) 넘긴다 */
+    if (isIg261229FrameIdx(fi)) {
+      const seqIdx = (curMod + 1) % list.length;
+      applyFramePhoto(frameGroup, seqIdx);
+      saveFramePhotos();
+      saveRoomStateRemote('room_frame_' + fi, 'room_frame', seqIdx);
+      broadcast('room_frame', { frameIdx: fi, photoIdx: seqIdx });
+      playPhotoSfx();
+      return;
+    }
     const used = new Set([curMod]);
     if (world.roomFrames) {
       for (const rf of world.roomFrames) {

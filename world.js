@@ -3842,6 +3842,10 @@ function createSticker(data) {
       { img: './assets/top_07.jpg', pos: [RW / 2 - 0.25, 5.30, 6.5], rotY: -Math.PI / 2, title: '그레이 카디건 거울셀카' },
       { img: './assets/top_10.jpg', pos: [-11.5, 5.30, RD / 2 - 0.25], rotY: Math.PI, title: '백스테이지 네이비 재킷' },
       { img: './assets/top_14.jpg', pos: [11.5, 5.30, RD / 2 - 0.25], rotY: Math.PI, title: '크리스마스 트리 앞 한음이' },
+      /* am59 — 2026-12-29 인스타그램 @haneum_official 게시물(DhiIoUCEc7d · 8장) 전용 추가 액자(idx 8).
+         1층 오두막 남쪽 벽 — 7번 액자(11.5)와 남동쪽 코너 트리(20.5~) 사이 빈 벽 중앙(17.25) · 양쪽 각 ~0.7m 여유.
+         사진 목록은 main.js CABIN_IG_261229_PHOTOS (전용 8장 · 톡 치면 #1→#2→…→#8 순서로). */
+      { img: './assets/fancon_frames/ig_261229_01.jpg', pos: [17.25, 5.30, RD / 2 - 0.25], rotY: Math.PI, title: '261229 인스타 · @haneum_official #1' },
     ];
     const rWalnutMat = new THREE.MeshStandardMaterial({ color: 0x3b2010, roughness: 0.55, metalness: 0.12 });
     const rAntGoldMat = new THREE.MeshStandardMaterial({ color: 0xe3be58, roughness: 0.32, metalness: 0.68 });
