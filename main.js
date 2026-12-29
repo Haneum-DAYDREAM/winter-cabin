@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261230am64';   // am61 — world.js 캐시버스트도 함께 갱신 (am64 — 팩맨 교체)
+} from './world.js?v=20261230am65';   // am61 — world.js 캐시버스트도 함께 갱신 (am65 — 다락방 입장 미니게임 3종 안내 팝업)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2519,6 +2519,7 @@ window.addEventListener('keydown', (e) => {
      (게임 키 ←→/A·D/Space 는 팝업 전용 리스너가 처리 · ESC 는 팝업 닫기) */
   if (window.__ARCADE_OPEN) { if (k === 'escape') { try { window.__arcadeEscape(); } catch (e2) {} } return; }
   if (k === 'escape') {
+    if (atticArcadeNoticeIsOpen()) { hideAtticArcadeNotice(); return; }   // 🕹️ am65 — 다락방 입장 안내 팝업 닫기
     if (SNOW_DRAW.confirmOpen) { sdConfirmClose(); return; }
     if (SNOW_DRAW.active) { snowDrawExit(); return; }
     if (TAIL_TAG.rulesOpen) { tailTagCloseRules(); return; }
@@ -2526,6 +2527,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (state.intro) return;
+  if (atticArcadeNoticeIsOpen()) return;   /* 🕹️ am65 — 다락방 입장 안내 팝업이 떠 있는 동안에는 광장 이동·점프 키를 막는다 */
   if (SNOW_DRAW.active) return;            /* ✍️ 눈밭 그리기 중에는 게임 키를 막는다 */
   if (typingNow(e) || anySheetOpen()) return;
   if (k === 'w' || k === 'arrowup') keys.up = true;
@@ -14242,11 +14244,14 @@ function enterAttic() {
   try { updateContextUI(); } catch (e) {}
   try { broadcastPos(); } catch (e) {}
   try { toast('🏠 히든 다락방 — ESN 엔터테인먼트 사무실 & 포근한 쉼터 🛏️', 3200); } catch (e) {}
+  /* 🕹️ am65 — 다락방 입장 시 "직원 모니터에서 미니게임 3종을 즐겨보세요!" 안내 팝업 (세션당 1회) */
+  try { showAtticArcadeNotice(); } catch (e) {}
   return true;
 }
 function exitAttic() {
   if (!state.inAttic) return false;
   closeAtticDownConfirm();
+  try { hideAtticArcadeNotice(); } catch (e) {}   // 🕹️ am65 — 1층으로 내려가면 입장 안내 팝업도 닫는다
   /* ♨️ am54 #1 — 다락방을 나가면 양머리 수건은 자동으로 벗는다 (타인 화면 동기화 포함) */
   try { if (typeof JJIM !== 'undefined' && JJIM.towelOn) jjimTowelToggle(false); } catch (e) {}
   try { if (typeof hg !== 'undefined' && hg.myRoom >= 3) leaveHalliQueue(); } catch (e) {}
@@ -45041,6 +45046,7 @@ function openArcadeGame(gameId) {
   try { keys.left = keys.right = keys.up = keys.down = false; } catch (e) {}
   try { const ae = document.activeElement; if (ae && ae !== document.body && ae.blur) ae.blur(); } catch (e) {}
   arcadeModalEl.classList.add('open'); arcadeModalEl.setAttribute('aria-hidden', 'false');
+  try { hideAtticArcadeNotice(); } catch (e) {}   // 🕹️ am65 — 오락실을 열면 입장 안내 팝업은 닫는다
   arcadeSetTab(id);
   arcadePaintHint(id);
   const ov = $('arcade-over'); if (ov) { ov.classList.remove('show'); ov.setAttribute('aria-hidden', 'true'); }
@@ -45165,6 +45171,59 @@ window.addEventListener('keyup', (e) => {
     btn.addEventListener('click', (e) => { e.stopPropagation(); });
   });
 })();
+
+/* ══════════════════════════════════════════════════════════════════════════
+   🕹️ am65 — 다락방 입장 안내 팝업 (윤승 님 "아그리고 다락방 입장시에 팝업
+   직원 모니터에서 미니게임 3종을 즐겨보세요! 추가해줘")
+   ─ 2층 다락방에 들어올 때(enterAttic) 화면 가운데로 안내 팝업을 띄운다.
+   ─ 문구: "직원 모니터에서 미니게임 3종을 즐겨보세요!" + 3종 이름(팩맨 · 레트로 점프 · 갤러그)
+   ─ [확인] · ✕ · ESC · 배경 탭으로 닫으며, 한 세션에서 한 번 띄우면 다시 띄우지 않는다
+     (sessionStorage 'wc_attic_arcade_notice_v1').
+   ══════════════════════════════════════════════════════════════════════════ */
+const ATTIC_ARCADE_NOTICE_SS = 'wc_attic_arcade_notice_v1';
+let atticArcadeNoticeOpen = false;
+function atticArcadeNoticeSeen() {
+  try { return sessionStorage.getItem(ATTIC_ARCADE_NOTICE_SS) === '1'; } catch (e) { return false; }
+}
+function hideAtticArcadeNotice() {
+  const el = document.getElementById('attic-arcade-notice');
+  if (!el || !atticArcadeNoticeOpen) return false;
+  atticArcadeNoticeOpen = false;
+  el.classList.remove('on');
+  el.setAttribute('aria-hidden', 'true');
+  return true;
+}
+function showAtticArcadeNotice(force) {
+  const el = document.getElementById('attic-arcade-notice');
+  if (!el) return false;
+  if (!force && atticArcadeNoticeSeen()) return false;
+  try { sessionStorage.setItem(ATTIC_ARCADE_NOTICE_SS, '1'); } catch (e) {}
+  atticArcadeNoticeOpen = true;
+  el.classList.add('on');
+  el.setAttribute('aria-hidden', 'false');
+  return true;
+}
+function atticArcadeNoticeIsOpen() {
+  const el = document.getElementById('attic-arcade-notice');
+  return !!(atticArcadeNoticeOpen && el && el.classList.contains('on'));
+}
+(function wireAtticArcadeNotice() {
+  const el = document.getElementById('attic-arcade-notice');
+  if (!el) return;
+  const ok = document.getElementById('attic-arcade-ok');
+  const x = document.getElementById('attic-arcade-x');
+  if (ok) ok.addEventListener('click', (e) => { e.stopPropagation(); hideAtticArcadeNotice(); });
+  if (x) x.addEventListener('click', (e) => { e.stopPropagation(); hideAtticArcadeNotice(); });
+  el.addEventListener('click', (e) => { if (e.target === el) hideAtticArcadeNotice(); });   // 화면 밖(배경) 탭으로 닫기
+  el.addEventListener('pointerdown', (e) => e.stopPropagation());
+})();
+window.__atticArcadeNotice = {
+  show: (force) => showAtticArcadeNotice(force),
+  hide: () => hideAtticArcadeNotice(),
+  isOpen: () => atticArcadeNoticeIsOpen(),
+  seen: () => atticArcadeNoticeSeen(),
+  reset: () => { try { sessionStorage.removeItem(ATTIC_ARCADE_NOTICE_SS); } catch (e) {} return true; },
+};
 
 /* ---------------- 🧪 검증용 훅 ---------------- */
 function arcadeDebugLoseLife() {

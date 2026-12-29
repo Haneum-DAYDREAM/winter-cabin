@@ -1,0 +1,11 @@
+PASS M1 모바일 390×844: 다락방 입장 전 팝업 숨김 | {'on': False, 'display': 'none'}
+PASS M2 모바일 390×844 · 다락방 입장 → 팝업 표시 · 문구 "직원 모니터에서 미니게임 3종을 즐겨보세요!" · 칩 3종 · [확인] 44px 내외 터치 영역 · ✕ | {'on': True, 'display': 'flex', 'msg': '직원 모니터에서 미니게임 3종을 즐겨보세요!', 'chips': [['🟡 팩맨', 76.5, 448.5, 135.5, 475.5], ['🦘 레트로 점프', 141.5, 448.5, 237.5, 475.5], ['🚀 갤러그', 243.5, 448.5, 313.5, 475.5]], 'ok': [42, 489.46875, 348, 531.46875, 42], 'x': [324, 308.53125, 354, 338.53125, 30], 'okText': '확인'}
+PASS M3 모바일 레이아웃: 카드가 좌우 8px 이상 여백 두고 뷰포트 안 · 세로 중앙 · 문구/칩/확인/✕ 잘림 없음 · 가로/세로 스크롤 0 | {'card': [25, 297.53125, 365, 546.46875, 340, 248.9375], 'vw': 390, 'vh': 844, 'msgRect': [44, 391.53125, 346, 436.46875, 302, 44.9375], 'msgScrollW': 302, 'msgClientW': 302, 'cardScroll': 247, 'cardClient': 247, 'sw': 390, 'sh': 844, 'chips': [['🟡 팩맨', 76.5, 448.5, 135.5, 475.5], ['🦘 레트로 점프', 141.5, 448.5, 237.5, 475.5], ['🚀 갤러그', 243.5, 448.5, 313.5, 475.5]], 'ok': [42, 489.46875, 348, 531.46875, 42], 'x': [324, 308.53125, 354, 338.53125, 30]}
+PASS M4 모바일 폰트: Galmuri11 계열 · 문구 크기 15px 이상 · 줄바꿈 유지(keep-all) | {'font': 'Galmuri11, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", sans-serif', 'fs': '15.5px'}
+PASS M5 모바일 터치로 [확인] 탭 → 팝업 닫힘 · sessionStorage 1회 기록 | {'on': False, 'display': 'none', 'open': False}
+PASS M6 모바일 · 같은 세션 재입장 → 팝업 재노출 없음 | {'on': False, 'open': False}
+PASS M7 모바일 · 재노출 후 배경(화면 밖) 터치 → 닫힘 | {'before': True, 'after': {'on': False, 'display': 'none', 'open': False}}
+PASS M8 모바일 회귀: 오락실 팝업 열림 · 카드 뷰포트 안 · 입장 팝업과 겹치지 않음 | {'open': True, 'game': 'pacman', 'card': [8, 34.171875, 382, 809.8125], 'vw': 390, 'vh': 844}
+PASS M9 모바일 콘솔 pageerror 0 · console error 0 · 4xx/5xx 0 | {'errs': [], 'cerrs': [], 'bad': []}
+
+==== am65 QA (mobile 390x844) SUMMARY: 9/9 PASS, 0 FAIL ====

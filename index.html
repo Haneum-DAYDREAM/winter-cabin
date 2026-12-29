@@ -1867,6 +1867,37 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 .arc-dpad .dp.right { grid-column:3; grid-row:2; }
 .arc-dpad .dp.down { grid-column:2; grid-row:3; }
 .arc-dpad .dp-mid { grid-column:2; grid-row:2; display:flex; align-items:center; justify-content:center; font-size:15px; opacity:.85; pointer-events:none; }
+/* ---------- 🕹️ am65 — 2층 다락방 입장 안내 팝업: "직원 모니터에서 미니게임 3종을 즐겨보세요!" (세션당 1회) ---------- */
+#attic-arcade-notice { position:fixed; inset:0; z-index:148; display:none; align-items:center; justify-content:center;
+  padding:calc(var(--safe-t) + 16px) 16px calc(var(--safe-b) + 16px);
+  background:rgba(4,6,16,.72); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px);
+  -webkit-tap-highlight-color:transparent; }
+#attic-arcade-notice.on { display:flex; animation:aanFade .18s ease; }
+@keyframes aanFade { from { opacity:0; } to { opacity:1; } }
+@keyframes aanPop { 0% { opacity:0; transform:translateY(10px) scale(.94); } 100% { opacity:1; transform:none; } }
+#attic-arcade-notice .aan-card { position:relative; width:min(340px, 90vw); max-height:100%; box-sizing:border-box;
+  padding:18px 16px 14px; border-radius:20px; text-align:center;
+  background:linear-gradient(170deg,#141a38 0%,#1d1636 55%,#241a2e 100%);
+  border:1.5px solid rgba(255,214,130,.66);
+  box-shadow:0 20px 60px rgba(0,0,0,.65), inset 0 0 0 1px rgba(120,200,255,.08), 0 0 26px rgba(255,196,96,.16);
+  color:#f4f7ff; font-family:var(--ui); animation:aanPop .22s cubic-bezier(.2,1.25,.5,1); }
+#attic-arcade-notice .aan-x { position:absolute; top:10px; right:10px; z-index:2; width:30px; height:30px; border-radius:50%;
+  border:1px solid rgba(255,255,255,.28); background:rgba(255,255,255,.08); color:#fff; font-size:13px; line-height:1; cursor:pointer; }
+#attic-arcade-notice .aan-emoji { font-size:34px; line-height:1; filter:drop-shadow(0 0 12px rgba(255,196,96,.55)); }
+#attic-arcade-notice .aan-badge { display:inline-block; margin-top:8px; padding:3px 10px; border-radius:999px;
+  background:rgba(255,224,102,.14); border:1px solid rgba(255,224,102,.5); color:#ffe066; font-size:10.5px; font-weight:900; letter-spacing:.6px; }
+#attic-arcade-notice .aan-msg { margin:10px 2px 0; font-size:16.5px; font-weight:900; line-height:1.45; color:#fff3d6;
+  word-break:keep-all; overflow-wrap:anywhere; text-shadow:0 0 14px rgba(255,190,80,.28); }
+#attic-arcade-notice .aan-games { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:12px 0 0; }
+#attic-arcade-notice .aan-chip { display:inline-flex; align-items:center; gap:4px; padding:5px 9px; border-radius:999px;
+  background:rgba(120,190,255,.10); border:1px solid rgba(120,190,255,.34); color:#cfe4ff; font-size:11px; font-weight:800; white-space:nowrap; }
+#attic-arcade-notice .aan-chip i { font-style:normal; font-size:12px; line-height:1; }
+#attic-arcade-notice .aan-ok { width:100%; margin-top:14px; height:42px; border-radius:12px;
+  border:1px solid #ffe08a; background:linear-gradient(180deg,#ffe08a,#ffb347); color:#2a1a06;
+  font-family:inherit; font-size:14px; font-weight:900; letter-spacing:.5px; cursor:pointer;
+  box-shadow:0 0 16px rgba(255,190,80,.28); transition:transform .08s ease; }
+#attic-arcade-notice .aan-ok:active { transform:scale(.97); }
+@media (max-width: 400px){ #attic-arcade-notice .aan-msg { font-size:15.5px; } #attic-arcade-notice .aan-chip { font-size:10.5px; padding:5px 8px; } }
 </style>
 </head>
 <body>
@@ -2426,7 +2457,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261230am64" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261230am65" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -2777,6 +2808,22 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
         <button type="button" id="arcade-restart">🔄 다시</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- 🕹️ am65 — 2층 다락방 입장 시 안내 팝업 (세션당 1회 · [확인]/✕/배경 탭/ESC 로 닫기) -->
+<div id="attic-arcade-notice" role="dialog" aria-modal="true" aria-label="다락방 오락실 안내" aria-hidden="true">
+  <div class="aan-card">
+    <button type="button" id="attic-arcade-x" class="aan-x" aria-label="닫기">✕</button>
+    <div class="aan-emoji" aria-hidden="true">🕹️</div>
+    <div class="aan-badge">2층 다락방 오락실</div>
+    <div class="aan-msg" id="attic-arcade-msg">직원 모니터에서 미니게임 3종을 즐겨보세요!</div>
+    <div class="aan-games" aria-label="미니게임 3종">
+      <span class="aan-chip"><i aria-hidden="true">🟡</i> 팩맨</span>
+      <span class="aan-chip"><i aria-hidden="true">🦘</i> 레트로 점프</span>
+      <span class="aan-chip"><i aria-hidden="true">🚀</i> 갤러그</span>
+    </div>
+    <button type="button" id="attic-arcade-ok" class="aan-ok">확인</button>
   </div>
 </div>
 

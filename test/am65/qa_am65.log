@@ -1,0 +1,24 @@
+PASS A1 팝업 DOM 존재 · 광장/입장 전에는 숨김 (on=false · display none · aria-hidden true · sessionStorage 키 없음) | {'on': False, 'display': 'none', 'aria': 'true', 'open': False, 'seen': False, 'ss': None, 'z': 148, 'zArcade': 150}
+PASS A2 문구·게임 3종 칩·[확인]·✕ 버튼 구성: "직원 모니터에서 미니게임 3종을 즐겨보세요!" · 🟡 팩맨 / 🦘 레트로 점프 / 🚀 갤러그 · 확인 텍스트 · ✕ 있음 | {'msg': '직원 모니터에서 미니게임 3종을 즐겨보세요!', 'chips': ['🟡 팩맨', '🦘 레트로 점프', '🚀 갤러그'], 'okText': '확인', 'hasX': True, 'msgFont': 'Galmuri11, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", sans-serif'}
+PASS A3 1층 오두막 입장(__enterCabinForGame)만으로는 팝업이 뜨지 않음 (inAttic=false · on=false · seen=false) | {'inCabin': True, 'inAttic': False, 'on': False, 'seen': False}
+PASS B1 다락방 입장(__WT.admSubmit("승이짱") → enterAttic) 즉시 팝업 노출: on=true · display flex · aria-hidden false · isOpen true | {'entered': True, 'inAttic': True, 'd': {'on': True, 'display': 'flex', 'aria': 'false', 'open': True}}
+PASS B2 팝업 문구 정확히 일치: "직원 모니터에서 미니게임 3종을 즐겨보세요!" · 3종 칩(팩맨·레트로 점프·갤러그) · [확인] · ✕ | {'msg': '직원 모니터에서 미니게임 3종을 즐겨보세요!', 'chips': ['🟡 팩맨', '🦘 레트로 점프', '🚀 갤러그'], 'okText': '확인'}
+PASS B3 sessionStorage 1회 노출 기록: wc_attic_arcade_notice_v1="1" · seen()=true | {'ss': '1', 'seen': True}
+PASS B4 데스크톱 1280×800 중앙 정렬 · 카드가 뷰포트 안(여백 확보) · 카드 자체 스크롤 0 · 페이지 스크롤 0 | {'card': [470, 274.078125, 810, 525.921875, 340, 251.84375], 'vw': 1280, 'vh': 800, 'cardScroll': 250, 'cardClient': 250, 'sw': 1280, 'sh': 800}
+PASS B5 톤앤매너: 카드·문구 Galmuri11 계열 폰트 · z-index 148 (오락실 150 아래, 공지 135 위) | {'cardFont': 'Galmuri11, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", sans-serif', 'msgFont': 'Galmuri11, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", sans-serif', 'z': 148}
+PASS B6 팝업이 떠 있는 동안 W·Space 키 → 광장 아바타 이동·점프 차단 (위치 불변) | {'pos0': [0, 220.04, 7.5], 'pos1': [0, 220.04, 7.5]}
+PASS C1 [확인] 버튼 클릭 → 팝업 닫힘 (on=false · display none · aria-hidden true · open=false) · sessionStorage 기록 유지 | {'on': False, 'display': 'none', 'aria': 'true', 'open': False, 'ss': '1'}
+PASS C2 팝업을 닫으면 광장 이동 키 복귀 (W → 아바타 이동) | {'pos1': [0, 220.04, 7.5], 'moved': [0, 220.04, 7.228]}
+PASS D1 다락방 나가기(atticExit) 후 팝업 숨김 상태 유지 · 1층(inAttic=false) | {'on': False, 'open': False}
+PASS D2 같은 세션에서 다락방 재입장 → 팝업 재노출 안 됨 (sessionStorage 1회 · on=false · open=false · seen=true) | {'on': False, 'open': False, 'seen': True, 'ss': '1'}
+PASS E1 sessionStorage 초기화 후 재입장 → 팝업 다시 노출 · 배경(화면 밖) 탭 → 닫힘 | {'shown': True, 'afterBg': {'on': False, 'display': 'none', 'open': False}}
+PASS E2 팝업 다시 노출 → ✕ 버튼 → 닫힘 | {'shown': True, 'afterX': {'on': False, 'display': 'none', 'open': False}}
+PASS E3 팝업 다시 노출 → ESC 키 → 닫힘 | {'shown': True, 'afterEsc': {'on': False, 'display': 'none', 'open': False}}
+PASS E4 팝업이 떠 있는 채로 오락실을 열면 팝업은 닫히고 오락실만 표시 · 오락실을 닫아도 팝업은 되살아나지 않음 | {'before': True, 'whileArcade': False, 'arcadeOpen': True, 'afterArcade': False}
+PASS E5 팝업이 떠 있는 채로 다락방을 나가면(1층) 팝업 자동 닫힘 | {'before': True, 'afterExit': {'on': False, 'display': 'none', 'open': False}}
+PASS F1 회귀: 다락방 직원 모니터 3대 그대로 (영업팀 pacman · 기획팀 jump · 개발팀 galaga) · 입장 팝업이 새로 떠도 기존 오락실 UI와 공존 | [{'kind': 'pacman', 'label': '영업팀'}, {'kind': 'jump', 'label': '기획팀'}, {'kind': 'galaga', 'label': '개발팀'}]
+PASS F2 회귀: 영업팀 모니터 3D 톡 → 🟡 팩맨 오락실 팝업 오픈 (game=pacman · 탭 pacman · HUD ❤❤❤/STAGE 1 · 236쿠키) | {'open': True, 'game': 'pacman', 'tab': 'pacman', 'hud': {'score': '000000', 'best': '000000', 'life': '❤❤❤', 'level': 'STAGE 1'}, 'pelletsLeft': 236}
+PASS F3 회귀: 기획팀 책상 근처 [점프 게임 하기] 상황 버튼 → 레트로 점프 팝업 오픈 · 입장 팝업이 다시 끼어들지 않음 | {'ctx': '🦘점프 게임 하기', 'game': 'jump', 'open': True}
+PASS G1 데스크톱 콘솔 pageerror 0 · console error 0 · 4xx/5xx 0 · Supabase POST 0건(닉네임 승이(테스트) · DB 쓰기 없음) | {'errs': [], 'cerrs': [], 'bad': [], 'posts': []}
+
+==== am65 QA (desktop) SUMMARY: 22/22 PASS, 0 FAIL ====
