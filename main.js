@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261229am59';   // am59 — world.js 캐시버스트도 함께 갱신(am58 누락분 포함)
+} from './world.js?v=20261230am60';   // am60 — world.js 캐시버스트도 함께 갱신
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -12096,9 +12096,10 @@ function officePathClear(ax, az, bx, bz, pad = 0.35) {
 }
 /* 윤성모 이사 배회 지점 — 전부 ESN 사무실(z>0.8) 안: 냉장고·아이스크림 통·화이트보드·직원 책상 주변 (쉼터 절대 진입 금지)
    am51 #7 — 냉장고(-24.95, 13.2) · 아이스크림(-24.85, 10.5) · 대표 책상(-21, 4.7)/의자(-21, 6.35) 이동에 맞춰 배회 지점 갱신
-   am56 — 찜질방 서쪽 벽 확장으로 냉장고(-24.95, 7.4) · 아이스크림(-24.85, 5.2) 북쪽 이동 → 배회 지점도 함께 갱신 */
+   am56 — 찜질방 서쪽 벽 확장으로 냉장고(-24.95, 7.4) · 아이스크림(-24.85, 5.2) 북쪽 이동 → 배회 지점도 함께 갱신
+   am60 — 아이스크림 냉동고를 대표 책상 옆(z 5.2)에서 냉장고 왼쪽(남쪽) 빈 벽(z 11.0)으로 이동 → 아이스크림 앞 배회 지점도 (-22.1, 11.0)로 */
 const YOON_WANDER_SPOTS = [
-  { x: -22.0, z: 7.4, name: 'fridge' }, { x: -22.1, z: 4.9, name: 'icecream' }, { x: -4.2, z: 16.6, name: 'whiteboard' },
+  { x: -22.0, z: 7.4, name: 'fridge' }, { x: -22.1, z: 11.0, name: 'icecream' }, { x: -4.2, z: 16.6, name: 'whiteboard' },
   { x: 8.2, z: 6.9, name: 'staffDesk1' }, { x: 16.7, z: 6.9, name: 'staffDesk2' }, { x: 21.4, z: 4.9, name: 'staffDesk3' }, { x: -21.6, z: 12.0, name: 'sign' },
   { x: -10.5, z: 11.5, name: 'westHall' }, { x: 1.0, z: 10.6, name: 'center' }, { x: 9.5, z: 12.4, name: 'southHall' }, { x: 17.8, z: 11.2, name: 'eastHall' },
 ];
@@ -12799,7 +12800,7 @@ function updateAttic(dt, t) {
         /* ✊→🍦 am45 #18 — 승리: 아이스크림 통(냉동고)으로 걸어가 콘 꺼내기 */
         yoon.t += dt;
         if (!yoon._rpsWinSaid && yoon.t > 1.05) { yoon._rpsWinSaid = true; try { officeNpcSay(yoon, '이기셨네요! 잠깐만요! 🍦', 2.0, 0.35); } catch (e) {} }
-        const ic = world.atticIceCream ? { x: world.atticIceCream.pos.x + 1.3, z: world.atticIceCream.pos.z } : { x: -23.3, z: 5.2 };
+        const ic = world.atticIceCream ? { x: world.atticIceCream.pos.x + 1.3, z: world.atticIceCream.pos.z } : { x: -23.3, z: 11.0 };   // am60 — fallback 도 이동한 자리(z 11.0)
         const dx = ic.x - yroot.position.x, dz = ic.z - yroot.position.z; const d = Math.hypot(dx, dz);
         yoon.targetYaw = Math.atan2(dx, dz);
         if (d < 0.45 || yoon.t > 20) {

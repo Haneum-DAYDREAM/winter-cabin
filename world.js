@@ -5451,7 +5451,12 @@ function createSticker(data) {
          냉장고(z 16.4 · 폭 1.7 → 15.55~17.25)와 문 열림 범위를 비켜 z 13.9 (아이스크림 통 z 13.23~14.57) ---- */
       {
         /* am51 #7 — 냉장고와 함께 놀이방 쪽(-z)으로: ICZ 13.9 → 10.5 (냉장고 z 13.2 · 아이스크림 통 z 9.86~11.14) ---- */
-        const ICX = -24.85, ICZ = 5.2;   // am56 — 냉장고와 함께 북쪽으로(10.5→5.2)
+        /* am56 — 냉장고와 함께 북쪽으로(10.5→5.2 · 대표 책상(z 4.0~5.4) 옆)
+           am60 — 윤승 님 "성모가 아이스크림에 낀다 · 왼쪽으로 이동": 대표 책상·의자(홍동명 대표)와 아이스크림 통 사이가
+           너무 좁아 윤성모 이사가 끼이던 자리(z 5.2)에서, 화면 왼쪽(남쪽 +z) 빈 벽 — 웰컴 드링크 냉장고(z 6.55~8.25 ·
+           문 열림 최대 z 8.9)와 찜질방 입구(z 13.8~19.4) 사이 — 으로 이동: ICZ 5.2 → 11.0 (아이스크림 통 z 10.33~11.67).
+           → 책상 옆(북쪽)은 넓은 통로로 비고, 통은 냉장고 왼쪽(남쪽)에 냉장고 문 열림·찜질방 동선과 2m 이상 여유를 두고 놓인다. */
+        const ICX = -24.85, ICZ = 11.0;
         const ig = new THREE.Group(); ig.name = 'atticIceCreamFreezer'; ig.position.set(ICX, 0, ICZ);
         const icBody = new THREE.MeshStandardMaterial({ color: 0xcfeaff, roughness: 0.42, metalness: 0.08 });
         const icTrim = new THREE.MeshStandardMaterial({ color: 0xf7fbff, roughness: 0.5 });
@@ -7709,7 +7714,7 @@ function createSticker(data) {
           { type: 'box', x: DESK_X, z: DESK_Z, hw: 2.05, hd: 0.75, rot: 0 },                      // 책상
           { type: 'circle', x: DESK_X, z: DESK_Z + 1.65, r: 0.62 },                               // 대표실 의자
           { type: 'circle', x: -AW / 2 + 1.35, z: (world.atticFridge ? world.atticFridge.pos.z : 13.2), r: 1.25 },   // 웰컴 드링크 냉장고 (am51 #7 — 놀이방 쪽으로 이동)
-          { type: 'circle', x: -24.55, z: (world.atticIceCream ? world.atticIceCream.pos.z : 10.5), r: 0.85 },        // am44 → am45 → am51 — 아이스크림 냉동고 (냉장고 정면 오른쪽, 함께 이동)
+          { type: 'circle', x: -24.55, z: (world.atticIceCream ? world.atticIceCream.pos.z : 11.0), r: 0.85 },        // am44 → am45 → am51 → am56 → am60 — 아이스크림 냉동고 (웰컴 드링크 냉장고 왼쪽(남쪽 z 11.0) 빈 벽으로 이동)
           { type: 'circle', x: HGX, z: HGZ, r: 2.02 },                                            // 할리갈리 좌식(채팅) 테이블 — 커진 만큼 넉넉히
           { type: 'circle', x: 22.5, z: AD / 2 - 1.2, r: 0.6 },                                   // 사다리
           { type: 'circle', x: -24.2, z: -19.3, r: 1.45 },                                         // am42 — 2층 태양이 작은 집
