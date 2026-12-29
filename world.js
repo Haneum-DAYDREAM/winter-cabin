@@ -13385,6 +13385,18 @@ vec3 csBlur( vec2 uv ) {
           return ok;
         },
         step(dir) { return scrRef.setIndex((scrRef.plIdx >= 0 ? scrRef.plIdx : 0) + (dir || 1)); },
+        /* 🎚️ am61 — WebAudio(MediaElementSource) 재묶기용: 같은 소스·같은 UTC 위치로 새 <video> 요소를 만든다.
+           MediaElementSource 는 한 엘리먼트당 한 번만 묶을 수 있어, AudioContext 를 새로 만들면(main.js rebuildAudioPipeline)
+           이미 묶인 영상은 새 엘리먼트로 갈아끼운 뒤 새 컨텍스트에 다시 묶어야 한다. */
+        rebuildVideo() {
+          const src = scrRef.videoSrc;
+          if (!src) return false;
+          const wasLoop = !!(scrRef.video && scrRef.video.loop);
+          const n = scrRef.playlist ? scrRef.playlist.length : 0;
+          const loopOpt = n >= 1 ? (n === 1) : wasLoop;
+          const opts = Object.assign({}, scrRef.plOpts || {}, { loop: loopOpt, startedAt: scrRef.startedAt || Date.now(), forceNew: true });
+          return scrRef.setVideoSource(src, opts);
+        },
         /* 여러 편을 순서대로 반복 — 채널 전환·음소거 해제 지원 */
         setPlaylist(list, opts) {
           const arr = (list || []).filter(Boolean);
@@ -13402,6 +13414,13 @@ vec3 csBlur( vec2 uv ) {
         setVideoSource(src, opts) {
           const o = opts || {};
           if (!src) return false;
+          /* 🎚️ am61 — forceNew: MediaElementSource 로 묶인 옛 엘리먼트를 버리고 새 <video> 를 만든다(같은 src·같은 위치로 이어 재생) */
+          if (o.forceNew && scrRef.video) {
+            const oldF = scrRef.video;
+            try { oldF.pause(); } catch (e) {}
+            if (oldF.parentNode) oldF.parentNode.removeChild(oldF);
+            scrRef.video = null; scrRef.videoSrc = ''; scrRef.usingVideo = false;
+          }
           const seekOff = o.startedAt ? Math.max(0, (Date.now() - o.startedAt) / 1000) : 0;
           if (scrRef.video && scrRef.videoSrc === src) {
             scrRef.video.muted = scrRef.muted;

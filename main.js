@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261230am60';   // am60 — world.js 캐시버스트도 함께 갱신
+} from './world.js?v=20261230am61';   // am61 — world.js 캐시버스트도 함께 갱신
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -104,6 +104,62 @@ import {
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat, buildSnowmanSantaHat,
 } from './characters.js?v=20261223pm10';
+
+/* ============================================================ 🎚️ am61 — iOS Safari 오디오 피치(음정·배속) 가드
+   윤승 님 "아 가끔 사파리 오디오 피치 나가는거 ㅠㅠ 그것도 고쳐주고"
+   iOS Safari(WebKit) 에서 오디오 음정·속도가 튀는 길은 셋이다:
+     ① HTMLMediaElement 의 playbackRate/defaultPlaybackRate 가 1 이 아니게 남거나 preservesPitch 가 꺼진 채 재생
+        (복귀·인터럽트 뒤 WebKit 내부 상태가 어긋날 때 — am43 의 lockVideoPitch 는 전광판 몇 개에만 걸려 있었다)
+     ② AudioContext 가 백그라운드 복귀·통화·에어팟/블루투스 전환(하드웨어 출력 샘플레이트 44.1k↔48k) 뒤에도
+        옛 sampleRate 로 계속 렌더 → WebAudio 를 거치는 소리(효과음 · 캐롤 · 무대 LED)가 전부 반음 이상 어긋남
+        (WebKit 154538 · 258864)
+     ③ MediaElementSource 로 묶인 <audio>/<video> 는 AudioContext 가 interrupted/suspended 됐다 돌아올 때
+        WebKit 리샘플러(varispeed) 상태가 어긋나 배속·피치가 튐 (WebKit 239696 · 240405 · 311000)
+   → ① 은 모든 미디어 엘리먼트에 상시 피치 잠금(lockMediaPitch + ratechange 즉시 재잠금 + 주기 스윕).
+     ②③ 은 컨텍스트 상태·샘플레이트 프로브로 이상을 감지하면 AudioContext 와 MediaElementSource 에 묶인 미디어를
+        새 엘리먼트로 통째로 다시 묶는다(rebuildAudioPipeline — MediaElementSource 자체를 없애면 아이폰의
+        무대 LED 거리 볼륨·캐롤 덕킹(GainNode)이 사라지므로, 묶기는 유지하되 깨지면 새로 묶는다). */
+const PITCH_GUARD = { els: new Set(), fixes: 0, ratechangeSeen: 0, sweeps: 0, listens: 0, lastAt: 0, lastReason: '' };
+let _am61CtxSeq = 0;
+function lockMediaPitch(el) {
+  if (!el) return false;
+  try {
+    if (el.__am61Pitch !== true) {
+      el.__am61Pitch = true;
+      PITCH_GUARD.els.add(el);
+      PITCH_GUARD.listens += 1;
+      try { el.addEventListener('ratechange', () => { PITCH_GUARD.ratechangeSeen += 1; try { lockMediaPitch(el); } catch (e) {} }); } catch (e) {}
+    }
+    let ch = false;
+    if (el.defaultPlaybackRate !== 1) { try { el.defaultPlaybackRate = 1; } catch (e) {} ch = true; }
+    if (el.playbackRate !== 1) { try { el.playbackRate = 1; } catch (e) {} ch = true; }
+    if (el.preservesPitch !== true) { try { el.preservesPitch = true; } catch (e) {} ch = true; }
+    if ('webkitPreservesPitch' in el && el.webkitPreservesPitch !== true) { try { el.webkitPreservesPitch = true; } catch (e) {} ch = true; }
+    if (ch) PITCH_GUARD.fixes += 1;
+    return ch;
+  } catch (e) { return false; }
+}
+function sweepMediaPitchLocks(reason) {
+  PITCH_GUARD.sweeps += 1; PITCH_GUARD.lastAt = Date.now(); PITCH_GUARD.lastReason = String(reason || '');
+  let fixed = false;
+  try { document.querySelectorAll('video,audio').forEach((el) => { try { if (lockMediaPitch(el)) fixed = true; } catch (e) {} }); } catch (e) {}
+  for (const el of Array.from(PITCH_GUARD.els)) { try { if (lockMediaPitch(el)) fixed = true; } catch (e) {} }
+  return fixed;
+}
+try {
+  /* DOM 에 붙은 모든 <video>/<audio> — ratechange 가 나면 즉시 재잠금 */
+  document.addEventListener('ratechange', (e) => {
+    const t = e.target;
+    if (t && (t.tagName === 'VIDEO' || t.tagName === 'AUDIO')) { PITCH_GUARD.ratechangeSeen += 1; lockMediaPitch(t); }
+  }, true);
+  new MutationObserver((muts) => {
+    for (const m of muts) for (const n of m.addedNodes) {
+      if (!n || n.nodeType !== 1) continue;
+      if (n.tagName === 'VIDEO' || n.tagName === 'AUDIO') lockMediaPitch(n);
+      else if (n.querySelectorAll) n.querySelectorAll('video,audio').forEach(lockMediaPitch);
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+} catch (e) {}
 
 /* ------------------------------------------- 콘서트장 무대 뒤 전용 전광판 (2026-12-14)
    윤승 님 — "뒤에 전광판, 콘서트장 뒤에도 전광판 두어서 그 영상들 나오게 할 거야."
@@ -4220,6 +4276,7 @@ function doDance(silent = false) {
         wa.volume = 0.65;
         wa.addEventListener('error', () => { try { if (!wa._isLocal) wannaUseLocalHighlight(wa); } catch (e2) {} });
         state._wannaAudio = wa;
+        try { lockMediaPitch(wa); } catch (e2b) {}
       }
       const wa = state._wannaAudio;
       state._wannaWasPlaying = !!musicOn && !state.inCabin;
@@ -13634,6 +13691,7 @@ function _tgApplyFrame(gi, playVideo = false) {
       document.body.appendChild(v);
       const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.SRGBColorSpace;
       tgState.videos[item.src] = v; tgState.tex[item.src] = vt;
+      try { lockMediaPitch(v); } catch (e) {}
       try { v.load(); } catch (e) {}
     }
     /* 활성 1개만 재생 — 나머지 영상은 즉시 pause, 다른 영상 액자는 포스터로 되돌림 */
@@ -17244,6 +17302,7 @@ function radioApply(forceNext = false, allowPlay = false) {
 
 let bgmIdx = 0;
 const audio = SKIP.has('audio') ? null : (() => { const a = new Audio(); return a; })();
+try { if (audio) lockMediaPitch(audio); } catch (e) {}
 let BGM_TRACKS = getActiveTracks();
 if (audio) {
   if (bgmMode === 'haneum') loadStartSrc();
@@ -17326,15 +17385,59 @@ let atticCarolLoaded = -1;
 /* am40 — 2층 오디오 끊김 수정: 단일 <audio> · preload auto · play() 중복 호출 방지(대기 플래그) · 다음 곡 미리 받기 */
 let atticCarolPlayPending = false;
 const atticCarolPrefetched = new Set();
-const atticCarolAudio = (() => { try { const a = new Audio(); a.preload = 'auto'; a.loop = false; a.volume = 0; return a; } catch (e) { return null; } })();
-try {
-  if (atticCarolAudio) {
-    atticCarolAudio.addEventListener('ended', () => { try { atticCarolPlayPending = false; CAROL_WD.ended++; atticCarolNext(true); } catch (e) {} });
-    atticCarolAudio.addEventListener('playing', () => { atticCarolPlayPending = false; });
-    atticCarolAudio.addEventListener('pause', () => { atticCarolPlayPending = false; });
-    atticCarolAudio.addEventListener('error', () => { atticCarolPlayPending = false; });
+let atticCarolAudio = (() => { try { const a = new Audio(); a.preload = 'auto'; a.loop = false; a.volume = 0; return a; } catch (e) { return null; } })();
+function attachCarolAudioListeners(a) {
+  try {
+    if (!a) return;
+    a.addEventListener('ended', () => { try { atticCarolPlayPending = false; CAROL_WD.ended++; atticCarolNext(true); } catch (e) {} });
+    a.addEventListener('playing', () => { atticCarolPlayPending = false; });
+    a.addEventListener('pause', () => { atticCarolPlayPending = false; });
+    a.addEventListener('error', () => { atticCarolPlayPending = false; });
+  } catch (e) {}
+}
+attachCarolAudioListeners(atticCarolAudio);
+try { lockMediaPitch(atticCarolAudio); } catch (e) {}
+/* 🎚️ am61 — AudioContext 재생성(rebuildAudioPipeline) 때 WebAudio 에 묶여 있던 캐럴은 새 엘리먼트로 갈아 끼운다.
+   (MediaElementSource 는 한 엘리먼트당 한 번만 묶을 수 있어 같은 요소를 새 컨텍스트에 다시 묶을 수 없다)
+   같은 곡 · 같은 위치(currentTime)에서 이어 재생하고, 다음 carolApplyVol 이 새 컨텍스트의 GainNode 로 다시 묶는다. */
+function rebuildCarolAudioElement() {
+  const old = atticCarolAudio;
+  let a = null;
+  try { a = new Audio(); a.preload = 'auto'; a.loop = false; a.volume = 0; } catch (e) { return false; }
+  const t = old ? (Number(old.currentTime) || 0) : 0;
+  const wasPlaying = !!(old && !old.paused && !old.ended);
+  let want = false; try { want = atticCarolWant(); } catch (e) {}
+  try { lockMediaPitch(a); } catch (e) {}
+  attachCarolAudioListeners(a);
+  atticCarolAudio = a;
+  atticCarolPlayPending = false;
+  try { if (old) { old.pause(); try { old.removeAttribute('src'); old.load(); } catch (e2) {} } } catch (e) {}
+  atticCarolLoaded = atticCarolIdx;
+  try { SFX_CTX_META.carolRebind = { at: Date.now(), t: +t.toFixed(2), wasPlaying, want, meta: 0, seek: null }; } catch (e) {}
+  try { a.src = ATTIC_CAROL_TRACKS[atticCarolIdx % ATTIC_CAROL_TRACKS.length].src; } catch (e) {}
+  try { a.load(); } catch (e) {}
+  try { _carolProg.ct = -1; _carolProg.at = 0; } catch (e) {}
+  try { CAROL_WD.lastTry = 0; CAROL_WD.fails = 0; } catch (e) {}
+  const startCarolNow = () => { if (wasPlaying || want) { try { ensureAtticCarolPlaying(); } catch (e) {} } };
+  /* 재생을 먼저 걸어 버리면(play→load 중 0초 시크) 바로 뒤 currentTime 설정이 무시된다 —
+     메타데이터에서 이어질 위치로 시크한 다음에 재생을 시작한다. 메타가 너무 늦으면 2.5초 뒤 그냥 재생. */
+  if (t > 0.5) {
+    try {
+      a.addEventListener('loadedmetadata', () => {
+        try {
+          const d = Number(a.duration) || 0;
+          a.currentTime = d > 1.5 ? Math.min(t, d - 0.4) : t;
+          try { SFX_CTX_META.carolRebind.meta = 1; SFX_CTX_META.carolRebind.seek = +Number(a.currentTime || 0).toFixed(2); SFX_CTX_META.carolRebind.dur = +d.toFixed(1); } catch (e4) {}
+        } catch (e3) {}
+        startCarolNow();
+      }, { once: true });
+    } catch (e) {}
+    try { setTimeout(() => { try { if (a.readyState < 1 && atticCarolAudio === a) startCarolNow(); } catch (e) {} }, 2500); } catch (e) {}
+  } else {
+    startCarolNow();
   }
-} catch (e) {}
+  return true;
+}
 function atticCarolPlaying() { return !!(atticCarolAudio && !atticCarolAudio.paused && !atticCarolAudio.ended); }
 function atticCarolWant() {
   /* am42 — 노래방 모달이 열려 영상이 재생되는 동안엔 캐롤을 잠시 멈춘다 (2층 오디오 경합 방지) */
@@ -17627,6 +17730,7 @@ function karaokeTvEnsureVideo() {
     const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.SRGBColorSpace;
     v.addEventListener('playing', () => { KARAOKE.tvPlayCount = (KARAOKE.tvPlayCount || 0) + 1; });
     KARAOKE.tvVideo = v; KARAOKE.tvTex = vt;
+    try { lockMediaPitch(v); } catch (e) {}
   } catch (e) {}
   return KARAOKE.tvVideo;
 }
@@ -18273,6 +18377,8 @@ function nextBgmTrack(showToast = true, manual = false) {
 }
 
 function toggleMusic() {
+  /* 🎚️ am61 — 소리 버튼을 누를 때도 모든 미디어 피치 잠금 + AudioContext 샘플레이트 점검을 한 번 수행 */
+  try { sweepMediaPitchLocks('sound-btn'); audioCtxHealthCheck('sound-btn', { force: true, ignoreGap: true }); } catch (e) {}
   /* am48 P0 — 1층 오두막: 상단 🔊 버튼은 세로형 TV 소리 켜기/끄기 (verticalTvUserMuted 존중 · 
      사용자가 직접 끈 상태에서는 audioGestureHealthFix 등 어떤 자동 복구도 다시 켜지 않는다) */
   if (state.inCabin && !state.inAttic) {
@@ -22953,6 +23059,7 @@ function ensureSongPreviewAudio() {
     stopSongPreview(true);
   });
   songPreviewAudio = a;
+  try { lockMediaPitch(a); } catch (e) {}
   return a;
 }
 function updateSongPreviewBars() {
@@ -24275,14 +24382,9 @@ const _VOL_LOCK_UA = navigator.userAgent || '';
 const IS_IPHONE_VOL_LOCKED = /iPhone|iPod|iPad/.test(_VOL_LOCK_UA) || (/Macintosh/.test(_VOL_LOCK_UA) && navigator.maxTouchPoints > 1);
 /* 전광판 영상들의 피치 고정 — playbackRate 를 1 로, preservesPitch 를 켜 둔다 */
 function lockVideoPitch(v) {
+  /* am61 — 전광판 영상 피치 고정을 전역 피치 가드(lockMediaPitch)로 통일 (ratechange 즉시 재잠금·추적 포함) */
   if (!v) return;
-  try {
-    if (v.playbackRate !== 1) v.playbackRate = 1;
-    if (v.defaultPlaybackRate !== 1) v.defaultPlaybackRate = 1;
-    /* pm15 — 매 프레임/매 350ms 프로퍼티를 무조건 쓰지 않고, 값이 다를 때만 쓴다 */
-    if (v.preservesPitch !== true) v.preservesPitch = true;
-    if ('webkitPreservesPitch' in v && v.webkitPreservesPitch !== true) v.webkitPreservesPitch = true;
-  } catch (e) {}
+  try { lockMediaPitch(v); } catch (e) {}
 }
 function concertScreenTargetVol() {
   if (state.inCabin) return 0.20;
@@ -28191,6 +28293,7 @@ function updatePlayer(dt, t) {
         if (!state._discoAudio) {
           state._discoAudio = new Audio('https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/49/2d/44/492d441e-f0ce-5c3a-dcc6-3a892d2600f2/mzaf_2765278844043228646.plus.aac.p.m4a');
           state._discoAudio.volume = 0.55;
+          try { lockMediaPitch(state._discoAudio); } catch (e) {}
         }
         const wasPlaying = musicOn;
         if (wasPlaying && audio) audio.pause();
@@ -32548,10 +32651,17 @@ const IS_IOS_AUDIO = /iPad|iPhone|iPod/.test(navigator.userAgent || '')
 /* am43 — iOS 17+ Safari: 오디오 세션을 'playback' 으로 둬 WebAudio 효과음이 벨소리/무음 스위치에 먹먹해지지 않게 */
 try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
 
+/* 🎚️ am61 — AudioContext 건강 상태(생성 시 sampleRate · 프로브 결과 · 재생성 횟수). makeSfxCtx 가 매번 갱신한다 */
+const SFX_CTX_META = { rate: 0, createdAt: 0, probes: 0, probeRate: 0, probeOverride: 0, rebuilds: 0, lastReason: '', lastCheckAt: 0, lastProbeAt: 0, lastRebuildAt: 0, needCheck: false, stuckSince: 0, carolRebind: null };
 function makeSfxCtx() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  try { const c = new AC(); try { _attachSfxCtxStateWatch(c); } catch (e) {} return c; } catch (e) { return null; }
+  try {
+    const c = new AC();
+    try { SFX_CTX_META.rate = Number(c.sampleRate) || 0; SFX_CTX_META.createdAt = Date.now(); SFX_CTX_META.stuckSince = 0; } catch (e) {}
+    try { _attachSfxCtxStateWatch(c); } catch (e) {}
+    return c;
+  } catch (e) { return null; }
 }
 /* 🎧 am45 #P0 — iOS Safari 백그라운드 복귀 시 AudioContext 가 'interrupted'/'suspended' 로 바뀌면 복귀 플래그를 세운다 */
 function _attachSfxCtxStateWatch(ctx) {
@@ -32560,17 +32670,21 @@ function _attachSfxCtxStateWatch(ctx) {
     ctx.__reunlockWatch = true;
     ctx.addEventListener('statechange', () => {
       try {
+        if (typeof sfxCtx !== 'undefined' && sfxCtx && ctx !== sfxCtx) return;   // am61 — 이미 교체된 옛 컨텍스트 이벤트는 무시
         if (typeof AUDIO_REUNLOCK !== 'undefined') AUDIO_REUNLOCK.lastCtx = ctx.state;
+        if (ctx.state === 'interrupted' || ctx.state === 'suspended') {
+          /* am61 — 같은 상태가 여러 번 와도 stuckSince 는 처음 한 번만 */
+          if (!SFX_CTX_META.stuckSince) SFX_CTX_META.stuckSince = Date.now();
+          SFX_CTX_META.needCheck = true;
+        }
         if (ctx.state === 'interrupted' || (ctx.state === 'suspended' && !document.hidden && state.started)) {
           if (!_audioNeedsReunlock) _armAudioReunlock('ctx:' + ctx.state);
         } else if (ctx.state === 'running') {
-          /* am53 #3(P0) — interrupted 뒤 running 으로 돌아온 순간: MediaElementSource 로 묶인 캐롤의 배속·피치를 다시 1/보존으로 고정 */
-          try {
-            if (typeof atticCarolAudio !== 'undefined' && atticCarolAudio) {
-              atticCarolAudio.playbackRate = 1; atticCarolAudio.defaultPlaybackRate = 1;
-              atticCarolAudio.preservesPitch = true; if ('webkitPreservesPitch' in atticCarolAudio) atticCarolAudio.webkitPreservesPitch = true;
-            }
-          } catch (e) {}
+          SFX_CTX_META.stuckSince = 0; SFX_CTX_META.needCheck = true;
+          /* am53 #3(P0) → am61 — interrupted 뒤 running 으로 돌아온 순간: 모든 미디어 피치를 다시 1/보존으로 고정하고
+             하드웨어 샘플레이트가 바뀌었는지(백그라운드 복귀·통화·에어팟 전환) 점검한다 */
+          try { sweepMediaPitchLocks('ctx:running'); } catch (e) {}
+          try { setTimeout(() => { try { audioCtxHealthCheck('ctx:running', { force: true }); } catch (e) {} }, 260); } catch (e) {}
           if (_audioNeedsReunlock) { try { audioReunlockAttempt(false, 'ctx:running'); } catch (e) {} }
         }
       } catch (e) {}
@@ -32657,6 +32771,98 @@ function ensureSfx() {
   return sfxCtx;
 }
 
+/* ============================================================ 🎚️ am61 — AudioContext 샘플레이트·인터럽트 자가치유
+   iOS Safari(WebKit) 는 스피커↔에어팟·블루투스·통화·백그라운드 복귀처럼 오디오 출력 라우트가 바뀌면
+   하드웨어 샘플레이트(44.1k ↔ 48k)가 바뀐다. 이미 만들어진 AudioContext 는 예전 sampleRate 로 계속 렌더해서
+   거길 거치는 소리가 전부 빠르거나 느리게(음정 틀어짐) 들린다(WebKit 154538·258864).
+   → 새 AudioContext 를 하나 만들어 지금 하드웨어 레이트를 물어보고(프로브 — 즉시 닫는다), 달라졌으면
+     컨텍스트를 새로 만들고 MediaElementSource 에 묶인 소리(캐럴 · 무대 LED)를 새 엘리먼트로 다시 묶는다.
+   · 제스처·복귀 뒤에도 interrupted/suspended 가 4초 넘게 풀리지 않으면(WebKit 281566 — resume 이 영영 안 끝남)
+     같은 경로로 컨텍스트를 새로 만든다. */
+function sfxCtxProbeRate() {
+  if (SFX_CTX_META.probeOverride > 0) return SFX_CTX_META.probeOverride;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return 0;
+  let p = null;
+  try {
+    p = new AC();
+    const r = Number(p.sampleRate) || 0;
+    try { const pr = p.close(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {}
+    return r;
+  } catch (e) { try { if (p && p.close) p.close(); } catch (e2) {} return 0; }
+}
+function audioCtxHealthCheck(reason, opts) {
+  const o = opts || {};
+  try {
+    if (!IS_IOS_AUDIO) return false;
+    if (typeof state === 'undefined' || !state.started || document.hidden) return false;
+    if (!sfxCtx) return false;
+    const now = Date.now();
+    if (o.force) { if (now - SFX_CTX_META.lastCheckAt < 600 && !o.ignoreGap) return false; }
+    else {
+      if (!SFX_CTX_META.needCheck) return false;
+      if (now - SFX_CTX_META.lastCheckAt < 2500) return false;
+    }
+    SFX_CTX_META.lastCheckAt = now; SFX_CTX_META.lastProbeAt = now; SFX_CTX_META.needCheck = false;
+    const curRate = Number(SFX_CTX_META.rate) || 0;
+    const pr = sfxCtxProbeRate();
+    SFX_CTX_META.probes += 1; SFX_CTX_META.probeRate = pr;
+    if (pr > 0 && curRate > 0 && pr !== curRate) {
+      rebuildAudioPipeline('rate ' + curRate + '→' + pr, reason);
+      return true;
+    }
+    if (sfxCtx.state !== 'running' && SFX_CTX_META.stuckSince && (now - SFX_CTX_META.stuckSince > 4000)) {
+      rebuildAudioPipeline('stuck:' + sfxCtx.state, reason);
+      return true;
+    }
+    return false;
+  } catch (e) { return false; }
+}
+let _rebuildingAudio = false;
+function rebuildAudioPipeline(reason, detail) {
+  if (_rebuildingAudio) return false;
+  try { if (window.__am61NoRebuild) return false; } catch (e) {}
+  _rebuildingAudio = true;
+  try {
+    const old = sfxCtx;
+    const nc = makeSfxCtx();                             // makeSfxCtx 가 SFX_CTX_META.rate 를 새 레이트로 갱신
+    if (!nc) return false;
+    sfxCtx = nc;
+    try { sfxOut = buildSfxBus(nc); } catch (e) { sfxOut = null; }
+    try { _noiseBuf = null; } catch (e) {}             // 샘플레이트가 바뀐 컨텍스트의 옛 노이즈 버퍼는 버린다
+    try { hgAudioCtx = null; } catch (e) {}             // 오르골도 다음 호출에 ensureSfx(새 ctx) 를 받는다
+    SFX_CTX_META.rebuilds += 1; SFX_CTX_META.lastRebuildAt = Date.now();
+    SFX_CTX_META.lastReason = String(reason || '') + (detail ? ' @' + detail : '');
+    SFX_CTX_META.stuckSince = 0; SFX_CTX_META.needCheck = false;
+    try { const p = nc.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    /* MediaElementSource 로 묶여 있던 미디어는 한 엘리먼트를 다시 묶을 수 없어(InvalidStateError)
+       새 엘리먼트로 교체한 뒤 새 컨텍스트에 다시 묶는다 — 아이폰 거리 볼륨·캐롤 덕킹(GainNode)은 그대로 유지된다 */
+    try { CONC_AUDIO.ctx = nc; CONC_AUDIO.gain = null; CONC_AUDIO.nodeEl = null; CONC_AUDIO.attached = new WeakSet(); } catch (e) {}
+    try { CAROL_AUDIO_BUS.ctx = null; CAROL_AUDIO_BUS.gain = null; CAROL_AUDIO_BUS.el = null; CAROL_AUDIO_BUS.failed = false; CAROL_AUDIO_BUS.err = ''; } catch (e) {}
+    try { rebuildCarolAudioElement(); } catch (e) {}
+    try { if (world && world.concertScreen && typeof world.concertScreen.rebuildVideo === 'function') world.concertScreen.rebuildVideo(); } catch (e) {}
+    try { if (old && old !== nc) { const pr = old.close(); if (pr && pr.catch) pr.catch(() => {}); } } catch (e) {}
+    try { sweepMediaPitchLocks('rebuild'); } catch (e) {}
+    return true;
+  } catch (e) {
+    return false;
+  } finally { _rebuildingAudio = false; }
+}
+
+/* 🎚️ am61 — 백그라운드 복귀·포커스 복귀·제스처에서 피치 잠금 재적용 + 컨텍스트 샘플레이트 점검 */
+try {
+  const _am61Return = (why) => {
+    try { sweepMediaPitchLocks(why); } catch (e) {}
+    try { setTimeout(() => { try { audioCtxHealthCheck(why, { force: true }); } catch (e) {} }, 300); } catch (e) {}
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) _am61Return('visibility'); });
+  window.addEventListener('pageshow', () => { if (!document.hidden) _am61Return('pageshow'); });
+  window.addEventListener('focus', () => { if (!document.hidden) _am61Return('focus'); });
+  const _am61Gesture = (ev) => { try { sweepMediaPitchLocks((ev && ev.type) || 'gesture'); } catch (e) {} };
+  ['pointerdown', 'touchend', 'keydown'].forEach((ev) => window.addEventListener(ev, _am61Gesture, { capture: true, passive: true }));
+} catch (e) {}
+setInterval(() => { try { if (typeof state !== 'undefined' && state.started && !document.hidden) sweepMediaPitchLocks('tick'); } catch (e) {} }, 900);
+
 function playCharPickSfx(species) {
   try {
     const ctx = ensureSfx();
@@ -32716,6 +32922,8 @@ function sfxGestureResume(force) {
       if (sfxOut) { const g = sfxIndoorGainNow(); if (!(Number(sfxOut.gain.value) > 0.05)) { try { sfxOut.gain.value = g; } catch (e) {} } }
     }
   } catch (e) {}
+  /* 🎚️ am61 — 방금 interrupted/suspended 에서 돌아왔거나 샘플레이트가 바뀌었는지 확인(needCheck 일 때만 · 2.5초 스로들) */
+  try { audioCtxHealthCheck('gesture', null); } catch (e) {}
   return did;
 }
 /* 음소거/해제 버튼과 같은 재개 경로를 광장·1층·2층 어디서든 — 사용자가 직접 끈 상태는 절대 덮지 않는다 */
@@ -34503,6 +34711,7 @@ function concertAudioEl() {
   a.addEventListener('play', () => { CONC.playing = true; concertPaintNow(); paintConcertBtn(); });
   a.addEventListener('pause', () => { CONC.playing = false; concertPaintNow(); paintConcertBtn(); });
   CONC.audio = a;
+  try { lockMediaPitch(a); } catch (e) {}
   return a;
 }
 
@@ -37141,6 +37350,29 @@ window.__WT = {
   audioReunlockAttempt: () => audioReunlockAttempt(false, 'qa'),
   audioReunlockSuspend: () => { try { return sfxCtx ? sfxCtx.suspend().then(() => true).catch(() => false) : Promise.resolve(false); } catch (e) { return Promise.resolve(false); } },
   sfxUnlock: () => ({ ...SFX_UNLOCK, ctx: sfxCtx ? sfxCtx.state : null, busGain: sfxOut ? +Number(sfxOut.gain.value).toFixed(3) : null, bus: !!sfxOut, inCabin: !!state.inCabin, inAttic: !!state.inAttic }),
+  /* 🎚️ am61 — 오디오 피치 가드 상태/QA */
+  am61State: () => ({
+    ios: IS_IOS_AUDIO, iphoneVolLocked: (typeof IS_IPHONE_VOL_LOCKED !== 'undefined') ? IS_IPHONE_VOL_LOCKED : null,
+    fixes: PITCH_GUARD.fixes, ratechangeSeen: PITCH_GUARD.ratechangeSeen, sweeps: PITCH_GUARD.sweeps, listens: PITCH_GUARD.listens,
+    lastReason: PITCH_GUARD.lastReason, lastAt: PITCH_GUARD.lastAt, tracked: PITCH_GUARD.els.size,
+    ctx: sfxCtx ? { state: sfxCtx.state, rate: sfxCtx.sampleRate, metaRate: SFX_CTX_META.rate, createdAt: SFX_CTX_META.createdAt } : null,
+    ctxRef: sfxCtx ? (sfxCtx.__am61Id = sfxCtx.__am61Id || ('ctx' + (++_am61CtxSeq))) : null,
+    probes: SFX_CTX_META.probes, probeRate: SFX_CTX_META.probeRate, probeOverride: SFX_CTX_META.probeOverride,
+    rebuilds: SFX_CTX_META.rebuilds, lastRebuildAt: SFX_CTX_META.lastRebuildAt, lastRebuildReason: SFX_CTX_META.lastReason,
+    needCheck: SFX_CTX_META.needCheck, stuckSince: SFX_CTX_META.stuckSince, lastCheckAt: SFX_CTX_META.lastCheckAt, carolRebind: SFX_CTX_META.carolRebind,
+    els: (() => { const out = []; try { document.querySelectorAll('video,audio').forEach((el) => out.push({ tag: el.tagName, id: el.id || '', rate: el.playbackRate, def: el.defaultPlaybackRate, pp: el.preservesPitch, wpp: ('webkitPreservesPitch' in el) ? el.webkitPreservesPitch : null })); } catch (e) {} return out; })(),
+    trackedEls: (() => { const out = []; try { for (const el of Array.from(PITCH_GUARD.els)) out.push({ tag: el.tagName || '?', rate: el.playbackRate, def: el.defaultPlaybackRate, pp: el.preservesPitch, wpp: ('webkitPreservesPitch' in el) ? el.webkitPreservesPitch : null, src: String(el.currentSrc || el.src || '').split('/').pop().slice(0, 48) }); } catch (e) {} return out; })(),
+  }),
+  am61Sweep: (r) => { sweepMediaPitchLocks(String(r || 'qa')); return true; },
+  am61Health: (force) => audioCtxHealthCheck('qa', { force: !!force, ignoreGap: true }),
+  am61SimulateRateChange: (newRate) => {
+    SFX_CTX_META.probeOverride = Number(newRate) || 0;
+    SFX_CTX_META.lastCheckAt = 0;
+    const r = audioCtxHealthCheck('qa-sim', { force: true, ignoreGap: true });
+    SFX_CTX_META.probeOverride = 0;
+    return r;
+  },
+  am61Rebuild: (reason) => rebuildAudioPipeline(String(reason || 'qa'), 'manual'),
   carolNext: () => atticCarolNext(true),
   atticCarolState: () => ({ paused: !!(atticCarolAudio && atticCarolAudio.paused), want: atticCarolWant(), vol: +atticCarolVol.toFixed(3), idx: atticCarolIdx, recoveries: CAROL_WD.recoveries, fails: CAROL_WD.fails, t: atticCarolAudio ? +atticCarolAudio.currentTime.toFixed(2) : 0, pending: !!atticCarolPlayPending, ended: !!(atticCarolAudio && atticCarolAudio.ended), rs: atticCarolAudio ? atticCarolAudio.readyState : 0, err: !!(atticCarolAudio && atticCarolAudio.error), lastTry: CAROL_WD.lastTry }),
   atticCarolForceBreak: () => { try { pauseAtticCarol(); } catch (e) {} CAROL_WD.lastTry = 0; return true; },
@@ -39226,6 +39458,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       siWarmEl.muted = true;
       siWarmEl.src = HANEUM_SI_FULL_SRC;
       siWarmEl.load();
+      try { lockMediaPitch(siWarmEl); } catch (e2) {}
     } catch (_) { siWarmEl = null; }
   }
   function checkHaneumSiTime() {
@@ -39617,6 +39850,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       xmasWarmEl.muted = true;
       xmasWarmEl.src = XMAS_HOUR_SRC;
       xmasWarmEl.load();
+      try { lockMediaPitch(xmasWarmEl); } catch (e2) {}
     } catch (_) { xmasWarmEl = null; }
   }
   /* 매초 확인 — 크리스마스 기간, 같은 시간대(YYYY-M-D-H)에 딱 1회 자동 발동 */
@@ -42055,11 +42289,15 @@ function startHgOrgel() {
     }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    if (!hgAudioCtx) hgAudioCtx = new AC();
-    if (hgAudioCtx.state === 'suspended') hgAudioCtx.resume();
+    /* 🎚️ am61 — 효과음 엔진(ensureSfx)의 공용 sfxCtx 를 우선 사용(별도 AudioContext 를 또 만들면 샘플레이트·잠금이 갈린다) */
+    try { const sh = (typeof ensureSfx === 'function') ? ensureSfx() : null; if (sh) hgAudioCtx = sh; } catch (e) {}
+    if (!hgAudioCtx || hgAudioCtx.state === 'closed') hgAudioCtx = new AC();
+    if (hgAudioCtx.state !== 'running') { try { const p = hgAudioCtx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
     hgOrgelStep = 0;
     const playOne = () => {
       try {
+        /* am61 — 컨텍스트가 새로 만들어졌으면(재생성) 새 공용 컨텍스트로 따라간다 */
+        try { if (!hgAudioCtx || hgAudioCtx.state === 'closed') { const sh2 = (typeof ensureSfx === 'function') ? ensureSfx() : null; if (sh2) hgAudioCtx = sh2; } } catch (e0) {}
         if (!hgAudioCtx) return;
         const f = HG_ORGEL_NOTES[hgOrgelStep % HG_ORGEL_NOTES.length];
         hgOrgelStep++;
