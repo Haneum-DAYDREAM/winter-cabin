@@ -3662,57 +3662,70 @@ function createSticker(data) {
       const softWood = new THREE.MeshStandardMaterial({ color: 0xc99a62, roughness: 0.74, emissive: 0x3a2410, emissiveIntensity: 0.22 });
       const creamMat = new THREE.MeshStandardMaterial({ color: 0xf3e7d3, roughness: 0.95, emissive: 0x2a2014, emissiveIntensity: 0.18 });
 
-      /* ① 1층 해먹 — 서쪽 벽 앞(z -9.8), 2층 해먹과 같은 독립형 프레임 · 눕기 포즈 가능 */
+      /* ① 1층 해먹 — am54 기존 1개(서쪽 벽 앞 z -9.8) 그대로 + am62 같은 규격 3개 추가 → 총 4개.
+         2층 해먹과 같은 독립형 프레임 · 눕기/일어나기/흔들기 포즈 가능 · 각 해먹 1인 전용(멀티 동기화).
+         추가 3개: 서쪽 남쪽(-23.9, 11.4) · 동쪽 북쪽(23.9, -11.4) · 동쪽 남쪽(23.9, 11.4)
+         (액자 idx2~5(z ±4.27~±8.73)와 모서리 트리(±22.5, ±16.5) 사이 빈 벽 앞 · 피아노(-18.5,12.5)·좌식 존(13.6,12.0)과 겹치지 않음) */
       {
-        const HX = -23.9, HZ = -9.8, HL = 4.1, HY = 2.55, HSAG = 1.05;
-        const hGrp = new THREE.Group(); hGrp.name = 'cabinHammock';
-        const postMat = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.8 });
-        for (const pz of [HZ - HL / 2 - 0.1, HZ + HL / 2 + 0.1]) {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 2.9, 10), rTrimMat); post.position.set(HX, 1.45, pz); hGrp.add(post);
-          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), postMat); knob.position.set(HX, 2.98, pz); hGrp.add(knob);
-          const foot = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 0.32), rTrimMat); foot.position.set(HX, 0.05, pz); hGrp.add(foot);
-          const foot2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 1.0), rTrimMat); foot2.position.set(HX, 0.05, pz); hGrp.add(foot2);
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.03, 6, 12), rGoldMat); ring.position.set(HX, HY + 0.07, pz); ring.rotation.y = Math.PI / 2; hGrp.add(ring);
-        }
-        const NS = 18, NW = 8;
-        const hg = new THREE.BufferGeometry(); const pos = new Float32Array((NS + 1) * (NW + 1) * 3); let k = 0;
-        for (let is = 0; is <= NS; is++) {
-          const s = is / NS; const z = -HL / 2 + HL * s;
-          const sg = Math.sin(Math.PI * s);
-          const yC = HY - HSAG * sg;
-          const halfW = 0.34 + 0.36 * sg;
-          for (let iw = 0; iw <= NW; iw++) {
-            const w = iw / NW - 0.5;
-            pos[k++] = w * 2 * halfW; pos[k++] = (yC - HY) + 0.42 * (w * w) * (0.5 + sg); pos[k++] = z;
+        const _buildCabinHammock = (idx, HX, HZ) => {
+          const HL = 4.1, HY = 2.55, HSAG = 1.05;
+          const hGrp = new THREE.Group(); hGrp.name = idx === 0 ? 'cabinHammock' : ('cabinHammock' + idx);
+          const postMat = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.8 });
+          for (const pz of [HZ - HL / 2 - 0.1, HZ + HL / 2 + 0.1]) {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 2.9, 10), rTrimMat); post.position.set(HX, 1.45, pz); hGrp.add(post);
+            const knob = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), postMat); knob.position.set(HX, 2.98, pz); hGrp.add(knob);
+            const foot = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 0.32), rTrimMat); foot.position.set(HX, 0.05, pz); hGrp.add(foot);
+            const foot2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 1.0), rTrimMat); foot2.position.set(HX, 0.05, pz); hGrp.add(foot2);
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.03, 6, 12), rGoldMat); ring.position.set(HX, HY + 0.07, pz); ring.rotation.y = Math.PI / 2; hGrp.add(ring);
           }
-        }
-        const idxs = [];
-        for (let is = 0; is < NS; is++) for (let iw = 0; iw < NW; iw++) {
-          const a = is * (NW + 1) + iw, b2 = a + 1, c = a + NW + 1, d2 = c + 1;
-          idxs.push(a, c, b2, b2, c, d2);
-        }
-        hg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        hg.setIndex(idxs); hg.computeVertexNormals();
-        const netMat = new THREE.MeshStandardMaterial({ color: 0xf3dcae, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x3a2b18, emissiveIntensity: 0.26 });
-        const net = new THREE.Mesh(hg, netMat);
-        const swing = new THREE.Group(); swing.name = 'cabinHammockSwing'; swing.position.set(HX, HY, HZ); hGrp.add(swing); swing.add(net);
-        for (const pz of [HZ - HL / 2 - 0.1, HZ + HL / 2 + 0.1]) {
-          const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.44, 6), new THREE.MeshStandardMaterial({ color: 0xd9c39a, roughness: 1 }));
-          rope.position.set(0, -0.04, (pz - HZ) + (pz < HZ ? 0.22 : -0.22)); rope.rotation.x = pz < HZ ? -0.6 : 0.6; swing.add(rope);
-        }
-        /* 편한 베개 하나 */
-        const hPil = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.42), new THREE.MeshStandardMaterial({ color: 0xf8e4cf, roughness: 0.95, emissive: 0x2a2014, emissiveIntensity: 0.2 }));
-        hPil.position.set(0, -HSAG + 0.46, -HL / 2 + 0.85); hPil.rotation.x = 0.35; swing.add(hPil);
-        hGrp.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
-        room.add(hGrp);
-        const surfaceY = HY - HSAG;
-        world.cabinHammock = {
-          group: hGrp, swing, net, pos: new THREE.Vector3(HX, ROOM_Y, HZ),
-          liePos: new THREE.Vector3(HX, ROOM_Y + surfaceY + 0.31, HZ), surfaceY, yaw: 0, swingY: HY,
-          posts: [new THREE.Vector3(HX, ROOM_Y, HZ - HL / 2 - 0.1), new THREE.Vector3(HX, ROOM_Y, HZ + HL / 2 + 0.1)],
+          const NS = 18, NW = 8;
+          const hg = new THREE.BufferGeometry(); const pos = new Float32Array((NS + 1) * (NW + 1) * 3); let k = 0;
+          for (let is = 0; is <= NS; is++) {
+            const s = is / NS; const z = -HL / 2 + HL * s;
+            const sg = Math.sin(Math.PI * s);
+            const yC = HY - HSAG * sg;
+            const halfW = 0.34 + 0.36 * sg;
+            for (let iw = 0; iw <= NW; iw++) {
+              const w = iw / NW - 0.5;
+              pos[k++] = w * 2 * halfW; pos[k++] = (yC - HY) + 0.42 * (w * w) * (0.5 + sg); pos[k++] = z;
+            }
+          }
+          const idxs = [];
+          for (let is = 0; is < NS; is++) for (let iw = 0; iw < NW; iw++) {
+            const a = is * (NW + 1) + iw, b2 = a + 1, c = a + NW + 1, d2 = c + 1;
+            idxs.push(a, c, b2, b2, c, d2);
+          }
+          hg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          hg.setIndex(idxs); hg.computeVertexNormals();
+          const netMat = new THREE.MeshStandardMaterial({ color: 0xf3dcae, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x3a2b18, emissiveIntensity: 0.26 });
+          const net = new THREE.Mesh(hg, netMat);
+          const swing = new THREE.Group(); swing.name = idx === 0 ? 'cabinHammockSwing' : ('cabinHammockSwing' + idx); swing.position.set(HX, HY, HZ); hGrp.add(swing); swing.add(net);
+          for (const pz of [HZ - HL / 2 - 0.1, HZ + HL / 2 + 0.1]) {
+            const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.44, 6), new THREE.MeshStandardMaterial({ color: 0xd9c39a, roughness: 1 }));
+            rope.position.set(0, -0.04, (pz - HZ) + (pz < HZ ? 0.22 : -0.22)); rope.rotation.x = pz < HZ ? -0.6 : 0.6; swing.add(rope);
+          }
+          /* 편한 베개 하나 */
+          const hPil = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.42), new THREE.MeshStandardMaterial({ color: 0xf8e4cf, roughness: 0.95, emissive: 0x2a2014, emissiveIntensity: 0.2 }));
+          hPil.position.set(0, -HSAG + 0.46, -HL / 2 + 0.85); hPil.rotation.x = 0.35; swing.add(hPil);
+          hGrp.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+          room.add(hGrp);
+          const surfaceY = HY - HSAG;
+          const hm = {
+            idx, side: HX < 0 ? 'west' : 'east', group: hGrp, swing, net, pos: new THREE.Vector3(HX, ROOM_Y, HZ),
+            liePos: new THREE.Vector3(HX, ROOM_Y + surfaceY + 0.31, HZ), surfaceY, yaw: 0, swingY: HY, swingT: null, _theta: 0,
+            posts: [new THREE.Vector3(HX, ROOM_Y, HZ - HL / 2 - 0.1), new THREE.Vector3(HX, ROOM_Y, HZ + HL / 2 + 0.1)],
+          };
+          const hHit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.3, HL + 0.5), new THREE.MeshBasicMaterial({ visible: false })); hHit.position.set(HX, 1.5, HZ); hHit.name = idx === 0 ? 'cabinHammockHit' : ('cabinHammockHit' + idx); room.add(hHit);
+          hm.hit = hHit;
+          return hm;
         };
-        const hHit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.3, HL + 0.5), new THREE.MeshBasicMaterial({ visible: false })); hHit.position.set(HX, 1.5, HZ); hHit.name = 'cabinHammockHit'; room.add(hHit);
-        world.cabinHammock.hit = hHit;
+        world.cabinHammocks = [
+          _buildCabinHammock(0, -23.9, -9.8),
+          _buildCabinHammock(1, -23.9, 11.4),
+          _buildCabinHammock(2, 23.9, -11.4),
+          _buildCabinHammock(3, 23.9, 11.4),
+        ];
+        world.cabinHammock = world.cabinHammocks[0];
       }
 
       /* ② 포근한 좌식 존 — 남동쪽 넓은 빈 자리(13.6, 12.0): 크림/베이지 대형 러그 + 낮은 좌식 테이블 + 쿠션 4 + 빈백 */
@@ -3742,7 +3755,8 @@ function createSticker(data) {
         }
         const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.24, 0.04, 16), creamMat); plate.position.set(CX + 0.02, 0.50, CZ + 0.28); room.add(plate);
         for (const [px2, pz2] of [[-0.07, 0.02], [0.06, -0.04], [0.02, 0.08]]) { const ck2 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.04, 10), new THREE.MeshStandardMaterial({ color: 0xd9a45b, roughness: 0.8 })); ck2.position.set(CX + 0.02 + px2, 0.54, CZ + 0.28 + pz2); room.add(ck2); }
-        /* 쿠션 4개 + 빈백 2개 */
+        /* 쿠션 4개 + 빈백 2개 — am62: 모두 1인 좌석(앉기·일어나기 가능)으로 world.cabinCozy.seats 에 등록 */
+        const cozySeats = [];
         const cushCols = [0xf6ead6, 0xcbd8b6, 0xe8c3c0, 0xe3cda9];
         const cushPos = [[CX - 2.1, CZ - 1.35], [CX + 2.2, CZ - 1.25], [CX - 2.0, CZ + 1.35], [CX + 2.25, CZ + 1.3]];
         cushPos.forEach(([px2, pz2], i) => {
@@ -3751,15 +3765,23 @@ function createSticker(data) {
           body.scale.set(1.05, 0.42, 1.05); body.position.y = 0.2; cu.add(body);
           const but = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfdf7ec, roughness: 0.96 })); but.scale.set(1, 0.5, 1); but.position.set(0.05, 0.38, 0.05); cu.add(but);
           room.add(cu);
+          /* am62 — 앉을 때 테이블 중앙(좌식 테이블)을 바라보도록 yaw · 카메라는 3/4 정면(camYaw) */
+          const syaw = Math.atan2(CX - px2, CZ - pz2);
+          cozySeats.push({ idx: cozySeats.length, kind: 'cushion', group: cu, x: px2, z: pz2, pos: new THREE.Vector3(px2, ROOM_Y, pz2), seatY: 0.34, yaw: syaw, camYaw: syaw + 0.50 });
         });
         for (const [bx2, bz2, col] of [[CX + 3.9, CZ + 2.2, 0xe8d3b0], [CX - 3.9, CZ + 1.7, 0xf0dcc4]]) {
-          const bb = new THREE.Mesh(new THREE.SphereGeometry(0.72, 16, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.96, emissive: 0x2a2014, emissiveIntensity: 0.17 })); bb.scale.set(1, 0.66, 1); bb.position.set(bx2, 0.42, bz2); room.add(bb);
-          const dent = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), new THREE.MeshStandardMaterial({ color: 0xdfc8a2, roughness: 0.96 })); dent.scale.set(1, 0.35, 1); dent.position.set(bx2, 0.78, bz2); room.add(dent);
+          /* am62 — 빈백은 하나의 그룹으로 묶어 3D 톡(레이캐스트) 대상에 포함 */
+          const bgGrp = new THREE.Group(); bgGrp.position.set(bx2, 0, bz2);
+          const bb = new THREE.Mesh(new THREE.SphereGeometry(0.72, 16, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.96, emissive: 0x2a2014, emissiveIntensity: 0.17 })); bb.scale.set(1, 0.66, 1); bb.position.set(0, 0.42, 0); bgGrp.add(bb);
+          const dent = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), new THREE.MeshStandardMaterial({ color: 0xdfc8a2, roughness: 0.96 })); dent.scale.set(1, 0.35, 1); dent.position.set(0, 0.78, 0); bgGrp.add(dent);
+          room.add(bgGrp);
+          const syaw = Math.atan2(CX - bx2, CZ - bz2);
+          cozySeats.push({ idx: cozySeats.length, kind: 'beanbag', group: bgGrp, x: bx2, z: bz2, pos: new THREE.Vector3(bx2, ROOM_Y, bz2), seatY: 0.72, yaw: syaw, camYaw: syaw + 0.50 });
         }
         /* 작은 꽃병/식물 포인트 */
         const vPot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.24, 12), new THREE.MeshStandardMaterial({ color: 0xc9785a, roughness: 0.8 })); vPot.position.set(CX - 0.78, 0.6, CZ - 0.28); room.add(vPot);
         const vLeaf = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), new THREE.MeshStandardMaterial({ color: 0x5a9a63, roughness: 0.9 })); vLeaf.scale.set(1, 1.1, 1); vLeaf.position.set(CX - 0.78, 0.82, CZ - 0.28); room.add(vLeaf);
-        world.cabinCozy = { table: new THREE.Vector3(CX, ROOM_Y, CZ), rug: new THREE.Vector3(CX, ROOM_Y, CZ), beanbags: [[CX + 3.9, CZ + 2.2], [CX - 3.9, CZ + 1.7]] };
+        world.cabinCozy = { table: new THREE.Vector3(CX, ROOM_Y, CZ), rug: new THREE.Vector3(CX, ROOM_Y, CZ), beanbags: [[CX + 3.9, CZ + 2.2], [CX - 3.9, CZ + 1.7]], seats: cozySeats };
       }
 
       /* ③ 벽난로 온기 강화 — am53 roomHearthGlow 에 더해 메시 불씨 + 주황빛 글로우(PointLight 추가 없음) */
@@ -14411,7 +14433,12 @@ vec3 csBlur( vec2 uv ) {
     }
     /* ♨️ am54 #2 — 1층 오두막 아늑화: 해먹 살랑 · 벽난로 잔불 글로우 · 꼬마전구 반짝 (방이 보일 때만) */
     if (world.cabinRoom && world.cabinRoom.visible) {
-      if (world.cabinHammock && world.cabinHammock.swing) world.cabinHammock.swing.rotation.z = Math.sin(t * 1.1) * 0.042;
+      /* 🌙 am54 #2 → am62 — 1층 해먹 4개: 잔잔한 살랑임(해먹별 위상) + 흔들기 진자각(_theta) 합성 */
+      if (world.cabinHammocks) {
+        for (const _ch of world.cabinHammocks) {
+          if (_ch && _ch.swing) _ch.swing.rotation.z = (_ch._theta || 0) + Math.sin(t * 1.1 + (_ch.idx || 0) * 1.7) * 0.042;
+        }
+      } else if (world.cabinHammock && world.cabinHammock.swing) world.cabinHammock.swing.rotation.z = Math.sin(t * 1.1) * 0.042;
       if (world.cabinHearthFx) {
         const f = world.cabinHearthFx;
         const pulse = 0.5 + 0.5 * Math.sin(t * 3.1);

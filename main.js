@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261230am61';   // am61 — world.js 캐시버스트도 함께 갱신
+} from './world.js?v=20261230am62';   // am61 — world.js 캐시버스트도 함께 갱신
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2753,10 +2753,26 @@ function handleTap(x, y) {
       const dkH = raycaster.intersectObject(world.donkeyToy.group, true);
       if (dkH.length && dkH[0].distance < 42) { donkeyToyTap(); return; }
     }
-    /* 🌙 am54 #2 — 1층 해먹 톡 → 눕기 (다시 톡하면 일어나기) */
-    if (!state.inAttic && world.cabinHammock && world.cabinHammock.hit) {
+    /* 🌙 am54 #2 → am62 — 1층 해먹 4개 톡 → 그 해먹에 눕기 (누운 자리에서 다시 톡하면 일어나기) */
+    if (!state.inAttic && world.cabinHammocks) {
+      for (let hci = 0; hci < world.cabinHammocks.length; hci++) {
+        const hmk = world.cabinHammocks[hci];
+        if (!hmk || !hmk.hit) continue;
+        const hmH = raycaster.intersectObject(hmk.hit, true);
+        if (hmH.length && hmH[0].distance < 45) { cabinHammockTap(hci); return; }
+      }
+    } else if (!state.inAttic && world.cabinHammock && world.cabinHammock.hit) {
       const hmH = raycaster.intersectObject(world.cabinHammock.hit, true);
       if (hmH.length && hmH[0].distance < 45) { cabinHammockTap(); return; }
+    }
+    /* ☁️ am62 — 1층 좌식 존 쿠션 4·빈백 2 톡 → 앉기 (다시 톡하면 일어나기) */
+    if (!state.inAttic && world.cabinCozy && world.cabinCozy.seats) {
+      for (let csi = 0; csi < world.cabinCozy.seats.length; csi++) {
+        const cs = world.cabinCozy.seats[csi];
+        if (!cs || !cs.group) continue;
+        const csH = raycaster.intersectObject(cs.group, true);
+        if (csH.length && csH[0].distance < 42) { cabinSeatTap(csi); return; }
+      }
     }
     /* 🛏️ 1층 침대 연속 5탭 → 관리자 모드 (am36 히든 다락방) */
     if (!state.inAttic && world.roomBedHit) {
@@ -14150,7 +14166,7 @@ function enterAttic() {
   try { kickCanvasTextures(world.atticRoom); } catch (e) {}
   /* am39 — 1층 할리갈리 대기 중이었다면 정리(층이 다르다) */
   try { if (typeof hg !== 'undefined' && hg.myRoom && hg.myRoom <= 2) leaveHalliQueue(); } catch (e) {}
-  state._atticBedIdx = 0; state._atticCushionIdx = -1; state._hammockIdx = 0; state._atticChairIdx = -2;
+  state._atticBedIdx = 0; state._atticCushionIdx = -1; state._hammockIdx = 0; state._atticChairIdx = -2; state._cabinHammockIdx = 0; state._cabinSeatIdx = -1;
   const OY = world.atticOriginY;
   const sp = world.atticSpawn || { x: 0, z: 12.5, yaw: Math.PI };
   player.pos.set(sp.x, OY + 0.04, sp.z);
@@ -14222,6 +14238,7 @@ function exitAttic() {
   state.roomPose = null;
   state._prePosePos = null;
   state._hammockIdx = 0; state._atticChairIdx = -2; state._atticBedIdx = 0; state._atticCushionIdx = -1;
+  state._cabinHammockIdx = 0; state._cabinSeatIdx = -1;
   try { resetTouchControls(); } catch (e) {}
   if (world.atticRoom) world.atticRoom.visible = false;
   if (world.cabinRoom) world.cabinRoom.visible = true;
@@ -14377,16 +14394,22 @@ function atticSeatTakenBy(kind, idx) {
 /* am41 → am44 — 해먹 흔들기: 해먹 천(슬링)·지지 로프까지 피벗 통째로 회전 + 탑승 아바타도 같은 진자 운동으로 좌우 스윙 */
 const HAMMOCK_SWING = { amp: 0, ph: 0 };
 const HAMMOCK_SWING_HZ = { amp: 0.62, w: 2.7, dur: 9.5 };
-function hammockSwingTrigger(idx, amp, w) {
-  const h = (world.atticHammocks || [])[idx];
+function _hammockTrig(h, amp, w) {
   if (!h || !h.swing) return false;
   h.swingT = { t0: performance.now(), amp: Number(amp) || HAMMOCK_SWING_HZ.amp, w: Number(w) || HAMMOCK_SWING_HZ.w };
   HAMMOCK_SWING.amp = h.swingT.amp;
   return true;
 }
-function updateHammockSwings() {
+function hammockSwingTrigger(idx, amp, w) {
+  return _hammockTrig((world.atticHammocks || [])[idx], amp, w);
+}
+/* 🌙 am62 — 1층 오두막 해먹(idx) 흔들기 — 2층 해먹과 같은 진자(감쇠) 물리 */
+function cabinHammockSwingTrigger(idx, amp, w) {
+  return _hammockTrig((world.cabinHammocks || [])[idx], amp, w);
+}
+function _stepHammockSwings(list) {
   const now = performance.now();
-  for (const h of (world.atticHammocks || [])) {
+  for (const h of (list || [])) {
     if (!h || !h.swing) continue;
     let th = 0;
     if (h.swingT) {
@@ -14399,17 +14422,35 @@ function updateHammockSwings() {
     h._theta = th;
     h.swing.rotation.z = th;
   }
+}
+function updateHammockSwings() {
+  _stepHammockSwings(world.atticHammocks);
+  _stepHammockSwings(world.cabinHammocks);
+  const now = performance.now();
   const hl = (world.atticHammocks || [])[state._hammockIdx || 0];
-  if (hl && hl.swingT) { HAMMOCK_SWING.amp = Math.abs(hl._theta || 0); HAMMOCK_SWING.ph = (performance.now() - hl.swingT.t0) / 1000 * hl.swingT.w; }
+  if (hl && hl.swingT) { HAMMOCK_SWING.amp = Math.abs(hl._theta || 0); HAMMOCK_SWING.ph = (now - hl.swingT.t0) / 1000 * hl.swingT.w; }
+  const hc = (world.cabinHammocks || [])[state._cabinHammockIdx || 0];
+  if (state.roomPose === 'chammock' && hc && hc.swingT) { HAMMOCK_SWING.amp = Math.abs(hc._theta || 0); HAMMOCK_SWING.ph = (now - hc.swingT.t0) / 1000 * hc.swingT.w; }
 }
 function hammockSwingKick() {
-  if (!(state.inCabin && state.inAttic && state.roomPose === 'hammock')) return false;
-  const idx = state._hammockIdx || 0;
-  if (!hammockSwingTrigger(idx, HAMMOCK_SWING_HZ.amp, HAMMOCK_SWING_HZ.w)) return false;
-  trackCabinClick('hammock_swing');
-  try { broadcast('hammock_swing', { idx, amp: HAMMOCK_SWING_HZ.amp, w: HAMMOCK_SWING_HZ.w }); } catch (e) {}
-  try { toast('🌙 살랑살랑~ 흔들흔들!', 1200); } catch (e) {}
-  return true;
+  if (state.inCabin && state.inAttic && state.roomPose === 'hammock') {
+    const idx = state._hammockIdx || 0;
+    if (!hammockSwingTrigger(idx, HAMMOCK_SWING_HZ.amp, HAMMOCK_SWING_HZ.w)) return false;
+    trackCabinClick('hammock_swing');
+    try { broadcast('hammock_swing', { idx, floor: 'attic', amp: HAMMOCK_SWING_HZ.amp, w: HAMMOCK_SWING_HZ.w }); } catch (e) {}
+    try { toast('🌙 살랑살랑~ 흔들흔들!', 1200); } catch (e) {}
+    return true;
+  }
+  /* 🌙 am62 — 1층 오두막 해먹(4개)도 같은 [흔들기] — 2층과 동일한 진자 운동·감쇠·같은 층 동기화 */
+  if (state.inCabin && !state.inAttic && state.roomPose === 'chammock') {
+    const idx = state._cabinHammockIdx || 0;
+    if (!cabinHammockSwingTrigger(idx, HAMMOCK_SWING_HZ.amp, HAMMOCK_SWING_HZ.w)) return false;
+    trackCabinClick('cabin_hammock_swing');
+    try { broadcast('hammock_swing', { idx, floor: 'cabin', amp: HAMMOCK_SWING_HZ.amp, w: HAMMOCK_SWING_HZ.w }); } catch (e) {}
+    try { toast('🌙 살랑살랑~ 흔들흔들!', 1200); } catch (e) {}
+    return true;
+  }
+  return false;
 }
 function atticPoseToggle(kind, idx) {
   if (!state.inCabin || !state.inAttic) return false;
@@ -14955,18 +14996,46 @@ function handleJjimEatEvent(p) {
   try { const hp = av.root.position.clone(); hp.y += 1.4; spawnGoldFx(hp, 6); } catch (e) {}
 }
 
-/* 🌙 am54 #2 — 1층 오두막 해먹 눕기 (탭·버튼·ctxPose 공용) */
-function cabinHammockNear() {
-  const hm = world.cabinHammock;
-  if (!hm || !state.inCabin || state.inAttic) return false;
-  return Math.hypot(player.pos.x - hm.pos.x, player.pos.z - hm.pos.z) < 3.5;
+/* 🌙 am54 #2 → am62 — 1층 오두막 해먹 4개 눕기/흔들기 + 좌식 존 쿠션·빈백 6석 앉기 (탭·버튼·ctxPose 공용) */
+function _cabinHammocks() {
+  if (world.cabinHammocks && world.cabinHammocks.length) return world.cabinHammocks;
+  return world.cabinHammock ? [world.cabinHammock] : [];
 }
-function cabinHammockLie() {
-  const hm = world.cabinHammock;
+function cabinHammockNearIdx(limit = 3.5) {
+  if (!state.inCabin || state.inAttic) return -1;
+  const list = _cabinHammocks();
+  let best = -1, bd = limit;
+  for (let i = 0; i < list.length; i++) {
+    const hm = list[i];
+    if (!hm || !hm.pos) continue;
+    const d = dist2(player.pos, hm.pos);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+function cabinHammockNear() { return cabinHammockNearIdx(3.5) >= 0; }
+/* 1인 전용 점유 잠금 — 같은 1층의 다른 밤비가 그 해먹에 누워 있으면 막는다 */
+function cabinHammockTakenBy(idx) {
+  const key = 'chammock:' + (idx | 0);
+  for (const a of others.values()) {
+    if (!a || !a.root || !a.inCabin || a.inAttic) continue;
+    if (a.seat && a.seat === key) return a;
+  }
+  return null;
+}
+function cabinHammockLie(idx) {
+  const list = _cabinHammocks();
+  const i = (idx != null && list[idx | 0]) ? (idx | 0) : 0;
+  const hm = list[i];
   if (!hm || !(state.inCabin && !state.inAttic) || state.roomPose) return false;
+  if (cabinHammockTakenBy(i)) {
+    try { toast('이미 누가 쉬고 있어요!', 1900); } catch (e) {}
+    return false;
+  }
   if (!state._prePosePos) state._prePosePos = { x: player.pos.x, z: player.pos.z };
   const portrait = window.innerWidth / Math.max(1, window.innerHeight) < 0.72;
   state.roomPose = 'chammock';
+  state._cabinHammockIdx = i;
   trackCabinClick('cabin_hammock');
   player.pos.set(hm.liePos.x, hm.liePos.y, hm.liePos.z);
   player.baseY = hm.liePos.y;
@@ -14975,36 +15044,119 @@ function cabinHammockLie() {
   deer.root.position.copy(player.pos);
   deer.root.rotation.set(-Math.PI / 2 + 0.14, 0, 0);
   deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
-  view.yaw = 0.98; view.pitch = 0.15;
+  /* 서쪽 벽 해먹 = 기존 값 그대로(0.98) · 동쪽 벽 해먹 = 좌우 대칭(-0.98) */
+  view.yaw = hm.side === 'east' ? -0.98 : 0.98;
+  view.pitch = 0.15;
   view.dist = portrait ? 9.6 : 8.4;
   view.target.set(hm.liePos.x, hm.liePos.y - 0.08, hm.liePos.z);
   try { snapCamera(); } catch (e) {}
-  try { toast('🌙 1층 해먹에 누웠어요 — 살랑살랑 포근해요', 2200); } catch (e) {}
+  try { toast((hm.side === 'east' ? '🌙 동쪽' : '🌙 서쪽') + ' 해먹에 누웠어요 — 살랑살랑 포근해요', 2200); } catch (e) {}
   try { playSitSfx(true); } catch (e) {}
   try { broadcastPos(true); } catch (e) {}
   try { updateContextUI(); } catch (e) {}
   return true;
 }
-function cabinHammockTap() {
-  if (state.roomPose === 'chammock') {
-    state.roomPose = null;
-    const OY = world.roomOriginY || 120;
-    if (state._prePosePos) { player.pos.set(state._prePosePos.x, OY + 0.04, state._prePosePos.z); state._prePosePos = null; }
-    player.baseY = OY + 0.04; player.pos.y = player.baseY;
-    deer.root.rotation.order = 'XYZ'; deer.root.rotation.x = 0; deer.root.rotation.z = 0;
-    deer.root.position.copy(player.pos);
-    try { toast('일어났어요!', 1400); } catch (e) {}
-    try { playSitSfx(true); } catch (e) {}
-    try { broadcastPos(true); } catch (e) {}
-    try { updateContextUI(); } catch (e) {}
-    return true;
+/* 1층 포즈 공용 일어나기 (해먹·쿠션·빈백) */
+function _cabinPoseStand() {
+  const wasCham = state.roomPose === 'chammock';
+  state.roomPose = null;
+  const OY = world.roomOriginY || 120;
+  if (state._prePosePos) { player.pos.set(state._prePosePos.x, OY + 0.04, state._prePosePos.z); state._prePosePos = null; }
+  player.baseY = OY + 0.04; player.pos.y = player.baseY;
+  deer.root.rotation.order = 'XYZ'; deer.root.rotation.x = 0; deer.root.rotation.z = 0;
+  deer.root.position.copy(player.pos);
+  if (wasCham) {
+    const hm = _cabinHammocks()[state._cabinHammockIdx || 0];
+    if (hm) { hm.swingT = null; hm._theta = 0; if (hm.swing) hm.swing.rotation.z = 0; }
   }
+  try { toast('일어났어요!', 1400); } catch (e) {}
+  try { playSitSfx(true); } catch (e) {}
+  try { broadcastPos(true); } catch (e) {}
+  try { updateContextUI(); } catch (e) {}
+  return true;
+}
+function cabinHammockTap(idx) {
+  if (state.roomPose === 'chammock') return _cabinPoseStand();
   if (state.roomPose) return false;
-  const hm = world.cabinHammock;
-  if (!hm) return false;
-  const d = Math.hypot(player.pos.x - hm.pos.x, player.pos.z - hm.pos.z);
-  if (d > 3.6) { try { toast('해먹에 조금 더 가까이 가 볼까요? 🌙', 1600); } catch (e) {} return false; }
-  return cabinHammockLie();
+  const list = _cabinHammocks();
+  if (!list.length) return false;
+  let i;
+  if (idx != null && list[idx | 0]) {
+    const hm = list[idx | 0];
+    if (Math.hypot(player.pos.x - hm.pos.x, player.pos.z - hm.pos.z) > 3.6) {
+      try { toast('해먹에 조금 더 가까이 가 볼까요? 🌙', 1600); } catch (e) {}
+      return false;
+    }
+    i = idx | 0;
+  } else {
+    i = cabinHammockNearIdx(3.6);
+    if (i < 0) { try { toast('해먹에 조금 더 가까이 가 볼까요? 🌙', 1600); } catch (e) {} return false; }
+  }
+  return cabinHammockLie(i);
+}
+/* ☁️ am62 — 1층 좌식 존 쿠션 4·빈백 2 앉기 (1인 전용 · 같은 1층 동기화 key 'cseat:idx') */
+function _cabinCozySeats() { return (world.cabinCozy && world.cabinCozy.seats) ? world.cabinCozy.seats : []; }
+function cabinSeatKey(idx) { return 'cseat:' + (idx | 0); }
+function cabinSeatTakenBy(idx) {
+  const key = cabinSeatKey(idx);
+  for (const a of others.values()) {
+    if (!a || !a.root || !a.inCabin || a.inAttic) continue;
+    if (a.seat && a.seat === key) return a;
+  }
+  return null;
+}
+function cabinSeatNearIdx(limit = 1.8) {
+  if (!state.inCabin || state.inAttic) return -1;
+  const list = _cabinCozySeats();
+  let best = -1, bd = limit;
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i];
+    if (!s) continue;
+    const d = dist2(player.pos, s.pos);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+function cabinSeatSit(idx) {
+  const list = _cabinCozySeats();
+  const s = list[idx | 0];
+  if (!s || !(state.inCabin && !state.inAttic) || state.roomPose) return false;
+  if (cabinSeatTakenBy(idx | 0)) {
+    try { toast('누군가 먼저 앉아 있어요!', 1900); } catch (e) {}
+    return false;
+  }
+  if (!state._prePosePos) state._prePosePos = { x: player.pos.x, z: player.pos.z };
+  const portrait = window.innerWidth / Math.max(1, window.innerHeight) < 0.72;
+  const sy = world.roomOriginY + (s.seatY != null ? s.seatY : 0.34);
+  state.roomPose = 'cseat';
+  state._cabinSeatIdx = idx | 0;
+  trackCabinClick(s.kind === 'beanbag' ? 'cabin_beanbag' : 'cabin_cushion');
+  player.pos.set(s.x, sy, s.z);
+  player.baseY = sy;
+  player.yaw = s.yaw; player.targetYaw = s.yaw;
+  deer.root.rotation.order = 'XYZ';
+  deer.root.position.copy(player.pos);
+  deer.root.rotation.set(0, s.yaw, 0);
+  deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
+  view.yaw = (s.camYaw != null) ? s.camYaw : (s.yaw + 0.50);
+  view.pitch = 0.30;
+  view.dist = portrait ? 11.5 : 9.0;
+  view.target.set(s.x, sy + 0.72, s.z);
+  try { snapCamera(); } catch (e) {}
+  try { toast(s.kind === 'beanbag' ? '🫧 빈백에 폭신하게 앉았어요' : '☁️ 폭신한 쿠션에 앉았어요', 1900); } catch (e) {}
+  try { playSitSfx(true); } catch (e) {}
+  try { broadcastPos(true); } catch (e) {}
+  try { updateContextUI(); } catch (e) {}
+  return true;
+}
+function cabinSeatTap(idx) {
+  if (state.roomPose === 'cseat') return _cabinPoseStand();
+  if (state.roomPose) return false;
+  const list = _cabinCozySeats();
+  if (!list.length) return false;
+  const i = (idx != null && list[idx | 0]) ? (idx | 0) : cabinSeatNearIdx(1.8);
+  if (i < 0) return false;
+  return cabinSeatSit(i);
 }
 
 buildHong();
@@ -20945,8 +21097,10 @@ function handleRt(msg) {
     } else if (ev === 'stealth_off' && p.id) {
       try { stealthShowRemote(String(p.id), p.nick, p.style); } catch (e) {}
     } else if (ev === 'hammock_swing') {
-      /* am44 — 해먹 흔들기 같은 층 동기화 */
-      try { hammockSwingTrigger(Number(p.idx) || 0, Number(p.amp) || 0.62, Number(p.w) || 2.7); } catch (e) {}
+      /* am44 — 해먹 흔들기 같은 층 동기화 · am62 — 1층 오두막 해먹(floor:'cabin')도 같은 신호 */
+      const _sa = Number(p.amp) || 0.62, _sw = Number(p.w) || 2.7;
+      if (p.floor === 'cabin') { try { cabinHammockSwingTrigger(Number(p.idx) || 0, _sa, _sw); } catch (e) {} }
+      else { try { hammockSwingTrigger(Number(p.idx) || 0, _sa, _sw); } catch (e) {} }
     } else if (ev === 'jjim_towel') {
       /* ♨️ am54 #1 — 다른 밤비의 양머리 수건 착용/해제 동기화 */
       try { handleJjimTowelEvent(p); } catch (e) {}
@@ -21707,7 +21861,8 @@ function broadcastPos(force = false) {
             : state.roomPose === 'bed' ? (state._atticBedIdx || 0)
             : state.roomPose === 'cushion' ? (state._atticCushionIdx || 0)
             : state.roomPose === 'jjimmat' ? (state._jjimMatIdx || 0) : -1)
-        : (state.roomPose === 'chammock' ? 'chammock:0' : ''))
+        : (state.roomPose === 'chammock' ? 'chammock:' + (state._cabinHammockIdx || 0)
+           : (state.roomPose === 'cseat' ? 'cseat:' + (state._cabinSeatIdx || 0) : '')))
     : '';
   const r2 = (v) => Math.round(v * 100) / 100;
   const x = r2(player.pos.x);
@@ -25986,8 +26141,8 @@ function updateContextUI() {
     ctxBedLamp._nearLamp = nearLamp;
   }
   if (ctxHammockSwing) {
-    /* 해먹에 누운 자세(state.roomPose === 'hammock')일 때만 [일어나기] 바로 위에 [흔들기] */
-    const showSw = !!(free && state.inCabin && state.inAttic && state.roomPose === 'hammock');
+    /* 해먹에 누운 자세일 때만 [일어나기] 바로 위에 [흔들기] — am62: 1층 오두막 해먹(chammock)도 동일 적용 */
+    const showSw = !!(free && state.inCabin && (state.inAttic ? state.roomPose === 'hammock' : state.roomPose === 'chammock'));
     if (ctxHammockSwing._lastShow !== showSw) {
       ctxHammockSwing._lastShow = showSw;
       if (showSw) ctxHammockSwing.classList.add('show'); else hideContext(ctxHammockSwing);
@@ -26105,7 +26260,12 @@ function handlePoseTap(e) {
       }
       if (state.roomPose) {
         const wasPiano = state.roomPose === 'piano';
+        const wasCham = state.roomPose === 'chammock';
         state.roomPose = null;
+        if (wasCham) {
+          const _hm = _cabinHammocks()[state._cabinHammockIdx || 0];
+          if (_hm) { _hm.swingT = null; _hm._theta = 0; if (_hm.swing) _hm.swing.rotation.z = 0; }
+        }
         if (state._prePosePos) {
           player.pos.set(state._prePosePos.x, world.roomOriginY + 0.04, state._prePosePos.z);
           state._prePosePos = null;
@@ -26128,18 +26288,24 @@ function handlePoseTap(e) {
         return;
       }
       state._prePosePos = { x: player.pos.x, z: player.pos.z };
-      if (world.cabinHammock && cabinHammockNear()) {
-        state._prePosePos = { x: player.pos.x, z: player.pos.z };
-        cabinHammockLie();
-      } else if (world.roomBedPos && dist2(player.pos, world.roomBedPos) < 5.2) {
-        state.roomPose = 'bed'; trackCabinClick('pose_bed');
-        player.pos.set(world.roomBedPos.x, world.roomOriginY + BED_LIE.y, world.roomBedPos.z + BED_LIE.zOff);
-        player.baseY = world.roomOriginY + BED_LIE.y;
-        player.yaw = 0; player.targetYaw = 0;
-        frameRoomPose('bed');
-        toast('🛏️ 포근한 침대에 누웠어요 · 이불을 덮어 줄게요');
-        playSitSfx(true);
-      } else if (world.roomSofaSeats ? world.roomSofaSeats.some((s) => dist2(player.pos, s) < 4.2) : (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5)) {
+      const _chIdx = cabinHammockNearIdx(3.6);
+      const _csIdx = cabinSeatNearIdx(1.8);
+      if (_chIdx >= 0) {
+          /* 🌙 am62 — 1층 해먹 4개 중 가장 가까운 해먹에 눕기 (점유 중이면 토스트) */
+          state._prePosePos = { x: player.pos.x, z: player.pos.z };
+          cabinHammockLie(_chIdx);
+        } else if (_csIdx >= 0) {
+          /* ☁️ am62 — 1층 좌식 존 쿠션·빈백에 앉기 (점유 중이면 토스트) */
+          cabinSeatSit(_csIdx);
+        } else if (world.roomBedPos && dist2(player.pos, world.roomBedPos) < 5.2) {
+          state.roomPose = 'bed'; trackCabinClick('pose_bed');
+          player.pos.set(world.roomBedPos.x, world.roomOriginY + BED_LIE.y, world.roomBedPos.z + BED_LIE.zOff);
+          player.baseY = world.roomOriginY + BED_LIE.y;
+          player.yaw = 0; player.targetYaw = 0;
+          frameRoomPose('bed');
+          toast('🛏️ 포근한 침대에 누웠어요 · 이불을 덮어 줄게요');
+          playSitSfx(true);
+        } else if (world.roomSofaSeats ? world.roomSofaSeats.some((s) => dist2(player.pos, s) < 4.2) : (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5)) {
         state.roomPose = 'sofa'; trackCabinClick('pose_sofa');
         let pickSeat = world.roomSofaPos;
         if (world.roomSofaSeats && world.roomSofaSeats.length) {
@@ -26286,7 +26452,8 @@ function handlePoseTap(e) {
       /* 2026-12-23 pm4 윤승 님 — "소파앉아있을 때 일어나기 버튼은 없어도 될듯": 소파에 앉았을 때는 버튼 숨김(조이스틱 이동·점프로 일어남) */
       nextMode = (state.roomPose === 'sofa' || state.roomPose === 'tvsofa' || state.roomPose === 'nsofa') ? 'none' : 'stand';
     }
-    else if (state.inCabin && world.cabinHammock && cabinHammockNear()) nextMode = 'chammock';
+    else if (state.inCabin && (world.cabinHammocks && world.cabinHammocks.length ? cabinHammockNearIdx(3.5) >= 0 : (world.cabinHammock && cabinHammockNear()))) { nextMode = 'chammock'; nextIdx = cabinHammockNearIdx(3.5) >= 0 ? cabinHammockNearIdx(3.5) : 0; }
+    else if (state.inCabin && world.cabinCozy && world.cabinCozy.seats && cabinSeatNearIdx(1.8) >= 0) { nextMode = 'cseat'; nextIdx = cabinSeatNearIdx(1.8); }
     else if (state.inCabin && world.roomBedPos && dist2(player.pos, world.roomBedPos) < 5.2) nextMode = 'bed';
     else if (state.inCabin && (world.roomSofaSeats ? world.roomSofaSeats.some((s) => dist2(player.pos, s) < 4.2) : (world.roomSofaPos && dist2(player.pos, world.roomSofaPos) < 4.5))) nextMode = 'sofa';
     else if (state.inCabin && world.roomTVSofaSeats && world.roomTVSofaSeats.some((s) => dist2(player.pos, s) < 4.2)) nextMode = 'sofa';
@@ -26305,6 +26472,11 @@ function handlePoseTap(e) {
         if (nextMode === 'stand') { emoEl.textContent = '🧍'; lblEl.textContent = '일어나기'; }
         else if (nextMode === 'bed') { emoEl.textContent = '🛏️'; lblEl.textContent = '눕기'; }
         else if (nextMode === 'hammock' || nextMode === 'chammock') { emoEl.textContent = '🌙'; lblEl.textContent = '해먹에 눕기'; }
+        else if (nextMode === 'cseat') {
+          const _cs = _cabinCozySeats()[nextIdx | 0];
+          emoEl.textContent = (_cs && _cs.kind === 'beanbag') ? '🛋️' : '☁️';
+          lblEl.textContent = (_cs && _cs.kind === 'beanbag') ? '빈백에 앉기' : '쿠션에 앉기';
+        }
         else if (nextMode === 'jjimmat') { emoEl.textContent = '♨️'; lblEl.textContent = '편백 매트에 눕기'; }
         else if (nextMode === 'sofa') { emoEl.textContent = '🛋️'; lblEl.textContent = '앉기'; }
         else if (nextMode === 'piano') { emoEl.textContent = '🎹'; lblEl.textContent = '피아노 치기'; }
@@ -28072,8 +28244,13 @@ function updatePlayer(dt, t) {
       ];
       /* 🫏 am52 #1 — 1층 태양이 장난감 구석 동키(당나귀) 봉제 인형은 통과하지 못하게 */
       if (world.donkeyToy) roomObs.push([world.donkeyToy.x, world.donkeyToy.z, (world.donkeyToy.r || 0.5) + 0.12]);
-      /* 🌙 am54 #2 — 1층 해먹 자체·기둥 2개 · 좌식 테이블 · 빈백 2개 충돌 */
-      if (world.cabinHammock) {
+      /* 🌙 am54 #2 → am62 — 1층 해먹 4개 자체·기둥 각 2개 · 좌식 테이블 · 빈백 2개 충돌 */
+      if (world.cabinHammocks && world.cabinHammocks.length) {
+        for (const hm of world.cabinHammocks) {
+          roomObs.push([hm.pos.x, hm.pos.z, 1.0]);
+          for (const hp of (hm.posts || [])) roomObs.push([hp.x, hp.z, 0.3]);
+        }
+      } else if (world.cabinHammock) {
         roomObs.push([world.cabinHammock.pos.x, world.cabinHammock.pos.z, 1.0]);
         for (const hp of (world.cabinHammock.posts || [])) roomObs.push([hp.x, hp.z, 0.3]);
       }
@@ -28223,11 +28400,20 @@ function updatePlayer(dt, t) {
     deer.root.rotation.x = -Math.PI / 2 + jlie.tilt;
     deer.root.rotation.z = 0;
   } else if (state.inCabin && !state.inAttic && state.roomPose === 'chammock') {
-    /* 🌙 am54 #2 — 1층 오두막 해먹 (서쪽 벽 앞) 살랑살랑 */
-    player.baseY = (world.cabinHammock && world.cabinHammock.liePos) ? world.cabinHammock.liePos.y : (world.roomOriginY + 1.81);
+    /* 🌙 am54 #2 → am62 — 1층 오두막 해먹 4개 중 누운 해먹(liePos)에 눕고, 해먹 흔들기(_theta)를 그대로 따라간다 */
+    const hm = _cabinHammocks()[state._cabinHammockIdx || 0] || world.cabinHammock;
+    player.baseY = (hm && hm.liePos) ? hm.liePos.y : (world.roomOriginY + 1.81);
     deer.root.rotation.order = 'YXZ';
     deer.root.rotation.x = -Math.PI / 2 + 0.14;
-    deer.root.rotation.z = Math.sin(t * 1.5) * 0.07;
+    deer.root.rotation.z = Math.sin(t * 1.5) * 0.07 + ((hm && hm._theta) || 0);
+  } else if (state.inCabin && !state.inAttic && state.roomPose === 'cseat') {
+    /* ☁️ am62 — 1층 좌식 존 쿠션 4·빈백 2석에 앉기 (착석 높이는 좌석 seatY) */
+    const cs = _cabinCozySeats()[state._cabinSeatIdx || 0];
+    player.baseY = world.roomOriginY + (cs && cs.seatY != null ? cs.seatY : 0.34);
+    deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
+    deer.root.rotation.order = 'XYZ';
+    deer.root.rotation.x = 0;
+    deer.root.rotation.z = 0;
   } else if (state.inCabin && state.inAttic && (state.roomPose === 'chair' || state.roomPose === 'cushion')) {
     /* 🏠 am39 — 다락방 대표실 의자 · 마시멜로 방석 10개 앉기 */
     const aInfo = atticSeatInfo(state.roomPose, state.roomPose === 'chair' ? -1 : state._atticCushionIdx);
@@ -28382,6 +28568,17 @@ function updatePlayer(dt, t) {
       deer.root.position.y = (h.pos.y + (h.swingY != null ? h.swingY : 2.55)) + py * Math.cos(th);
     }
   }
+  /* 🌙 am62 — 1층 오두막 해먹도 같은 진자 운동 (해먹 피벗·천과 탑승 아바타가 함께 스윙) */
+  if (state.inCabin && !state.inAttic && state.roomPose === 'chammock') {
+    const h = _cabinHammocks()[state._cabinHammockIdx || 0] || world.cabinHammock;
+    const th = (h && h._theta) || 0;
+    if (h) {
+      const py = (h.liePos.y - (h.pos.y + (h.swingY != null ? h.swingY : 2.55)));
+      deer.root.rotation.z = Math.sin(t * 1.5) * 0.04 + th;
+      deer.root.position.x = h.liePos.x - py * Math.sin(th);
+      deer.root.position.y = (h.pos.y + (h.swingY != null ? h.swingY : 2.55)) + py * Math.cos(th);
+    }
+  }
   if (dance.t >= 0 && !dance.stageAuto) {
     const dStyle = dance.style || 0;
     if (dStyle === 0) {
@@ -28396,7 +28593,7 @@ function updatePlayer(dt, t) {
     }
   }
   animateDeer(deer, dt, t, {
-    sitting: isSittingOutside() || !!(state.inCabin && (state.roomPose === 'chair' || state.roomPose === 'sofa' || state.roomPose === 'tvsofa' || state.roomPose === 'nsofa' || state.roomPose === 'piano')),
+    sitting: isSittingOutside() || !!(state.inCabin && (state.roomPose === 'chair' || state.roomPose === 'sofa' || state.roomPose === 'tvsofa' || state.roomPose === 'nsofa' || state.roomPose === 'piano' || state.roomPose === 'cseat')),
     angel: !!snowAngel.active,
     moving: player.moving, speed: player.speed,
     roasting: roast.active, throwing: state.throwT,
@@ -28707,9 +28904,24 @@ function updateOthers(dt, t) {
       a.root.rotation.y = a.yaw;
       a.root.rotation.x = (a.act === 'bed') ? -Math.PI / 2 + BED_LIE.tilt : (a.act === 'angel' ? -Math.PI / 2
         : (_seatK.indexOf('jjimmat:') === 0 ? -Math.PI / 2 + 0.10 : (_seatK.indexOf('chammock:') === 0 ? -Math.PI / 2 + 0.14 : 0)));
-      /* ♨️ am54 #1 — 편백 매트에 누운 다른 밤비 · 🌙 am54 #2 — 1층 해먹에 누운 다른 밤비 */
+      /* ♨️ am54 #1 — 편백 매트에 누운 다른 밤비 · 🌙 am54 #2 → am62 — 1층 해먹(idx)에 누워 흔들리는 다른 밤비 */
       if (_seatK.indexOf('jjimmat:') === 0) a.root.rotation.z = 0;
-      if (_seatK.indexOf('chammock:') === 0) a.root.rotation.z = Math.sin(t * 1.4) * 0.05;
+      if (_seatK.indexOf('chammock:') === 0) {
+        const _cidx = parseInt(_seatK.slice(9), 10) || 0;
+        const _chm = (world.cabinHammocks || [])[_cidx] || world.cabinHammock;
+        if (_chm) {
+          const _cth = _chm._theta || 0;
+          const _csw = (_chm.swingY != null ? _chm.swingY : 2.55);
+          const _cdy = (_chm.liePos.y - _chm.pos.y) - _csw;
+          const _cpivY = _chm.pos.y + _csw;
+          a.root.rotation.order = 'YXZ';
+          a.root.rotation.x = -Math.PI / 2 + 0.14;
+          a.root.rotation.z = Math.sin(t * 1.5) * 0.04 + _cth;
+          a.root.position.x = _chm.liePos.x - _cdy * Math.sin(_cth);
+          a.root.position.y = _cpivY + _cdy * Math.cos(_cth);
+          a.root.position.z = _chm.liePos.z;
+        } else a.root.rotation.z = Math.sin(t * 1.4) * 0.05;
+      }
       /* am44 — 해먹에 누운 다른 밤비도 해먹 피벗과 같은 진자 운동으로 좌우 스윙 */
       if (a.seat && a.seat.indexOf('hammock:') === 0) {
         const _hidx = parseInt(a.seat.slice(8), 10) || 0;
@@ -28762,7 +28974,7 @@ function updateOthers(dt, t) {
     if (a.hitT > 0) a.hitT = Math.max(0, a.hitT - dt);
     if (a.hitCooldown > 0) a.hitCooldown = Math.max(0, a.hitCooldown - dt);
     const otherRoasting = a.act === 'roast';
-    const otherSitting = a.act === 'sit' || !!(a.inCabin && a.act === 'sit');
+    const otherSitting = a.act === 'sit' || !!(a.inCabin && a.act === 'sit') || (a.seat || '').indexOf('cseat:') === 0;
     if (a.deer) {
       /* 남이 마시멜로를 굽고 있으면 꼬치·마시멜로가 실제로 손에 보이게 한다 */
       if (a.deer.skewer) a.deer.skewer.visible = otherRoasting;
@@ -37215,12 +37427,23 @@ window.__WT = {
   }),
   cabinCozyState: () => ({
     hammock: world.cabinHammock ? { pos: [+world.cabinHammock.pos.x.toFixed(2), +world.cabinHammock.pos.z.toFixed(2)], lie: [+world.cabinHammock.liePos.x.toFixed(2), +world.cabinHammock.liePos.y.toFixed(2), +world.cabinHammock.liePos.z.toFixed(2)], pose: state.roomPose || null } : null,
+    hammocks: (world.cabinHammocks || []).map((h) => ({ idx: h.idx, side: h.side, pos: [+h.pos.x.toFixed(2), +h.pos.z.toFixed(2)], lie: [+h.liePos.x.toFixed(2), +h.liePos.y.toFixed(2), +h.liePos.z.toFixed(2)], swingY: h.swingY, theta: +(h._theta || 0).toFixed(3), active: !!h.swingT })),
+    seats: _cabinCozySeats().map((s) => ({ idx: s.idx, kind: s.kind, x: +s.x.toFixed(2), z: +s.z.toFixed(2), seatY: s.seatY })),
     cozy: world.cabinCozy ? { table: [world.cabinCozy.table.x, world.cabinCozy.table.z] } : null,
     hearthFx: !!world.cabinHearthFx, hearthGlow: world.roomHearthGlow ? +world.roomHearthGlow.intensity.toFixed(2) : null,
     fairy: world.cabinFairy ? { count: world.cabinFairy.count, opacity: +world.cabinFairy.gpMat.opacity.toFixed(2) } : null,
     ambient: world.roomAmbLight ? { hex: world.roomAmbLight.color.getHexString(), i: +world.roomAmbLight.intensity.toFixed(1) } : null,
   }),
-  cabinHammockPose: () => cabinHammockTap(),
+  cabinHammockPose: (idx) => cabinHammockTap(idx),
+  /* 🌙 am62 — 1층 오두막 해먹 4개·좌식 존 쿠션/빈백 6석 검증용 훅 */
+  cabinHammocksInfo: () => _cabinHammocks().map((h) => ({ idx: h.idx, side: h.side, pos: [+h.pos.x.toFixed(2), +h.pos.z.toFixed(2)], lie: [+h.liePos.x.toFixed(2), +h.liePos.y.toFixed(2), +h.liePos.z.toFixed(2)], posts: (h.posts || []).map((p) => [+p.x.toFixed(2), +p.z.toFixed(2)]), swingY: h.swingY, theta: +(h._theta || 0).toFixed(3), swingRotZ: +(h.swing ? h.swing.rotation.z : 0).toFixed(3), active: !!h.swingT })),
+  cabinHammockTaken: (idx) => { const a = cabinHammockTakenBy(idx); return a ? { id: a.id, nick: a.nick } : null; },
+  cabinHammockSwingKick: () => hammockSwingKick(),
+  cabinHammockSwingAt: (idx, amp, w) => cabinHammockSwingTrigger(idx == null ? (state._cabinHammockIdx || 0) : idx, amp, w),
+  cabinSeatsInfo: () => _cabinCozySeats().map((s) => ({ idx: s.idx, kind: s.kind, x: +s.x.toFixed(2), z: +s.z.toFixed(2), pos: [+s.pos.x.toFixed(2), +s.pos.z.toFixed(2)], seatY: s.seatY, yaw: +s.yaw.toFixed(3), camYaw: +(s.camYaw == null ? s.yaw + 0.50 : s.camYaw).toFixed(3) })),
+  cabinSeatSit: (idx) => cabinSeatTap(idx),
+  cabinSeatTaken: (idx) => { const a = cabinSeatTakenBy(idx); return a ? { id: a.id, nick: a.nick } : null; },
+  cabinPoseInfo: () => ({ pose: state.roomPose || null, hIdx: state._cabinHammockIdx || 0, sIdx: state._cabinSeatIdx == null ? -1 : state._cabinSeatIdx, pos: [+player.pos.x.toFixed(2), +player.pos.y.toFixed(2), +player.pos.z.toFixed(2)], rootPos: [+deer.root.position.x.toFixed(3), +deer.root.position.y.toFixed(3), +deer.root.position.z.toFixed(3)], baseY: +(player.baseY || 0).toFixed(2), yaw: +player.yaw.toFixed(3), rotX: +deer.root.rotation.x.toFixed(3), rotZ: +deer.root.rotation.z.toFixed(3), rotY: +deer.root.rotation.y.toFixed(3), viewYaw: +view.yaw.toFixed(3), ctxShow: !!(document.getElementById('ctx-pose') && document.getElementById('ctx-pose').classList.contains('show')), ctxLbl: document.getElementById('ctx-pose') ? document.getElementById('ctx-pose').querySelector('.lbl').textContent : '', swingShow: !!(document.getElementById('ctx-hammock-swing') && document.getElementById('ctx-hammock-swing').classList.contains('show')), swingLbl: document.getElementById('ctx-hammock-swing') ? document.getElementById('ctx-hammock-swing').querySelector('.lbl').textContent : '' }),
   npcCollideState: () => ({
     cfg: OFFICE_NPC_COLLIDE,
     hong: hong.root ? { x: +hong.root.position.x.toFixed(2), z: +hong.root.position.z.toFixed(2), d: +Math.hypot(player.pos.x - hong.root.position.x, player.pos.z - hong.root.position.z).toFixed(2), state: hong.state } : null,
@@ -40972,6 +41195,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     if (world.atticRoom) world.atticRoom.visible = false;
     state.roomPose = null;
     state._prePosePos = null;
+    state._cabinHammockIdx = 0; state._cabinSeatIdx = -1;
     /* 🐶 am36 — 다락방에 있다가 나가면 태양이도 1층 오두막 홈으로 */
     try {
       if (taeyang.root && taeyang.floor !== 'cabin') {
