@@ -7,11 +7,11 @@
 <title>밤비즈 에딧 상영관 · Winter Daydream</title>
 <meta name="description" content="Winter Daydream — 밤비즈가 만든 자유 에딧과 연말결산 에딧을 한곳에서 감상하는 상영관">
 <style>
-@font-face{font-family:'Galmuri11';src:url('assets/fonts/Galmuri11.woff2?v=2') format('woff2');font-weight:400;font-display:swap;}
-@font-face{font-family:'Galmuri11';src:url('assets/fonts/Galmuri11-Bold.woff2?v=2') format('woff2');font-weight:700;font-display:swap;}
-@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-Regular.woff2?v=2') format('woff2');font-weight:400;font-display:swap;}
-@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-Bold.woff2?v=2') format('woff2');font-weight:700;font-display:swap;}
-@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-ExtraBold.woff2?v=2') format('woff2');font-weight:800;font-display:swap;}
+@font-face{font-family:'Galmuri11';src:url('assets/fonts/Galmuri11.woff2?v=3') format('woff2');font-weight:400;font-display:swap;}
+@font-face{font-family:'Galmuri11';src:url('assets/fonts/Galmuri11-Bold.woff2?v=3') format('woff2');font-weight:700;font-display:swap;}
+@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-Regular.woff2?v=3') format('woff2');font-weight:400;font-display:swap;}
+@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-Bold.woff2?v=3') format('woff2');font-weight:700;font-display:swap;}
+@font-face{font-family:'NanumGothic';src:url('assets/fonts/NanumGothic-ExtraBold.woff2?v=3') format('woff2');font-weight:800;font-display:swap;}
 :root{
   --cream:#FBF8F1; --card:#FFFDF9; --line:#DCD0BD; --line2:#E6DCC9; --frame:#DED3BF;
   --navy:#1B2547; --red:#C7434A; --muted:#6B7488; --soft:#F3ECDF; --ink2:#2B3548;
@@ -172,8 +172,8 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
 
     <nav class="tabs-wrap" aria-label="에딧 주제">
       <div class="tabs" id="tabs" role="tablist" aria-label="에딧 주제">
-        <button class="tab" id="tab-free" type="button" role="tab" aria-selected="true" aria-controls="panel" data-cat="free">자유 에딧 <span class="tn" id="tn-free">23</span></button>
-        <button class="tab" id="tab-yearend" type="button" role="tab" aria-selected="false" aria-controls="panel" data-cat="yearend">연말결산 에딧 <span class="tn" id="tn-yearend">5</span></button>
+        <button class="tab" id="tab-free" type="button" role="tab" aria-selected="true" aria-controls="panel" data-cat="free">자유 에딧 <span class="tn" id="tn-free">25</span></button>
+        <button class="tab" id="tab-yearend" type="button" role="tab" aria-selected="false" aria-controls="panel" data-cat="yearend">연말결산 에딧 <span class="tn" id="tn-yearend">6</span></button>
       </div>
     </nav>
 
@@ -246,6 +246,15 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
     {id:'y05', kind:'video', creator:'크림', title:'2026 연말결산 - 날 바라바라봐!', dur:'1:12', tag:'연말결산',
      src:MEDIA+'tv_yearend_05.mp4', poster:P+'tv_yearend_05_poster.jpg', cat:'yearend',
      credit:'X @shuueum', link:'https://x.com/shuueum/status/2136057697896382466', ord:202612242013},
+    {id:'y06', kind:'video', creator:'뮹', title:'2026 연말결산', dur:'0:29', tag:'연말결산',
+     src:MEDIA+'tv_yearend_06.mp4', poster:P+'tv_yearend_06_poster.jpg', cat:'yearend',
+     credit:'X @haxuemx_', ord:202612292337},
+    {id:'e25', kind:'video', creator:'뮹', title:'너의 의미', dur:'1:18', tag:'뮹',
+     src:MEDIA+'tv_edit_25.mp4', poster:P+'tv_edit_25_poster.jpg',
+     credit:'X @haxuemx_', link:'https://x.com/haxuemx_/status/2134670408557162674', ord:202612292338},
+    {id:'e26', kind:'video', creator:'뮹', title:'NOT ME', dur:'0:29', tag:'뮹',
+     src:MEDIA+'tv_edit_26.mp4', poster:P+'tv_edit_26_poster.jpg',
+     credit:'X @haxuemx_', link:'https://x.com/haxuemx_/status/2117883307266539788', ord:202612292337},
     {id:'e24', kind:'video', creator:'크림', title:'눈 깜빡하면 어른이 될 거예요', dur:'1:17', tag:'크림', src:MEDIA+'tv_edit_24.mp4', poster:P+'tv_edit_24_poster.jpg', ord:202612272320},
     {id:'e23', kind:'video', creator:'치규!', title:'완벽한미소년이니까', dur:'0:34', tag:'12/25 제보 · Google Drive',
      src:MEDIA+'tv_edit_23.mp4', poster:P+'tv_edit_23_poster.jpg',
