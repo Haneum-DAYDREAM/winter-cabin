@@ -6,6 +6,14 @@ VER = '20261229am54'
 ARGS = ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
         '--autoplay-policy=no-user-gesture-required', '--disable-gpu-watchdog', '--disable-gpu-process-crash-limit']
 WS_BLOCK = """(() => { const Real = window.WebSocket; window.WebSocket = function(url, proto) { if (String(url).indexOf('winter-rt-relay') >= 0) return { readyState:0, send(){}, close(){}, addEventListener(){}, removeEventListener(){}, onopen:null, onmessage:null, onclose:null, onerror:null }; return proto === undefined ? new Real(url) : new Real(url, proto); }; window.WebSocket.CONNECTING=0; window.WebSocket.OPEN=1; window.WebSocket.CLOSING=2; window.WebSocket.CLOSED=3; })();"""
+CFG = [
+    {"nickname": "concert_2026", "species": "on", "created_at": "2026-12-21T16:52:26Z"},
+    {"nickname": "birthday_2026", "species": "on", "created_at": "2026-12-19T03:20:32Z"},
+    {"nickname": "edit_public_2026", "species": "on", "created_at": "2026-12-22T12:31:00Z"},
+    {"nickname": "popcorn_2026", "species": "off", "created_at": "2026-12-22T12:30:38Z"},
+    {"nickname": "group_dance_2026", "species": "off", "created_at": "2026-12-22T12:30:59Z"},
+]
+WARNS = []
 
 T0 = [time.time()]
 RES = []
@@ -35,14 +43,16 @@ async def main():
         await cdp.send('Runtime.enable')
         errs, cerrs, bad = [], [], []
         cdp.on('Runtime.exceptionThrown', lambda e: cerrs.append('EXC:' + json.dumps(e.get('exceptionDetails', {}), ensure_ascii=False)[:400]))
-        cdp.on('Log.entryAdded', lambda ev: cerrs.append('CDP:' + json.dumps({k: ev.get('entry', {}).get(k) for k in ('level', 'text', 'url', 'lineNumber', 'source')}, ensure_ascii=False)[:300]))
+        cdp.on('Log.entryAdded', lambda ev: (cerrs.append('CDP:' + json.dumps({k: ev.get('entry', {}).get(k) for k in ('level', 'text', 'url', 'lineNumber', 'source')}, ensure_ascii=False)[:300]) if ev.get('entry', {}).get('level') == 'error' else WARNS.append(ev.get('entry', {}).get('text', '')[:160])))
         pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
         pg.on('console', lambda m: cerrs.append(m.type + ':' + m.text[:300]) if m.type in ('error',) else None)
         pg.on('response', lambda r: bad.append(f'{r.status} {r.url.split("/")[-1][:70]}') if r.status >= 400 and ('haneum-daydream.github.io' in r.url or '/rest/v1/' in r.url) else None)
 
         async def _route(route, request):
             u = request.url
-            if '/rest/v1/' in u or '/realtime/' in u:
+            if '/rest/v1/' in u and 'kind=eq.config' in u:
+                await route.fulfill(status=200, body=json.dumps(CFG), headers={'content-type': 'application/json'})
+            elif '/rest/v1/' in u or '/realtime/' in u:
                 await route.fulfill(status=200, body='[]', headers={'content-type': 'application/json'})
             else:
                 await route.continue_()
@@ -126,7 +136,7 @@ async def main():
         chk('live console error=0', len(cerrs) == 0, cerrs[:3])
         chk('live http4xx/5xx=0', len(bad) == 0, bad[:3])
         print('GL', await pg.evaluate("() => (window.__WT.glState ? window.__WT.glState() : null)"), flush=True)
-        print('ERRORS', len(errs), 'CERRS', len(cerrs), 'BAD', len(bad), flush=True)
+        print('ERRORS', len(errs), 'CERRS', len(cerrs), 'BAD', len(bad), 'WARNS', len(WARNS), WARNS[:3], flush=True)
         await br.close()
     fails = [r for r in RES if not r[1]]
     print('\nLIVE SUMMARY total=%d pass=%d fail=%d' % (len(RES), len(RES) - len(fails), len(fails)), flush=True)
