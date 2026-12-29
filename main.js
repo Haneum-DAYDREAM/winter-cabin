@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261230am63';   // am61 — world.js 캐시버스트도 함께 갱신
+} from './world.js?v=20261230am64';   // am61 — world.js 캐시버스트도 함께 갱신 (am64 — 팩맨 교체)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1977,9 +1977,9 @@ const ctxAlbum = $('ctx-album');         // 💳 am51 #14 — DAYDREAM 앨범 �
 const ctxKaraoke = $('ctx-karaoke');     // 🎤 am44 — 노래방 기계·전광판 근처 '노래 부르기'
 const ctxJjimTowel = $('ctx-jjim-towel'); // 🐑 am54 #1 — 편백 미니 찜질방 '양머리 수건 쓰기/벗기'
 const ctxJjimSnack = $('ctx-jjim-snack'); // 🥚 am54 #1 — '맥반석 계란 까기 / 식혜 마시기'
-/* 🕹️ am63 — 2층 다락방 직원 모니터 3대: 모니터별 오락실 미니게임(갤러그 · 벽돌깨기 · 레트로 점프) */
+/* 🕹️ am63 → am64 — 2층 다락방 직원 모니터 3대: 모니터별 오락실 미니게임(갤러그 · 팩맨 · 레트로 점프) */
 const ctxArcadeGalaga = $('ctx-arcade-galaga');
-const ctxArcadeBreakout = $('ctx-arcade-breakout');
+const ctxArcadePacman = $('ctx-arcade-pacman');
 const ctxArcadeJump = $('ctx-arcade-jump');
 const ctxMusic = $('ctx-music');
 const ctxCake = $('ctx-cake');          // 🕯️ 촛불 꽂기 (2026-12-14 · am16 끄기 제거)
@@ -2790,7 +2790,7 @@ function handleTap(x, y) {
   }
   /* 🏠 am39 — 2층 다락방 사물 톡 (냉장고 · 홍동명 대표님 · 사다리 · TV · 침대 3 · 해먹 4 · 대표실 의자 · 마시멜로 방석 10 · 할리갈리 테이블 · 태양이 액자 2 · 삑삑 망치) */
   if (state.inCabin && state.inAttic) {
-    /* 🕹️ am63 — 직원 책상 모니터 3대 톡 → 그 모니터의 오락실 게임 팝업 (갤러그 · 벽돌깨기 · 레트로 점프) */
+    /* 🕹️ am63 → am64 — 직원 책상 모니터 3대 톡 → 그 모니터의 오락실 게임 팝업 (갤러그 · 팩맨 · 레트로 점프) */
     if (world.atticOfficeMonitors && world.atticOfficeMonitors.length) {
       for (const m of world.atticOfficeMonitors) {
         if (!m || !m.scr) continue;
@@ -26694,8 +26694,8 @@ function handlePoseTap(e) {
     }
   }
   /* 🕹️ am63 — 2층 다락방 직원 모니터 3대: 가장 가까운 책상의 게임 버튼 1개만 보여 준다 (모니터별 게임이 다르다) */
-  if (ctxArcadeGalaga || ctxArcadeBreakout || ctxArcadeJump) {
-    const arcBtns = { galaga: ctxArcadeGalaga, breakout: ctxArcadeBreakout, jump: ctxArcadeJump };
+  if (ctxArcadeGalaga || ctxArcadePacman || ctxArcadeJump) {
+    const arcBtns = { galaga: ctxArcadeGalaga, pacman: ctxArcadePacman, jump: ctxArcadeJump };
     let nearGame = null;
     if (state.inCabin && state.inAttic && !ARCADE.open && world.atticOfficeDecor && world.atticOfficeDecor.desks) {
       let bd = 4.6;
@@ -26704,7 +26704,7 @@ function handlePoseTap(e) {
         if (dd < bd && arcBtns[d.monitor]) { bd = dd; nearGame = d.monitor; }
       }
     }
-    for (const g of ['galaga', 'breakout', 'jump']) {
+    for (const g of ['galaga', 'pacman', 'jump']) {
       const btn = arcBtns[g]; if (!btn) continue;
       const show = nearGame === g;
       if (btn._lastShow !== show) {
@@ -26779,7 +26779,7 @@ if (ctxAlbum) ctxAlbum.addEventListener('click', (e) => { e.stopPropagation(); t
 if (ctxKaraoke) ctxKaraoke.addEventListener('click', (e) => { e.stopPropagation(); try { karaokeSingToggle(); } catch (e2) {} });
 /* 🕹️ am63 — 모니터별 오락실 게임 버튼 → 팝업 오픈 */
 if (ctxArcadeGalaga) ctxArcadeGalaga.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('galaga'); });
-if (ctxArcadeBreakout) ctxArcadeBreakout.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('breakout'); });
+if (ctxArcadePacman) ctxArcadePacman.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('pacman'); });
 if (ctxArcadeJump) ctxArcadeJump.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('jump'); });
 if (ctxCd) ctxCd.addEventListener('click', (e) => { e.stopPropagation(); atticCdPauseToggle(); });
 if (ctxCdNext) ctxCdNext.addEventListener('click', (e) => { e.stopPropagation(); atticCarolNext(); });
@@ -43719,17 +43719,17 @@ function showGiftNotice() {
 })();
 
 /* ══════════════════════════════════════════════════════════════════════════════════════════
-   🕹️ am63 — 2층 다락방 직원 모니터 오락실: 갤러그 · 벽돌깨기 · 레트로 점프 + 최고점수 랭킹
+   🕹️ am63 → am64 — 2층 다락방 직원 모니터 오락실: 갤러그 · 팩맨 · 레트로 점프 + 최고점수 랭킹
    ─ 팝업(#arcade-modal) 안에서 3종 미니게임을 플레이하고, 게임 오버 때 최고점수를
      Supabase winter_snow_creations(kind='arcade_score')에 저장 + 게임별 TOP 10 랭킹을 보여 준다.
    ─ 테스트 닉네임('테스트' 포함)과 투명인간(isStealthOn)은 랭킹 DB 저장을 생략한다.
    ─ 사운드는 공용 sfxCtx(ensureSfx)만 재사용 — 별도 AudioContext 를 만들지 않는다(am61 호환).
-   ─ 모니터별 직결: 영업팀 모니터 = 🧱 벽돌깨기 · 기획팀 모니터 = 🦘 레트로 점프 · 개발팀 모니터 = 🚀 갤러그
+   ─ 모니터별 직결: 영업팀 모니터 = 🟡 팩맨(am64 — 벽돌깨기→팩맨 교체) · 기획팀 모니터 = 🦘 레트로 점프 · 개발팀 모니터 = 🚀 갤러그
      (팝업 상단 탭으로 어느 모니터에서든 3종 모두 플레이 가능 · window.openArcadeGame(id) 훅 제공)
    ══════════════════════════════════════════════════════════════════════════════════════════ */
 const ARCADE_GAMES = {
   galaga: { id: 'galaga', tab: '🚀 갤러그', hint: '👆 좌우로 드래그해 이동 · 자동 발사', unit: 'WAVE' },
-  breakout: { id: 'breakout', tab: '🧱 벽돌깨기', hint: '👆 좌우 드래그로 바 이동 · 공 받아치기', unit: 'STAGE' },
+  pacman: { id: 'pacman', tab: '🟡 팩맨', hint: '👆 스와이프·방향키로 이동 · 유령 피하기', unit: 'STAGE' },
   jump: { id: 'jump', tab: '🦘 레트로 점프', hint: '👆 탭해 점프 · 2단 점프 · 별 +50', unit: 'SPEED' },
 };
 const ARCADE_W = 360, ARCADE_H = 480;
@@ -43742,7 +43742,7 @@ const ARCADE = {
   score: 0, best: 0, bestBefore: 0, newBest: false,
   raf: 0, lastT: 0, hudAcc: 0, t: 0,
   keys: { left: false, right: false },
-  pointer: { down: false, x: null },
+  pointer: { down: false, x: null }, swipe: null, paused: false,
   rankingOpen: false, rankingGame: null, rankingAt: 0, rankingCache: null,
   state: null, lastSubmit: null,
 };
@@ -43784,6 +43784,11 @@ const ARCADE_SFX_SEQ = {
   wave: [[523, 523, 0.09, 'square', 0, 0.07], [659, 659, 0.09, 'square', 0.09, 0.07], [784, 784, 0.14, 'square', 0.18, 0.08]],
   gameover: [[392, 392, 0.13, 'square', 0, 0.08], [330, 330, 0.13, 'square', 0.14, 0.08], [262, 262, 0.26, 'square', 0.28, 0.08]],
   record: [[523, 523, 0.08, 'square', 0, 0.08], [659, 659, 0.08, 'square', 0.09, 0.08], [784, 784, 0.08, 'square', 0.18, 0.08], [1047, 1047, 0.2, 'square', 0.27, 0.09]],
+  /* am64 팩맨 — 쿠키 먹는 소리(번갈아 두 음) · 파워 펠렛 · 유령 포획 */
+  chompA: [[330, 250, 0.05, 'square', 0, 0.03]],
+  chompB: [[250, 330, 0.05, 'square', 0, 0.03]],
+  power: [[240, 660, 0.18, 'triangle', 0, 0.07]],
+  ghostEat: [[420, 1180, 0.16, 'square', 0, 0.08]],
 };
 function arcadeSfx(kind) {
   try {
@@ -43827,8 +43832,8 @@ function arcadeBuildRow(game, score, meta) {
   const sc = Math.max(0, Math.floor(Number(score) || 0));
   const sp = { v: 1, game: game, score: sc };
   if (game === 'galaga') { sp.wave = Math.max(1, Math.floor(Number(m.wave) || 1)); sp.combo = Math.max(0, Math.floor(Number(m.combo) || 0)); }
-  else if (game === 'breakout') { sp.stage = Math.max(1, Math.floor(Number(m.stage) || 1)); }
-  else { sp.stars = Math.max(0, Math.floor(Number(m.stars) || 0)); sp.meters = Math.max(0, Math.floor(Number(m.meters) || 0)); }
+  else if (game === 'pacman') { sp.stage = Math.max(1, Math.floor(Number(m.stage) || 1)); sp.cookies = Math.max(0, Math.floor(Number(m.cookies) || 0)); sp.ghosts = Math.max(0, Math.floor(Number(m.ghosts) || 0)); }
+  else if (game === 'jump') { sp.stars = Math.max(0, Math.floor(Number(m.stars) || 0)); sp.meters = Math.max(0, Math.floor(Number(m.meters) || 0)); }
   return {
     id: 'arcade_' + game + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
     kind: ARCADE_KIND,
@@ -43890,7 +43895,7 @@ async function arcadeFetchRanking(game, opts) {
 function arcadeRankMeta(sp) {
   if (!sp) return '';
   if (sp.game === 'galaga') return 'WAVE ' + (sp.wave || 1);
-  if (sp.game === 'breakout') return 'STAGE ' + (sp.stage || 1);
+  if (sp.game === 'pacman') return 'STAGE ' + (sp.stage || 1) + ' · 쿠키 ' + (sp.cookies || 0) + '/유령 ' + (sp.ghosts || 0);
   if (sp.game === 'jump') return '⭐ ' + (sp.stars || 0) + (sp.meters ? ' · ' + sp.meters + 'm' : '');
   return '';
 }
@@ -44190,232 +44195,529 @@ function arcadeGalagaDraw(st) {
   c.restore();
 }
 
-/* ══════════════════════════ 🧱 2) 벽돌깨기 ══════════════════════════ */
-const ARCADE_BRK_PAL = ['#ff6b9d', '#ffb347', '#ffe14d', '#7bff7b', '#5fe0ff', '#c98bff'];
-function arcadeBreakoutBuildLevel(st, stage) {
-  const cols = 7, rows = Math.min(6, 3 + stage);
-  st.bricks = [];
-  for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
-    const hp = (r === 0) || (stage >= 4 && r === 1) ? 2 : 1;
-    st.bricks.push({
-      x: 14 + k * 48, y: 44 + r * 21, w: 44, h: 16, hp, maxhp: hp, on: true,
-      col: ARCADE_BRK_PAL[(r + stage * 2 + k) % ARCADE_BRK_PAL.length], flash: 0,
-    });
-  }
+/* ══════════════════════════ 🟡 2) 팩맨 ══════════════════════════ */
+/* am64 — 윤승 님 "벽돌 깨기 말고 다른 더 레트로 게임 하고 싶어. 좀 다른 거." → 🟡 팩맨(미로 쿠키 먹고 유령 피하기).
+   · 21×23 미로(타일 16px = 336×368 · 캔버스 360×480 가운데) · 좌우 터널 워프 · 네 귀퉁이 파워 펠렛
+   · 일반 쿠키 +10 · 파워 펠렛 +50 → 6초 겁먹음(유령 파랑 · 끝나기 1.8초 전부터 깜빡) → 먹으면 +200/+400/+800/+1600 연속
+   · 쿠키를 다 먹으면 STAGE CLEAR(+300 × stage) → 다음 스테이지(속도 소폭↑) · 유령 4마리(빨강·분홍·하늘·주황 각자 다른 추적/배회) · 목숨 3
+   · 조작: PC 방향키/WASD(방향 예약 버퍼로 코너 꺾기 쫀득) · 모바일 스와이프(드래그 방향 전환) + 화면 하단 D-pad
+   · 효과음은 공용 sfxCtx(arcadeSfx → ensureSfx)만 재사용한다. */
+const PAC_COLS = 21, PAC_ROWS = 23, PAC_CS = 16;
+const PAC_OX = Math.floor((ARCADE_W - PAC_COLS * PAC_CS) / 2);   // 12
+const PAC_OY = Math.floor((ARCADE_H - PAC_ROWS * PAC_CS) / 2);   // 56
+const PAC_SPAWN = [10, 17];
+const PAC_DOOR = [10, 10];
+const PAC_HOUSE = [10, 11];
+const PAC_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+/* '#' 벽 · '-' 유령 집 문 · 'H' 유령 집 안 · '_' 빈 통로(터널) · '.' 쿠키 · 'o' 파워 펠렛 */
+const PAC_MAZE_SRC = [
+  '#####################',
+  '#o.......###.......o#',
+  '#.##.###.###.###.##.#',
+  '#.#...............#.#',
+  '#.#.###.#.#.#.###.#.#',
+  '#...#...#...#...#...#',
+  '###.#.#.#####.#.#.###',
+  '#...#.#.#####.#.#...#',
+  '#.#.#.#.#####.#.#.#.#',
+  '#.....#.......#.....#',
+  '#####.#.##-##.#.#####',
+  '____....#HHH#....____',
+  '#####.#.#####.#.#####',
+  '#...#...#...#...#...#',
+  '#.#.###.#.#.#.###.#.#',
+  '#...#...#...#...#...#',
+  '#.#.#...#.#.#...#.#.#',
+  '#...................#',
+  '#.###.#.#####.#.###.#',
+  '#...#...#...#...#...#',
+  '#.#.###.#.#.#.###.#.#',
+  '#o.................o#',
+  '#####################',
+];
+const PAC_GHOST_DEF = [
+  { name: 'blinky', col: '#ff4b4b', scatter: [19, 1], home: [10, 9],  start: 'normal', release: 0 },
+  { name: 'pinky',  col: '#ff9ee0', scatter: [1, 1],  home: [10, 11], start: 'house',  release: 1.2 },
+  { name: 'inky',   col: '#4fe3ff', scatter: [19, 21], home: [9, 11], start: 'house',  release: 3.0 },
+  { name: 'clyde',  col: '#ffb347', scatter: [1, 21],  home: [11, 11], start: 'house',  release: 4.8 },
+];
+let _pacLayerCv = null;
+
+function arcadePacCell(st, x, y) { return (st.grid && st.grid[y]) ? st.grid[y][x] : '#'; }
+function arcadePacWalkable(ch) { return ch === '.' || ch === 'o' || ch === '_'; }
+function arcadePacCanPacGo(st, x, y, dx, dy) {
+  const ny = y + dy; if (ny < 0 || ny >= PAC_ROWS) return false;
+  const nx = (x + dx + PAC_COLS) % PAC_COLS;
+  return arcadePacWalkable(arcadePacCell(st, nx, ny));
+}
+function arcadePacCanGhostGo(st, g, x, y, dx, dy) {
+  const ny = y + dy; if (ny < 0 || ny >= PAC_ROWS) return false;
+  const nx = (x + dx + PAC_COLS) % PAC_COLS;
+  const ch = arcadePacCell(st, nx, ny);
+  if (arcadePacWalkable(ch)) return true;
+  if (ch === '-' || ch === 'H') return g.mode === 'eaten';   // 유령은 문·집 안으로 되돌아갈 때만 통과
+  return false;
+}
+/* 타일 좌표(중심=정수) + 진행도 → 연속 미로 좌표(터널은 좌우로 이어 붙는다) */
+function arcadePacXY(a) {
+  const rx = a.tx + a.dir[0] * a.prog;
+  const x = ((rx % PAC_COLS) + PAC_COLS) % PAC_COLS;
+  const y = a.ty + a.dir[1] * a.prog;
+  return [x, y];
+}
+
+function arcadePacSfxChomp(st) {
+  st.chompFlip = (st.chompFlip + 1) % 2;
+  arcadeSfx(st.chompFlip ? 'chompA' : 'chompB');
+}
+
+function arcadePacBuildStage(st, stage) {
   st.stage = stage;
-  st.speed = 292 + (stage - 1) * 26;
+  st.grid = PAC_MAZE_SRC.map((row) => row.split(''));
+  let left = 0;
+  for (let y = 0; y < PAC_ROWS; y++) for (let x = 0; x < PAC_COLS; x++) { const ch = st.grid[y][x]; if (ch === '.' || ch === 'o') left++; }
+  st.pelletsLeft = left; st.pelletsTotal = left;
+  st.pacSpeed = Math.min(7.2, 5.4 + (stage - 1) * 0.35);
+  st.ghostSpeed = Math.min(6.2, 4.45 + (stage - 1) * 0.30);
+  st.frightSpeed = Math.min(4.2, 3.0 + (stage - 1) * 0.12);
+  st.eatenSpeed = 9.0;
+  st.phaseChase = 16; st.phaseScatter = 6; st.phaseT = 0; st.chase = true;
+  arcadePacBuildLayer(st);
 }
-function arcadeBreakoutResetBall(st) {
-  st.balls = [{ x: st.paddle.x, y: st.paddle.y - 16, vx: 0, vy: 0, r: 6, stuck: true, trail: [] }];
-  st.wait = true; st.launchT = 0.6;
-}
-function arcadeBreakoutLaunch(st) {
-  if (st.clearT > 0 || ARCADE.over) return;
-  if (!st.wait) return;
-  st.wait = false;
-  const b = st.balls[0]; if (!b) return;
-  const sp = st.speed;
-  const ang = arcadeRnd(-0.5, 0.5);
-  b.vx = Math.sin(ang) * sp; b.vy = -Math.cos(ang) * sp;
-  arcadeSfx('bounce');
-}
-function arcadeBreakoutTap() {
-  if (!ARCADE.open || ARCADE.over || ARCADE.rankingOpen || ARCADE.game !== 'breakout') return;
-  const st = ARCADE.state; if (st && st.wait && st.clearT <= 0) arcadeBreakoutLaunch(st);
-}
-function arcadeBreakoutClampPaddle(st) {
-  const pad = st.paddle;
-  pad.x = arcadeClamp(pad.x, pad.w / 2 + 3, ARCADE_W - pad.w / 2 - 3);
-}
-function arcadeBreakoutMulti(st) {
-  if (st.wait) arcadeBreakoutLaunch(st);
-  const cur = st.balls.slice();
-  if (!cur.length) return;
-  for (const b of cur) {
-    const sp = Math.hypot(b.vx, b.vy) || st.speed;
-    const base = Math.atan2(b.vy, b.vx);
-    for (const d of [-0.45, 0.45]) {
-      if (st.balls.length >= 8) break;
-      const a = base + d + arcadeRnd(-0.12, 0.12);
-      st.balls.push({ x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 6, stuck: false, trail: [] });
-    }
+
+/* 미로 벽·문은 스테이지가 바뀔 때 한 번만 오프스크린 레이어로 그려 둔다 (네온 블루 외곽선) */
+function arcadePacBuildLayer(st) {
+  if (!_pacLayerCv) { _pacLayerCv = document.createElement('canvas'); _pacLayerCv.width = ARCADE_W; _pacLayerCv.height = ARCADE_H; }
+  const c = _pacLayerCv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, ARCADE_W, ARCADE_H);
+  c.fillStyle = '#040716'; c.fillRect(0, 0, ARCADE_W, ARCADE_H);
+  const g = c.createRadialGradient(ARCADE_W / 2, ARCADE_H / 2, 60, ARCADE_W / 2, ARCADE_H / 2, 330);
+  g.addColorStop(0, 'rgba(32,64,190,.20)'); g.addColorStop(1, 'rgba(2,4,14,0)');
+  c.fillStyle = g; c.fillRect(0, 0, ARCADE_W, ARCADE_H);
+  const inside = (x, y) => x >= 0 && y >= 0 && x < PAC_COLS && y < PAC_ROWS;
+  const isWall = (x, y) => inside(x, y) && PAC_MAZE_SRC[y][x] === '#';
+  c.fillStyle = '#0a1656';
+  for (let y = 0; y < PAC_ROWS; y++) for (let x = 0; x < PAC_COLS; x++) if (isWall(x, y)) c.fillRect(PAC_OX + x * PAC_CS, PAC_OY + y * PAC_CS, PAC_CS, PAC_CS);
+  c.save();
+  c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 2.4; c.strokeStyle = '#5b9bff'; c.shadowColor = '#2f6bff'; c.shadowBlur = 7;
+  c.beginPath();
+  for (let y = 0; y < PAC_ROWS; y++) for (let x = 0; x < PAC_COLS; x++) {
+    if (!isWall(x, y)) continue;
+    const px = PAC_OX + x * PAC_CS, py = PAC_OY + y * PAC_CS;
+    if (!isWall(x, y - 1)) { c.moveTo(px + 1, py + 1); c.lineTo(px + PAC_CS - 1, py + 1); }
+    if (!isWall(x, y + 1)) { c.moveTo(px + 1, py + PAC_CS - 1); c.lineTo(px + PAC_CS - 1, py + PAC_CS - 1); }
+    if (!isWall(x - 1, y)) { c.moveTo(px + 1, py + 1); c.lineTo(px + 1, py + PAC_CS - 1); }
+    if (!isWall(x + 1, y)) { c.moveTo(px + PAC_CS - 1, py + 1); c.lineTo(px + PAC_CS - 1, py + PAC_CS - 1); }
   }
+  c.stroke();
+  c.restore();
+  const dx = PAC_OX + PAC_DOOR[0] * PAC_CS, dy = PAC_OY + PAC_DOOR[1] * PAC_CS;
+  c.save(); c.strokeStyle = '#ff8ad8'; c.shadowColor = '#ff4bb0'; c.shadowBlur = 8; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(dx + 2, dy + PAC_CS / 2); c.lineTo(dx + PAC_CS - 2, dy + PAC_CS / 2); c.stroke(); c.restore();
+  st.layer = _pacLayerCv;
 }
-function arcadeBreakoutStepFx(st, dt) {
-  for (let i = st.parts.length - 1; i >= 0; i--) { const p = st.parts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 380 * dt; p.t -= dt; if (p.t <= 0) st.parts.splice(i, 1); }
-  for (let i = st.floaters.length - 1; i >= 0; i--) { const f = st.floaters[i]; f.y -= 32 * dt; f.t -= dt; if (f.t <= 0) st.floaters.splice(i, 1); }
-  for (const k of st.bricks) if (k.flash > 0) k.flash -= dt;
-}
-function arcadeBreakoutInit() {
-  const st = {
-    t: 0, stage: 1, lives: 3, speed: 292, paddle: { x: 180, w: 78, h: 12, y: 444, wideT: 0, squash: 0 },
-    balls: [], bricks: [], parts: [], items: [], floaters: [],
-    wait: true, launchT: 0.65, clearT: 0, startT: 0.7, bannerT: 0, shake: 0, stars: arcadeStars(20), hits: 0,
-  };
-  arcadeBreakoutBuildLevel(st, 1);
-  arcadeBreakoutResetBall(st);
-  return st;
-}
-function arcadeBreakoutUpdate(st, dt) {
-  st.t += dt;
-  st.shake = Math.max(0, st.shake - dt);
-  if (st.startT > 0) { st.startT -= dt; if (st.startT < 0.0001) st.startT = 0; }
-  if (st.bannerT > 0) st.bannerT -= dt;
-  const pad = st.paddle;
-  pad.squash = Math.max(0, pad.squash - dt * 5);
-  if (pad.wideT > 0) { pad.wideT -= dt; if (pad.wideT <= 0) { pad.w = 78; arcadeBreakoutClampPaddle(st); } }
-  if (ARCADE.pointer.down && ARCADE.pointer.x != null) {
-    const tx = arcadeClamp(ARCADE.pointer.x, pad.w / 2 + 3, ARCADE_W - pad.w / 2 - 3);
-    pad.x += (tx - pad.x) * Math.min(1, dt * 26);
-  } else {
-    const dir = (ARCADE.keys.right ? 1 : 0) - (ARCADE.keys.left ? 1 : 0);
-    pad.x += dir * 430 * dt;
-    arcadeBreakoutClampPaddle(st);
+
+function arcadePacEatAt(st, x, y) {
+  if (y < 0 || y >= PAC_ROWS || x < 0 || x >= PAC_COLS) return;
+  const ch = st.grid[y][x];
+  if (ch === '.') {
+    st.grid[y][x] = '_'; st.pelletsLeft = Math.max(0, st.pelletsLeft - 1);
+    st.cookies += 1; arcadeAddScore(10); arcadePacSfxChomp(st);
+  } else if (ch === 'o') {
+    st.grid[y][x] = '_'; st.pelletsLeft = Math.max(0, st.pelletsLeft - 1);
+    st.cookies += 1; arcadeAddScore(50); arcadePacPowerUp(st);
   }
-  if (st.clearT > 0) {
-    st.clearT -= dt;
-    arcadeBreakoutStepFx(st, dt);
-    if (st.clearT <= 0) {
-      arcadeBreakoutBuildLevel(st, st.stage + 1);
-      st.items.length = 0;
-      arcadeBreakoutResetBall(st);
-      st.startT = 0.7; st.bannerT = 0.9;
-    }
-    return;
-  }
-  if (st.wait) {
-    st.launchT -= dt;
-    const b0 = st.balls[0];
-    if (b0) { b0.x = pad.x; b0.y = pad.y - 16; }
-    if (st.launchT <= 0) arcadeBreakoutLaunch(st);
-    arcadeBreakoutStepFx(st, dt);
-    return;
-  }
-  for (let bi = st.balls.length - 1; bi >= 0; bi--) {
-    const b = st.balls[bi];
-    const n = 2, h = dt / n;
-    let lost = false;
-    for (let s = 0; s < n; s++) {
-      b.x += b.vx * h; b.y += b.vy * h;
-      if (b.x < b.r + 2) { b.x = b.r + 2; b.vx = Math.abs(b.vx); arcadeSfx('bounce'); }
-      if (b.x > ARCADE_W - b.r - 2) { b.x = ARCADE_W - b.r - 2; b.vx = -Math.abs(b.vx); arcadeSfx('bounce'); }
-      if (b.y < b.r + 30) { b.y = b.r + 30; b.vy = Math.abs(b.vy); arcadeSfx('bounce'); }
-      if (b.vy > 0 && b.y + b.r >= pad.y && b.y - b.r <= pad.y + pad.h && Math.abs(b.x - pad.x) <= pad.w / 2 + b.r) {
-        const off = arcadeClamp((b.x - pad.x) / (pad.w / 2), -1, 1);
-        const ang = off * 1.02;
-        const sp = Math.hypot(b.vx, b.vy) || st.speed;
-        const sp2 = Math.min(sp * 1.012, 640);
-        b.vx = Math.sin(ang) * sp2; b.vy = -Math.cos(ang) * sp2;
-        b.y = pad.y - b.r - 0.2;
-        pad.squash = 1;
-        arcadeSfx('bounce');
-      }
-      for (const k of st.bricks) {
-        if (!k.on) continue;
-        if (b.x + b.r > k.x && b.x - b.r < k.x + k.w && b.y + b.r > k.y && b.y - b.r < k.y + k.h) {
-          const ox = Math.min(b.x + b.r - k.x, k.x + k.w - (b.x - b.r));
-          const oy = Math.min(b.y + b.r - k.y, k.y + k.h - (b.y - b.r));
-          if (ox < oy) b.vx = -b.vx; else b.vy = -b.vy;
-          k.hp -= 1; k.flash = 0.14; st.hits++;
-          if (k.hp <= 0) {
-            k.on = false;
-            arcadeAddScore(30);
-            for (let i = 0; i < 5; i++) st.parts.push({ x: k.x + k.w / 2, y: k.y + k.h / 2, vx: arcadeRnd(-110, 110), vy: arcadeRnd(-130, 20), t: 0.35, max: 0.35, col: k.col });
-            arcadeSfx('hit');
-            if (Math.random() < 0.115) {
-              const r = Math.random();
-              st.items.push({ x: k.x + k.w / 2, y: k.y + k.h / 2, kind: r < 0.44 ? 'wide' : (r < 0.88 ? 'multi' : 'life'), vy: 128, t: 0 });
-            }
-          } else { arcadeAddScore(10); arcadeSfx('hit'); }
-          break;
-        }
-      }
-      if (b.y - b.r > ARCADE_H) { lost = true; break; }
-    }
-    if (lost) st.balls.splice(bi, 1);
-    else { b.trail.push({ x: b.x, y: b.y }); if (b.trail.length > 8) b.trail.shift(); }
-  }
-  if (st.balls.length === 0 && st.clearT <= 0 && !ARCADE.over) {
-    st.lives -= 1;
-    st.shake = 0.3;
-    arcadeSfx('lose');
-    if (st.lives <= 0) arcadeEndGame('lose');
-    else arcadeBreakoutResetBall(st);
-  }
-  for (let i = st.items.length - 1; i >= 0; i--) {
-    const it = st.items[i]; it.y += it.vy * dt; it.t += dt;
-    if (it.y > ARCADE_H + 14) { st.items.splice(i, 1); continue; }
-    if (it.y > pad.y - 12 && it.y < pad.y + pad.h + 12 && Math.abs(it.x - pad.x) < pad.w / 2 + 12) {
-      st.items.splice(i, 1);
-      if (it.kind === 'wide') { pad.w = 124; pad.wideT = 12; arcadeBreakoutClampPaddle(st); st.floaters.push({ x: pad.x, y: pad.y - 22, text: 'WIDE!', t: 0.9, col: '#ffe14d' }); }
-      else if (it.kind === 'multi') { arcadeBreakoutMulti(st); st.floaters.push({ x: pad.x, y: pad.y - 22, text: 'MULTI!', t: 0.9, col: '#5fe0ff' }); }
-      else { st.lives = Math.min(5, st.lives + 1); st.floaters.push({ x: pad.x, y: pad.y - 22, text: '1UP!', t: 0.9, col: '#ff7b9c' }); }
-      arcadeSfx('item');
-    }
-  }
-  arcadeBreakoutStepFx(st, dt);
-  if (st.clearT <= 0 && st.bricks.length && st.bricks.every((k) => !k.on)) {
-    st.clearT = 1.15; st.banner = 'STAGE CLEAR!'; st.bannerT = 1.15;
-    arcadeAddScore(150 * st.stage);
+  if (st.pelletsLeft <= 0 && st.clearT <= 0 && st.deathT <= 0) {
+    st.clearT = 1.7; st.clearBonus = 300 * st.stage;
+    arcadeAddScore(st.clearBonus);
     arcadeSfx('wave');
   }
 }
-function arcadeBreakoutDraw(st) {
-  const c = arcadeCtx;
-  const g = c.createLinearGradient(0, 0, 0, ARCADE_H);
-  g.addColorStop(0, '#070d22'); g.addColorStop(1, '#0d0a1f');
-  c.fillStyle = g; c.fillRect(0, 0, ARCADE_W, ARCADE_H);
-  for (const s of st.stars) { c.fillStyle = 'rgba(170,200,255,' + (s.b * 0.55).toFixed(2) + ')'; c.fillRect(s.x | 0, s.y | 0, 1, 1); }
-  c.save();
-  if (st.shake > 0) c.translate(arcadeRnd(-1, 1) * st.shake * 12, arcadeRnd(-1, 1) * st.shake * 12);
-  c.fillStyle = 'rgba(120,190,255,.22)'; c.fillRect(0, 30, ARCADE_W, 1);
-  for (const k of st.bricks) {
-    if (!k.on) continue;
-    c.fillStyle = k.flash > 0 ? '#ffffff' : k.col;
-    c.fillRect(k.x + 1, k.y + 1, k.w - 2, k.h - 2);
-    c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(k.x + 1, k.y + 1, k.w - 2, 2);
-    c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(k.x + 1, k.y + k.h - 3, k.w - 2, 2);
-    if (k.maxhp > 1 && k.hp === 1) { c.fillStyle = 'rgba(0,0,0,.32)'; c.fillRect(k.x + 1, k.y + 1, k.w - 2, k.h - 2); c.fillStyle = 'rgba(255,255,255,.65)'; c.fillRect(k.x + k.w / 2 - 4, k.y + k.h / 2 - 1, 8, 2); }
-  }
-  const pad = st.paddle;
-  const sq = pad.squash * 3;
-  c.fillStyle = '#ffffff';
-  c.fillRect(Math.round(pad.x - pad.w / 2), pad.y - sq, pad.w, pad.h + sq * 0.6);
-  c.fillStyle = '#5fe0ff';
-  c.fillRect(Math.round(pad.x - pad.w / 2) + 2, pad.y - sq + 2, pad.w - 4, pad.h - 4);
-  c.font = '900 12px Galmuri11, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  for (const it of st.items) {
-    c.fillStyle = it.kind === 'wide' ? '#ffe14d' : (it.kind === 'multi' ? '#5fe0ff' : '#ff7b9c');
-    c.fillRect(Math.round(it.x) - 11, Math.round(it.y) - 11, 22, 22);
-    c.fillStyle = '#141a38'; c.fillText(it.kind === 'wide' ? 'W' : (it.kind === 'multi' ? 'M' : '♥'), it.x, it.y + 1);
-  }
-  c.textBaseline = 'alphabetic';
-  for (const b of st.balls) {
-    for (let i = 0; i < b.trail.length; i++) {
-      const tr = b.trail[i]; const a = (i + 1) / b.trail.length;
-      c.fillStyle = 'rgba(123,232,255,' + (a * 0.35).toFixed(2) + ')';
-      c.beginPath(); c.arc(tr.x, tr.y, b.r * (0.4 + a * 0.6), 0, 6.283); c.fill();
+
+function arcadePacPowerUp(st) {
+  st.powerT = 6.0; st.eatCombo = 0;
+  arcadeSfx('power');
+  for (const g of st.ghosts) {
+    if (g.mode !== 'normal') continue;
+    g.mode = 'frightened';
+    if (g.dir[0] || g.dir[1]) {
+      const ox = g.tx, oy = g.ty; g.tx = g.nx; g.ty = g.ny; g.nx = ox; g.ny = oy;
+      g.dir = [-g.dir[0], -g.dir[1]]; g.prog = 1 - g.prog;
     }
-    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 6.283); c.fill();
-    c.fillStyle = '#7be8ff'; c.beginPath(); c.arc(b.x, b.y, b.r - 2.5, 0, 6.283); c.fill();
   }
-  for (const p of st.parts) { c.globalAlpha = Math.max(0, p.t / p.max); c.fillStyle = p.col; c.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); }
+  st.floaters.push({ x: st.pac.tx, y: st.pac.ty - 0.5, text: 'POWER!', t: 0.8, col: '#7be8ff' });
+}
+
+/* 방향 입력 — 예약(버퍼)해 두면 갈 수 있는 코너에서 즉시 꺾는다 */
+function arcadePacInput(dx, dy) {
+  if (!ARCADE.open || ARCADE.over || ARCADE.rankingOpen || ARCADE.game !== 'pacman') return false;
+  const st = ARCADE.state; if (!st || !st.pac) return false;
+  if (st.deathT > 0 || st.clearT > 0) return false;
+  st.desired = [dx, dy];
+  return true;
+}
+
+function arcadePacResetActors(st, opts) {
+  if (!st.pac) st.pac = {};
+  const p = st.pac;
+  p.tx = PAC_SPAWN[0]; p.ty = PAC_SPAWN[1]; p.nx = p.tx; p.ny = p.ty; p.prog = 0; p.dir = [0, 0]; p.face = [-1, 0];
+  st.desired = null;
+  st.powerT = 0; st.eatCombo = 0; st.phaseT = 0; st.chase = true; st.deathT = 0;
+  st.ghosts = PAC_GHOST_DEF.map((d, i) => {
+    const g = {
+      idx: i, name: d.name, col: d.col, scatter: d.scatter, home: d.home,
+      tx: d.home[0], ty: d.home[1], nx: d.home[0], ny: d.home[1], prog: 0,
+      dir: d.start === 'normal' ? [-1, 0] : [0, 0],
+      mode: d.start === 'normal' ? 'normal' : 'house',
+      releaseT: d.release, exitPath: [],
+    };
+    if (g.mode === 'normal') { g.nx = g.tx - 1; g.ny = g.ty; }
+    return g;
+  });
+  if (!opts || !opts.keepFx) { st.floaters.length = 0; st.parts.length = 0; }
+}
+
+function arcadePacInit() {
+  const st = {
+    t: 0, stage: 1, lives: 3, cookies: 0, ghostsEaten: 0, eatCombo: 0, powerT: 0,
+    pacSpeed: 5.4, ghostSpeed: 4.45, frightSpeed: 3.0, eatenSpeed: 9.0, phaseChase: 16, phaseScatter: 6, phaseT: 0, chase: true,
+    pac: null, ghosts: [], grid: [], pelletsLeft: 0, pelletsTotal: 0, layer: null,
+    desired: null, startT: 1.1, clearT: 0, clearBonus: 0, deathT: 0, invuln: 0, bannerT: 0,
+    floaters: [], parts: [], chompFlip: 0,
+  };
+  arcadePacBuildStage(st, 1);
+  arcadePacResetActors(st, { keepFx: false });
+  return st;
+}
+
+function arcadePacStepPac(st, dt) {
+  const p = st.pac, des = st.desired;
+  if (p.dir[0] || p.dir[1]) {
+    if (des && des[0] === -p.dir[0] && des[1] === -p.dir[1] && p.prog > 0.0001) {   // 반대 방향 입력 → 즉시 되돌아섬
+      const ox = p.tx, oy = p.ty; p.tx = p.nx; p.ty = p.ny; p.nx = ox; p.ny = oy;
+      p.dir = [des[0], des[1]]; p.prog = 1 - p.prog;
+    }
+  }
+  if (!p.dir[0] && !p.dir[1]) {
+    if (des && arcadePacCanPacGo(st, p.tx, p.ty, des[0], des[1])) {
+      p.dir = [des[0], des[1]]; p.prog = 0;
+      p.nx = (p.tx + des[0] + PAC_COLS) % PAC_COLS; p.ny = p.ty + des[1];
+    } else { p.prog = 0; return; }
+  }
+  p.prog += st.pacSpeed * dt;
+  let guard = 0;
+  while (p.prog >= 1 && guard++ < 6) {
+    p.prog -= 1;
+    p.tx = p.nx; p.ty = p.ny;
+    arcadePacEatAt(st, p.tx, p.ty);
+    if (st.clearT > 0) { p.prog = 0; p.dir = [0, 0]; return; }
+    let nd = null;
+    if (des && arcadePacCanPacGo(st, p.tx, p.ty, des[0], des[1])) nd = des;
+    else if (arcadePacCanPacGo(st, p.tx, p.ty, p.dir[0], p.dir[1])) nd = p.dir;
+    if (nd) {
+      p.dir = [nd[0], nd[1]];
+      p.nx = (p.tx + nd[0] + PAC_COLS) % PAC_COLS; p.ny = p.ty + nd[1];
+    } else {
+      p.dir = [0, 0]; p.nx = p.tx; p.ny = p.ty; p.prog = 0; return;
+    }
+  }
+  if (p.prog >= 1) p.prog = 0.999;
+}
+
+function arcadePacGhostTarget(st, g) {
+  const p = st.pac;
+  if (!st.chase) return g.scatter;
+  if (g.name === 'blinky') return [p.tx, p.ty];                                  // 빨강: 팩맨을 곧장 추격
+  if (g.name === 'pinky') return [p.tx + p.dir[0] * 4, p.ty + p.dir[1] * 4];     // 분홍: 팩맨 앞 4칸으로 매복
+  if (g.name === 'inky') {                                                       // 하늘: 빨강 위치를 팩맨 기준으로 반전한 지점
+    const b = st.ghosts[0];
+    const ax = p.tx + p.dir[0] * 2, ay = p.ty + p.dir[1] * 2;
+    return [2 * ax - b.tx, 2 * ay - b.ty];
+  }
+  const d = Math.hypot(g.tx - p.tx, g.ty - p.ty);                                // 주황: 가까우면(8칸 이내) 겁이 나서 산개 구석으로
+  return d > 8 ? [p.tx, p.ty] : g.scatter;
+}
+
+function arcadePacGhostChooseDir(st, g) {
+  const rev = [-g.dir[0], -g.dir[1]];
+  const opts = [];
+  for (const d of PAC_DIRS) if (arcadePacCanGhostGo(st, g, g.tx, g.ty, d[0], d[1])) opts.push(d);
+  if (!opts.length) { g.dir = [0, 0]; g.nx = g.tx; g.ny = g.ty; return; }
+  const nonRev = opts.filter((d) => !(d[0] === rev[0] && d[1] === rev[1]));
+  const pool = nonRev.length ? nonRev : opts;
+  let pick;
+  if (g.mode === 'frightened') {
+    pick = pool[Math.floor(Math.random() * pool.length)];
+  } else {
+    const t = (g.mode === 'eaten') ? [PAC_HOUSE[0], PAC_HOUSE[1]] : arcadePacGhostTarget(st, g);
+    let bd = 1e9; pick = pool[0];
+    for (const d of pool) {
+      const nx = (g.tx + d[0] + PAC_COLS) % PAC_COLS, ny = g.ty + d[1];
+      let ddx = nx - t[0]; if (ddx > PAC_COLS / 2) ddx -= PAC_COLS; else if (ddx < -PAC_COLS / 2) ddx += PAC_COLS;
+      const dd = ddx * ddx + (ny - t[1]) * (ny - t[1]);
+      if (dd < bd) { bd = dd; pick = d; }
+    }
+  }
+  g.dir = [pick[0], pick[1]];
+  g.nx = (g.tx + pick[0] + PAC_COLS) % PAC_COLS; g.ny = g.ty + pick[1];
+}
+
+function arcadePacStepGhost(st, g, dt) {
+  if (g.mode === 'house') {                       // 집 안에서 대기 → 시간이 되면 문으로 나간다
+    g.releaseT -= dt;
+    if (g.releaseT <= 0) {
+      g.mode = 'leaving';
+      g.exitPath = [];
+      if (g.tx !== PAC_HOUSE[0] || g.ty !== PAC_HOUSE[1]) g.exitPath.push([PAC_HOUSE[0], PAC_HOUSE[1]]);
+      g.exitPath.push([PAC_DOOR[0], PAC_DOOR[1]], [PAC_DOOR[0], PAC_DOOR[1] - 1]);
+      const tgt = g.exitPath.shift();
+      g.dir = [Math.sign(tgt[0] - g.tx), Math.sign(tgt[1] - g.ty)];
+      g.nx = tgt[0]; g.ny = tgt[1]; g.prog = 0;
+    }
+    return;
+  }
+  const sp = g.mode === 'eaten' ? st.eatenSpeed : (g.mode === 'leaving' ? 3.6 : (g.mode === 'frightened' ? st.frightSpeed : st.ghostSpeed));
+  g.prog += sp * dt;
+  let guard = 0;
+  while (g.prog >= 1 && guard++ < 8) {
+    g.prog -= 1;
+    g.tx = g.nx; g.ty = g.ny;
+    if (g.mode === 'eaten' && g.tx === PAC_HOUSE[0] && g.ty === PAC_HOUSE[1]) {
+      g.mode = 'house'; g.releaseT = 1.1; g.dir = [0, 0]; g.prog = 0; g.nx = g.tx; g.ny = g.ty;
+      return;
+    }
+    if (g.mode === 'leaving') {
+      if (g.exitPath.length) {
+        const tgt = g.exitPath.shift();
+        g.dir = [Math.sign(tgt[0] - g.tx), Math.sign(tgt[1] - g.ty)];
+        g.nx = tgt[0]; g.ny = tgt[1];
+      } else {
+        g.mode = st.powerT > 0 ? 'frightened' : 'normal';
+        arcadePacGhostChooseDir(st, g);
+      }
+      continue;
+    }
+    arcadePacGhostChooseDir(st, g);
+  }
+  if (g.prog >= 1) g.prog = 0.999;
+}
+
+function arcadePacCollide(st) {
+  if (st.clearT > 0 || st.deathT > 0 || st.startT > 0) return;
+  const pp = arcadePacXY(st.pac);
+  for (const g of st.ghosts) {
+    if (g.mode === 'house' || g.mode === 'eaten') continue;
+    const gp = arcadePacXY(g);
+    let dx = pp[0] - gp[0]; if (dx > PAC_COLS / 2) dx -= PAC_COLS; else if (dx < -PAC_COLS / 2) dx += PAC_COLS;
+    const dy = pp[1] - gp[1];
+    if (dx * dx + dy * dy > 0.68 * 0.68) continue;
+    if (g.mode === 'frightened') {                // 겁먹은 유령 포획 — +200 / +400 / +800 / +1600
+      const pts = 200 * Math.pow(2, Math.min(3, st.eatCombo));
+      st.eatCombo = Math.min(4, st.eatCombo + 1);
+      arcadeAddScore(pts);
+      st.ghostsEaten += 1;
+      g.mode = 'eaten';
+      arcadeSfx('ghostEat');
+      st.floaters.push({ x: gp[0], y: gp[1] - 0.3, text: '+' + pts, t: 1.0, col: '#7be8ff' });
+      for (let i = 0; i < 8; i++) st.parts.push({ x: gp[0], y: gp[1], vx: arcadeRnd(-4, 4), vy: arcadeRnd(-4, 4), t: 0.4, max: 0.4, col: i % 2 ? '#7be8ff' : '#ffffff' });
+    } else if (st.invuln <= 0) {                  // 유령과 충돌 → 목숨 1 감소 + 잠깐 멈췄다 리셋
+      st.lives = Math.max(0, st.lives - 1);
+      st.deathT = 1.05;
+      arcadeSfx('lose');
+      return;
+    }
+  }
+}
+
+function arcadePacUpdate(st, dt) {
+  st.t += dt;
+  for (let i = st.floaters.length - 1; i >= 0; i--) { const f = st.floaters[i]; f.y -= 0.9 * dt; f.t -= dt; if (f.t <= 0) st.floaters.splice(i, 1); }
+  for (let i = st.parts.length - 1; i >= 0; i--) { const p = st.parts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.t -= dt; if (p.t <= 0) st.parts.splice(i, 1); }
+  if (st.clearT > 0) {
+    st.clearT -= dt;
+    if (st.clearT <= 0) {                         // 스테이지 클리어 → 다음 스테이지(속도 소폭↑ · 목숨·누적 쿠키/유령 유지)
+      arcadePacBuildStage(st, st.stage + 1);
+      arcadePacResetActors(st, { keepFx: true });
+      st.startT = 1.0; st.bannerT = 1.2;
+    }
+    return;
+  }
+  if (st.deathT > 0) {
+    st.deathT -= dt;
+    if (st.deathT <= 0) {
+      if (st.lives <= 0) { arcadeEndGame('lose'); return; }
+      arcadePacResetActors(st, {});
+      st.startT = 0.9; st.invuln = 1.6;
+    }
+    return;
+  }
+  if (st.startT > 0) { st.startT -= dt; if (st.startT <= 0) st.startT = 0; else return; }
+  if (st.bannerT > 0) st.bannerT = Math.max(0, st.bannerT - dt);
+  if (st.invuln > 0) st.invuln = Math.max(0, st.invuln - dt);
+  if (st.powerT > 0) {
+    st.powerT -= dt;
+    if (st.powerT <= 0) {
+      st.powerT = 0; st.eatCombo = 0;
+      for (const g of st.ghosts) if (g.mode === 'frightened') g.mode = 'normal';
+    }
+  }
+  st.phaseT += dt;
+  const pd = st.chase ? st.phaseChase : st.phaseScatter;
+  if (st.phaseT >= pd) {                          // 추격 ↔ 산개 전환 (전환 때 일반 유령은 방향을 튼다)
+    st.phaseT = 0; st.chase = !st.chase;
+    for (const g of st.ghosts) {
+      if (g.mode === 'normal' && (g.dir[0] || g.dir[1])) {
+        const ox = g.tx, oy = g.ty; g.tx = g.nx; g.ty = g.ny; g.nx = ox; g.ny = oy;
+        g.dir = [-g.dir[0], -g.dir[1]]; g.prog = 1 - g.prog;
+      }
+    }
+  }
+  arcadePacStepPac(st, dt);
+  for (const g of st.ghosts) arcadePacStepGhost(st, g, dt);
+  arcadePacCollide(st);
+}
+
+function arcadePacGhostEyes(c, gx, gy, dir, white, pupil) {
+  const dx = dir[0] || 0, dy = dir[1] || 0;
+  c.fillStyle = white;
+  c.beginPath(); c.ellipse(gx - 2.6 + dx * 1.0, gy - 1.2 + dy * 1.0, 2.1, 2.6, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(gx + 2.6 + dx * 1.0, gy - 1.2 + dy * 1.0, 2.1, 2.6, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = pupil;
+  c.beginPath(); c.arc(gx - 2.6 + dx * 1.6, gy - 1.2 + dy * 1.5, 1.1, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(gx + 2.6 + dx * 1.6, gy - 1.2 + dy * 1.5, 1.1, 0, Math.PI * 2); c.fill();
+}
+
+function arcadePacDrawGhost(c, st, g, px, py) {
+  const gp = arcadePacXY(g);
+  const gx = px(gp[0]);
+  let gy = py(gp[1]);
+  if (g.mode === 'house') gy += Math.sin(st.t * 6 + g.idx * 1.7) * 3;
+  const R = 6.6;
+  const drawAt = (gx2) => {
+    if (g.mode === 'eaten') { arcadePacGhostEyes(c, gx2, gy, g.dir, '#ffffff', '#3a6bff'); return; }
+    let body = g.col;
+    if (g.mode === 'frightened') {
+      const blink = st.powerT > 0 && st.powerT < 1.8 && (Math.floor(st.t * 10) % 2 === 0);
+      body = blink ? '#ffffff' : '#2a4bff';
+    }
+    c.fillStyle = body;
+    c.beginPath();
+    c.arc(gx2, gy - 1, R, Math.PI, 0);
+    c.lineTo(gx2 + R, gy + R - 1);
+    const wob = Math.floor(st.t * 8) % 2;
+    for (let i = 0; i < 4; i++) {
+      const w = (R * 2) / 4, bx = gx2 + R - i * w;
+      c.lineTo(bx - w / 2, gy + R - 3 - (i % 2 === wob ? 2 : 0));
+      c.lineTo(bx - w, gy + R - 1);
+    }
+    c.closePath(); c.fill();
+    if (g.mode === 'frightened') {
+      c.fillStyle = body === '#ffffff' ? '#ff4b6e' : '#ffffff';
+      c.fillRect(gx2 - 3.4, gy - 3, 2.2, 2.2); c.fillRect(gx2 + 1.2, gy - 3, 2.2, 2.2);
+      c.strokeStyle = body === '#ffffff' ? '#ff4b6e' : '#ffffff'; c.lineWidth = 1.2; c.beginPath();
+      c.moveTo(gx2 - 4, gy + 3.4); c.lineTo(gx2 - 2, gy + 1.8); c.lineTo(gx2, gy + 3.4); c.lineTo(gx2 + 2, gy + 1.8); c.lineTo(gx2 + 4, gy + 3.4);
+      c.stroke();
+    } else {
+      arcadePacGhostEyes(c, gx2, gy, g.dir, '#ffffff', '#1a2f9e');
+    }
+  };
+  drawAt(gx);
+  if (gp[0] < 1) drawAt(gx + PAC_COLS * PAC_CS); else if (gp[0] > PAC_COLS - 2) drawAt(gx - PAC_COLS * PAC_CS);
+}
+
+function arcadePacDraw(c, st) {
+  if (!c) return;
+  if (st.layer) c.drawImage(st.layer, 0, 0); else { c.fillStyle = '#040716'; c.fillRect(0, 0, ARCADE_W, ARCADE_H); }
+  const CS = PAC_CS, ox = PAC_OX, oy = PAC_OY;
+  const px = (tx) => ox + (tx + 0.5) * CS;
+  const py = (ty) => oy + (ty + 0.5) * CS;
+  /* 쿠키 · 파워 펠렛 */
+  for (let y = 0; y < PAC_ROWS; y++) {
+    const row = st.grid[y]; if (!row) continue;
+    for (let x = 0; x < PAC_COLS; x++) {
+      const ch = row[x];
+      if (ch === '.') { c.fillStyle = '#ffe9b0'; c.beginPath(); c.arc(px(x), py(y), 2.0, 0, Math.PI * 2); c.fill(); }
+      else if (ch === 'o') {
+        const r = 3.5 + 0.9 * Math.sin(st.t * 7 + x + y);
+        c.save(); c.shadowColor = '#ffb347'; c.shadowBlur = 9; c.fillStyle = '#ffd84a';
+        c.beginPath(); c.arc(px(x), py(y), r, 0, Math.PI * 2); c.fill(); c.restore();
+      }
+    }
+  }
+  /* 점수 플로터 · 파티클 */
+  c.textAlign = 'center'; c.font = '900 11px Galmuri11, monospace';
+  for (const f of st.floaters) { c.globalAlpha = Math.max(0, Math.min(1, f.t / 0.5)); c.fillStyle = f.col || '#7be8ff'; c.fillText(f.text, px(f.x), py(f.y)); }
   c.globalAlpha = 1;
-  c.textAlign = 'center'; c.font = '900 12px Galmuri11, monospace';
-  for (const f of st.floaters) { c.globalAlpha = Math.max(0, Math.min(1, f.t / 0.9)); c.fillStyle = f.col; c.fillText(f.text, f.x, f.y); }
+  for (const p of st.parts) { c.globalAlpha = Math.max(0, p.t / (p.max || 0.4)); c.fillStyle = p.col; c.fillRect(px(p.x) - 2, py(p.y) - 2, 4, 4); }
   c.globalAlpha = 1;
-  if (st.wait && st.clearT <= 0 && st.startT <= 0 && st.bannerT <= 0) {
-    c.font = '900 13px Galmuri11, monospace';
-    c.fillStyle = (Math.floor(st.t * 3) % 2 === 0) ? '#ffd23e' : '#bff4ff';
-    c.fillText('탭 또는 Space 로 발사!', ARCADE_W / 2, 388);
+  /* 유령 4마리 */
+  for (const g of st.ghosts) arcadePacDrawGhost(c, st, g, px, py);
+  /* 팩맨 */
+  const p = st.pac, pp = arcadePacXY(p);
+  if (p.dir[0] || p.dir[1]) p.face = [p.dir[0], p.dir[1]];
+  const ang = Math.atan2(p.face[1] || 0, p.face[0] || -1);
+  const gx = px(pp[0]), gy = py(pp[1]);
+  const drawPacAt = (gx2) => {
+    if (st.deathT > 0) {
+      const k = 1 - st.deathT / 1.05;
+      const mouth = Math.min(Math.PI, 0.25 + k * Math.PI), r = 6.8 * (1 - k * 0.25);
+      c.fillStyle = '#ffe14d';
+      c.beginPath(); c.moveTo(gx2, gy); c.arc(gx2, gy, r, ang + mouth, ang + Math.PI * 2 - mouth); c.closePath(); c.fill();
+      return;
+    }
+    if (st.invuln > 0 && Math.floor(st.t * 12) % 2 === 0) return;   // 무적 깜빡임
+    const mouth = 0.18 + 0.42 * Math.abs(Math.sin(st.t * 12));
+    c.save(); c.shadowColor = '#ffb347'; c.shadowBlur = 6; c.fillStyle = '#ffe14d';
+    c.beginPath(); c.moveTo(gx2, gy); c.arc(gx2, gy, 6.6, ang + mouth, ang + Math.PI * 2 - mouth); c.closePath(); c.fill();
+    c.restore();
+  };
+  drawPacAt(gx);
+  if (pp[0] < 1) drawPacAt(gx + PAC_COLS * CS); else if (pp[0] > PAC_COLS - 2) drawPacAt(gx - PAC_COLS * CS);
+  /* 캔버스 위·아래 여백: STAGE · 남은 쿠키 · 남은 목숨(미니 팩맨) */
+  c.textAlign = 'left'; c.font = '900 11px Galmuri11, monospace'; c.fillStyle = '#ffe08a';
+  c.fillText('STAGE ' + st.stage, ox, oy - 16);
+  c.textAlign = 'right'; c.fillStyle = '#9fc4ff';
+  c.fillText('쿠키 ' + st.pelletsLeft, ox + PAC_COLS * CS, oy - 16);
+  const ly = oy + PAC_ROWS * CS + 24;
+  c.fillStyle = '#ffe14d';
+  for (let i = 0; i < Math.max(0, st.lives | 0); i++) {
+    const lx = ox + 9 + i * 22;
+    c.beginPath(); c.moveTo(lx, ly); c.arc(lx, ly, 6.2, 0.5, Math.PI * 2 - 0.5); c.closePath(); c.fill();
   }
-  if (st.clearT > 0 || st.startT > 0 || st.bannerT > 0) {
-    const txt = st.clearT > 0 ? 'STAGE CLEAR!' : ('STAGE ' + st.stage);
-    c.textAlign = 'center'; c.fillStyle = 'rgba(5,8,22,.6)'; c.fillRect(0, 210, ARCADE_W, 58);
-    c.font = '900 26px Galmuri11, monospace'; c.fillStyle = '#ffd23e'; c.fillText(txt, ARCADE_W / 2, 244);
-    if (st.clearT > 0) { c.font = '900 12px Galmuri11, monospace'; c.fillStyle = '#bff4ff'; c.fillText('+' + (150 * st.stage) + ' 보너스', ARCADE_W / 2, 262); }
+  if (st.bannerT > 0 && st.clearT <= 0 && st.startT <= 0) {
+    c.textAlign = 'center'; c.font = '900 15px Galmuri11, monospace'; c.fillStyle = '#ffd23e';
+    c.fillText('STAGE ' + st.stage, ARCADE_W / 2, ARCADE_H - 20);
   }
-  c.restore();
+  if (st.startT > 0 || st.clearT > 0) {
+    const txt = st.clearT > 0 ? 'STAGE CLEAR!' : 'READY!';
+    c.textAlign = 'center'; c.fillStyle = 'rgba(4,7,22,.80)'; c.fillRect(0, ARCADE_H / 2 - 42, ARCADE_W, 78);
+    c.font = '900 24px Galmuri11, monospace'; c.fillStyle = '#ffd23e'; c.fillText(txt, ARCADE_W / 2, ARCADE_H / 2);
+    c.font = '900 11px Galmuri11, monospace'; c.fillStyle = '#bff4ff';
+    if (st.clearT > 0) c.fillText('+' + st.clearBonus + ' 보너스 · STAGE ' + (st.stage + 1) + ' 준비!', ARCADE_W / 2, ARCADE_H / 2 + 24);
+    else if (st.invuln > 0) c.fillText('잠시 무적!', ARCADE_W / 2, ARCADE_H / 2 + 24);
+  }
+}
+
+/* 🧪 QA 훅 — 팩맨을 타일로 순간이동(도착 타일 쿠키는 먹은 것으로 처리) · 유령 위치/모드 주입 */
+function arcadePacWarp(x, y) {
+  if (ARCADE.game !== 'pacman' || !ARCADE.state || !ARCADE.state.pac) return null;
+  const st = ARCADE.state;
+  x = arcadeClamp(Math.floor(Number(x) || 0), 0, PAC_COLS - 1); y = arcadeClamp(Math.floor(Number(y) || 0), 0, PAC_ROWS - 1);
+  if (!arcadePacWalkable(arcadePacCell(st, x, y))) return null;
+  const p = st.pac;
+  p.tx = x; p.ty = y; p.nx = x; p.ny = y; p.prog = 0; p.dir = [0, 0];
+  st.desired = null;
+  arcadePacEatAt(st, x, y);
+  return [x, y];
+}
+function arcadePacGhostWarp(i, x, y, mode) {
+  const st = ARCADE.state; if (!st || !st.ghosts) return null;
+  const g = st.ghosts[i | 0]; if (!g) return null;
+  g.tx = arcadeClamp(Math.floor(Number(x) || 0), 0, PAC_COLS - 1); g.ty = arcadeClamp(Math.floor(Number(y) || 0), 0, PAC_ROWS - 1);
+  g.nx = g.tx; g.ny = g.ty; g.prog = 0; g.dir = [0, 0];
+  if (mode) g.mode = mode;
+  return [g.tx, g.ty, g.mode];
 }
 
 /* ══════════════════════════ 🦘 3) 레트로 점프 ══════════════════════════ */
@@ -44604,26 +44906,26 @@ function arcadeJumpDraw(st) {
 /* ---------------- 🎮 게임 상태 · 루프 · HUD ---------------- */
 function arcadeCreateState(game) {
   if (game === 'galaga') return arcadeGalagaInit();
-  if (game === 'breakout') return arcadeBreakoutInit();
+  if (game === 'pacman') return arcadePacInit();
   return arcadeJumpInit();
 }
 function arcadeMeta(game) {
   const st = ARCADE.state || {};
   if (game === 'galaga') return { wave: st.wave || 1, combo: st.maxCombo || 0 };
-  if (game === 'breakout') return { stage: st.stage || 1 };
+  if (game === 'pacman') return { stage: st.stage || 1, cookies: st.cookies || 0, ghosts: st.ghostsEaten || 0 };
   return { stars: st.starsGot || 0, meters: Math.floor((st.dist || 0) / 20) };
 }
 function arcadeUpdate(dt) {
   const st = ARCADE.state; if (!st) return;
   if (ARCADE.game === 'galaga') arcadeGalagaUpdate(st, dt);
-  else if (ARCADE.game === 'breakout') arcadeBreakoutUpdate(st, dt);
+  else if (ARCADE.game === 'pacman') arcadePacUpdate(st, dt);
   else arcadeJumpUpdate(st, dt);
 }
 function arcadeDraw() {
   const c = arcadeCtx; const st = ARCADE.state;
   if (!c || !st) return;
   if (ARCADE.game === 'galaga') arcadeGalagaDraw(st);
-  else if (ARCADE.game === 'breakout') arcadeBreakoutDraw(st);
+  else if (ARCADE.game === 'pacman') arcadePacDraw(c, st);
   else arcadeJumpDraw(st);
 }
 function arcadePaintHud() {
@@ -44635,7 +44937,7 @@ function arcadePaintHud() {
   if (game === 'galaga') {
     if (li) li.textContent = '❤'.repeat(Math.max(0, st.lives | 0)) || '💔';
     if (lv) lv.textContent = 'WAVE ' + (st.wave || 1);
-  } else if (game === 'breakout') {
+  } else if (game === 'pacman') {
     if (li) li.textContent = '❤'.repeat(Math.max(0, st.lives | 0)) || '💔';
     if (lv) lv.textContent = 'STAGE ' + (st.stage || 1);
   } else {
@@ -44650,6 +44952,7 @@ function arcadeSetTab(game) {
     b.classList.toggle('on', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
+  const card = $('arcade-card'); if (card) card.classList.toggle('game-pacman', game === 'pacman');   // am64 — 팩맨일 때만 하단 D-pad 표시
 }
 function arcadePaintHint(game) { const h = $('arcade-hint'); if (h) h.textContent = ARCADE_GAMES[game].hint; }
 
@@ -44661,7 +44964,7 @@ function arcadeStartLoop() {
     if (!ARCADE.open) { ARCADE.running = false; return; }
     const dtRaw = (now - ARCADE.lastT) / 1000; ARCADE.lastT = now;
     const dt = Math.max(0, Math.min(0.05, dtRaw));
-    if (!ARCADE.over && !ARCADE.rankingOpen) {
+    if (!ARCADE.over && !ARCADE.rankingOpen && !ARCADE.paused) {   // paused = QA 검증용 시간 정지 훅(__WT.arcade.pause)
       ARCADE.t += dt;
       try { arcadeUpdate(dt); } catch (e) {}
     }
@@ -44728,11 +45031,11 @@ function arcadeSwitchGame(gameId) {
 function openArcadeGame(gameId) {
   if (!arcadeModalEl || !arcadeCanvasEl) return false;
   const id = ARCADE_GAMES[gameId] ? gameId : 'galaga';
-  ARCADE.open = true; window.__ARCADE_OPEN = true;
+  ARCADE.open = true; window.__ARCADE_OPEN = true; ARCADE.paused = false;
   ARCADE.game = id; ARCADE.over = false; ARCADE.newBest = false; ARCADE.lastSubmit = null;
   ARCADE.score = 0; ARCADE.bestBefore = arcadeBestOf(id); ARCADE.best = ARCADE.bestBefore;
   ARCADE.t = 0; ARCADE.hudAcc = 0;
-  ARCADE.keys.left = false; ARCADE.keys.right = false; ARCADE.pointer.down = false; ARCADE.pointer.x = null;
+  ARCADE.keys.left = false; ARCADE.keys.right = false; ARCADE.pointer.down = false; ARCADE.pointer.x = null; ARCADE.swipe = null;
   ARCADE.rankingOpen = false; ARCADE.rankingGame = null;
   try { resetTouchControls(); } catch (e) {}
   try { keys.left = keys.right = keys.up = keys.down = false; } catch (e) {}
@@ -44752,9 +45055,9 @@ function openArcadeGame(gameId) {
 }
 function closeArcadeGame() {
   if (!ARCADE.open) return false;
-  ARCADE.open = false; window.__ARCADE_OPEN = false;
+  ARCADE.open = false; window.__ARCADE_OPEN = false; ARCADE.paused = false;
   ARCADE.running = false; cancelAnimationFrame(ARCADE.raf);
-  ARCADE.pointer.down = false; ARCADE.pointer.x = null;
+  ARCADE.pointer.down = false; ARCADE.pointer.x = null; ARCADE.swipe = null;
   ARCADE.keys.left = false; ARCADE.keys.right = false;
   ARCADE.rankingOpen = false;
   if (arcadeModalEl) { arcadeModalEl.classList.remove('open'); arcadeModalEl.setAttribute('aria-hidden', 'true'); }
@@ -44785,14 +45088,24 @@ if (arcadeCanvasEl) {
     try { arcadeCanvasEl.setPointerCapture(e.pointerId); } catch (e2) {}
     ARCADE.pointer.down = true; ARCADE.pointer.x = arcadeCanvasX(e);
     if (ARCADE.game === 'jump') arcadeJumpTap();
-    else if (ARCADE.game === 'breakout') arcadeBreakoutTap();
+    else if (ARCADE.game === 'pacman') ARCADE.swipe = { x: e.clientX, y: e.clientY };   // am64 — 스와이프 시작점
   }, { passive: false });
   arcadeCanvasEl.addEventListener('pointermove', (e) => {
     if (!ARCADE.open) return;
-    if (ARCADE.pointer.down) ARCADE.pointer.x = arcadeCanvasX(e);
+    if (ARCADE.pointer.down) {
+      ARCADE.pointer.x = arcadeCanvasX(e);
+      if (ARCADE.game === 'pacman' && ARCADE.swipe) {   // 스와이프/드래그 방향 전환 — 14px 넘게 움직이면 그 방향으로 꺾고 기준점을 다시 잡는다
+        const dx = e.clientX - ARCADE.swipe.x, dy = e.clientY - ARCADE.swipe.y;
+        const ax = Math.abs(dx), ay = Math.abs(dy);
+        if (Math.max(ax, ay) >= 14) {
+          if (ax >= ay) arcadePacInput(dx > 0 ? 1 : -1, 0); else arcadePacInput(0, dy > 0 ? 1 : -1);
+          ARCADE.swipe = { x: e.clientX, y: e.clientY };
+        }
+      }
+    }
     e.preventDefault(); e.stopPropagation();
   }, { passive: false });
-  const releasePtr = () => { if (ARCADE.pointer.down) { ARCADE.pointer.down = false; ARCADE.pointer.x = null; } };
+  const releasePtr = () => { if (ARCADE.pointer.down) { ARCADE.pointer.down = false; ARCADE.pointer.x = null; ARCADE.swipe = null; } };
   arcadeCanvasEl.addEventListener('pointerup', releasePtr);
   arcadeCanvasEl.addEventListener('pointercancel', releasePtr);
   arcadeCanvasEl.addEventListener('lostpointercapture', releasePtr);
@@ -44802,6 +45115,13 @@ window.addEventListener('keydown', (e) => {
   if (!ARCADE.open) return;
   const k = String(e.key || '').toLowerCase();
   if (k === 'escape') return;   // 전역 핸들러가 __arcadeEscape 처리
+  if (ARCADE.game === 'pacman') {   // am64 — 팩맨: 방향키/WASD 로 방향 예약(버퍼링)
+    const d = (k === 'arrowleft' || k === 'a') ? [-1, 0] : (k === 'arrowright' || k === 'd') ? [1, 0]
+      : (k === 'arrowup' || k === 'w') ? [0, -1] : (k === 'arrowdown' || k === 's') ? [0, 1] : null;
+    if (d) { e.preventDefault(); e.stopPropagation(); if (!ARCADE.over && !ARCADE.rankingOpen) arcadePacInput(d[0], d[1]); return; }
+    if (k === ' ' || k === 'spacebar' || k === 'j') { e.preventDefault(); e.stopPropagation(); return; }
+    return;
+  }
   let used = false;
   if (k === 'arrowleft' || k === 'a') { ARCADE.keys.left = true; used = true; }
   else if (k === 'arrowright' || k === 'd') { ARCADE.keys.right = true; used = true; }
@@ -44809,7 +45129,6 @@ window.addEventListener('keydown', (e) => {
     used = true;
     if (!ARCADE.over && !ARCADE.rankingOpen) {
       if (ARCADE.game === 'jump') arcadeJumpTap();
-      else if (ARCADE.game === 'breakout') arcadeBreakoutTap();
     }
   }
   if (used) { e.preventDefault(); e.stopPropagation(); }
@@ -44838,6 +45157,13 @@ window.addEventListener('keyup', (e) => {
   });
   const orb = $('arcade-over-rank'); if (orb) orb.addEventListener('click', (e) => { e.stopPropagation(); arcadeOpenRanking(ARCADE.game, { force: true }); });
   const rkc = $('arcade-rk-close'); if (rkc) rkc.addEventListener('click', (e) => { e.stopPropagation(); arcadeCloseRanking(); });
+  /* am64 — 팩맨 화면 하단 D-pad (pointerdown 즉시 방향 예약 · 모바일 터치용) */
+  document.querySelectorAll('#arcade-dpad .dp').forEach((btn) => {
+    const dir = btn.dataset.dir;
+    const dd = dir === 'up' ? [0, -1] : dir === 'down' ? [0, 1] : dir === 'left' ? [-1, 0] : [1, 0];
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); arcadePacInput(dd[0], dd[1]); }, { passive: false });
+    btn.addEventListener('click', (e) => { e.stopPropagation(); });
+  });
 })();
 
 /* ---------------- 🧪 검증용 훅 ---------------- */
@@ -44845,10 +45171,12 @@ function arcadeDebugLoseLife() {
   if (!ARCADE.open || ARCADE.over) return;
   const st = ARCADE.state; if (!st) return;
   if (ARCADE.game === 'galaga') { st.ship.invuln = 0; arcadeGalagaHitShip(st); }
-  else if (ARCADE.game === 'breakout') {
-    st.lives -= 1;
-    if (st.lives <= 0) arcadeEndGame('debug');
-    else { arcadeBreakoutResetBall(st); st.launchT = 0.6; }
+  else if (ARCADE.game === 'pacman') {
+    if (st.deathT > 0 || st.clearT > 0) { arcadePaintHud(); return; }
+    st.invuln = 0;
+    st.lives = Math.max(0, st.lives - 1);
+    st.deathT = st.lives <= 0 ? 0.05 : 1.05;   // 마지막 목숨이면 곧장 GAME OVER 로
+    arcadeSfx('lose');
   } else arcadeEndGame('debug');
   arcadePaintHud();
 }
@@ -44856,7 +45184,7 @@ function arcadeDebugState() {
   const st = ARCADE.state || {};
   const onTab = document.querySelector('#arcade-tabs .arc-tab.on');
   return {
-    open: ARCADE.open, game: ARCADE.game, running: ARCADE.running, over: ARCADE.over, rankingOpen: ARCADE.rankingOpen,
+    open: ARCADE.open, game: ARCADE.game, running: ARCADE.running, over: ARCADE.over, rankingOpen: ARCADE.rankingOpen, t: +Number(ARCADE.t || 0).toFixed(2),
     score: Math.floor(ARCADE.score), best: Math.max(ARCADE.best, ARCADE.score), bestBefore: ARCADE.bestBefore, newBest: ARCADE.newBest,
     lastSubmit: ARCADE.lastSubmit || null, skipDb: arcadeSkipDb(), bestSaved: arcadeBestOf(ARCADE.game),
     hud: {
@@ -44894,6 +45222,17 @@ function arcadeDebugState() {
     lastTapWhy: ARCADE.lastTapWhy || '', lastDown: ARCADE.lastDown || null,
     startT: st.startT != null ? +Number(st.startT).toFixed(3) : 0,
     clearT: st.clearT != null ? +Number(st.clearT).toFixed(3) : 0,
+    /* am64 — 팩맨 상태 */
+    pac: st.pac ? (() => { const pp = arcadePacXY(st.pac); return { tx: st.pac.tx, ty: st.pac.ty, x: +pp[0].toFixed(2), y: +pp[1].toFixed(2), dir: st.pac.dir.slice(), prog: +Number(st.pac.prog || 0).toFixed(3), desired: st.desired ? st.desired.slice() : null }; })() : null,
+    pelletsLeft: st.pelletsLeft != null ? st.pelletsLeft : null, pelletsTotal: st.pelletsTotal || null,
+    powerT: st.powerT != null ? +Number(st.powerT).toFixed(2) : 0,
+    frightened: st.ghosts ? st.ghosts.filter((g) => g.mode === 'frightened').length : null,
+    ghostModes: st.ghosts ? st.ghosts.map((g) => g.mode) : null,
+    ghostTiles: st.ghosts ? st.ghosts.map((g) => [g.tx, g.ty]) : null,
+    ghostsEaten: st.ghostsEaten || 0, cookies: st.cookies || 0, eatCombo: st.eatCombo || 0,
+    deathT: st.deathT != null ? +Number(st.deathT).toFixed(2) : 0, invuln: st.invuln != null ? +Number(st.invuln).toFixed(2) : 0,
+    chase: st.chase != null ? !!st.chase : null,
+    pacSpeed: st.pacSpeed ? +Number(st.pacSpeed).toFixed(2) : null, ghostSpeed: st.ghostSpeed ? +Number(st.ghostSpeed).toFixed(2) : null,
   };
 }
 try {
@@ -44916,6 +45255,11 @@ try {
       best: () => arcadeLoadBest(),
       meta: () => arcadeMeta(ARCADE.game),
       sfxLast: () => Object.assign({}, _ARCADE_SFX_LAST),
+      warp: (x, y) => arcadePacWarp(x, y),
+      ghostWarp: (i, x, y, mode) => arcadePacGhostWarp(i, x, y, mode),
+      pellets: () => { const st = ARCADE.state; if (!st || !st.grid) return []; const out = []; for (let y = 0; y < PAC_ROWS; y++) for (let x = 0; x < PAC_COLS; x++) { const ch = st.grid[y][x]; if (ch === '.' || ch === 'o') out.push([x, y, ch]); } return out; },
+      tick: (dt, n) => { if (!ARCADE.open || ARCADE.over || ARCADE.rankingOpen) return 0; const d = Math.max(0.001, Math.min(0.05, Number(dt) || 0.02)); const k = Math.max(1, Math.min(600, Math.floor(Number(n) || 1))); for (let i = 0; i < k && !ARCADE.over; i++) { ARCADE.t += d; try { arcadeUpdate(d); } catch (e) {} } try { arcadeDraw(); arcadePaintHud(); } catch (e) {} return ARCADE.t; },
+      pause: (v) => { ARCADE.paused = !!v; if (!ARCADE.paused) ARCADE.lastT = performance.now(); return ARCADE.paused; },
       canvas: () => arcadeCanvasEl ? (() => { const r = arcadeCanvasEl.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })() : null,
     };
   }
