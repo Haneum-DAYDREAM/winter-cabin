@@ -4,6 +4,14 @@
  */
 import * as THREE from './three.module.min.js';
 
+/* ♨️ am55 — 2층 다락방 '편백 미니 찜질방 코너' 임시 비노출(OFF) 단일 플래그.
+   윤승 님 "찜질방 위치바꿔야갯는데 일단 오프해줄래" → false 면 am53 상태 그대로(닫힌 남쪽 벽 · 기존 z 경계 · 상황버튼/상호작용 없음).
+   코드는 지우지 않았으니 새 위치로 옮길 때 이 한 줄만 true 로 켜면 am54 찜질방이 다시 살아난다.
+   · world.js:  남쪽 벽 개구부 대신 닫힌 벽 1장 + 찜질방 코너 건설/충돌 박스 전부 건너뜀
+   · main.js:   같은 플래그를 import 해서 탭·상황버튼·수건/계란 상호작용·눕기 포즈를 막는다 */
+export const JJIM_ENABLED = false;
+try { if (typeof window !== 'undefined') window.__JJIM_ENABLED = JJIM_ENABLED; } catch (e) {}
+
 /* ── am51 #5 (최종) — ESN 사무실 '균일 보광' 셰이더 ────────────────────────────────
    윤승 님 "사무실 조명은 지금보다 살짝 더 밝게 · 약간 핀 조명이 있는 것 같아":
    PointLight 3개(거리·감쇠로 인한 미세한 원형 핫스팟)를 완전히 없애고,
@@ -4968,18 +4976,26 @@ function createSticker(data) {
       const aWallN = new THREE.Mesh(new THREE.PlaneGeometry(AW, EAVE), aWallMat); aWallN.position.set(0, EAVE / 2, SNZ); attic.add(aWallN);
       /* am54 #1 — ♨️ 편백나무 미니 찜질방 코너: ESN 사무실 남쪽(서쪽 절반)을 z 20→31 로 살짝 확장한다.
          남쪽 벽(z=20)은 개구부(JJ.openX0~openX1 · 높이 openH)를 두고 좌우 벽 + 위 헤더로 나눠 만든다.
-         (노래방 전광판은 개구부 위 헤더 벽(z=20)에 그대로 걸려 있다) */
-      const JJ = { x0: -24.4, x1: -12.2, z0: AD / 2, z1: 31.0, cx: -18.3, openX0: -24.0, openX1: -12.6, openH: 4.0, ceilY: 5.4 };
+         (노래방 전광판은 개구부 위 헤더 벽(z=20)에 그대로 걸려 있다)
+         am55 — JJIM_ENABLED=false 면 개구부 없이 am53 그대로 '닫힌 남쪽 벽 한 장'만 만든다. */
+      let JJ = null;
+      if (JJIM_ENABLED) {
+        JJ = { x0: -24.4, x1: -12.2, z0: AD / 2, z1: 31.0, cx: -18.3, openX0: -24.0, openX1: -12.6, openH: 4.0, ceilY: 5.4 };
+        const _mkSouthWallPiece = (x0, x1, y0, y1) => {
+          const w = x1 - x0, h = y1 - y0;
+          const t = aWallTex.clone(); t.needsUpdate = true; t.repeat.set(Math.max(0.2, 14 * w / AW), Math.max(0.2, h / EAVE));
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.88 }));
+          m.position.set((x0 + x1) / 2, (y0 + y1) / 2, AD / 2); m.rotation.y = Math.PI; attic.add(m);
+        };
+        _mkSouthWallPiece(-AW / 2, JJ.openX0, 0, EAVE);            // 남쪽 벽 왼쪽 조각
+        _mkSouthWallPiece(JJ.openX1, AW / 2, 0, EAVE);             // 남쪽 벽 오른쪽 조각
+        _mkSouthWallPiece(JJ.openX0, JJ.openX1, JJ.openH, EAVE);   // 개구부 위 헤더
+      } else {
+        /* am55 OFF — am53 그대로: 남쪽 벽(z=AD/2=20)을 가로막는 한 장 (개구부 없음) */
+        const aWallS = new THREE.Mesh(new THREE.PlaneGeometry(AW, EAVE), aWallMat);
+        aWallS.position.set(0, EAVE / 2, AD / 2); aWallS.rotation.y = Math.PI; aWallS.name = 'atticSouthWallClosed'; attic.add(aWallS);
+      }
       world.atticJjimRoom = JJ;
-      const _mkSouthWallPiece = (x0, x1, y0, y1) => {
-        const w = x1 - x0, h = y1 - y0;
-        const t = aWallTex.clone(); t.needsUpdate = true; t.repeat.set(Math.max(0.2, 14 * w / AW), Math.max(0.2, h / EAVE));
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.88 }));
-        m.position.set((x0 + x1) / 2, (y0 + y1) / 2, AD / 2); m.rotation.y = Math.PI; attic.add(m);
-      };
-      _mkSouthWallPiece(-AW / 2, JJ.openX0, 0, EAVE);            // 남쪽 벽 왼쪽 조각
-      _mkSouthWallPiece(JJ.openX1, AW / 2, 0, EAVE);             // 남쪽 벽 오른쪽 조각
-      _mkSouthWallPiece(JJ.openX0, JJ.openX1, JJ.openH, EAVE);   // 개구부 위 헤더
       const aWallW = new THREE.Mesh(new THREE.PlaneGeometry(TOT_D, EAVE), aWallMat); aWallW.position.set(-AW / 2, EAVE / 2, MID_Z); aWallW.rotation.y = Math.PI / 2; attic.add(aWallW);
       const aWallE = new THREE.Mesh(new THREE.PlaneGeometry(TOT_D, EAVE), aWallMat); aWallE.position.set(AW / 2, EAVE / 2, MID_Z); aWallE.rotation.y = -Math.PI / 2; attic.add(aWallE);
 
@@ -6085,8 +6101,9 @@ function createSticker(data) {
         }
       }
 
-      /* ===================== am54 #1 — ♨️ 편백나무 미니 찜질방 코너 (ESN 사무실 남쪽 오픈 확장 · z 20~31) ===================== */
-      {
+      /* ===================== am54 #1 — ♨️ 편백나무 미니 찜질방 코너 (ESN 사무실 남쪽 오픈 확장 · z 20~31) =====================
+         am55 — JJIM_ENABLED=false 면 이 블록을 통째로 건너뛴다 (간판·평상·매트·벤치·트레이·수건 바구니·조명 어떤 것도 만들지 않음). */
+      if (JJIM_ENABLED && JJ) {
         const JX0 = JJ.x0, JX1 = JJ.x1, JZ0 = JJ.z0, JZ1 = JJ.z1, JCX = JJ.cx, JCZ = (JZ0 + JZ1) / 2, JW = JX1 - JX0, JD = JZ1 - JZ0;
         const CEIL = JJ.ceilY;
         world.atticJjim = { room: JJ, mats: [], tray: null, towel: null, bench: null };
@@ -7554,8 +7571,9 @@ function createSticker(data) {
         for (const bx of od.boxes) world.atticColliders.push({ type: 'circle', x: bx.x, z: bx.z, r: bx.r });
         /* 💿 am51 #14 — DAYDREAM 앨범 성 충돌 박스 (트윈 타워 + 아치 다리 전체) */
         if (world.atticAlbumCastle) world.atticColliders.push({ type: 'box', x: world.atticAlbumCastle.x, z: world.atticAlbumCastle.z, hw: world.atticAlbumCastle.hw, hd: world.atticAlbumCastle.hd, rot: 0 });
-        /* ♨️ am54 #1 — 편백 미니 찜질방 코너 충돌 (확장부 벽·문틀·평상·매트 · 벤치 · 트레이 · 수건 바구니) */
-        if (world.atticJjim) {
+        /* ♨️ am54 #1 — 편백 미니 찜질방 코너 충돌 (확장부 벽·문틀·평상·매트 · 벤치 · 트레이 · 수건 바구니)
+           am55 — OFF 면 찜질방 충돌은 하나도 넣지 않고, am53처럼 닫힌 남쪽 벽(z=20) 전체 폭 충돌 박스 하나로 막는다. */
+        if (JJIM_ENABLED && world.atticJjim) {
           world.atticColliders.push({ type: 'box', x: -25.0, z: 20.0, hw: 1.0, hd: 0.5, rot: 0 });       // 남쪽 벽 왼쪽 조각 (두꺼운 벽 박스 — 빠른 이동에도 관통 방지)
           world.atticColliders.push({ type: 'box', x: 6.7, z: 20.0, hw: 19.3, hd: 0.5, rot: 0 });       // 남쪽 벽 오른쪽 조각
           world.atticColliders.push({ type: 'box', x: JJ.x0, z: (JJ.z0 + JJ.z1) / 2, hw: 0.5, hd: (JJ.z1 - JJ.z0) / 2, rot: 0 });    // 확장부 왼벽
@@ -7567,6 +7585,8 @@ function createSticker(data) {
           world.atticColliders.push({ type: 'box', x: -19.9, z: 30.0, hw: 3.3, hd: 0.6, rot: 0 });      // 뒤쪽 나무 벤치
           world.atticColliders.push({ type: 'box', x: -14.5, z: 29.9, hw: 1.3, hd: 0.63, rot: 0 });     // 맥반석 계란·식혜 트레이
           world.atticColliders.push({ type: 'circle', x: -22.6, z: 21.4, r: 0.78 });                    // 양머리 수건 바구니
+        } else {
+          world.atticColliders.push({ type: 'box', x: 0, z: AD / 2, hw: AW / 2, hd: 0.5, rot: 0 });     // am55 OFF — 닫힌 남쪽 벽 전체(x -26~26 · z=20) 충돌 박스
         }
       }
       /* ---- am41 — 불 끄기/켜기 버튼 삭제: 2층 단일 고정 조명 ----

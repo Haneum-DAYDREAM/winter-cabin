@@ -95,7 +95,8 @@ import {
   buildWorld, groundHeight, clamp, lerp, createOrnament, createOrnamentPreview, SNOWMAN_HEAD_Y,
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
-} from './world.js?v=20261229am53';
+  JJIM_ENABLED,
+} from './world.js?v=20261229am55';   // am55 — world.js 캐시버스트도 함께 갱신(am54 누락분 포함)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2768,20 +2769,23 @@ function handleTap(x, y) {
       const dcH = raycaster.intersectObject(world.atticChair, true);
       if (dcH.length && dcH[0].distance < 38) { atticPoseToggle('chair', -1); return; }
     }
-    /* ♨️ am54 #1 — 편백 미니 찜질방: 매트 4개 톡 → 눕기 · 양머리 수건 바구니 → 수건 토글 · 계란/식혜 트레이 → 냠냠 */
-    for (let jmi = 0; jmi < (world.atticJjimMats || []).length; jmi++) {
-      const jm = world.atticJjimMats[jmi];
-      if (!jm || !jm.group) continue;
-      const jmH = raycaster.intersectObject(jm.group, true);
-      if (jmH.length && jmH[0].distance < 45) { atticPoseToggle('jjimmat', jmi); return; }
-    }
-    if (world.atticJjimTowel && world.atticJjimTowel.group) {
-      const jtH = raycaster.intersectObject(world.atticJjimTowel.group, true);
-      if (jtH.length && jtH[0].distance < 42) { jjimTowelToggle(); return; }
-    }
-    if (world.atticJjimTray && world.atticJjimTray.group) {
-      const jyH = raycaster.intersectObject(world.atticJjimTray.group, true);
-      if (jyH.length && jyH[0].distance < 42) { jjimEggTap(); return; }
+    /* ♨️ am54 #1 — 편백 미니 찜질방: 매트 4개 톡 → 눕기 · 양머리 수건 바구니 → 수건 토글 · 계란/식혜 트레이 → 냠냠
+       am55 — JJIM_ENABLED=false 면 3D 탭도 막는다 (찜질방 오브젝트 자체가 없음) */
+    if (JJIM_ENABLED) {
+      for (let jmi = 0; jmi < (world.atticJjimMats || []).length; jmi++) {
+        const jm = world.atticJjimMats[jmi];
+        if (!jm || !jm.group) continue;
+        const jmH = raycaster.intersectObject(jm.group, true);
+        if (jmH.length && jmH[0].distance < 45) { atticPoseToggle('jjimmat', jmi); return; }
+      }
+      if (world.atticJjimTowel && world.atticJjimTowel.group) {
+        const jtH = raycaster.intersectObject(world.atticJjimTowel.group, true);
+        if (jtH.length && jtH[0].distance < 42) { jjimTowelToggle(); return; }
+      }
+      if (world.atticJjimTray && world.atticJjimTray.group) {
+        const jyH = raycaster.intersectObject(world.atticJjimTray.group, true);
+        if (jyH.length && jyH[0].distance < 42) { jjimEggTap(); return; }
+      }
     }
     /* ☁️ 마시멜로 방석 10개 — 톡하면 앉기 */
     for (let cci = 0; cci < (world.atticCushions || []).length; cci++) {
@@ -14401,8 +14405,8 @@ function atticPoseToggle(kind, idx) {
     try { snapCamera(); } catch (e) {}
     try { toast('☁️ 폭신한 마시멜로 방석에 앉았어요', 1700); } catch (e) {}
     try { playSitSfx(false); } catch (e) {}
-  } else if (info.kind === 'jjimmat') {
-    /* ♨️ am54 #1 — 편백 미니 찜질방 매트에 눕기 */
+  } else if (JJIM_ENABLED && info.kind === 'jjimmat') {
+    /* ♨️ am54 #1 — 편백 미니 찜질방 매트에 눕기 (am55: OFF 면 진입 불가) */
     state.roomPose = 'jjimmat'; state._jjimMatIdx = info.idx; trackCabinClick('jjim_mat');
     const jcx = (world.atticJjimRoom && world.atticJjimRoom.cx != null) ? world.atticJjimRoom.cx : -18.3;
     view.yaw = (info.x < jcx) ? 0.62 : -0.62;
@@ -14436,8 +14440,8 @@ function atticNearPose() {
   if (world.atticChairPos) consider('chair', -1, dist2(player.pos, world.atticChairPos), 2.4);
   (world.atticBeds || []).forEach((b, i) => consider('bed', i, dist2(player.pos, b.pos), 3.4));
   (world.atticCushions || []).forEach((c, i) => consider('cushion', i, dist2(player.pos, c.pos), 2.2));
-  /* ♨️ am54 #1 — 편백 매트 4개 (평상 가장자리에서도 닿도록 2.9) */
-  (world.atticJjimMats || []).forEach((m, i) => consider('jjimmat', i, Math.hypot(player.pos.x - m.x, player.pos.z - m.z), 2.9));
+  /* ♨️ am54 #1 — 편백 매트 4개 (평상 가장자리에서도 닿도록 2.9) — am55: OFF 면 제외 */
+  if (JJIM_ENABLED) (world.atticJjimMats || []).forEach((m, i) => consider('jjimmat', i, Math.hypot(player.pos.x - m.x, player.pos.z - m.z), 2.9));
   return best;
 }
 
@@ -14489,6 +14493,7 @@ function applyJjimTowel(pet, on) {
 }
 /* 🐑 양머리 수건 토글 — 탭/버튼 → 내 캐릭터에 착용/해제 + 같은 층 타인 화면 동기화 */
 function jjimTowelToggle(force) {
+  if (!JJIM_ENABLED) return false;   // ♨️ am55 — 찜질방 임시 OFF
   if (!(state.inCabin && state.inAttic) && force !== false) return false;
   const tw = world.atticJjimTowel;
   if (force === undefined && tw) {
@@ -14508,6 +14513,7 @@ function jjimTowelToggle(force) {
   return want;
 }
 function handleJjimTowelEvent(p) {
+  if (!JJIM_ENABLED) return;   // ♨️ am55 — 찜질방 임시 OFF
   if (!p || String(p.by) === String(myId)) return;
   const av = others.get(String(p.by));
   if (!av || !av.deer) return;
@@ -14518,6 +14524,7 @@ function handleJjimTowelEvent(p) {
 }
 /* 🥚 맥반석 계란 까먹기 ↔ 살얼음 식혜 마시기 (번갈아) */
 function jjimEggTap() {
+  if (!JJIM_ENABLED) return false;   // ♨️ am55 — 찜질방 임시 OFF
   if (!(state.inCabin && state.inAttic)) return false;
   const tr = world.atticJjimTray;
   if (tr) {
@@ -14536,6 +14543,7 @@ function jjimEggTap() {
   return true;
 }
 function handleJjimEatEvent(p) {
+  if (!JJIM_ENABLED) return;   // ♨️ am55 — 찜질방 임시 OFF
   if (!p || String(p.by) === String(myId)) return;
   const av = others.get(String(p.by));
   if (!av || !av.root) return;
@@ -20184,8 +20192,8 @@ function applyMyStyle(opts) {
       setPetLightstick(deer, true);
       lightstickSetIdx(deer, LIGHT.idx);
     }
-    /* ♨️ am54 #1 — 갈아입어도 양머리 수건 모자는 그대로 유지 */
-    if (typeof JJIM !== 'undefined' && JJIM.towelOn) { try { applyJjimTowel(deer, true); } catch (e2) {} }
+    /* ♨️ am54 #1 — 갈아입어도 양머리 수건 모자는 그대로 유지 (am55: OFF 면 해당 없음) */
+    if (JJIM_ENABLED && typeof JJIM !== 'undefined' && JJIM.towelOn) { try { applyJjimTowel(deer, true); } catch (e2) {} }
     if (typeof syncPartyLooks === 'function') syncPartyLooks();
   } catch (e) {}
   paintOnline();
@@ -25987,9 +25995,10 @@ function handlePoseTap(e) {
       if (showIC) ctxIceCream.classList.add('show'); else hideContext(ctxIceCream);
     }
   }
-  /* ♨️ am54 #1 — 편백 미니 찜질방 코너: 양머리 수건 바구니 / 맥반석 계란·식혜 트레이 근처 상황 버튼 */
+  /* ♨️ am54 #1 — 편백 미니 찜질방 코너: 양머리 수건 바구니 / 맥반석 계란·식혜 트레이 근처 상황 버튼
+     am55 — JJIM_ENABLED=false 면 절대 표시하지 않는다 (tw/tr = null → hideContext) */
   if (ctxJjimTowel) {
-    const tw = (state.inCabin && state.inAttic) ? world.atticJjimTowel : null;
+    const tw = (JJIM_ENABLED && state.inCabin && state.inAttic) ? world.atticJjimTowel : null;
     const nearTw = !!(free && tw && Math.hypot(player.pos.x - tw.pos.x, player.pos.z - tw.pos.z) < 4.2);
     if (ctxJjimTowel._lastShow !== nearTw) { ctxJjimTowel._lastShow = nearTw; if (nearTw) ctxJjimTowel.classList.add('show'); else hideContext(ctxJjimTowel); }
     if (nearTw) {
@@ -26000,7 +26009,7 @@ function handlePoseTap(e) {
     }
   }
   if (ctxJjimSnack) {
-    const tr = (state.inCabin && state.inAttic) ? world.atticJjimTray : null;
+    const tr = (JJIM_ENABLED && state.inCabin && state.inAttic) ? world.atticJjimTray : null;
     const nearTr = !!(free && tr && Math.hypot(player.pos.x - tr.pos.x, player.pos.z - tr.pos.z) < 4.2);
     if (ctxJjimSnack._lastShow !== nearTr) { ctxJjimSnack._lastShow = nearTr; if (nearTr) ctxJjimSnack.classList.add('show'); else hideContext(ctxJjimSnack); }
     if (nearTr) {
@@ -26102,8 +26111,8 @@ if (ctxBedLamp) ctxBedLamp.addEventListener('click', (e) => {
 if (ctxHammockSwing) ctxHammockSwing.addEventListener('click', (e) => { e.stopPropagation(); hammockSwingKick(); });
 if (ctxRps) ctxRps.addEventListener('click', (e) => { e.stopPropagation(); openRpsModal(); });
 if (ctxIceCream) ctxIceCream.addEventListener('click', (e) => { e.stopPropagation(); try { iceCreamSteal(); } catch (e2) {} });
-if (ctxJjimTowel) ctxJjimTowel.addEventListener('click', (e) => { e.stopPropagation(); try { jjimTowelToggle(); } catch (e2) {} });
-if (ctxJjimSnack) ctxJjimSnack.addEventListener('click', (e) => { e.stopPropagation(); try { jjimEggTap(); } catch (e2) {} });
+if (ctxJjimTowel) ctxJjimTowel.addEventListener('click', (e) => { e.stopPropagation(); if (!JJIM_ENABLED) return; try { jjimTowelToggle(); } catch (e2) {} });   // ♨️ am55 — OFF 면 클릭 무시
+if (ctxJjimSnack) ctxJjimSnack.addEventListener('click', (e) => { e.stopPropagation(); if (!JJIM_ENABLED) return; try { jjimEggTap(); } catch (e2) {} });   // ♨️ am55 — OFF 면 클릭 무시
 if (ctxAlbum) ctxAlbum.addEventListener('click', (e) => { e.stopPropagation(); try { albumPayClick(); } catch (e2) {} });
 if (ctxKaraoke) ctxKaraoke.addEventListener('click', (e) => { e.stopPropagation(); try { karaokeSingToggle(); } catch (e2) {} });
 if (ctxCd) ctxCd.addEventListener('click', (e) => { e.stopPropagation(); atticCdPauseToggle(); });
@@ -27744,8 +27753,8 @@ function updatePlayer(dt, t) {
     deer.root.rotation.order = 'YXZ';
     deer.root.rotation.x = -Math.PI / 2 + 0.14;
     deer.root.rotation.z = Math.sin(t * 1.5) * 0.07;
-  } else if (state.inCabin && state.inAttic && state.roomPose === 'jjimmat') {
-    /* ♨️ am54 #1 — 편백 미니 찜질방 매트 4개 중 누운 매트의 윗면에 나란히 눕기 */
+  } else if (JJIM_ENABLED && state.inCabin && state.inAttic && state.roomPose === 'jjimmat') {
+    /* ♨️ am54 #1 — 편백 미니 찜질방 매트 4개 중 누운 매트의 윗면에 나란히 눕기 (am55: OFF 면 진입 불가) */
     const jm = (world.atticJjimMats && world.atticJjimMats[state._jjimMatIdx || 0]) || null;
     const jlie = (jm && jm.lie) || { y: 0.61, tilt: 0.10 };
     player.baseY = world.atticOriginY + jlie.y;
@@ -36521,6 +36530,7 @@ window.__WT = {
   atticNearPose: () => atticNearPose(),
   /* ♨️ am54 #1·#2·#3·#4 검증용 훅 */
   jjimState: () => ({
+    enabled: JJIM_ENABLED,   // ♨️ am55 — 찜질방 비노출 플래그
     room: world.atticJjimRoom || null,
     mats: (world.atticJjimMats || []).map((m) => ({ idx: m.idx, x: m.x, z: m.z, lie: m.lie, meshes: (() => { let n = 0; m.group.traverse((o) => { if (o.isMesh) n++; }); return n; })() })),
     towelOn: !!JJIM.towelOn, towelCount: JJIM.towelCount, eatMode: JJIM.eatMode, eatCount: JJIM.eatCount,
