@@ -87,8 +87,8 @@ async def main():
         if await pg.evaluate("() => !!(window.__WT && window.__WT.world && window.__WT.ready)"): break
         await pg.wait_for_timeout(1000)
     await pg.wait_for_timeout(800)
-    chk('라이브 캐시버스트: index.html → main.js?v=20261230am63 → world.js?v=20261230am63 로드',
-        any('main.js?v=20261230am63' in u for u in reqs) and any('world.js?v=20261230am63' in u for u in reqs), reqs[:4])
+    chk('라이브 캐시버스트: index.html → main.js?v=' + VER + ' → world.js?v=' + VER + ' 로드',
+        any('main.js?v=' + VER in u for u in reqs) and any('world.js?v=' + VER in u for u in reqs), reqs[:4])
     await pg.evaluate("() => { try { window.__WT.stealthToggle(false); } catch (e) {} }")
     await pg.wait_for_timeout(300)
     await pg.evaluate("() => window.__enterCabinForGame()")
