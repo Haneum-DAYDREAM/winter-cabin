@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261229am57';   // am55 — world.js 캐시버스트도 함께 갱신(am54 누락분 포함)
+} from './world.js?v=20261229am58';   // am55 — world.js 캐시버스트도 함께 갱신(am54 누락분 포함)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2067,6 +2067,7 @@ const player = {
   baseY: 0,
   vy: 0,
   jumpY: 0,
+  jjDeck: 0,                      // am58 #5 — 편백 평상·매트 위를 걸을 때 발높이 보정
   holdT: 0,
   holdDir: null,
   walkDist: 0,
@@ -2298,14 +2299,16 @@ canvas.addEventListener('pointermove', (e) => {
     const dy = e.clientY - dragLast.y;
     dragLast = { x: e.clientX, y: e.clientY };
     if (state.intro) return;
+    /* 🥚 am58 #7 — 계란 깨기 시퀀스 동안은 시야 고정 (드래그로 카메라가 돌지 않는다) · 드래그 거리 누적은 유지해 탭 으로 오인되지 않게 */
+    dragMoved += Math.abs(dx) + Math.abs(dy);
+    if (typeof JJIM_EGG !== 'undefined' && JJIM_EGG.active) return;
     /* 2026-12-14 윤승 님 — "위로 시점올렸을때 바딕 비중을 줄이고 하늘이잘보이게" →
        이어 "하늘이 과하게 꺾이지 않고 트리·케이크·폭죽이 한 화면에 예쁘게 담기는 정도까지만"(IMG_5286) —
        위로 올려다보는 pitch 하한을 -0.30 으로 줄인다. 아래로 내려다보는 상한은 1.25 그대로. */
     view.yaw -= dx * 0.0062;
     view.pitch = clamp(view.pitch + dy * 0.0042, -0.24, 1.2);
-    dragMoved += Math.abs(dx) + Math.abs(dy);
     if (dragMoved > 8) manualCamT = 1.4;
-  } else if (pointers.size === 2 && pinchStart > 0 && !stickBlocksPinch()) {
+  } else if (pointers.size === 2 && pinchStart > 0 && !stickBlocksPinch() && !(typeof JJIM_EGG !== 'undefined' && JJIM_EGG.active)) {
     const [a, b] = [...pointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
     if (d > 0) view.dist = clamp(pinchDist * (pinchStart / d), 5, 34);
@@ -2367,6 +2370,7 @@ function hudDragMove(e) {
   const dx = e.clientX - hudDrag.x, dy = e.clientY - hudDrag.y;
   hudDrag.x = e.clientX; hudDrag.y = e.clientY;
   hudDrag.moved += Math.abs(dx) + Math.abs(dy);
+  if (typeof JJIM_EGG !== 'undefined' && JJIM_EGG.active) return;   // 🥚 am58 #7 — 계란 시퀀스 동안 시야 고정
   if (!hudDrag.active) {
     if (hudDrag.moved < 9) return;
     hudDrag.active = true; hudDrag.suppressClick = true;
@@ -2426,6 +2430,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) reset
 canvas.addEventListener('wheel', (e) => {
   if (state.intro) return;
   if (SNOW_DRAW.active) { try { sdWheel(e); } catch (err) {} e.preventDefault(); return; }
+  if (typeof JJIM_EGG !== 'undefined' && JJIM_EGG.active) { e.preventDefault(); return; }   // 🥚 am58 #7 — 계란 시퀀스 동안 줌 고정
   view.dist = clamp(view.dist + e.deltaY * 0.006, 5, 34);
   manualCamT = 1.2;
   e.preventDefault();
@@ -13078,9 +13083,9 @@ function atticPlayerSpotBlocked(x, z, r) {
   const AS = world.atticSize || { w: 52, d: 46 };
   const rr = (r == null) ? 0.42 : r;
   if (!isFinite(x) || !isFinite(z)) return true;
-  /* ♨️ am56 — 편백 미니 찜질방 코너가 서쪽 벽(x=-26) 밖으로 확장(x -37~-26 · z 8.6~19.8) */
+  /* ♨️ am58 — 편백 미니 찜질방 코너가 서쪽 벽(x=-26) 밖으로 확장(x -45~-26 · z 5.0~19.8) */
   const JJR = world.atticJjimRoom || null;
-  /* am57 — 판정에 0.25m 여유: 방 경계(z0+0.7=9.1 · z1-0.7=19.1)에 딱 닿은 다음 프레임에 '밖'으로 판정돼 x 가 -25.3 으로 튀던 문제 방지 (벽·문틀은 콜라이더가 막는다) */
+  /* am57 — 판정에 0.25m 여유: 방 경계에 딱 닿은 다음 프레임에 '밖'으로 판정돼 x 가 -25.3 으로 튀던 문제 방지 (벽·문틀은 콜라이더가 막는다) */
   const inWestJj = !!(JJR && JJR.axis === 'west' && z > (JJR.z0 + 0.25) && z < (JJR.z1 - 0.25));
   const axMin = inWestJj ? (JJR.x0 + 0.7) : (-AS.w / 2 + 0.7);
   if (x < axMin || x > AS.w / 2 - 0.7) return true;
@@ -14578,11 +14583,16 @@ function handleJjimTowelEvent(p) {
 }
 /* 🥚 am57 #5 — 맥반석 계란 까기 = 랜덤으로 홍동명 대표('ceo') 또는 윤성모 이사('director')에게 달려가 머리로 '탁!' 깨기 (전원 동기화)
    · 누른 사람이 target·line 을 정해 broadcast('jjim_eat', { crack:true, target, line, ... }) → 모든 화면이 같은 대상·같은 대사로 같은 장면을 재생.
-   · 시퀀스: dash(0.85s) → crack(0.5s) → react(1.15s) → back(0.6s) = 3.1s. 끝나면 플레이어 제어 정상 복귀.
+   · 시퀀스: dash(2.0s · 거리 비례 1.8~2.2s) → crack(0.5s) → react(1.15s) → back(1.2s). 끝나면 플레이어 제어 정상 복귀.
+   · am58 #6 — 달려가기 0.85s → 거리 비례 1.8~2.2s · 복귀 0.6s → 1.2s 로 여유 있게(원격 탭도 같은 타이밍 전송).
+   · am58 #7 — 시퀀스 동안 카메라를 프레임 05 구도(캐릭터+대표/이사+탁!+ESN 로고)로 고정하고 끝나면 원래 시야로 부드럽게 복귀.
    · 짝수/홀수 토글(계란 ↔ 식혜)은 기존 흐름 그대로 — 식혜 차례에는 즉시 마시기. */
-const JJIM_EGG = { active: false, phase: '', t: 0, target: null, line: '', from: null, to: null, fromYaw: 0, cracked: false, egg: null, count: 0, last: null, bcT: 0 };
-const JJIM_EGG_T = { dash: 0.85, crack: 0.5, react: 1.15, back: 0.6 };
-const JJIM_EGG_TOTAL = JJIM_EGG_T.dash + JJIM_EGG_T.crack + JJIM_EGG_T.react + JJIM_EGG_T.back;
+const JJIM_EGG = { active: false, phase: '', t: 0, target: null, line: '', from: null, to: null, fromYaw: 0, cracked: false, egg: null, count: 0, last: null, bcT: 0,
+  dashT: 2.0, backT: 1.2, runSpeed: 4.2, path: null,
+  camSaved: null, camTarget: null, camYaw: Math.PI / 2, camPitch: 0.30, camDist: 15.5, camBackT: 0 };
+const JJIM_EGG_T = { dash: 2.0, crack: 0.5, react: 1.15, back: 1.2 };
+const JJIM_EGG_TOTAL = JJIM_EGG_T.dash + JJIM_EGG_T.crack + JJIM_EGG_T.react + JJIM_EGG_T.back;   // 기본값 합(실제 총시간은 dashT/backT 로 계산)
+const _eggP0 = { x: 0, z: 0 }, _eggP1 = { x: 0, z: 0 };
 const JJIM_EGG_RECOIL = 0.7;
 const JJIM_EGG_LINES = {
   ceo: ['아! 내 머리!', '이거 업무상 상해 아닌가요...', '껍질은 치워 주고 가세요!'],
@@ -14647,6 +14657,46 @@ function jjimEggCrackNpc(target, line) {
   try { playHongSqueakSfx(); } catch (e) {}
   try { jjimEggShellBurst(new THREE.Vector3(npc.root.position.x, OY + 2.2, npc.root.position.z)); } catch (e) {}
 }
+/* am58 #6 — 입구 개구부를 경유하는 계란 대시 경로 (찜질방 안 깊은 트레이 → 문 → NPC)
+   · 이전에는 from→to 직선이 서쪽 벽(x=-26)을 통과해 벽을 뚫고 달려갔다. 문 개구부 중앙을 경유하는 폴리라인을 만들어
+     로컬·원격 아바타가 같은 길로 달려간다. */
+function jjimEggMakePath(from, to) {
+  const J = world.atticJjimRoom;
+  const pts = [new THREE.Vector3(from.x, from.y, from.z)];
+  if (J && J.axis === 'west' && from.x < J.x1 - 0.1 && to.x >= J.x1 - 0.1) {
+    const dz = (J.openZ0 + J.openZ1) / 2;
+    pts.push(new THREE.Vector3(J.x1 - 1.0, from.y, dz));
+    pts.push(new THREE.Vector3(J.x1 + 1.0, from.y, dz));
+  } else if (J && J.axis === 'west' && from.x >= J.x1 - 0.1 && to.x < J.x1 - 0.1) {
+    const dz = (J.openZ0 + J.openZ1) / 2;
+    pts.push(new THREE.Vector3(J.x1 + 1.0, from.y, dz));
+    pts.push(new THREE.Vector3(J.x1 - 1.0, from.y, dz));
+  }
+  pts.push(new THREE.Vector3(to.x, to.y, to.z));
+  let L = 0; const cum = [0];
+  for (let i = 1; i < pts.length; i++) { L += pts[i].distanceTo(pts[i - 1]); cum.push(L); }
+  return { pts, cum, L };
+}
+function jjimEggPathPoint(path, e, out) {
+  if (!path || !path.pts || !path.pts.length) { out.x = 0; out.z = 0; return out; }
+  const s = clamp(e, 0, 1) * path.L;
+  for (let i = 1; i < path.pts.length; i++) {
+    if (s <= path.cum[i] || i === path.pts.length - 1) {
+      const seg = path.cum[i] - path.cum[i - 1];
+      const k = seg > 1e-6 ? clamp((s - path.cum[i - 1]) / seg, 0, 1) : 1;
+      out.x = path.pts[i - 1].x + (path.pts[i].x - path.pts[i - 1].x) * k;
+      out.z = path.pts[i - 1].z + (path.pts[i].z - path.pts[i - 1].z) * k;
+      return out;
+    }
+  }
+  out.x = path.pts[path.pts.length - 1].x; out.z = path.pts[path.pts.length - 1].z;
+  return out;
+}
+function jjimEggTiming(e) {
+  const dT = (e && e.dashT > 0.05) ? e.dashT : JJIM_EGG_T.dash;
+  const bT = (e && e.backT > 0.05) ? e.backT : JJIM_EGG_T.back;
+  return { dT, bT, total: dT + JJIM_EGG_T.crack + JJIM_EGG_T.react + bT };
+}
 function jjimEggStartLocal(target, line) {
   const npc = jjimEggNpc(target); if (!npc || !npc.root) return false;
   const OY = world.atticOriginY || 220;
@@ -14656,6 +14706,19 @@ function jjimEggStartLocal(target, line) {
   JJIM_EGG.from = new THREE.Vector3(player.pos.x, OY + 0.04, player.pos.z);
   JJIM_EGG.fromYaw = player.yaw;
   JJIM_EGG.to = jjimEggPickSpot(npc.root.position, player.pos, OY);
+  /* am58 #6 — 경로 길이에 비례한 여유 있는 달리기(1.8~2.2s) · 복귀 1.2s */
+  JJIM_EGG.path = jjimEggMakePath(JJIM_EGG.from, JJIM_EGG.to);
+  JJIM_EGG.dashT = clamp(JJIM_EGG.path.L / 10.0, 1.8, 2.2);
+  JJIM_EGG.backT = JJIM_EGG_T.back;
+  JJIM_EGG.runSpeed = clamp((JJIM_EGG.path.L / JJIM_EGG.dashT) * 0.32, 3.0, 5.0);
+  /* am58 #7 — 카메라 시야 고정: 현재 시야 저장 → 프레임 05 구도(서쪽 ESN 로고를 바라보며 착지 지점 중심) */
+  JJIM_EGG.camSaved = { yaw: view.yaw, pitch: view.pitch, dist: view.dist };
+  JJIM_EGG.camBackT = 0;
+  const _vPortrait = (window.innerWidth / Math.max(1, window.innerHeight)) < 0.72;
+  JJIM_EGG.camYaw = Math.PI / 2;
+  JJIM_EGG.camPitch = _vPortrait ? 0.30 : 0.28;
+  JJIM_EGG.camDist = _vPortrait ? 15.5 : 12.2;
+  JJIM_EGG.camTarget = new THREE.Vector3(JJIM_EGG.to.x, OY + 1.19, JJIM_EGG.to.z);
   try {
     if (!JJIM_EGG.egg) JJIM_EGG.egg = jjimEggMakeMesh();
     if (deer.hand && JJIM_EGG.egg.parent !== deer.hand) { deer.hand.add(JJIM_EGG.egg); JJIM_EGG.egg.position.set(0.02, -0.18, 0.16); JJIM_EGG.egg.rotation.set(-0.2, 0, 0); }
@@ -14667,6 +14730,7 @@ function jjimEggStartLocal(target, line) {
 }
 function jjimEggFinishLocal() {
   JJIM_EGG.active = false; JJIM_EGG.phase = '';
+  JJIM_EGG.camBackT = 0.95;              // am58 #7 — 저장해 둔 원래 시야로 부드럽게 복귀
   try { if (JJIM_EGG.egg) JJIM_EGG.egg.visible = false; } catch (e) {}
   state.throwT = 0; player.vy = 0; player.jumpY = 0;
   try { broadcastPos(true); } catch (e) {}
@@ -14676,19 +14740,21 @@ function jjimEggFinishLocal() {
 function jjimEggUpdateLocal(dt) {
   if (!JJIM_EGG.active) return;
   const T = JJIM_EGG_T;
+  const { dT, bT, total } = jjimEggTiming(JJIM_EGG);
   JJIM_EGG.t += dt;
   const t = JJIM_EGG.t;
   const npc = jjimEggNpc(JJIM_EGG.target);
   const nx = npc && npc.root ? npc.root.position.x : 0, nz = npc && npc.root ? npc.root.position.z : 0;
   const faceNpc = Math.atan2(nx - player.pos.x, nz - player.pos.z);
-  if (t < T.dash) {
-    const k = clamp(t / T.dash, 0, 1), e = k * k * (3 - 2 * k);
-    const px = JJIM_EGG.from.x + (JJIM_EGG.to.x - JJIM_EGG.from.x) * e;
-    const pz = JJIM_EGG.from.z + (JJIM_EGG.to.z - JJIM_EGG.from.z) * e;
-    player.pos.x = px; player.pos.z = pz;
-    player.targetYaw = (k > 0.72) ? Math.atan2(nx - px, nz - pz) : Math.atan2(JJIM_EGG.to.x - JJIM_EGG.from.x, JJIM_EGG.to.z - JJIM_EGG.from.z);
-    player.moving = true; player.speed = 6.5; JJIM_EGG.phase = 'dash';
-  } else if (t < T.dash + T.crack) {
+  const path = JJIM_EGG.path;
+  if (t < dT) {
+    const k = clamp(t / dT, 0, 1), e = k * k * (3 - 2 * k);
+    jjimEggPathPoint(path, e, _eggP0);
+    jjimEggPathPoint(path, Math.min(1, e + 0.015), _eggP1);
+    player.pos.x = _eggP0.x; player.pos.z = _eggP0.z;
+    player.targetYaw = (k > 0.86) ? Math.atan2(nx - _eggP0.x, nz - _eggP0.z) : Math.atan2(_eggP1.x - _eggP0.x, _eggP1.z - _eggP0.z);
+    player.moving = true; player.speed = JJIM_EGG.runSpeed || 4.2; JJIM_EGG.phase = 'dash';
+  } else if (t < dT + T.crack) {
     player.pos.x = JJIM_EGG.to.x; player.pos.z = JJIM_EGG.to.z; player.moving = false; player.speed = 0;
     player.targetYaw = faceNpc; JJIM_EGG.phase = 'crack';
     if (!JJIM_EGG.cracked) {
@@ -14699,15 +14765,16 @@ function jjimEggUpdateLocal(dt) {
       try { toast('🥚 탁! ' + JJIM_EGG_NAME[JJIM_EGG.target] + ' 머리로 맥반석 계란 깨기!', 2200); } catch (e) {}
       jjimEggCrackNpc(JJIM_EGG.target, JJIM_EGG.line);
     }
-  } else if (t < T.dash + T.crack + T.react) {
+  } else if (t < dT + T.crack + T.react) {
     player.pos.x = JJIM_EGG.to.x; player.pos.z = JJIM_EGG.to.z; player.moving = false; player.speed = 0;
     player.targetYaw = faceNpc; JJIM_EGG.phase = 'react';
-  } else if (t < JJIM_EGG_TOTAL) {
-    const k = clamp((t - T.dash - T.crack - T.react) / T.back, 0, 1), e = k * k * (3 - 2 * k);
-    player.pos.x = JJIM_EGG.to.x + (JJIM_EGG.from.x - JJIM_EGG.to.x) * e;
-    player.pos.z = JJIM_EGG.to.z + (JJIM_EGG.from.z - JJIM_EGG.to.z) * e;
-    player.targetYaw = (k > 0.7) ? JJIM_EGG.fromYaw : Math.atan2(JJIM_EGG.from.x - JJIM_EGG.to.x, JJIM_EGG.from.z - JJIM_EGG.to.z);
-    player.moving = true; player.speed = 6.5; JJIM_EGG.phase = 'back';
+  } else if (t < total) {
+    const k = clamp((t - dT - T.crack - T.react) / bT, 0, 1), e = k * k * (3 - 2 * k);
+    jjimEggPathPoint(path, 1 - e, _eggP0);
+    jjimEggPathPoint(path, Math.max(0, 1 - e - 0.015), _eggP1);
+    player.pos.x = _eggP0.x; player.pos.z = _eggP0.z;
+    player.targetYaw = (k > 0.82) ? JJIM_EGG.fromYaw : Math.atan2(_eggP1.x - _eggP0.x, _eggP1.z - _eggP0.z);
+    player.moving = true; player.speed = JJIM_EGG.runSpeed || 4.2; JJIM_EGG.phase = 'back';
   } else {
     player.pos.x = JJIM_EGG.from.x; player.pos.z = JJIM_EGG.from.z; player.targetYaw = JJIM_EGG.fromYaw;
     player.moving = false; player.speed = 0;
@@ -14730,24 +14797,29 @@ function jjimEggStartRemote(av, p) {
     if (!av._jjimEggMesh) { av._jjimEggMesh = jjimEggMakeMesh(); if (av.deer && av.deer.hand) { av.deer.hand.add(av._jjimEggMesh); av._jjimEggMesh.position.set(0.02, -0.18, 0.16); } else { av.root.add(av._jjimEggMesh); av._jjimEggMesh.position.set(0.28, 1.1, 0.3); } }
     egg = av._jjimEggMesh;
   } catch (e) {}
-  av._jjimEgg = { t: 0, target, line: String((p && p.line) || JJIM_EGG_LINES[target][0]), nick: String((p && p.nick) || ''), from, to, cracked: false, egg };
+  av._jjimEgg = { t: 0, target, line: String((p && p.line) || JJIM_EGG_LINES[target][0]), nick: String((p && p.nick) || ''), from, to, cracked: false, egg,
+    path: jjimEggMakePath(from, to),
+    dashT: (p && Number.isFinite(+p.dashT) && +p.dashT > 0.05) ? +p.dashT : clamp(jjimEggMakePath(from, to).L / 10.0, 1.8, 2.2),
+    backT: (p && Number.isFinite(+p.backT) && +p.backT > 0.05) ? +p.backT : JJIM_EGG_T.back };
   return true;
 }
 function jjimEggUpdateRemoteAvatar(a, dt) {
   const E = a._jjimEgg; if (!E) return;
   const T = JJIM_EGG_T; const OY = world.atticOriginY || 220; const ny = OY + 0.04;
+  const { dT, bT, total } = jjimEggTiming(E);
   E.t += dt; const t = E.t;
   const npc = jjimEggNpc(E.target);
   a.last = performance.now(); a.root.visible = true;
   a.root.rotation.order = 'XYZ'; a.root.rotation.x = 0; a.root.rotation.z = 0;
-  if (t < T.dash) {
-    const k = clamp(t / T.dash, 0, 1), e = k * k * (3 - 2 * k);
-    a.root.position.set(E.from.x + (E.to.x - E.from.x) * e, ny, E.from.z + (E.to.z - E.from.z) * e);
-    a.yaw = Math.atan2(E.to.x - E.from.x, E.to.z - E.from.z);
-    a.moving = true; a.speed = 6.5;
+  if (t < dT) {
+    const k = clamp(t / dT, 0, 1), e = k * k * (3 - 2 * k);
+    jjimEggPathPoint(E.path, e, _eggP0); jjimEggPathPoint(E.path, Math.min(1, e + 0.015), _eggP1);
+    a.root.position.set(_eggP0.x, ny, _eggP0.z);
+    a.yaw = (Math.hypot(_eggP1.x - _eggP0.x, _eggP1.z - _eggP0.z) > 1e-4) ? Math.atan2(_eggP1.x - _eggP0.x, _eggP1.z - _eggP0.z) : Math.atan2(E.to.x - E.from.x, E.to.z - E.from.z);
+    a.moving = true; a.speed = clamp((E.path ? E.path.L / dT : 12) * 0.32, 3.0, 5.0);
     if (E.egg) E.egg.visible = true;
-  } else if (t < T.dash + T.crack) {
-    const k = (t - T.dash) / T.crack, jy = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.42;
+  } else if (t < dT + T.crack) {
+    const k = (t - dT) / T.crack, jy = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.42;
     a.root.position.set(E.to.x, ny + jy, E.to.z);
     a.yaw = Math.atan2((npc && npc.root ? npc.root.position.x : 0) - E.to.x, (npc && npc.root ? npc.root.position.z : 0) - E.to.z);
     a.moving = false; a.speed = 0;
@@ -14758,13 +14830,14 @@ function jjimEggUpdateRemoteAvatar(a, dt) {
       try { showBubble(a.root, '탁! 🥚', 1.7, 0.15); } catch (e) {}
       try { toast('🥚 탁! ' + (E.nick || '밤비') + ' 님이 ' + JJIM_EGG_NAME[E.target] + ' 머리로 맥반석 계란을 깼어요!', 2200); } catch (e) {}
     }
-  } else if (t < T.dash + T.crack + T.react) {
+  } else if (t < dT + T.crack + T.react) {
     a.root.position.set(E.to.x, ny, E.to.z); a.moving = false; a.speed = 0;
-  } else if (t < JJIM_EGG_TOTAL) {
-    const k = clamp((t - T.dash - T.crack - T.react) / T.back, 0, 1), e = k * k * (3 - 2 * k);
-    a.root.position.set(E.to.x + (E.from.x - E.to.x) * e, ny, E.to.z + (E.from.z - E.to.z) * e);
-    a.yaw = Math.atan2(E.from.x - E.to.x, E.from.z - E.to.z);
-    a.moving = true; a.speed = 6.5;
+  } else if (t < total) {
+    const k = clamp((t - dT - T.crack - T.react) / bT, 0, 1), e = k * k * (3 - 2 * k);
+    jjimEggPathPoint(E.path, 1 - e, _eggP0); jjimEggPathPoint(E.path, Math.max(0, 1 - e - 0.015), _eggP1);
+    a.root.position.set(_eggP0.x, ny, _eggP0.z);
+    a.yaw = (Math.hypot(_eggP1.x - _eggP0.x, _eggP1.z - _eggP0.z) > 1e-4) ? Math.atan2(_eggP1.x - _eggP0.x, _eggP1.z - _eggP0.z) : Math.atan2(E.from.x - E.to.x, E.from.z - E.to.z);
+    a.moving = true; a.speed = clamp((E.path ? E.path.L / bT : 20) * 0.32, 3.0, 5.0);
   } else {
     a.root.position.set(E.from.x, ny, E.from.z);
     if (E.egg) E.egg.visible = false;
@@ -14795,7 +14868,7 @@ function jjimEggTap(forceTarget) {
       const line = pool[Math.floor(Math.random() * pool.length)];
       if (state.roomPose) { try { atticPoseToggle(); } catch (e) {} }
       if (jjimEggStartLocal(target, line)) {
-        try { broadcast('jjim_eat', { kind: 'egg', crack: true, target, line, text: '🥚 탁! ' + JJIM_EGG_NAME[target] + ' 머리로 계란 깨기!', by: myId, nick: myNick }); } catch (e) {}
+        try { broadcast('jjim_eat', { kind: 'egg', crack: true, target, line, text: '🥚 탁! ' + JJIM_EGG_NAME[target] + ' 머리로 계란 깨기!', by: myId, nick: myNick, dashT: +JJIM_EGG.dashT.toFixed(2), backT: +JJIM_EGG.backT.toFixed(2) }); } catch (e) {}
         return true;
       }
     }
@@ -27837,11 +27910,11 @@ function updatePlayer(dt, t) {
       if (state.inAttic) {
         /* 🏠 am36 — 2층 다락방 이동 경계·충돌 (파티션·책상·냉장고·해먹·침대·사다리) */
         const AS = world.atticSize || { w: 30, d: 24 };
-        /* ♨️ am56 — 편백 미니 찜질방 코너: 서쪽 벽(x=-26) 밖 확장부(x -37~-26 · z 8.6~19.8)로 걸을 수 있게
-           확장부 z 구간에서는 x 하한을 x0+0.7 까지 열고, 서쪽 벽 조각·문틀 기둥·확장부 3면·평상은 atticColliders(벽 박스)로 막는다.
+        /* ♨️ am58 — 편백 미니 찜질방 코너: 서쪽 벽(x=-26) 밖 확장부(x -45~-26 · z 5.0~19.8)로 걸을 수 있게
+           확장부 z 구간에서는 x 하한을 x0+0.7 까지 열고, 서쪽 벽 조각·문틀 기둥·확장부 3면·트레이·벤치는 atticColliders(벽 박스)로 막는다 (am58 #5 평상·매트 충돌 박스는 삭제).
            (am54 의 남쪽 확장 z 상한은 JJ.axis!=='west' 일 때만 적용) */
         const JJR = world.atticJjimRoom || null;
-        /* am57 — z 경계(9.1 / 19.1)에 딱 닿은 프레임에 inWestJj 가 false 로 뒤집혀 x 가 -25.3 으로 튀지 않게 0.25m 여유를 둔다 */
+        /* am57 — z 경계에 딱 닿은 프레임에 inWestJj 가 false 로 뒤집혀 x 가 -25.3 으로 튀지 않게 0.25m 여유를 둔다 */
         const inWestJj = !!(JJR && JJR.axis === 'west' && player.pos.z > (JJR.z0 + 0.25) && player.pos.z < (JJR.z1 - 0.25));
         const axMin = inWestJj ? (JJR.x0 + 0.7) : (-AS.w / 2 + 0.7);
         const azMin = (AS.zMin != null) ? AS.zMin : -AS.d / 2;
@@ -27872,6 +27945,7 @@ function updatePlayer(dt, t) {
             }
           }
         }
+        /* am58 #5 — 편백 평상·매트 충돌 삭제에 맞춰 발높이 보정(jjDeck)은 updatePlayer 끝에서 서 있어도 매 프레임 적용 */
       } else {
       player.pos.x = clamp(player.pos.x, -24.0, 24.0);
       player.pos.z = clamp(player.pos.z, -18.0, 18.0);
@@ -28175,7 +28249,20 @@ function updatePlayer(dt, t) {
       playLandSfx(clamp(impact / 7.6, 0.45, 1.15));
     }
   }
-  player.pos.y = player.baseY + (player.jumpY || 0);
+  /* am58 #5 — 편백 평상·매트 위를 걸으면 발이 평상 위로 자연스럽게 살짝 얹히게 (서 있어도 매 프레임 보정) */
+  let _jjDeckT = 0;
+  if (JJIM_ENABLED && state.inCabin && state.inAttic && !state.roomPose) {
+    const JJR_ = world.atticJjimRoom || null;
+    if (JJR_ && JJR_.axis === 'west' && JJR_.plat) {
+      const lx = player.pos.z - JJR_.cz, lz = JJR_.x1 - player.pos.x;
+      const pl = JJR_.plat, FE = 0.4;
+      const ox = Math.max(pl.lx0 - lx, 0, lx - pl.lx1), oz = Math.max(pl.lz0 - lz, 0, lz - pl.lz1);
+      const dOut = Math.hypot(ox, oz);
+      if (dOut < FE) _jjDeckT = pl.y * (1 - dOut / FE);
+    }
+  }
+  player.jjDeck = lerp(player.jjDeck || 0, _jjDeckT, 1 - Math.exp(-12 * dt));
+  player.pos.y = player.baseY + (player.jumpY || 0) + (player.jjDeck || 0);
   deer.root.position.copy(player.pos);
   deer.root.rotation.y = player.yaw;
   deer.root.rotation.z = 0;
@@ -28999,6 +29086,10 @@ function updateCamera(dt) {
   const inConcertZone = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
   const inCakeZone = !!(!state.inCabin && world.birthdayCakeOn && world.birthdayCakePos && dist2(player.pos, world.birthdayCakePos) < 28 && (player.pos.y || 0) < 2.0);
   const targetPos = _camTargetPos;
+  /* 🥚 am58 #7 — 맥반석 계란 깨기 시퀀스: 카메라 시야 고정 (프레임 05 구도 = 캐릭터 + 대표/이사 + "탁!" + ESN 로고가 한 화면)
+     · 시퀀스 동안 view.target 은 착지 지점에 고정, yaw=π/2(서쪽 ESN 로고)·pitch·dist 도 고정값으로 부드럽게 모인다.
+     · 시퀀스가 끝나면(camBackT) 저장해 둔 원래 시야로 부드럽게 복귀한다. */
+  const eggCamHold = (typeof JJIM_EGG !== 'undefined' && JJIM_EGG.active && state.inCabin && state.inAttic && !!JJIM_EGG.camTarget);
   if (SNOW_DRAW.active && !state.intro) {
     /* ✍️ 눈밭 그리기 — 고른 눈밭(1호/2호)을 내려다보는 비스듬한 탑뷰 · 두 손가락 팬은 panX/panZ 로 더한다 */
     const sdC = sdCur();
@@ -29017,6 +29108,8 @@ function updateCamera(dt) {
   } else if (state.outSofa != null) {
     targetPos.copy(player.pos);
     targetPos.y += isMobilePortraitCam ? 2.7 : 3.1;
+  } else if (eggCamHold) {
+    targetPos.copy(JJIM_EGG.camTarget);
   } else {
     targetPos.copy(player.pos);
     targetPos.y += TAIL_TAG.active ? (isMobilePortraitCam ? 3.0 : 2.6)
@@ -29029,9 +29122,26 @@ function updateCamera(dt) {
     view.pitch = lerp(view.pitch, 0.26, 1 - Math.exp(-2 * dt));
     view.dist = lerp(view.dist, 27, 1 - Math.exp(-2 * dt));
   } else if (!state.riding) {
-    view.target.lerp(targetPos, 1 - Math.exp(-9 * dt));
+    const _tRate = eggCamHold ? 3.0 : ((typeof JJIM_EGG !== 'undefined' && JJIM_EGG.camBackT > 0) ? 4.2 : 9);
+    view.target.lerp(targetPos, 1 - Math.exp(-_tRate * dt));
   } else {
     view.target.lerp(targetPos, 1 - Math.exp(-10 * dt));
+  }
+
+  /* 🥚 am58 #7 — 시퀀스 동안 고정 구도로 모으고, 끝나면 저장한 원래 시야로 복귀 */
+  if (eggCamHold) {
+    const kc = 1 - Math.exp(-3.0 * dt);
+    view.yaw = angleLerp(view.yaw, JJIM_EGG.camYaw, kc);
+    view.pitch = lerp(view.pitch, JJIM_EGG.camPitch, kc);
+    view.dist = lerp(view.dist, JJIM_EGG.camDist, kc);
+  } else if (typeof JJIM_EGG !== 'undefined' && JJIM_EGG.camBackT > 0) {
+    JJIM_EGG.camBackT = Math.max(0, JJIM_EGG.camBackT - dt);
+    if (JJIM_EGG.camSaved) {
+      const kb = 1 - Math.exp(-4.2 * dt);
+      view.yaw = angleLerp(view.yaw, JJIM_EGG.camSaved.yaw, kb);
+      view.pitch = lerp(view.pitch, JJIM_EGG.camSaved.pitch, kb);
+      view.dist = lerp(view.dist, JJIM_EGG.camSaved.dist, kb);
+    }
   }
 
   /* 2026-12-14 윤승 님 — camPitch/skyLift 로 나누던 실험은 원래 구도와 달라 어색하다는 피드백(#105997)으로
@@ -36875,6 +36985,13 @@ window.__WT = {
   jjimTowel: (f) => jjimTowelToggle(f), jjimEgg: (t) => jjimEggTap(t),
   jjimEggState: () => ({
     active: JJIM_EGG.active, phase: JJIM_EGG.phase, t: +JJIM_EGG.t.toFixed(2), target: JJIM_EGG.target, line: JJIM_EGG.line,
+    dashT: +(JJIM_EGG.dashT || 0).toFixed(2), backT: +(JJIM_EGG.backT || 0).toFixed(2), runSpeed: +(JJIM_EGG.runSpeed || 0).toFixed(2),
+    pathL: JJIM_EGG.path ? +JJIM_EGG.path.L.toFixed(2) : 0, pathPts: JJIM_EGG.path ? JJIM_EGG.path.pts.map((p) => [+p.x.toFixed(2), +p.z.toFixed(2)]) : null,
+    cam: { yaw: +view.yaw.toFixed(3), pitch: +view.pitch.toFixed(3), dist: +view.dist.toFixed(2), tx: +view.target.x.toFixed(2), ty: +view.target.y.toFixed(2), tz: +view.target.z.toFixed(2) },
+    camSaved: JJIM_EGG.camSaved ? { yaw: +JJIM_EGG.camSaved.yaw.toFixed(3), pitch: +JJIM_EGG.camSaved.pitch.toFixed(3), dist: +JJIM_EGG.camSaved.dist.toFixed(2) } : null,
+    camTarget: JJIM_EGG.camTarget ? [+JJIM_EGG.camTarget.x.toFixed(2), +JJIM_EGG.camTarget.y.toFixed(2), +JJIM_EGG.camTarget.z.toFixed(2)] : null,
+    camBackT: +JJIM_EGG.camBackT.toFixed(2), camPos: [+camera.position.x.toFixed(2), +camera.position.y.toFixed(2), +camera.position.z.toFixed(2)],
+    deck: +(player.jjDeck || 0).toFixed(2),
     from: JJIM_EGG.from ? [+JJIM_EGG.from.x.toFixed(2), +JJIM_EGG.from.z.toFixed(2)] : null,
     to: JJIM_EGG.to ? [+JJIM_EGG.to.x.toFixed(2), +JJIM_EGG.to.z.toFixed(2)] : null,
     cracked: JJIM_EGG.cracked, count: JJIM_EGG.count, last: JJIM_EGG.last,
@@ -36883,7 +37000,7 @@ window.__WT = {
     hong: hong.root ? { x: +hong.root.position.x.toFixed(2), z: +hong.root.position.z.toFixed(2), state: hong.state, eggT: +(hong.eggT || 0).toFixed(2), say: hong.say ? hong.say.text : null, bubbles: bubbles.filter((b) => b.host === hong.root).map((b) => b.text) } : null,
     yoon: yoon.root ? { x: +yoon.root.position.x.toFixed(2), z: +yoon.root.position.z.toFixed(2), state: yoon.state, eggT: +(yoon.eggT || 0).toFixed(2), say: yoon.say ? yoon.say.text : null, bubbles: bubbles.filter((b) => b.host === yoon.root).map((b) => b.text) } : null,
     myBubbles: bubbles.filter((b) => b.host === deer.root).map((b) => b.text),
-    remote: (() => { const out = []; others.forEach((av) => { if (av && av._jjimEgg) out.push({ id: av.id, nick: av.nick, t: +av._jjimEgg.t.toFixed(2), target: av._jjimEgg.target, line: av._jjimEgg.line, cracked: !!av._jjimEgg.cracked, pos: [+av.root.position.x.toFixed(2), +av.root.position.z.toFixed(2)] }); }); return out; })(),
+    remote: (() => { const out = []; others.forEach((av) => { if (av && av._jjimEgg) out.push({ id: av.id, nick: av.nick, t: +av._jjimEgg.t.toFixed(2), target: av._jjimEgg.target, line: av._jjimEgg.line, cracked: !!av._jjimEgg.cracked, pos: [+av.root.position.x.toFixed(2), +av.root.position.z.toFixed(2)], dashT: +(av._jjimEgg.dashT || 0).toFixed(2), backT: +(av._jjimEgg.backT || 0).toFixed(2) }); }); return out; })(),
     player: [+player.pos.x.toFixed(2), +player.pos.z.toFixed(2)], roomPose: state.roomPose || null,
   }),
   cabinCozyState: () => ({

@@ -4974,20 +4974,23 @@ function createSticker(data) {
       const aFloor = new THREE.Mesh(new THREE.BoxGeometry(AW, 0.25, TOT_D), aFloorMat);
       aFloor.position.set(0, -0.12, MID_Z); aFloor.receiveShadow = true; attic.add(aFloor);
       const aWallN = new THREE.Mesh(new THREE.PlaneGeometry(AW, EAVE), aWallMat); aWallN.position.set(0, EAVE / 2, SNZ); attic.add(aWallN);
-      /* ♨️ 편백나무 미니 찜질방 코너 — am57 #2·#3·#6: 입구는 남쪽 절반만 아담하게(z 13.8~19.4 · 높이 5.2m),
-         안쪽은 북쪽으로 숨어 있는 포켓(L자)까지 열린 넓은 편백 방(x -41~-26 · z 8.4~19.8 · 천장 7.6m).
-         · 남쪽 벽(z=20)은 am53/am55 처럼 닫힌 벽 한 장 그대로.
+      /* ♨️ 편백나무 미니 찜질방 코너 — am58: 입구는 그대로(z 13.8~19.4 · 높이 5.2m),
+         안쪽을 북쪽 숨은 포켓(z 5.0)과 서쪽 깊이(x -45)로 더 넓혀 확 트인 편백 방(x -45~-26 · z 5.0~19.8 · 천장 8.6m).
+         · 남쪽 벽(z=20)은 닫힌 벽 한 장 그대로.
          · 서쪽 벽(x=-26)은 개구부(z 13.8~19.4 · 높이 openH)를 두고 북쪽 벽 조각(ESN 간판·웰컴드링크 뒤, z<13.8) + 남쪽 모서리 조각 + 위 헤더로 나눈다.
-           → ESN 로고(z 4.5~12.7)는 다시 닫힌 서쪽 벽 위에 홀로 깔끔하게 놓인다.
+           → ESN 로고(z 4.5~12.7)는 닫힌 서쪽 벽 위에 홀로 깔끔하게 놓인다.
+         · am58 #1 — 천장 메쉬가 서쪽 벽 밖(x=-25.8)으로 삐져나와 ESN 로고 앞을 가로지르던 나무 띠 제거(천장을 방 안쪽으로만 정확히 맞춤).
          · JJIM_ENABLED=false 면 am55 그대로 서쪽 벽도 닫힌 한 장. */
       let JJ = null;
       const aWallS = new THREE.Mesh(new THREE.PlaneGeometry(AW, EAVE), aWallMat);
       aWallS.position.set(0, EAVE / 2, AD / 2); aWallS.rotation.y = Math.PI; aWallS.name = 'atticSouthWallClosed'; attic.add(aWallS);
       if (JJIM_ENABLED) {
         JJ = {
-          axis: 'west', wallX: -AW / 2, x0: -41.0, x1: -AW / 2, z0: 8.4, z1: 19.8, cx: -33.5, cz: 14.1,
-          w: 11.4, d: 15.0, openZ0: 13.8, openZ1: 19.4, openW: 5.6, openH: 5.2, ceilY: 7.6,
+          axis: 'west', wallX: -AW / 2, x0: -45.0, x1: -AW / 2, z0: 5.0, z1: 19.8, cx: -35.5, cz: 12.4,
+          w: 14.8, d: 19.0, openZ0: 13.8, openZ1: 19.4, openW: 5.6, openH: 5.2, ceilY: 8.6,
           matYaw: -Math.PI / 2, camYawBase: Math.PI / 2,
+          /* am58 #5 — 편백 평상(로컬 lx·lz 범위 · collisions 삭제) · 걷기 시 발높이 보정용 */
+          plat: { lx0: -6.2, lx1: 1.4, lz0: 6.75, lz1: 10.45, y: 0.30 },
         };
         const _mkWestWallPiece = (z0, z1, y0, y1) => {
           const w = z1 - z0, h = y1 - y0;
@@ -6171,18 +6174,19 @@ function createSticker(data) {
         }
       }
 
-      /* ===================== am57 — ♨️ 편백나무 미니 찜질방 코너 (입구는 남쪽 절반 · 안쪽은 북쪽까지 열린 L자 포켓 · 천장 7.6m) =====================
-         윤승 님 요청(am57): "공간사이즈축소"(IMG_7113) → "차라리안쪽을 좀더넓혀줘"(IMG_7114) · "찜질방 천장좀 위로 더 공간확보" · "편백미니찜질방에 쓰인 폰트는 게임폰트랑 똑같이"
-         · 입구(개구부): 서쪽 벽 x=-26 의 남쪽(노래방 쪽) 절반 z 13.8~19.4(폭 5.6m) · 높이 5.2m → ESN 로고(z 4.5~12.7)와 시각적으로 겹치지 않는다.
-         · 안쪽 확장부: x -41~-26(깊이 15m) × z 8.4~19.8(폭 11.4m) × 천장 7.6m — 입구 북쪽 벽 뒤(z 8.4~13.8)까지 숨어 있는 넓은 포켓.
+      /* ===================== am58 — ♨️ 편백나무 미니 찜질방 코너 (오른쪽 북쪽 포켓·안쪽 더 깊게 · 천장 8.6m · 계란 직선 동선) =====================
+         윤승 님 요청(am58): "찜질방 좀더 넓여줘" · "오른쪽이랑 안쪽으로 더 넓혀줘" · "천장도 더 넓히고" · "계란집으러 갈때 베개에 부딪혀서 직선이동이어랴워" · "편백매트 충돌삭제"
+         · 입구(개구부): 서쪽 벽 x=-26 의 남쪽 절반 z 13.8~19.4(폭 5.6m) · 높이 5.2m 그대로 → ESN 로고(z 4.5~12.7)와 겹치지 않는다.
+         · 안쪽 확장부: x -45~-26(깊이 19m) × z 5.0~19.8(폭 14.8m) × 천장 8.6m — 입구 북쪽 벽 뒤(z 5.0~13.8)의 넓은 숨은 포켓까지 확장.
          · jG(로컬) 좌표: 로컬 +x = 월드 +z(남쪽) · 로컬 +z = 월드 −x(서쪽 깊이) · 로컬 x = 월드 z − cz · 로컬 z = wallX − 월드 x.
-           개구부 로컬 x = openZ0-cz(-0.3) ~ openZ1-cz(+5.3) · 가운데 +2.5.
-         · am55 에서 꺼 뒀던 JJIM_ENABLED 는 am56 에서 다시 true. */
+           개구부 로컬 x = openZ0-cz(+1.4) ~ openZ1-cz(+7.0) · 가운데 +4.2.
+         · am58 #4 — 맥반석 계란·식혜 트레이를 입구 중심(로컬 x=OP_CX) 바로 앞 뒤벽으로 옮겨 입구→트레이 직선 동선에 평상·베개·콜라이더가 없게 한다.
+         · am58 #1 — 천장(jCeil)은 방 면적(JW×JD)에만 정확히 맞추고 서쪽 벽 밖으로 내밀지 않는다(ESN 앞 가로 나무 띠 제거). */
       if (JJIM_ENABLED && JJ) {
         const JW = JJ.w, JD = JJ.d, CEIL = JJ.ceilY;
-        const OP_X0 = JJ.openZ0 - JJ.cz;          // 개구부 북쪽 끝 (로컬 x) = -0.3
-        const OP_X1 = JJ.openZ1 - JJ.cz;          // 개구부 남쪽 끝 (로컬 x) = +5.3
-        const OP_CX = (OP_X0 + OP_X1) / 2;        // 개구부 가운데 = 2.5
+        const OP_X0 = JJ.openZ0 - JJ.cz;          // 개구부 북쪽 끝 (로컬 x) = +1.4
+        const OP_X1 = JJ.openZ1 - JJ.cz;          // 개구부 남쪽 끝 (로컬 x) = +7.0
+        const OP_CX = (OP_X0 + OP_X1) / 2;        // 개구부 가운데 = +4.2
         const jG = new THREE.Group(); jG.name = 'atticJjimRoom'; jG.position.set(JJ.wallX, 0, JJ.cz); jG.rotation.y = -Math.PI / 2;
         attic.add(jG);
         world.atticJjim = { room: JJ, group: jG, mats: [], tray: null, towel: null, bench: null };
@@ -6228,11 +6232,16 @@ function createSticker(data) {
         const jTrimMat = new THREE.MeshStandardMaterial({ color: 0xc99a62, roughness: 0.78, emissive: 0x3a2410, emissiveIntensity: 0.25 });
         const jDarkTrim = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.8 });
 
-        /* 확장부 바닥 · 천장(7.6m) · 편백 벽 3면 */
+        /* 확장부 바닥 · 천장(8.6m) · 편백 벽 3면
+           am58 #1·#3 — 천장은 방 면적(JW×JD)에만 꼭 맞게: 서쪽 벽(x=-26) 밖으로 0.2m 삐져나와 ESN 로고 앞을 가로지르던 나무 띠 제거.
+           입구 쪽 가장자리만 0.08m 안쪽(로컬 z=0.08)에서 시작해 서쪽 벽 헤더 평면과 겹치지 않는다(방 안에서는 eN/eS/eH 가 위까지 올라와 틈 0). */
+        const CEIL_TOP = CEIL + 0.24;
         const jFloor = new THREE.Mesh(new THREE.BoxGeometry(JW, 0.25, JD), aFloorMat); jFloor.position.set(0, -0.12, JD / 2); jFloor.receiveShadow = true; jG.add(jFloor);
-        const jCeil = new THREE.Mesh(new THREE.BoxGeometry(JW + 0.4, 0.24, JD + 0.4), new THREE.MeshStandardMaterial({ color: 0xd9b47c, roughness: 0.85, emissive: 0x4a3014, emissiveIntensity: 0.3 }));
-        jCeil.position.set(0, CEIL + 0.12, JD / 2); jG.add(jCeil);
-        for (const bz of [2.6, 5.2, 7.8, 10.4, 13.0]) {
+        const jCeilD = JD - 0.08;
+        const jCeil = new THREE.Mesh(new THREE.BoxGeometry(JW, 0.24, jCeilD), new THREE.MeshStandardMaterial({ color: 0xd9b47c, roughness: 0.85, emissive: 0x4a3014, emissiveIntensity: 0.3 }));
+        jCeil.name = 'jjimCeil';
+        jCeil.position.set(0, CEIL + 0.12, 0.08 + jCeilD / 2); jG.add(jCeil);
+        for (const bz of [2.6, 5.2, 7.8, 10.4, 13.0, 15.6]) {
           const beam = new THREE.Mesh(new THREE.BoxGeometry(JW, 0.22, 0.26), jTrimMat); beam.position.set(0, CEIL - 0.11, bz); jG.add(beam);
         }
         const jWallBack = new THREE.Mesh(new THREE.PlaneGeometry(JW, CEIL), mkHinokiWall(JW, CEIL)); jWallBack.position.set(0, CEIL / 2, JD); jWallBack.rotation.y = Math.PI; jG.add(jWallBack);
@@ -6241,12 +6250,12 @@ function createSticker(data) {
 
         /* 입구 쪽 안벽(로컬 z=0 면 · 방 안쪽을 바라본다 = 기본 +z 면): 입구 북쪽 벽 뒤(숨은 포켓의 동쪽 벽) · 남쪽 모서리 · 문 위 안쪽 헤더 */
         {
-          const eN = new THREE.Mesh(new THREE.PlaneGeometry(OP_X0 + JW / 2, CEIL), mkHinokiWall(OP_X0 + JW / 2, CEIL));
-          eN.position.set((-JW / 2 + OP_X0) / 2, CEIL / 2, -0.03); jG.add(eN);
-          const eS = new THREE.Mesh(new THREE.PlaneGeometry(JW / 2 - OP_X1, CEIL), mkHinokiWall(JW / 2 - OP_X1, CEIL));
-          eS.position.set((OP_X1 + JW / 2) / 2, CEIL / 2, -0.03); jG.add(eS);
-          const eH = new THREE.Mesh(new THREE.PlaneGeometry(JJ.openW, CEIL - JJ.openH), mkHinokiWall(JJ.openW, CEIL - JJ.openH));
-          eH.position.set(OP_CX, (JJ.openH + CEIL) / 2, -0.03); jG.add(eH);
+          const eN = new THREE.Mesh(new THREE.PlaneGeometry(OP_X0 + JW / 2, CEIL_TOP), mkHinokiWall(OP_X0 + JW / 2, CEIL_TOP));
+          eN.position.set((-JW / 2 + OP_X0) / 2, CEIL_TOP / 2, -0.03); jG.add(eN);
+          const eS = new THREE.Mesh(new THREE.PlaneGeometry(JW / 2 - OP_X1, CEIL_TOP), mkHinokiWall(JW / 2 - OP_X1, CEIL_TOP));
+          eS.position.set((OP_X1 + JW / 2) / 2, CEIL_TOP / 2, -0.03); jG.add(eS);
+          const eH = new THREE.Mesh(new THREE.PlaneGeometry(JJ.openW, CEIL_TOP - JJ.openH), mkHinokiWall(JJ.openW, CEIL_TOP - JJ.openH));
+          eH.position.set(OP_CX, (JJ.openH + CEIL_TOP) / 2, -0.03); jG.add(eH);
         }
 
         /* 개구부 기둥 2개 + 상인방 몰딩 (높이 5.2m 로 올린 넓은 입구) */
@@ -6286,10 +6295,10 @@ function createSticker(data) {
         const jFloorArea = new THREE.Mesh(new THREE.BoxGeometry(JW - 0.5, 0.04, JD - 0.5), new THREE.MeshStandardMaterial({ map: plankTex, roughness: 0.78, emissive: 0x4a3014, emissiveIntensity: 0.26 }));
         jFloorArea.position.set(0, 0.02, JD / 2); jFloorArea.receiveShadow = true; jG.add(jFloorArea);
 
-        /* 은은한 따뜻한 조명 — 높아진 천장(7.6m)에 긴 줄로 내려오는 발광 종이등 5개 */
+        /* 은은한 따뜻한 조명 — 높아진 천장(8.6m)에 긴 줄로 내려오는 발광 종이등 6개 (넓어진 방 전체에 고루) */
         const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe7bd, toneMapped: false });
         world.atticJjimLamps = [];
-        for (const [lx, lz, ly] of [[-3.5, 3.2, 5.3], [3.5, 3.2, 5.3], [0.0, 6.6, 5.6], [-3.5, 10.6, 5.3], [3.5, 10.6, 5.3]]) {
+        for (const [lx, lz, ly] of [[-5.2, 2.6, 6.3], [-5.2, 8.6, 6.2], [-5.2, 14.6, 6.3], [1.8, 4.6, 6.4], [1.8, 11.6, 6.3], [4.2, 16.0, 6.5]]) {
           const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, CEIL - ly, 6), jDarkTrim); cord.position.set(lx, (CEIL + ly) / 2, lz); jG.add(cord);
           const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10), lampMat); lantern.scale.set(1, 1.15, 1); lantern.position.set(lx, ly, lz); jG.add(lantern);
           const glMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffc47a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -6297,8 +6306,8 @@ function createSticker(data) {
           world.atticJjimLamps.push({ glMat, phase: lx + lz });
         }
 
-        /* ---- 편백 평상(낮은 나무 플랫폼) + 눕는 매트 4개 + 목베개 — 넓어진 안쪽 가운데에 여유롭게 ---- */
-        const PLAT_CX = -0.3, PLAT_CZ = 8.3;            // 로컬 x(폭) -0.3 · 로컬 z(깊이) 8.3 → x -4.1~3.5 · z 6.45~10.15
+        /* ---- 편백 평상(낮은 나무 플랫폼) + 눕는 매트 4개 + 목베개 — 넓어진 북쪽 포켓에 여유롭게 (am58: 입구 직선 동선을 비킨 오른쪽) ---- */
+        const PLAT_CX = JJ.plat.lx0 + 3.8, PLAT_CZ = 8.6;   // 로컬 x(폭) -2.4 · 로컬 z(깊이) 8.6 → lx -6.2~1.4 · lz 6.75~10.45 (월드 z 6.2~13.8 · x -32.75~-36.45)
         const jPlatform = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.26, 3.7), new THREE.MeshStandardMaterial({ color: 0xd8b077, roughness: 0.7, emissive: 0x4a3014, emissiveIntensity: 0.24 }));
         jPlatform.position.set(PLAT_CX, 0.13, PLAT_CZ); jG.add(jPlatform);
         const jPlatTop = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.03, 3.5), new THREE.MeshStandardMaterial({ color: 0xe6c491, roughness: 0.72, emissive: 0x4a3014, emissiveIntensity: 0.25 }));
@@ -6323,7 +6332,7 @@ function createSticker(data) {
         }
 
         /* ---- 뒤쪽(서쪽) 벽 앞 낮은 나무 벤치 (로컬 x -1.9 · 폭 6.4) + 수건 더미 + 편백 향 그릇 ---- */
-        const jBench = new THREE.Group(); jBench.position.set(-1.9, 0, JD - 0.72); jBench.name = 'jjimBench';
+        const jBench = new THREE.Group(); jBench.position.set(PLAT_CX, 0, JD - 0.72); jBench.name = 'jjimBench';
         {
           const bSeat = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 1.15), new THREE.MeshStandardMaterial({ color: 0xd9b177, roughness: 0.72, emissive: 0x4a3014, emissiveIntensity: 0.22 })); bSeat.position.y = 0.55; jBench.add(bSeat);
           for (const lx of [-2.95, 2.95]) for (const lz of [-0.45, 0.45]) { const lg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.14), jTrimMat); lg.position.set(lx, 0.25, lz); jBench.add(lg); }
@@ -6341,22 +6350,29 @@ function createSticker(data) {
         jBench.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
         jG.add(jBench);
         world.atticJjim.bench = jBench;
-        /* 벽면 나무 간판 '♨ 편백 80℃ · 맥반석 계란' (뒤벽 · Galmuri11 · 높아진 천장에 맞춰 위로) */
+        /* 벽면 나무 간판 '♨ 편백 80℃ · 맥반석 계란' (뒤벽 · Galmuri11 · 높아진 천장에 맞춰 위로)
+           am58 #8 — 글자가 테두리에 바짝 붙어 '란' 이 잘려 보이던 문제: 폰트 크기를 캔버스 폭에 맞춰 자동 축소(좌우 56px 여유). */
         {
+          const BACK_SIGN = '♨ 편백 80℃ · 맥반석 계란';
           const bsTex = _jjTextTex(768, 176, (c) => {
             c.fillStyle = '#8a5629'; c.fillRect(0, 0, 768, 176);
             c.strokeStyle = '#f6dba4'; c.lineWidth = 8; c.strokeRect(7, 7, 754, 162);
-            c.fillStyle = '#fff0cf'; c.font = '700 60px ' + JJFONT; c.textAlign = 'center'; c.textBaseline = 'middle';
-            c.fillText('♨ 편백 80℃ · 맥반석 계란', 384, 92);
+            c.fillStyle = '#fff0cf'; c.textAlign = 'center'; c.textBaseline = 'middle';
+            let fs = 60; c.font = '700 ' + fs + 'px ' + JJFONT;
+            const maxW = 768 - 2 * 56;
+            while (fs > 24 && c.measureText(BACK_SIGN).width > maxW) { fs -= 2; c.font = '700 ' + fs + 'px ' + JJFONT; }
+            const bsw = c.measureText(BACK_SIGN).width;
+            try { world.atticJjimBackSignFit = { fs, textW: Math.round(bsw), maxW, font: JJFONT }; } catch (e) {}
+            c.fillText(BACK_SIGN, 384, 92);
           });
           const bs = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.01), new THREE.MeshBasicMaterial({ map: bsTex, toneMapped: false }));
           bs.name = 'jjimBackSign';
-          bs.position.set(-0.4, 3.75, JD - 0.06); bs.rotation.y = Math.PI; jG.add(bs);
+          bs.position.set(PLAT_CX, 4.4, JD - 0.06); bs.rotation.y = Math.PI; jG.add(bs);
           world.atticJjimBackSign = bs;
         }
 
-        /* 맥반석 계란 & 식혜 트레이 (뒤쪽 남편(로컬 +x) 낮은 상) */
-        const jTray = new THREE.Group(); jTray.position.set(3.55, 0, JD - 0.7); jTray.name = 'jjimTray';
+        /* 맥반석 계란 & 식혜 트레이 — am58 #4: 입구 중심(로컬 x=OP_CX) 바로 앞 뒤벽으로 옮겨 입구→트레이 직선 동선 확보 */
+        const jTray = new THREE.Group(); jTray.position.set(OP_CX, 0, JD - 0.7); jTray.name = 'jjimTray';
         {
           const tTop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 1.25), new THREE.MeshStandardMaterial({ color: 0xd9b177, roughness: 0.72, emissive: 0x4a3014, emissiveIntensity: 0.22 })); tTop.position.y = 0.52; jTray.add(tTop);
           for (const lx of [-1.1, 1.1]) for (const lz of [-0.48, 0.48]) { const lg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), jTrimMat); lg.position.set(lx, 0.25, lz); jTray.add(lg); }
@@ -6373,11 +6389,11 @@ function createSticker(data) {
         }
         jTray.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.userData.jjimTray = true; } });
         jG.add(jTray);
-        world.atticJjim.tray = { group: jTray, pos: new THREE.Vector3(JJ.wallX - (JD - 0.7), AY, JJ.cz + 3.55) };
+        world.atticJjim.tray = { group: jTray, pos: new THREE.Vector3(JJ.wallX - (JD - 0.7), AY, JJ.cz + OP_CX) };
         world.atticJjimTray = world.atticJjim.tray;
 
         /* ---- 양머리 수건 바구니 (문 안쪽 남쪽 모서리 — 들어오자마자 수건을 집는다 · am57: 바구니 안에도 롤 수건을 큼직하게) ---- */
-        const TOWEL_X = 4.35, TOWEL_Z = 1.25;
+        const TOWEL_X = 6.05, TOWEL_Z = 1.25;
         const jTowel = new THREE.Group(); jTowel.position.set(TOWEL_X, 0, TOWEL_Z); jTowel.rotation.y = 0.18; jTowel.name = 'jjimTowel';
         {
           const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.5, 16), jTrimMat); ped.position.y = 0.25; jTowel.add(ped);
@@ -6399,8 +6415,8 @@ function createSticker(data) {
         world.atticJjim.towel = { group: jTowel, pos: new THREE.Vector3(JJ.wallX - TOWEL_Z, AY, JJ.cz + TOWEL_X) };
         world.atticJjimTowel = world.atticJjim.towel;
 
-        /* ---- am57 — 안쪽 북쪽 포켓(입구 벽 뒤 z 8.4~13.8)의 낮은 편백 벤치 + 접은 수건 + 무드등 ---- */
-        const jAlcove = new THREE.Group(); jAlcove.position.set(-5.05, 0, 3.6); jAlcove.name = 'jjimAlcoveBench';
+        /* ---- am58 — 넓어진 북쪽 포켓의 북벽(z=5.0)을 따라 놓은 낮은 편백 벤치 + 접은 수건 + 무드등 ---- */
+        const jAlcove = new THREE.Group(); jAlcove.position.set(-6.85, 0, 4.0); jAlcove.name = 'jjimAlcoveBench';
         {
           const aSeat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 5.4), new THREE.MeshStandardMaterial({ color: 0xd9b177, roughness: 0.72, emissive: 0x4a3014, emissiveIntensity: 0.22 })); aSeat.position.y = 0.5; jAlcove.add(aSeat);
           for (const lx of [-0.38, 0.38]) for (const lz of [-2.4, 2.4]) { const lg = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.5, 0.13), jTrimMat); lg.position.set(lx, 0.25, lz); jAlcove.add(lg); }
@@ -6415,9 +6431,9 @@ function createSticker(data) {
         jAlcove.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
         jG.add(jAlcove);
 
-        /* ---- am57 — 평상 옆 편백 물통 + 국자 (소품) ---- */
+        /* ---- am58 — 평상 남동쪽 모서리 옆 편백 물통 + 국자 (소품 · 직선 동선 z 16.6 에서 1.6m 비켜) ---- */
         {
-          const wb = new THREE.Group(); wb.position.set(4.75, 0, 5.4);
+          const wb = new THREE.Group(); wb.position.set(2.2, 0, 11.0);
           const tub = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.34, 0.44, 18, 1, true), new THREE.MeshStandardMaterial({ color: 0xd9b177, roughness: 0.78, side: THREE.DoubleSide, emissive: 0x4a3014, emissiveIntensity: 0.2 })); tub.position.y = 0.22; wb.add(tub);
           const tubBot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 18), new THREE.MeshStandardMaterial({ color: 0xb9884f, roughness: 0.85 })); tubBot.position.y = 0.03; wb.add(tubBot);
           const water = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.03, 18), new THREE.MeshStandardMaterial({ color: 0xa8d8e8, roughness: 0.15, transparent: true, opacity: 0.75, emissive: 0x3a6a78, emissiveIntensity: 0.25 })); water.position.y = 0.36; wb.add(water);
@@ -7724,21 +7740,21 @@ function createSticker(data) {
         /* ♨️ am54 #1 — 편백 미니 찜질방 코너 충돌 (확장부 벽·문틀·평상·매트 · 벤치 · 트레이 · 수건 바구니)
            am55 — OFF 면 찜질방 충돌은 하나도 넣지 않고, am53처럼 닫힌 남쪽 벽(z=20) 전체 폭 충돌 박스 하나로 막는다. */
         if (JJIM_ENABLED && world.atticJjim) {
-          /* am57 — 편백 미니 찜질방 코너: 입구는 서쪽 벽(x=-26) 남쪽 절반 z 13.8~19.4 · 안쪽은 x -41~-26 · z 8.4~19.8 의 L자 포켓 */
+          /* am58 — 편백 미니 찜질방 코너: 입구는 서쪽 벽(x=-26) 남쪽 절반 z 13.8~19.4 · 안쪽은 x -45~-26 · z 5.0~19.8 · 천장 8.6m */
           world.atticColliders.push({ type: 'box', x: 0, z: AD / 2, hw: AW / 2, hd: 0.5, rot: 0 });                                      // 남쪽 벽(z=20) 전체 — 닫힌 벽 그대로
           world.atticColliders.push({ type: 'box', x: -AW / 2, z: (SNZ + JJ.openZ0) / 2, hw: 0.5, hd: (JJ.openZ0 - SNZ) / 2, rot: 0 });  // 서쪽 벽 북쪽 조각(ESN 간판·냉장고 뒤 ~ 개구부 북측 z 13.8)
           world.atticColliders.push({ type: 'box', x: -AW / 2, z: (JJ.openZ1 + AD / 2) / 2, hw: 0.5, hd: (AD / 2 - JJ.openZ1) / 2, rot: 0 }); // 서쪽 벽 남쪽 모서리 조각(z 19.4~20)
-          world.atticColliders.push({ type: 'box', x: JJ.cx, z: JJ.z0, hw: (JJ.x1 - JJ.x0) / 2, hd: 0.4, rot: 0 });        // 확장부 북벽 z=8.4 (x -41~-26)
+          world.atticColliders.push({ type: 'box', x: JJ.cx, z: JJ.z0, hw: (JJ.x1 - JJ.x0) / 2, hd: 0.4, rot: 0 });        // 확장부 북벽 z=5.0 (x -45~-26)
           world.atticColliders.push({ type: 'box', x: JJ.cx, z: JJ.z1, hw: (JJ.x1 - JJ.x0) / 2, hd: 0.4, rot: 0 });        // 확장부 남벽 z=19.8
-          world.atticColliders.push({ type: 'box', x: JJ.x0, z: JJ.cz, hw: 0.5, hd: (JJ.z1 - JJ.z0) / 2 + 0.5, rot: 0 });  // 확장부 뒤벽(서 x=-41)
+          world.atticColliders.push({ type: 'box', x: JJ.x0, z: JJ.cz, hw: 0.5, hd: (JJ.z1 - JJ.z0) / 2 + 0.5, rot: 0 });  // 확장부 뒤벽(서 x=-45)
           world.atticColliders.push({ type: 'circle', x: JJ.x1, z: JJ.openZ0, r: 0.3 });                                   // 문틀 기둥 북 (z 13.8)
           world.atticColliders.push({ type: 'circle', x: JJ.x1, z: JJ.openZ1, r: 0.3 });                                   // 문틀 기둥 남 (z 19.4)
-          world.atticColliders.push({ type: 'box', x: -34.3, z: 13.8, hw: 1.85, hd: 3.8, rot: 0 });                         // 편백 평상(매트 4개) — x -36.15~-32.45 · z 10.0~17.6
-          world.atticColliders.push({ type: 'box', x: -40.32, z: 12.2, hw: 0.6, hd: 3.25, rot: 0 });                       // 뒤쪽 나무 벤치 — z 8.95~15.45
-          world.atticColliders.push({ type: 'box', x: -40.30, z: 17.65, hw: 0.63, hd: 1.3, rot: 0 });                      // 맥반석 계란·식혜 트레이 — z 16.35~18.95
-          world.atticColliders.push({ type: 'box', x: -29.65, z: 9.05, hw: 2.7, hd: 0.55, rot: 0 });                       // 숨은 북쪽 포켓 편백 벤치 (x -32.35~-26.95 · z 8.5~9.6)
-          world.atticColliders.push({ type: 'circle', x: -27.15, z: 18.45, r: 0.72 });                                     // 양머리 수건 바구니 (문 안쪽 남쪽 모서리)
-          world.atticColliders.push({ type: 'circle', x: -31.4, z: 18.85, r: 0.52 });                                      // 편백 물통(국자) 소품
+          /* am58 #5 — 편백 평상·매트 충돌 박스 삭제: 평상·베개·매트 위를 직선으로 걸어 지나갈 수 있다 (눕기 상호작용은 그대로) */
+          world.atticColliders.push({ type: 'box', x: -44.28, z: 10.0, hw: 0.6, hd: 3.2, rot: 0 });                         // 뒤쪽 나무 벤치 — 뒤벽 x -44.88~-43.68 · z 6.8~13.2
+          world.atticColliders.push({ type: 'box', x: -44.30, z: 16.6, hw: 0.63, hd: 1.3, rot: 0 });                       // 맥반석 계란·식혜 트레이 — 입구 직선 동선 끝(뒤벽) z 15.3~17.9
+          world.atticColliders.push({ type: 'box', x: -30.0, z: 5.55, hw: 2.7, hd: 0.55, rot: 0 });                        // 숨은 북쪽 포켓 편백 벤치 (북벽 x -32.7~-27.3 · z 5.0~6.1)
+          world.atticColliders.push({ type: 'circle', x: -27.25, z: 18.45, r: 0.72 });                                     // 양머리 수건 바구니 (문 안쪽 남쪽 모서리)
+          world.atticColliders.push({ type: 'circle', x: -37.0, z: 14.6, r: 0.52 });                                       // 편백 물통(국자) 소품
         } else {
           world.atticColliders.push({ type: 'box', x: 0, z: AD / 2, hw: AW / 2, hd: 0.5, rot: 0 });     // am55 OFF — 닫힌 남쪽 벽 전체(x -26~26 · z=20) 충돌 박스
         }
