@@ -5875,7 +5875,102 @@ function createSticker(data) {
             draw();
             return { kind: 'galaga', cv, c, tex, step, draw, info: () => ({ kind: 'galaga', score, hits, wave, alive: aliens.filter((a) => !a.dead && a.boom <= 0).length, clearT: +Math.max(0, clearT).toFixed(2), ship: [Math.round(shipX), 84], beams: beams.length }) };
           };
-          return { pacman: mkPacman, tetris: mkTetris, galaga: mkGalaga };
+          /* ---------- ④ 벽돌깨기(Breakout)풍 자동 플레이 (am63 — 영업팀 모니터) ----------
+             · 아래 바가 공을 따라다니며 공을 튕겨 올려 벽돌을 깬다 · 다 깨면 벽돌이 다시 채워진다
+             · 128×96 캔버스(다른 모니터처럼 2층일 때만 5fps 로 갱신) — 오락실 팝업의 🧱 벽돌깨기와 짝 ---------- */
+          const mkBreakout = () => {
+            const { cv, c, tex } = mkTex();
+            const BW = 16, BH = 7, COLS = 6, ROWS = 4, OX = 16, OY = 18;
+            const PAL = ['#ff6b9d', '#ffb347', '#ffe14d', '#7bff7b', '#5fe0ff', '#c98bff'];
+            let bricks = [], ball = { x: 40, y: 70, vx: 46, vy: -52 }, px = 40, pw = 22, tt = 0, cleared = 0, score = 0;
+            const fill = () => {
+              bricks = [];
+              for (let r = 0; r < ROWS; r++) for (let k = 0; k < COLS; k++) bricks.push({ c: k, r, on: 1, col: PAL[(r + k) % PAL.length] });
+            };
+            fill();
+            const step = (dt) => {
+              tt += dt;
+              const n = 6, h = dt / n;
+              for (let i = 0; i < n; i++) {
+                ball.x += ball.vx * h; ball.y += ball.vy * h;
+                if (ball.x < 3) { ball.x = 3; ball.vx = Math.abs(ball.vx); }
+                if (ball.x > 125) { ball.x = 125; ball.vx = -Math.abs(ball.vx); }
+                if (ball.y < 3) { ball.y = 3; ball.vy = Math.abs(ball.vy); }
+                if (ball.y > 84 && ball.vy > 0) {
+                  if (Math.abs(ball.x - px) < pw / 2 + 2) { ball.vy = -Math.abs(ball.vy); ball.vx = Math.max(-70, Math.min(70, ball.vx + (ball.x - px) * 1.1)); }
+                  else { ball.x = 64; ball.y = 72; ball.vx = (Math.random() < 0.5 ? -1 : 1) * 44; ball.vy = -52; }
+                }
+                for (const b of bricks) {
+                  if (!b.on) continue;
+                  const bx = OX + b.c * BW, by = OY + b.r * BH;
+                  if (ball.x > bx - 2 && ball.x < bx + BW + 2 && ball.y > by - 2 && ball.y < by + BH + 2) {
+                    b.on = 0; cleared++; score += 10; ball.vy = -ball.vy;
+                    if (Math.random() < 0.4) ball.vx = -ball.vx;
+                    break;
+                  }
+                }
+                if (px < ball.x) px = Math.min(128 - pw / 2, px + 64 * h); else px = Math.max(pw / 2, px - 64 * h);
+              }
+              if (bricks.every((b) => !b.on)) { fill(); ball.x = 64; ball.y = 72; ball.vx = 46; ball.vy = -52; }
+            };
+            const draw = () => {
+              c.fillStyle = '#070b1c'; c.fillRect(0, 0, W, H);
+              c.fillStyle = 'rgba(120,170,255,.16)'; c.fillRect(0, 12, W, 1);
+              for (const b of bricks) {
+                if (!b.on) continue;
+                const bx = OX + b.c * BW, by = OY + b.r * BH;
+                c.fillStyle = b.col; c.fillRect(bx + 1, by + 1, BW - 2, BH - 2);
+                c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(bx + 1, by + 1, BW - 2, 1);
+              }
+              c.fillStyle = '#7be8ff'; c.fillRect(Math.round(px - pw / 2), 86, pw, 4);
+              c.fillStyle = '#ffffff'; c.fillRect(Math.round(ball.x) - 2, Math.round(ball.y) - 2, 4, 4);
+              c.fillStyle = '#9fd8ff'; c.textAlign = 'left'; c.font = '700 8px monospace'; c.fillText('1UP ' + String(score % 100000).padStart(5, '0'), 4, 10);
+            };
+            draw();
+            return { kind: 'breakout', cv, c, tex, step, draw, info: () => ({ kind: 'breakout', score, cleared, left: bricks.filter((b) => b.on).length, ball: [Math.round(ball.x), Math.round(ball.y)], paddle: Math.round(px) }) };
+          };
+          /* ---------- ⑤ 레트로 점프(Jump)풍 자동 질주 (am63 — 기획팀 모니터) ----------
+             · 작은 사슴이 사슴이 장애물을 자동으로 뛰어넘으며 오른쪽에서 왼쪽으로 흐르는 화면 · 별은 보너스
+             · 128×96 캔버스 — 오락실 팝업의 🦘 레트로 점프와 짝 ---------- */
+          const mkJump = () => {
+            const { cv, c, tex } = mkTex();
+            const GY = 82;
+            let x = 22, y = GY, vy = 0, onG = true, obstacles = [], stars = [], tt = 0, speed = 42, score = 0, spawnT = 0.5, starT = 1.0;
+            const step = (dt) => {
+              tt += dt; score += speed * dt * 0.1;
+              spawnT -= dt;
+              if (spawnT <= 0) { spawnT = 1.05 + Math.random() * 0.9; obstacles.push({ x: 132, w: 7 + Math.floor(Math.random() * 6), h: 8 + Math.floor(Math.random() * 7) }); }
+              starT -= dt;
+              if (starT <= 0) { starT = 1.5 + Math.random() * 1.5; stars.push({ x: 136, y: GY - 25 - Math.random() * 10 }); }
+              for (let i = obstacles.length - 1; i >= 0; i--) { obstacles[i].x -= speed * dt; if (obstacles[i].x < -14) obstacles.splice(i, 1); }
+              for (let i = stars.length - 1; i >= 0; i--) { stars[i].x -= speed * dt; if (stars[i].x < -10) stars.splice(i, 1); }
+              const near = obstacles.find((o) => o.x - x > 7 && o.x - x < 22);
+              if (onG && near) { vy = -82; onG = false; }
+              if (!onG) { vy += 210 * dt; y += vy * dt; if (y >= GY) { y = GY; vy = 0; onG = true; } }
+              for (let i = stars.length - 1; i >= 0; i--) { const s = stars[i]; if (Math.abs(s.x - x) < 6 && Math.abs(s.y - (y - 9)) < 8) { stars.splice(i, 1); score += 50; } }
+              const hit = obstacles.find((o) => Math.abs(o.x - x) < (o.w + 5) / 2 && y > GY - o.h + 1);
+              if (hit) { vy = -82; onG = false; }   // 데모: 부딪히면 한 번 더 점프해 넘긴다
+            };
+            const draw = () => {
+              c.fillStyle = '#081026'; c.fillRect(0, 0, W, H);
+              c.fillStyle = 'rgba(190,215,255,.5)'; for (let i = 0; i < 9; i++) c.fillRect((i * 29 + 11) % W, 8 + (i * 17) % 34, 1, 1);
+              c.fillStyle = '#ffd98a'; c.beginPath(); c.arc(104, 20, 7, 0, Math.PI * 2); c.fill();
+              c.fillStyle = '#2b53f0'; c.fillRect(0, GY, W, 2);
+              c.fillStyle = 'rgba(90,130,255,.25)'; c.fillRect(0, GY + 4, W, 1);
+              for (const o of obstacles) { c.fillStyle = '#ff5d6c'; c.fillRect(Math.round(o.x), GY - o.h, o.w, o.h); c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(Math.round(o.x), GY - o.h, o.w, 1); }
+              for (const s of stars) { c.fillStyle = '#ffe14d'; c.fillRect(Math.round(s.x) - 1, Math.round(s.y) - 3, 3, 1); c.fillRect(Math.round(s.x) - 3, Math.round(s.y) - 1, 7, 1); c.fillRect(Math.round(s.x) - 1, Math.round(s.y + 1), 3, 2); }
+              const yy = Math.round(y);
+              c.fillStyle = '#b9895a'; c.fillRect(x - 4, yy - 6, 2, 6); c.fillRect(x + 2, yy - 6, 2, 6);
+              c.fillStyle = '#ffe8c8'; c.fillRect(x - 4, yy - 13, 8, 8);
+              c.fillStyle = '#ff9c3f'; c.fillRect(x - 3, yy - 13, 6, 2);
+              c.fillStyle = '#ffe8c8'; c.fillRect(x + 1, yy - 17, 5, 5); c.fillRect(x - 1, yy - 20, 1, 3); c.fillRect(x + 3, yy - 20, 1, 3);
+              c.fillStyle = '#1b2a6b'; c.fillRect(x + 3, yy - 16, 1, 1);
+              c.fillStyle = '#9fd8ff'; c.textAlign = 'left'; c.font = '700 8px monospace'; c.fillText('1UP ' + String(Math.floor(score) % 100000).padStart(5, '0'), 4, 10);
+            };
+            draw();
+            return { kind: 'jump', cv, c, tex, step, draw, info: () => ({ kind: 'jump', score: Math.floor(score), obstacles: obstacles.length, stars: stars.length, critter: [x, Math.round(y)], onGround: onG }) };
+          };
+          return { pacman: mkPacman, tetris: mkTetris, galaga: mkGalaga, breakout: mkBreakout, jump: mkJump };
         })();
         world.atticOfficeMonitors = [];
         /* 직원용 책상 세트 3개 (동쪽 통창 쪽 · am46 #2: 벽에서 살짝 띄워 20.7 → 19.1 — 의자·검열 동선이 자연스럽게)
@@ -5903,7 +5998,7 @@ function createSticker(data) {
           const mon = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.04, 0.07), new THREE.MeshStandardMaterial({ color: 0x10141c, roughness: 0.4 })); mon.position.set(0, 1.62, -0.47); g.add(mon);
           const game = _MON_GAMES[gk]();
           const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.93), new THREE.MeshBasicMaterial({ map: game.tex, toneMapped: false, fog: false })); scr.position.set(0, 1.62, -0.433); g.add(scr);
-          world.atticOfficeMonitors.push({ kind: gk, game, deskX: dx, deskZ: dz, scr, frames: 0, rotY, faceX, faceZ });
+          world.atticOfficeMonitors.push({ kind: gk, game, deskX: dx, deskZ: dz, scr, mon, label, frames: 0, rotY, faceX, faceZ });   // am63 — mon·label 추가(모니터 톡 → 그 모니터 게임 팝업)
           const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.2, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0x10141c })); stand.position.set(0, 1.08, -0.49); g.add(stand);
           const kb = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.035, 0.22), new THREE.MeshStandardMaterial({ color: 0x252b36, roughness: 0.6 })); kb.position.set(0, 1.01, 0.14); g.add(kb);
           const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0x252b36, roughness: 0.6 })); mouse.scale.set(1, 0.5, 1.4); mouse.position.set(0.55, 1.02, 0.2); g.add(mouse);
@@ -5942,8 +6037,11 @@ function createSticker(data) {
            오른쪽 두 책상(기획팀 tetris · 개발팀 galaga)만 놀이방 가벽(-z) 쪽으로 앞으로 당겨
            왼쪽 영업팀(pacman z=4.9)과 한 줄로 깔끔하게 정렬한다. (6.0 → 4.9 · 5.6 → 4.9 · 의자·모니터·충돌박스 자동 갱신)
            · 가벽(z=0, hd 0.3)과 책상 앞면(z=4.22) 사이 3.9m 통로 유지 · 책상끼리 x 간격 그대로 */
-        _mkStaffDesk(10.2, 4.9, '영업팀', 'pacman');
-        _mkStaffDesk(14.6, 4.9, '기획팀', 'tetris', { rotY: 0 });
+        /* 🕹️ am63 — 세 모니터 화면을 실제로 플레이하는 3종 오락실 게임과 일치시킨다(윤승 님 "이 모니터마다 게임이 좀 달랐으면 좋겠어"):
+           영업팀 = 🧱 벽돌깨기 · 기획팀 = 🦘 레트로 점프 · 개발팀 = 🚀 갤러그(기존 화면 그대로).
+           (기존 팩맨·테트리스 화면 생성기는 _MON_GAMES 에 그대로 남겨 둔다) */
+        _mkStaffDesk(10.2, 4.9, '영업팀', 'breakout');
+        _mkStaffDesk(14.6, 4.9, '기획팀', 'jump', { rotY: 0 });
         _mkStaffDesk(18.8, 4.9, '개발팀', 'galaga', { rotY: 0 });
         /* ---- 💿 am51 #14 → am56 — DAYDREAM 앨범 성 "풀사이즈 2안" (트윈타워 아치 성 · downloads/album_castle_2_twintower.png)
            · am56 — 윤승 님 "성 시안 뭐뭐잇엇지 좀더 복잡한거" → "2안!!": am52 #4 의 미니 2안(1.5배 · 폭 3.5m)을 풀사이즈로 확장.

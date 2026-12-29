@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261230am62';   // am61 — world.js 캐시버스트도 함께 갱신
+} from './world.js?v=20261230am63';   // am61 — world.js 캐시버스트도 함께 갱신
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1876,6 +1876,7 @@ const SKATE_PUBLIC = true;
 let lastChatAt = 0;
 function sendChatMsg() {
   if (!chatInput || state.intro) return;
+  if (window.__ARCADE_OPEN) return;   // 🕹️ am63 — 오락실 팝업 중에는 채팅 전송을 막는다
   /* am44 — 투명 모드 중에는 채팅 전송 차단 (서버 전송 0건 · 로컬 토스트만) */
   if (typeof STEALTH !== 'undefined' && STEALTH.on) {
     toast('투명 모드 중에는 채팅을 보낼 수 없어요', 2000);
@@ -1976,6 +1977,10 @@ const ctxAlbum = $('ctx-album');         // 💳 am51 #14 — DAYDREAM 앨범 �
 const ctxKaraoke = $('ctx-karaoke');     // 🎤 am44 — 노래방 기계·전광판 근처 '노래 부르기'
 const ctxJjimTowel = $('ctx-jjim-towel'); // 🐑 am54 #1 — 편백 미니 찜질방 '양머리 수건 쓰기/벗기'
 const ctxJjimSnack = $('ctx-jjim-snack'); // 🥚 am54 #1 — '맥반석 계란 까기 / 식혜 마시기'
+/* 🕹️ am63 — 2층 다락방 직원 모니터 3대: 모니터별 오락실 미니게임(갤러그 · 벽돌깨기 · 레트로 점프) */
+const ctxArcadeGalaga = $('ctx-arcade-galaga');
+const ctxArcadeBreakout = $('ctx-arcade-breakout');
+const ctxArcadeJump = $('ctx-arcade-jump');
 const ctxMusic = $('ctx-music');
 const ctxCake = $('ctx-cake');          // 🕯️ 촛불 꽂기 (2026-12-14 · am16 끄기 제거)
 /* 2026-12-24 am6 — 윤승 님 "생일포토존 찍기도 없어도 될 듯": #ctx-cake-photo(📸 생일 포토존 찍기) 버튼 제거.
@@ -2510,6 +2515,9 @@ function typingNow(e) {
 
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
+  /* 🕹️ am63 — 오락실 팝업(#arcade-modal)이 열려 있으면 광장 이동·점프 키를 가로채지 않는다.
+     (게임 키 ←→/A·D/Space 는 팝업 전용 리스너가 처리 · ESC 는 팝업 닫기) */
+  if (window.__ARCADE_OPEN) { if (k === 'escape') { try { window.__arcadeEscape(); } catch (e2) {} } return; }
   if (k === 'escape') {
     if (SNOW_DRAW.confirmOpen) { sdConfirmClose(); return; }
     if (SNOW_DRAW.active) { snowDrawExit(); return; }
@@ -2782,6 +2790,18 @@ function handleTap(x, y) {
   }
   /* 🏠 am39 — 2층 다락방 사물 톡 (냉장고 · 홍동명 대표님 · 사다리 · TV · 침대 3 · 해먹 4 · 대표실 의자 · 마시멜로 방석 10 · 할리갈리 테이블 · 태양이 액자 2 · 삑삑 망치) */
   if (state.inCabin && state.inAttic) {
+    /* 🕹️ am63 — 직원 책상 모니터 3대 톡 → 그 모니터의 오락실 게임 팝업 (갤러그 · 벽돌깨기 · 레트로 점프) */
+    if (world.atticOfficeMonitors && world.atticOfficeMonitors.length) {
+      for (const m of world.atticOfficeMonitors) {
+        if (!m || !m.scr) continue;
+        const mH = raycaster.intersectObjects(m.mon ? [m.mon, m.scr] : [m.scr], false);
+        if (mH.length && mH[0].distance < 50) {
+          try { trackCabinClick('arcade_monitor_' + m.kind); } catch (e) {}
+          openArcadeGame(m.kind);
+          return;
+        }
+      }
+    }
     if (world.atticFridge) {
       const fH = raycaster.intersectObject(world.atticFridge.group, true);
       if (fH.length && fH[0].distance < 45) { atticFridgeToggle(); return; }
@@ -26402,6 +26422,7 @@ function handlePoseTap(e) {
   window.addEventListener('keydown', (e) => {
     if (state.intro) return;
     if (TAIL_TAG.active) return;
+    if (window.__ARCADE_OPEN) return;   // 🕹️ am63 — 오락실 팝업 중에는 E 키(층 이동)를 막는다
     const ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
     if (e.key === 'e' || e.key === 'E') {
@@ -26672,6 +26693,26 @@ function handlePoseTap(e) {
       ctxKaraoke.classList.toggle('singing', kSing);
     }
   }
+  /* 🕹️ am63 — 2층 다락방 직원 모니터 3대: 가장 가까운 책상의 게임 버튼 1개만 보여 준다 (모니터별 게임이 다르다) */
+  if (ctxArcadeGalaga || ctxArcadeBreakout || ctxArcadeJump) {
+    const arcBtns = { galaga: ctxArcadeGalaga, breakout: ctxArcadeBreakout, jump: ctxArcadeJump };
+    let nearGame = null;
+    if (state.inCabin && state.inAttic && !ARCADE.open && world.atticOfficeDecor && world.atticOfficeDecor.desks) {
+      let bd = 4.6;
+      for (const d of world.atticOfficeDecor.desks) {
+        const dd = Math.hypot(player.pos.x - d.x, player.pos.z - d.z);
+        if (dd < bd && arcBtns[d.monitor]) { bd = dd; nearGame = d.monitor; }
+      }
+    }
+    for (const g of ['galaga', 'breakout', 'jump']) {
+      const btn = arcBtns[g]; if (!btn) continue;
+      const show = nearGame === g;
+      if (btn._lastShow !== show) {
+        btn._lastShow = show;
+        if (show) btn.classList.add('show'); else hideContext(btn);
+      }
+    }
+  }
 }
 
 ctxFire.addEventListener('click', (e) => {
@@ -26736,6 +26777,10 @@ if (ctxJjimTowel) ctxJjimTowel.addEventListener('click', (e) => { e.stopPropagat
 if (ctxJjimSnack) ctxJjimSnack.addEventListener('click', (e) => { e.stopPropagation(); if (!JJIM_ENABLED) return; try { jjimEggTap(); } catch (e2) {} });   // ♨️ am55 — OFF 면 클릭 무시
 if (ctxAlbum) ctxAlbum.addEventListener('click', (e) => { e.stopPropagation(); try { albumPayClick(); } catch (e2) {} });
 if (ctxKaraoke) ctxKaraoke.addEventListener('click', (e) => { e.stopPropagation(); try { karaokeSingToggle(); } catch (e2) {} });
+/* 🕹️ am63 — 모니터별 오락실 게임 버튼 → 팝업 오픈 */
+if (ctxArcadeGalaga) ctxArcadeGalaga.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('galaga'); });
+if (ctxArcadeBreakout) ctxArcadeBreakout.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('breakout'); });
+if (ctxArcadeJump) ctxArcadeJump.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('jump'); });
 if (ctxCd) ctxCd.addEventListener('click', (e) => { e.stopPropagation(); atticCdPauseToggle(); });
 if (ctxCdNext) ctxCdNext.addEventListener('click', (e) => { e.stopPropagation(); atticCarolNext(); });
 if (ctxCocoa) ctxCocoa.addEventListener('click', (e) => { e.stopPropagation(); atticCocoaDrink(); });
@@ -32668,7 +32713,7 @@ if (dk.active) {
   /* am29 — 투표판 주변 깨끗한 구역의 눈사람은 매 프레임 다시 숨긴다 (DB·기기 저장 좌표는 그대로) */
   if (world.snowmen) for (const s of world.snowmen) if (s.hiddenAtVoteBoard && s.group.visible) s.group.visible = false;
 
-  if (!hgModal || !hgModal.classList.contains('on')) renderer.render(scene, camera);
+  if ((!hgModal || !hgModal.classList.contains('on')) && !window.__ARCADE_OPEN) renderer.render(scene, camera);   // 🕹️ am63 — 오락실 팝업 중엔 뒤 3D 렌더를 쉬어 게임 프레임을 지킨다
   } catch (loopErr) {
     window.__wcLoopErr = (loopErr && loopErr.stack) || String(loopErr);
     try { renderer.render(scene, camera); } catch {}
@@ -43672,6 +43717,1210 @@ function showGiftNotice() {
     showGiftNotice();
   }
 })();
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════
+   🕹️ am63 — 2층 다락방 직원 모니터 오락실: 갤러그 · 벽돌깨기 · 레트로 점프 + 최고점수 랭킹
+   ─ 팝업(#arcade-modal) 안에서 3종 미니게임을 플레이하고, 게임 오버 때 최고점수를
+     Supabase winter_snow_creations(kind='arcade_score')에 저장 + 게임별 TOP 10 랭킹을 보여 준다.
+   ─ 테스트 닉네임('테스트' 포함)과 투명인간(isStealthOn)은 랭킹 DB 저장을 생략한다.
+   ─ 사운드는 공용 sfxCtx(ensureSfx)만 재사용 — 별도 AudioContext 를 만들지 않는다(am61 호환).
+   ─ 모니터별 직결: 영업팀 모니터 = 🧱 벽돌깨기 · 기획팀 모니터 = 🦘 레트로 점프 · 개발팀 모니터 = 🚀 갤러그
+     (팝업 상단 탭으로 어느 모니터에서든 3종 모두 플레이 가능 · window.openArcadeGame(id) 훅 제공)
+   ══════════════════════════════════════════════════════════════════════════════════════════ */
+const ARCADE_GAMES = {
+  galaga: { id: 'galaga', tab: '🚀 갤러그', hint: '👆 좌우로 드래그해 이동 · 자동 발사', unit: 'WAVE' },
+  breakout: { id: 'breakout', tab: '🧱 벽돌깨기', hint: '👆 좌우 드래그로 바 이동 · 공 받아치기', unit: 'STAGE' },
+  jump: { id: 'jump', tab: '🦘 레트로 점프', hint: '👆 탭해 점프 · 2단 점프 · 별 +50', unit: 'SPEED' },
+};
+const ARCADE_W = 360, ARCADE_H = 480;
+const ARCADE_LS_BEST = 'wc_arcade_best_v1';
+const ARCADE_KIND = 'arcade_score';
+const ARCADE_RANK_MAX = 10;
+
+const ARCADE = {
+  open: false, game: null, running: false, over: false,
+  score: 0, best: 0, bestBefore: 0, newBest: false,
+  raf: 0, lastT: 0, hudAcc: 0, t: 0,
+  keys: { left: false, right: false },
+  pointer: { down: false, x: null },
+  rankingOpen: false, rankingGame: null, rankingAt: 0, rankingCache: null,
+  state: null, lastSubmit: null,
+};
+window.__ARCADE_OPEN = false;
+
+const arcadeModalEl = $('arcade-modal');
+const arcadeCanvasEl = $('arcade-canvas');
+const arcadeCtx = arcadeCanvasEl ? arcadeCanvasEl.getContext('2d') : null;
+if (arcadeCtx) arcadeCtx.imageSmoothingEnabled = false;
+
+/* ---------------- 작은 유틸 ---------------- */
+function arcadeFmt(n) { return String(Math.max(0, Math.floor(Number(n) || 0))).padStart(6, '0'); }
+function arcadeClamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function arcadeRnd(a, b) { return a + Math.random() * (b - a); }
+function arcadeStars(n, maxY) {
+  const a = [];
+  for (let i = 0; i < n; i++) a.push({ x: Math.random() * ARCADE_W, y: Math.random() * (maxY || ARCADE_H), sp: 8 + Math.random() * 34, b: 0.35 + Math.random() * 0.6, ph: Math.random() * 6.28 });
+  return a;
+}
+function arcadeAddScore(n) {
+  const v = Math.floor(Number(n) || 0);
+  if (!v) return;
+  ARCADE.score = Math.max(0, ARCADE.score + v);
+  if (ARCADE.score > ARCADE.best) ARCADE.best = ARCADE.score;
+}
+
+/* ---------------- 🎵 효과음 — 공용 sfxCtx(ensureSfx)만 재사용 ---------------- */
+const _ARCADE_SFX_LAST = {};
+const ARCADE_SFX_SEQ = {
+  shoot: [[900, 520, 0.055, 'square', 0, 0.035]],
+  hit: [[560, 320, 0.055, 'square', 0, 0.06]],
+  boom: [[220, 60, 0.16, 'sawtooth', 0, 0.10]],
+  lose: [[340, 80, 0.32, 'sawtooth', 0, 0.12]],
+  bounce: [[440, 640, 0.05, 'triangle', 0, 0.06]],
+  point: [[660, 990, 0.08, 'triangle', 0, 0.075]],
+  jump: [[380, 760, 0.11, 'square', 0, 0.055]],
+  item: [[523, 784, 0.12, 'triangle', 0, 0.08]],
+  start: [[392, 392, 0.07, 'square', 0, 0.06], [523, 523, 0.07, 'square', 0.08, 0.06], [659, 659, 0.12, 'square', 0.16, 0.07]],
+  wave: [[523, 523, 0.09, 'square', 0, 0.07], [659, 659, 0.09, 'square', 0.09, 0.07], [784, 784, 0.14, 'square', 0.18, 0.08]],
+  gameover: [[392, 392, 0.13, 'square', 0, 0.08], [330, 330, 0.13, 'square', 0.14, 0.08], [262, 262, 0.26, 'square', 0.28, 0.08]],
+  record: [[523, 523, 0.08, 'square', 0, 0.08], [659, 659, 0.08, 'square', 0.09, 0.08], [784, 784, 0.08, 'square', 0.18, 0.08], [1047, 1047, 0.2, 'square', 0.27, 0.09]],
+};
+function arcadeSfx(kind) {
+  try {
+    const seq = ARCADE_SFX_SEQ[kind]; if (!seq) return;
+    const now = Date.now();
+    if (_ARCADE_SFX_LAST[kind] && now - _ARCADE_SFX_LAST[kind] < 30) return;
+    _ARCADE_SFX_LAST[kind] = now;
+    const ctx = ensureSfx(); if (!ctx) return;
+    const bus = sfxBusOf(ctx);
+    const base = ctx.currentTime + 0.005;
+    for (const n of seq) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = n[3] || 'square';
+      const t0 = base + (n[4] || 0);
+      o.frequency.setValueAtTime(n[0], t0);
+      if (n[1] && n[1] !== n[0]) o.frequency.exponentialRampToValueAtTime(Math.max(30, n[1]), t0 + n[2]);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(n[5] || 0.08, t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + n[2]);
+      o.connect(g); g.connect(bus);
+      o.start(t0); o.stop(t0 + n[2] + 0.03);
+    }
+  } catch (e) {}
+}
+
+/* ---------------- 🏆 최고점수 저장(localStorage) + Supabase 랭킹 ---------------- */
+function arcadeLoadBest() {
+  try { const o = JSON.parse(localStorage.getItem(ARCADE_LS_BEST) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+}
+function arcadeBestOf(game) { const b = arcadeLoadBest(); return Math.max(0, Number(b[game]) || 0); }
+function arcadeSetBest(game, score) {
+  const b = arcadeLoadBest();
+  b[game] = Math.max(0, Math.floor(Number(score) || 0));
+  try { localStorage.setItem(ARCADE_LS_BEST, JSON.stringify(b)); } catch (e) {}
+}
+function arcadeSkipDb() {
+  try { return isStealthOn() || String(myNick || '').includes('테스트'); } catch (e) { return true; }
+}
+function arcadeBuildRow(game, score, meta) {
+  const m = meta || {};
+  const sc = Math.max(0, Math.floor(Number(score) || 0));
+  const sp = { v: 1, game: game, score: sc };
+  if (game === 'galaga') { sp.wave = Math.max(1, Math.floor(Number(m.wave) || 1)); sp.combo = Math.max(0, Math.floor(Number(m.combo) || 0)); }
+  else if (game === 'breakout') { sp.stage = Math.max(1, Math.floor(Number(m.stage) || 1)); }
+  else { sp.stars = Math.max(0, Math.floor(Number(m.stars) || 0)); sp.meters = Math.max(0, Math.floor(Number(m.meters) || 0)); }
+  return {
+    id: 'arcade_' + game + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
+    kind: ARCADE_KIND,
+    x: 0, z: 0, rot: 0,
+    scarf: Math.min(2147483647, sc),
+    nickname: String(myNick || '밤비즈').slice(0, 12),
+    species: JSON.stringify(sp),
+    owner_id: myOwnerId,
+  };
+}
+async function arcadeSubmitScore(game, score, meta) {
+  if (arcadeSkipDb()) return { skipped: true, reason: 'test_or_stealth' };
+  const sc = Math.floor(Number(score) || 0);
+  if (sc <= 0) return { skipped: true, reason: 'zero' };
+  const row = arcadeBuildRow(game, sc, meta);
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST',
+      headers: { ...SB_HEADERS, Prefer: 'return=minimal' },
+      body: JSON.stringify(row),
+      keepalive: true,
+    });
+    return { skipped: false, ok: !!res.ok, status: res.status, id: row.id, row };
+  } catch (e) { return { skipped: false, ok: false, err: String(e), id: row.id, row }; }
+}
+async function arcadeFetchRanking(game, opts) {
+  const o = opts || {};
+  const now = Date.now();
+  if (!o.force && ARCADE.rankingCache && ARCADE.rankingCache[game] && now - ARCADE.rankingAt < 8000) return ARCADE.rankingCache[game];
+  let rows = [];
+  try {
+    const res = await fetch(
+      `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.${ARCADE_KIND}&select=id,nickname,species,owner_id,scarf,created_at&order=scarf.desc&limit=400`,
+      { headers: SB_HEADERS, cache: 'no-store' });
+    if (res.ok) { const j = await res.json(); if (Array.isArray(j)) rows = j; }
+  } catch (e) {}
+  const byKey = new Map();
+  for (const r of rows) {
+    if (!r) continue;
+    let sp = null; try { sp = JSON.parse(r.species || 'null'); } catch (e) {}
+    if (!sp || sp.game !== game) continue;
+    const sc = Math.max(0, Math.floor(Number(sp.score) || Number(r.scarf) || 0));
+    if (sc <= 0) continue;
+    const key = String(r.owner_id || ('nick:' + (r.nickname || '')));
+    const prev = byKey.get(key);
+    if (!prev || sc > prev.score) {
+      byKey.set(key, {
+        id: r.id, nickname: String(r.nickname || '밤비즈').slice(0, 12), owner_id: String(r.owner_id || ''),
+        score: sc, sp, created_at: r.created_at || '', mine: !!r.owner_id && r.owner_id === myOwnerId,
+      });
+    }
+  }
+  const list = Array.from(byKey.values()).sort((a, b) => b.score - a.score || (a.created_at < b.created_at ? -1 : 1)).slice(0, ARCADE_RANK_MAX);
+  ARCADE.rankingCache = ARCADE.rankingCache || {};
+  ARCADE.rankingCache[game] = list;
+  ARCADE.rankingAt = now;
+  return list;
+}
+function arcadeRankMeta(sp) {
+  if (!sp) return '';
+  if (sp.game === 'galaga') return 'WAVE ' + (sp.wave || 1);
+  if (sp.game === 'breakout') return 'STAGE ' + (sp.stage || 1);
+  if (sp.game === 'jump') return '⭐ ' + (sp.stars || 0) + (sp.meters ? ' · ' + sp.meters + 'm' : '');
+  return '';
+}
+function arcadeRenderRanking(game, rows) {
+  const list = $('arcade-rk-list'); const meEl = $('arcade-rk-me');
+  if (list) {
+    if (!rows || !rows.length) list.innerHTML = '<div class="arc-rk-empty">아직 기록이 없어요!<br>첫 번째 랭커가 되어 보세요 🥇</div>';
+    else list.innerHTML = rows.map((r, i) => {
+      const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `<span class="arc-rk-num">${i + 1}</span>`;
+      return `<div class="arc-rk-row${r.mine ? ' me' : ''}"><span class="arc-rk-rank">${medal}</span><span class="arc-rk-nick">${escapeHtml(r.nickname)}${r.mine ? ' <em>나</em>' : ''}</span><span class="arc-rk-sub">${escapeHtml(arcadeRankMeta(r.sp))}</span><span class="arc-rk-score">${arcadeFmt(r.score)}</span></div>`;
+    }).join('');
+  }
+  if (meEl) {
+    const best = arcadeBestOf(game);
+    meEl.textContent = '내 최고점수 ' + arcadeFmt(best) + (arcadeSkipDb() ? ' · 테스트 닉네임은 랭킹에 저장되지 않아요' : '');
+  }
+}
+async function arcadeOpenRanking(game, opts) {
+  const g = ARCADE_GAMES[game] ? game : (ARCADE.game || 'galaga');
+  ARCADE.rankingOpen = true; ARCADE.rankingGame = g;
+  const el = $('arcade-ranking'); if (!el) return;
+  el.classList.add('show'); el.setAttribute('aria-hidden', 'false');
+  const tt = $('arcade-rk-title'); if (tt) tt.textContent = '🏆 ' + ARCADE_GAMES[g].tab + ' TOP 10';
+  const list = $('arcade-rk-list'); if (list) list.innerHTML = '<div class="arc-rk-empty">불러오는 중…</div>';
+  const meEl = $('arcade-rk-me'); if (meEl) meEl.textContent = '내 최고점수 ' + arcadeFmt(arcadeBestOf(g));
+  const rows = await arcadeFetchRanking(g, { force: !!(opts && opts.force) });
+  if (!ARCADE.rankingOpen || ARCADE.rankingGame !== g) return;
+  arcadeRenderRanking(g, rows);
+}
+function arcadeCloseRanking() {
+  ARCADE.rankingOpen = false;
+  const el = $('arcade-ranking'); if (el) { el.classList.remove('show'); el.setAttribute('aria-hidden', 'true'); }
+}
+
+/* ---------------- 📏 픽셀 스프라이트 그리기 ---------------- */
+function arcadeDrawPix(c, rows, cx, cy, s, col) {
+  const w = rows[0].length, h = rows.length;
+  const x0 = Math.round(cx - (w * s) / 2), y0 = Math.round(cy - (h * s) / 2);
+  c.fillStyle = col;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (rows[y][x] === '#') c.fillRect(x0 + x * s, y0 + y * s, s, s);
+}
+
+/* ══════════════════════════ 🚀 1) 갤러그 ══════════════════════════ */
+const ARCADE_GAL_SPR = {
+  boss: ['..#.#..', '.#####.', '##.#.##', '#######', '#.###.#'],
+  mid: ['.#.#.', '#####', '#.#.#', '.#.#.'],
+  bug: ['#.#.#.#', '.#####.', '..###..', '.#.#.#.'],
+  ship: ['...#...', '..###..', '.#####.', '#######', '#.###.#'],
+};
+function arcadeGalagaInit() {
+  const st = {
+    t: 0, wave: 1, lives: 3, combo: 0, comboT: 0, maxCombo: 0, kills: 0,
+    ship: { x: ARCADE_W / 2, y: 438, invuln: 0, cool: 0 },
+    bullets: [], ebullets: [], enemies: [], parts: [], items: [], floaters: [],
+    form: { sx: 0 }, diveT: 1.4, clearT: 0, banner: '', bannerT: 0, startT: 0.9,
+    rapidT: 0, doubleT: 0, shake: 0, stars: arcadeStars(34),
+  };
+  arcadeGalagaSpawnWave(st, 1);
+  return st;
+}
+function arcadeGalagaSpawnWave(st, wave) {
+  st.wave = wave;
+  const cols = 7;
+  const rows = Math.min(5, 3 + Math.floor((wave - 1) / 2));
+  st.enemies = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    st.enemies.push({
+      kind: r === 0 ? 'boss' : (r === 1 ? 'mid' : 'bug'),
+      col: c, row: r, alive: true, state: 'form', x: 0, y: 0,
+      sx: 48 + c * 44, sy: 58 + r * 30,
+      spd: 118 + wave * 13, ph: Math.random() * 6.28, fireT: 0.5 + Math.random() * 0.6, boomT: 0, age: 0,
+    });
+  }
+  st.diveT = Math.max(0.55, 1.5 - wave * 0.09);
+  st.form.sx = 0;
+}
+function arcadeGalagaPos(st, e) {
+  if (e.state === 'form') return { x: e.sx + st.form.sx, y: e.sy + Math.sin(st.t * 1.7 + e.col * 0.5 + e.row * 0.3) * 3 };
+  return { x: e.x, y: e.y };
+}
+function arcadeGalagaStepFx(st, dt) {
+  for (let i = st.parts.length - 1; i >= 0; i--) { const p = st.parts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.t -= dt; if (p.t <= 0) st.parts.splice(i, 1); }
+  for (let i = st.floaters.length - 1; i >= 0; i--) { const f = st.floaters[i]; f.y -= 34 * dt; f.t -= dt; if (f.t <= 0) st.floaters.splice(i, 1); }
+}
+function arcadeGalagaKill(st, e, byBullet) {
+  if (!e.alive || e.state === 'boom') return;
+  e.state = 'boom'; e.boomT = 0.26;
+  st.kills++;
+  if (byBullet) {
+    st.combo = st.comboT > 0 ? st.combo + 1 : 1;
+    st.comboT = 2.4;
+    st.maxCombo = Math.max(st.maxCombo, st.combo);
+    const mult = Math.max(1, Math.min(5, 1 + Math.floor(st.combo / 3)));
+    const base = e.kind === 'boss' ? 200 : (e.kind === 'mid' ? 100 : 50);
+    const pts = base * mult;
+    arcadeAddScore(pts);
+    st.floaters.push({ x: e.x, y: e.y, text: '+' + pts + (mult > 1 ? ' x' + mult : ''), t: 0.7, col: mult > 1 ? '#ffd23e' : '#ffffff' });
+    if (Math.random() < (e.kind === 'boss' ? 0.22 : 0.055)) {
+      const r = Math.random();
+      st.items.push({ x: e.x, y: e.y, kind: r < 0.45 ? 'rapid' : (r < 0.9 ? 'double' : 'life'), vy: 92, t: 0 });
+    }
+  }
+  for (let i = 0; i < 8; i++) st.parts.push({ x: e.x, y: e.y, vx: arcadeRnd(-90, 90), vy: arcadeRnd(-90, 90), t: 0.35, max: 0.35, col: e.kind === 'boss' ? '#ffd23e' : (e.kind === 'mid' ? '#5fe0ff' : '#7bff7b') });
+  arcadeSfx('boom');
+  st.shake = Math.max(st.shake, 0.12);
+}
+function arcadeGalagaHitShip(st) {
+  if (st.ship.invuln > 0 || ARCADE.over) return;
+  st.lives -= 1;
+  st.ship.invuln = 1.8;
+  st.combo = 0; st.comboT = 0;
+  st.ebullets.length = 0;
+  st.shake = 0.35;
+  arcadeSfx('lose');
+  if (st.lives <= 0) arcadeEndGame('lose');
+}
+function arcadeGalagaUpdate(st, dt) {
+  st.t += dt;
+  if (st.startT > 0) { st.startT -= dt; if (st.startT < 0.0001) st.startT = 0; }
+  st.shake = Math.max(0, st.shake - dt);
+  st.comboT -= dt; if (st.comboT <= 0) st.combo = 0;
+  st.rapidT = Math.max(0, st.rapidT - dt); st.doubleT = Math.max(0, st.doubleT - dt);
+  for (const s of st.stars) { s.y += s.sp * dt; if (s.y > ARCADE_H) { s.y = 0; s.x = Math.random() * ARCADE_W; } }
+  if (st.bannerT > 0) st.bannerT -= dt;
+  if (st.clearT > 0) {
+    st.clearT -= dt;
+    arcadeGalagaStepFx(st, dt);
+    if (st.clearT <= 0) { st.banner = ''; arcadeGalagaSpawnWave(st, st.wave + 1); st.startT = 0.8; }
+    return;
+  }
+  st.form.sx = Math.sin(st.t * (1.0 + st.wave * 0.07)) * 18;
+  const ship = st.ship;
+  if (ARCADE.pointer.down && ARCADE.pointer.x != null) {
+    const tx = arcadeClamp(ARCADE.pointer.x, 18, ARCADE_W - 18);
+    ship.x += (tx - ship.x) * Math.min(1, dt * 20);
+  } else {
+    const dir = (ARCADE.keys.right ? 1 : 0) - (ARCADE.keys.left ? 1 : 0);
+    ship.x += dir * 320 * dt;
+  }
+  ship.x = arcadeClamp(ship.x, 18, ARCADE_W - 18);
+  if (ship.invuln > 0) ship.invuln -= dt;
+  const canFire = st.startT <= 0;
+  ship.cool -= dt;
+  if (canFire && ship.cool <= 0) {
+    ship.cool = st.rapidT > 0 ? 0.085 : 0.16;
+    st.bullets.push({ x: ship.x, y: ship.y - 20, vy: -640 });
+    if (st.doubleT > 0) { st.bullets.push({ x: ship.x - 10, y: ship.y - 14, vy: -640 }, { x: ship.x + 10, y: ship.y - 14, vy: -640 }); }
+    arcadeSfx('shoot');
+  }
+  for (let i = st.bullets.length - 1; i >= 0; i--) {
+    const b = st.bullets[i]; b.y += b.vy * dt;
+    if (b.y < -16) { st.bullets.splice(i, 1); continue; }
+    let hit = null;
+    for (const e of st.enemies) {
+      if (!e.alive || e.state === 'boom') continue;
+      const ep = arcadeGalagaPos(st, e);
+      if (Math.abs(ep.x - b.x) <= 14 && Math.abs(ep.y - b.y) <= 11) { hit = e; break; }
+    }
+    if (hit) { st.bullets.splice(i, 1); arcadeGalagaKill(st, hit, true); }
+  }
+  let alive = 0;
+  for (const e of st.enemies) {
+    if (!e.alive) continue;
+    if (e.state === 'boom') { e.boomT -= dt; if (e.boomT <= 0) e.alive = false; else alive++; continue; }
+    alive++;
+    if (e.state === 'form') {
+      const p = arcadeGalagaPos(st, e); e.x = p.x; e.y = p.y;
+    } else if (e.state === 'dive') {
+      e.age += dt;
+      const hx = arcadeClamp((ship.x - e.x) * 1.9, -e.spd * 0.72, e.spd * 0.72);
+      e.x += (hx + Math.sin(st.t * 7 + e.ph) * 26) * dt;
+      e.y += e.spd * dt;
+      e.fireT -= dt;
+      if (e.fireT <= 0 && e.y > 110 && e.y < ARCADE_H - 90) {
+        e.fireT = 0.55 + Math.random() * 0.45;
+        const ang = Math.atan2(ship.y - e.y, ship.x - e.x);
+        const bs = 150 + st.wave * 11;
+        st.ebullets.push({ x: e.x, y: e.y + 8, vx: Math.cos(ang) * bs, vy: Math.sin(ang) * bs, r: 4 });
+      }
+      if (e.y > ARCADE_H + 26) { e.state = 'return'; e.x = e.sx + st.form.sx; e.y = -34; e.age = 0; }
+    } else if (e.state === 'return') {
+      const p = arcadeGalagaPos(st, e);
+      e.x += (p.x - e.x) * Math.min(1, dt * 5);
+      e.y += (p.y - e.y) * Math.min(1, dt * 5);
+      if (Math.hypot(p.x - e.x, p.y - e.y) < 5) e.state = 'form';
+    }
+    if (e.alive && e.state !== 'boom' && ship.invuln <= 0 && Math.abs(e.x - ship.x) < 17 && Math.abs(e.y - ship.y) < 17) {
+      arcadeGalagaKill(st, e, false);
+      arcadeGalagaHitShip(st);
+    }
+  }
+  if (st.startT <= 0 && st.clearT <= 0 && !ARCADE.over) {
+    st.diveT -= dt;
+    if (st.diveT <= 0) {
+      st.diveT = Math.max(0.5, 1.45 - st.wave * 0.085) * arcadeRnd(0.8, 1.3);
+      const cand = st.enemies.filter((e) => e.alive && e.state === 'form');
+      const n = Math.min(cand.length, 1 + (st.wave >= 3 ? 1 : 0) + (Math.random() < 0.35 ? 1 : 0));
+      for (let k = 0; k < n && cand.length; k++) {
+        const idx = Math.floor(Math.random() * cand.length);
+        const e = cand.splice(idx, 1)[0];
+        const p = arcadeGalagaPos(st, e);
+        e.state = 'dive'; e.x = p.x; e.y = p.y; e.age = 0; e.fireT = 0.35 + Math.random() * 0.5;
+      }
+    }
+  }
+  for (let i = st.ebullets.length - 1; i >= 0; i--) {
+    const b = st.ebullets[i]; b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.y > ARCADE_H + 12 || b.y < -12 || b.x < -12 || b.x > ARCADE_W + 12) { st.ebullets.splice(i, 1); continue; }
+    if (ship.invuln <= 0 && Math.hypot(b.x - ship.x, b.y - ship.y) < 13) { st.ebullets.splice(i, 1); arcadeGalagaHitShip(st); }
+  }
+  for (let i = st.items.length - 1; i >= 0; i--) {
+    const it = st.items[i]; it.y += it.vy * dt; it.t += dt;
+    if (it.y > ARCADE_H + 16 || it.t > 9) { st.items.splice(i, 1); continue; }
+    if (Math.abs(it.x - ship.x) < 20 && Math.abs(it.y - ship.y) < 22) {
+      st.items.splice(i, 1);
+      if (it.kind === 'rapid') { st.rapidT = 8; st.floaters.push({ x: ship.x, y: ship.y - 26, text: 'RAPID!', t: 0.9, col: '#ffd23e' }); }
+      else if (it.kind === 'double') { st.doubleT = 8; st.floaters.push({ x: ship.x, y: ship.y - 26, text: 'DOUBLE!', t: 0.9, col: '#7be8ff' }); }
+      else { st.lives = Math.min(5, st.lives + 1); st.floaters.push({ x: ship.x, y: ship.y - 26, text: '1UP!', t: 0.9, col: '#ff7b9c' }); }
+      arcadeSfx('item');
+    }
+  }
+  arcadeGalagaStepFx(st, dt);
+  if (alive === 0 && st.clearT <= 0 && !ARCADE.over) {
+    st.clearT = 1.25; st.banner = 'WAVE CLEAR!'; st.bannerT = 1.25;
+    arcadeAddScore(300 * st.wave);
+    arcadeSfx('wave');
+  }
+}
+function arcadeGalagaDraw(st) {
+  const c = arcadeCtx;
+  c.fillStyle = '#04060f'; c.fillRect(0, 0, ARCADE_W, ARCADE_H);
+  for (const s of st.stars) {
+    const tw = 0.55 + 0.45 * Math.sin(st.t * 3 + s.ph);
+    c.fillStyle = 'rgba(190,215,255,' + (s.b * tw).toFixed(2) + ')';
+    c.fillRect(s.x | 0, s.y | 0, 1, 1);
+  }
+  c.save();
+  if (st.shake > 0) c.translate(arcadeRnd(-1, 1) * st.shake * 14, arcadeRnd(-1, 1) * st.shake * 14);
+  for (const e of st.enemies) {
+    if (!e.alive) continue;
+    const p = arcadeGalagaPos(st, e);
+    if (e.state === 'boom') {
+      const k = Math.max(0, e.boomT / 0.26);
+      const r = 6 + (1 - k) * 12;
+      c.fillStyle = '#ffffff';
+      c.fillRect(p.x - r, p.y - 1, r * 2, 2); c.fillRect(p.x - 1, p.y - r, 2, r * 2);
+      c.fillStyle = '#ffb347'; c.fillRect(p.x - r * 0.6, p.y - r * 0.6, r * 0.5, r * 0.5); c.fillRect(p.x + r * 0.2, p.y + r * 0.2, r * 0.5, r * 0.5);
+      continue;
+    }
+    if (e.kind === 'boss') arcadeDrawPix(c, ARCADE_GAL_SPR.boss, p.x, p.y, 3, ((Math.floor(st.t * 5) + e.col) % 2) ? '#ffd23e' : '#ff5d6c');
+    else if (e.kind === 'mid') arcadeDrawPix(c, ARCADE_GAL_SPR.mid, p.x, p.y, 3, '#5fe0ff');
+    else arcadeDrawPix(c, ARCADE_GAL_SPR.bug, p.x, p.y, 3, '#7bff7b');
+  }
+  for (const b of st.bullets) {
+    c.fillStyle = '#bff4ff'; c.fillRect(Math.round(b.x) - 1, Math.round(b.y) - 8, 3, 12);
+    c.fillStyle = '#ffffff'; c.fillRect(Math.round(b.x), Math.round(b.y) - 8, 1, 6);
+  }
+  for (const b of st.ebullets) {
+    c.fillStyle = '#ff7b3c'; c.beginPath(); c.arc(b.x, b.y, 4, 0, 6.283); c.fill();
+    c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(b.x, b.y, 1.6, 0, 6.283); c.fill();
+  }
+  for (const it of st.items) {
+    const blink = Math.floor(st.t * 8) % 2 === 0;
+    c.fillStyle = it.kind === 'rapid' ? '#ffd23e' : (it.kind === 'double' ? '#5fe0ff' : '#ff7b9c');
+    c.fillRect(Math.round(it.x) - 11, Math.round(it.y) - 11, 22, 22);
+    c.fillStyle = blink ? '#141a38' : '#ffffff';
+    c.font = '900 14px Galmuri11, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(it.kind === 'rapid' ? 'P' : (it.kind === 'double' ? 'W' : '♥'), it.x, it.y + 1);
+    c.textBaseline = 'alphabetic';
+  }
+  for (const p of st.parts) { c.globalAlpha = Math.max(0, p.t / p.max); c.fillStyle = p.col; c.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); }
+  c.globalAlpha = 1;
+  const ship = st.ship;
+  if (!(ship.invuln > 0 && Math.floor(st.t * 20) % 2 === 0)) {
+    c.fillStyle = '#ff9c3f'; c.fillRect(Math.round(ship.x) - 4, ship.y + 10, 8, 6);
+    arcadeDrawPix(c, ARCADE_GAL_SPR.ship, ship.x, ship.y, 3, '#e8f6ff');
+  }
+  c.textAlign = 'center'; c.font = '900 12px Galmuri11, monospace';
+  for (const f of st.floaters) { c.globalAlpha = Math.max(0, Math.min(1, f.t / 0.7)); c.fillStyle = f.col; c.fillText(f.text, f.x, f.y); }
+  c.globalAlpha = 1;
+  if (st.combo >= 3) {
+    const mult = Math.max(1, Math.min(5, 1 + Math.floor(st.combo / 3)));
+    c.textAlign = 'left'; c.font = '900 13px Galmuri11, monospace'; c.fillStyle = '#ffd23e';
+    c.fillText('COMBO ' + st.combo + (mult > 1 ? '  x' + mult : ''), 10, 22);
+  }
+  c.textAlign = 'left'; c.font = '900 11px Galmuri11, monospace';
+  let py = 40;
+  if (st.rapidT > 0) { c.fillStyle = '#ffd23e'; c.fillText('P RAPID ' + st.rapidT.toFixed(1) + 's', 10, py); py += 15; }
+  if (st.doubleT > 0) { c.fillStyle = '#7be8ff'; c.fillText('W DOUBLE ' + st.doubleT.toFixed(1) + 's', 10, py); }
+  if (st.clearT > 0 || st.startT > 0 || st.bannerT > 0) {
+    const txt = st.clearT > 0 ? 'WAVE CLEAR!' : ('WAVE ' + st.wave);
+    c.textAlign = 'center'; c.fillStyle = 'rgba(4,6,15,.55)'; c.fillRect(0, 210, ARCADE_W, 58);
+    c.font = '900 26px Galmuri11, monospace'; c.fillStyle = '#ffd23e';
+    c.fillText(txt, ARCADE_W / 2, 244);
+    if (st.clearT > 0) { c.font = '900 12px Galmuri11, monospace'; c.fillStyle = '#bff4ff'; c.fillText('+' + (300 * st.wave) + ' 보너스', ARCADE_W / 2, 262); }
+  }
+  c.restore();
+}
+
+/* ══════════════════════════ 🧱 2) 벽돌깨기 ══════════════════════════ */
+const ARCADE_BRK_PAL = ['#ff6b9d', '#ffb347', '#ffe14d', '#7bff7b', '#5fe0ff', '#c98bff'];
+function arcadeBreakoutBuildLevel(st, stage) {
+  const cols = 7, rows = Math.min(6, 3 + stage);
+  st.bricks = [];
+  for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+    const hp = (r === 0) || (stage >= 4 && r === 1) ? 2 : 1;
+    st.bricks.push({
+      x: 14 + k * 48, y: 44 + r * 21, w: 44, h: 16, hp, maxhp: hp, on: true,
+      col: ARCADE_BRK_PAL[(r + stage * 2 + k) % ARCADE_BRK_PAL.length], flash: 0,
+    });
+  }
+  st.stage = stage;
+  st.speed = 292 + (stage - 1) * 26;
+}
+function arcadeBreakoutResetBall(st) {
+  st.balls = [{ x: st.paddle.x, y: st.paddle.y - 16, vx: 0, vy: 0, r: 6, stuck: true, trail: [] }];
+  st.wait = true; st.launchT = 0.6;
+}
+function arcadeBreakoutLaunch(st) {
+  if (st.clearT > 0 || ARCADE.over) return;
+  if (!st.wait) return;
+  st.wait = false;
+  const b = st.balls[0]; if (!b) return;
+  const sp = st.speed;
+  const ang = arcadeRnd(-0.5, 0.5);
+  b.vx = Math.sin(ang) * sp; b.vy = -Math.cos(ang) * sp;
+  arcadeSfx('bounce');
+}
+function arcadeBreakoutTap() {
+  if (!ARCADE.open || ARCADE.over || ARCADE.rankingOpen || ARCADE.game !== 'breakout') return;
+  const st = ARCADE.state; if (st && st.wait && st.clearT <= 0) arcadeBreakoutLaunch(st);
+}
+function arcadeBreakoutClampPaddle(st) {
+  const pad = st.paddle;
+  pad.x = arcadeClamp(pad.x, pad.w / 2 + 3, ARCADE_W - pad.w / 2 - 3);
+}
+function arcadeBreakoutMulti(st) {
+  if (st.wait) arcadeBreakoutLaunch(st);
+  const cur = st.balls.slice();
+  if (!cur.length) return;
+  for (const b of cur) {
+    const sp = Math.hypot(b.vx, b.vy) || st.speed;
+    const base = Math.atan2(b.vy, b.vx);
+    for (const d of [-0.45, 0.45]) {
+      if (st.balls.length >= 8) break;
+      const a = base + d + arcadeRnd(-0.12, 0.12);
+      st.balls.push({ x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 6, stuck: false, trail: [] });
+    }
+  }
+}
+function arcadeBreakoutStepFx(st, dt) {
+  for (let i = st.parts.length - 1; i >= 0; i--) { const p = st.parts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 380 * dt; p.t -= dt; if (p.t <= 0) st.parts.splice(i, 1); }
+  for (let i = st.floaters.length - 1; i >= 0; i--) { const f = st.floaters[i]; f.y -= 32 * dt; f.t -= dt; if (f.t <= 0) st.floaters.splice(i, 1); }
+  for (const k of st.bricks) if (k.flash > 0) k.flash -= dt;
+}
+function arcadeBreakoutInit() {
+  const st = {
+    t: 0, stage: 1, lives: 3, speed: 292, paddle: { x: 180, w: 78, h: 12, y: 444, wideT: 0, squash: 0 },
+    balls: [], bricks: [], parts: [], items: [], floaters: [],
+    wait: true, launchT: 0.65, clearT: 0, startT: 0.7, bannerT: 0, shake: 0, stars: arcadeStars(20), hits: 0,
+  };
+  arcadeBreakoutBuildLevel(st, 1);
+  arcadeBreakoutResetBall(st);
+  return st;
+}
+function arcadeBreakoutUpdate(st, dt) {
+  st.t += dt;
+  st.shake = Math.max(0, st.shake - dt);
+  if (st.startT > 0) { st.startT -= dt; if (st.startT < 0.0001) st.startT = 0; }
+  if (st.bannerT > 0) st.bannerT -= dt;
+  const pad = st.paddle;
+  pad.squash = Math.max(0, pad.squash - dt * 5);
+  if (pad.wideT > 0) { pad.wideT -= dt; if (pad.wideT <= 0) { pad.w = 78; arcadeBreakoutClampPaddle(st); } }
+  if (ARCADE.pointer.down && ARCADE.pointer.x != null) {
+    const tx = arcadeClamp(ARCADE.pointer.x, pad.w / 2 + 3, ARCADE_W - pad.w / 2 - 3);
+    pad.x += (tx - pad.x) * Math.min(1, dt * 26);
+  } else {
+    const dir = (ARCADE.keys.right ? 1 : 0) - (ARCADE.keys.left ? 1 : 0);
+    pad.x += dir * 430 * dt;
+    arcadeBreakoutClampPaddle(st);
+  }
+  if (st.clearT > 0) {
+    st.clearT -= dt;
+    arcadeBreakoutStepFx(st, dt);
+    if (st.clearT <= 0) {
+      arcadeBreakoutBuildLevel(st, st.stage + 1);
+      st.items.length = 0;
+      arcadeBreakoutResetBall(st);
+      st.startT = 0.7; st.bannerT = 0.9;
+    }
+    return;
+  }
+  if (st.wait) {
+    st.launchT -= dt;
+    const b0 = st.balls[0];
+    if (b0) { b0.x = pad.x; b0.y = pad.y - 16; }
+    if (st.launchT <= 0) arcadeBreakoutLaunch(st);
+    arcadeBreakoutStepFx(st, dt);
+    return;
+  }
+  for (let bi = st.balls.length - 1; bi >= 0; bi--) {
+    const b = st.balls[bi];
+    const n = 2, h = dt / n;
+    let lost = false;
+    for (let s = 0; s < n; s++) {
+      b.x += b.vx * h; b.y += b.vy * h;
+      if (b.x < b.r + 2) { b.x = b.r + 2; b.vx = Math.abs(b.vx); arcadeSfx('bounce'); }
+      if (b.x > ARCADE_W - b.r - 2) { b.x = ARCADE_W - b.r - 2; b.vx = -Math.abs(b.vx); arcadeSfx('bounce'); }
+      if (b.y < b.r + 30) { b.y = b.r + 30; b.vy = Math.abs(b.vy); arcadeSfx('bounce'); }
+      if (b.vy > 0 && b.y + b.r >= pad.y && b.y - b.r <= pad.y + pad.h && Math.abs(b.x - pad.x) <= pad.w / 2 + b.r) {
+        const off = arcadeClamp((b.x - pad.x) / (pad.w / 2), -1, 1);
+        const ang = off * 1.02;
+        const sp = Math.hypot(b.vx, b.vy) || st.speed;
+        const sp2 = Math.min(sp * 1.012, 640);
+        b.vx = Math.sin(ang) * sp2; b.vy = -Math.cos(ang) * sp2;
+        b.y = pad.y - b.r - 0.2;
+        pad.squash = 1;
+        arcadeSfx('bounce');
+      }
+      for (const k of st.bricks) {
+        if (!k.on) continue;
+        if (b.x + b.r > k.x && b.x - b.r < k.x + k.w && b.y + b.r > k.y && b.y - b.r < k.y + k.h) {
+          const ox = Math.min(b.x + b.r - k.x, k.x + k.w - (b.x - b.r));
+          const oy = Math.min(b.y + b.r - k.y, k.y + k.h - (b.y - b.r));
+          if (ox < oy) b.vx = -b.vx; else b.vy = -b.vy;
+          k.hp -= 1; k.flash = 0.14; st.hits++;
+          if (k.hp <= 0) {
+            k.on = false;
+            arcadeAddScore(30);
+            for (let i = 0; i < 5; i++) st.parts.push({ x: k.x + k.w / 2, y: k.y + k.h / 2, vx: arcadeRnd(-110, 110), vy: arcadeRnd(-130, 20), t: 0.35, max: 0.35, col: k.col });
+            arcadeSfx('hit');
+            if (Math.random() < 0.115) {
+              const r = Math.random();
+              st.items.push({ x: k.x + k.w / 2, y: k.y + k.h / 2, kind: r < 0.44 ? 'wide' : (r < 0.88 ? 'multi' : 'life'), vy: 128, t: 0 });
+            }
+          } else { arcadeAddScore(10); arcadeSfx('hit'); }
+          break;
+        }
+      }
+      if (b.y - b.r > ARCADE_H) { lost = true; break; }
+    }
+    if (lost) st.balls.splice(bi, 1);
+    else { b.trail.push({ x: b.x, y: b.y }); if (b.trail.length > 8) b.trail.shift(); }
+  }
+  if (st.balls.length === 0 && st.clearT <= 0 && !ARCADE.over) {
+    st.lives -= 1;
+    st.shake = 0.3;
+    arcadeSfx('lose');
+    if (st.lives <= 0) arcadeEndGame('lose');
+    else arcadeBreakoutResetBall(st);
+  }
+  for (let i = st.items.length - 1; i >= 0; i--) {
+    const it = st.items[i]; it.y += it.vy * dt; it.t += dt;
+    if (it.y > ARCADE_H + 14) { st.items.splice(i, 1); continue; }
+    if (it.y > pad.y - 12 && it.y < pad.y + pad.h + 12 && Math.abs(it.x - pad.x) < pad.w / 2 + 12) {
+      st.items.splice(i, 1);
+      if (it.kind === 'wide') { pad.w = 124; pad.wideT = 12; arcadeBreakoutClampPaddle(st); st.floaters.push({ x: pad.x, y: pad.y - 22, text: 'WIDE!', t: 0.9, col: '#ffe14d' }); }
+      else if (it.kind === 'multi') { arcadeBreakoutMulti(st); st.floaters.push({ x: pad.x, y: pad.y - 22, text: 'MULTI!', t: 0.9, col: '#5fe0ff' }); }
+      else { st.lives = Math.min(5, st.lives + 1); st.floaters.push({ x: pad.x, y: pad.y - 22, text: '1UP!', t: 0.9, col: '#ff7b9c' }); }
+      arcadeSfx('item');
+    }
+  }
+  arcadeBreakoutStepFx(st, dt);
+  if (st.clearT <= 0 && st.bricks.length && st.bricks.every((k) => !k.on)) {
+    st.clearT = 1.15; st.banner = 'STAGE CLEAR!'; st.bannerT = 1.15;
+    arcadeAddScore(150 * st.stage);
+    arcadeSfx('wave');
+  }
+}
+function arcadeBreakoutDraw(st) {
+  const c = arcadeCtx;
+  const g = c.createLinearGradient(0, 0, 0, ARCADE_H);
+  g.addColorStop(0, '#070d22'); g.addColorStop(1, '#0d0a1f');
+  c.fillStyle = g; c.fillRect(0, 0, ARCADE_W, ARCADE_H);
+  for (const s of st.stars) { c.fillStyle = 'rgba(170,200,255,' + (s.b * 0.55).toFixed(2) + ')'; c.fillRect(s.x | 0, s.y | 0, 1, 1); }
+  c.save();
+  if (st.shake > 0) c.translate(arcadeRnd(-1, 1) * st.shake * 12, arcadeRnd(-1, 1) * st.shake * 12);
+  c.fillStyle = 'rgba(120,190,255,.22)'; c.fillRect(0, 30, ARCADE_W, 1);
+  for (const k of st.bricks) {
+    if (!k.on) continue;
+    c.fillStyle = k.flash > 0 ? '#ffffff' : k.col;
+    c.fillRect(k.x + 1, k.y + 1, k.w - 2, k.h - 2);
+    c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(k.x + 1, k.y + 1, k.w - 2, 2);
+    c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(k.x + 1, k.y + k.h - 3, k.w - 2, 2);
+    if (k.maxhp > 1 && k.hp === 1) { c.fillStyle = 'rgba(0,0,0,.32)'; c.fillRect(k.x + 1, k.y + 1, k.w - 2, k.h - 2); c.fillStyle = 'rgba(255,255,255,.65)'; c.fillRect(k.x + k.w / 2 - 4, k.y + k.h / 2 - 1, 8, 2); }
+  }
+  const pad = st.paddle;
+  const sq = pad.squash * 3;
+  c.fillStyle = '#ffffff';
+  c.fillRect(Math.round(pad.x - pad.w / 2), pad.y - sq, pad.w, pad.h + sq * 0.6);
+  c.fillStyle = '#5fe0ff';
+  c.fillRect(Math.round(pad.x - pad.w / 2) + 2, pad.y - sq + 2, pad.w - 4, pad.h - 4);
+  c.font = '900 12px Galmuri11, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (const it of st.items) {
+    c.fillStyle = it.kind === 'wide' ? '#ffe14d' : (it.kind === 'multi' ? '#5fe0ff' : '#ff7b9c');
+    c.fillRect(Math.round(it.x) - 11, Math.round(it.y) - 11, 22, 22);
+    c.fillStyle = '#141a38'; c.fillText(it.kind === 'wide' ? 'W' : (it.kind === 'multi' ? 'M' : '♥'), it.x, it.y + 1);
+  }
+  c.textBaseline = 'alphabetic';
+  for (const b of st.balls) {
+    for (let i = 0; i < b.trail.length; i++) {
+      const tr = b.trail[i]; const a = (i + 1) / b.trail.length;
+      c.fillStyle = 'rgba(123,232,255,' + (a * 0.35).toFixed(2) + ')';
+      c.beginPath(); c.arc(tr.x, tr.y, b.r * (0.4 + a * 0.6), 0, 6.283); c.fill();
+    }
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 6.283); c.fill();
+    c.fillStyle = '#7be8ff'; c.beginPath(); c.arc(b.x, b.y, b.r - 2.5, 0, 6.283); c.fill();
+  }
+  for (const p of st.parts) { c.globalAlpha = Math.max(0, p.t / p.max); c.fillStyle = p.col; c.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); }
+  c.globalAlpha = 1;
+  c.textAlign = 'center'; c.font = '900 12px Galmuri11, monospace';
+  for (const f of st.floaters) { c.globalAlpha = Math.max(0, Math.min(1, f.t / 0.9)); c.fillStyle = f.col; c.fillText(f.text, f.x, f.y); }
+  c.globalAlpha = 1;
+  if (st.wait && st.clearT <= 0 && st.startT <= 0 && st.bannerT <= 0) {
+    c.font = '900 13px Galmuri11, monospace';
+    c.fillStyle = (Math.floor(st.t * 3) % 2 === 0) ? '#ffd23e' : '#bff4ff';
+    c.fillText('탭 또는 Space 로 발사!', ARCADE_W / 2, 388);
+  }
+  if (st.clearT > 0 || st.startT > 0 || st.bannerT > 0) {
+    const txt = st.clearT > 0 ? 'STAGE CLEAR!' : ('STAGE ' + st.stage);
+    c.textAlign = 'center'; c.fillStyle = 'rgba(5,8,22,.6)'; c.fillRect(0, 210, ARCADE_W, 58);
+    c.font = '900 26px Galmuri11, monospace'; c.fillStyle = '#ffd23e'; c.fillText(txt, ARCADE_W / 2, 244);
+    if (st.clearT > 0) { c.font = '900 12px Galmuri11, monospace'; c.fillStyle = '#bff4ff'; c.fillText('+' + (150 * st.stage) + ' 보너스', ARCADE_W / 2, 262); }
+  }
+  c.restore();
+}
+
+/* ══════════════════════════ 🦘 3) 레트로 점프 ══════════════════════════ */
+function arcadeJumpInit() {
+  const st = {
+    t: 0, speed: 272, dist: 0, starsGot: 0, acc: 0,
+    p: { x: 76, y: 404, vy: 0, jumps: 0, onGround: true, w: 22, h: 30, run: 0 },
+    groundY: 404, obstacles: [], stars: [], parts: [], clouds: [], floaters: [], speedLines: [],
+    nextOb: 430, nextStar: 640, shake: 0, startT: 0.6, bannerT: 0.7,
+  };
+  for (let i = 0; i < 5; i++) st.clouds.push({ x: Math.random() * ARCADE_W, y: 40 + Math.random() * 110, w: 40 + Math.random() * 46, sp: 8 + Math.random() * 12 });
+  for (let i = 0; i < 26; i++) st.speedLines.push({ x: Math.random() * ARCADE_W, y: 40 + Math.random() * 340, len: 8 + Math.random() * 18, sp: 0.5 + Math.random() });
+  return st;
+}
+function arcadeJumpTap() {
+  if (!ARCADE.open || ARCADE.over || ARCADE.rankingOpen || ARCADE.game !== 'jump') { ARCADE.lastTapWhy = 'guard:' + [ARCADE.open, ARCADE.over, ARCADE.rankingOpen, ARCADE.game].join(','); return; }
+  const st = ARCADE.state; if (!st || !st.p) { ARCADE.lastTapWhy = 'nost'; return; }
+  if (st.startT > 0.0001) { ARCADE.lastTapWhy = 'startT:' + st.startT.toFixed(4); return; }
+  if (st.p.jumps >= 2) { ARCADE.lastTapWhy = 'jumps:' + st.p.jumps; return; }
+  st.p.vy = st.p.jumps === 0 ? -700 : -610;
+  st.p.jumps += 1;
+  st.p.onGround = false;
+  ARCADE.lastTapWhy = 'ok' + st.p.jumps;
+  arcadeSfx('jump');
+}
+function arcadeJumpSpawnOb(st) {
+  const r = Math.random();
+  const kind = (st.t > 16 && r < 0.1) ? 'bird' : (r < 0.34 ? 'cone' : (r < 0.58 ? 'crate' : (r < 0.8 ? 'wide' : 'tall')));
+  let o;
+  if (kind === 'bird') o = { kind, x: ARCADE_W + 20, w: 30, h: 18, y: st.groundY - 118 };
+  else if (kind === 'cone') o = { kind, x: ARCADE_W + 20, w: 22, h: 34, y: st.groundY - 34 };
+  else if (kind === 'crate') o = { kind, x: ARCADE_W + 20, w: 30, h: 30, y: st.groundY - 30 };
+  else if (kind === 'wide') o = { kind, x: ARCADE_W + 20, w: 52, h: 24, y: st.groundY - 24 };
+  else o = { kind, x: ARCADE_W + 20, w: 24, h: 56, y: st.groundY - 56 };
+  st.obstacles.push(o);
+}
+function arcadeJumpUpdate(st, dt) {
+  st.t += dt;
+  st.shake = Math.max(0, st.shake - dt);
+  if (st.startT > 0) { st.startT -= dt; if (st.startT < 0.0001) st.startT = 0; }
+  if (st.bannerT > 0) st.bannerT -= dt;
+  st.speed = 272 + Math.min(330, st.t * 9.5);
+  st.dist += st.speed * dt;
+  st.acc += st.speed * dt * 0.085;
+  const add = Math.floor(st.acc);
+  if (add > 0) { st.acc -= add; arcadeAddScore(add); }
+  const p = st.p;
+  if (!p.onGround) {
+    p.vy += 2000 * dt;
+    p.y += p.vy * dt;
+    if (p.y >= st.groundY) { p.y = st.groundY; p.vy = 0; p.onGround = true; p.jumps = 0; }
+  } else p.run += dt * (st.speed / 40);
+  for (const cl of st.clouds) { cl.x -= cl.sp * dt; if (cl.x < -cl.w) { cl.x = ARCADE_W + cl.w; cl.y = 30 + Math.random() * 120; } }
+  if (st.startT <= 0) {
+    st.nextOb -= st.speed * dt;
+    if (st.nextOb <= 0) {
+      arcadeJumpSpawnOb(st);
+      st.nextOb = 250 + st.speed * 0.42 + arcadeRnd(0, 130);
+    }
+    st.nextStar -= st.speed * dt;
+    if (st.nextStar <= 0) {
+      st.stars.push({ x: ARCADE_W + 20, y: st.groundY - arcadeRnd(76, 118), ph: Math.random() * 6.28 });
+      st.nextStar = 360 + arcadeRnd(0, 320);
+    }
+  }
+  const dx = st.speed * dt;
+  for (let i = st.obstacles.length - 1; i >= 0; i--) {
+    const o = st.obstacles[i]; o.x -= dx;
+    if (o.x + o.w < -10) st.obstacles.splice(i, 1);
+  }
+  for (let i = st.stars.length - 1; i >= 0; i--) {
+    const s = st.stars[i]; s.x -= dx;
+    if (s.x < -16) { st.stars.splice(i, 1); continue; }
+    if (Math.abs(s.x - p.x) < 18 && s.y > p.y - 36 && s.y < p.y + 8) {
+      st.stars.splice(i, 1); st.starsGot++; arcadeAddScore(50);
+      st.floaters.push({ x: s.x, y: s.y - 12, text: '+50', t: 0.8, col: '#ffe14d' });
+      arcadeSfx('point');
+    }
+  }
+  if (!ARCADE.over) {
+    const px0 = p.x - 9, px1 = p.x + 9, py0 = p.y - 30, py1 = p.y;
+    for (const o of st.obstacles) {
+      if (px1 > o.x + 3 && px0 < o.x + o.w - 3 && py1 > o.y + 3 && py0 < o.y + o.h - 2) {
+        st.shake = 0.4;
+        for (let i = 0; i < 10; i++) st.parts.push({ x: p.x, y: p.y - 16, vx: arcadeRnd(-140, 140), vy: arcadeRnd(-220, -20), t: 0.5, max: 0.5, col: i % 2 ? '#ff5d6c' : '#ffe7c7' });
+        arcadeEndGame('crash');
+        break;
+      }
+    }
+  }
+  for (let i = st.parts.length - 1; i >= 0; i--) { const q = st.parts[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 500 * dt; q.t -= dt; if (q.t <= 0) st.parts.splice(i, 1); }
+  for (let i = st.floaters.length - 1; i >= 0; i--) { const f = st.floaters[i]; f.x -= dx * 0.8; f.y -= 30 * dt; f.t -= dt; if (f.t <= 0) st.floaters.splice(i, 1); }
+}
+function arcadeJumpDraw(st) {
+  const c = arcadeCtx;
+  const g = c.createLinearGradient(0, 0, 0, ARCADE_H);
+  g.addColorStop(0, '#0a0f2c'); g.addColorStop(0.6, '#1b1646'); g.addColorStop(1, '#2a1c46');
+  c.fillStyle = g; c.fillRect(0, 0, ARCADE_W, ARCADE_H);
+  c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(292, 78, 30, 0, 6.283); c.fill();
+  c.fillStyle = '#f3d27a'; c.beginPath(); c.arc(284, 70, 6, 0, 6.283); c.fill(); c.beginPath(); c.arc(302, 90, 4, 0, 6.283); c.fill();
+  for (let i = 0; i < 30; i++) {
+    const sx = (i * 97 + 31) % ARCADE_W, sy = 16 + ((i * 53) % 190);
+    const tw = 0.4 + 0.5 * Math.abs(Math.sin(st.t * 1.8 + i));
+    c.fillStyle = 'rgba(205,220,255,' + tw.toFixed(2) + ')'; c.fillRect(sx, sy, 2, 2);
+  }
+  c.fillStyle = 'rgba(120,140,220,.22)';
+  for (const cl of st.clouds) { c.fillRect(cl.x, cl.y, cl.w, 8); c.fillRect(cl.x + 8, cl.y - 6, cl.w - 20, 8); }
+  c.fillStyle = '#201a4a';
+  for (let i = 0; i < 5; i++) {
+    const hx = ((i * 110 - (st.dist * 0.12) % 110) + 110) % (ARCADE_W + 120) - 60;
+    c.beginPath(); c.moveTo(hx - 70, st.groundY); c.lineTo(hx, st.groundY - 70 - (i % 3) * 16); c.lineTo(hx + 70, st.groundY); c.closePath(); c.fill();
+  }
+  c.fillStyle = '#dfe9ff'; c.fillRect(0, st.groundY, ARCADE_W, ARCADE_H - st.groundY);
+  c.fillStyle = '#b9c9ee'; c.fillRect(0, st.groundY, ARCADE_W, 4);
+  c.fillStyle = '#9fb2de';
+  const off = (st.dist % 44);
+  for (let i = -1; i < 10; i++) { const gx = i * 44 - off; c.fillRect(gx, st.groundY + 14, 18, 3); c.fillRect(gx + 26, st.groundY + 34, 10, 3); }
+  c.fillStyle = '#7f93c4';
+  for (let i = -1; i < 7; i++) { const gx2 = i * 70 - ((st.dist * 1.0) % 70); c.fillRect(gx2, st.groundY + 52, 26, 2); }
+  c.save();
+  if (st.shake > 0) c.translate(arcadeRnd(-1, 1) * st.shake * 10, arcadeRnd(-1, 1) * st.shake * 10);
+  for (const o of st.obstacles) {
+    const ox = Math.round(o.x), oy = Math.round(o.y);
+    if (o.kind === 'cone') {
+      c.fillStyle = '#ff9c3f';
+      for (let i = 0; i < o.h; i++) { const w = Math.round((i + 2) * o.w / o.h); c.fillRect(ox + Math.round((o.w - w) / 2), oy + i, w, 1); }
+      c.fillStyle = '#fff3d6'; c.fillRect(ox + 5, oy + 16, o.w - 10, 5);
+    } else if (o.kind === 'crate') {
+      c.fillStyle = '#c98b5a'; c.fillRect(ox, oy, o.w, o.h);
+      c.fillStyle = '#8a5a34'; c.fillRect(ox + 2, oy + 2, o.w - 4, o.h - 4);
+      c.fillStyle = '#e8b07a'; c.fillRect(ox + 4, oy + o.h / 2 - 2, o.w - 8, 4);
+    } else if (o.kind === 'wide') {
+      c.fillStyle = '#ff5d6c'; c.fillRect(ox, oy + 4, o.w, o.h - 4);
+      c.fillStyle = '#ffe14d';
+      for (let i = 0; i < 5; i++) c.fillRect(ox + 4 + i * 10, oy + (i % 2 ? 10 : 14), 6, 4);
+      c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(ox, oy + 4, o.w, 2);
+    } else if (o.kind === 'tall') {
+      c.fillStyle = '#7bff7b'; c.fillRect(ox + 8, oy + 8, o.w - 16, o.h - 8);
+      c.fillStyle = '#3fbf5f'; c.fillRect(ox + 2, oy + 8, 6, 14); c.fillRect(ox + o.w - 8, oy + 16, 6, 12);
+      c.fillStyle = 'rgba(255,255,255,.42)'; c.fillRect(ox + 8, oy + 8, o.w - 16, 2);
+    } else if (o.kind === 'bird') {
+      const fl = Math.floor(st.t * 9) % 2;
+      c.fillStyle = '#c98bff';
+      c.fillRect(ox + 8, oy + 7, 16, 9);
+      c.fillRect(ox + 22, oy + 5, 7, 5);
+      if (fl) { c.fillRect(ox, oy, 14, 4); c.fillRect(ox + 2, oy + 4, 8, 2); }
+      else { c.fillRect(ox, oy + 12, 14, 4); c.fillRect(ox + 2, oy + 10, 8, 2); }
+      c.fillStyle = '#1b2a6b'; c.fillRect(ox + 25, oy + 7, 2, 2);
+    }
+  }
+  for (const s of st.stars) {
+    const sx = Math.round(s.x), sy = Math.round(s.y + Math.sin(st.t * 4 + s.ph) * 3);
+    c.fillStyle = '#ffe14d'; c.fillRect(sx - 2, sy - 7, 4, 14); c.fillRect(sx - 7, sy - 2, 14, 4);
+    c.fillStyle = '#fff7c2'; c.fillRect(sx - 2, sy - 2, 4, 4);
+  }
+  const p = st.p, bx = Math.round(p.x), by = Math.round(p.y);
+  const runPh = Math.floor(p.run * 2) % 2;
+  c.fillStyle = '#b9895a';
+  if (p.onGround) { if (runPh) { c.fillRect(bx - 9, by - 8, 5, 8); c.fillRect(bx + 4, by - 6, 5, 6); } else { c.fillRect(bx - 9, by - 6, 5, 6); c.fillRect(bx + 4, by - 8, 5, 8); } }
+  else { c.fillRect(bx - 8, by - 9, 5, 8); c.fillRect(bx + 3, by - 11, 5, 9); }
+  c.fillStyle = '#ffe7c7'; c.fillRect(bx - 11, by - 27, 22, 19);
+  c.fillStyle = '#ffd3a1'; c.fillRect(bx - 11, by - 13, 22, 5);
+  c.fillStyle = '#ffe7c7'; c.fillRect(bx - 1, by - 41, 17, 16);
+  c.fillStyle = '#ffd3a1'; c.fillRect(bx + 11, by - 32, 7, 7);
+  c.fillStyle = '#ff5d6c'; c.fillRect(bx + 16, by - 31, 3, 3);
+  c.fillStyle = '#1b2a6b'; c.fillRect(bx + 8, by - 37, 3, 4);
+  c.fillStyle = '#c98b5a'; c.fillRect(bx + 1, by - 49, 3, 9); c.fillRect(bx + 6, by - 49, 3, 9); c.fillRect(bx - 2, by - 47, 5, 3); c.fillRect(bx + 7, by - 46, 6, 3);
+  c.fillStyle = '#ff9c3f'; c.fillRect(bx - 3, by - 27, 14, 4); c.fillRect(bx - 11, by - 24, 6, 5);
+  for (const q of st.parts) { c.globalAlpha = Math.max(0, q.t / q.max); c.fillStyle = q.col; c.fillRect(Math.round(q.x), Math.round(q.y), 4, 4); }
+  c.globalAlpha = 1;
+  c.textAlign = 'center'; c.font = '900 12px Galmuri11, monospace';
+  for (const f of st.floaters) { c.globalAlpha = Math.max(0, Math.min(1, f.t / 0.8)); c.fillStyle = f.col; c.fillText(f.text, f.x, f.y); }
+  c.globalAlpha = 1;
+  if (st.speed > 400) {
+    c.fillStyle = 'rgba(190,215,255,.16)';
+    for (const l of st.speedLines) { const lx = ((l.x - st.dist * l.sp) % ARCADE_W + ARCADE_W) % ARCADE_W; c.fillRect(lx, l.y, l.len, 1); }
+  }
+  if (st.startT > 0 || st.bannerT > 0) {
+    c.textAlign = 'center'; c.fillStyle = 'rgba(6,10,28,.55)'; c.fillRect(0, 200, ARCADE_W, 62);
+    c.font = '900 22px Galmuri11, monospace'; c.fillStyle = '#ffe08a'; c.fillText('READY!', ARCADE_W / 2, 228);
+    c.font = '900 12px Galmuri11, monospace'; c.fillStyle = '#bff4ff'; c.fillText('탭해서 점프 · 2단 점프 가능', ARCADE_W / 2, 248);
+  }
+  c.restore();
+}
+
+/* ---------------- 🎮 게임 상태 · 루프 · HUD ---------------- */
+function arcadeCreateState(game) {
+  if (game === 'galaga') return arcadeGalagaInit();
+  if (game === 'breakout') return arcadeBreakoutInit();
+  return arcadeJumpInit();
+}
+function arcadeMeta(game) {
+  const st = ARCADE.state || {};
+  if (game === 'galaga') return { wave: st.wave || 1, combo: st.maxCombo || 0 };
+  if (game === 'breakout') return { stage: st.stage || 1 };
+  return { stars: st.starsGot || 0, meters: Math.floor((st.dist || 0) / 20) };
+}
+function arcadeUpdate(dt) {
+  const st = ARCADE.state; if (!st) return;
+  if (ARCADE.game === 'galaga') arcadeGalagaUpdate(st, dt);
+  else if (ARCADE.game === 'breakout') arcadeBreakoutUpdate(st, dt);
+  else arcadeJumpUpdate(st, dt);
+}
+function arcadeDraw() {
+  const c = arcadeCtx; const st = ARCADE.state;
+  if (!c || !st) return;
+  if (ARCADE.game === 'galaga') arcadeGalagaDraw(st);
+  else if (ARCADE.game === 'breakout') arcadeBreakoutDraw(st);
+  else arcadeJumpDraw(st);
+}
+function arcadePaintHud() {
+  const game = ARCADE.game;
+  const sc = $('arcade-score'), be = $('arcade-best'), li = $('arcade-life'), lv = $('arcade-level');
+  if (sc) sc.textContent = arcadeFmt(ARCADE.score);
+  if (be) be.textContent = arcadeFmt(Math.max(ARCADE.best, ARCADE.score));
+  const st = ARCADE.state || {};
+  if (game === 'galaga') {
+    if (li) li.textContent = '❤'.repeat(Math.max(0, st.lives | 0)) || '💔';
+    if (lv) lv.textContent = 'WAVE ' + (st.wave || 1);
+  } else if (game === 'breakout') {
+    if (li) li.textContent = '❤'.repeat(Math.max(0, st.lives | 0)) || '💔';
+    if (lv) lv.textContent = 'STAGE ' + (st.stage || 1);
+  } else {
+    if (li) li.textContent = '⭐ ' + (st.starsGot || 0);
+    const mul = 1 + Math.max(0, ((st.speed || 272) - 272) / 272);
+    if (lv) lv.textContent = 'SPD x' + mul.toFixed(1);
+  }
+}
+function arcadeSetTab(game) {
+  document.querySelectorAll('#arcade-tabs .arc-tab').forEach((b) => {
+    const on = b.dataset.game === game;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+}
+function arcadePaintHint(game) { const h = $('arcade-hint'); if (h) h.textContent = ARCADE_GAMES[game].hint; }
+
+function arcadeStartLoop() {
+  ARCADE.running = true;
+  ARCADE.lastT = performance.now();
+  cancelAnimationFrame(ARCADE.raf);
+  const stepFrame = (now) => {
+    if (!ARCADE.open) { ARCADE.running = false; return; }
+    const dtRaw = (now - ARCADE.lastT) / 1000; ARCADE.lastT = now;
+    const dt = Math.max(0, Math.min(0.05, dtRaw));
+    if (!ARCADE.over && !ARCADE.rankingOpen) {
+      ARCADE.t += dt;
+      try { arcadeUpdate(dt); } catch (e) {}
+    }
+    try { arcadeDraw(); } catch (e) {}
+    try { arcadePaintHud(); } catch (e) {}
+    ARCADE.raf = requestAnimationFrame(stepFrame);
+  };
+  ARCADE.raf = requestAnimationFrame(stepFrame);
+}
+
+function arcadeEndGame(reason) {
+  if (ARCADE.over) return;
+  ARCADE.over = true;
+  ARCADE.pointer.down = false; ARCADE.pointer.x = null;
+  ARCADE.keys.left = false; ARCADE.keys.right = false;
+  const game = ARCADE.game;
+  const score = Math.floor(ARCADE.score);
+  const meta = arcadeMeta(game);
+  const prevBest = ARCADE.bestBefore;
+  ARCADE.newBest = score > prevBest;
+  if (ARCADE.newBest) arcadeSetBest(game, score);
+  arcadeSfx(ARCADE.newBest ? 'record' : 'gameover');
+  const tit = $('arcade-over-title'); const sc = $('arcade-over-score'); const bst = $('arcade-over-best');
+  if (tit) tit.textContent = ARCADE.newBest ? '🏆 NEW BEST!' : 'GAME OVER';
+  if (sc) sc.textContent = 'SCORE ' + arcadeFmt(score);
+  if (bst) bst.innerHTML = ARCADE.newBest
+    ? `최고점수 ${arcadeFmt(prevBest)} → <b>${arcadeFmt(score)}</b> 갱신! 🎉`
+    : `최고점수 ${arcadeFmt(Math.max(prevBest, score))}`;
+  const ov = $('arcade-over'); if (ov) { ov.classList.add('show'); ov.setAttribute('aria-hidden', 'false'); }
+  if (score > 0 && ARCADE.newBest) {
+    ARCADE.lastSubmit = { pending: true };
+    arcadeSubmitScore(game, score, meta).then((r) => {
+      ARCADE.lastSubmit = r;
+      if (r && r.ok) { if (ARCADE.rankingCache) delete ARCADE.rankingCache[game]; ARCADE.rankingAt = 0; }
+    });
+  } else {
+    ARCADE.lastSubmit = { skipped: true, reason: (score > 0 ? 'not_best' : 'zero') };
+  }
+  arcadePaintHud();
+  try { updateContextUI(); } catch (e) {}
+}
+
+function arcadeRetry() {
+  if (!ARCADE.open) return;
+  const game = ARCADE.game;
+  ARCADE.over = false; ARCADE.newBest = false; ARCADE.lastSubmit = null;
+  ARCADE.score = 0; ARCADE.bestBefore = arcadeBestOf(game); ARCADE.best = ARCADE.bestBefore;
+  ARCADE.pointer.down = false; ARCADE.pointer.x = null; ARCADE.keys.left = false; ARCADE.keys.right = false;
+  ARCADE.rankingOpen = false;
+  const ov = $('arcade-over'); if (ov) { ov.classList.remove('show'); ov.setAttribute('aria-hidden', 'true'); }
+  const rk = $('arcade-ranking'); if (rk) { rk.classList.remove('show'); rk.setAttribute('aria-hidden', 'true'); }
+  ARCADE.state = arcadeCreateState(game);
+  arcadePaintHud();
+  arcadeSfx('start');
+  try { trackCabinClick('arcade_' + game); } catch (e) {}
+}
+
+function arcadeSwitchGame(gameId) {
+  if (!ARCADE_GAMES[gameId]) return false;
+  if (ARCADE.open && ARCADE.game === gameId) return true;
+  return openArcadeGame(gameId);
+}
+
+function openArcadeGame(gameId) {
+  if (!arcadeModalEl || !arcadeCanvasEl) return false;
+  const id = ARCADE_GAMES[gameId] ? gameId : 'galaga';
+  ARCADE.open = true; window.__ARCADE_OPEN = true;
+  ARCADE.game = id; ARCADE.over = false; ARCADE.newBest = false; ARCADE.lastSubmit = null;
+  ARCADE.score = 0; ARCADE.bestBefore = arcadeBestOf(id); ARCADE.best = ARCADE.bestBefore;
+  ARCADE.t = 0; ARCADE.hudAcc = 0;
+  ARCADE.keys.left = false; ARCADE.keys.right = false; ARCADE.pointer.down = false; ARCADE.pointer.x = null;
+  ARCADE.rankingOpen = false; ARCADE.rankingGame = null;
+  try { resetTouchControls(); } catch (e) {}
+  try { keys.left = keys.right = keys.up = keys.down = false; } catch (e) {}
+  try { const ae = document.activeElement; if (ae && ae !== document.body && ae.blur) ae.blur(); } catch (e) {}
+  arcadeModalEl.classList.add('open'); arcadeModalEl.setAttribute('aria-hidden', 'false');
+  arcadeSetTab(id);
+  arcadePaintHint(id);
+  const ov = $('arcade-over'); if (ov) { ov.classList.remove('show'); ov.setAttribute('aria-hidden', 'true'); }
+  arcadeCloseRanking();
+  ARCADE.state = arcadeCreateState(id);
+  arcadePaintHud();
+  arcadeDraw();
+  arcadeSfx('start');
+  arcadeStartLoop();
+  try { trackCabinClick('arcade_' + id); } catch (e) {}
+  return true;
+}
+function closeArcadeGame() {
+  if (!ARCADE.open) return false;
+  ARCADE.open = false; window.__ARCADE_OPEN = false;
+  ARCADE.running = false; cancelAnimationFrame(ARCADE.raf);
+  ARCADE.pointer.down = false; ARCADE.pointer.x = null;
+  ARCADE.keys.left = false; ARCADE.keys.right = false;
+  ARCADE.rankingOpen = false;
+  if (arcadeModalEl) { arcadeModalEl.classList.remove('open'); arcadeModalEl.setAttribute('aria-hidden', 'true'); }
+  const rk = $('arcade-ranking'); if (rk) { rk.classList.remove('show'); rk.setAttribute('aria-hidden', 'true'); }
+  try { resetTouchControls(); } catch (e) {}
+  try { keys.left = keys.right = keys.up = keys.down = false; } catch (e) {}
+  try { updateContextUI(); } catch (e) {}
+  return true;
+}
+window.__arcadeEscape = function () {
+  if (!ARCADE.open) return;
+  if (ARCADE.rankingOpen) { arcadeCloseRanking(); return; }
+  closeArcadeGame();
+};
+window.openArcadeGame = (id) => openArcadeGame(id);
+window.closeArcadeGame = () => closeArcadeGame();
+
+/* ---------------- 🖱️/⌨️ 조작 배선 ---------------- */
+function arcadeCanvasX(e) {
+  const r = arcadeCanvasEl.getBoundingClientRect();
+  return (e.clientX - r.left) * (ARCADE_W / Math.max(1, r.width));
+}
+if (arcadeCanvasEl) {
+  arcadeCanvasEl.addEventListener('pointerdown', (e) => {
+    ARCADE.lastDown = { at: Date.now(), open: ARCADE.open, over: ARCADE.over, rank: ARCADE.rankingOpen, game: ARCADE.game };
+    if (!ARCADE.open || ARCADE.over || ARCADE.rankingOpen) return;
+    e.preventDefault(); e.stopPropagation();
+    try { arcadeCanvasEl.setPointerCapture(e.pointerId); } catch (e2) {}
+    ARCADE.pointer.down = true; ARCADE.pointer.x = arcadeCanvasX(e);
+    if (ARCADE.game === 'jump') arcadeJumpTap();
+    else if (ARCADE.game === 'breakout') arcadeBreakoutTap();
+  }, { passive: false });
+  arcadeCanvasEl.addEventListener('pointermove', (e) => {
+    if (!ARCADE.open) return;
+    if (ARCADE.pointer.down) ARCADE.pointer.x = arcadeCanvasX(e);
+    e.preventDefault(); e.stopPropagation();
+  }, { passive: false });
+  const releasePtr = () => { if (ARCADE.pointer.down) { ARCADE.pointer.down = false; ARCADE.pointer.x = null; } };
+  arcadeCanvasEl.addEventListener('pointerup', releasePtr);
+  arcadeCanvasEl.addEventListener('pointercancel', releasePtr);
+  arcadeCanvasEl.addEventListener('lostpointercapture', releasePtr);
+  arcadeCanvasEl.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+window.addEventListener('keydown', (e) => {
+  if (!ARCADE.open) return;
+  const k = String(e.key || '').toLowerCase();
+  if (k === 'escape') return;   // 전역 핸들러가 __arcadeEscape 처리
+  let used = false;
+  if (k === 'arrowleft' || k === 'a') { ARCADE.keys.left = true; used = true; }
+  else if (k === 'arrowright' || k === 'd') { ARCADE.keys.right = true; used = true; }
+  else if (k === ' ' || k === 'spacebar' || k === 'arrowup' || k === 'w' || k === 'j') {
+    used = true;
+    if (!ARCADE.over && !ARCADE.rankingOpen) {
+      if (ARCADE.game === 'jump') arcadeJumpTap();
+      else if (ARCADE.game === 'breakout') arcadeBreakoutTap();
+    }
+  }
+  if (used) { e.preventDefault(); e.stopPropagation(); }
+}, { capture: true });
+window.addEventListener('keyup', (e) => {
+  if (!ARCADE.open) return;
+  const k = String(e.key || '').toLowerCase();
+  if (k === 'arrowleft' || k === 'a') ARCADE.keys.left = false;
+  else if (k === 'arrowright' || k === 'd') ARCADE.keys.right = false;
+});
+
+(function wireArcadeUI() {
+  if (arcadeModalEl) {
+    arcadeModalEl.addEventListener('click', (e) => { if (e.target === arcadeModalEl) closeArcadeGame(); });
+    arcadeModalEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+  const cl = $('arcade-close'); if (cl) cl.addEventListener('click', (e) => { e.stopPropagation(); closeArcadeGame(); });
+  document.querySelectorAll('#arcade-tabs .arc-tab').forEach((b) => {
+    b.addEventListener('click', (e) => { e.stopPropagation(); arcadeSwitchGame(b.dataset.game); });
+  });
+  const rt = $('arcade-restart'); if (rt) rt.addEventListener('click', (e) => { e.stopPropagation(); arcadeRetry(); });
+  const rtf = $('arcade-retry'); if (rtf) rtf.addEventListener('click', (e) => { e.stopPropagation(); arcadeRetry(); });
+  const rg = $('arcade-rank-btn'); if (rg) rg.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (ARCADE.rankingOpen) arcadeCloseRanking(); else arcadeOpenRanking(ARCADE.game, { force: true });
+  });
+  const orb = $('arcade-over-rank'); if (orb) orb.addEventListener('click', (e) => { e.stopPropagation(); arcadeOpenRanking(ARCADE.game, { force: true }); });
+  const rkc = $('arcade-rk-close'); if (rkc) rkc.addEventListener('click', (e) => { e.stopPropagation(); arcadeCloseRanking(); });
+})();
+
+/* ---------------- 🧪 검증용 훅 ---------------- */
+function arcadeDebugLoseLife() {
+  if (!ARCADE.open || ARCADE.over) return;
+  const st = ARCADE.state; if (!st) return;
+  if (ARCADE.game === 'galaga') { st.ship.invuln = 0; arcadeGalagaHitShip(st); }
+  else if (ARCADE.game === 'breakout') {
+    st.lives -= 1;
+    if (st.lives <= 0) arcadeEndGame('debug');
+    else { arcadeBreakoutResetBall(st); st.launchT = 0.6; }
+  } else arcadeEndGame('debug');
+  arcadePaintHud();
+}
+function arcadeDebugState() {
+  const st = ARCADE.state || {};
+  const onTab = document.querySelector('#arcade-tabs .arc-tab.on');
+  return {
+    open: ARCADE.open, game: ARCADE.game, running: ARCADE.running, over: ARCADE.over, rankingOpen: ARCADE.rankingOpen,
+    score: Math.floor(ARCADE.score), best: Math.max(ARCADE.best, ARCADE.score), bestBefore: ARCADE.bestBefore, newBest: ARCADE.newBest,
+    lastSubmit: ARCADE.lastSubmit || null, skipDb: arcadeSkipDb(), bestSaved: arcadeBestOf(ARCADE.game),
+    hud: {
+      score: ($('arcade-score') || {}).textContent || '', best: ($('arcade-best') || {}).textContent || '',
+      life: ($('arcade-life') || {}).textContent || '', level: ($('arcade-level') || {}).textContent || '',
+    },
+    hint: ($('arcade-hint') || {}).textContent || '',
+    overShown: !!($('arcade-over') && $('arcade-over').classList.contains('show')),
+    overTitle: ($('arcade-over-title') || {}).textContent || '',
+    overScore: ($('arcade-over-score') || {}).textContent || '',
+    overBest: ($('arcade-over-best') || {}).textContent || '',
+    rankShown: !!($('arcade-ranking') && $('arcade-ranking').classList.contains('show')),
+    rankTitle: ($('arcade-rk-title') || {}).textContent || '',
+    rankRows: ($('arcade-rk-list') ? $('arcade-rk-list').querySelectorAll('.arc-rk-row').length : 0),
+    rankFirst: ($('arcade-rk-list') && $('arcade-rk-list').querySelector('.arc-rk-row')) ? $('arcade-rk-list').querySelector('.arc-rk-row').textContent : '',
+    rankMe: ($('arcade-rk-me') || {}).textContent || '',
+    tab: onTab ? onTab.dataset.game : null,
+    ship: st.ship ? [Math.round(st.ship.x), Math.round(st.ship.y)] : null,
+    paddle: st.paddle ? [Math.round(st.paddle.x), st.paddle.w] : null,
+    balls: st.balls ? st.balls.length : 0,
+    ballPos: st.balls && st.balls[0] ? [Math.round(st.balls[0].x), Math.round(st.balls[0].y), Math.round(st.balls[0].vx), Math.round(st.balls[0].vy)] : null,
+    wait: !!st.wait,
+    lives: st.lives != null ? st.lives : null,
+    wave: st.wave || null, stage: st.stage || null,
+    enemies: st.enemies ? st.enemies.filter((e) => e.alive && e.state !== 'boom').length : null,
+    bricks: st.bricks ? st.bricks.filter((b) => b.on).length : null,
+    combo: st.combo || 0, maxCombo: st.maxCombo || 0,
+    p: st.p ? [Math.round(st.p.x), Math.round(st.p.y), st.p.jumps, st.p.onGround] : null,
+    starsGot: st.starsGot || 0,
+    obstacles: st.obstacles ? st.obstacles.length : null,
+    obX: st.obstacles && st.obstacles.length ? Math.round(st.obstacles[0].x) : null,
+    obKind: st.obstacles && st.obstacles.length ? st.obstacles[0].kind : null,
+    speed: st.speed ? Math.round(st.speed) : null,
+    dist: st.dist ? Math.round(st.dist) : null,
+    lastTapWhy: ARCADE.lastTapWhy || '', lastDown: ARCADE.lastDown || null,
+    startT: st.startT != null ? +Number(st.startT).toFixed(3) : 0,
+    clearT: st.clearT != null ? +Number(st.clearT).toFixed(3) : 0,
+  };
+}
+try {
+  if (window.__WT) {
+    window.__WT.arcade = {
+      open: (id) => openArcadeGame(id),
+      close: () => closeArcadeGame(),
+      retry: () => arcadeRetry(),
+      switchGame: (id) => arcadeSwitchGame(id),
+      rank: (g, o) => arcadeOpenRanking(g || ARCADE.game, o),
+      closeRank: () => arcadeCloseRanking(),
+      state: () => arcadeDebugState(),
+      gameOver: () => { if (ARCADE.open && !ARCADE.over) arcadeEndGame('debug'); return ARCADE.over; },
+      loseLife: () => arcadeDebugLoseLife(),
+      addScore: (n) => { arcadeAddScore(Math.floor(Number(n) || 0)); arcadePaintHud(); return ARCADE.score; },
+      setScore: (n) => { ARCADE.score = Math.max(0, Math.floor(Number(n) || 0)); arcadePaintHud(); return ARCADE.score; },
+      buildRow: (g, sc, meta) => arcadeBuildRow(g || ARCADE.game, sc != null ? sc : ARCADE.score, meta || arcadeMeta(g || ARCADE.game)),
+      submit: (g, sc, meta) => arcadeSubmitScore(g || ARCADE.game, sc != null ? sc : ARCADE.score, meta || arcadeMeta(g || ARCADE.game)),
+      skipDb: () => arcadeSkipDb(),
+      best: () => arcadeLoadBest(),
+      meta: () => arcadeMeta(ARCADE.game),
+      sfxLast: () => Object.assign({}, _ARCADE_SFX_LAST),
+      canvas: () => arcadeCanvasEl ? (() => { const r = arcadeCanvasEl.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })() : null,
+    };
+  }
+} catch (e) {}
+
 
 /* ════════════════════════════════════════════════════════════════════════
    2026-12-23 pm6 — 자동 입장(재방문) 호출은 여기, 모듈 맨 끝에서!
