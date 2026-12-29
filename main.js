@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261229am56';   // am55 — world.js 캐시버스트도 함께 갱신(am54 누락분 포함)
+} from './world.js?v=20261229am57';   // am55 — world.js 캐시버스트도 함께 갱신(am54 누락분 포함)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -13080,7 +13080,8 @@ function atticPlayerSpotBlocked(x, z, r) {
   if (!isFinite(x) || !isFinite(z)) return true;
   /* ♨️ am56 — 편백 미니 찜질방 코너가 서쪽 벽(x=-26) 밖으로 확장(x -37~-26 · z 8.6~19.8) */
   const JJR = world.atticJjimRoom || null;
-  const inWestJj = !!(JJR && JJR.axis === 'west' && z > (JJR.z0 + 0.7) && z < (JJR.z1 - 0.7));
+  /* am57 — 판정에 0.25m 여유: 방 경계(z0+0.7=9.1 · z1-0.7=19.1)에 딱 닿은 다음 프레임에 '밖'으로 판정돼 x 가 -25.3 으로 튀던 문제 방지 (벽·문틀은 콜라이더가 막는다) */
+  const inWestJj = !!(JJR && JJR.axis === 'west' && z > (JJR.z0 + 0.25) && z < (JJR.z1 - 0.25));
   const axMin = inWestJj ? (JJR.x0 + 0.7) : (-AS.w / 2 + 0.7);
   if (x < axMin || x > AS.w / 2 - 0.7) return true;
   const zMinC = ((AS.zMin != null) ? AS.zMin : -AS.d / 2) + 0.7;
@@ -13115,7 +13116,7 @@ function officeNpcPlayerCollide(dt) {
     const ux = dx / d, uz = dz / d;
     const need = (rr - d) + 0.004;
     /* 1) 플레이어를 NPC 바깥으로 민다 (벽·가구에 막히지 않으면) */
-    const inWestJj = !!(JJR && JJR.axis === 'west' && player.pos.z > (JJR.z0 + 0.7) && player.pos.z < (JJR.z1 - 0.7));
+    const inWestJj = !!(JJR && JJR.axis === 'west' && player.pos.z > (JJR.z0 + 0.25) && player.pos.z < (JJR.z1 - 0.25));
     const minX = inWestJj ? (JJR.x0 + 0.7) : (-AS.w / 2 + 0.7);
     const px = clamp(player.pos.x + ux * need, minX, maxX);
     const pz = clamp(player.pos.z + uz * need, zMinC, zMaxC);
@@ -13154,22 +13155,27 @@ function officeNpcAnimate(npc, dt, t, moving, hop) {
   const sitTgt = (npc === hong && npc.state === 'sit') ? 1 : 0;
   npc.sitK = (npc.sitK || 0) + (sitTgt - (npc.sitK || 0)) * (1 - Math.exp(-8 * dt));
   const sitK = Math.max(0, Math.min(1, npc.sitK || 0));
+  /* 🥚 am57 #5 — 맥반석 계란으로 머리를 '탁!' 맞은 반동: 몸이 살짝 찌그러지고 고개가 뒤로 젖혀진다 (0.7초) */
+  if (npc.eggT > 0) npc.eggT = Math.max(0, npc.eggT - dt);
+  const eggK = (npc.eggT > 0) ? Math.sin(Math.min(1, 1 - npc.eggT / 0.7) * Math.PI) : 0;
   for (const lg of (npc._legs || [])) lg.rotation.x = -1.25 * sitK;
   for (const sh of (npc._shoes || [])) sh.visible = sitK < 0.5;
-  rig.position.y = bob + hop - 0.22 * sitK;
+  rig.position.y = bob + hop - 0.22 * sitK - 0.10 * eggK;
   rig.position.z = -0.52 * bowK;
-  rig.rotation.x = (moving ? 0.05 : 0) + 1.32 * bowK - 0.06 * sitK;
+  rig.rotation.x = (moving ? 0.05 : 0) + 1.32 * bowK - 0.06 * sitK - 0.16 * eggK;
   rig.rotation.z = npc.reactT > 0 ? Math.sin(t * 32) * 0.11 * Math.min(1, npc.reactT / 0.25) : 0;
+  rig.scale.set(1 + 0.05 * eggK, 1 - 0.08 * eggK, 1 + 0.05 * eggK);
   /* 왼팔 — 평소엔 보리차 잔/클립보드를 들고, 인사할 땐 앞으로 내민다 */
   const offering = npc.state === 'greetTalk' ? Math.min(1, npc.t / 0.4) : 0;
-  npc.armL.rotation.x = -0.5 - 0.75 * offering + 0.35 * bowK + (npc.reactT > 0 ? Math.sin(t * 28) * 0.4 * Math.min(1, npc.reactT / 0.3) : 0);
-  npc.armL.rotation.z = 0.16 - 0.1 * offering;
+  npc.armL.rotation.x = -0.5 - 0.75 * offering + 0.35 * bowK + (npc.reactT > 0 ? Math.sin(t * 28) * 0.4 * Math.min(1, npc.reactT / 0.3) : 0) - 0.9 * eggK;
+  npc.armL.rotation.z = 0.16 - 0.1 * offering + 0.5 * eggK;
   /* 🍦 am46 #9 — 윤 이사가 아이스크림 콘을 들고 있으면 오른팔을 앞으로 들어 올려 콘이 잘 보이게 */
   const holdingCone = !!(npc === yoon && npc.iceCone && npc.iceCone.visible);
-  npc.armR.rotation.x = (holdingCone ? -1.15 : 0) - 0.55 * bowK + (npc.reactT > 0 ? -0.9 * Math.min(1, npc.reactT / 0.3) : 0);
+  npc.armR.rotation.x = (holdingCone ? -1.15 : 0) - 0.55 * bowK + (npc.reactT > 0 ? -0.9 * Math.min(1, npc.reactT / 0.3) : 0) - 0.9 * eggK;
   if (npc === yoon && npc.iceCone) npc.iceCone.rotation.x = holdingCone ? 1.05 : -0.3;   // 팔을 들어도 콘은 위로 똑바로 서 있게
   npc.head.rotation.y = npc.state === 'greetTalk' ? Math.sin(t * 2.2) * 0.1 : 0;
-  npc.head.rotation.x = -0.15 * bowK + (npc.reactT > 0 ? -0.18 * Math.min(1, npc.reactT / 0.3) : 0);
+  npc.head.rotation.x = -0.15 * bowK + (npc.reactT > 0 ? -0.18 * Math.min(1, npc.reactT / 0.3) : 0) - 0.55 * eggK;
+  npc.head.rotation.z = 0.12 * eggK;
 }
 
 /* ---- am39 — hong_state 동기화 (다락방 인원 중 id 최소 = 리더가 3~4Hz + 변화 즉시 전송, 나머지는 보간 추종) ---- */
@@ -14466,26 +14472,58 @@ function atticNearPose() {
    · 모든 동기화는 기존 규칙(broadcast → 타인 화면 말풍선/모자/이펙트)을 따른다. broadcast 자체가 STEALTH.on 이면 차단.
    ============================================================================ */
 const JJIM = { towelOn: false, eatMode: 0, eatCount: 0, towelCount: 0 };
-/* 양머리 수건 모자 — 머리에 두른 수건 띠 + 말아 올린 수건 뿔 2개 */
+/* 🐑 am57 #1 — 양머리 수건 '1안 · 클래식 화이트 빅 롤' (downloads/yang_towel_1_biground.png 참고):
+   머리에 두른 두툼한 화이트 타월 랩 + 양옆으로 큼직하고 동글동글하게 말아 올린 롤 수건 2개.
+   롤 바깥 끝면에는 수건을 돌돌 만 나선(스파이럴) 캔버스 텍스처가 보인다. */
+let _jjTowelHatTex = null;
+function _jjimTowelHatTex() {
+  if (_jjTowelHatTex) return _jjTowelHatTex;
+  const mk = (w, h, draw) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); draw(c, w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  /* 수건 천 — 아주 옅은 파일 결 */
+  const cloth = mk(128, 128, (c) => {
+    c.fillStyle = '#f7f2e8'; c.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 8) { c.fillStyle = 'rgba(196,182,160,0.22)'; c.fillRect(0, y, 128, 2); }
+    for (let x = 0; x < 128; x += 16) { c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x, 0, 2, 128); }
+  });
+  /* 롤 끝면 — 돌돌 만 나선 스파이럴 (원판 UV 에 그대로 매핑) */
+  const spiral = mk(256, 256, (c) => {
+    c.fillStyle = '#efe7d8'; c.fillRect(0, 0, 256, 256);
+    const g = c.createRadialGradient(128, 128, 10, 128, 128, 128);
+    g.addColorStop(0, 'rgba(255,253,247,0.9)'); g.addColorStop(0.72, 'rgba(243,236,222,0.25)'); g.addColorStop(1, 'rgba(206,192,168,0.75)');
+    c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+    const turns = 3.15, steps = 220, a0 = 0.5;
+    const path = (dr) => { c.beginPath(); for (let i = 0; i <= steps; i++) { const k = i / steps; const ang = a0 + k * turns * Math.PI * 2; const r = 9 + k * 101 + dr; const x = 128 + Math.cos(ang) * r, y = 128 + Math.sin(ang) * r; if (i) c.lineTo(x, y); else c.moveTo(x, y); } };
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = 'rgba(162,144,116,0.85)'; c.lineWidth = 14; path(0); c.stroke();
+    c.strokeStyle = '#fffdf7'; c.lineWidth = 11; path(11); c.stroke();
+    c.strokeStyle = 'rgba(190,174,148,0.55)'; c.lineWidth = 5; path(-13); c.stroke();
+    c.beginPath(); c.arc(128, 128, 121, 0, Math.PI * 2); c.strokeStyle = 'rgba(150,132,106,0.5)'; c.lineWidth = 7; c.stroke();
+  });
+  _jjTowelHatTex = { cloth, spiral };
+  return _jjTowelHatTex;
+}
 function buildJjimTowelHat(pet) {
   const g = new THREE.Group(); g.name = 'jjimTowelHat';
-  const towelA = new THREE.MeshStandardMaterial({ color: 0xfdf8ee, roughness: 0.96, emissive: 0x2a2218, emissiveIntensity: 0.22 });
-  const towelB = new THREE.MeshStandardMaterial({ color: 0xf3e8d4, roughness: 0.96, emissive: 0x2a2218, emissiveIntensity: 0.2 });
-  /* 머리에 두른 수건 띠 */
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.585, 0.095, 10, 26), towelA); band.rotation.x = Math.PI / 2; band.position.y = 0.30; g.add(band);
-  /* 윗머리 덮는 수건 모자 */
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.62, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.44), towelB); cap.scale.set(1.03, 0.92, 1.0); cap.position.y = 0.31; g.add(cap);
-  /* 양머리 뿔 2개 — 좌우 위에 말아 올린 수건 뿔 */
+  const TX = _jjimTowelHatTex();
+  const towelA = new THREE.MeshStandardMaterial({ color: 0xffffff, map: TX.cloth, roughness: 0.97, emissive: 0x2a2218, emissiveIntensity: 0.22 });
+  const towelB = new THREE.MeshStandardMaterial({ color: 0xf3ece0, map: TX.cloth, roughness: 0.97, emissive: 0x2a2218, emissiveIntensity: 0.2 });
+  const spiralMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: TX.spiral, roughness: 0.97, emissive: 0x2a2218, emissiveIntensity: 0.22 });
+  /* 머리에 두툼하게 두른 타월 랩 (이마 위 띠) */
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.605, 0.125, 12, 30), towelA); band.rotation.x = Math.PI / 2; band.position.y = 0.26; band.scale.set(1.03, 0.86, 1.0); g.add(band);
+  /* 윗머리 덮는 둥근 타월 랩 */
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.63, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.47), towelB); cap.scale.set(1.045, 0.86, 1.0); cap.position.y = 0.275; g.add(cap);
+  /* 양옆 빅 롤 2개 — 귀 옆 위쪽에 큼직하게 말아 올린 원통, 바깥 끝면에 나선이 보인다 */
   for (const sx of [-1, 1]) {
-    const horn = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.085, 9, 16, Math.PI * 1.5), towelA);
-    horn.position.set(sx * 0.36, 0.60, 0.0);
-    horn.rotation.set(0.18, sx * 0.42, sx * -0.45);
-    g.add(horn);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), towelB);
-    tip.position.set(sx * 0.50, 0.46, 0.10); g.add(tip);
+    const rg = new THREE.Group();
+    rg.position.set(sx * 0.64, 0.50, 0.03);
+    rg.rotation.z = -sx * (Math.PI / 2 + 0.20);          // 바깥 끝이 살짝 아래로 처지는 동글동글한 각도
+    const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.44, 28, 1, false), [towelA, spiralMat, towelB]);
+    rg.add(roll);
+    /* 롤 바깥 테두리(수건 끝단) — 폭신한 원형 테 */
+    const rimOut = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.09, 10, 28), towelB); rimOut.rotation.x = Math.PI / 2; rimOut.position.y = 0.215; rg.add(rimOut);
+    const rimIn = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.075, 10, 26), towelA); rimIn.rotation.x = Math.PI / 2; rimIn.position.y = -0.21; rg.add(rimIn);
+    g.add(rg);
   }
-  /* 꼭대기 수건 매듭 */
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), towelB); knot.scale.set(1.05, 0.8, 1.05); knot.position.set(0, 0.79, 0.02); g.add(knot);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
   return g;
 }
@@ -14538,10 +14576,209 @@ function handleJjimTowelEvent(p) {
   try { applyJjimTowel(av.deer, !!p.on); } catch (e) {}
   if (p.on) { try { showBubble(av.root, '🐑 양머리 수건!', 2.2, 0); } catch (e) {} }
 }
-/* 🥚 맥반석 계란 까먹기 ↔ 살얼음 식혜 마시기 (번갈아) */
-function jjimEggTap() {
+/* 🥚 am57 #5 — 맥반석 계란 까기 = 랜덤으로 홍동명 대표('ceo') 또는 윤성모 이사('director')에게 달려가 머리로 '탁!' 깨기 (전원 동기화)
+   · 누른 사람이 target·line 을 정해 broadcast('jjim_eat', { crack:true, target, line, ... }) → 모든 화면이 같은 대상·같은 대사로 같은 장면을 재생.
+   · 시퀀스: dash(0.85s) → crack(0.5s) → react(1.15s) → back(0.6s) = 3.1s. 끝나면 플레이어 제어 정상 복귀.
+   · 짝수/홀수 토글(계란 ↔ 식혜)은 기존 흐름 그대로 — 식혜 차례에는 즉시 마시기. */
+const JJIM_EGG = { active: false, phase: '', t: 0, target: null, line: '', from: null, to: null, fromYaw: 0, cracked: false, egg: null, count: 0, last: null, bcT: 0 };
+const JJIM_EGG_T = { dash: 0.85, crack: 0.5, react: 1.15, back: 0.6 };
+const JJIM_EGG_TOTAL = JJIM_EGG_T.dash + JJIM_EGG_T.crack + JJIM_EGG_T.react + JJIM_EGG_T.back;
+const JJIM_EGG_RECOIL = 0.7;
+const JJIM_EGG_LINES = {
+  ceo: ['아! 내 머리!', '이거 업무상 상해 아닌가요...', '껍질은 치워 주고 가세요!'],
+  director: ['무슨 짓입니까!!', '계란이 단단하네요...', '사유서 쓰고 오세요!'],
+};
+const JJIM_EGG_NAME = { ceo: '홍동명 대표', director: '윤성모 이사' };
+const JJIM_EGG_FX = [];
+function jjimEggNpc(target) { return target === 'director' ? yoon : hong; }
+function jjimEggMakeMesh() {
+  const g = new THREE.Group(); g.name = 'jjimEggInHand';
+  const egg = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), new THREE.MeshStandardMaterial({ color: 0xa9754a, roughness: 0.5, emissive: 0x4a2a10, emissiveIntensity: 0.5 }));
+  egg.scale.set(1, 1.22, 1); g.add(egg);
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  return g;
+}
+/* NPC 앞 착지 자리 — NPC 중심 1.5m 거리, 충돌·벽에 막히지 않는 방향을 찾는다 */
+function jjimEggPickSpot(npcPos, fromPos, OY) {
+  const base = Math.atan2(fromPos.x - npcPos.x, fromPos.z - npcPos.z);
+  for (const off of [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 1.9, -1.9, Math.PI]) {
+    const a = base + off, x = npcPos.x + Math.sin(a) * 1.5, z = npcPos.z + Math.cos(a) * 1.5;
+    if (x < -24.5 || x > 24.6 || z < -25.0 || z > 18.4) continue;
+    if (!atticPlayerSpotBlocked(x, z, 0.42)) return new THREE.Vector3(x, OY + 0.04, z);
+  }
+  return new THREE.Vector3(npcPos.x + Math.sin(base) * 1.5, OY + 0.04, npcPos.z + Math.cos(base) * 1.5);
+}
+/* 계란 껍질·노른자 파티클 (월드 좌표 · scene 에 붙여 0.8~1.2초 날린다) */
+function jjimEggShellBurst(worldPos) {
+  const OY = world.atticOriginY || 220;
+  const shardMat = new THREE.MeshStandardMaterial({ color: 0xf8ecd6, roughness: 0.8, emissive: 0x4a3a22, emissiveIntensity: 0.4 });
+  const yolkMat = new THREE.MeshStandardMaterial({ color: 0xffc23a, roughness: 0.4, emissive: 0x7a4a00, emissiveIntensity: 0.55 });
+  for (let i = 0; i < 18; i++) {
+    const yolk = (i % 3) === 0;
+    const m = new THREE.Mesh(yolk ? new THREE.SphereGeometry(0.05, 8, 6) : new THREE.BoxGeometry(0.12, 0.03, 0.085), yolk ? yolkMat : shardMat);
+    m.position.set(worldPos.x + (Math.random() - 0.5) * 0.24, worldPos.y + (Math.random() - 0.5) * 0.12, worldPos.z + (Math.random() - 0.5) * 0.24);
+    m.rotation.set(Math.random() * 6, Math.random() *6, Math.random() * 6);
+    scene.add(m);
+    const a = Math.random() * Math.PI * 2, sp = 1.0 + Math.random() * 2.3;
+    JJIM_EGG_FX.push({ mesh: m, vx: Math.cos(a) * sp * 0.75, vy: 1.5 + Math.random() * 2.4, vz: Math.sin(a) * sp * 0.75, spin: (Math.random() - 0.5) * 12, life: 0.75 + Math.random() * 0.45 });
+  }
+  try { spawnGoldFx(worldPos.clone(), 8); } catch (e) {}
+  try { spawnTaeyangHearts(worldPos.clone().add(new THREE.Vector3(0, 0.2, 0)), 3, 0.3); } catch (e) {}
+}
+function jjimEggFxUpdate(dt) {
+  if (!JJIM_EGG_FX.length) return;
+  const OY = world.atticOriginY || 220;
+  for (let i = JJIM_EGG_FX.length - 1; i >= 0; i--) {
+    const f = JJIM_EGG_FX[i]; f.life -= dt;
+    if (f.life <= 0) { try { scene.remove(f.mesh); f.mesh.geometry.dispose(); } catch (e) {} JJIM_EGG_FX.splice(i, 1); continue; }
+    f.vy -= 13 * dt; f.mesh.position.x += f.vx * dt; f.mesh.position.y += f.vy * dt; f.mesh.position.z += f.vz * dt;
+    f.mesh.rotation.x += f.spin * dt; f.mesh.rotation.z += f.spin * dt;
+    if (f.mesh.position.y < OY + 0.06) { f.mesh.position.y = OY + 0.06; f.vy = 0; f.vx *= 0.5; f.vz *= 0.5; }
+  }
+}
+/* 맞은 NPC — 머리·몸통 반동(eggT) + 재치 있는 랜덤 말풍선 + 껍질 파티클 */
+function jjimEggCrackNpc(target, line) {
+  const npc = jjimEggNpc(target); if (!npc || !npc.root) return;
+  const OY = world.atticOriginY || 220;
+  npc.eggT = JJIM_EGG_RECOIL;
+  npc.reactT = Math.max(npc.reactT || 0, 0.5);
+  try { npc.t = Math.min(npc.t, 0); } catch (e) {}
+  try { officeNpcSay(npc, line, 2.8, 0.35); } catch (e) {}
+  try { playHongSqueakSfx(); } catch (e) {}
+  try { jjimEggShellBurst(new THREE.Vector3(npc.root.position.x, OY + 2.2, npc.root.position.z)); } catch (e) {}
+}
+function jjimEggStartLocal(target, line) {
+  const npc = jjimEggNpc(target); if (!npc || !npc.root) return false;
+  const OY = world.atticOriginY || 220;
+  JJIM_EGG.active = true; JJIM_EGG.phase = 'dash'; JJIM_EGG.t = 0; JJIM_EGG.cracked = false; JJIM_EGG.bcT = 0;
+  JJIM_EGG.target = target; JJIM_EGG.line = line; JJIM_EGG.count += 1;
+  JJIM_EGG.last = { target, line, at: Date.now() };
+  JJIM_EGG.from = new THREE.Vector3(player.pos.x, OY + 0.04, player.pos.z);
+  JJIM_EGG.fromYaw = player.yaw;
+  JJIM_EGG.to = jjimEggPickSpot(npc.root.position, player.pos, OY);
+  try {
+    if (!JJIM_EGG.egg) JJIM_EGG.egg = jjimEggMakeMesh();
+    if (deer.hand && JJIM_EGG.egg.parent !== deer.hand) { deer.hand.add(JJIM_EGG.egg); JJIM_EGG.egg.position.set(0.02, -0.18, 0.16); JJIM_EGG.egg.rotation.set(-0.2, 0, 0); }
+    JJIM_EGG.egg.visible = true;
+  } catch (e) {}
+  player.vy = 0; player.jumpY = 0;
+  try { broadcastPos(true); } catch (e) {}
+  return true;
+}
+function jjimEggFinishLocal() {
+  JJIM_EGG.active = false; JJIM_EGG.phase = '';
+  try { if (JJIM_EGG.egg) JJIM_EGG.egg.visible = false; } catch (e) {}
+  state.throwT = 0; player.vy = 0; player.jumpY = 0;
+  try { broadcastPos(true); } catch (e) {}
+  try { updateContextUI(); } catch (e) {}
+}
+/* 내 화면 시퀀스 (updatePlayer 안에서 매 프레임) */
+function jjimEggUpdateLocal(dt) {
+  if (!JJIM_EGG.active) return;
+  const T = JJIM_EGG_T;
+  JJIM_EGG.t += dt;
+  const t = JJIM_EGG.t;
+  const npc = jjimEggNpc(JJIM_EGG.target);
+  const nx = npc && npc.root ? npc.root.position.x : 0, nz = npc && npc.root ? npc.root.position.z : 0;
+  const faceNpc = Math.atan2(nx - player.pos.x, nz - player.pos.z);
+  if (t < T.dash) {
+    const k = clamp(t / T.dash, 0, 1), e = k * k * (3 - 2 * k);
+    const px = JJIM_EGG.from.x + (JJIM_EGG.to.x - JJIM_EGG.from.x) * e;
+    const pz = JJIM_EGG.from.z + (JJIM_EGG.to.z - JJIM_EGG.from.z) * e;
+    player.pos.x = px; player.pos.z = pz;
+    player.targetYaw = (k > 0.72) ? Math.atan2(nx - px, nz - pz) : Math.atan2(JJIM_EGG.to.x - JJIM_EGG.from.x, JJIM_EGG.to.z - JJIM_EGG.from.z);
+    player.moving = true; player.speed = 6.5; JJIM_EGG.phase = 'dash';
+  } else if (t < T.dash + T.crack) {
+    player.pos.x = JJIM_EGG.to.x; player.pos.z = JJIM_EGG.to.z; player.moving = false; player.speed = 0;
+    player.targetYaw = faceNpc; JJIM_EGG.phase = 'crack';
+    if (!JJIM_EGG.cracked) {
+      JJIM_EGG.cracked = true;
+      state.throwT = 0.34; player.vy = 4.4; player.jumpY = Math.max(player.jumpY || 0, 0.001);
+      try { if (JJIM_EGG.egg) JJIM_EGG.egg.visible = false; } catch (e) {}
+      try { showBubble(deer.root, '탁! 🥚', 1.7, 0.15); } catch (e) {}
+      try { toast('🥚 탁! ' + JJIM_EGG_NAME[JJIM_EGG.target] + ' 머리로 맥반석 계란 깨기!', 2200); } catch (e) {}
+      jjimEggCrackNpc(JJIM_EGG.target, JJIM_EGG.line);
+    }
+  } else if (t < T.dash + T.crack + T.react) {
+    player.pos.x = JJIM_EGG.to.x; player.pos.z = JJIM_EGG.to.z; player.moving = false; player.speed = 0;
+    player.targetYaw = faceNpc; JJIM_EGG.phase = 'react';
+  } else if (t < JJIM_EGG_TOTAL) {
+    const k = clamp((t - T.dash - T.crack - T.react) / T.back, 0, 1), e = k * k * (3 - 2 * k);
+    player.pos.x = JJIM_EGG.to.x + (JJIM_EGG.from.x - JJIM_EGG.to.x) * e;
+    player.pos.z = JJIM_EGG.to.z + (JJIM_EGG.from.z - JJIM_EGG.to.z) * e;
+    player.targetYaw = (k > 0.7) ? JJIM_EGG.fromYaw : Math.atan2(JJIM_EGG.from.x - JJIM_EGG.to.x, JJIM_EGG.from.z - JJIM_EGG.to.z);
+    player.moving = true; player.speed = 6.5; JJIM_EGG.phase = 'back';
+  } else {
+    player.pos.x = JJIM_EGG.from.x; player.pos.z = JJIM_EGG.from.z; player.targetYaw = JJIM_EGG.fromYaw;
+    player.moving = false; player.speed = 0;
+    jjimEggFinishLocal();
+    return;
+  }
+  /* 연출 중 위치를 자주 알려 다른 화면도 같은 궤적을 따라온다 (0.12s 간격) */
+  JJIM_EGG.bcT -= dt;
+  if (JJIM_EGG.bcT <= 0) { JJIM_EGG.bcT = 0.12; try { broadcastPos(true); } catch (e) {} }
+}
+/* 다른 화면 — 같은 target·line 으로 그 밤비 아바타가 똑같이 달려가 계란을 깬다 */
+function jjimEggStartRemote(av, p) {
+  const target = (p && p.target === 'director') ? 'director' : 'ceo';
+  const npc = jjimEggNpc(target); if (!npc || !npc.root) return false;
+  const OY = world.atticOriginY || 220;
+  const from = new THREE.Vector3(av.root.position.x, Number.isFinite(av.root.position.y) ? av.root.position.y : OY + 0.04, av.root.position.z);
+  const to = jjimEggPickSpot(npc.root.position, from, OY);
+  let egg = null;
+  try {
+    if (!av._jjimEggMesh) { av._jjimEggMesh = jjimEggMakeMesh(); if (av.deer && av.deer.hand) { av.deer.hand.add(av._jjimEggMesh); av._jjimEggMesh.position.set(0.02, -0.18, 0.16); } else { av.root.add(av._jjimEggMesh); av._jjimEggMesh.position.set(0.28, 1.1, 0.3); } }
+    egg = av._jjimEggMesh;
+  } catch (e) {}
+  av._jjimEgg = { t: 0, target, line: String((p && p.line) || JJIM_EGG_LINES[target][0]), nick: String((p && p.nick) || ''), from, to, cracked: false, egg };
+  return true;
+}
+function jjimEggUpdateRemoteAvatar(a, dt) {
+  const E = a._jjimEgg; if (!E) return;
+  const T = JJIM_EGG_T; const OY = world.atticOriginY || 220; const ny = OY + 0.04;
+  E.t += dt; const t = E.t;
+  const npc = jjimEggNpc(E.target);
+  a.last = performance.now(); a.root.visible = true;
+  a.root.rotation.order = 'XYZ'; a.root.rotation.x = 0; a.root.rotation.z = 0;
+  if (t < T.dash) {
+    const k = clamp(t / T.dash, 0, 1), e = k * k * (3 - 2 * k);
+    a.root.position.set(E.from.x + (E.to.x - E.from.x) * e, ny, E.from.z + (E.to.z - E.from.z) * e);
+    a.yaw = Math.atan2(E.to.x - E.from.x, E.to.z - E.from.z);
+    a.moving = true; a.speed = 6.5;
+    if (E.egg) E.egg.visible = true;
+  } else if (t < T.dash + T.crack) {
+    const k = (t - T.dash) / T.crack, jy = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.42;
+    a.root.position.set(E.to.x, ny + jy, E.to.z);
+    a.yaw = Math.atan2((npc && npc.root ? npc.root.position.x : 0) - E.to.x, (npc && npc.root ? npc.root.position.z : 0) - E.to.z);
+    a.moving = false; a.speed = 0;
+    if (!E.cracked) {
+      E.cracked = true;
+      if (E.egg) E.egg.visible = false;
+      jjimEggCrackNpc(E.target, E.line);
+      try { showBubble(a.root, '탁! 🥚', 1.7, 0.15); } catch (e) {}
+      try { toast('🥚 탁! ' + (E.nick || '밤비') + ' 님이 ' + JJIM_EGG_NAME[E.target] + ' 머리로 맥반석 계란을 깼어요!', 2200); } catch (e) {}
+    }
+  } else if (t < T.dash + T.crack + T.react) {
+    a.root.position.set(E.to.x, ny, E.to.z); a.moving = false; a.speed = 0;
+  } else if (t < JJIM_EGG_TOTAL) {
+    const k = clamp((t - T.dash - T.crack - T.react) / T.back, 0, 1), e = k * k * (3 - 2 * k);
+    a.root.position.set(E.to.x + (E.from.x - E.to.x) * e, ny, E.to.z + (E.from.z - E.to.z) * e);
+    a.yaw = Math.atan2(E.from.x - E.to.x, E.from.z - E.to.z);
+    a.moving = true; a.speed = 6.5;
+  } else {
+    a.root.position.set(E.from.x, ny, E.from.z);
+    if (E.egg) E.egg.visible = false;
+    a.moving = false; a.speed = 0;
+    a._jjimEgg = null;
+    return;
+  }
+  a.root.rotation.y = a.yaw;
+}
+/* 🥚 맥반석 계란 까먹기 ↔ 살얼음 식혜 마시기 (번갈아) — am57: 계란 차례엔 랜덤 NPC 머리로 '탁!' */
+function jjimEggTap(forceTarget) {
   if (!JJIM_ENABLED) return false;   // ♨️ am55 — 찜질방 임시 OFF
   if (!(state.inCabin && state.inAttic)) return false;
+  if (JJIM_EGG.active) return false;
   const tr = world.atticJjimTray;
   if (tr) {
     const d = Math.hypot(player.pos.x - tr.pos.x, player.pos.z - tr.pos.z);
@@ -14549,6 +14786,20 @@ function jjimEggTap() {
   }
   const egg = (JJIM.eatMode % 2) === 0; JJIM.eatMode += 1; JJIM.eatCount += 1;
   trackCabinClick('jjim_egg');
+  if (egg) {
+    /* 랜덤 타깃: 대표('ceo') 또는 이사('director') — 타깃과 대사를 정해서 전원에게 똑같이 동기화 */
+    const target = (forceTarget === 'ceo' || forceTarget === 'director') ? forceTarget : (Math.random() < 0.5 ? 'ceo' : 'director');
+    const npc = jjimEggNpc(target);
+    if (npc && npc.root && npc.root.visible) {
+      const pool = JJIM_EGG_LINES[target];
+      const line = pool[Math.floor(Math.random() * pool.length)];
+      if (state.roomPose) { try { atticPoseToggle(); } catch (e) {} }
+      if (jjimEggStartLocal(target, line)) {
+        try { broadcast('jjim_eat', { kind: 'egg', crack: true, target, line, text: '🥚 탁! ' + JJIM_EGG_NAME[target] + ' 머리로 계란 깨기!', by: myId, nick: myNick }); } catch (e) {}
+        return true;
+      }
+    }
+  }
   const line = egg ? '톡톡— 맥반석 계란 까먹는 중!' : '살얼음 식혜 한 모금 캬~';
   try { showBubble(deer.root, line, 2.8, 0.1); } catch (e) {}
   try { toast(egg ? '🥚 톡톡— 맥반석 계란 까먹는 중!' : '🥤 살얼음 식혜 한 모금 캬~', 2000); } catch (e) {}
@@ -14564,6 +14815,10 @@ function handleJjimEatEvent(p) {
   const av = others.get(String(p.by));
   if (!av || !av.root) return;
   av.last = performance.now();
+  /* 🥚 am57 #5 — 다른 밤비의 '계란으로 NPC 머리 깨기' 도착 동기화: 같은 타깃·같은 대사로 같은 장면 재생 */
+  if (p.crack && p.kind === 'egg' && state.inCabin && state.inAttic) {
+    try { if (jjimEggStartRemote(av, p)) return; } catch (e) {}
+  }
   try { showBubble(av.root, String(p.text || (p.kind === 'sikhye' ? '살얼음 식혜 한 모금 캬~' : '톡톡— 맥반석 계란 까먹는 중!')), 2.6, 0); } catch (e) {}
   try { const hp = av.root.position.clone(); hp.y += 1.4; spawnGoldFx(hp, 6); } catch (e) {}
 }
@@ -21772,6 +22027,8 @@ function setSantaHat(pet, on) {
     pet.head.add(sg);
   }
   pet._santaHat.visible = !!on;
+  /* 🐑 am57 — 양머리 수건을 쓰는 동안에는 산타모자가 수건 위로 튀어나오지 않게 잠시 숨긴다 */
+  if (pet._jjimTowel && pet._jjimTowel.visible) pet._santaHat.visible = false;
   if (pet.hatGroup) {
     if (on) {
       if (pet._santaPrevHatVis == null) pet._santaPrevHatVis = pet.hatGroup.visible;
@@ -27440,7 +27697,7 @@ function updatePlayer(dt, t) {
 
   let mag = Math.hypot(ix, iy);
   if (mag > 1) { ix /= mag; iy /= mag; mag = 1; }
-  if (state.mode === 'roast' || eat.active || (GD.on && !state.inCabin) || SNOW_DRAW.active) { ix = 0; iy = 0; mag = 0; }   // 💃 전원 군무·✍️ 눈밭 그리기 중에는 제자리
+  if (state.mode === 'roast' || eat.active || (GD.on && !state.inCabin) || SNOW_DRAW.active || (typeof JJIM_EGG !== 'undefined' && JJIM_EGG.active)) { ix = 0; iy = 0; mag = 0; }   // 💃 전원 군무·✍️ 눈밭 그리기·🥚 계란 깨기 연출 중에는 제자리
 
   /* 같은 방향으로 꾹 누르고 걸으면 약 1.8초 뒤부터 최대 1.7배로 빨라진다 */
   if (mag > 0.25) {
@@ -27584,7 +27841,8 @@ function updatePlayer(dt, t) {
            확장부 z 구간에서는 x 하한을 x0+0.7 까지 열고, 서쪽 벽 조각·문틀 기둥·확장부 3면·평상은 atticColliders(벽 박스)로 막는다.
            (am54 의 남쪽 확장 z 상한은 JJ.axis!=='west' 일 때만 적용) */
         const JJR = world.atticJjimRoom || null;
-        const inWestJj = !!(JJR && JJR.axis === 'west' && player.pos.z > (JJR.z0 + 0.7) && player.pos.z < (JJR.z1 - 0.7));
+        /* am57 — z 경계(9.1 / 19.1)에 딱 닿은 프레임에 inWestJj 가 false 로 뒤집혀 x 가 -25.3 으로 튀지 않게 0.25m 여유를 둔다 */
+        const inWestJj = !!(JJR && JJR.axis === 'west' && player.pos.z > (JJR.z0 + 0.25) && player.pos.z < (JJR.z1 - 0.25));
         const axMin = inWestJj ? (JJR.x0 + 0.7) : (-AS.w / 2 + 0.7);
         const azMin = (AS.zMin != null) ? AS.zMin : -AS.d / 2;
         const azMax = (JJR && JJR.axis !== 'west') ? Math.max(JJR.z1, (AS.zMax != null) ? AS.zMax : AS.d / 2) : ((AS.zMax != null) ? AS.zMax : AS.d / 2);
@@ -27697,6 +27955,8 @@ function updatePlayer(dt, t) {
     player.stepAcc = 0;
   }
 
+  /* 🥚 am57 #5 — 맥반석 계란으로 NPC 머리 깨기 시퀀스 (달려가기 → 탁! → 반동·대사 → 복귀) */
+  try { if (typeof JJIM_EGG !== 'undefined' && JJIM_EGG.active) jjimEggUpdateLocal(dt); } catch (e) {}
   player.yaw = angleLerp(player.yaw, player.targetYaw, 1 - Math.exp(-12 * dt));
 
   /* 2026-12-23 pm10 — 누워 있으면 이불(roomBedBlanket)을 몸 위로 올리고, 일어나면 원래 자리로 내린다
@@ -27992,6 +28252,7 @@ function updatePlayer(dt, t) {
   try { updateConeEat(dt); } catch (e) {}
   /* 🎤 am46 — 마이크 들고 노래 부르기 모션 */
   try { updateKaraokeSing(dt, t); } catch (e) {}
+  try { jjimEggFxUpdate(dt); } catch (e) {}
   if (player.moving && Math.random() < dt * 5) {
     const p = player.pos.clone();
     p.y += 0.05;
@@ -28288,6 +28549,8 @@ function updateOthers(dt, t) {
     updateAvatarSkate(a, dt, t, isDisco);
     a.moving = moved > 0.25;
     a.speed = lerp(a.speed, a.moving ? Math.min(moved, 5) : 0, 1 - Math.exp(-8 * dt));
+    /* 🥚 am57 #5 — 다른 화면의 '계란으로 NPC 머리 깨기' 연출 (그 밤비 아바타가 같은 타깃에게 달려가 탁! → 복귀) */
+    if (a._jjimEgg) { try { jjimEggUpdateRemoteAvatar(a, dt); } catch (e) {} }
     if (a.hgState && (!a._hgBubAt || now - a._hgBubAt > 3200)) {
       a._hgBubAt = now;
       showBubble(a.root, a.hgState === 'play' ? '🔔 게임 중...' : '🔔 대기 중...', 3.8);
@@ -36609,7 +36872,20 @@ window.__WT = {
     roomPose: state.roomPose || null, jjimMatIdx: state._jjimMatIdx || 0,
     bubbles: bubbles.map((b) => b.text), colliders: (world.atticColliders || []).length,
   }),
-  jjimTowel: (f) => jjimTowelToggle(f), jjimEgg: () => jjimEggTap(),
+  jjimTowel: (f) => jjimTowelToggle(f), jjimEgg: (t) => jjimEggTap(t),
+  jjimEggState: () => ({
+    active: JJIM_EGG.active, phase: JJIM_EGG.phase, t: +JJIM_EGG.t.toFixed(2), target: JJIM_EGG.target, line: JJIM_EGG.line,
+    from: JJIM_EGG.from ? [+JJIM_EGG.from.x.toFixed(2), +JJIM_EGG.from.z.toFixed(2)] : null,
+    to: JJIM_EGG.to ? [+JJIM_EGG.to.x.toFixed(2), +JJIM_EGG.to.z.toFixed(2)] : null,
+    cracked: JJIM_EGG.cracked, count: JJIM_EGG.count, last: JJIM_EGG.last,
+    eggVisible: !!(JJIM_EGG.egg && JJIM_EGG.egg.visible), fx: JJIM_EGG_FX.length,
+    lines: JJIM_EGG_LINES,
+    hong: hong.root ? { x: +hong.root.position.x.toFixed(2), z: +hong.root.position.z.toFixed(2), state: hong.state, eggT: +(hong.eggT || 0).toFixed(2), say: hong.say ? hong.say.text : null, bubbles: bubbles.filter((b) => b.host === hong.root).map((b) => b.text) } : null,
+    yoon: yoon.root ? { x: +yoon.root.position.x.toFixed(2), z: +yoon.root.position.z.toFixed(2), state: yoon.state, eggT: +(yoon.eggT || 0).toFixed(2), say: yoon.say ? yoon.say.text : null, bubbles: bubbles.filter((b) => b.host === yoon.root).map((b) => b.text) } : null,
+    myBubbles: bubbles.filter((b) => b.host === deer.root).map((b) => b.text),
+    remote: (() => { const out = []; others.forEach((av) => { if (av && av._jjimEgg) out.push({ id: av.id, nick: av.nick, t: +av._jjimEgg.t.toFixed(2), target: av._jjimEgg.target, line: av._jjimEgg.line, cracked: !!av._jjimEgg.cracked, pos: [+av.root.position.x.toFixed(2), +av.root.position.z.toFixed(2)] }); }); return out; })(),
+    player: [+player.pos.x.toFixed(2), +player.pos.z.toFixed(2)], roomPose: state.roomPose || null,
+  }),
   cabinCozyState: () => ({
     hammock: world.cabinHammock ? { pos: [+world.cabinHammock.pos.x.toFixed(2), +world.cabinHammock.pos.z.toFixed(2)], lie: [+world.cabinHammock.liePos.x.toFixed(2), +world.cabinHammock.liePos.y.toFixed(2), +world.cabinHammock.liePos.z.toFixed(2)], pose: state.roomPose || null } : null,
     cozy: world.cabinCozy ? { table: [world.cabinCozy.table.x, world.cabinCozy.table.z] } : null,
@@ -36628,6 +36904,8 @@ window.__WT = {
   atticSeatTakenBy: (k, i) => { const a = atticSeatTakenBy(k, i); return a ? a.nick : null; },
   atticGallery: () => ({ n: TAEYANG_GALLERY.length, photos: TAEYANG_GALLERY.filter((x) => x.t === 'p').length, videos: TAEYANG_GALLERY.filter((x) => x.t === 'v').length, vids: TAEYANG_GALLERY.filter((x) => x.t === 'v').map((x) => x.src.split('/').pop()), idx: tgState.idx.slice(), frames: (world.atticGalleryFrames || []).length, scales: (world.atticGalleryFrames || []).map((f) => ({ x: +f.scale.x.toFixed(3), y: +f.scale.y.toFixed(3) })), cur: tgState.idx.map((i) => { const it = TAEYANG_GALLERY[i]; return it ? { t: it.t, src: it.src, w: it.w, h: it.h } : null; }), videosPlaying: Object.keys(tgState.videos).filter((k) => !tgState.videos[k].paused), videoCount: Object.keys(tgState.videos).length }),
   atticGalleryNext: (i) => cycleTaeyangGalleryFrame(i),
+  atticGalleryFind: (sub) => TAEYANG_GALLERY.findIndex((it) => String(it.src || '').indexOf(sub) >= 0),
+  atticGallerySet: (gi, idx, play) => { try { if (!Array.isArray(tgState.manual)) tgState.manual = (world.atticGalleryFrames || []).map(() => null); tgState.idx[gi] = idx; tgState.manual[gi] = idx; if (Array.isArray(tgState.slot)) tgState.slot[gi] = -1; _tgApplyFrame(gi, play !== false); return true; } catch (e) { return false; } },
   atticGalleryInit: () => initTaeyangGallery(),
   atticGalleryActive: () => tgState.active,
   /* am41 — 신규 기능 검증용 훅 */
