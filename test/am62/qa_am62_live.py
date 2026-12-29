@@ -37,6 +37,13 @@ async def wait_js(pg, js, timeout=8, step=0.2, arg=None):
     return last
 
 
+async def pose_click(pg):
+    # handlePoseTap 의 550ms 디바운스 회피 (연속 클릭 간격 확보)
+    await pg.wait_for_timeout(300)
+    await pg.evaluate("() => document.getElementById('ctx-pose').click()")
+    await pg.wait_for_timeout(650)
+
+
 async def main():
     local = '/workspace/work/haneum-winter-cabin-git/'
     for f in ['index.html', 'main.js', 'world.js']:
@@ -104,11 +111,11 @@ async def main():
     await pg.evaluate("() => { const W=window.__WT; W.player.pos.set(21.6, 120.04, 11.4); W.player.baseY = 120.04; W.deer.root.position.copy(W.player.pos); }")
     await pg.wait_for_timeout(500)
     lbl = await wait_js(pg, "() => { const p = window.__WT.cabinPoseInfo(); return (p.ctxShow && p.ctxLbl === '해먹에 눕기') ? p.ctxLbl : null; }", 6)
-    await pg.evaluate("() => document.getElementById('ctx-pose').click()")
+    await pose_click(pg)
     a = await wait_js(pg, "() => { const p = window.__WT.cabinPoseInfo(); return (p.pose === 'chammock' && p.hIdx === 3 && p.swingShow) ? p : null; }", 6) or await pg.evaluate("() => window.__WT.cabinPoseInfo()")
     await pg.evaluate("() => document.getElementById('ctx-hammock-swing').click()")
     h3 = await wait_js(pg, "() => { const H = window.__WT.cabinHammocksInfo()[3]; return (H.active && Math.abs(H.theta) > 0.02) ? H : null; }", 6)
-    await pg.evaluate("() => document.getElementById('ctx-pose').click()")
+    await pose_click(pg)
     up = await wait_js(pg, "() => !window.__WT.state.roomPose", 5)
     chk('라이브: 해먹 idx3 [해먹에 눕기] → 눕기(카메라 -0.98) → [흔들기] 진자 스윙(active·theta) → [일어나기]',
         lbl == '해먹에 눕기' and a['pose'] == 'chammock' and abs(a['viewYaw'] + 0.98) < 0.02 and h3 and abs(h3['theta']) > 0.02 and up, {'lbl': lbl, 'a_pose': a['pose'], 'viewYaw': a['viewYaw'], 'h3': h3})
@@ -117,9 +124,9 @@ async def main():
     await pg.evaluate("() => { const W=window.__WT; W.player.pos.set(18.6, 120.04, 15.0); W.player.baseY = 120.04; W.deer.root.position.copy(W.player.pos); }")
     await pg.wait_for_timeout(500)
     lbl2 = await wait_js(pg, "() => { const p = window.__WT.cabinPoseInfo(); return (p.ctxShow && p.ctxLbl === '빈백에 앉기') ? p.ctxLbl : null; }", 6)
-    await pg.evaluate("() => document.getElementById('ctx-pose').click()")
+    await pose_click(pg)
     s4 = await wait_js(pg, "() => { const p = window.__WT.cabinPoseInfo(); return (p.pose === 'cseat' && p.sIdx === 4) ? p : null; }", 6) or await pg.evaluate("() => window.__WT.cabinPoseInfo()")
-    await pg.evaluate("() => document.getElementById('ctx-pose').click()")
+    await pose_click(pg)
     up2 = await wait_js(pg, "() => !window.__WT.state.roomPose", 5)
     chk('라이브: 빈백 idx4 [빈백에 앉기] → 착석(17.5,120.72,14.2) → [일어나기]', lbl2 == '빈백에 앉기' and s4['pose'] == 'cseat' and abs(s4['pos'][1] - 120.72) < 0.05 and up2, {'lbl2': lbl2, 'pos': s4['pos']})
 
