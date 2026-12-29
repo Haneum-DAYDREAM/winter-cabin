@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261229am55';   // am55 — world.js 캐시버스트도 함께 갱신(am54 누락분 포함)
+} from './world.js?v=20261229am56';   // am55 — world.js 캐시버스트도 함께 갱신(am54 누락분 포함)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -12091,11 +12091,10 @@ function officePathClear(ax, az, bx, bz, pad = 0.35) {
 }
 /* 윤성모 이사 배회 지점 — 전부 ESN 사무실(z>0.8) 안: 냉장고·아이스크림 통·화이트보드·직원 책상 주변 (쉼터 절대 진입 금지)
    am51 #7 — 냉장고(-24.95, 13.2) · 아이스크림(-24.85, 10.5) · 대표 책상(-21, 4.7)/의자(-21, 6.35) 이동에 맞춰 배회 지점 갱신
-   am52 #3 — 직원 책상 3세트가 놀이방 쪽으로 이동·방향 교환(영업팀 pacman 10.2,4.9 · 기획팀 tetris 14.6,6.0 · 개발팀 galaga 18.8,5.6) → 주변 지점 갱신
-   am53 #11 — 오른쪽 두 책상(tetris 14.6,4.9 · galaga 18.8,4.9)이 가벽 쪽으로 더 당겨져 한 줄 정렬 → 주변 지점 갱신 */
+   am56 — 찜질방 서쪽 벽 확장으로 냉장고(-24.95, 7.4) · 아이스크림(-24.85, 5.2) 북쪽 이동 → 배회 지점도 함께 갱신 */
 const YOON_WANDER_SPOTS = [
-  { x: -22.0, z: 13.8, name: 'fridge' }, { x: -21.9, z: 10.6, name: 'icecream' }, { x: -4.2, z: 16.6, name: 'whiteboard' },
-  { x: 8.2, z: 6.9, name: 'staffDesk1' }, { x: 16.7, z: 6.9, name: 'staffDesk2' }, { x: 21.4, z: 4.9, name: 'staffDesk3' }, { x: -21.6, z: 8.6, name: 'sign' },
+  { x: -22.0, z: 7.4, name: 'fridge' }, { x: -22.1, z: 4.9, name: 'icecream' }, { x: -4.2, z: 16.6, name: 'whiteboard' },
+  { x: 8.2, z: 6.9, name: 'staffDesk1' }, { x: 16.7, z: 6.9, name: 'staffDesk2' }, { x: 21.4, z: 4.9, name: 'staffDesk3' }, { x: -21.6, z: 12.0, name: 'sign' },
   { x: -10.5, z: 11.5, name: 'westHall' }, { x: 1.0, z: 10.6, name: 'center' }, { x: 9.5, z: 12.4, name: 'southHall' }, { x: 17.8, z: 11.2, name: 'eastHall' },
 ];
 function yoonPickWanderSpot() {
@@ -12158,7 +12157,7 @@ function yoonStartFridgeClose() {
   yoon.state = 'toFridgeClose'; yoon.t = 0; yoon.mode = 'fridgeGuard';
   /* am51 #7 — 냉장고가 놀이방 쪽으로 이동해 냉장고 좌표 기준으로 따라간다 (냉장고 앞 2.4m) */
   const f = world.atticFridge;
-  yoon.target.x = f ? (f.pos.x + 2.4) : -22.55; yoon.target.z = f ? f.pos.z : 13.2; yoon._steer = {};
+  yoon.target.x = f ? (f.pos.x + 2.4) : -22.55; yoon.target.z = f ? f.pos.z : 7.4; yoon._steer = {};
   return true;
 }
 /* ✊ am45 #18 — RPS 시퀀스 도우미 (리더/솔로 화면에서 윤 이사가 굴린다) */
@@ -12795,7 +12794,7 @@ function updateAttic(dt, t) {
         /* ✊→🍦 am45 #18 — 승리: 아이스크림 통(냉동고)으로 걸어가 콘 꺼내기 */
         yoon.t += dt;
         if (!yoon._rpsWinSaid && yoon.t > 1.05) { yoon._rpsWinSaid = true; try { officeNpcSay(yoon, '이기셨네요! 잠깐만요! 🍦', 2.0, 0.35); } catch (e) {} }
-        const ic = world.atticIceCream ? { x: world.atticIceCream.pos.x + 1.3, z: world.atticIceCream.pos.z } : { x: -23.3, z: 10.5 };
+        const ic = world.atticIceCream ? { x: world.atticIceCream.pos.x + 1.3, z: world.atticIceCream.pos.z } : { x: -23.3, z: 5.2 };
         const dx = ic.x - yroot.position.x, dz = ic.z - yroot.position.z; const d = Math.hypot(dx, dz);
         yoon.targetYaw = Math.atan2(dx, dz);
         if (d < 0.45 || yoon.t > 20) {
@@ -13079,9 +13078,13 @@ function atticPlayerSpotBlocked(x, z, r) {
   const AS = world.atticSize || { w: 52, d: 46 };
   const rr = (r == null) ? 0.42 : r;
   if (!isFinite(x) || !isFinite(z)) return true;
-  if (x < -AS.w / 2 + 0.7 || x > AS.w / 2 - 0.7) return true;
+  /* ♨️ am56 — 편백 미니 찜질방 코너가 서쪽 벽(x=-26) 밖으로 확장(x -37~-26 · z 8.6~19.8) */
+  const JJR = world.atticJjimRoom || null;
+  const inWestJj = !!(JJR && JJR.axis === 'west' && z > (JJR.z0 + 0.7) && z < (JJR.z1 - 0.7));
+  const axMin = inWestJj ? (JJR.x0 + 0.7) : (-AS.w / 2 + 0.7);
+  if (x < axMin || x > AS.w / 2 - 0.7) return true;
   const zMinC = ((AS.zMin != null) ? AS.zMin : -AS.d / 2) + 0.7;
-  const azMax = Math.max((world.atticJjimRoom && world.atticJjimRoom.z1) || -1e9, (AS.zMax != null) ? AS.zMax : AS.d / 2);
+  const azMax = (JJR && JJR.axis !== 'west') ? Math.max(JJR.z1 || -1e9, (AS.zMax != null) ? AS.zMax : AS.d / 2) : ((AS.zMax != null) ? AS.zMax : AS.d / 2);
   if (z < zMinC || z > azMax - 0.7) return true;
   for (const c of (world.atticColliders || [])) {
     if (!c) continue;
@@ -13097,9 +13100,10 @@ function officeNpcPlayerCollide(dt) {
   if (!(state.inCabin && state.inAttic)) return;
   if (state.roomPose) return;
   const AS = world.atticSize || { w: 52, d: 46 };
-  const minX = -AS.w / 2 + 0.7, maxX = AS.w / 2 - 0.7;
+  const JJR = world.atticJjimRoom || null;
+  const maxX = AS.w / 2 - 0.7;
   const zMinC = ((AS.zMin != null) ? AS.zMin : -AS.d / 2) + 0.7;
-  const zMaxC = Math.max((world.atticJjimRoom && world.atticJjimRoom.z1) || -1e9, (AS.zMax != null) ? AS.zMax : AS.d / 2) - 0.7;
+  const zMaxC = ((JJR && JJR.axis !== 'west') ? Math.max(JJR.z1 || -1e9, (AS.zMax != null) ? AS.zMax : AS.d / 2) : ((AS.zMax != null) ? AS.zMax : AS.d / 2)) - 0.7;
   for (const npc of [hong, yoon]) {
     const root = npc.root;
     if (!root || !root.visible) continue;
@@ -13111,6 +13115,8 @@ function officeNpcPlayerCollide(dt) {
     const ux = dx / d, uz = dz / d;
     const need = (rr - d) + 0.004;
     /* 1) 플레이어를 NPC 바깥으로 민다 (벽·가구에 막히지 않으면) */
+    const inWestJj = !!(JJR && JJR.axis === 'west' && player.pos.z > (JJR.z0 + 0.7) && player.pos.z < (JJR.z1 - 0.7));
+    const minX = inWestJj ? (JJR.x0 + 0.7) : (-AS.w / 2 + 0.7);
     const px = clamp(player.pos.x + ux * need, minX, maxX);
     const pz = clamp(player.pos.z + uz * need, zMinC, zMaxC);
     if (!atticPlayerSpotBlocked(px, pz, 0.05)) {
@@ -14284,7 +14290,8 @@ function atticSeatInfo(kind, idx) {
   if (kind === 'jjimmat') {
     const m = (world.atticJjimMats || [])[idx | 0];
     if (!m) return null;
-    return { kind, idx: m.idx, x: m.x, y: OY + m.lie.y, z: m.z + m.lie.zOff, yaw: 0, tilt: m.lie.tilt };
+    const jl = m.lie || { y: 0.61, tilt: 0.10 };
+    return { kind, idx: m.idx, x: m.x + (jl.xOff || 0), y: OY + jl.y, z: m.z + (jl.zOff || 0), yaw: (jl.yaw != null ? jl.yaw : 0), tilt: jl.tilt, localX: m.localX };
   }
   return null;
 }
@@ -14397,6 +14404,8 @@ function atticPoseToggle(kind, idx) {
     if (info.kotatsu) {
       view.yaw = info.yaw; view.pitch = 0.34;
       view.dist = portrait ? 12.0 : 8.8;
+      /* 📷 am56 — 북쪽 방석처럼 카메라가 외벽 밖으로 나가는 좌석은 실내에 들어오는 각도로 보정 */
+      view.yaw = kotatsuSafeYaw(info.x, info.z, view.yaw, view.pitch, view.dist);
     } else {
       view.yaw = info.yaw + Math.PI; view.pitch = 0.30;
       view.dist = portrait ? 12.5 : 9.2;
@@ -14406,11 +14415,18 @@ function atticPoseToggle(kind, idx) {
     try { toast('☁️ 폭신한 마시멜로 방석에 앉았어요', 1700); } catch (e) {}
     try { playSitSfx(false); } catch (e) {}
   } else if (JJIM_ENABLED && info.kind === 'jjimmat') {
-    /* ♨️ am54 #1 — 편백 미니 찜질방 매트에 눕기 (am55: OFF 면 진입 불가) */
+    /* ♨️ am54 #1 → am56 — 편백 미니 찜질방 매트에 눕기 (서쪽 벽 확장부 · 매트 머리 쪽은 입구(+x)를 향한다) */
     state.roomPose = 'jjimmat'; state._jjimMatIdx = info.idx; trackCabinClick('jjim_mat');
-    const jcx = (world.atticJjimRoom && world.atticJjimRoom.cx != null) ? world.atticJjimRoom.cx : -18.3;
-    view.yaw = (info.x < jcx) ? 0.62 : -0.62;
-    view.pitch = 0.36;
+    const JJR = world.atticJjimRoom || null;
+    if (JJR && JJR.axis === 'west') {
+      /* 입구(동쪽)에서 안쪽(서쪽)을 비스듬히 내려다보는 구도 — 북쪽 매트는 북서, 남쪽 매트는 남서로 각각 기울여 벽을 피한다 */
+      const baseYaw = (JJR.camYawBase != null) ? JJR.camYawBase : Math.PI / 2;
+      view.yaw = baseYaw + ((info.localX != null && info.localX >= 0) ? 0.24 : -0.24);
+    } else {
+      const jcx = (JJR && JJR.cx != null) ? JJR.cx : -18.3;
+      view.yaw = (info.x < jcx) ? 0.62 : -0.62;
+    }
+    view.pitch = (JJR && JJR.axis === 'west') ? 0.24 : 0.36;
     view.dist = portrait ? 7.8 : 6.4;
     view.target.set(info.x, OY + 0.95, info.z);
     try { snapCamera(); } catch (e) {}
@@ -27564,13 +27580,20 @@ function updatePlayer(dt, t) {
       if (state.inAttic) {
         /* 🏠 am36 — 2층 다락방 이동 경계·충돌 (파티션·책상·냉장고·해먹·침대·사다리) */
         const AS = world.atticSize || { w: 30, d: 24 };
-        /* am54 #1 — 편백 미니 찜질방 코너: 남쪽 벽이 열린 확장부(z 20~31)까지 걸을 수 있게 z 상한을 확장부 끝까지 열고,
-           남쪽 벽 좌우 조각·확장부 3면·문틀 기둥은 atticColliders(벽 박스)로 막는다. */
+        /* ♨️ am56 — 편백 미니 찜질방 코너: 서쪽 벽(x=-26) 밖 확장부(x -37~-26 · z 8.6~19.8)로 걸을 수 있게
+           확장부 z 구간에서는 x 하한을 x0+0.7 까지 열고, 서쪽 벽 조각·문틀 기둥·확장부 3면·평상은 atticColliders(벽 박스)로 막는다.
+           (am54 의 남쪽 확장 z 상한은 JJ.axis!=='west' 일 때만 적용) */
         const JJR = world.atticJjimRoom || null;
-        player.pos.x = clamp(player.pos.x, -AS.w / 2 + 0.7, AS.w / 2 - 0.7);
+        const inWestJj = !!(JJR && JJR.axis === 'west' && player.pos.z > (JJR.z0 + 0.7) && player.pos.z < (JJR.z1 - 0.7));
+        const axMin = inWestJj ? (JJR.x0 + 0.7) : (-AS.w / 2 + 0.7);
         const azMin = (AS.zMin != null) ? AS.zMin : -AS.d / 2;
-        const azMax = (JJR ? Math.max(JJR.z1, (AS.zMax != null) ? AS.zMax : AS.d / 2) : ((AS.zMax != null) ? AS.zMax : AS.d / 2));
+        const azMax = (JJR && JJR.axis !== 'west') ? Math.max(JJR.z1, (AS.zMax != null) ? AS.zMax : AS.d / 2) : ((AS.zMax != null) ? AS.zMax : AS.d / 2);
+        player.pos.x = clamp(player.pos.x, axMin, AS.w / 2 - 0.7);
         player.pos.z = clamp(player.pos.z, azMin + 0.7, azMax - 0.7);
+        /* 확장부(x<-26) 안으로 들어간 경우 z 를 확장부 폭 안으로도 잡아준다 */
+        if (JJR && JJR.axis === 'west' && player.pos.x < JJR.x1 - 0.1) {
+          player.pos.z = clamp(player.pos.z, JJR.z0 + 0.7, JJR.z1 - 0.7);
+        }
         for (const c of (world.atticColliders || [])) {
           if (c.type === 'circle') {
             const dx = player.pos.x - c.x, dz = player.pos.z - c.z; const d = Math.hypot(dx, dz); const rr = c.r + 0.42;
@@ -27758,7 +27781,8 @@ function updatePlayer(dt, t) {
     const jm = (world.atticJjimMats && world.atticJjimMats[state._jjimMatIdx || 0]) || null;
     const jlie = (jm && jm.lie) || { y: 0.61, tilt: 0.10 };
     player.baseY = world.atticOriginY + jlie.y;
-    deer.root.rotation.order = 'XYZ';
+    /* am56 — 서쪽 벽 확장부 매트는 머리 방향(local −z)=월드 +x(입구) → yaw 가 몸을 돌리도록 YXZ 순서 */
+    deer.root.rotation.order = (jlie.yaw != null && Math.abs(jlie.yaw) > 0.01) ? 'YXZ' : 'XYZ';
     deer.root.rotation.x = -Math.PI / 2 + jlie.tilt;
     deer.root.rotation.z = 0;
   } else if (state.inCabin && !state.inAttic && state.roomPose === 'chammock') {
@@ -28761,6 +28785,9 @@ function updateCamera(dt) {
     const gy = groundHeight(desired.x, desired.z) + 0.7;
     if (desired.y < gy) desired.y = gy;
   }
+  /* 📷 am56 — 다락방 코타츠 방석에 앉아 있을 때만: 카메라가 외벽(검은 뒷면) 밖으로 나가지 않게 실내 경계로 클램프.
+     (다른 자세·걷기 카메라는 am39 자유 카메라 그대로 — 이 포즈에서만 건드린다) */
+  if (kotatsuSeatActive()) clampAtticKotatsuCam(desired);
   /* 판 뒤로 넘어가 가리는 위치라면 판 앞까지 당긴다 */
   clampCameraOffVoteBoard(desired, dt);
 
@@ -28795,6 +28822,47 @@ function clampCabinCamera(v) {
   }
   return v;
 }
+/* 📷 am56 — 다락방 코타츠 6인 방석 착석 카메라 전용 실내 경계 클램프.
+   버그(IMG_7110): 북쪽 방석(idx 11)에 앉으면 view.dist(세로 12m)만큼 북쪽 외벽(z=-26) 밖으로 카메라가 밀려
+   벽/지붕 뒷면이 화면 왼쪽 절반을 검게 가렸다. → 이 포즈에서는 (1) 좌석 각도를 실내에 들어오는 각도로 보정하고
+   (2) 사용자가 드래그해도 카메라 위치를 다락방 실내 경계 안으로 클램프한다(벽·천장 밖 금지). */
+const KOTATSU_CAM_M = 0.7;             // 실내 벽 안쪽 여유(m)
+function kotatsuSeatActive() {
+  if (!(state.inCabin && state.inAttic && state.roomPose === 'cushion')) return false;
+  const c = (world.atticCushions || [])[state._atticCushionIdx | 0];
+  return !!(c && c.kotatsu);
+}
+function atticCamBounds(m) {
+  const AS = world.atticSize || { w: 52, d: 46, h: 12 };
+  const OY = world.atticOriginY || 220;
+  return {
+    xMin: -AS.w / 2 + m, xMax: AS.w / 2 - m,
+    zMin: ((AS.zMin != null) ? AS.zMin : -AS.d / 2) + m,
+    zMax: ((AS.zMax != null) ? AS.zMax : AS.d / 2) - m,
+    yMin: OY + 1.0, yMax: OY + (AS.h || 12) - 1.2,
+  };
+}
+function clampAtticKotatsuCam(v) {
+  const b = atticCamBounds(KOTATSU_CAM_M);
+  v.x = clamp(v.x, b.xMin, b.xMax);
+  v.z = clamp(v.z, b.zMin, b.zMax);
+  v.y = clamp(v.y, b.yMin, b.yMax);
+  return v;
+}
+function kotatsuCamDistFits(x, z, yaw, pitch, dist) {
+  const b = atticCamBounds(KOTATSU_CAM_M);
+  const cp = Math.cos(pitch);
+  const cx = x + Math.sin(yaw) * cp * dist, cz = z + Math.cos(yaw) * cp * dist;
+  return cx >= b.xMin && cx <= b.xMax && cz >= b.zMin && cz <= b.zMax;
+}
+function kotatsuSafeYaw(x, z, yaw, pitch, dist) {
+  if (kotatsuCamDistFits(x, z, yaw, pitch, dist)) return yaw;
+  for (let a = 0.05; a <= 2.2; a += 0.05) {
+    if (kotatsuCamDistFits(x, z, yaw + a, pitch, dist)) return yaw + a;
+    if (kotatsuCamDistFits(x, z, yaw - a, pitch, dist)) return yaw - a;
+  }
+  return yaw;
+}
 function snapCamera() {
   const cp = Math.cos(view.pitch);
   camera.position.set(
@@ -28802,7 +28870,8 @@ function snapCamera() {
     view.target.y + Math.sin(view.pitch) * view.dist,
     view.target.z + Math.cos(view.yaw) * cp * view.dist
   );
-  /* am39 — 실내 카메라 벽 클램프 제거 (롤백) */
+  /* am39 — 실내 카메라 벽 클램프 제거 (롤백). am56 — 코타츠 착석 포즈만 실내 클램프 */
+  if (kotatsuSeatActive()) clampAtticKotatsuCam(camera.position);
   clampCameraOffVoteBoard(camera.position, 1);
   camera.lookAt(view.target);
 }
