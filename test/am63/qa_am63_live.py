@@ -143,7 +143,7 @@ async def main():
         go['over'] and go['overShown'] and 'NEW BEST' in go['overTitle'] and go['bestSaved'] == go['score'] and (go['lastSubmit'] or {}).get('reason') == 'test_or_stealth'
         and not any('winter_snow' in b for b in bodies), {k: go[k] for k in ('score', 'overTitle', 'overScore', 'lastSubmit', 'skipDb')})
     await pg.evaluate("() => document.getElementById('arcade-over-rank').click()")
-    rk = await wait_js(pg, "() => { const s = window.__WT.arcade.state(); return (s.rankShown && (s.rankRows > 0 || document.querySelector('#arcade-rk-list .arc-rk-empty'))) ? s : null; }", 8) or await pg.evaluate("() => window.__WT.arcade.state()")
+    rk = await wait_js(pg, "() => { const s = window.__WT.arcade.state(); const e = document.querySelector('#arcade-rk-list .arc-rk-empty'); const loaded = s.rankRows > 0 || (e && !e.textContent.includes('불러오는')); return (s.rankShown && loaded) ? s : null; }", 12) or await pg.evaluate("() => window.__WT.arcade.state()")
     rk_empty = await pg.evaluate("() => { const e = document.querySelector('#arcade-rk-list .arc-rk-empty'); return e ? e.textContent : null; }")
     chk('라이브: 🏆 랭킹 보기 → 실제 Supabase arcade_score GET 200 · 갤러그 TOP 10 패널 표시 (현재 0건이면 빈 상태 안내) · 내 최고점수 표기',
         rk['rankShown'] and '갤러그 TOP 10' in rk['rankTitle'] and (rk['rankRows'] > 0 or ('아직 기록이 없어요' in (rk_empty or ''))) and ('내 최고점수 ' + str(go['score']).zfill(6)) in rk['rankMe']
