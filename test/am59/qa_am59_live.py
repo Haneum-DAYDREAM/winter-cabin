@@ -82,7 +82,12 @@ async def main():
     chk('라이브 캐시버스트: index.html → main.js?v=20261229am59 → world.js?v=20261229am59 로드',
         any('main.js?v=20261229am59' in u for u in reqs) and any('world.js?v=20261229am59' in u for u in reqs), reqs[:4])
     await pg.evaluate("() => window.__WT.stealthToggle(false)"); await pg.wait_for_timeout(300)
-    await pg.evaluate("() => window.__enterCabinForGame()"); await pg.wait_for_timeout(4200)
+    await pg.evaluate("() => window.__enterCabinForGame()"); await pg.wait_for_timeout(2000)
+    # 라이브 네트워크 속도차 — 8번 액자 사진 텍스처가 걸릴 때까지 최대 20초 기다린다
+    for _ in range(40):
+        if await pg.evaluate("() => { const W = window.__WT.world; const f = W.roomFrames.find(x => x.userData.frameIdx === 8); return !!(f && f.scale.x > 1.01); }"): break
+        await pg.wait_for_timeout(500)
+    await pg.wait_for_timeout(600)
 
     info = await pg.evaluate("() => window.__WT.framePhotoInfo()")
     ig = await pg.evaluate("() => window.__WT.cabinIg261229Photos()")
