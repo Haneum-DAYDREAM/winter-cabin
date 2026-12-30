@@ -28664,10 +28664,14 @@ function updatePlayer(dt, t) {
     const JJR_ = world.atticJjimRoom || null;
     if (JJR_ && JJR_.axis === 'west' && JJR_.plat) {
       const lx = player.pos.z - JJR_.cz, lz = JJR_.x1 - player.pos.x;
-      const pl = JJR_.plat, FE = 0.4;
-      const ox = Math.max(pl.lx0 - lx, 0, lx - pl.lx1), oz = Math.max(pl.lz0 - lz, 0, lz - pl.lz1);
-      const dOut = Math.hypot(ox, oz);
-      if (dOut < FE) _jjDeckT = pl.y * (1 - dOut / FE);
+      /* am73 — 기존 평상 + 서쪽 연장 평상(매트 2장 추가분) 중 어느 쪽이든 발높이 보정 */
+      const plats_ = (JJR_.plats && JJR_.plats.length) ? JJR_.plats : [JJR_.plat];
+      const FE = 0.4;
+      for (const pl of plats_) {
+        const ox = Math.max(pl.lx0 - lx, 0, lx - pl.lx1), oz = Math.max(pl.lz0 - lz, 0, lz - pl.lz1);
+        const dOut = Math.hypot(ox, oz);
+        if (dOut < FE) _jjDeckT = Math.max(_jjDeckT, pl.y * (1 - dOut / FE));
+      }
     }
   }
   player.jjDeck = lerp(player.jjDeck || 0, _jjDeckT, 1 - Math.exp(-12 * dt));
