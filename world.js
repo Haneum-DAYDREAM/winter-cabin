@@ -3851,6 +3851,397 @@ function createSticker(data) {
       }
     }
 
+    /* ==========================================================================================
+       🕹️ am66 — 1층 오두막 미니 레트로 오락기 3대 (팩맨 · 레트로 점프 · 갤러그)
+       ─ 윤승 님 지시: 1층 오두막 안에 조그만 레트로 오락기 3대를 나란히 두고 기존 미니게임 3종을
+         연결하되 랭킹은 2층 다락방 오락실과 완전히 분리한다(랭킹 키 cabin_pacman / cabin_jump / cabin_galaga).
+       ─ 자리: 남쪽 벽(z=20)의 빈 벽면 — 남쪽 TV 소파(오른쪽 끝 x≈2.85)와 사진 액자 idx7(왼쪽 끝 x≈9.27)
+         사이 x 4.17~8.03 · z 19.50(벽 앞 0.15m). 기존 해먹 4개 · 좌식 존 · 문 · 소파 · 액자 · 코너 트리와
+         겹치지 않고, 방 경계(z≤18.0)보다 벽 쪽이라 출입·좌식·계단 동선을 막지 않는다.
+         방 안에서 남쪽 벽을 바라봤을 때(+x 가 왼쪽) 왼쪽부터 팩맨(x=7.50) · 레트로 점프(6.10) · 갤러그(4.70).
+       ─ 화면: 96×120 픽셀 캔버스에 해당 게임 미니 데모가 5fps 로 실시간 재생(1층에 있을 때만 갱신)
+         · 상단 마퀴에 한글 네임플레이트(팩맨 / 레트로 점프 / 갤러그) · 네온 사이드 스트립 + 전구.
+       ─ 톡(레이캐스트) → main.js 가 #arcade-modal 을 1층 오두막 오락기 모드로 연다.
+       ========================================================================================== */
+    {
+      const _cabSpecs = [
+        { kind: 'pacman', label: '팩맨', x: 7.50, trim: 0xffd23e, neon: 0xffe066, neonCss: '#ffe066', borderCss: '#5b7cff' },
+        { kind: 'jump',   label: '레트로 점프', x: 6.10, trim: 0xff9c3f, neon: 0x8dffb0, neonCss: '#8dffb0', borderCss: '#2fae6a' },
+        { kind: 'galaga', label: '갤러그', x: 4.70, trim: 0x5fe0ff, neon: 0x7be8ff, neonCss: '#7be8ff', borderCss: '#c44a7a' },
+      ];
+      const CAB_Z = RD / 2 - 0.50;            // 19.50 — 남쪽 벽(z=20) 앞
+      const _CAB_W = 96, _CAB_H = 120;        // 미니 게임 화면 캔버스 (4:5 세로)
+
+      /* ---------------- 미니 게임 화면 3종 (실시간 픽셀 데모) ---------------- */
+      const _cabGameTex = () => {
+        const cv = document.createElement('canvas'); cv.width = _CAB_W; cv.height = _CAB_H;
+        const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+        tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+        return { cv, c, tex };
+      };
+      const _CAB_GAMES = {
+        /* ① 팩맨 — 8×10 미니 미로를 돌며 쿠키를 먹고 유령 3마리에게 쫓긴다 */
+        pacman() {
+          const { cv, c, tex } = _cabGameTex();
+          const CS = 12, COLS = 8, ROWS = 10;
+          const map = ['########', '#......#', '#.##.#.#', '#.#..#.#', '#......#', '#.#.##.#', '#.#..#.#', '#.##.#.#', '#......#', '########'];
+          const open = (x, y) => (y >= 0 && y < ROWS && x >= 0 && x < COLS) && map[y][x] === '.';
+          const cells = [];
+          for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === '.') cells.push([x, y]);
+          const mkPellets = () => { const p = {}; for (const [x, y] of cells) p[x + ',' + y] = 1; return p; };
+          let pellets = mkPellets(), left = cells.length;
+          const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+          const mkA = (x, y, sp) => ({ x, y, px: x, py: y, nx: x, ny: y, t: 0, sp, dx: 0, dy: 0 });
+          const pac = mkA(1, 1, 4.4); pac.dx = 1; pac.nx = 2;
+          const ghosts = [
+            Object.assign(mkA(6, 8, 3.3), { col: '#ff4b4b', sx: 6, sy: 8 }),
+            Object.assign(mkA(4, 4, 3.0), { col: '#ff9ee0', sx: 4, sy: 4 }),
+            Object.assign(mkA(6, 1, 2.8), { col: '#4fe3ff', sx: 6, sy: 1 }),
+          ];
+          const resetG = () => { for (const g of ghosts) { g.x = g.sx; g.y = g.sy; g.px = g.sx; g.py = g.sy; g.nx = g.sx; g.ny = g.sy; g.t = 0; g.dx = 0; g.dy = 0; } };
+          let caught = 0, clearT = 0, tt = 0, safeT = 0;
+          const canGo = (a, dx, dy) => open(a.x + dx, a.y + dy);
+          const pickPac = (a) => {
+            const opts = dirs.filter(([dx, dy]) => canGo(a, dx, dy)); if (!opts.length) return null;
+            const fwd = opts.find(([dx, dy]) => dx === a.dx && dy === a.dy);
+            const nonRev = opts.filter(([dx, dy]) => !(dx === -a.dx && dy === -a.dy));
+            const pool = nonRev.length ? nonRev : opts;
+            if (fwd && Math.random() < 0.72) return fwd;
+            return pool[Math.floor(Math.random() * pool.length)];
+          };
+          const pickGhost = (g) => {
+            const opts = dirs.filter(([dx, dy]) => canGo(g, dx, dy)); if (!opts.length) return null;
+            const nonRev = opts.filter(([dx, dy]) => !(dx === -g.dx && dy === -g.dy));
+            const pool = nonRev.length ? nonRev : opts;
+            if (pool.length === 1) return pool[0];
+            if (Math.random() < 0.5) {
+              let best = pool[0], bd = 1e9;
+              for (const d of pool) { const dd = Math.abs(g.x + d[0] - pac.x) + Math.abs(g.y + d[1] - pac.y); if (dd < bd) { bd = dd; best = d; } }
+              return best;
+            }
+            return pool[Math.floor(Math.random() * pool.length)];
+          };
+          const resetAll = () => {
+            pellets = mkPellets(); left = cells.length; caught = 0; safeT = 0;
+            pac.x = 1; pac.y = 1; pac.px = 1; pac.py = 1; pac.nx = 2; pac.ny = 1; pac.t = 0; pac.dx = 1; pac.dy = 0;
+            resetG();
+          };
+          const respawn = () => {
+            pac.x = 1; pac.y = 1; pac.px = 1; pac.py = 1; pac.nx = 2; pac.ny = 1; pac.t = 0; pac.dx = 1; pac.dy = 0;
+            resetG(); safeT = 1.8;
+          };
+          const moveA = (a, dt, pick) => {
+            a.t += dt * a.sp; let guard = 0;
+            while (a.t >= 1 && guard++ < 4) {
+              a.t -= 1; a.x = a.nx; a.y = a.ny; a.px = a.x; a.py = a.y;
+              const d = pick(a); if (d) { a.dx = d[0]; a.dy = d[1]; } else { a.dx = 0; a.dy = 0; }
+              a.nx = a.x + a.dx; a.ny = a.y + a.dy;
+              if (a === pac) { const k = a.x + ',' + a.y; if (pellets[k]) { delete pellets[k]; left--; } }
+            }
+            if (a.t >= 1) a.t = 0.99;
+          };
+          const step = (dt) => {
+            tt += dt;
+            if (clearT > 0) { clearT -= dt; if (clearT <= 0) resetAll(); return; }
+            if (caught > 0) { caught -= dt; if (caught <= 0) respawn(); return; }
+            if (safeT > 0) safeT = Math.max(0, safeT - dt);
+            moveA(pac, dt, pickPac);
+            for (const g of ghosts) moveA(g, dt, pickGhost);
+            const pk = pac.x + ',' + pac.y; if (pellets[pk]) { delete pellets[pk]; left--; }
+            if (left <= 0) { clearT = 0.7; return; }
+            if (safeT <= 0) for (const g of ghosts) if (g.x === pac.x && g.y === pac.y) { caught = 0.8; break; }
+          };
+          const drawGhost = (gx, gy, col, dir) => {
+            c.fillStyle = col;
+            c.beginPath(); c.arc(gx, gy - 1.5, 4.4, Math.PI, 0);
+            c.lineTo(gx + 4.4, gy + 4);
+            for (let i = 0; i < 3; i++) { const bx = gx + 4.4 - (i + 0.5) * (8.8 / 3); c.lineTo(bx, gy + 2.4); c.lineTo(bx - 8.8 / 6, gy + 4); }
+            c.lineTo(gx - 4.4, gy - 1.5); c.closePath(); c.fill();
+            c.fillStyle = '#ffffff'; c.fillRect(gx - 3.2 + dir * 0.7, gy - 2.8, 2.6, 3.0); c.fillRect(gx + 0.6 + dir * 0.7, gy - 2.8, 2.6, 3.0);
+            c.fillStyle = '#1b2a6b'; c.fillRect(gx - 2.2 + dir * 1.1, gy - 2.0, 1.5, 1.8); c.fillRect(gx + 1.7 + dir * 1.1, gy - 2.0, 1.5, 1.8);
+          };
+          const draw = () => {
+            c.fillStyle = '#070b1c'; c.fillRect(0, 0, _CAB_W, _CAB_H);
+            c.fillStyle = '#9fd8ff'; c.textAlign = 'left'; c.font = '700 8px monospace'; c.fillText('1UP', 4, 9);
+            for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === '#') {
+              c.fillStyle = '#2b53f0'; c.fillRect(x * CS + 1, y * CS + 1, CS - 2, CS - 2);
+              c.fillStyle = '#7c9cff'; c.fillRect(x * CS + 1, y * CS + 1, CS - 2, 1);
+            }
+            c.fillStyle = '#ffe9a8';
+            for (const k in pellets) {
+              const p2 = k.split(','), x = +p2[0], y = +p2[1]; const big = (x === 1 || x === 6) && (y === 1 || y === 8);
+              c.beginPath(); c.arc(x * CS + CS / 2, y * CS + CS / 2, big ? 3.4 : 1.7, 0, Math.PI * 2); c.fill();
+            }
+            const kt = Math.max(0, Math.min(1, pac.t));
+            const ix = (pac.px + (pac.nx - pac.px) * kt) * CS + CS / 2;
+            const iy = (pac.py + (pac.ny - pac.py) * kt) * CS + CS / 2;
+            if (clearT <= 0) {
+              const ang = Math.atan2(pac.dy, pac.dx);
+              const mouth = caught > 0 ? 0.05 : (0.20 + 0.44 * Math.abs(Math.sin(tt * 11)));
+              c.fillStyle = (caught > 0 && Math.floor(tt * 10) % 2) ? '#8a7a30' : '#ffe14d';
+              c.beginPath(); c.moveTo(ix, iy); c.arc(ix, iy, 4.8, ang + mouth, ang + Math.PI * 2 - mouth); c.closePath(); c.fill();
+            }
+            if (caught <= 0) for (const g of ghosts) {
+              const kg = Math.max(0, Math.min(1, g.t));
+              drawGhost((g.px + (g.nx - g.px) * kg) * CS + CS / 2, (g.py + (g.ny - g.py) * kg) * CS + CS / 2, g.col, g.dx || 0);
+            }
+          };
+          draw();
+          return { kind: 'pacman', cv, c, tex, step, draw, info: () => ({ kind: 'pacman', pelletsLeft: left, caught: caught > 0, pac: [pac.x, pac.y], ghosts: ghosts.map((g) => [g.x, g.y]) }) };
+        },
+        /* ② 레트로 점프 — 작은 사슴이 장애물을 자동으로 뛰어넘으며 달린다 */
+        jump() {
+          const { cv, c, tex } = _cabGameTex();
+          const GY = 104;
+          let x = 26, y = GY, vy = 0, onG = true, obstacles = [], stars = [], tt = 0, speed = 40, score = 0, spawnT = 0.5, starT = 1.0;
+          const step = (dt) => {
+            tt += dt; score += speed * dt * 0.1;
+            spawnT -= dt; if (spawnT <= 0) { spawnT = 1.0 + Math.random() * 0.85; obstacles.push({ x: 104, w: 7 + Math.floor(Math.random() * 6), h: 8 + Math.floor(Math.random() * 7) }); }
+            starT -= dt; if (starT <= 0) { starT = 1.5 + Math.random() * 1.5; stars.push({ x: 108, y: GY - 26 - Math.random() * 10 }); }
+            for (let i = obstacles.length - 1; i >= 0; i--) { obstacles[i].x -= speed * dt; if (obstacles[i].x < -12) obstacles.splice(i, 1); }
+            for (let i = stars.length - 1; i >= 0; i--) { stars[i].x -= speed * dt; if (stars[i].x < -8) stars.splice(i, 1); }
+            const near = obstacles.find((o) => o.x - x > 7 && o.x - x < 22);
+            if (onG && near) { vy = -84; onG = false; }
+            if (!onG) { vy += 210 * dt; y += vy * dt; if (y >= GY) { y = GY; vy = 0; onG = true; } }
+            for (let i = stars.length - 1; i >= 0; i--) { const s = stars[i]; if (Math.abs(s.x - x) < 6 && Math.abs(s.y - (y - 9)) < 9) { stars.splice(i, 1); score += 50; } }
+            const hit = obstacles.find((o) => Math.abs(o.x - x) < (o.w + 5) / 2 && y > GY - o.h + 1);
+            if (hit) { vy = -84; onG = false; }
+          };
+          const draw = () => {
+            c.fillStyle = '#081026'; c.fillRect(0, 0, _CAB_W, _CAB_H);
+            c.fillStyle = 'rgba(190,215,255,.5)'; for (let i = 0; i < 12; i++) c.fillRect((i * 31 + 11) % _CAB_W, 16 + (i * 19) % 44, 1, 1);
+            c.fillStyle = 'rgba(255,220,150,.16)'; c.beginPath(); c.arc(76, 28, 17, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#ffd98a'; c.beginPath(); c.arc(76, 28, 9, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#2b53f0'; c.fillRect(0, GY, _CAB_W, 2);
+            c.fillStyle = 'rgba(90,130,255,.25)'; c.fillRect(0, GY + 5, _CAB_W, 1);
+            for (const o of obstacles) { c.fillStyle = '#ff5d6c'; c.fillRect(Math.round(o.x), GY - o.h, o.w, o.h); c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(Math.round(o.x), GY - o.h, o.w, 1); }
+            for (const s of stars) { c.fillStyle = '#ffe14d'; c.fillRect(Math.round(s.x) - 1, Math.round(s.y) - 4, 3, 1); c.fillRect(Math.round(s.x) - 4, Math.round(s.y) - 1, 9, 1); c.fillRect(Math.round(s.x) - 1, Math.round(s.y) + 1, 3, 3); }
+            const yy = Math.round(y);
+            c.fillStyle = '#b9895a'; c.fillRect(x - 5, yy - 7, 3, 7); c.fillRect(x + 2, yy - 7, 3, 7);
+            c.fillStyle = '#ffe8c8'; c.fillRect(x - 5, yy - 16, 10, 9);
+            c.fillStyle = '#ff9c3f'; c.fillRect(x - 4, yy - 16, 8, 2);
+            c.fillStyle = '#ffe8c8'; c.fillRect(x + 1, yy - 21, 7, 6); c.fillRect(x - 1, yy - 25, 2, 4); c.fillRect(x + 4, yy - 25, 2, 4);
+            c.fillStyle = '#1b2a6b'; c.fillRect(x + 4, yy - 20, 1, 2);
+            c.fillStyle = '#9fd8ff'; c.textAlign = 'left'; c.font = '700 8px monospace'; c.fillText('1UP ' + String(Math.floor(score) % 100000).padStart(5, '0'), 4, 10);
+          };
+          draw();
+          return { kind: 'jump', cv, c, tex, step, draw, info: () => ({ kind: 'jump', score: Math.floor(score), obstacles: obstacles.length, stars: stars.length, critter: [x, Math.round(y)], onGround: onG }) };
+        },
+        /* ③ 갤러그 — 우주선이 빔을 쏴 외계인 편대를 하나씩 떨어뜨린다 */
+        galaga() {
+          const { cv, c, tex } = _cabGameTex();
+          const COLS = 4, ROWS = 3;
+          const makeAliens = () => {
+            const list = [];
+            for (let r0 = 0; r0 < ROWS; r0++) for (let c0 = 0; c0 < COLS; c0++) list.push({ col: c0, row: r0, kind: r0 === 0 ? 'boss' : (r0 === 1 ? 'mid' : 'bug'), dead: false, boom: 0 });
+            return list;
+          };
+          let aliens = makeAliens();
+          let sway = 0, swayDir = 1, ph = 0, clearT = 0, wave = 1, score = 0, hits = 0;
+          let shipX = 48, shipVx = 16, fireT = 0.15;
+          const beams = [];
+          const stars = [];
+          for (let i = 0; i < 22; i++) stars.push({ x: Math.floor(Math.random() * _CAB_W), y: Math.floor(Math.random() * _CAB_H), sp: 3 + Math.random() * 9, b: 0.35 + Math.random() * 0.6 });
+          const alienPos = (a) => ({ x: 19 + a.col * 19 + sway, y: 26 + a.row * 14 + Math.sin(ph * 2 + a.col * 0.6) * 1.6 });
+          const step = (dt) => {
+            ph += dt;
+            for (const s of stars) { s.y += s.sp * dt * 5; if (s.y > _CAB_H) { s.y = 0; s.x = Math.floor(Math.random() * _CAB_W); } }
+            if (clearT > 0) { clearT -= dt; if (clearT <= 0) { aliens = makeAliens(); wave = (wave % 99) + 1; sway = 0; swayDir = 1; beams.length = 0; } return; }
+            sway += dt * 10 * swayDir;
+            if (sway >= 8) { sway = 8; swayDir = -1; } else if (sway <= -8) { sway = -8; swayDir = 1; }
+            if (Math.random() < dt * 0.75) shipVx = (Math.random() < 0.5 ? -1 : 1) * (13 + Math.random() * 13);
+            shipX += shipVx * dt;
+            if (shipX >= 88) { shipX = 88; shipVx = -Math.abs(shipVx); }
+            if (shipX <= 8) { shipX = 8; shipVx = Math.abs(shipVx); }
+            fireT -= dt;
+            if (fireT <= 0) { fireT = 0.45 + Math.random() * 0.35; beams.push({ x: Math.round(shipX), y: 98 }); }
+            for (let i = beams.length - 1; i >= 0; i--) {
+              const b = beams[i]; b.y -= 66 * dt;
+              if (b.y < 9) { beams.splice(i, 1); continue; }
+              for (const a of aliens) {
+                if (a.dead || a.boom > 0) continue;
+                const ap = alienPos(a);
+                if (Math.abs(ap.x - b.x) <= 4 && Math.abs(ap.y - b.y) <= 3) {
+                  a.boom = 0.45; hits++; score += a.kind === 'boss' ? 150 : (a.kind === 'mid' ? 80 : 50);
+                  beams.splice(i, 1); break;
+                }
+              }
+            }
+            for (const a of aliens) { if (a.boom > 0) { a.boom -= dt; if (a.boom <= 0) { a.boom = 0; a.dead = true; } } }
+            if (aliens.every((a) => a.dead)) clearT = 1.0;
+          };
+          const drawAlien = (ax, ay, col, eye, flap) => {
+            c.fillStyle = col;
+            c.fillRect(ax - 5, ay - 2, 10, 4); c.fillRect(ax - 3, ay - 4, 6, 2); c.fillRect(ax - 7, ay - 3 + flap, 2, 2); c.fillRect(ax + 5, ay - 3 + flap, 2, 2);
+            c.fillStyle = eye; c.fillRect(ax - 3, ay - 1, 2, 2); c.fillRect(ax + 1, ay - 1, 2, 2);
+          };
+          const drawShip = (sx, sy) => {
+            c.fillStyle = '#e8f6ff'; c.fillRect(sx - 1, sy - 5, 2, 4); c.fillRect(sx - 3, sy - 1, 6, 3); c.fillRect(sx - 6, sy + 2, 12, 2);
+            c.fillStyle = '#5fe0ff'; c.fillRect(sx - 1, sy - 3, 2, 2);
+            c.fillStyle = '#ff9c3f'; c.fillRect(sx - 1, sy + 4, 2, 2 + (Math.floor(ph * 6) % 2));
+          };
+          const draw = () => {
+            c.fillStyle = '#04060f'; c.fillRect(0, 0, _CAB_W, _CAB_H);
+            for (const s of stars) {
+              const tw = 0.55 + 0.45 * Math.sin(ph * 3 + s.x);
+              c.fillStyle = 'rgba(190,215,255,' + (s.b * tw).toFixed(2) + ')';
+              c.fillRect(s.x, Math.round(s.y), 1, 1);
+            }
+            c.textAlign = 'left'; c.font = '700 8px monospace';
+            c.fillStyle = '#9fd8ff'; c.fillText('1UP', 4, 9);
+            c.fillStyle = '#ffffff'; c.fillText(String(score).padStart(5, '0'), 4, 18);
+            c.textAlign = 'right'; c.fillStyle = '#ffd23e'; c.fillText('W' + wave, _CAB_W - 4, 9);
+            for (const a of aliens) {
+              if (a.dead) continue;
+              const ap = alienPos(a);
+              if (a.boom > 0) {
+                const bx = Math.round(ap.x), by = Math.round(ap.y);
+                c.fillStyle = '#ffffff'; c.fillRect(bx - 4, by, 9, 1); c.fillRect(bx, by - 4, 1, 9);
+                c.fillStyle = '#ffb347'; c.fillRect(bx - 3, by - 3, 2, 2); c.fillRect(bx + 2, by - 3, 2, 2); c.fillRect(bx - 3, by + 2, 2, 2); c.fillRect(bx + 2, by + 2, 2, 2);
+                continue;
+              }
+              const flap = ((Math.floor(ph * 4) + a.col) % 2) ? 1 : -1;
+              if (a.kind === 'boss') drawAlien(ap.x, ap.y, '#ff5d9a', '#ffe9a8', flap);
+              else if (a.kind === 'mid') drawAlien(ap.x, ap.y, '#ffd23e', '#1b2a6b', flap);
+              else drawAlien(ap.x, ap.y, '#5fe0ff', '#1b2a6b', flap);
+            }
+            for (const b of beams) {
+              c.fillStyle = '#bff4ff'; c.fillRect(Math.round(b.x), Math.round(b.y) - 5, 1, 6);
+              c.fillStyle = '#ffffff'; c.fillRect(Math.round(b.x), Math.round(b.y) - 5, 1, 2);
+            }
+            drawShip(Math.round(shipX), 104);
+            if (clearT > 0) { c.textAlign = 'center'; c.fillStyle = '#ffd23e'; c.font = '700 10px monospace'; c.fillText('WAVE CLEAR!', 48, 70); }
+          };
+          draw();
+          return { kind: 'galaga', cv, c, tex, step, draw, info: () => ({ kind: 'galaga', score, hits, wave, alive: aliens.filter((a) => !a.dead && a.boom <= 0).length, clearT: +Math.max(0, clearT).toFixed(2), ship: [Math.round(shipX), 104], beams: beams.length }) };
+        },
+      };
+
+      /* ---------------- 상단 마퀴 한글 네임플레이트 (192×48 캔버스) ---------------- */
+      const _mkCabinMarqueeTex = (label, borderCss, neonCss) => {
+        const cv = document.createElement('canvas'); cv.width = 192; cv.height = 48;
+        const c = cv.getContext('2d');
+        const draw = () => {
+          const bg = c.createLinearGradient(0, 0, 0, 48);
+          bg.addColorStop(0, '#1a1030'); bg.addColorStop(0.5, '#2a1440'); bg.addColorStop(1, '#120b1c');
+          c.fillStyle = bg; c.fillRect(0, 0, 192, 48);
+          c.strokeStyle = borderCss; c.lineWidth = 3; c.strokeRect(2.5, 2.5, 187, 43);
+          c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 1; c.strokeRect(7.5, 7.5, 177, 33);
+          c.fillStyle = neonCss;
+          for (const [sx, sy] of [[15, 13], [177, 13], [15, 36], [177, 36]]) { c.fillRect(sx - 3, sy - 1, 7, 2); c.fillRect(sx - 1, sy - 3, 2, 7); }
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          const fs = label.length >= 5 ? 24 : 30;
+          c.font = '900 ' + fs + 'px Galmuri11, "Apple SD Gothic Neo", "Noto Sans CJK KR", sans-serif';
+          c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(label, 97, 27);
+          c.shadowColor = neonCss; c.shadowBlur = 8;
+          c.fillStyle = '#fff7dc'; c.fillText(label, 96, 25.5);
+          c.shadowBlur = 0;
+        };
+        draw();
+        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+        tex.magFilter = THREE.LinearFilter;
+        try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { draw(); tex.needsUpdate = true; } catch (e) {} }); } catch (e) {}
+        return tex;
+      };
+
+      /* ---------------- 캐비닛 1대 조립 ---------------- */
+      const _buildCabinCabinet = (spec, game) => {
+        const g = new THREE.Group(); g.name = 'cabinArcade_' + spec.kind;
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3b2415, roughness: 0.72 });
+        const bodyDark = new THREE.MeshStandardMaterial({ color: 0x2a1a0e, roughness: 0.75 });
+        const bezelMat = new THREE.MeshStandardMaterial({ color: 0x0c0f17, roughness: 0.5, metalness: 0.25 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: spec.trim, roughness: 0.42, metalness: 0.35, emissive: spec.trim, emissiveIntensity: 0.32 });
+        const neonMat = new THREE.MeshBasicMaterial({ color: spec.neon, toneMapped: false });
+        const warmMat = new THREE.MeshBasicMaterial({ color: 0xffe8a8, toneMapped: false });
+
+        /* 받침 · 본체(동전함) · 조작 데크 · 화면함 · 마퀴 · 윗판 */
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.08, 0.70), bodyDark); plinth.position.set(0, 0.04, 0); g.add(plinth);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.60, 0.64), bodyMat); base.position.set(0, 0.38, 0); g.add(base);
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.32, 0.66), bodyMat); deck.position.set(0, 0.78, 0); g.add(deck);
+        const screenBox = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.98, 0.56), bodyMat); screenBox.position.set(0, 1.46, -0.06); g.add(screenBox);
+        const marqueeBox = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.26, 0.36), bodyDark); marqueeBox.position.set(0, 2.07, 0.08); g.add(marqueeBox);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.07, 0.76), bodyMat); cap.position.set(0, 2.215, 0); g.add(cap);
+        for (const sx of [-1, 1]) {
+          const side = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.17, 0.68), bodyDark); side.position.set(sx * 0.505, 1.12, 0); g.add(side);
+          /* 네온 사이드 스트립 (앞 모서리) — 전광판처럼 살짝 빛난다 */
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.92, 0.03), neonMat); strip.position.set(sx * 0.51, 1.13, 0.345); g.add(strip);
+        }
+        /* 동전함 */
+        const coinFrame = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.38, 0.04), trimMat); coinFrame.position.set(0, 0.42, 0.325); g.add(coinFrame);
+        const coinPlate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.30, 0.03), bezelMat); coinPlate.position.set(0, 0.42, 0.34); g.add(coinPlate);
+        for (const cx of [-0.06, 0.06]) {
+          const slot = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.10, 0.02), warmMat); slot.position.set(cx, 0.46, 0.355); g.add(slot);
+        }
+        const coinLed = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.03, 0.02), new THREE.MeshBasicMaterial({ color: 0xff4d5e, toneMapped: false })); coinLed.position.set(0, 0.31, 0.355); g.add(coinLed);
+        /* 조작 패널 (살짝 앞으로 기운 판 + 조이스틱 + 버튼 2) */
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.46), bodyDark); panel.position.set(0, 0.975, 0.16); panel.rotation.x = 0.22; g.add(panel);
+        const jBase = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.02, 12), bezelMat); jBase.position.set(-0.27, 0.985, 0.30); g.add(jBase);
+        const jPole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0xd8dde8, roughness: 0.35, metalness: 0.5 })); jPole.position.set(-0.27, 1.04, 0.30); g.add(jPole);
+        const jBall = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), new THREE.MeshStandardMaterial({ color: 0xff4d5e, roughness: 0.35, emissive: 0x5a1018, emissiveIntensity: 0.4 })); jBall.position.set(-0.27, 1.12, 0.30); g.add(jBall);
+        const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.035, 12), new THREE.MeshStandardMaterial({ color: 0xffd23e, roughness: 0.4, emissive: 0x6a4a00, emissiveIntensity: 0.4 })); b1.position.set(0.04, 0.99, 0.30); g.add(b1);
+        const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.035, 12), new THREE.MeshStandardMaterial({ color: 0x5fe0ff, roughness: 0.4, emissive: 0x0c4658, emissiveIntensity: 0.4 })); b2.position.set(0.22, 1.0, 0.20); g.add(b2);
+        /* 화면 베젤 + 라이브 화면 */
+        const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.88, 0.05), bezelMat); bezel.position.set(0, 1.47, 0.22); g.add(bezel);
+        const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.60, 0.75), new THREE.MeshBasicMaterial({ map: game.tex, toneMapped: false, fog: false }));
+        screen.position.set(0, 1.47, 0.248); g.add(screen);
+        /* 마퀴 네임플레이트 + 전구 7개 + 꼭대기 별 */
+        const mqTex = _mkCabinMarqueeTex(spec.label, spec.borderCss, spec.neonCss);
+        const marquee = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.215), new THREE.MeshBasicMaterial({ map: mqTex, toneMapped: false, fog: false }));
+        marquee.position.set(0, 2.07, 0.266); g.add(marquee);
+        for (let i = 0; i < 7; i++) {
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), i % 2 ? warmMat : neonMat);
+          bulb.position.set(-0.42 + i * 0.14, 2.186, 0.262); g.add(bulb);
+        }
+        const topStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), new THREE.MeshBasicMaterial({ color: 0xffe08a, toneMapped: false })); topStar.position.set(0, 2.33, 0.12); g.add(topStar);
+        /* 투명 히트박스 (레이캐스트 톡 판정) */
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.4, 0.86), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.set(0, 1.2, 0.06); hit.name = 'cabinArcadeHit_' + spec.kind; g.add(hit);
+        g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+        return { group: g, screen, marquee, mqTex, hit };
+      };
+
+      const _cabList = [];
+      _cabSpecs.forEach((spec, idx) => {
+        const game = _CAB_GAMES[spec.kind]();
+        const built = _buildCabinCabinet(spec, game);
+        built.group.position.set(spec.x, 0, CAB_Z);
+        built.group.rotation.y = Math.PI;              // 화면·마퀴가 방 안(-z)을 바라본다
+        room.add(built.group);
+        _cabList.push({
+          idx, kind: spec.kind, label: spec.label, key: 'cabin_' + spec.kind, rankKey: 'cabin_' + spec.kind,
+          x: spec.x, z: CAB_Z, yaw: Math.PI, w: 1.06, h: 2.25, d: 0.70,
+          group: built.group, screen: built.screen, marquee: built.marquee, hit: built.hit, game, frames: 0,
+        });
+      });
+      world.cabinArcade = {
+        list: _cabList, z: CAB_Z, xMin: 4.17, xMax: 8.03, height: 2.25,
+        /* 충돌(방 roomObs)용 — 오락기별 원 반경 */
+        colliders: _cabList.map((c) => ({ x: c.x, z: c.z, r: 0.95 })),
+      };
+      /* 1층에 있을 때만 5fps 로 화면 갱신 (2층·광장에선 완전 정지 = 부하 0) */
+      world._cabAcc = 0; world._cabSteps = 0;
+      world.cabinArcadeTick = (dt) => {
+        const L = _cabList; if (!L.length) return;
+        world._cabAcc = (world._cabAcc || 0) + dt;
+        if (world._cabAcc < 0.2) return;
+        world._cabAcc = 0;
+        world._cabSteps = (world._cabSteps || 0) + 1;
+        for (const c of L) {
+          try { c.game.step(0.2); c.game.draw(); c.game.tex.needsUpdate = true; c.frames++; } catch (e) {}
+        }
+      };
+      world.cabinArcadeState = () => _cabList.map((c) => Object.assign({
+        idx: c.idx, kind: c.kind, label: c.label, key: c.key, rankKey: c.rankKey, x: c.x, z: c.z, yaw: c.yaw,
+        frames: c.frames, canvas: [c.game.cv.width, c.game.cv.height], screenSize: [c.screen.geometry.parameters.width, c.screen.geometry.parameters.height],
+      }, c.game.info ? c.game.info() : {}));
+      /* 디버그·검증용: 오락기 화면/마퀴를 잠깐 렌더해서 dataURL 로 돌려준다 */
+      world.cabinArcadeCanvasData = (idx) => {
+        const c = _cabList[idx]; if (!c) return null;
+        try { c.game.step(0.01); c.game.draw(); c.game.tex.needsUpdate = true; return { screen: c.game.cv.toDataURL('image/png'), marquee: c.marquee.material.map.image.toDataURL('image/png') }; } catch (e) { return null; }
+      };
+    }
+
     // 한음이 인스타 사진 액자 4개 (벽난로 좌/우, 침대 위, 소파 위)
     /* 2026-12-11 로딩 최적화 — 사진 텍스처는 첫 화면에 보이지 않는다(실내는 숨김 상태).
        여기서 바로 받지 않고, 오두막에 들어갈 때 main.js 가 액자별 사진을 걸어 준다.

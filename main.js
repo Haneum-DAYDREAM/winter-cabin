@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261230am65';   // am61 — world.js 캐시버스트도 함께 갱신 (am65 — 다락방 입장 미니게임 3종 안내 팝업)
+} from './world.js?v=20261230am66';   // am66 — world.js 캐시버스트 함께 갱신 (1층 오두막 미니 오락기 3대 · 랭킹 분리)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1977,10 +1977,12 @@ const ctxAlbum = $('ctx-album');         // 💳 am51 #14 — DAYDREAM 앨범 �
 const ctxKaraoke = $('ctx-karaoke');     // 🎤 am44 — 노래방 기계·전광판 근처 '노래 부르기'
 const ctxJjimTowel = $('ctx-jjim-towel'); // 🐑 am54 #1 — 편백 미니 찜질방 '양머리 수건 쓰기/벗기'
 const ctxJjimSnack = $('ctx-jjim-snack'); // 🥚 am54 #1 — '맥반석 계란 까기 / 식혜 마시기'
-/* 🕹️ am63 → am64 — 2층 다락방 직원 모니터 3대: 모니터별 오락실 미니게임(갤러그 · 팩맨 · 레트로 점프) */
+/* 🕹️ am63 → am64 — 2층 다락방 직원 모니터 3대: 모니터별 오락실 미니게임(갤러그 · 팩맨 · 레트로 점프)
+   🕹️ am66 — 1층 오두막 미니 오락기 3대도 같은 버튼을 쓴다 · arcadeCtxVenue 로 장소를 가른다 */
 const ctxArcadeGalaga = $('ctx-arcade-galaga');
 const ctxArcadePacman = $('ctx-arcade-pacman');
 const ctxArcadeJump = $('ctx-arcade-jump');
+let arcadeCtxVenue = 'attic';
 const ctxMusic = $('ctx-music');
 const ctxCake = $('ctx-cake');          // 🕯️ 촛불 꽂기 (2026-12-14 · am16 끄기 제거)
 /* 2026-12-24 am6 — 윤승 님 "생일포토존 찍기도 없어도 될 듯": #ctx-cake-photo(📸 생일 포토존 찍기) 버튼 제거.
@@ -2782,6 +2784,18 @@ function handleTap(x, y) {
         if (!cs || !cs.group) continue;
         const csH = raycaster.intersectObject(cs.group, true);
         if (csH.length && csH[0].distance < 42) { cabinSeatTap(csi); return; }
+      }
+    }
+    /* 🕹️ am66 — 1층 오두막 미니 오락기 3대 톡 → 1층 오두막 오락기 팝업(랭킹 분리: cabin_* 키) */
+    if (!state.inAttic && world.cabinArcade && world.cabinArcade.list && world.cabinArcade.list.length) {
+      for (const cab of world.cabinArcade.list) {
+        if (!cab || !cab.hit) continue;
+        const cabH = raycaster.intersectObject(cab.hit, true);
+        if (cabH.length && cabH[0].distance < 46) {
+          try { trackCabinClick('cabin_arcade_tap_' + cab.kind); } catch (e) {}
+          openArcadeGame(cab.kind, { venue: 'cabin' });
+          return;
+        }
       }
     }
     /* 🛏️ 1층 침대 연속 5탭 → 관리자 모드 (am36 히든 다락방) */
@@ -26698,17 +26712,27 @@ function handlePoseTap(e) {
       ctxKaraoke.classList.toggle('singing', kSing);
     }
   }
-  /* 🕹️ am63 — 2층 다락방 직원 모니터 3대: 가장 가까운 책상의 게임 버튼 1개만 보여 준다 (모니터별 게임이 다르다) */
+  /* 🕹️ am63 → am66 — 다락방 직원 모니터 / 1층 오두막 오락기: 가장 가까운 곳의 게임 버튼 1개만 보여 준다 */
   if (ctxArcadeGalaga || ctxArcadePacman || ctxArcadeJump) {
     const arcBtns = { galaga: ctxArcadeGalaga, pacman: ctxArcadePacman, jump: ctxArcadeJump };
     let nearGame = null;
+    let nearVenue = 'attic';
     if (state.inCabin && state.inAttic && !ARCADE.open && world.atticOfficeDecor && world.atticOfficeDecor.desks) {
       let bd = 4.6;
       for (const d of world.atticOfficeDecor.desks) {
         const dd = Math.hypot(player.pos.x - d.x, player.pos.z - d.z);
-        if (dd < bd && arcBtns[d.monitor]) { bd = dd; nearGame = d.monitor; }
+        if (dd < bd && arcBtns[d.monitor]) { bd = dd; nearGame = d.monitor; nearVenue = 'attic'; }
       }
     }
+    /* 🕹️ am66 — 1층 오두막 미니 오락기 3대 앞(4.4m 이내)에서는 그 오락기의 [게임 하기] 버튼 (1층 오락기 = 1층 랭킹) */
+    if (state.inCabin && !state.inAttic && !ARCADE.open && world.cabinArcade && world.cabinArcade.list) {
+      let bd = 4.4;
+      for (const c of world.cabinArcade.list) {
+        const dd = Math.hypot(player.pos.x - c.x, player.pos.z - c.z);
+        if (dd < bd && arcBtns[c.kind]) { bd = dd; nearGame = c.kind; nearVenue = 'cabin'; }
+      }
+    }
+    arcadeCtxVenue = nearVenue;
     for (const g of ['galaga', 'pacman', 'jump']) {
       const btn = arcBtns[g]; if (!btn) continue;
       const show = nearGame === g;
@@ -26782,10 +26806,10 @@ if (ctxJjimTowel) ctxJjimTowel.addEventListener('click', (e) => { e.stopPropagat
 if (ctxJjimSnack) ctxJjimSnack.addEventListener('click', (e) => { e.stopPropagation(); if (!JJIM_ENABLED) return; try { jjimEggTap(); } catch (e2) {} });   // ♨️ am55 — OFF 면 클릭 무시
 if (ctxAlbum) ctxAlbum.addEventListener('click', (e) => { e.stopPropagation(); try { albumPayClick(); } catch (e2) {} });
 if (ctxKaraoke) ctxKaraoke.addEventListener('click', (e) => { e.stopPropagation(); try { karaokeSingToggle(); } catch (e2) {} });
-/* 🕹️ am63 — 모니터별 오락실 게임 버튼 → 팝업 오픈 */
-if (ctxArcadeGalaga) ctxArcadeGalaga.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('galaga'); });
-if (ctxArcadePacman) ctxArcadePacman.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('pacman'); });
-if (ctxArcadeJump) ctxArcadeJump.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('jump'); });
+/* 🕹️ am63 → am66 — 모니터·오락기별 게임 버튼 → 팝업 오픈 (장소: 2층 다락방 / 1층 오두막) */
+if (ctxArcadeGalaga) ctxArcadeGalaga.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('galaga', { venue: arcadeCtxVenue }); });
+if (ctxArcadePacman) ctxArcadePacman.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('pacman', { venue: arcadeCtxVenue }); });
+if (ctxArcadeJump) ctxArcadeJump.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('jump', { venue: arcadeCtxVenue }); });
 if (ctxCd) ctxCd.addEventListener('click', (e) => { e.stopPropagation(); atticCdPauseToggle(); });
 if (ctxCdNext) ctxCdNext.addEventListener('click', (e) => { e.stopPropagation(); atticCarolNext(); });
 if (ctxCocoa) ctxCocoa.addEventListener('click', (e) => { e.stopPropagation(); atticCocoaDrink(); });
@@ -28307,6 +28331,10 @@ function updatePlayer(dt, t) {
       if (world.cabinCozy) {
         roomObs.push([world.cabinCozy.table.x, world.cabinCozy.table.z, 1.15]);
         for (const bb of (world.cabinCozy.beanbags || [])) roomObs.push([bb[0], bb[1], 0.8]);
+      }
+      /* 🕹️ am66 — 1층 오두막 미니 오락기 3대 충돌 (남쪽 벽 앞 z=19.50 · 반경 0.95) */
+      if (world.cabinArcade && world.cabinArcade.list) {
+        for (const cab of world.cabinArcade.list) roomObs.push([cab.x, cab.z, 0.95]);
       }
       if (world.roomBedPos && state.roomPose !== 'bed') {
         roomObs.push([world.roomBedPos.x, world.roomBedPos.z, 2.35]);
@@ -32584,6 +32612,7 @@ if (dk.active) {
   try { karaokeWatchdog(); } catch (e) {}            // 🎤 am42 — 2층 밖으로 나가면 노래방 영상 즉시 pause
   try { if (state.inAttic && world.updateAtticClock) world.updateAtticClock(); } catch (e) {}   // 🕒 am42 — ESN 벽시계 실제 시각
   try { if (state.inAttic && world.atticOfficeMonitorTick) world.atticOfficeMonitorTick(dt); } catch (e) {}   // 🖥️ am46 #1 — 직원 책상 모니터 픽셀 게임(2층에서만 5fps)
+  try { if (state.inCabin && !state.inAttic && world.cabinArcadeTick) world.cabinArcadeTick(dt); } catch (e) {}   // 🕹️ am66 — 1층 오두막 미니 오락기 화면(1층에서만 5fps)
   try { taeyangGalleryAudioTick(dt); } catch (e) {}   // 🔈 am42 — 2층 동영상 액자 근접 소리(4.5m) + 캐롤 덕킹
   updateAttic(dt, elapsed);        // 🏠 am36 — 2층 다락방(냉장고 문·홍동명 대표님)
   concertTick(dt, elapsed);
@@ -43733,17 +43762,23 @@ function showGiftNotice() {
      (팝업 상단 탭으로 어느 모니터에서든 3종 모두 플레이 가능 · window.openArcadeGame(id) 훅 제공)
    ══════════════════════════════════════════════════════════════════════════════════════════ */
 const ARCADE_GAMES = {
-  galaga: { id: 'galaga', tab: '🚀 갤러그', hint: '👆 좌우로 드래그해 이동 · 자동 발사', unit: 'WAVE' },
-  pacman: { id: 'pacman', tab: '🟡 팩맨', hint: '👆 스와이프·방향키로 이동 · 유령 피하기', unit: 'STAGE' },
-  jump: { id: 'jump', tab: '🦘 레트로 점프', hint: '👆 탭해 점프 · 2단 점프 · 별 +50', unit: 'SPEED' },
+  galaga: { id: 'galaga', tab: '🚀 갤러그', name: '갤러그', hint: '👆 좌우로 드래그해 이동 · 자동 발사', unit: 'WAVE' },
+  pacman: { id: 'pacman', tab: '🟡 팩맨', name: '팩맨', hint: '👆 스와이프·방향키로 이동 · 유령 피하기', unit: 'STAGE' },
+  jump: { id: 'jump', tab: '🦘 레트로 점프', name: '레트로 점프', hint: '👆 탭해 점프 · 2단 점프 · 별 +50', unit: 'SPEED' },
 };
 const ARCADE_W = 360, ARCADE_H = 480;
-const ARCADE_LS_BEST = 'wc_arcade_best_v1';
+const ARCADE_LS_BEST = 'wc_arcade_best_v1';              // 2층 다락방 오락실 개인 최고점수
+const ARCADE_LS_BEST_CABIN = 'wc_cabin_arcade_best_v1'; // 🕹️ am66 — 1층 오두막 오락기 개인 최고점수 (2층과 완전 분리)
 const ARCADE_KIND = 'arcade_score';
 const ARCADE_RANK_MAX = 10;
+/* 🕹️ am66 — 장소(venue): 2층 다락방 오락실(attic, 기존 키 그대로) vs 1층 오두막 오락기(cabin, cabin_* 키) */
+const ARCADE_VENUES = {
+  attic: { id: 'attic', label: '2층 다락방 오락실', prefix: '', ls: ARCADE_LS_BEST },
+  cabin: { id: 'cabin', label: '1층 오두막 오락기', prefix: 'cabin_', ls: ARCADE_LS_BEST_CABIN },
+};
 
 const ARCADE = {
-  open: false, game: null, running: false, over: false,
+  open: false, game: null, venue: 'attic', running: false, over: false, rankingVenue: null,
   score: 0, best: 0, bestBefore: 0, newBest: false,
   raf: 0, lastT: 0, hudAcc: 0, t: 0,
   keys: { left: false, right: false },
@@ -43819,28 +43854,37 @@ function arcadeSfx(kind) {
   } catch (e) {}
 }
 
-/* ---------------- 🏆 최고점수 저장(localStorage) + Supabase 랭킹 ---------------- */
-function arcadeLoadBest() {
-  try { const o = JSON.parse(localStorage.getItem(ARCADE_LS_BEST) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+/* ---------------- 🏆 최고점수 저장(localStorage) + Supabase 랭킹 ----------------
+   🕹️ am66 — 장소(venue)별 완전 분리:
+     · 2층 다락방 오락실(attic) : 랭킹 키 galaga · pacman · jump (기존 키 그대로) · LS 'wc_arcade_best_v1'
+     · 1층 오두막 오락기(cabin) : 랭킹 키 cabin_galaga · cabin_pacman · cabin_jump · LS 'wc_cabin_arcade_best_v1'
+     두 장소의 TOP 10 · 개인 최고점수는 서로 절대 섞이지 않는다. */
+function arcadeVenueOf(v) { return v === 'cabin' ? 'cabin' : 'attic'; }
+function arcadeVenueMeta(venue) { return ARCADE_VENUES[arcadeVenueOf(venue === undefined || venue === null ? ARCADE.venue : venue)]; }
+function arcadeRankKey(game, venue) { return arcadeVenueMeta(venue).prefix + game; }
+function arcadeLoadBest(venue) {
+  try { const o = JSON.parse(localStorage.getItem(arcadeVenueMeta(venue).ls) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
 }
-function arcadeBestOf(game) { const b = arcadeLoadBest(); return Math.max(0, Number(b[game]) || 0); }
-function arcadeSetBest(game, score) {
-  const b = arcadeLoadBest();
+function arcadeBestOf(game, venue) { const b = arcadeLoadBest(venue); return Math.max(0, Number(b[game]) || 0); }
+function arcadeSetBest(game, score, venue) {
+  const b = arcadeLoadBest(venue);
   b[game] = Math.max(0, Math.floor(Number(score) || 0));
-  try { localStorage.setItem(ARCADE_LS_BEST, JSON.stringify(b)); } catch (e) {}
+  try { localStorage.setItem(arcadeVenueMeta(venue).ls, JSON.stringify(b)); } catch (e) {}
 }
 function arcadeSkipDb() {
   try { return isStealthOn() || String(myNick || '').includes('테스트'); } catch (e) { return true; }
 }
-function arcadeBuildRow(game, score, meta) {
+function arcadeBuildRow(game, score, meta, venue) {
+  const v = arcadeVenueOf(venue === undefined || venue === null ? ARCADE.venue : venue);
+  const rk = arcadeRankKey(game, v);
   const m = meta || {};
   const sc = Math.max(0, Math.floor(Number(score) || 0));
-  const sp = { v: 1, game: game, score: sc };
+  const sp = { v: 1, venue: v, game: rk, score: sc };
   if (game === 'galaga') { sp.wave = Math.max(1, Math.floor(Number(m.wave) || 1)); sp.combo = Math.max(0, Math.floor(Number(m.combo) || 0)); }
   else if (game === 'pacman') { sp.stage = Math.max(1, Math.floor(Number(m.stage) || 1)); sp.cookies = Math.max(0, Math.floor(Number(m.cookies) || 0)); sp.ghosts = Math.max(0, Math.floor(Number(m.ghosts) || 0)); }
   else if (game === 'jump') { sp.stars = Math.max(0, Math.floor(Number(m.stars) || 0)); sp.meters = Math.max(0, Math.floor(Number(m.meters) || 0)); }
   return {
-    id: 'arcade_' + game + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
+    id: 'arcade_' + rk + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
     kind: ARCADE_KIND,
     x: 0, z: 0, rot: 0,
     scarf: Math.min(2147483647, sc),
@@ -43849,11 +43893,11 @@ function arcadeBuildRow(game, score, meta) {
     owner_id: myOwnerId,
   };
 }
-async function arcadeSubmitScore(game, score, meta) {
+async function arcadeSubmitScore(game, score, meta, venue) {
   if (arcadeSkipDb()) return { skipped: true, reason: 'test_or_stealth' };
   const sc = Math.floor(Number(score) || 0);
   if (sc <= 0) return { skipped: true, reason: 'zero' };
-  const row = arcadeBuildRow(game, sc, meta);
+  const row = arcadeBuildRow(game, sc, meta, venue);
   try {
     const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
       method: 'POST',
@@ -43866,8 +43910,11 @@ async function arcadeSubmitScore(game, score, meta) {
 }
 async function arcadeFetchRanking(game, opts) {
   const o = opts || {};
+  const venue = arcadeVenueOf(o.venue === undefined || o.venue === null ? ARCADE.venue : o.venue);
+  const rk = arcadeRankKey(game, venue);
   const now = Date.now();
-  if (!o.force && ARCADE.rankingCache && ARCADE.rankingCache[game] && now - ARCADE.rankingAt < 8000) return ARCADE.rankingCache[game];
+  ARCADE.rankingCache = ARCADE.rankingCache || {};
+  if (!o.force && ARCADE.rankingCache[rk] && now - ARCADE.rankingAt < 8000) return ARCADE.rankingCache[rk];
   let rows = [];
   try {
     const res = await fetch(
@@ -43879,7 +43926,8 @@ async function arcadeFetchRanking(game, opts) {
   for (const r of rows) {
     if (!r) continue;
     let sp = null; try { sp = JSON.parse(r.species || 'null'); } catch (e) {}
-    if (!sp || sp.game !== game) continue;
+    /* 🕹️ am66 — 이 장소·이 게임의 랭킹 키(sp.game)와 정확히 일치하는 기록만 (1층 cabin_* ↔ 2층 키 절대 안 섞임) */
+    if (!sp || sp.game !== rk) continue;
     const sc = Math.max(0, Math.floor(Number(sp.score) || Number(r.scarf) || 0));
     if (sc <= 0) continue;
     const key = String(r.owner_id || ('nick:' + (r.nickname || '')));
@@ -43892,19 +43940,20 @@ async function arcadeFetchRanking(game, opts) {
     }
   }
   const list = Array.from(byKey.values()).sort((a, b) => b.score - a.score || (a.created_at < b.created_at ? -1 : 1)).slice(0, ARCADE_RANK_MAX);
-  ARCADE.rankingCache = ARCADE.rankingCache || {};
-  ARCADE.rankingCache[game] = list;
+  ARCADE.rankingCache[rk] = list;
   ARCADE.rankingAt = now;
   return list;
 }
 function arcadeRankMeta(sp) {
   if (!sp) return '';
-  if (sp.game === 'galaga') return 'WAVE ' + (sp.wave || 1);
-  if (sp.game === 'pacman') return 'STAGE ' + (sp.stage || 1) + ' · 쿠키 ' + (sp.cookies || 0) + '/유령 ' + (sp.ghosts || 0);
-  if (sp.game === 'jump') return '⭐ ' + (sp.stars || 0) + (sp.meters ? ' · ' + sp.meters + 'm' : '');
+  const g = String(sp.game || '').replace(/^cabin_/, '');
+  if (g === 'galaga') return 'WAVE ' + (sp.wave || 1);
+  if (g === 'pacman') return 'STAGE ' + (sp.stage || 1) + ' · 쿠키 ' + (sp.cookies || 0) + '/유령 ' + (sp.ghosts || 0);
+  if (g === 'jump') return '⭐ ' + (sp.stars || 0) + (sp.meters ? ' · ' + sp.meters + 'm' : '');
   return '';
 }
-function arcadeRenderRanking(game, rows) {
+function arcadeRenderRanking(game, rows, venue) {
+  const v = arcadeVenueOf(venue === undefined || venue === null ? ARCADE.venue : venue);
   const list = $('arcade-rk-list'); const meEl = $('arcade-rk-me');
   if (list) {
     if (!rows || !rows.length) list.innerHTML = '<div class="arc-rk-empty">아직 기록이 없어요!<br>첫 번째 랭커가 되어 보세요 🥇</div>';
@@ -43914,25 +43963,39 @@ function arcadeRenderRanking(game, rows) {
     }).join('');
   }
   if (meEl) {
-    const best = arcadeBestOf(game);
+    const best = arcadeBestOf(game, v);
     meEl.textContent = '내 최고점수 ' + arcadeFmt(best) + (arcadeSkipDb() ? ' · 테스트 닉네임은 랭킹에 저장되지 않아요' : '');
   }
 }
 async function arcadeOpenRanking(game, opts) {
   const g = ARCADE_GAMES[game] ? game : (ARCADE.game || 'galaga');
-  ARCADE.rankingOpen = true; ARCADE.rankingGame = g;
+  const venue = arcadeVenueOf(opts && opts.venue !== undefined && opts.venue !== null ? opts.venue : ARCADE.venue);
+  ARCADE.rankingOpen = true; ARCADE.rankingGame = g; ARCADE.rankingVenue = venue;
   const el = $('arcade-ranking'); if (!el) return;
   el.classList.add('show'); el.setAttribute('aria-hidden', 'false');
-  const tt = $('arcade-rk-title'); if (tt) tt.textContent = '🏆 ' + ARCADE_GAMES[g].tab + ' TOP 10';
+  const tt = $('arcade-rk-title'); if (tt) tt.textContent = '🏆 ' + ARCADE_VENUES[venue].label + ' · ' + ARCADE_GAMES[g].name + ' TOP 10';
   const list = $('arcade-rk-list'); if (list) list.innerHTML = '<div class="arc-rk-empty">불러오는 중…</div>';
-  const meEl = $('arcade-rk-me'); if (meEl) meEl.textContent = '내 최고점수 ' + arcadeFmt(arcadeBestOf(g));
-  const rows = await arcadeFetchRanking(g, { force: !!(opts && opts.force) });
-  if (!ARCADE.rankingOpen || ARCADE.rankingGame !== g) return;
-  arcadeRenderRanking(g, rows);
+  const meEl = $('arcade-rk-me'); if (meEl) meEl.textContent = '내 최고점수 ' + arcadeFmt(arcadeBestOf(g, venue));
+  const rows = await arcadeFetchRanking(g, { force: !!(opts && opts.force), venue });
+  if (!ARCADE.rankingOpen || ARCADE.rankingGame !== g || ARCADE.rankingVenue !== venue) return;
+  arcadeRenderRanking(g, rows, venue);
 }
 function arcadeCloseRanking() {
   ARCADE.rankingOpen = false;
   const el = $('arcade-ranking'); if (el) { el.classList.remove('show'); el.setAttribute('aria-hidden', 'true'); }
+}
+/* 🕹️ am66 — 팝업 헤더/아리아 라벨을 현재 장소·게임에 맞춰 갱신: "1층 오두막 오락기 · 팩맨" / "2층 다락방 오락실 · 팩맨" */
+function arcadePaintHeader() {
+  const v = arcadeVenueOf(ARCADE.venue);
+  const g = ARCADE_GAMES[ARCADE.game] ? ARCADE.game : 'galaga';
+  const label = ARCADE_VENUES[v].label + ' · ' + ARCADE_GAMES[g].name;
+  const title = $('arcade-title'); if (title) title.textContent = '🕹️ ' + label;
+  if (arcadeModalEl) {
+    arcadeModalEl.setAttribute('aria-label', ARCADE_VENUES[v].label);
+    arcadeModalEl.classList.toggle('venue-cabin', v === 'cabin');
+    arcadeModalEl.dataset.venue = v;
+  }
+  const card = $('arcade-card'); if (card) card.dataset.venue = v;
 }
 
 /* ---------------- 📏 픽셀 스프라이트 그리기 ---------------- */
@@ -44958,6 +45021,7 @@ function arcadeSetTab(game) {
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   const card = $('arcade-card'); if (card) card.classList.toggle('game-pacman', game === 'pacman');   // am64 — 팩맨일 때만 하단 D-pad 표시
+  try { arcadePaintHeader(); } catch (e) {}   // 🕹️ am66 — "1층 오두막 오락기 · 팩맨" / "2층 다락방 오락실 · 팩맨"
 }
 function arcadePaintHint(game) { const h = $('arcade-hint'); if (h) h.textContent = ARCADE_GAMES[game].hint; }
 
@@ -45001,9 +45065,9 @@ function arcadeEndGame(reason) {
   const ov = $('arcade-over'); if (ov) { ov.classList.add('show'); ov.setAttribute('aria-hidden', 'false'); }
   if (score > 0 && ARCADE.newBest) {
     ARCADE.lastSubmit = { pending: true };
-    arcadeSubmitScore(game, score, meta).then((r) => {
+    arcadeSubmitScore(game, score, meta, ARCADE.venue).then((r) => {
       ARCADE.lastSubmit = r;
-      if (r && r.ok) { if (ARCADE.rankingCache) delete ARCADE.rankingCache[game]; ARCADE.rankingAt = 0; }
+      if (r && r.ok) { if (ARCADE.rankingCache) delete ARCADE.rankingCache[arcadeRankKey(game, ARCADE.venue)]; ARCADE.rankingAt = 0; }
     });
   } else {
     ARCADE.lastSubmit = { skipped: true, reason: (score > 0 ? 'not_best' : 'zero') };
@@ -45030,18 +45094,22 @@ function arcadeRetry() {
 function arcadeSwitchGame(gameId) {
   if (!ARCADE_GAMES[gameId]) return false;
   if (ARCADE.open && ARCADE.game === gameId) return true;
-  return openArcadeGame(gameId);
+  /* 🕹️ am66 — 탭 전환은 지금 보고 있는 장소(venue)를 그대로 유지한다 (1층 오락기 → 1층 랭킹) */
+  return openArcadeGame(gameId, { venue: ARCADE.venue });
 }
 
-function openArcadeGame(gameId) {
+/* 🕹️ am66 — opts.venue: 'attic'(기본 · 2층 다락방 오락실) | 'cabin'(1층 오두막 오락기) */
+function openArcadeGame(gameId, opts) {
   if (!arcadeModalEl || !arcadeCanvasEl) return false;
   const id = ARCADE_GAMES[gameId] ? gameId : 'galaga';
+  const venue = arcadeVenueOf(opts && opts.venue !== undefined && opts.venue !== null ? opts.venue : ARCADE.venue);
+  ARCADE.venue = venue;
   ARCADE.open = true; window.__ARCADE_OPEN = true; ARCADE.paused = false;
   ARCADE.game = id; ARCADE.over = false; ARCADE.newBest = false; ARCADE.lastSubmit = null;
   ARCADE.score = 0; ARCADE.bestBefore = arcadeBestOf(id); ARCADE.best = ARCADE.bestBefore;
   ARCADE.t = 0; ARCADE.hudAcc = 0;
   ARCADE.keys.left = false; ARCADE.keys.right = false; ARCADE.pointer.down = false; ARCADE.pointer.x = null; ARCADE.swipe = null;
-  ARCADE.rankingOpen = false; ARCADE.rankingGame = null;
+  ARCADE.rankingOpen = false; ARCADE.rankingGame = null; ARCADE.rankingVenue = null;
   try { resetTouchControls(); } catch (e) {}
   try { keys.left = keys.right = keys.up = keys.down = false; } catch (e) {}
   try { const ae = document.activeElement; if (ae && ae !== document.body && ae.blur) ae.blur(); } catch (e) {}
@@ -45056,7 +45124,7 @@ function openArcadeGame(gameId) {
   arcadeDraw();
   arcadeSfx('start');
   arcadeStartLoop();
-  try { trackCabinClick('arcade_' + id); } catch (e) {}
+  try { trackCabinClick(venue === 'cabin' ? ('cabin_arcade_' + id) : ('arcade_' + id)); } catch (e) {}
   return true;
 }
 function closeArcadeGame() {
@@ -45078,7 +45146,8 @@ window.__arcadeEscape = function () {
   if (ARCADE.rankingOpen) { arcadeCloseRanking(); return; }
   closeArcadeGame();
 };
-window.openArcadeGame = (id) => openArcadeGame(id);
+window.openArcadeGame = (id, opts) => openArcadeGame(id, opts);
+window.openCabinArcadeGame = (id) => openArcadeGame(id, { venue: 'cabin' });   // 🕹️ am66 — 1층 오두막 오락기(랭킹 분리)
 window.closeArcadeGame = () => closeArcadeGame();
 
 /* ---------------- 🖱️/⌨️ 조작 배선 ---------------- */
@@ -45243,7 +45312,10 @@ function arcadeDebugState() {
   const st = ARCADE.state || {};
   const onTab = document.querySelector('#arcade-tabs .arc-tab.on');
   return {
-    open: ARCADE.open, game: ARCADE.game, running: ARCADE.running, over: ARCADE.over, rankingOpen: ARCADE.rankingOpen, t: +Number(ARCADE.t || 0).toFixed(2),
+    open: ARCADE.open, game: ARCADE.game, venue: ARCADE.venue, venueLabel: ARCADE_VENUES[arcadeVenueOf(ARCADE.venue)].label,
+    rankKey: arcadeRankKey(ARCADE.game || 'galaga', ARCADE.venue), lsKey: arcadeVenueMeta(ARCADE.venue).ls, bestAll: arcadeLoadBest(ARCADE.venue),
+    title: ($('arcade-title') || {}).textContent || '', modalAria: arcadeModalEl ? arcadeModalEl.getAttribute('aria-label') : null,
+    rankingVenue: ARCADE.rankingVenue, running: ARCADE.running, over: ARCADE.over, rankingOpen: ARCADE.rankingOpen, t: +Number(ARCADE.t || 0).toFixed(2),
     score: Math.floor(ARCADE.score), best: Math.max(ARCADE.best, ARCADE.score), bestBefore: ARCADE.bestBefore, newBest: ARCADE.newBest,
     lastSubmit: ARCADE.lastSubmit || null, skipDb: arcadeSkipDb(), bestSaved: arcadeBestOf(ARCADE.game),
     hud: {
@@ -45297,7 +45369,8 @@ function arcadeDebugState() {
 try {
   if (window.__WT) {
     window.__WT.arcade = {
-      open: (id) => openArcadeGame(id),
+      open: (id, opts) => openArcadeGame(id, opts),
+      openCabin: (id) => openArcadeGame(id, { venue: 'cabin' }),   // 🕹️ am66 — 1층 오두막 오락기(랭킹 분리)
       close: () => closeArcadeGame(),
       retry: () => arcadeRetry(),
       switchGame: (id) => arcadeSwitchGame(id),
@@ -45308,10 +45381,12 @@ try {
       loseLife: () => arcadeDebugLoseLife(),
       addScore: (n) => { arcadeAddScore(Math.floor(Number(n) || 0)); arcadePaintHud(); return ARCADE.score; },
       setScore: (n) => { ARCADE.score = Math.max(0, Math.floor(Number(n) || 0)); arcadePaintHud(); return ARCADE.score; },
-      buildRow: (g, sc, meta) => arcadeBuildRow(g || ARCADE.game, sc != null ? sc : ARCADE.score, meta || arcadeMeta(g || ARCADE.game)),
-      submit: (g, sc, meta) => arcadeSubmitScore(g || ARCADE.game, sc != null ? sc : ARCADE.score, meta || arcadeMeta(g || ARCADE.game)),
+      buildRow: (g, sc, meta, venue) => arcadeBuildRow(g || ARCADE.game, sc != null ? sc : ARCADE.score, meta || arcadeMeta(g || ARCADE.game), venue),
+      submit: (g, sc, meta, venue) => arcadeSubmitScore(g || ARCADE.game, sc != null ? sc : ARCADE.score, meta || arcadeMeta(g || ARCADE.game), venue),
       skipDb: () => arcadeSkipDb(),
-      best: () => arcadeLoadBest(),
+      best: (venue) => arcadeLoadBest(venue),
+      rankKey: (g, venue) => arcadeRankKey(g || ARCADE.game, venue),
+      venues: () => Object.keys(ARCADE_VENUES).map((k) => ({ id: k, label: ARCADE_VENUES[k].label, prefix: ARCADE_VENUES[k].prefix, ls: ARCADE_VENUES[k].ls })),
       meta: () => arcadeMeta(ARCADE.game),
       sfxLast: () => Object.assign({}, _ARCADE_SFX_LAST),
       warp: (x, y) => arcadePacWarp(x, y),
