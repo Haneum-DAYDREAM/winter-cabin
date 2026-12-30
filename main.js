@@ -14585,6 +14585,8 @@ function atticPoseToggle(kind, idx) {
     view.pitch = (JJR && JJR.axis === 'west') ? 0.24 : 0.36;
     view.dist = portrait ? 7.8 : 6.4;
     view.target.set(info.x, OY + 0.95, info.z);
+    /* am74 — 90° 돌아간 매트 4·5(머리 −z = yaw 0)는 몸이 북쪽으로 뻗어 화면 오른쪽으로 쏠리므로, 시선 중심을 몸 가운데(머리 방향 0.55m)로 (기존 매트 0~3 은 그대로) */
+    if (Math.abs(info.yaw || 0) < 0.01) view.target.z -= 0.55;
     try { snapCamera(); } catch (e) {}
     try { toast('♨️ 편백 매트에 누웠어요 — 파릇한 편백 향이 솔솔~', 2200); } catch (e) {}
     try { playSitSfx(true); } catch (e) {}

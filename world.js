@@ -6853,26 +6853,32 @@ function createSticker(data) {
           world.atticJjim.mats.push({ idx: i, group: mg, x: JJ.wallX - PLAT_CZ, z: JJ.cz + mx, localX: mx, localZ: PLAT_CZ, lie: { y: 0.61, tilt: 0.10, xOff: -0.18, zOff: 0, yaw: JJ.matYaw }, top: 0.37, color: MAT_COLS[i] });
         }
 
-        /* ---- am73 — 윤승 님 "요기에 매트 두개추가해져": 기존 평상 왼쪽(서쪽 · 양동이 뒤쪽~벽쪽)에 같은 스타일 매트 2장을 나란히 ----
-           · 기존 평상 서쪽 가장자리(lz 10.45)에 맞대어 붙인 서쪽 연장 평상: lx -6.2~-4.3(북쪽 줄 = 민트 매트와 같은 줄, 북벽과 1.2m 간격도 기존과 동일) × lz 10.45~16.35
-           · 새 매트 2장은 lz 방향(서쪽)으로 2.9 간격 나란히: lz 11.81(연하늘) · 14.75(연핑크) — 길이·폭·목베개·눕기 높이는 기존 매트와 동일
-           · 양동이(lx 2.2·lz 11.0) · 입구→계란 트레이 직선 동선(lx 4.2) · 뒤쪽 벤치(lz 17.7~) · 수건 선반 모두와 겹치지 않는다 */
-        const WING_LX = -5.25, WING_LZ0 = 10.45, WING_LZ1 = 16.35, WING_W = 1.9, WING_D = WING_LZ1 - WING_LZ0;
+        /* ---- am73 → am74 — 윤승 님 "방향을 돌려 줘. 90도?": 서쪽 연장 평상(매트 4·5)을 90도 회전 ----
+           · am73에서는 기존 4장과 같은 방향(긴 변 = x · 목베개 = +x 입구쪽)이었으나,
+             이제 기존 평상 서쪽(x −36.45)에 맞대되 긴 변(x 2.72)을 z(북↔남)로 돌리고 북벽 라인(z 6.2) 옆에 붙인다.
+           · 서쪽 연장 평상: 로컬 x −6.2~−3.3 (= 월드 z 6.2~9.1) × 로컬 z 10.45~14.55 (= 월드 x −40.55~−36.45) — x폭 4.1 · z깊이 2.9 · 윗면 0.28 · 재질 기존과 동일
+           · 매트 2장은 x 방향으로 나란히(테두리 간격 0.14 · 중심 간격 2.04): 매트 4 연하늘 (x −37.48, z 7.65) · 매트 5 연핑크 (x −39.52, z 7.65)
+           · 매트 그룹을 로컬 Y +90° 회전 → 목베개(머리)가 로컬 −x = 월드 −z(북쪽 벽 쪽) · 발은 +z(방 가운데 · 양동이 쪽)
+           · 눕기(yaw)도 90° 돌린 매트에 맞춤: yaw 0 = 머리 −z(북쪽) · zOff +0.18 만큼 발 쪽으로 (기존 매트 0~3 값은 그대로)
+           · 양동이(lx 2.2·lz 11.0) · 입구→계란 트레이 직선 동선(lx 4.2) · 뒤쪽 벤치(lz 17.7~) · 북쪽 포켓 벤치 모두와 겹치지 않는다(최소 ≥0.5m) */
+        const WING_LX0 = -6.2, WING_LX1 = -3.3, WING_LZ0 = 10.45, WING_LZ1 = 14.55;
+        const WING_W = WING_LX1 - WING_LX0, WING_D = WING_LZ1 - WING_LZ0;
+        const WING_CX = (WING_LX0 + WING_LX1) / 2, WING_CZ = (WING_LZ0 + WING_LZ1) / 2;
         {
           const jPlatform2 = new THREE.Mesh(new THREE.BoxGeometry(WING_W, 0.26, WING_D), new THREE.MeshStandardMaterial({ color: 0xd8b077, roughness: 0.7, emissive: 0x4a3014, emissiveIntensity: 0.24 }));
-          jPlatform2.name = 'jjimWestDeck'; jPlatform2.position.set(WING_LX, 0.13, (WING_LZ0 + WING_LZ1) / 2); jG.add(jPlatform2);
+          jPlatform2.name = 'jjimWestDeck'; jPlatform2.position.set(WING_CX, 0.13, WING_CZ); jG.add(jPlatform2);
           const jPlatTop2 = new THREE.Mesh(new THREE.BoxGeometry(WING_W - 0.2, 0.03, WING_D - 0.2), new THREE.MeshStandardMaterial({ color: 0xe6c491, roughness: 0.72, emissive: 0x4a3014, emissiveIntensity: 0.25 }));
-          jPlatTop2.name = 'jjimWestDeckTop'; jPlatTop2.position.set(WING_LX, 0.265, (WING_LZ0 + WING_LZ1) / 2); jG.add(jPlatTop2);
+          jPlatTop2.name = 'jjimWestDeckTop'; jPlatTop2.position.set(WING_CX, 0.265, WING_CZ); jG.add(jPlatTop2);
           JJ.plats = [
             { lx0: JJ.plat.lx0, lx1: JJ.plat.lx1, lz0: JJ.plat.lz0, lz1: JJ.plat.lz1, y: JJ.plat.y },
-            { lx0: WING_LX - WING_W / 2, lx1: WING_LX + WING_W / 2, lz0: WING_LZ0, lz1: WING_LZ1, y: JJ.plat.y },
+            { lx0: WING_LX0, lx1: WING_LX1, lz0: WING_LZ0, lz1: WING_LZ1, y: JJ.plat.y },
           ];
         }
         const MAT_COLS2 = [0xbcd9ee, 0xf4c8d6];   // am73 — 연하늘 · 연핑크 (기존 민트·피치·라벤더·크림과 같은 파스텔 톤)
         for (let k = 0; k < 2; k++) {
           const i = 4 + k;
-          const mz = 11.81 + k * 2.9;                  // 로컬 깊이(z) 방향으로 서쪽에 나란히 2장
-          const mg = new THREE.Group(); mg.position.set(WING_LX, 0, mz); mg.name = 'jjimMat' + i;
+          const mz = WING_CZ + (k === 0 ? -1.02 : 1.02);   // 로컬 깊이(z = 월드 x) 방향으로 나란히: 매트 4가 기존 평상 쪽(동쪽) · 테두리 간격 0.14
+          const mg = new THREE.Group(); mg.position.set(WING_CX, 0, mz); mg.rotation.y = Math.PI / 2; mg.name = 'jjimMat' + i;
           const matMat = new THREE.MeshStandardMaterial({ color: MAT_COLS2[k], roughness: 0.94, emissive: 0x2a1a0a, emissiveIntensity: 0.22 });
           const mat = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.09, 2.72), matMat); mat.position.y = 0.325; mg.add(mat);
           const matEdge = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.03, 2.76), new THREE.MeshStandardMaterial({ color: 0xf7efe0, roughness: 0.95 })); matEdge.position.y = 0.285; mg.add(matEdge);
@@ -6883,8 +6889,8 @@ function createSticker(data) {
           }
           mg.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.userData.jjimMatIdx = i; } });
           jG.add(mg);
-          /* 월드 좌표: x = wallX − lz(깊이) · z = cz + lx(폭) — 머리(베개)는 기존과 같이 로컬 −z = 월드 +x(동쪽 · 입구 쪽) */
-          world.atticJjim.mats.push({ idx: i, group: mg, x: JJ.wallX - mz, z: JJ.cz + WING_LX, localX: WING_LX, localZ: mz, lie: { y: 0.61, tilt: 0.10, xOff: -0.18, zOff: 0, yaw: JJ.matYaw }, top: 0.37, color: MAT_COLS2[k] });
+          /* 월드 좌표: x = wallX − lz(깊이) · z = cz + lx(폭) — 그룹을 +90° 돌려 머리(베개)가 로컬 −x = 월드 −z(북쪽 벽 쪽) · 발은 +z(방 가운데) */
+          world.atticJjim.mats.push({ idx: i, group: mg, x: JJ.wallX - mz, z: JJ.cz + WING_CX, localX: WING_CX, localZ: mz, lie: { y: 0.61, tilt: 0.10, xOff: 0, zOff: 0.18, yaw: 0 }, top: 0.37, color: MAT_COLS2[k] });
         }
 
         /* ---- 뒤쪽(서쪽) 벽 앞 낮은 나무 벤치 (로컬 x -1.9 · 폭 6.4) + 수건 더미 + 편백 향 그릇 ---- */
