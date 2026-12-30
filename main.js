@@ -20912,16 +20912,27 @@ function closeTopSheet() {
   if (photoSheetOpen()) { closePhoto(); return; }
 }
 
-/* ------------------------------------------------------------------ 실시간 (무료 Render WebSocket 중계 서버 — Supabase Realtime 사용량 0) */
+/* ------------------------------------------------------------------ 실시간
+   am70 (2026-12-30) — Render 릴레이(winter-rt-relay.onrender.com)가 'Service Suspended'로 정지되어
+   모두가 혼자 있는 것으로 보이던 장애 복구: Supabase Realtime(Pro)으로 직접 접속(1순위)하고,
+   Render 릴레이를 2순위 폴백으로 남긴다. 프로토콜(Phoenix: phx_join·presence·broadcast·heartbeat)이
+   같아서 바뀌는 것은 접속 URL 과 apikey·vsn 쿼리뿐이다. */
 const myId = 'wt' + Math.random().toString(36).slice(2, 10);
 const RT_TOPIC = 'realtime:winter-tree-room';
-const RT_URL = 'wss://winter-rt-relay.onrender.com';
+const RT_URL_SB = `wss://poqisxptpkuurzfhsalm.supabase.co/realtime/v1/websocket?apikey=${encodeURIComponent(SB_KEY)}&vsn=1.0.0`;
+const RT_URL_RENDER = 'wss://winter-rt-relay.onrender.com';
+const RT_URLS = [RT_URL_SB, RT_URL_RENDER];
+let rtUrlIdx = 0;        // 0 = Supabase Realtime(주) · 1 = Render 릴레이(폴백)
+let rtCurUrl = RT_URL_SB;
 
 let rtWs = null;
 let rtJoined = false;
 let rtAttempts = 0;
 let rtHb = 0;
 let rtPosTimer = 0;
+function rotateRtUrl() {
+  if (RT_URLS.length > 1) rtUrlIdx = (rtUrlIdx + 1) % RT_URLS.length;
+}
 let rtHbTimer = 0;
 let rtRetryTimer = 0;
 let rtStopped = false;
@@ -20943,9 +20954,11 @@ function rtSend(obj) {
 
 function rtConnect() {
   if (rtStopped) return;
+  rtCurUrl = RT_URLS[rtUrlIdx % RT_URLS.length];
   try {
-    rtWs = new WebSocket(RT_URL);
+    rtWs = new WebSocket(rtCurUrl);
   } catch (e) {
+    rotateRtUrl();
     scheduleRtRetry();
     return;
   }
@@ -20971,9 +20984,13 @@ function rtConnect() {
     handleRt(msg);
   };
   rtWs.onclose = () => {
+    const wasJoined = rtJoined;
     rtJoined = false;
     clearInterval(rtHbTimer);
     clearInterval(rtPosTimer);
+    /* am70 — join 에 성공하기 전에 끊겼다면(정지된 릴레이 등) 다음 URL로 넘어가 재시도한다.
+       한 번 붙었던 URL이 끊긴 경우에는 같은 URL로 다시 붙는다. */
+    if (!wasJoined) rotateRtUrl();
     /* 2026-12-23 pm7 — 다시 붙으면 첫 pos 는 닉네임·스타일까지 싣고 곧바로 보낸다 */
     rtPosLast.sent = false; rtPosLast.at = 0;
     paintOnline();
@@ -38484,7 +38501,7 @@ window.__WT = {
   ready: true,
   coverApi: () => ({ scene, camera, world, renderer, buildPet, groundHeight, player, others, showHaneumSiPopup }),
   isRealtime: () => rtJoined,
-  rt: () => ({ joined: rtJoined, others: others.size, roster: roster.size }),
+  rt: () => ({ joined: rtJoined, others: others.size, roster: roster.size, url: rtCurUrl, urlIdx: rtUrlIdx }),
   /* 2026-12-23 pm7 — pos 대역폭 통계(보낸 횟수·건너뜀·keepalive·보낸 바이트) */
   rtPosStats: () => ({ ...rtPosStat, lastAt: rtPosLast.at, keepaliveMs: RT_POS_KEEPALIVE_MS, posMs: RT_POS_MS }),
   /* 검증용: 실시간 수신 경로에 가짜 브로드캐스트 메시지를 넣는다 */
