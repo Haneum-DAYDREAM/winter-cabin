@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261230am69';   // am69 — world.js 캐시버스트 함께 갱신 (전광판 스크린 톡·고스트 클릭 수정)
+} from './world.js?v=20261230am72';   // am72 — world.js 캐시버스트 함께 갱신 (광장 전광판 탭 구역 되돌림·소리 복구)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -3176,22 +3176,17 @@ function handleTap(x, y) {
   if (isTiktok) {
     if (!TV_PUBLIC) return;
     const tb = world.tiktokBoard;
-    /* am69 — 광장 전광판 화면 톡 구역(2층 가로형 TV 와 같은 규칙): 좌 20% 이전 채널 · 우 20% 다음 채널 · 가운데는 소리/채널 목록.
-       전에는 서서 소리를 켠 뒤에는 화면을 눌러도 아무 반응이 없었고('스크린이 왜 안눌러지지'),
-       소파에 앉아 누르면 목록이 열리자마자 같은 터치의 click 이 첫 줄을 골라 채널이 혼자 넘어갔다('지혼자넘어감'). */
-    const h0 = hits[0];
-    let zone = 'center';
-    if (h0 && h0.uv && tb.screenMesh && h0.object === tb.screenMesh) zone = tvZoneAtUV(h0.uv.x);
+    /* am72 — am69가 넣은 '화면 좌우 20% = 이전/다음 채널' 탭 구역을 되돌린다.
+       소리를 켜려고 화면을 누른 사람의 톡이 가장자리 구역에 걸리면 tvSelect → tv_sync(manual)로
+       광장 전체의 채널이 바뀌고, 받는 쪽은 새 <video> 로 갈아타느라 화면이 잠깐 비고(iOS 자동재생 차단 시)
+       음소거로 떨어진다 — '누가 자꾸 바꿈·왔다갔다·화면 안보임·소리 안들림' 연쇄의 원인이었다.
+       이제 전광판 화면은 어디를 눌러도 소리 켜기 → (켜져 있으면) 채널 목록이고, 채널 전환은 목록에서만 한다. */
     if (state.outSofa != null) {
-      if (zone === 'prev') { tvStep(-1); return; }
-      if (zone === 'next') { tvStep(1); return; }
       if (tv.muted) { tvSetSound(true); toast('🔊 전광판 소리를 켰어요', 1200); return; }
       openTvSheet({ fromTap: true });
       return;
     }
     if (dist2(player.pos, tb.pos) >= TV_AUDIBLE_RANGE) { toast('전광판 가까이 가서 눌러 보세요 📺'); return; }
-    if (zone === 'prev') { tvStep(-1); return; }
-    if (zone === 'next') { tvStep(1); return; }
     tvBoardTap();
     return;
   }
@@ -33437,6 +33432,13 @@ function audioGestureHealthFix(reason, ev) {
         }
         AUDIO_HEALTH.carolFixes++; did = true;
       }
+    }
+  } catch (e) {}
+  /* ③-b am72 — 광장 메인 전광판: 채널 전환(tv_sync) 뒤 iOS 자동재생 차단으로 음소거 폴백된 상태(tv.autoplayBlocked)면
+     다음 터치에서 소리를 되살린다. 사용자가 직접 끈 상태(tv.soundByUser)는 건드리지 않는다. */
+  try {
+    if (!state.inCabin && TV_PUBLIC && tv.autoplayBlocked && tv.muted && !tv.soundByUser && !prioAudioOn() && !songPreviewActive && tvBoardNearNow()) {
+      tvSetSound(true); AUDIO_HEALTH.tvFixes++; did = true;
     }
   } catch (e) {}
   /* ③ 1층 세로형 TV 소리 / 광장 BGM — 음소거 사용자 설정·우선 오디오(한음시·정각)·노래방은 존중 */
