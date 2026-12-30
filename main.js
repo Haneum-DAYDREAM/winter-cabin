@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261230am68';   // am68 — world.js 캐시버스트 함께 갱신 (오락실 랭킹 불러오기 멈춤 수정)
+} from './world.js?v=20261230am69';   // am69 — world.js 캐시버스트 함께 갱신 (전광판 스크린 톡·고스트 클릭 수정)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2857,7 +2857,8 @@ function handleTap(x, y) {
       if (tvH.length && tvH[0].distance < 70) {
         const u = tvH[0].uv ? tvH[0].uv.x : 0.5;
         trackCabinClick('attic_tv');
-        if (u <= 0.2) tvStep(-1); else if (u >= 0.8) tvStep(1); else openTvSheet();
+        /* am69 — 톡(pointerup)으로 연 목록에 같은 손가락의 click 이 새어 들어가 첫 줄이 골라지지 않게 fromTap */
+        if (u <= 0.2) tvStep(-1); else if (u >= 0.8) tvStep(1); else openTvSheet({ fromTap: true });
         return;
       }
     }
@@ -3175,12 +3176,22 @@ function handleTap(x, y) {
   if (isTiktok) {
     if (!TV_PUBLIC) return;
     const tb = world.tiktokBoard;
+    /* am69 — 광장 전광판 화면 톡 구역(2층 가로형 TV 와 같은 규칙): 좌 20% 이전 채널 · 우 20% 다음 채널 · 가운데는 소리/채널 목록.
+       전에는 서서 소리를 켠 뒤에는 화면을 눌러도 아무 반응이 없었고('스크린이 왜 안눌러지지'),
+       소파에 앉아 누르면 목록이 열리자마자 같은 터치의 click 이 첫 줄을 골라 채널이 혼자 넘어갔다('지혼자넘어감'). */
+    const h0 = hits[0];
+    let zone = 'center';
+    if (h0 && h0.uv && tb.screenMesh && h0.object === tb.screenMesh) zone = tvZoneAtUV(h0.uv.x);
     if (state.outSofa != null) {
+      if (zone === 'prev') { tvStep(-1); return; }
+      if (zone === 'next') { tvStep(1); return; }
       if (tv.muted) { tvSetSound(true); toast('🔊 전광판 소리를 켰어요', 1200); return; }
-      openTvSheet();
+      openTvSheet({ fromTap: true });
       return;
     }
     if (dist2(player.pos, tb.pos) >= TV_AUDIBLE_RANGE) { toast('전광판 가까이 가서 눌러 보세요 📺'); return; }
+    if (zone === 'prev') { tvStep(-1); return; }
+    if (zone === 'next') { tvStep(1); return; }
     tvBoardTap();
     return;
   }
@@ -23719,6 +23730,7 @@ let tkModalEl = null, tkListEl = null, tkNowEl = null, tkSoundEl = null, tkRowsB
 let tkSeekEl = null, tkTimeEl = null;      // 📺 전광판 보기 창 안 재생바 (2026-12-11)
 let tkSeeking = false;                    // 사용자가 시크바를 드래그하는 중인지 (그동안은 시간을 덮어쓰지 않는다)
 let tkSeekRaf = 0;
+let tkOpenedFromTapAt = 0;                // am69 — 전광판 톡으로 목록을 연 시각(그 손가락의 뒤따르는 click 무시용)
 
 const tvPad = (i) => String((Number(i) || 0) + 1).padStart(2, '0');
 function tvChannel(i) { return TV_CHANNELS[i] || null; }
@@ -24998,7 +25010,11 @@ function tvBoardTap() {
     pushTvSyncRemote(tv.idx, tv.startedAt);
     toast('▶ 전광판 다시 재생', 1000);
     tvPaintNow();
+    return true;
   }
+  /* am69 — 이미 소리가 켜진 채 재생 중일 때 화면 가운데를 한 번 더 누르면 채널 목록을 연다
+     (전에는 아무 반응이 없어 '스크린이 왜 안눌러지지' 제보 — 이제 누를 때마다 반응한다: 소리 → 목록) */
+  openTvSheet({ fromTap: true });
   return true;
 }
 
@@ -25462,6 +25478,14 @@ function buildTvSheet() {
   document.getElementById('tk-close')?.addEventListener('click', (e) => { e.stopPropagation(); closeTvSheet(); });
   tkSoundEl?.addEventListener('click', (e) => { e.stopPropagation(); tvSetSound(tv.muted); });
   tkModalEl.addEventListener('click', (e) => { if (e.target === tkModalEl) closeTvSheet(); });
+  /* am69 — 전광판 톡(pointerup)으로 목록을 연 직후 같은 터치의 click(고스트 클릭)이 방금 열린 목록의 줄/탭을 눌러
+     채널이 혼자 넘어가던 문제. fromTap 으로 열린 직후의 첫 click 한 번은 capture 단계에서 삼킨다. */
+  tkModalEl.addEventListener('click', (e) => {
+    if (!tkOpenedFromTapAt) return;
+    if (performance.now() - tkOpenedFromTapAt > 700) { tkOpenedFromTapAt = 0; return; }
+    tkOpenedFromTapAt = 0;
+    e.stopPropagation(); e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !tkModalEl || tkModalEl.style.display !== 'flex') return;
     closeTvSheet();
@@ -25600,9 +25624,11 @@ function buildTvSheet() {
   return true;
 }
 
-function openTvSheet() {
+function openTvSheet(opts) {
   if (!TV_PUBLIC) return;
   if (!buildTvSheet()) return;
+  /* am69 — handleTap(pointerup) 에서 연 경우 그 손가락의 뒤따르는 click 이 목록 첫 줄을 고르지 않게 표시해 둔다 */
+  tkOpenedFromTapAt = (opts && opts.fromTap) ? performance.now() : 0;
   try { window.__trackClick('tv'); } catch (_) {}
   /* am20 — 시트를 열 때 기본 활성 탭은 🎤 팬콘(edit) 고정 (지금 재생 중인 채널 종류와 무관).
      edit 탭이 숨겨지는 상태(비공개 · 편수 0)면 _setTab 안에서 🎵 음악방송(music)으로 안전 전환된다. */
@@ -25622,6 +25648,7 @@ function openTvSheet() {
 function closeTvSheet() {
   tvSheetOpen = false;
   tkSeeking = false;      // 드래그 중에 닫혀도 다음에 열 때 이어지지 않게
+  tkOpenedFromTapAt = 0;  // am69 — 남은 고스트 클릭 가드 해제
   tvSeekStart();         // 재생바 갱신 루프 정지
   if (tkModalEl) tkModalEl.style.display = 'none';
   updateContextUI();
