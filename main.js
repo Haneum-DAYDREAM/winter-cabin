@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261230am67';   // am67 — world.js 캐시버스트 함께 갱신 (오락실 미니게임 종료 확인·게임오버·랭킹저장)
+} from './world.js?v=20261230am68';   // am68 — world.js 캐시버스트 함께 갱신 (오락실 랭킹 불러오기 멈춤 수정)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -43773,6 +43773,8 @@ const ARCADE_LS_BEST = 'wc_arcade_best_v1';              // 2층 다락방 오�
 const ARCADE_LS_BEST_CABIN = 'wc_cabin_arcade_best_v1'; // 🕹️ am66 — 1층 오두막 오락기 개인 최고점수 (2층과 완전 분리)
 const ARCADE_KIND = 'arcade_score';
 const ARCADE_RANK_MAX = 10;
+const ARCADE_RANK_LS = 'wc_arcade_rank_cache_v1';   // 🕹️ am68 — 장소·게임별(랭킹 키 cabin_* ↔ 2층 키) 마지막 성공 랭킹 스냅샷 (즉시 표시 + 타임아웃·오프라인 폴백)
+const ARCADE_RANK_TIMEOUT_MS = 6000;               // 🕹️ am68 — 랭킹 GET 응답 대기 한도 (무한 '불러오는 중…' 방지)
 /* 🕹️ am66 — 장소(venue): 2층 다락방 오락실(attic, 기존 키 그대로) vs 1층 오두막 오락기(cabin, cabin_* 키) */
 const ARCADE_VENUES = {
   attic: { id: 'attic', label: '2층 다락방 오락실', prefix: '', ls: ARCADE_LS_BEST },
@@ -43786,6 +43788,7 @@ const ARCADE = {
   keys: { left: false, right: false },
   pointer: { down: false, x: null }, swipe: null, paused: false, quitConfirm: false,   // 🕹️ am67 — 종료 확인 팝업(게임 일시정지)
   rankingOpen: false, rankingGame: null, rankingAt: 0, rankingCache: null,
+  rankingLoading: false, rankingSeq: 0, rankingError: null, lastRank: null, rankTimeoutMs: ARCADE_RANK_TIMEOUT_MS,   // 🕹️ am68 — 랭킹 로딩/실패/타임아웃 상태
   state: null, lastSubmit: null,
 };
 window.__ARCADE_OPEN = false;
@@ -43910,6 +43913,22 @@ async function arcadeSubmitScore(game, score, meta, venue) {
     return { skipped: false, ok: !!res.ok, status: res.status, id: row.id, row };
   } catch (e) { return { skipped: false, ok: false, err: String(e), id: row.id, row }; }
 }
+/* 🕹️ am68 — 랭킹 스냅샷(localStorage): 마지막으로 성공한 랭킹을 랭킹 키(cabin_galaga ↔ galaga)별로 보관.
+   → 랭킹을 열 때 즉시 보여 주고, 타임아웃·오프라인일 때 폴백으로 보여 준다(1층/2층 절대 안 섞임). */
+function arcadeRankSnapLoad() {
+  try { const o = JSON.parse(localStorage.getItem(ARCADE_RANK_LS) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+}
+function arcadeRankSnapGet(rk) {
+  const s = arcadeRankSnapLoad()[rk];
+  return (s && Array.isArray(s.rows)) ? s : null;
+}
+function arcadeRankSnapSet(rk, rows) {
+  try {
+    const o = arcadeRankSnapLoad();
+    o[rk] = { at: Date.now(), rows: (rows || []).slice(0, ARCADE_RANK_MAX) };
+    localStorage.setItem(ARCADE_RANK_LS, JSON.stringify(o));
+  } catch (e) {}
+}
 async function arcadeFetchRanking(game, opts) {
   const o = opts || {};
   const venue = arcadeVenueOf(o.venue === undefined || o.venue === null ? ARCADE.venue : o.venue);
@@ -43917,33 +43936,53 @@ async function arcadeFetchRanking(game, opts) {
   const now = Date.now();
   ARCADE.rankingCache = ARCADE.rankingCache || {};
   if (!o.force && ARCADE.rankingCache[rk] && now - ARCADE.rankingAt < 8000) return ARCADE.rankingCache[rk];
-  let rows = [];
-  try {
-    const res = await fetch(
-      `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.${ARCADE_KIND}&select=id,nickname,species,owner_id,scarf,created_at&order=scarf.desc&limit=400`,
-      { headers: SB_HEADERS, cache: 'no-store' });
-    if (res.ok) { const j = await res.json(); if (Array.isArray(j)) rows = j; }
-  } catch (e) {}
+  /* 🕹️ am68 — 응답이 영영 오지 않아도(끊긴 연결 · iOS 사파리 백그라운드 전환 등) '불러오는 중…' 에서 멈추지 않게 타임아웃.
+     AbortController 로 요청을 끊고, Promise.race 로 어떤 경우에도 정해진 시간 안에 끝난다. 실패하면 null. */
+  const tmo = Math.max(200, Math.min(30000, Number(o.timeoutMs) || Number(ARCADE.rankTimeoutMs) || ARCADE_RANK_TIMEOUT_MS));
+  let ac = null; try { ac = (typeof AbortController !== 'undefined') ? new AbortController() : null; } catch (e) {}
+  const req = fetch(
+    `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.${ARCADE_KIND}&select=id,nickname,species,owner_id,scarf,created_at&order=scarf.desc&limit=400`,
+    { headers: SB_HEADERS, cache: 'no-store', signal: ac ? ac.signal : undefined })
+    .then(async (res) => {
+      if (!res || !res.ok) return { ok: false, reason: 'http_' + (res ? res.status : 0) };
+      let j = null; try { j = await res.json(); } catch (e) { return { ok: false, reason: 'bad_body' }; }
+      if (!Array.isArray(j)) return { ok: false, reason: 'bad_body' };
+      return { ok: true, rows: j };
+    })
+    .catch((e) => ({ ok: false, reason: (e && e.name === 'AbortError') ? 'timeout' : 'network' }));
+  let timer = 0;
+  const race = new Promise((resolve) => { timer = setTimeout(() => { try { if (ac) ac.abort(); } catch (e) {} resolve({ ok: false, reason: 'timeout' }); }, tmo); });
+  const r = await Promise.race([req, race]);
+  clearTimeout(timer);
+  if (!r || !r.ok) {
+    const reason = (r && r.reason) || 'unknown';
+    ARCADE.lastRank = { rk, ok: false, reason, at: Date.now() };
+    try { console.warn('[arcade] 랭킹 불러오기 실패', rk, reason); } catch (e) {}
+    return null;   // 실패 — 호출부가 스냅샷 폴백 · 다시 시도 안내를 그린다
+  }
+  const rows = r.rows;
   const byKey = new Map();
-  for (const r of rows) {
-    if (!r) continue;
-    let sp = null; try { sp = JSON.parse(r.species || 'null'); } catch (e) {}
+  for (const row of rows) {
+    if (!row) continue;
+    let sp = null; try { sp = JSON.parse(row.species || 'null'); } catch (e) {}
     /* 🕹️ am66 — 이 장소·이 게임의 랭킹 키(sp.game)와 정확히 일치하는 기록만 (1층 cabin_* ↔ 2층 키 절대 안 섞임) */
     if (!sp || sp.game !== rk) continue;
-    const sc = Math.max(0, Math.floor(Number(sp.score) || Number(r.scarf) || 0));
+    const sc = Math.max(0, Math.floor(Number(sp.score) || Number(row.scarf) || 0));
     if (sc <= 0) continue;
-    const key = String(r.owner_id || ('nick:' + (r.nickname || '')));
+    const key = String(row.owner_id || ('nick:' + (row.nickname || '')));
     const prev = byKey.get(key);
     if (!prev || sc > prev.score) {
       byKey.set(key, {
-        id: r.id, nickname: String(r.nickname || '밤비즈').slice(0, 12), owner_id: String(r.owner_id || ''),
-        score: sc, sp, created_at: r.created_at || '', mine: !!r.owner_id && r.owner_id === myOwnerId,
+        id: row.id, nickname: String(row.nickname || '밤비즈').slice(0, 12), owner_id: String(row.owner_id || ''),
+        score: sc, sp, created_at: row.created_at || '', mine: !!row.owner_id && row.owner_id === myOwnerId,
       });
     }
   }
   const list = Array.from(byKey.values()).sort((a, b) => b.score - a.score || (a.created_at < b.created_at ? -1 : 1)).slice(0, ARCADE_RANK_MAX);
   ARCADE.rankingCache[rk] = list;
   ARCADE.rankingAt = now;
+  ARCADE.lastRank = { rk, ok: true, reason: '', at: Date.now(), n: list.length };
+  arcadeRankSnapSet(rk, list);
   return list;
 }
 function arcadeRankMeta(sp) {
@@ -43954,36 +43993,85 @@ function arcadeRankMeta(sp) {
   if (g === 'jump') return '⭐ ' + (sp.stars || 0) + (sp.meters ? ' · ' + sp.meters + 'm' : '');
   return '';
 }
-function arcadeRenderRanking(game, rows, venue) {
+/* flags: { stale:true } = 스냅샷을 먼저 보여 주고 최신 기록 확인 중 · { failed:true } = 최신 기록 실패(스냅샷 폴백) */
+function arcadeRenderRanking(game, rows, venue, flags) {
   const v = arcadeVenueOf(venue === undefined || venue === null ? ARCADE.venue : venue);
+  const f = flags || {};
   const list = $('arcade-rk-list'); const meEl = $('arcade-rk-me');
   if (list) {
-    if (!rows || !rows.length) list.innerHTML = '<div class="arc-rk-empty">아직 기록이 없어요!<br>첫 번째 랭커가 되어 보세요 🥇</div>';
-    else list.innerHTML = rows.map((r, i) => {
+    let html = '';
+    if (!rows || !rows.length) html = '<div class="arc-rk-empty">아직 기록이 없어요!<br>첫 번째 랭커가 되어 보세요 🥇</div>';
+    else html = rows.map((r, i) => {
       const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `<span class="arc-rk-num">${i + 1}</span>`;
-      return `<div class="arc-rk-row${r.mine ? ' me' : ''}"><span class="arc-rk-rank">${medal}</span><span class="arc-rk-nick">${escapeHtml(r.nickname)}${r.mine ? ' <em>나</em>' : ''}</span><span class="arc-rk-sub">${escapeHtml(arcadeRankMeta(r.sp))}</span><span class="arc-rk-score">${arcadeFmt(r.score)}</span></div>`;
+      const mine = !!r.mine || (!!r.owner_id && r.owner_id === myOwnerId);   // 스냅샷은 mine 이 저장 시점 값이라 지금 계정으로 다시 판정
+      return `<div class="arc-rk-row${mine ? ' me' : ''}"><span class="arc-rk-rank">${medal}</span><span class="arc-rk-nick">${escapeHtml(r.nickname)}${mine ? ' <em>나</em>' : ''}</span><span class="arc-rk-sub">${escapeHtml(arcadeRankMeta(r.sp))}</span><span class="arc-rk-score">${arcadeFmt(r.score)}</span></div>`;
     }).join('');
+    if (f.stale) html += '<div class="arc-rk-note">🔄 최신 기록 확인 중…</div>';
+    else if (f.failed) html += '<div class="arc-rk-note err">⚠️ 최신 기록을 불러오지 못해 마지막으로 불러온 기록을 보여 드려요.<div class="arc-rk-actions"><button type="button" id="arcade-rk-retry">🔄 다시 시도</button></div></div>';
+    list.innerHTML = html;
   }
   if (meEl) {
     const best = arcadeBestOf(game, v);
     meEl.textContent = '내 최고점수 ' + arcadeFmt(best) + (arcadeSkipDb() ? ' · 테스트 닉네임은 랭킹에 저장되지 않아요' : '');
   }
 }
+/* 🕹️ am68 — 랭킹을 못 불러왔고 보여 줄 스냅샷도 없을 때: 무한 '불러오는 중…' 대신 깔끔한 오류 안내 + [다시 시도] */
+function arcadeRenderRankingError(game, venue, reason) {
+  const v = arcadeVenueOf(venue === undefined || venue === null ? ARCADE.venue : venue);
+  const list = $('arcade-rk-list'); const meEl = $('arcade-rk-me');
+  const why = (reason === 'timeout') ? '응답이 너무 늦어요.' : (String(reason || '').indexOf('http_') === 0 ? '서버가 잠시 응답하지 않아요.' : '네트워크가 불안정해요.');
+  if (list) list.innerHTML = '<div class="arc-rk-empty arc-rk-err">😵 랭킹을 불러오지 못했어요.<br>' + why + ' 잠시 뒤 다시 시도해 주세요.'
+    + '<div class="arc-rk-actions"><button type="button" id="arcade-rk-retry">🔄 다시 시도</button></div></div>';
+  if (meEl) meEl.textContent = '내 최고점수 ' + arcadeFmt(arcadeBestOf(game, v)) + (arcadeSkipDb() ? ' · 테스트 닉네임은 랭킹에 저장되지 않아요' : '');
+}
+/* 🕹️ am68 — 게임을 열 때 랭킹을 미리 받아 둔다(차단 없음 · 실패는 조용히) → 랭킹 버튼을 누르면 바로 보인다 */
+function arcadePrefetchRanking(game, venue) {
+  const v = arcadeVenueOf(venue === undefined || venue === null ? ARCADE.venue : venue);
+  const rk = arcadeRankKey(game, v);
+  if (ARCADE.rankingCache && Array.isArray(ARCADE.rankingCache[rk]) && Date.now() - ARCADE.rankingAt < 8000) return;
+  try { arcadeFetchRanking(game, { force: false, venue: v }).catch(() => {}); } catch (e) {}
+}
 async function arcadeOpenRanking(game, opts) {
   const g = ARCADE_GAMES[game] ? game : (ARCADE.game || 'galaga');
-  const venue = arcadeVenueOf(opts && opts.venue !== undefined && opts.venue !== null ? opts.venue : ARCADE.venue);
+  const o = opts || {};
+  const venue = arcadeVenueOf(o.venue !== undefined && o.venue !== null ? o.venue : ARCADE.venue);
+  const rk = arcadeRankKey(g, venue);
+  /* 🕹️ am68 — 같은 랭킹을 불러오는 중에는 중복 탭(모바일 더블탭 포함)으로 닫히지 않게 무시 */
+  if (ARCADE.rankingOpen && ARCADE.rankingLoading && ARCADE.rankingGame === g && ARCADE.rankingVenue === venue) return;
   ARCADE.rankingOpen = true; ARCADE.rankingGame = g; ARCADE.rankingVenue = venue;
-  const el = $('arcade-ranking'); if (!el) return;
+  ARCADE.rankingLoading = true; ARCADE.rankingError = null;
+  const seq = ++ARCADE.rankingSeq;
+  const el = $('arcade-ranking'); if (!el) { ARCADE.rankingLoading = false; return; }
   el.classList.add('show'); el.setAttribute('aria-hidden', 'false');
   const tt = $('arcade-rk-title'); if (tt) tt.textContent = '🏆 ' + ARCADE_VENUES[venue].label + ' · ' + ARCADE_GAMES[g].name + ' TOP 10';
-  const list = $('arcade-rk-list'); if (list) list.innerHTML = '<div class="arc-rk-empty">불러오는 중…</div>';
+  const list = $('arcade-rk-list');
+  /* 즉시 표시: 이번 세션 성공 캐시 → 없으면 마지막 성공 스냅샷 → 그것도 없으면 '불러오는 중…' */
+  const pre = (ARCADE.rankingCache && Array.isArray(ARCADE.rankingCache[rk])) ? ARCADE.rankingCache[rk]
+    : (() => { const s = arcadeRankSnapGet(rk); return s ? s.rows : null; })();
+  if (list) {
+    if (pre) { arcadeRenderRanking(g, pre, venue, { stale: true }); list.scrollTop = 0; }
+    else list.innerHTML = '<div class="arc-rk-empty">불러오는 중…</div>';
+  }
   const meEl = $('arcade-rk-me'); if (meEl) meEl.textContent = '내 최고점수 ' + arcadeFmt(arcadeBestOf(g, venue));
-  const rows = await arcadeFetchRanking(g, { force: !!(opts && opts.force), venue });
+  let rows = null;
+  try { rows = await arcadeFetchRanking(g, { force: !!o.force, venue, timeoutMs: o.timeoutMs }); }
+  catch (e) { ARCADE.lastRank = { rk, ok: false, reason: 'exception', at: Date.now() }; rows = null; }
+  if (seq !== ARCADE.rankingSeq) return;   // 더 새로운 요청에 자리를 넘겼으면 무시
   if (!ARCADE.rankingOpen || ARCADE.rankingGame !== g || ARCADE.rankingVenue !== venue) return;
+  ARCADE.rankingLoading = false;
+  if (rows === null) {
+    /* 실패(타임아웃 · 네트워크 · HTTP 오류): 무한 '불러오는 중…' 대신 스냅샷 폴백 또는 [다시 시도] 안내 */
+    ARCADE.rankingError = (ARCADE.lastRank && ARCADE.lastRank.reason) || 'unknown';
+    const fb = pre || (() => { const s = arcadeRankSnapGet(rk); return s ? s.rows : null; })();
+    if (fb && fb.length) arcadeRenderRanking(g, fb, venue, { failed: true });
+    else arcadeRenderRankingError(g, venue, ARCADE.rankingError);
+    return;
+  }
+  ARCADE.rankingError = null;
   arcadeRenderRanking(g, rows, venue);
 }
 function arcadeCloseRanking() {
-  ARCADE.rankingOpen = false;
+  ARCADE.rankingOpen = false; ARCADE.rankingLoading = false; ARCADE.rankingSeq += 1;   // 🕹️ am68 — 진행 중이던 랭킹 요청 결과는 무시
   const el = $('arcade-ranking'); if (el) { el.classList.remove('show'); el.setAttribute('aria-hidden', 'true'); }
 }
 /* 🕹️ am66 — 팝업 헤더/아리아 라벨을 현재 장소·게임에 맞춰 갱신: "1층 오두막 오락기 · 팩맨" / "2층 다락방 오락실 · 팩맨" */
@@ -45147,6 +45235,7 @@ function arcadeRetry() {
   ARCADE.score = 0; ARCADE.bestBefore = arcadeBestOf(game); ARCADE.best = ARCADE.bestBefore;
   ARCADE.pointer.down = false; ARCADE.pointer.x = null; ARCADE.keys.left = false; ARCADE.keys.right = false;
   ARCADE.rankingOpen = false;
+  ARCADE.rankingLoading = false; ARCADE.rankingSeq += 1;   // 🕹️ am68 — 진행 중이던 랭킹 요청 무시
   ARCADE.quitConfirm = false; arcadeHideQuitConfirmEl();   // 🕹️ am67
   const ov = $('arcade-over'); if (ov) { ov.classList.remove('show'); ov.setAttribute('aria-hidden', 'true'); }
   const rk = $('arcade-ranking'); if (rk) { rk.classList.remove('show'); rk.setAttribute('aria-hidden', 'true'); }
@@ -45167,7 +45256,9 @@ function arcadeSwitchGame(gameId) {
 function openArcadeGame(gameId, opts) {
   if (!arcadeModalEl || !arcadeCanvasEl) return false;
   const id = ARCADE_GAMES[gameId] ? gameId : 'galaga';
-  const venue = arcadeVenueOf(opts && opts.venue !== undefined && opts.venue !== null ? opts.venue : ARCADE.venue);
+  /* 🕹️ am68 — venue 를 안 넘기면 기본 'attic'(2층 다락방 모니터가 직전에 열었던 1층 venue 를 물려받던 버그 수정).
+     1층 오두막 오락기는 항상 venue:'cabin' 을 명시적으로 넘긴다(3D 오락기 톡 · 상황 버튼 · openCabinArcadeGame). */
+  const venue = arcadeVenueOf(opts && opts.venue !== undefined && opts.venue !== null ? opts.venue : 'attic');
   ARCADE.venue = venue;
   ARCADE.open = true; window.__ARCADE_OPEN = true; ARCADE.paused = false;
   ARCADE.game = id; ARCADE.over = false; ARCADE.newBest = false; ARCADE.lastSubmit = null;
@@ -45175,6 +45266,7 @@ function openArcadeGame(gameId, opts) {
   ARCADE.t = 0; ARCADE.hudAcc = 0;
   ARCADE.keys.left = false; ARCADE.keys.right = false; ARCADE.pointer.down = false; ARCADE.pointer.x = null; ARCADE.swipe = null;
   ARCADE.rankingOpen = false; ARCADE.rankingGame = null; ARCADE.rankingVenue = null;
+  ARCADE.rankingLoading = false; ARCADE.rankingError = null; ARCADE.rankingSeq += 1;   // 🕹️ am68 — 새 판을 열면 진행 중이던 랭킹 요청은 무시
   ARCADE.quitConfirm = false; arcadeHideQuitConfirmEl();   // 🕹️ am67 — 새 판을 열면 종료 확인 팝업 초기화
   try { resetTouchControls(); } catch (e) {}
   try { keys.left = keys.right = keys.up = keys.down = false; } catch (e) {}
@@ -45190,6 +45282,7 @@ function openArcadeGame(gameId, opts) {
   arcadeDraw();
   arcadeSfx('start');
   arcadeStartLoop();
+  try { arcadePrefetchRanking(id, venue); } catch (e) {}   // 🕹️ am68 — 랭킹 미리 받아 두기(차단 없음 · 실패해도 조용히)
   try { trackCabinClick(venue === 'cabin' ? ('cabin_arcade_' + id) : ('arcade_' + id)); } catch (e) {}
   return true;
 }
@@ -45199,7 +45292,7 @@ function closeArcadeGame() {
   ARCADE.running = false; cancelAnimationFrame(ARCADE.raf);
   ARCADE.pointer.down = false; ARCADE.pointer.x = null; ARCADE.swipe = null;
   ARCADE.keys.left = false; ARCADE.keys.right = false;
-  ARCADE.rankingOpen = false;
+  ARCADE.rankingOpen = false; ARCADE.rankingLoading = false; ARCADE.rankingSeq += 1;   // 🕹️ am68
   ARCADE.quitConfirm = false; arcadeHideQuitConfirmEl();   // 🕹️ am67
   if (arcadeModalEl) { arcadeModalEl.classList.remove('open'); arcadeModalEl.setAttribute('aria-hidden', 'true'); }
   const rk = $('arcade-ranking'); if (rk) { rk.classList.remove('show'); rk.setAttribute('aria-hidden', 'true'); }
@@ -45305,10 +45398,24 @@ window.addEventListener('keyup', (e) => {
   const rtf = $('arcade-retry'); if (rtf) rtf.addEventListener('click', (e) => { e.stopPropagation(); arcadeRetry(); });
   const rg = $('arcade-rank-btn'); if (rg) rg.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (ARCADE.rankingOpen) arcadeCloseRanking(); else arcadeOpenRanking(ARCADE.game, { force: true });
+    /* 🕹️ am68 — 불러오는 중에는 중복 탭(모바일 더블탭 포함)으로 닫지 않는다 */
+    if (ARCADE.rankingOpen) { if (!ARCADE.rankingLoading) arcadeCloseRanking(); return; }
+    arcadeOpenRanking(ARCADE.game, { force: true });
   });
-  const orb = $('arcade-over-rank'); if (orb) orb.addEventListener('click', (e) => { e.stopPropagation(); arcadeOpenRanking(ARCADE.game, { force: true }); });
+  const orb = $('arcade-over-rank'); if (orb) orb.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (ARCADE.rankingOpen && ARCADE.rankingLoading) return;   // 🕹️ am68 — 불러오는 중 중복 탭 무시
+    arcadeOpenRanking(ARCADE.game, { force: true });
+  });
   const rkc = $('arcade-rk-close'); if (rkc) rkc.addEventListener('click', (e) => { e.stopPropagation(); arcadeCloseRanking(); });
+  /* 🕹️ am68 — 오류/타임아웃 안내의 [🔄 다시 시도] 버튼(이벤트 위임) */
+  const rkl = $('arcade-rk-list');
+  if (rkl) rkl.addEventListener('click', (e) => {
+    const rb = e.target && e.target.closest ? e.target.closest('#arcade-rk-retry') : null;
+    if (!rb) return;
+    e.stopPropagation();
+    arcadeOpenRanking(ARCADE.rankingGame || ARCADE.game, { force: true, venue: ARCADE.rankingVenue || ARCADE.venue });
+  });
   /* am64 — 팩맨 화면 하단 D-pad (pointerdown 즉시 방향 예약 · 모바일 터치용) */
   document.querySelectorAll('#arcade-dpad .dp').forEach((btn) => {
     const dir = btn.dataset.dir;
@@ -45393,6 +45500,12 @@ function arcadeDebugState() {
     rankKey: arcadeRankKey(ARCADE.game || 'galaga', ARCADE.venue), lsKey: arcadeVenueMeta(ARCADE.venue).ls, bestAll: arcadeLoadBest(ARCADE.venue),
     title: ($('arcade-title') || {}).textContent || '', modalAria: arcadeModalEl ? arcadeModalEl.getAttribute('aria-label') : null,
     rankingVenue: ARCADE.rankingVenue, running: ARCADE.running, over: ARCADE.over, rankingOpen: ARCADE.rankingOpen, t: +Number(ARCADE.t || 0).toFixed(2),
+    /* am68 — 랭킹 로딩/실패/타임아웃 · 스냅샷 */
+    rankingLoading: !!ARCADE.rankingLoading, rankingError: ARCADE.rankingError || null, lastRank: ARCADE.lastRank || null,
+    rankTimeoutMs: ARCADE.rankTimeoutMs || ARCADE_RANK_TIMEOUT_MS,
+    rankSnap: (() => { const s = arcadeRankSnapGet(arcadeRankKey(ARCADE.game || 'galaga', ARCADE.venue)); return s ? { at: s.at, n: s.rows.length } : null; })(),
+    rankNote: (() => { const n = document.querySelector('#arcade-rk-list .arc-rk-note'); return n ? n.textContent.trim().slice(0, 90) : ''; })(),
+    rankRetryShown: !!document.getElementById('arcade-rk-retry'),
     /* am67 — 종료 확인 팝업 상태 */
     quitConfirm: !!ARCADE.quitConfirm, playing: arcadeIsPlaying(),
     quitShown: !!($('arcade-quit') && $('arcade-quit').classList.contains('on')),
@@ -45461,6 +45574,10 @@ try {
       retry: () => arcadeRetry(),
       switchGame: (id) => arcadeSwitchGame(id),
       rank: (g, o) => arcadeOpenRanking(g || ARCADE.game, o),
+      rankTimeout: (ms) => { ARCADE.rankTimeoutMs = Math.max(100, Math.min(60000, Number(ms) || ARCADE_RANK_TIMEOUT_MS)); return ARCADE.rankTimeoutMs; },
+      rankSnap: (rk) => { const s = arcadeRankSnapGet(rk || arcadeRankKey(ARCADE.game || 'galaga', ARCADE.venue)); return s ? { at: s.at, n: s.rows.length, rows: s.rows.map((r) => r.nickname + ':' + r.score) } : null; },
+      clearRankSnap: () => { try { localStorage.removeItem(ARCADE_RANK_LS); } catch (e) {} return true; },
+      clearRankCache: () => { ARCADE.rankingCache = {}; ARCADE.rankingAt = 0; return true; },
       closeRank: () => arcadeCloseRanking(),
       state: () => arcadeDebugState(),
       gameOver: () => { if (ARCADE.open && !ARCADE.over) arcadeEndGame('debug'); return ARCADE.over; },
