@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261230am66';   // am66 — world.js 캐시버스트 함께 갱신 (1층 오두막 미니 오락기 3대 · 랭킹 분리)
+} from './world.js?v=20261230am67';   // am67 — world.js 캐시버스트 함께 갱신 (오락실 미니게임 종료 확인·게임오버·랭킹저장)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -43760,6 +43760,8 @@ function showGiftNotice() {
    ─ 사운드는 공용 sfxCtx(ensureSfx)만 재사용 — 별도 AudioContext 를 만들지 않는다(am61 호환).
    ─ 모니터별 직결: 영업팀 모니터 = 🟡 팩맨(am64 — 벽돌깨기→팩맨 교체) · 기획팀 모니터 = 🦘 레트로 점프 · 개발팀 모니터 = 🚀 갤러그
      (팝업 상단 탭으로 어느 모니터에서든 3종 모두 플레이 가능 · window.openArcadeGame(id) 훅 제공)
+   ─ 🕹️ am67 — 플레이 중 닫기(×·배경 클릭·ESC) 시 "게임을 중단할까요?" 인앱 확인 팝업: 일시정지 → 계속하기 /
+     중단하기(기존 게임오버 처리 그대로 → 현재 점수로 게임오버 화면·최고점수·신기록 랭킹 저장).
    ══════════════════════════════════════════════════════════════════════════════════════════ */
 const ARCADE_GAMES = {
   galaga: { id: 'galaga', tab: '🚀 갤러그', name: '갤러그', hint: '👆 좌우로 드래그해 이동 · 자동 발사', unit: 'WAVE' },
@@ -43782,7 +43784,7 @@ const ARCADE = {
   score: 0, best: 0, bestBefore: 0, newBest: false,
   raf: 0, lastT: 0, hudAcc: 0, t: 0,
   keys: { left: false, right: false },
-  pointer: { down: false, x: null }, swipe: null, paused: false,
+  pointer: { down: false, x: null }, swipe: null, paused: false, quitConfirm: false,   // 🕹️ am67 — 종료 확인 팝업(게임 일시정지)
   rankingOpen: false, rankingGame: null, rankingAt: 0, rankingCache: null,
   state: null, lastSubmit: null,
 };
@@ -45025,6 +45027,68 @@ function arcadeSetTab(game) {
 }
 function arcadePaintHint(game) { const h = $('arcade-hint'); if (h) h.textContent = ARCADE_GAMES[game].hint; }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   🕹️ am67 — 플레이 중 이탈(× · 모달 바깥 클릭 · ESC) 가로채기 → 종료 확인 팝업
+   ─ 진행 중(open && !over && !rankingOpen)에 닫으려 하면 게임 루프·타이머·적/유령/총알을
+     즉시 일시정지(stepFrame 이 arcadeUpdate 를 건너뜀)하고 인앱 확인 팝업을 띄운다.
+   ─ [계속하기] → 팝업 닫고 일시정지 해제 · [중단하기] → 기존 arcadeEndGame('quit') 를 그대로 호출
+     (현재 점수 게임오버 화면 · 최고점수 갱신 · 신기록이면 Supabase arcade_score 저장 —
+      1층 cabin_* / 2층 기존 키 venue 분리 · skipDb() 가드 그대로)
+   ─ 게임오버·랭킹 화면에서는 확인 없이 기존처럼 바로 닫힌다.
+   ───────────────────────────────────────────────────────────────────────────── */
+function arcadeIsPlaying() {
+  return !!(ARCADE.open && !ARCADE.over && !ARCADE.rankingOpen);
+}
+function arcadeQuitConfirmOpen() { return !!ARCADE.quitConfirm; }
+function arcadeQuitSubText() {
+  /* skipDb(테스트 닉네임·투명 모드)면 저장되지 않는다고 안내 — 기존 랭킹 안내와 같은 규칙 */
+  return arcadeSkipDb()
+    ? '중단하면 현재 점수로 게임오버 처리돼요. 테스트·투명 모드는 랭킹에 저장되지 않아요.'
+    : '중단하면 현재 점수로 게임오버 처리되고 랭킹에 기록돼요.';
+}
+function arcadeHideQuitConfirmEl() {
+  const el = $('arcade-quit');
+  if (el) { el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); }
+}
+function arcadeShowQuitConfirm() {
+  if (!ARCADE.open || ARCADE.quitConfirm) return false;
+  ARCADE.quitConfirm = true;                       // stepFrame 이 arcadeUpdate 를 즉시 건너뛴다 = 게임 일시정지
+  ARCADE.pointer.down = false; ARCADE.pointer.x = null; ARCADE.swipe = null;
+  ARCADE.keys.left = false; ARCADE.keys.right = false;
+  const el = $('arcade-quit');
+  const sub = $('arcade-quit-sub'); if (sub) sub.textContent = arcadeQuitSubText();
+  if (el) { el.classList.add('on'); el.setAttribute('aria-hidden', 'false'); }
+  try { const b = $('arcade-quit-continue'); if (b && b.focus) b.focus(); } catch (e) {}
+  return true;
+}
+function arcadeHideQuitConfirm() {
+  if (!ARCADE.quitConfirm) return false;
+  ARCADE.quitConfirm = false;
+  arcadeHideQuitConfirmEl();
+  ARCADE.lastT = performance.now();                // 일시정지 동안 흐른 시간이 dt 로 튀지 않게
+  return true;
+}
+/* × 버튼 · 모달 바깥 클릭 · ESC → 진행 중이면 확인 팝업, 아니면 바로 닫기 */
+function arcadeRequestClose() {
+  if (!ARCADE.open) return false;
+  if (ARCADE.quitConfirm) return false;
+  if (arcadeIsPlaying()) { arcadeShowQuitConfirm(); return false; }
+  closeArcadeGame();
+  return true;
+}
+function arcadeQuitContinue() {                    // [계속하기] — 팝업 닫고 일시정지 해제, 게임 이어서
+  if (!ARCADE.quitConfirm) return false;
+  arcadeHideQuitConfirm();
+  return true;
+}
+function arcadeQuitStop() {                        // [중단하기] — 기존 게임오버 처리 그대로 호출(점수·최고점수·랭킹 저장)
+  if (!ARCADE.open || !ARCADE.quitConfirm) return false;
+  arcadeHideQuitConfirm();
+  if (ARCADE.over) return false;
+  arcadeEndGame('quit');
+  return true;
+}
+
 function arcadeStartLoop() {
   ARCADE.running = true;
   ARCADE.lastT = performance.now();
@@ -45033,11 +45097,11 @@ function arcadeStartLoop() {
     if (!ARCADE.open) { ARCADE.running = false; return; }
     const dtRaw = (now - ARCADE.lastT) / 1000; ARCADE.lastT = now;
     const dt = Math.max(0, Math.min(0.05, dtRaw));
-    if (!ARCADE.over && !ARCADE.rankingOpen && !ARCADE.paused) {   // paused = QA 검증용 시간 정지 훅(__WT.arcade.pause)
+    if (!ARCADE.over && !ARCADE.rankingOpen && !ARCADE.paused && !ARCADE.quitConfirm) {   // paused = QA 검증용 시간 정지 훅(__WT.arcade.pause) · quitConfirm = am67 종료 확인(일시정지)
       ARCADE.t += dt;
       try { arcadeUpdate(dt); } catch (e) {}
     }
-    try { arcadeDraw(); } catch (e) {}
+    if (!ARCADE.quitConfirm) { try { arcadeDraw(); } catch (e) {} }   // 🕹️ am67 — 종료 확인 팝업 중엔 캔버스도 마지막 프레임 그대로 동결
     try { arcadePaintHud(); } catch (e) {}
     ARCADE.raf = requestAnimationFrame(stepFrame);
   };
@@ -45083,6 +45147,7 @@ function arcadeRetry() {
   ARCADE.score = 0; ARCADE.bestBefore = arcadeBestOf(game); ARCADE.best = ARCADE.bestBefore;
   ARCADE.pointer.down = false; ARCADE.pointer.x = null; ARCADE.keys.left = false; ARCADE.keys.right = false;
   ARCADE.rankingOpen = false;
+  ARCADE.quitConfirm = false; arcadeHideQuitConfirmEl();   // 🕹️ am67
   const ov = $('arcade-over'); if (ov) { ov.classList.remove('show'); ov.setAttribute('aria-hidden', 'true'); }
   const rk = $('arcade-ranking'); if (rk) { rk.classList.remove('show'); rk.setAttribute('aria-hidden', 'true'); }
   ARCADE.state = arcadeCreateState(game);
@@ -45110,6 +45175,7 @@ function openArcadeGame(gameId, opts) {
   ARCADE.t = 0; ARCADE.hudAcc = 0;
   ARCADE.keys.left = false; ARCADE.keys.right = false; ARCADE.pointer.down = false; ARCADE.pointer.x = null; ARCADE.swipe = null;
   ARCADE.rankingOpen = false; ARCADE.rankingGame = null; ARCADE.rankingVenue = null;
+  ARCADE.quitConfirm = false; arcadeHideQuitConfirmEl();   // 🕹️ am67 — 새 판을 열면 종료 확인 팝업 초기화
   try { resetTouchControls(); } catch (e) {}
   try { keys.left = keys.right = keys.up = keys.down = false; } catch (e) {}
   try { const ae = document.activeElement; if (ae && ae !== document.body && ae.blur) ae.blur(); } catch (e) {}
@@ -45134,6 +45200,7 @@ function closeArcadeGame() {
   ARCADE.pointer.down = false; ARCADE.pointer.x = null; ARCADE.swipe = null;
   ARCADE.keys.left = false; ARCADE.keys.right = false;
   ARCADE.rankingOpen = false;
+  ARCADE.quitConfirm = false; arcadeHideQuitConfirmEl();   // 🕹️ am67
   if (arcadeModalEl) { arcadeModalEl.classList.remove('open'); arcadeModalEl.setAttribute('aria-hidden', 'true'); }
   const rk = $('arcade-ranking'); if (rk) { rk.classList.remove('show'); rk.setAttribute('aria-hidden', 'true'); }
   try { resetTouchControls(); } catch (e) {}
@@ -45143,8 +45210,9 @@ function closeArcadeGame() {
 }
 window.__arcadeEscape = function () {
   if (!ARCADE.open) return;
+  if (ARCADE.quitConfirm) { arcadeQuitContinue(); return; }   // 🕹️ am67 — 확인 팝업에서 ESC = 계속하기
   if (ARCADE.rankingOpen) { arcadeCloseRanking(); return; }
-  closeArcadeGame();
+  arcadeRequestClose();   // 🕹️ am67 — 플레이 중이면 종료 확인 팝업, 게임오버·랭킹 화면이면 바로 닫기
 };
 window.openArcadeGame = (id, opts) => openArcadeGame(id, opts);
 window.openCabinArcadeGame = (id) => openArcadeGame(id, { venue: 'cabin' });   // 🕹️ am66 — 1층 오두막 오락기(랭킹 분리)
@@ -45158,7 +45226,7 @@ function arcadeCanvasX(e) {
 if (arcadeCanvasEl) {
   arcadeCanvasEl.addEventListener('pointerdown', (e) => {
     ARCADE.lastDown = { at: Date.now(), open: ARCADE.open, over: ARCADE.over, rank: ARCADE.rankingOpen, game: ARCADE.game };
-    if (!ARCADE.open || ARCADE.over || ARCADE.rankingOpen) return;
+    if (!ARCADE.open || ARCADE.over || ARCADE.rankingOpen || ARCADE.quitConfirm) return;
     e.preventDefault(); e.stopPropagation();
     try { arcadeCanvasEl.setPointerCapture(e.pointerId); } catch (e2) {}
     ARCADE.pointer.down = true; ARCADE.pointer.x = arcadeCanvasX(e);
@@ -45190,6 +45258,7 @@ window.addEventListener('keydown', (e) => {
   if (!ARCADE.open) return;
   const k = String(e.key || '').toLowerCase();
   if (k === 'escape') return;   // 전역 핸들러가 __arcadeEscape 처리
+  if (ARCADE.quitConfirm) { e.preventDefault(); return; }   // 🕹️ am67 — 종료 확인 팝업 중에는 게임 키 입력을 막는다
   if (ARCADE.game === 'pacman') {   // am64 — 팩맨: 방향키/WASD 로 방향 예약(버퍼링)
     const d = (k === 'arrowleft' || k === 'a') ? [-1, 0] : (k === 'arrowright' || k === 'd') ? [1, 0]
       : (k === 'arrowup' || k === 'w') ? [0, -1] : (k === 'arrowdown' || k === 's') ? [0, 1] : null;
@@ -45217,10 +45286,18 @@ window.addEventListener('keyup', (e) => {
 
 (function wireArcadeUI() {
   if (arcadeModalEl) {
-    arcadeModalEl.addEventListener('click', (e) => { if (e.target === arcadeModalEl) closeArcadeGame(); });
+    arcadeModalEl.addEventListener('click', (e) => { if (e.target === arcadeModalEl) arcadeRequestClose(); });   // 🕹️ am67 — 플레이 중이면 종료 확인
     arcadeModalEl.addEventListener('pointerdown', (e) => e.stopPropagation());
   }
-  const cl = $('arcade-close'); if (cl) cl.addEventListener('click', (e) => { e.stopPropagation(); closeArcadeGame(); });
+  const cl = $('arcade-close'); if (cl) cl.addEventListener('click', (e) => { e.stopPropagation(); arcadeRequestClose(); });   // 🕹️ am67 — 플레이 중이면 종료 확인
+  /* 🕹️ am67 — 종료 확인 팝업: 계속하기 / 중단하기 · 바깥 탭 = 계속하기 */
+  const qel = $('arcade-quit');
+  if (qel) {
+    qel.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === qel) arcadeQuitContinue(); });
+    qel.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+  const qcont = $('arcade-quit-continue'); if (qcont) qcont.addEventListener('click', (e) => { e.stopPropagation(); arcadeQuitContinue(); });
+  const qstop = $('arcade-quit-stop'); if (qstop) qstop.addEventListener('click', (e) => { e.stopPropagation(); arcadeQuitStop(); });
   document.querySelectorAll('#arcade-tabs .arc-tab').forEach((b) => {
     b.addEventListener('click', (e) => { e.stopPropagation(); arcadeSwitchGame(b.dataset.game); });
   });
@@ -45316,6 +45393,11 @@ function arcadeDebugState() {
     rankKey: arcadeRankKey(ARCADE.game || 'galaga', ARCADE.venue), lsKey: arcadeVenueMeta(ARCADE.venue).ls, bestAll: arcadeLoadBest(ARCADE.venue),
     title: ($('arcade-title') || {}).textContent || '', modalAria: arcadeModalEl ? arcadeModalEl.getAttribute('aria-label') : null,
     rankingVenue: ARCADE.rankingVenue, running: ARCADE.running, over: ARCADE.over, rankingOpen: ARCADE.rankingOpen, t: +Number(ARCADE.t || 0).toFixed(2),
+    /* am67 — 종료 확인 팝업 상태 */
+    quitConfirm: !!ARCADE.quitConfirm, playing: arcadeIsPlaying(),
+    quitShown: !!($('arcade-quit') && $('arcade-quit').classList.contains('on')),
+    quitTitle: ($('arcade-quit-title') || {}).textContent || '', quitSub: ($('arcade-quit-sub') || {}).textContent || '',
+    quitBtns: [($('arcade-quit-continue') || {}).textContent || '', ($('arcade-quit-stop') || {}).textContent || ''],
     score: Math.floor(ARCADE.score), best: Math.max(ARCADE.best, ARCADE.score), bestBefore: ARCADE.bestBefore, newBest: ARCADE.newBest,
     lastSubmit: ARCADE.lastSubmit || null, skipDb: arcadeSkipDb(), bestSaved: arcadeBestOf(ARCADE.game),
     hud: {
@@ -45372,6 +45454,10 @@ try {
       open: (id, opts) => openArcadeGame(id, opts),
       openCabin: (id) => openArcadeGame(id, { venue: 'cabin' }),   // 🕹️ am66 — 1층 오두막 오락기(랭킹 분리)
       close: () => closeArcadeGame(),
+      requestClose: () => arcadeRequestClose(),
+      quitOpen: () => arcadeQuitConfirmOpen(),
+      quitContinue: () => arcadeQuitContinue(),
+      quitStop: () => arcadeQuitStop(),
       retry: () => arcadeRetry(),
       switchGame: (id) => arcadeSwitchGame(id),
       rank: (g, o) => arcadeOpenRanking(g || ARCADE.game, o),
@@ -45392,7 +45478,7 @@ try {
       warp: (x, y) => arcadePacWarp(x, y),
       ghostWarp: (i, x, y, mode) => arcadePacGhostWarp(i, x, y, mode),
       pellets: () => { const st = ARCADE.state; if (!st || !st.grid) return []; const out = []; for (let y = 0; y < PAC_ROWS; y++) for (let x = 0; x < PAC_COLS; x++) { const ch = st.grid[y][x]; if (ch === '.' || ch === 'o') out.push([x, y, ch]); } return out; },
-      tick: (dt, n) => { if (!ARCADE.open || ARCADE.over || ARCADE.rankingOpen) return 0; const d = Math.max(0.001, Math.min(0.05, Number(dt) || 0.02)); const k = Math.max(1, Math.min(600, Math.floor(Number(n) || 1))); for (let i = 0; i < k && !ARCADE.over; i++) { ARCADE.t += d; try { arcadeUpdate(d); } catch (e) {} } try { arcadeDraw(); arcadePaintHud(); } catch (e) {} return ARCADE.t; },
+      tick: (dt, n) => { if (!ARCADE.open || ARCADE.over || ARCADE.rankingOpen || ARCADE.quitConfirm) return 0; const d = Math.max(0.001, Math.min(0.05, Number(dt) || 0.02)); const k = Math.max(1, Math.min(600, Math.floor(Number(n) || 1))); for (let i = 0; i < k && !ARCADE.over; i++) { ARCADE.t += d; try { arcadeUpdate(d); } catch (e) {} } try { arcadeDraw(); arcadePaintHud(); } catch (e) {} return ARCADE.t; },
       pause: (v) => { ARCADE.paused = !!v; if (!ARCADE.paused) ARCADE.lastT = performance.now(); return ARCADE.paused; },
       canvas: () => arcadeCanvasEl ? (() => { const r = arcadeCanvasEl.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })() : null,
     };

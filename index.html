@@ -1871,6 +1871,27 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 #arcade-modal.venue-cabin #arcade-card { border-color:rgba(120,230,255,.62); box-shadow:0 20px 60px rgba(0,0,0,.65), inset 0 0 0 1px rgba(120,230,255,.10), 0 0 26px rgba(90,200,255,.14); }
 #arcade-modal.venue-cabin .arc-title { color:#bff4ff; }
 #arcade-modal.venue-cabin .arc-tab.on { background:linear-gradient(180deg,#b8f4ff,#5fc8ff); color:#06202e; border-color:#bff4ff; box-shadow:0 0 12px rgba(90,200,255,.40); }
+/* 🕹️ am67 — 플레이 중 이탈 확인 팝업: 게임 일시정지 + "게임을 중단할까요?" (레트로 다크 박스 · 골드/시안 테두리) */
+#arcade-quit { position:absolute; inset:0; z-index:6; display:none; align-items:center; justify-content:center; padding:16px;
+  background:rgba(3,6,16,.78); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); -webkit-tap-highlight-color:transparent; }
+#arcade-quit.on { display:flex; animation:aqFade .16s ease; }
+@keyframes aqFade { from { opacity:0; } to { opacity:1; } }
+@keyframes aqPop { 0% { opacity:0; transform:translateY(10px) scale(.94); } 100% { opacity:1; transform:none; } }
+#arcade-quit .aq-card { width:min(330px, 90vw); box-sizing:border-box; padding:18px 16px 14px; border-radius:18px; text-align:center;
+  background:linear-gradient(170deg,#141a38 0%,#1d1636 55%,#241a2e 100%);
+  border:1.5px solid rgba(255,214,130,.72); box-shadow:0 20px 60px rgba(0,0,0,.65), inset 0 0 0 1px rgba(120,200,255,.08), 0 0 28px rgba(255,196,96,.20);
+  color:#f4f7ff; font-family:var(--ui); animation:aqPop .22s cubic-bezier(.2,1.25,.5,1); }
+#arcade-modal.venue-cabin #arcade-quit .aq-card { border-color:rgba(120,230,255,.72); box-shadow:0 20px 60px rgba(0,0,0,.65), inset 0 0 0 1px rgba(120,230,255,.10), 0 0 28px rgba(90,200,255,.22); }
+#arcade-quit .aq-icon { font-size:28px; line-height:1; filter:drop-shadow(0 0 10px rgba(255,196,96,.55)); }
+#arcade-quit .aq-title { margin-top:8px; font-size:17px; font-weight:900; letter-spacing:.3px; color:#ffe08a; word-break:keep-all; }
+#arcade-modal.venue-cabin #arcade-quit .aq-title { color:#bff4ff; }
+#arcade-quit .aq-sub { margin:8px 2px 0; font-size:12px; font-weight:700; line-height:1.55; color:#c4d6ff; word-break:keep-all; overflow-wrap:anywhere; }
+#arcade-quit .aq-btns { display:flex; gap:8px; margin-top:14px; }
+#arcade-quit .aq-btns button { flex:1; height:44px; border-radius:12px; font-family:inherit; font-size:13.5px; font-weight:900; cursor:pointer; white-space:nowrap; transition:transform .08s ease; }
+#arcade-quit .aq-btns button:active { transform:scale(.97); }
+#arcade-quit #arcade-quit-continue { border:1px solid rgba(120,190,255,.55); background:rgba(120,190,255,.12); color:#dff1ff; }
+#arcade-quit #arcade-quit-stop { border:1px solid #ffe08a; background:linear-gradient(180deg,#ffe08a,#ffb347); color:#2a1a06; box-shadow:0 0 16px rgba(255,190,80,.30); }
+#arcade-modal.venue-cabin #arcade-quit #arcade-quit-stop { border-color:#bff4ff; background:linear-gradient(180deg,#b8f4ff,#5fc8ff); color:#06202e; box-shadow:0 0 16px rgba(90,200,255,.32); }
 /* ---------- 🕹️ am65 — 2층 다락방 입장 안내 팝업: "직원 모니터에서 미니게임 3종을 즐겨보세요!" (세션당 1회) ---------- */
 #attic-arcade-notice { position:fixed; inset:0; z-index:148; display:none; align-items:center; justify-content:center;
   padding:calc(var(--safe-t) + 16px) 16px calc(var(--safe-b) + 16px);
@@ -2461,7 +2482,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261230am66" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261230am67" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -2810,6 +2831,18 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
       <div class="arc-btns">
         <button type="button" id="arcade-rank-btn">🏆 랭킹</button>
         <button type="button" id="arcade-restart">🔄 다시</button>
+      </div>
+    </div>
+  </div>
+  <!-- 🕹️ am67 — 플레이 중 이탈 확인: 게임을 일시정지하고 계속하기/중단하기를 고른다 (중단 → 기존 게임오버 처리·랭킹 저장) -->
+  <div id="arcade-quit" role="alertdialog" aria-modal="true" aria-labelledby="arcade-quit-title" aria-describedby="arcade-quit-sub" aria-hidden="true">
+    <div class="aq-card">
+      <div class="aq-icon" aria-hidden="true">⏸️</div>
+      <div class="aq-title" id="arcade-quit-title">게임을 중단할까요?</div>
+      <div class="aq-sub" id="arcade-quit-sub">중단하면 현재 점수로 게임오버 처리되고 랭킹에 기록돼요.</div>
+      <div class="aq-btns">
+        <button type="button" id="arcade-quit-continue">계속하기</button>
+        <button type="button" id="arcade-quit-stop">중단하기</button>
       </div>
     </div>
   </div>
