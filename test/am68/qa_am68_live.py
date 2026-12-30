@@ -129,7 +129,7 @@ async def main():
     for ven in ('cabin', 'attic'):
         for g in ('pacman', 'jump', 'galaga'):
             await pg.evaluate("([g, v]) => window.__WT.arcade.rank(g, { force: true, venue: v })", [g, ven])
-            s2 = await wait_js(pg, "([g0]) => { const s = window.__WT.arcade.state(); return (s.rankingLoading === false && s.rankingVenue && s.rankShown) ? s : null; }", 10, 0.1)
+            s2 = await wait_js(pg, "() => { const s = window.__WT.arcade.state(); return (s.rankingLoading === false && s.rankingVenue && s.rankShown) ? s : null; }", 10, 0.1)
             l2 = await pg.evaluate("() => ({ text: (document.getElementById('arcade-rk-list').innerText||'').slice(0,120), rows: document.querySelectorAll('#arcade-rk-list .arc-rk-row').length })")
             six[f'{ven}_{g}'] = {'title': s2 and s2['rankTitle'], 'rows': l2['rows'], 'err': s2 and s2.get('rankingError'), 'loading': s2 and s2.get('rankingLoading'), 'text': l2['text'][:60]}
             await pg.wait_for_timeout(200)
