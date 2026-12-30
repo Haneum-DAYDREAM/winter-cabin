@@ -21041,6 +21041,8 @@ function handleRt(msg) {
       if (rtJoined) {
         if (!p.reply) rtHelloReply();
         broadcastPos(true);           // 새로 온 밤비에게는 그대로인 자리라도 곧바로 한 번 알린다
+        /* am71 — 할리갈리 방에 있는 밤비라면 새로 온 밤비에게 상태를 바로 한 번 알린다 */
+        try { const hgSt = getMyHgPresenceState(); if (hgSt) broadcastHgPresence(hgSt, true); } catch (e) {}
       }
     } else if (ev === 'avote_cast') {
       /* am29 — 양면 투표판 앞면(동물) 실시간 반영 */
@@ -42796,7 +42798,7 @@ function hgBotQuickStart(count) {
   const n = hgApplyBots(rno, count);
   rm.readyIds = Array.from(new Set([...(rm.readyIds || []), myId]));
   broadcast('hg_join', { room: rno, id: myId, nick: myNick });
-  broadcast('hg_presence', { id: myId, hg: 'play' });
+  broadcastHgPresence('play', true);   // am71 — 상태 변화 시 1회
   if (deer && deer.root) { myHgBubAt = performance.now(); showBubble(deer.root, '🔔 게임 중...', 3.8); }
   const ok = startHalliGame();
   if (!ok) { try { toast('봇과 시작하지 못했어요 — 다시 한 번 눌러 줘!', 2000); } catch (e) {} return false; }
@@ -42953,7 +42955,7 @@ function enterHalliRoom(rno) {
     rm.queue.push({ id: myId, nick: myNick });
   }
   broadcast('hg_join', { room: rno, id: myId, nick: myNick });
-  broadcast('hg_presence', { id: myId, hg: 'wait' });
+  broadcastHgPresence('wait', true);   // am71 — 상태 변화 시 1회
   if (typeof npcHgJoinIfAlone === 'function') npcHgJoinIfAlone(rno);   // 혼자면 장한음이 상대로 앉는다
   if (deer && deer.root) { myHgBubAt = performance.now(); showBubble(deer.root, '🔔 대기 중...', 3.8); }
   renderHgPill();
@@ -43001,7 +43003,7 @@ function leaveHalliQueue() {
     resetHgRoomIfEmpty(rno);
   }
   } finally {
-    try { broadcast('hg_presence', { id: myId, hg: '' }); } catch {}
+    try { broadcastHgPresence('', true); } catch {}   // am71 — 퇴장 시 빈 값 1회
     renderHgPill();
     renderHgRoomList();
   }
@@ -43059,7 +43061,7 @@ function startHalliGame() {
   startHgOrgel();
   renderHgPill();
   renderHgBoard();
-  broadcast('hg_presence', { id: myId, hg: 'play' });
+  broadcastHgPresence('play', true);   // am71 — 상태 변화 시 1회
   if (deer && deer.root) { myHgBubAt = performance.now(); showBubble(deer.root, '🔔 게임 중...', 3.8); }
   broadcastHgState(rno);
   scheduleHgAutoFlip(rno);
@@ -43611,12 +43613,38 @@ if (hgBellBtn) {
   hgBellBtn.addEventListener('click', onBell);
 }
 
-// 내 머리 위 할리갈리 상태 말풍선 + 가만히 있어도 2초마다 타인에게 상태 브로드캐스트
+/* 🔔 am71 — 할리갈리 상태(hg_presence) 전송 최적화 (윤승 님 "할리갈리상태 전송만 좀 줄일까")
+   · 예전: 할리갈리 방에 없어도(빈 값 hg:'') 2초마다 전원에게 브로드캐스트 → 대부분의 시간에 쓸모없는 트래픽.
+   · 이제: 상태가 바뀔 때만(입장 'wait' · 시작 'play' · 종료/퇴장 '' 1회) + 방에 있는 동안만 12초 keepalive 1회.
+   · 수신측은 hg_presence 로만 oa.hgState 를 채우고 별도 TTL 없이(아바타가 사라질 때까지) 유지하므로
+     변화 시 1회 + 12초 keepalive 면 말풍선 표시·해제가 그대로 동작한다. 새로 들어온 밤비에게는 hello 때 한 번 보낸다. */
+const HG_PRES_KEEPALIVE_MS = 12000;
+const hgPresLast = { st: '', at: 0 };
+function getMyHgPresenceState() {
+  const rm = getMyHgRoom();
+  return rm ? (rm.active ? 'play' : (rm.finished ? '' : 'wait')) : '';
+}
+function broadcastHgPresence(st, force = false) {
+  if (st === undefined) st = getMyHgPresenceState();
+  if (!rtJoined) return 0;
+  const now = Date.now();
+  if (!force) {
+    if (st === '') {
+      /* 방에 없음/게임 종료 — 직전 상태가 빈 값이 아니었다면 그 변화 1회만 보낸다 */
+      if (!hgPresLast.st) return 0;
+    } else if (st === hgPresLast.st && now - hgPresLast.at < HG_PRES_KEEPALIVE_MS) {
+      return 0;   // 같은 상태 — 12초 keepalive 전에는 보내지 않는다
+    }
+  }
+  hgPresLast.st = st; hgPresLast.at = now;
+  return broadcast('hg_presence', { id: myId, hg: st });
+}
+
+// 내 머리 위 할리갈리 상태 말풍선 (전송은 broadcastHgPresence 가 바뀔 때·keepalive 때만)
 let myHgBubAt = 0;
 setInterval(() => {
-  const rm = getMyHgRoom();
-  const st = rm ? (rm.active ? 'play' : (rm.finished ? '' : 'wait')) : '';
-  broadcast('hg_presence', { id: myId, hg: st });
+  const st = getMyHgPresenceState();
+  broadcastHgPresence(st);
   if (st && deer && deer.root) {
     const now = performance.now();
     if (now - myHgBubAt > 3200) {
