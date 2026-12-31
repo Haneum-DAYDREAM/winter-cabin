@@ -1,0 +1,19 @@
+PASS 자동 · 23:29:59.5 KST — 아직 23:30 자동 폭죽 없음 · sessionStorage 키 없음 | {'fired': False, 'solo': None, 'key': None, 'win': {'start': 1798727400000, 'end': 1798727490000}}
+PASS 자동 · 23:30 am78 팝콘 자동 ON 시간대 (popcornAutoOn true) — 충돌 없음 | {'auto': True, 'on': False}
+PASS 자동 · 2026-12-31 23:30:00 KST 정각 → 축하 다발 폭죽 1회 자동 발사 시작 (sessionStorage 키 저장) | {'solo': {'next': 1, 'total': 9, 't': 0.05}, 'key': '1', 'win': {'start': 1798727400000, 'end': 1798727490000}}
+PASS 자동 · 23:30 폭죽 실제 로켓·셸·스파크 생성 (FW 엔진 재사용) | {'fwAll': {'rockets': 3, 'shells': 0, 'sparks': 0}, 'solo': {'next': 1, 'total': 9, 't': 0.05}}
+PASS 자동 · 23:30 다발 폭죽 스케줄러 자연 종료(약 9초 · finale 없이 동작) | {'solo': None, 'fin': None}
+PASS 자동 · 이어서 23:59:52 KST 자동 카운트다운 정상 표시 (8 · auto 모드 · 23:30 폭죽과 충돌 없음) | {'mode': 'auto', 'n': 8, 'visible': True, 'num': '8', 'chip': False}
+PASS 자동 · 23:59:59.1 KST 카운트다운 1 표시 | {'mode': 'auto', 'n': 1, 'visible': True, 'num': '1', 'chip': False}
+PASS 자동 · 2027-01-01 00:00:00 KST → 자동 피날레 1회 시작 · 큰 배너는 뜨지 않음(display none) | {'finale': {'mode': 'auto', 'quick': False, 'test': False, 't': 0.1, 'dur': 24}, 'banner': False, 'disp': False, 'started': {'finales': 1, 'auto': 1, 'test': 0, 'manual': 0, 'global': 0}}
+PASS 자동 · #ny-banner 요소는 DOM 에 남아 있되 display:none · on 클래스 없음 (카운트다운 #ny-count 만) | {'display': 'none', 'vis': 'hidden', 'on': False}
+PASS 자동 · 자동 피날레 첫 장면 하트·고양이 불꽃 | ['heart', 'cat']
+PASS 자동 · 4.5초 뒤에도 배너 없음 (banner false) | {'banner': False}
+PASS 자동 · 피날레 시퀀스 자연 종료·정리(약 24초 · systems 0 · fwNy 0) | {'alive': 0, 'fwNy': {'rockets': 0, 'shells': 0, 'sparks': 0}}
+PASS 자동 · 00:00:20 새로고침 시 중복 자동 발사 없음 (sessionStorage 기억) | {'autoFired': True, 'fin': None, 'screen': True, 'solo': None}
+PASS 자동 QA · 실 DB 저장 0 · 오류 0 | {'posts': [], 'errs': [], 'bad': []}
+PASS 자동 · 23:30:20 첫 입장(세션 키 없음) → 23:30 창(90초) 안이라 자동 축하 폭죽 1회 발사 | {'fired': True, 'solo': {'next': 1, 'total': 9, 't': 0.25}}
+PASS 자동 · 23:30:28 새로고침 → 중복 발사 없음 (sessionStorage 키 기억) | {'fired': True, 'solo': None, 'key': '1'}
+PASS 자동 catch-up · 실 DB 저장 0 · 오류 0 | {'posts': [], 'errs': [], 'bad': []}
+
+=== RESULT auto === PASS 17 FAIL 0

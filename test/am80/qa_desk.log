@@ -1,0 +1,33 @@
+PASS desk · 기본 상태: 큰 배너 비표시(display none · class on 없음) · 자동 카운트다운 기본 ON | {'banner': False, 'disp': False}
+PASS 관리자 · 3개 카드(산타·루돌프 / 매시 정각 1분 / 실시간 토글 3종) UI 숨김(display none) | {'ap-xmas-row': {'display': 'none', 'vis': 'visible', 'w': 0, 'h': 0}, 'ap-hour-row': {'display': 'none', 'vis': 'visible', 'w': 0, 'h': 0}, 'ap-rt-row': {'display': 'none', 'vis': 'visible', 'w': 0, 'h': 0}}
+PASS 관리자 · 숨긴 카드의 버튼·핸들러는 DOM 에 그대로 잔존(복원 가능) | {'ap-xmas-preview': True, 'ap-anon-toggle': True}
+PASS 관리자 · 보이는 카드 목록에 숨긴 3개 없음 · 2027 새해 불꽃 카드 · 전광판 재생목록 카드 있음 | ['🍿 팝콘 & 🎭 가면 세트', '🎆 2027 새해 불꽃 테스트', '📺 전광판 재생목록']
+PASS 관리자 · 로컬 테스트 3버튼 유지 + 신규 전원 버튼 2개 라벨 | {'ap-ny-auto': '⏱ 자동 카운트다운 ON (기본 ON)', 'ap-ny-count': '⏳ 10초 카운트다운 테스트', 'ap-ny-text': '🎇 글자 불꽃 즉시 발사', 'ap-ny-gcount': '🌍 전원 카운트다운 시작', 'ap-ny-gtext': '🌍 전원 글자 불꽃 발사'}
+PASS 관리자 · 연말결산 에딧만 보기 토글 존재 · 기본 OFF 라벨 | 📺 재생목록: 연말결산 에딧만 보기 OFF
+PASS 관리자 · 신규 버튼 실제로 보임(rect > 0) | {'ap-ny-gcount': {'w': 280, 'h': 34}, 'ap-ny-gtext': {'w': 280, 'h': 34}, 'ap-tvye-toggle': {'w': 280, 'h': 34}}
+PASS 🌍 전원 카운트다운 시작 → 내 화면 countdown(global · 10초 · 테스트칩 없음) + broadcast ny_global{cd,on,ms:10000} | {'cd': {'mode': 'global', 'n': 10, 'visible': True, 'num': '10', 'chip': False}, 'gcdOn': True, 'btn': '🌍 전원 카운트다운 중지', 'bc': {'ev': 'ny_global', 'p': {'k': 'cd', 'on': True, 'ms': 10000}, 'joined': True, 'at': 1798720660457, 'blocked': True}}
+PASS 🌍 전원 카운트다운 · DB 저장 0 (broadcast 만) | {'posts': []}
+PASS 🌍 전원 카운트다운 종료 → 전원 글자 불꽃 피날레(global · 24초 · non-quick) 시작 · 배너 없음 | {'finale': {'mode': 'global', 'quick': False, 'test': False, 't': 0.1, 'dur': 24}, 'banner': False, 'gcdOn': True, 'started': {'finales': 1, 'auto': 0, 'test': 0, 'manual': 0, 'global': 1}}
+PASS 🌍 전원 피날레 첫 장면 하트·고양이 도형 불꽃 형성 | ['heart', 'cat']
+PASS 🌍 전원 카운트다운 중지 → broadcast{cd,on:false} · 내 화면 피날레·파티클 즉시 종료 · 라벨 원복 | {'gcdOn': False, 'fin': None, 'alive': 0, 'btn': '🌍 전원 카운트다운 시작', 'bc': {'ev': 'ny_global', 'p': {'k': 'cd', 'on': False}, 'joined': True, 'at': 1798720684732, 'blocked': True}}
+PASS 🌍 전원 글자 불꽃 발사 → broadcast{fw,on:true} · 내 화면 global 피날레 즉시 시작 · 라벨 중지 | {'fin': {'mode': 'global', 'quick': False, 'test': False, 't': 0, 'dur': 24}, 'gfwOn': True, 'btn': '🌍 전원 글자 불꽃 중지'}
+PASS 🌍 전원 글자 불꽃: BAMBIZ! 글자 불꽃 형성(스파클러) | [{'kind': 'bambiz', 'shape': False, 'n': 5750, 'count': 5980, 't': 0.8, 'life': 4.5, 'glit': 230}]
+PASS 🌍 전원 글자 불꽃 중지 → broadcast{fw,on:false} · 즉시 종료 · 라벨 원복 | {'gfwOn': False, 'fin': None, 'btn': '🌍 전원 글자 불꽃 발사', 'bc': {'ev': 'ny_global', 'p': {'k': 'fw', 'on': False}, 'joined': True, 'at': 1798720698782, 'blocked': True}}
+PASS 손님 수신 경로 · ny_global{cd,on} 받으면 countdown(global) 시작 · gcdOn | {'mode': 'global', 'n': 10, 'visible': True, 'num': '10', 'chip': False}
+PASS 손님 수신 경로 · ny_global{cd,off} → 카운트다운·피날레 중지 | {'cd': None, 'fin': None}
+PASS 손님 수신 경로 · ny_global{fw,on} → 글자 불꽃 피날레 즉시 시작 · gfwOn | {'mode': 'global', 'quick': False, 'test': False, 't': 0, 'dur': 24}
+PASS 손님 수신 경로 · ny_global{fw,off} → 중지 | {'fin': None, 'alive': 0}
+PASS 전광판 · 기본 OFF — 원래 전체 채널 목록 그대로(기본+에딧 전체) | {'count': 86, 'base': 47, 'edit': 39}
+PASS 📺 연말결산 에딧만 보기 ON → 채널 목록 13편 = 오프닝 1번 + y01,y02,y03,y05~13 (y04 없음) · 순서 정확 · 포스터 경로 | {'srcs': ['bambiz_yearend_opening_v3.mp4', 'tv_yearend_01.mp4', 'tv_yearend_02.mp4', 'tv_yearend_03.mp4', 'tv_yearend_05.mp4', 'tv_yearend_06.mp4', 'tv_yearend_07.mp4', 'tv_yearend_08.mp4', 'tv_yearend_09.mp4', 'tv_yearend_10.mp4', 'tv_yearend_11.mp4', 'tv_yearend_12.mp4', 'tv_yearend_13.mp4'], 'posters': ['assets/tv_yearend_opening_poster.jpg', 'edits/assets/posters/tv_yearend_01_poster.jpg']}
+PASS 📺 ON — 라벨/설명 ON · broadcast admin_toggle{tvye,on,startAt} · cfg 저장(mock) | {'btn': '📺 재생목록: 연말결산 에딧만 보기 ON', 'sub': '🔴 지금 오픈 링크 전체 적용 중 · 오프닝 1번 + 연말결산 에딧 12편 = 총 13편이 전광판에 보여요', 'bc': {'ev': 'admin_toggle', 'p': {'k': 'tvye', 'on': True, 'startAt': 1798720699650}, 'joined': True, 'at': 1798720699725, 'blocked': True}, 'bodies': ['{"id":"config_tv_yearend_2026_1798720699704","kind":"config","x":0,"z":0,"rot":0,"scarf":0,"nickname":"tv_yearend_2026",']}
+PASS 📺 ON 직후 — 전광판 0번(오프닝 1번)부터 · 재생 소스가 오프닝 영상 | {'idx': 0, 'curSrc': 'bambiz_yearend_opening_v3.mp4', 'booted': True, 'elCount': 1, 'elSrc': 'bambiz_yearend_opening_v3.mp4'}
+PASS 📺 전역 시계 위치 계산 — 오프닝→y01→y02→y03 … y10 다음엔 다시 오프닝(0) 순환 | [{'idx': 0, 'off': 0.5}, {'idx': 1, 'off': 1}, {'idx': 2, 'off': 0.5}, {'idx': 3, 'off': 0.030000000000011795}, {'idx': 9, 'off': 1.0000000000001847}, {'idx': 0, 'off': 0.05}]
+PASS 📺 채널 목록 시트: 13행 · 오프닝이 첫 행(CH 01) · 나머지 12편 연말결산 · 카테고리 탭 3개 숨김 | {'rows': ['밤비즈 연말결산 상영회 · 오프닝', '[연말결산] 눔쩝이 · 2026 연말결산', '[연말결산] 뉴미 · 나의 첫사랑에게', '[연말결산] 돌멩이 · 2026 연말결산 with 한음', '[연말결산] 크림 · 2026 연말결산 - 날 바라바라봐!', '[연말결산] 뮹 · 2026 연말결산', '[연말결산] 뮨이 · 2026 연말결산 with 장한음', '[연말결산] 쩰리 · 2026 연말결산 ♡', '[연말결산] 믄 · 2026 연말결산 with 장한음', '[연말결산] 로미 · 2026 연말결산 with. 장한음', '[연말결산] 밤냥이 · 2026 연말결산 with 장한음', '[연말결산] 아슴 · 2026 연말결산 · 장한음 - IYKIK', '[연말결산] 리본이 · 2026 연말결산 장한음'], 'nums': ['CH 01', 'CH 02', 'CH 03', 'CH 04', 'CH 05', 'CH 06', 'CH 07', 'CH 08', 'CH 09', 'CH 10', 'CH 11', 'CH 12', 'CH 13'], 'tabHidden': True}
+PASS 📺 시트에서 연말결산 편 고르면 그 편 재생(로컬) · YE 모드에선 DB tv_sync 쓰기·방송 없음 | {'idx': 4, 'src': 'tv_yearend_05.mp4', 'posts_delta': 0}
+PASS 📺 연말결산 에딧만 보기 OFF → 원래 전체 채널 목록 복귀(기본+에딧 전체) · 라벨 OFF · broadcast{tvye,off} | {'count': 86, 'btn': '📺 재생목록: 연말결산 에딧만 보기 OFF', 'bc': {'ev': 'admin_toggle', 'p': {'k': 'tvye', 'on': False, 'startAt': 0}, 'joined': True, 'at': 1798720702568, 'blocked': True}}
+PASS 📺 OFF 후 채널 시트: 카테고리 탭 3개 모두 복귀(보임) · 시트를 열면 기본 🎤 팬콘 탭(에딧 편 수) · 연말결산 13편 목록 아님 | {'rows': 39, 'n_edit': 39, 'n_music': 32, 'tabHidden': False, 'tabsVisible': 3}
+PASS desk · DB 쓰기 감사 — 실서버 도달 0 (전부 mock) · tv_yearend_2026 config 만 · tv_sync_state 쓰기 0 | {'posts': ['DELETE winter_snow_creations?kind=eq.config&nickname=eq.t', 'POST winter_snow_creations', 'DELETE winter_snow_creations?kind=eq.config&nickname=eq.t', 'POST winter_snow_creations'], 'nbodies': 2}
+PASS desk · 오류 0 (pageerror/console error/4xx·5xx) | {'errs': [], 'cerrs': [], 'bad': []}
+PASS desk · 프레임 루프 오류 없음 | None
+
+=== RESULT desk === PASS 31 FAIL 0

@@ -1,0 +1,27 @@
+shot retry 0 desk_clean_dusk.png Page.screenshot: Timeout 15000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for font
+/workspace/work/haneum-winter-cabin-git/test/am80/qa_am80.py:80: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  px = list(im.getdata())
+PASS 기준샷 desk_clean_dusk.png (불꽃 없는 밤하늘 무드) | {'mean': 67.0}
+PASS 스크린샷 downloads/am80_firework_crisp.png 저장 (빈 캔버스 아님 · 배너 없음) | {'systems': ['bambiz'], 'errs': [], 'bad': [], 'banner': False, 'mean': 67.6}
+PASS 시각 · BAMBIZ! 스파클러 소재 — spark:true · coreSize 0.15 · 헤일로 1.90(옅게) · 받침 1.15/0.14 · 핫코어 0.66(흰-골드 가산) · 불티 잔상 230개 | {'core': 1, 'halo': 0.15, 'hot': 0.5, 'shadow': 0.14, 'haloK': 1.9, 'shadowK': 1.15, 'hotK': 0.69, 'hotBlend': 2, 'coreBlend': 1, 'coreSize': 0.15, 'spark': True, 'glit': 230, 'tex': None}
+PASS 시각 · BAMBIZ! am77 밤하늘 높이 유지 (중심 NDC y ≥ 0.60 · 윗끝이 상단 HUD 바로 아래 12px 여유 · 화면 안) | {'centerY': 0.663, 'topPx': 53.2, 'bottomPx': 216.4, 'hud_bottom_under': 44, 'bounds': {'minX': -0.453, 'maxX': 0.453, 'minY': 0.459, 'maxY': 0.867, 'n': 5750, 't': 1.25}}
+PASS 시각 · BAMBIZ! 가 상단 HUD·채팅창과 겹치지 않음 | {'hits': []}
+PASS 시각 · BAMBIZ! 뒤 배경이 위쪽 짙은 밤하늘 (하늘 비율 ≥ 0.55) | {'skyFraction': 0.66, 'box': [350, 53, 930, 216]}
+PASS 시각 · 글자 자간 확대 — 큰 글자 줄에서 글자 사이 빈 세로줄 6개 이상(BAMBIZ! 7글자 사이) | {'top': 22, 'bot': 38, 'runs': 8, 'samples': 5750, 'bbox': [0.041666666666666664, 0.9572916666666667, 0.15555555555555556, 0.8388888888888889]}
+PASS 시각 · HANEUM! 글자 불꽃도 같은 스파클러로 형성 · 상향 배치 · 화면 안 | {'centerY': 0.665, 'bounds': {'minX': -0.454, 'maxX': 0.452, 'minY': 0.464, 'maxY': 0.867, 'n': 5230, 't': 1.25}}
+PASS 시각 · 실 DB 저장 0 · 오류 0 | {'errs': [], 'bad': []}
+shot retry 0 admin_panel_full.png Page.screenshot: Timeout 15000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for font
+/workspace/work/haneum-winter-cabin-git/test/am80/qa_am80.py:80: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  px = list(im.getdata())
+PASS 스크린샷 downloads/am80_admin_panel.png 저장 | {'size': (342, 604), 'mean': 73.8, 'errs': [], 'bad': []}
+/workspace/work/haneum-winter-cabin-git/test/am80/qa_am80.py:80: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  px = list(im.getdata())
+PASS 스크린샷 downloads/am80_tv_yearend_list.png 저장 | {'size': (568, 598), 'mean': 48.4, 'rows': 13, 'open': True, 'errs': []}
+
+=== RESULT visual === PASS 11 FAIL 0

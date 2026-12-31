@@ -1,0 +1,24 @@
+PASS static · 캐시버스터 am80 (index→main→world · am79 없음)
+PASS static · 큰 #ny-banner 비표시 CSS(display:none) · nyShowBanner 는 classList.add("on") 안 함
+PASS static · #ny-count 카운트다운 숫자 유지
+PASS static · 글자 불꽃 싱글-스트로크 외곽선 · 자간 확대 (nyDrawTrackedStroke · strokeText 만 · tracking 0.16/0.10)
+PASS static · 스파클러 점 크기 축소(coreSize 0.135/0.15) · 헤일로 1.90 · 받침 1.15·0.14 · 핫코어 0.66 · 점 텍스처 nySparkTex · spark:true
+PASS static · 글자 샘플 상한 상향(모바일 4400 · 데스크톱 6500) · am77 밤하늘 배치 유지(14.6/0.84/nySkyTopY)
+PASS static · 관리자 3개 카드 UI 숨김 (.ap-hide-am80 CSS + 3개 행 class · 버튼 ID 전부 잔존)
+PASS static · 기존 로컬 테스트 3버튼 유지 · 신규 전원 버튼 2개(ap-ny-gcount / ap-ny-gtext) 추가
+PASS static · 전원 토글은 Realtime broadcast(ny_global) · DB 저장 없음 · STEALTH.force 허용
+PASS static · TV_YE_LIST 13편 = 오프닝 + y01,02,03,05~13 (y04 없음) · 오프닝 1번이 맨 앞
+PASS static · 연말결산 토글(ap-tvye-toggle) · cfg tv_yearend_2026 · 기본 OFF · 에딧 공개와 상호 보호(applyEditPublic TV_YE.on return)
+PASS static · 2026-12-31 23:30:00 KST 자동 축하 폭죽 (NY_SCREEN_MS · sessionStorage 1회 · nyScreeningTick · 다발 폭죽 재사용 nyLaunchVolleyWave)
+PASS static · am76/am77 회귀 없음 (자정 타임스탬프 · 자동 1회 키 · 18초 쿨다운 · ny-dusk 모바일 버튼 숨김)
+PASS static · am78 팝콘 자동 ON · am75 · am79 코드 유지
+
+=== RESULT static === PASS 14 FAIL 0
+PASS 수동 · 2027-01-01 00:00 이후 🎊 새해 글자 불꽃 버튼 표시 · 자동 피날레 없음 | {'btn': '🎊 새해 글자 불꽃', 'show': True}
+PASS 수동 · 버튼 클릭 → 피날레 시작 · 배너 없음 · 18초 쿨다운 | {'fin': {'mode': 'manual', 'quick': False, 'test': False, 't': 0.05, 'dur': 24}, 'cd': 18000, 'btn': '🎊 새해 글자 불꽃 (18초)'}
+PASS 수동 · 쿨다운 중 재클릭 무시 | {'started': {'finales': 1, 'auto': 0, 'test': 0, 'manual': 1, 'global': 0}}
+PASS 수동 · 18초 뒤 쿨다운 해제 · 라벨 복귀 | {'cd': 0, 'btn': '🎊 새해 글자 불꽃'}
+PASS 수동 · 쿨다운 후 재발사 성공 | {'started': {'finales': 2, 'auto': 0, 'test': 0, 'manual': 2, 'global': 0}}
+PASS 수동 QA · 실 DB 저장 0 · 오류 0 | {'posts': [], 'errs': [], 'bad': []}
+
+=== RESULT manual === PASS 6 FAIL 0
