@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270101am86';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
+} from './world.js?v=20270101am87';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -23961,9 +23961,9 @@ function tvYeClockSync(force = false) {
   if (el.readyState >= 1 && !el.seeking) {
     const cur = Number(el.currentTime) || 0;
     const diff = Math.abs(cur - pos.off);
-    /* am86 — 연말결산은 전원이 같은 장면을 함께 봐야 하므로 허용 오차 2.5초 · 재시크 쿨다운 4초로 조인다 (버퍼 부족 시엔 시크 안 함) */
-    const tol = force ? 1.5 : 2.5;
-    const cd = force ? 0 : 4000;
+    /* am87 — 재시크 여유: 허용 오차 6.5초 · 쿨다운 8초 (모바일 버퍼링 중 잦은 시크로 소리가 끊기지 않게) · 강제(관리자 동기화·복귀)는 2.0초 */
+    const tol = force ? 2.0 : 6.5;
+    const cd = force ? 0 : 8000;
     if (diff > tol && (force || (el.readyState >= 3 && Date.now() - tvLastSeekAt > cd))) {
       tvLastSeekAt = Date.now();
       try { el.currentTime = pos.off; } catch (e) {}
@@ -24103,12 +24103,13 @@ function tvYeSyncApply(p) {
   tvLastSeekAt = Date.now();
   tvLatest = { idx, startedAt };
   const el = tvCurEl();
-  const seekNow = (e) => { try { if (e && Math.abs((Number(e.currentTime) || 0) - off) > 0.35) e.currentTime = off; } catch (_) {} };
+  /* am87 — 재시크 여유 1.5초: 동기화 직후 미세 차이로 한 번 더 끊기지 않게 */
+  const seekNow = (e) => { try { if (e && Math.abs((Number(e.currentTime) || 0) - off) > 1.5) e.currentTime = off; } catch (_) {} };
   if (el) {
     if (el.readyState >= 1) seekNow(el);
     if (!prioAudioOn() && el.paused && !el.ended) { try { el.play().catch(() => {}); } catch (e) {} }
     /* 새로 붙인 영상은 메타데이터가 늦게 와 currentTime 설정이 무시될 수 있어 한 번 더 맞춘다 */
-    if (!(el.readyState >= 1) || el.readyState < 3) setTimeout(() => { const e2 = tvCurEl(); if (e2 && tv.idx === idx && Math.abs((Number(e2.currentTime) || 0) - off) > 0.5) seekNow(e2); }, 700);
+    if (!(el.readyState >= 1) || el.readyState < 3) setTimeout(() => { const e2 = tvCurEl(); if (e2 && tv.idx === idx && Math.abs((Number(e2.currentTime) || 0) - off) > 1.5) seekNow(e2); }, 700);
   }
   try { if (!prioAudioOn()) tvPaintSound(); tvPaintSheet(); } catch (e) {}
   return true;
