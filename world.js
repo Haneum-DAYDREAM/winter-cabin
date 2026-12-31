@@ -4023,7 +4023,7 @@ function createSticker(data) {
             c.fillStyle = '#ff9c3f'; c.fillRect(x - 4, yy - 16, 8, 2);
             c.fillStyle = '#ffe8c8'; c.fillRect(x + 1, yy - 21, 7, 6); c.fillRect(x - 1, yy - 25, 2, 4); c.fillRect(x + 4, yy - 25, 2, 4);
             c.fillStyle = '#1b2a6b'; c.fillRect(x + 4, yy - 20, 1, 2);
-            c.fillStyle = '#9fd8ff'; c.textAlign = 'left'; c.font = '700 8px monospace'; c.fillText('1UP ' + String(Math.floor(score) % 100000).padStart(5, '0'), 4, 10);
+            c.fillStyle = '#9fd8ff'; c.textAlign = 'left'; c.font = '700 8px monospace'; c.fillText('1UP ' + Math.floor(score), 4, 10);
           };
           draw();
           return { kind: 'jump', cv, c, tex, step, draw, info: () => ({ kind: 'jump', score: Math.floor(score), obstacles: obstacles.length, stars: stars.length, critter: [x, Math.round(y)], onGround: onG }) };
@@ -4090,7 +4090,7 @@ function createSticker(data) {
             }
             c.textAlign = 'left'; c.font = '700 8px monospace';
             c.fillStyle = '#9fd8ff'; c.fillText('1UP', 4, 9);
-            c.fillStyle = '#ffffff'; c.fillText(String(score).padStart(5, '0'), 4, 18);
+            c.fillStyle = '#ffffff'; c.fillText(String(score), 4, 18);
             c.textAlign = 'right'; c.fillStyle = '#ffd23e'; c.fillText('W' + wave, _CAB_W - 4, 9);
             for (const a of aliens) {
               if (a.dead) continue;
@@ -6239,7 +6239,7 @@ function createSticker(data) {
               /* 1UP 점수판 */
               c.textAlign = 'left'; c.font = '700 8px monospace';
               c.fillStyle = '#9fd8ff'; c.fillText('1UP', 4, 8);
-              c.fillStyle = '#ffffff'; c.fillText(String(score).padStart(5, '0'), 4, 16);
+              c.fillStyle = '#ffffff'; c.fillText(String(score), 4, 16);
               c.textAlign = 'right'; c.fillStyle = '#ffd23e'; c.fillText('WAVE ' + wave, W - 4, 10);
               /* 외계인 편대 */
               for (const a of aliens) {
@@ -6317,7 +6317,7 @@ function createSticker(data) {
               }
               c.fillStyle = '#7be8ff'; c.fillRect(Math.round(px - pw / 2), 86, pw, 4);
               c.fillStyle = '#ffffff'; c.fillRect(Math.round(ball.x) - 2, Math.round(ball.y) - 2, 4, 4);
-              c.fillStyle = '#9fd8ff'; c.textAlign = 'left'; c.font = '700 8px monospace'; c.fillText('1UP ' + String(score % 100000).padStart(5, '0'), 4, 10);
+              c.fillStyle = '#9fd8ff'; c.textAlign = 'left'; c.font = '700 8px monospace'; c.fillText('1UP ' + score, 4, 10);
             };
             draw();
             return { kind: 'breakout', cv, c, tex, step, draw, info: () => ({ kind: 'breakout', score, cleared, left: bricks.filter((b) => b.on).length, ball: [Math.round(ball.x), Math.round(ball.y)], paddle: Math.round(px) }) };
@@ -6358,7 +6358,7 @@ function createSticker(data) {
               c.fillStyle = '#ff9c3f'; c.fillRect(x - 3, yy - 13, 6, 2);
               c.fillStyle = '#ffe8c8'; c.fillRect(x + 1, yy - 17, 5, 5); c.fillRect(x - 1, yy - 20, 1, 3); c.fillRect(x + 3, yy - 20, 1, 3);
               c.fillStyle = '#1b2a6b'; c.fillRect(x + 3, yy - 16, 1, 1);
-              c.fillStyle = '#9fd8ff'; c.textAlign = 'left'; c.font = '700 8px monospace'; c.fillText('1UP ' + String(Math.floor(score) % 100000).padStart(5, '0'), 4, 10);
+              c.fillStyle = '#9fd8ff'; c.textAlign = 'left'; c.font = '700 8px monospace'; c.fillText('1UP ' + Math.floor(score), 4, 10);
             };
             draw();
             return { kind: 'jump', cv, c, tex, step, draw, info: () => ({ kind: 'jump', score: Math.floor(score), obstacles: obstacles.length, stars: stars.length, critter: [x, Math.round(y)], onGround: onG }) };
