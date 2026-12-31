@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261231am79';   // am79 — 오두막 침대 쪽 액자 2개(idx 2,3) → @neummm_ 261231 한음이 사진 24장 교체
+} from './world.js?v=20261231am80';   // am80 — 상영회·불꽃·관리자 풀 업데이트 (world.js 내용 변경 없음 · 캐시버스터만)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1697,10 +1697,50 @@ const TV_EDIT_CHANNELS = [
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": 8번 [팬콘] 눔이(n 58 · tv_edit_new_01.mp4) 삭제 → 팬콘 7편(빵 3 + elv 4) */
 ];
 
-/* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) / 팬콘(edit) */
+/* ---------- am80 — 📺 밤비즈 연말결산 상영회 재생목록 [오프닝 1번 + 연말결산 에딧 12편] 총 13편 ----------
+   관리자 패널의 `📺 재생목록: 연말결산 에딧만 보기` ON 이면 광장 전광판 채널 목록이 이 10편만으로 바뀐다(기본 OFF).
+   · CH 01 오프닝: winter-tv-media/bambiz_yearend_opening_v3.mp4 (1920×1080 · 10.8초 · BGM 포함) · 포스터 assets/tv_yearend_opening_poster.jpg
+   · CH 02~10 연말결산 에딧: edits/index.html 의 y01,y02,y03,y05,y06,y07,y08,y09,y10 (y04 모몽이 사쿠란보 제외)
+     → winter-tv-media/tv_yearend_XX.mp4 · 포스터 edits/assets/posters/tv_yearend_XX_poster.jpg
+   · 순서 = 목록 순서 그대로 한 바퀴 무한 순환: CH 01 → 02 → … → 10 → CH 01 …
+   · 케이는 순간(startAt)을 기준으로 전원이 같은 편·같은 지점을 함께 본다 (tvYeClockSync) */
+const TV_YE_DURS = { opening: 10.8, y01: 168.67, y02: 27.77, y03: 83.69, y05: 71.97, y06: 29.23, y07: 49.95, y08: 181.13, y09: 121.86, y10: 256.03, y11: 93.47, y12: 59.0, y13: 128.05 };
+const TV_YE_LIST = [
+  { n: 1, cat: 'yearend', ye: true, title: '밤비즈 연말결산 상영회 · 오프닝', sub: '12.31(목) 23:30 상영회 오프닝 · 0:11',
+    src: TV_MEDIA + 'bambiz_yearend_opening_v3.mp4', poster: 'assets/tv_yearend_opening_poster.jpg', dur: TV_YE_DURS.opening },
+  { n: 2, cat: 'yearend', ye: true, title: '[연말결산] 눔쩝이 · 2026 연말결산', sub: 'X @numchomp2 · 연말결산 에딧 · 2:49',
+    src: TV_MEDIA + 'tv_yearend_01.mp4', poster: 'edits/assets/posters/tv_yearend_01_poster.jpg', dur: TV_YE_DURS.y01 },
+  { n: 3, cat: 'yearend', ye: true, title: '[연말결산] 뉴미 · 나의 첫사랑에게', sub: 'X @nyumi_1221 · 연말결산 에딧 · 0:28',
+    src: TV_MEDIA + 'tv_yearend_02.mp4', poster: 'edits/assets/posters/tv_yearend_02_poster.jpg', dur: TV_YE_DURS.y02 },
+  { n: 4, cat: 'yearend', ye: true, title: '[연말결산] 돌멩이 · 2026 연말결산 with 한음', sub: 'X @wishonstone · 연말결산 에딧 · 1:24',
+    src: TV_MEDIA + 'tv_yearend_03.mp4', poster: 'edits/assets/posters/tv_yearend_03_poster.jpg', dur: TV_YE_DURS.y03 },
+  { n: 5, cat: 'yearend', ye: true, title: '[연말결산] 크림 · 2026 연말결산 - 날 바라바라봐!', sub: 'X @shuueum · 연말결산 에딧 · 1:12',
+    src: TV_MEDIA + 'tv_yearend_05.mp4', poster: 'edits/assets/posters/tv_yearend_05_poster.jpg', dur: TV_YE_DURS.y05 },
+  { n: 6, cat: 'yearend', ye: true, title: '[연말결산] 뮹 · 2026 연말결산', sub: 'X @haxuemx_ · 연말결산 에딧 · 0:29',
+    src: TV_MEDIA + 'tv_yearend_06.mp4', poster: 'edits/assets/posters/tv_yearend_06_poster.jpg', dur: TV_YE_DURS.y06 },
+  { n: 7, cat: 'yearend', ye: true, title: '[연말결산] 뮨이 · 2026 연말결산 with 장한음', sub: 'X @uxnuum · 연말결산 에딧 · 0:50',
+    src: TV_MEDIA + 'tv_yearend_07.mp4', poster: 'edits/assets/posters/tv_yearend_07_poster.jpg', dur: TV_YE_DURS.y07 },
+  { n: 8, cat: 'yearend', ye: true, title: '[연말결산] 쩰리 · 2026 연말결산 ♡', sub: 'X @jelluvee · 연말결산 에딧 · 3:01',
+    src: TV_MEDIA + 'tv_yearend_08.mp4', poster: 'edits/assets/posters/tv_yearend_08_poster.jpg', dur: TV_YE_DURS.y08 },
+  { n: 9, cat: 'yearend', ye: true, title: '[연말결산] 믄 · 2026 연말결산 with 장한음', sub: 'X @12muen21 · 연말결산 에딧 · 2:02',
+    src: TV_MEDIA + 'tv_yearend_09.mp4', poster: 'edits/assets/posters/tv_yearend_09_poster.jpg', dur: TV_YE_DURS.y09 },
+  { n: 10, cat: 'yearend', ye: true, title: '[연말결산] 로미 · 2026 연말결산 with. 장한음', sub: 'X @tammiilover · 연말결산 에딧 · 4:16',
+    src: TV_MEDIA + 'tv_yearend_10.mp4', poster: 'edits/assets/posters/tv_yearend_10_poster.jpg', dur: TV_YE_DURS.y10 },
+  /* 2026-12-31 추가 제보 3편 (y11 밤냥이 · y12 아슴 · y13 리본이) */
+  { n: 11, cat: 'yearend', ye: true, title: '[연말결산] 밤냥이 · 2026 연말결산 with 장한음', sub: 'X @haneumiie · 연말결산 에딧 · 1:33',
+    src: TV_MEDIA + 'tv_yearend_11.mp4', poster: 'edits/assets/posters/tv_yearend_11_poster.jpg', dur: TV_YE_DURS.y11 },
+  { n: 12, cat: 'yearend', ye: true, title: '[연말결산] 아슴 · 2026 연말결산 · 장한음 - IYKIK', sub: 'X @ziixuny · 연말결산 에딧 · 0:59',
+    src: TV_MEDIA + 'tv_yearend_12.mp4', poster: 'edits/assets/posters/tv_yearend_12_poster.jpg', dur: TV_YE_DURS.y12 },
+  { n: 13, cat: 'yearend', ye: true, title: '[연말결산] 리본이 · 2026 연말결산 장한음', sub: 'X @neummm_ · 연말결산 에딧 · 2:08',
+    src: TV_MEDIA + 'tv_yearend_13.mp4', poster: 'edits/assets/posters/tv_yearend_13_poster.jpg', dur: TV_YE_DURS.y13 },
+];
+/* am80 — 연말결산만 보기 상태 (cfg 'tv_yearend_2026' = 'on@<startAtMs>' / 'off' · 기본 OFF) */
+let TV_YE = { on: false, startAt: 0 };
+
+/* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) / 팬콘(edit) / 연말결산(yearend) */
 function tvChannelCat(ch) {
   if (!ch) return 'music';
-  if (ch.cat === 'vlog' || ch.cat === 'music' || ch.cat === 'edit') return ch.cat;
+  if (ch.cat === 'vlog' || ch.cat === 'music' || ch.cat === 'edit' || ch.cat === 'yearend') return ch.cat;
   return /자체 콘텐츠|비하인드|BEHIND|VLOG|선물|캠핑|다이어리/i.test(`${ch.title || ''} ${ch.sub || ''}`) ? 'vlog' : 'music';
 }
 /* 🎤 팬콘 탭은 관리자(?admin=1)이거나 '팬콘 채널 일반 공개' ON 일 때만 보인다 */
@@ -1860,6 +1900,7 @@ const TV_PUBLIC = true;
      관리자 토글 → cfg(edit_public_2026) 저장 + broadcast('admin_toggle') → 모든 접속자에게 즉시 반영(refreshParty → applyEditPublic).
    · 팬콘은 항상 TV_CHANNELS 맨 뒤(TV_BASE_COUNT ~)에 붙으므로 기본 채널 index(0~45)는 그대로다. */
 const TV_BASE_COUNT = TV_CHANNELS.length;
+const TV_BASE_LIST = TV_CHANNELS.slice();   /* am80 — 연말결산만 보기 ON/OFF 때 되돌릴 원래 전체 채널 목록(앞부분) */
 let EDIT_PUB = false;
 if (IS_ADMIN || EDIT_PUB) TV_CHANNELS.push(...TV_EDIT_CHANNELS);
 /* 정각 선물찾기(하늘색 상자 3개 · 가장 먼저 찾은 선착 1명 · 21분 황금 버프)의 단일 스위치.
@@ -21265,6 +21306,9 @@ function handleRt(msg) {
     } else if (ev === 'admin_toggle') {
       /* 관리자 패널의 실시간 토글 3종 (익명 가면무도회 · 전원 군무 · 에딧 채널 일반 공개) */
       handleAdminToggleBroadcast(p);
+    } else if (ev === 'ny_global') {
+      /* am80 — 🌍 전원 카운트다운 · 전원 글자 불꽃 (관리자 패널 → 접속자 모두 즉시 동시 반영) */
+      try { nyGlobalApply(p); } catch (e) {}
     } else if (ev === 'dk_lobby') {
       const inc = p.lobby || null;
       if (!inc) { dkLobby = null; paintDkLobby(); }
@@ -21863,7 +21907,11 @@ try {
       try {
         const u = String(url && url.url ? url.url : (url || ''));
         const m = String((opts && opts.method) || (url && url.method) || 'GET').toUpperCase();
-        if (STEALTH.on && m !== 'GET' && m !== 'HEAD' && u.indexOf(SB_URL + '/rest/v1/') === 0) {
+        /* am80 — 관리자 '전체 공개' 스위치 저장(winter_snow_creations · kind=config)은 승이 기기의 기본 투명(ON) 상태에서도 반드시 저장된다.
+           (게임 기록·방문·그림 등은 그대로 차단 — 고스트모드 취지 유지. config 는 개인 기록이 아니라 광장 전체 스위치값) */
+        const _bd = String((opts && opts.body) || '');
+        const _isCfgWrite = _bd.indexOf('"kind":"config"') >= 0 || (m === 'DELETE' && /[?&]kind=eq\.config(&|$)/.test(u));
+        if (STEALTH.on && !_isCfgWrite && m !== 'GET' && m !== 'HEAD' && u.indexOf(SB_URL + '/rest/v1/') === 0) {
           _stealthBlockedDb += 1;
           try { if (window.__WT) window.__WT._stealthBlockedDb = _stealthBlockedDb; } catch (e) {}
           return Promise.resolve(new Response(null, { status: 204, statusText: 'No Content' }));
@@ -21878,11 +21926,12 @@ try {
    반드시 먼저 끝나도록 모듈 초기화를 잠시 멈춘다 (일반 방문자는 allowed=false 그대로 — 영향 없음) */
 try { await initStealthGate(); } catch (e) {}
 
-function broadcast(event, payload) {
+function broadcast(event, payload, opts) {
   /* QA·검증용 최근 방송 로그 (실서버 연결 상태와 무관하게 기록) */
   try { const W = window.__WT; if (W) { W._bcLog = W._bcLog || []; W._bcLog.push({ ev: event, p: payload, joined: rtJoined, at: Date.now(), blocked: !!STEALTH.on }); if (W._bcLog.length > 80) W._bcLog.shift(); } } catch (e) {}
-  /* am44 — 투명 ON 중에는 타인에게 전파되는 모든 브로드캐스트 차단 */
-  if (STEALTH.on) { try { const W = window.__WT; if (W) W._bcBlocked = (W._bcBlocked || 0) + 1; } catch (e) {} return 0; }
+  /* am44 — 투명 ON 중에는 타인에게 전파되는 모든 브로드캐스트 차단
+     am80 — 단, opts.force(관리자 전원 이벤트 ny_global)는 승이 기기의 기본 투명(ON) 상태와 무관하게 보낸다 */
+  if (STEALTH.on && !(opts && opts.force)) { try { const W = window.__WT; if (W) W._bcBlocked = (W._bcBlocked || 0) + 1; } catch (e) {} return 0; }
   if (!rtJoined) return 0;
   return rtSend({
     topic: RT_TOPIC,
@@ -23756,6 +23805,8 @@ function tvBroadcastSync(payload) {
 /* 🎬 에딧 채널 일반 공개 ON/OFF 를 지금 화면에 바로 반영한다 (관리자 토글 · 실시간 broadcast · cfgSync 공용).
    바뀐 게 없으면 아무 일도 하지 않는다. */
 function applyEditPublic() {
+  /* am80 — 연말결산만 보기 모드에서는 전광판 목록을 TV_YE_LIST 로 고정한다 (에딧 공개 토글이 목록을 덮어쓰지 않게) */
+  if (TV_YE.on) return;
   const want = !!(IS_ADMIN || EDIT_PUB);
   const has = TV_CHANNELS.length > TV_BASE_COUNT;
   let changed = false;
@@ -23800,6 +23851,130 @@ function applyEditPublic() {
     tkListEl._setTab(onBtn && onBtn.dataset.tvTab ? onBtn.dataset.tvTab : (curCh ? tvChannelCat(curCh) : 'music'));
   }
   try { tvPaintNow(); } catch (e) {}
+}
+
+/* ---------- am80 — 📺 연말결산 에딧만 보기 : 전광판 재생목록 전환 · 전역 시계 동기화 ----------
+   ON  → TV_CHANNELS 를 [오프닝 1번 + 연말결산 에딧 12편] 총 13편으로 바꾸고, 켜진 시각(startAt) 기준 전역 시계로
+          모든 화면이 같은 편의 같은 지점을 함께 본다. (tvClockSync → tvYeClockSync · DB 쓰기 없음)
+   OFF → 원래 전체 채널 목록(TV_BASE_LIST + 에딧 공개 시 TV_EDIT_CHANNELS) 으로 복원하고 0번(또는 시계 루프)부터. */
+function tvYeTotalDur() {
+  let s = 0;
+  for (const ch of TV_YE_LIST) s += Number(ch.dur) || 0;
+  return s;
+}
+/* startAt 기준으로 지금 시점의 { 편 index, 그 편 안의 초 } — 10편 목록을 한 바퀴 무한 순환 */
+function tvYePosAt(now) {
+  const total = tvYeTotalDur();
+  if (!(total > 0)) return null;
+  const span = total * 1000;
+  let t = (((now - TV_YE.startAt) % span) + span) % span;
+  t /= 1000;
+  for (let i = 0; i < TV_YE_LIST.length; i++) {
+    const d = Number(TV_YE_LIST[i].dur) || 0;
+    if (t < d || i === TV_YE_LIST.length - 1) return { idx: i, off: Math.max(0, Math.min(t, Math.max(0, d - 0.08))) };
+    t -= d;
+  }
+  return { idx: 0, off: 0 };
+}
+/* 연말결산 재생목록 전용 전역 시계 동기화 — tvClockSync 가 TV_YE.on 일 때 여기로 온다 */
+function tvYeClockSync(force = false) {
+  if (!TV_PUBLIC || !TV_YE.on) return false;
+  if (songPreviewActive) return false;
+  if (!force && document.hidden) return false;
+  if (!tvBoardDecoderShouldRun()) return false;
+  const pos = tvYePosAt(Date.now());
+  if (!pos) return false;
+  const startedAt = Date.now() - pos.off * 1000;
+  if (!tvBooted || tv.idx !== pos.idx) {
+    tvJoin(pos.idx, startedAt, { paused: false });
+    tvLastSeekAt = Date.now();
+    tv.manualUntil = 0;
+    tvLatest = { idx: pos.idx, startedAt };
+    try { tvPaintSound(); tvPaintSheet(); } catch (e) {}
+    return true;
+  }
+  if (tv.paused) return false;
+  const el = tvCurEl();
+  if (!el) return false;
+  if (el.readyState >= 1 && !el.seeking) {
+    const cur = Number(el.currentTime) || 0;
+    const diff = Math.abs(cur - pos.off);
+    const tol = force ? 2.0 : TV_CLOCK_TOL_SEC;
+    if (diff > tol && (force || (el.readyState >= 3 && Date.now() - tvLastSeekAt > TV_SEEK_COOLDOWN_MS))) {
+      tvLastSeekAt = Date.now();
+      try { el.currentTime = pos.off; } catch (e) {}
+    }
+  }
+  if (el.paused && !el.ended && !el.seeking) { try { el.play().catch(() => {}); } catch (e) {} }
+  return true;
+}
+/* 재생목록을 통째로 바꿀 때 옛 <video>·VideoTexture·상태를 모두 버린다 (인덱스가 다른 편을 가리키게 되므로) */
+function tvResetPlaylistVideos() {
+  try {
+    for (const e of (tv.els || [])) {
+      if (!e) continue;
+      try { e.pause(); } catch (_) {}
+      try { e.removeAttribute('src'); e.load(); } catch (_) {}
+      try { e.remove(); } catch (_) {}
+    }
+  } catch (e) {}
+  try { for (const t of (tv.textures || [])) { if (t) { try { t.dispose(); } catch (_) {} } } } catch (e) {}
+  tv.els = []; tv.part = []; tv.textures = []; tv.failed = [];
+  tv.idx = null; tv.startedAt = 0; tv.paused = false; tv.ready = false; tvBooted = false;
+  tv.manual = false; tv.manualUntil = 0; tvLatest = null; pendingEditSync = null;
+  try { if (world.tiktokBoard && world.tiktokBoard.useIdleScreen) world.tiktokBoard.useIdleScreen(0); } catch (e) {}
+  try { if (world.tiktokBoard && world.tiktokBoard.setChannelPlate && TV_CHANNELS[0]) world.tiktokBoard.setChannelPlate(TV_CHANNELS[0]); } catch (e) {}
+}
+function tvBuildBasePlaylist() {
+  TV_CHANNELS.length = 0;
+  TV_CHANNELS.push(...TV_BASE_LIST);
+  if (IS_ADMIN || EDIT_PUB) TV_CHANNELS.push(...TV_EDIT_CHANNELS);
+}
+function tvApplyYearend(on, startAt) {
+  const want = !!on;
+  if (want === TV_YE.on) {
+    if (want && Number(startAt) > 0) TV_YE.startAt = Number(startAt);
+    return false;
+  }
+  TV_YE.on = want;
+  TV_YE.startAt = want ? (Number(startAt) || Date.now()) : 0;
+  tvResetPlaylistVideos();
+  TV_CHANNELS.length = 0;
+  if (want) TV_CHANNELS.push(...TV_YE_LIST); else tvBuildBasePlaylist();
+  if (want) {
+    tvYeClockSync(true);
+  } else {
+    tvJoin(0, Date.now());
+    try { tvClockSync(false); } catch (e) {}
+  }
+  /* 채널 목록 창이 이미 만들어져 있으면 목록을 다시 그린다 */
+  if (tkListEl && tkListEl._setTab) {
+    const onBtn = document.querySelector('#tk-tabs .tk-tab.on');
+    tkListEl._setTab(want ? 'yearend' : (onBtn && onBtn.dataset.tvTab ? onBtn.dataset.tvTab : 'music'));
+  }
+  try { tvPaintNow(); } catch (e) {}
+  try { paintAdmin(); } catch (e) {}
+  return true;
+}
+function tvYeToggleAdmin() {
+  if (!IS_ADMIN) return;
+  adminBusy('ap-tvye-toggle', true);
+  return (async () => {
+    try {
+      const next = !TV_YE.on;
+      const startAt = next ? Date.now() : 0;
+      await cfgSave(CFG_KEY.tvye, next ? `on@${startAt}` : 'off');
+      tvApplyYearend(next, startAt);
+      /* 손님 전원 즉시 반영 — Realtime broadcast (승이 기기 기본 투명 상태와 무관하게 force) */
+      broadcast('admin_toggle', { k: 'tvye', on: next, startAt }, { force: true });
+      toast(next ? `📺 연말결산 에딧만 보기 ON — 오프닝 1번 + 연말결산 에딧 ${TV_YE_LIST.length - 1}편(총 ${TV_YE_LIST.length}편)만 전광판에 보여요` : '📺 연말결산 에딧만 보기 OFF — 원래 전체 채널 목록으로 돌아왔어요', 2600);
+    } catch (e) {
+      toast('저장에 실패했어요 — 잠시 뒤 다시 시도해 주세요', 2600);
+    } finally {
+      adminBusy('ap-tvye-toggle', false);
+      try { paintAdmin(); } catch (e) {}
+    }
+  })();
 }
 function tvElOf(i) { return i == null ? null : (tv.els[i] || null); }
 function tvCurEl() { return tvElOf(tv.idx); }
@@ -24909,8 +25084,10 @@ function tvSelect(idx) {
   tvPaintSound();
   if (same) return;                 // 같은 채널을 다시 눌렀으면 그 장면 그대로 이어 본다
   tvLatest = { idx, startedAt };
-  tvBroadcastSync({ videoIdx: idx, startedAt, paused: false, nick: myNick, manual: true, durMs: tvDurMsOf(idx) || 120000 });
-  pushTvSyncRemote(idx, startedAt);
+  if (!TV_YE.on) {
+    tvBroadcastSync({ videoIdx: idx, startedAt, paused: false, nick: myNick, manual: true, durMs: tvDurMsOf(idx) || 120000 });
+    pushTvSyncRemote(idx, startedAt);
+  }
   toast(`📺 CH ${tvPad(idx)} · ${ch.title} — 다 같이 보는 중!`, 2200);
 }
 
@@ -24976,10 +25153,22 @@ function tvAutoNext() {
       tvJoin(nextM, startedAtM);
       tvPaintSound();
       tvLatest = { idx: nextM, startedAt: startedAtM };
-      tvBroadcastSync({ videoIdx: nextM, startedAt: startedAtM, paused: false, nick: myNick, manual: true, durMs: durMsM });
-      pushTvSyncRemote(nextM, startedAtM);
+      /* am80 — 연말결산 재생목록에서는 DB 동기화(tv_sync_state)를 쓰지 않는다 (인덱스가 일반 목록과 다름) */
+      if (!TV_YE.on) {
+        tvBroadcastSync({ videoIdx: nextM, startedAt: startedAtM, paused: false, nick: myNick, manual: true, durMs: durMsM });
+        pushTvSyncRemote(nextM, startedAtM);
+      }
       return;
     }
+  }
+  /* am80 — 📺 연말결산 재생목록: 영상이 끝나면 startAt 기준 전역 시계로 다음 편에 맞춘다 (모두 같은 지점 · DB 쓰기 없음) */
+  if (TV_YE.on) {
+    tv.manual = false; tv.manualUntil = 0;
+    if (!tvYeClockSync(true)) {
+      const nx = tvNextInGroup(tv.idx == null ? null : tv.idx, 1);
+      if (nx != null) tvJoin(nx, Date.now());
+    }
+    return;
   }
   /* 🕒 2026-12-23 — 자동 시청 동기화(기본 ON): 팬콘 루프는 영상이 끝나면 UTC 시계 동기화로 다음 장면에 맞춘다 */
   if (TV_AUTO_SYNC.on && TV_CHANNELS.length >= TV_BASE_COUNT + TV_EDIT_CHANNELS.length) {
@@ -25334,6 +25523,7 @@ function tvClockSync(force = false) {
   if (Date.now() < CONSTELLATION_ONLY_UNTIL) return false;
   if (document.hidden) return false;
   if (!tvBoardDecoderShouldRun()) return false;     // pm10 — 보이지 않거나 절전 중이면 채널·시크·play 를 건드리지 않는다
+  if (TV_YE.on) return tvYeClockSync(force);        // am80 — 📺 연말결산 에딧만 보기: 10편 전역 시계 순환
   if (TV_CHANNELS.length < TV_BASE_COUNT + TV_EDIT_CHANNELS.length) return false;
   const c = clockLoopAt(TV_EDIT_CHANNELS);
   if (!c) return false;
@@ -25496,7 +25686,7 @@ function buildTvSheet() {
        edit 탭이 공개/편수가 아니면 2번째 탭인 🎵 음악방송(music) 으로 안전 전환. */
     const editCntNow = () => TV_CHANNELS.filter((c) => tvChannelCat(c) === 'edit').length;
     const defaultTvTab = () => ((editTabAllowed() && editCntNow() > 0) ? 'edit' : 'music');
-    let tvTab = defaultTvTab();
+    let tvTab = TV_YE.on ? 'yearend' : defaultTvTab();
     const tkTabsEl = document.getElementById('tk-tabs');
     const syncTkBar = () => {
       const bar = document.getElementById('tk-scrollbar');
@@ -25513,6 +25703,13 @@ function buildTvSheet() {
     };
     const renderTkTabs = () => {
       if (!tkTabsEl) return;
+      /* am80 — 📺 연말결산 에딧만 보기 모드에서는 10편 전용 목록 하나 — 카테고리 탭 3개를 숨긴다 */
+      if (TV_YE.on) {
+        tkTabsEl.querySelectorAll('[data-tv-tab]').forEach((btn) => { btn.hidden = true; btn.style.display = 'none'; btn.classList.remove('on'); btn.setAttribute('aria-selected', 'false'); btn.setAttribute('aria-hidden', 'true'); });
+        tkTabsEl.classList.add('yearend');
+        return;
+      }
+      tkTabsEl.classList.remove('yearend');
       const musicCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'music').length;
       const vlogCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'vlog').length;
       const editCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'edit').length;
@@ -25522,6 +25719,10 @@ function buildTvSheet() {
       tkTabsEl.querySelectorAll('[data-tv-tab]').forEach((btn) => {
         const key = btn.dataset.tvTab;
         const active = key === tvTab;
+        /* am80 — 연말결산 모드에서 숨겼던 탭을 되돌릴 때는 모든 탭을 다시 보이게 먼저 원복 */
+        btn.hidden = false;
+        btn.style.display = '';
+        btn.setAttribute('aria-hidden', 'false');
         if (key === 'edit') {
           btn.hidden = !showEdit;
           btn.style.display = showEdit ? '' : 'none';
@@ -25537,9 +25738,12 @@ function buildTvSheet() {
     };
     const renderTkList = (keepScroll = false) => {
       tkListEl.innerHTML = '';
-      const items = TV_CHANNELS.map((ch, i) => ({ ch, i })).filter((x) => tvChannelCat(x.ch) === tvTab);
+      /* am80 — 연말결산 에딧만 보기: 오프닝 1번 → 연말결산 에딧 12편 = 총 13편을 목록 순서 그대로 보여 준다 */
+      const items = TV_YE.on
+        ? TV_CHANNELS.map((ch, i) => ({ ch, i }))
+        : TV_CHANNELS.map((ch, i) => ({ ch, i })).filter((x) => tvChannelCat(x.ch) === tvTab);
       /* 🎵 음악방송 — 가장 최신에 올린 영상(newest:true)을 맨 위로. 지금은 Santa tell me (Cover)가 1번. */
-      if (tvTab === 'music') {
+      if (!TV_YE.on && tvTab === 'music') {
         const newest = items.filter((x) => x.ch.newest);
         if (newest.length) {
           const rest = items.filter((x) => !x.ch.newest);
@@ -25548,7 +25752,7 @@ function buildTvSheet() {
         }
       }
       /* 🎤 팬콘 탭은 첫 번째 팬콘(CH 47)부터 TV_EDIT_CHANNELS 전편이 순서 그대로 깔린다 */
-      if (tvTab === 'vlog') {
+      if (!TV_YE.on && tvTab === 'vlog') {
         const units = [];
         const byBundle = new Map();
         for (const item of items) {
@@ -25597,6 +25801,7 @@ function buildTvSheet() {
     };
     tkListEl._syncBar = syncTkBar;
     tkListEl._setTab = (tab) => {
+      if (TV_YE.on) { tvTab = 'yearend'; renderTkTabs(); renderTkList(false); return; }
       if (tab === 'edit' && !(editTabAllowed() && editCntNow() > 0)) tab = 'music';
       tvTab = (tab === 'vlog' || tab === 'edit') ? tab : 'music';
       renderTkTabs();
@@ -34240,6 +34445,8 @@ const CFG_KEY = {
   bday: 'birthday_2026', conc: 'concert_2026', pop: 'popcorn_2026',
   /* 2026-12-21 — 관리자 패널 실시간 토글 3종 */
   anon: 'anon_ball_2026', gdance: 'group_dance_2026', editpub: 'edit_public_2026',
+  /* am80 — 📺 재생목록: 연말결산 에딧만 보기 (기본 OFF · 'on@<startAtMs>' / 'off') */
+  tvye: 'tv_yearend_2026',
 };
 const SB_HDR = () => ({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY });
 
@@ -34271,7 +34478,11 @@ async function cfgLoad() {
   }
   /* 🎬 에딧 채널 일반 공개 — 'on' / 'off' */
   const editpub = raw(CFG_KEY.editpub) === 'on';
-  return { bday: pick(CFG_KEY.bday), conc: pick(CFG_KEY.conc), pop: pick(CFG_KEY.pop), anonOv, gdance, editpub };
+  /* am80 — 📺 연말결산 에딧만 보기 — 'on@<startAtMs>' / 'off' (기본 OFF) */
+  let tvye = { on: false, startAt: 0 };
+  const ty = raw(CFG_KEY.tvye);
+  if (ty.startsWith('on')) { const tp = ty.split('@'); tvye = { on: true, startAt: Number(tp[1]) || 0 }; }
+  return { bday: pick(CFG_KEY.bday), conc: pick(CFG_KEY.conc), pop: pick(CFG_KEY.pop), anonOv, gdance, editpub, tvye };
 }
 async function cfgSave(key, on) {
   /* 이 테이블은 UPDATE 권한이 없어서(PATCH 401) 지웠다가 새로 넣는다 — winter-daydream 기록의 기존 방식 */
@@ -35743,6 +35954,12 @@ function paintAdmin() {
   setBtn('ap-anon-toggle', anonEffectiveNow(), '🎭 익명 가면무도회 ON', '🎭 익명 가면무도회 OFF');
   setBtn('ap-gdance-toggle', GD.on, '💃 전원 군무 ON', '💃 전원 군무 OFF');
   setBtn('ap-editpub-toggle', EDIT_PUB, '🎤 팬콘 채널 일반 공개 ON', '🎤 팬콘 채널 일반 공개 OFF');
+  /* am80 — 📺 재생목록: 연말결산 에딧만 보기 */
+  setBtn('ap-tvye-toggle', TV_YE.on, '📺 재생목록: 연말결산 에딧만 보기 ON', '📺 재생목록: 연말결산 에딧만 보기 OFF');
+  const tvyeSub = $('ap-tvye-sub');
+  if (tvyeSub) tvyeSub.textContent = TV_YE.on
+    ? `🔴 지금 오픈 링크 전체 적용 중 · 오프닝 1번 + 연말결산 에딧 ${TV_YE_LIST.length - 1}편 = 총 ${TV_YE_LIST.length}편이 전광판에 보여요`
+    : `OFF — 지금은 원래 전체 채널 목록 그대로예요 (켜면 접속자 전원이 오프닝 1번 + 연말결산 에딧 ${TV_YE_LIST.length - 1}편만 보게 돼요)`;
   const togSub = $('ap-tog-sub');
   if (togSub) togSub.textContent = `익명 ${anonEffectiveNow() ? 'ON' : 'OFF'} · 군무 ${GD.on ? 'ON' : 'OFF'} · 팬콘 공개 ${EDIT_PUB ? 'ON' : 'OFF'} — 누르면 모든 접속자에게 즉시 반영돼요`;
   const subPop = $('ap-pop-sub');
@@ -36861,6 +37078,10 @@ const NY_MID_MS = Date.UTC(2027, 0, 1, 0, 0, 0) - 9 * 3600 * 1000;      /* 2027-
 const NY_COUNT_START_MS = NY_MID_MS - 10000;
 const NY_CATCHUP_MS = NY_MID_MS + 120000;
 const NY_MANUAL_END_MS = Date.UTC(2027, 0, 8, 0, 0, 0) - 9 * 3600 * 1000; /* 2027-01-08 00:00 KST 까지 */
+/* am80 — 2026-12-31 23:30:00 KST 밤비즈 연말결산 상영회 시작 자동 축하 폭죽 (로컬 시계 · sessionStorage 1회) */
+const NY_SCREEN_MS = Date.UTC(2026, 11, 31, 23, 30, 0) - 9 * 3600 * 1000;
+const NY_SCREEN_SS = 'wc_ny2027_screening_fw_v1';
+const NY_SCREEN_WIN_MS = 90000;   /* 23:30:00 ~ 23:31:30 안에 광장 화면이 열려 있으면 1회 */
 const NY_COOLDOWN_MS = 18000;
 const NY_FINALE_DUR = 24.0;
 const NY_QUICK_DUR = 15.6;
@@ -36884,11 +37105,22 @@ const nyDotTex = (() => {
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
+/* am80 — 글자 불꽃용 또렷한 불티 점 텍스처 (중심은 꽉 차고 가장자리만 짧게 번지는 스파클러 알갱이) */
+const nySparkTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 31);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.60, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.84, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
 const nyOffTextCanvas = document.createElement('canvas');
 const nyOffShapeCanvas = document.createElement('canvas');
-/* 글자 불꽃은 항상 즉시 그릴 수 있는 시스템 폰트만 — 웹폰트 로딩 지연으로 자정 피날레가 멈추지 않게 */
+/* 글자 불꽃은 항상 즉시 그릴 수 있는 시스템 폰트만 — 웹폰트 로딩 지연으로 자정 피날레가 멈추지 않게
+   am80 — Arial Black(900)은 너무 두꺼워 싱글-스트로크 외곽선이 뭉치므로 일반 Arial 계열 Bold(700) 로 */
 function nyTextFamily() {
-  return '"Arial Black", "Liberation Sans", Arial, "Helvetica Neue", sans-serif';
+  return 'Arial, "Liberation Sans", "Helvetica Neue", Helvetica, sans-serif';
 }
 const NY = {
   autoStored: (() => { try { const v = localStorage.getItem(NY_AUTO_LS); return (v === 'on' || v === 'off') ? v : null; } catch (e) { return null; } })(),
@@ -36897,6 +37129,11 @@ const NY = {
   qaHold: false, _qaStepping: false,
   lastCountPainted: null, lastBtnPaintAt: 0, lastLayoutAt: 0, lastBtnLabel: '', lastDusk: null,
   finalesStarted: 0, autoStarted: 0, testStarted: 0, manualStarted: 0,
+  /* am80 — 🌍 전원 토글 상태 (관리자 패널 버튼 라벨용) */
+  gcdOn: false, gfwOn: false, globalStarted: 0,
+  /* am80 — 23:30 상영회 시작 자동 폭죽 (로컬 시계 · sessionStorage 1회) · solo = 다발 폭죽 스케줄러 */
+  screenFwFired: (() => { try { return sessionStorage.getItem(NY_SCREEN_SS) === '1'; } catch (e) { return false; } })(),
+  solo: null,
 };
 const nyBtn = document.getElementById('ny-btn');
 const nyOverlay = document.getElementById('ny-overlay');
@@ -36931,14 +37168,41 @@ function nyMakeTextCanvas(key) {
   c.width = W; c.height = H;
   const g = c.getContext('2d');
   g.clearRect(0, 0, W, H);
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.lineJoin = 'round';
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.lineJoin = 'round'; g.lineCap = 'round';
   const fam = nyTextFamily();
   const lines = key === 'bambiz' ? ['HAPPY NEW YEAR,', 'BAMBIZ!'] : ['HAPPY NEW YEAR,', 'HANEUM!'];
-  const s1 = nyFitFont(g, lines[0], 98, 888, fam);
-  g.font = `900 ${s1}px ${fam}`; g.lineWidth = 3; g.strokeText(lines[0], W / 2, 92); g.fillText(lines[0], W / 2, 92);
-  const s2 = nyFitFont(g, lines[1], 200, 824, fam);
-  g.font = `900 ${s2}px ${fam}`; g.lineWidth = 5; g.strokeText(lines[1], W / 2, 252); g.fillText(lines[1], W / 2, 252);
+  /* am80 — 윤승 님 "불꽃은 지금 좀 뭉친거같아서 레퍼런스 영상 느낌으로 좀 더":
+     꽉 찬 글리프(면) 대신 외곽선만 그리는 싱글-스트로크 스파클러 + 글자 사이 자간 확대(뭉침 해소).
+     · 1줄 HAPPY NEW YEAR, — 98px · 자간 0.16em · 선 두께 5.2
+     · 2줄 BAMBIZ! / HANEUM! — 200px · 자간 0.10em · 선 두께 9.5 */
+  nyDrawTrackedStroke(g, lines[0], W / 2, 92, 98, 888, fam, 0.16, 6.0);
+  nyDrawTrackedStroke(g, lines[1], W / 2, 252, 200, 880, fam, 0.10, 9.5);
   return c;
+}
+/* am80 — 글자를 한 글자씩 자간(trackEm)을 넣어 외곽선(stroke)만 그린다. 최대 너비(maxW)를 넘으면 폰트 크기를 줄여 맞춘다. */
+function nyDrawTrackedStroke(g, text, cx, cy, size, maxW, fam, trackEm, lw0) {
+  const weight = 700;
+  const chars = Array.from(text);
+  let lw = lw0;
+  g.font = `${weight} ${size}px ${fam}`;
+  let widths = chars.map((ch) => g.measureText(ch).width);
+  const sum = (arr) => arr.reduce((a, b) => a + b, 0);
+  let total = sum(widths) + size * trackEm * (chars.length - 1);
+  if (total > maxW) {
+    const k = maxW / total;
+    size = Math.floor(size * k); lw = Math.max(2.4, lw * k);
+    g.font = `${weight} ${size}px ${fam}`;
+    widths = chars.map((ch) => g.measureText(ch).width);
+  }
+  const track = size * trackEm;
+  total = sum(widths) + track * (chars.length - 1);
+  g.lineWidth = lw;
+  let x = cx - total / 2;
+  for (let i = 0; i < chars.length; i++) {
+    g.strokeText(chars[i], x, cy);
+    x += widths[i] + track;
+  }
+  return { size, total, lw };
 }
 function nyMakeShapeCanvas(kind) {
   const W = 480, H = 480, c = nyOffShapeCanvas;
@@ -37068,7 +37332,15 @@ function nyAddParticleSystem(samples, o) {
   const n = samples.length;
   if (!n) return null;
   const portrait = nyIsPortrait();
-  const glitWanted = o.shape ? (portrait ? 60 : 110) : (portrait ? 95 : 170);
+  /* am80 — spark: 글자 불꽃 전용 "싱글-스트로크 스파클러" 레이어.
+     · 코어 점을 작게(가늘고 또렷하게) · 헤일로/블러 축소(1.75배·옅게) · 어두운 받침 최소(1.15배·0.14)
+     · 중심은 흰-골드 핫코어(0.52배·가산) · 주변엔 섬세한 불티 잔상(glit)을 더 많이 */
+  const spark = !!o.spark;
+  const haloK = spark ? 1.90 : 2.30;
+  const shadowK = spark ? 1.15 : 1.50;
+  const hotK = spark ? 0.66 : 0.46;
+  const dotTex = spark ? nySparkTex : nyDotTex;   /* am80 — 글자(spark)는 또렷한 불티 점 텍스처 */
+  const glitWanted = o.shape ? (portrait ? 60 : 110) : (spark ? (portrait ? 120 : 230) : (portrait ? 95 : 170));
   const totalCount = n + glitWanted;
   while (NY.systems.length && (NY.systems.length >= NY_MAX_SYSTEMS || NY.points + totalCount > NY_POINT_CAP())) {
     const old = NY.systems.shift(); NY.points -= old.count; nyDisposeSystem(old);
@@ -37094,15 +37366,16 @@ function nyAddParticleSystem(samples, o) {
   const attr = new THREE.BufferAttribute(pos, 3); attr.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', attr);
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const coreMat = new THREE.PointsMaterial({ map: nyDotTex, size: o.coreSize, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.NormalBlending, toneMapped: false, fog: false });
-  /* am77 — 밤하늘 가독성: 헤일로(가산)를 조금 키우고, 어두운 받침(그림자)은 옅게 줄여 지저분한 그림자처럼 보이지 않게 */
-  const haloMat = new THREE.PointsMaterial({ map: nyDotTex, size: o.coreSize * 2.30, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
-  const shadowMat = new THREE.PointsMaterial({ map: nyDotTex, color: 0x10092d, size: o.coreSize * 1.50, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.NormalBlending, toneMapped: false, fog: false });
+  const coreMat = new THREE.PointsMaterial({ map: dotTex, size: o.coreSize, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.NormalBlending, toneMapped: false, fog: false });
+  /* am77 — 밤하늘 가독성: 헤일로(가산)를 조금 키우고, 어두운 받침(그림자)은 옅게 줄여 지저분한 그림자처럼 보이지 않게
+     am80 — 글자(spark)는 헤일로·받침을 더 줄여 불티 잔상만 은은하게 */
+  const haloMat = new THREE.PointsMaterial({ map: nyDotTex, size: o.coreSize * haloK, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  const shadowMat = new THREE.PointsMaterial({ map: nyDotTex, color: 0x10092d, size: o.coreSize * shadowK, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.NormalBlending, toneMapped: false, fog: false });
   const shadowPts = new THREE.Points(geo, shadowMat); shadowPts.frustumCulled = false; shadowPts.renderOrder = 6; scene.add(shadowPts);
   const corePts = new THREE.Points(geo, coreMat); corePts.frustumCulled = false; corePts.renderOrder = 8; scene.add(corePts);
   const haloPts = new THREE.Points(geo, haloMat); haloPts.frustumCulled = false; haloPts.renderOrder = 7; scene.add(haloPts);
   /* am77 — 핫코어: 코어 한가운데에 하얗게 타는 불꽃 심지(가산). corePts 와 같은 지오메트리를 공유해 버퍼 추가 없음 */
-  const hotMat = new THREE.PointsMaterial({ map: nyDotTex, color: 0xfff2d0, size: o.coreSize * 0.46, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  const hotMat = new THREE.PointsMaterial({ map: dotTex, color: spark ? 0xffd98e : 0xfff2d0, size: o.coreSize * hotK, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
   const hotPts = new THREE.Points(geo, hotMat); hotPts.frustumCulled = false; hotPts.renderOrder = 9; scene.add(hotPts);
   /* 반짝이 잔상 — 글자 주변에 작은 별가루가 까르르 흩날린다 */
   const gtx = new Float32Array(glitWanted), gty = new Float32Array(glitWanted), gph = new Float32Array(glitWanted), gvx = new Float32Array(glitWanted);
@@ -37119,10 +37392,10 @@ function nyAddParticleSystem(samples, o) {
   const glitGeo = new THREE.BufferGeometry();
   const gattr = new THREE.BufferAttribute(gpos, 3); gattr.setUsage(THREE.DynamicDrawUsage);
   glitGeo.setAttribute('position', gattr); glitGeo.setAttribute('color', new THREE.BufferAttribute(gcol, 3));
-  const glitMat = new THREE.PointsMaterial({ map: nyDotTex, size: o.coreSize * 0.62, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  const glitMat = new THREE.PointsMaterial({ map: dotTex, size: o.coreSize * (spark ? 0.58 : 0.62), sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
   const glitPts = new THREE.Points(glitGeo, glitMat); glitPts.frustumCulled = false; glitPts.renderOrder = 10; scene.add(glitPts);
   const sys = {
-    alive: true, kind: o.kind, shape: !!o.shape, t: 0, life: o.life, center: o.center, right: o.right, up: o.up, count: totalCount,
+    alive: true, kind: o.kind, shape: !!o.shape, spark, haloK, shadowK, hotK, t: 0, life: o.life, center: o.center, right: o.right, up: o.up, count: totalCount,
     tx, ty, scx, scy, vx, vy, delay, ph, pos, attr, geo, shadowMat, shadowPts, coreMat, haloMat, corePts, haloPts, hotMat, hotPts, coreSize: o.coreSize,
     gtx, gty, gph, gvx, gpos, gattr, glitGeo, glitMat, glitPts,
   };
@@ -37138,16 +37411,18 @@ function nyUpdateSystem(sys, dt) {
   const fin = nyClamp01(t / 0.22), fout = nyClamp01((life - t) / 1.15);
   const alpha = Math.min(fin, fout);
   const pulse = 0.5 + 0.5 * Math.sin(t * 13.0);
-  /* am77 — 밤하늘에서 환하고 쨍하게: 코어 불투명도 유지 · 핫코어/헤일로 반짝임 대비 ↑ · 어두운 받침 0.64→0.30 */
+  /* am77 — 밤하늘에서 환하고 쨍하게: 코어 불투명도 유지 · 핫코어/헤일로 반짝임 대비 ↑ · 어두운 받침 0.64→0.30
+     am80 — 글자(spark)는 헤일로·받침을 더 줄이고 핫코어(흰-골드)를 밝게 */
+  const spark = !!sys.spark;
   sys.coreMat.opacity = alpha;
-  sys.shadowMat.opacity = 0.30 * alpha;
-  sys.haloMat.opacity = (0.22 + 0.13 * pulse) * alpha;
-  sys.hotMat.opacity = (0.30 + 0.20 * pulse) * alpha;
+  sys.shadowMat.opacity = (spark ? 0.14 : 0.30) * alpha;
+  sys.haloMat.opacity = (spark ? (0.13 + 0.09 * pulse) : (0.22 + 0.13 * pulse)) * alpha;
+  sys.hotMat.opacity = (spark ? (0.44 + 0.26 * pulse) : (0.30 + 0.20 * pulse)) * alpha;
   const pop = 0.82 + 0.18 * nyClamp01(t / 0.55);
-  sys.coreMat.size = sys.coreSize * pop * (1 + 0.05 * Math.sin(t * 21));
-  sys.shadowMat.size = sys.coreSize * 1.50 * pop;
-  sys.haloMat.size = sys.coreSize * 2.30 * pop;
-  sys.hotMat.size = sys.coreSize * 0.46 * pop * (1 + 0.06 * Math.sin(t * 21 + 1.2));
+  sys.coreMat.size = sys.coreSize * pop * (1 + (spark ? 0.10 : 0.05) * Math.sin(t * 21));
+  sys.shadowMat.size = sys.coreSize * sys.shadowK * pop;
+  sys.haloMat.size = sys.coreSize * sys.haloK * pop;
+  sys.hotMat.size = sys.coreSize * sys.hotK * pop * (1 + 0.06 * Math.sin(t * 21 + 1.2));
   const c = sys.center, rt = sys.right, up = sys.up, pos = sys.pos;
   const n = sys.tx.length, fadeT0 = life - 1.2;
   for (let i = 0; i < n; i++) {
@@ -37274,12 +37549,13 @@ function nySpawnText(key, opts) {
   const worldW = portrait ? visW * 0.84 : Math.min(visW * 0.66, 14.6);
   const worldH = worldW / (960 / 360);
   const seed = Math.floor(Math.random() * 800000) + 1;
-  const samples = nySampleCanvas(nyMakeTextCanvas(key), key, portrait ? 2500 : 4200, seed);
+  /* am80 — 외곽선 글자(약 5,400점)를 다 살리도록 샘플 상한을 올림 · 뭉치지 않게 작은 스파클러 점(spark)으로 */
+  const samples = nySampleCanvas(nyMakeTextCanvas(key), key, portrait ? 4400 : 6500, seed);
   let vmax = 0.5; for (let i = 0; i < samples.length; i++) if (samples[i].v > vmax) vmax = samples[i].v;
   const halfNdc = (worldW / 2) / (halfH * camera.aspect);
   const yy = o.y != null ? o.y : nySkyTopY((vmax - 0.5) * worldH, D, [-halfNdc, halfNdc]);
   const fr = nyViewFrame(0, yy, D);
-  nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH, kind: key, shape: false, life: o.life || 4.5, seed, coreSize: portrait ? 0.225 : 0.32 });
+  nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH, kind: key, shape: false, life: o.life || 4.5, seed, coreSize: portrait ? 0.135 : 0.15, spark: true });
   return samples.length;
 }
 
@@ -37321,6 +37597,37 @@ function nyStartVolley(dur) {
   f.volley = { startT: f.t, waves, next: 0, done: false };
 }
 
+/* ---------- am80 — 2026-12-31 23:30:00 KST 상영회 시작 자동 축하 폭죽 (로컬 시계 기반 · 1회)
+   am76 피날레의 '다발 폭죽'(nyLaunchVolleyWave) 을 그대로 재사용한다. 피날레(NY.finale) 없이도
+   NY.solo 스케줄러가 파도를 이어 쏘기 때문에 am78 팝콘 자동 ON·am76 23:59:50 카운트다운과 서로 간섭하지 않는다. */
+function nyStartSoloVolley(dur) {
+  const waves = [];
+  let wt = 0;
+  while (wt < dur) { waves.push(wt); wt += 0.95 + Math.random() * 0.28; }
+  if (!waves.length) waves.push(0);
+  NY.solo = { t: 0, waves, next: 0 };
+}
+function nySoloTick(dt) {
+  const s = NY.solo; if (!s) return;
+  s.t += dt;
+  while (s.next < s.waves.length && s.t >= s.waves[s.next]) {
+    try { nyLaunchVolleyWave(s.next, s.waves.length, s.next === s.waves.length - 1); } catch (e) {}
+    s.next++;
+  }
+  if (s.next >= s.waves.length) NY.solo = null;
+}
+function nyScreeningTick(now) {
+  if (NY.screenFwFired) return;
+  if (now < NY_SCREEN_MS || now >= NY_SCREEN_MS + NY_SCREEN_WIN_MS) return;
+  if (state.intro) return;                 /* 닉네임 입장 전이면 광장에 들어온 뒤 90초 안에 발사 */
+  NY.screenFwFired = true;
+  try { sessionStorage.setItem(NY_SCREEN_SS, '1'); } catch (e) {}
+  nyStartSoloVolley(9.0);
+  try { playFireworkSfx(1.2, false); } catch (e) {}
+  toast('🎬 밤비즈 연말결산 상영회 시작! 축하 폭죽이 펼쳐져요 🎆', 4200);
+  try { if (window.__WT) window.__WT._screenFwFired = true; } catch (e) {}
+}
+
 /* ---------- 카운트다운 / 배너 / 피날레 상태 ---------- */
 function nyPaintAdmin() {
   if (!IS_ADMIN) return;
@@ -37343,6 +37650,19 @@ function nyPaintAdmin() {
     const on = !!(NY.countdown && NY.countdown.mode === 'test');
     countBtn.textContent = on ? '⏹ 10초 카운트다운 테스트 중지' : '⏳ 10초 카운트다운 테스트';
     countBtn.classList.toggle('on', on);
+  }
+  /* am80 — 🌍 전원(접속자 모두) 버튼 2개 */
+  const gcountBtn = document.getElementById('ap-ny-gcount');
+  if (gcountBtn) {
+    const on = !!NY.gcdOn;
+    gcountBtn.textContent = on ? '🌍 전원 카운트다운 중지' : '🌍 전원 카운트다운 시작';
+    gcountBtn.classList.toggle('on', on); gcountBtn.classList.toggle('ghost', !on);
+  }
+  const gtextBtn = document.getElementById('ap-ny-gtext');
+  if (gtextBtn) {
+    const on = !!NY.gfwOn;
+    gtextBtn.textContent = on ? '🌍 전원 글자 불꽃 중지' : '🌍 전원 글자 불꽃 발사';
+    gtextBtn.classList.toggle('on', on); gtextBtn.classList.toggle('ghost', !on);
   }
 }
 function nySetCountdownDom(on) {
@@ -37368,14 +37688,16 @@ function nyPaintCount(force) {
   }
 }
 function nyStartCountdown(deadline, mode) {
-  const m = mode === 'test' ? 'test' : 'auto';
-  if (m === 'test') nyStopFinale({ silent: true, keepBanner: false });
+  /* mode: 'test' = 내 화면 10초 테스트 · 'global' = 🌍 전원(관리자 전원 카운트다운) · 'auto' = 23:59:50 자정 자동 */
+  const m = mode === 'test' ? 'test' : (mode === 'global' ? 'global' : 'auto');
+  if (m !== 'auto') nyStopFinale({ silent: true, keepBanner: false });
   NY.countdown = { deadline: Number(deadline) || Date.now(), mode: m };
   NY.lastCountPainted = null;
   if (nyCountChip) nyCountChip.style.display = m === 'test' ? 'block' : 'none';
   nySetCountdownDom(true);
   nyPaintCount(true);
   if (m === 'test') { NY.testStarted++; toast('🧪 10초 카운트다운 테스트 시작 · 내 화면에서만 재생돼요', 2600); }
+  if (m === 'global') { NY.globalStarted++; if (nyCountChip) nyCountChip.style.display = 'none'; }
   nyPaintAdmin();
 }
 function nyCancelCountdown(silent) {
@@ -37386,10 +37708,12 @@ function nyCancelCountdown(silent) {
   nyPaintAdmin();
 }
 function nyShowBanner(test) {
-  NY.bannerUntil = Date.now() + 4100;
-  if (nyBannerChip) nyBannerChip.style.display = test ? 'block' : 'none';
-  if (nyBannerEl) nyBannerEl.classList.add('on');
-  if (nyOverlay) nyOverlay.classList.add('on');
+  /* am80 — 윤승 님 "이거는 없애줘 바로 하늘만 나오게": 가운데 큰 #ny-banner(2027 HAPPY NEW YEAR! / BAMBIZ · HANEUM)
+     오버레이와 그 테스트 칩이 밤하늘 글자 불꽃을 정면으로 가려서 피날레 시작 시 띄우지 않는다.
+     (카운트다운 숫자 #ny-count 는 그대로 — 이 함수는 호환을 위해 남겨 두되 아무것도 표시하지 않는다) */
+  NY.bannerUntil = 0;
+  if (nyBannerEl) nyBannerEl.classList.remove('on');
+  if (nyOverlay && !NY.countdown) nyOverlay.classList.remove('on');
 }
 function nyHideBanner() {
   NY.bannerUntil = 0;
@@ -37402,12 +37726,14 @@ function nyCountdownFinish() {
   NY.countdown = null; NY.lastCountPainted = null;
   if (nyCountEl) nyCountEl.classList.remove('on');
   if (cd.mode === 'test') {
-    nyShowBanner(true);
     nyStartFinale('test', { quick: true, banner: false });
+  } else if (cd.mode === 'global') {
+    /* am80 — 🌍 전원 카운트다운 종료 → 모든 화면에서 같은 순간에 글자 불꽃 피날레(24초) 자동 재생 */
+    NY.gcdOn = true;
+    nyStartFinale('global', { quick: false, banner: false });
   } else {
     if (!nyWasAutoFired()) {
       nyMarkAutoFired(); NY.autoStarted++;
-      nyShowBanner(false);
       nyStartFinale('auto', { quick: false, banner: false });
     }
   }
@@ -37430,13 +37756,13 @@ function nyBuildSteps(quick) {
 function nyStartFinale(mode, opts) {
   const o = opts || {};
   const quick = !!o.quick;
+  if (mode !== 'global') { NY.gcdOn = false; NY.gfwOn = false; }   /* am80 — 전원 피날레가 아닌 다른 피날레가 시작되면 전원 토글 상태 초기화 */
   nyStopFinale({ silent: true, keepBanner: true });
   const steps = nyBuildSteps(quick).map((s) => ({ t: s.t, run: s.run, done: false }));
   NY.finale = { mode: mode || 'manual', quick, test: mode === 'test', t: 0, dur: quick ? NY_QUICK_DUR : NY_FINALE_DUR, steps, volley: null };
   NY.testActive = mode === 'test';
   NY.finalesStarted++;
   if (mode === 'manual') NY.manualStarted++;
-  if (o.banner !== false) nyShowBanner(mode === 'test');
   nyUpdateDusk();
   nyPaintAdmin();
 }
@@ -37469,7 +37795,9 @@ function nyFinaleTick(dt) {
   if (f.t >= f.dur) {
     /* 종료 보장 — 마지막 잔여 폭죽·파티클까지 깔끔히 메모리 해제 */
     nyClearParticles(); nyClearWorldFireworks();
+    const wasMode = f.mode;
     NY.finale = null; NY.testActive = false;
+    if (wasMode === 'global') { NY.gcdOn = false; NY.gfwOn = false; }   /* am80 — 전원 피날레가 끝나면 전원 버튼 라벨 원복 */
     nyUpdateDusk(); nyPaintAdmin();
   }
 }
@@ -37551,16 +37879,85 @@ function nyAdminTextTest() {
   if (!IS_ADMIN) return;
   if (NY.finale && NY.finale.mode === 'test' && NY.finale.quick) { nyStopFinale({}); return; }
   if (NY.countdown && NY.countdown.mode === 'test') nyCancelCountdown(true);
-  nyShowBanner(true);
   nyStartFinale('test', { quick: true, banner: false });
   toast('🧪 관리자 테스트 글자 불꽃 · 내 화면에서만 재생돼요', 2400);
+}
+
+/* ---------- am80 — 🌍 전원(접속자 모두) 즉시 반영: 카운트다운 · 글자 불꽃 ----------
+   관리자 패널의 전원 버튼 → Supabase Realtime broadcast('ny_global') 만 사용 (DB 저장 없음).
+   · { k:'cd', on:true, ms:10000 } → 받은 화면 모두 지금부터 10초 카운트다운(10→1) 후 글자 불꽃 피날레(24초)
+   · { k:'cd', on:false }         → 진행 중인 전원 카운트다운 · 피날레 중지
+   · { k:'fw', on:true }          → 받은 화면 모두 글자 불꽃 피날레 즉시 발사
+   · { k:'fw', on:false }         → 중지
+   접속자 기기 시계 오차와 무관하게 맞도록 절대 시각이 아니라 '받은 뒤 ms 후'로 시작한다. */
+const NY_GLOBAL_CD_MS = 10000;
+function nyGlobalApply(p) {
+  if (!p || !p.k) return;
+  const on = !!p.on;
+  if (p.k === 'cd') {
+    if (on) {
+      NY.gcdOn = true; NY.gfwOn = false;
+      nyStartCountdown(Date.now() + (Number(p.ms) > 0 ? Number(p.ms) : NY_GLOBAL_CD_MS), 'global');
+      toast('🎆 새해 카운트다운이 시작돼요! 10초 뒤 새해 글자 불꽃이 펼쳐져요', 2600);
+    } else {
+      NY.gcdOn = false;
+      if (NY.countdown && NY.countdown.mode === 'global') nyCancelCountdown(true);
+      if (NY.finale && NY.finale.mode === 'global') nyStopFinale({ silent: true });
+      toast('⏹ 전원 카운트다운이 멈췄어요', 1800);
+    }
+  } else if (p.k === 'fw') {
+    if (on) {
+      NY.gfwOn = true; NY.gcdOn = false;
+      if (NY.countdown) nyCancelCountdown(true);
+      nyStartFinale('global', { quick: false, banner: false });
+      toast('🎇 2027 새해 글자 불꽃이 하늘에 펼쳐져요!', 2400);
+    } else {
+      NY.gfwOn = false;
+      if (NY.finale && NY.finale.mode === 'global') nyStopFinale({ silent: true });
+      toast('⏹ 전원 글자 불꽃이 멈췄어요', 1800);
+    }
+  }
+  nyPaintAdmin();
+}
+function nyAdminGlobalCountdown() {
+  if (!IS_ADMIN) return;
+  if (NY.gcdOn) {
+    NY.gcdOn = false;
+    broadcast('ny_global', { k: 'cd', on: false }, { force: true });
+    if (NY.countdown && NY.countdown.mode === 'global') nyCancelCountdown(true);
+    if (NY.finale && NY.finale.mode === 'global') nyStopFinale({ silent: true });
+    toast('⏹ 전원 카운트다운 중지', 1800);
+    nyPaintAdmin();
+    return;
+  }
+  NY.gcdOn = true; NY.gfwOn = false;
+  broadcast('ny_global', { k: 'cd', on: true, ms: NY_GLOBAL_CD_MS }, { force: true });
+  nyStartCountdown(Date.now() + NY_GLOBAL_CD_MS, 'global');
+  toast('🌍 전원 카운트다운 시작 — 접속자 모두 10→1 후 글자 불꽃 피날레!', 2600);
+  nyPaintAdmin();
+}
+function nyAdminGlobalText() {
+  if (!IS_ADMIN) return;
+  if (NY.gfwOn) {
+    NY.gfwOn = false;
+    broadcast('ny_global', { k: 'fw', on: false }, { force: true });
+    if (NY.finale && NY.finale.mode === 'global') nyStopFinale({ silent: true });
+    toast('⏹ 전원 글자 불꽃 중지', 1800);
+    nyPaintAdmin();
+    return;
+  }
+  NY.gfwOn = true; NY.gcdOn = false;
+  if (NY.countdown) nyCancelCountdown(true);
+  broadcast('ny_global', { k: 'fw', on: true }, { force: true });
+  nyStartFinale('global', { quick: false, banner: false });
+  toast('🌍 전원 글자 불꽃 발사 — 접속자 모두 같은 순간에 펼쳐져요!', 2600);
+  nyPaintAdmin();
 }
 function nyManualLaunch() {
   const now = Date.now();
   if (now < NY_MID_MS) return;
   if (NY.cooldownUntil > now) { toast(`🎊 새해 글자 불꽃은 ${Math.ceil((NY.cooldownUntil - now) / 1000)}초 뒤에 다시 터뜨릴 수 있어요`, 2000); return; }
   NY.cooldownUntil = now + NY_COOLDOWN_MS;
-  nyShowBanner(false);
   nyStartFinale('manual', { quick: false, banner: false });
   NY.lastBtnPaintAt = 0;
   toast('🎊 2027 새해 글자 불꽃이 하늘에 펼쳐져요!', 2400);
@@ -37568,6 +37965,8 @@ function nyManualLaunch() {
 function updateNewYear(dt) {
   if (NY.qaHold && !NY._qaStepping) return;   /* QA 결정론적 스텝용 — 실프레임 사이에 시간이 흐르지 않게 */
   const now = Date.now();
+  nyScreeningTick(now);   /* am80 — 23:30:00 KST 상영회 시작 자동 축하 폭죽 (1회) */
+  nySoloTick(dt);
   nyAutoTick(now);
   if (NY.countdown) {
     if (now >= NY.countdown.deadline) nyCountdownFinish();
@@ -37893,6 +38292,11 @@ function handleAdminToggleBroadcast(p) {
     applyEditPublic();
     if (was !== EDIT_PUB) toast(EDIT_PUB ? '🎤 팬콘 채널이 공개됐어요 — 🎤 팬콘 탭에서 볼 수 있어요' : '🎤 팬콘 채널이 닫혔어요', 2600);
     refreshParty();
+  } else if (p.k === 'tvye') {
+    /* am80 — 📺 재생목록: 연말결산 에딧만 보기 (관리자 토글 → 접속자 전원 즉시 전환) */
+    const was = TV_YE.on;
+    try { tvApplyYearend(!!p.on, Number(p.startAt) || 0); } catch (e) {}
+    if (was !== TV_YE.on) toast(TV_YE.on ? '📺 연말결산 에딧 재생목록이 시작돼요 — 오프닝 1번부터 10편이 함께 재생돼요' : '📺 전광판이 원래 채널 목록으로 돌아왔어요', 2600);
   }
 }
 
@@ -37926,6 +38330,11 @@ function wireAdmin() {
   if (b('ap-ny-auto')) b('ap-ny-auto').addEventListener('click', () => { try { nyToggleAutoLocal(); } catch (e) {} });
   if (b('ap-ny-count')) b('ap-ny-count').addEventListener('click', () => { try { nyAdminCountdownTest(); } catch (e) {} });
   if (b('ap-ny-text')) b('ap-ny-text').addEventListener('click', () => { try { nyAdminTextTest(); } catch (e) {} });
+  /* 🌍 am80 — 전원 카운트다운 · 전원 글자 불꽃 (Realtime broadcast · DB 저장 없음) */
+  if (b('ap-ny-gcount')) b('ap-ny-gcount').addEventListener('click', () => { try { nyAdminGlobalCountdown(); } catch (e) {} });
+  if (b('ap-ny-gtext')) b('ap-ny-gtext').addEventListener('click', () => { try { nyAdminGlobalText(); } catch (e) {} });
+  /* 📺 am80 — 재생목록: 연말결산 에딧만 보기 (cfg 저장 + broadcast) */
+  if (b('ap-tvye-toggle')) b('ap-tvye-toggle').addEventListener('click', () => { try { tvYeToggleAdmin(); } catch (e) {} });
   const popBtn = b('popcorn-btn');
   if (popBtn) popBtn.addEventListener('click', (e) => { e.stopPropagation(); popcornNibble(); });
   const stickBtn = b('lightstick-btn');
@@ -38028,6 +38437,11 @@ async function cfgSync(initial) {
     }
     /* 🎬 에딧 채널 일반 공개 */
     if (!!c.editpub !== !!EDIT_PUB) { EDIT_PUB = !!c.editpub; changed = true; }
+    /* am80 — 📺 연말결산 에딧만 보기 (cfg 'tv_yearend_2026') — 손님 전원에게 반영 */
+    const tyCfg = c.tvye || { on: false, startAt: 0 };
+    if (!!tyCfg.on !== TV_YE.on || (tyCfg.on && tyCfg.startAt && Math.abs((tyCfg.startAt || 0) - TV_YE.startAt) > 1500)) {
+      try { tvApplyYearend(tyCfg.on, tyCfg.startAt); changed = true; } catch (e) {}
+    }
     if (changed || initial) refreshParty();
     else applyEditPublic();       // 보류해 둔 에딧 채널 tv_sync(pendingEditSync)가 있으면 이어서 처리
   } catch (e) {
@@ -38046,6 +38460,8 @@ window.__party = {
   BDAY, CONC, POP, refreshParty, enterConcertHall, leaveConcertHall, concertPlay,
   /* 2026-12-21 — 관리자 실시간 토글 3종 검증용 */
   GD, ANON_OV, toggleAdminSwitch, handleAdminToggleBroadcast, applyEditPublic, anonEffectiveNow,
+  /* am80 — 📺 연말결산 에딧만 보기 · 🌍 전원 토글 검증용 */
+  TV_YE, tvApplyYearend, tvYeToggleAdmin, tvYePosAt, nyGlobalApply, nyAdminGlobalCountdown, nyAdminGlobalText,
   editPubOn: () => !!EDIT_PUB, autoAnonNow,
   editRestartAt: EDIT_RESTART_AT, editRestartDone: () => editRestartDone, pendingEditSync: () => pendingEditSync,
   concertTogglePlay, openConcertSheet, closeConcertSheet, cfgSync, togglePublic,
@@ -38400,7 +38816,22 @@ window.__WT = {
   tvSyncInfo: () => ({ idx: tv.idx, manual: !!tv.manual, manualUntil: tv.manualUntil || 0, manualLeftMs: Math.max(0, (tv.manualUntil || 0) - Date.now()),
     pendingEdit: pendingEditSync ? { idx: pendingEditSync.idx, startedAt: pendingEditSync.startedAt } : null,
     editPub: !!EDIT_PUB, autoSync: !!TV_AUTO_SYNC.on, channels: TV_CHANNELS.length, base: TV_BASE_COUNT, editCount: TV_EDIT_CHANNELS.length, booted: !!tvBooted,
+    yeOn: !!TV_YE.on, yeStartAt: TV_YE.startAt || 0,
     clockIdx: (() => { try { const c = clockLoopAt(TV_EDIT_CHANNELS); return c ? TV_BASE_COUNT + c.idx : -1; } catch (e) { return -1; } })() }),
+  /* am80 — 📺 연말결산 에딧만 보기 상태 (로컬 QA 훅) */
+  tvYeState: () => ({ on: !!TV_YE.on, startAt: TV_YE.startAt, idx: tv.idx, booted: !!tvBooted, manual: !!tv.manual,
+    count: TV_CHANNELS.length, totalDur: +tvYeTotalDur().toFixed(2),
+    list: TV_CHANNELS.map((c, i) => ({ i, n: c.n, cat: tvChannelCat(c), title: c.title, sub: c.sub, src: String(c.src || '').split('/').pop(), poster: String(c.poster || ''), dur: c.dur || 0 })),
+    pos: (() => { try { return tvYePosAt(Date.now()); } catch (e) { return null; } })(),
+    tabHidden: (() => { const t = document.getElementById('tk-tabs'); if (!t) return null; return Array.from(t.querySelectorAll('[data-tv-tab]')).every((b) => b.hidden || b.style.display === 'none'); })(),
+    tabsVisible: (() => { const t = document.getElementById('tk-tabs'); if (!t) return null; return Array.from(t.querySelectorAll('[data-tv-tab]')).filter((b) => !b.hidden && b.style.display !== 'none').length; })(),
+    rows: (() => { const l = document.getElementById('tk-list'); if (!l) return null; return Array.from(l.querySelectorAll('[data-tv-i]')).map((r) => (r.querySelector('.tk-name') || {}).textContent || ''); })(),
+    rowNums: (() => { const l = document.getElementById('tk-list'); if (!l) return null; return Array.from(l.querySelectorAll('[data-tv-i]')).map((r) => (r.querySelector('.tk-num') || {}).textContent || ''); })(),
+    btn: (document.getElementById('ap-tvye-toggle') || {}).textContent || '', sub: (document.getElementById('ap-tvye-sub') || {}).textContent || '',
+    curSrc: (() => { try { const ch = tvChannel(tv.idx); return ch ? String(ch.src || '').split('/').pop() : null; } catch (e) { return null; } })(),
+    elSrc: (() => { try { const el = tvCurEl(); return el ? String(el.currentSrc || el.src || '').split('/').pop() : null; } catch (e) { return null; } })(),
+    elCount: (tv.els || []).filter(Boolean).length, sheetBuilt: !!tkRowsBuilt }),
+  tvApplyYearend: (on, startAt) => tvApplyYearend(on, startAt), tvYePosAt: (now) => tvYePosAt(now == null ? Date.now() : now), tvYeToggleAdmin: () => tvYeToggleAdmin(),
   windowPhotos: () => ({ cabin: world.cabinWindowPhotos || [], attic: (world.atticWindowPhotos ? world.atticWindowPhotos() : []), cabinScenes: world.cabinWindowScenes || [], cabinUniquePhotos: new Set(world.cabinWindowPhotos || []).size, atticUniquePhotos: new Set(world.atticWindowPhotos ? world.atticWindowPhotos() : []).size }),
   tvElState: () => { const el = (typeof tvCurEl === 'function') ? tvCurEl() : null; return el ? { muted: !!el.muted, paused: !!el.paused, volume: +Number(el.volume || 0).toFixed(2), t: +Number(el.currentTime || 0).toFixed(2), src: String(el.currentSrc || el.src || '').split('/').pop() } : null; },
   wasDuckHalf: () => window.__snowDuckHalfStats || null,
@@ -38772,16 +39203,25 @@ window.__WT = {
       cooldownLeft: Math.max(0, NY.cooldownUntil - Date.now()), cooldownMs: NY_COOLDOWN_MS,
       btnShow: !!(nyBtn && nyBtn.classList.contains('show')), btnLabel: nyBtn ? nyBtn.textContent : null,
       testActive: NY.testActive, dusk: document.body.classList.contains('ny-dusk'),
-      adminBtnLabels: { auto: (document.getElementById('ap-ny-auto') || {}).textContent || '', count: (document.getElementById('ap-ny-count') || {}).textContent || '', text: (document.getElementById('ap-ny-text') || {}).textContent || '', sub: (document.getElementById('ap-ny-sub') || {}).textContent || '' },
-      autoFiredKey: nyWasAutoFired(), started: { finales: NY.finalesStarted, auto: NY.autoStarted, test: NY.testStarted, manual: NY.manualStarted },
+      adminBtnLabels: { auto: (document.getElementById('ap-ny-auto') || {}).textContent || '', count: (document.getElementById('ap-ny-count') || {}).textContent || '', text: (document.getElementById('ap-ny-text') || {}).textContent || '', sub: (document.getElementById('ap-ny-sub') || {}).textContent || '',
+        gcount: (document.getElementById('ap-ny-gcount') || {}).textContent || '', gtext: (document.getElementById('ap-ny-gtext') || {}).textContent || '', tvye: (document.getElementById('ap-tvye-toggle') || {}).textContent || '' },
+      autoFiredKey: nyWasAutoFired(), started: { finales: NY.finalesStarted, auto: NY.autoStarted, test: NY.testStarted, manual: NY.manualStarted, global: NY.globalStarted || 0 },
       volley: f && f.volley ? { next: f.volley.next, total: f.volley.waves.length, done: !!f.volley.done } : null,
+      /* am80 — 🌍 전원 토글 · 23:30 자동 폭죽 상태 */
+      gcdOn: !!NY.gcdOn, gfwOn: !!NY.gfwOn,
+      solo: NY.solo ? { next: NY.solo.next, total: NY.solo.waves.length, t: +NY.solo.t.toFixed(2) } : null,
+      screenFwFired: !!NY.screenFwFired, screenKey: (() => { try { return sessionStorage.getItem(NY_SCREEN_SS); } catch (e) { return null; } })(),
+      screenWindow: { start: NY_SCREEN_MS, end: NY_SCREEN_MS + NY_SCREEN_WIN_MS },
+      fwAll: { rockets: FW.rockets.length, shells: FW.shells.length, sparks: FW.sparks.length },
+      bannerDisplay: bEl ? (getComputedStyle(bEl).display !== 'none' && getComputedStyle(bEl).visibility !== 'hidden') : null,
       fwNy: { rockets: FW.rockets.filter((r) => r && r.ny).length, shells: FW.shells.filter((s) => s && s.ny).length, sparks: FW.sparks.filter((p) => p && p.ny).length },
       canvas: { w: nyOffTextCanvas.width, h: nyOffTextCanvas.height },
       sess: (() => { try { return sessionStorage.getItem(NY_FIRED_SS); } catch (e) { return null; } })(),
     };
   },
   nyManualLaunch: () => nyManualLaunch(), nyAdminCountdownTest: () => nyAdminCountdownTest(), nyAdminTextTest: () => nyAdminTextTest(), nyStopFinale: () => nyStopFinale({}), nyToggleAutoLocal: () => nyToggleAutoLocal(),
-  nyStartFull: (mode) => { nyShowBanner(mode === 'test'); nyStartFinale(mode || 'test', { quick: false, banner: false }); nyPaintAdmin(); },
+  nyGlobalRecv: (p) => nyGlobalApply(p), nyAdminGlobalCountdown: () => nyAdminGlobalCountdown(), nyAdminGlobalText: () => nyAdminGlobalText(), NY_GLOBAL_CD_MS,
+  nyStartFull: (mode) => { nyStartFinale(mode || 'test', { quick: false, banner: false }); nyPaintAdmin(); },
   nyHold: (on) => { NY.qaHold = !!on; FW.freeze = !!on; return { hold: NY.qaHold, fwFreeze: FW.freeze }; },
   nyStep: (dt, n) => { const k = Math.max(1, n | 0); const d = dt == null ? 0.05 : dt; const oldH = NY._qaStepping, oldF = FW.freeze; NY._qaStepping = true; FW.freeze = false; for (let i = 0; i < k; i++) { updateFireworks(d); updateNewYear(d); } NY._qaStepping = oldH; FW.freeze = oldF; return window.__WT.nyState(); },
   npcActStart, npcAcceptSnowfight, npcAcceptDuckWar, askChallengePlayer,

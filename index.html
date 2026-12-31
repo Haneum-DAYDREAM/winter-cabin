@@ -1163,6 +1163,9 @@ body.is-admin #admin-fab { display:flex; }
   background:rgba(255,255,255,.08); color:#fff; font-size:12px; cursor:pointer; }
 #admin-panel .ap-row { padding:9px 10px 10px; border-radius:12px; background:rgba(255,255,255,.05);
   border:1px solid rgba(255,255,255,.08); margin-bottom:8px; }
+/* am80 — 윤승 님: 관리자 패널의 옛 카드 3개(산타·루돌프 / 매시 정각 1분 테스트 / 실시간 토글 3종)는 UI에서만 숨김.
+   DOM·버튼 ID·JS 핸들러는 그대로 살아 있어서 이 규칙을 빼면 바로 복원된다. */
+#admin-panel .ap-row.ap-hide-am80 { display:none !important; }
 #admin-panel .ap-title { font-size:12.8px; font-weight:800; color:#fff6e2; }
 #admin-panel .ap-sub { font-size:10.5px; color:#c9bfe0; margin:2px 0 8px; line-height:1.4; }
 #admin-panel .ap-btns { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
@@ -1246,7 +1249,8 @@ body.ny-dusk #ny-dusk { opacity:1; }
 #ny-count, #ny-banner { position:absolute; left:50%; transform:translate(-50%,-50%) scale(.86); opacity:0; visibility:hidden;
   text-align:center; pointer-events:none; transition:opacity .35s ease, transform .45s cubic-bezier(.2,1.25,.4,1), visibility 0s linear .45s; }
 #ny-count { top:24vh; }
-#ny-banner { top:15vh; }
+/* am80 — 윤승 님: 큰 "2027 HAPPY NEW YEAR! / BAMBIZ · HANEUM" 배너가 밤하늘 글자 불꽃을 정면으로 가려서 제거(비표시). 카운트다운 숫자(#ny-count)만 유지 */
+#ny-banner { display:none !important; }
 #ny-count.on, #ny-banner.on { opacity:1; visibility:visible; transform:translate(-50%,-50%) scale(1); transition:opacity .3s ease, transform .45s cubic-bezier(.2,1.25,.4,1), visibility 0s; }
 #ny-count .ny-kicker { font-family:var(--title); font-size:clamp(14px,3.8vw,22px); font-weight:700; letter-spacing:.18em; color:#ffe6a8;
   text-shadow:0 0 10px rgba(255,194,224,.95),0 0 24px rgba(255,143,208,.72),0 2px 10px rgba(0,0,0,.6); }
@@ -2533,7 +2537,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261231am79" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261231am80" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -2698,21 +2702,22 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
       <button type="button" id="ap-pop-public" class="ap-btn">전체 공개 OFF</button>
     </div>
   </div>
-  <div class="ap-row">
+  <!-- am80 — 윤승 님: 관리자 패널에서 이 3개 카드는 숨김(UI만 · 기능 코드는 그대로 살아 있어 나중에 복원 가능). CSS .ap-row.ap-hide-am80 참고 -->
+  <div class="ap-row ap-hide-am80" id="ap-xmas-row">
     <div class="ap-title">🦌 12/24~25 크리스마스 산타·루돌프</div>
     <div class="ap-sub">12/24~25 자동 오픈 · 하늘을 나는 산타 루돌프 썰매 & 광장 산책 선물 루돌프</div>
     <div class="ap-btns">
       <button type="button" id="ap-xmas-preview" class="ap-btn ghost">👁 미리보기 OFF</button>
     </div>
   </div>
-  <div class="ap-row">
+  <div class="ap-row ap-hide-am80" id="ap-hour-row">
     <div class="ap-title">🎄 매시 정각 1분 테스트</div>
     <div class="ap-sub">지금 바로 'It's Christmas' 60초 + 황금·초록·빨강 폭죽 발동 · 다시 누르면 종료 (실제 정각 자동 발동에는 영향 없음)</div>
     <div class="ap-btns" style="grid-template-columns:1fr">
       <button type="button" id="ap-xmas-hour-test" class="ap-btn">🎄 정각 1분 테스트</button>
     </div>
   </div>
-  <div class="ap-row">
+  <div class="ap-row ap-hide-am80" id="ap-rt-row">
     <div class="ap-title">🎛️ 실시간 토글 3종 (모든 접속자에게 즉시 반영)</div>
     <div class="ap-sub" id="ap-tog-sub">익명 OFF · 군무 OFF · 팬콘 공개 OFF — 누르면 모든 접속자에게 즉시 반영돼요</div>
     <div class="ap-btns" style="grid-template-columns:1fr">
@@ -2728,6 +2733,19 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
       <button type="button" id="ap-ny-auto" class="ap-btn ghost">⏱ 자동 카운트다운 ON (기본 ON)</button>
       <button type="button" id="ap-ny-count" class="ap-btn">⏳ 10초 카운트다운 테스트</button>
       <button type="button" id="ap-ny-text" class="ap-btn ghost">🎇 글자 불꽃 즉시 발사</button>
+    </div>
+    <!-- am80 — 위 3개는 내 화면(로컬) 테스트 전용. 아래 2개는 접속자 전원에게 즉시 동시 반영(Realtime broadcast · DB 저장 없음) -->
+    <div class="ap-sub" id="ap-ny-gsub" style="margin-top:10px;">🌍 전원에게 즉시 (접속자 모두 동시 · Realtime broadcast)</div>
+    <div class="ap-btns" style="grid-template-columns:1fr">
+      <button type="button" id="ap-ny-gcount" class="ap-btn ghost">🌍 전원 카운트다운 시작</button>
+      <button type="button" id="ap-ny-gtext" class="ap-btn ghost">🌍 전원 글자 불꽃 발사</button>
+    </div>
+  </div>
+  <div class="ap-row" id="ap-tvye-row">
+    <div class="ap-title">📺 전광판 재생목록</div>
+    <div class="ap-sub" id="ap-tvye-sub">OFF — 지금은 원래 전체 채널 목록 그대로예요</div>
+    <div class="ap-btns" style="grid-template-columns:1fr">
+      <button type="button" id="ap-tvye-toggle" class="ap-btn ghost">📺 재생목록: 연말결산 에딧만 보기 OFF</button>
     </div>
   </div>
   <div class="ap-foot">
