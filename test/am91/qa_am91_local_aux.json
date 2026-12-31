@@ -1,0 +1,107 @@
+[
+ {
+  "name": "static · 캐시버스터 v=20270101am91 (index.html→main.js·main.js→world.js, am90 잔재 없음)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · #attic-piano-modal — 탭 2개(연주·녹음 / 악보함) + 건반 컨테이너 + 녹음 4버튼 + 제목(max 20) + 공유 체크박스 + 악보함 2분류",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 공유 기본값 OFF(체크 없음) + 안내 문구가 실제 동작과 일치",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 포스트잇/메모 게시판 없음 (피아노 모달에 textarea·메모 입력 없음 · postit/sticky 코드 없음)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 피아노 모듈 — 로컬 전용 LS(wc_attic_piano_local_v1) · kind=attic_melody · 120음표/30초/50건 제한",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 이용 로그는 piano_open 카운트만 (피아노 모듈 안 trackCabinClick 호출 1회 · 키/저장 여부 기록 없음)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 투명인간/테스트 닉네임은 공유 DB 저장 생략(로컬 저장 + 안내)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 건반 C4~E5 흰 10 + 검은 7 · 멀티터치 pointerId 추적 · touch-action none/manipulation",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 악보함 삭제는 본인(owner_id)·관리자(IS_ADMIN)만 노출/허용 · 2탭 확인(정말 삭제?)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 3D 음악 코너(건반·통기타·악보 노트·라벨) + 충돌박스 + 태양이 회피 원 + tap/ctx 연결",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · ESN 화이트보드 오늘의 사내 공지 — KST 날짜 시드 12종 + 기존 이달의 목표 3줄 유지 + 날짜 바뀌면 재그림",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · ESN 새해 반응 — 홍동명·윤성모 인사/피격/가위바위보/아이스크림/결제 풀 확장(기존 대사 유지)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 태양이 오늘의 기분 생각 말풍선 6종 · 슬픈 표현 금지 · 발자국 스탬프 없음",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 기존 am83/am88/am89/am90 자산 유지 (연말결산 17편·고정 시드 18567·새해 멘트·불꽃 60초·오디오 tol 6.5)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "test-nick · \"테스트\" 닉네임 + 📜 공유 선택 → 실 DB 저장 생략(서버 POST 0) · 이 기기에만 저장 + 토스트 안내",
+  "ok": true,
+  "info": "{'skip': 1, 'toast': '👻 지금은 악보함에 공유되지 않아요 — 이 기기에만 저장했어요', 'local': 1}"
+ },
+ {
+  "name": "test-nick · 오류 0",
+  "ok": true,
+  "info": "{'e': [], 'c': []}"
+ },
+ {
+  "name": "stealth · 👻 투명인간 ON + 📜 공유 선택 → 실 DB 공유 생략(시도 0 · 차단된 DB쓰기 0) · 이 기기에만 저장 + 안내",
+  "ok": true,
+  "info": "{'stealth': [True, True], 'blocked': [0, 0], 'skip': 1, 'toast': '👻 지금은 악보함에 공유되지 않아요 — 이 기기에만 저장했어요'}"
+ },
+ {
+  "name": "admin · ?admin=1 로 관리자 모드 진입",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "admin · 📜 다락방 악보함에서 남의 글에도 삭제 버튼 노출(관리자 IS_ADMIN)",
+  "ok": true,
+  "info": "{'rows': [{'id': 'attic_melody_fix_mine', 'scope': 'shared', 'title': '📜 공유내 새해 멜로디', 'meta': '밤비즈퀄 · 음표 3개 · 0.9초 · 2027.01.01', 'play': '▶ 듣기', 'del': '🗑 삭제'}, {'id': 'attic_melody_fix_other', 'scope': 'shared', 'title': '📜 공유눈 내리는 밤', 'meta': '겨울사슴 · 음표 4개 · 1.5초 · 2027.01.01', 'play': '▶ 듣기', 'del': '🗑 삭제'}]}"
+ },
+ {
+  "name": "admin · 남의 공유곡 삭제 → DELETE 요청 · 목록에서 제거(1건)",
+  "ok": true,
+  "info": "{'dels': ['o/rest/v1/winter_snow_creations?id=eq.attic_melody_fix_other'], 'left': ['내 새해 멜로디']}"
+ },
+ {
+  "name": "admin · 오류 0",
+  "ok": true,
+  "info": "{'e': [], 'c': [], 'b': []}"
+ }
+]

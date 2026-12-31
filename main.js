@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270101am90';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
+} from './world.js?v=20270101am91';   // am91 — 🎹 2층 다락방 미니 작곡 코너(건반·통기타·악보 노트) · 🏢 ESN 화이트보드 '오늘의 사내 공지' KST 날짜 시드 매일 교체 · am83 오디오/불꽃 유지
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2105,6 +2105,7 @@ const ctxRps = $('ctx-rps');             // ✊ am44 — 윤성모 이사 가위
 const ctxIceCream = $('ctx-icecream');   // 🍦 am46 #8 — 아이스크림 통 앞 '아이스크림 훔쳐먹기'
 const ctxAlbum = $('ctx-album');         // 💳 am51 #14 — DAYDREAM 앨범 성 결제 체인
 const ctxKaraoke = $('ctx-karaoke');     // 🎤 am44 — 노래방 기계·전광판 근처 '노래 부르기'
+const ctxPiano = $('ctx-piano');         // 🎹 am91 — 2층 다락방 미니 작곡 코너(건반·통기타·악보 노트) 근처 '피아노 치기'
 const ctxJjimTowel = $('ctx-jjim-towel'); // 🐑 am54 #1 — 편백 미니 찜질방 '양머리 수건 쓰기/벗기'
 const ctxJjimSnack = $('ctx-jjim-snack'); // 🥚 am54 #1 — '맥반석 계란 까기 / 식혜 마시기'
 /* 🕹️ am63 → am64 — 2층 다락방 직원 모니터 3대: 모니터별 오락실 미니게임(갤러그 · 팩맨 · 레트로 점프)
@@ -2647,6 +2648,8 @@ function typingNow(e) {
 
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
+  /* 🎹 am91 — 피아노 모달이 열려 있으면 이동·점프 키를 막는다 (ESC = 닫기) */
+  if (window.__ATTIC_PIANO_OPEN) { if (k === 'escape') { try { closeAtticPianoModal(); } catch (e2) {} } return; }
   /* 🕹️ am63 — 오락실 팝업(#arcade-modal)이 열려 있으면 광장 이동·점프 키를 가로채지 않는다.
      (게임 키 ←→/A·D/Space 는 팝업 전용 리스너가 처리 · ESC 는 팝업 닫기) */
   if (window.__ARCADE_OPEN) { if (k === 'escape') { try { window.__arcadeEscape(); } catch (e2) {} } return; }
@@ -2947,6 +2950,11 @@ function handleTap(x, y) {
           return;
         }
       }
+    }
+    /* 🎹 am91 — 다락방 구석 미니 작곡 코너(건반 · 통기타 · 악보 노트): 톡하면 피아노 모달 */
+    if (world.atticMusicCorner && world.atticMusicCorner.group) {
+      const mcH = raycaster.intersectObject(world.atticMusicCorner.group, true);
+      if (mcH.length && mcH[0].distance < 55) { try { openAtticPianoModal(); } catch (e) {} return; }
     }
     if (world.atticFridge) {
       const fH = raycaster.intersectObject(world.atticFridge.group, true);
@@ -8655,6 +8663,31 @@ const TAEYANG_HOME = { x: 3.6, z: 5.0 };   // 문으로 들어오면 바로 보�
 /* am38 — 쓰다듬기 말풍선 5종 (25% 확률로만 표시, 하트·꼬리 모션은 매번) */
 const TAEYANG_PET_LINES = ['킁킁, 좋은 냄새!', '보들보들… 졸려요', '반가워!', '사랑해', '보고 싶었어!'];
 const TAEYANG_PET_LINE_RATE = 0.375;   // am39 — 쓰다듬을 때 말풍선 1.5배 (25% → 37.5%) · 첫 쓰다듬기 '사랑해'는 별도 규칙
+/* 🐶 am91 — 태양이 오늘의 기분: KST 날짜 시드로 매일 바뀌는 귀여운 생각 말풍선(💭 …) 6종.
+   · 슬픔·외로움 표현 금지 (귀엽고 포근한 것만) */
+const TAEYANG_MOODS = [
+  { key: 'love', emoji: '💛', bubble: '💭 💛', line: '사랑해 💛' },
+  { key: 'sun', emoji: '☀️', bubble: '💭 ☀️', line: '햇살 쬐는 중 ☀️' },
+  { key: 'ball', emoji: '🎾', bubble: '💭 🎾', line: '공 놀이 대기 중 🎾' },
+  { key: 'snack', emoji: '🦴', bubble: '💭 🦴', line: '간식 기다리는 중 🦴' },
+  { key: 'sleepy', emoji: '💤', bubble: '💭 💤', line: '꿈나라 여행 중 💤' },
+  { key: 'pout', emoji: '😤', bubble: '💭 😤', line: '흥! 안아주면 풀려 😤' },
+];
+function taeyangMoodHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function taeyangMoodIndexFor(dayKey) { return taeyangMoodHash('taeyang-mood:' + String(dayKey || '')) % TAEYANG_MOODS.length; }
+function taeyangMoodForDay(dayKey) {
+  const k = String(dayKey || kstTodayStr());
+  const i = taeyangMoodIndexFor(k);
+  return Object.assign({ dayKey: k, index: i }, TAEYANG_MOODS[i]);
+}
+function taeyangMoodToday() { return taeyangMoodForDay(kstTodayStr()); }
+function taeyangMoodApplyDay(dayKey) {
+  if (!taeyang.mood || !taeyang.mood.userData.moodDraw) return null;
+  const m = taeyangMoodForDay(dayKey || kstTodayStr());
+  taeyang.mood.userData.moodDraw(m);
+  taeyang.moodDayKey = m.dayKey;
+  return m;
+}
 /* 🐶 am36 — 나다(장한음) 최우선 팔로우: 닉네임에 '나다' 포함 또는 알려진 나다 owner_id */
 const TAEYANG_NADA_OWNERS = ['omxdllr45o5jc9aix', 'omy4eh2pkm624l5u2', 'omxfnla0gwn11pd23'];
 const TAEYANG_ZOOM_SPEED = 3.3;      // 우다다 뛰어다니기 속도(m/s)
@@ -8709,6 +8742,7 @@ const TAEYANG_FLOORS = {
       [21.85, -5.4, 1.0], [21.85, -7.55, 0.3], [21.85, -3.25, 0.3],            // 해먹(동) 3·4 + 기둥
       [21.85, -10.6, 1.0], [21.85, -12.75, 0.3], [21.85, -8.45, 0.3],
       [-24.2, -19.3, 1.45],                                                    // am42 — 태양이 작은 집
+      [19.8, -24.95, 1.05], [17.15, -24.9, 0.5], [22.05, -24.78, 0.55],         // am91 — 다락방 미니 작곡 코너(건반·통기타·악보 노트)
     ],
     ellipse: null,
     boxes: [
@@ -8807,6 +8841,40 @@ function taeyangHeartTexture() {
 
 /* 이름표 — 🐶 am38: 검은 바탕·테두리 없는 미니멀 형식 그대로, 흰색 글씨(#ffffff) + 은은한 회색 아웃라인
    (다른 NPC/눈사람 이름표 타이틀과 통일된 톤 · 밝은 벽에서도 읽히게). 2층 다락방에서는 이름표를 숨긴다. */
+/* 🐶 am91 — 태양이 생각 말풍선(💭 ☀️ …) 스프라이트 */
+function taeyangMoodDrawCanvas(cv, mood) {
+  const W = cv.width, H = cv.height;
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  const bx = 14, by = 8, bw = W - 28, bh = H - 46;
+  g.save();
+  g.shadowColor = 'rgba(8, 14, 28, 0.35)'; g.shadowBlur = 8; g.shadowOffsetY = 2;
+  g.fillStyle = 'rgba(255, 252, 244, 0.96)';
+  g.beginPath(); g.roundRect(bx, by, bw, bh, 36); g.fill();
+  g.restore();
+  g.strokeStyle = 'rgba(255, 205, 120, 0.95)'; g.lineWidth = 5;
+  g.beginPath(); g.roundRect(bx, by, bw, bh, 36); g.stroke();
+  g.fillStyle = 'rgba(255, 252, 244, 0.96)'; g.lineWidth = 4;
+  [[44, H - 30, 11], [26, H - 14, 7], [13, H - 3, 4.5]].forEach(([cx, cy, r]) => {
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); g.stroke();
+  });
+  g.fillStyle = '#3a2a1c';
+  g.font = '700 62px "Jua", "Apple SD Gothic Neo", "Segoe UI Emoji", system-ui, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(mood.bubble, W / 2, by + bh / 2 + 4);
+}
+function makeTaeyangMoodSprite(mood) {
+  const W = 340, H = 148;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.renderOrder = 7;
+  sp.userData.moodCanvas = cv; sp.userData.moodTex = tex;
+  sp.userData.moodDraw = (m) => { taeyangMoodDrawCanvas(cv, m); tex.needsUpdate = true; };
+  sp.userData.moodDraw(mood);
+  sp.scale.set(0.78, 0.34, 1);
+  return sp;
+}
 function makeTaeyangLabel() {
   const font = '800 56px "Jua", "Apple SD Gothic Neo", "Segoe UI Emoji", system-ui, sans-serif';
   const c = document.createElement('canvas');
@@ -9056,6 +9124,10 @@ function buildTaeyang() {
   const label = makeTaeyangLabel();
   label.position.y = 1.24;
   root.add(label);
+  /* 🐶 am91 — 오늘의 기분 생각 말풍선 (이름표 위에 살랑살랑 둥둥) */
+  const mood = makeTaeyangMoodSprite(taeyangMoodToday());
+  mood.position.y = 1.74;
+  root.add(mood);
 
   root.position.set(TAEYANG_HOME.x, TAEYANG_FLOOR_Y, TAEYANG_HOME.z);
   root.rotation.y = taeyang.yaw;
@@ -9068,6 +9140,9 @@ function buildTaeyang() {
   taeyang.tail = tail;
   taeyang.tongue = tongue;
   taeyang.label = label;
+  taeyang.mood = mood;
+  taeyang.moodDayKey = taeyangMoodToday().dayKey;
+  taeyang.moodPulse = 0;
   taeyang.shadow = shadow;
   try { taeyangBuildPawPool(room); } catch (e) {}
   try { room.add(taeyangBoneObject()); } catch (e) {}
@@ -9388,6 +9463,7 @@ function petTaeyang(silent = false) {
   }
   taeyang.petCd = TAEYANG_PET_CD;
   trackCabinClick('taeyang_pet');
+  taeyang.moodPulse = 0.9;   // am91 — 쓰다듬으면 오늘의 기분 생각 말풍선이 콩콩
   taeyang.petCount++;
   taeyang.lastPetAt = Date.now();
   const wasSleeping = !!(taeyang.sleeping || taeyang.idleAct === 'sleep' || taeyang.mode === 'sleep' || taeyang.mode === 'sleepwalk');
@@ -9404,8 +9480,11 @@ function petTaeyang(silent = false) {
     taeyang.lastLine = '사랑해';
     taeyangSay('사랑해', 2.4, -1.5);
   } else if (Math.random() < TAEYANG_PET_LINE_RATE) {
-    let line = TAEYANG_PET_LINES[Math.floor(Math.random() * TAEYANG_PET_LINES.length)];
-    if (line === taeyang.lastLine) line = TAEYANG_PET_LINES[(TAEYANG_PET_LINES.indexOf(line) + 1) % TAEYANG_PET_LINES.length];
+    /* am91 — 기존 5종 유지 + 오늘의 기분 한마디(생각 말풍선과 같은 오늘의 기분)를 풀에 더한다 */
+    const mline = taeyangMoodToday().line;
+    const pline = TAEYANG_PET_LINES.includes(mline) ? TAEYANG_PET_LINES : TAEYANG_PET_LINES.concat([mline]);
+    let line = pline[Math.floor(Math.random() * pline.length)];
+    if (line === taeyang.lastLine) line = pline[(pline.indexOf(line) + 1) % pline.length];
     taeyang.lastLine = line;
     taeyangSay(line, 2.2, -1.5);
   }
@@ -10656,6 +10735,18 @@ function updateTaeyang(dt, t) {
     const showLbl = inCab;
     if (taeyang.label.visible !== showLbl) taeyang.label.visible = showLbl;
   }
+  /* 🐶 am91 — 오늘의 기분 생각 말풍선: KST 날짜가 바뀌면 내용 교체 + 살랑살랑 둥둥 */
+  if (taeyang.mood) {
+    if (taeyang.mood.visible !== inCab) taeyang.mood.visible = inCab;
+    const mday = kstTodayStr();
+    if (taeyang.moodDayKey !== mday) { try { taeyangMoodApplyDay(mday); } catch (e) {} }
+    if (inCab) {
+      if (taeyang.moodPulse > 0) taeyang.moodPulse = Math.max(0, taeyang.moodPulse - dt);
+      const mp = taeyang.moodPulse > 0 ? Math.sin((1 - taeyang.moodPulse / 0.9) * Math.PI) : 0;
+      taeyang.mood.scale.set(0.78 * (1 + 0.20 * mp), 0.34 * (1 + 0.20 * mp), 1);
+      taeyang.mood.position.y = 1.74 + Math.sin(t * 1.7) * 0.025;
+    }
+  }
   if (!inCab) return;
   updatePetBalls(dt);
 
@@ -11480,8 +11571,8 @@ const hong = {
   greetCount: 0, saidLine2: false, bubbleAt: 0,
   /* am38 — 입장 웰컴 드링크 연출(냉장고 → 문 열기 → 보리차 꺼내기 → 건네기) · 인사 대사 2종 */
   mode: '', greetLine: '', welcomeStep: 0, walkSpeed: 2.5,
-  /* am39 — 인사 버튼 대사: 다른 부가 대사 없이 딱 2종만 */
-  HONG_GREET_LINES: ['{n} 님, 오셨습니까!', '{n} 님, 안녕하십니까!'],
+  /* am39 — 인사 버튼 대사: 다른 부가 대사 없이 딱 2종만 — am91: 기존 2종 유지 + 2027 새해 덕담·보리차 드립 4종 추가 */
+  HONG_GREET_LINES: ['{n} 님, 오셨습니까!', '{n} 님, 안녕하십니까!', '{n} 님, 새해 복 많이 받으십시오! 🎆', '{n} 님, 2027년에도 승승장구하시길!', '새해 첫 인사 — 올 한 해도 보리차와 함께 갑시다, {n} 님! 🍵', '새해 첫 출근길에 세뱃돈 봉투 받으실 각, {n} 님! 🧧'],
   say: null, sayId: 0, _remoteNet: null, _seenSayId: 0, bowT: 0,
   /* am45 #5 — ESN 사무실 자율 생활: 가끔 대표님 의자에 앉아 쉬기 */
   sitAt: 0, sitUntil: 0, sitK: 0, _legs: [], _shoes: [],
@@ -11493,7 +11584,8 @@ const yoon = {
   home: { x: -13.4, z: 4.2 }, target: { x: -13.4, z: 4.2 },
   greetCount: 0, greetLine: '', mode: '',
   name: '윤성모 이사',
-  GREET_LINES: ['{n} 님, 오셨습니까!', '{n} 님, 안녕하십니까!'],
+  /* am91 — 기존 2종 유지 + 2027 새해 덕담 4종 추가 */
+  GREET_LINES: ['{n} 님, 오셨습니까!', '{n} 님, 안녕하십니까!', '{n} 님, 새해 복 많이 받으세요! 🎉', '{n} 님, 2027년에도 성실히 시정하겠습니다!', '새해 덕담 한마디 — 올해는 야근이 적기를 빕니다, {n} 님!', '새해부터 의욕 충만입니다, {n} 님!'],
   say: null, sayId: 0, _remoteNet: null, _seenSayId: 0,
   /* am45 #5 — ESN 사무실 안에서 가끔 돌아다니며 두리번거리기 · #4 냉장고 10초 가드 · #18 RPS 연출 */
   wanderAt: 0, wanderSpot: null, wanderLookT: 0, _steer: {}, iceCone: null, _legs: [], _shoes: [],
@@ -11806,9 +11898,13 @@ function officeNpcFaceTarget(npc) {
 }
 /* 🧑‍💼 am44 — 윤성모 이사·홍동명 대표 공통 피격 멘트 풀 (펀치·눈덩이·콕)
    주력: 아야!/악!/때리지 마세요!/신고할게요! · 가볍게 섞어: 미.. 미안합니다!/죄송합니다! (인사 버튼은 순수 인사만) */
-const OFFICE_HIT_LINES = ['아야!', '아야!', '악!', '때리지 마세요!', '신고할게요!', '어이쿠!', '아이쿠!', '미.. 미안합니다!', '죄송합니다!'];
+const OFFICE_HIT_LINES = ['아야!', '아야!', '악!', '때리지 마세요!', '신고할게요!', '어이쿠!', '아이쿠!', '미.. 미안합니다!', '죄송합니다!',
+  /* am91 — 2027 새해 반응 추가 (새해 첫 복·세뱃돈 봉투 장난·연초 보리차 드립) */
+  '어라, 세뱃돈 봉투 떨어뜨렸나?', '새해 첫 복을 이렇게 받는 건가요!', '허허, 새해 복은 마음으로 받으시게!', '새해부터 펀치라니, 복 맞으러 온 보람이 있네요!'];
 function officeNpcHitLine(npc) {
   if (npc === yoon && Math.random() < 0.06) return '죄송합니다, 시정하겠습니다!';
+  /* am91 — 윤성모 이사 전용 새해 피격 반응 4종 (홍동명 대표는 공통 풀만) */
+  if (npc === yoon && Math.random() < 0.22) return ['새해부터 펀치라니, 세뱃돈은 못 받겠네요!', '이사님 간식 서랍은 열지 마세요!', '고소 공포증(고소할 공포)이 옵니다!', '연초부터 시정 신청 들어갑니다!'][Math.floor(Math.random() * 4)];
   return OFFICE_HIT_LINES[Math.floor(Math.random() * OFFICE_HIT_LINES.length)];
 }
 /* am44 — 윤성모 이사 대답 풀: '죄송합니다, 시정하겠습니다!' 는 가끔 1번, 새 대답이 주로 골고루 */
@@ -11977,6 +12073,13 @@ const RPS_SENT = { s: '✌️ 가위!', r: '✊ 바위!', p: '✋ 보!' };
 function rpsBeats(a, b) { return (a === 's' && b === 'p') || (a === 'r' && b === 's') || (a === 'p' && b === 'r'); }
 function rpsResultOf(pickKey, ypick) { return pickKey === ypick ? 'draw' : (rpsBeats(pickKey, ypick) ? 'win' : 'lose'); }
 function rpsPickLine(result) {
+  /* am91 — 기존 대사 유지 + 2027 새해 반응 (승리·무승부·패배마다 풀에서 랜덤) */
+  const pool = ({
+    win: ['이기셨네요! 여기 있습니다! 🍦', '새해 첫 승리네요! 세뱃돈 대신 아이스크림! 🍦', '이기셨네요! 올 한 해 운수 대통이시겠어요! 🍦'],
+    draw: ['오, 비겼네요! 한 판 더?', '비겼네요! 새해 첫 운세는 반반? 한 판 더!', '무승부네요! 연초부터 팽팽하시네요!'],
+    lose: ['제가 이겼습니다! 아쉽네요~', '새해 첫 승리는 제가 가져갑니다! 아쉽네요~', '제가 이겼습니다! 올 한 해는 제가 골라 드리죠~'],
+  }[result] || null);
+  if (pool) return pool[Math.floor(Math.random() * pool.length)];
   if (result === 'win') return '이기셨네요! 여기 있습니다! 🍦';
   if (result === 'draw') return '오, 비겼네요! 한 판 더?';
   return '제가 이겼습니다! 아쉽네요~';
@@ -12162,7 +12265,9 @@ const ICE_HAGEN_WINDOW_MS = 60000;    // 훔쳐먹은 뒤 60초 안에 다가가
 const ICE_STEAL_REACT = ['어! 거기 제 건데!', '아이고, 들켰네요!'];
 /* 🍦 am50 #10 — 윤승 님 "아이스크림 훔쳐먹으면 윤성모가 근처로 오고 / 하겐다즈 등 멘트":
    훔쳐먹으면 윤성모 이사가 직접 플레이어 근처로 빠르게 다가와서 랜덤 팬서비스 멘트를 띄운다 (같은 층 동기화). */
-const ICE_HAGEN_LINES = ['하겐다즈 드신 건 아니죠?', '어! 거기 제 건데!', '그거 비싼 건데요?!', '대표님께 말씀드릴 겁니다!'];
+const ICE_HAGEN_LINES = ['하겐다즈 드신 건 아니죠?', '어! 거기 제 건데!', '그거 비싼 건데요?!', '대표님께 말씀드릴 겁니다!',
+  /* am91 — 2027 새해 반응 추가 */
+  '새해 첫 아이스크림이었는데!', '세뱃돈 대신 아이스크림이었나요?', '연초부터 당 비할 일이네요!', '새해 복은 나눠 드시죠!'];
 function yoonStartHagenChase() {
   if (!(state.inCabin && state.inAttic) || !(world.atticRoom && world.atticRoom.visible)) return false;
   if (typeof STEALTH !== 'undefined' && STEALTH.on) return false;
@@ -12636,6 +12741,11 @@ function yoonStartAlbumScold(byId) {
   try { removeBubblesOf(yoon.root); } catch (e) {}
   return true;
 }
+/* am91 — 2027 새해 결제 드립: 기존 대사 유지 + 연초 한도 초과/세뱃돈 드립 */
+const ALBUM_DECLINE_LINES = ['삐빅- 한도 초과입니다.', '삐빅- 한도 초과입니다.', '삐빅- 새해 첫 결제인데 한도 초과입니다.', '삐빅- 세뱃돈은 한도 초과입니다.'];
+function albumDeclineLine() { return ALBUM_DECLINE_LINES[Math.floor(Math.random() * ALBUM_DECLINE_LINES.length)]; }
+const ALBUM_SCOLD_LINES = ['무슨 짓입니까!', '무슨 짓입니까!', '새해 첫날부터 무슨 짓입니까!', '세뱃돈 봉투도 아닌데 무슨 짓입니까!'];
+function yoonAlbumScoldLine() { return ALBUM_SCOLD_LINES[Math.floor(Math.random() * ALBUM_SCOLD_LINES.length)]; }
 function albumPayClick() {
   if (!(state.inCabin && state.inAttic)) return false;
   const ac = world.atticAlbumCastle; if (!ac) return false;
@@ -12651,7 +12761,7 @@ function albumPayClick() {
        am52 #5 — 같은 문구를 토스트와 말풍선에 두 번 띄우지 않는다: 대사는 캐릭터 말풍선 한 곳에만 */
     ALBUM_PAY.step = 1; ALBUM_PAY.at = now; ALBUM_PAY.lastBy = String(myId);
     playCardDeclineSfx();
-    try { showBubble(deer.root, '삐빅- 한도 초과입니다.', 2.6, 0.12); } catch (e) {}
+    try { showBubble(deer.root, albumDeclineLine(), 2.6, 0.12); } catch (e) {}
     try { spawnGoldFx(player.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), 4); } catch (e) {}
     try { broadcast('album_pay', { by: myId, oid: myOwnerId, nick: myNick, step: 1, at: now }); } catch (e) {}
     albumPayPaint();
@@ -12683,7 +12793,7 @@ function handleAlbumPayEvent(p) {
     ALBUM_PAY.step = 1; ALBUM_PAY.at = now; ALBUM_PAY.lastBy = String(p.by || '');
     playCardDeclineSfx();
     /* am52 #5 — 토스트 중복 제거: 결제한 사람 아바타 말풍선 한 곳에만 (아바타가 없으면 토스트로 대신) */
-    if (av && av.root) { try { showBubble(av.root, '삐빅- 한도 초과입니다.', 2.6, 0.12); } catch (e) {} }
+    if (av && av.root) { try { showBubble(av.root, albumDeclineLine(), 2.6, 0.12); } catch (e) {} }
     else { try { toast('💳 삐빅- 한도 초과입니다.', 2400); } catch (e) {} }
     albumPayPaint();
   } else if (step === 2) {
@@ -13159,7 +13269,7 @@ function updateAttic(dt, t) {
         if (!yoon._albumSaid && yoon.t > 0.16) {
           yoon._albumSaid = true;
           yoon._albumResetAt = yoon.t + ALBUM_SCOLD_LINE_DUR;
-          try { officeNpcSay(yoon, '무슨 짓입니까!', ALBUM_SCOLD_LINE_DUR, 0.35); } catch (e) {}
+          try { officeNpcSay(yoon, yoonAlbumScoldLine(), ALBUM_SCOLD_LINE_DUR, 0.35); } catch (e) {}
           yoon.reactT = Math.max(yoon.reactT || 0, 0.6);
           try { playHongSqueakSfx(); } catch (e) {}
           try { spawnGoldFx(yoon.root.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 5); } catch (e) {}
@@ -14407,6 +14517,7 @@ function exitAttic() {
   try { if (typeof hg !== 'undefined' && hg.myRoom >= 3) leaveHalliQueue(); } catch (e) {}
   try { stopTaeyangGallery(); } catch (e) {}
   try { closeKaraokeModal(true); } catch (e) {}   // 🎤 am42 — 1층으로 내려가면 노래방 영상 즉시 pause
+  try { closeAtticPianoModal(true); } catch (e) {}   // 🎹 am91 — 1층으로 내려가면 피아노 모달도 닫는다
   state.inAttic = false;
   trackCabinClick('attic_exit');
   try { atticAdminLockApply(); } catch (e) {}
@@ -17770,7 +17881,7 @@ function rebuildCarolAudioElement() {
 function atticCarolPlaying() { return !!(atticCarolAudio && !atticCarolAudio.paused && !atticCarolAudio.ended); }
 function atticCarolWant() {
   /* am42 — 노래방 모달이 열려 영상이 재생되는 동안엔 캐롤을 잠시 멈춘다 (2층 오디오 경합 방지) */
-  return !!(state.inCabin && state.inAttic && atticSoundOn && !atticCarolUserPaused && !prioAudioOn() && !songPreviewActive && !(typeof KARAOKE !== 'undefined' && (KARAOKE.open || KARAOKE_SING.on)));
+  return !!(state.inCabin && state.inAttic && atticSoundOn && !atticCarolUserPaused && !prioAudioOn() && !songPreviewActive && !window.__ATTIC_PIANO_OPEN && !(typeof KARAOKE !== 'undefined' && (KARAOKE.open || KARAOKE_SING.on)));
 }
 function ensureAtticCarolPlaying() {
   try {
@@ -27288,6 +27399,12 @@ function handlePoseTap(e) {
       ctxKaraoke.classList.toggle('singing', kSing);
     }
   }
+  /* 🎹 am91 — 다락방 구석 미니 작곡 코너(건반·통기타·악보 노트) 근처: [🎹 피아노 치기] */
+  if (ctxPiano) {
+    const mc = world.atticMusicCorner;
+    const nearP = !!(free && state.inCabin && state.inAttic && mc && Math.hypot(player.pos.x - mc.interact.x, player.pos.z - mc.interact.z) < 4.0);
+    if (ctxPiano._lastShow !== nearP) { ctxPiano._lastShow = nearP; if (nearP) ctxPiano.classList.add('show'); else hideContext(ctxPiano); }
+  }
   /* 🕹️ am63 → am66 — 다락방 직원 모니터 / 1층 오두막 오락기: 가장 가까운 곳의 게임 버튼 1개만 보여 준다 */
   if (ctxArcadeGalaga || ctxArcadePacman || ctxArcadeJump) {
     const arcBtns = { galaga: ctxArcadeGalaga, pacman: ctxArcadePacman, jump: ctxArcadeJump };
@@ -27382,6 +27499,7 @@ if (ctxJjimTowel) ctxJjimTowel.addEventListener('click', (e) => { e.stopPropagat
 if (ctxJjimSnack) ctxJjimSnack.addEventListener('click', (e) => { e.stopPropagation(); if (!JJIM_ENABLED) return; try { jjimEggTap(); } catch (e2) {} });   // ♨️ am55 — OFF 면 클릭 무시
 if (ctxAlbum) ctxAlbum.addEventListener('click', (e) => { e.stopPropagation(); try { albumPayClick(); } catch (e2) {} });
 if (ctxKaraoke) ctxKaraoke.addEventListener('click', (e) => { e.stopPropagation(); try { karaokeSingToggle(); } catch (e2) {} });
+if (ctxPiano) ctxPiano.addEventListener('click', (e) => { e.stopPropagation(); try { openAtticPianoModal(); } catch (e2) {} });
 /* 🕹️ am63 → am66 — 모니터·오락기별 게임 버튼 → 팝업 오픈 (장소: 2층 다락방 / 1층 오두막) */
 if (ctxArcadeGalaga) ctxArcadeGalaga.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('galaga', { venue: arcadeCtxVenue }); });
 if (ctxArcadePacman) ctxArcadePacman.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('pacman', { venue: arcadeCtxVenue }); });
@@ -38937,6 +39055,551 @@ function cfgStart() {
   /* am32 — [#146538] 복귀 순간의 설정 재동기화는 시차 예약(settle 1100ms)이 이미 부른다 — 여기에 따로 걸지 않는다 */
 }
 
+/* ============================================================================
+   🎹 am91 (2027-01-01) — 2층 다락방 미니 작곡 피아노 & 다락방 악보함
+   · 다락방 구석 음악 코너(건반·통기타·악보 노트) 톡 또는 [🎹 피아노 치기] → #attic-piano-modal
+   · 탭 2개: 🎹 연주·녹음 / 📜 악보함(🔒 내 악보 · 📜 다락방 악보함)
+   · 저장 기본값 = 🔒 나만 듣기(localStorage 전용 · 서버 전송 0) · 사용자가 📜 공유를 고를 때만
+     Supabase winter_snow_creations(kind='attic_melody')에 저장
+   · 👻 투명인간 ON 또는 '테스트' 닉네임은 실 DB 공유 저장 생략(이 기기에만 저장 + 토스트 안내)
+   · 이용 로그는 stay_log clicks 의 'piano_open' 카운트만 — 어떤 키를 쳤는지/저장 여부는 절대 기록하지 않는다
+   ============================================================================ */
+const PIANO_LS_LOCAL = 'wc_attic_piano_local_v1';
+const PIANO_KIND = 'attic_melody';
+const PIANO_MAX_NOTES = 120;
+const PIANO_MAX_MS = 30000;
+const PIANO_LIB_MAX = 50;
+const PIANO_NOTES = [
+  ['C4', 261.63, 'w'], ['C#4', 277.18, 'b'], ['D4', 293.66, 'w'], ['D#4', 311.13, 'b'], ['E4', 329.63, 'w'],
+  ['F4', 349.23, 'w'], ['F#4', 369.99, 'b'], ['G4', 392.0, 'w'], ['G#4', 415.3, 'b'], ['A4', 440.0, 'w'],
+  ['A#4', 466.16, 'b'], ['B4', 493.88, 'w'], ['C5', 523.25, 'w'], ['C#5', 554.37, 'b'], ['D5', 587.33, 'w'],
+  ['D#5', 622.25, 'b'], ['E5', 659.25, 'w'],
+];
+const PIANO_WHITE_IDX = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16];
+const PIANO_BLACK = [[1, 0], [3, 1], [6, 3], [8, 4], [10, 5], [13, 7], [15, 8]];   // [건반인덱스, 왼쪽 흰건반 번호]
+const PIANO = {
+  bound: false, open: false, tab: 'play', libTab: 'local',
+  recOn: false, recStart: 0, recNotes: [], recTimer: 0, recorded: null,
+  playing: null, pressed: {}, pointerKeys: {},
+  local: [], shared: [], sharedLoaded: false, sharedLoading: false, sharedError: '',
+  deleteArm: { id: '', until: 0 },
+  keyEls: [], openedAt: 0, saveCount: 0, shareAttempts: 0, shareSaved: 0, shareSkipped: 0,
+};
+window.__ATTIC_PIANO_OPEN = false;
+
+/* 따뜻한 피아노풍 신스 — 공용 sfx 버스(ensureSfx → sfxBusOf) 하나만 재사용 */
+function pianoTone(freq, opts) {
+  try {
+    const ctx = ensureSfx(); if (!ctx) return false;
+    if (ctx.state !== 'running') { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    try { sfxIndoorDuck(520); } catch (e) {}
+    const now = ctx.currentTime + 0.004;
+    const dur = Math.max(0.35, Math.min(2.6, (opts && opts.dur) || 1.5));
+    const vol = (opts && opts.gain) || 0.22;
+    const out = ctx.createGain(); out.gain.value = vol;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(5200, 1700 + freq * 3.2); lp.Q.value = 0.5;
+    out.connect(lp); lp.connect(sfxBusOf(ctx));
+    const parts = [
+      { mul: 1, type: 'triangle', g: 0.58, det: 0 },
+      { mul: 1, type: 'sine', g: 0.24, det: -5 },
+      { mul: 2, type: 'sine', g: 0.20, det: 0 },
+      { mul: 3, type: 'sine', g: 0.06, det: 4 },
+    ];
+    for (const p of parts) {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = p.type; o.frequency.setValueAtTime(freq * p.mul, now); o.detune.value = p.det;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(p.g, now + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0006, now + dur);
+      o.connect(g); g.connect(out);
+      o.start(now); o.stop(now + dur + 0.06);
+    }
+    return true;
+  } catch (e) { return false; }
+}
+
+function pianoNormNotes(notes) {
+  return (Array.isArray(notes) ? notes : []).map((n) => {
+    if (!n) return null;
+    const k = (n.k != null ? n.k : n[0]) | 0;
+    if (k < 0 || k >= PIANO_NOTES.length) return null;
+    const t = Math.max(0, Math.min(PIANO_MAX_MS, Math.round(Number(n.t != null ? n.t : n[1]) || 0)));
+    return { k, t };
+  }).filter(Boolean).sort((a, b) => a.t - b.t).slice(0, PIANO_MAX_NOTES);
+}
+function pianoNormTitle(s) { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 20); return t || '무제 멜로디'; }
+function pianoDurOf(notes) {
+  const l = notes || [];
+  const last = l.length ? Number(l[l.length - 1].t) || 0 : 0;
+  return Math.max(300, Math.min(PIANO_MAX_MS, last + 260));
+}
+function pianoFmtDate(ts) {
+  try {
+    const d = new Date((Number(ts) || 0) + 9 * 3600 * 1000);
+    if (!isFinite(d.getTime()) || !ts) return '';
+    return d.getUTCFullYear() + '.' + String(d.getUTCMonth() + 1).padStart(2, '0') + '.' + String(d.getUTCDate()).padStart(2, '0');
+  } catch (e) { return ''; }
+}
+function pianoValidEntry(e) {
+  if (!e || typeof e !== 'object') return false;
+  return pianoNormNotes(e.notes).length > 0;
+}
+function pianoLoadLocal() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PIANO_LS_LOCAL) || '[]');
+    PIANO.local = Array.isArray(raw) ? raw.filter(pianoValidEntry).map((e) => ({
+      id: String(e.id || ('loc_' + Math.random().toString(36).slice(2, 8))), title: pianoNormTitle(e.title), notes: pianoNormNotes(e.notes),
+      dur: Math.max(300, Math.min(PIANO_MAX_MS, Number(e.dur) || pianoDurOf(pianoNormNotes(e.notes)))), at: Number(e.at) || 0,
+      nick: String(e.nick || '나').slice(0, 12), owner_id: String(e.owner_id || ''),
+    })).slice(0, PIANO_LIB_MAX) : [];
+  } catch (e) { PIANO.local = []; }
+  return PIANO.local;
+}
+function pianoSaveLocal() {
+  try { localStorage.setItem(PIANO_LS_LOCAL, JSON.stringify(PIANO.local.slice(0, PIANO_LIB_MAX))); } catch (e) {}
+}
+
+function pianoClearPlayingKeys() {
+  for (const el of PIANO.keyEls) { if (el) el.classList.remove('playing'); }
+}
+function pianoStopPlayback() {
+  const p = PIANO.playing;
+  if (!p) { pianoClearPlayingKeys(); return false; }
+  for (const tm of (p.timers || [])) { try { clearTimeout(tm); } catch (e) {} }
+  PIANO.playing = null;
+  pianoClearPlayingKeys();
+  try { pianoRecUI(); } catch (e) {}
+  try { pianoLibPaint(); } catch (e) {}
+  return true;
+}
+function pianoPlayNotes(notes, opts) {
+  const o = opts || {};
+  const list = pianoNormNotes(notes);
+  if (!list.length) return false;
+  pianoStopPlayback();
+  const id = o.id || ('rec:' + Date.now());
+  const timers = [];
+  const total = Math.max(list[list.length - 1].t + 360, 320);
+  for (const n of list) {
+    timers.push(setTimeout(() => {
+      if (!PIANO.playing || PIANO.playing.id !== id) return;
+      const note = PIANO_NOTES[n.k];
+      const el = PIANO.keyEls[n.k];
+      if (el) el.classList.add('playing');
+      pianoTone(note[1], { dur: 1.25, gain: o.gain || 0.2 });
+      timers.push(setTimeout(() => { if (el) el.classList.remove('playing'); }, 300));
+    }, n.t + 30));
+  }
+  timers.push(setTimeout(() => {
+    if (PIANO.playing && PIANO.playing.id === id) {
+      PIANO.playing = null; pianoClearPlayingKeys();
+      try { pianoRecUI(); } catch (e) {}
+      try { pianoLibPaint(); } catch (e) {}
+      if (o.onEnd) { try { o.onEnd(); } catch (e) {} }
+    }
+  }, total + 80));
+  PIANO.playing = { id, timers, scope: o.scope || 'rec', startedAt: Date.now(), total };
+  try { pianoRecUI(); } catch (e) {}
+  try { pianoLibPaint(); } catch (e) {}
+  return true;
+}
+
+function pianoPress(k) {
+  const note = PIANO_NOTES[k]; if (!note) return false;
+  PIANO.pressed[k] = true;
+  const el = PIANO.keyEls[k];
+  if (el) { el.classList.add('down'); el.classList.remove('playing'); }
+  pianoTone(note[1], { dur: 1.5, gain: 0.22 });
+  if (PIANO.recOn) {
+    const t = Math.max(0, Math.round(performance.now() - PIANO.recStart));
+    if (t <= PIANO_MAX_MS && PIANO.recNotes.length < PIANO_MAX_NOTES) {
+      PIANO.recNotes.push({ k, t });
+      pianoRecUI();
+      if (PIANO.recNotes.length >= PIANO_MAX_NOTES) {
+        try { toast('🎹 음표가 120개를 가득 채웠어요! 녹음을 멈췄어요', 2200); } catch (e) {}
+        pianoStopRec();
+      }
+    }
+  }
+  return true;
+}
+function pianoRelease(k) {
+  PIANO.pressed[k] = false;
+  const el = PIANO.keyEls[k];
+  if (el && !(PIANO.playing && el.classList.contains('playing'))) el.classList.remove('down');
+}
+function pianoKeyPointerDown(ev, k, el) {
+  try { if (ev && ev.preventDefault) ev.preventDefault(); } catch (e) {}
+  try { if (ev && ev.stopPropagation) ev.stopPropagation(); } catch (e) {}
+  const pid = ev && ev.pointerId != null ? ev.pointerId : 0;
+  const prev = PIANO.pointerKeys[pid];
+  if (prev != null && prev !== k) pianoRelease(prev);
+  PIANO.pointerKeys[pid] = k;
+  try { if (el && el.setPointerCapture && ev && ev.pointerId != null) el.setPointerCapture(ev.pointerId); } catch (e) {}
+  pianoPress(k);
+  const up = (e2) => {
+    try { if (e2 && e2.pointerId != null && e2.pointerId !== pid) return; } catch (e) {}
+    try { window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); } catch (e) {}
+    if (PIANO.pointerKeys[pid] === k) delete PIANO.pointerKeys[pid];
+    pianoRelease(k);
+  };
+  window.addEventListener('pointerup', up, true);
+  window.addEventListener('pointercancel', up, true);
+  return true;
+}
+
+function pianoStartRec() {
+  if (PIANO.recOn) return false;
+  pianoStopPlayback();
+  PIANO.recOn = true; PIANO.recStart = performance.now(); PIANO.recNotes = []; PIANO.recorded = null;
+  if (PIANO.recTimer) { try { clearInterval(PIANO.recTimer); } catch (e) {} }
+  PIANO.recTimer = setInterval(() => {
+    if (!PIANO.recOn) return;
+    const el = Math.round(performance.now() - PIANO.recStart);
+    if (el >= PIANO_MAX_MS) { try { toast('🎹 30초까지 녹음했어요! 자동으로 멈췄어요', 2200); } catch (e) {} pianoStopRec(); return; }
+    pianoRecUI();
+  }, 100);
+  pianoRecUI();
+  return true;
+}
+function pianoStopRec() {
+  if (!PIANO.recOn) return false;
+  PIANO.recOn = false;
+  if (PIANO.recTimer) { try { clearInterval(PIANO.recTimer); } catch (e) {} PIANO.recTimer = 0; }
+  const notes = pianoNormNotes((PIANO.recNotes || []).slice(0, PIANO_MAX_NOTES));
+  PIANO.recNotes = notes;
+  PIANO.recorded = notes.length ? { notes, dur: pianoDurOf(notes), at: Date.now() } : null;
+  pianoRecUI();
+  return true;
+}
+function pianoRecUI() {
+  if (!PIANO.bound) return;
+  const rec = PIANO.rec, pv = PIANO.preview, cl = PIANO.clear, st = PIANO.recstat;
+  if (rec) {
+    rec.textContent = PIANO.recOn ? '⏹ 정지' : '🔴 녹음';
+    rec.classList.toggle('on', PIANO.recOn);
+  }
+  const hasRec = !!(PIANO.recorded && PIANO.recorded.notes && PIANO.recorded.notes.length);
+  if (pv) {
+    pv.disabled = !hasRec;
+    pv.textContent = (PIANO.playing && PIANO.playing.scope === 'rec') ? '⏹ 정지' : '▶ 미리 듣기';
+  }
+  if (cl) cl.disabled = !hasRec && !PIANO.recOn;
+  if (st) {
+    st.classList.toggle('rec', PIANO.recOn);
+    if (PIANO.recOn) {
+      const el = Math.max(0, (performance.now() - PIANO.recStart) / 1000);
+      st.textContent = `● 녹음 중… ${el.toFixed(1)}초 · 음표 ${PIANO.recNotes.length}/${PIANO_MAX_NOTES}`;
+    } else if (hasRec) {
+      st.textContent = `🎵 녹음된 멜로디 — 음표 ${PIANO.recorded.notes.length}개 · ${(PIANO.recorded.dur / 1000).toFixed(1)}초`;
+    } else {
+      st.textContent = '🔴 녹음을 누르고 건반을 눌러 멜로디를 담아 보세요 (최대 30초 · 120음표)';
+    }
+  }
+}
+function pianoShareUI() {
+  const on = !!(PIANO.shareEl && PIANO.shareEl.checked);
+  if (PIANO.shareHintEl) {
+    PIANO.shareHintEl.textContent = on
+      ? '📜 다락방 악보함에 공유 — 다락방 악보함에 올라가 모두가 들을 수 있어요 (본인·관리자 삭제 가능)'
+      : '🔒 나만 듣기 — 이 기기에만 저장돼요 (다른 사람·운영자는 볼 수 없어요)';
+    PIANO.shareHintEl.classList.toggle('shared', on);
+  }
+}
+
+async function pianoSaveShared(title, notes, dur) {
+  PIANO.shareAttempts++;
+  const row = {
+    id: 'attic_melody_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+    kind: PIANO_KIND, x: 0, z: 0, rot: 0,
+    scarf: Math.min(2147483647, notes.length),
+    nickname: String(myNick || '밤비즈').slice(0, 12),
+    species: JSON.stringify({ v: 1, title, dur, notes: notes.map((n) => [n.k, n.t]) }),
+    owner_id: myOwnerId,
+  };
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, { method: 'POST', headers: { ...SB_HEADERS, Prefer: 'return=minimal' }, body: JSON.stringify(row), keepalive: true });
+    if (!res.ok) { try { toast('😢 악보함에 올리지 못했어요 (' + res.status + ')', 2200); } catch (e) {} return { ok: false, status: res.status }; }
+  } catch (e) { try { toast('😢 악보함에 올리지 못했어요 — 연결을 확인해 주세요', 2200); } catch (e2) {} return { ok: false, err: String(e) }; }
+  const rec = { id: row.id, title, nick: row.nickname, owner_id: myOwnerId, at: Date.now(), dur, notes, mine: true };
+  PIANO.shared = [rec, ...PIANO.shared.filter((r) => r.id !== rec.id)].slice(0, PIANO_LIB_MAX);
+  PIANO.sharedLoaded = true; PIANO.shareSaved++;
+  PIANO.libTab = 'shared';
+  pianoPaintTabs(); pianoLibPaint();
+  try { toast('📜 다락방 악보함에 올렸어요! 모두가 들을 수 있어요', 2400); } catch (e) {}
+  return { ok: true, shared: true, id: row.id };
+}
+async function pianoSave() {
+  const notes = pianoNormNotes(PIANO.recorded ? PIANO.recorded.notes : []);
+  if (!notes.length) { try { toast('🎹 녹음된 멜로디가 없어요! 먼저 🔴 녹음을 해 주세요', 2200); } catch (e) {} return { ok: false, reason: 'empty' }; }
+  const title = pianoNormTitle(PIANO.titleEl ? PIANO.titleEl.value : '');
+  const dur = pianoDurOf(notes);
+  const share = !!(PIANO.shareEl && PIANO.shareEl.checked);
+  const isTest = String(myNick || '').includes('테스트');
+  const skipShare = isStealthOn() || isTest;   // 👻 투명인간 · '테스트' 닉네임은 실 DB 공유 저장 생략
+  if (share && !skipShare) {
+    PIANO.saveCount++;
+    return pianoSaveShared(title, notes, dur);
+  }
+  const entry = {
+    id: 'loc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+    title, notes, dur, at: Date.now(), nick: String(myNick || '밤비즈').slice(0, 12), owner_id: myOwnerId,
+  };
+  PIANO.local = [entry, ...PIANO.local.filter((e) => e && e.id !== entry.id)].slice(0, PIANO_LIB_MAX);
+  pianoSaveLocal();
+  PIANO.saveCount++;
+  PIANO.libTab = 'local';
+  pianoPaintTabs(); pianoLibPaint();
+  if (share && skipShare) {
+    PIANO.shareSkipped++;
+    try { toast('👻 지금은 악보함에 공유되지 않아요 — 이 기기에만 저장했어요', 2600); } catch (e) {}
+    return { ok: true, local: true, shared: false, skippedShare: true };
+  }
+  try { toast('🔒 이 기기에만 저장했어요!', 2000); } catch (e) {}
+  return { ok: true, local: true, shared: false };
+}
+
+async function pianoLoadShared(opts) {
+  if (PIANO.sharedLoading) return PIANO.shared;
+  PIANO.sharedLoading = true; PIANO.sharedError = '';
+  try { pianoLibPaint(); } catch (e) {}
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.${PIANO_KIND}&select=id,nickname,species,owner_id,scarf,created_at&order=created_at.desc&limit=${PIANO_LIB_MAX}`, { headers: SB_HEADERS, cache: 'no-store' });
+    if (!res.ok) throw new Error('http_' + res.status);
+    const rows = await res.json();
+    const out = [];
+    for (const r of (Array.isArray(rows) ? rows : [])) {
+      if (!r || !r.id) continue;
+      let sp = null; try { sp = JSON.parse(r.species || 'null'); } catch (e) { sp = null; }
+      if (!sp || typeof sp !== 'object') continue;
+      const notes = pianoNormNotes(sp.notes);
+      if (!notes.length) continue;
+      out.push({
+        id: String(r.id), title: pianoNormTitle(sp.title), nick: String(r.nickname || '밤비즈').slice(0, 12),
+        owner_id: String(r.owner_id || ''), at: Date.parse(r.created_at || '') || 0,
+        dur: Math.max(300, Math.min(PIANO_MAX_MS, Number(sp.dur) || pianoDurOf(notes))), notes,
+        mine: String(r.owner_id || '') === String(myOwnerId),
+      });
+    }
+    PIANO.shared = out.slice(0, PIANO_LIB_MAX);
+    PIANO.sharedLoaded = true;
+  } catch (e) {
+    PIANO.sharedError = String((e && e.message) || e);
+  } finally {
+    PIANO.sharedLoading = false;
+    try { pianoLibPaint(); } catch (e) {}
+  }
+  return PIANO.shared;
+}
+
+async function pianoDeleteCommit(scope, id) {
+  if (scope === 'local') {
+    PIANO.local = PIANO.local.filter((e) => e && String(e.id) !== String(id));
+    pianoSaveLocal(); pianoLibPaint();
+    try { toast('🗑 내 악보에서 지웠어요', 1600); } catch (e) {}
+    return { ok: true };
+  }
+  const row = PIANO.shared.find((r) => String(r.id) === String(id));
+  if (!row) return { ok: false, reason: 'missing' };
+  if (!(row.mine || IS_ADMIN)) { try { toast('본인 또는 관리자만 지울 수 있어요', 1600); } catch (e) {} return { ok: false, reason: 'forbidden' }; }
+  try {
+    if (PIANO.playing && PIANO.playing.id === 'shared:' + String(id)) pianoStopPlayback();
+    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(String(id))}`, { method: 'DELETE', headers: SB_HEADERS });
+    if (!res.ok) { try { toast('😢 삭제하지 못했어요 (' + res.status + ')', 2000); } catch (e) {} return { ok: false, status: res.status }; }
+    PIANO.shared = PIANO.shared.filter((r) => String(r.id) !== String(id));
+    pianoLibPaint();
+    try { toast('🗑 다락방 악보함에서 지웠어요', 1600); } catch (e) {}
+    return { ok: true };
+  } catch (e) { try { toast('😢 삭제하지 못했어요 — 연결을 확인해 주세요', 2000); } catch (e2) {} return { ok: false, err: String(e) }; }
+}
+function pianoDeleteRequest(scope, id) {
+  const now = Date.now();
+  if (PIANO.deleteArm.id === String(id) && PIANO.deleteArm.until > now) {
+    PIANO.deleteArm = { id: '', until: 0 };
+    return pianoDeleteCommit(scope, id);
+  }
+  PIANO.deleteArm = { id: String(id), until: now + 3000 };
+  pianoLibPaint();
+  setTimeout(() => { if (PIANO.deleteArm.id === String(id) && PIANO.deleteArm.until <= Date.now()) { PIANO.deleteArm = { id: '', until: 0 }; try { pianoLibPaint(); } catch (e) {} } }, 3100);
+  return Promise.resolve({ ok: false, armed: true });
+}
+function pianoLibPlay(scope, id) {
+  const pid = scope + ':' + String(id);
+  if (PIANO.playing && PIANO.playing.id === pid) { pianoStopPlayback(); return false; }
+  const row = (scope === 'local' ? PIANO.local : PIANO.shared).find((r) => String(r.id) === String(id));
+  if (!row) return false;
+  return pianoPlayNotes(row.notes, { id: pid, scope });
+}
+
+function pianoPaintTabs() {
+  if (!PIANO.bound) return;
+  const tab = PIANO.tab === 'lib' ? 'lib' : 'play';
+  PIANO.modal.querySelectorAll('[data-ap-tab]').forEach((b) => {
+    const on = b.dataset.apTab === tab;
+    b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const pp = document.getElementById('ap-pane-play'), pl = document.getElementById('ap-pane-lib');
+  if (pp) pp.hidden = tab !== 'play';
+  if (pl) pl.hidden = tab !== 'lib';
+}
+function pianoSetTab(tab) {
+  PIANO.tab = tab === 'lib' ? 'lib' : 'play';
+  pianoPaintTabs();
+  if (PIANO.tab === 'lib') {
+    pianoLibPaint();
+    if (PIANO.libTab === 'shared' && !PIANO.sharedLoaded && !PIANO.sharedLoading) pianoLoadShared();
+  }
+}
+function pianoSetLibTab(t) {
+  PIANO.libTab = t === 'shared' ? 'shared' : 'local';
+  PIANO.deleteArm = { id: '', until: 0 };
+  pianoLibPaint();
+  if (PIANO.libTab === 'shared' && !PIANO.sharedLoaded && !PIANO.sharedLoading) pianoLoadShared();
+}
+function pianoLibPaint() {
+  if (!PIANO.bound) return;
+  const lbLocal = document.getElementById('ap-lib-local'), lbShared = document.getElementById('ap-lib-shared'), list = document.getElementById('ap-liblist');
+  if (!list) return;
+  const nL = PIANO.local.length, nS = PIANO.shared.length;
+  if (lbLocal) { lbLocal.classList.toggle('on', PIANO.libTab === 'local'); const b = lbLocal.querySelector('b'); if (b) b.textContent = String(nL); }
+  if (lbShared) { lbShared.classList.toggle('on', PIANO.libTab === 'shared'); const b = lbShared.querySelector('b'); if (b) b.textContent = PIANO.sharedLoading ? '…' : String(nS); }
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const scope = PIANO.libTab;
+  if (scope === 'shared' && PIANO.sharedLoading && !nS) { list.innerHTML = '<div class="ap-empty">📜 다락방 악보함을 불러오는 중…</div>'; return; }
+  if (scope === 'shared' && PIANO.sharedError && !nS) { list.innerHTML = '<div class="ap-empty">⚠️ 악보함을 불러오지 못했어요<br>잠시 뒤 🔄 를 눌러 다시 시도해 주세요</div>'; return; }
+  const rows = scope === 'local' ? PIANO.local : PIANO.shared;
+  if (!rows.length) {
+    list.innerHTML = scope === 'local'
+      ? '<div class="ap-empty">🔒 아직 내 악보가 없어요<br>피아노를 녹음하고 💾 저장해 보세요<br><span style="color:#8f81a8">이 기기에만 저장되고 서버로는 전송되지 않아요</span></div>'
+      : '<div class="ap-empty">📜 아직 다락방 악보함에 올라온 멜로디가 없어요<br>저장할 때 📜 다락방 악보함에 공유를 선택하면 여기에 올라가요</div>';
+    return;
+  }
+  const html = rows.map((r) => {
+    const pid = scope + ':' + String(r.id);
+    const playing = !!(PIANO.playing && PIANO.playing.id === pid);
+    const canDel = scope === 'local' || r.mine || IS_ADMIN;
+    const armed = PIANO.deleteArm.id === String(r.id) && PIANO.deleteArm.until > Date.now();
+    const secs = (Math.max(300, Number(r.dur) || 0) / 1000).toFixed(1);
+    const meta = (scope === 'shared' ? (esc(r.nick) + ' · ') : '') + '음표 ' + r.notes.length + '개 · ' + secs + '초' + (r.at ? ' · ' + pianoFmtDate(r.at) : '');
+    return `<div class="ap-row${playing ? ' playing' : ''}" data-ap-row="${esc(r.id)}" data-ap-scope="${scope}">`
+      + `<div class="ap-info"><div class="ap-name">${scope === 'shared' ? '<span class="ap-badge">📜 공유</span>' : '<span class="ap-badge">🔒 내 악보</span>'}${esc(r.title)}</div><div class="ap-meta">${meta}</div></div>`
+      + `<div class="ap-acts"><button type="button" class="ap-play" data-ap-act="play" data-id="${esc(r.id)}" data-scope="${scope}">${playing ? '⏹ 정지' : '▶ 듣기'}</button>`
+      + (canDel ? `<button type="button" class="ap-del${armed ? ' arm' : ''}" data-ap-act="del" data-id="${esc(r.id)}" data-scope="${scope}">${armed ? '정말 삭제?' : '🗑 삭제'}</button>` : '')
+      + '</div></div>';
+  }).join('');
+  list.innerHTML = html;
+}
+
+function pianoBind() {
+  if (PIANO.bound) return true;
+  const modal = document.getElementById('attic-piano-modal');
+  const keys = document.getElementById('ap-keys');
+  if (!modal || !keys) return false;
+  PIANO.modal = modal; PIANO.keysEl = keys;
+  PIANO.rec = document.getElementById('ap-rec');
+  PIANO.preview = document.getElementById('ap-preview');
+  PIANO.clear = document.getElementById('ap-clear');
+  PIANO.recstat = document.getElementById('ap-recstat');
+  PIANO.titleEl = document.getElementById('ap-title');
+  PIANO.saveEl = document.getElementById('ap-save');
+  PIANO.shareEl = document.getElementById('ap-share');
+  PIANO.shareHintEl = document.getElementById('ap-share-hint');
+  PIANO.listEl = document.getElementById('ap-liblist');
+  PIANO.bound = true;
+  /* 건반 17개 — 흰건반 10 (flex) + 검은건반 7 (절대배치) */
+  keys.innerHTML = ''; PIANO.keyEls = [];
+  PIANO_WHITE_IDX.forEach((ki) => {
+    const el = document.createElement('div');
+    el.className = 'ap-wk'; el.dataset.k = String(ki); el.dataset.note = PIANO_NOTES[ki][0];
+    el.textContent = PIANO_NOTES[ki][0];
+    el.addEventListener('pointerdown', (ev) => pianoKeyPointerDown(ev, ki, el));
+    el.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    keys.appendChild(el); PIANO.keyEls[ki] = el;
+  });
+  PIANO_BLACK.forEach(([ki, wiLeft]) => {
+    const el = document.createElement('div');
+    el.className = 'ap-bk'; el.dataset.k = String(ki); el.dataset.note = PIANO_NOTES[ki][0];
+    el.style.left = (((wiLeft + 1) / PIANO_WHITE_IDX.length) * 100) + '%';
+    el.addEventListener('pointerdown', (ev) => pianoKeyPointerDown(ev, ki, el));
+    el.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    keys.appendChild(el); PIANO.keyEls[ki] = el;
+  });
+  const close = document.getElementById('ap-close');
+  if (close) close.addEventListener('click', (e) => { e.stopPropagation(); closeAtticPianoModal(); });
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeAtticPianoModal(); });
+  modal.querySelectorAll('[data-ap-tab]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); pianoSetTab(b.dataset.apTab); }));
+  const ll = document.getElementById('ap-lib-local'), ls = document.getElementById('ap-lib-shared');
+  if (ll) ll.addEventListener('click', (e) => { e.stopPropagation(); pianoSetLibTab('local'); });
+  if (ls) ls.addEventListener('click', (e) => { e.stopPropagation(); pianoSetLibTab('shared'); });
+  const rf = document.getElementById('ap-lib-refresh');
+  if (rf) rf.addEventListener('click', (e) => { e.stopPropagation(); pianoLoadShared({ force: true }); });
+  if (PIANO.rec) PIANO.rec.addEventListener('click', (e) => { e.stopPropagation(); if (PIANO.recOn) pianoStopRec(); else pianoStartRec(); });
+  if (PIANO.preview) PIANO.preview.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (PIANO.playing && PIANO.playing.scope === 'rec') { pianoStopPlayback(); return; }
+    if (!PIANO.recorded || !PIANO.recorded.notes.length) return;
+    pianoPlayNotes(PIANO.recorded.notes, { id: 'rec:preview', scope: 'rec' });
+  });
+  if (PIANO.clear) PIANO.clear.addEventListener('click', (e) => {
+    e.stopPropagation();
+    pianoStopPlayback();
+    if (PIANO.recOn) pianoStopRec();
+    PIANO.recNotes = []; PIANO.recorded = null; pianoRecUI();
+    try { toast('🔄 녹음을 지웠어요', 1400); } catch (e2) {}
+  });
+  if (PIANO.saveEl) PIANO.saveEl.addEventListener('click', (e) => { e.stopPropagation(); pianoSave(); });
+  if (PIANO.shareEl) PIANO.shareEl.addEventListener('change', () => { pianoShareUI(); });
+  if (PIANO.titleEl) PIANO.titleEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); pianoSave(); } else e.stopPropagation(); });
+  if (PIANO.listEl) PIANO.listEl.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-ap-act]') : null;
+    if (!b) return;
+    e.stopPropagation();
+    const act = b.dataset.apAct, id = b.dataset.id, scope = b.dataset.scope;
+    if (act === 'play') pianoLibPlay(scope, id);
+    else if (act === 'del') pianoDeleteRequest(scope, id);
+  });
+  pianoShareUI();
+  pianoPaintTabs();
+  return true;
+}
+
+function openAtticPianoModal() {
+  if (!(state.inCabin && state.inAttic)) return false;
+  if (!pianoBind()) return false;
+  if (PIANO.open) return true;
+  PIANO.open = true; PIANO.openedAt = Date.now();
+  window.__ATTIC_PIANO_OPEN = true;
+  /* 이용 로그: stay_log.clicks 의 'piano_open' 카운트만 (어떤 키·저장 여부는 기록하지 않음) */
+  try { trackCabinClick('piano_open'); } catch (e) {}
+  PIANO.modal.classList.add('on'); PIANO.modal.setAttribute('aria-hidden', 'false');
+  pianoLoadLocal();
+  PIANO.tab = PIANO.tab || 'play';
+  pianoSetTab(PIANO.tab);
+  pianoRecUI(); pianoLibPaint();
+  /* 피아노 소리에 집중하도록 2층 캐롤은 모달이 열려 있는 동안 잠시 멈춘다 (atticCarolWant) */
+  try { pauseAtticCarol(); } catch (e) {}
+  try { updateContextUI(); } catch (e) {}
+  return true;
+}
+function closeAtticPianoModal(silent) {
+  if (!PIANO.open) return false;
+  PIANO.open = false; window.__ATTIC_PIANO_OPEN = false;
+  try { if (PIANO.recOn) pianoStopRec(); } catch (e) {}
+  try { pianoStopPlayback(); } catch (e) {}
+  for (const k in PIANO.pressed) { try { pianoRelease(Number(k)); } catch (e) {} }
+  PIANO.pointerKeys = {};
+  if (PIANO.modal) { PIANO.modal.classList.remove('on'); PIANO.modal.setAttribute('aria-hidden', 'true'); }
+  PIANO.deleteArm = { id: '', until: 0 };
+  if (!silent) {
+    try {
+      CAROL_WD.lastTry = 0; CAROL_WD.fails = 0; atticCarolPlayPending = false;
+      if (state.inCabin && state.inAttic && atticSoundOn) { atticCarolUserPaused = false; ensureAtticCarolPlaying(); }
+    } catch (e) {}
+  }
+  try { updateContextUI(); } catch (e) {}
+  return true;
+}
+
 /* 검증용 훅 */
 window.__party = {
   BDAY, CONC, POP, refreshParty, enterConcertHall, leaveConcertHall, concertPlay,
@@ -39168,6 +39831,71 @@ window.__WT = {
   admSubmit: (pw) => submitAdminPassword(pw),
   atticBedTap: () => roomBedTap(),
   atticEnter: () => enterAttic(),
+  /* 🎹 am91 — 다락방 미니 작곡 피아노·악보함 · ESN 화이트보드 · 태양이 오늘의 기분 검증용 */
+  atticPiano: {
+    open: () => openAtticPianoModal(), close: (silent) => closeAtticPianoModal(!!silent),
+    tab: (t) => { pianoSetTab(t); return PIANO.tab; }, libTab: (t) => { pianoSetLibTab(t); return PIANO.libTab; },
+    press: (k) => pianoPress(k | 0), release: (k) => pianoRelease(k | 0),
+    startRec: () => pianoStartRec(), stopRec: () => pianoStopRec(),
+    preview: () => { if (!PIANO.recorded) return false; return pianoPlayNotes(PIANO.recorded.notes, { id: 'rec:preview', scope: 'rec' }); },
+    clear: () => { pianoStopPlayback(); if (PIANO.recOn) pianoStopRec(); PIANO.recNotes = []; PIANO.recorded = null; pianoRecUI(); return true; },
+    save: () => pianoSave(),
+    setTitle: (t) => { if (PIANO.titleEl) PIANO.titleEl.value = String(t == null ? '' : t).slice(0, 20); return PIANO.titleEl ? PIANO.titleEl.value : ''; },
+    setShare: (on) => { if (PIANO.shareEl) PIANO.shareEl.checked = !!on; pianoShareUI(); return !!(PIANO.shareEl && PIANO.shareEl.checked); },
+    loadShared: () => pianoLoadShared({ force: true }),
+    play: (scope, id) => pianoLibPlay(scope || 'local', id), del: (scope, id) => pianoDeleteRequest(scope || 'local', id),
+    stopPlayback: () => pianoStopPlayback(),
+    forceRecord: (notes) => { const ns = pianoNormNotes(notes); PIANO.recNotes = ns; PIANO.recorded = ns.length ? { notes: ns, dur: pianoDurOf(ns), at: Date.now() } : null; pianoRecUI(); return PIANO.recorded ? PIANO.recorded.notes.length : 0; },
+    state: () => ({
+      open: PIANO.open, tab: PIANO.tab, libTab: PIANO.libTab,
+      modalOn: !!(PIANO.modal && PIANO.modal.classList.contains('on')),
+      keyCount: PIANO.keyEls.filter(Boolean).length,
+      whiteCount: PIANO.keyEls.filter((el) => el && el.classList.contains('ap-wk')).length,
+      blackCount: PIANO.keyEls.filter((el) => el && el.classList.contains('ap-bk')).length,
+      recOn: PIANO.recOn, recNotes: PIANO.recNotes.length,
+      recorded: PIANO.recorded ? { n: PIANO.recorded.notes.length, dur: PIANO.recorded.dur, notes: PIANO.recorded.notes.slice(0, 8) } : null,
+      playing: PIANO.playing ? { id: PIANO.playing.id, scope: PIANO.playing.scope, total: PIANO.playing.total } : null,
+      playingKeys: PIANO.keyEls.filter((el) => el && el.classList.contains('playing')).length,
+      downKeys: PIANO.keyEls.filter((el) => el && el.classList.contains('down')).length,
+      share: !!(PIANO.shareEl && PIANO.shareEl.checked), shareHint: PIANO.shareHintEl ? PIANO.shareHintEl.textContent : '',
+      local: PIANO.local.map((r) => ({ id: r.id, title: r.title, n: r.notes.length, dur: r.dur, at: r.at, nick: r.nick })),
+      shared: PIANO.shared.map((r) => ({ id: r.id, title: r.title, n: r.notes.length, dur: r.dur, nick: r.nick, owner_id: r.owner_id, mine: !!r.mine })),
+      sharedLoaded: PIANO.sharedLoaded, sharedLoading: PIANO.sharedLoading, sharedError: PIANO.sharedError,
+      rows: Array.from(document.querySelectorAll('#ap-liblist .ap-row')).map((r) => ({ id: r.dataset.apRow, scope: r.dataset.apScope, title: (r.querySelector('.ap-name') || {}).textContent || '', meta: (r.querySelector('.ap-meta') || {}).textContent || '', play: (r.querySelector('.ap-play') || {}).textContent || '', del: r.querySelector('.ap-del') ? r.querySelector('.ap-del').textContent : null })),
+      deleteArm: PIANO.deleteArm.id || '', openedAt: PIANO.openedAt, saveCount: PIANO.saveCount,
+      shareAttempts: PIANO.shareAttempts, shareSaved: PIANO.shareSaved, shareSkipped: PIANO.shareSkipped,
+      lsKey: PIANO_LS_LOCAL, lsRaw: (() => { try { return localStorage.getItem(PIANO_LS_LOCAL) || ''; } catch (e) { return ''; } })(),
+      title: PIANO.titleEl ? PIANO.titleEl.value : '', titleMax: PIANO.titleEl ? PIANO.titleEl.maxLength : 0,
+      recLabel: PIANO.rec ? PIANO.rec.textContent : '', recstat: PIANO.recstat ? PIANO.recstat.textContent : '',
+      rect: (() => { try { const k = PIANO.keysEl.getBoundingClientRect(); const m = PIANO.modal.querySelector('.ap-card').getBoundingClientRect(); return { keys: [+k.left.toFixed(1), +k.top.toFixed(1), +k.width.toFixed(1), +k.height.toFixed(1)], card: [+m.left.toFixed(1), +m.top.toFixed(1), +m.width.toFixed(1), +m.height.toFixed(1)], vw: window.innerWidth, vh: window.innerHeight, scrollW: PIANO.keysEl.scrollWidth, clientW: PIANO.keysEl.clientWidth }; } catch (e) { return null; } })(),
+    }),
+  },
+  atticWhiteboardState: () => (world.atticWhiteboard ? Object.assign({ notices: world.atticWhiteboard.notices }, world.atticWhiteboard.current()) : null),
+  atticWhiteboardSetDay: (k) => (world.atticWhiteboard ? world.atticWhiteboard.setDay(k) : null),
+  atticWhiteboardNoticeFor: (k) => (world.atticWhiteboard ? world.atticWhiteboard.noticeFor(k) : null),
+  taeyangMoodState: () => {
+    const t = taeyangMoodToday();
+    const a = taeyangMoodForDay(taeyang.moodDayKey || t.dayKey);
+    return {
+      dayKey: t.dayKey, todayKey: t.key, todayBubble: t.bubble, todayLine: t.line,
+      appliedDayKey: taeyang.moodDayKey || '', index: a.index, key: a.key, emoji: a.emoji, bubble: a.bubble, line: a.line,
+      moods: TAEYANG_MOODS.map((x) => ({ key: x.key, bubble: x.bubble, line: x.line })),
+      sprite: !!taeyang.mood, visible: !!(taeyang.mood && taeyang.mood.visible),
+      scale: taeyang.mood ? [+taeyang.mood.scale.x.toFixed(3), +taeyang.mood.scale.y.toFixed(3)] : null,
+      spriteY: taeyang.mood ? +taeyang.mood.position.y.toFixed(3) : null, pulse: +(taeyang.moodPulse || 0).toFixed(2),
+    };
+  },
+  taeyangMoodSetDay: (k) => taeyangMoodApplyDay(k),
+  taeyangMoodForDay: (k) => taeyangMoodForDay(k),
+  /* 🏢 am91 — ESN 새해 반응 대사 풀 검증용 */
+  ny27Lines: () => ({
+    hongGreet: hong.HONG_GREET_LINES.slice(), yoonGreet: yoon.GREET_LINES.slice(),
+    hit: OFFICE_HIT_LINES.slice(), hagen: ICE_HAGEN_LINES.slice(),
+    albumDecline: ALBUM_DECLINE_LINES.slice(), albumScold: ALBUM_SCOLD_LINES.slice(),
+  }),
+  rpsPickLine: (result) => rpsPickLine(result),
+  officeNpcHitLine: (who) => officeNpcHitLine(who === 'yoon' ? yoon : hong),
+  yoonAlbumScoldLine: () => yoonAlbumScoldLine(), albumDeclineLine: () => albumDeclineLine(),
   atticExit: () => exitAttic(),
   atticFridgeToggle: (f) => atticFridgeToggle(f),
   atticDrink: () => atticDrink(),

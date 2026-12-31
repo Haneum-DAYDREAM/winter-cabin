@@ -1978,6 +1978,73 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
   box-shadow:0 0 16px rgba(255,190,80,.28); transition:transform .08s ease; }
 #attic-arcade-notice .aan-ok:active { transform:scale(.97); }
 @media (max-width: 400px){ #attic-arcade-notice .aan-msg { font-size:15.5px; } #attic-arcade-notice .aan-chip { font-size:10.5px; padding:5px 8px; } }
+/* ============================================================ 🎹 am91 — 2층 다락방 미니 작곡 피아노 & 다락방 악보함 ============================================================ */
+#attic-piano-modal { position:fixed; inset:0; z-index:152; display:none; align-items:center; justify-content:center; padding:calc(var(--safe-t) + 10px) 10px calc(var(--safe-b) + 10px); background:rgba(8,7,14,.74); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); font-family:var(--ui); }
+#attic-piano-modal.on { display:flex; }
+#attic-piano-modal .ap-card { width:min(720px, 96vw); max-height:94vh; max-height:94dvh; overflow-y:auto; overscroll-behavior:contain; background:linear-gradient(180deg,#241b30,#17111f); border:1.5px solid rgba(255,214,150,.55); border-radius:20px; padding:12px 12px 14px; box-shadow:0 20px 60px rgba(0,0,0,.65); pointer-events:auto; touch-action:manipulation; }
+#attic-piano-modal * { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+#attic-piano-modal input[type=text] { -webkit-user-select:text !important; user-select:text !important; }
+#attic-piano-modal .ap-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px 4px 8px; }
+#attic-piano-modal .ap-title { font-size:14.5px; font-weight:900; color:#ffe4a8; letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#attic-piano-modal .ap-sub { margin-left:4px; font-size:10.5px; font-weight:700; color:#b7a6cf; }
+#attic-piano-modal #ap-close { flex:0 0 auto; width:32px; height:32px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:#fff; font-size:14px; cursor:pointer; }
+#attic-piano-modal .ap-tabs { display:flex; gap:6px; padding:0 2px 8px; }
+#attic-piano-modal .ap-tab { flex:1; padding:9px 8px 10px; border-radius:12px; border:1px solid rgba(255,214,150,.28); background:rgba(255,255,255,.05); color:#d9c8ea; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; }
+#attic-piano-modal .ap-tab.on { border-color:#ffd86b; background:linear-gradient(180deg,rgba(255,224,150,.30),rgba(255,176,80,.16)); color:#fff3cc; box-shadow:inset 0 0 14px rgba(255,190,80,.18); }
+#attic-piano-modal .ap-pane[hidden] { display:none !important; }
+#attic-piano-modal .ap-stage { background:linear-gradient(180deg,#2a1520,#1a0f16); border:1.5px solid rgba(255,214,150,.32); border-radius:14px; padding:12px 10px 10px; }
+#attic-piano-modal .ap-keys { position:relative; display:flex; height:176px; width:100%; border-radius:6px 6px 10px 10px; overflow:hidden; background:#3a2415; user-select:none; -webkit-user-select:none; touch-action:none !important; }
+#attic-piano-modal .ap-wk { position:relative; flex:1 1 0; min-width:0; margin-right:2px; border-radius:0 0 8px 8px; background:linear-gradient(180deg,#fffdf6 0%,#f7efe0 72%,#e6d8bd 100%); border:1px solid #b7a98c; border-top:none; box-shadow:inset 0 -6px 0 rgba(150,130,96,.35), 0 2px 3px rgba(0,0,0,.35); display:flex; align-items:flex-end; justify-content:center; padding-bottom:5px; font-size:9px; color:#9a8a6c; cursor:pointer; touch-action:none !important; }
+#attic-piano-modal .ap-wk:last-child { margin-right:0; }
+#attic-piano-modal .ap-bk { position:absolute; top:0; height:60%; width:6.2%; transform:translateX(-50%); border-radius:0 0 5px 5px; background:linear-gradient(180deg,#3a2f2a,#0d0908); border:1px solid #000; box-shadow:inset 0 -4px 0 rgba(255,255,255,.08), 0 3px 4px rgba(0,0,0,.5); cursor:pointer; z-index:3; touch-action:none !important; }
+#attic-piano-modal .ap-wk.down, #attic-piano-modal .ap-wk.playing { background:linear-gradient(180deg,#ffe6a6,#f4b95e); color:#6a4a12; }
+#attic-piano-modal .ap-bk.down, #attic-piano-modal .ap-bk.playing { background:linear-gradient(180deg,#a06a28,#3a2210); }
+#attic-piano-modal .ap-recrow { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:10px 2px 2px; }
+#attic-piano-modal .ap-btn { padding:9px 12px; border-radius:999px; border:1px solid #ffd9a8; background:linear-gradient(180deg,#ffd9a8,#e69a54); color:#3c2208; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
+#attic-piano-modal .ap-btn:disabled { opacity:.4; cursor:default; }
+#attic-piano-modal .ap-btn.ap-rec { border-color:#ff9aa8; background:linear-gradient(180deg,#ff9aa8,#e05a72); color:#3c0d18; }
+#attic-piano-modal .ap-btn.ap-rec.on { border-color:#fff; background:linear-gradient(180deg,#e0485c,#a81f36); color:#fff; }
+#attic-piano-modal .ap-btn.ap-ghost { border-color:rgba(255,214,150,.35); background:rgba(255,255,255,.07); color:#e9dcf6; }
+#attic-piano-modal .ap-recstat { flex:1 1 100%; min-width:0; font-size:11px; color:#c8b8de; line-height:1.45; }
+#attic-piano-modal .ap-recstat.rec { color:#ff9aa8; font-weight:800; }
+#attic-piano-modal .ap-savebox { margin-top:8px; padding:10px; border-radius:14px; border:1px solid rgba(255,214,150,.22); background:rgba(255,255,255,.045); }
+#attic-piano-modal .ap-saverow { display:flex; gap:6px; }
+#attic-piano-modal #ap-title { flex:1; min-width:0; height:38px; padding:0 11px; border-radius:10px; border:1px solid rgba(255,214,150,.35); background:#12101a; color:#fff3d6; font-family:inherit; font-size:13px; font-weight:700; outline:none; }
+#attic-piano-modal #ap-title::placeholder { color:#8a7da0; }
+#attic-piano-modal #ap-title:focus { border-color:#ffd86b; }
+#attic-piano-modal .ap-share { display:flex; align-items:center; gap:7px; margin-top:9px; font-size:12px; font-weight:800; color:#ffe4a8; cursor:pointer; }
+#attic-piano-modal .ap-share input { width:17px; height:17px; accent-color:#ffb45a; }
+#attic-piano-modal .ap-hint { margin-top:5px; font-size:11px; line-height:1.45; color:#c8b8de; }
+#attic-piano-modal .ap-hint.shared { color:#ffd98a; }
+#attic-piano-modal .ap-libbar { display:flex; gap:6px; align-items:center; padding:2px 2px 8px; flex-wrap:wrap; }
+#attic-piano-modal .ap-libtab { padding:8px 12px; border-radius:999px; border:1px solid rgba(255,214,150,.3); background:rgba(255,255,255,.05); color:#d9c8ea; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap; }
+#attic-piano-modal .ap-libtab.on { border-color:#ffd86b; background:rgba(255,216,107,.2); color:#fff3cc; }
+#attic-piano-modal .ap-libtab b { font-weight:800; color:#ffe4a8; }
+#attic-piano-modal .ap-refresh { margin-left:auto; width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,214,150,.35); background:rgba(255,255,255,.06); color:#ffe4a8; font-size:14px; cursor:pointer; }
+#attic-piano-modal .ap-liblist { display:flex; flex-direction:column; gap:7px; min-height:130px; max-height:48vh; overflow-y:auto; padding:2px; }
+#attic-piano-modal .ap-empty { padding:26px 10px; text-align:center; font-size:12.5px; color:#b9aacb; line-height:1.65; }
+#attic-piano-modal .ap-row { display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:12px; border:1px solid rgba(255,214,150,.22); background:rgba(255,255,255,.05); }
+#attic-piano-modal .ap-row.playing { border-color:#ffd86b; background:rgba(255,216,107,.12); }
+#attic-piano-modal .ap-row .ap-info { flex:1; min-width:0; }
+#attic-piano-modal .ap-row .ap-name { font-size:13px; font-weight:800; color:#fff0d2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#attic-piano-modal .ap-row .ap-meta { margin-top:2px; font-size:10.5px; color:#bcaed0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#attic-piano-modal .ap-row .ap-acts { display:flex; gap:5px; flex:0 0 auto; }
+#attic-piano-modal .ap-row button { padding:7px 10px; border-radius:9px; border:1px solid #ffd9a8; background:linear-gradient(180deg,#ffd9a8,#e69a54); color:#3c2208; font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
+#attic-piano-modal .ap-row button.ap-del { border:1px solid rgba(255,150,150,.5); background:rgba(160,40,50,.35); color:#ffd9d9; }
+#attic-piano-modal .ap-row button.ap-del.arm { border-color:#ff8f8f; background:rgba(200,50,60,.85); color:#fff; }
+#attic-piano-modal .ap-badge { display:inline-block; margin-right:4px; padding:1px 6px; border-radius:999px; font-size:9.5px; font-weight:800; border:1px solid rgba(255,214,150,.3); color:#ffe4a8; }
+@media (max-width: 430px){
+  #attic-piano-modal { padding:calc(var(--safe-t) + 6px) 6px calc(var(--safe-b) + 6px); }
+  #attic-piano-modal .ap-card { padding:9px 8px 11px; border-radius:16px; }
+  #attic-piano-modal .ap-keys { height:136px; }
+  #attic-piano-modal .ap-wk { font-size:7.5px; padding-bottom:4px; border-radius:0 0 6px 6px; }
+  #attic-piano-modal .ap-btn { padding:8px 10px; font-size:11.5px; }
+  #attic-piano-modal .ap-recrow { gap:5px; padding-top:8px; }
+  #attic-piano-modal .ap-liblist { max-height:42vh; }
+  #attic-piano-modal .ap-row { padding:8px; gap:6px; }
+  #attic-piano-modal .ap-row button { padding:6px 8px; font-size:10.5px; }
+  #attic-piano-modal .ap-title { font-size:13px; }
+}
 </style>
 </head>
 <body>
@@ -2071,6 +2138,46 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     </div>
   </div>
 </div>
+<!-- 🎹 am91 — 2층 다락방 미니 작곡 피아노 & 다락방 악보함 -->
+<div id="attic-piano-modal" role="dialog" aria-modal="true" aria-label="다락방 미니 작곡 피아노" aria-hidden="true">
+  <div class="ap-card">
+    <div class="ap-head">
+      <div class="ap-title">🎹 다락방 미니 작곡 <span class="ap-sub" id="ap-sub">C4 ~ E5</span></div>
+      <button type="button" id="ap-close" aria-label="피아노 닫기">✕</button>
+    </div>
+    <div class="ap-tabs" role="tablist" aria-label="피아노 탭">
+      <button type="button" class="ap-tab on" data-ap-tab="play" role="tab">🎹 연주·녹음</button>
+      <button type="button" class="ap-tab" data-ap-tab="lib" role="tab">📜 악보함</button>
+    </div>
+    <div class="ap-pane" id="ap-pane-play">
+      <div class="ap-stage">
+        <div class="ap-keys" id="ap-keys" aria-label="피아노 건반 C4에서 E5까지"></div>
+      </div>
+      <div class="ap-recrow">
+        <button type="button" id="ap-rec" class="ap-btn ap-rec">🔴 녹음</button>
+        <button type="button" id="ap-preview" class="ap-btn" disabled>▶ 미리 듣기</button>
+        <button type="button" id="ap-clear" class="ap-btn ap-ghost" disabled>🔄 지우기</button>
+        <span class="ap-recstat" id="ap-recstat">🔴 녹음을 누르고 건반을 눌러 멜로디를 담아 보세요</span>
+      </div>
+      <div class="ap-savebox">
+        <div class="ap-saverow">
+          <input id="ap-title" type="text" maxlength="20" placeholder="곡 제목 (비우면 무제 멜로디)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+          <button type="button" id="ap-save" class="ap-btn ap-save">💾 저장하기</button>
+        </div>
+        <label class="ap-share"><input type="checkbox" id="ap-share"><span id="ap-share-label">📜 다락방 악보함에 공유하기</span></label>
+        <div class="ap-hint" id="ap-share-hint">🔒 이 기기에만 저장돼요 (다른 사람·운영자는 볼 수 없어요)</div>
+      </div>
+    </div>
+    <div class="ap-pane" id="ap-pane-lib" hidden>
+      <div class="ap-libbar">
+        <button type="button" class="ap-libtab on" id="ap-lib-local" data-ap-lib="local">🔒 내 악보 <b>0</b></button>
+        <button type="button" class="ap-libtab" id="ap-lib-shared" data-ap-lib="shared">📜 다락방 악보함 <b>0</b></button>
+        <button type="button" class="ap-refresh" id="ap-lib-refresh" aria-label="악보함 새로고침">🔄</button>
+      </div>
+      <div class="ap-liblist" id="ap-liblist"></div>
+    </div>
+  </div>
+</div>
 <div id="admin-mode-modal" role="dialog" aria-modal="true" aria-label="관리자 모드">
   <div class="admin-card" id="admin-pw-card">
     <h2>관리자 모드</h2>
@@ -2145,6 +2252,8 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <button class="ctx" id="ctx-album"><span class="emo">💳</span><span class="lbl">홍동명 카드로 결제하기</span></button>
     <!-- am44 — 노래방 기계·전광판 근처: 🎤 노래 부르기 (전광판/모달 재생) -->
     <button class="ctx" id="ctx-karaoke"><span class="emo">🎤</span><span class="lbl">노래 부르기</span></button>
+    <!-- 🎹 am91 — 다락방 구석 미니 작곡 코너(건반·통기타·악보 노트) 근처: 🎹 피아노 치기 -->
+    <button class="ctx" id="ctx-piano"><span class="emo">🎹</span><span class="lbl">피아노 치기</span></button>
     <!-- am54 #1 — ♨️ 편백 미니 찜질방 코너: 🐑 양머리 수건 쓰기/벗기 · 🥚 맥반석 계란/식혜 -->
     <button class="ctx" id="ctx-jjim-towel"><span class="emo">🐑</span><span class="lbl">양머리 수건</span></button>
     <button class="ctx" id="ctx-jjim-snack"><span class="emo">🥚</span><span class="lbl">맥반석 계란</span></button>
@@ -2538,7 +2647,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20270101am90" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20270101am91" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

@@ -6648,24 +6648,69 @@ function createSticker(data) {
           world.atticClock = { group: ck, hourHand, minHand, secHand, face, size: 2.36 };
           attic.add(ck);
         }
-        /* ② 미니 화이트보드 — 남쪽 벽 (안내판 오른쪽 · x=-2.0) */
+        /* ② 미니 화이트보드 — 남쪽 벽 (안내판 오른쪽 · x=-2.0)
+           am91 (2027-01-01) — 이달의 목표 3줄은 그대로 두고, 하단에 '오늘의 사내 공지' 한 줄을
+           KST 날짜 시드로 매일 자동 교체해 그린다 (날짜가 바뀌면 world.updateAtticClock 이 다시 그린다). */
         {
           /* am42 — 윤승 님 "이달의 목표 좀 더 키워주고": 화이트보드 확대(3.0×1.9 → 4.4×2.8) + 고해상도 텍스처 */
           const wb = new THREE.Group(); wb.position.set(-2.2, 5.5, AD / 2 - 0.08); wb.rotation.y = Math.PI;
           const board = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.8, 0.08), new THREE.MeshStandardMaterial({ color: 0xd9dde3, roughness: 0.5, metalness: 0.2 })); wb.add(board);
-          const wbTex = _wallTex(768, 488, (c, w, h) => {
+          const WB_NOTICES = [
+            '보리차 1인 2컵 자율 배급 🍵',
+            '오늘은 정시 퇴근 권장일!',
+            '이사님 간식 서랍 잠금 해제',
+            '대표님 기분 좋음 (펀치 자제)',
+            '신년 럭키드로우: 전원 보리차',
+            '태양이 간식 예산 2배 증액 🦴',
+            '2027 화이팅! 건강이 최고',
+            '회의는 짧게, 웃음은 길게 😄',
+            '오늘의 커피는 눈치껏 1잔',
+            '새해 첫 칼퇴 도전자 모집',
+            '보리차 냉장고 문 꼭 닫기 🧊',
+            '점심 메뉴 고민은 3분까지만',
+          ];
+          const wbCv = document.createElement('canvas'); wbCv.width = 768; wbCv.height = 488;
+          const wbCtx = wbCv.getContext('2d');
+          const wbTex = new THREE.CanvasTexture(wbCv); wbTex.colorSpace = THREE.SRGBColorSpace; wbTex.anisotropy = 4;
+          const wbHash = (s) => { let h2 = 2166136261; for (let i2 = 0; i2 < s.length; i2++) { h2 ^= s.charCodeAt(i2); h2 = Math.imul(h2, 16777619); } return h2 >>> 0; };
+          const wbDayKeyOf = (d) => { try { return new Date((d ? d.getTime() : Date.now()) + 9 * 3600 * 1000).toISOString().slice(0, 10); } catch (e) { return '2027-01-01'; } };
+          const wbNoticeFor = (key) => WB_NOTICES[wbHash('esn-notice:' + String(key || '')) % WB_NOTICES.length];
+          const wbState = { dayKey: '', notice: '', redraws: 0 };
+          const wbDraw = (dayKey) => {
+            const key = dayKey || wbDayKeyOf();
+            const notice = wbNoticeFor(key);
+            const c = wbCtx, w = 768, h = 488;
+            c.clearRect(0, 0, w, h);
             c.fillStyle = '#f7f9fb'; c.fillRect(0, 0, w, h);
             c.strokeStyle = '#9aa4b0'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10);
             c.fillStyle = '#c22f45'; c.font = '900 56px ' + KFONT; c.fillText('이달의 목표', 30, 76);
             /* am42 — 윤승 님 "칼퇴성공 없애고 · 장한음은 정년퇴직" → am43 — "이달의 목표 시정 예정 없애줘": 최종 3줄 */
-            c.fillStyle = '#1f3b6e'; c.font = '800 50px ' + KFONT; c.fillText('· 윤성모 이사 퇴사', 34, 164);
-            c.fillText('· 장한음 정년퇴직', 34, 240);
-            c.fillText('· 보리차 완판! 🍵', 34, 316);
-            c.fillStyle = '#7b8794'; c.font = '700 34px ' + KFONT; c.fillText('오늘도 화이팅~', 34, 444);
-          });
+            c.fillStyle = '#1f3b6e'; c.font = '800 50px ' + KFONT; c.fillText('· 윤성모 이사 퇴사', 34, 150);
+            c.fillText('· 장한음 정년퇴직', 34, 216);
+            c.fillText('· 보리차 완판! 🍵', 34, 282);
+            /* am91 — 오늘의 사내 공지 (KST 날짜 시드 · 매일 자동 교체) */
+            c.fillStyle = '#eef3f8'; c.beginPath(); c.roundRect(20, 320, 728, 150, 18); c.fill();
+            c.strokeStyle = '#b7c3d0'; c.lineWidth = 4; c.beginPath(); c.roundRect(20, 320, 728, 150, 18); c.stroke();
+            c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+            c.fillStyle = '#c22f45'; c.font = '900 30px ' + KFONT; c.fillText('오늘의 사내 공지', 40, 364);
+            c.fillStyle = '#7b8794'; c.font = '700 26px ' + KFONT; c.textAlign = 'right'; c.fillText('오늘도 화이팅~', 730, 362); c.textAlign = 'left';
+            let nfs = 44; c.font = '800 ' + nfs + 'px ' + KFONT;
+            while (nfs > 26 && c.measureText(notice).width > 688) { nfs -= 2; c.font = '800 ' + nfs + 'px ' + KFONT; }
+            c.fillStyle = '#16325c'; c.fillText(notice, 40, 432);
+            wbTex.needsUpdate = true;
+            wbState.dayKey = key; wbState.notice = notice; wbState.redraws++;
+            return notice;
+          };
+          wbDraw();
           const face = new THREE.Mesh(new THREE.PlaneGeometry(4.16, 2.6), new THREE.MeshBasicMaterial({ map: wbTex, toneMapped: false })); face.position.z = 0.045; wb.add(face);
           const tray = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 0.24), new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.7 })); tray.position.set(0, -1.47, 0.08); wb.add(tray);
           attic.add(wb);
+          world.atticWhiteboard = {
+            group: wb, face, tex: wbTex, canvas: wbCv, notices: WB_NOTICES.slice(), state: wbState,
+            noticeFor: wbNoticeFor, dayKeyOf: wbDayKeyOf, draw: wbDraw,
+            setDay: (k) => wbDraw(k),
+            current: () => ({ dayKey: wbState.dayKey, notice: wbState.notice, redraws: wbState.redraws }),
+          };
         }
         /* ③ 코르크 게시판(메모지 몇 장) — 남쪽 벽 (명패 왼쪽 · x=5.2) */
         {
@@ -7937,6 +7982,172 @@ function createSticker(data) {
         world.atticBooks = atticCozy.books;
       }
 
+      /* ---- 🎹 am91 (2027-01-01) — 다락방 구석 미니 작곡 코너: 건반 + 통기타 + 악보 노트 (포스트잇·메모 게시판 없음)
+         · 쉼터 북동쪽 빈 구석(간식 코너·코타츠 ↔ 침대 사이 · 북벽 앞 x≈19.9, z≈-25.2) — 기존 가구·동선과 겹치지 않는다
+         · 건반/기타/악보 노트를 톡하거나 가까이 가면 [🎹 피아노 치기] 버튼 → #attic-piano-modal */
+      {
+        const MX = 19.9, MZ = -25.2;
+        const mg = new THREE.Group(); mg.name = 'atticMusicCorner'; mg.position.set(MX, 0, MZ);
+        const mWalnut = new THREE.MeshStandardMaterial({ color: 0x5a3620, roughness: 0.72 });
+        const mWalnutDk = new THREE.MeshStandardMaterial({ color: 0x3a2212, roughness: 0.78 });
+        const mIvory = new THREE.MeshStandardMaterial({ color: 0xf8f4ea, roughness: 0.5, emissive: 0xfff2dc, emissiveIntensity: 0.32 });
+        const mBlackKey = new THREE.MeshStandardMaterial({ color: 0x1b1512, roughness: 0.5 });
+        const mBrass = new THREE.MeshStandardMaterial({ color: 0xe6c068, roughness: 0.35, metalness: 0.55, emissive: 0x4a3208, emissiveIntensity: 0.4 });
+        const mSpruce = new THREE.MeshStandardMaterial({ color: 0xd79a52, roughness: 0.62, emissive: 0x3a2410, emissiveIntensity: 0.28 });
+        const mFelt = new THREE.MeshStandardMaterial({ color: 0xb3392f, roughness: 0.9 });
+        const mString = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.4, emissive: 0x5a5040, emissiveIntensity: 0.35 });
+
+        /* 악보 종이 텍스처 — 5선지 + 음표 (악보 노트·건반 악보대 공용) */
+        const sheetTex = _textTex(512, 352, (c, w, h) => {
+          c.fillStyle = '#fffdf4'; c.fillRect(0, 0, w, h);
+          c.strokeStyle = '#d8cfb8'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8);
+          c.strokeStyle = '#9a8f78'; c.lineWidth = 2;
+          for (let sys = 0; sys < 3; sys++) {
+            const y0 = 56 + sys * 104;
+            for (let li = 0; li < 5; li++) { c.beginPath(); c.moveTo(26, y0 + li * 9); c.lineTo(w - 26, y0 + li * 9); c.stroke(); }
+            /* 음표 몇 개: 머리(타원) + 기둥 */
+            const notes = [[0, 3], [1, 1], [2, 4], [3, 2], [4, 3], [5, 0], [6, 2]];
+            for (let ni = 0; ni < notes.length; ni++) {
+              const nx = 70 + ni * 58 + (sys % 2) * 14, ny = y0 + notes[ni][1] * 9;
+              c.fillStyle = '#2a2118'; c.beginPath(); c.ellipse(nx, ny, 7.5, 5.4, -0.35, 0, Math.PI * 2); c.fill();
+              c.beginPath(); c.moveTo(nx + 7, ny); c.lineTo(nx + 7, ny - 30); c.stroke();
+            }
+          }
+          c.fillStyle = '#b3392f'; c.font = '700 22px ' + KFONT; c.fillText('♪ 악보 노트', 26, 26);
+        });
+
+        /* ── ① 디지털 건반 (스탠드형 · C4~E5 흰건반 10개 + 검은건반 7개) ── */
+        const pg = new THREE.Group(); pg.name = 'atticPiano'; pg.position.set(-0.1, 0, 0);
+        {
+          /* 다리 4 + 받침 · 뒤 패널 */
+          for (const sx of [-0.62, 0.62]) for (const sz of [-0.15, 0.16]) {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.6, 10), mWalnutDk);
+            leg.position.set(sx, 0.3, sz); pg.add(leg);
+          }
+          const backP = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.42, 0.06), mWalnutDk); backP.position.set(0, 0.56, -0.17); pg.add(backP);
+          const cross = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.05, 0.06), mWalnut); cross.position.set(0, 0.18, 0.0); pg.add(cross);
+          /* 건반 케이스 */
+          const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.16, 0.46), mWalnut); body.position.set(0, 0.72, 0.05); pg.add(body);
+          const topLid = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.025, 0.1), mWalnutDk); topLid.position.set(0, 0.805, -0.15); pg.add(topLid);
+          const felt = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.018, 0.02), mFelt); felt.position.set(0, 0.806, -0.07); pg.add(felt);
+          /* 흰건반 10개 */
+          const KW = 0.132, KD = 0.27, KG = 0.004, KX0 = -(10 * (KW + KG) - KG) / 2 + KW / 2;
+          for (let i = 0; i < 10; i++) {
+            const wkey = new THREE.Mesh(new THREE.BoxGeometry(KW, 0.036, KD), mIvory);
+            wkey.position.set(KX0 + i * (KW + KG), 0.815, 0.105); pg.add(wkey);
+          }
+          /* 검은건반 7개 (C# D# F# G# A# C# D#) */
+          for (const i of [0, 1, 3, 4, 5, 7, 8]) {
+            const bkey = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.048, 0.16), mBlackKey);
+            bkey.position.set(KX0 + (i + 0.5) * (KW + KG), 0.834, 0.05); pg.add(bkey);
+          }
+          /* 악보대 (뒤쪽 위로 살짝 젖힌 받침 + 악보 한 장) */
+          const rest = new THREE.Group(); rest.position.set(0, 0.84, -0.19); rest.rotation.x = -0.42; pg.add(rest);
+          const restBoard = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 0.03), mWalnutDk); restBoard.position.set(0, 0.17, 0.02); rest.add(restBoard);
+          const restSheet = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.3), new THREE.MeshBasicMaterial({ map: sheetTex, toneMapped: false })); restSheet.position.set(0, 0.18, 0.037); rest.add(restSheet);
+          const restLip = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.035, 0.06), mWalnut); restLip.position.set(0, 0.01, 0.045); rest.add(restLip);
+          /* 작은 골드 로고 */
+          const logo = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.012), mBrass); logo.position.set(0, 0.74, 0.282); pg.add(logo);
+          /* 건반 앞 스툴(의자) */
+          const stool = new THREE.Group(); stool.position.set(0, 0, 0.62); pg.add(stool);
+          const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.07, 20), mFelt); seat.position.y = 0.46; stool.add(seat);
+          const seatRim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.025, 8, 22), mWalnut); seatRim.rotation.x = Math.PI / 2; seatRim.position.y = 0.45; stool.add(seatRim);
+          for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) {
+            const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.44, 8), mWalnutDk); sl.position.set(lx, 0.22, lz); stool.add(sl);
+          }
+        }
+        mg.add(pg);
+
+        /* ── ② 통기타 (받침대에 세워 놓은 어쿠스틱 기타) ── */
+        const gg = new THREE.Group(); gg.name = 'atticGuitar'; gg.position.set(-2.75, 0, 0.3); gg.rotation.y = 0.34; mg.add(gg);
+        {
+          /* 받침대 */
+          const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.34), mWalnutDk); base.position.y = 0.03; gg.add(base);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.34, 8), mWalnut); post.position.set(0, 0.2, -0.13); gg.add(post);
+          const cradle = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.08), mWalnut); cradle.position.set(0, 0.12, 0.02); gg.add(cradle);
+          const gb = new THREE.Group(); gb.position.set(0, 0, 0.04); gb.rotation.set(-0.1, 0, 0.07); gg.add(gb);
+          /* 몸통(아래·위 두 개의 둥근 울림통 + 허리) */
+          const lb = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.11, 26), mSpruce); lb.rotation.x = Math.PI / 2; lb.position.y = 0.38; gb.add(lb);
+          const ub = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.11, 26), mSpruce); ub.rotation.x = Math.PI / 2; ub.position.y = 0.66; gb.add(ub);
+          const waist = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.19, 0.11), mSpruce); waist.position.y = 0.52; gb.add(waist);
+          const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.118, 20), mWalnutDk); hole.rotation.x = Math.PI / 2; hole.position.set(0, 0.55, 0.002); gb.add(hole);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 6, 22), mBrass); ring.position.set(0, 0.55, 0.06); gb.add(ring);
+          const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.035, 0.025), mWalnutDk); bridge.position.set(0, 0.35, 0.06); gb.add(bridge);
+          /* 넥 · 지판 · 헤드 · 튜닝 펙 */
+          const neck = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.64, 0.055), mWalnutDk); neck.position.set(0, 1.1, 0.02); gb.add(neck);
+          const fret = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.6, 0.02), mBlackKey); fret.position.set(0, 1.1, 0.054); gb.add(fret);
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.18, 0.05), mWalnut); head.position.set(0, 1.5, 0.02); gb.add(head);
+          for (const sx of [-1, 1]) for (let ti = 0; ti < 3; ti++) {
+            const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.075, 8), mBrass);
+            peg.rotation.z = Math.PI / 2; peg.position.set(sx * 0.1, 1.44 + ti * 0.06, 0.02); gb.add(peg);
+          }
+          /* 현 4줄 */
+          for (let si = 0; si < 4; si++) {
+            const str = new THREE.Mesh(new THREE.BoxGeometry(0.005, 1.12, 0.004), mString);
+            str.position.set(-0.03 + si * 0.02, 0.9, 0.07); gb.add(str);
+          }
+          gb.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+        }
+
+        /* ── ③ 악보 노트 (작은 나무 악보 스탠드 위에 펼친 오선 노트) ── */
+        const sg2 = new THREE.Group(); sg2.name = 'atticSheetStand'; sg2.position.set(2.15, 0, 0.42); sg2.rotation.y = -0.32; mg.add(sg2);
+        {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 1.05, 8), mWalnut); pole.position.y = 0.525; sg2.add(pole);
+          for (let li = 0; li < 3; li++) {
+            const a = li * (Math.PI * 2 / 3) + 0.5;
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.46, 6), mWalnutDk);
+            leg.position.set(Math.cos(a) * 0.17, 0.16, Math.sin(a) * 0.17); leg.rotation.z = Math.cos(a) * 0.72; leg.rotation.x = -Math.sin(a) * 0.72; sg2.add(leg);
+          }
+          const desk = new THREE.Group(); desk.position.set(0, 1.06, 0.05); desk.rotation.x = -0.36; sg2.add(desk);
+          const board2 = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.46, 0.035), mWalnutDk); board2.position.y = 0.2; desk.add(board2);
+          /* 펼친 악보 노트: 두 쪽을 한 장의 텍스처로 (가운데 접힘선) */
+          const nbCv = document.createElement('canvas'); nbCv.width = 512; nbCv.height = 340;
+          const nc = nbCv.getContext('2d');
+          nc.fillStyle = '#fffdf4'; nc.fillRect(0, 0, 512, 340);
+          nc.strokeStyle = '#cfc4aa'; nc.lineWidth = 6; nc.beginPath(); nc.moveTo(256, 4); nc.lineTo(256, 336); nc.stroke();
+          nc.strokeStyle = '#a89c84'; nc.lineWidth = 2;
+          for (const px of [24, 280]) {
+            for (let sys2 = 0; sys2 < 2; sys2++) {
+              const y0 = 78 + sys2 * 118;
+              for (let li = 0; li < 5; li++) { nc.beginPath(); nc.moveTo(px + 6, y0 + li * 9); nc.lineTo(px + 196, y0 + li * 9); nc.stroke(); }
+              for (let ni = 0; ni < 5; ni++) {
+                const nx = px + 34 + ni * 36, ny = y0 + ((ni * 3 + sys2 + px) % 5) * 9;
+                nc.fillStyle = '#2a2118'; nc.beginPath(); nc.ellipse(nx, ny, 6.5, 4.8, -0.35, 0, Math.PI * 2); nc.fill();
+                nc.beginPath(); nc.moveTo(nx + 6, ny); nc.lineTo(nx + 6, ny - 26); nc.stroke();
+              }
+            }
+          }
+          nc.fillStyle = '#b3392f'; nc.font = '700 20px ' + KFONT; nc.fillText('♪', 30, 42); nc.fillText('♪', 288, 42);
+          const nbTex = new THREE.CanvasTexture(nbCv); nbTex.colorSpace = THREE.SRGBColorSpace; nbTex.anisotropy = 4;
+          const notebook = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.38), new THREE.MeshBasicMaterial({ map: nbTex, toneMapped: false })); notebook.position.set(0, 0.2, 0.024); desk.add(notebook);
+          const lip2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.035, 0.06), mWalnut); lip2.position.set(0, -0.04, 0.04); desk.add(lip2);
+          /* 작은 연필 */
+          const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 6), new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.6, emissive: 0x4a3a10, emissiveIntensity: 0.3 }));
+          pencil.rotation.z = 0.35; pencil.position.set(0.26, -0.015, 0.045); desk.add(pencil);
+          sg2.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+        }
+
+        /* 3D 라벨 — 🎹 피아노 치기 (건반 위에 둥둥) */
+        const lblTex = _textTex(512, 128, (c, w, h) => {
+          c.clearRect(0, 0, w, h);
+          c.fillStyle = 'rgba(24, 15, 10, 0.82)'; c.beginPath(); c.roundRect(6, 14, 500, 100, 50); c.fill();
+          c.strokeStyle = '#ffd98a'; c.lineWidth = 6; c.beginPath(); c.roundRect(6, 14, 500, 100, 50); c.stroke();
+          c.fillStyle = '#fff3d6'; c.font = '700 52px ' + KFONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText('🎹 피아노 치기', w / 2, h / 2 + 2);
+        });
+        const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: lblTex, transparent: true, depthWrite: false }));
+        label.position.set(-0.1, 1.95, 0.1); label.scale.set(1.56, 0.39, 1); label.renderOrder = 9;
+        mg.add(label);
+
+        mg.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+        attic.add(mg);
+        world.atticMusicCorner = {
+          group: mg, x: MX, z: MZ, pos: new THREE.Vector3(MX, AY, MZ), label,
+          piano: { x: MX - 0.1, z: MZ + 0.05 }, guitar: { x: MX - 2.75, z: MZ + 0.3 }, notebook: { x: MX + 2.15, z: MZ + 0.42 },
+          interact: { x: MX - 0.1, z: MZ + 0.3 },
+        };
+      }
+
       /* ---- am39 — 나무 받침대가 있는 독립형 해먹 4개 (서·동 벽 쪽으로 살짝 밀어 배치) ---- */
       const _buildFrameHammock = (side, idx, zc) => {
         const xh = side * 21.85;                    // am40 — 벽(±26)에서 0.85m 더 안쪽으로 띄워 (액자·벽면과 겹침 방지)
@@ -8290,6 +8501,13 @@ function createSticker(data) {
         if (atticCozy.snack) world.atticColliders.push({ type: 'circle', x: atticCozy.snack.pos.x, z: atticCozy.snack.pos.z, r: 1.06 });   // am49 — 원형 홈카페 간식 테이블(반지름 1.02)에 맞게
         if (atticCozy.karaoke) world.atticColliders.push({ type: 'circle', x: atticCozy.karaoke.pos.x, z: atticCozy.karaoke.pos.z, r: 0.95 });
         if (atticCozy.kotatsu) world.atticColliders.push({ type: 'circle', x: atticCozy.kotatsu.pos.x, z: atticCozy.kotatsu.pos.z, r: 1.55 });   // am42 — 6인용 코타츠 (이불 치마)
+        /* 🎹 am91 — 다락방 구석 미니 작곡 코너(건반·스툴 · 통기타 · 악보 노트 스탠드) */
+        if (world.atticMusicCorner) {
+          const mc = world.atticMusicCorner;
+          world.atticColliders.push({ type: 'box', x: mc.piano.x, z: mc.z + 0.3, hw: 0.95, hd: 0.62, rot: 0 });
+          world.atticColliders.push({ type: 'circle', x: mc.guitar.x, z: mc.guitar.z, r: 0.45 });
+          world.atticColliders.push({ type: 'circle', x: mc.notebook.x, z: mc.notebook.z, r: 0.5 });
+        }
         const od = world.atticOfficeDecor || { plants: [], desks: [], boxes: [] };
         for (const pl of od.plants) world.atticColliders.push({ type: 'circle', x: pl.x, z: pl.z, r: pl.r });
         for (const dk of od.desks) {
@@ -8393,14 +8611,21 @@ function createSticker(data) {
       try { world.setAtticLights(); } catch (e) {}
       /* am42 — ESN 벽시계: 실제 현재 시각(로컬)으로 시·분·초침을 매 프레임 갱신 */
       world.updateAtticClock = () => {
-        const ck = world.atticClock; if (!ck) return;
+        const ck = world.atticClock;
         const d = new Date();
-        const sec = d.getSeconds() + d.getMilliseconds() / 1000;
-        const min = d.getMinutes() + sec / 60;
-        const hr = (d.getHours() % 12) + min / 60;
-        ck.secHand.rotation.z = -sec * (Math.PI * 2 / 60);
-        ck.minHand.rotation.z = -min * (Math.PI * 2 / 60);
-        ck.hourHand.rotation.z = -hr * (Math.PI * 2 / 12);
+        if (ck) {
+          const sec = d.getSeconds() + d.getMilliseconds() / 1000;
+          const min = d.getMinutes() + sec / 60;
+          const hr = (d.getHours() % 12) + min / 60;
+          ck.secHand.rotation.z = -sec * (Math.PI * 2 / 60);
+          ck.minHand.rotation.z = -min * (Math.PI * 2 / 60);
+          ck.hourHand.rotation.z = -hr * (Math.PI * 2 / 12);
+        }
+        /* 🏢 am91 — 화이트보드 '오늘의 사내 공지': KST 날짜가 바뀌면 자동으로 다시 그린다 */
+        try {
+          const wb = world.atticWhiteboard;
+          if (wb) { const dk = wb.dayKeyOf(d); if (wb.state.dayKey !== dk) wb.setDay(dk); }
+        } catch (e) {}
       };
       try { world.updateAtticClock(); } catch (e) {}
       world.atticEnterPos = { x: 0, z: 7.5 };

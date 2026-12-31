@@ -1,0 +1,337 @@
+[
+ {
+  "name": "static · 캐시버스터 v=20270101am91 (index.html→main.js·main.js→world.js, am90 잔재 없음)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · #attic-piano-modal — 탭 2개(연주·녹음 / 악보함) + 건반 컨테이너 + 녹음 4버튼 + 제목(max 20) + 공유 체크박스 + 악보함 2분류",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 공유 기본값 OFF(체크 없음) + 안내 문구가 실제 동작과 일치",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 포스트잇/메모 게시판 없음 (피아노 모달에 textarea·메모 입력 없음 · postit/sticky 코드 없음)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 피아노 모듈 — 로컬 전용 LS(wc_attic_piano_local_v1) · kind=attic_melody · 120음표/30초/50건 제한",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 이용 로그는 piano_open 카운트만 (피아노 모듈 안 trackCabinClick 호출 1회 · 키/저장 여부 기록 없음)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 투명인간/테스트 닉네임은 공유 DB 저장 생략(로컬 저장 + 안내)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 건반 C4~E5 흰 10 + 검은 7 · 멀티터치 pointerId 추적 · touch-action none/manipulation",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 악보함 삭제는 본인(owner_id)·관리자(IS_ADMIN)만 노출/허용 · 2탭 확인(정말 삭제?)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 3D 음악 코너(건반·통기타·악보 노트·라벨) + 충돌박스 + 태양이 회피 원 + tap/ctx 연결",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · ESN 화이트보드 오늘의 사내 공지 — KST 날짜 시드 12종 + 기존 이달의 목표 3줄 유지 + 날짜 바뀌면 재그림",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · ESN 새해 반응 — 홍동명·윤성모 인사/피격/가위바위보/아이스크림/결제 풀 확장(기존 대사 유지)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 태양이 오늘의 기분 생각 말풍선 6종 · 슬픈 표현 금지 · 발자국 스탬프 없음",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 기존 am83/am88/am89/am90 자산 유지 (연말결산 17편·고정 시드 18567·새해 멘트·불꽃 60초·오디오 tol 6.5)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "desktop · 페이지 로드 (pageerror 0 · console error 0)",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': []}"
+ },
+ {
+  "name": "desktop · 2층 다락방 입장",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "ESN · 화이트보드 오늘의 사내 공지 — KST 오늘 날짜 시드로 12종 중 1종 표시 · 기존 이달의 목표 3줄 유지",
+  "ok": true,
+  "info": "{'dayKey': '2027-01-01', 'notice': '점심 메뉴 고민은 3분까지만', 'n': 12}"
+ },
+ {
+  "name": "ESN · 날짜별 시드 — 연속 10일 공지가 매일 다양하게 교체(서로 다른 공지 5종 이상)",
+  "ok": true,
+  "info": "{'distinct': 7, '01': '점심 메뉴 고민은 3분까지만', '02': '보리차 냉장고 문 꼭 닫기 🧊'}"
+ },
+ {
+  "name": "ESN · 날짜가 바뀌면 그림이 교체되고(2027-01-02 공지로 재그림) · 실제 날짜와 달라지면 자동으로 오늘 공지로 되돌아옴",
+  "ok": true,
+  "info": "{'before': {'dayKey': '2027-01-01', 'notice': '점심 메뉴 고민은 3분까지만', 'redraws': 1}, 'mid': {'dayKey': '2027-01-02', 'notice': '보리차 냉장고 문 꼭 닫기 🧊', 'redraws': 2}, 'back': '2027-01-01'}"
+ },
+ {
+  "name": "ESN · 내일 공지 스크린샷 렌더(내용 교체 확인)",
+  "ok": true,
+  "info": "보리차 냉장고 문 꼭 닫기 🧊"
+ },
+ {
+  "name": "3D · 다락방 구석 미니 작곡 코너 — 건반·통기타·악보 노트 + 3D 라벨 + 메시",
+  "ok": true,
+  "info": "{'names': [True, True, True], 'label': True, 'meshes': 66}"
+ },
+ {
+  "name": "3D · 음악 코너 충돌박스 3개가 기존 가구·해먹·침대·코타츠와 겹치지 않음",
+  "ok": true,
+  "info": "{'overlaps': [], 'mine': [{'type': 'box', 'x': 19.799999999999997, 'z': -24.9, 'hw': 0.95, 'hd': 0.62, 'rot': 0}, {'type': 'circle', 'x': 17.15, 'z': -24.9, 'r': 0.45}, {'type': 'circle', 'x': 22.049999999999997, 'z': -24.779999999999998, 'r': 0.5}]}"
+ },
+ {
+  "name": "ctx · 음악 코너 근처에서 [🎹 피아노 치기] 버튼 노출",
+  "ok": true,
+  "info": "{'shown': True, 'label': '피아노 치기'}"
+ },
+ {
+  "name": "ctx · 멀리 이동하면 [피아노 치기] 버튼 숨김",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "modal · [피아노 치기] 클릭 → #attic-piano-modal 열림 · 기본 탭 연주·녹음 · 건반 17개(흰 10/검 7) · 공유 OFF",
+  "ok": true,
+  "info": "{'open': True, 'tab': 'play', 'keyCount': 17, 'whiteCount': 10, 'blackCount': 7, 'share': False, 'titleMax': 20}"
+ },
+ {
+  "name": "modal · 안내 문구(🔒 나만 듣기) · 이용 로그는 piano_open 카운트만",
+  "ok": true,
+  "info": "{'hint': '🔒 나만 듣기 — 이 기기에만 저장돼요 (다른 사람·운영자는 볼 수 없어요)'}"
+ },
+ {
+  "name": "modal · 데스크톱 건반이 모달 카드 안에 잘림·가로스크롤 없이 배치",
+  "ok": true,
+  "info": "{'keys': [304, 260.1, 672, 176], 'card': [280, 146.1, 720, 507.9], 'vw': 1280, 'vh': 800, 'scrollW': 672, 'clientW': 672}"
+ },
+ {
+  "name": "keys · 흰건반 C4 누르는 동안 down 표시(1) → 떼면 0",
+  "ok": true,
+  "info": "{'down1': 1, 'down2': 0}"
+ },
+ {
+  "name": "keys · 멀티터치(두 손가락 동시 pointerId 2개) — 두 건반 동시 down → 둘 다 release",
+  "ok": true,
+  "info": "{'down': 2, 'after': 0, 'notes': 0}"
+ },
+ {
+  "name": "rec · 🔴 녹음 → 3음(C4·E4·G4) → ⏹ 정지 → 녹음된 멜로디 3음·길이·미리듣기 활성",
+  "ok": true,
+  "info": "{'rec': True, 'after': {'n': 3, 'dur': 1774, 'notes': [{'k': 0, 't': 418}, {'k': 4, 't': 939}, {'k': 7, 't': 1514}]}}"
+ },
+ {
+  "name": "rec · 음표는 경량 JSON [{k,t}] (건반인덱스·상대 ms) — C4(0)·E4(4)·G4(7) 순서",
+  "ok": true,
+  "info": "[{'k': 0, 't': 418}, {'k': 4, 't': 939}, {'k': 7, 't': 1514}]"
+ },
+ {
+  "name": "rec · ▶ 미리 듣기 — 재생 중 재생표시 · 건반 하이라이트 · 끝나면 정지",
+  "ok": true,
+  "info": "{'playing': {'id': 'rec:preview', 'scope': 'rec', 'total': 1874}, 'pk': True}"
+ },
+ {
+  "name": "save(로컬) · 기본 🔒 나만 듣기 → localStorage 에만 저장 · 서버 POST 0 · 제목 20자 제한",
+  "ok": true,
+  "info": "{'title': '아주 긴 제목의 새해 멜로디 테스트입', 'leak': [], 'toast': '🔒 이 기기에만 저장했어요!'}"
+ },
+ {
+  "name": "save(로컬) · 다른 사람·운영자에게 전송되는 것 없음(요청 URL·본문에 제목/음표/attic_melody 0건)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "save(로컬) · 제목을 비우면 \"무제 멜로디\" · 최신순 정렬(2건)",
+  "ok": true,
+  "info": "['무제 멜로디', '아주 긴 제목의 새해 멜로디 테스트입']"
+ },
+ {
+  "name": "lib · 📜 악보함 탭 전환 — 패널 교체 · 🔒 내 악보 2건(제목·음표 수·길이·날짜)",
+  "ok": true,
+  "info": "{'rows': [{'id': 'loc_mybzl4w9_ecn0', 'scope': 'local', 'title': '🔒 내 악보무제 멜로디', 'meta': '음표 3개 · 1.8초 · 2027.01.01', 'play': '▶ 듣기', 'del': '🗑 삭제'}, {'id': 'loc_mybzl3uu_r4mb', 'scope': 'local', 'title': '🔒 내 악보아주 긴 제목의 새해 멜로디 테스트입', 'meta': '음표 3개 · 1.8초 · 2027.01.01', 'play': '▶ 듣기', 'del': '🗑 삭제'}], 'panes': {'play': True, 'lib': False}}"
+ },
+ {
+  "name": "lib · ▶ 듣기 — 저장된 음표 그대로 재생 + 건반 하이라이트 + ⏹ 정지 토글 · 끝나면 ▶ 듣기 복귀",
+  "ok": true,
+  "info": "{'playing': {'id': 'local:loc_mybzl4w9_ecn0', 'scope': 'local', 'total': 1874}, 'pk': True}"
+ },
+ {
+  "name": "lib · 삭제 2탭 확인(정말 삭제? → 삭제) 내 악보에서 제거 + localStorage 반영",
+  "ok": true,
+  "info": "{'armed': '정말 삭제?', 'left': 1}"
+ },
+ {
+  "name": "lib · 로컬 악보 삭제는 서버 요청 0건 (완전 로컬)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "lib · 📜 다락방 악보함 — GET 목록(최신순, 깨진 행 무시) · 내 글만 삭제 버튼(본인) · 남의 글 삭제 버튼 없음",
+  "ok": true,
+  "info": "{'rows': [{'id': 'attic_melody_fix_mine', 'scope': 'shared', 'title': '📜 공유내 새해 멜로디', 'meta': '밤비즈퀄 · 음표 3개 · 0.9초 · 2027.01.01', 'play': '▶ 듣기', 'del': '🗑 삭제'}, {'id': 'attic_melody_fix_other', 'scope': 'shared', 'title': '📜 공유눈 내리는 밤', 'meta': '겨울사슴 · 음표 4개 · 1.5초 · 2027.01.01', 'play': '▶ 듣기', 'del': None}], 'shared': ['내 새해 멜로디', '눈 내리는 밤']}"
+ },
+ {
+  "name": "lib · 남의 글 삭제 시도(비관리자)는 거부됨",
+  "ok": true,
+  "info": "{'forb2': {'ok': False, 'reason': 'forbidden'}}"
+ },
+ {
+  "name": "share · 체크박스 ON → 안내 문구가 공유 문구로 정확히 교체",
+  "ok": true,
+  "info": "📜 다락방 악보함에 공유 — 다락방 악보함에 올라가 모두가 들을 수 있어요 (본인·관리자 삭제 가능)"
+ },
+ {
+  "name": "share · 📜 공유 저장 → winter_snow_creations POST(kind=attic_melody · 제목·음표·길이 JSON · nickname·owner_id)",
+  "ok": true,
+  "info": "{'body_keys': ['id', 'kind', 'x', 'z', 'rot', 'scarf', 'nickname', 'species', 'owner_id'], 'sp': {'v': 1, 'title': '새해 첫 멜로디', 'dur': 1774, 'notes': [[0, 418], [4, 939], [7, 1514]]}}"
+ },
+ {
+  "name": "share · 저장 후 다락방 악보함에 즉시 반영(3건 · 맨 위 새 멜로디 · 📜 공유 뱃지) + 토스트",
+  "ok": true,
+  "info": "{'rows': ['📜 공유새해 첫 멜로디', '📜 공유내 새해 멜로디', '📜 공유눈 내리는 밤'], 'shared': ['새해 첫 멜로디', '내 새해 멜로디', '눈 내리는 밤']}"
+ },
+ {
+  "name": "share · 저장 직후 악보함 탭 → 📜 다락방 악보함 하위 탭 활성 · 3건 노출",
+  "ok": true,
+  "info": "{'libTab': 'shared', 'rows': 3}"
+ },
+ {
+  "name": "share · ▶ 듣기(공유곡) — 저장된 음표 재생 + 하이라이트 + 끝나면 정지",
+  "ok": true,
+  "info": "{'playing': {'id': 'shared:attic_melody_mybzldi0_ibvi', 'scope': 'shared', 'total': 1874}, 'pk': True}"
+ },
+ {
+  "name": "share · 본인 공유곡 삭제 → DELETE …/winter_snow_creations?id=eq.<id> → 목록에서 제거(2건)",
+  "ok": true,
+  "info": "{'dels': ['https://poqisxptpkuurzfhsalm.supabase.co/rest/v1/winter_snow_creations?id=eq.attic_melody_mybzldi0_ibvi'], 'left': ['내 새해 멜로디', '눈 내리는 밤']}"
+ },
+ {
+  "name": "rec · 🔄 지우기 → 녹음·미리듣기 비움(버튼 비활성)",
+  "ok": true,
+  "info": "{'recstat': '🔴 녹음을 누르고 건반을 눌러 멜로디를 담아 보세요 (최대 30초 · 120음표)'}"
+ },
+ {
+  "name": "modal · ESC 닫기 → 모달 닫힘 · __ATTIC_PIANO_OPEN 해제",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "ESN · 홍동명·윤성모 인사 풀 — 기존 2종 유지 + 새해 덕담·세뱃돈·보리차 드립 추가(각 6종)",
+  "ok": true,
+  "info": "{'hong': ['{n} 님, 오셨습니까!', '{n} 님, 안녕하십니까!', '{n} 님, 새해 복 많이 받으십시오! 🎆', '{n} 님, 2027년에도 승승장구하시길!', '새해 첫 인사 — 올 한 해도 보리차와 함께 갑시다, {n} 님! 🍵', '새해 첫 출근길에 세뱃돈 봉투 받으실 각, {n} 님! 🧧'], 'yoon': ['{n} 님, 오셨습니까!', '{n} 님, 안녕하십니까!', '{n} 님, 새해 복 많이 받으세요! 🎉', '{n} 님, 2027년에도 성실히 시정하겠습니다!', '새해 덕담 한마디 — 올해는 야근이 적기를 빕니다, {n} 님!', '새해부터 의욕 충만입니다, {n} 님!']}"
+ },
+ {
+  "name": "ESN · 클릭·펀치 피격 풀 — 기존 9종 유지 + 새해 반응 추가(공통 13종 · 윤성모 전용 4종)",
+  "ok": true,
+  "info": "{'h_h': ['때리지 마세요!', '미.. 미안합니다!', '새해 첫 복을 이렇게 받는 건가요!', '새해부터 펀치라니, 복 맞으러 온 보람이 있네요!', '신고할게요!', '아야!', '아이쿠!', '악!', '어라, 세뱃돈 봉투 떨어뜨렸나?', '어이쿠!', '죄송합니다!', '허허, 새해 복은 마음으로 받으시게!'], 'h_y': ['고소 공포증(고소할 공포)이 옵니다!', '때리지 마세요!', '미.. 미안합니다!', '새해 첫 복을 이렇게 받는 건가요!', '새해부터 펀치라니, 복 맞으러 온 보람이 있네요!', '새해부터 펀치라니, 세뱃돈은 못 받겠네요!']}"
+ },
+ {
+  "name": "ESN · 가위바위보 대사 — 승/무/패 기존 대사 유지 + 새해 반응 랜덤 혼합",
+  "ok": true,
+  "info": "{'win': 3, 'draw': 3, 'lose': 3}"
+ },
+ {
+  "name": "ESN · 아이스크림 훔쳐먹기 풀(기존 4 + 새해 4) · 결제 풀(한도초과·무슨 짓입니까 기존 유지 + 새해 변형)",
+  "ok": true,
+  "info": "None"
+ },
+ {
+  "name": "🐶 태양이 · 오늘의 기분 — KST 날짜 시드 6종 중 1종 · 생각 말풍선(💭 …) · 슬픈 표현 0",
+  "ok": true,
+  "info": "{'today': '💭 😤', 'key': 'pout'}"
+ },
+ {
+  "name": "🐶 태양이 · 날짜별 기분 — 12일 동안 여러 기분으로 바뀜(3종 이상) · 오늘 기분과 일치",
+  "ok": true,
+  "info": "{'2027-01-01': '💭 😤', '2027-01-02': '💭 💤', '2027-01-03': '💭 🦴', '2027-01-04': '💭 💤', '2027-01-05': '💭 🦴', '2027-01-06': '💭 🎾', '2027-01-07': '💭 ☀️', '2027-01-08': '💭 🎾', '2027-01-09': '💭 ☀️', '2027-01-10': '💭 😤', '2027-01-11': '💭 💛', '2027-01-12': '💭 ☀️'}"
+ },
+ {
+  "name": "🐶 태양이 · 기분 말풍선 날짜 교체(setDay) 후 실제 날짜와 다르면 자동으로 오늘 기분으로 복귀",
+  "ok": true,
+  "info": "{'set': {'day': '2027-01-02', 'bubble': '💭 💤', 'want': '💭 💤'}, 'back': '2027-01-01'}"
+ },
+ {
+  "name": "🐶 태양이 · 쓰다듬기 첫 멘트 \"사랑해\" 유지 + 오늘의 기분 생각 말풍선 콩콩(pulse>0)",
+  "ok": true,
+  "info": "{'bubbles': ['밤비즈퀄 님 오셨어요?', '사랑해'], 'pulse': 0.9}"
+ },
+ {
+  "name": "🐶 태양이 · 펄스(생각 말풍선 튐) 발생",
+  "ok": true,
+  "info": "0.9"
+ },
+ {
+  "name": "🐶 태양이 · 발자국 스탬프(localStorage 누적·토스트) 없음",
+  "ok": true,
+  "info": "{'ls': ['wc_my_snowmen_v1', 'wt_update_notice_1214_cnt', 'wc_firework_daily_v3', 'wc_attic_minigame_guide_v1', 'wc_attic_piano_local_v1', 'wt_nick', 'wc_my_snowducks_v1', 'wc_owner_id_v1', 'wt_joined', 'wt_style'], 'toast': '🪜 오두막 1층으로 내려왔어요'}"
+ },
+ {
+  "name": "desktop · 콘솔(pageerror/console error) 0건 · 4xx/5xx 0건 (헤드리스 GPU 노이즈 별도 기록)",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': [], 'gpuNoise': 0}"
+ },
+ {
+  "name": "🐶 태양이(촬영 페이지) · 오두막에서 생각 말풍선 표시 · 오늘 기분",
+  "ok": true,
+  "info": "{'bubble': '💭 😤'}"
+ },
+ {
+  "name": "🐶 태양이 · 생각 말풍선 스크린샷 저장",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "🐶 태양이(촬영 페이지) · 오류 0",
+  "ok": true,
+  "info": "{'e': [], 'c': []}"
+ },
+ {
+  "name": "mobile 390 · 피아노 모달 — 건반 17개(흰 10/검 7) · 가로 스크롤 없음 · 화면 밖 잘림 없음",
+  "ok": true,
+  "info": "{'keys': [27.8, 289.1, 334.4, 136], 'card': [7.8, 178.1, 374.4, 487.8], 'vw': 390, 'vh': 844, 'scrollW': 334, 'clientW': 334}"
+ },
+ {
+  "name": "mobile 390 · 흰건반 10개가 겹침 없이 나란히 · 최소 터치 폭 28px 이상",
+  "ok": true,
+  "info": "{'first': [27.8, 59.2, 31.4, 136], 'minw': 31.4}"
+ },
+ {
+  "name": "mobile 390 · 터치로 녹음(3음) → 🔒 로컬 저장 (서버 attic_melody 요청 0)",
+  "ok": true,
+  "info": "{'rec': {'n': 3, 'dur': 1725, 'notes': [{'k': 0, 't': 312}, {'k': 7, 't': 970}, {'k': 12, 't': 1465}]}, 'local': ['모바일 멜로디']}"
+ },
+ {
+  "name": "mobile 390 · 오류 0 · 4xx 0",
+  "ok": true,
+  "info": "{'e': [], 'c': [], 'b': []}"
+ }
+]
