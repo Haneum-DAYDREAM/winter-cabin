@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261231am76';   // am76 — 2027 새해 카운트다운·글자 불꽃 피날레
+} from './world.js?v=20261231am77';   // am77 — 새해 글자·도형 불꽃 밤하늘 상향(2027 새해 카운트다운·글자 불꽃 피날레)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -36843,10 +36843,11 @@ const NY_FINALE_DUR = 24.0;
 const NY_QUICK_DUR = 15.6;
 const NY_FW_PALETTE = [0xff3fa4, 0xffc41f, 0x22f0cf, 0x9d7bff, 0xffffff, 0x7fd4ff];
 const NY_PALETTES = {
-  bambiz: { stops: ['#ff2a9d', '#ffc400', '#00e6c4', '#8c5cff'], whites: 0.20 },
-  haneum: { stops: ['#ffc400', '#ff2fa8', '#8c5cff', '#00e6c4'], whites: 0.20 },
-  heart:  { stops: ['#ff2a9d', '#ff7ecb', '#a67cff', '#fff4fc'], whites: 0.27 },
-  cat:    { stops: ['#ffc400', '#ff9b4d', '#ff4fb0', '#1bffdf'], whites: 0.22 },
+  /* am77 — 밤하늘 대비를 위해 흰 반짝이 비율을 살짝 올림 (0.20/0.20/0.27/0.22 → 0.22/0.22/0.28/0.24) */
+  bambiz: { stops: ['#ff2a9d', '#ffc400', '#00e6c4', '#8c5cff'], whites: 0.22 },
+  haneum: { stops: ['#ffc400', '#ff2fa8', '#8c5cff', '#00e6c4'], whites: 0.22 },
+  heart:  { stops: ['#ff2a9d', '#ff7ecb', '#a67cff', '#fff4fc'], whites: 0.28 },
+  cat:    { stops: ['#ffc400', '#ff9b4d', '#ff4fb0', '#1bffdf'], whites: 0.24 },
 };
 const nyPaletteCache = {};
 const nyTmpColor = new THREE.Color();
@@ -37034,7 +37035,7 @@ function nyAddFlash(center, width) {
 
 function nyDisposeSystem(sys) {
   if (!sys) return;
-  try { if (sys.shadowPts) scene.remove(sys.shadowPts); if (sys.corePts) scene.remove(sys.corePts); if (sys.haloPts) scene.remove(sys.haloPts); if (sys.geo) sys.geo.dispose(); if (sys.shadowMat) sys.shadowMat.dispose(); if (sys.coreMat) sys.coreMat.dispose(); if (sys.haloMat) sys.haloMat.dispose(); } catch (e) {}
+  try { if (sys.shadowPts) scene.remove(sys.shadowPts); if (sys.corePts) scene.remove(sys.corePts); if (sys.haloPts) scene.remove(sys.haloPts); if (sys.hotPts) scene.remove(sys.hotPts); if (sys.geo) sys.geo.dispose(); if (sys.shadowMat) sys.shadowMat.dispose(); if (sys.coreMat) sys.coreMat.dispose(); if (sys.haloMat) sys.haloMat.dispose(); if (sys.hotMat) sys.hotMat.dispose(); } catch (e) {}
   if (sys.glitPts) { try { scene.remove(sys.glitPts); sys.glitGeo.dispose(); sys.glitMat.dispose(); } catch (e) {} }
   sys.alive = false;
   sys.tx = sys.ty = sys.scx = sys.scy = sys.vx = sys.vy = sys.delay = sys.ph = null;
@@ -37071,11 +37072,15 @@ function nyAddParticleSystem(samples, o) {
   geo.setAttribute('position', attr);
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const coreMat = new THREE.PointsMaterial({ map: nyDotTex, size: o.coreSize, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.NormalBlending, toneMapped: false, fog: false });
-  const haloMat = new THREE.PointsMaterial({ map: nyDotTex, size: o.coreSize * 2.15, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
-  const shadowMat = new THREE.PointsMaterial({ map: nyDotTex, color: 0x10092d, size: o.coreSize * 1.62, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.NormalBlending, toneMapped: false, fog: false });
+  /* am77 — 밤하늘 가독성: 헤일로(가산)를 조금 키우고, 어두운 받침(그림자)은 옅게 줄여 지저분한 그림자처럼 보이지 않게 */
+  const haloMat = new THREE.PointsMaterial({ map: nyDotTex, size: o.coreSize * 2.30, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  const shadowMat = new THREE.PointsMaterial({ map: nyDotTex, color: 0x10092d, size: o.coreSize * 1.50, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.NormalBlending, toneMapped: false, fog: false });
   const shadowPts = new THREE.Points(geo, shadowMat); shadowPts.frustumCulled = false; shadowPts.renderOrder = 6; scene.add(shadowPts);
   const corePts = new THREE.Points(geo, coreMat); corePts.frustumCulled = false; corePts.renderOrder = 8; scene.add(corePts);
   const haloPts = new THREE.Points(geo, haloMat); haloPts.frustumCulled = false; haloPts.renderOrder = 7; scene.add(haloPts);
+  /* am77 — 핫코어: 코어 한가운데에 하얗게 타는 불꽃 심지(가산). corePts 와 같은 지오메트리를 공유해 버퍼 추가 없음 */
+  const hotMat = new THREE.PointsMaterial({ map: nyDotTex, color: 0xfff2d0, size: o.coreSize * 0.46, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  const hotPts = new THREE.Points(geo, hotMat); hotPts.frustumCulled = false; hotPts.renderOrder = 9; scene.add(hotPts);
   /* 반짝이 잔상 — 글자 주변에 작은 별가루가 까르르 흩날린다 */
   const gtx = new Float32Array(glitWanted), gty = new Float32Array(glitWanted), gph = new Float32Array(glitWanted), gvx = new Float32Array(glitWanted);
   const gpos = new Float32Array(glitWanted * 3), gcol = new Float32Array(glitWanted * 3);
@@ -37091,11 +37096,11 @@ function nyAddParticleSystem(samples, o) {
   const glitGeo = new THREE.BufferGeometry();
   const gattr = new THREE.BufferAttribute(gpos, 3); gattr.setUsage(THREE.DynamicDrawUsage);
   glitGeo.setAttribute('position', gattr); glitGeo.setAttribute('color', new THREE.BufferAttribute(gcol, 3));
-  const glitMat = new THREE.PointsMaterial({ map: nyDotTex, size: o.coreSize * 0.58, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
-  const glitPts = new THREE.Points(glitGeo, glitMat); glitPts.frustumCulled = false; glitPts.renderOrder = 9; scene.add(glitPts);
+  const glitMat = new THREE.PointsMaterial({ map: nyDotTex, size: o.coreSize * 0.62, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  const glitPts = new THREE.Points(glitGeo, glitMat); glitPts.frustumCulled = false; glitPts.renderOrder = 10; scene.add(glitPts);
   const sys = {
     alive: true, kind: o.kind, shape: !!o.shape, t: 0, life: o.life, center: o.center, right: o.right, up: o.up, count: totalCount,
-    tx, ty, scx, scy, vx, vy, delay, ph, pos, attr, geo, shadowMat, shadowPts, coreMat, haloMat, corePts, haloPts, coreSize: o.coreSize,
+    tx, ty, scx, scy, vx, vy, delay, ph, pos, attr, geo, shadowMat, shadowPts, coreMat, haloMat, corePts, haloPts, hotMat, hotPts, coreSize: o.coreSize,
     gtx, gty, gph, gvx, gpos, gattr, glitGeo, glitMat, glitPts,
   };
   NY.systems.push(sys); NY.points += totalCount;
@@ -37110,13 +37115,16 @@ function nyUpdateSystem(sys, dt) {
   const fin = nyClamp01(t / 0.22), fout = nyClamp01((life - t) / 1.15);
   const alpha = Math.min(fin, fout);
   const pulse = 0.5 + 0.5 * Math.sin(t * 13.0);
+  /* am77 — 밤하늘에서 환하고 쨍하게: 코어 불투명도 유지 · 핫코어/헤일로 반짝임 대비 ↑ · 어두운 받침 0.64→0.30 */
   sys.coreMat.opacity = alpha;
-  sys.shadowMat.opacity = 0.64 * alpha;
-  sys.haloMat.opacity = (0.15 + 0.10 * pulse) * alpha;
+  sys.shadowMat.opacity = 0.30 * alpha;
+  sys.haloMat.opacity = (0.22 + 0.13 * pulse) * alpha;
+  sys.hotMat.opacity = (0.30 + 0.20 * pulse) * alpha;
   const pop = 0.82 + 0.18 * nyClamp01(t / 0.55);
-  sys.coreMat.size = sys.coreSize * pop * (1 + 0.035 * Math.sin(t * 21));
-  sys.shadowMat.size = sys.coreSize * 1.62 * pop;
-  sys.haloMat.size = sys.coreSize * 2.15 * pop;
+  sys.coreMat.size = sys.coreSize * pop * (1 + 0.05 * Math.sin(t * 21));
+  sys.shadowMat.size = sys.coreSize * 1.50 * pop;
+  sys.haloMat.size = sys.coreSize * 2.30 * pop;
+  sys.hotMat.size = sys.coreSize * 0.46 * pop * (1 + 0.06 * Math.sin(t * 21 + 1.2));
   const c = sys.center, rt = sys.right, up = sys.up, pos = sys.pos;
   const n = sys.tx.length, fadeT0 = life - 1.2;
   for (let i = 0; i < n; i++) {
@@ -37135,7 +37143,7 @@ function nyUpdateSystem(sys, dt) {
   if (sys.glitPts) {
     const gt = t - 0.55;
     if (gt > 0) {
-      sys.glitMat.opacity = Math.max(0, (0.56 + 0.36 * Math.sin(t * 9.5 + 0.7)) * alpha);
+      sys.glitMat.opacity = Math.max(0, (0.68 + 0.32 * Math.sin(t * 9.5 + 0.7)) * alpha);
       const gp = sys.gpos, gn = sys.gtx.length, dg = Math.max(0, t - fadeT0);
       for (let j = 0; j < gn; j++) {
         const jj = j * 3;
@@ -37186,19 +37194,51 @@ function nyClearWorldFireworks() {
   FW.playing = !!(FW.queue.length || FW.rockets.length || FW.shells.length || FW.sparks.length);
 }
 
+/* ---------- am77 — 새해 글자·도형 불꽃을 화면 맨 위 짙은 밤하늘 띠로 올린다 (윤승 님 "밤하늘러 올리고싶어") ----------
+   글자·도형은 카메라 앞 고정 거리(D)에 카메라 정면(right/up)으로 세워 두므로 화면 위치는 NDC(nyViewFrame)가 정한다.
+   · 윗끝 = 상단 HUD(좌상단 트리로·콘서트장 / 우상단 인원·눈송이·버튼 바) 바로 아래 8px.
+     가로로 겹치는 상단 버튼만 천장으로 세고, 잠깐 떴다 사라지는 #hint(드래그 안내)는 뺀다.
+   · 위쪽 밤하늘 띠가 좁아 크기를 조금 컴팩트하게(글자 15.8→14.6 · 도형 8.4→6.3 월드) 줄여 들어오게 한다. */
+function nySkyCeilingNdc(spanNdc) {
+  const W = Math.max(1, window.innerWidth), H = Math.max(1, window.innerHeight);
+  let bottom = 0;
+  try {
+    const tb = document.querySelector('.topbar');
+    if (tb) { const r = tb.getBoundingClientRect(); if (r.height > 0) bottom = Math.max(bottom, r.bottom); }
+    for (const id of ['btn-tree-jump', 'concert-btn', 'concert-song-btn', 'concert-tv-btn', 'popcorn-btn', 'cake-eat-btn']) {
+      const el = document.getElementById(id); if (!el) continue;
+      const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+      if (r.right > (0.5 + spanNdc[0] * 0.5) * W + 4 && r.left < (0.5 + spanNdc[1] * 0.5) * W - 4) bottom = Math.max(bottom, r.bottom);
+    }
+  } catch (e) {}
+  if (bottom <= 0) bottom = 8;
+  return 1 - 2 * (bottom + 12) / H;
+}
+function nySkyTopY(topWorld, D, spanNdc) {
+  /* topWorld = 프레임 중심에서 불꽃 윗끝까지의 월드 거리 → 윗끝이 천장에 닿는 중심 NDC y */
+  const halfH = D * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  return nySkyCeilingNdc(spanNdc) - topWorld / halfH;
+}
 function nySpawnShapes(opts) {
   const o = opts || {};
   const portrait = nyIsPortrait();
   const D = portrait ? 18.5 : 21;
   const life = o.life || (o.quick ? 2.8 : 3.25);
-  const xs = portrait ? [-0.39, 0.39] : [-0.34, 0.34];
-  const yy = o.y != null ? o.y : (portrait ? 0.40 : 0.22);
+  const xs = portrait ? [-0.39, 0.39] : [-0.31, 0.31];
   const scaleK = o.scale != null ? o.scale : 1;
+  const halfH = D * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const visW = nyViewFrame(0, 0, D).visW;
+  const worldW = (portrait ? Math.min(visW * 0.33, 3.75) : Math.min(visW * 0.21, 6.3)) * scaleK;
+  const halfNdc = (worldW / 2) / (halfH * camera.aspect);
+  /* 두 도형이 같은 천장을 쓰도록 가로 범위는 하트~고양이 전체 합집합으로 한 번만 잰다 */
+  const bandSpan = [xs[0] - halfNdc, xs[1] + halfNdc];
   for (const [kind, x] of [['heart', xs[0]], ['cat', xs[1]]]) {
-    const fr = nyViewFrame(x, yy, D);
-    const worldW = (portrait ? Math.min(fr.visW * 0.44, 5.0) : Math.min(fr.visW * 0.28, 8.4)) * scaleK;
     const seed = Math.floor(Math.random() * 800000) + 1;
     const samples = nySampleCanvas(nyMakeShapeCanvas(kind), kind, portrait ? 1500 : 2300, seed);
+    let vmax = 0.5; for (let i = 0; i < samples.length; i++) if (samples[i].v > vmax) vmax = samples[i].v;
+    const yy = o.y != null ? o.y : nySkyTopY((vmax - 0.5) * worldW, D, bandSpan);
+    const fr = nyViewFrame(x, yy, D);
     nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH: worldW, kind, shape: true, life, seed, coreSize: portrait ? 0.165 : 0.23 });
   }
 }
@@ -37206,11 +37246,16 @@ function nySpawnText(key, opts) {
   const o = opts || {};
   const portrait = nyIsPortrait();
   const D = 20;
-  const fr = nyViewFrame(0, o.y != null ? o.y : (portrait ? 0.38 : 0.12), D);
-  const worldW = portrait ? fr.visW * 0.91 : Math.min(fr.visW * 0.70, 15.8);
+  const halfH = D * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const visW = nyViewFrame(0, 0, D).visW;
+  const worldW = portrait ? visW * 0.84 : Math.min(visW * 0.66, 14.6);
   const worldH = worldW / (960 / 360);
   const seed = Math.floor(Math.random() * 800000) + 1;
   const samples = nySampleCanvas(nyMakeTextCanvas(key), key, portrait ? 2500 : 4200, seed);
+  let vmax = 0.5; for (let i = 0; i < samples.length; i++) if (samples[i].v > vmax) vmax = samples[i].v;
+  const halfNdc = (worldW / 2) / (halfH * camera.aspect);
+  const yy = o.y != null ? o.y : nySkyTopY((vmax - 0.5) * worldH, D, [-halfNdc, halfNdc]);
+  const fr = nyViewFrame(0, yy, D);
   nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH, kind: key, shape: false, life: o.life || 4.5, seed, coreSize: portrait ? 0.225 : 0.32 });
   return samples.length;
 }

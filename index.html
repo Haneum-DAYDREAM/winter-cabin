@@ -1237,6 +1237,11 @@ body.is-admin #admin-fab { display:flex; }
 #ny-dusk { position:fixed; inset:0; z-index:4; pointer-events:none; opacity:0; transition:opacity .65s ease;
   background:radial-gradient(ellipse at 50% 34%, rgba(14,9,52,.52) 0%, rgba(5,7,28,.70) 55%, rgba(2,4,18,.84) 100%); }
 body.ny-dusk #ny-dusk { opacity:1; }
+/* am77 — 세로 모바일 전용: 피날레가 노는 동안(약 15~24초)만 상단 밤하늘 띠를 가리는 작은 버튼 4개를 잠시 숨김(끝나면 되돌아옴) */
+@media (max-aspect-ratio: 18/25) {
+  #firework-btn, #ny-btn, #btn-stealth, #btn-recfilm { transition:opacity .45s ease; }
+  body.ny-dusk #firework-btn, body.ny-dusk #ny-btn, body.ny-dusk #btn-stealth, body.ny-dusk #btn-recfilm { opacity:0; pointer-events:none; }
+}
 #ny-overlay { position:fixed; inset:0; z-index:90; pointer-events:none; overflow:hidden; }
 #ny-count, #ny-banner { position:absolute; left:50%; transform:translate(-50%,-50%) scale(.86); opacity:0; visibility:hidden;
   text-align:center; pointer-events:none; transition:opacity .35s ease, transform .45s cubic-bezier(.2,1.25,.4,1), visibility 0s linear .45s; }
@@ -2528,7 +2533,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261231am76" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261231am77" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

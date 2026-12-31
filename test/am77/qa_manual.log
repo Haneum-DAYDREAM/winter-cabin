@@ -1,0 +1,9 @@
+PASS 수동 · 2027-01-01 00:00 이후 새해 글자 불꽃 버튼 표시 · 자동 피날레 없음 | {'btn': '🎊 새해 글자 불꽃', 'show': True, 'finale': None}
+PASS 수동 · 버튼 위치 겹침 없음 (기존 왼쪽 위 버튼들 아래) | {'fshow': True, 'ftop': 138, 'fbottom': 173, 'ntop': 181, 'nbottom': 216, 'w': 1280}
+PASS 수동 · 버튼 클릭 → 새해 글자 불꽃 피날레 시작 · 배너 표시 · 18초 쿨다운 | {'fin': {'mode': 'manual', 'quick': False, 'test': False, 't': 0.05, 'dur': 24}, 'cd': 18000, 'btn': '🎊 새해 글자 불꽃 (18초)', 'started': {'finales': 1, 'auto': 0, 'test': 0, 'manual': 1}}
+PASS 수동 · 쿨다운 중 재클릭 무시 (중복 발사 없음 · aria-disabled=true) | {'started': {'finales': 1, 'auto': 0, 'test': 0, 'manual': 1}, 'cd': 18000, 'aria': 'true'}
+PASS 수동 · 18초 뒤 쿨다운 해제 · 버튼 라벨 복귀 | {'cd': 0, 'btn': '🎊 새해 글자 불꽃'}
+PASS 수동 · 쿨다운 후 재발사 성공 | {'started': {'finales': 2, 'auto': 0, 'test': 0, 'manual': 2}, 'fin': {'mode': 'manual', 'quick': False, 'test': False, 't': 0.05, 'dur': 24}}
+PASS 수동 QA · 실 DB 저장 0 · 오류 0 | {'posts': [], 'errs': [], 'bad': []}
+
+=== RESULT manual === PASS 7 FAIL 0

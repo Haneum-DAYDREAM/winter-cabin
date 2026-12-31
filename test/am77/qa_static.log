@@ -1,0 +1,16 @@
+PASS static · 캐시버스터 am77 (index→main→world)
+PASS static · 철자 BAMBIZ / HANEUM (BAMIZ 오타 없음)
+PASS static · KST 자정 타임스탬프 · 자동 1회 sessionStorage 키
+PASS static · 새해 코드는 로컬 전용 (broadcast/fetch/cfgSave 없음)
+PASS static · 관리자 패널 2027 섹션 3버튼 (자동 토글·10초 테스트·글자 즉시)
+PASS static · 수동 버튼 #ny-btn + 18초 쿨다운
+PASS static · 다락방 미니게임 안내 localStorage 1회 키
+PASS static · am75 유지 (종료 확인 pendingSwitch · 점수 0패딩 제거)
+PASS static · 기존 폭죽 버튼・firework broadcast 유지
+PASS static · am77 밤하늘 상향 — 천장 계산(nySkyCeilingNdc/nySkyTopY) · 상단 12px 여유
+PASS static · am77 컴팩트 스케일 (글자 visW*0.84 / 14.6 · 도형 0.33·3.75 / 0.21·6.3)
+PASS static · am77 밝기 — 핫코어 레이어 · 헤일로 2.30 · 받침 0.30 · whites 0.22/0.28/0.24
+PASS static · am77 핫코어 해제(dispose) 포함
+PASS static · am77 세로 모바일 피날레 중 가림 버튼 4개 숨김 CSS (ny-dusk · max-aspect-ratio 18/25)
+
+=== RESULT static === PASS 14 FAIL 0

@@ -1,0 +1,19 @@
+/workspace/work/haneum-winter-cabin-git/test/am77/qa_am77.py:132: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  px = list(im.getdata())
+PASS 모바일 390×844 · 피날레 중 상단 띠를 가리는 버튼 4개는 잠시 숨김(opacity 0 · ny-dusk) | {'dusk': True, 'o': {'firework-btn': {'on': True, 'op': 0.0128737, 'pe': 'none'}, 'ny-btn': {'on': False, 'op': 0, 'pe': 'none'}, 'btn-stealth': {'on': True, 'op': 0.0128737, 'pe': 'none'}, 'btn-recfilm': {'on': True, 'op': 0.0128737, 'pe': 'none'}}}
+PASS 모바일 390×844 · 하트·고양이 도형이 화면 안에 들어옴 | {'heart': {'minX': -0.62, 'maxX': -0.157, 'minY': 0.578, 'maxY': 0.769, 'n': 1500, 't': 1}, 'cat': {'minX': 0.117, 'maxX': 0.661, 'minY': 0.557, 'maxY': 0.767, 'n': 1500, 't': 1}}
+PASS 모바일 · 도형 불꽃이 위쪽 밤하늘 띠(NDC minY≥0.45 · maxY≤0.82 · 윗끝 상단 HUD 아래 12px 이내) | {'bounds': {'heart': {'minX': -0.62, 'maxX': -0.157, 'minY': 0.578, 'maxY': 0.769, 'n': 1500, 't': 1}, 'cat': {'minX': 0.117, 'maxX': 0.661, 'minY': 0.557, 'maxY': 0.767, 'n': 1500, 't': 1}}, 'tops': [97.5, 98.3], 'hud_top': 89}
+PASS 모바일 · 도형 불꽃이 상단 HUD(트리로·콘서트장·우상단 바)·채팅창과 겹치지 않음 | {'hits': []}
+PASS 모바일 390×844 · BAMBIZ! 글자 불꽃 화면 밖 잘림 없음 | {'bambiz': {'minX': -0.821, 'maxX': 0.817, 'minY': 0.545, 'maxY': 0.77, 'n': 2500, 't': 1.25}}
+PASS 모바일 · 글자 불꽃이 채팅 입력창보다 위에 표시됨 (글자 아래끝 ≤ 채팅창 위끝) | {'ndc': {'minX': -0.821, 'maxX': 0.817, 'minY': 0.545, 'maxY': 0.77, 'n': 2500, 't': 1.25}, 'textBottomPx': 192.0, 'chat': {'top': 354.46875, 'bottom': 392.46875}}
+PASS 모바일 390×844 · BAMBIZ! 위쪽 밤하늘 띠까지 상향(중심 NDC y ≥ 0.60 · 윗끝 상단 HUD 아래 12px 이내) | {'centerY': 0.657, 'topPx': 97.1, 'bottomPx': 192.0, 'hud_top': 89}
+PASS 모바일 · BAMBIZ! 가 상단 HUD(트리로·콘서트장·우상단 바)·채팅창과 겹치지 않음 | {'hits': []}
+PASS 모바일 · BAMBIZ! 뒤 배경이 위쪽 밤하늘(짙은 하늘 비율 ≥ 0.40) | {'skyFraction': 0.48, 'box': [35, 97, 354, 192]}
+PASS 모바일 390×844 · HANEUM! 글자 불꽃 화면 밖 잘림 없음 | {'haneum': {'minX': -0.819, 'maxX': 0.821, 'minY': 0.55, 'maxY': 0.77, 'n': 2500, 't': 1.25}}
+PASS 모바일 · HANEUM! 상향 배치 · 상단 HUD 비가림 | {'bounds': {'minX': -0.819, 'maxX': 0.821, 'minY': 0.55, 'maxY': 0.77, 'n': 2500, 't': 1.25}, 'hits': []}
+PASS 모바일 · 피날레 끝나면 가림 버튼 복귀(ny-dusk 해제 · opacity 1) | {'dusk': False, 'o': {'firework-btn': 0.99693, 'ny-btn': 1, 'btn-stealth': 0.99693, 'btn-recfilm': 0.99693}}
+PASS 모바일 390×844 · 자동 카운트다운 오버레이 화면 안에 들어옴 | {'l': 133.64437866210938, 't': 136.62249755859375, 'r': 256.3556213378906, 'b': 268.47125244140625, 'w': 390, 'h': 844, 'on': True}
+PASS 모바일 QA · 실 DB 저장 0 · 오류 0 | {'errs': [], 'cerrs': [], 'bad': []}
+PASS 스크린샷 am77_mobile_bambiz.png 저장 (빈 캔버스 아님) | {'scene': 'bambiz', 'systems': ['bambiz'], 'errs': [], 'bad': [], 'posts': 0, 'mean': 72.0, 'attempts': 1}
+
+=== RESULT mobile === PASS 15 FAIL 0
