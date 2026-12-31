@@ -1,0 +1,17 @@
+PASS L0 야외 기본(전광판 무음) → 콘서트(무대 LED) unmuted·재생(concVideoPaused=false) · 전광판 muted · audible=[stage] · winner=stage | {'concMuted': False, 'concVideoPaused': False, 'concReady': 4, 'concDur': 159.5, 'tvElMuted': True, 'audible': ['stage'], 'winner': 'stage', 'stageSounding': True, 'designated': True, 'bothAny': False, 'topMode': 'tv', 'btnTitle': '전광판 소리 켜기'}
+PASS L1 야외 + 전광판 ON → 전광판만 unmuted(tvElMuted=false·tvAudibleEls=1) · 무대 LED muted · 동시 unmuted 0프레임 · winner=board | {'tvElMuted': False, 'tvAudibleEls': 1, 'concMuted': True, 'audible': ['tv:83'], 'winner': 'board', 'bothAny': False, 'stageLoc': True}
+PASS L1b 야외 + 전광판 ON 에서 무대 소리 켜기 시도(stageSoundTakeover) → 무대 LED 는 음소거 유지 · 전광판만 | {'concMuted': True, 'tvElMuted': False, 'audible': ['tv:83'], 'winner': 'board'}
+PASS L2 야외 전광판 ON → OFF 즉시(120ms 안) 무대 LED 복원(unmuted·재생) · 전광판 muted · 동시 unmuted 0 · audible=[stage] | {'fast': (False, True), 'concMuted': False, 'concVideoPaused': False, 'tvElMuted': True, 'tvSoundByUser': True, 'audible': ['stage'], 'winner': 'stage', 'bothAny': False}
+PASS L1/2 콘솔 에러 0 (지금까지) | {'errs': [], 'cerrs': []}
+PASS L3 상단 🔊 버튼(야외=전광판 소리 토글): 켜면 전광판만(무대 muted) · 다시 누르면 전광판 muted + 무대 LED 즉시 복원 | {'on': (False, True, ['tv:83']), 'off': (True, False, ['stage'])}
+PASS L4a 콘서트장 입장(야외 전광판 OFF 상태) → 무대 LED 만 unmuted · 전광판 muted · 동시 unmuted 0 · topMode=stage | {'inHall': True, 'concMuted': False, 'tvElMuted': True, 'audible': ['stage'], 'winner': 'stage', 'topMode': 'stage'}
+PASS L4b 콘서트장 퇴장(전광판 OFF 의도 유지) → 야외 복귀: 무대 LED 만 unmuted · 전광판 muted · 동시 unmuted 0 | {'inHall': False, 'concMuted': False, 'tvElMuted': True, 'tvWant': False, 'audible': ['stage'], 'winner': 'stage', 'bothAny': False}
+PASS L4c 전광판 ON 의도로 콘서트장 입장(무대만) → 퇴장 시 전광판만 복원(무대 muted) · tv.muted 의도 보존 | {'in': (False, True), 'out': {'tvElMuted': False, 'concMuted': True, 'tvs': None, 'audible': ['tv:83'], 'tvLoc': False, 'stageLoc': True}}
+PASS L5a 오두막 입장 → 전광판·무대 둘 다 muted · 동시 unmuted 0 | {'inCabin': True, 'concMuted': True, 'tvElMuted': True, 'audible': ['roomTV']}
+PASS L5b 오두막 퇴장(전광판 OFF) → 야외 복원: 무대 LED unmuted·재생 · 전광판 muted | {'inCabin': False, 'concMuted': False, 'concVideoPaused': False, 'tvElMuted': True, 'audible': ['stage'], 'winner': 'stage'}
+PASS L6 콘서트장에서 상단 🔊 무대 소리 OFF(concSoundByUser=true) → 야외 퇴장 후에도 무대 muted 유지 · 전광판 muted (사용자 의도 존중) | {'a': (True, True), 'b': {'concMuted': True, 'concSound': True, 'tvElMuted': True, 'audible': ['bgm']}}
+PASS L6b 콘서트장에서 무대 소리 다시 ON(concSoundByUser=false) → 야외 퇴장: 전광판 OFF 이므로 무대 LED 소리 복원 | {'concSound': False, 'concMuted': False, 'tvElMuted': True, 'audible': ['stage']}
+PASS L7 걷기 경계 진입(dHall<25)→퇴장(dHall>29): 진입 시 무대만·전광판 muted / 퇴장 시 야외(전광판 OFF → 무대만) · 동시 unmuted 0 | {'pre': {'applied': True, 'inCabin': False, 'pos': [2, 10.2], 'd': 61.3, 'riding': False, 'intro': False, 'hall': [61, 27]}, 'post': {'d': 6, 'pos': [61, 33], 'inHall': True}, 'in': (True, False, True), 'out': (False, False, True, ['stage'])}
+PASS L 콘솔/네트워크: pageerror 0 · console error 0 · 4xx/5xx 0 | {'errs': [], 'cerrs': [], 'bad': []}
+PASS L 실 DB 저장 0 — 모든 /rest/v1 POST/PATCH 는 route mock 응답 | {'mocked_writes': 4}
+==== TOTAL PASS 16 / FAIL 0 ====

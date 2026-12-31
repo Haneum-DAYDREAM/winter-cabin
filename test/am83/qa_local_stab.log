@@ -1,0 +1,9 @@
+PASS S[stage] 안정 재생 12초(채널 전환 창 제외): muted 플랩 0 · volume 변경 0 · currentTime 재시크 0 · seeked 0 · play/pause 0 · 동시 unmuted 0 | {'muted': [], 'vol': [], 'ct': [], 'seek': [], 'plays': 0, 'pauses': 0, 'bothAny': 0, 'samples': 279, 'switched': False}
+PASS S[stage] 재생 상태: 무대 LED(콘서트)만 audible=['stage'] · winner=stage · 동시 소리 0 | {'audible': ['stage'], 'tvAudibleEls': 0, 'concMuted': False, 'concVideoPaused': False, 'winner': 'stage', 'tvElMuted': True, 'tvElPaused': False, 'stageSounding': True}
+PASS S[stage] 입장→퇴장 1회: 전광판 muted 변경 0회(≤2) · 무대 video muted 변경 0회(≤4) · 동시 unmuted 0 · 위치별 소스 올바름 | {'tvM': [], 'vdM': [], 'bothAny': 0, 'mid': (True, False, True), 'end': (False, False, True, ['stage']), 'chSwitched': False}
+PASS S[stage] 콘솔/네트워크 정상 (pageerror 0 · console error 0 · 4xx/5xx 0) | {'errs': [], 'cerrs': [], 'bad': []}
+PASS S[board] 안정 재생 12초(채널 전환 창 제외): muted 플랩 0 · volume 변경 0 · currentTime 재시크 0 · seeked 0 · play/pause 0 · 동시 unmuted 0 | {'muted': [], 'vol': [], 'ct': [], 'seek': [], 'plays': 0, 'pauses': 0, 'bothAny': 0, 'samples': 247, 'switched': False}
+PASS S[board] 재생 상태: 광장 전광판만 audible=['tv:84'] · winner=board · 동시 소리 0 | {'audible': ['tv:84'], 'tvAudibleEls': 1, 'concMuted': True, 'concVideoPaused': False, 'winner': 'board', 'tvElMuted': False, 'tvElPaused': False, 'stageSounding': False}
+PASS S[board] 입장→퇴장 1회: 전광판 muted 변경 2회(≤2) · 무대 video muted 변경 2회(≤4) · 동시 unmuted 0 · 위치별 소스 올바름 | {'tvM': [[43933, 'tv-src-85', True], [45904, 'tv-src-85', False]], 'vdM': [[43933, 'STAGE', False], [45903, 'STAGE', True]], 'bothAny': 0, 'mid': (True, False, True), 'end': (False, True, False, ['tv:84']), 'chSwitched': False}
+PASS S[board] 콘솔/네트워크 정상 (pageerror 0 · console error 0 · 4xx/5xx 0) | {'errs': [], 'cerrs': [], 'bad': []}
+==== TOTAL PASS 8 / FAIL 0 ====

@@ -1,0 +1,207 @@
+[
+ {
+  "name": "static · 캐시버스터 체인 v=20261231am83 (index → main.js → world.js)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · am83 오디오: outdoorStageAllowedNow + stageAllowed(inHall || outdoor && !tvAllowed) + stageLocMuted(!stageAllowed)",
+  "ok": true,
+  "info": "12"
+ },
+ {
+  "name": "static · am83 오디오: 하드가드 allowStage(outdoor 허용) · winner outdoor stage · stageScreenSounding/DesignatedSource 야외 허용",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · am83 새해 불꽃: NY_FINALE_DUR 60 · ROUNDS 4 · GAP 15 · 동물 [cat,dog,mouse,deer] · 글자 [bambiz,haneum,bambiz,haneum]",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 글자 불꽃 문자열: 느낌표·쉼표 제거 두 줄 [HAPPY NEW YEAR, BAMBIZ/HANEUM] (HANEUM!·BAMBIZ! 문자열 없음)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 동물 4종 도형: dog/mouse/deer 분기 + 팔레트(dog·mouse·deer) + nyShapeURL 5종",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 덜 뭉치게: 샘플 간격(text 4/shape 5) · 점 크기 축소(0.108/0.162) · 헤일로 1.40/1.75 · 자간 확대(0.22/0.16)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · am82 유지: #ny-dusk 비표시 CSS + am81 연말결산 15편 + 보존(prioAudioOn·am72·am78)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · am81 연말결산 15편 목록 유지 · am79 액자 24장 유지(체크 생략 없음)",
+  "ok": true,
+  "info": "15"
+ },
+ {
+  "name": "L0 야외 기본(전광판 무음) → 콘서트(무대 LED) unmuted·재생(concVideoPaused=false) · 전광판 muted · audible=[stage] · winner=stage",
+  "ok": true,
+  "info": "{'concMuted': False, 'concVideoPaused': False, 'concReady': 4, 'concDur': 159.5, 'tvElMuted': True, 'audible': ['stage'], 'winner': 'stage', 'stageSounding': True, 'designated': True, 'bothAny': False, 'topMode': 'tv', 'btnTitle': '전광판 소리 켜기'}"
+ },
+ {
+  "name": "L1 야외 + 전광판 ON → 전광판만 unmuted(tvElMuted=false·tvAudibleEls=1) · 무대 LED muted · 동시 unmuted 0프레임 · winner=board",
+  "ok": true,
+  "info": "{'tvElMuted': False, 'tvAudibleEls': 1, 'concMuted': True, 'audible': ['tv:83'], 'winner': 'board', 'bothAny': False, 'stageLoc': True}"
+ },
+ {
+  "name": "L1b 야외 + 전광판 ON 에서 무대 소리 켜기 시도(stageSoundTakeover) → 무대 LED 는 음소거 유지 · 전광판만",
+  "ok": true,
+  "info": "{'concMuted': True, 'tvElMuted': False, 'audible': ['tv:83'], 'winner': 'board'}"
+ },
+ {
+  "name": "L2 야외 전광판 ON → OFF 즉시(120ms 안) 무대 LED 복원(unmuted·재생) · 전광판 muted · 동시 unmuted 0 · audible=[stage]",
+  "ok": true,
+  "info": "{'fast': (False, True), 'concMuted': False, 'concVideoPaused': False, 'tvElMuted': True, 'tvSoundByUser': True, 'audible': ['stage'], 'winner': 'stage', 'bothAny': False}"
+ },
+ {
+  "name": "L1/2 콘솔 에러 0 (지금까지)",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': []}"
+ },
+ {
+  "name": "L3 상단 🔊 버튼(야외=전광판 소리 토글): 켜면 전광판만(무대 muted) · 다시 누르면 전광판 muted + 무대 LED 즉시 복원",
+  "ok": true,
+  "info": "{'on': (False, True, ['tv:83']), 'off': (True, False, ['stage'])}"
+ },
+ {
+  "name": "L4a 콘서트장 입장(야외 전광판 OFF 상태) → 무대 LED 만 unmuted · 전광판 muted · 동시 unmuted 0 · topMode=stage",
+  "ok": true,
+  "info": "{'inHall': True, 'concMuted': False, 'tvElMuted': True, 'audible': ['stage'], 'winner': 'stage', 'topMode': 'stage'}"
+ },
+ {
+  "name": "L4b 콘서트장 퇴장(전광판 OFF 의도 유지) → 야외 복귀: 무대 LED 만 unmuted · 전광판 muted · 동시 unmuted 0",
+  "ok": true,
+  "info": "{'inHall': False, 'concMuted': False, 'tvElMuted': True, 'tvWant': False, 'audible': ['stage'], 'winner': 'stage', 'bothAny': False}"
+ },
+ {
+  "name": "L4c 전광판 ON 의도로 콘서트장 입장(무대만) → 퇴장 시 전광판만 복원(무대 muted) · tv.muted 의도 보존",
+  "ok": true,
+  "info": "{'in': (False, True), 'out': {'tvElMuted': False, 'concMuted': True, 'tvs': None, 'audible': ['tv:83'], 'tvLoc': False, 'stageLoc': True}}"
+ },
+ {
+  "name": "L5a 오두막 입장 → 전광판·무대 둘 다 muted · 동시 unmuted 0",
+  "ok": true,
+  "info": "{'inCabin': True, 'concMuted': True, 'tvElMuted': True, 'audible': ['roomTV']}"
+ },
+ {
+  "name": "L5b 오두막 퇴장(전광판 OFF) → 야외 복원: 무대 LED unmuted·재생 · 전광판 muted",
+  "ok": true,
+  "info": "{'inCabin': False, 'concMuted': False, 'concVideoPaused': False, 'tvElMuted': True, 'audible': ['stage'], 'winner': 'stage'}"
+ },
+ {
+  "name": "L6 콘서트장에서 상단 🔊 무대 소리 OFF(concSoundByUser=true) → 야외 퇴장 후에도 무대 muted 유지 · 전광판 muted (사용자 의도 존중)",
+  "ok": true,
+  "info": "{'a': (True, True), 'b': {'concMuted': True, 'concSound': True, 'tvElMuted': True, 'audible': ['bgm']}}"
+ },
+ {
+  "name": "L6b 콘서트장에서 무대 소리 다시 ON(concSoundByUser=false) → 야외 퇴장: 전광판 OFF 이므로 무대 LED 소리 복원",
+  "ok": true,
+  "info": "{'concSound': False, 'concMuted': False, 'tvElMuted': True, 'audible': ['stage']}"
+ },
+ {
+  "name": "L7 걷기 경계 진입(dHall<25)→퇴장(dHall>29): 진입 시 무대만·전광판 muted / 퇴장 시 야외(전광판 OFF → 무대만) · 동시 unmuted 0",
+  "ok": true,
+  "info": "{'pre': {'applied': True, 'inCabin': False, 'pos': [2, 10.2], 'd': 61.3, 'riding': False, 'intro': False, 'hall': [61, 27]}, 'post': {'d': 6, 'pos': [61, 33], 'inHall': True}, 'in': (True, False, True), 'out': (False, False, True, ['stage'])}"
+ },
+ {
+  "name": "L 콘솔/네트워크: pageerror 0 · console error 0 · 4xx/5xx 0",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+ },
+ {
+  "name": "L 실 DB 저장 0 — 모든 /rest/v1 POST/PATCH 는 route mock 응답",
+  "ok": true,
+  "info": "{'mocked_writes': 4}"
+ },
+ {
+  "name": "S[stage] 안정 재생 12초(채널 전환 창 제외): muted 플랩 0 · volume 변경 0 · currentTime 재시크 0 · seeked 0 · play/pause 0 · 동시 unmuted 0",
+  "ok": true,
+  "info": "{'muted': [], 'vol': [], 'ct': [], 'seek': [], 'plays': 0, 'pauses': 0, 'bothAny': 0, 'samples': 279, 'switched': False}"
+ },
+ {
+  "name": "S[stage] 재생 상태: 무대 LED(콘서트)만 audible=['stage'] · winner=stage · 동시 소리 0",
+  "ok": true,
+  "info": "{'audible': ['stage'], 'tvAudibleEls': 0, 'concMuted': False, 'concVideoPaused': False, 'winner': 'stage', 'tvElMuted': True, 'tvElPaused': False, 'stageSounding': True}"
+ },
+ {
+  "name": "S[stage] 입장→퇴장 1회: 전광판 muted 변경 0회(≤2) · 무대 video muted 변경 0회(≤4) · 동시 unmuted 0 · 위치별 소스 올바름",
+  "ok": true,
+  "info": "{'tvM': [], 'vdM': [], 'bothAny': 0, 'mid': (True, False, True), 'end': (False, False, True, ['stage']), 'chSwitched': False}"
+ },
+ {
+  "name": "S[stage] 콘솔/네트워크 정상 (pageerror 0 · console error 0 · 4xx/5xx 0)",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+ },
+ {
+  "name": "S[board] 안정 재생 12초(채널 전환 창 제외): muted 플랩 0 · volume 변경 0 · currentTime 재시크 0 · seeked 0 · play/pause 0 · 동시 unmuted 0",
+  "ok": true,
+  "info": "{'muted': [], 'vol': [], 'ct': [], 'seek': [], 'plays': 0, 'pauses': 0, 'bothAny': 0, 'samples': 247, 'switched': False}"
+ },
+ {
+  "name": "S[board] 재생 상태: 광장 전광판만 audible=['tv:84'] · winner=board · 동시 소리 0",
+  "ok": true,
+  "info": "{'audible': ['tv:84'], 'tvAudibleEls': 1, 'concMuted': True, 'concVideoPaused': False, 'winner': 'board', 'tvElMuted': False, 'tvElPaused': False, 'stageSounding': False}"
+ },
+ {
+  "name": "S[board] 입장→퇴장 1회: 전광판 muted 변경 2회(≤2) · 무대 video muted 변경 2회(≤4) · 동시 unmuted 0 · 위치별 소스 올바름",
+  "ok": true,
+  "info": "{'tvM': [[43933, 'tv-src-85', True], [45904, 'tv-src-85', False]], 'vdM': [[43933, 'STAGE', False], [45903, 'STAGE', True]], 'bothAny': 0, 'mid': (True, False, True), 'end': (False, True, False, ['tv:84']), 'chSwitched': False}"
+ },
+ {
+  "name": "S[board] 콘솔/네트워크 정상 (pageerror 0 · console error 0 · 4xx/5xx 0)",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+ },
+ {
+  "name": "N0 관리자 세션 — 관리자 테스트 버튼 사용 가능",
+  "ok": true,
+  "info": "True"
+ },
+ {
+  "name": "N1 관리자 글자 불꽃 즉시 발사 → 60초 4라운드 · plan(bambiz 2 · haneum 2 · shapes 4 · volley 4 · animals cat,dog,mouse,deer)",
+  "ok": true,
+  "info": "{'finale': {'mode': 'test', 'dur': 60, 'rounds': 4, 'plan': {'rounds': 4, 'bambiz': 2, 'haneum': 2, 'shapes': 4, 'volley': 4, 'animals': ['cat', 'dog', 'mouse', 'deer']}}}"
+ },
+ {
+  "name": "N1b 스텝 타임라인: 15초 간격 4라운드 (0/15/30/45 shapes → +3.8 글자 → +8.8 volley) · 글자 [bambiz,haneum,bambiz,haneum] · 동물 [cat,dog,mouse,deer] · 느낌표·쉼표 0",
+  "ok": true,
+  "info": "{'tags': ['shapes', 'bambiz', 'volley', 'shapes', 'haneum', 'volley', 'shapes', 'bambiz', 'volley', 'shapes', 'haneum', 'volley']}"
+ },
+ {
+  "name": "N2 60초 실제 발사: BAMBIZ 2회 · HANEUM 2회 표시 · 동시 생존 0 · 동물 cat/dog/mouse/deer 각 4라운드 등장(0/15/30/45s 부근) · 다발 폭죽 파도 ≥ 16",
+  "ok": true,
+  "info": "{'seen': {'bambiz': 2, 'haneum': 2, 'volleyWaves': 23}, 'kicks': [[3.85, 'bambiz', 2], [18.8, 'haneum', 5], [33.8, 'bambiz', 8], [48.85, 'haneum', 11]], 'shapeRounds': {'cat': 0.05, 'dog': 15, 'mouse': 30, 'deer': 45.05}, 'maxSystems': 2, 'maxT': 60, 'tEnd': 60, 'sameKinds2': 0}"
+ },
+ {
+  "name": "N3 dur 60.0초 종료(59.5~61.5) · 종료 후 파티클/폭죽 정리(finale null · alive 0 · fwNy 0) · 포인트 캡 준수(위반 0)",
+  "ok": true,
+  "info": "{'tEnd': 60, 'endFinale': None, 'endAlive': 0, 'endFwNy': {'rockets': 0, 'shells': 0, 'sparks': 0}, 'capViol': 0, 'maxPts': 3132, 'maxPoints': 15000}"
+ },
+ {
+  "name": "N4 #ny-dusk: body.ny-dusk 켜짐 + computed display:none · opacity 0 (화면 어두워지지 않음)",
+  "ok": true,
+  "info": "{'body': True, 'display': 'none', 'opacity': '0', 'fin': True, 't': 3.5}"
+ },
+ {
+  "name": "N5 시각 스크린샷 6장 확보 (동물 4종 cat/dog/mouse/deer + 글자 bambiz/haneum) — systems 종류 확인",
+  "ok": true,
+  "info": "['shape_cat', 'shape_dog', 'shape_mouse', 'shape_deer', 'firework_bambiz', 'firework_haneum']"
+ },
+ {
+  "name": "M1 모바일(390×844) 피날레: 동물/글자 시스템 생성 · 콘솔 에러 0",
+  "ok": true,
+  "info": "{'systems': [('bambiz', 2938, 1.1)], 'errs': [], 'cerrs': []}"
+ }
+]

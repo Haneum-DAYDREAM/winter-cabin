@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261231am82';   // am82 — 위치 기반 자동 오디오 전환 + #ny-dusk 제거 + 새해 글자 불꽃 60초 3라운드 (world.js 내용 변경 없음 · 캐시버스터만)
+} from './world.js?v=20261231am83';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -18347,6 +18347,21 @@ let tvLocMuted = false;     // 지금 위치(콘서트장 안·오두막) 때문
 let stageLocMuted = false;  // 지금 위치(야외 광장·오두막) 때문에 무대 LED 가 임시로 음소거된 상태
 function tvUserWantSound() { return !!(typeof tv !== 'undefined' && tv && !tv.muted && !tv.soundByUser); }
 function stageUserWantSound() { return !concSoundByUser; }
+/* 🔊 am83 — 야외 광장에서 '콘서트(무대 LED)'가 허용 소스가 되는 조건 (윤승 님 "전광판소리꺼놓느면 머들렾" · "콘서트소리가 무조건나오게"):
+   · 야외(!inCabin && !inHall) 에서 광장 전광판 소리가 OFF(tvAllowed=false) → 무대 LED(콘서트) 소리가 무조건 나온다
+   · 광장 전광판 소리 ON(tvWant && cur) → 광장 전광판만 (무대 LED 는 음소거 유지 — 동시 재생·끊김 방지)
+   · 예외: 한음시·정각 / 미리듣기(blocked) · 사용자가 무대 소리를 직접 껐음(concSoundByUser) · 무대 영상 오류
+   · 콘서트장 안·오두막 안은 기존 규칙 그대로 (inHall → 무대 LED만 · inCabin → 둘 다 무음) */
+function outdoorStageAllowedNow() {
+  if (state.inCabin || CONC.inHall) return false;
+  if (prioAudioOn() || songPreviewActive) return false;
+  const scr = world && world.concertScreen;
+  if (!(CONC.applied && scr) || concSoundByUser) return false;
+  if (scr.video && scr.video.error) return false;
+  const cur = (typeof tvCurEl === 'function') ? tvCurEl() : null;
+  const tvAllowed = !!(tvUserWantSound() && cur);
+  return !tvAllowed;
+}
 function resumeAutoMusic() {
   /* 2026-12-24 pm19 — 한음시 1분은 별자리 BGM 이 최우선: 어떤 제스처에도 무대 LED/전광판 소리를 깨우지 않는다 */
   if (prioAudioOn()) { pendingAutoMusic = false; return; }
@@ -23311,9 +23326,9 @@ function restoreAudioAfterSongPreview() {
   songPreviewDuck = null;
   const scr = world && world.concertScreen;
   /* 1) 무대 LED — 원래 소리가 켜져 있었으면 그대로 되돌린다 (setMuted(false) 가 재생도 다시 건다)
-     am82 — 무대 LED 는 콘서트장 안에서만 허용: 야외에서 미리듣기가 끝나도 무대 LED 를 깨우지 않는다 */
+     am82/am83 — 무대 LED 는 콘서트장 안에서만 허용: 야외에서 미리듣기가 끝나도 무대 LED 는 위치 규칙(enforceLocationAudio)이 정한다 */
   try {
-    if (scr && !d.concMuted && !concSoundByUser && !state.inCabin && CONC.inHall) {
+    if (scr && !d.concMuted && !concSoundByUser && !state.inCabin && (CONC.inHall || outdoorStageAllowedNow())) {
       scr.setMuted(false);
       try { paintConcertTvUI(); } catch (_) {}
     }
@@ -24350,14 +24365,16 @@ function tvBoardSoundAutoRelease() {
   return true;
 }
 function audiblyPreferStage() {
-  /* 🔊 am82 — 무대 LED 소리가 우선인 곳은 콘서트장 안(CONC.inHall)뿐 (야외 광장은 광장 전광판만 허용) */
-  if (state.inCabin || !CONC.inHall) return false;
+  /* 🔊 am83 — 무대 LED 소리가 우선인 곳: 콘서트장 안(CONC.inHall), 그리고 야외 광장에서 전광판 소리가 OFF 일 때 */
+  if (state.inCabin) return false;
+  if (!(CONC.inHall || outdoorStageAllowedNow())) return false;
   if (!CONC.applied || !world.concertScreen) return false;
   if (concSoundByUser) return false;
   return true;
 }
-/* 🔊 am82 — 위치 기반 자동 오디오 전환 (윤승 님 선택 2번)
-   · 야외 광장(!CONC.inHall && !state.inCabin) → 광장 전광판 소리만 허용 · 무대 LED(setMuted(true)) 강제 음소거
+/* 🔊 am82 → am83 — 위치 기반 자동 오디오 전환 (윤승 님 "콘서트소리가 무조건나오게")
+   · 야외 광장(!CONC.inHall && !state.inCabin) + 전광판 소리 OFF → 콘서트(무대 LED) 소리 · 광장 전광판 음소거
+   · 야외 광장 + 전광판 소리 ON                    → 광장 전광판 소리만 · 무대 LED 음소거
    · 콘서트장 안(CONC.inHall)                   → 무대 LED 소리만 허용 · 광장 전광판 음소거
    · 오두막 안(state.inCabin)                   → 둘 다 무음 (기존 유지)
    · prioAudioOn()(한음시·정각) · 미리듣기(songPreviewActive) 동안은 둘 다 무음 (기존 유지)
@@ -24374,17 +24391,18 @@ function enforceLocationAudio() {
   const outdoor = !inCabin && !inHall;
   const blocked = prioAudioOn() || songPreviewActive;
   let changed = false;
-  const stageAllowed = !!(inHall && CONC.applied && scr && !concSoundByUser && !blocked && !(scr.video && scr.video.error));
   const cur = (typeof tvCurEl === 'function') ? tvCurEl() : null;
   const tvWant = tvUserWantSound();
   const tvAllowed = !!(outdoor && tvWant && !blocked && cur);
+  /* 🔊 am83 — 무대 LED 허용: 콘서트장 안, 또는 야외 광장에서 전광판 소리가 OFF(tvAllowed=false) 일 때 */
+  const stageAllowed = !!((inHall || (outdoor && !tvAllowed)) && CONC.applied && scr && !concSoundByUser && !blocked && !(scr.video && scr.video.error));
 
   /* 1) 금지된 쪽 먼저 음소거 — 무대 LED */
   if (scr && !stageAllowed) {
     if (!scr.muted) { try { scr.setMuted(true); paintConcertTvUI(); changed = true; } catch (e) {} }
     try { if (CONC_AUDIO.gain && CONC_AUDIO.gain.gain.value !== 0) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
   }
-  stageLocMuted = !!(scr && CONC.applied && !concSoundByUser && !inHall && !blocked);
+  stageLocMuted = !!(scr && CONC.applied && !concSoundByUser && !stageAllowed && !blocked);
   /* 1-b) 금지된 쪽 먼저 음소거 — 광장 전광판 (콘서트장 안·오두막은 tvIsFar 로 음소거 · 야외에서 켜 둔 상태면 여기서 복원) */
   const wasTvMuted = cur ? !!cur.muted : null;
   try { tvApplyMute(); } catch (e) {}
@@ -24484,7 +24502,8 @@ function audioGuardWinner() {
     if (CONC.applied && scr && !concSoundByUser && !prioAudioOn() && !(v && v.error)) return 'stage';
     return 'none';
   }
-  /* 🔊 am82 — 야외 광장: 위치상 허용된 소리는 광장 전광판 하나뿐 (무대 LED 는 후보에서 제외 · 동시 허용 0) */
+  /* 🔊 am83 — 야외 광장: 전광판 소리 OFF 면 콘서트(무대 LED), ON 이면 광장 전광판 (동시 허용 0) */
+  if (outdoorStageAllowedNow()) return 'stage';
   if (boardSoundChosenByUser() || tvAudibleNow()) return 'board';
   if (musicOn && audio) return 'bgm';
   return 'none';
@@ -24535,10 +24554,11 @@ function audioExclusiveHardGuard() {
   const winner = audioGuardWinner();
   /* 🔊 am82 — 하드 가드(400ms 틱·play 이벤트·매 프레임)에서도 위치 규칙을 다시 건다 */
   try { enforceLocationAudio(); } catch (e) {}
-  /* 🔊 am82 — 위치 기반 자동 전환: 야외 광장은 광장 전광판만, 콘서트장 안은 무대 LED 만 허용 (동시 허용 0).
+  /* 🔊 am83 — 위치 기반 자동 전환: 야외 광장은 전광판 OFF=무대 LED / ON=광장 전광판, 콘서트장 안은 무대 LED 만 허용 (동시 허용 0).
+     (winner 가 'stage' 인 것은 이미 콘서트장 안이거나 야외+전광판 OFF 로 허용된 경우뿐이라 위치 조건만 다시 확인한다)
      (미리듣기·한음시 BGM·노래방·오두막·광장 BGM 등 그 밖의 우선순위 소스는 기존 단일 소스 규칙 그대로) */
   const allowBoard = (winner === 'board') && !state.inCabin && !CONC.inHall;
-  const allowStage = (winner === 'stage') && !state.inCabin && !!CONC.inHall;
+  const allowStage = (winner === 'stage') && !state.inCabin;
   let hit = false;
   try {
     /* 1) 메인 전광판 */
@@ -24649,8 +24669,8 @@ function tvAudibleNow() {
 /* 무대 전광판(콘서트장 LED)이 소리를 내고 있는가 — muted=false 면 야외 광장 어디서든 들린다(거리 볼륨) */
 function stageScreenSounding() {
   if (songPreviewActive) return false;                // pm15 — 미리듣기 중에는 무대 LED 도 조용하다
-  /* 🔊 am82 — 무대 LED 소리는 콘서트장 안에서만 (야외 광장·오두막에서는 항상 조용) */
-  if (state.inCabin || !CONC.inHall) return false;
+  /* 🔊 am83 — 무대 LED 소리는 콘서트장 안, 그리고 야외 광장에서는 전광판 소리가 OFF 일 때 소리를 낸다 (오두막은 항상 조용) */
+  if (state.inCabin) return false;
   if (!(CONC.applied && world.concertScreen && !world.concertScreen.muted)) return false;
   /* 🕹️ am75 — 광장 전광판 소리를 켜 두어도 무대 LED 소리는 그대로 (독립) */
   /* 2026-12-23 — 자동재생 차단으로 멈춰 있는 무대 전광판 영상 때문에 광장 BGM 이 막히지 않게,
@@ -24670,8 +24690,8 @@ function bgmMustYield() {
 function stageIsDesignatedSource() {
   if (songPreviewActive) return false;                // pm15 — 미리듣기 중에는 깨우지 않는다
   if (state.inCabin || prioAudioOn()) return false;
-  /* 🔊 am82 — 무대 LED 는 콘서트장 안(CONC.inHall)에서만 기본 소스다 (야외 광장은 광장 전광판만 허용) */
-  if (!CONC.inHall) return false;
+  /* 🔊 am83 — 무대 LED 는 콘서트장 안, 그리고 야외 광장에서는 전광판 소리 OFF 일 때 기본 소스다 */
+  if (!(CONC.inHall || outdoorStageAllowedNow())) return false;
   if (!(CONC.applied && world.concertScreen && !concSoundByUser)) return false;
   const v = world.concertScreen.video;
   if (v && v.error) return false;
@@ -24745,8 +24765,9 @@ function resumeOutdoorAudioAfterCabin() {
     return;
   }
   if (audiblyPreferStage() || (CONC.applied && scr && !concSoundByUser)) {
-    /* 🔊 am82 — 무대 LED 는 콘서트장 안에서만 소리 소스다 (오두막에서 나오면 야외 광장 — 위치 규칙이 무대 LED 를 음소거 유지) */
-    if (CONC.inHall && CONC.applied && scr) {
+    /* 🔊 am83 — 무대 LED 가 소리 주인인 곳: 콘서트장 안, 또는 야외 광장에서 전광판 소리가 OFF 일 때 → 무대 LED 를 켠다
+       (야외 + 전광판 ON 일 때만 무대 LED 를 음소거 유지) */
+    if ((CONC.inHall || outdoorStageAllowedNow()) && CONC.applied && scr) {
       if (scr.muted && !concSoundByUser) { try { scr.setMuted(false); paintConcertTvUI(); } catch (e) {} }
       try { if (scr.video && scr.video.paused) scr.video.play().catch(() => {}); } catch (e) {}
       try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol || 0; } catch (e) {}
@@ -24830,11 +24851,8 @@ function enterCabinAudioIsolation() {
 function exitCabinAudioIsolation() {
   const saved = cabinAudioSaved;
   cabinAudioSaved = null;
-  /* 🔊 am82 — 오두막에서 나가면 야외 광장: 무대 LED 는 위치상 무음 유지 (사용자 의도 concSoundByUser 는 그대로).
+  /* 🔊 am82 → am83 — 오두막에서 나가면 야외 광장: 무대 LED 는 위치 규칙(야외 + 전광판 OFF 면 ON · 전광판 ON 이면 음소거)에 맡긴다.
      광장 전광판은 tvApplyMute(tvIsFar=false)와 enforceLocationAudio 가 사용자가 켜 둔 상태면 바로 복원한다. */
-  try { if (world && world.concertScreen) world.concertScreen.setMuted(true); } catch (e) {}
-  try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
-  try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
   try { if (typeof enforceLocationAudio === 'function') enforceLocationAudio(); } catch (e) {}
   try { if (typeof paintConcertTvUI === 'function') paintConcertTvUI(); } catch (e) {}
   try { if (typeof bgmDuckTick === 'function') bgmDuckTick(); } catch (e) {}
@@ -25012,7 +25030,7 @@ function bgmDuckTick() {
     if (musicOn && !tvBgmPaused) { tvBgmPaused = true; paintSound(); }
     return;
   }
-  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !prioAudioOn() && !state.inCabin && CONC.inHall && state.started && !state.intro) {
+  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !prioAudioOn() && !state.inCabin && (CONC.inHall || outdoorStageAllowedNow()) && state.started && !state.intro) {
     world.concertScreen.setMuted(false);
     paintConcertTvUI();
   }
@@ -30176,8 +30194,9 @@ function ttSfxAllowed() {
       if (concertSoundIsOn()) return true;                        // 콘서트장 안 = 콘서트장(무대 LED) 소리 ON
       return !!(musicOn && audio && !audio.paused && !audio.muted);  // 사용자가 콘서트 소리를 꺼도 광장 BGM 이 나오면 효과음 허용
     }
-    /* am82 — 야외 광장: 전광판 소리가 위치상 기본 소리 */
+    /* am82/am83 — 야외 광장: 광장 전광판 또는 콘서트(무대 LED) 소리가 소리를 낸다 */
     if (typeof tvAudibleNow === 'function' && tvAudibleNow()) return true;
+    if (typeof stageScreenSounding === 'function' && stageScreenSounding()) return true;
     return !!(musicOn || (audio && !audio.paused && !audio.muted));
   } catch (e) { return !!musicOn; }
 }
@@ -30187,8 +30206,8 @@ function ttSfxAllowed() {
 function ttKeepBgmOn() {
   if (state.inCabin) return;
   try {
-    /* 🔊 am82 — 무대 LED BGM 유지 경로는 콘서트장 안(CONC.inHall)에서만. 야외 광장은 광장 BGM(audio) 경로로 떨어져 광장 소리를 유지한다 */
-    if (typeof CONC !== 'undefined' && CONC.applied && CONC.inHall && world.concertScreen) {
+    /* 🔊 am83 — 무대 LED BGM 유지 경로: 콘서트장 안, 그리고 야외 광장에서 전광판 소리 OFF 일 때. 그 밖의 야외(전광판 ON)는 광장 BGM(audio) 경로로 떨어져 광장 소리를 유지한다 */
+    if (typeof CONC !== 'undefined' && CONC.applied && (CONC.inHall || outdoorStageAllowedNow()) && world.concertScreen) {
       if (prioAudioOn() || concertSilencedByUser()) return;
       AUDIO_GUARD.ttKeep = false;                               // 광장 BGM(audio) 으로 바꿔 타지 않는다
       const scr = world.concertScreen;
@@ -36221,7 +36240,7 @@ function refreshParty() {
     if (wantConst !== CONC._constOnly) {
       CONC._constOnly = wantConst;
       try {
-        world.setConcertScreenPlaylist(concertScreenListNow(), { loop: wantConst, muted: !CONC.inHall });
+        world.setConcertScreenPlaylist(concertScreenListNow(), { loop: wantConst, muted: !(CONC.inHall || outdoorStageAllowedNow()) });
         paintConcertTvUI();
       } catch (e) {}
     }
@@ -37176,10 +37195,14 @@ const NY_SCREEN_MS = Date.UTC(2026, 11, 31, 23, 30, 0) - 9 * 3600 * 1000;
 const NY_SCREEN_SS = 'wc_ny2027_screening_fw_v1';
 const NY_SCREEN_WIN_MS = 90000;   /* 23:30:00 ~ 23:31:30 안에 광장 화면이 열려 있으면 1회 */
 const NY_COOLDOWN_MS = 18000;
-/* 🔊 am82 — 윤승 님 "글자는 1분 내내 여러번 나오게": 피날레 24초 1라운드 → 60초 3라운드(하트·고양이 → BAMBIZ! → HANEUM! + 다발 폭죽 ×3) */
+/* 🔊 am82 → am83 — 윤승 님 "글자는 1분 내내 여러번 나오게" + "고양이가 처음에나오고 그담에 강아지랑 쥐 사슴 이렇게" + "둘 다 (BAMBIZ → HANEUM 번갈아)":
+   60초 4라운드(15초×4) = 동물 불꽃(고양이→강아지→쥐→사슴 + 하트) → HAPPY NEW YEAR / BAMBIZ·HANEUM → 다발 폭죽
+   · 글자 불꽃 문자열은 느낌표·쉼표 없이 두 줄: ['HAPPY NEW YEAR', 'BAMBIZ'] / ['HAPPY NEW YEAR', 'HANEUM'] */
 const NY_FINALE_DUR = 60.0;
-const NY_FINALE_ROUNDS = 3;
-const NY_FINALE_ROUND_GAP = 20.0;   // 라운드 시작 간격(초) — 0 / 20 / 40
+const NY_FINALE_ROUNDS = 4;
+const NY_FINALE_ROUND_GAP = 15.0;   // 라운드 시작 간격(초) — 0 / 15 / 30 / 45
+const NY_FINALE_ROUND_ANIMALS = ['cat', 'dog', 'mouse', 'deer'];
+const NY_FINALE_ROUND_TEXTS = ['bambiz', 'haneum', 'bambiz', 'haneum'];
 const NY_QUICK_DUR = 15.6;          // 관리자 10초 테스트 등 짧은 미리보기용(1라운드)
 const NY_FW_PALETTE = [0xff3fa4, 0xffc41f, 0x22f0cf, 0x9d7bff, 0xffffff, 0x7fd4ff];
 const NY_PALETTES = {
@@ -37188,6 +37211,10 @@ const NY_PALETTES = {
   haneum: { stops: ['#ffc400', '#ff2fa8', '#8c5cff', '#00e6c4'], whites: 0.22 },
   heart:  { stops: ['#ff2a9d', '#ff7ecb', '#a67cff', '#fff4fc'], whites: 0.28 },
   cat:    { stops: ['#ffc400', '#ff9b4d', '#ff4fb0', '#1bffdf'], whites: 0.24 },
+  /* am83 — 동물 4종 (고양이 · 강아지 · 쥐 · 사슴) 각자 다른 색감 */
+  dog:    { stops: ['#ffb347', '#ff6f61', '#ffe066', '#7fd4ff'], whites: 0.24 },
+  mouse:  { stops: ['#c7c1ff', '#ff9be0', '#8fe8ff', '#ffd76a'], whites: 0.26 },
+  deer:   { stops: ['#8fe0ff', '#b6a4ff', '#ffd76a', '#ff9b4d'], whites: 0.24 },
 };
 const nyPaletteCache = {};
 const nyTmpColor = new THREE.Color();
@@ -37230,6 +37257,7 @@ const NY = {
   /* am80 — 23:30 상영회 시작 자동 폭죽 (로컬 시계 · sessionStorage 1회) · solo = 다발 폭죽 스케줄러 */
   screenFwFired: (() => { try { return sessionStorage.getItem(NY_SCREEN_SS) === '1'; } catch (e) { return false; } })(),
   solo: null,
+  fired: [],   /* am83 — 실제 발사 로그 (t · tag · round · animal) */
 };
 const nyBtn = document.getElementById('ny-btn');
 const nyOverlay = document.getElementById('ny-overlay');
@@ -37266,13 +37294,13 @@ function nyMakeTextCanvas(key) {
   g.clearRect(0, 0, W, H);
   g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.lineJoin = 'round'; g.lineCap = 'round';
   const fam = nyTextFamily();
-  const lines = key === 'bambiz' ? ['HAPPY NEW YEAR,', 'BAMBIZ!'] : ['HAPPY NEW YEAR,', 'HANEUM!'];
+  /* am83 — 윤승 님 확정: 느낌표(!)·쉼표(,) 완전 제거 · 두 줄 표기 (BAMBIZ ↔ HANEUM 번갈아) */
+  const lines = key === 'haneum' ? ['HAPPY NEW YEAR', 'HANEUM'] : ['HAPPY NEW YEAR', 'BAMBIZ'];
   /* am80 — 윤승 님 "불꽃은 지금 좀 뭉친거같아서 레퍼런스 영상 느낌으로 좀 더":
-     꽉 찬 글리프(면) 대신 외곽선만 그리는 싱글-스트로크 스파클러 + 글자 사이 자간 확대(뭉침 해소).
-     · 1줄 HAPPY NEW YEAR, — 98px · 자간 0.16em · 선 두께 5.2
-     · 2줄 BAMBIZ! / HANEUM! — 200px · 자간 0.10em · 선 두께 9.5 */
-  nyDrawTrackedStroke(g, lines[0], W / 2, 92, 98, 888, fam, 0.16, 6.0);
-  nyDrawTrackedStroke(g, lines[1], W / 2, 252, 200, 880, fam, 0.10, 9.5);
+     꽉 찬 글리프(면) 대신 외곽선만 그리는 싱글-스트로크 스파클러.
+     am83 — "불꽃은 좀더 덜뭉치게": 자간 확대(1줄 0.16→0.22em · 2줄 0.10→0.16em) · 선 두께 축소(6.0→5.2 · 9.5→8.2) · 두 줄 사이 간격 확대(92/252 → 80/258) */
+  nyDrawTrackedStroke(g, lines[0], W / 2, 80, 90, 900, fam, 0.22, 5.2);
+  nyDrawTrackedStroke(g, lines[1], W / 2, 258, 188, 900, fam, 0.16, 8.2);
   return c;
 }
 /* am80 — 글자를 한 글자씩 자간(trackEm)을 넣어 외곽선(stroke)만 그린다. 최대 너비(maxW)를 넘으면 폰트 크기를 줄여 맞춘다. */
@@ -37323,6 +37351,85 @@ function nyMakeShapeCanvas(kind) {
     /* 가운데 작은 반짝이 */
     const star = (x, y, r) => { g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x + r * 0.18, y - r * 0.18, x + r, y); g.quadraticCurveTo(x + r * 0.18, y + r * 0.18, x, y + r); g.quadraticCurveTo(x - r * 0.18, y + r * 0.18, x - r, y); g.quadraticCurveTo(x - r * 0.18, y - r * 0.18, x, y - r); g.closePath(); g.fill(); };
     star(0, 0.04 * s, 0.23 * s); star(-0.46 * s, 0.18 * s, 0.075 * s); star(0.43 * s, 0.28 * s, 0.065 * s);
+    g.restore();
+  } else if (kind === 'dog') {
+    /* am83 — 강아지: 처진 귀 두 개 + 둥근 얼굴 + 코/입 + 살짝 낸 혀 */
+    g.save(); g.translate(W / 2, H / 2 + 10);
+    const s = W * 0.28;
+    g.lineWidth = 18;
+    g.beginPath(); g.ellipse(0, 0.10 * s, 0.84 * s, 0.80 * s, 0, 0, Math.PI * 2); g.stroke();
+    for (const side of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(side * 0.44 * s, -0.60 * s);
+      g.bezierCurveTo(side * 1.10 * s, -1.04 * s, side * 1.56 * s, -0.42 * s, side * 1.42 * s, 0.28 * s);
+      g.bezierCurveTo(side * 1.34 * s, 0.72 * s, side * 0.98 * s, 0.74 * s, side * 0.86 * s, 0.30 * s);
+      g.stroke();
+    }
+    g.lineWidth = 9;
+    g.beginPath(); g.ellipse(-0.32 * s, -0.10 * s, 0.10 * s, 0.13 * s, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.ellipse(0.32 * s, -0.10 * s, 0.10 * s, 0.13 * s, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(-0.32 * s, -0.09 * s, 0.042 * s, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0.32 * s, -0.09 * s, 0.042 * s, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 8;
+    g.beginPath(); g.ellipse(0, 0.26 * s, 0.17 * s, 0.12 * s, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(0, 0.38 * s); g.quadraticCurveTo(-0.10 * s, 0.56 * s, -0.26 * s, 0.46 * s); g.stroke();
+    g.beginPath(); g.moveTo(0, 0.38 * s); g.quadraticCurveTo(0.10 * s, 0.56 * s, 0.26 * s, 0.46 * s); g.stroke();
+    g.beginPath(); g.ellipse(0, 0.58 * s, 0.085 * s, 0.11 * s, 0, 0, Math.PI * 2); g.stroke();
+    g.restore();
+  } else if (kind === 'mouse') {
+    /* am83 — 쥐: 크고 둥근 귀 두 개 + 작고 뾰족한 얼굴 + 수염 3쌍 */
+    g.save(); g.translate(W / 2, H / 2 + 26);
+    const s = W * 0.29;
+    g.lineWidth = 17;
+    g.beginPath(); g.arc(-0.66 * s, -0.70 * s, 0.46 * s, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(0.66 * s, -0.70 * s, 0.46 * s, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 9;
+    g.beginPath(); g.arc(-0.66 * s, -0.70 * s, 0.24 * s, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(0.66 * s, -0.70 * s, 0.24 * s, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 16;
+    g.beginPath();
+    g.moveTo(0, 0.86 * s);
+    g.bezierCurveTo(-0.58 * s, 0.40 * s, -0.56 * s, -0.16 * s, -0.26 * s, -0.30 * s);
+    g.quadraticCurveTo(0, -0.40 * s, 0.26 * s, -0.30 * s);
+    g.bezierCurveTo(0.56 * s, -0.16 * s, 0.58 * s, 0.40 * s, 0, 0.86 * s);
+    g.stroke();
+    g.beginPath(); g.arc(-0.22 * s, 0.02 * s, 0.055 * s, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0.22 * s, 0.02 * s, 0.055 * s, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0, 0.74 * s, 0.07 * s, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 7;
+    for (const side of [-1, 1]) {
+      for (const k of [-1, 0, 1]) {
+        g.beginPath();
+        g.moveTo(side * 0.14 * s, 0.56 * s + k * 0.06 * s);
+        g.lineTo(side * 0.94 * s, 0.50 * s + k * 0.20 * s);
+        g.stroke();
+      }
+    }
+    g.restore();
+  } else if (kind === 'deer') {
+    /* am83 — 사슴: 가지 친 사슴 뿔 두 개(양옆 대칭) + 잎 모양 귀 + 둥근 얼굴 */
+    g.save(); g.translate(W / 2, H / 2 + 34);
+    const s = W * 0.29;
+    for (const side of [-1, 1]) {
+      g.lineWidth = 15;
+      g.beginPath(); g.moveTo(side * 0.22 * s, -0.42 * s); g.quadraticCurveTo(side * 0.30 * s, -0.98 * s, side * 0.66 * s, -1.26 * s); g.stroke();
+      g.beginPath(); g.moveTo(side * 0.30 * s, -0.72 * s); g.lineTo(side * 0.58 * s, -0.84 * s); g.stroke();
+      g.beginPath(); g.moveTo(side * 0.40 * s, -0.96 * s); g.lineTo(side * 0.26 * s, -1.20 * s); g.stroke();
+      g.beginPath(); g.moveTo(side * 0.54 * s, -1.14 * s); g.lineTo(side * 0.80 * s, -1.10 * s); g.stroke();
+      g.lineWidth = 12;
+      g.beginPath(); g.moveTo(side * 0.50 * s, -0.40 * s); g.quadraticCurveTo(side * 0.96 * s, -0.68 * s, side * 1.06 * s, -0.36 * s);
+      g.quadraticCurveTo(side * 0.84 * s, -0.16 * s, side * 0.50 * s, -0.20 * s); g.stroke();
+    }
+    g.lineWidth = 17;
+    g.beginPath(); g.ellipse(0, 0.02 * s, 0.56 * s, 0.66 * s, 0, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 8;
+    g.beginPath(); g.ellipse(-0.24 * s, -0.04 * s, 0.085 * s, 0.11 * s, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.ellipse(0.24 * s, -0.04 * s, 0.085 * s, 0.11 * s, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(-0.24 * s, -0.03 * s, 0.04 * s, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0.24 * s, -0.03 * s, 0.04 * s, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(0, 0.34 * s, 0.12 * s, 0.085 * s, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(0, 0.44 * s); g.quadraticCurveTo(-0.09 * s, 0.56 * s, -0.22 * s, 0.48 * s); g.stroke();
+    g.beginPath(); g.moveTo(0, 0.44 * s); g.quadraticCurveTo(0.09 * s, 0.56 * s, 0.22 * s, 0.48 * s); g.stroke();
     g.restore();
   } else {
     g.save(); g.translate(W / 2, H / 2 + 4);
@@ -37375,7 +37482,9 @@ function nyColorAt(name, t) {
 function nySampleCanvas(canvas, kind, cap, seed) {
   const W = canvas.width, H = canvas.height;
   const data = canvas.getContext('2d').getImageData(0, 0, W, H).data;
-  const step = kind === 'shape' ? 4 : 3;
+  /* am83 — "불꽃은 좀더 덜뭉치게": 샘플링 점 간격 확대 (글자 3→4px · 도형 3→5px) → 점끼리 떡지지 않게 */
+  const textKind = (kind === 'bambiz' || kind === 'haneum');
+  const step = textKind ? 4 : 5;
   const R = mulberry32(Math.max(1, seed || 1));
   const out = [];
   for (let y = 1; y < H; y += step) {
@@ -37432,11 +37541,13 @@ function nyAddParticleSystem(samples, o) {
      · 코어 점을 작게(가늘고 또렷하게) · 헤일로/블러 축소(1.75배·옅게) · 어두운 받침 최소(1.15배·0.14)
      · 중심은 흰-골드 핫코어(0.52배·가산) · 주변엔 섬세한 불티 잔상(glit)을 더 많이 */
   const spark = !!o.spark;
-  const haloK = spark ? 1.90 : 2.30;
-  const shadowK = spark ? 1.15 : 1.50;
-  const hotK = spark ? 0.66 : 0.46;
+  /* am83 — "불꽃은 좀더 덜뭉치게": 헤일로·받침·핫코어 배수 축소 (겹침 가산 과포화로 하얗게 뭉치는 현상 완화) */
+  const haloK = spark ? 1.40 : 1.75;
+  const shadowK = spark ? 0.95 : 1.20;
+  const hotK = spark ? 0.50 : 0.38;
   const dotTex = spark ? nySparkTex : nyDotTex;   /* am80 — 글자(spark)는 또렷한 불티 점 텍스처 */
-  const glitWanted = o.shape ? (portrait ? 60 : 110) : (spark ? (portrait ? 120 : 230) : (portrait ? 95 : 170));
+  /* am83 — 주변 반짝이 잔상도 줄여 획 사이 밤하늘이 보이게 */
+  const glitWanted = o.shape ? (portrait ? 40 : 70) : (spark ? (portrait ? 80 : 150) : (portrait ? 60 : 110));
   const totalCount = n + glitWanted;
   while (NY.systems.length && (NY.systems.length >= NY_MAX_SYSTEMS || NY.points + totalCount > NY_POINT_CAP())) {
     const old = NY.systems.shift(); NY.points -= old.count; nyDisposeSystem(old);
@@ -37449,9 +37560,10 @@ function nyAddParticleSystem(samples, o) {
     const s = samples[i];
     tx[i] = (s.u - 0.5) * o.worldW; ty[i] = (s.v - 0.5) * o.worldH;
     const a = R() * Math.PI * 2;
-    const rad = o.worldW * (0.035 + R() * 0.21);
+    /* am83 — 형성 직후 사방으로 번지는 반지름·속도 분산을 줄여 형태가 깔끔하게 읽히게 */
+    const rad = o.worldW * (0.022 + R() * 0.140);
     scx[i] = Math.cos(a) * rad; scy[i] = Math.sin(a) * rad * 0.72;
-    vx[i] = (R() - 0.5) * 0.07; vy[i] = (R() - 0.5) * 0.04;
+    vx[i] = (R() - 0.5) * 0.045; vy[i] = (R() - 0.5) * 0.024;
     delay[i] = o.shape ? (R() * 0.16) : (s.u * 0.31 + R() * 0.10);
     ph[i] = R() * Math.PI * 2;
     const ii = i * 3;
@@ -37511,9 +37623,10 @@ function nyUpdateSystem(sys, dt) {
      am80 — 글자(spark)는 헤일로·받침을 더 줄이고 핫코어(흰-골드)를 밝게 */
   const spark = !!sys.spark;
   sys.coreMat.opacity = alpha;
-  sys.shadowMat.opacity = (spark ? 0.14 : 0.30) * alpha;
-  sys.haloMat.opacity = (spark ? (0.13 + 0.09 * pulse) : (0.22 + 0.13 * pulse)) * alpha;
-  sys.hotMat.opacity = (spark ? (0.44 + 0.26 * pulse) : (0.30 + 0.20 * pulse)) * alpha;
+  /* am83 — 원소 불투명도/헤일로 강도 살짝 낮춤 (가산 겹침으로 하얗게 뭉치지 않게) */
+  sys.shadowMat.opacity = (spark ? 0.10 : 0.22) * alpha;
+  sys.haloMat.opacity = (spark ? (0.085 + 0.060 * pulse) : (0.16 + 0.10 * pulse)) * alpha;
+  sys.hotMat.opacity = (spark ? (0.34 + 0.20 * pulse) : (0.24 + 0.14 * pulse)) * alpha;
   const pop = 0.82 + 0.18 * nyClamp01(t / 0.55);
   sys.coreMat.size = sys.coreSize * pop * (1 + (spark ? 0.10 : 0.05) * Math.sin(t * 21));
   sys.shadowMat.size = sys.coreSize * sys.shadowK * pop;
@@ -37526,7 +37639,7 @@ function nyUpdateSystem(sys, dt) {
     if (t > sys.delay[i]) { const p = nyClamp01((t - sys.delay[i]) / 0.52); ease = 1 - Math.pow(1 - p, 3); }
     const dtt = Math.max(0, t - fadeT0);
     const spread = 0.17 + 0.83 * ease;
-    const lx = sys.tx[i] * spread + sys.scx[i] * (1 - ease) + sys.vx[i] * t + Math.sin(t * 13 + sys.ph[i]) * 0.018 * (0.25 + 0.75 * ease);
+    const lx = sys.tx[i] * spread + sys.scx[i] * (1 - ease) + sys.vx[i] * t + Math.sin(t * 13 + sys.ph[i]) * 0.011 * (0.25 + 0.75 * ease);
     const ly = sys.ty[i] * spread + sys.scy[i] * (1 - ease) + sys.vy[i] * t - 0.15 * dtt * dtt;
     const o = i * 3;
     pos[o] = c.x + rt.x * lx + up.x * ly;
@@ -37537,7 +37650,7 @@ function nyUpdateSystem(sys, dt) {
   if (sys.glitPts) {
     const gt = t - 0.55;
     if (gt > 0) {
-      sys.glitMat.opacity = Math.max(0, (0.68 + 0.32 * Math.sin(t * 9.5 + 0.7)) * alpha);
+      sys.glitMat.opacity = Math.max(0, (0.46 + 0.26 * Math.sin(t * 9.5 + 0.7)) * alpha);
       const gp = sys.gpos, gn = sys.gtx.length, dg = Math.max(0, t - fadeT0);
       for (let j = 0; j < gn; j++) {
         const jj = j * 3;
@@ -37620,20 +37733,23 @@ function nySpawnShapes(opts) {
   const D = portrait ? 18.5 : 21;
   const life = o.life || (o.quick ? 2.8 : 3.25);
   const xs = portrait ? [-0.39, 0.39] : [-0.31, 0.31];
+  /* am83 — 라운드별 동물 불꽃 (하트 + 고양이→강아지→쥐→사슴) */
+  const animal = (o.animal && NY_FINALE_ROUND_ANIMALS.indexOf(o.animal) >= 0) ? o.animal : 'cat';
   const scaleK = o.scale != null ? o.scale : 1;
   const halfH = D * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   const visW = nyViewFrame(0, 0, D).visW;
   const worldW = (portrait ? Math.min(visW * 0.33, 3.75) : Math.min(visW * 0.21, 6.3)) * scaleK;
   const halfNdc = (worldW / 2) / (halfH * camera.aspect);
-  /* 두 도형이 같은 천장을 쓰도록 가로 범위는 하트~고양이 전체 합집합으로 한 번만 잰다 */
+  /* 두 도형이 같은 천장을 쓰도록 가로 범위는 하트~동물 전체 합집합으로 한 번만 잰다 */
   const bandSpan = [xs[0] - halfNdc, xs[1] + halfNdc];
-  for (const [kind, x] of [['heart', xs[0]], ['cat', xs[1]]]) {
+  for (const [kind, x] of [['heart', xs[0]], [animal, xs[1]]]) {
     const seed = Math.floor(Math.random() * 800000) + 1;
-    const samples = nySampleCanvas(nyMakeShapeCanvas(kind), kind, portrait ? 1500 : 2300, seed);
+    /* am83 — 샘플 점 간격 확대(step 5)에 맞춰 상한 조정 · 점 크기 20~30% 축소 */
+    const samples = nySampleCanvas(nyMakeShapeCanvas(kind), kind, portrait ? 1300 : 2000, seed);
     let vmax = 0.5; for (let i = 0; i < samples.length; i++) if (samples[i].v > vmax) vmax = samples[i].v;
     const yy = o.y != null ? o.y : nySkyTopY((vmax - 0.5) * worldW, D, bandSpan);
     const fr = nyViewFrame(x, yy, D);
-    nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH: worldW, kind, shape: true, life, seed, coreSize: portrait ? 0.165 : 0.23 });
+    nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH: worldW, kind, shape: true, life, seed, coreSize: portrait ? 0.116 : 0.162 });
   }
 }
 function nySpawnText(key, opts) {
@@ -37645,13 +37761,14 @@ function nySpawnText(key, opts) {
   const worldW = portrait ? visW * 0.84 : Math.min(visW * 0.66, 14.6);
   const worldH = worldW / (960 / 360);
   const seed = Math.floor(Math.random() * 800000) + 1;
-  /* am80 — 외곽선 글자(약 5,400점)를 다 살리도록 샘플 상한을 올림 · 뭉치지 않게 작은 스파클러 점(spark)으로 */
-  const samples = nySampleCanvas(nyMakeTextCanvas(key), key, portrait ? 4400 : 6500, seed);
+  /* am80 — 외곽선 글자(약 5,400점)를 다 살리도록 샘플 상한을 올림 · 뭉치지 않게 작은 스파클러 점(spark)으로
+     am83 — "불꽃은 좀더 덜뭉치게": 샘플 간격 확대(step 4) · 상한 조정 · 점 크기 28% 축소 */
+  const samples = nySampleCanvas(nyMakeTextCanvas(key), key, portrait ? 3400 : 5200, seed);
   let vmax = 0.5; for (let i = 0; i < samples.length; i++) if (samples[i].v > vmax) vmax = samples[i].v;
   const halfNdc = (worldW / 2) / (halfH * camera.aspect);
   const yy = o.y != null ? o.y : nySkyTopY((vmax - 0.5) * worldH, D, [-halfNdc, halfNdc]);
   const fr = nyViewFrame(0, yy, D);
-  nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH, kind: key, shape: false, life: o.life || 4.5, seed, coreSize: portrait ? 0.135 : 0.15, spark: true });
+  nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH, kind: key, shape: false, life: o.life || 4.5, seed, coreSize: portrait ? 0.095 : 0.108, spark: true });
   return samples.length;
 }
 
@@ -37822,10 +37939,10 @@ function nyCountdownFinish() {
   NY.countdown = null; NY.lastCountPainted = null;
   if (nyCountEl) nyCountEl.classList.remove('on');
   if (cd.mode === 'test') {
-    /* am82 — 로컬 테스트도 60초 3라운드 피날레로 (정각 자동·전원 피날레와 같은 타임라인) */
+    /* am82/am83 — 로컬 테스트도 60초 4라운드 피날레로 (정각 자동·전원 피날레와 같은 타임라인) */
     nyStartFinale('test', { quick: false, banner: false });
   } else if (cd.mode === 'global') {
-    /* am80 — 🌍 전원 카운트다운 종료 → 모든 화면에서 같은 순간에 글자 불꽃 피날레(60초 · 3라운드) 자동 재생 */
+    /* am80 — 🌍 전원 카운트다운 종료 → 모든 화면에서 같은 순간에 글자 불꽃 피날레(60초 · 4라운드) 자동 재생 */
     NY.gcdOn = true;
     nyStartFinale('global', { quick: false, banner: false });
   } else {
@@ -37837,23 +37954,24 @@ function nyCountdownFinish() {
   nyPaintAdmin();
 }
 function nyBuildSteps(quick) {
+  /* am83 — quick 1라운드: 하트+고양이 → HAPPY NEW YEAR / BAMBIZ → 다발 폭죽 (느낌표·쉼표 없음) */
   if (quick) return [
-    { t: 0.0, tag: 'bambiz', round: 1, run: () => nySpawnText('bambiz', { life: 3.45 }) },
-    { t: 3.7, tag: 'haneum', round: 1, run: () => nySpawnText('haneum', { life: 3.45 }) },
-    { t: 7.4, tag: 'shapes', round: 1, run: () => nySpawnShapes({ quick: true, life: 2.6, scale: 0.86 }) },
-    { t: 10.2, tag: 'volley', round: 1, run: () => nyStartVolley(3.6) },
+    { t: 0.0, tag: 'shapes', round: 1, animal: 'cat', run: () => nySpawnShapes({ quick: true, animal: 'cat', life: 2.6, scale: 0.86 }) },
+    { t: 3.7, tag: 'bambiz', round: 1, run: () => nySpawnText('bambiz', { life: 3.45 }) },
+    { t: 7.4, tag: 'volley', round: 1, run: () => nyStartVolley(3.6) },
   ];
-  /* am82 — 60초 3라운드: 한 라운드 20초 = 하트·고양이(0.0, life 3.25) → BAMBIZ!(3.8, life 4.5) → HANEUM!(8.5, life 4.5) → 다발 폭죽(13.5~)
-     이전 글자가 사그라든 뒤 다음 글자가 터지도록 간격을 두어 동시 생존 시스템이 생기지 않게 한다(포인트 캡 준수 · 1시스템 ↔ 1글자). */
+  /* am83 — 60초 4라운드(15초×4): 한 라운드 = 하트+동물(0.0, life 3.25) → HAPPY NEW YEAR / BAMBIZ·HANEUM(3.8, life 4.5) → 다발 폭죽(8.8, 5.5초)
+     · 동물 불꽃: 1R 고양이(cat) → 2R 강아지(dog) → 3R 쥐(mouse) → 4R 사슴(deer)
+     · 글자 불꽃: BAMBIZ ↔ HANEUM 번갈아 (느낌표·쉼표 제거 · 두 줄 표기)
+     · 이전 글자가 사그라든 뒤 다음 글자가 터지도록 간격을 두어 동시 생존 시스템이 생기지 않게 한다(포인트 캡 준수 · 1시스템 ↔ 1글자). */
   const out = [];
   for (let r = 0; r < NY_FINALE_ROUNDS; r++) {
     const b = r * NY_FINALE_ROUND_GAP;
-    const last = r === NY_FINALE_ROUNDS - 1;
-    out.push({ t: b + 0.0, tag: 'shapes', round: r + 1, run: () => nySpawnShapes({ life: 3.25 }) });
-    out.push({ t: b + 3.8, tag: 'bambiz', round: r + 1, run: () => nySpawnText('bambiz', { life: 4.5 }) });
-    out.push({ t: b + 8.5, tag: 'haneum', round: r + 1, run: () => nySpawnText('haneum', { life: 4.5 }) });
-    /* 마지막 라운드 다발 폭죽은 5.2초 동안 → 마지막 파도 ~58.7초, 60초 종료 때까지 잔여 불꽃 여유 1.3초 */
-    out.push({ t: b + 13.5, tag: 'volley', round: r + 1, run: () => nyStartVolley(last ? 5.2 : 6.0) });
+    const animal = NY_FINALE_ROUND_ANIMALS[r];
+    const text = NY_FINALE_ROUND_TEXTS[r];
+    out.push({ t: b + 0.0, tag: 'shapes', round: r + 1, animal, run: () => nySpawnShapes({ animal, life: 3.25 }) });
+    out.push({ t: b + 3.8, tag: text, round: r + 1, run: () => nySpawnText(text, { life: 4.5 }) });
+    out.push({ t: b + 8.8, tag: 'volley', round: r + 1, run: () => nyStartVolley(5.5) });
   }
   return out;
 }
@@ -37863,9 +37981,10 @@ function nyStartFinale(mode, opts) {
   if (mode !== 'global') { NY.gcdOn = false; NY.gfwOn = false; }   /* am80 — 전원 피날레가 아닌 다른 피날레가 시작되면 전원 토글 상태 초기화 */
   nyStopFinale({ silent: true, keepBanner: true });
   const steps0 = nyBuildSteps(quick);
-  const plan = { rounds: quick ? 1 : NY_FINALE_ROUNDS, bambiz: 0, haneum: 0, shapes: 0, volley: 0 };
-  for (const s of steps0) if (plan[s.tag] != null) plan[s.tag]++;
-  const steps = steps0.map((s) => ({ t: s.t, tag: s.tag || '', round: s.round || 1, run: s.run, done: false }));
+  const plan = { rounds: quick ? 1 : NY_FINALE_ROUNDS, bambiz: 0, haneum: 0, shapes: 0, volley: 0, animals: [] };
+  for (const s of steps0) { if (plan[s.tag] != null) plan[s.tag]++; if (s.animal) plan.animals.push(s.animal); }
+  const steps = steps0.map((s) => ({ t: s.t, tag: s.tag || '', round: s.round || 1, animal: s.animal || '', run: s.run, done: false }));
+  NY.fired = [];
   NY.finale = { mode: mode || 'manual', quick, test: mode === 'test', t: 0, dur: quick ? NY_QUICK_DUR : NY_FINALE_DUR, steps, volley: null, plan, rounds: plan.rounds };
   NY.testActive = mode === 'test';
   NY.finalesStarted++;
@@ -37889,7 +38008,7 @@ function nyFinaleTick(dt) {
   const f = NY.finale; if (!f) return;
   f.t += dt;
   for (const st of f.steps) {
-    if (!st.done && f.t >= st.t) { st.done = true; try { st.run(); } catch (e) { try { window.__wcLoopErr = (e && e.stack) || String(e); } catch (_) {} } }
+    if (!st.done && f.t >= st.t) { st.done = true; try { st.run(); } catch (e) { try { window.__wcLoopErr = (e && e.stack) || String(e); } catch (_) {} } try { NY.fired.push({ t: +f.t.toFixed(2), tag: st.tag || '', round: st.round || 1, animal: st.animal || '' }); } catch (_) {} }
   }
   if (f.volley && !f.volley.done) {
     const v = f.volley;
@@ -37986,9 +38105,9 @@ function nyAdminTextTest() {
   if (!IS_ADMIN) return;
   if (NY.finale && NY.finale.mode === 'test') { nyStopFinale({}); return; }
   if (NY.countdown && NY.countdown.mode === 'test') nyCancelCountdown(true);
-  /* am82 — 로컬 테스트("🎇 글자 불꽃 즉시 발사")도 60초 내내 3라운드로 반복 */
+  /* am82/am83 — 로컬 테스트("🎇 글자 불꽃 즉시 발사")도 60초 내내 4라운드로 반복 */
   nyStartFinale('test', { quick: false, banner: false });
-  toast('🧪 관리자 테스트 글자 불꽃(60초 · 3라운드) · 내 화면에서만 재생돼요', 2400);
+  toast('🧪 관리자 테스트 글자 불꽃(60초 · 4라운드) · 내 화면에서만 재생돼요', 2400);
 }
 
 /* ---------- am80 — 🌍 전원(접속자 모두) 즉시 반영: 카운트다운 · 글자 불꽃 ----------
@@ -38595,7 +38714,7 @@ window.__party = {
   /* 🎆 am76 — 2027 새해 카운트다운·글자 불꽃 검증용 (전부 로컬) */
   NY, nyState: () => window.__WT.nyState(), nyLaunchNow: () => nyAdminTextTest(), nyToggleAuto: () => nyToggleAutoLocal(),
   nyCanvasURL: (key) => nyMakeTextCanvas(key === 'haneum' ? 'haneum' : 'bambiz').toDataURL('image/png'),
-  nyShapeURL: (kind) => nyMakeShapeCanvas(kind === 'cat' ? 'cat' : 'heart').toDataURL('image/png'),
+  nyShapeURL: (kind) => nyMakeShapeCanvas(['heart', 'cat', 'dog', 'mouse', 'deer'].indexOf(kind) >= 0 ? kind : 'heart').toDataURL('image/png'),
   nySampleDebug: (key) => { const c = nyMakeTextCanvas(key === 'haneum' ? 'haneum' : 'bambiz'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const rows = []; for (let y = 0; y < c.height; y += 20) { let n = 0; for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 150) n++; rows.push(n); } const s = nySampleCanvas(c, key === 'haneum' ? 'haneum' : 'bambiz', 999999, 123); let mnx = 1, mxx = 0, mny = 1, mxy = 0; const GW = 120, GH = 45, g = new Array(GW * GH).fill(0); for (const p of s) { if (p.u < mnx) mnx = p.u; if (p.u > mxx) mxx = p.u; if (p.v < mny) mny = p.v; if (p.v > mxy) mxy = p.v; const cx = Math.min(GW - 1, Math.max(0, Math.floor(p.u * GW))), cy = Math.min(GH - 1, Math.max(0, Math.floor((1 - p.v) * GH))); g[cy * GW + cx]++; } const grid = []; for (let y = 0; y < GH; y++) { let r = ''; for (let x = 0; x < GW; x++) r += g[y * GW + x] > 0 ? '#' : ' '; grid.push(r); } return { w: c.width, h: c.height, rows, samples: s.length, bbox: [mnx, mxx, mny, mxy], grid }; },
 };
 
@@ -39306,7 +39425,8 @@ window.__WT = {
       countdown: NY.countdown ? { mode: NY.countdown.mode, n: Math.max(1, Math.ceil((NY.countdown.deadline - Date.now()) / 1000)), visible: !!(cEl && cEl.classList.contains('on')), num: num ? num.textContent : null, chip: !!(nyCountChip && nyCountChip.style.display !== 'none') } : null,
       countVisible: !!(cEl && cEl.classList.contains('on')),
       finale: f ? { mode: f.mode, quick: !!f.quick, test: !!f.test, t: +f.t.toFixed(2), dur: f.dur, rounds: f.rounds || 1, plan: f.plan || null,
-        steps: f.steps.map((s) => ({ t: s.t, tag: s.tag || '', round: s.round || 1, done: !!s.done })) } : null,
+        steps: f.steps.map((s) => ({ t: s.t, tag: s.tag || '', round: s.round || 1, animal: s.animal || '', done: !!s.done })),
+        fired: (NY.fired || []).slice() } : null,
       banner: !!(bEl && bEl.classList.contains('on')), bannerUntil: NY.bannerUntil, bannerChip: !!(nyBannerChip && nyBannerChip.style.display !== 'none'),
       systems: NY.systems.map((s) => ({ kind: s.kind, shape: !!s.shape, n: s.tx ? s.tx.length : 0, count: s.count, t: +s.t.toFixed(2), life: s.life, glit: s.gtx ? s.gtx.length : 0 })),
       aliveCount: NY.systems.length, pointCount: NY.points, flashes: NY.flashes.length, maxPoints: NY_POINT_CAP(),
@@ -39712,7 +39832,8 @@ window.__WT = {
       tvMuted: tv.muted, tvSoundByUser: tv.soundByUser, tvElMuted: cur ? !!cur.muted : null, tvElPaused: cur ? !!cur.paused : null,
       concMuted: scr ? !!scr.muted : null, concVideoMuted: v ? !!v.muted : null, concSoundByUser,
       tvAllowed: !!(outdoor && tvUserWantSound() && !prioAudioOn() && !songPreviewActive && cur),
-      stageAllowed: !!(inHall && CONC.applied && scr && !concSoundByUser && !prioAudioOn() && !songPreviewActive && !(v && v.error)),
+      outdoorStageOk: outdoorStageAllowedNow(),
+      stageAllowed: !!(((inHall || (outdoor && !(outdoor && tvUserWantSound() && !prioAudioOn() && !songPreviewActive && cur))) && CONC.applied && scr && !concSoundByUser && !prioAudioOn() && !songPreviewActive && !(v && v.error))),
       bothUnmuted: !!((cur && !cur.muted && !cur.paused && Number(cur.volume) > 0.01) && (scr && !scr.muted && v && !v.paused && !v.muted)),
       bothUnmutedAny: !!((cur && !cur.muted) && (scr && !scr.muted)),
       winner: audioGuardWinner(), audible: audioGuardAudibleTags(),
@@ -41104,7 +41225,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
         bgmMode = (ctx.prevMode === 'carol' && CAROL_BGM_ENABLED) ? 'carol' : 'haneum';
         if (bgmMode === 'haneum' && radioSync) { BGM_TRACKS = radioOrder(); radioApply(false, false); }
       } catch (e) {}
-      const backStageOk = !!(CONC.applied && world.concertScreen && !concSoundByUser && !state.inCabin && CONC.inHall);   // am82 — 무대 LED는 콘서트장 안에서만
+      const backStageOk = !!(CONC.applied && world.concertScreen && !concSoundByUser && !state.inCabin && (CONC.inHall || outdoorStageAllowedNow()));   // am83 — 무대 LED는 콘서트장 안 또는 야외+전광판 OFF
       if (ctx.prevConcUnmuted && CONC.inHall && world.concertScreen && !concSoundByUser) {
         /* 콘서트장 안에서 무대 LED 소리를 듣고 있었다 */
         world.concertScreen.setMuted(false);
@@ -41500,7 +41621,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
         bgmMode = (ctx.prevMode === 'carol' && CAROL_BGM_ENABLED) ? 'carol' : 'haneum';
         if (bgmMode === 'haneum' && radioSync) { BGM_TRACKS = radioOrder(); radioApply(false, false); }
       } catch (e) {}
-      const backStageOk = !!(CONC.applied && world.concertScreen && !concSoundByUser && !state.inCabin && CONC.inHall);   // am82 — 무대 LED는 콘서트장 안에서만
+      const backStageOk = !!(CONC.applied && world.concertScreen && !concSoundByUser && !state.inCabin && (CONC.inHall || outdoorStageAllowedNow()));   // am83 — 무대 LED는 콘서트장 안 또는 야외+전광판 OFF
       if (ctx.prevConcUnmuted && CONC.inHall && world.concertScreen && !concSoundByUser) {
         world.concertScreen.setMuted(false);
         paintConcertTvUI();
