@@ -1,0 +1,37 @@
+[
+ {
+  "name": "N0 관리자 세션(승이 기기) — 관리자 테스트 버튼 사용 가능",
+  "ok": true,
+  "info": "True"
+ },
+ {
+  "name": "N1 관리자 로컬 테스트(🎇 글자 불꽃 즉시 발사) → 60초 피날레 시작 · non-quick · 3라운드 계획(BAMBIZ!/HANEUM! 각 3회 · shapes 3 · volley 3)",
+  "ok": true,
+  "info": "{'finale': {'mode': 'test', 'quick': False, 'test': True, 't': 0, 'dur': 60, 'rounds': 3, 'plan': {'rounds': 3, 'bambiz': 3, 'haneum': 3, 'shapes': 3, 'volley': 3}}}"
+ },
+ {
+  "name": "N2 피날레 중 body.ny-dusk 켜짐 + #ny-dusk computed display:none · opacity 0 · 배경 없음 (화면 1%도 어둡지 않음)",
+  "ok": true,
+  "info": "{'bodyHasClass': True, 'display': 'none', 'opacity': '0', 'bg': 'none', 'vis': 'visible'}"
+ },
+ {
+  "name": "N3 피날레 60초 타임라인: BAMBIZ! 3회 · HANEUM! 3회 실제 표시(라운드 0/1/2 각각) · 다발 폭죽 파도 ≥ 10 · dur 60초까지 진행",
+  "ok": true,
+  "info": "{'seen': {'bambiz': 3, 'haneum': 3, 'shapes': 3, 'volleyWaves': 17}, 'roundsB': [0, 1, 2], 'roundsH': [0, 1, 2], 'roundsS': [0, 1, 2], 'maxT': 60, 'tEnd': 60, 'maxSystems': 2}"
+ },
+ {
+  "name": "N4 포인트 캡 준수 (NY.points <= NY_POINT_CAP 매 스텝) · 종료 후 파티클/폭죽 정리(finale null · alive 0 · fwNy 0)",
+  "ok": true,
+  "info": "{'maxPts': 5980, 'maxPoints': 15000, 'capViol': 0, 'endAlive': 0, 'endFwNy': {'rockets': 0, 'shells': 0, 'sparks': 0}}"
+ },
+ {
+  "name": "N5 피날레 도중 스크린샷 평균 밝기 유지 (#ny-dusk display none·opacity 0, body.ny-dusk 켜짐 · 급격히 어두워지지 않음)",
+  "ok": true,
+  "info": "{'before': 165.38, 'during': 168.06, 'state': {'body': True, 'disp': 'none', 'op': '0', 'fin': True, 'sys': 1, 't': 4.24}}"
+ },
+ {
+  "name": "N 콘솔/네트워크: pageerror 0 · console error 0 · 4xx/5xx 0",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+ }
+]

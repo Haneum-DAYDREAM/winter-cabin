@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261231am81';   // am81 — y15(♡ · @rin33o) 연말결산 에딧 추가 (world.js 내용 변경 없음 · 캐시버스터만)
+} from './world.js?v=20261231am82';   // am82 — 위치 기반 자동 오디오 전환 + #ny-dusk 제거 + 새해 글자 불꽃 60초 3라운드 (world.js 내용 변경 없음 · 캐시버스터만)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -18338,6 +18338,15 @@ let haneumSiFadeGuard = false;
 
 let pendingAutoMusic = false;
 let concSoundByUser = false;
+/* 🔊 am82 — 위치 기반 자동 오디오 전환 (윤승 님 선택 2번 · 야외 광장=광장 전광판만 · 콘서트장 안=무대 LED만 · 오두막=둘 다 무음)
+   · 사용자 의도는 위치 때문에 바꾸지 않는다 — 광장 전광판: tv.muted=false && !tv.soundByUser 면 '켜 둔 것', tv.soundByUser=true 면 '직접 끈 것'
+     무대 LED: concSoundByUser=false 면 '켜 둔 것', true 면 '직접 끈 것'
+   · 위치 때문에 임시로 눌린 음소거는 tvLocMuted / stageLocMuted 로 따로 표시해 사용자가 끈 것과 구분한다.
+     (위치가 풀리면 tv.muted · concSoundByUser 가 그대로라 원래 듣던 소리가 자동으로 돌아온다) */
+let tvLocMuted = false;     // 지금 위치(콘서트장 안·오두막) 때문에 광장 전광판이 임시로 음소거된 상태
+let stageLocMuted = false;  // 지금 위치(야외 광장·오두막) 때문에 무대 LED 가 임시로 음소거된 상태
+function tvUserWantSound() { return !!(typeof tv !== 'undefined' && tv && !tv.muted && !tv.soundByUser); }
+function stageUserWantSound() { return !concSoundByUser; }
 function resumeAutoMusic() {
   /* 2026-12-24 pm19 — 한음시 1분은 별자리 BGM 이 최우선: 어떤 제스처에도 무대 LED/전광판 소리를 깨우지 않는다 */
   if (prioAudioOn()) { pendingAutoMusic = false; return; }
@@ -18461,13 +18470,23 @@ function setMusic(on, isAuto = false) {
 /* 2026-12-24 am8 — 야외 기본 소리는 콘서트장(무대 LED) 소리.
    상단 스피커 버튼(#btn-sound)도 이 소리를 켜고 끈다 — 한음이 노래 30곡(광장 BGM)으로 넘기지 않는다. */
 function concertSilencedByUser() {
-  return !!(concSoundByUser && CONC.applied && world.concertScreen && !state.inCabin && !prioAudioOn() && !songPreviewActive);
+  /* am82 — '사용자가 무대 LED 소리를 직접 꺼 둔 상태'는 콘서트장 안(무대 LED 가 위치상 허용되는 곳)에서만 의미가 있다.
+     야외 광장은 광장 전광판(tv.muted · tv.soundByUser)이 소리 주인이라 무대 끔 상태가 광장 BGM 을 막지 않는다. */
+  return !!(concSoundByUser && CONC.inHall && CONC.applied && world.concertScreen && !state.inCabin && !prioAudioOn() && !songPreviewActive);
 }
 function concertSoundTopMode() {
+  /* am82 — 상단 스피커 버튼: 콘서트장 안에서는 '콘서트장(무대 LED) 소리' 토글, 야외 광장에서는 '전광판 소리' 토글(tvSoundTopMode) */
   if (state.inCabin || prioAudioOn() || songPreviewActive) return false;
+  if (!CONC.inHall) return false;
   if (!(CONC.applied && world.concertScreen)) return false;
   const v = world.concertScreen.video;
-  if (v && v.error) return false;                   // 무대 영상이 완전히 고장 났을 때만(안전 폴백) 기존 광장 노래 토글
+  if (v && v.error) return false;                   // 무대 영상이 완전히 고장 났을 때만(안전 폴백) 기존 토글로
+  return true;
+}
+function tvSoundTopMode() {
+  /* am82 — 야외 광장: 위치상 허용된 유일한 야외 소리인 '광장 전광판 소리'를 상단 버튼으로 켜고 끈다 */
+  if (state.inCabin || CONC.inHall || prioAudioOn() || songPreviewActive) return false;
+  if (!(CONC.applied && world.concertScreen && typeof tvCurEl === 'function' && tvCurEl())) return false;
   return true;
 }
 function concertSoundIsOn() {
@@ -18502,6 +18521,7 @@ function toggleConcertSoundTop() {
   try { if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} } } catch (e) {}
   musicOn = true; tvBgmPaused = true;
   try { paintConcertTvUI(); } catch (e) {}
+  try { enforceLocationAudio(); } catch (e) {}   // am82 — 콘서트장 밖에서 켜는 시도는 위치 규칙이 바로 되돌린다
   paintSound();
   toast('🔊 콘서트장 소리를 켰어요', 2200);
 }
@@ -18527,12 +18547,13 @@ function paintSound() {
     if (ctxMusic) ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
     return;
   }
-  /* 2026-12-24 am8 — 야외 콘서트 모드: 상단 버튼은 '콘서트장 소리' ON/OFF 를 나타낸다 */
-  if (concertSoundTopMode()) {
-    const on = concertSoundIsOn();
+  /* 2026-12-24 am8 — 콘서트 모드: 상단 버튼은 위치에 따라 '콘서트장 소리'(콘서트장 안) 또는 '전광판 소리'(야외 광장) ON/OFF 를 나타낸다 */
+  if (concertSoundTopMode() || tvSoundTopMode()) {
+    const on = concertSoundTopMode() ? concertSoundIsOn() : tvUserWantSound();
+    const what = concertSoundTopMode() ? '콘서트장 소리' : '전광판 소리';
     btnSound.textContent = on ? '🔊' : '🔇';
     btnSound.classList.toggle('off', !on);
-    btnSound.title = on ? '콘서트장 소리 끄기' : '콘서트장 소리 켜기';
+    btnSound.title = on ? `${what} 끄기` : `${what} 켜기`;
     btnSound.setAttribute('aria-label', btnSound.title);
     if (ctxMusic) ctxMusic.querySelector('.lbl').textContent = '노래 선택 🎶';
     return;
@@ -18636,8 +18657,14 @@ function toggleMusic() {
     try { updateContextUI(); } catch (e) {}
     return;
   }
-  /* 2026-12-24 am8 — 야외 콘서트 모드에서는 상단 🔊 버튼 = 콘서트장(무대 LED) 소리 켜기/끄기 */
+  /* 2026-12-24 am8 — 콘서트 모드에서는 상단 🔊 버튼 = 지금 위치의 소리 켜기/끄기 (콘서트장 안=무대 LED · 야외 광장=전광판) */
   if (concertSoundTopMode()) { toggleConcertSoundTop(); return; }
+  if (tvSoundTopMode()) {
+    /* am82 — 야외 광장: 전광판 소리 토글 (사용자 의도를 그대로 tvSetSound 로) */
+    tvSetSound(!tvUserWantSound());
+    try { paintSound(); } catch (e) {}
+    return;
+  }
   if (tvBgmPaused || (musicOn && audio && (audio.paused || audio.muted))) {
     tvBgmPaused = false;
     if (audio) audio.muted = false;
@@ -23283,9 +23310,10 @@ function restoreAudioAfterSongPreview() {
   const d = songPreviewDuck || {};
   songPreviewDuck = null;
   const scr = world && world.concertScreen;
-  /* 1) 무대 LED — 원래 소리가 켜져 있었으면 그대로 되돌린다 (setMuted(false) 가 재생도 다시 건다) */
+  /* 1) 무대 LED — 원래 소리가 켜져 있었으면 그대로 되돌린다 (setMuted(false) 가 재생도 다시 건다)
+     am82 — 무대 LED 는 콘서트장 안에서만 허용: 야외에서 미리듣기가 끝나도 무대 LED 를 깨우지 않는다 */
   try {
-    if (scr && !d.concMuted && !concSoundByUser && !state.inCabin) {
+    if (scr && !d.concMuted && !concSoundByUser && !state.inCabin && CONC.inHall) {
       scr.setMuted(false);
       try { paintConcertTvUI(); } catch (_) {}
     }
@@ -23305,6 +23333,7 @@ function restoreAudioAfterSongPreview() {
   try { concertClockSync(false); } catch (_) {}
   /* 6) 광장 BGM · 전광판 소리 우선순위는 원래 한 곳(bgmDuckTick)이 다시 정한다 */
   try { bgmDuckTick(); } catch (_) {}
+  try { enforceLocationAudio(); } catch (_) {}
   try { enforceSingleAudibleSource(); } catch (_) {}
 }
 
@@ -24225,8 +24254,12 @@ function tvPlayEl({ seek = false } = {}) {
   }
   const p = el.play();
   if (p && p.catch) {
-    p.catch(() => {
-      /* 소리 때문에 막혔으면 음소거로 한 번 더 — 화면이라도 나오게 */
+    p.catch((err) => {
+      /* 🔊 am82 — 위치 전환(음소거·일시정지)으로 끊긴 play() 는 AbortError 일 뿐 '차단'이 아니다.
+         여기서 tv.muted=true 로 굳히면 사용자가 켜 둔 전광판 소리 의도가 사라져 야외 복귀 때 복원되지 않는다
+         (am82 QA 에서 실제로 콘서트장 입장 직후 이 레이스가 재현됨). */
+      if (err && err.name === 'AbortError') return;
+      /* 소리 때문에 막혔으면 음소거로 한 번 더 — 화면이라도 나오게 (am72 ③-b 복구 경로) */
       if (!tv.muted) {
         el.muted = true;
         tv.muted = true;
@@ -24292,19 +24325,20 @@ function tvBoardNearNow() {
   const d = boardDistNow();
   if (d <= TV_BOARD_SOUND_NEAR) tvBoardNear = true;
   else if (d > TV_BOARD_SOUND_FAR) {
-    const was = tvBoardNear;
+    /* 🔊 am82 — 거리 자동 해제를 폐지했다: 야외 광장에서 전광판 소리는 위치상 허용된 유일한 소리라
+       전광판에서 멀어져도(콘서트장 입장 포함 · 콘서트장은 전광판에서 ≈48m) 사용자가 켜 둔 소리(tv.muted=false)를 유지한다. */
     tvBoardNear = false;
-    /* 멀어짐을 감지한 그 순간 바로 전광판 소리를 끈다 (프레임을 기다리지 않아 끼어들 틈이 없다) */
-    if (was && !tv.muted && !tv.soundByUser) { try { tvBoardSoundAutoRelease(); } catch (e) {} }
   }
   return tvBoardNear;
 }
-/* 사용자가 전광판 근처에서 직접 켠 메인 전광판 소리인가 (야외·기본 상태에서만) */
+/* 사용자가 직접 켜 둔 메인 전광판 소리인가 (야외 광장에서만) */
 function boardSoundChosenByUser() {
-  if (state.inCabin || tv.muted || tv.soundByUser || prioAudioOn() || songPreviewActive) return false;
-  return tvBoardNearNow();
+  /* 🔊 am82 — 위치 기반: 야외 광장(!inCabin && !inHall)에서 사용자가 전광판 소리를 켜 둔 상태(tv.muted=false · tv.soundByUser=false)면 그것이 허용 소스.
+     (am7 거리 근접 조건 제거 — 위치 규칙이 허용 여부를 정한다) */
+  if (state.inCabin || CONC.inHall || tv.muted || tv.soundByUser || prioAudioOn() || songPreviewActive) return false;
+  return true;
 }
-/* 멀어졌으면 전광판 소리를 끄고 콘서트장 기본 소리로 복귀 (매 프레임 enforceSingleAudibleSource 가 부른다) */
+/* 2026-12-24 am7 거리 자동 해제 — 🔊 am82 위치 기반 전환으로 폐지(어디서도 호출하지 않는다). 함수 정의만 기록으로 남김 */
 function tvBoardSoundAutoRelease() {
   if (state.intro || !state.started) return false;
   if (tv.muted || tv.soundByUser) return false;
@@ -24316,32 +24350,73 @@ function tvBoardSoundAutoRelease() {
   return true;
 }
 function audiblyPreferStage() {
-  if (state.inCabin) return false;
-  const sp = world.concertStagePos || world.concertHallPos;
-  if (!sp) return false;
-  if (CONC.inHall) return true;
-  if (!CONC.applied) return false;
-  if (concSoundByUser) return false;             // 사용자가 무대 LED 소리를 직접 끈 경우(광장 노래 우선)
-  if (boardSoundChosenByUser()) return false;    // 사용자가 전광판 근처에서 직접 전광판 소리를 켠 경우
-  return true;                                   // 야외 광장 어디서나 콘서트장(무대 LED) 소리
+  /* 🔊 am82 — 무대 LED 소리가 우선인 곳은 콘서트장 안(CONC.inHall)뿐 (야외 광장은 광장 전광판만 허용) */
+  if (state.inCabin || !CONC.inHall) return false;
+  if (!CONC.applied || !world.concertScreen) return false;
+  if (concSoundByUser) return false;
+  return true;
+}
+/* 🔊 am82 — 위치 기반 자동 오디오 전환 (윤승 님 선택 2번)
+   · 야외 광장(!CONC.inHall && !state.inCabin) → 광장 전광판 소리만 허용 · 무대 LED(setMuted(true)) 강제 음소거
+   · 콘서트장 안(CONC.inHall)                   → 무대 LED 소리만 허용 · 광장 전광판 음소거
+   · 오두막 안(state.inCabin)                   → 둘 다 무음 (기존 유지)
+   · prioAudioOn()(한음시·정각) · 미리듣기(songPreviewActive) 동안은 둘 다 무음 (기존 유지)
+   · 사용자 의도(tv.muted · tv.soundByUser · concSoundByUser)는 건드리지 않는다.
+     위치 때문에 눌린 상태만 tvLocMuted / stageLocMuted 로 기록 → 위치가 풀리면 원래 듣던 소리가 자동으로 돌아온다.
+   · 금지된 쪽을 먼저 음소거한 다음 허용된 쪽을 켠다 (동시에 unmuted 되는 순간 0프레임).
+   · 위치 전환 지점(입·퇴장·걷기 경계·오두막)에서 즉시, 그리고 매 프레임(enforceSingleAudibleSource) ·
+     하드 가드(400ms 틱·play 이벤트)에서 반복 적용. muted/volume 은 setMediaMuted/setMediaVol 로 값이 바뀔 때만 쓴다(플랩핑 0). */
+function enforceLocationAudio() {
+  if (!state.started || state.intro) return false;
+  const scr = world && world.concertScreen;
+  const inCabin = !!state.inCabin;
+  const inHall = !!CONC.inHall && !inCabin;
+  const outdoor = !inCabin && !inHall;
+  const blocked = prioAudioOn() || songPreviewActive;
+  let changed = false;
+  const stageAllowed = !!(inHall && CONC.applied && scr && !concSoundByUser && !blocked && !(scr.video && scr.video.error));
+  const cur = (typeof tvCurEl === 'function') ? tvCurEl() : null;
+  const tvWant = tvUserWantSound();
+  const tvAllowed = !!(outdoor && tvWant && !blocked && cur);
+
+  /* 1) 금지된 쪽 먼저 음소거 — 무대 LED */
+  if (scr && !stageAllowed) {
+    if (!scr.muted) { try { scr.setMuted(true); paintConcertTvUI(); changed = true; } catch (e) {} }
+    try { if (CONC_AUDIO.gain && CONC_AUDIO.gain.gain.value !== 0) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
+  }
+  stageLocMuted = !!(scr && CONC.applied && !concSoundByUser && !inHall && !blocked);
+  /* 1-b) 금지된 쪽 먼저 음소거 — 광장 전광판 (콘서트장 안·오두막은 tvIsFar 로 음소거 · 야외에서 켜 둔 상태면 여기서 복원) */
+  const wasTvMuted = cur ? !!cur.muted : null;
+  try { tvApplyMute(); } catch (e) {}
+  const nowTvMuted = cur ? !!cur.muted : null;
+  if (cur && wasTvMuted !== nowTvMuted) changed = true;
+  tvLocMuted = !!(cur && tvWant && !outdoor);
+
+  /* 2) 허용된 쪽 켜기 — 무대 LED */
+  if (scr && stageAllowed && scr.muted) {
+    try { scr.setMuted(false); changed = true; } catch (e) {}
+    try { paintConcertTvUI(); } catch (e) {}
+  }
+  /* 2-b) 야외로 돌아와 위치 때문에 눌렸던 전광판 소리가 풀리면 바로 이어서 재생 */
+  if (tvAllowed && cur && cur.paused && !tv.paused && !cur.seeking) {
+    try { tvPlayEl({ seek: false }); } catch (e) {}
+  }
+  return changed;
 }
 function enforceSingleAudibleSource() {
   if (!state.started || state.intro) return;
-  /* am7 — 전광판에서 멀어졌으면 전광판 소리를 자동 해제(콘서트장 기본 소리로 복귀) */
+  /* 🔊 am82 — 위치 기반 자동 전환: 야외 광장=광장 전광판만 · 콘서트장 안=무대 LED만 · 오두막=둘 다 무음.
+     (am75 의 '완전 독립'으로 야외에서 두 소스가 겹치던 문제를 위치 규칙 하나로 묶는다. am7 거리 자동 해제는
+      위치 규칙으로 대체 — 전광판 소리를 켜 두고 멀어져도(콘서트장 입장 포함) 사용자 의도는 유지된다.) */
   let changed = false;
-  try { if (tvBoardSoundAutoRelease()) changed = true; } catch (e) {}
+  try { if (enforceLocationAudio()) changed = true; } catch (e) {}
   if (state.inCabin) return;
   if (songPreviewActive) return;           // pm15 — 미리듣기 중에는 야외 소리를 깨우지 않는다
   const scr = world.concertScreen;
-  /* 2026-12-24 am8 — 사용자가 상단 🔊 버튼으로 콘서트장 소리를 꺼 둔 상태: 야외(콘서트장 포함)에서 무대 LED 는 음소거 유지 */
-  /* 🕹️ am75 — 광장 전광판과 콘서트장(무대 LED)은 서로 독립: 한쪽을 켰다고 다른 쪽을 강제로 음소거하지 않는다.
-     · 무대 LED — 자신의 상태(사용자 끔 concSoundByUser · 한음시 prioAudioOn)만 따른다
-     · 광장 전광판 — 자신의 상태(tv.muted · 사용자 끔 tv.soundByUser · 거리 tvIsFar)를 tvApplyMute 가 그대로 반영 */
+  /* 사용자가 무대 LED 소리를 직접 꺼 둔 상태(concSoundByUser)는 콘서트장에서도 음소거 유지 (위치 규칙과 별개로 의도 존중) */
   if (concSoundByUser && CONC.applied && scr && !prioAudioOn()) {
     if (!scr.muted) { try { scr.setMuted(true); paintConcertTvUI(); changed = true; } catch (e) {} }
     try { if (CONC_AUDIO.gain && CONC_AUDIO.gain.gain.value !== 0) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
-  } else if (CONC.applied && scr && !concSoundByUser && !prioAudioOn() && scr.muted) {
-    try { scr.setMuted(false); paintConcertTvUI(); changed = true; } catch (e) {}
   }
   /* 매 프레임 DOM 을 건드리지 않게 300ms 에 한 번만(또는 상태가 바뀐 순간) 전광판 자체 음소거 규칙을 적용 */
   if (changed || Date.now() - enforceSingleAudibleSource._tvAt > 300) {
@@ -24375,7 +24450,7 @@ function agForceMute(el) {
   let hit = false;
   try {
     if (!el.muted) { el.muted = true; hit = true; }
-    if (Number(el.volume || 0) > 0) { try { el.volume = 0; } catch (e) {} hit = true; }
+    if (Number(el.volume || 0) > 0) { try { el.volume = 0; el.__pm15Vol = 0; } catch (e) {} hit = true; }   // am82 — setMediaVol 캐시(__pm15Vol)도 0 으로 맞춰 복원 때 volume=0.60 이 다시 쓰이게
   } catch (e) {}
   return hit;
 }
@@ -24409,9 +24484,8 @@ function audioGuardWinner() {
     if (CONC.applied && scr && !concSoundByUser && !prioAudioOn() && !(v && v.error)) return 'stage';
     return 'none';
   }
+  /* 🔊 am82 — 야외 광장: 위치상 허용된 소리는 광장 전광판 하나뿐 (무대 LED 는 후보에서 제외 · 동시 허용 0) */
   if (boardSoundChosenByUser() || tvAudibleNow()) return 'board';
-  if (stageIsDesignatedSource() || stageScreenSounding()) return 'stage';
-  if (concertSilencedByUser()) return 'none';
   if (musicOn && audio) return 'bgm';
   return 'none';
 }
@@ -24459,14 +24533,12 @@ function audioExclusiveHardGuard() {
   if (!state.started || state.intro) return null;
   AUDIO_GUARD.checks += 1;
   const winner = audioGuardWinner();
-  /* 🕹️ am75 — 광장 전광판과 콘서트장(무대 LED)은 서로 독립: 각자 자신의 상태가 '켜짐'이면 둘 다 소리를 낼 수 있다.
+  /* 🔊 am82 — 하드 가드(400ms 틱·play 이벤트·매 프레임)에서도 위치 규칙을 다시 건다 */
+  try { enforceLocationAudio(); } catch (e) {}
+  /* 🔊 am82 — 위치 기반 자동 전환: 야외 광장은 광장 전광판만, 콘서트장 안은 무대 LED 만 허용 (동시 허용 0).
      (미리듣기·한음시 BGM·노래방·오두막·광장 BGM 등 그 밖의 우선순위 소스는 기존 단일 소스 규칙 그대로) */
-  const gScr = world && world.concertScreen;
-  const gBoardOwn = !state.inCabin && !CONC.inHall && !tv.muted && !tv.soundByUser && !prioAudioOn() && !songPreviewActive && tv.idx != null
-    && !!((typeof tvCurEl === 'function') ? tvCurEl() : null);
-  const gStageOwn = !state.inCabin && !!CONC.applied && !!gScr && !gScr.muted && !concSoundByUser && !prioAudioOn() && !songPreviewActive;
-  const allowBoard = (winner === 'board') || (winner === 'stage' && gBoardOwn);
-  const allowStage = (winner === 'stage') || (winner === 'board' && gStageOwn);
+  const allowBoard = (winner === 'board') && !state.inCabin && !CONC.inHall;
+  const allowStage = (winner === 'stage') && !state.inCabin && !!CONC.inHall;
   let hit = false;
   try {
     /* 1) 메인 전광판 */
@@ -24577,6 +24649,8 @@ function tvAudibleNow() {
 /* 무대 전광판(콘서트장 LED)이 소리를 내고 있는가 — muted=false 면 야외 광장 어디서든 들린다(거리 볼륨) */
 function stageScreenSounding() {
   if (songPreviewActive) return false;                // pm15 — 미리듣기 중에는 무대 LED 도 조용하다
+  /* 🔊 am82 — 무대 LED 소리는 콘서트장 안에서만 (야외 광장·오두막에서는 항상 조용) */
+  if (state.inCabin || !CONC.inHall) return false;
   if (!(CONC.applied && world.concertScreen && !world.concertScreen.muted)) return false;
   /* 🕹️ am75 — 광장 전광판 소리를 켜 두어도 무대 LED 소리는 그대로 (독립) */
   /* 2026-12-23 — 자동재생 차단으로 멈춰 있는 무대 전광판 영상 때문에 광장 BGM 이 막히지 않게,
@@ -24596,8 +24670,9 @@ function bgmMustYield() {
 function stageIsDesignatedSource() {
   if (songPreviewActive) return false;                // pm15 — 미리듣기 중에는 깨우지 않는다
   if (state.inCabin || prioAudioOn()) return false;
+  /* 🔊 am82 — 무대 LED 는 콘서트장 안(CONC.inHall)에서만 기본 소스다 (야외 광장은 광장 전광판만 허용) */
+  if (!CONC.inHall) return false;
   if (!(CONC.applied && world.concertScreen && !concSoundByUser)) return false;
-  /* 🕹️ am75 — 광장 전광판 소리와 무관하게 무대 LED 는 야외 기본 소스 (독립) */
   const v = world.concertScreen.video;
   if (v && v.error) return false;
   return true;
@@ -24670,21 +24745,20 @@ function resumeOutdoorAudioAfterCabin() {
     return;
   }
   if (audiblyPreferStage() || (CONC.applied && scr && !concSoundByUser)) {
-    /* 공연장 무대 LED (야외 기본 소스) — 🕹️ am75: 광장 전광판 소리와 독립으로 자기 상태만 되돌린다 */
-    if (CONC.applied && scr) {
+    /* 🔊 am82 — 무대 LED 는 콘서트장 안에서만 소리 소스다 (오두막에서 나오면 야외 광장 — 위치 규칙이 무대 LED 를 음소거 유지) */
+    if (CONC.inHall && CONC.applied && scr) {
       if (scr.muted && !concSoundByUser) { try { scr.setMuted(false); paintConcertTvUI(); } catch (e) {} }
       try { if (scr.video && scr.video.paused) scr.video.play().catch(() => {}); } catch (e) {}
       try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol || 0; } catch (e) {}
       try { if (scr.video && !scr.muted) scr.video.volume = concertScreenTargetVol(); } catch (e) {}
-    }
+    } else if (scr && !scr.muted) { try { scr.setMuted(true); paintConcertTvUI(); } catch (e) {} }
   }
-  /* 🕹️ am75 — 광장 전광판 — 사용자가 직접 켜 둔 상태(tv.muted=false · tv.soundByUser=false)면 이어서 재생 (독립) */
+  /* 🔊 am82 — 광장 전광판 — 사용자가 켜 둔 상태(tv.muted=false · tv.soundByUser=false)면 바로 이어서 재생 (위치상 허용 소스) */
   try {
     const el = (typeof tvCurEl === 'function') ? tvCurEl() : null;
     if (el && !tv.muted && !tv.soundByUser) {
       tv.autoplayBlocked = false;
-      el.muted = false;
-      el.volume = 0.60;
+      try { tvApplyMute(); } catch (e) {}
       try { tvPaintSound(); } catch (e) {}
       if (el.paused && !tv.paused) {
         try {
@@ -24696,6 +24770,7 @@ function resumeOutdoorAudioAfterCabin() {
     }
   } catch (e) {}
   try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
+  try { if (typeof enforceLocationAudio === 'function') enforceLocationAudio(); } catch (e) {}
   try { if (wasOn) setMusic(true, true); } catch (e) {}   // bgmMustYield() 이면 BGM 은 양보(tvBgmPaused)만 걸고 멈춤
   try { if (typeof bgmDuckTick === 'function') bgmDuckTick(); } catch (e) {}
 }
@@ -24749,13 +24824,18 @@ function enterCabinAudioIsolation() {
   cabinAudioSaved = { concMuted: !!(world && world.concertScreen && world.concertScreen.muted) };
   pausePlazaBgmInCabin();
   cabinAudioIsolationTick();
+  /* 🔊 am82 — 오두막 안은 위치상 둘 다 무음 (무대 LED + 광장 전광판) — 입장 즉시 0프레임으로 */
+  try { if (typeof enforceLocationAudio === 'function') enforceLocationAudio(); } catch (e) {}
 }
 function exitCabinAudioIsolation() {
   const saved = cabinAudioSaved;
   cabinAudioSaved = null;
-  try { if (world && world.concertScreen) world.concertScreen.setMuted((prioAudioOn() || concSoundByUser) ? true : (saved ? !!saved.concMuted : false)); } catch (e) {}
-  try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol || 0; } catch (e) {}
+  /* 🔊 am82 — 오두막에서 나가면 야외 광장: 무대 LED 는 위치상 무음 유지 (사용자 의도 concSoundByUser 는 그대로).
+     광장 전광판은 tvApplyMute(tvIsFar=false)와 enforceLocationAudio 가 사용자가 켜 둔 상태면 바로 복원한다. */
+  try { if (world && world.concertScreen) world.concertScreen.setMuted(true); } catch (e) {}
+  try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
   try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
+  try { if (typeof enforceLocationAudio === 'function') enforceLocationAudio(); } catch (e) {}
   try { if (typeof paintConcertTvUI === 'function') paintConcertTvUI(); } catch (e) {}
   try { if (typeof bgmDuckTick === 'function') bgmDuckTick(); } catch (e) {}
 }
@@ -24932,7 +25012,7 @@ function bgmDuckTick() {
     if (musicOn && !tvBgmPaused) { tvBgmPaused = true; paintSound(); }
     return;
   }
-  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !prioAudioOn() && !state.inCabin && state.started && !state.intro) {
+  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !prioAudioOn() && !state.inCabin && CONC.inHall && state.started && !state.intro) {
     world.concertScreen.setMuted(false);
     paintConcertTvUI();
   }
@@ -25088,6 +25168,7 @@ function tvSelect(idx) {
   const startedAt = same ? tv.startedAt : Date.now();
   tvJoin(idx, startedAt);
   tvPaintSound();
+  try { enforceLocationAudio(); } catch (e) {}   // am82 — 위치 규칙 즉시 적용 (콘서트장 안이면 전광판 음소거 유지)
   if (same) return;                 // 같은 채널을 다시 눌렀으면 그 장면 그대로 이어 본다
   tvLatest = { idx, startedAt };
   if (!TV_YE.on) {
@@ -25228,19 +25309,14 @@ function tvBoardTap() {
 function tvSetSound(on) {
   /* am39 — 2층 다락방에서는 채널 창의 소리 버튼도 '2층 TV 소리' 토글과 같은 값으로 동작 */
   if (state.inCabin && state.inAttic) { setAtticSoundOn(!!on); return; }
-  /* am7 — 전광판 소리는 전광판 근처에서 직접 켤 때만 켜진다 (기본은 콘서트장 소리) */
-  if (on && !tvBoardNearNow()) {
-    toast('📺 전광판 가까이 가서 소리를 켜 주세요', 2000);
-    return;
-  }
+  /* 🔊 am82 — 위치 기반 전환: 야외 광장의 소리 주인은 광장 전광판이라, 전광판 근처가 아니어도 켜고 끌 수 있다
+     (am7 의 '가까이 가서만' 제한은 위치 규칙으로 대체. 콘서트장 안·오두막에서는 위치 규칙이 실제 요소를 음소거 유지) */
   tv.muted = !on;
   if (on) {
     tv.soundByUser = false;
     tv.autoplayBlocked = false;
-    /* 🕹️ am75 — 광장 전광판 소리를 켜도 콘서트장(무대 LED) 소리는 끄지 않는다 (독립) */
   } else {
     tv.soundByUser = true;
-    /* 🕹️ am75 — 전광판 소리를 꺼도 콘서트장(무대 LED) 소리 상태는 그대로 둔다 (독립) */
   }
   const el = tvCurEl();
   if (el) {
@@ -25248,6 +25324,7 @@ function tvSetSound(on) {
     if (on && el.paused && !tv.paused) tvPlayEl({ seek: true });
   }
   tvPaintSound();
+  try { enforceLocationAudio(); } catch (e) {}   // am82 — 위치 규칙 즉시 적용 (야외=허용 · 콘서트장/오두막=음소거)
   /* 켜면 즉시 광장 BGM 정지, 끄면 즉시 라디오 위치로 이어 재생 (판단은 bgmDuckTick 한 곳에서) */
   bgmDuckTick();
 }
@@ -25261,9 +25338,9 @@ function stageSoundTakeover() {
   /* pm19 — 한음시 동안에는 별자리 BGM 이 최우선이라 무대 LED 소리를 켜지 않는다 */
   if (prioAudioOn()) { try { paintConcertTvUI(); } catch (e) {} return; }
   concSoundByUser = false;          // am8 — 무대 LED 를 직접 눌러 소리를 켜면 '사용자가 꺼 둔 상태'도 풀린다
-  /* 🕹️ am75 — 콘서트장 무대 LED 소리를 켜도 광장 전광판 소리 상태는 건드리지 않는다 (독립) */
   try { if (world.concertScreen && world.concertScreen.muted) world.concertScreen.setMuted(false); } catch (e) {}
   try { paintConcertTvUI(); } catch (e) {}
+  try { enforceLocationAudio(); } catch (e) {}   // am82 — 콘서트장 밖에서의 시도는 위치 규칙이 즉시 무대 LED 를 다시 음소거한다 (겹침 0프레임)
   try { if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} } } catch (e) {}
   try { if (musicOn) CONC.resumeBgm = true; } catch (e) {}
   try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
@@ -30096,9 +30173,11 @@ function ttSfxAllowed() {
   /* am36 — "효과음도 잘 들리도록": 무대 LED 소리가 꺼져 있어도 광장 BGM 이 켜져 있으면 효과음은 들린다 */
   try {
     if (typeof concertSoundTopMode === 'function' && concertSoundTopMode()) {
-      if (concertSoundIsOn()) return true;                        // 광장 기본 = 콘서트장(무대 LED) 소리 ON
+      if (concertSoundIsOn()) return true;                        // 콘서트장 안 = 콘서트장(무대 LED) 소리 ON
       return !!(musicOn && audio && !audio.paused && !audio.muted);  // 사용자가 콘서트 소리를 꺼도 광장 BGM 이 나오면 효과음 허용
     }
+    /* am82 — 야외 광장: 전광판 소리가 위치상 기본 소리 */
+    if (typeof tvAudibleNow === 'function' && tvAudibleNow()) return true;
     return !!(musicOn || (audio && !audio.paused && !audio.muted));
   } catch (e) { return !!musicOn; }
 }
@@ -30108,7 +30187,8 @@ function ttSfxAllowed() {
 function ttKeepBgmOn() {
   if (state.inCabin) return;
   try {
-    if (typeof CONC !== 'undefined' && CONC.applied && world.concertScreen) {
+    /* 🔊 am82 — 무대 LED BGM 유지 경로는 콘서트장 안(CONC.inHall)에서만. 야외 광장은 광장 BGM(audio) 경로로 떨어져 광장 소리를 유지한다 */
+    if (typeof CONC !== 'undefined' && CONC.applied && CONC.inHall && world.concertScreen) {
       if (prioAudioOn() || concertSilencedByUser()) return;
       AUDIO_GUARD.ttKeep = false;                               // 광장 BGM(audio) 으로 바꿔 타지 않는다
       const scr = world.concertScreen;
@@ -33639,7 +33719,7 @@ function audioGestureHealthFix(reason, ev) {
   /* ③-b am72 — 광장 메인 전광판: 채널 전환(tv_sync) 뒤 iOS 자동재생 차단으로 음소거 폴백된 상태(tv.autoplayBlocked)면
      다음 터치에서 소리를 되살린다. 사용자가 직접 끈 상태(tv.soundByUser)는 건드리지 않는다. */
   try {
-    if (!state.inCabin && TV_PUBLIC && tv.autoplayBlocked && tv.muted && !tv.soundByUser && !prioAudioOn() && !songPreviewActive && tvBoardNearNow()) {
+    if (!state.inCabin && !CONC.inHall && TV_PUBLIC && tv.autoplayBlocked && tv.muted && !tv.soundByUser && !prioAudioOn() && !songPreviewActive) {
       tvSetSound(true); AUDIO_HEALTH.tvFixes++; did = true;
     }
   } catch (e) {}
@@ -35536,6 +35616,8 @@ function enterConcertHall() {
   snapCamera();
   CONC.inHall = true;
   window.__concInHall = true;
+  /* 🔊 am82 — 위치 전환 즉시(0프레임): 광장 전광판을 먼저 음소거하고 무대 LED 를 켜는 위치 규칙을 바로 건다 */
+  try { enforceLocationAudio(); } catch (e) {}
   try { concertLightstickFollowsHall(true); } catch (e) {}   // 🪄 am54 #3 — 콘서트장 안에서는 응원봉을 다시 든다
   try { if (xmasHourActive) xmasHourAnchorTopUp(); } catch (e) {}   // am17 — 정각 폭죽 중 입장: 콘서트장 상공에도 바로 보강
   /* 🕒 2026-12-23 — 콘서트장 입장 시 무대 LED 를 UTC 시계 동기화로 맞춘다 */
@@ -35561,8 +35643,9 @@ function enterConcertHall() {
     if (world.concertScreen) world.concertScreen.setMuted(true);
     try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
   } else {
-    if (world.concertScreen) world.concertScreen.setMuted(!!concSoundByUser);   // am8 — 사용자가 끈 콘서트장 소리는 입장해도 유지 (🕹️ am75 — 광장 전광판 소리는 건드리지 않음)
+    if (world.concertScreen) world.concertScreen.setMuted(!!concSoundByUser);   // am8 — 사용자가 끈 콘서트장 소리는 입장해도 유지
   }
+  try { enforceLocationAudio(); } catch (e) {}   // am82 — 콘서트장 안: 무대 LED 만 허용 · 광장 전광판 강제 음소거
   paintConcertTvUI();
   toast(concSoundByUser ? '🎤 콘서트장 입장! (무대 전광판 소리는 꺼 둔 상태예요 — 상단 🔊 로 켤 수 있어요)' : '🎤 콘서트장 입장! 📺 무대 전광판 소리가 켜졌어요', 2800);
 }
@@ -35570,6 +35653,8 @@ function enterConcertHall() {
 function leaveConcertHall() {
   CONC.inHall = false;
   window.__concInHall = false;
+  /* 🔊 am82 — 위치 전환 즉시(0프레임): 무대 LED 를 먼저 음소거하고, 야외 광장에서 사용자가 켜 둔 광장 전광판 소리를 자동 복원 */
+  try { enforceLocationAudio(); } catch (e) {}
   try { concertLightstickFollowsHall(false); } catch (e) {}   // 🪄 am54 #3 — 콘서트장을 떠나면 응원봉 자동 해제
   try { if (xmasHourActive) xmasHourAnchorTopUp(); } catch (e) {}   // am17 — 정각 폭죽 중 퇴장: 광장 상공으로 바로 보강
   if (tv && tv.video && tv.video.paused && tv.idx >= 0) { try { tv.video.play().catch(() => {}); } catch (e) {} }
@@ -35577,10 +35662,8 @@ function leaveConcertHall() {
   refreshAllSitLabels();
   applyPopcorn(POP.applied);
   paintConcertBtn();
-  /* 2026-12-20 윤승 님 "비지엠 또 섞여 들려" — 나갈 때도 무대 전광판 소리 상태를 bgmDuckTick 의
-     자동 해제 규칙과 맞춘다: 사용자가 직접 꺼 둔 경우(concSoundByUser)에만 음소거 유지,
-     아니면 광장에서도 거리 볼륨으로 들린다. 그동안 광장 BGM 은 비켜 있다. */
-  if (world.concertScreen) world.concertScreen.setMuted(!!concSoundByUser || prioAudioOn());
+  /* 🔊 am82 — 야외 광장으로 돌아오면: 무대 LED 는 위치상 음소거 유지, 광장 전광판은 사용자가 켜 둔 상태면 자동 복원 */
+  try { enforceLocationAudio(); } catch (e) {}
   paintConcertTvUI();
   if ((CONC.resumeBgm || musicOn) && !tvAudibleNow() && !stageScreenSounding()) {
     CONC.resumeBgm = false;
@@ -35687,6 +35770,8 @@ function concertTick(dt, t) {
     if (!CONC.inHall && dHall < 25) {
       CONC.inHall = true;
       window.__concInHall = true;
+      /* 🔊 am82 — 걷기로 콘서트장 진입: 위치 전환 즉시(0프레임) 광장 전광판 음소거 → 무대 LED 재생 */
+      try { enforceLocationAudio(); } catch (e) {}
       try { concertLightstickFollowsHall(true); } catch (e) {}   // 🪄 am54 #3
       try { if (xmasHourActive) xmasHourAnchorTopUp(); } catch (e) {}
       if (tv && tv.video && !tv.video.paused) { try { tv.video.pause(); } catch (e) {} }
@@ -35700,6 +35785,8 @@ function concertTick(dt, t) {
     } else if (CONC.inHall && dHall > 29) {
       CONC.inHall = false;
       window.__concInHall = false;
+      /* 🔊 am82 — 걷기로 콘서트장 퇴장: 위치 전환 즉시(0프레임) 무대 LED 음소거 → 광장 전광판 복원 */
+      try { enforceLocationAudio(); } catch (e) {}
       try { concertLightstickFollowsHall(false); } catch (e) {}   // 🪄 am54 #3 — 걸어서 콘서트장을 나가면 응원봉 자동 해제
       try { if (xmasHourActive) xmasHourAnchorTopUp(); } catch (e) {}
       if (tv && tv.video && tv.video.paused && tv.idx >= 0) { try { tv.video.play().catch(() => {}); } catch (e) {} }
@@ -35708,7 +35795,7 @@ function concertTick(dt, t) {
       refreshAllSitLabels();
       applyPopcorn(POP.applied);
       paintConcertBtn();
-      if (world.concertScreen && world.concertScreen.muted && !concSoundByUser && !state.inCabin && !prioAudioOn()) world.concertScreen.setMuted(false);
+      try { enforceLocationAudio(); } catch (e) {}
       CONC.resumeBgm = false;
       paintConcertBtn();
     }
@@ -37089,8 +37176,11 @@ const NY_SCREEN_MS = Date.UTC(2026, 11, 31, 23, 30, 0) - 9 * 3600 * 1000;
 const NY_SCREEN_SS = 'wc_ny2027_screening_fw_v1';
 const NY_SCREEN_WIN_MS = 90000;   /* 23:30:00 ~ 23:31:30 안에 광장 화면이 열려 있으면 1회 */
 const NY_COOLDOWN_MS = 18000;
-const NY_FINALE_DUR = 24.0;
-const NY_QUICK_DUR = 15.6;
+/* 🔊 am82 — 윤승 님 "글자는 1분 내내 여러번 나오게": 피날레 24초 1라운드 → 60초 3라운드(하트·고양이 → BAMBIZ! → HANEUM! + 다발 폭죽 ×3) */
+const NY_FINALE_DUR = 60.0;
+const NY_FINALE_ROUNDS = 3;
+const NY_FINALE_ROUND_GAP = 20.0;   // 라운드 시작 간격(초) — 0 / 20 / 40
+const NY_QUICK_DUR = 15.6;          // 관리자 10초 테스트 등 짧은 미리보기용(1라운드)
 const NY_FW_PALETTE = [0xff3fa4, 0xffc41f, 0x22f0cf, 0x9d7bff, 0xffffff, 0x7fd4ff];
 const NY_PALETTES = {
   /* am77 — 밤하늘 대비를 위해 흰 반짝이 비율을 살짝 올림 (0.20/0.20/0.27/0.22 → 0.22/0.22/0.28/0.24) */
@@ -37647,7 +37737,7 @@ function nyPaintAdmin() {
   if (sub) sub.textContent = `${nyAutoEnabled() ? '자동 카운트다운 ON' : '자동 카운트다운 OFF (로컬)'}${NY.autoStored === null ? ' (기본 ON)' : ''} · 로컬 미리보기 전용 — 손님 화면·서버 저장 없음`;
   const textBtn = document.getElementById('ap-ny-text');
   if (textBtn) {
-    const on = !!(NY.finale && NY.finale.mode === 'test' && NY.finale.quick);
+    const on = !!(NY.finale && NY.finale.mode === 'test');
     textBtn.textContent = on ? '⏹ 글자 불꽃 테스트 중지' : '🎇 글자 불꽃 즉시 발사';
     textBtn.classList.toggle('on', on); textBtn.classList.toggle('ghost', !on);
   }
@@ -37732,9 +37822,10 @@ function nyCountdownFinish() {
   NY.countdown = null; NY.lastCountPainted = null;
   if (nyCountEl) nyCountEl.classList.remove('on');
   if (cd.mode === 'test') {
-    nyStartFinale('test', { quick: true, banner: false });
+    /* am82 — 로컬 테스트도 60초 3라운드 피날레로 (정각 자동·전원 피날레와 같은 타임라인) */
+    nyStartFinale('test', { quick: false, banner: false });
   } else if (cd.mode === 'global') {
-    /* am80 — 🌍 전원 카운트다운 종료 → 모든 화면에서 같은 순간에 글자 불꽃 피날레(24초) 자동 재생 */
+    /* am80 — 🌍 전원 카운트다운 종료 → 모든 화면에서 같은 순간에 글자 불꽃 피날레(60초 · 3라운드) 자동 재생 */
     NY.gcdOn = true;
     nyStartFinale('global', { quick: false, banner: false });
   } else {
@@ -37747,25 +37838,35 @@ function nyCountdownFinish() {
 }
 function nyBuildSteps(quick) {
   if (quick) return [
-    { t: 0.0, run: () => nySpawnText('bambiz', { life: 3.45 }) },
-    { t: 3.7, run: () => nySpawnText('haneum', { life: 3.45 }) },
-    { t: 7.4, run: () => nySpawnShapes({ quick: true, life: 2.6, scale: 0.86 }) },
-    { t: 10.2, run: () => nyStartVolley(3.6) },
+    { t: 0.0, tag: 'bambiz', round: 1, run: () => nySpawnText('bambiz', { life: 3.45 }) },
+    { t: 3.7, tag: 'haneum', round: 1, run: () => nySpawnText('haneum', { life: 3.45 }) },
+    { t: 7.4, tag: 'shapes', round: 1, run: () => nySpawnShapes({ quick: true, life: 2.6, scale: 0.86 }) },
+    { t: 10.2, tag: 'volley', round: 1, run: () => nyStartVolley(3.6) },
   ];
-  return [
-    { t: 0.0, run: () => nySpawnShapes({ life: 3.25 }) },
-    { t: 3.8, run: () => nySpawnText('bambiz', { life: 4.5 }) },
-    { t: 8.5, run: () => nySpawnText('haneum', { life: 4.5 }) },
-    { t: 13.5, run: () => nyStartVolley(7.3) },
-  ];
+  /* am82 — 60초 3라운드: 한 라운드 20초 = 하트·고양이(0.0, life 3.25) → BAMBIZ!(3.8, life 4.5) → HANEUM!(8.5, life 4.5) → 다발 폭죽(13.5~)
+     이전 글자가 사그라든 뒤 다음 글자가 터지도록 간격을 두어 동시 생존 시스템이 생기지 않게 한다(포인트 캡 준수 · 1시스템 ↔ 1글자). */
+  const out = [];
+  for (let r = 0; r < NY_FINALE_ROUNDS; r++) {
+    const b = r * NY_FINALE_ROUND_GAP;
+    const last = r === NY_FINALE_ROUNDS - 1;
+    out.push({ t: b + 0.0, tag: 'shapes', round: r + 1, run: () => nySpawnShapes({ life: 3.25 }) });
+    out.push({ t: b + 3.8, tag: 'bambiz', round: r + 1, run: () => nySpawnText('bambiz', { life: 4.5 }) });
+    out.push({ t: b + 8.5, tag: 'haneum', round: r + 1, run: () => nySpawnText('haneum', { life: 4.5 }) });
+    /* 마지막 라운드 다발 폭죽은 5.2초 동안 → 마지막 파도 ~58.7초, 60초 종료 때까지 잔여 불꽃 여유 1.3초 */
+    out.push({ t: b + 13.5, tag: 'volley', round: r + 1, run: () => nyStartVolley(last ? 5.2 : 6.0) });
+  }
+  return out;
 }
 function nyStartFinale(mode, opts) {
   const o = opts || {};
   const quick = !!o.quick;
   if (mode !== 'global') { NY.gcdOn = false; NY.gfwOn = false; }   /* am80 — 전원 피날레가 아닌 다른 피날레가 시작되면 전원 토글 상태 초기화 */
   nyStopFinale({ silent: true, keepBanner: true });
-  const steps = nyBuildSteps(quick).map((s) => ({ t: s.t, run: s.run, done: false }));
-  NY.finale = { mode: mode || 'manual', quick, test: mode === 'test', t: 0, dur: quick ? NY_QUICK_DUR : NY_FINALE_DUR, steps, volley: null };
+  const steps0 = nyBuildSteps(quick);
+  const plan = { rounds: quick ? 1 : NY_FINALE_ROUNDS, bambiz: 0, haneum: 0, shapes: 0, volley: 0 };
+  for (const s of steps0) if (plan[s.tag] != null) plan[s.tag]++;
+  const steps = steps0.map((s) => ({ t: s.t, tag: s.tag || '', round: s.round || 1, run: s.run, done: false }));
+  NY.finale = { mode: mode || 'manual', quick, test: mode === 'test', t: 0, dur: quick ? NY_QUICK_DUR : NY_FINALE_DUR, steps, volley: null, plan, rounds: plan.rounds };
   NY.testActive = mode === 'test';
   NY.finalesStarted++;
   if (mode === 'manual') NY.manualStarted++;
@@ -37883,10 +37984,11 @@ function nyAdminCountdownTest() {
 }
 function nyAdminTextTest() {
   if (!IS_ADMIN) return;
-  if (NY.finale && NY.finale.mode === 'test' && NY.finale.quick) { nyStopFinale({}); return; }
+  if (NY.finale && NY.finale.mode === 'test') { nyStopFinale({}); return; }
   if (NY.countdown && NY.countdown.mode === 'test') nyCancelCountdown(true);
-  nyStartFinale('test', { quick: true, banner: false });
-  toast('🧪 관리자 테스트 글자 불꽃 · 내 화면에서만 재생돼요', 2400);
+  /* am82 — 로컬 테스트("🎇 글자 불꽃 즉시 발사")도 60초 내내 3라운드로 반복 */
+  nyStartFinale('test', { quick: false, banner: false });
+  toast('🧪 관리자 테스트 글자 불꽃(60초 · 3라운드) · 내 화면에서만 재생돼요', 2400);
 }
 
 /* ---------- am80 — 🌍 전원(접속자 모두) 즉시 반영: 카운트다운 · 글자 불꽃 ----------
@@ -38419,6 +38521,7 @@ setInterval(() => { try { refreshParty(); } catch (e) {} }, 15000);
       concSoundByUser = true;
       world.concertScreen.setMuted(true);
     }
+    try { enforceLocationAudio(); } catch (e) {}   // am82 — 무대 소리 토글도 위치 규칙 안에서만
     paintConcertTvUI();
   });
 })();
@@ -39202,7 +39305,8 @@ window.__WT = {
       autoStored: NY.autoStored, autoEnabled: nyAutoEnabled(), autoLabel: nyAutoLabel(),
       countdown: NY.countdown ? { mode: NY.countdown.mode, n: Math.max(1, Math.ceil((NY.countdown.deadline - Date.now()) / 1000)), visible: !!(cEl && cEl.classList.contains('on')), num: num ? num.textContent : null, chip: !!(nyCountChip && nyCountChip.style.display !== 'none') } : null,
       countVisible: !!(cEl && cEl.classList.contains('on')),
-      finale: f ? { mode: f.mode, quick: !!f.quick, test: !!f.test, t: +f.t.toFixed(2), dur: f.dur } : null,
+      finale: f ? { mode: f.mode, quick: !!f.quick, test: !!f.test, t: +f.t.toFixed(2), dur: f.dur, rounds: f.rounds || 1, plan: f.plan || null,
+        steps: f.steps.map((s) => ({ t: s.t, tag: s.tag || '', round: s.round || 1, done: !!s.done })) } : null,
       banner: !!(bEl && bEl.classList.contains('on')), bannerUntil: NY.bannerUntil, bannerChip: !!(nyBannerChip && nyBannerChip.style.display !== 'none'),
       systems: NY.systems.map((s) => ({ kind: s.kind, shape: !!s.shape, n: s.tx ? s.tx.length : 0, count: s.count, t: +s.t.toFixed(2), life: s.life, glit: s.gtx ? s.gtx.length : 0 })),
       aliveCount: NY.systems.length, pointCount: NY.points, flashes: NY.flashes.length, maxPoints: NY_POINT_CAP(),
@@ -39436,6 +39540,8 @@ window.__WT = {
   snowDrawRemoteChanged: (p) => snowDrawRemoteChanged(p),
   /* 전광판 검증용 — 채널 선택·화살표·현재 동기화 상태 */
   tvSelect, tvJoin, tvSetSound, loadTvSyncRemote, tvNext, tvPrev, tvBoardTap,
+  /* 🔊 am82 — 위치 기반 자동 오디오 전환 검증용 */
+  stageSoundTakeover, toggleConcertSoundTop, concertSoundTopMode, tvSoundTopMode, concertSoundIsOn, tvUserWantSound, stageUserWantSound,
   /* 2026-12-23 pm4 — 오두막 세로형 TV 채널 시트 검증용 */
   verticalTvNow, verticalTvSelect, verticalTvReturnAuto, openVerticalTvSheet, closeVerticalTvSheet, updateVtvScrollHint,
   /* am20 — 세로형 TV 프리워밍 · 전광판 비율 피팅 검증용 */
@@ -39577,6 +39683,7 @@ window.__WT = {
   sdOpenPolaroidPhoto: () => sdOpenPolaroidPhoto(),
   outdoorAudioState: () => {
     const scr = world.concertScreen; const v = scr && scr.video;
+    const cur = (typeof tvCurEl === 'function') ? tvCurEl() : null;
     return {
       inCabin: !!state.inCabin, inHall: !!CONC.inHall, applied: !!CONC.applied,
       audiblyPreferStage: audiblyPreferStage(), boardChosenByUser: boardSoundChosenByUser(),
@@ -39587,9 +39694,31 @@ window.__WT = {
       bgm: audio ? { paused: audio.paused, muted: audio.muted } : null,
       /* am7 — 전광판 근처 판정·현재 단일 소스 */
       boardDist: +boardDistNow().toFixed(1), boardNear: tvBoardNear,
+      /* 🔊 am82 — 위치 기반 자동 전환 상태 */
+      tvUserWantSound: tvUserWantSound(), stageUserWantSound: stageUserWantSound(), tvLocMuted, stageLocMuted,
+      tvElMuted: cur ? !!cur.muted : null, tvElPaused: cur ? !!cur.paused : null, tvElVol: cur ? +(Number(cur.volume) || 0).toFixed(2) : null,
+      topMode: concertSoundTopMode() ? 'stage' : (tvSoundTopMode() ? 'tv' : 'bgm'),
       source: stageIsDesignatedSource() ? 'stage' : (boardSoundChosenByUser() ? 'board' : (audio && !audio.paused && !audio.muted ? 'bgm' : (tvAudibleNow() ? 'board' : 'none'))),
     };
   },
+  /* 🔊 am82 — 위치 기반 자동 전환 검증용 */
+  locationAudioState: () => {
+    const scr = world.concertScreen; const v = scr && scr.video;
+    const cur = (typeof tvCurEl === 'function') ? tvCurEl() : null;
+    const inCabin = !!state.inCabin, inHall = !!CONC.inHall && !inCabin, outdoor = !inCabin && !inHall;
+    return {
+      inCabin, inHall: !!CONC.inHall, outdoor, prio: prioAudioOn(), preview: !!songPreviewActive,
+      tvUserWantSound: tvUserWantSound(), stageUserWantSound: stageUserWantSound(), tvLocMuted, stageLocMuted,
+      tvMuted: tv.muted, tvSoundByUser: tv.soundByUser, tvElMuted: cur ? !!cur.muted : null, tvElPaused: cur ? !!cur.paused : null,
+      concMuted: scr ? !!scr.muted : null, concVideoMuted: v ? !!v.muted : null, concSoundByUser,
+      tvAllowed: !!(outdoor && tvUserWantSound() && !prioAudioOn() && !songPreviewActive && cur),
+      stageAllowed: !!(inHall && CONC.applied && scr && !concSoundByUser && !prioAudioOn() && !songPreviewActive && !(v && v.error)),
+      bothUnmuted: !!((cur && !cur.muted && !cur.paused && Number(cur.volume) > 0.01) && (scr && !scr.muted && v && !v.paused && !v.muted)),
+      bothUnmutedAny: !!((cur && !cur.muted) && (scr && !scr.muted)),
+      winner: audioGuardWinner(), audible: audioGuardAudibleTags(),
+    };
+  },
+  enforceLocationAudio: () => enforceLocationAudio(),
   flightPerfState: () => ({ ornLodHidden, flightDprLow, ornLayerVisible: !!(world.tree && world.tree.layer && world.tree.layer.visible), pixelRatio: renderer.getPixelRatio() }),
   snowmanHatState: () => {
     const list = (world.snowmen || []).filter((r) => r && r.group).map((r) => {
@@ -40975,7 +41104,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
         bgmMode = (ctx.prevMode === 'carol' && CAROL_BGM_ENABLED) ? 'carol' : 'haneum';
         if (bgmMode === 'haneum' && radioSync) { BGM_TRACKS = radioOrder(); radioApply(false, false); }
       } catch (e) {}
-      const backStageOk = !!(CONC.applied && world.concertScreen && !concSoundByUser && !state.inCabin);
+      const backStageOk = !!(CONC.applied && world.concertScreen && !concSoundByUser && !state.inCabin && CONC.inHall);   // am82 — 무대 LED는 콘서트장 안에서만
       if (ctx.prevConcUnmuted && CONC.inHall && world.concertScreen && !concSoundByUser) {
         /* 콘서트장 안에서 무대 LED 소리를 듣고 있었다 */
         world.concertScreen.setMuted(false);
@@ -41371,7 +41500,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
         bgmMode = (ctx.prevMode === 'carol' && CAROL_BGM_ENABLED) ? 'carol' : 'haneum';
         if (bgmMode === 'haneum' && radioSync) { BGM_TRACKS = radioOrder(); radioApply(false, false); }
       } catch (e) {}
-      const backStageOk = !!(CONC.applied && world.concertScreen && !concSoundByUser && !state.inCabin);
+      const backStageOk = !!(CONC.applied && world.concertScreen && !concSoundByUser && !state.inCabin && CONC.inHall);   // am82 — 무대 LED는 콘서트장 안에서만
       if (ctx.prevConcUnmuted && CONC.inHall && world.concertScreen && !concSoundByUser) {
         world.concertScreen.setMuted(false);
         paintConcertTvUI();

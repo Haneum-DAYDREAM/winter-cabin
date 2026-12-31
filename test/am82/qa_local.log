@@ -1,0 +1,40 @@
+PASS static · 캐시버스터 체인 v=20261231am82 (index → main.js → world.js) | 
+PASS static · 위치 기반 오디오: enforceLocationAudio + tvLocMuted/stageLocMuted + 호출 지점(입·퇴장·걷기·매프레임·하드가드) | 20
+PASS static · am75 독립(양쪽 동시 허용) 제거 — allowBoard/allowStage 위치 배타 · tvBoardSoundAutoRelease 미호출 | 
+PASS static · am82 #ny-dusk 비표시 CSS (display:none !important) + 모바일 버튼 숨김 규칙 유지 | 
+PASS static · NY 피날레 60초 3라운드 (NY_FINALE_DUR 60 · ROUNDS 3 · GAP 20) · quick 경로 유지 | 
+PASS static · am81 연말결산 15편 목록 유지 (TV_YE_LIST yearend 15개 · 오프닝 + y01~y15) | 15
+PASS static · 보존: prioAudioOn(한음시·정각) · am72 ③-b 자동재생 차단 복구 · am78 팝콘 자동 ON | 
+==== TOTAL PASS 7 / FAIL 0 ====
+PASS L0 기본(야외): 무대 LED 위치상 음소거(concMuted=true) · 전광판 기본 무음(tvElMuted=true) · topButton=전광판 소리 토글 | {'inHall': False, 'concMuted': True, 'tvElMuted': True, 'topMode': 'tv', 'btnTitle': '전광판 소리 켜기'}
+PASS L1 야외: 전광판/무대 둘 다 ON 시도 → 전광판만 unmuted(tvElMuted=false·tvAudibleEls=1) · 무대 LED muted(concMuted=true) · 동시 unmuted 0프레임 | {'tvElMuted': False, 'tvAudibleEls': 1, 'concMuted': True, 'audible': ['tv:75'], 'winner': 'board', 'bothAnySamples': 0, 'samples': 82, 'tvLoc': False, 'stageLoc': True, 'stageWant': True}
+PASS L1b 야외 전광판 소리 ON 중: 콘솔 에러 0 (지금까지) | {'errs': [], 'cerrs': []}
+PASS L2 콘서트장 입장(CONC.inHall) → 무대 LED만 unmuted(concMuted=false) · 전광판 muted(tvElMuted=true) · 동시 unmuted 0프레임 · tv.muted(사용자 의도) 보존 | {'inHall': True, 'concMuted': False, 'tvElMuted': True, 'tvMuted': False, 'tvLoc': True, 'stageLoc': False, 'audible': ['stage'], 'winner': 'stage', 'bothAnySamples': 0, 'samples': 12}
+PASS L2b 채널·재생시각 독립 유지: 콘서트장 입장 중에도 광장 전광판 tvIdx/tvStartedAt 불변 | {'tvIdx': [75, 75], 'tvStartedAt': [1798722899429, 1798722899429]}
+PASS L3 야외 복귀 → 전광판 소리 자동 복원(tvElMuted=false·tvElPaused=false·tvAudibleEls=1) · 무대 LED muted · 동시 unmuted 0프레임 | {'tvElMuted': False, 'tvElPaused': False, 'concMuted': True, 'audible': ['tv:75'], 'tvAudibleEls': 1, 'tvLoc': False, 'bothAnySamples': 0, 'samples': 68}
+PASS L4 오두막 입장(state.inCabin) → 전광판·무대 둘 다 muted · tv.muted 의도 보존 · 동시 unmuted 0 | {'inCabin': True, 'concMuted': True, 'tvElMuted': True, 'tvMuted': False, 'tvLoc': True, 'audible': ['roomTV']}
+PASS L4b 오두막 퇴장 → 야외 복원: 전광판 소리 복원 · 무대 muted 유지 | {'inCabin': False, 'tvElMuted': False, 'concMuted': True, 'audible': ['tv:75'], 'tvElPaused': False}
+PASS L5 사용자 전광판 소리 직접 🔇 OFF(tvSoundByUser=true) → 콘서트장 입장→복귀 후에도 전광판 muted 유지(갑자기 켜지지 않음) · 무대는 muted | {'off': {'tvMuted': True, 'tvSoundByUser': True, 'tvElMuted': True}, 'inHall': {'inHall': True, 'concMuted': False, 'tvElMuted': True}, 'back': {'inHall': False, 'tvMuted': True, 'tvSoundByUser': True, 'tvElMuted': True, 'concMuted': True, 'audible': [], 'tvAudibleNow': False}}
+PASS L6 콘서트장에서 상단 🔊 무대 소리 OFF(concSoundByUser=true) → 퇴장·재입장에도 무대 muted 유지(사용자 의도 존중) · 전광판은 muted 유지 | {'a': False, 'b': (True, True), 'c': (True, False), 'd': (True, True)}
+PASS L7 am81 연말결산 에딧만 보기: 실행 시 15편(오프닝 + y01,y02,y03,y05~y15) · 총 길이 > 0 | {'count': 15, 'list': ['bambiz_yearend_opening_v3.mp4', 'tv_yearend_01.mp4', 'tv_yearend_02.mp4', 'tv_yearend_03.mp4', 'tv_yearend_05.mp4', 'tv_yearend_06.mp4', 'tv_yearend_07.mp4', 'tv_yearend_08.mp4', 'tv_yearend_09.mp4', 'tv_yearend_10.mp4', 'tv_yearend_11.mp4', 'tv_yearend_12.mp4', 'tv_yearend_13.mp4', 'tv_yearend_14.mp4', 'tv_yearend_15.mp4'], 'dur': 1410.16}
+PASS L8 걷기 경계(concertTick) 진입(dHall<25)→퇴장(dHall>29): 진입 시 무대만 unmuted·전광판 muted / 퇴장 시 전광판 복원·무대 muted | {'in': {'inHall': True, 'concMuted': False, 'tvElMuted': True, 'audible': ['stage']}, 'out': {'inHall': False, 'concMuted': True, 'tvElMuted': False, 'audible': ['tv:75']}}
+PASS L 콘솔/네트워크: pageerror 0 · console error 0 · 4xx/5xx 0 | {'errs': [], 'cerrs': [], 'bad': []}
+PASS L 실 DB 저장 0 — 모든 /rest/v1 요청은 route mock 응답 (실제 Supabase로 나간 쓰기 없음) | {'mocked_writes': 4}
+==== TOTAL PASS 14 / FAIL 0 ====
+PASS S[normal] 안정 재생 12초(채널 전환 창 제외): 전광판 muted 플랩 0 · volume 변경 0 · currentTime 재시크 0 · seeked 0 · play/pause 0 · 동시 unmuted 0 · 무대 LED 늘 muted | {'tvMuted': [], 'tvVol': [], 'tvCt': [], 'tvSeek': [], 'tvPlay': 0, 'tvPause': 0, 'bothAny': 0, 'stageNever': True, 'samples': 334, 'attemptSwitched': False}
+PASS S[normal] 재생 상태: 전광판 소리만(audible=['tv:75']) · tvAudibleEls=1 · 무대 LED muted · tvElPaused=false · winner=board | {'audible': ['tv:75'], 'tvAudibleEls': 1, 'concMuted': True, 'winner': 'board', 'tvElMuted': False, 'tvElPaused': False}
+PASS S[normal] 입장→퇴장 1회: 전광판 muted 변경 2회(≤2) · 무대 video muted 변경 3회(≤4) · 동시 unmuted 0 · 입장 중 무대만 unmuted | {'tvM': [[59968, 'tv-src-76', True], [61885, 'tv-src-76', False]], 'vdM': [[59968, 'VIDEO', False], [61885, 'VIDEO', True], [62400, 'VIDEO', True]], 'bothAny': 0, 'mid': (True, False, True), 'end': (False, True, False, ['tv:75'])}
+PASS S[normal] 콘솔/네트워크 정상 (pageerror 0 · console error 0 · 4xx/5xx 0) | {'errs': [], 'cerrs': [], 'bad': []}
+PASS S[yearend] 안정 재생 12초(채널 전환 창 제외): 전광판 muted 플랩 0 · volume 변경 0 · currentTime 재시크 0 · seeked 0 · play/pause 0 · 동시 unmuted 0 · 무대 LED 늘 muted | {'tvMuted': [], 'tvVol': [], 'tvCt': [], 'tvSeek': [], 'tvPlay': 0, 'tvPause': 0, 'bothAny': 0, 'stageNever': True, 'samples': 201, 'attemptSwitched': False}
+PASS S[yearend] 재생 상태: 전광판 소리만(audible=['tv:1']) · tvAudibleEls=1 · 무대 LED muted · tvElPaused=false · winner=board | {'audible': ['tv:1'], 'tvAudibleEls': 1, 'concMuted': True, 'winner': 'board', 'tvElMuted': False, 'tvElPaused': False}
+PASS S[yearend] 입장→퇴장 1회: 전광판 muted 변경 2회(≤2) · 무대 video muted 변경 3회(≤4) · 동시 unmuted 0 · 입장 중 무대만 unmuted | {'tvM': [[43161, 'tv-src-02', True], [44646, 'tv-src-02', False]], 'vdM': [[43161, 'VIDEO', False], [44645, 'VIDEO', True], [45085, 'VIDEO', True]], 'bothAny': 0, 'mid': (True, False, True), 'end': (False, True, False, ['tv:1'])}
+PASS S[yearend] 콘솔/네트워크 정상 (pageerror 0 · console error 0 · 4xx/5xx 0) | {'errs': [], 'cerrs': [], 'bad': []}
+==== TOTAL PASS 8 / FAIL 0 ====
+PASS N0 관리자 세션(승이 기기) — 관리자 테스트 버튼 사용 가능 | True
+PASS N1 관리자 로컬 테스트(🎇 글자 불꽃 즉시 발사) → 60초 피날레 시작 · non-quick · 3라운드 계획(BAMBIZ!/HANEUM! 각 3회 · shapes 3 · volley 3) | {'finale': {'mode': 'test', 'quick': False, 'test': True, 't': 0, 'dur': 60, 'rounds': 3, 'plan': {'rounds': 3, 'bambiz': 3, 'haneum': 3, 'shapes': 3, 'volley': 3}}}
+PASS N2 피날레 중 body.ny-dusk 켜짐 + #ny-dusk computed display:none · opacity 0 · 배경 없음 (화면 1%도 어둡지 않음) | {'bodyHasClass': True, 'display': 'none', 'opacity': '0', 'bg': 'none', 'vis': 'visible'}
+PASS N3 피날레 60초 타임라인: BAMBIZ! 3회 · HANEUM! 3회 실제 표시(라운드 0/1/2 각각) · 다발 폭죽 파도 ≥ 10 · dur 60초까지 진행 | {'seen': {'bambiz': 3, 'haneum': 3, 'shapes': 3, 'volleyWaves': 17}, 'roundsB': [0, 1, 2], 'roundsH': [0, 1, 2], 'roundsS': [0, 1, 2], 'maxT': 60, 'tEnd': 60, 'maxSystems': 2}
+PASS N4 포인트 캡 준수 (NY.points <= NY_POINT_CAP 매 스텝) · 종료 후 파티클/폭죽 정리(finale null · alive 0 · fwNy 0) | {'maxPts': 5980, 'maxPoints': 15000, 'capViol': 0, 'endAlive': 0, 'endFwNy': {'rockets': 0, 'shells': 0, 'sparks': 0}}
+PASS N5 피날레 도중 스크린샷 평균 밝기 유지 (#ny-dusk display none·opacity 0, body.ny-dusk 켜짐 · 급격히 어두워지지 않음) | {'before': 165.38, 'during': 168.06, 'state': {'body': True, 'disp': 'none', 'op': '0', 'fin': True, 'sys': 1, 't': 4.24}}
+PASS N 콘솔/네트워크: pageerror 0 · console error 0 · 4xx/5xx 0 | {'errs': [], 'cerrs': [], 'bad': []}
+==== TOTAL PASS 7 / FAIL 0 ====

@@ -1237,9 +1237,10 @@ body.is-admin #admin-fab { display:flex; }
 #cake-eat-btn.show { display:block; }
 
 /* ---------- 🎊 am76 — 2027 새해 카운트다운 · 글자 불꽃 피날레 ---------- */
-#ny-dusk { position:fixed; inset:0; z-index:4; pointer-events:none; opacity:0; transition:opacity .65s ease;
-  background:radial-gradient(ellipse at 50% 34%, rgba(14,9,52,.52) 0%, rgba(5,7,28,.70) 55%, rgba(2,4,18,.84) 100%); }
-body.ny-dusk #ny-dusk { opacity:1; }
+/* 🔊 am82 — 윤승 님 "아예빼줘": 피날레 동안 화면 전체를 어둡게 덮던 어두운 막(#ny-dusk) 제거 — 화면 밝기 100% 유지.
+   body.ny-dusk 클래스는 아래 모바일 상단 버튼 숨김 규칙에만 쓰이고, 막 자체는 어떤 경우에도 그리지 않는다. */
+#ny-dusk { display:none !important; opacity:0 !important; background:none !important; }
+body.ny-dusk #ny-dusk { display:none !important; opacity:0 !important; }
 /* am77 — 세로 모바일 전용: 피날레가 노는 동안(약 15~24초)만 상단 밤하늘 띠를 가리는 작은 버튼 4개를 잠시 숨김(끝나면 되돌아옴) */
 @media (max-aspect-ratio: 18/25) {
   #firework-btn, #ny-btn, #btn-stealth, #btn-recfilm { transition:opacity .45s ease; }
@@ -2537,7 +2538,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261231am81" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261231am82" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
