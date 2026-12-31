@@ -1,0 +1,10 @@
+PASS 라이브 · index.html 이 main.js?v=20261231am78 로드  | ["https://haneum-daydream.github.io/winter-cabin/main.js?v=20261231am78"]
+PASS 라이브 · 일반 오픈 링크(비관리자) · 지금(23:00 이전) 팝콘 OFF (자동 OFF · applied false · 손 팝콘 없음)  | {'now': 1798702727597, 'auto': False, 'popOn': False, 'applied': False, 'deerPop': False, 'popParentHand': True, 'btnShow': False, 'mask': False}
+PASS 라이브 · 상수 23:00~02:00 KST 일치
+PASS 라이브 · 22:59:59.999 KST OFF → 23:00:00.000 KST 자동 ON (손 팝콘 · 버튼 · 가면)  | {'a': {'now': 1798725599999, 'auto': False, 'popOn': False, 'applied': False, 'deerPop': False, 'popParentHand': True, 'btnShow': False, 'mask': False}, 'b': {'now': 1798725600000, 'auto': True, 'popOn': False, 'applied': True, 'deerPop': True, 'popParentHand': True, 'btnShow': True, 'mask': True}}
+PASS 라이브 · 23:35 KST 팝콘 ON 유지  | {'now': 1798727700000, 'auto': True, 'popOn': False, 'applied': True, 'deerPop': True, 'popParentHand': True, 'btnShow': True, 'mask': True}
+PASS 라이브 · 02:01 KST 자동 종료 (팝콘 OFF · 버튼 숨김)  | {'now': 1798736460000, 'auto': False, 'popOn': False, 'applied': False, 'deerPop': False, 'popParentHand': True, 'btnShow': False, 'mask': False}
+PASS 라이브 · 팝콘 자동 ON 으로 인한 DB 쓰기 0 (config/popcorn 쓰기 0 · 입장 방문 기록은 REST mock 이 가로챔)  | {'writes': ['POST winter_snow_creations', 'DELETE winter_snow_creations?id=eq.stay_omehj2fqllk36q4zkz67hz_myb95k3p', 'POST winter_snow_creations', 'POST winter_snow_creations'], 'bodies': ['{"id":"stay_omehj2fqllk36q4zkz67hz_myb95k3p","kind":"stay_log","x":0,"z":0,"rot":0,"scarf":0,"nickname":"밤비즈 #8270","species":"{\\"totalSec\\":0,\\"tvSec\\":0,\\"cabinSec\\":0,\\"style\\":{\\"species\\":\\"deer\\', '{"id":"stay_omehj2fqllk36q4zkz67hz_myb95k3p","kind":"stay_log","x":0,"z":0,"rot":0,"scarf":5,"
+PASS 라이브 · 오류 0 (pageerror/console error/4xx·5xx)  | {'errs': [], 'cerrs': [], 'bad': []}
+
+=== LIVE RESULT === PASS 8 FAIL 0
