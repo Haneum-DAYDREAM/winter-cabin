@@ -1,0 +1,42 @@
+[
+ {
+  "name": "live · md5 일치 (index.html·main.js·world.js = 로컬 빌드)",
+  "ok": true,
+  "info": "{'loc': {'index.html': 'a405db01', 'main.js': '45c03012', 'world.js': 'c66d0bf9'}, 'live': {'index.html': 'a405db01', 'main.js': '45c03012', 'world.js': 'c66d0bf9'}}"
+ },
+ {
+  "name": "test-nick · \"테스트\" 닉네임 + 📜 공유 선택 → 실 DB 저장 생략(서버 POST 0) · 이 기기에만 저장 + 토스트 안내",
+  "ok": true,
+  "info": "{'skip': 1, 'toast': '👻 지금은 악보함에 공유되지 않아요 — 이 기기에만 저장했어요', 'local': 1}"
+ },
+ {
+  "name": "test-nick · 오류 0",
+  "ok": true,
+  "info": "{'e': [], 'c': []}"
+ },
+ {
+  "name": "stealth · 👻 투명인간 ON + 📜 공유 선택 → 실 DB 공유 생략(시도 0 · 차단된 DB쓰기 0) · 이 기기에만 저장 + 안내",
+  "ok": true,
+  "info": "{'stealth': [True, True], 'blocked': [0, 0], 'skip': 1, 'toast': '👻 지금은 악보함에 공유되지 않아요 — 이 기기에만 저장했어요'}"
+ },
+ {
+  "name": "admin · ?admin=1 로 관리자 모드 진입",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "admin · 📜 다락방 악보함에서 남의 글에도 삭제 버튼 노출(관리자 IS_ADMIN)",
+  "ok": true,
+  "info": "{'rows': [{'id': 'attic_melody_fix_mine', 'scope': 'shared', 'title': '📜 공유내 새해 멜로디', 'meta': '밤비즈퀄 · 음표 3개 · 0.9초 · 2027.01.01', 'play': '▶ 듣기', 'del': '🗑 삭제'}, {'id': 'attic_melody_fix_other', 'scope': 'shared', 'title': '📜 공유눈 내리는 밤', 'meta': '겨울사슴 · 음표 4개 · 1.5초 · 2027.01.01', 'play': '▶ 듣기', 'del': '🗑 삭제'}]}"
+ },
+ {
+  "name": "admin · 남의 공유곡 삭제 → DELETE 요청 · 목록에서 제거(1건)",
+  "ok": true,
+  "info": "{'dels': ['o/rest/v1/winter_snow_creations?id=eq.attic_melody_fix_other'], 'left': ['내 새해 멜로디']}"
+ },
+ {
+  "name": "admin · 오류 0",
+  "ok": true,
+  "info": "{'e': [], 'c': [], 'b': []}"
+ }
+]
