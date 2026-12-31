@@ -142,12 +142,12 @@ async def main():
     await pg.evaluate("() => window.__WT.tvSetSound(true)")
     await pg.wait_for_timeout(500)
     await pg.evaluate("() => window.__WT.stageSoundTakeover()")
-    ok = await wait_for(pg, "() => { const a = window.__WT.audioGuardAudibleTags(); return a.length === 1 && a[0].startsWith('tv:'); }", 30)
+    ok = await wait_for(pg, "() => { const a = window.__WT.audioGuardState().audible; return a.length === 1 && a[0].startsWith('tv:'); }", 30)
     s1 = await pg.evaluate(ST)
     chk('라이브 L1 야외: 전광판/무대 둘 다 ON 시도 → 전광판만 unmuted · 무대 LED muted · 동시 unmuted 0',
         ok and s1['tvElMuted'] is False and s1['concMuted'] is True and s1['bothAny'] is False and s1['winner'] == 'board' and s1['tvAudibleEls'] == 1
         and s1['audible'] == ['tv:%d' % s1['tvIdx']],
-        {'audible': s1['audible'], 'concMuted': s1['concMuted'], 'tvElMuted': s1['tvElMuted'], 'winner': s1['winner']})
+        {'ok': ok, 'audible': s1['audible'], 'tvIdx': s1['tvIdx'], 'tvAudibleEls': s1['tvAudibleEls'], 'concMuted': s1['concMuted'], 'tvElMuted': s1['tvElMuted'], 'bothAny': s1['bothAny'], 'winner': s1['winner']})
     tv_idx, tv_start = s1['tvIdx'], s1['tvStartedAt']
 
     await pg.evaluate("() => window.__party.enterConcertHall()")

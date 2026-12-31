@@ -1,0 +1,17 @@
+PASS 라이브 md5 일치: index.html | {'live': 'd09e01bf9fb2075d5867706b74ac73ba', 'local': 'd09e01bf9fb2075d5867706b74ac73ba'}
+PASS 라이브 md5 일치: main.js | {'live': 'f5da65be5e1f39eaf499c5079fceb7b3', 'local': 'f5da65be5e1f39eaf499c5079fceb7b3'}
+PASS 라이브 index.html → main.js?v=20261231am82 링크 + #ny-dusk 비표시 CSS | 
+PASS 라이브 main.js → world.js?v=20261231am82 · NY_FINALE_DUR 60 · enforceLocationAudio | 
+PASS 라이브 캐시버스터 체인: main.js?v=20261231am82 · world.js?v=20261231am82 로드 | ['v=20261231am82', 'v=20261231am82']
+PASS 라이브 L0 기본(야외): 무대 LED 위치상 muted · 전광판 기본 무음 · 상단 버튼=전광판 소리 토글 | {'concMuted': True, 'tvElMuted': True, 'topMode': 'tv'}
+PASS 라이브 L1 야외: 전광판/무대 둘 다 ON 시도 → 전광판만 unmuted · 무대 LED muted · 동시 unmuted 0 | {'ok': True, 'audible': ['tv:75'], 'tvIdx': 75, 'tvAudibleEls': 1, 'concMuted': True, 'tvElMuted': False, 'bothAny': False, 'winner': 'board'}
+PASS 라이브 L2 콘서트장 입장 → 무대 LED만 unmuted · 전광판 muted · tv.muted(의도) 보존 · tvIdx 시각 독립 | {'inHall': True, 'concMuted': False, 'tvElMuted': True, 'tvMuted': False, 'tvLoc': True, 'audible': ['stage'], 'winner': 'stage'}
+PASS 라이브 L3 야외 복귀 → 전광판 소리 자동 복원 · 무대 LED muted | {'tvElMuted': False, 'tvElPaused': False, 'concMuted': True, 'audible': ['tv:76'], 'bothAny': False}
+PASS 라이브 L4 오두막 입장 → 전광판·무대 둘 다 muted / 퇴장 → 전광판 소리 복원 · 무대 muted | {'in': {'inCabin': True, 'concMuted': True, 'tvElMuted': True, 'bothAny': False}, 'out': {'inCabin': False, 'tvElMuted': False, 'concMuted': True, 'audible': ['tv:76']}}
+PASS 라이브 L5 사용자 전광판 소리 직접 🔇 OFF → 콘서트장 다녀와도 muted·soundByUser 유지 (갑자기 켜지지 않음) | {'inHall': False, 'tvMuted': True, 'tvSoundByUser': True, 'tvElMuted': True, 'concMuted': True, 'audible': []}
+PASS 라이브 L6 am81 연말결산 에딧만 보기 15편 목록 유지 | {'count': 15}
+PASS 라이브 N1 피날레 시작(관리자 테스트) → 60초 · 3라운드(BAMBIZ!/HANEUM! 각 3회) · body.ny-dusk 켜짐 | {'finale': {'mode': 'test', 'dur': 60, 'rounds': 3, 'plan': {'rounds': 3, 'bambiz': 3, 'haneum': 3, 'shapes': 3, 'volley': 3}}, 'duskBody': True}
+PASS 라이브 N2 #ny-dusk computed display none · opacity 0 · 배경 없음 (피날레 중 화면 안 어두워짐) | {'body': True, 'display': 'none', 'opacity': '0', 'bg': 'none'}
+PASS 라이브 콘솔/네트워크: pageerror 0 · console error 0 · 4xx/5xx 0 | {'errs': [], 'cerrs': [], 'bad': []}
+PASS 라이브 실 DB 저장 0 — 모든 /rest/v1 요청은 route mock (실제 쓰기 없음) | {'mocked_writes': 0}
+==== LIVE TOTAL PASS 16 / FAIL 0 ====
