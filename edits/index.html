@@ -172,12 +172,12 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
 
     <nav class="tabs-wrap" aria-label="에딧 주제">
       <div class="tabs" id="tabs" role="tablist" aria-label="에딧 주제">
-        <button class="tab" id="tab-free" type="button" role="tab" aria-selected="true" aria-controls="panel" data-cat="free">자유 에딧 <span class="tn" id="tn-free">25</span></button>
-        <button class="tab" id="tab-yearend" type="button" role="tab" aria-selected="false" aria-controls="panel" data-cat="yearend">연말결산 에딧 <span class="tn" id="tn-yearend">9</span></button>
+        <button class="tab" id="tab-yearend" type="button" role="tab" aria-selected="true" aria-controls="panel" data-cat="yearend">연말결산 에딧 <span class="tn" id="tn-yearend">9</span></button>
+        <button class="tab" id="tab-free" type="button" role="tab" aria-selected="false" aria-controls="panel" data-cat="free">자유 에딧 <span class="tn" id="tn-free">25</span></button>
       </div>
     </nav>
 
-    <div id="panel" role="tabpanel" aria-labelledby="tab-free">
+    <div id="panel" role="tabpanel" aria-labelledby="tab-yearend">
     <section class="theater" id="theater" aria-label="메인 플레이어">
       <div class="now-head">
         <div class="now-titles">
@@ -298,12 +298,12 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
   ];
   var BY = {};
   EDITS.forEach(function(e){ BY[e.id] = e; });
-  /* 주제 탭: 'free' = 자유 에딧(기본 활성), 'yearend' = 연말결산 에딧 */
+  /* 주제 탭: 'yearend' = 연말결산 에딧(기본 활성·왼쪽 첫 탭), 'free' = 자유 에딧 */
   var CATS = [
-    { id:'free', label:'자유 에딧' },
-    { id:'yearend', label:'연말결산 에딧' }
+    { id:'yearend', label:'연말결산 에딧' },
+    { id:'free', label:'자유 에딧' }
   ];
-  var CUR_CAT = 'free';
+  var CUR_CAT = 'yearend';
   /* 플레이어 넘김 순서 = 현재 탭 안에서만 셔플 순환 */
   var SEQ = [];
   function edCat(e){ return e.cat || 'free'; }
@@ -369,7 +369,7 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
 
   function selectCat(c, opts){
     opts = opts || {};
-    if(c !== 'free' && c !== 'yearend') c = 'free';
+    if(c !== 'free' && c !== 'yearend') c = 'yearend';
     CUR_CAT = c;
     for(var i = 0; i < tabBtns.length; i++) tabBtns[i].setAttribute('aria-selected', tabBtns[i].dataset.cat === c ? 'true' : 'false');
     panel.setAttribute('aria-labelledby', 'tab-' + c);
@@ -504,7 +504,7 @@ h1{font-family:'Galmuri11',monospace;font-weight:700;font-size:clamp(24px,6.9vw,
 
   var startId = decodeURIComponent(location.hash.slice(1));
   var startE = BY[startId] || null;
-  selectCat(startE ? edCat(startE) : 'free');
+  selectCat(startE ? edCat(startE) : 'yearend');
   if(startE){
     var startIdx = SEQ.indexOf(startE.id);
     if(startIdx >= 0) showAt(startIdx, {play:false});
