@@ -1,0 +1,277 @@
+[
+ {
+  "name": "00:59:59 KST — TV_YE.on 유지(true) · 18편 재생목록 · 탭 숨김",
+  "ok": true,
+  "info": {
+   "on": true,
+   "count": 18,
+   "tabHidden": true,
+   "autoOffAt": 1798732800000
+  }
+ },
+ {
+  "name": "TV_YE_AUTO_OFF_AT == 2027-01-01T01:00:00+09:00",
+  "ok": true,
+  "info": {
+   "autoOffAt": 1798732800000,
+   "want": 1798732800000
+  }
+ },
+ {
+  "name": "00:59:59 시점 tvYeAutoOffTick() 은 아무것도 안 함",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "01:00:01 KST — TV_YE.on 자동 false · 원래 전체 목록(46+8) 복귀",
+  "ok": true,
+  "info": {
+   "on": false,
+   "channels": 86,
+   "base": 47,
+   "local": false
+  }
+ },
+ {
+  "name": "01:00:01 KST — 탭 보임 · 첫 번째 탭 = 🎬 연말결산 (18)",
+  "ok": true,
+  "info": {
+   "keys": [
+    "yearend",
+    "music",
+    "edit",
+    "vlog"
+   ],
+   "labels": [
+    "🎬 연말결산 (18)",
+    "🎵 음악방송 (32)",
+    "🎤 팬콘 (39)",
+    "🎬 자컨 브이로그 (15)"
+   ]
+  }
+ },
+ {
+  "name": "전광판 시트 탭 순서: 연말결산 → 음악방송 → 팬콘 → 자컨 브이로그",
+  "ok": true,
+  "info": [
+   "yearend",
+   "music",
+   "edit",
+   "vlog"
+  ]
+ },
+ {
+  "name": "탭 라벨: 🎬 연말결산 (18)",
+  "ok": true,
+  "info": [
+   "🎬 연말결산 (18)",
+   "🎵 음악방송 (32)",
+   "🎤 팬콘 (39)",
+   "🎬 자컨 브이로그 (15)"
+  ]
+ },
+ {
+  "name": "연말결산 탭 클릭 → 18편 목록(오프닝 + 17편) · CH 01 첫 줄",
+  "ok": true,
+  "info": {
+   "n": 18,
+   "first": "밤비즈 연말결산 상영회 · 오프닝",
+   "last": "[연말결산] 승이 · 2026 연말결산"
+  }
+ },
+ {
+  "name": "연말결산 첫 줄 클릭 → 로컬 연말결산 재생(on · local · idx 0 · 오프닝 영상)",
+  "ok": true,
+  "info": {
+   "on": true,
+   "local": true,
+   "idx": 0,
+   "curSrc": "bambiz_yearend_opening_v3.mp4",
+   "elSrc": "bambiz_yearend_opening_v3.mp4"
+  }
+ },
+ {
+  "name": "로컬 재생 중에도 탭 유지(연말결산 활성)",
+  "ok": true,
+  "info": {
+   "tab": "yearend",
+   "keys": [
+    "yearend",
+    "music",
+    "edit",
+    "vlog"
+   ]
+  }
+ },
+ {
+  "name": "연말결산 5번째 줄 클릭 → idx 4 (모몽이 사쿠란보) 재생",
+  "ok": true,
+  "info": {
+   "idx": 4,
+   "curSrc": "tv_yearend_04.mp4",
+   "elSrc": "tv_yearend_04.mp4"
+  }
+ },
+ {
+  "name": "음악방송 탭 → 연말결산 재생 종료(TV_YE.on false · 기본 목록 복귀)",
+  "ok": true,
+  "info": {
+   "on": false,
+   "count": 86,
+   "rows": 32,
+   "tab": "music"
+  }
+ },
+ {
+  "name": "00:59~01:00 시나리오 페이지 콘솔 오류 0 · pageerror 0 · 4xx 0",
+  "ok": true,
+  "info": {
+   "errs": [],
+   "cerrs": [],
+   "bad": []
+  }
+ },
+ {
+  "name": "데스크톱: 4탭 가로 넘침·잘림 없음",
+  "ok": true,
+  "info": {
+   "panelL": 360,
+   "panelR": 920,
+   "panelW": 560,
+   "bar": {
+    "sw": 556,
+    "cw": 556
+   },
+   "tabs": [
+    {
+     "k": "yearend",
+     "sw": 127,
+     "cw": 127,
+     "w": 129,
+     "right": 503,
+     "fits": true
+    },
+    {
+     "k": "music",
+     "sw": 127,
+     "cw": 127,
+     "w": 129,
+     "right": 637,
+     "fits": true
+    },
+    {
+     "k": "edit",
+     "sw": 127,
+     "cw": 127,
+     "w": 129,
+     "right": 772,
+     "fits": true
+    },
+    {
+     "k": "vlog",
+     "sw": 127,
+     "cw": 127,
+     "w": 129,
+     "right": 906,
+     "fits": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "모바일(390): 4탭 가로 넘침·잘림 없음",
+  "ok": true,
+  "info": {
+   "panelL": 12,
+   "panelR": 378,
+   "panelW": 366,
+   "bar": {
+    "sw": 362,
+    "cw": 362
+   },
+   "tabs": [
+    {
+     "k": "yearend",
+     "sw": 82,
+     "cw": 82,
+     "w": 84,
+     "right": 104,
+     "fs": "10px",
+     "fits": true
+    },
+    {
+     "k": "music",
+     "sw": 82,
+     "cw": 82,
+     "w": 84,
+     "right": 192,
+     "fs": "10px",
+     "fits": true
+    },
+    {
+     "k": "edit",
+     "sw": 67,
+     "cw": 67,
+     "w": 69,
+     "right": 265,
+     "fs": "10px",
+     "fits": true
+    },
+    {
+     "k": "vlog",
+     "sw": 99,
+     "cw": 99,
+     "w": 101,
+     "right": 370,
+     "fs": "10px",
+     "fits": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "01:00:01 새로고침 — 바로 일반 목록(자동 복귀) · 연말결산 첫 탭",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "02:00 이후 관리자 수동 ON(on@02:01) — TV_YE.on 유지 · 자동 복귀 안 함",
+  "ok": true,
+  "info": {
+   "on": true,
+   "local": false,
+   "count": 18
+  }
+ },
+ {
+  "name": "관리자 수동 ON 페이지 콘솔 오류 0 · pageerror 0",
+  "ok": true,
+  "info": {
+   "errs": [],
+   "cerrs": []
+  }
+ },
+ {
+  "name": "NPC 인사 반응 풀: 새해 멘트 5종 · 메리/크리스마스/산타 없음",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "선물 답멘트 6줄: 새해 선물 같아서 / 새해 복 많이 받아 / 해피뉴이어 · 메리/산타 없음",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "한음이→나 선물 멘트 7줄: 해피뉴이어/새해 · 메리/산타 문구 없음",
+  "ok": true,
+  "info": {
+   "n": 7,
+   "txt": "\n  '해피뉴이어! 선물 받아~ 🎁',\n  '올해도 함께해 줘서 고마워어!',\n  '한음이가 새해 선물 가져왔어! 행복만 가득해 🎉',\n  '{name} 새해 복 많이 받아! 🎆',\n  '새해에도 우리 같이 놀자아!',\n  '행복한 새해 보내자아',\n  '따뜻한 새해 보내, {name}! ❤️',\n"
+  }
+ },
+ {
+  "name": "NPC 토스트: 한음이가 새해 선물을 건넸어요 / 전했어요",
+  "ok": true,
+  "info": ""
+ }
+]

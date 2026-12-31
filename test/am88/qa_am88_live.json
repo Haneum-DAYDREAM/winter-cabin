@@ -1,0 +1,260 @@
+[
+ {
+  "name": "라이브 md5 일치: index.html",
+  "ok": true,
+  "info": {
+   "live": "0b0459cf147c618a8a4cfdc85663569a",
+   "local": "0b0459cf147c618a8a4cfdc85663569a"
+  }
+ },
+ {
+  "name": "라이브 md5 일치: main.js",
+  "ok": true,
+  "info": {
+   "live": "29abb31b292032a373928f28bae87516",
+   "local": "29abb31b292032a373928f28bae87516"
+  }
+ },
+ {
+  "name": "캐시버스터 v=20270101am88: index.html→main.js · main.js→world.js",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "라이브 main.js: 자동 복귀 01:00 KST · 연말결산 첫 탭 · NPC 새해 멘트 반영",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TV_YE_LIST 18편 그대로 · am86/87 동기화 로직 유지 · am83 새해 불꽃 유지",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "00:59:59 KST — TV_YE.on 유지(true) · 연말결산 18편 · 탭 숨김",
+  "ok": true,
+  "info": {
+   "on": true,
+   "count": 18,
+   "tabHidden": true,
+   "autoOffAt": 1798732800000
+  }
+ },
+ {
+  "name": "01:00:01 KST — TV_YE.on 자동 false · 원래 전체 목록(47+39=86) 복귀",
+  "ok": true,
+  "info": {
+   "on": false,
+   "channels": 86,
+   "count": 86,
+   "base": 47
+  }
+ },
+ {
+  "name": "01:00:01 KST — #tk-tabs 첫 번째 탭 = 🎬 연말결산 (18) · 순서 연말결산→음악방송→팬콘→자컨 브이로그",
+  "ok": true,
+  "info": {
+   "keys": [
+    "yearend",
+    "music",
+    "edit",
+    "vlog"
+   ],
+   "labels": [
+    "🎬 연말결산 (18)",
+    "🎵 음악방송 (32)",
+    "🎤 팬콘 (39)",
+    "🎬 자컨 브이로그 (15)"
+   ]
+  }
+ },
+ {
+  "name": "연말결산 탭 클릭 → 오프닝+17편 = 18편 목록 (CH 01 오프닝 ~ CH 18)",
+  "ok": true,
+  "info": {
+   "n": 18,
+   "first": "밤비즈 연말결산 상영회 · 오프닝",
+   "last": "[연말결산] 승이 · 2026 연말결산"
+  }
+ },
+ {
+  "name": "연말결산 첫 줄 클릭 → 오프닝 영상 재생(on · local · idx 0)",
+  "ok": true,
+  "info": {
+   "on": true,
+   "local": true,
+   "idx": 0,
+   "curSrc": "bambiz_yearend_opening_v3.mp4",
+   "elSrc": "bambiz_yearend_opening_v3.mp4"
+  }
+ },
+ {
+  "name": "로컬 연말결산 재생 중에도 4탭 그대로 (연말결산 활성)",
+  "ok": true,
+  "info": {
+   "tab": "yearend",
+   "keys": [
+    "yearend",
+    "music",
+    "edit",
+    "vlog"
+   ]
+  }
+ },
+ {
+  "name": "연말결산 18번째 줄 클릭 → idx 17 (승이 연말결산) 재생",
+  "ok": true,
+  "info": {
+   "idx": 17,
+   "curSrc": "tv_yearend_17.mp4",
+   "elSrc": "tv_yearend_17.mp4"
+  }
+ },
+ {
+  "name": "음악방송 탭 → 로컬 연말결산 종료 · 원래 음악방송 32편 목록",
+  "ok": true,
+  "info": {
+   "on": false,
+   "count": 86,
+   "rows": 32,
+   "tab": "music"
+  }
+ },
+ {
+  "name": "데스크톱 라이브: 4탭 가로 넘침·잘림 없음",
+  "ok": true,
+  "info": {
+   "bar": {
+    "sw": 556,
+    "cw": 556
+   },
+   "panelR": 920,
+   "tabs": [
+    {
+     "k": "yearend",
+     "sw": 127,
+     "cw": 127,
+     "right": 503,
+     "fits": true
+    },
+    {
+     "k": "music",
+     "sw": 127,
+     "cw": 127,
+     "right": 637,
+     "fits": true
+    },
+    {
+     "k": "edit",
+     "sw": 127,
+     "cw": 127,
+     "right": 772,
+     "fits": true
+    },
+    {
+     "k": "vlog",
+     "sw": 127,
+     "cw": 127,
+     "right": 906,
+     "fits": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "게스트 라이브: 콘솔 오류 0 · pageerror 0 · 4xx/5xx 0",
+  "ok": true,
+  "info": {
+   "errs": [],
+   "cerrs": [],
+   "bad": []
+  }
+ },
+ {
+  "name": "01:00:01 KST 모바일 새로고침 — 바로 일반 목록(86) · 연말결산 첫 탭",
+  "ok": true,
+  "info": {
+   "on": false,
+   "count": 86,
+   "keys": [
+    "yearend",
+    "music",
+    "edit",
+    "vlog"
+   ],
+   "labels": [
+    "🎬 연말결산 (18)",
+    "🎵 음악방송 (32)",
+    "🎤 팬콘 (39)",
+    "🎬 자컨 브이로그 (15)"
+   ]
+  }
+ },
+ {
+  "name": "모바일 라이브(390): 4탭 가로 넘침·잘림 없음",
+  "ok": true,
+  "info": {
+   "bar": {
+    "sw": 362,
+    "cw": 362
+   },
+   "panelR": 378,
+   "tabs": [
+    {
+     "k": "yearend",
+     "sw": 82,
+     "cw": 82,
+     "right": 104,
+     "fits": true
+    },
+    {
+     "k": "music",
+     "sw": 82,
+     "cw": 82,
+     "right": 192,
+     "fits": true
+    },
+    {
+     "k": "edit",
+     "sw": 67,
+     "cw": 67,
+     "right": 265,
+     "fits": true
+    },
+    {
+     "k": "vlog",
+     "sw": 99,
+     "cw": 99,
+     "right": 370,
+     "fits": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "모바일 라이브: 콘솔 오류 0 · pageerror 0 · 4xx/5xx 0",
+  "ok": true,
+  "info": {
+   "errs": [],
+   "cerrs": [],
+   "bad": []
+  }
+ },
+ {
+  "name": "01:00 이후 관리자 수동 ON(on@01:01) — TV_YE.on 유지 · 자동 복귀 안 함",
+  "ok": true,
+  "info": {
+   "on": true,
+   "local": false,
+   "count": 18
+  }
+ },
+ {
+  "name": "관리자 수동 ON 라이브 페이지: 콘솔 오류 0 · pageerror 0",
+  "ok": true,
+  "info": {
+   "errs": [],
+   "cerrs": []
+  }
+ }
+]

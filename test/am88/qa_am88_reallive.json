@@ -1,0 +1,54 @@
+[
+ {
+  "name": "실시간(01:00 KST 이후): TV_YE 자동 해제 · 일반 목록(86)",
+  "ok": true,
+  "info": {
+   "on": false,
+   "count": 86
+  }
+ },
+ {
+  "name": "실시간: 첫 탭 = 🎬 연말결산 (18)",
+  "ok": true,
+  "info": {
+   "keys": [
+    "yearend",
+    "music",
+    "edit",
+    "vlog"
+   ],
+   "labels": [
+    "🎬 연말결산 (18)",
+    "🎵 음악방송 (32)",
+    "🎤 팬콘 (39)",
+    "🎬 자컨 브이로그 (15)"
+   ]
+  }
+ },
+ {
+  "name": "실시간: 연말결산 탭 18편 목록",
+  "ok": true,
+  "info": {
+   "n": 18
+  }
+ },
+ {
+  "name": "실시간: 2번째 줄 클릭 → tv_yearend_01 재생",
+  "ok": true,
+  "info": {
+   "on": true,
+   "local": true,
+   "idx": 1,
+   "curSrc": "tv_yearend_01.mp4"
+  }
+ },
+ {
+  "name": "실시간: 콘솔 오류 0 · pageerror 0 · 4xx 0",
+  "ok": true,
+  "info": {
+   "errs": [],
+   "cerrs": [],
+   "bad": []
+  }
+ }
+]
