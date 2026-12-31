@@ -24071,13 +24071,9 @@ function tvYeSyncApply(p) {
   const lenBad = p.yeLen != null && Number(p.yeLen) !== TV_YE_LIST.length;
   if (lenBad) toast('새 영상이 추가됐어요! 새로고침하면 모두 같은 화면으로 맞아요 🔄', 4500);
   if (!TV_PUBLIC) return false;
-  if (p.on && Number(p.startAt) > 0) {
-    /* am86 — 받은 기준 시각으로 전역 시계를 다시 앵커링해야 다음 틱(tvYeClockSync)이 같은 편을 계속 가리킨다 */
-    TV_YE.startAt = Number(p.startAt);
-  }
   if (p.on && !TV_YE.on) {
     TV_YE.on = true;
-    if (!(Number(p.startAt) > 0)) TV_YE.startAt = ((Number(p.at) || Date.now()) - (Number(p.off) || 0) * 1000);
+    TV_YE.startAt = Number(p.startAt) || ((Number(p.at) || Date.now()) - (Number(p.off) || 0) * 1000);
     tvResetPlaylistVideos();
     TV_CHANNELS.length = 0;
     TV_CHANNELS.push(...TV_YE_LIST);
@@ -24094,6 +24090,10 @@ function tvYeSyncApply(p) {
   if (dur > 0) off = Math.min(off, Math.max(0, dur - 0.05));
   off = Math.max(0, off);
   const startedAt = Date.now() - off * 1000;
+  /* am86 — 내 목록 기준으로 전역 시계(startAt)를 이 편·이 초에 다시 앵커링해야 다음 틱(tvYeClockSync)이 같은 편을 계속 가리킨다 */
+  let preDur = 0;
+  for (let i = 0; i < idx && i < TV_YE_LIST.length; i++) preDur += Number(TV_YE_LIST[i].dur) || 0;
+  TV_YE.startAt = Math.round(Date.now() - (preDur + off) * 1000);
   tv.manual = false; tv.manualUntil = 0;
   if (!tvBooted || tv.idx !== idx) {
     tvJoin(idx, startedAt, { paused: false });
