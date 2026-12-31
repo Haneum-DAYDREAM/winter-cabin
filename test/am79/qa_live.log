@@ -1,0 +1,17 @@
+PASS 라이브 md5 일치: index.html | {'live': 'bf4623ed3bcc43c868d361c9ab342315', 'local': 'bf4623ed3bcc43c868d361c9ab342315'}
+PASS 라이브 md5 일치: main.js | {'live': '2a2769ab48ed8502d15fb8a8cb4058dc', 'local': '2a2769ab48ed8502d15fb8a8cb4058dc'}
+PASS 라이브 md5 일치: neummm_261231_01~24.jpg 24장 | []
+PASS 라이브 index.html → main.js?v=20261231am79 링크
+PASS 라이브 캐시버스트 체인: main.js?v=20261231am79 · world.js?v=20261231am79 로드 | ['v=20261231am79', 'v=20261231am79']
+PASS 라이브 액자 9개 · 풀 분리(2·3 fan · 8 ig261229 · 나머지 haneum) · CABIN_PHOTOS 36 · ig 8 | {'n': 9, 'cab': 36, 'ig': 8}
+PASS 라이브 진입 직후 2번 = neummm_261231_03 (#3 · 01_05 브이 윙크) · 3번 = neummm_261231_14 (#14 · 02_01 교복 넥타이) | [{'idx': 2, 'cur': 2, 'pool': 'fan', 'src': './assets/fancon_frames/neummm_261231_03.jpg', 'title': '261231 FROM.HANEUM · @neummm_ #3'}, {'idx': 3, 'cur': 13, 'pool': 'fan', 'src': './assets/fancon_frames/neummm_261231_14.jpg', 'title': '261231 FROM.HANEUM · @neummm_ #14'}]
+PASS 라이브 idx 2·3 텍스처: 이미지(VIDEO 아님) · 900×1200 · SRGB · 톤매핑/안개 없음 · 영상 액자 0 · video_* 요청 0 | {'p2': {'hasMap': True, 'kind': 'IMG', 'src': 'https://haneum-daydream.github.io/winter-cabin/assets/fancon_frames/neummm_261231_03.jpg', 'iw': 900, 'ih': 1200, 'colorSpace': 'srgb', 'toneMapped': False, 'fog': False}, 'p3': {'hasMap': True, 'kind': 'IMG', 'src': 'https://haneum-daydream.github.io/winter-cabin/assets/fancon_frames/neummm_261231_14.jpg', 'iw': 900, 'ih': 1200, 'colorSpace': 'srgb',
+PASS 라이브 비율: idx 2·3 스케일 1.137×1.22 (3:4 피팅 · idx 8 과 동일) | {'2': [1.137, 1.22], '3': [1.137, 1.22]}
+PASS 라이브 24장 로드 200 · 900×1200(18) / 1024×768(6) | [{'i': 1, 'ok': True, 'w': 900, 'h': 1200}, {'i': 2, 'ok': True, 'w': 900, 'h': 1200}]
+PASS 라이브 idx 2 톡 25번: 24장 순서 순환 (#4→…→#24→#1→#2→#3→#4) · 한 바퀴 후 기본 복귀 · 옛 후기 사진 0 | [[3, 'neummm_261231_04.jpg'], [4, 'neummm_261231_05.jpg'], [5, 'neummm_261231_06.jpg'], [1, 'neummm_261231_02.jpg'], [2, 'neummm_261231_03.jpg'], [3, 'neummm_261231_04.jpg']]
+PASS 라이브 idx 3 톡 → #15 (13→14) · 다른 액자 0·1·4~8 불변 · 3번은 2번 순환에 영향 0 | [(0, 0, 'kkikki_01.jpg'), (1, 1, 'kkikki_02.jpg'), (2, 3, 'neummm_261231_04.jpg'), (3, 14, 'neummm_261231_15.jpg'), (4, 4, 'kkikki_05.jpg'), (5, 5, 'kkikki_06.jpg'), (6, 6, 'kkikki_07.jpg'), (7, 7, 'kkikki_08.jpg'), (8, 0, 'ig_261229_01.jpg')]
+shot /workspace/downloads/am79_cabin_live_wide.png
+shot /workspace/downloads/am79_cabin_live_f2.png
+PASS 라이브 콘솔·pageerror·4xx/5xx 0건 | {'errs': [], 'cerrs': [], 'bad': []}
+
+==== am79 LIVE: 13/13 PASS ====
