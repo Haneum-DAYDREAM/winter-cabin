@@ -1,0 +1,170 @@
+[
+ {
+  "name": "라이브 md5 일치: index.html",
+  "ok": true,
+  "info": {
+   "live": "7181af50bbe193880be3b1230f62989d",
+   "local": "7181af50bbe193880be3b1230f62989d"
+  }
+ },
+ {
+  "name": "라이브 md5 일치: main.js",
+  "ok": true,
+  "info": {
+   "live": "5b9edf1bb5bd92766f809b715bd1405d",
+   "local": "5b9edf1bb5bd92766f809b715bd1405d"
+  }
+ },
+ {
+  "name": "index.html → main.js?v=20270101am86 · 🔄 버튼 존재",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "main.js → world.js?v=20270101am86 · tv_ye_sync 수신 분기 · yeLen 토스트",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "동기화 강화 코드: 허용오차 2.5초 · 쿨다운 4초 · visibilitychange · startAt 재동기화",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "am83 새해 불꽃·오디오 규칙 무손상 (NY_FINALE 4라운드 · ny_global · 음소거 규칙)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TV_YE_LIST 18편 그대로 (y01~y17 + 오프닝)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "라이브 관리자 페이지 window.__WT.tvYeState 준비",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "tvYeState() 18편 · on · 전광판 재생 중",
+  "ok": true,
+  "info": {
+   "on": true,
+   "count": 18,
+   "btn": "📺 재생목록: 연말결산 에딧만 보기 ON",
+   "curSrc": "bambiz_yearend_opening_v3.mp4",
+   "idx": 0,
+   "booted": true
+  }
+ },
+ {
+  "name": "관리자 패널 🔄 전원 전광판 동기화 버튼 표시",
+  "ok": true,
+  "info": "📺 재생목록: 연말결산 에딧만 보기 ON"
+ },
+ {
+  "name": "🔄 클릭 → broadcast tv_ye_sync{on:true, idx, off, at, yeLen:18}",
+  "ok": true,
+  "info": {
+   "ev": "tv_ye_sync",
+   "p": {
+    "on": true,
+    "idx": 0,
+    "off": 1.819,
+    "at": 1798729443946,
+    "yeLen": 18,
+    "startAt": 1798729442127
+   },
+   "joined": true,
+   "at": 1798729443946,
+   "blocked": true
+  }
+ },
+ {
+  "name": "관리자 페이지 콘솔 오류 0 · pageerror 0 · 4xx/5xx 0",
+  "ok": true,
+  "info": {
+   "errs": [],
+   "cerrs": [],
+   "bad": []
+  }
+ },
+ {
+  "name": "손님: cfg 연말결산 ON → tvYeState on · 18편",
+  "ok": true,
+  "info": {
+   "on": true,
+   "count": 18
+  }
+ },
+ {
+  "name": "손님: tv_ye_sync 수신 → 즉시 idx 9(y09) 편 전환",
+  "ok": true,
+  "info": {
+   "idx": 9,
+   "curSrc": "tv_yearend_09.mp4",
+   "elSrc": "tv_yearend_09.mp4",
+   "manual": false,
+   "el": {
+    "muted": true,
+    "paused": false,
+    "volume": 0,
+    "t": 42.5,
+    "src": "tv_yearend_09.mp4"
+   }
+  }
+ },
+ {
+  "name": "손님: 같은 초로 정렬 (el.currentTime ≈ 44.0초, 오차 2.5초 이내)",
+  "ok": true,
+  "info": {
+   "el_t": 42.5,
+   "expected": 44.02,
+   "diff": 1.52,
+   "el": {
+    "muted": true,
+    "paused": false,
+    "volume": 0,
+    "t": 42.5,
+    "src": "tv_yearend_09.mp4"
+   }
+  }
+ },
+ {
+  "name": "손님: 두 번째 tv_ye_sync(idx 14=y14 · off 10초) → 즉시 idx 14 · 초 정렬",
+  "ok": true,
+  "info": {
+   "s": {
+    "idx": 14,
+    "curSrc": "tv_yearend_14.mp4",
+    "elSrc": "tv_yearend_14.mp4",
+    "manual": false,
+    "el": {
+     "muted": true,
+     "paused": false,
+     "volume": 0,
+     "t": 10,
+     "src": "tv_yearend_14.mp4"
+    }
+   },
+   "exp": 11.51
+  }
+ },
+ {
+  "name": "구버전 탭(yeLen 17≠18) → 새로고침 안내 토스트",
+  "ok": true,
+  "info": {
+   "text": "새 영상이 추가됐어요! 새로고침하면 모두 같은 화면으로 맞아요 🔄",
+   "cls": "toast show"
+  }
+ },
+ {
+  "name": "손님 페이지 콘솔 오류 0 · pageerror 0 · 4xx/5xx 0",
+  "ok": true,
+  "info": {
+   "errs": [],
+   "cerrs": [],
+   "bad": []
+  }
+ }
+]
