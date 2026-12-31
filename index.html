@@ -1233,6 +1233,43 @@ body.is-admin #admin-fab { display:flex; }
   -webkit-tap-highlight-color:transparent; }
 #cake-eat-btn.show { display:block; }
 
+/* ---------- 🎊 am76 — 2027 새해 카운트다운 · 글자 불꽃 피날레 ---------- */
+#ny-dusk { position:fixed; inset:0; z-index:4; pointer-events:none; opacity:0; transition:opacity .65s ease;
+  background:radial-gradient(ellipse at 50% 34%, rgba(14,9,52,.52) 0%, rgba(5,7,28,.70) 55%, rgba(2,4,18,.84) 100%); }
+body.ny-dusk #ny-dusk { opacity:1; }
+#ny-overlay { position:fixed; inset:0; z-index:90; pointer-events:none; overflow:hidden; }
+#ny-count, #ny-banner { position:absolute; left:50%; transform:translate(-50%,-50%) scale(.86); opacity:0; visibility:hidden;
+  text-align:center; pointer-events:none; transition:opacity .35s ease, transform .45s cubic-bezier(.2,1.25,.4,1), visibility 0s linear .45s; }
+#ny-count { top:24vh; }
+#ny-banner { top:15vh; }
+#ny-count.on, #ny-banner.on { opacity:1; visibility:visible; transform:translate(-50%,-50%) scale(1); transition:opacity .3s ease, transform .45s cubic-bezier(.2,1.25,.4,1), visibility 0s; }
+#ny-count .ny-kicker { font-family:var(--title); font-size:clamp(14px,3.8vw,22px); font-weight:700; letter-spacing:.18em; color:#ffe6a8;
+  text-shadow:0 0 10px rgba(255,194,224,.95),0 0 24px rgba(255,143,208,.72),0 2px 10px rgba(0,0,0,.6); }
+#ny-count .ny-num { font-family:'Jua','Arial Black',var(--title),sans-serif; font-size:clamp(112px,30vw,188px); line-height:.96; font-weight:400; margin:2px 0 0;
+  background:linear-gradient(180deg,#fffdf3 4%,#ffe59a 36%,#ff9fd5 72%,#b9a8ff 100%); -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 0 14px rgba(255,176,221,.9)) drop-shadow(0 0 34px rgba(255,214,138,.58)) drop-shadow(0 8px 18px rgba(8,8,30,.65)); }
+#ny-count .ny-num.pop { animation:nyNumPop .56s cubic-bezier(.17,1.35,.35,1); }
+@keyframes nyNumPop { 0%{ transform:scale(1.42) rotate(-2deg); filter:brightness(1.3) drop-shadow(0 0 22px rgba(255,220,170,.96)); } 58%{ transform:scale(.94) rotate(1deg); } 100%{ transform:scale(1) rotate(0); } }
+#ny-count .ny-sub { margin-top:5px; font-family:var(--ui); font-size:clamp(11px,3.2vw,15px); font-weight:800; letter-spacing:.22em; color:#fff3fb;
+  text-shadow:0 0 10px rgba(163,242,255,.85),0 2px 8px rgba(0,0,0,.7); }
+#ny-banner .ny-banner-top { font-family:var(--title); font-size:clamp(22px,7.2vw,54px); line-height:1; font-weight:700; letter-spacing:.12em; color:#fff7d4;
+  text-shadow:0 0 16px rgba(255,224,138,.95),0 0 42px rgba(255,143,208,.7),0 4px 16px rgba(0,0,0,.6); }
+#ny-banner .ny-banner-main { font-family:'Jua','Arial Black',var(--title),sans-serif; font-size:clamp(34px,9.2vw,72px); line-height:1.08; margin-top:2px; font-weight:400; letter-spacing:.015em;
+  background:linear-gradient(92deg,#fffdf4 0%,#ffe392 30%,#ff9dd4 58%,#a8ffea 84%,#fff6df 100%); -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 0 12px rgba(255,180,225,.85)) drop-shadow(0 0 28px rgba(255,224,138,.48)) drop-shadow(0 6px 15px rgba(5,8,28,.7)); }
+#ny-banner .ny-banner-sub { margin-top:5px; font-family:var(--title); font-size:clamp(12px,3.5vw,18px); font-weight:700; letter-spacing:.2em; color:#e9fcff;
+  text-shadow:0 0 12px rgba(155,255,230,.85),0 2px 8px rgba(0,0,0,.68); }
+.ny-test-chip { display:none; margin:8px auto 0; width:max-content; padding:5px 10px; border-radius:999px; border:1px solid rgba(255,224,138,.75); background:rgba(20,15,40,.84);
+  color:#ffe9ad; font-family:var(--ui); font-size:10.5px; font-weight:800; letter-spacing:-.01em; box-shadow:0 5px 14px rgba(0,0,0,.45); }
+/* 새해 글자 불꽃 수동 재발사 버튼 — 기존 왼쪽 위 버튼들 바로 아래에 JS가 동적으로 배치 */
+#ny-btn { position:fixed; top:calc(var(--safe-t) + 180px); left:12px; z-index:94; display:none;
+  padding:8px 13px; border-radius:999px; border:1.5px solid rgba(255,224,150,.95);
+  background:linear-gradient(135deg, rgba(62,24,86,.96), rgba(108,44,112,.96)); color:#fff5e7;
+  font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.5), 0 0 18px rgba(255,158,201,.28);
+  -webkit-tap-highlight-color:transparent; }
+#ny-btn.show { display:block; }
+#ny-btn.cool { opacity:.58; border-color:rgba(205,190,225,.55); color:#ddd2ea; box-shadow:0 6px 18px rgba(0,0,0,.42); }
+
 /* ---------- 🎆 폭죽 1/1 (1인 1회) ---------- */
 #firework-btn { position:fixed; top:calc(var(--safe-t) + 180px); left:12px; z-index:94; display:none;
   padding:8px 13px; border-radius:999px; border:1.5px solid rgba(190,215,255,.9);
@@ -1501,7 +1538,8 @@ input, textarea { -webkit-user-select: text !important; user-select: text !impor
 body.tt-on .topbar, body.tt-on #actions, body.tt-on #chat-bar, body.tt-on #hint,
 body.tt-on #ctx-gift, body.tt-on #giftbubble,
 body.tt-on #concert-btn, body.tt-on #concert-song-btn, body.tt-on #popcorn-btn,
-body.tt-on #cake-eat-btn, body.tt-on #firework-btn { display:none !important; }
+body.tt-on #cake-eat-btn, body.tt-on #firework-btn, body.tt-on #ny-btn { display:none !important; }
+body.tt-on #ny-overlay, body.sd-on #ny-overlay { display:none !important; }
 
 #tt-hud { position:fixed; inset:0; z-index:62; pointer-events:none; display:none; font-family:var(--ui); }
 #tt-hud.on { display:block; }
@@ -1675,7 +1713,7 @@ body.tt-on #cake-eat-btn, body.tt-on #firework-btn { display:none !important; }
 body.sd-on .topbar, body.sd-on #actions, body.sd-on #chat-bar, body.sd-on #hint,
 body.sd-on #stick, body.sd-on #ctx-gift, body.sd-on #giftbubble, body.sd-on #tt-open-btn,
 body.sd-on #concert-btn, body.sd-on #concert-song-btn, body.sd-on #popcorn-btn,
-body.sd-on #firework-btn { display:none !important; }
+body.sd-on #firework-btn, body.sd-on #ny-btn { display:none !important; }
 #snow-draw-ui { position:fixed; inset:0; z-index:66; pointer-events:none; display:none; font-family:var(--ui); }
 #snow-draw-ui.on { display:block; }
 .sd-top { position:absolute; top:calc(var(--safe-t) + 8px); left:8px;
@@ -1785,12 +1823,12 @@ html.inapp-short #popcorn-btn.show + #cake-eat-btn.show { top:calc(var(--safe-t)
 html.inapp-short #popcorn-btn.show + #cake-eat-btn.show + #firework-btn { top:calc(var(--safe-t) + 180px); }
 
 /* am25 — 바텀시트·팝업이 열려 있는 동안 왼쪽 위 고정 버튼(🎆 폭죽 등)은 시트 제목을 가리지 않게 잠시 숨긴다 (html.sheet-open 은 main.js 가 토글) */
-html.sheet-open #firework-btn, html.sheet-open #cake-eat-btn, html.sheet-open #popcorn-btn,
+html.sheet-open #firework-btn, html.sheet-open #cake-eat-btn, html.sheet-open #popcorn-btn, html.sheet-open #ny-btn,
 html.sheet-open #concert-btn, html.sheet-open #concert-song-btn, html.sheet-open #concert-tv-btn { display:none !important; }
 /* JS 클래스가 늦어도 바로 숨도록 :has() 보강 */
-body:has(.sheet.open) #firework-btn, body:has(.sheet.open) #cake-eat-btn, body:has(.sheet.open) #popcorn-btn,
+body:has(.sheet.open) #firework-btn, body:has(.sheet.open) #cake-eat-btn, body:has(.sheet.open) #popcorn-btn, body:has(.sheet.open) #ny-btn,
 body:has(.sheet.open) #concert-btn, body:has(.sheet.open) #concert-song-btn, body:has(.sheet.open) #concert-tv-btn { display:none !important; }
-body:has(.photo-pop.open) #firework-btn, body:has(.photo-pop.open) #cake-eat-btn, body:has(.photo-pop.open) #popcorn-btn,
+body:has(.photo-pop.open) #firework-btn, body:has(.photo-pop.open) #cake-eat-btn, body:has(.photo-pop.open) #popcorn-btn, body:has(.photo-pop.open) #ny-btn,
 body:has(.photo-pop.open) #concert-btn, body:has(.photo-pop.open) #concert-song-btn, body:has(.photo-pop.open) #concert-tv-btn { display:none !important; }
 
 /* am25 — 시트·팝업은 실제로 보이는 높이(--vvh, visualViewport)를 기준으로: 카톡 인앱 상·하단 바나 키보드에 잘리지 않게 */
@@ -1934,6 +1972,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 </head>
 <body>
 <canvas id="scene"></canvas>
+<div id="ny-dusk" aria-hidden="true"></div>
 
 <div id="hud" class="hud">
   <div class="topbar">
@@ -2489,7 +2528,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20261231am75" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20261231am76" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -2677,6 +2716,15 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
       <button type="button" id="ap-editpub-toggle" class="ap-btn">🎤 팬콘 채널 일반 공개 OFF</button>
     </div>
   </div>
+  <div class="ap-row" id="ap-ny-row">
+    <div class="ap-title">🎆 2027 새해 불꽃 테스트</div>
+    <div class="ap-sub" id="ap-ny-sub">자동 카운트다운 ON (기본 ON) · 로컬 미리보기 전용 — 손님 화면·서버 저장 없음</div>
+    <div class="ap-btns" style="grid-template-columns:1fr">
+      <button type="button" id="ap-ny-auto" class="ap-btn ghost">⏱ 자동 카운트다운 ON (기본 ON)</button>
+      <button type="button" id="ap-ny-count" class="ap-btn">⏳ 10초 카운트다운 테스트</button>
+      <button type="button" id="ap-ny-text" class="ap-btn ghost">🎇 글자 불꽃 즉시 발사</button>
+    </div>
+  </div>
   <div class="ap-foot">
     <button type="button" id="ap-concert-go" class="ap-btn">🎤 콘서트장 가보기</button>
     <a class="ap-btn ghost" href="./?admin=1" target="_blank" rel="noopener">↗ 오픈 링크 확인</a>
@@ -2690,6 +2738,22 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 <button type="button" id="popcorn-btn">🍿 팝콘 먹기</button>
 <button type="button" id="cake-eat-btn">🍰 케이크 먹기</button>
 <button type="button" id="firework-btn" title="누르면 하늘에 불꽃놀이가 펑펑!">🎆 폭죽 (10)</button>
+<button type="button" id="ny-btn" title="2027 새해 글자 불꽃을 다시 펼쳐요! (18초 쿨다운)">🎊 새해 글자 불꽃</button>
+
+<div id="ny-overlay" aria-live="polite" aria-hidden="true">
+  <div id="ny-count">
+    <div class="ny-kicker">2027 NEW YEAR</div>
+    <div class="ny-num" id="ny-num">10</div>
+    <div class="ny-sub">새해까지</div>
+    <div class="ny-test-chip" id="ny-count-chip">🧪 관리자 테스트 · 내 화면에서만</div>
+  </div>
+  <div id="ny-banner">
+    <div class="ny-banner-top">2027</div>
+    <div class="ny-banner-main">HAPPY NEW YEAR!</div>
+    <div class="ny-banner-sub">BAMBIZ · HANEUM</div>
+    <div class="ny-test-chip" id="ny-banner-chip">🧪 관리자 테스트 · 내 화면에서만</div>
+  </div>
+</div>
 
 <div id="concert-sheet" role="dialog" aria-label="떼창 연습 곡 고르기">
   <div class="cs-card">

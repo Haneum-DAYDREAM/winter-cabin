@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261231am75';   // am72 — world.js 캐시버스트 함께 갱신 (광장 전광판 탭 구역 되돌림·소리 복구)
+} from './world.js?v=20261231am76';   // am76 — 2027 새해 카운트다운·글자 불꽃 피날레
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2414,7 +2414,7 @@ canvas.addEventListener('lostpointercapture', endPointer);
 const hudDrag = { id: null, x: 0, y: 0, moved: 0, active: false, suppressClick: false, dragEndAt: 0 };
 /* am31 — #chat-bar 는 제외: 채팅창은 꾹 눌러 '자기 위치만' 옭긴다(initDraggableChatBar) — 뒤 카메라를 같이 돌리지 않는다.
    2026-12-26 윤승 님 [#146315] "채팅창 꾹 누르면 채팅창만 움직였는데 지금 화면도 같이 움직이는 것 같아" */
-const HUD_DRAG_SEL = '#hud, #tt-hud, #concert-btn, #firework-btn, #concert-song-btn, #concert-tv-btn, #popcorn-btn, #cake-eat-btn';
+const HUD_DRAG_SEL = '#hud, #tt-hud, #concert-btn, #firework-btn, #ny-btn, #concert-song-btn, #concert-tv-btn, #popcorn-btn, #cake-eat-btn';
 function hudDragDown(e) {
   if (e.pointerType !== 'touch' || e.isPrimary === false) return;
   if (!state.started || state.intro || SNOW_DRAW.active) return;
@@ -32605,6 +32605,7 @@ const frameTick = () => {
   updateDance(dt);
   updateDanceNotes(dt);
   updateFireworks(dt);
+  try { updateNewYear(dt); } catch (e) { try { window.__wcLoopErr = (e && e.stack) || String(e); } catch (_) {} }   // 🎆 am76 — 2027 카운트다운·글자 불꽃
   try { updateXmasConfetti(dt); } catch (e) {}   // 🎊 am7 — 정각 1분 컨페티
   try { xmasHourTick(); } catch (e) {}   // 🎆 2026-12-24 am5 — 정각 1분 핑크빛 하늘 곡선
   updateBdayGifts(dt);
@@ -35725,6 +35726,7 @@ function paintAdmin() {
   if (subPop) subPop.textContent = (POP.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '손에 드는 팝콘 컵 · 다른 밤비즈에게도 보임';
   const sub2 = $('ap-con-sub');
   if (sub2) sub2.textContent = (CONC.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '떼창 연습 무대 · 장한음 NPC 노래·춤';
+  try { nyPaintAdmin(); } catch (e) {}
 }
 
 /* ⛄ 2026-12-19 윤승 님 "눈사람에도 고깔모자씌우ㅜ줘" — 생일 모드(BDAY.applied)일 때 광장의 눈사람들
@@ -36181,7 +36183,7 @@ function fwShell(sh) {
   const scale = Math.max(0.6, Math.min(2, Number(sh.scale) || 1));
   /* 대형 불꽃은 130~165개 입자를 스프라이트로 하나씩 만들면 드로우콜이 폭증해 모바일에서
      WebGL 컨텍스트가 날아간다. scale > 1 인 피날레 불꽃은 입자 전체를 Points(1 드로우콜)로 그린다. */
-  if (scale > 1.01) { fwShellBig(sh, scale); return; }
+  if (scale > 1.01 || sh.forcePoints) { fwShellBig(sh, scale); return; }
   for (let i = 0; i < n; i++) {
     const white = sh.altColor ? (i % 7 === 0) : (i % 5 === 0);
     const col = (sh.altColor && i % 3 === 0) ? sh.altColor : sh.color;
@@ -36198,7 +36200,7 @@ function fwShell(sh) {
     const s0 = (0.95 + R() * 0.72) * scale;
     spr.scale.set(s0, s0, 1);
     scene.add(spr);
-    FW.sparks.push({ spr, vel, t: 0, life: (1.45 + R() * 1.05) * (0.9 + 0.1 * scale), s0 });
+    FW.sparks.push({ spr, vel, t: 0, life: (1.45 + R() * 1.05) * (0.9 + 0.1 * scale), s0, ny: !!sh.ny });
   }
   const fl = new THREE.Sprite(new THREE.SpriteMaterial({
     map: fwTex, color: 0xfffdf4, transparent: true, opacity: 0.95,
@@ -36207,7 +36209,7 @@ function fwShell(sh) {
   fl.position.set(sh.x, sh.y, sh.z);
   fl.scale.set(3.4 * scale, 3.4 * scale, 1);
   scene.add(fl);
-  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.48, s0: 3.4 * scale, flash: true });
+  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.48, s0: 3.4 * scale, flash: true, ny: !!sh.ny });
   try { playFireworkSfx(scale, !!sh.xmas); } catch (e) {}
 }
 
@@ -36241,7 +36243,7 @@ function fwShellBig(sh, scale) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const s0 = 1.75 * scale;
+  const s0 = 1.75 * scale * (sh.pointK != null ? sh.pointK : 1);
   const mat = new THREE.PointsMaterial({
     map: fwTex, size: s0, sizeAttenuation: true, vertexColors: true,
     transparent: true, opacity: 1, blending: THREE.NormalBlending, depthWrite: false,
@@ -36252,7 +36254,7 @@ function fwShellBig(sh, scale) {
   FW.shells.push({
     pts, geo, mat, pos, vel,
     attr: geo.getAttribute('position'),
-    t: 0, life: (1.75 + R() * 0.55) * (0.9 + 0.1 * scale), s0,
+    t: 0, life: (1.75 + R() * 0.55) * (0.9 + 0.1 * scale), s0, ny: !!sh.ny,
   });
   const fl = new THREE.Sprite(new THREE.SpriteMaterial({
     map: fwTex, color: 0xfffdf4, transparent: true, opacity: 0.95,
@@ -36261,7 +36263,7 @@ function fwShellBig(sh, scale) {
   fl.position.set(sh.x, sh.y, sh.z);
   fl.scale.set(3.4 * scale, 3.4 * scale, 1);
   scene.add(fl);
-  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.48, s0: 3.4 * scale, flash: true });
+  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.48, s0: 3.4 * scale, flash: true, ny: !!sh.ny });
   try { playFireworkSfx(scale, !!sh.xmas); } catch (e) {}
 }
 
@@ -36650,7 +36652,7 @@ function updateFireworks(dt) {
     if (rk.xmas && !rk.snd) { rk.snd = true; try { playXmasRocketSfx(); } catch (e) {} }
     const p = (FW.t - rk.startAt) / rk.dur;
     if (p >= 1) {
-      fwShell({ x: rk.tx, y: rk.ty, z: rk.tz, color: rk.color, altColor: rk.altColor, n: rk.n, seed: rk.seed, scale: rk.scale, xmas: rk.xmas });
+      fwShell({ x: rk.tx, y: rk.ty, z: rk.tz, color: rk.color, altColor: rk.altColor, n: rk.n, seed: rk.seed, scale: rk.scale, xmas: rk.xmas, ny: rk.ny, pointK: rk.pointK, forcePoints: rk.forcePoints });
       FW.rockets.splice(i, 1);
       continue;
     }
@@ -36822,6 +36824,695 @@ paintFireworkBtn();
 paintCakeBtn();
 /* 1시간 리필·자정 10개 리셋을 켜 둔 화면 버튼에도 반영 (10초마다) */
 setInterval(() => { if (btnFw) { try { if (fireworkRemaining() !== btnFw._fwRem) paintFireworkBtn(); } catch (e) {} } }, 10000);
+
+/* ================================================================ 🎆 am76 — 2027 새해 카운트다운 · 글자 불꽃 피날레
+   윤승 님 — "이거처럼 밤티마을에 HAPPY NEW YEAR, BAMBIZ ! HAPPY NEW YEAR, HANEUM! 이런문구로 되나"
+   · 2026-12-31 23:59:50 ~ 2027-01-01 00:00:00 KST: 10→…→1 카운트다운 오버레이 (pointer-events:none, 채팅·톡 방해 금지)
+   · 00:00:00 KST: 2027 HAPPY NEW YEAR! 배너 + 자동 피날레(하트·고양이 → BAMBIZ! → HANEUM! → 다발 폭죽, 약 24초)
+   · 새로고침 중복 방지: sessionStorage 1회 키. 자동 카운트다운 기본 ON, 관리자 ON/OFF 는 이 기기 localStorage 로컬 오버라이드.
+   · 글자·도형 불꽃은 오프스크린 2D 캔버스에서 픽셀을 샘플링해 3D Points(1~2 드로우콜)로 띄운다. 전부 로컬 장면 전용 — broadcast/DB 쓰기 없음.
+   · 2027-01-01 00:00 KST ~ 2027-01-07 23:59:59 KST: 왼쪽 위 🎊 새해 글자 불꽃 수동 재발사 버튼(18초 쿨다운) */
+const NY_AUTO_LS = 'wc_ny2027_auto_v1';
+const NY_FIRED_SS = 'wc_ny2027_auto_fired_v1';
+const NY_MID_MS = Date.UTC(2027, 0, 1, 0, 0, 0) - 9 * 3600 * 1000;      /* 2027-01-01 00:00:00 KST */
+const NY_COUNT_START_MS = NY_MID_MS - 10000;
+const NY_CATCHUP_MS = NY_MID_MS + 120000;
+const NY_MANUAL_END_MS = Date.UTC(2027, 0, 8, 0, 0, 0) - 9 * 3600 * 1000; /* 2027-01-08 00:00 KST 까지 */
+const NY_COOLDOWN_MS = 18000;
+const NY_FINALE_DUR = 24.0;
+const NY_QUICK_DUR = 15.6;
+const NY_FW_PALETTE = [0xff3fa4, 0xffc41f, 0x22f0cf, 0x9d7bff, 0xffffff, 0x7fd4ff];
+const NY_PALETTES = {
+  bambiz: { stops: ['#ff2a9d', '#ffc400', '#00e6c4', '#8c5cff'], whites: 0.20 },
+  haneum: { stops: ['#ffc400', '#ff2fa8', '#8c5cff', '#00e6c4'], whites: 0.20 },
+  heart:  { stops: ['#ff2a9d', '#ff7ecb', '#a67cff', '#fff4fc'], whites: 0.27 },
+  cat:    { stops: ['#ffc400', '#ff9b4d', '#ff4fb0', '#1bffdf'], whites: 0.22 },
+};
+const nyPaletteCache = {};
+const nyTmpColor = new THREE.Color();
+const nyWhiteLinear = new THREE.Color(0xfffcf0);
+const nyDotTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 31);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.56, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.82, 'rgba(255,255,255,0.62)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const nyOffTextCanvas = document.createElement('canvas');
+const nyOffShapeCanvas = document.createElement('canvas');
+/* 글자 불꽃은 항상 즉시 그릴 수 있는 시스템 폰트만 — 웹폰트 로딩 지연으로 자정 피날레가 멈추지 않게 */
+function nyTextFamily() {
+  return '"Arial Black", "Liberation Sans", Arial, "Helvetica Neue", sans-serif';
+}
+const NY = {
+  autoStored: (() => { try { const v = localStorage.getItem(NY_AUTO_LS); return (v === 'on' || v === 'off') ? v : null; } catch (e) { return null; } })(),
+  countdown: null, finale: null, bannerUntil: 0, testActive: false,
+  systems: [], flashes: [], points: 0, cooldownUntil: 0,
+  qaHold: false, _qaStepping: false,
+  lastCountPainted: null, lastBtnPaintAt: 0, lastLayoutAt: 0, lastBtnLabel: '', lastDusk: null,
+  finalesStarted: 0, autoStarted: 0, testStarted: 0, manualStarted: 0,
+};
+const nyBtn = document.getElementById('ny-btn');
+const nyOverlay = document.getElementById('ny-overlay');
+const nyCountEl = document.getElementById('ny-count');
+const nyNumEl = document.getElementById('ny-num');
+const nyBannerEl = document.getElementById('ny-banner');
+const nyCountChip = document.getElementById('ny-count-chip');
+const nyBannerChip = document.getElementById('ny-banner-chip');
+const NY_POINT_CAP = () => ((window.innerWidth / Math.max(1, window.innerHeight) < 0.72 || window.innerWidth <= 600) ? 7600 : 15000);
+const NY_MAX_SYSTEMS = 7;
+
+function nyClamp01(v) { return Math.max(0, Math.min(1, v)); }
+function nyIsPortrait() { return (window.innerWidth / Math.max(1, window.innerHeight)) < 0.72; }
+function nyIsDaytimeLocal() { const h = new Date().getHours(); return h >= 7 && h < 18; }
+function nyAutoEnabled() { return NY.autoStored !== 'off'; }
+function nyAutoLabel() {
+  if (NY.autoStored === null) return '⏱ 자동 카운트다운 ON (기본 ON)';
+  return nyAutoEnabled() ? '⏱ 자동 카운트다운 ON (로컬 ON)' : '⏱ 자동 카운트다운 OFF (로컬 OFF)';
+}
+function nyWasAutoFired() { try { return sessionStorage.getItem(NY_FIRED_SS) === '1'; } catch (e) { return false; } }
+function nyMarkAutoFired() { try { sessionStorage.setItem(NY_FIRED_SS, '1'); } catch (e) {} }
+
+/* ---------- 캔버스 글자·도형 샘플링 → 3D 파티클 ---------- */
+function nyFitFont(g, text, size, maxW, fam) {
+  let s = size; g.font = `900 ${s}px ${fam}`;
+  const w = g.measureText(text).width;
+  if (w > maxW) { s = Math.max(24, Math.floor(s * maxW / w)); g.font = `900 ${s}px ${fam}`; }
+  return s;
+}
+function nyMakeTextCanvas(key) {
+  const W = 960, H = 360, c = nyOffTextCanvas;
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.lineJoin = 'round';
+  const fam = nyTextFamily();
+  const lines = key === 'bambiz' ? ['HAPPY NEW YEAR,', 'BAMBIZ!'] : ['HAPPY NEW YEAR,', 'HANEUM!'];
+  const s1 = nyFitFont(g, lines[0], 98, 888, fam);
+  g.font = `900 ${s1}px ${fam}`; g.lineWidth = 3; g.strokeText(lines[0], W / 2, 92); g.fillText(lines[0], W / 2, 92);
+  const s2 = nyFitFont(g, lines[1], 200, 824, fam);
+  g.font = `900 ${s2}px ${fam}`; g.lineWidth = 5; g.strokeText(lines[1], W / 2, 252); g.fillText(lines[1], W / 2, 252);
+  return c;
+}
+function nyMakeShapeCanvas(kind) {
+  const W = 480, H = 480, c = nyOffShapeCanvas;
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.lineJoin = 'round'; g.lineCap = 'round';
+  if (kind === 'heart') {
+    g.save(); g.translate(W / 2, H / 2 + 6);
+    const s = W * 0.31;
+    const heartPath = () => {
+      g.beginPath();
+      g.moveTo(0, 0.92 * s);
+      g.bezierCurveTo(-1.28 * s, 0.05 * s, -1.12 * s, -0.86 * s, -0.46 * s, -0.82 * s);
+      g.bezierCurveTo(-0.20 * s, -0.80 * s, 0, -0.58 * s, 0, -0.34 * s);
+      g.bezierCurveTo(0, -0.58 * s, 0.20 * s, -0.80 * s, 0.46 * s, -0.82 * s);
+      g.bezierCurveTo(1.12 * s, -0.86 * s, 1.28 * s, 0.05 * s, 0, 0.92 * s);
+      g.closePath();
+    };
+    g.lineWidth = 20; heartPath(); g.stroke();
+    g.save(); g.scale(0.76, 0.76); g.lineWidth = 12; heartPath(); g.stroke(); g.restore();
+    /* 가운데 작은 반짝이 */
+    const star = (x, y, r) => { g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x + r * 0.18, y - r * 0.18, x + r, y); g.quadraticCurveTo(x + r * 0.18, y + r * 0.18, x, y + r); g.quadraticCurveTo(x - r * 0.18, y + r * 0.18, x - r, y); g.quadraticCurveTo(x - r * 0.18, y - r * 0.18, x, y - r); g.closePath(); g.fill(); };
+    star(0, 0.04 * s, 0.23 * s); star(-0.46 * s, 0.18 * s, 0.075 * s); star(0.43 * s, 0.28 * s, 0.065 * s);
+    g.restore();
+  } else {
+    g.save(); g.translate(W / 2, H / 2 + 4);
+    const s = W * 0.30;
+    g.lineWidth = 18;
+    g.beginPath();
+    g.moveTo(-1.02 * s, -0.08 * s); g.lineTo(-0.96 * s, -1.02 * s); g.lineTo(-0.40 * s, -0.68 * s);
+    g.quadraticCurveTo(0, -0.86 * s, 0.40 * s, -0.68 * s); g.lineTo(0.96 * s, -1.02 * s); g.lineTo(1.02 * s, -0.08 * s);
+    g.bezierCurveTo(1.22 * s, 0.52 * s, 0.68 * s, 1.0 * s, 0, 1.0 * s);
+    g.bezierCurveTo(-0.68 * s, 1.0 * s, -1.22 * s, 0.52 * s, -1.02 * s, -0.08 * s);
+    g.closePath(); g.stroke();
+    g.lineWidth = 8;
+    g.beginPath(); g.moveTo(-0.84 * s, -0.82 * s); g.lineTo(-0.78 * s, -0.36 * s); g.moveTo(0.84 * s, -0.82 * s); g.lineTo(0.78 * s, -0.36 * s); g.stroke();
+    /* 반짝이는 눈 두 개 */
+    g.lineWidth = 9;
+    g.beginPath(); g.ellipse(-0.42 * s, -0.06 * s, 0.13 * s, 0.17 * s, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.ellipse(0.42 * s, -0.06 * s, 0.13 * s, 0.17 * s, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(-0.42 * s, -0.05 * s, 0.042 * s, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0.42 * s, -0.05 * s, 0.042 * s, 0, Math.PI * 2); g.fill();
+    /* 코 · 입 (=^.^=) */
+    g.lineWidth = 7;
+    g.beginPath(); g.moveTo(-0.10 * s, 0.24 * s); g.lineTo(0.10 * s, 0.24 * s); g.lineTo(0, 0.36 * s); g.closePath(); g.stroke();
+    g.lineWidth = 8;
+    g.beginPath(); g.moveTo(0, 0.36 * s); g.quadraticCurveTo(-0.12 * s, 0.53 * s, -0.26 * s, 0.42 * s); g.stroke();
+    g.beginPath(); g.moveTo(0, 0.36 * s); g.quadraticCurveTo(0.12 * s, 0.53 * s, 0.26 * s, 0.42 * s); g.stroke();
+    /* 수염 3쌍 */
+    g.lineWidth = 7;
+    for (const side of [-1, 1]) {
+      for (const k of [-1, 0, 1]) {
+        g.beginPath();
+        g.moveTo(side * 0.72 * s, 0.25 * s + k * 0.055 * s);
+        g.lineTo(side * 1.25 * s, 0.17 * s + k * 0.17 * s);
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+  return c;
+}
+function nyPalette(name) {
+  if (!nyPaletteCache[name]) nyPaletteCache[name] = NY_PALETTES[name].stops.map((h) => new THREE.Color(h));
+  return nyPaletteCache[name];
+}
+function nyColorAt(name, t) {
+  const cols = nyPalette(name);
+  const f = nyClamp01(t) * (cols.length - 1);
+  const i = Math.min(cols.length - 2, Math.floor(f));
+  return nyTmpColor.copy(cols[i]).lerp(cols[i + 1], f - i);
+}
+function nySampleCanvas(canvas, kind, cap, seed) {
+  const W = canvas.width, H = canvas.height;
+  const data = canvas.getContext('2d').getImageData(0, 0, W, H).data;
+  const step = kind === 'shape' ? 4 : 3;
+  const R = mulberry32(Math.max(1, seed || 1));
+  const out = [];
+  for (let y = 1; y < H; y += step) {
+    for (let x = 1; x < W; x += step) {
+      const a = data[(y * W + x) * 4 + 3];
+      if (a < 150) continue;
+      const u = x / W, v = 1 - y / H;
+      const palName = kind;
+      const ct = kind === 'shape' ? nyClamp01((kind === 'heart' ? 0.08 : 0.10) + u * 0.80 + (v - 0.5) * 0.16) : u;
+      let r, g, b;
+      if (R() < NY_PALETTES[palName].whites) { r = nyWhiteLinear.r; g = nyWhiteLinear.g; b = nyWhiteLinear.b; }
+      else { const c = nyColorAt(palName, ct); r = c.r; g = c.g; b = c.b; }
+      out.push({ u, v, r, g, b });
+    }
+  }
+  if (out.length > cap) {
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); const tmp = out[i]; out[i] = out[j]; out[j] = tmp; }
+    out.length = cap;
+  }
+  return out;
+}
+
+function nyViewFrame(ndcX, ndcY, dist) {
+  camera.updateMatrixWorld(true);
+  const dir = new THREE.Vector3(ndcX, ndcY, 0.5).unproject(camera).sub(camera.position).normalize();
+  const center = camera.position.clone().addScaledVector(dir, dist);
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+  const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+  const halfV = THREE.MathUtils.degToRad(camera.fov) / 2;
+  const visW = 2 * dist * Math.tan(halfV) * camera.aspect;
+  return { center, right, up, dir, dist, visW };
+}
+
+function nyAddFlash(center, width) {
+  const mat = new THREE.SpriteMaterial({ map: nyDotTex, color: 0xffeaf6, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false, fog: false });
+  const spr = new THREE.Sprite(mat);
+  spr.position.copy(center); spr.scale.set(0.5, 0.5, 1); spr.renderOrder = 7; scene.add(spr);
+  NY.flashes.push({ spr, mat, t: 0, life: 0.56, s0: Math.max(1.2, width * 0.34) });
+}
+
+function nyDisposeSystem(sys) {
+  if (!sys) return;
+  try { if (sys.shadowPts) scene.remove(sys.shadowPts); if (sys.corePts) scene.remove(sys.corePts); if (sys.haloPts) scene.remove(sys.haloPts); if (sys.geo) sys.geo.dispose(); if (sys.shadowMat) sys.shadowMat.dispose(); if (sys.coreMat) sys.coreMat.dispose(); if (sys.haloMat) sys.haloMat.dispose(); } catch (e) {}
+  if (sys.glitPts) { try { scene.remove(sys.glitPts); sys.glitGeo.dispose(); sys.glitMat.dispose(); } catch (e) {} }
+  sys.alive = false;
+  sys.tx = sys.ty = sys.scx = sys.scy = sys.vx = sys.vy = sys.delay = sys.ph = null;
+  if (sys.gtx) sys.gtx = sys.gty = sys.gph = sys.gvx = null;
+}
+function nyAddParticleSystem(samples, o) {
+  const n = samples.length;
+  if (!n) return null;
+  const portrait = nyIsPortrait();
+  const glitWanted = o.shape ? (portrait ? 60 : 110) : (portrait ? 95 : 170);
+  const totalCount = n + glitWanted;
+  while (NY.systems.length && (NY.systems.length >= NY_MAX_SYSTEMS || NY.points + totalCount > NY_POINT_CAP())) {
+    const old = NY.systems.shift(); NY.points -= old.count; nyDisposeSystem(old);
+  }
+  const R = mulberry32(Math.max(1, (o.seed || 1) + 97));
+  const tx = new Float32Array(n), ty = new Float32Array(n), scx = new Float32Array(n), scy = new Float32Array(n);
+  const vx = new Float32Array(n), vy = new Float32Array(n), delay = new Float32Array(n), ph = new Float32Array(n);
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const s = samples[i];
+    tx[i] = (s.u - 0.5) * o.worldW; ty[i] = (s.v - 0.5) * o.worldH;
+    const a = R() * Math.PI * 2;
+    const rad = o.worldW * (0.035 + R() * 0.21);
+    scx[i] = Math.cos(a) * rad; scy[i] = Math.sin(a) * rad * 0.72;
+    vx[i] = (R() - 0.5) * 0.07; vy[i] = (R() - 0.5) * 0.04;
+    delay[i] = o.shape ? (R() * 0.16) : (s.u * 0.31 + R() * 0.10);
+    ph[i] = R() * Math.PI * 2;
+    const ii = i * 3;
+    col[ii] = s.r; col[ii + 1] = s.g; col[ii + 2] = s.b;
+    pos[ii] = o.center.x; pos[ii + 1] = o.center.y; pos[ii + 2] = o.center.z;
+  }
+  const geo = new THREE.BufferGeometry();
+  const attr = new THREE.BufferAttribute(pos, 3); attr.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', attr);
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const coreMat = new THREE.PointsMaterial({ map: nyDotTex, size: o.coreSize, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.NormalBlending, toneMapped: false, fog: false });
+  const haloMat = new THREE.PointsMaterial({ map: nyDotTex, size: o.coreSize * 2.15, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  const shadowMat = new THREE.PointsMaterial({ map: nyDotTex, color: 0x10092d, size: o.coreSize * 1.62, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.NormalBlending, toneMapped: false, fog: false });
+  const shadowPts = new THREE.Points(geo, shadowMat); shadowPts.frustumCulled = false; shadowPts.renderOrder = 6; scene.add(shadowPts);
+  const corePts = new THREE.Points(geo, coreMat); corePts.frustumCulled = false; corePts.renderOrder = 8; scene.add(corePts);
+  const haloPts = new THREE.Points(geo, haloMat); haloPts.frustumCulled = false; haloPts.renderOrder = 7; scene.add(haloPts);
+  /* 반짝이 잔상 — 글자 주변에 작은 별가루가 까르르 흩날린다 */
+  const gtx = new Float32Array(glitWanted), gty = new Float32Array(glitWanted), gph = new Float32Array(glitWanted), gvx = new Float32Array(glitWanted);
+  const gpos = new Float32Array(glitWanted * 3), gcol = new Float32Array(glitWanted * 3);
+  for (let j = 0; j < glitWanted; j++) {
+    const s = samples[Math.floor(R() * n)];
+    gtx[j] = (s.u - 0.5) * o.worldW + (R() - 0.5) * o.worldW * 0.09;
+    gty[j] = (s.v - 0.5) * o.worldH + (R() - 0.5) * o.worldH * 0.10;
+    gph[j] = R() * Math.PI * 2; gvx[j] = (R() - 0.5) * 0.05;
+    const c = R() < 0.45 ? nyWhiteLinear : nyColorAt(o.kind, R());
+    const jj = j * 3; gcol[jj] = c.r; gcol[jj + 1] = c.g; gcol[jj + 2] = c.b;
+    gpos[jj] = o.center.x; gpos[jj + 1] = o.center.y; gpos[jj + 2] = o.center.z;
+  }
+  const glitGeo = new THREE.BufferGeometry();
+  const gattr = new THREE.BufferAttribute(gpos, 3); gattr.setUsage(THREE.DynamicDrawUsage);
+  glitGeo.setAttribute('position', gattr); glitGeo.setAttribute('color', new THREE.BufferAttribute(gcol, 3));
+  const glitMat = new THREE.PointsMaterial({ map: nyDotTex, size: o.coreSize * 0.58, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  const glitPts = new THREE.Points(glitGeo, glitMat); glitPts.frustumCulled = false; glitPts.renderOrder = 9; scene.add(glitPts);
+  const sys = {
+    alive: true, kind: o.kind, shape: !!o.shape, t: 0, life: o.life, center: o.center, right: o.right, up: o.up, count: totalCount,
+    tx, ty, scx, scy, vx, vy, delay, ph, pos, attr, geo, shadowMat, shadowPts, coreMat, haloMat, corePts, haloPts, coreSize: o.coreSize,
+    gtx, gty, gph, gvx, gpos, gattr, glitGeo, glitMat, glitPts,
+  };
+  NY.systems.push(sys); NY.points += totalCount;
+  nyAddFlash(o.center, o.worldW);
+  try { playFireworkSfx(o.kind === 'bambiz' || o.kind === 'haneum' ? 1.2 : 1.05, false); } catch (e) {}
+  return sys;
+}
+function nyUpdateSystem(sys, dt) {
+  sys.t += dt;
+  const t = sys.t, life = sys.life;
+  if (t >= life) return false;
+  const fin = nyClamp01(t / 0.22), fout = nyClamp01((life - t) / 1.15);
+  const alpha = Math.min(fin, fout);
+  const pulse = 0.5 + 0.5 * Math.sin(t * 13.0);
+  sys.coreMat.opacity = alpha;
+  sys.shadowMat.opacity = 0.64 * alpha;
+  sys.haloMat.opacity = (0.15 + 0.10 * pulse) * alpha;
+  const pop = 0.82 + 0.18 * nyClamp01(t / 0.55);
+  sys.coreMat.size = sys.coreSize * pop * (1 + 0.035 * Math.sin(t * 21));
+  sys.shadowMat.size = sys.coreSize * 1.62 * pop;
+  sys.haloMat.size = sys.coreSize * 2.15 * pop;
+  const c = sys.center, rt = sys.right, up = sys.up, pos = sys.pos;
+  const n = sys.tx.length, fadeT0 = life - 1.2;
+  for (let i = 0; i < n; i++) {
+    let ease = 0;
+    if (t > sys.delay[i]) { const p = nyClamp01((t - sys.delay[i]) / 0.52); ease = 1 - Math.pow(1 - p, 3); }
+    const dtt = Math.max(0, t - fadeT0);
+    const spread = 0.17 + 0.83 * ease;
+    const lx = sys.tx[i] * spread + sys.scx[i] * (1 - ease) + sys.vx[i] * t + Math.sin(t * 13 + sys.ph[i]) * 0.018 * (0.25 + 0.75 * ease);
+    const ly = sys.ty[i] * spread + sys.scy[i] * (1 - ease) + sys.vy[i] * t - 0.15 * dtt * dtt;
+    const o = i * 3;
+    pos[o] = c.x + rt.x * lx + up.x * ly;
+    pos[o + 1] = c.y + rt.y * lx + up.y * ly;
+    pos[o + 2] = c.z + rt.z * lx + up.z * ly;
+  }
+  sys.attr.needsUpdate = true;
+  if (sys.glitPts) {
+    const gt = t - 0.55;
+    if (gt > 0) {
+      sys.glitMat.opacity = Math.max(0, (0.56 + 0.36 * Math.sin(t * 9.5 + 0.7)) * alpha);
+      const gp = sys.gpos, gn = sys.gtx.length, dg = Math.max(0, t - fadeT0);
+      for (let j = 0; j < gn; j++) {
+        const jj = j * 3;
+        const lx = sys.gtx[j] + Math.sin(t * 2.3 + sys.gph[j]) * 0.13 + sys.gvx[j] * t;
+        const ly = sys.gty[j] + Math.cos(t * 2.0 + sys.gph[j] * 1.7) * 0.09 - 0.16 * dg * dg;
+        gp[jj] = c.x + rt.x * lx + up.x * ly;
+        gp[jj + 1] = c.y + rt.y * lx + up.y * ly;
+        gp[jj + 2] = c.z + rt.z * lx + up.z * ly;
+      }
+      sys.gattr.needsUpdate = true;
+    } else sys.glitMat.opacity = 0;
+  }
+  return true;
+}
+function nyUpdateSystems(dt) {
+  for (let i = NY.systems.length - 1; i >= 0; i--) {
+    const s = NY.systems[i];
+    if (!s || !nyUpdateSystem(s, dt)) {
+      if (s) { NY.points -= s.count; nyDisposeSystem(s); }
+      NY.systems.splice(i, 1);
+    }
+  }
+  for (let i = NY.flashes.length - 1; i >= 0; i--) {
+    const f = NY.flashes[i]; f.t += dt; const k = f.t / f.life;
+    if (k >= 1) { try { scene.remove(f.spr); f.mat.dispose(); } catch (e) {} NY.flashes.splice(i, 1); continue; }
+    const sc = f.s0 * (0.32 + 1.25 * k); f.spr.scale.set(sc, sc, 1); f.mat.opacity = 0.58 * Math.pow(1 - k, 2);
+  }
+}
+function nyClearParticles() {
+  for (const s of NY.systems) nyDisposeSystem(s);
+  NY.systems.length = 0; NY.points = 0;
+  for (const f of NY.flashes) { try { scene.remove(f.spr); f.mat.dispose(); } catch (e) {} }
+  NY.flashes.length = 0;
+}
+function nyClearWorldFireworks() {
+  for (let i = FW.shells.length - 1; i >= 0; i--) {
+    const sh = FW.shells[i]; if (!sh || !sh.ny) continue;
+    try { scene.remove(sh.pts); sh.geo.dispose(); sh.mat.dispose(); } catch (e) {}
+    FW.shells.splice(i, 1);
+  }
+  for (let i = FW.sparks.length - 1; i >= 0; i--) {
+    const p = FW.sparks[i]; if (!p || !p.ny) continue;
+    try { scene.remove(p.spr); if (p.spr.material) p.spr.material.dispose(); } catch (e) {}
+    FW.sparks.splice(i, 1);
+  }
+  for (let i = FW.rockets.length - 1; i >= 0; i--) if (FW.rockets[i] && FW.rockets[i].ny) FW.rockets.splice(i, 1);
+  for (let i = FW.queue.length - 1; i >= 0; i--) if (FW.queue[i] && FW.queue[i].ny) FW.queue.splice(i, 1);
+  FW.playing = !!(FW.queue.length || FW.rockets.length || FW.shells.length || FW.sparks.length);
+}
+
+function nySpawnShapes(opts) {
+  const o = opts || {};
+  const portrait = nyIsPortrait();
+  const D = portrait ? 18.5 : 21;
+  const life = o.life || (o.quick ? 2.8 : 3.25);
+  const xs = portrait ? [-0.39, 0.39] : [-0.34, 0.34];
+  const yy = o.y != null ? o.y : (portrait ? 0.40 : 0.22);
+  const scaleK = o.scale != null ? o.scale : 1;
+  for (const [kind, x] of [['heart', xs[0]], ['cat', xs[1]]]) {
+    const fr = nyViewFrame(x, yy, D);
+    const worldW = (portrait ? Math.min(fr.visW * 0.44, 5.0) : Math.min(fr.visW * 0.28, 8.4)) * scaleK;
+    const seed = Math.floor(Math.random() * 800000) + 1;
+    const samples = nySampleCanvas(nyMakeShapeCanvas(kind), kind, portrait ? 1500 : 2300, seed);
+    nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH: worldW, kind, shape: true, life, seed, coreSize: portrait ? 0.165 : 0.23 });
+  }
+}
+function nySpawnText(key, opts) {
+  const o = opts || {};
+  const portrait = nyIsPortrait();
+  const D = 20;
+  const fr = nyViewFrame(0, o.y != null ? o.y : (portrait ? 0.38 : 0.12), D);
+  const worldW = portrait ? fr.visW * 0.91 : Math.min(fr.visW * 0.70, 15.8);
+  const worldH = worldW / (960 / 360);
+  const seed = Math.floor(Math.random() * 800000) + 1;
+  const samples = nySampleCanvas(nyMakeTextCanvas(key), key, portrait ? 2500 : 4200, seed);
+  nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH, kind: key, shape: false, life: o.life || 4.5, seed, coreSize: portrait ? 0.225 : 0.32 });
+  return samples.length;
+}
+
+/* ---------- 피날레 다발 폭죽 — 지금 카메라 앞 보이는 위쪽 하늘에 맞춰 쏜다 ---------- */
+function nyLaunchVolleyWave(wi, total, big) {
+  const portrait = nyIsPortrait();
+  const R = mulberry32((Date.now() & 0x7fffffff) + wi * 7919 + 11);
+  const xs = portrait ? [0, -0.38, 0.38] : [0, -0.42, 0.42, -0.22, 0.22];
+  const count = big ? (portrait ? 3 : 5) : 3;
+  if (!FW.playing) { FW.t = 0; FW.playing = true; }
+  const t0 = FW.t;
+  for (let j = 0; j < count; j++) {
+    const nx = nyClamp01(0.5 + (xs[j % xs.length] + (R() - 0.5) * 0.10) * 0.5) * 2 - 1;
+    const ny = 0.16 + R() * 0.34;
+    const dist = 22 + R() * 6;
+    const fr = nyViewFrame(nx, ny, dist);
+    const tx = fr.center.x, tz = fr.center.z;
+    const gy = groundHeight(tx, tz);
+    const ty = Math.max(gy + 4.8, Math.min(gy + 12.5, fr.center.y));
+    const ci = Math.floor(R() * NY_FW_PALETTE.length);
+    const ai = (ci + 2 + Math.floor(R() * (NY_FW_PALETTE.length - 2))) % NY_FW_PALETTE.length;
+    const sx = player.pos.x + (R() - 0.5) * 3.5, sz = player.pos.z + (R() - 0.5) * 3.5;
+    FW.rockets.push({
+      startAt: t0 + j * 0.085, dur: 0.48 + R() * 0.10,
+      sx, sy: groundHeight(sx, sz) + 1.2, sz,
+      tx, ty, tz, color: NY_FW_PALETTE[ci], altColor: NY_FW_PALETTE[ai],
+      n: big ? (208 + Math.floor(R() * 20)) : (168 + Math.floor(R() * 28)),
+      scale: big ? (1.10 + R() * 0.07) : (0.92 + R() * 0.12), pointK: 0.42, forcePoints: true,
+      seed: Math.floor(R() * 800000) + wi * 7919 + j * 3571, ny: true,
+    });
+  }
+}
+function nyStartVolley(dur) {
+  const f = NY.finale; if (!f) return;
+  const waves = [];
+  let wt = 0;
+  while (wt < dur) { waves.push(wt); wt += 0.95 + Math.random() * 0.28; }
+  if (!waves.length) waves.push(0);
+  f.volley = { startT: f.t, waves, next: 0, done: false };
+}
+
+/* ---------- 카운트다운 / 배너 / 피날레 상태 ---------- */
+function nyPaintAdmin() {
+  if (!IS_ADMIN) return;
+  const autoBtn = document.getElementById('ap-ny-auto');
+  if (autoBtn) {
+    autoBtn.textContent = nyAutoLabel();
+    autoBtn.classList.toggle('on', nyAutoEnabled());
+    autoBtn.classList.toggle('ghost', !nyAutoEnabled());
+  }
+  const sub = document.getElementById('ap-ny-sub');
+  if (sub) sub.textContent = `${nyAutoEnabled() ? '자동 카운트다운 ON' : '자동 카운트다운 OFF (로컬)'}${NY.autoStored === null ? ' (기본 ON)' : ''} · 로컬 미리보기 전용 — 손님 화면·서버 저장 없음`;
+  const textBtn = document.getElementById('ap-ny-text');
+  if (textBtn) {
+    const on = !!(NY.finale && NY.finale.mode === 'test' && NY.finale.quick);
+    textBtn.textContent = on ? '⏹ 글자 불꽃 테스트 중지' : '🎇 글자 불꽃 즉시 발사';
+    textBtn.classList.toggle('on', on); textBtn.classList.toggle('ghost', !on);
+  }
+  const countBtn = document.getElementById('ap-ny-count');
+  if (countBtn) {
+    const on = !!(NY.countdown && NY.countdown.mode === 'test');
+    countBtn.textContent = on ? '⏹ 10초 카운트다운 테스트 중지' : '⏳ 10초 카운트다운 테스트';
+    countBtn.classList.toggle('on', on);
+  }
+}
+function nySetCountdownDom(on) {
+  if (nyCountEl) nyCountEl.classList.toggle('on', !!on);
+  if (nyOverlay) nyOverlay.classList.toggle('on', !!on || !!(NY.bannerUntil > Date.now()));
+}
+function nyHideCountdownDom() {
+  if (NY.countdown) return;
+  if (nyCountEl) nyCountEl.classList.remove('on');
+  if (nyOverlay && !(NY.bannerUntil > Date.now())) nyOverlay.classList.remove('on');
+}
+function nyPaintCount(force) {
+  const cd = NY.countdown; if (!cd) return;
+  const remain = Math.max(0, cd.deadline - Date.now());
+  const n = Math.max(1, Math.ceil(remain / 1000));
+  if (!force && NY.lastCountPainted === n) return;
+  NY.lastCountPainted = n;
+  if (nyNumEl) {
+    nyNumEl.textContent = String(n);
+    nyNumEl.classList.remove('pop');
+    void nyNumEl.offsetWidth;
+    nyNumEl.classList.add('pop');
+  }
+}
+function nyStartCountdown(deadline, mode) {
+  const m = mode === 'test' ? 'test' : 'auto';
+  if (m === 'test') nyStopFinale({ silent: true, keepBanner: false });
+  NY.countdown = { deadline: Number(deadline) || Date.now(), mode: m };
+  NY.lastCountPainted = null;
+  if (nyCountChip) nyCountChip.style.display = m === 'test' ? 'block' : 'none';
+  nySetCountdownDom(true);
+  nyPaintCount(true);
+  if (m === 'test') { NY.testStarted++; toast('🧪 10초 카운트다운 테스트 시작 · 내 화면에서만 재생돼요', 2600); }
+  nyPaintAdmin();
+}
+function nyCancelCountdown(silent) {
+  if (!NY.countdown) return;
+  NY.countdown = null; NY.lastCountPainted = null;
+  nyHideCountdownDom();
+  if (!silent) toast('⏹ 카운트다운 테스트를 멈췄어요', 1800);
+  nyPaintAdmin();
+}
+function nyShowBanner(test) {
+  NY.bannerUntil = Date.now() + 4100;
+  if (nyBannerChip) nyBannerChip.style.display = test ? 'block' : 'none';
+  if (nyBannerEl) nyBannerEl.classList.add('on');
+  if (nyOverlay) nyOverlay.classList.add('on');
+}
+function nyHideBanner() {
+  NY.bannerUntil = 0;
+  if (nyBannerEl) nyBannerEl.classList.remove('on');
+  if (nyOverlay && !NY.countdown) nyOverlay.classList.remove('on');
+}
+function nyCountdownFinish() {
+  const cd = NY.countdown; if (!cd) return;
+  if (Date.now() < cd.deadline) return;
+  NY.countdown = null; NY.lastCountPainted = null;
+  if (nyCountEl) nyCountEl.classList.remove('on');
+  if (cd.mode === 'test') {
+    nyShowBanner(true);
+    nyStartFinale('test', { quick: true, banner: false });
+  } else {
+    if (!nyWasAutoFired()) {
+      nyMarkAutoFired(); NY.autoStarted++;
+      nyShowBanner(false);
+      nyStartFinale('auto', { quick: false, banner: false });
+    }
+  }
+  nyPaintAdmin();
+}
+function nyBuildSteps(quick) {
+  if (quick) return [
+    { t: 0.0, run: () => nySpawnText('bambiz', { life: 3.45 }) },
+    { t: 3.7, run: () => nySpawnText('haneum', { life: 3.45 }) },
+    { t: 7.4, run: () => nySpawnShapes({ quick: true, life: 2.6, scale: 0.86 }) },
+    { t: 10.2, run: () => nyStartVolley(3.6) },
+  ];
+  return [
+    { t: 0.0, run: () => nySpawnShapes({ life: 3.25 }) },
+    { t: 3.8, run: () => nySpawnText('bambiz', { life: 4.5 }) },
+    { t: 8.5, run: () => nySpawnText('haneum', { life: 4.5 }) },
+    { t: 13.5, run: () => nyStartVolley(7.3) },
+  ];
+}
+function nyStartFinale(mode, opts) {
+  const o = opts || {};
+  const quick = !!o.quick;
+  nyStopFinale({ silent: true, keepBanner: true });
+  const steps = nyBuildSteps(quick).map((s) => ({ t: s.t, run: s.run, done: false }));
+  NY.finale = { mode: mode || 'manual', quick, test: mode === 'test', t: 0, dur: quick ? NY_QUICK_DUR : NY_FINALE_DUR, steps, volley: null };
+  NY.testActive = mode === 'test';
+  NY.finalesStarted++;
+  if (mode === 'manual') NY.manualStarted++;
+  if (o.banner !== false) nyShowBanner(mode === 'test');
+  nyUpdateDusk();
+  nyPaintAdmin();
+}
+function nyStopFinale(opts) {
+  const o = opts || {};
+  const had = !!NY.finale;
+  NY.finale = null;
+  nyClearParticles();
+  nyClearWorldFireworks();
+  NY.testActive = false;
+  if (!o.keepBanner) nyHideBanner();
+  nyUpdateDusk();
+  if (had && !o.silent) toast('⏹ 2027 새해 불꽃을 멈췄어요', 1800);
+  nyPaintAdmin();
+}
+function nyFinaleTick(dt) {
+  const f = NY.finale; if (!f) return;
+  f.t += dt;
+  for (const st of f.steps) {
+    if (!st.done && f.t >= st.t) { st.done = true; try { st.run(); } catch (e) { try { window.__wcLoopErr = (e && e.stack) || String(e); } catch (_) {} } }
+  }
+  if (f.volley && !f.volley.done) {
+    const v = f.volley;
+    while (v.next < v.waves.length && f.t >= v.startT + v.waves[v.next]) {
+      try { nyLaunchVolleyWave(v.next, v.waves.length, v.next === v.waves.length - 1); } catch (e) { try { window.__wcLoopErr = (e && e.stack) || String(e); } catch (_) {} }
+      v.next++;
+    }
+    if (v.next >= v.waves.length) f.volley.done = true;
+  }
+  if (f.t >= f.dur) {
+    /* 종료 보장 — 마지막 잔여 폭죽·파티클까지 깔끔히 메모리 해제 */
+    nyClearParticles(); nyClearWorldFireworks();
+    NY.finale = null; NY.testActive = false;
+    nyUpdateDusk(); nyPaintAdmin();
+  }
+}
+function nyUpdateDusk() {
+  /* 피날레 동안만 은은한 밤하늘 무드(낮·밤 모두) — 글자·불꽃 대비를 살짝 올리고 끝나면 원복 */
+  const on = !!(NY.finale) && !state.inCabin;
+  if (on === NY.lastDusk) return;
+  NY.lastDusk = on;
+  document.body.classList.toggle('ny-dusk', on);
+}
+function nyAutoTick(now) {
+  const auto = nyAutoEnabled();
+  if (NY.countdown && NY.countdown.mode === 'auto' && !auto) {
+    NY.countdown = null; NY.lastCountPainted = null; nyHideCountdownDom(); nyPaintAdmin();
+  }
+  if (!auto || NY.countdown || nyWasAutoFired()) return;
+  if (now >= NY_COUNT_START_MS && now < NY_MID_MS) {
+    nyStartCountdown(NY_MID_MS, 'auto');
+  } else if (now >= NY_MID_MS && now < NY_CATCHUP_MS) {
+    if (!nyWasAutoFired() && !NY.finale) {
+      nyMarkAutoFired(); NY.autoStarted++;
+      nyShowBanner(false);
+      nyStartFinale('auto', { quick: false, banner: false });
+      nyPaintAdmin();
+    }
+  }
+}
+function nyLayoutButton(force) {
+  if (!nyBtn || !nyBtn.classList.contains('show')) return;
+  const now = performance.now();
+  if (!force && now - NY.lastLayoutAt < 700) return;
+  NY.lastLayoutAt = now;
+  let bottom = 0;
+  for (const id of ['popcorn-btn', 'cake-eat-btn', 'firework-btn']) {
+    const el = document.getElementById(id); if (!el) continue;
+    const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    const r = el.getBoundingClientRect(); if (r.height > 0 && r.width > 0) bottom = Math.max(bottom, r.bottom);
+  }
+  if (bottom > 0) nyBtn.style.top = Math.round(bottom + 8) + 'px'; else nyBtn.style.top = '';
+}
+function nyBtnVisible(now) {
+  return !!(now >= NY_MID_MS && now < NY_MANUAL_END_MS && !state.intro && !state.inCabin && !window.__concInHall);
+}
+function nyPaintButton(now) {
+  if (!nyBtn) return;
+  const show = nyBtnVisible(now);
+  if (nyBtn._nyShow !== show) {
+    nyBtn._nyShow = show;
+    nyBtn.classList.toggle('show', show);
+    if (show) nyLayoutButton(true);
+  }
+  if (!show) return;
+  nyLayoutButton(false);
+  if (now - NY.lastBtnPaintAt < 250) return;
+  NY.lastBtnPaintAt = now;
+  const cd = Math.max(0, NY.cooldownUntil - now);
+  const label = cd > 0 ? `🎊 새해 글자 불꽃 (${Math.ceil(cd / 1000)}초)` : '🎊 새해 글자 불꽃';
+  if (label !== NY.lastBtnLabel) {
+    NY.lastBtnLabel = label; nyBtn.textContent = label;
+    nyBtn.classList.toggle('cool', cd > 0);
+    nyBtn.setAttribute('aria-disabled', cd > 0 ? 'true' : 'false');
+    nyBtn.title = cd > 0 ? '글자 불꽃이 끝나면 잠시 뒤 다시 터뜨릴 수 있어요 (18초 쿨다운)' : '2027 새해 글자 불꽃을 다시 펼쳐요! (18초 쿨다운)';
+  }
+}
+function nyToggleAutoLocal() {
+  if (!IS_ADMIN) return;
+  NY.autoStored = nyAutoEnabled() ? 'off' : 'on';
+  try { localStorage.setItem(NY_AUTO_LS, NY.autoStored); } catch (e) {}
+  if (!nyAutoEnabled() && NY.countdown && NY.countdown.mode === 'auto') { NY.countdown = null; NY.lastCountPainted = null; nyHideCountdownDom(); }
+  nyPaintAdmin();
+  toast(nyAutoEnabled() ? '⏱ 자동 카운트다운 ON (이 기기 로컬 설정)' : '⏱ 자동 카운트다운 OFF (이 기기 로컬 설정 · 기본 ON)', 2500);
+}
+function nyAdminCountdownTest() {
+  if (!IS_ADMIN) return;
+  if (NY.countdown && NY.countdown.mode === 'test') { nyCancelCountdown(false); return; }
+  nyStartCountdown(Date.now() + 10000, 'test');
+}
+function nyAdminTextTest() {
+  if (!IS_ADMIN) return;
+  if (NY.finale && NY.finale.mode === 'test' && NY.finale.quick) { nyStopFinale({}); return; }
+  if (NY.countdown && NY.countdown.mode === 'test') nyCancelCountdown(true);
+  nyShowBanner(true);
+  nyStartFinale('test', { quick: true, banner: false });
+  toast('🧪 관리자 테스트 글자 불꽃 · 내 화면에서만 재생돼요', 2400);
+}
+function nyManualLaunch() {
+  const now = Date.now();
+  if (now < NY_MID_MS) return;
+  if (NY.cooldownUntil > now) { toast(`🎊 새해 글자 불꽃은 ${Math.ceil((NY.cooldownUntil - now) / 1000)}초 뒤에 다시 터뜨릴 수 있어요`, 2000); return; }
+  NY.cooldownUntil = now + NY_COOLDOWN_MS;
+  nyShowBanner(false);
+  nyStartFinale('manual', { quick: false, banner: false });
+  NY.lastBtnPaintAt = 0;
+  toast('🎊 2027 새해 글자 불꽃이 하늘에 펼쳐져요!', 2400);
+}
+function updateNewYear(dt) {
+  if (NY.qaHold && !NY._qaStepping) return;   /* QA 결정론적 스텝용 — 실프레임 사이에 시간이 흐르지 않게 */
+  const now = Date.now();
+  nyAutoTick(now);
+  if (NY.countdown) {
+    if (now >= NY.countdown.deadline) nyCountdownFinish();
+    else nyPaintCount(false);
+  }
+  nyFinaleTick(dt);
+  nyUpdateSystems(dt);
+  if (NY.bannerUntil && now >= NY.bannerUntil) nyHideBanner();
+  nyPaintButton(now);
+  nyUpdateDusk();
+}
+if (nyBtn) nyBtn.addEventListener('click', (e) => { e.stopPropagation(); nyManualLaunch(); });
+nyPaintButton(Date.now());
 
 /* 🍰 케이크 먹기 모션 (2026-12-15 윤승 님 → 2026-12-18 "케이크먹을때 케이크가 보엿음좋겟아 팝콘처럼")
    팝콘(setPetPopcorn)처럼 오른손(pet.hand)에 작은 생일 케이크 조각 접시를 쥐여 주고,
@@ -37163,6 +37854,10 @@ function wireAdmin() {
   if (b('ap-anon-toggle')) b('ap-anon-toggle').addEventListener('click', () => toggleAdminSwitch('anon'));
   if (b('ap-gdance-toggle')) b('ap-gdance-toggle').addEventListener('click', () => toggleAdminSwitch('gdance'));
   if (b('ap-editpub-toggle')) b('ap-editpub-toggle').addEventListener('click', () => toggleAdminSwitch('editpub'));
+  /* 🎆 am76 — 2027 새해 불꽃 테스트 (전부 로컬 화면 전용 · broadcast/DB 저장 없음) */
+  if (b('ap-ny-auto')) b('ap-ny-auto').addEventListener('click', () => { try { nyToggleAutoLocal(); } catch (e) {} });
+  if (b('ap-ny-count')) b('ap-ny-count').addEventListener('click', () => { try { nyAdminCountdownTest(); } catch (e) {} });
+  if (b('ap-ny-text')) b('ap-ny-text').addEventListener('click', () => { try { nyAdminTextTest(); } catch (e) {} });
   const popBtn = b('popcorn-btn');
   if (popBtn) popBtn.addEventListener('click', (e) => { e.stopPropagation(); popcornNibble(); });
   const stickBtn = b('lightstick-btn');
@@ -37302,6 +37997,11 @@ window.__party = {
   bubbleTexts: () => bubbles.map((b) => b.text),
   loadCakeCandlesRemote,
   heartSnowActive, pickHeartSpecies, tapSnowDuckGround, spawnSnowDuck,
+  /* 🎆 am76 — 2027 새해 카운트다운·글자 불꽃 검증용 (전부 로컬) */
+  NY, nyState: () => window.__WT.nyState(), nyLaunchNow: () => nyAdminTextTest(), nyToggleAuto: () => nyToggleAutoLocal(),
+  nyCanvasURL: (key) => nyMakeTextCanvas(key === 'haneum' ? 'haneum' : 'bambiz').toDataURL('image/png'),
+  nyShapeURL: (kind) => nyMakeShapeCanvas(kind === 'cat' ? 'cat' : 'heart').toDataURL('image/png'),
+  nySampleDebug: (key) => { const c = nyMakeTextCanvas(key === 'haneum' ? 'haneum' : 'bambiz'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const rows = []; for (let y = 0; y < c.height; y += 20) { let n = 0; for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 150) n++; rows.push(n); } const s = nySampleCanvas(c, key === 'haneum' ? 'haneum' : 'bambiz', 999999, 123); let mnx = 1, mxx = 0, mny = 1, mxy = 0; const GW = 120, GH = 45, g = new Array(GW * GH).fill(0); for (const p of s) { if (p.u < mnx) mnx = p.u; if (p.u > mxx) mxx = p.u; if (p.v < mny) mny = p.v; if (p.v > mxy) mxy = p.v; const cx = Math.min(GW - 1, Math.max(0, Math.floor(p.u * GW))), cy = Math.min(GH - 1, Math.max(0, Math.floor((1 - p.v) * GH))); g[cy * GW + cx]++; } const grid = []; for (let y = 0; y < GH; y++) { let r = ''; for (let x = 0; x < GW; x++) r += g[y * GW + x] > 0 ? '#' : ' '; grid.push(r); } return { w: c.width, h: c.height, rows, samples: s.length, bbox: [mnx, mxx, mny, mxy], grid }; },
 };
 
 wireAdmin();
@@ -37986,6 +38686,34 @@ window.__WT = {
       nextRefillMin: (left < FW_MAX && lastTs) ? Math.max(1, Math.ceil((FW_REGEN_MS - ((Date.now() - lastTs) % FW_REGEN_MS)) / 60000)) : null,
       label: btnFw ? btnFw.textContent : null, title: btnFw ? btnFw.title : null, usedClass: btnFw ? btnFw.classList.contains('used') : null }; },
   midnightFwState: () => ({ key: lastBdayMidnightFwKey, target: BDAY_MIDNIGHT_FW_KEY, rockets: FW.rockets.length, shells: FW.shells.length, sparks: FW.sparks.length, playing: FW.playing }),
+  /* 🎆 am76 — 2027 새해 카운트다운·글자 불꽃 상태 (로컬 QA 훅) */
+  nyState: () => {
+    const f = NY.finale;
+    const num = document.getElementById('ny-num'), cEl = document.getElementById('ny-count'), bEl = document.getElementById('ny-banner');
+    return {
+      keys: { start: NY_COUNT_START_MS, mid: NY_MID_MS, catchup: NY_CATCHUP_MS, manualEnd: NY_MANUAL_END_MS },
+      autoStored: NY.autoStored, autoEnabled: nyAutoEnabled(), autoLabel: nyAutoLabel(),
+      countdown: NY.countdown ? { mode: NY.countdown.mode, n: Math.max(1, Math.ceil((NY.countdown.deadline - Date.now()) / 1000)), visible: !!(cEl && cEl.classList.contains('on')), num: num ? num.textContent : null, chip: !!(nyCountChip && nyCountChip.style.display !== 'none') } : null,
+      countVisible: !!(cEl && cEl.classList.contains('on')),
+      finale: f ? { mode: f.mode, quick: !!f.quick, test: !!f.test, t: +f.t.toFixed(2), dur: f.dur } : null,
+      banner: !!(bEl && bEl.classList.contains('on')), bannerUntil: NY.bannerUntil, bannerChip: !!(nyBannerChip && nyBannerChip.style.display !== 'none'),
+      systems: NY.systems.map((s) => ({ kind: s.kind, shape: !!s.shape, n: s.tx ? s.tx.length : 0, count: s.count, t: +s.t.toFixed(2), life: s.life, glit: s.gtx ? s.gtx.length : 0 })),
+      aliveCount: NY.systems.length, pointCount: NY.points, flashes: NY.flashes.length, maxPoints: NY_POINT_CAP(),
+      cooldownLeft: Math.max(0, NY.cooldownUntil - Date.now()), cooldownMs: NY_COOLDOWN_MS,
+      btnShow: !!(nyBtn && nyBtn.classList.contains('show')), btnLabel: nyBtn ? nyBtn.textContent : null,
+      testActive: NY.testActive, dusk: document.body.classList.contains('ny-dusk'),
+      adminBtnLabels: { auto: (document.getElementById('ap-ny-auto') || {}).textContent || '', count: (document.getElementById('ap-ny-count') || {}).textContent || '', text: (document.getElementById('ap-ny-text') || {}).textContent || '', sub: (document.getElementById('ap-ny-sub') || {}).textContent || '' },
+      autoFiredKey: nyWasAutoFired(), started: { finales: NY.finalesStarted, auto: NY.autoStarted, test: NY.testStarted, manual: NY.manualStarted },
+      volley: f && f.volley ? { next: f.volley.next, total: f.volley.waves.length, done: !!f.volley.done } : null,
+      fwNy: { rockets: FW.rockets.filter((r) => r && r.ny).length, shells: FW.shells.filter((s) => s && s.ny).length, sparks: FW.sparks.filter((p) => p && p.ny).length },
+      canvas: { w: nyOffTextCanvas.width, h: nyOffTextCanvas.height },
+      sess: (() => { try { return sessionStorage.getItem(NY_FIRED_SS); } catch (e) { return null; } })(),
+    };
+  },
+  nyManualLaunch: () => nyManualLaunch(), nyAdminCountdownTest: () => nyAdminCountdownTest(), nyAdminTextTest: () => nyAdminTextTest(), nyStopFinale: () => nyStopFinale({}), nyToggleAutoLocal: () => nyToggleAutoLocal(),
+  nyStartFull: (mode) => { nyShowBanner(mode === 'test'); nyStartFinale(mode || 'test', { quick: false, banner: false }); nyPaintAdmin(); },
+  nyHold: (on) => { NY.qaHold = !!on; FW.freeze = !!on; return { hold: NY.qaHold, fwFreeze: FW.freeze }; },
+  nyStep: (dt, n) => { const k = Math.max(1, n | 0); const d = dt == null ? 0.05 : dt; const oldH = NY._qaStepping, oldF = FW.freeze; NY._qaStepping = true; FW.freeze = false; for (let i = 0; i < k; i++) { updateFireworks(d); updateNewYear(d); } NY._qaStepping = oldH; FW.freeze = oldF; return window.__WT.nyState(); },
   npcActStart, npcAcceptSnowfight, npcAcceptDuckWar, askChallengePlayer,
   npcDuckPropVisible: () => !!(npcDuckProp && npcDuckProp.visible),
   npcReact,
@@ -45515,12 +46243,13 @@ window.addEventListener('keyup', (e) => {
    ─ 2층 다락방에 들어올 때(enterAttic) 화면 가운데로 안내 팝업을 띄운다.
    ─ 문구: "직원 모니터에서 미니게임 3종을 즐겨보세요!" + 3종 이름(팩맨 · 레트로 점프 · 갤러그)
    ─ [확인] · ✕ · ESC · 배경 탭으로 닫으며, 한 세션에서 한 번 띄우면 다시 띄우지 않는다
-     (sessionStorage 'wc_attic_arcade_notice_v1').
+     (am76 추가 요청 — 윤승 님 "미니게임안내는 한번만뜨게해줘 다랃방": 이제 브라우저/기기당 딱 1회,
+      localStorage 'wc_attic_minigame_guide_v1' = '1'. 재입장·새로고침·다음 방문에도 다시 뜨지 않는다.)
    ══════════════════════════════════════════════════════════════════════════ */
-const ATTIC_ARCADE_NOTICE_SS = 'wc_attic_arcade_notice_v1';
+const ATTIC_ARCADE_NOTICE_LS = 'wc_attic_minigame_guide_v1';
 let atticArcadeNoticeOpen = false;
 function atticArcadeNoticeSeen() {
-  try { return sessionStorage.getItem(ATTIC_ARCADE_NOTICE_SS) === '1'; } catch (e) { return false; }
+  try { return localStorage.getItem(ATTIC_ARCADE_NOTICE_LS) === '1'; } catch (e) { return false; }
 }
 function hideAtticArcadeNotice() {
   const el = document.getElementById('attic-arcade-notice');
@@ -45534,7 +46263,7 @@ function showAtticArcadeNotice(force) {
   const el = document.getElementById('attic-arcade-notice');
   if (!el) return false;
   if (!force && atticArcadeNoticeSeen()) return false;
-  try { sessionStorage.setItem(ATTIC_ARCADE_NOTICE_SS, '1'); } catch (e) {}
+  try { localStorage.setItem(ATTIC_ARCADE_NOTICE_LS, '1'); } catch (e) {}
   atticArcadeNoticeOpen = true;
   el.classList.add('on');
   el.setAttribute('aria-hidden', 'false');
@@ -45559,7 +46288,8 @@ window.__atticArcadeNotice = {
   hide: () => hideAtticArcadeNotice(),
   isOpen: () => atticArcadeNoticeIsOpen(),
   seen: () => atticArcadeNoticeSeen(),
-  reset: () => { try { sessionStorage.removeItem(ATTIC_ARCADE_NOTICE_SS); } catch (e) {} return true; },
+  key: ATTIC_ARCADE_NOTICE_LS,
+  reset: () => { try { localStorage.removeItem(ATTIC_ARCADE_NOTICE_LS); } catch (e) {} return true; },
 };
 
 /* ---------------- 🧪 검증용 훅 ---------------- */

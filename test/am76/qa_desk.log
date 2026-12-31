@@ -1,0 +1,31 @@
+PASS 관리자 · 기본 자동 카운트다운 ON (기본 ON) · 로컬 저장값 없음 · 12/31 낮 수동버튼 숨김 | {'labels': {'auto': '⏱ 자동 카운트다운 ON (기본 ON)', 'count': '⏳ 10초 카운트다운 테스트', 'text': '🎇 글자 불꽃 즉시 발사', 'sub': '자동 카운트다운 ON (기본 ON) · 로컬 미리보기 전용 — 손님 화면·서버 저장 없음'}, 'btnShow': False}
+PASS 관리자 · 자동 카운트다운 ON→OFF 토글: 로컬 localStorage off · 라벨 OFF | {'ls': 'off', 'label': '⏱ 자동 카운트다운 OFF (로컬 OFF)', 'btn': '⏱ 자동 카운트다운 OFF (로컬 OFF)'}
+PASS 관리자 · ON/OFF 비교 스크린샷 저장 | /workspace/downloads/am76_admin_toggle.png
+PASS 관리자 · 자동 카운트다운 OFF→ON 토글: 로컬 ON 저장 | {'ls': 'on', 'label': '⏱ 자동 카운트다운 ON (로컬 ON)'}
+PASS 관리자 · 10초 카운트다운 테스트 시작: countdown(test) n=10 · 테스트 칩 표시 | {'mode': 'test', 'n': 10, 'visible': True, 'num': '10', 'chip': True}
+PASS 관리자 · 10초 카운트다운 1초 전 표시 | {'mode': 'test', 'n': 1, 'visible': True, 'num': '1', 'chip': True}
+PASS 관리자 · 카운트다운 종료 → 2027 배너 + 테스트 피날레 자동 시작 | {'finale': {'mode': 'test', 'quick': True, 'test': True, 't': 0.05, 'dur': 15.6}, 'banner': True, 'chip': True, 'started': {'finales': 1, 'auto': 0, 'test': 1, 'manual': 0}}
+PASS 관리자 · 즉시 테스트: HAPPY NEW YEAR, BAMBIZ! 2줄 글자 불꽃 형성 (n≥4000) | [{'kind': 'bambiz', 'shape': False, 'n': 4200, 'count': 4370, 't': 1, 'life': 3.45, 'glit': 170}]
+PASS 관리자 · 즉시 테스트: HAPPY NEW YEAR, HANEUM! 글자 불꽃 형성 | [{'kind': 'haneum', 'shape': False, 'n': 4200, 'count': 4370, 't': 1, 'life': 3.45, 'glit': 170}]
+shot retry 0 desk_quick_haneum.png Page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot
+Call log:
+  -
+PASS 관리자 · 즉시 테스트: 하트 + 고양이 얼굴 도형 불꽃 | ['heart', 'cat']
+PASS 관리자 · 즉시 테스트: 다발 피날레 폭죽 발사 (ny 태그 로켓/셸) | {'volley': {'next': 1, 'total': 4, 'done': False}, 'fwNy': {'rockets': 3, 'shells': 0, 'sparks': 0}, 'steps': [19, 74, 70, 40]}
+PASS 관리자 · 피날레 종료 후 파티클·폭죽·배지 정리 (systems 0 · fwNy 0) | {'alive': 0, 'fwNy': {'rockets': 0, 'shells': 0, 'sparks': 0}, 'testActive': False, 'steps': 108}
+PASS 관리자 · 글자 불꽃 즉시 발사 버튼 → quick 피날레 시작 · 버튼 "중지"로 전환 | {'finale': {'mode': 'test', 'quick': True, 'test': True, 't': 0, 'dur': 15.6}, 'btn': '⏹ 글자 불꽃 테스트 중지'}
+PASS 관리자 · 글자 불꽃 중지 버튼 → 즉시 종료·전부 해제 | {'finale': None, 'fwNy': {'rockets': 0, 'shells': 0, 'sparks': 0}, 'banner': False}
+PASS 관리자 · 자동 카운트다운 OFF 로컬 오버라이드: 카운트다운 미표시 | {'auto': False, 'cd': None}
+PASS 관리자 · 자동 카운트다운 ON: 23:59:55 KST 즉시 5 카운트다운 표시 | {'mode': 'auto', 'n': 5, 'visible': True, 'num': '5', 'chip': False}
+PASS 관리자 · 자동 카운트다운 OFF로 전환 시 진행 중 자동 카운트다운 취소 | None
+PASS 기존 🎆 폭죽 버튼 회귀 없음 (남은 개수 차감·로켓 발사) | {'rem0': 10, 'rem2': 9, 'rockets': 5}
+PASS 관리자/테스트 중 실 DB 저장 요청 0건 | {'posts': [], 'bodies': []}
+PASS 로컬 QA 오류 0 (pageerror/console error/4xx·5xx) | {'errs': [], 'cerrs': [], 'bad': []}
+PASS 프레임 루프 오류 없음 | None
+PASS 시각(데스크톱) · 하트·고양이 도형 불꽃 렌더 | ['heart', 'cat']
+PASS 시각(데스크톱) · BAMBIZ! 글자 불꽃 · 화면 안(NDC -0.9..0.9) | {'bambiz': {'minX': -0.463, 'maxX': 0.462, 'minY': -0.097, 'maxY': 0.339, 'n': 4200, 't': 1.25}}
+PASS 시각(데스크톱) · HANEUM! 글자 불꽃 · 화면 안 | {'haneum': {'minX': -0.465, 'maxX': 0.462, 'minY': -0.087, 'maxY': 0.339, 'n': 4200, 't': 1.25}}
+PASS 시각(데스크톱) · 다발 피날레 셸 폭발 | {'fwNy': {'rockets': 1, 'shells': 2, 'sparks': 2}, 'volley': {'next': 1, 'total': 7, 'done': False}}
+PASS 시각(데스크톱) · 실 DB 저장 0 · 오류 0 | {'errs': [], 'bad': []}
+
+=== RESULT desk === PASS 26 FAIL 0

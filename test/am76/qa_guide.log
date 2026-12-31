@@ -1,0 +1,10 @@
+PASS 다락방 안내 · 첫 방문(키 없음) 상태 | {'ls': None, 'seen': False}
+PASS 다락방 안내 · 첫 입장 시 팝업 1회 노출 + localStorage 키 "1" 저장 | {'on': True, 'display': 'flex', 'open': True, 'seen': True, 'ls': '1', 'ss': None}
+PASS 다락방 안내 · [확인]으로 닫힘 | {'on': False, 'open': False}
+PASS 다락방 안내 · 같은 세션 재입장 시 미노출 | {'on': False, 'display': 'none', 'open': False, 'seen': True, 'ls': '1', 'ss': None}
+PASS 다락방 안내 · 새로고침 후 재입장에도 미노출 (localStorage 유지) | {'on': False, 'display': 'none', 'open': False, 'seen': True, 'ls': '1', 'inCab': False}
+PASS 다락방 안내 · 관리/디버그 force 노출은 유지 | {'force': True}
+PASS am75 회귀 없음 · 오락기 게임 열림 · 종료 확인 상태 유지 (open/quitConfirm 필드 존재) | {'open': True, 'game': 'pacman', 'quitConfirm': False, 'pendingSwitch': None}
+PASS 다락방 안내 QA · 실 DB 저장 0 · 오류 0 | {'posts': [], 'errs': [], 'bad': []}
+
+=== RESULT guide === PASS 8 FAIL 0

@@ -1,0 +1,15 @@
+PASS 자동 · 23:59:52 KST 자동 카운트다운 표시 (8) · overlay pointer-events none | {'mode': 'auto', 'n': 8, 'visible': True, 'num': '8', 'chip': False}
+PASS 자동 · 카운트다운 오버레이가 채팅·버튼 입력을 막지 않음 (pointer-events:none) | {'pointerEvents': 'none'}
+PASS 자동 · 카운트다운 감소 (8 → 7) | {'before': 8, 'after': 7}
+PASS 자동 · 23:59:59 KST 카운트다운 1 표시 | {'mode': 'auto', 'n': 1, 'visible': True, 'num': '1', 'chip': False}
+PASS 자동 · 2027-01-01 00:00:00 KST 정각: 배너 + 자동 피날레 1회 시작 | {'finale': {'mode': 'auto', 'quick': False, 'test': False, 't': 0.1, 'dur': 24}, 'banner': True, 'started': {'finales': 1, 'auto': 1, 'test': 0, 'manual': 0}, 'sess': '1'}
+PASS 자동 · 자동 피날레 첫 장면 하트·고양이 불꽃 | ['heart', 'cat']
+PASS 자동 · 2027 HAPPY NEW YEAR! 배너 4초 뒤 페이드아웃 | {'banner': False}
+PASS 자동 · 피날레 약 23초 시퀀스 종료·정리 | {'alive': 0, 'fwNy': {'rockets': 0, 'shells': 0, 'sparks': 0}}
+PASS 자동 · 00:00:20 새로고침(재로드) 시 중복 자동 발사 없음 (sessionStorage 기억) | {'autoFired': True, 'finale': None, 'started': {'finales': 0, 'auto': 0, 'test': 0, 'manual': 0}, 'sess': '1'}
+PASS 자동 QA · 실 DB 저장 0 · 오류 0 | {'posts': [], 'errs': [], 'bad': []}
+PASS 자동 · 00:00:30 첫 입장(세션 키 없음) 시 1회 자동 피날레 | {'finale': {'mode': 'auto', 'quick': False, 'test': False, 't': 1.58, 'dur': 24}, 'started': {'finales': 1, 'auto': 1, 'test': 0, 'manual': 0}, 'sess': '1'}
+PASS 자동 · 00:00:38 새로고침 시 중복 없음 (같은 탭 sessionStorage) | {'finale': None, 'started': {'finales': 0, 'auto': 0, 'test': 0, 'manual': 0}, 'sess': '1'}
+PASS 자동 catch-up · 실 DB 저장 0 · 오류 0 | {'posts': [], 'errs': [], 'bad': []}
+
+=== RESULT auto === PASS 13 FAIL 0
