@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261231am78';   // am78 — 2026-12-31 23:00~2027-01-01 02:00 KST 팝콘 자동 ON
+} from './world.js?v=20261231am79';   // am79 — 오두막 침대 쪽 액자 2개(idx 2,3) → @neummm_ 261231 한음이 사진 24장 교체
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -18813,6 +18813,9 @@ async function loadRoomStateRemote() {
         if (typeof ctxBedLamp !== 'undefined' && ctxBedLamp) ctxBedLamp._lastMode = null;
       } else if (r.id.startsWith('room_frame_')) {
         const fi = parseInt(r.id.slice('room_frame_'.length), 10);
+        /* am79 — 침대 쪽 액자 2개(2·3)는 서버에 남은 예전 풀(팬 후기 11장) 인덱스를 무시하고 오두막에 들어갈 때마다 기본 배치로 시작한다.
+           (방에 있는 사람이 톡 찍어 바꾼 사진은 room_frame 브로드캐스트로 그대로 함께 본다) */
+        if (fi === 2 || fi === 3) continue;
         if (!isNaN(fi) && typeof window.__applyRoomFrameByIdx === 'function') {
           if (window.__applyRoomFrameByIdx(fi, r.scarf)) frameChanged = true;
         }
@@ -41188,10 +41191,45 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/fancon_frames/ig_261229_07.jpg', title: '261229 인스타 · @haneum_official #7' },
     { src: './assets/fancon_frames/ig_261229_08.jpg', title: '261229 인스타 · @haneum_official #8' },
   ];
-  /* 팬들 후기·인증 사진 11장 — 침대 쪽 액자 2개(idx 2, 3) 전용
-     (2026-12-23 pm15 윤승 님 — "액자에 넣어 주는데 팬들 후기 영상, 후기 이미지에 넣어 줘. 후기 액자."
-      → 1221 님 제보 사진(downloads/polaroid_1221_IMG_2859.jpg · 19:39 KST)을 review_1221_01.jpg 로 추가) */
+  /* am79 — 2026-12-31 @neummm_ `261231 FROM.HANEUM / HAPPY` 한음이 사진 24장 — 침대 쪽 액자 2개(idx 2, 3) 전용
+     윤승 님(2026-12-31) — "그리고 오두막 액자두개 비우고 저 사진들 넣어죠" → "휴기인증사진빼고"(후기·인증 사진 빼고) → "파일로 따또줘 음식풍경빼두"
+     · 기존 팬 후기·인증 사진 11장(aya_01~10 · review_1221_01)은 아래 CABIN_FAN_PHOTOS_LEGACY 에 그대로 보존(삭제 안 함).
+     · 원본: downloads/neummm_261231_haneum_only/ 의 한음이 사진 24장만(음식·풍경·캡처 15장 제외) → 긴 변 1200px JPEG
+       (세로 900×1200 · 가로 1024×768) · assets/fancon_frames/neummm_261231_01~24.jpg
+       대응: 01←01_01 · 02←01_02 · 03←01_05 · 04←01_06 · 05←01_07 · 06←01_08 · 07←01_09 · 08←01_12 · 09←01_13 · 10←01_14 · 11←01_15 · 12←01_16 · 13←01_17
+             14←02_01 · 15←02_02 · 16←02_03 · 17←02_04 · 18←02_05 · 19←02_06 · 20←02_09 · 21←02_10 · 22←02_11 · 23←02_13 · 24←02_14
+     · idx 2·3 은 예전 '팬 후기 영상 액자'(CABIN_FRAME_VIDEOS_LEGACY)도 비우고 사진 액자로 전환 — 톡 치면 #1→#2→…→#24→#1 순서로 넘어간다. */
   const CABIN_FAN_PHOTOS = [
+    { src: './assets/fancon_frames/neummm_261231_01.jpg', title: '261231 FROM.HANEUM · @neummm_ #1' },
+    { src: './assets/fancon_frames/neummm_261231_02.jpg', title: '261231 FROM.HANEUM · @neummm_ #2' },
+    { src: './assets/fancon_frames/neummm_261231_03.jpg', title: '261231 FROM.HANEUM · @neummm_ #3' },
+    { src: './assets/fancon_frames/neummm_261231_04.jpg', title: '261231 FROM.HANEUM · @neummm_ #4' },
+    { src: './assets/fancon_frames/neummm_261231_05.jpg', title: '261231 FROM.HANEUM · @neummm_ #5' },
+    { src: './assets/fancon_frames/neummm_261231_06.jpg', title: '261231 FROM.HANEUM · @neummm_ #6' },
+    { src: './assets/fancon_frames/neummm_261231_07.jpg', title: '261231 FROM.HANEUM · @neummm_ #7' },
+    { src: './assets/fancon_frames/neummm_261231_08.jpg', title: '261231 FROM.HANEUM · @neummm_ #8' },
+    { src: './assets/fancon_frames/neummm_261231_09.jpg', title: '261231 FROM.HANEUM · @neummm_ #9' },
+    { src: './assets/fancon_frames/neummm_261231_10.jpg', title: '261231 FROM.HANEUM · @neummm_ #10' },
+    { src: './assets/fancon_frames/neummm_261231_11.jpg', title: '261231 FROM.HANEUM · @neummm_ #11' },
+    { src: './assets/fancon_frames/neummm_261231_12.jpg', title: '261231 FROM.HANEUM · @neummm_ #12' },
+    { src: './assets/fancon_frames/neummm_261231_13.jpg', title: '261231 FROM.HANEUM · @neummm_ #13' },
+    { src: './assets/fancon_frames/neummm_261231_14.jpg', title: '261231 FROM.HANEUM · @neummm_ #14' },
+    { src: './assets/fancon_frames/neummm_261231_15.jpg', title: '261231 FROM.HANEUM · @neummm_ #15' },
+    { src: './assets/fancon_frames/neummm_261231_16.jpg', title: '261231 FROM.HANEUM · @neummm_ #16' },
+    { src: './assets/fancon_frames/neummm_261231_17.jpg', title: '261231 FROM.HANEUM · @neummm_ #17' },
+    { src: './assets/fancon_frames/neummm_261231_18.jpg', title: '261231 FROM.HANEUM · @neummm_ #18' },
+    { src: './assets/fancon_frames/neummm_261231_19.jpg', title: '261231 FROM.HANEUM · @neummm_ #19' },
+    { src: './assets/fancon_frames/neummm_261231_20.jpg', title: '261231 FROM.HANEUM · @neummm_ #20' },
+    { src: './assets/fancon_frames/neummm_261231_21.jpg', title: '261231 FROM.HANEUM · @neummm_ #21' },
+    { src: './assets/fancon_frames/neummm_261231_22.jpg', title: '261231 FROM.HANEUM · @neummm_ #22' },
+    { src: './assets/fancon_frames/neummm_261231_23.jpg', title: '261231 FROM.HANEUM · @neummm_ #23' },
+    { src: './assets/fancon_frames/neummm_261231_24.jpg', title: '261231 FROM.HANEUM · @neummm_ #24' },
+  ];
+  /* (백업 · am79 이전) 팬들 후기·인증 사진 11장 — 되돌리기용, 지우지 않는다
+     (2026-12-23 pm15 윤승 님 — "액자에 넣어 주는데 팬들 후기 영상, 후기 이미지에 넣어 줘. 후기 액자."
+      → 1221 님 제보 사진(downloads/polaroid_1221_IMG_2859.jpg · 19:39 KST)을 review_1221_01.jpg 로 추가)
+     되돌리려면 CABIN_FAN_PHOTOS = CABIN_FAN_PHOTOS_LEGACY · FRAME_FAN_DEFAULT = { 2: 0, 3: 9 } 로 바꾸면 된다. */
+  const CABIN_FAN_PHOTOS_LEGACY = [
     { src: './assets/fancon_frames/aya_01.jpg', title: '261220 팬콘 · 아야 #1 (티켓 인증)' },
     { src: './assets/fancon_frames/aya_02.jpg', title: '261220 팬콘 · 아야 #2 (포토카드)' },
     { src: './assets/fancon_frames/aya_03.jpg', title: '261220 팬콘 · 아야 #3 (LUCKY DRAW)' },
@@ -41205,7 +41243,9 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     { src: './assets/fancon_frames/review_1221_01.jpg', title: '261220 팬콘 · 1221 님 후기 (C-6 좌석)' },
   ];
   const FRAME_FAN_IDXS = [2, 3];        // 침대 쪽(서쪽 벽) 액자 2개 — world.js frameSpecs idx 2 · 3
-  const FRAME_FAN_DEFAULT = { 2: 0, 3: 9 };   // 고정 기본 배치: 2번 = aya_01(티켓 인증) · 3번 = aya_10(굿즈 테이블)
+  /* am79 — 고정 기본 배치(오두막에 들어가면 이 두 장이 처음 걸린다)
+     2번 = neummm_261231_03 (원본 01_05 · 브이 윙크) · 3번 = neummm_261231_14 (원본 02_01 · 교복 넥타이) */
+  const FRAME_FAN_DEFAULT = { 2: 2, 3: 13 };
   const isFanFrameIdx = (fi) => FRAME_FAN_IDXS.includes(fi);
   const isIg261229FrameIdx = (fi) => fi === IG261229_FRAME_IDX;
   const framePhotoList = (fi) => (isFanFrameIdx(fi) ? CABIN_FAN_PHOTOS : (isIg261229FrameIdx(fi) ? CABIN_IG_261229_PHOTOS : CABIN_PHOTOS));
@@ -41418,7 +41458,10 @@ const sfInvOk = document.getElementById('sf-inv-ok');
      · 포스터(jpg)를 먼저 걸어 두고 readyState>=2 가 되면 VideoTexture 로 바꿔 검은 화면 깜빡임이 없다.
      · 액자를 톡 누르면: 영상 → 다음 영상(있으면) → 팬 후기 사진(aya_01~10) 슬라이드 → 한 바퀴 돌면 다시 첫 영상.
      기존 aya_01~10 사진 파일·목록은 지우지 않고 그대로 보존. */
-  const CABIN_FRAME_VIDEOS = {
+  /* am79 — 2026-12-31 윤승 님 "오두막 액자두개 비우고 저 사진들 넣어죠": idx 2·3 의 팬 후기 영상 액자를 비우고
+     새 24장 사진 액자(CABIN_FAN_PHOTOS)로 전환했다. 아래 영상 목록은 백업만(비활성) — mp4·포스터 파일도 삭제하지 않는다.
+     되돌리려면 CABIN_FRAME_VIDEOS = CABIN_FRAME_VIDEOS_LEGACY · CABIN_FRAME_VIDEO_IDXS = [2, 3] 으로 바꾸면 된다. */
+  const CABIN_FRAME_VIDEOS_LEGACY = {
     2: { playlist: [
       { src: './assets/fancon_frames/video_neum.mp4', poster: './assets/fancon_frames/video_neum_poster.jpg', title: '늠곰팡 · 261220 한음포즈', w: 540, h: 960 },
       { src: './assets/fancon_frames/video_num.mp4', poster: './assets/fancon_frames/video_num_poster.jpg', title: '눔이 · 261220 팬콘', w: 540, h: 960 },
@@ -41428,7 +41471,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
       { src: './assets/fancon_frames/video_aya.mp4', poster: './assets/fancon_frames/video_aya_poster.jpg', title: '아야 · 261220🤍', w: 540, h: 960 },
     ] },
   };
-  const CABIN_FRAME_VIDEO_IDXS = [2, 3];
+  const CABIN_FRAME_VIDEOS = {};          // am79 — 비활성 (영상 액자 없음)
+  const CABIN_FRAME_VIDEO_IDXS = [];      // am79 — 비활성 (되돌릴 때 [2, 3])
   const cabinFrameVideo = {};   // fi → { video, tex, usingVideo, mode:'video'|'photo', vi: 지금 영상 번호, posterTex, posterSrc, started }
   function cabinFrameSt(fi) {
     return cabinFrameVideo[fi] || (cabinFrameVideo[fi] = { video: null, tex: null, usingVideo: false, mode: 'video', vi: 0, posterTex: null, posterSrc: '', failed: false });
@@ -41797,7 +41841,7 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     };
     const defaultIdxFor = (rf) => {
       const fi = rf.userData.frameIdx;
-      if (fi === 2 || fi === 3) return FRAME_FAN_DEFAULT[fi];   // 침대 쪽 2개: 대표 후기 사진 고정 (2→aya_01 · 3→aya_10)
+      if (fi === 2 || fi === 3) return FRAME_FAN_DEFAULT[fi];   // 침대 쪽 2개: 고정 기본 배치 (am79 — 2→neummm_261231_03(01_05) · 3→neummm_261231_14(02_01))
       const list = framePhotoList(fi);
       const def = String(rf.userData.defaultPhotoSrc || '');
       const tail = def ? def.split('/').pop() : '';
@@ -41809,6 +41853,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     for (const rf of world.roomFrames) {
       const fi = rf.userData.frameIdx;
       const list = framePhotoList(fi);
+      /* am79 — 침대 쪽 2개(2·3)는 예전 풀(팬 후기 11장) 기준으로 저장된 값이라 오두막에 들어갈 때마다 기본 배치로 시작한다 */
+      if (isFanFrameIdx(fi)) continue;
       const savedIdx = pendingFramePhoto.has(fi) ? pendingFramePhoto.get(fi)
         : (saved && typeof saved[fi] === 'number' ? saved[fi] : null);
       /* 사진 풀이 24장 → 14장(한음이)/10장(팬 후기)으로 나뉘었어도 저장값은 그 풀 안의 인덱스로 접어서 유지 */
@@ -41925,7 +41971,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     const curIdx = typeof frameGroup.userData.curPhotoIdx === 'number' ? frameGroup.userData.curPhotoIdx : (fi || 0);
     const curMod = ((curIdx % list.length) + list.length) % list.length;
     /* am59 — 261229 인스타 추가 액자(idx 8)는 전용 8장을 순서대로(#1→#2→…→#8→#1) 넘긴다 */
-    if (isIg261229FrameIdx(fi)) {
+    /* am79 — 침대 쪽 액자 2개(idx 2·3)도 idx 8 처럼 전용 목록을 순서대로(#1→#2→…→#24→#1) 넘긴다 */
+    if (isIg261229FrameIdx(fi) || isFanFrameIdx(fi)) {
       const seqIdx = (curMod + 1) % list.length;
       applyFramePhoto(frameGroup, seqIdx);
       saveFramePhotos();

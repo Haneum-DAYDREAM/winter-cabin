@@ -1,0 +1,42 @@
+PASS 정적: index.html main.js?v=20261231am79 · main.js world.js?v=20261231am79 · 이전 버스터(am78) 잔존 0
+PASS 정적: assets/fancon_frames/neummm_261231_01~24.jpg 24장 존재 | []
+PASS 정적: 기존 팬 후기 사진(aya_01~10 · review_1221_01) · 팬 후기 영상(mp4 4 · 포스터 4) 파일 보존(삭제 0) | []
+PASS 정적: CABIN_FAN_PHOTOS_LEGACY(백업) · CABIN_FRAME_VIDEOS_LEGACY(백업) · CABIN_FRAME_VIDEOS = {} · VIDEO_IDXS = []
+PASS 정적: FRAME_FAN_DEFAULT = { 2: 2, 3: 13 } (2번 #3=01_05 브이 윙크 · 3번 #14=02_01 교복 넥타이)
+PASS 정적: am75/am76/am77/am78 표식 코드 잔존 | []
+PASS 액자 9개 · 풀 분리 유지: 2·3 = fan · 8 = ig261229 · 나머지 0·1·4·5·6·7 = haneum | {0: 'haneum', 1: 'haneum', 2: 'fan', 3: 'fan', 4: 'haneum', 5: 'haneum', 6: 'haneum', 7: 'haneum', 8: 'ig261229'}
+PASS 기존 풀 불변: CABIN_PHOTOS 36장 · ig261229 8장 | {'cab': 36, 'ig': 8}
+PASS 진입 직후 2번 = neummm_261231_03 (cur 2 · 제목 #3 · 01_05 브이 윙크) | {'cur': 2, 'src': 'neummm_261231_03.jpg', 'title': '261231 FROM.HANEUM · @neummm_ #3', 'pool': 'fan'}
+PASS 진입 직후 3번 = neummm_261231_14 (cur 13 · 제목 #14 · 02_01 교복 넥타이) | {'cur': 13, 'src': 'neummm_261231_14.jpg', 'title': '261231 FROM.HANEUM · @neummm_ #14', 'pool': 'fan'}
+PASS 2번·3번 서로 다른 사진
+PASS 영상 액자 비활성: cabinFrameVideos() 0개 · idx 2·3 텍스처는 이미지(VIDEO 아님) · video_* 요청 0건 | {'vids': [], 'reqs': []}
+PASS idx 2 텍스처: neummm_261231_03 · 900×1200 · SRGB · 톤매핑/안개 없음 | {'hasMap': True, 'kind': 'IMG', 'isVideo': False, 'src': 'http://127.0.0.1:8579/assets/fancon_frames/neummm_261231_03.jpg', 'iw': 900, 'ih': 1200, 'colorSpace': 'srgb', 'toneMapped': False, 'fog': False, 'gain': 16777215}
+PASS idx 3 텍스처: neummm_261231_14 · 900×1200 · SRGB · 톤매핑/안개 없음 | {'hasMap': True, 'kind': 'IMG', 'isVideo': False, 'src': 'http://127.0.0.1:8579/assets/fancon_frames/neummm_261231_14.jpg', 'iw': 900, 'ih': 1200, 'colorSpace': 'srgb', 'toneMapped': False, 'fog': False, 'gain': 16777215}
+PASS 비율 정상: idx 2·3 = 3:4(900×1200) 피팅 1.137×1.22 — idx 8(ig 900×1200)과 같은 스케일 · 찌그러짐 0 | {'b2': [1.137, 1.22], 'b3': [1.137, 1.22], 'b8': [1.137, 1.22]}
+PASS 위치 불변: 2번 서쪽 벽 x -25.75 · z -6.5 · rotY π/2 / 3번 x -25.75 · z 6.5 · rotY π/2 · 창문과 겹침 없음 | {'b2': [-9.04, -3.96], 'b3': [3.96, 9.04]}
+PASS 24장 모두 로드 OK · 900×1200(세로 18장) 또는 1024×768(가로 6장) · 긴 변 ≤1200 · 비율 3:4/4:3 유지 | []
+PASS 파일 크기 절감: 24장 합계 3.63MB · 최대 364KB · 깨진 파일 0 (PIL 검증)
+PASS PIL verify: 24장 모두 정상 JPEG
+PASS idx 2 톡(실제 탭) 25번: cur 2→3→…→23→0→1→2→3 · 24장 한 바퀴 후 기본값(#3)으로 복귀 | [(3, 'neummm_261231_04.jpg'), (4, 'neummm_261231_05.jpg'), (5, 'neummm_261231_06.jpg'), (6, 'neummm_261231_07.jpg'), (7, 'neummm_261231_08.jpg'), (8, 'neummm_261231_09.jpg'), '...', (0, 'neummm_261231_01.jpg'), (1, 'neummm_261231_02.jpg'), (2, 'neummm_261231_03.jpg'), (3, 'neummm_261231_04.jpg')]
+PASS idx 2 순환 src = neummm_261231_04→…→24→01→02→03 (순서대로 · #1→#24 전체 24장 확인) | ['neummm_261231_04.jpg', 'neummm_261231_05.jpg', 'neummm_261231_06.jpg', 'neummm_261231_07.jpg', 'neummm_261231_08.jpg']
+PASS idx 2 순환 중 제목 = "261231 FROM.HANEUM · @neummm_ #N" (N = cur+1) | {'cur': 3, 'src': 'neummm_261231_04.jpg', 'title': '261231 FROM.HANEUM · @neummm_ #4', 'pool': 'fan'}
+PASS idx 3 톡 24번: cur 13→14→…→23→0→…→13 · 24장 순환 후 기본값(#14) 복귀 · 2번과 독립 | ['neummm_261231_15.jpg', 'neummm_261231_16.jpg', 'neummm_261231_17.jpg', 'neummm_261231_18.jpg']
+PASS 옛 팬 후기·인증 사진(aya_* · review_1221_01) 이 idx 2·3 에 한 번도 안 나옴
+PASS 다른 액자(0·1·4·5·6·7·8) 선택값 불변 · 8번 ig_261229_01 유지 | [(0, 0, 'kkikki_01.jpg'), (1, 1, 'kkikki_02.jpg'), (4, 4, 'kkikki_05.jpg'), (5, 5, 'kkikki_06.jpg'), (6, 6, 'kkikki_07.jpg'), (7, 7, 'kkikki_08.jpg'), (8, 0, 'ig_261229_01.jpg')]
+PASS 스크린샷 직전 idx 2·3 텍스처: #3 · #14 · 900×1200 | http://127.0.0.1:8579/assets/fancon_frames/neummm_261231_03.jpg
+shot /workspace/tmp_am79/qa_shots/am79_f2_front.png
+shot /workspace/tmp_am79/qa_shots/am79_f3_front.png
+shot /workspace/tmp_am79/qa_shots/am79_west_wide.png
+shot /workspace/tmp_am79/qa_shots/am79_f2_next.png
+PASS 스크린샷용 탭 후 2번 = 다음 사진 #4 (neummm_261231_04) | {'cur': 3, 'src': 'neummm_261231_04.jpg', 'title': '261231 FROM.HANEUM · @neummm_ #4', 'pool': 'fan'}
+deliver /workspace/downloads/am79_cabin_frames_261231.png (2602, 1816)
+PASS 실 DB 저장 0건: 라이브 room_frame_2=4 · room_frame_3=3 (2026-12-23 생성) 그대로 — QA 탭·순환으로 DB 변경 0 | {'room_frame_2': {'id': 'room_frame_2', 'scarf': 4, 'created_at': '2026-12-23T07:48:11.108+00:00'}, 'room_frame_3': {'id': 'room_frame_3', 'scarf': 3, 'created_at': '2026-12-23T06:24:08.298+00:00'}, 'room_frame_6': {'id': 'room_frame_6', 'scarf': 33, 'created_at': '2026-12-29T13:12:39.28+00:00'}, 'room_frame_8': {'id': 'room_frame_8', 'scarf': 0, 'created_at': '2026-12-30T14:38:16.143+00:00'}, 'room_frame_1': {'id': 'room_frame_1', 'scarf': 4, 'created_at': '2026-12-29T18:14:27.732+00:00'}, 'room_frame_0': {'id': 'room_frame_0', 'scarf': 32, 'created_at': '2026-12-29T16:26:38.239+00:00'}, 'roo
+[  88.1s] page-observed writes (POST/PATCH/DELETE): 0 [] snowRemote: True
+PASS pageerror 0 · 콘솔에러 0 · 4xx/5xx 0 | {'e': [], 'c': [], 'b': []}
+PASS 저장값 회귀: 기기 저장 {2:0,3:9} + 서버 room_frame_2=4·3=3 이 있어도 idx 2·3 은 기본 배치(#3 · #14)로 시작 | [(2, 'neummm_261231_03.jpg'), (13, 'neummm_261231_14.jpg')]
+PASS 저장값 회귀: 다른 액자 0·1·4·5·6·7·8 은 예전처럼 서버 room_frame 값(32·4·21·29·33·12·0) 적용 · 8번 ig_261229_01 유지 | [(0, 32, 'elv_01.jpg'), (1, 4, 'kkikki_05.jpg'), (2, 2, 'neummm_261231_03.jpg'), (3, 13, 'neummm_261231_14.jpg'), (4, 21, 'muen_01.jpg'), (5, 29, 'heb_06.jpg'), (6, 33, 'elv_02.jpg'), (7, 12, 'kkikki_13.jpg'), (8, 0, 'ig_261229_01.jpg')]
+PASS 저장값 컨텍스트 탭: 2번 2→3 (#4) · 3번 그대로 #14 | [(3, 13)]
+PASS 저장값 컨텍스트 pageerror/콘솔에러/4xx 0 | {'e': [], 'c': [], 'b': []}
+[ 123.6s] ctx2 writes (mocked): [] snowRemote: True
+
+==== am79 LOCAL SUMMARY: 33 checks, 0 fail ====
