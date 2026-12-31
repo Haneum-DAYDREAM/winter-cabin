@@ -1,0 +1,16 @@
+PASS 스크린샷 준비 · 23:35 KST 팝콘 ON (일반 오랫동원 · 비관리자 · 비스텔스) | {'auto': True, 'deerPop': True, 'btnShow': True}
+shot retry 0 dl_full.png Page.screenshot: Timeout 15000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for font
+shot retry 1 dl_full.png Page.screenshot: Timeout 15000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for font
+shot /workspace/tmp_am78/qa_shots/dl_close_0.png
+shot /workspace/tmp_am78/qa_shots/dl_close_1.png
+shot /workspace/tmp_am78/qa_shots/dl_close_2.png
+shot /workspace/tmp_am78/qa_shots/dl_close_3.png
+PASS 스크린샷 저장 downloads/am78_popcorn_2300.png | {'path': '/workspace/downloads/am78_popcorn_2300.png', 'size': 731236, 'closeups': ['dl_close_0.png', 'dl_close_1.png']}
+
+=== RESULT shot === PASS 2 FAIL 0

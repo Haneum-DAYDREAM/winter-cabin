@@ -1,0 +1,13 @@
+PASS 관리자 · 20:00 KST 기본 OFF · 관리자 링크 확인 | {'now': 1798714827986, 'auto': False, 'popOn': False, 'preview': False, 'applied': False, 'deerPop': False, 'popParentHand': True, 'popInScene': True, 'btnShow': False, 'btnText': '🍿 팝콘 먹기', 'mask': False, 'toast': '가운데 트리를 눌러 오너먼트를 달아 보세요 🎄', 'intro': False, 'inCabin': False, 'inHall': False}
+PASS 관리자 · 👁 미리보기 ON → 내 화면 팝콘 표시 | {'now': 1798714828211, 'auto': False, 'popOn': False, 'preview': True, 'applied': True, 'deerPop': True, 'popParentHand': True, 'popInScene': True, 'btnShow': True, 'btnText': '🍿 팝콘 먹기', 'mask': True, 'toast': '🍿 팝콘 & 🎭 가면무도회 세트가 켜졌어요 (미리보기)', 'intro': False, 'inCabin': False, 'inHall': False}
+PASS 관리자 · 👁 미리보기 OFF → 팝콘 사라짐 | {'preview': False, 'applied': False}
+PASS 관리자 · 🌍 전체 공개 ON 토글 → POP.on=true · 팝콘 표시 · 안내 토스트 | {'on': True, 'applied': True, 'toast': '🌍 전체 공개 ON — 오픈 링크에도 적용됐어요', 'posts': []}
+PASS 관리자 · 🌍 전체 공개 OFF 토글 → POP.on=false · 팝콘 사라짐 | {'on': False, 'applied': False, 'toast': '전체 공개 OFF — 관리자 화면에만 보여요'}
+PASS 관리자 · 전체 공개 토글의 저장 요청(DELETE·POST ×2회)은 스텔스 게이트/REST mock 이 가로챔 (차단 카운터 또는 스파이 히트 ≥ 4 · 실서버 저장 없음) | {'stealthBlockedDelta': 4, 'writes': [], 'posts': []}
+PASS 관리자 · 수동 전체 공개 ON 은 23:00 이전에도 유지되고 23:20(자동 창)에도 ON | {'before': True, 'inWin': True}
+PASS 관리자 · 자동 창(23:20) 안에서는 전체 공개 OFF 여도 자동 ON 유지 | {'popOn': False, 'auto': True, 'applied': True}
+PASS 관리자 · 02:01 KST 자동 창 종료 → OFF | {'auto': False, 'applied': False}
+PASS 회귀 · am76/am77 새해 UI · 오락기 훅 그대로 | {'ny': True, 'nyBtn': True, 'arcade': True}
+PASS admin QA · 오류 0 (pageerror/console error/4xx·5xx) | {'errs': [], 'cerrs': [], 'bad': []}
+
+=== RESULT admin === PASS 11 FAIL 0

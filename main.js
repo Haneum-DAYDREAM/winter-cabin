@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261231am77';   // am77 — 새해 글자·도형 불꽃 밤하늘 상향(2027 새해 카운트다운·글자 불꽃 피날레)
+} from './world.js?v=20261231am78';   // am78 — 2026-12-31 23:00~2027-01-01 02:00 KST 팝콘 자동 ON
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -22197,7 +22197,7 @@ function ensureAvatar(id, nick, style) {
       try {
         const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
         const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
-        const pop = !!(POP.on || (IS_ADMIN && POP.preview));
+        const pop = !!(POP.on || popcornAutoOn() || (IS_ADMIN && POP.preview));   // am78 — 23:00~02:00 자동 ON 포함
         applyPartyLook(a.deer, { mask: anonLocked || pop, cone: bday && !ALL_SANTA_DEFAULT });
         applyAllWhite(a.deer, conc);
         applyAllSanta(a.deer);
@@ -22232,7 +22232,7 @@ function ensureAvatar(id, nick, style) {
   /* 팬콘 모드 중에 들어온 밤비도 응원봉을 들고 있다 */
   if (LIGHT.on) { try { setPetLightstick(d, true); lightstickSetIdx(d, LIGHT.idx); } catch (e) {} }
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
-  const pop = !!(POP.on || (IS_ADMIN && POP.preview));
+  const pop = !!(POP.on || popcornAutoOn() || (IS_ADMIN && POP.preview));   // am78 — 23:00~02:00 자동 ON 포함
   try { applyPartyLook(d, { mask: anonLocked || pop, cone: bday && !ALL_SANTA_DEFAULT }); } catch (e) {}
   try { applyAllSanta(d); } catch (e) {}
   paintOnline();
@@ -34402,6 +34402,26 @@ function applyAnon(on) {
    손에 드는 빨강·하양 줄무뉘 컵 + 노랑/하양 팝콘 알값이. 관리자 모드에서 바로 켜 보고
    🌍 전체 공개로 오픈 링큰에도 내려간다(기본 OFF). 다른 밤비즈에게도 같이 보인다(pos 동기화). */
 const POP = { on: false, preview: false, applied: false, nibbleT: 0, fly: [] };
+/* 🍿 am78 (2026-12-31) — 윤승 님 "오늘 밤 11시부터 팝콘 on할래"
+   · 2026-12-31 23:00:00 KST ~ 2027-01-01 02:00:00 KST 사이에는 자동으로 팝콘 ON
+     (연말결산 상영회 + 새해 카운트다운이 끝난 뒤까지 — 기존 상영회처럼 정해진 종료 시각은 없어 02:00 KST 로 잡는다)
+   · 기존 관리자 🌍 전체 공개(POP.on) · 👁 미리보기(POP.preview) · 익명 가면무도회(anonLocked)는 그대로 함께 동작
+   · 로컬 시계 계산만 한다(broadcast/DB 저장 없음). 경계 시각(23:00 · 02:00)에 바로 반영되도록 타이머로 refreshParty 를 부른다. */
+const POP_AUTO_START_MS = Date.parse('2026-12-31T23:00:00+09:00');   // 2026-12-31T14:00:00Z
+const POP_AUTO_END_MS = Date.parse('2027-01-01T02:00:00+09:00');     // 2026-12-31T17:00:00Z
+function popcornAutoOn(now) {
+  const t = (typeof now === 'number') ? now : Date.now();
+  return t >= POP_AUTO_START_MS && t < POP_AUTO_END_MS;
+}
+function popcornAutoArm() {
+  const now = Date.now();
+  let next = 0;
+  if (now < POP_AUTO_START_MS) next = POP_AUTO_START_MS;
+  else if (now < POP_AUTO_END_MS) next = POP_AUTO_END_MS;
+  if (!next) return;
+  setTimeout(() => { try { refreshParty(); } catch (e) {} try { popcornAutoArm(); } catch (e) {} },
+    Math.min(0x7fffffff, Math.max(40, next - now + 25)));
+}
 const POP_NIBBLE_DUR = 1.15;     // 냠냠 한 번 길이(초) — 팔을 올렸다 내리는 한 사이클
 const popcornTex = (() => {
   const c = document.createElement('canvas');
@@ -35723,7 +35743,7 @@ function paintAdmin() {
   const togSub = $('ap-tog-sub');
   if (togSub) togSub.textContent = `익명 ${anonEffectiveNow() ? 'ON' : 'OFF'} · 군무 ${GD.on ? 'ON' : 'OFF'} · 팬콘 공개 ${EDIT_PUB ? 'ON' : 'OFF'} — 누르면 모든 접속자에게 즉시 반영돼요`;
   const subPop = $('ap-pop-sub');
-  if (subPop) subPop.textContent = (POP.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '손에 드는 팝콘 컵 · 다른 밤비즈에게도 보임';
+  if (subPop) subPop.textContent = (popcornAutoOn() ? '⏰ 23:00~02:00 자동 ON 중 · ' : '') + (POP.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '손에 드는 팝콘 컵 · 다른 밤비즈에게도 보임';
   const sub2 = $('ap-con-sub');
   if (sub2) sub2.textContent = (CONC.on ? '🔴 지금 오픈 링크 전체 적용 중 · ' : '') + '떼창 연습 무대 · 장한음 NPC 노래·춤';
   try { nyPaintAdmin(); } catch (e) {}
@@ -35802,7 +35822,7 @@ function syncPartyLooks() {
   const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
   /* 🍿 2026-12-21 윤승 님 — 생일 모드(bday)·팬콘 모드(conc)가 함께 켜져 있어도
      팝콘 & 가면 모드(pop)를 켜면 손에 팝콘 컵이 들리고 가면을 쓴다(예전의 !bday · !conc 차단 제거) */
-  const pop = !!(POP.on || (IS_ADMIN && POP.preview) || anonLocked);
+  const pop = !!(POP.on || popcornAutoOn() || (IS_ADMIN && POP.preview) || anonLocked);   // am78 — 23:00~02:00 자동 ON
 
   const mask = anonLocked || pop;
   /* 2026-12-23 윤승 님 — "산타 모자는 꼴깔 대신에 쓰는 거야. 그래서 꼴깔은 없애 줘." → 산타모자 전원 착용(ALL_SANTA_DEFAULT) 중에는 생일 고깔모자(cone)를 끈다 */
@@ -35898,11 +35918,11 @@ function refreshParty() {
   }
 
   /* 🍿 팝콘 — 🎭 가면무도회(익명 타임) 세트 · 2026-12-21 생일·팬콘 모드와 함께 켜져도 팝콘을 들고 가면을 쓴다 */
-  const pop = !!(POP.on || (IS_ADMIN && POP.preview) || anonLocked);
+  const pop = !!(POP.on || popcornAutoOn() || (IS_ADMIN && POP.preview) || anonLocked);   // am78 — 23:00~02:00 자동 ON
   if (pop !== POP.applied) {
     POP.applied = pop;
     applyPopcorn(pop);
-    if (pop) toast('🍿 팝콘 & 🎭 가면무도회 세트가 켜졌어요' + (IS_ADMIN && POP.preview && !POP.on ? ' (미리보기)' : ''), 2800);
+    if (pop) toast('🍿 팝콘 & 🎭 가면무도회 세트가 켜졌어요' + (IS_ADMIN && POP.preview && !POP.on && !popcornAutoOn() ? ' (미리보기)' : ''), 2800);
   }
   /* 🍰 케이크 먹기 버튼은 케이크 근처에서만 — 발표 시점의 거리도 함께 반영한다 */
   if (cakeEatBtn) cakeEatBtn.classList.toggle('show', cakeEatBtnVisible());
@@ -38027,6 +38047,8 @@ window.__party = {
   editRestartAt: EDIT_RESTART_AT, editRestartDone: () => editRestartDone, pendingEditSync: () => pendingEditSync,
   concertTogglePlay, openConcertSheet, closeConcertSheet, cfgSync, togglePublic,
   popcornNibble, applyPopcorn,
+  /* 🍿 am78 — 23:00~02:00 자동 ON 검증용 */
+  popcornAutoOn, popcornAutoArm, POP_AUTO_START_MS, POP_AUTO_END_MS,
   LIGHT, lightstickShake, applyLightstick, setPetLightstick, paintLightsticks,
   isAdmin: () => IS_ADMIN,
   /* 2026-12-14 검증용 — 촛불·폭죽·눈하트 */
@@ -38051,7 +38073,7 @@ window.__party = {
 
 wireAdmin();
 cfgStart();
-
+popcornAutoArm();   // am78 — 2026-12-31 23:00 · 2027-01-01 02:00 KST 경계에 팝콘 자동 ON/OFF 를 바로 반영
 /* 케이크 앞/무대 위에서 안내 (탭하면 콘서트장으로) */
 function nearBirthdayCake() {
   if (!(world.birthdayCakeOn && world.birthdayCakePos)) return false;

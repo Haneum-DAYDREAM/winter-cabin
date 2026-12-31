@@ -1,0 +1,26 @@
+PASS 상수 · POP_AUTO_START_MS=23:00 KST · POP_AUTO_END_MS=02:00 KST | [1798725600000, 1798736400000]
+PASS 사전 · 일반(비관리자) 오픈 링크 · CONCERT/BDAY on · POP.on(서버)=off | {'c': True, 'b': True, 'p': False}
+PASS ① 22:00 KST (23:00 이전) — 팝콘 OFF · 자동 OFF · 버튼 숨김 · 가면 없음 | {'now': 1798722029349, 'auto': False, 'popOn': False, 'preview': False, 'applied': False, 'deerPop': False, 'popParentHand': True, 'popInScene': True, 'btnShow': False, 'btnText': '🍿 팝콘 먹기', 'mask': False, 'toast': '가운데 트리를 눌러 오너먼트를 달아 보세요 🎄', 'intro': False, 'inCabin': False, 'inHall': False}
+PASS ① 22:59:59.999 KST — 아직 OFF (경계 1ms 전) | {'now': 1798725599999, 'auto': False, 'applied': False}
+PASS ② 23:00:00.000 KST — 자동 ON · 아바타 손에 팝콘 · 🍿 팝콘 먹기 버튼 표시 · 가면(세트) | {'now': 1798725600000, 'auto': True, 'popOn': False, 'preview': False, 'applied': True, 'deerPop': True, 'popParentHand': True, 'popInScene': True, 'btnShow': True, 'btnText': '🍿 팝콘 먹기', 'mask': True, 'toast': '🍿 팝콘 & 🎭 가면무도회 세트가 켜졌어요', 'intro': False, 'inCabin': False, 'inHall': False}
+PASS ② 자동 ON 안내 토스트 (미리보기 문구 없음) | {'toast': '🍿 팝콘 & 🎭 가면무도회 세트가 켜졌어요'}
+shot retry 0 auto_2300_full.png Page.screenshot: Timeout 15000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for font
+PASS ② 23:00 직후 유지 — 자동 ON 계속 | {'applied': True}
+PASS ② 23:35:00 KST — 팝콘 ON 유지 (아바타 손·버튼·가면) | {'now': 1798727700000, 'auto': True, 'popOn': False, 'preview': False, 'applied': True, 'deerPop': True, 'popParentHand': True, 'popInScene': True, 'btnShow': True, 'btnText': '🍿 팝콘 먹기', 'mask': True, 'toast': "🎄 정각! 🎆 크리스마스 폭죽과 함께 It's Christmas ♪", 'intro': False, 'inCabin': False, 'inHall': False}
+PASS ② 23:35 · 🍿 팝콘 먹기 버튼 클릭 → 냠냠(nibbleT) 동작 | {'nibbleT': 1.15}
+PASS ② 23:59:55 KST (카운트다운 직전) — 팝콘 ON 유지 | {'auto': True, 'applied': True}
+PASS ② 2027-01-01 00:00:05 KST (새해) — 팝콘 ON 유지 | {'auto': True, 'applied': True}
+PASS ② 01:59:59.999 KST — 종료 1ms 전까지 ON 유지 | {'now': 1798736399999, 'auto': True, 'applied': True}
+PASS ③ 02:00:00.000 KST — 자동 종료 · 아바타 팝콘 사라짐 · 버튼 숨김 · 가면 벗음 | {'now': 1798736400000, 'auto': False, 'popOn': False, 'preview': False, 'applied': False, 'deerPop': False, 'popParentHand': True, 'popInScene': True, 'btnShow': False, 'btnText': '🍿 팝콘 먹기', 'mask': False, 'toast': "🎄 정각! 🎆 크리스마스 폭죽과 함께 It's Christmas ♪", 'intro': False, 'inCabin': False, 'inHall': False}
+PASS ③ 02:01:00 KST — OFF 유지 | {'auto': False, 'applied': False}
+PASS ③ 2027-01-01 12:00 KST — OFF 유지 (다시 켜지지 않음) | {'auto': False, 'applied': False}
+PASS ② 경계 타이머 · 22:59:59.2 → 23:00 넘기면 refreshParty 직접 호출 없이 자동 ON | {'pre': {'now': 1798725599340, 'auto': False, 'applied': False}, 'post': {'now': 1798725601254, 'auto': True, 'applied': True, 'deerPop': True}}
+PASS ② 자동 ON 유지 (실프레임 경과 후) | {'applied': True}
+PASS auto QA · 실 DB 저장 0 (POST/PATCH/DELETE 0) | {'posts': [], 'bodies': []}
+PASS auto QA · 오류 0 (pageerror/console error/4xx·5xx) | {'errs': [], 'cerrs': [], 'bad': []}
+PASS auto QA · 프레임 루프 오류 없음 | None
+
+=== RESULT auto === PASS 20 FAIL 0

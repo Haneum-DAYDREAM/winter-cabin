@@ -1,0 +1,15 @@
+PASS static · 캐시버스터 am78 (index→main→world)
+PASS static · 자동 시각 상수 (2026-12-31 23:00:00+09:00 ~ 2027-01-01 02:00:00+09:00) | {'start': True, 'end': True}
+PASS static · popcornAutoOn — 시작 이상·종료 미만 (t >= START && t < END)
+PASS static · 유효 팝콘 상태 4곳 모두 자동 ON 반영 (refreshParty·syncPartyLooks·아바타 2곳) | {'count': 6}
+PASS static · 경계 타이머 popcornAutoArm — init 호출 · 스스로 재무장
+PASS static · 자동 ON 코드는 로컬 시계만 (broadcast/fetch/cfgSave 없음) | /* 🍿 am78 (2026-12-31) — 윤승 님 "오늘 밤 11시부터 팝콘 on할래"
+   · 2026-12-31 23:00:00 KST 
+PASS static · 검증 훅 노출 (popcornAutoOn·POP_AUTO_START_MS·POP_AUTO_END_MS)
+PASS static · am77 유지 (새해 글자 불꽃 상향 · nySkyCeilingNdc/nySkyTopY · 핫코어)
+PASS static · am76 유지 (카운트다운·자동 1회 sessionStorage 키·피날레)
+PASS static · am75 유지 (오락기 종료 확인 pendingSwitch · 점수 0패딩 제거)
+PASS static · 기존 팝콘 기능 그대로 (컵·냠냠·버튼·관리자 공개/미리보기 토글)
+PASS static · CFG 키 popcorn_2026 그대로
+
+=== RESULT static === PASS 12 FAIL 0
