@@ -1,11 +1,11 @@
-PASS 모바일 390×844 · BAMBIZ! 스파클러(coreSize 0.135) 화면 안 · 상단 HUD 비가림 · 중심 NDC y ≥ 0.60 | {'bounds': {'minX': -0.826, 'maxX': 0.825, 'minY': 0.555, 'maxY': 0.77, 'n': 4400, 't': 1.25}, 'mat': {'core': 1, 'halo': 0.15, 'hot': 0.5, 'shadow': 0.14, 'haloK': 1.9, 'shadowK': 1.15, 'hotK': 0.69, 'hotBlend': 2, 'coreBlend': 1, 'coreSize': 0.135, 'spark': True, 'glit': 120, 'tex': None}}
+PASS 모바일 390×844 · BAMBIZ! 스파클러(coreSize 0.135) 화면 안 · 상단 HUD 비가림 · 중심 NDC y ≥ 0.60 | {'bounds': {'minX': -0.83, 'maxX': 0.825, 'minY': 0.555, 'maxY': 0.77, 'n': 4400, 't': 1.25}, 'mat': {'core': 1, 'halo': 0.15, 'hot': 0.5, 'shadow': 0.14, 'haloK': 1.9, 'shadowK': 1.15, 'hotK': 0.69, 'hotBlend': 2, 'coreBlend': 1, 'coreSize': 0.135, 'spark': True, 'glit': 120, 'tex': None}}
 PASS 모바일 · 글자 윗끝이 상단 HUD 바로 아래 · HUD 와 겹치지 않음 · 채팅창 위 | {'top': 97.1, 'hud_top': 89, 'hits': []}
 PASS 모바일 QA · 실 DB 저장 0 · 오류 0 | {'errs': [], 'cerrs': [], 'bad': []}
 
 === RESULT mobile === PASS 3 FAIL 0
-PASS 손님 · cfg tv_yearend_2026=on → 부팅 직후 10편 연말결산 목록 · startAt 기준 시계 위치(오프닝 지나 y01 재생 중) | {'idx': 1, 'curSrc': 'tv_yearend_01.mp4', 'pos': {'idx': 1, 'off': 133.63899999999998}, 'count': 13}
+PASS 손님 · cfg tv_yearend_2026=on → 부팅 직후 10편 연말결산 목록 · startAt 기준 시계 위치(오프닝 지나 y01 재생 중) | {'idx': 1, 'curSrc': 'tv_yearend_01.mp4', 'pos': {'idx': 1, 'off': 133.303}, 'count': 14}
 PASS 손님 · broadcast admin_toggle{tvye,off} 수신 즉시 원래 전체 목록 복귀 | {'count': 86, 'base': 47, 'edit': 39}
-PASS 손님 · broadcast admin_toggle{tvye,on,startAt} 수신 즉시 13편 재생목록 전환 · 오프닝 1번부터 | {'idx': 0, 'src': 'bambiz_yearend_opening_v3.mp4'}
+PASS 손님 · broadcast admin_toggle{tvye,on,startAt} 수신 즉시 14편 재생목록 전환 · 오프닝 1번부터 | {'idx': 0, 'src': 'bambiz_yearend_opening_v3.mp4'}
 PASS 손님 · 오류 0 · tv_sync_state 쓰기 0 (일반 손님의 방문·체류 기록은 mock 으로만 · 실 DB 도달 0) | {'posts': ['POST winter_snow_creations', 'DELETE winter_snow_creations?id=eq.stay_guest_am80_01_myb', 'POST winter_snow_creations', 'POST winter_snow_creations'], 'errs': [], 'cerrs': [], 'bad': []}
 
 === RESULT visitor === PASS 4 FAIL 0

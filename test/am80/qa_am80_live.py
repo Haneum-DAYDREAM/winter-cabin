@@ -22,7 +22,7 @@ os.makedirs(SH, exist_ok=True)
 
 TV_YE_SEQ = ['bambiz_yearend_opening_v3.mp4', 'tv_yearend_01.mp4', 'tv_yearend_02.mp4', 'tv_yearend_03.mp4', 'tv_yearend_05.mp4',
              'tv_yearend_06.mp4', 'tv_yearend_07.mp4', 'tv_yearend_08.mp4', 'tv_yearend_09.mp4', 'tv_yearend_10.mp4',
-             'tv_yearend_11.mp4', 'tv_yearend_12.mp4', 'tv_yearend_13.mp4']
+             'tv_yearend_11.mp4', 'tv_yearend_12.mp4', 'tv_yearend_13.mp4', 'tv_yearend_14.mp4']
 
 
 def chk(name, ok, info=''):
@@ -62,7 +62,7 @@ async def main():
     html = urllib.request.urlopen(urllib.request.Request(LIVE + 'index.html?t=' + str(int(time.time())), headers={'Cache-Control': 'no-cache'}), timeout=30).read().decode('utf-8', 'ignore')
     chk('라이브 index.html → main.js?v=20261231am80 링크', 'main.js?v=20261231am80' in html)
     sts = {f: http_status(TVM + f) for f in TV_YE_SEQ}
-    chk('winter-tv-media 라이브 200: 오프닝 + tv_yearend_01,02,03,05~13 (13편 · y04 없음)', all(v == 200 for v in sts.values()) and len(sts) == 13, {k: v for k, v in sts.items() if v != 200})
+    chk('winter-tv-media 라이브 200: 오프닝 + tv_yearend_01,02,03,05~14 (14편 · y04 없음)', all(v == 200 for v in sts.values()) and len(sts) == 14, {k: v for k, v in sts.items() if v != 200})
 
     p = await async_playwright().start()
     br = await launch(p)
@@ -135,15 +135,15 @@ async def main():
         # TV yearend ON
         await pg.click('#ap-tvye-toggle'); await pg.wait_for_timeout(800)
         y1 = await pg.evaluate("() => ({ ye: window.__WT.tvYeState(), sync: window.__WT.tvSyncInfo(), bc: (window.__WT._bcLog || []).slice(-2) })")
-        chk('라이브 📺 연말결산 에딧만 보기 ON → 13편(오프닝 1번 + y01,02,03,05~13) · 오프닝부터 · broadcast{tvye,on}',
-            y1['ye']['on'] and y1['ye']['count'] == 13 and [x['src'] for x in y1['ye']['list']] == TV_YE_SEQ and y1['ye']['idx'] == 0 and y1['ye']['curSrc'] == 'bambiz_yearend_opening_v3.mp4'
+        chk('라이브 📺 연말결산 에딧만 보기 ON → 14편(오프닝 1번 + y01,02,03,05~14) · 오프닝부터 · broadcast{tvye,on}',
+            y1['ye']['on'] and y1['ye']['count'] == 14 and [x['src'] for x in y1['ye']['list']] == TV_YE_SEQ and y1['ye']['idx'] == 0 and y1['ye']['curSrc'] == 'bambiz_yearend_opening_v3.mp4'
             and any(x['ev'] == 'admin_toggle' and x['p'].get('k') == 'tvye' and x['p'].get('on') is True and x['p'].get('startAt', 0) > 0 for x in y1['bc']),
             {'count': y1['ye']['count'], 'idx': y1['ye']['idx'], 'src': y1['ye']['curSrc'], 'bc': y1['bc'][-1]})
         await pg.evaluate("() => { try { window.__WT.openTvSheet(); } catch(e) {} }")
         await pg.wait_for_timeout(900)
         sh = await pg.evaluate("() => window.__WT.tvYeState()")
-        chk('라이브 채널 시트: 13행 · 오프닝이 첫 행(CH 01) · 나머지 12편 [연말결산] · 탭 숨김',
-            len(sh['rows']) == 13 and sh['rows'][0] == '밤비즈 연말결산 상영회 · 오프닝' and all(sh['rows'][i].startswith('[연말결산]') for i in range(1, 13)) and sh['rowNums'][12] == 'CH 13' and sh['tabHidden'] is True,
+        chk('라이브 채널 시트: 14행 · 오프닝이 첫 행(CH 01) · 나머지 13편 [연말결산] · 탭 숨김',
+            len(sh['rows']) == 14 and sh['rows'][0] == '밤비즈 연말결산 상영회 · 오프닝' and all(sh['rows'][i].startswith('[연말결산]') for i in range(1, 14)) and sh['rowNums'][13] == 'CH 14' and sh['tabHidden'] is True,
             {'rows': sh['rows'][:3], 'n': len(sh['rows']), 'nums': sh['rowNums'][-2:], 'tabHidden': sh['tabHidden']})
         await pg.evaluate("() => { try { window.__WT.closeTvSheet(); } catch(e) {} }")
         await pg.wait_for_timeout(300)
