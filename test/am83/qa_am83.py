@@ -148,7 +148,8 @@ def static_checks():
         and 'function popcornAutoArm()' in mj and 'function popcornAutoOn' in mj, '')
     m = re.search(r'const TV_YE_LIST = \[(.*?)\n\];', mj, re.S)
     n_list = m.group(1).count("cat: 'yearend'") if m else -1
-    chk('static · am81 연말결산 15편 목록 유지 · am79 액자 24장 유지(체크 생략 없음)', n_list == 15, n_list)
+    chk('static · am83 연말결산 16편 목록 (오프닝 + y01~y03,y05~y16 · y16 둡 @o_u___o_C · 2:20 · tv_yearend_16.mp4)',
+        n_list == 16 and 'tv_yearend_15.mp4' in m.group(1) and 'tv_yearend_16.mp4' in m.group(1) and 'y16: 140.224' in mj and '@o_u___o_C' in mj, n_list)
 
 
 # ─────────────────────────────────────────────────────────── B. 위치 기반 오디오 (am83)

@@ -1697,14 +1697,14 @@ const TV_EDIT_CHANNELS = [
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": 8번 [팬콘] 눔이(n 58 · tv_edit_new_01.mp4) 삭제 → 팬콘 7편(빵 3 + elv 4) */
 ];
 
-/* ---------- am80/am81 — 📺 밤비즈 연말결산 상영회 재생목록 [오프닝 1번 + 연말결산 에딧 14편] 총 15편 ----------
+/* ---------- am80/am81/am83 — 📺 밤비즈 연말결산 상영회 재생목록 [오프닝 1번 + 연말결산 에딧 15편] 총 16편 ----------
    관리자 패널의 `📺 재생목록: 연말결산 에딧만 보기` ON 이면 광장 전광판 채널 목록이 이 10편만으로 바뀐다(기본 OFF).
    · CH 01 오프닝: winter-tv-media/bambiz_yearend_opening_v3.mp4 (1920×1080 · 10.8초 · BGM 포함) · 포스터 assets/tv_yearend_opening_poster.jpg
    · CH 02~10 연말결산 에딧: edits/index.html 의 y01,y02,y03,y05,y06,y07,y08,y09,y10 (y04 모몽이 사쿠란보 제외)
      → winter-tv-media/tv_yearend_XX.mp4 · 포스터 edits/assets/posters/tv_yearend_XX_poster.jpg
    · 순서 = 목록 순서 그대로 한 바퀴 무한 순환: CH 01 → 02 → … → 10 → CH 01 …
    · 케이는 순간(startAt)을 기준으로 전원이 같은 편·같은 지점을 함께 본다 (tvYeClockSync) */
-const TV_YE_DURS = { opening: 10.8, y01: 168.67, y02: 27.77, y03: 83.69, y05: 71.97, y06: 29.23, y07: 49.95, y08: 181.13, y09: 121.86, y10: 256.03, y11: 93.47, y12: 59.0, y13: 128.05, y14: 31.37, y15: 97.17 };
+const TV_YE_DURS = { opening: 10.8, y01: 168.67, y02: 27.77, y03: 83.69, y05: 71.97, y06: 29.23, y07: 49.95, y08: 181.13, y09: 121.86, y10: 256.03, y11: 93.47, y12: 59.0, y13: 128.05, y14: 31.37, y15: 97.17, y16: 140.224 };
 const TV_YE_LIST = [
   { n: 1, cat: 'yearend', ye: true, title: '밤비즈 연말결산 상영회 · 오프닝', sub: '12.31(목) 23:30 상영회 오프닝 · 0:11',
     src: TV_MEDIA + 'bambiz_yearend_opening_v3.mp4', poster: 'assets/tv_yearend_opening_poster.jpg', dur: TV_YE_DURS.opening },
@@ -1739,6 +1739,9 @@ const TV_YE_LIST = [
   /* 2026-12-31 추가 제보 1편 (y15 ♡ · @rin33o) */
   { n: 15, cat: 'yearend', ye: true, title: '[연말결산] ♡ · 2026 연말결산', sub: 'X @rin33o · 연말결산 에딧 · 1:37',
     src: TV_MEDIA + 'tv_yearend_15.mp4', poster: 'edits/assets/posters/tv_yearend_15_poster.jpg', dur: TV_YE_DURS.y15 },
+  /* 2026-12-31 긴급 추가 1편 (y16 둡 · @o_u___o_C · 2026 연말결산 with #장한음 · 2:20) — 포스터는 winter-tv-media 에 함께 업로드 */
+  { n: 16, cat: 'yearend', ye: true, title: '[연말결산] 둡 · 2026 연말결산 with #장한음', sub: 'X @o_u___o_C · 연말결산 에딧 · 2:20',
+    src: TV_MEDIA + 'tv_yearend_16.mp4', poster: TV_MEDIA + 'tv_yearend_16_poster.jpg', dur: TV_YE_DURS.y16 },
 ];
 /* am80 — 연말결산만 보기 상태 (cfg 'tv_yearend_2026' = 'on@<startAtMs>' / 'off' · 기본 OFF) */
 let TV_YE = { on: false, startAt: 0 };

@@ -6,5 +6,5 @@ PASS static · 글자 불꽃 문자열: 느낌표·쉼표 제거 두 줄 [HAPPY 
 PASS static · 동물 4종 도형: dog/mouse/deer 분기 + 팔레트(dog·mouse·deer) + nyShapeURL 5종 | 
 PASS static · 덜 뭉치게: 샘플 간격(text 4/shape 5) · 점 크기 축소(0.108/0.162) · 헤일로 1.40/1.75 · 자간 확대(0.22/0.16) | 
 PASS static · am82 유지: #ny-dusk 비표시 CSS + am81 연말결산 15편 + 보존(prioAudioOn·am72·am78) | 
-PASS static · am81 연말결산 15편 목록 유지 · am79 액자 24장 유지(체크 생략 없음) | 15
+PASS static · am83 연말결산 16편 목록 (오프닝 + y01~y03,y05~y16 · y16 둡 @o_u___o_C · 2:20 · tv_yearend_16.mp4) | 16
 ==== TOTAL PASS 9 / FAIL 0 ====

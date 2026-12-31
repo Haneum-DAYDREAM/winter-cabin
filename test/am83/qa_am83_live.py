@@ -247,8 +247,8 @@ async def main():
     ye = await pg.evaluate("() => { const y = window.__WT.tvYeState(); return { on: y.on, count: y.count, list: y.list.map((x) => x.src) }; }")
     await pg.evaluate("() => window.__WT.tvApplyYearend(false, 0)")
     await pg.wait_for_timeout(400)
-    want = ['bambiz_yearend_opening_v3.mp4'] + ['tv_yearend_%02d.mp4' % i for i in (1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)]
-    chk('라이브 L7 am81 연말결산 에딧만 보기 15편 목록 유지', ye['on'] is True and ye['count'] == 15 and ye['list'] == want, {'count': ye['count']})
+    want = ['bambiz_yearend_opening_v3.mp4'] + ['tv_yearend_%02d.mp4' % i for i in (1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)]
+    chk('라이브 L7 연말결산 에딧만 보기 16편 목록(y16 둡 @o_u___o_C · 2:20 포함) 유지', ye['on'] is True and ye['count'] == 16 and ye['list'] == want, {'count': ye['count'], 'list': ye['list']})
 
     # #ny-dusk · 60초 4라운드 (동물 4종 · BAMBIZ↔HANEUM · 느낌표/쉼표 제거)
     await pg.evaluate("() => { window.__WT.nyHold(true); window.__WT.nyAdminTextTest(); }")
