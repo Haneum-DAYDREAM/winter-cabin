@@ -1739,9 +1739,9 @@ const TV_YE_LIST = [
   /* 2026-12-31 추가 제보 1편 (y15 ♡ · @rin33o) */
   { n: 15, cat: 'yearend', ye: true, title: '[연말결산] ♡ · 2026 연말결산', sub: 'X @rin33o · 연말결산 에딧 · 1:37',
     src: TV_MEDIA + 'tv_yearend_15.mp4', poster: 'edits/assets/posters/tv_yearend_15_poster.jpg', dur: TV_YE_DURS.y15 },
-  /* 2026-12-31 긴급 추가 1편 (y16 둡 · @o_u___o_C · 2026 연말결산 with #장한음 · 2:20) — 포스터는 winter-tv-media 에 함께 업로드 */
+  /* 2026-12-31 긴급 추가 1편 (y16 둡 · @o_u___o_C · 2026 연말결산 with #장한음 · 2:20) */
   { n: 16, cat: 'yearend', ye: true, title: '[연말결산] 둡 · 2026 연말결산 with #장한음', sub: 'X @o_u___o_C · 연말결산 에딧 · 2:20',
-    src: TV_MEDIA + 'tv_yearend_16.mp4', poster: TV_MEDIA + 'tv_yearend_16_poster.jpg', dur: TV_YE_DURS.y16 },
+    src: TV_MEDIA + 'tv_yearend_16.mp4', poster: 'edits/assets/posters/tv_yearend_16_poster.jpg', dur: TV_YE_DURS.y16 },
 ];
 /* am80 — 연말결산만 보기 상태 (cfg 'tv_yearend_2026' = 'on@<startAtMs>' / 'off' · 기본 OFF) */
 let TV_YE = { on: false, startAt: 0 };
