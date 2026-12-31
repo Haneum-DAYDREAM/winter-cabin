@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270101am88';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
+} from './world.js?v=20270101am89';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1697,56 +1697,56 @@ const TV_EDIT_CHANNELS = [
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": 8번 [팬콘] 눔이(n 58 · tv_edit_new_01.mp4) 삭제 → 팬콘 7편(빵 3 + elv 4) */
 ];
 
-/* ---------- am80/am81/am83/am84/am85 — 📺 밤비즈 연말결산 상영회 재생목록 [오프닝 1번 + 연말결산 에딧 17편] 총 18편 ----------
-   관리자 패널의 `📺 재생목록: 연말결산 에딧만 보기` ON 이면 광장 전광판 채널 목록이 이 18편만으로 바뀐다(기본 OFF).
-   · CH 01 오프닝: winter-tv-media/bambiz_yearend_opening_v3.mp4 (1920×1080 · 10.8초 · BGM 포함) · 포스터 assets/tv_yearend_opening_poster.jpg
-   · CH 02~18 연말결산 에딧 17편: edits/index.html 의 y01~y17 (am85 — y04 모몽이 사쿠란보 복구 포함)
+/* ---------- am80/am81/am83/am84/am85/am89 — 📺 밤비즈 연말결산 상영회 재생목록 [연말결산 에딧 17편] 총 17편 ----------
+   관리자 패널의 `📺 재생목록: 연말결산 에딧만 보기` ON 이면 광장 전광판 채널 목록이 이 17편만으로 바뀐다(기본 OFF).
+   · am89 (2027-01-01 01:08 KST) — 윤승 님 "오프닝은빼줘": 오프닝 영상(winter-tv-media/bambiz_yearend_opening_v3.mp4 · 파일은 그대로 둠)을
+     전광판 목록(TV_YE_LIST)에서 제외 — 🎬 연말결산 탭 · 전용 모드 모두 본편 17편(y01~y17)만.
+   · CH 01~17 연말결산 에딧 17편: edits/index.html 의 y01~y17 (am85 — y04 모몽이 사쿠란보 복구 포함)
      → winter-tv-media/tv_yearend_XX.mp4 · 포스터 edits/assets/posters/tv_yearend_XX_poster.jpg
-   · 순서 = 목록 순서 그대로 한 바퀴 무한 순환: CH 01 → 02 → … → 18 → CH 01 …
+   · 순서 = 목록 순서 그대로 한 바퀴 무한 순환: CH 01 → 02 → … → 17 → CH 01 …
    · 케이는 순간(startAt)을 기준으로 전원이 같은 편·같은 지점을 함께 본다 (tvYeClockSync) */
 const TV_YE_DURS = { opening: 10.8, y01: 168.67, y02: 27.77, y03: 83.69, y04: 79.766, y05: 71.97, y06: 29.23, y07: 49.95, y08: 181.13, y09: 121.86, y10: 256.03, y11: 93.47, y12: 59.0, y13: 128.05, y14: 31.37, y15: 97.17, y16: 140.224, y17: 75.567 };
 const TV_YE_LIST = [
-  { n: 1, cat: 'yearend', ye: true, title: '밤비즈 연말결산 상영회 · 오프닝', sub: '12.31(목) 23:30 상영회 오프닝 · 0:11',
-    src: TV_MEDIA + 'bambiz_yearend_opening_v3.mp4', poster: 'assets/tv_yearend_opening_poster.jpg', dur: TV_YE_DURS.opening },
-  { n: 2, cat: 'yearend', ye: true, title: '[연말결산] 눔쩝이 · 2026 연말결산', sub: 'X @numchomp2 · 연말결산 에딧 · 2:49',
+  /* am89 — 오프닝(n:1 · bambiz_yearend_opening_v3.mp4) 항목은 목록에서 제외(파일은 winter-tv-media 에 그대로) */
+  { n: 1, cat: 'yearend', ye: true, title: '[연말결산] 눔쩝이 · 2026 연말결산', sub: 'X @numchomp2 · 연말결산 에딧 · 2:49',
     src: TV_MEDIA + 'tv_yearend_01.mp4', poster: 'edits/assets/posters/tv_yearend_01_poster.jpg', dur: TV_YE_DURS.y01 },
-  { n: 3, cat: 'yearend', ye: true, title: '[연말결산] 뉴미 · 나의 첫사랑에게', sub: 'X @nyumi_1221 · 연말결산 에딧 · 0:28',
+  { n: 2, cat: 'yearend', ye: true, title: '[연말결산] 뉴미 · 나의 첫사랑에게', sub: 'X @nyumi_1221 · 연말결산 에딧 · 0:28',
     src: TV_MEDIA + 'tv_yearend_02.mp4', poster: 'edits/assets/posters/tv_yearend_02_poster.jpg', dur: TV_YE_DURS.y02 },
-  { n: 4, cat: 'yearend', ye: true, title: '[연말결산] 돌멩이 · 2026 연말결산 with 한음', sub: 'X @wishonstone · 연말결산 에딧 · 1:24',
+  { n: 3, cat: 'yearend', ye: true, title: '[연말결산] 돌멩이 · 2026 연말결산 with 한음', sub: 'X @wishonstone · 연말결산 에딧 · 1:24',
     src: TV_MEDIA + 'tv_yearend_03.mp4', poster: 'edits/assets/posters/tv_yearend_03_poster.jpg', dur: TV_YE_DURS.y03 },
   /* 2026-12-31 긴급 복구 1편 (y04 모몽이 · @nayuniooo · 2026 연말결산 ♡ 사쿠란보 · 1:20 · 79.766초 · 게시 2026-12-21) */
-  { n: 5, cat: 'yearend', ye: true, title: '[연말결산] 모몽이 · 2026 연말결산 ♡ 사쿠란보', sub: 'X @nayuniooo · 연말결산 에딧 · 1:20',
+  { n: 4, cat: 'yearend', ye: true, title: '[연말결산] 모몽이 · 2026 연말결산 ♡ 사쿠란보', sub: 'X @nayuniooo · 연말결산 에딧 · 1:20',
     src: TV_MEDIA + 'tv_yearend_04.mp4', poster: 'edits/assets/posters/tv_yearend_04_poster.jpg', dur: TV_YE_DURS.y04 },
-  { n: 6, cat: 'yearend', ye: true, title: '[연말결산] 크림 · 2026 연말결산 - 날 바라바라봐!', sub: 'X @shuueum · 연말결산 에딧 · 1:12',
+  { n: 5, cat: 'yearend', ye: true, title: '[연말결산] 크림 · 2026 연말결산 - 날 바라바라봐!', sub: 'X @shuueum · 연말결산 에딧 · 1:12',
     src: TV_MEDIA + 'tv_yearend_05.mp4', poster: 'edits/assets/posters/tv_yearend_05_poster.jpg', dur: TV_YE_DURS.y05 },
-  { n: 7, cat: 'yearend', ye: true, title: '[연말결산] 뮹 · 2026 연말결산', sub: 'X @haxuemx_ · 연말결산 에딧 · 0:29',
+  { n: 6, cat: 'yearend', ye: true, title: '[연말결산] 뮹 · 2026 연말결산', sub: 'X @haxuemx_ · 연말결산 에딧 · 0:29',
     src: TV_MEDIA + 'tv_yearend_06.mp4', poster: 'edits/assets/posters/tv_yearend_06_poster.jpg', dur: TV_YE_DURS.y06 },
-  { n: 8, cat: 'yearend', ye: true, title: '[연말결산] 뮨이 · 2026 연말결산 with 장한음', sub: 'X @uxnuum · 연말결산 에딧 · 0:50',
+  { n: 7, cat: 'yearend', ye: true, title: '[연말결산] 뮨이 · 2026 연말결산 with 장한음', sub: 'X @uxnuum · 연말결산 에딧 · 0:50',
     src: TV_MEDIA + 'tv_yearend_07.mp4', poster: 'edits/assets/posters/tv_yearend_07_poster.jpg', dur: TV_YE_DURS.y07 },
-  { n: 9, cat: 'yearend', ye: true, title: '[연말결산] 쩰리 · 2026 연말결산 ♡', sub: 'X @jelluvee · 연말결산 에딧 · 3:01',
+  { n: 8, cat: 'yearend', ye: true, title: '[연말결산] 쩰리 · 2026 연말결산 ♡', sub: 'X @jelluvee · 연말결산 에딧 · 3:01',
     src: TV_MEDIA + 'tv_yearend_08.mp4', poster: 'edits/assets/posters/tv_yearend_08_poster.jpg', dur: TV_YE_DURS.y08 },
-  { n: 10, cat: 'yearend', ye: true, title: '[연말결산] 믄 · 2026 연말결산 with 장한음', sub: 'X @12muen21 · 연말결산 에딧 · 2:02',
+  { n: 9, cat: 'yearend', ye: true, title: '[연말결산] 믄 · 2026 연말결산 with 장한음', sub: 'X @12muen21 · 연말결산 에딧 · 2:02',
     src: TV_MEDIA + 'tv_yearend_09.mp4', poster: 'edits/assets/posters/tv_yearend_09_poster.jpg', dur: TV_YE_DURS.y09 },
-  { n: 11, cat: 'yearend', ye: true, title: '[연말결산] 로미 · 2026 연말결산 with. 장한음', sub: 'X @tammiilover · 연말결산 에딧 · 4:16',
+  { n: 10, cat: 'yearend', ye: true, title: '[연말결산] 로미 · 2026 연말결산 with. 장한음', sub: 'X @tammiilover · 연말결산 에딧 · 4:16',
     src: TV_MEDIA + 'tv_yearend_10.mp4', poster: 'edits/assets/posters/tv_yearend_10_poster.jpg', dur: TV_YE_DURS.y10 },
   /* 2026-12-31 추가 제보 3편 (y11 밤냥이 · y12 아슴 · y13 리본이) */
-  { n: 12, cat: 'yearend', ye: true, title: '[연말결산] 밤냥이 · 2026 연말결산 with 장한음', sub: 'X @haneumiie · 연말결산 에딧 · 1:33',
+  { n: 11, cat: 'yearend', ye: true, title: '[연말결산] 밤냥이 · 2026 연말결산 with 장한음', sub: 'X @haneumiie · 연말결산 에딧 · 1:33',
     src: TV_MEDIA + 'tv_yearend_11.mp4', poster: 'edits/assets/posters/tv_yearend_11_poster.jpg', dur: TV_YE_DURS.y11 },
-  { n: 13, cat: 'yearend', ye: true, title: '[연말결산] 아슴 · 2026 연말결산 · 장한음 - IYKIK', sub: 'X @ziixuny · 연말결산 에딧 · 0:59',
+  { n: 12, cat: 'yearend', ye: true, title: '[연말결산] 아슴 · 2026 연말결산 · 장한음 - IYKIK', sub: 'X @ziixuny · 연말결산 에딧 · 0:59',
     src: TV_MEDIA + 'tv_yearend_12.mp4', poster: 'edits/assets/posters/tv_yearend_12_poster.jpg', dur: TV_YE_DURS.y12 },
-  { n: 14, cat: 'yearend', ye: true, title: '[연말결산] 리본이 · 2026 연말결산 장한음', sub: 'X @neummm_ · 연말결산 에딧 · 2:08',
+  { n: 13, cat: 'yearend', ye: true, title: '[연말결산] 리본이 · 2026 연말결산 장한음', sub: 'X @neummm_ · 연말결산 에딧 · 2:08',
     src: TV_MEDIA + 'tv_yearend_13.mp4', poster: 'edits/assets/posters/tv_yearend_13_poster.jpg', dur: TV_YE_DURS.y13 },
   /* 2026-12-31 추가 제보 1편 (y14 왕.. · @nxnexm_) */
-  { n: 15, cat: 'yearend', ye: true, title: '[연말결산] 왕.. · 2026 연말결산', sub: 'X @nxnexm_ · 연말결산 에딧 · 0:31',
+  { n: 14, cat: 'yearend', ye: true, title: '[연말결산] 왕.. · 2026 연말결산', sub: 'X @nxnexm_ · 연말결산 에딧 · 0:31',
     src: TV_MEDIA + 'tv_yearend_14.mp4', poster: 'edits/assets/posters/tv_yearend_14_poster.jpg', dur: TV_YE_DURS.y14 },
   /* 2026-12-31 추가 제보 1편 (y15 ♡ · @rin33o) */
-  { n: 16, cat: 'yearend', ye: true, title: '[연말결산] ♡ · 2026 연말결산', sub: 'X @rin33o · 연말결산 에딧 · 1:37',
+  { n: 15, cat: 'yearend', ye: true, title: '[연말결산] ♡ · 2026 연말결산', sub: 'X @rin33o · 연말결산 에딧 · 1:37',
     src: TV_MEDIA + 'tv_yearend_15.mp4', poster: 'edits/assets/posters/tv_yearend_15_poster.jpg', dur: TV_YE_DURS.y15 },
   /* 2026-12-31 긴급 추가 1편 (y16 둡 · @o_u___o_C · 2026 연말결산 with #장한음 · 2:20) */
-  { n: 17, cat: 'yearend', ye: true, title: '[연말결산] 둡 · 2026 연말결산 with #장한음', sub: 'X @o_u___o_C · 연말결산 에딧 · 2:20',
+  { n: 16, cat: 'yearend', ye: true, title: '[연말결산] 둡 · 2026 연말결산 with #장한음', sub: 'X @o_u___o_C · 연말결산 에딧 · 2:20',
     src: TV_MEDIA + 'tv_yearend_16.mp4', poster: 'edits/assets/posters/tv_yearend_16_poster.jpg', dur: TV_YE_DURS.y16 },
   /* 2026-12-31 긴급 추가 1편 (y17 승이 · @1002millionstar · 2026 연말결산 · 1:16 · 960x1280 → 1280x720 양옆 블러) */
-  { n: 18, cat: 'yearend', ye: true, title: '[연말결산] 승이 · 2026 연말결산', sub: 'X @1002millionstar · 연말결산 에딧 · 1:16',
+  { n: 17, cat: 'yearend', ye: true, title: '[연말결산] 승이 · 2026 연말결산', sub: 'X @1002millionstar · 연말결산 에딧 · 1:16',
     src: TV_MEDIA + 'tv_yearend_17.mp4', poster: 'edits/assets/posters/tv_yearend_17_poster.jpg', dur: TV_YE_DURS.y17 },
 ];
 /* am80 — 연말결산만 보기 상태 (cfg 'tv_yearend_2026' = 'on@<startAtMs>' / 'off' · 기본 OFF)
@@ -23928,7 +23928,7 @@ function applyEditPublic() {
 }
 
 /* ---------- am80 — 📺 연말결산 에딧만 보기 : 전광판 재생목록 전환 · 전역 시계 동기화 ----------
-   ON  → TV_CHANNELS 를 [오프닝 1번 + 연말결산 에딧 14편] 총 15편으로 바꾸고, 켜진 시각(startAt) 기준 전역 시계로
+   ON  → TV_CHANNELS 를 [연말결산 에딧 17편] 총 17편으로 바꾸고, 켜진 시각(startAt) 기준 전역 시계로
           모든 화면이 같은 편의 같은 지점을 함께 본다. (tvClockSync → tvYeClockSync · DB 쓰기 없음)
    OFF → 원래 전체 채널 목록(TV_BASE_LIST + 에딧 공개 시 TV_EDIT_CHANNELS) 으로 복원하고 0번(또는 시계 루프)부터. */
 function tvYeTotalDur() {
@@ -24039,7 +24039,7 @@ function tvApplyYearend(on, startAt, opts = {}) {
   try { paintAdmin(); } catch (e) {}
   return true;
 }
-/* am88 — 일반 전광판 목록의 '🎬 연말결산' 탭에서 한 편을 고르면: 내 화면만 연말결산 재생목록(오프닝+17편)으로
+/* am88 — 일반 전광판 목록의 '🎬 연말결산' 탭에서 한 편을 고르면: 내 화면만 연말결산 재생목록(17편 · am89 오프닝 제외)으로
    들어가 그 편 처음부터 전역 시계 순환으로 재생한다 (탭은 그대로 보여 다른 탭으로 언제든 빠져나올 수 있다). */
 function tvSelectYearendItem(i) {
   const idx = Number(i);
@@ -24074,7 +24074,7 @@ function tvYeToggleAdmin() {
       tvApplyYearend(next, startAt);
       /* 손님 전원 즉시 반영 — Realtime broadcast (승이 기기 기본 투명 상태와 무관하게 force) */
       broadcast('admin_toggle', { k: 'tvye', on: next, startAt, yeLen: TV_YE_LIST.length }, { force: true });
-      toast(next ? `📺 연말결산 에딧만 보기 ON — 오프닝 1번 + 연말결산 에딧 ${TV_YE_LIST.length - 1}편(총 ${TV_YE_LIST.length}편)만 전광판에 보여요` : '📺 연말결산 에딧만 보기 OFF — 원래 전체 채널 목록으로 돌아왔어요', 2600);
+      toast(next ? `📺 연말결산 에딧만 보기 ON — 연말결산 에딧 ${TV_YE_LIST.length}편만 전광판에 보여요` : '📺 연말결산 에딧만 보기 OFF — 원래 전체 채널 목록으로 돌아왔어요', 2600);
     } catch (e) {
       toast('저장에 실패했어요 — 잠시 뒤 다시 시도해 주세요', 2600);
     } finally {
@@ -25922,7 +25922,7 @@ function buildTvSheet() {
   });
   if (tkListEl && !tkRowsBuilt) {
     tkRowsBuilt = true;
-    /* am20 — 탭 순서: 🎤 팬콘 → 🎵 음악방송 → 🎬 자컨 브이로그. 기본 활성 탭은 🎤 팬콘(edit) 고정.
+    /* am20 — 탭 순서: 🎤 팬콘 → 🎵 음악방송 → 🎬 자컨. 기본 활성 탭은 🎤 팬콘(edit) 고정.
        edit 탭이 공개/편수가 아니면 2번째 탭인 🎵 음악방송(music) 으로 안전 전환. */
     const editCntNow = () => TV_CHANNELS.filter((c) => tvChannelCat(c) === 'edit').length;
     const defaultTvTab = () => ((editTabAllowed() && editCntNow() > 0) ? 'edit' : 'music');
@@ -25951,7 +25951,7 @@ function buildTvSheet() {
         return;
       }
       tkTabsEl.classList.remove('yearend');
-      /* am88 — 탭 순서: 🎬 연말결산 → 🎵 음악방송 → 🎤 팬콘(허용 시) → 🎬 자컨 브이로그.
+      /* am88 — 탭 순서: 🎬 연말결산 → 🎵 음악방송 → 🎤 팬콘(허용 시) → 🎬 자컨 (am89 — '자컨 브이로그' → '자컨').
          로컬 연말결산 재생 중에는 TV_CHANNELS 가 연말결산 목록이라 일반 탭 개수는 원래 목록(TV_BASE_LIST) 기준으로 센다. */
       const baseChs = TV_YE.on ? TV_BASE_LIST : TV_CHANNELS;
       const yeCnt = TV_YE_LIST.length;
@@ -25978,14 +25978,14 @@ function buildTvSheet() {
         const label = key === 'yearend' ? `🎬 연말결산 <span class="tk-cnt">(${yeCnt})</span>`
           : key === 'music' ? `🎵 음악방송 <span class="tk-cnt">(${musicCnt})</span>`
           : key === 'edit' ? `🎤 팬콘 <span class="tk-cnt">(${editCnt})</span>`
-          : `🎬 자컨 브이로그 <span class="tk-cnt">(${vlogCnt})</span>`;
+          : `🎬 자컨 <span class="tk-cnt">(${vlogCnt})</span>`;
         btn.innerHTML = label;
       });
     };
     const renderTkList = (keepScroll = false) => {
       tkListEl.innerHTML = '';
-      /* am80/am81 — 연말결산 재생목록: 오프닝 1번 → 연말결산 에딧 17편 = 총 18편을 목록 순서 그대로 보여 준다.
-         am88 — 일반 목록의 '🎬 연말결산' 탭도 같은 TV_YE_LIST 18편을 보여 준다(클릭 시 그 편부터 연말결산 재생). */
+      /* am80/am81 — 연말결산 재생목록: 연말결산 에딧 17편을 목록 순서 그대로 보여 준다 (am89 — 오프닝 항목 제외).
+         am88 — 일반 목록의 '🎬 연말결산' 탭도 같은 TV_YE_LIST 17편을 보여 준다(클릭 시 그 편부터 연말결산 재생). */
       const items = TV_YE.on
         ? TV_CHANNELS.map((ch, i) => ({ ch, i, ye: true }))
         : tvTab === 'yearend'
@@ -34884,9 +34884,11 @@ const POP = { on: false, preview: false, applied: false, nibbleT: 0, fly: [] };
    · 2026-12-31 23:00:00 KST ~ 2027-01-01 02:00:00 KST 사이에는 자동으로 팝콘 ON
      (연말결산 상영회 + 새해 카운트다운이 끝난 뒤까지 — 기존 상영회처럼 정해진 종료 시각은 없어 02:00 KST 로 잡는다)
    · 기존 관리자 🌍 전체 공개(POP.on) · 👁 미리보기(POP.preview) · 익명 가면무도회(anonLocked)는 그대로 함께 동작
-   · 로컬 시계 계산만 한다(broadcast/DB 저장 없음). 경계 시각(23:00 · 02:00)에 바로 반영되도록 타이머로 refreshParty 를 부른다. */
+   · 로컬 시계 계산만 한다(broadcast/DB 저장 없음). 경계 시각(23:00 · 02:00)에 바로 반영되도록 타이머로 refreshParty 를 부른다.
+   · am89 (2027-01-01 01:00 KST) — 윤승 님 "가면모드는 꺼주아 이제" "팝콘이랑": 자동 ON 창을
+     01:00 KST 에서 끝내도록 앞당겨 팝콘·연동 가면을 즉시 OFF (수동 POP.on · 익명 가면무도회 anonLocked 토글은 그대로) */
 const POP_AUTO_START_MS = Date.parse('2026-12-31T23:00:00+09:00');   // 2026-12-31T14:00:00Z
-const POP_AUTO_END_MS = Date.parse('2027-01-01T02:00:00+09:00');     // 2026-12-31T17:00:00Z
+const POP_AUTO_END_MS = Date.parse('2027-01-01T01:00:00+09:00');     // am89 — 02:00 → 01:00 KST (즉시 자동 종료, 2026-12-31T16:00:00Z)
 function popcornAutoOn(now) {
   const t = (typeof now === 'number') ? now : Date.now();
   return t >= POP_AUTO_START_MS && t < POP_AUTO_END_MS;
@@ -36231,8 +36233,8 @@ function paintAdmin() {
   setBtn('ap-tvye-toggle', TV_YE.on, '📺 재생목록: 연말결산 에딧만 보기 ON', '📺 재생목록: 연말결산 에딧만 보기 OFF');
   const tvyeSub = $('ap-tvye-sub');
   if (tvyeSub) tvyeSub.textContent = TV_YE.on
-    ? `🔴 지금 오픈 링크 전체 적용 중 · 오프닝 1번 + 연말결산 에딧 ${TV_YE_LIST.length - 1}편 = 총 ${TV_YE_LIST.length}편이 전광판에 보여요`
-    : `OFF — 지금은 원래 전체 채널 목록 그대로예요 (켜면 접속자 전원이 오프닝 1번 + 연말결산 에딧 ${TV_YE_LIST.length - 1}편만 보게 돼요)`;
+    ? `🔴 지금 오픈 링크 전체 적용 중 · 연말결산 에딧 ${TV_YE_LIST.length}편이 전광판에 보여요`
+    : `OFF — 지금은 원래 전체 채널 목록 그대로예요 (켜면 접속자 전원이 연말결산 에딧 ${TV_YE_LIST.length}편만 보게 돼요)`;
   const togSub = $('ap-tog-sub');
   if (togSub) togSub.textContent = `익명 ${anonEffectiveNow() ? 'ON' : 'OFF'} · 군무 ${GD.on ? 'ON' : 'OFF'} · 팬콘 공개 ${EDIT_PUB ? 'ON' : 'OFF'} — 누르면 모든 접속자에게 즉시 반영돼요`;
   const subPop = $('ap-pop-sub');
@@ -38685,7 +38687,7 @@ function handleAdminToggleBroadcast(p) {
     const was = TV_YE.on;
     if (p.yeLen != null && Number(p.yeLen) !== TV_YE_LIST.length) toast('새 영상이 추가됐어요! 새로고침하면 모두 같은 화면으로 맞아요 🔄', 4500);
     try { tvApplyYearend(!!p.on, Number(p.startAt) || 0); } catch (e) {}
-    if (was !== TV_YE.on) toast(TV_YE.on ? '📺 연말결산 에딧 재생목록이 시작돼요 — 오프닝 1번부터 10편이 함께 재생돼요' : '📺 전광판이 원래 채널 목록으로 돌아왔어요', 2600);
+    if (was !== TV_YE.on) toast(TV_YE.on ? '📺 연말결산 에딧 재생목록이 시작돼요 — 연말결산 에딧 17편이 함께 재생돼요' : '📺 전광판이 원래 채널 목록으로 돌아왔어요', 2600);
   }
 }
 
