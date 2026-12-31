@@ -1,0 +1,15 @@
+PASS 라이브 md5 일치: index.html | {'live': '634dadee988f891106755d76ce632a63', 'local': '634dadee988f891106755d76ce632a63'}
+PASS 라이브 md5 일치: main.js | {'live': 'b632b25aecd85b31439a1541ef986f92', 'local': 'b632b25aecd85b31439a1541ef986f92'}
+PASS 라이브 md5 일치: assets/tv_yearend_opening_poster.jpg | {'live': '22dd231342611e4f13558de10648b544', 'local': '22dd231342611e4f13558de10648b544'}
+PASS 라이브 index.html → main.js?v=20261231am80 링크
+PASS winter-tv-media 라이브 200: 오프닝 + tv_yearend_01,02,03,05~14 (14편 · y04 없음) | {}
+PASS 라이브 캐시버스터 체인: main.js?v=20261231am80 · world.js?v=20261231am80 로드 | ['v=20261231am80', 'v=20261231am80']
+PASS 라이브 관리자 패널: 옛 카드 3개 숨김(display none) · 버튼 잔존 · 전원 버튼 2개 · 연말결산 토글 OFF 기본 · 큰 배너 display none | {'rows': [{'display': 'none'}, {'display': 'none'}, {'display': 'none'}], 'btnsExist': True, 'gcount': '🌍 전원 카운트다운 시작', 'gtext': '🌍 전원 글자 불꽃 발사', 'tvye': '📺 재생목록: 연말결산 에딧만 보기 OFF', 'local': ['⏱ 자동 카운트다운 ON (기본 ON)', '⏳ 10초 카운트다운 테스트', '🎇 글자 불꽃 즉시 발사'], 'bannerDisp': 'none'}
+PASS 라이브 📺 연말결산 에딧만 보기 ON → 14편(오프닝 1번 + y01,02,03,05~14) · 오프닝부터 · broadcast{tvye,on} | {'count': 14, 'idx': 0, 'src': 'bambiz_yearend_opening_v3.mp4', 'bc': {'ev': 'admin_toggle', 'p': {'k': 'tvye', 'on': True, 'startAt': 1798710526667}, 'joined': True, 'at': 1798710526733, 'blocked': True}}
+PASS 라이브 채널 시트: 14행 · 오프닝이 첫 행(CH 01) · 나머지 13편 [연말결산] · 탭 숨김 | {'rows': ['밤비즈 연말결산 상영회 · 오프닝', '[연말결산] 눔쩝이 · 2026 연말결산', '[연말결산] 뉴미 · 나의 첫사랑에게'], 'n': 14, 'nums': ['CH 13', 'CH 14'], 'tabHidden': True}
+PASS 라이브 📺 OFF → 원래 전체 채널 목록 복귀 · 라벨 OFF | {'count': 86, 'base': 47, 'edit': 39}
+PASS 라이브 글자 불꽃: BAMBIZ! 스파클러(spark · coreSize 0.15 · 헤일로 1.9 · 핫코어 0.66 · 잔상 230 · n≥5000) 형성 · 배너 없음 | {'kinds': ['bambiz'], 'banner': False, 'bannerDisp': False, 'n': 5750, 'mat': {'spark': True, 'coreSize': 0.15, 'haloK': 1.9, 'shadowK': 1.15, 'hotK': 0.69, 'glit': 230, 'n': 5750}, 'steps': 101, 'err': None}
+PASS 라이브 · 캐시버스터 체인 · 오류 0 (pageerror/console error/4xx·5xx) | {'errs': [], 'cerrs': [], 'bad': []}
+PASS 라이브 · 실 DB 저장 0 (전부 mock) · 쓰기는 tv_yearend_2026 config 만 · tv_sync_state 쓰기 0 | {'posts': ['DELETE winter_snow_creations?kind=eq.config&nickname=eq.t', 'POST winter_snow_creations', 'DELETE winter_snow_creations?kind=eq.config&nickname=eq.t', 'POST winter_snow_creations'], 'nbodies': 2}
+
+=== LIVE RESULT === PASS 13 FAIL 0
