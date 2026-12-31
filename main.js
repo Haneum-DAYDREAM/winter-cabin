@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261231am84';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
+} from './world.js?v=20261231am85';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1697,14 +1697,14 @@ const TV_EDIT_CHANNELS = [
   /* 2026-12-23 pm4 윤승 님 선택 — "눔이 · 7.12초 (전광판 8번 + 제보함에서 삭제)": 8번 [팬콘] 눔이(n 58 · tv_edit_new_01.mp4) 삭제 → 팬콘 7편(빵 3 + elv 4) */
 ];
 
-/* ---------- am80/am81/am83/am84 — 📺 밤비즈 연말결산 상영회 재생목록 [오프닝 1번 + 연말결산 에딧 16편] 총 17편 ----------
-   관리자 패널의 `📺 재생목록: 연말결산 에딧만 보기` ON 이면 광장 전광판 채널 목록이 이 10편만으로 바뀐다(기본 OFF).
+/* ---------- am80/am81/am83/am84/am85 — 📺 밤비즈 연말결산 상영회 재생목록 [오프닝 1번 + 연말결산 에딧 17편] 총 18편 ----------
+   관리자 패널의 `📺 재생목록: 연말결산 에딧만 보기` ON 이면 광장 전광판 채널 목록이 이 18편만으로 바뀐다(기본 OFF).
    · CH 01 오프닝: winter-tv-media/bambiz_yearend_opening_v3.mp4 (1920×1080 · 10.8초 · BGM 포함) · 포스터 assets/tv_yearend_opening_poster.jpg
-   · CH 02~10 연말결산 에딧: edits/index.html 의 y01,y02,y03,y05,y06,y07,y08,y09,y10 (y04 모몽이 사쿠란보 제외)
+   · CH 02~18 연말결산 에딧 17편: edits/index.html 의 y01~y17 (am85 — y04 모몽이 사쿠란보 복구 포함)
      → winter-tv-media/tv_yearend_XX.mp4 · 포스터 edits/assets/posters/tv_yearend_XX_poster.jpg
-   · 순서 = 목록 순서 그대로 한 바퀴 무한 순환: CH 01 → 02 → … → 10 → CH 01 …
+   · 순서 = 목록 순서 그대로 한 바퀴 무한 순환: CH 01 → 02 → … → 18 → CH 01 …
    · 케이는 순간(startAt)을 기준으로 전원이 같은 편·같은 지점을 함께 본다 (tvYeClockSync) */
-const TV_YE_DURS = { opening: 10.8, y01: 168.67, y02: 27.77, y03: 83.69, y05: 71.97, y06: 29.23, y07: 49.95, y08: 181.13, y09: 121.86, y10: 256.03, y11: 93.47, y12: 59.0, y13: 128.05, y14: 31.37, y15: 97.17, y16: 140.224, y17: 75.567 };
+const TV_YE_DURS = { opening: 10.8, y01: 168.67, y02: 27.77, y03: 83.69, y04: 79.766, y05: 71.97, y06: 29.23, y07: 49.95, y08: 181.13, y09: 121.86, y10: 256.03, y11: 93.47, y12: 59.0, y13: 128.05, y14: 31.37, y15: 97.17, y16: 140.224, y17: 75.567 };
 const TV_YE_LIST = [
   { n: 1, cat: 'yearend', ye: true, title: '밤비즈 연말결산 상영회 · 오프닝', sub: '12.31(목) 23:30 상영회 오프닝 · 0:11',
     src: TV_MEDIA + 'bambiz_yearend_opening_v3.mp4', poster: 'assets/tv_yearend_opening_poster.jpg', dur: TV_YE_DURS.opening },
@@ -1714,36 +1714,39 @@ const TV_YE_LIST = [
     src: TV_MEDIA + 'tv_yearend_02.mp4', poster: 'edits/assets/posters/tv_yearend_02_poster.jpg', dur: TV_YE_DURS.y02 },
   { n: 4, cat: 'yearend', ye: true, title: '[연말결산] 돌멩이 · 2026 연말결산 with 한음', sub: 'X @wishonstone · 연말결산 에딧 · 1:24',
     src: TV_MEDIA + 'tv_yearend_03.mp4', poster: 'edits/assets/posters/tv_yearend_03_poster.jpg', dur: TV_YE_DURS.y03 },
-  { n: 5, cat: 'yearend', ye: true, title: '[연말결산] 크림 · 2026 연말결산 - 날 바라바라봐!', sub: 'X @shuueum · 연말결산 에딧 · 1:12',
+  /* 2026-12-31 긴급 복구 1편 (y04 모몽이 · @nayuniooo · 2026 연말결산 ♡ 사쿠란보 · 1:20 · 79.766초 · 게시 2026-12-21) */
+  { n: 5, cat: 'yearend', ye: true, title: '[연말결산] 모몽이 · 2026 연말결산 ♡ 사쿠란보', sub: 'X @nayuniooo · 연말결산 에딧 · 1:20',
+    src: TV_MEDIA + 'tv_yearend_04.mp4', poster: 'edits/assets/posters/tv_yearend_04_poster.jpg', dur: TV_YE_DURS.y04 },
+  { n: 6, cat: 'yearend', ye: true, title: '[연말결산] 크림 · 2026 연말결산 - 날 바라바라봐!', sub: 'X @shuueum · 연말결산 에딧 · 1:12',
     src: TV_MEDIA + 'tv_yearend_05.mp4', poster: 'edits/assets/posters/tv_yearend_05_poster.jpg', dur: TV_YE_DURS.y05 },
-  { n: 6, cat: 'yearend', ye: true, title: '[연말결산] 뮹 · 2026 연말결산', sub: 'X @haxuemx_ · 연말결산 에딧 · 0:29',
+  { n: 7, cat: 'yearend', ye: true, title: '[연말결산] 뮹 · 2026 연말결산', sub: 'X @haxuemx_ · 연말결산 에딧 · 0:29',
     src: TV_MEDIA + 'tv_yearend_06.mp4', poster: 'edits/assets/posters/tv_yearend_06_poster.jpg', dur: TV_YE_DURS.y06 },
-  { n: 7, cat: 'yearend', ye: true, title: '[연말결산] 뮨이 · 2026 연말결산 with 장한음', sub: 'X @uxnuum · 연말결산 에딧 · 0:50',
+  { n: 8, cat: 'yearend', ye: true, title: '[연말결산] 뮨이 · 2026 연말결산 with 장한음', sub: 'X @uxnuum · 연말결산 에딧 · 0:50',
     src: TV_MEDIA + 'tv_yearend_07.mp4', poster: 'edits/assets/posters/tv_yearend_07_poster.jpg', dur: TV_YE_DURS.y07 },
-  { n: 8, cat: 'yearend', ye: true, title: '[연말결산] 쩰리 · 2026 연말결산 ♡', sub: 'X @jelluvee · 연말결산 에딧 · 3:01',
+  { n: 9, cat: 'yearend', ye: true, title: '[연말결산] 쩰리 · 2026 연말결산 ♡', sub: 'X @jelluvee · 연말결산 에딧 · 3:01',
     src: TV_MEDIA + 'tv_yearend_08.mp4', poster: 'edits/assets/posters/tv_yearend_08_poster.jpg', dur: TV_YE_DURS.y08 },
-  { n: 9, cat: 'yearend', ye: true, title: '[연말결산] 믄 · 2026 연말결산 with 장한음', sub: 'X @12muen21 · 연말결산 에딧 · 2:02',
+  { n: 10, cat: 'yearend', ye: true, title: '[연말결산] 믄 · 2026 연말결산 with 장한음', sub: 'X @12muen21 · 연말결산 에딧 · 2:02',
     src: TV_MEDIA + 'tv_yearend_09.mp4', poster: 'edits/assets/posters/tv_yearend_09_poster.jpg', dur: TV_YE_DURS.y09 },
-  { n: 10, cat: 'yearend', ye: true, title: '[연말결산] 로미 · 2026 연말결산 with. 장한음', sub: 'X @tammiilover · 연말결산 에딧 · 4:16',
+  { n: 11, cat: 'yearend', ye: true, title: '[연말결산] 로미 · 2026 연말결산 with. 장한음', sub: 'X @tammiilover · 연말결산 에딧 · 4:16',
     src: TV_MEDIA + 'tv_yearend_10.mp4', poster: 'edits/assets/posters/tv_yearend_10_poster.jpg', dur: TV_YE_DURS.y10 },
   /* 2026-12-31 추가 제보 3편 (y11 밤냥이 · y12 아슴 · y13 리본이) */
-  { n: 11, cat: 'yearend', ye: true, title: '[연말결산] 밤냥이 · 2026 연말결산 with 장한음', sub: 'X @haneumiie · 연말결산 에딧 · 1:33',
+  { n: 12, cat: 'yearend', ye: true, title: '[연말결산] 밤냥이 · 2026 연말결산 with 장한음', sub: 'X @haneumiie · 연말결산 에딧 · 1:33',
     src: TV_MEDIA + 'tv_yearend_11.mp4', poster: 'edits/assets/posters/tv_yearend_11_poster.jpg', dur: TV_YE_DURS.y11 },
-  { n: 12, cat: 'yearend', ye: true, title: '[연말결산] 아슴 · 2026 연말결산 · 장한음 - IYKIK', sub: 'X @ziixuny · 연말결산 에딧 · 0:59',
+  { n: 13, cat: 'yearend', ye: true, title: '[연말결산] 아슴 · 2026 연말결산 · 장한음 - IYKIK', sub: 'X @ziixuny · 연말결산 에딧 · 0:59',
     src: TV_MEDIA + 'tv_yearend_12.mp4', poster: 'edits/assets/posters/tv_yearend_12_poster.jpg', dur: TV_YE_DURS.y12 },
-  { n: 13, cat: 'yearend', ye: true, title: '[연말결산] 리본이 · 2026 연말결산 장한음', sub: 'X @neummm_ · 연말결산 에딧 · 2:08',
+  { n: 14, cat: 'yearend', ye: true, title: '[연말결산] 리본이 · 2026 연말결산 장한음', sub: 'X @neummm_ · 연말결산 에딧 · 2:08',
     src: TV_MEDIA + 'tv_yearend_13.mp4', poster: 'edits/assets/posters/tv_yearend_13_poster.jpg', dur: TV_YE_DURS.y13 },
   /* 2026-12-31 추가 제보 1편 (y14 왕.. · @nxnexm_) */
-  { n: 14, cat: 'yearend', ye: true, title: '[연말결산] 왕.. · 2026 연말결산', sub: 'X @nxnexm_ · 연말결산 에딧 · 0:31',
+  { n: 15, cat: 'yearend', ye: true, title: '[연말결산] 왕.. · 2026 연말결산', sub: 'X @nxnexm_ · 연말결산 에딧 · 0:31',
     src: TV_MEDIA + 'tv_yearend_14.mp4', poster: 'edits/assets/posters/tv_yearend_14_poster.jpg', dur: TV_YE_DURS.y14 },
   /* 2026-12-31 추가 제보 1편 (y15 ♡ · @rin33o) */
-  { n: 15, cat: 'yearend', ye: true, title: '[연말결산] ♡ · 2026 연말결산', sub: 'X @rin33o · 연말결산 에딧 · 1:37',
+  { n: 16, cat: 'yearend', ye: true, title: '[연말결산] ♡ · 2026 연말결산', sub: 'X @rin33o · 연말결산 에딧 · 1:37',
     src: TV_MEDIA + 'tv_yearend_15.mp4', poster: 'edits/assets/posters/tv_yearend_15_poster.jpg', dur: TV_YE_DURS.y15 },
   /* 2026-12-31 긴급 추가 1편 (y16 둡 · @o_u___o_C · 2026 연말결산 with #장한음 · 2:20) */
-  { n: 16, cat: 'yearend', ye: true, title: '[연말결산] 둡 · 2026 연말결산 with #장한음', sub: 'X @o_u___o_C · 연말결산 에딧 · 2:20',
+  { n: 17, cat: 'yearend', ye: true, title: '[연말결산] 둡 · 2026 연말결산 with #장한음', sub: 'X @o_u___o_C · 연말결산 에딧 · 2:20',
     src: TV_MEDIA + 'tv_yearend_16.mp4', poster: 'edits/assets/posters/tv_yearend_16_poster.jpg', dur: TV_YE_DURS.y16 },
   /* 2026-12-31 긴급 추가 1편 (y17 승이 · @1002millionstar · 2026 연말결산 · 1:16 · 960x1280 → 1280x720 양옆 블러) */
-  { n: 17, cat: 'yearend', ye: true, title: '[연말결산] 승이 · 2026 연말결산', sub: 'X @1002millionstar · 연말결산 에딧 · 1:16',
+  { n: 18, cat: 'yearend', ye: true, title: '[연말결산] 승이 · 2026 연말결산', sub: 'X @1002millionstar · 연말결산 에딧 · 1:16',
     src: TV_MEDIA + 'tv_yearend_17.mp4', poster: 'edits/assets/posters/tv_yearend_17_poster.jpg', dur: TV_YE_DURS.y17 },
 ];
 /* am80 — 연말결산만 보기 상태 (cfg 'tv_yearend_2026' = 'on@<startAtMs>' / 'off' · 기본 OFF) */
