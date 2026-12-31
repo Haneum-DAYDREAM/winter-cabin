@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20261231am85';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
+} from './world.js?v=20270101am86';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -21360,6 +21360,9 @@ function handleRt(msg) {
         const nick = String(p.nick || '어떤 밤비즈').slice(0, 12);
         toast(`📺 ${nick}님과 같이 보는 중 — CH ${String(ti + 1).padStart(2, '0')}`, 2600);
       }
+    } else if (ev === 'tv_ye_sync') {
+      /* am86 — 🔄 전원 전광판 동기화 */
+      try { tvYeSyncApply(p); } catch (e) {}
     } else if (ev === 'admin_toggle') {
       /* 관리자 패널의 실시간 토글 3종 (익명 가면무도회 · 전원 군무 · 에딧 채널 일반 공개) */
       handleAdminToggleBroadcast(p);
@@ -23958,8 +23961,10 @@ function tvYeClockSync(force = false) {
   if (el.readyState >= 1 && !el.seeking) {
     const cur = Number(el.currentTime) || 0;
     const diff = Math.abs(cur - pos.off);
-    const tol = force ? 2.0 : TV_CLOCK_TOL_SEC;
-    if (diff > tol && (force || (el.readyState >= 3 && Date.now() - tvLastSeekAt > TV_SEEK_COOLDOWN_MS))) {
+    /* am86 — 연말결산은 전원이 같은 장면을 함께 봐야 하므로 허용 오차 2.5초 · 재시크 쿨다운 4초로 조인다 (버퍼 부족 시엔 시크 안 함) */
+    const tol = force ? 1.5 : 2.5;
+    const cd = force ? 0 : 4000;
+    if (diff > tol && (force || (el.readyState >= 3 && Date.now() - tvLastSeekAt > cd))) {
       tvLastSeekAt = Date.now();
       try { el.currentTime = pos.off; } catch (e) {}
     }
@@ -23992,7 +23997,12 @@ function tvBuildBasePlaylist() {
 function tvApplyYearend(on, startAt) {
   const want = !!on;
   if (want === TV_YE.on) {
-    if (want && Number(startAt) > 0) TV_YE.startAt = Number(startAt);
+    /* am86 — 서버 cfg 로 내려온 startAt 이 로컬과 다르면 즉시 갱신하고 전원 시계 재동기화 */
+    if (want && Number(startAt) > 0 && Math.abs(Number(startAt) - (TV_YE.startAt || 0)) > 700) {
+      TV_YE.startAt = Number(startAt);
+      try { tvYeClockSync(true); } catch (e) {}
+      return true;
+    }
     return false;
   }
   TV_YE.on = want;
@@ -24025,7 +24035,7 @@ function tvYeToggleAdmin() {
       await cfgSave(CFG_KEY.tvye, next ? `on@${startAt}` : 'off');
       tvApplyYearend(next, startAt);
       /* 손님 전원 즉시 반영 — Realtime broadcast (승이 기기 기본 투명 상태와 무관하게 force) */
-      broadcast('admin_toggle', { k: 'tvye', on: next, startAt }, { force: true });
+      broadcast('admin_toggle', { k: 'tvye', on: next, startAt, yeLen: TV_YE_LIST.length }, { force: true });
       toast(next ? `📺 연말결산 에딧만 보기 ON — 오프닝 1번 + 연말결산 에딧 ${TV_YE_LIST.length - 1}편(총 ${TV_YE_LIST.length}편)만 전광판에 보여요` : '📺 연말결산 에딧만 보기 OFF — 원래 전체 채널 목록으로 돌아왔어요', 2600);
     } catch (e) {
       toast('저장에 실패했어요 — 잠시 뒤 다시 시도해 주세요', 2600);
@@ -24035,6 +24045,68 @@ function tvYeToggleAdmin() {
     }
   })();
 }
+/* ---------- am86 — 🔄 전원 전광판 동기화 (관리자 → 접속자 전원 즉시 같은 편·같은 초) ---------- */
+function tvYeForceSyncAdmin() {
+  if (!IS_ADMIN) return false;
+  const pos = tvYePosAt(Date.now());
+  const idx = (tv.idx != null) ? tv.idx : (pos ? pos.idx : 0);
+  const el = tvCurEl();
+  const off = (el && tv.idx === idx && isFinite(el.currentTime) && el.currentTime > 0) ? Number(el.currentTime) : (pos ? pos.off : 0);
+  broadcast('tv_ye_sync', {
+    on: TV_YE.on, idx, off: Math.round(off * 1000) / 1000, at: Date.now(),
+    yeLen: TV_YE_LIST.length, startAt: TV_YE.startAt || 0,
+  }, { force: true });
+  toast('🔄 전원 전광판 동기화 신호를 보냈어요 — 모두 같은 장면으로 맞춰요', 2600);
+  return true;
+}
+/* 수신 측 — 버전/캐시와 무관하게 즉시 같은 편(idx)·같은 초(off + 경과시간)로 맞춘다. tv.manualUntil 무시. */
+function tvYeSyncApply(p) {
+  if (!p) return false;
+  const lenBad = p.yeLen != null && Number(p.yeLen) !== TV_YE_LIST.length;
+  if (lenBad) toast('새 영상이 추가됐어요! 새로고침하면 모두 같은 화면으로 맞아요 🔄', 4500);
+  if (!TV_PUBLIC) return false;
+  if (p.on && !TV_YE.on) {
+    TV_YE.on = true;
+    TV_YE.startAt = Number(p.startAt) || ((Number(p.at) || Date.now()) - (Number(p.off) || 0) * 1000);
+    tvResetPlaylistVideos();
+    TV_CHANNELS.length = 0;
+    TV_CHANNELS.push(...TV_YE_LIST);
+    try { if (tkListEl && tkListEl._setTab) tkListEl._setTab('yearend'); } catch (e) {}
+    try { paintAdmin(); } catch (e) {}
+  }
+  if (!TV_YE.on) return false;
+  if (songPreviewActive) return false;       // 미리듣기 중에는 영상 재생/시크를 건드리지 않는다
+  const idx = Number(p.idx);
+  if (!(Number.isInteger(idx) && idx >= 0 && idx < TV_YE_LIST.length)) return false;
+  const dur = Number(TV_YE_LIST[idx].dur) || 0;
+  const at = Number(p.at) || Date.now();
+  let off = (Number(p.off) || 0) + Math.max(0, (Date.now() - at) / 1000);
+  if (dur > 0) off = Math.min(off, Math.max(0, dur - 0.05));
+  off = Math.max(0, off);
+  const startedAt = Date.now() - off * 1000;
+  tv.manual = false; tv.manualUntil = 0;
+  if (!tvBooted || tv.idx !== idx) {
+    tvJoin(idx, startedAt, { paused: false });
+  } else {
+    tv.startedAt = startedAt;
+  }
+  tvLastSeekAt = Date.now();
+  tvLatest = { idx, startedAt };
+  const el = tvCurEl();
+  const seekNow = (e) => { try { if (e && Math.abs((Number(e.currentTime) || 0) - off) > 0.35) e.currentTime = off; } catch (_) {} };
+  if (el) {
+    if (el.readyState >= 1) seekNow(el);
+    if (!prioAudioOn() && el.paused && !el.ended) { try { el.play().catch(() => {}); } catch (e) {} }
+    /* 새로 붙인 영상은 메타데이터가 늦게 와 currentTime 설정이 무시될 수 있어 한 번 더 맞춘다 */
+    if (!(el.readyState >= 1) || el.readyState < 3) setTimeout(() => { const e2 = tvCurEl(); if (e2 && tv.idx === idx && Math.abs((Number(e2.currentTime) || 0) - off) > 0.5) seekNow(e2); }, 700);
+  }
+  try { if (!prioAudioOn()) tvPaintSound(); tvPaintSheet(); } catch (e) {}
+  return true;
+}
+/* 탭 복귀(visibilitychange) 즉시 전역 시계 재동기화 — 백그라운드에 있던 동안 벌어진 차이를 바로 잡는다 */
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && TV_YE.on) { try { tvYeClockSync(true); } catch (e) {} }
+});
 function tvElOf(i) { return i == null ? null : (tv.els[i] || null); }
 function tvCurEl() { return tvElOf(tv.idx); }
 
@@ -35681,6 +35753,8 @@ function enterConcertHall() {
 function leaveConcertHall() {
   CONC.inHall = false;
   window.__concInHall = false;
+  /* am86 — 콘서트장에서 광장으로 돌아오면 전광판 전역 시계에 즉시 맞춘다 */
+  if (TV_YE.on) { try { setTimeout(() => { try { tvYeClockSync(true); } catch (e) {} }, 250); } catch (e) {} }
   /* 🔊 am82 — 위치 전환 즉시(0프레임): 무대 LED 를 먼저 음소거하고, 야외 광장에서 사용자가 켜 둔 광장 전광판 소리를 자동 복원 */
   try { enforceLocationAudio(); } catch (e) {}
   try { concertLightstickFollowsHall(false); } catch (e) {}   // 🪄 am54 #3 — 콘서트장을 떠나면 응원봉 자동 해제
@@ -38531,6 +38605,7 @@ function handleAdminToggleBroadcast(p) {
   } else if (p.k === 'tvye') {
     /* am80 — 📺 재생목록: 연말결산 에딧만 보기 (관리자 토글 → 접속자 전원 즉시 전환) */
     const was = TV_YE.on;
+    if (p.yeLen != null && Number(p.yeLen) !== TV_YE_LIST.length) toast('새 영상이 추가됐어요! 새로고침하면 모두 같은 화면으로 맞아요 🔄', 4500);
     try { tvApplyYearend(!!p.on, Number(p.startAt) || 0); } catch (e) {}
     if (was !== TV_YE.on) toast(TV_YE.on ? '📺 연말결산 에딧 재생목록이 시작돼요 — 오프닝 1번부터 10편이 함께 재생돼요' : '📺 전광판이 원래 채널 목록으로 돌아왔어요', 2600);
   }
@@ -38571,6 +38646,8 @@ function wireAdmin() {
   if (b('ap-ny-gtext')) b('ap-ny-gtext').addEventListener('click', () => { try { nyAdminGlobalText(); } catch (e) {} });
   /* 📺 am80 — 재생목록: 연말결산 에딧만 보기 (cfg 저장 + broadcast) */
   if (b('ap-tvye-toggle')) b('ap-tvye-toggle').addEventListener('click', () => { try { tvYeToggleAdmin(); } catch (e) {} });
+  /* 🔄 am86 — 전원 전광판 동기화 (Realtime broadcast · DB 저장 없음) */
+  if (b('ap-tvye-sync')) b('ap-tvye-sync').addEventListener('click', () => { try { tvYeForceSyncAdmin(); } catch (e) {} });
   const popBtn = b('popcorn-btn');
   if (popBtn) popBtn.addEventListener('click', (e) => { e.stopPropagation(); popcornNibble(); });
   const stickBtn = b('lightstick-btn');
@@ -38699,6 +38776,7 @@ window.__party = {
   GD, ANON_OV, toggleAdminSwitch, handleAdminToggleBroadcast, applyEditPublic, anonEffectiveNow,
   /* am80 — 📺 연말결산 에딧만 보기 · 🌍 전원 토글 검증용 */
   TV_YE, tvApplyYearend, tvYeToggleAdmin, tvYePosAt, nyGlobalApply, nyAdminGlobalCountdown, nyAdminGlobalText,
+  tvYeForceSyncAdmin, tvYeSyncApply, tvYeClockSync, TV_YE_LIST,
   editPubOn: () => !!EDIT_PUB, autoAnonNow,
   editRestartAt: EDIT_RESTART_AT, editRestartDone: () => editRestartDone, pendingEditSync: () => pendingEditSync,
   concertTogglePlay, openConcertSheet, closeConcertSheet, cfgSync, togglePublic,
@@ -42909,6 +42987,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
     try { syncCabinLightstick(); } catch (e) {}
     try { paintWhoList(); } catch (e) {}
     toast('🌲 광장으로 나왔어요');
+    /* am86 — 오두막에서 광장으로 나오면 전광판 전역 시계에 즉시 맞춘다 */
+    if (TV_YE.on) { try { setTimeout(() => { try { tvYeClockSync(true); } catch (e) {} }, 250); } catch (e) {} }
     updateContextUI();
   }
   window.__enterCabinForGame = enterCabin;
