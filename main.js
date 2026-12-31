@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270101am89';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
+} from './world.js?v=20270101am90';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1928,8 +1928,70 @@ const TV_PUBLIC = true;
    · 팬콘은 항상 TV_CHANNELS 맨 뒤(TV_BASE_COUNT ~)에 붙으므로 기본 채널 index(0~45)는 그대로다. */
 const TV_BASE_COUNT = TV_CHANNELS.length;
 const TV_BASE_LIST = TV_CHANNELS.slice();   /* am80 — 연말결산만 보기 ON/OFF 때 되돌릴 원래 전체 채널 목록(앞부분) */
+/* ---------- am90 — 🔀 전광판 자동 순환: 모든 편(음악방송·자컨·팬콘·연말결산)을 고정 시드 랜덤 순서로 ----------
+   윤승 님 (2027-01-01 03:00 KST) "자동 순환에 들어가지고 일단은 직접 누르지 않는 이상 뭔가 섞어가지고 순서를 해줘.
+   그, 숨기지 않고 사이사이에 하나씩만 섞어서 안 질리게." → "그냥 완전 순서 랜덤으로 나오게 해 줘."
+   · 원본 = TV_BASE_LIST(47: 음악방송 32 + 자컨 15) + TV_YE_LIST(연말결산 17) + TV_EDIT_CHANNELS(팬콘 39) = 103편
+   · mulberry32(고정 시드) Fisher-Yates 셔플 — 모든 접속자가 같은 순서를 계산한다(전원 동기화 유지).
+   · 팬콘 공개(EDIT_PUB/IS_ADMIN)가 OFF 인 손님은 같은 시드 순서에서 팬콘만 빠진 64편을 본다.
+   · 시드 18567: 최대 연속 같은 카테고리 3편(음악 3 · 자컨 2 · 팬콘 3 · 연말결산 1) · 연말결산이 2~9편 간격으로 골고루 섞인다. */
+const TV_SHUFFLE_SEED = 18567;
+function tvMulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function tvSeededShuffle(list, seed) {
+  const arr = list.slice();
+  const rnd = tvMulberry32(seed);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  }
+  return arr;
+}
+/* 원본 편에 '원래 순서'(am90oi) 표시를 달아 둔다 — 섞인 뒤에도 탭 목록은 원래 순서로 보여 주기 위함 */
+const TV_ALL_ORIG = [
+  ...TV_BASE_LIST.map((ch, i) => ({ ...ch, am90src: 'base', am90oi: i })),
+  ...TV_YE_LIST.map((ch, i) => ({ ...ch, am90src: 'ye', am90oi: i })),
+  ...TV_EDIT_CHANNELS.map((ch, i) => ({ ...ch, am90src: 'edit', am90oi: i })),
+];
+const TV_ALL_SHUFFLED = tvSeededShuffle(TV_ALL_ORIG, TV_SHUFFLE_SEED);
+function tvChAllowed(ch) { return !!ch && (ch.am90src !== 'edit' || IS_ADMIN || EDIT_PUB); }
+function tvBasePlaylistNow() { return TV_ALL_SHUFFLED.filter(tvChAllowed); }
+/* am90 — 자동 순환 UTC 시계용 길이(초): dur → partDur 합 → 부제 끝의 M:SS → 180초 */
+function tvAutoDurOf(ch) {
+  if (!ch) return 0;
+  if (Number(ch.dur) > 0) return Number(ch.dur);
+  if (Array.isArray(ch.partDur) && ch.partDur.length) {
+    const s = ch.partDur.reduce((a, b) => a + (Number(b) || 0), 0);
+    if (s > 0) return s;
+  }
+  const m = String(ch.sub || '').match(/(\d+):(\d{2})\s*$/);
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+  return 180;
+}
+/* am90 — 자동 순환 전용 UTC 시계: 섞인 전체 목록을 한 바퀴 무한 순환 (clockLoopAt 과 같은 계산 · 길이는 tvAutoDurOf) */
+function tvAutoClockAt(list, nowMs = Date.now()) {
+  const arr = Array.isArray(list) ? list : [];
+  const total = arr.reduce((s, ch) => s + Math.max(0, tvAutoDurOf(ch)), 0);
+  if (!(total > 0)) return null;
+  const pos = (((nowMs / 1000) % total) + total) % total;
+  let acc = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const d = Math.max(0, tvAutoDurOf(arr[i]));
+    if (pos < acc + d || i === arr.length - 1) return { idx: i, off: Math.max(0, pos - acc), pos, total };
+    acc += d;
+  }
+  return { idx: 0, off: 0, pos, total };
+}
 let EDIT_PUB = false;
-if (IS_ADMIN || EDIT_PUB) TV_CHANNELS.push(...TV_EDIT_CHANNELS);
+TV_CHANNELS.length = 0;
+TV_CHANNELS.push(...tvBasePlaylistNow());
 /* 정각 선물찾기(하늘색 상자 3개 · 가장 먼저 찾은 선착 1명 · 21분 황금 버프)의 단일 스위치.
    2026-12-10 윤승 님 지시로 본섭 공개 — 일반 링크에서도 상자·HUD·공지가 나온다.
    2026-12-18 윤승 님 — "이제부터 선물찾기는 안해도ㅡ딜듯" → 이벤트 종료(OFF).
@@ -21351,12 +21413,12 @@ function handleRt(msg) {
       const tStart = Number(p.startedAt) || Date.now();
       const durMs = Math.max(20000, Number(p.durMs) || tvDurMsOf(ti) || 120000);
       const tAge = Date.now() - tStart;
-      if (TV_AUTO_SYNC.on && !tv.manual && TV_CHANNELS.length >= TV_BASE_COUNT + TV_EDIT_CHANNELS.length) {
+      if (TV_AUTO_SYNC.on && !tv.manual) {
         if (!(p.manual && tAge >= -8000 && tAge < durMs)) return;          // 직접 고른 것(p.manual)만, 끝나지 않은 것만 오버라이드로 받아들인다 (am40 — 기기 시계 오차 -8초까지 허용)
       }
       if (ti >= TV_CHANNELS.length) {
-        /* 공개 직후 내 cfg 가 아직 EDIT_PUB=off 라 TV_CHANNELS 에 에딧 채널이 없을 때 — 보류하고 설정을 바로 다시 읽는다 */
-        if (ti >= TV_BASE_COUNT && ti < TV_BASE_COUNT + TV_EDIT_CHANNELS.length) {
+        /* 공개 직후 내 cfg 가 아직 EDIT_PUB=off 라 TV_CHANNELS 에 팬콘 채널이 없을 때(am90 — 섞인 103편 기준 인덱스) — 보류하고 설정을 바로 다시 읽는다 */
+        if (ti < TV_ALL_ORIG.length) {
           pendingEditSync = { idx: ti, startedAt: tStart, paused: !!p.paused, at: p.at };
           /* am40 — 공개 적용(applyEditPublic) 순간 tvClockSync 가 덮어쓰지 않도록 수동 오버라이드 시각을 미리 잡아 둔다 */
           if (p.manual && tAge >= -8000 && tAge < durMs) tv.manualUntil = tStart + durMs;
@@ -23882,17 +23944,16 @@ function applyEditPublic() {
   /* am80 — 연말결산만 보기 모드에서는 전광판 목록을 TV_YE_LIST 로 고정한다 (에딧 공개 토글이 목록을 덮어쓰지 않게) */
   if (TV_YE.on) return;
   const want = !!(IS_ADMIN || EDIT_PUB);
-  const has = TV_CHANNELS.length > TV_BASE_COUNT;
+  /* am90 — 섞인 목록에서는 팬콘이 뒤에 붙지 않는다 — 목록 안에 팬콘이 들어 있는지로 판단한다 */
+  const has = TV_CHANNELS.some((c) => tvChannelCat(c) === 'edit');
   let changed = false;
   if (want !== has) {
     changed = true;
-    if (want) {
-      TV_CHANNELS.push(...TV_EDIT_CHANNELS);
-    } else {
-      TV_CHANNELS.length = TV_BASE_COUNT;
-      /* 일반 유저가 에딧 채널을 보고 있었다면 기본 채널(0)로 되돌린다 */
-      if (tv.idx != null && tv.idx >= TV_BASE_COUNT) tvJoin(0, Date.now(), { paused: false });
-    }
+    const curCh = (tv.idx != null) ? TV_CHANNELS[tv.idx] : null;
+    const curWasEdit = !!(curCh && tvChannelCat(curCh) === 'edit');
+    tvBuildBasePlaylist();               // am90 — 고정 시드 셔플 순서를 다시 계산(팬콘 포함/제외)
+    /* 일반 유저가 에딧 채널을 보고 있었다면 기본 채널(0)로 되돌린다 */
+    if (!want && curWasEdit) tvJoin(0, Date.now(), { paused: false });
   }
   /* 부팅 때 cfgLoad 보다 먼저 읽힌 tv_sync_state(에딧 채널)를 보류해 뒀다면 — 공개 ON 으로 확장되는 순간 그 채널로 맞춘다 */
   /* 🕒 2026-12-23 — 팬콘 8편이 붙으면 UTC 시계 동기화로 모두 같은 장면(자동 동기화 모드 · 수동 선택 전) */
@@ -23914,8 +23975,9 @@ function applyEditPublic() {
       if (!tvBooted) { tvLatest = null; tvJoin(0, Date.now()); }
       changed = true;
     }
-  } else if (want && TV_AUTO_SYNC.on && !tv.manual && Date.now() >= (tv.manualUntil || 0)) {
-    try { if (tvClockSync(false)) { changed = true; } } catch (e) {}
+  } else if (TV_AUTO_SYNC.on && !tv.manual && Date.now() >= (tv.manualUntil || 0)) {
+    /* am90 — 목록이 바뀌었으면(인덱스가 전부 달라졌다) 그 자리에서 시계 목표로 강제 재정렬 */
+    try { if (tvClockSync(changed)) { changed = true; } } catch (e) {}
   }
   if (!changed) return;
   /* 채널 시트가 이미 만들어졌으면 목록·탭 개수 라벨을 다시 그린다 (보던 탭 유지) */
@@ -24002,9 +24064,9 @@ function tvResetPlaylistVideos() {
   try { if (world.tiktokBoard && world.tiktokBoard.setChannelPlate && TV_CHANNELS[0]) world.tiktokBoard.setChannelPlate(TV_CHANNELS[0]); } catch (e) {}
 }
 function tvBuildBasePlaylist() {
+  /* am90 — 연말결산만 보기 OFF 로 돌아올 때도 고정 시드 랜덤 순서(전체 103편 · 팬콘 미공개 시 64편) */
   TV_CHANNELS.length = 0;
-  TV_CHANNELS.push(...TV_BASE_LIST);
-  if (IS_ADMIN || EDIT_PUB) TV_CHANNELS.push(...TV_EDIT_CHANNELS);
+  TV_CHANNELS.push(...tvBasePlaylistNow());
 }
 function tvApplyYearend(on, startAt, opts = {}) {
   const want = !!on;
@@ -24243,13 +24305,16 @@ function tvDuration() {
 }
 /* 채널 하나의 길이(ms) — 수동 선택 오버라이드(tv.manualUntil)가 언제 끝나는지 계산 */
 function tvDurMsOf(idx) {
-  const ch = tvChannel(idx) || ((idx >= TV_BASE_COUNT) ? TV_EDIT_CHANNELS[idx - TV_BASE_COUNT] : null);
+  const ch = tvChannel(idx);
   if (ch) {
     if (Number(ch.dur) > 0) return Number(ch.dur) * 1000;
     if (Array.isArray(ch.partDur) && ch.partDur.length) {
       const s = ch.partDur.reduce((a, b) => a + (Number(b) || 0), 0);
       if (s > 0) return s * 1000;
     }
+    /* am90 — 부제 끝 M:SS 로도 길이를 잡는다(음악방송은 dur 가 없다) */
+    const ad = tvAutoDurOf(ch);
+    if (ad > 0) return ad * 1000;
   }
   const el = tvElOf(idx);
   if (el && isFinite(el.duration) && el.duration > 0) return el.duration * 1000;
@@ -25346,19 +25411,13 @@ function tvZoneAtUV(u) {
    · 일반 채널을 보는 중: 일반 채널(TV_CHANNELS 앞쪽, vlog+music) 안에서만 순환 — 에딧으로 섞여 들어가지 않는다
    (2026-12-21 윤승 님 "그리고 에딧만 쭉 자동재생되개") */
 function tvNextInGroup(cur, dir = 1) {
+  /* am90 — 자동 순환 목록이 카테고리 섞인 랜덤 순서가 됐다: ◀ ▶ · 직접 고른 영상 다음 편도 이 순서를 그대로 따라 한 바퀴 돈다
+     (연말결산만 보기 모드에서는 TV_CHANNELS = TV_YE_LIST 17편 차례대로) */
   const n = TV_CHANNELS.length;
   if (!n) return null;
   const s = dir < 0 ? -1 : 1;
-  const isEdit = (i) => !!TV_CHANNELS[i] && tvChannelCat(TV_CHANNELS[i]) === 'edit';
-  const group = [];
-  const curIsEdit = cur != null && cur >= 0 && cur < n && isEdit(cur);
-  for (let i = 0; i < n; i++) {
-    if (isEdit(i) === curIsEdit) group.push(i);
-  }
-  if (!group.length) return null;
-  let pos = group.indexOf(cur);
-  if (pos < 0) pos = s > 0 ? -1 : 0;
-  return group[((pos + s) % group.length + group.length) % group.length];
+  if (!(cur != null && cur >= 0 && cur < n)) return s > 0 ? 0 : n - 1;
+  return ((cur + s) % n + n) % n;
 }
 
 /* ◀ ▶ 로 채널을 넘긴다 (같은 묶음 안에서 마지막 → 처음으로 순환) */
@@ -25411,14 +25470,12 @@ function tvAutoNext() {
     }
     return;
   }
-  /* 🕒 2026-12-23 — 자동 시청 동기화(기본 ON): 팬콘 루프는 영상이 끝나면 UTC 시계 동기화로 다음 장면에 맞춘다 */
-  if (TV_AUTO_SYNC.on && TV_CHANNELS.length >= TV_BASE_COUNT + TV_EDIT_CHANNELS.length) {
-    const wasEdit = tv.idx != null && tv.idx >= TV_BASE_COUNT;
-    if (wasEdit || (tv.manualUntil || 0) > 0) {
-      tv.manual = false;
-      tv.manualUntil = 0;
-      if (tvClockSync(true)) return;
-    }
+  /* 🕒 am90 — 자동 시청 동기화(기본 ON): 음악방송·자컨·팬콘·연말결산이 섞인 전체 목록을 UTC 시계로 이어 돈다
+     (영상이 끝나면 시계가 가리키는 다음/현재 편의 지점에 맞춘다) */
+  if (TV_AUTO_SYNC.on) {
+    tv.manual = false;
+    tv.manualUntil = 0;
+    if (tvClockSync(true)) return;
   }
   const next = tvNextInGroup(tv.idx == null ? null : tv.idx, 1);
   if (next == null) return;
@@ -25763,11 +25820,12 @@ function tvClockSync(force = false) {
   if (Date.now() < CONSTELLATION_ONLY_UNTIL) return false;
   if (document.hidden) return false;
   if (!tvBoardDecoderShouldRun()) return false;     // pm10 — 보이지 않거나 절전 중이면 채널·시크·play 를 건드리지 않는다
-  if (TV_YE.on) return tvYeClockSync(force);        // am80 — 📺 연말결산 에딧만 보기: 10편 전역 시계 순환
-  if (TV_CHANNELS.length < TV_BASE_COUNT + TV_EDIT_CHANNELS.length) return false;
-  const c = clockLoopAt(TV_EDIT_CHANNELS);
+  if (TV_YE.on) return tvYeClockSync(force);        // am80 — 📺 연말결산 에딧만 보기: 17편 전역 시계 순환
+  /* am90 — 자동 순환은 섞인 전체 목록(TV_CHANNELS: 음악방송·자컨·팬콘·연말결산)을 UTC 시계로 한 바퀴씩 돈다 */
+  if (!TV_CHANNELS.length) return false;
+  const c = tvAutoClockAt(TV_CHANNELS);
   if (!c) return false;
-  const targetIdx = TV_BASE_COUNT + c.idx;
+  const targetIdx = c.idx;
   const startedAt = Date.now() - c.off * 1000;
   if (!tvBooted || tv.idx !== targetIdx) {
     tvJoin(targetIdx, startedAt, { paused: false });
@@ -25780,11 +25838,32 @@ function tvClockSync(force = false) {
   if (tv.paused) return false;
   const el = tvCurEl();
   if (!el) return false;
+  const durNow = tvVirtualDur(tv.idx) || (isFinite(el.duration) ? el.duration : 0);
+  /* am90 — 부제(M:SS)로 잡은 길이가 실제 파일보다 길면 영상이 먼저 끝난다 — 시계가 다음 편으로 넘어갈 때까지 이 편을 다시 틀지 않는다 */
+  if (el.ended && durNow > 0 && c.off >= durNow - 0.35) return true;
+  const tol = force ? 2.0 : TV_CLOCK_TOL_SEC;
+  /* am90 — 조각으로 나뉜 자컨(partDur)은 이어 붙인 가상 타임라인 기준으로 조각을 골라 맞춘다 */
+  if (tvPartList(tv.idx)) {
+    const { k, off } = tvPartAt(tv.idx, c.off);
+    if ((tv.part[tv.idx] || 0) !== k) {
+      tvUsePart(tv.idx, k, { off, autoplay: true });
+      tvLastSeekAt = Date.now();
+      return true;
+    }
+    if (el.readyState >= 1 && !el.seeking) {
+      const diff = Math.abs((Number(el.currentTime) || 0) - off);
+      if (diff > tol && (force || (el.readyState >= 3 && Date.now() - tvLastSeekAt > TV_SEEK_COOLDOWN_MS))) {
+        tvLastSeekAt = Date.now();
+        try { el.currentTime = off; } catch (e) {}
+      }
+    }
+    if (el.paused && !el.ended && !el.seeking) { try { el.play().catch(() => {}); } catch (e) {} }
+    return true;
+  }
   if (el.readyState >= 1 && !el.seeking) {
     const cur = Number(el.currentTime) || 0;
     const diff = Math.abs(cur - c.off);
-    const dur = Number(el.duration) || 0;
-    const tol = force ? 2.0 : TV_CLOCK_TOL_SEC;
+    const dur = durNow;
     /* pm17 — 버퍼가 모자란(readyState < 3) 영상은 시크하지 않는다 — 시크가 또 새 범위 요청을 부르는 따라잡기 끊김 방지 */
     if (diff > tol && c.off < (dur || 1e9) && (force || (el.readyState >= 3 && Date.now() - tvLastSeekAt > TV_SEEK_COOLDOWN_MS))) {
       tvLastSeekAt = Date.now();
@@ -25991,6 +26070,11 @@ function buildTvSheet() {
         : tvTab === 'yearend'
           ? TV_YE_LIST.map((ch, i) => ({ ch, i, ye: true }))
           : TV_CHANNELS.map((ch, i) => ({ ch, i })).filter((x) => tvChannelCat(x.ch) === tvTab);
+      /* am90 — TV_CHANNELS 는 자동 순환용 랜덤 순서 — 탭 목록 내부는 원래 순서(am90oi)로 되돌려 보여 준다.
+         (줄의 data-tv-i 는 섞인 목록의 실제 index — 누르면 그 영상이 정확히 재생된다) */
+      if (!TV_YE.on && tvTab !== 'yearend') {
+        items.sort((a, b) => ((a.ch.am90oi != null ? a.ch.am90oi : a.i) - (b.ch.am90oi != null ? b.ch.am90oi : b.i)));
+      }
       /* 🎵 음악방송 — 가장 최신에 올린 영상(newest:true)을 맨 위로. 지금은 Santa tell me (Cover)가 1번. */
       if (!TV_YE.on && tvTab === 'music') {
         const newest = items.filter((x) => x.ch.newest);
@@ -38863,6 +38947,8 @@ window.__party = {
   tvYeForceSyncAdmin, tvYeSyncApply, tvYeClockSync, TV_YE_LIST,
   /* am88 — 01:00 KST 자동 복귀 · 연말결산 탭 검증용 */
   TV_YE_AUTO_OFF_AT, tvYeCfgEffective, tvYeAutoOffTick, tvSelectYearendItem,
+  /* am90 — 🔀 전광판 자동 순환 고정 시드 랜덤 셔플 검증용 */
+  TV_SHUFFLE_SEED, TV_ALL_ORIG, TV_ALL_SHUFFLED, TV_CHANNELS, tvSeededShuffle, tvAutoDurOf, tvAutoClockAt, tvChannelCat,
   editPubOn: () => !!EDIT_PUB, autoAnonNow,
   editRestartAt: EDIT_RESTART_AT, editRestartDone: () => editRestartDone, pendingEditSync: () => pendingEditSync,
   concertTogglePlay, openConcertSheet, closeConcertSheet, cfgSync, togglePublic,
@@ -39218,14 +39304,15 @@ window.__WT = {
     pendingEdit: pendingEditSync ? { idx: pendingEditSync.idx, startedAt: pendingEditSync.startedAt } : null,
     editPub: !!EDIT_PUB, autoSync: !!TV_AUTO_SYNC.on, channels: TV_CHANNELS.length, base: TV_BASE_COUNT, editCount: TV_EDIT_CHANNELS.length, booted: !!tvBooted,
     yeOn: !!TV_YE.on, yeStartAt: TV_YE.startAt || 0,
-    clockIdx: (() => { try { const c = clockLoopAt(TV_EDIT_CHANNELS); return c ? TV_BASE_COUNT + c.idx : -1; } catch (e) { return -1; } })() }),
+    clockIdx: (() => { try { const c = tvAutoClockAt(TV_CHANNELS); return c ? c.idx : -1; } catch (e) { return -1; } })() }),
   /* am80 — 📺 연말결산 에딧만 보기 상태 (로컬 QA 훅) */
   tvYeState: () => ({ on: !!TV_YE.on, local: !!TV_YE.local, autoOffAt: TV_YE_AUTO_OFF_AT, startAt: TV_YE.startAt, idx: tv.idx, booted: !!tvBooted, manual: !!tv.manual,
     count: TV_CHANNELS.length, totalDur: +tvYeTotalDur().toFixed(2), channels: TV_CHANNELS.length, base: TV_BASE_COUNT,
     tab: (() => { const b = document.querySelector('#tk-tabs .tk-tab.on'); return b ? b.dataset.tvTab : null; })(),
     tabKeys: (() => { const t = document.getElementById('tk-tabs'); return t ? Array.from(t.querySelectorAll('[data-tv-tab]')).filter((b) => !b.hidden && b.style.display !== 'none').map((b) => b.dataset.tvTab) : []; })(),
     tabLabels: (() => { const t = document.getElementById('tk-tabs'); return t ? Array.from(t.querySelectorAll('[data-tv-tab]')).filter((b) => !b.hidden && b.style.display !== 'none').map((b) => b.textContent.trim()) : []; })(),
-    list: TV_CHANNELS.map((c, i) => ({ i, n: c.n, cat: tvChannelCat(c), title: c.title, sub: c.sub, src: String(c.src || '').split('/').pop(), poster: String(c.poster || ''), dur: c.dur || 0 })),
+    list: TV_CHANNELS.map((c, i) => ({ i, n: c.n, cat: tvChannelCat(c), title: c.title, sub: c.sub, src: String(c.src || '').split('/').pop(), poster: String(c.poster || ''), dur: c.dur || 0, autoDur: +tvAutoDurOf(c).toFixed(2), oi: (c.am90oi != null ? c.am90oi : -1), kind: c.am90src || '' })),
+    clock: (() => { try { const c = tvAutoClockAt(TV_CHANNELS); return c ? { idx: c.idx, off: +c.off.toFixed(2), total: +c.total.toFixed(2) } : null; } catch (e) { return null; } })(),
     pos: (() => { try { return tvYePosAt(Date.now()); } catch (e) { return null; } })(),
     tabHidden: (() => { const t = document.getElementById('tk-tabs'); if (!t) return null; return Array.from(t.querySelectorAll('[data-tv-tab]')).every((b) => b.hidden || b.style.display === 'none'); })(),
     tabsVisible: (() => { const t = document.getElementById('tk-tabs'); if (!t) return null; return Array.from(t.querySelectorAll('[data-tv-tab]')).filter((b) => !b.hidden && b.style.display !== 'none').length; })(),

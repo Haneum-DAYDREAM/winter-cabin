@@ -1,0 +1,270 @@
+{
+ "mode": "local",
+ "seed": 18567,
+ "first15": [
+  {
+   "cat": "vlog",
+   "src": "tv_ch20_1.mp4"
+  },
+  {
+   "cat": "edit",
+   "src": "tv_fancon_27.mp4"
+  },
+  {
+   "cat": "yearend",
+   "src": "tv_yearend_15.mp4"
+  },
+  {
+   "cat": "vlog",
+   "src": "tv_ch27_1.mp4"
+  },
+  {
+   "cat": "edit",
+   "src": "tv_fancon_14.mp4"
+  },
+  {
+   "cat": "edit",
+   "src": "tv_fancon_19.mp4"
+  },
+  {
+   "cat": "edit",
+   "src": "tv_fancon_25.mp4"
+  },
+  {
+   "cat": "music",
+   "src": "tv_ch01.mp4"
+  },
+  {
+   "cat": "music",
+   "src": "tv_ch33.mp4"
+  },
+  {
+   "cat": "edit",
+   "src": "tv_fancon_13.mp4"
+  },
+  {
+   "cat": "vlog",
+   "src": "tv_ch28_1.mp4"
+  },
+  {
+   "cat": "yearend",
+   "src": "tv_yearend_05.mp4"
+  },
+  {
+   "cat": "music",
+   "src": "tv_ch15.mp4"
+  },
+  {
+   "cat": "music",
+   "src": "tv_theshow_ii.mp4"
+  },
+  {
+   "cat": "yearend",
+   "src": "tv_yearend_08.mp4"
+  }
+ ],
+ "maxrun": 3,
+ "perCat": {
+  "edit": 3,
+  "yearend": 1,
+  "vlog": 2,
+  "music": 3
+ },
+ "yePos": [
+  3,
+  12,
+  15,
+  20,
+  29,
+  37,
+  39,
+  45,
+  49,
+  58,
+  65,
+  71,
+  74,
+  77,
+  85,
+  87,
+  95
+ ],
+ "tabs": [
+  "🎬 연말결산 (17)",
+  "🎵 음악방송 (32)",
+  "🎤 팬콘 (39)",
+  "🎬 자컨 (15)"
+ ],
+ "results": [
+  {
+   "name": "static · 캐시버스터 v=20270101am90: index.html→main.js · main.js→world.js (am89 흔적 없음)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "static · 고정 시드 mulberry32 Fisher-Yates 셔플 (seed 18567) · 전역 rng(Math.random) 미사용",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "static · 원본 = TV_BASE_LIST + TV_YE_LIST(17) + TV_EDIT_CHANNELS(39) 전부 포함",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "static · 자동 순환 UTC 시계 = tvAutoClockAt(TV_CHANNELS) · 옛 팬콘 전용 루프(clockLoopAt(TV_EDIT_CHANNELS)) 제거",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "static · 탭 내부 순서는 원래 순서(am90oi) 정렬 유지",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "static · am89/am88/am83 유지 (연말결산 17편·오프닝 제외·01:00 자동 복귀·새해 멘트·불꽃·오디오 tol 6.5)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "static · 연말결산 전용 모드(tv_yearend_2026 · TV_YE_LIST 17편) 유지",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "static · DB cfg 읽기/쓰기 코드 그대로",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "① TV_CHANNELS.length === 103 (admin/EDIT_PUB ON) — 음악 32 + 자컨 15 + 팬콘 39 + 연말결산 17",
+   "ok": true,
+   "info": "{'n': 103, 'cats': {'vlog': 15, 'edit': 39, 'yearend': 17, 'music': 32}, 'seed': 18567}"
+  },
+  {
+   "name": "③ 앞 15편 = 고정 시드 18567 기대 순서와 정확히 일치 (연말결산 포함 랜덤)",
+   "ok": true,
+   "info": "['tv_ch20_1.mp4', 'tv_fancon_27.mp4', 'tv_yearend_15.mp4', 'tv_ch27_1.mp4', 'tv_fancon_14.mp4', 'tv_fancon_19.mp4', 'tv_fancon_25.mp4', 'tv_ch01.mp4', 'tv_ch33.mp4', 'tv_fancon_13.mp4', 'tv_ch28_1.mp4', 'tv_yearend_05.mp4', 'tv_ch15.mp4', 'tv_theshow_ii.mp4', 'tv_yearend_08.mp4']"
+  },
+  {
+   "name": "③ 최대 연속 같은 카테고리 3편 이하 · 연말결산 연속 0(최대 1) · 앞 15편에 4개 카테고리 모두 등장",
+   "ok": true,
+   "info": "{'maxrun': 3, 'perCat': {'edit': 3, 'yearend': 1, 'vlog': 2, 'music': 3}}"
+  },
+  {
+   "name": "③ 연말결산 17편이 목록 전체에 2~9편 간격으로 골고루 섞임 (뒤에 몰리지 않음)",
+   "ok": true,
+   "info": "{'yePos': [3, 12, 15, 20, 29, 37, 39, 45, 49, 58, 65, 71, 74, 77, 85, 87, 95], 'gaps': [3, 9, 3, 5, 9, 8, 2, 6, 4, 9, 7, 6, 3, 3, 8, 2, 8, 9]}"
+  },
+  {
+   "name": "② 셔플 시드 재현성 — 두 번 계산이 완전히 동일하고 현재 TV_CHANNELS 순서와 일치",
+   "ok": true,
+   "info": "{'same': True, 'eqCur': True, 'len': 103}"
+  },
+  {
+   "name": "자동 순환 UTC 시계 — tvClockSync 목표 idx == 현재 tv.idx · 실제 영상도 그 편 (03:00:24 KST · 연말결산 편)",
+   "ok": true,
+   "info": "{'clockIdx': 76, 'idx': 76, 'cur': 'tv_yearend_11.mp4', 'cat': 'yearend'}"
+  },
+  {
+   "name": "④ 탭 4개: 🎬 연말결산 (17) · 🎵 음악방송 (32) · 🎤 팬콘 (39) · 🎬 자컨 (15)",
+   "ok": true,
+   "info": "['🎬 연말결산 (17)', '🎵 음악방송 (32)', '🎤 팬콘 (39)', '🎬 자컨 (15)']"
+  },
+  {
+   "name": "④ 🎬 연말결산 탭 — TV_YE_LIST 17편 원래 순서(CH 01~17) · 오프닝 없음",
+   "ok": true,
+   "info": "{'n': 17, 'first': '[연말결산] 눔쩝이 · 2026 연말결산', 'ok': True, 'chFirst': 'CH 01'}"
+  },
+  {
+   "name": "④ 🎵 음악방송 탭 — 32편 원래 순서(newest 맨 위 Santa tell me Cover → 원래 순서)",
+   "ok": true,
+   "info": "{'n': 32, 'first': 'Santa tell me (Cover)', 'last': 'i&i · 부산 페스티벌'}"
+  },
+  {
+   "name": "④ 🎤 팬콘 탭 — TV_EDIT_CHANNELS 39편 원래 순서 그대로 (셔플 전 순서) · 줄 수 39",
+   "ok": true,
+   "info": "{'n': 39, 'first': '[팬콘] 빵 · 이매진 데이드림 파플', 'last': '[팬콘] elv · Imperfect'}"
+  },
+  {
+   "name": "④ 🎬 자컨 탭 — 15편 원래 순서(묶음 역순 정렬 포함 기존 그대로)",
+   "ok": true,
+   "info": "{'n': 15, 'first': \"'친.떨' 음방 비하인드 Ep.01 1편\", 'last': '너네는 무슨 양꼬치 집에서 이런 얘기를'}"
+  },
+  {
+   "name": "④ 각 탭에서 누른 영상이 정확히 재생됨 (음악방송·팬콘·자컨 — 섞인 index → 해당 영상)",
+   "ok": true,
+   "info": "{'music': {'i': 54, 'src': 'tv_kstyle_kingdom.mp4', 'ok': True}, 'edit': {'i': 97, 'src': 'tv_fancon_06.mp4', 'ok': True}, 'vlog': {'i': 47, 'src': 'tv_ch29_1.mp4', 'ok': True}}"
+  },
+  {
+   "name": "④ 연말결산 탭 첫 줄 클릭 → tv_yearend_01 재생 (local 모드 · 유지)",
+   "ok": true,
+   "info": "{'on': True, 'local': True, 'idx': 0, 'curSrc': 'tv_yearend_01.mp4', 'count': 17}"
+  },
+  {
+   "name": "④ 로컬 연말결산에서 다른 탭으로 빠져나오면 섞인 전체 목록(103편) 그대로 복원 · 탭 정상",
+   "ok": true,
+   "info": "{'on': False, 'count': 103, 'tab': 'vlog'}"
+  },
+  {
+   "name": "전용 모드 tv_yearend_2026 보존 — ON: TV_YE_LIST 17편(y01~y17 원래 순서) · OFF: 셔플 103편 그대로 복원",
+   "ok": true,
+   "info": "{'onN': 17, 'offN': 103, 'offSame': True}"
+  },
+  {
+   "name": "② 두 브라우저(다른 owner) 같은 시각 — 103편 순서 완전 동일 · 같은 채널·같은 영상 가리킴",
+   "ok": true,
+   "info": "{'idxA': 76, 'idxB': 76, 'srcA': 'tv_yearend_11.mp4', 'srcB': 'tv_yearend_11.mp4', 'clockB': 76}"
+  },
+  {
+   "name": "자동 순환 시간 진행 — +30s 뒤 UTC 시계 목표가 음악방송 편(idx 77)으로 이동 · 새 접속자도 그 편 재생",
+   "ok": true,
+   "info": "{'idx': 77, 'clockIdx': 77, 'cur': 'tv_ch32.mp4', 'exp': 'tv_ch32.mp4'}"
+  },
+  {
+   "name": "T2 페이지 — 콘솔 0 · pageerror 0 · 4xx/5xx 0 · 설정 DB 쓰기 0",
+   "ok": true,
+   "info": "{'errs': [], 'cerrs': [], 'bad': [], 'cfgw': []}"
+  },
+  {
+   "name": "EDIT_PUB OFF 손님 — 64편(음악 32 + 자컨 15 + 연말결산 17) · 같은 시드 순서에서 팬콘만 빠진 순서 그대로",
+   "ok": true,
+   "info": "{'n': 64, 'cats': {'vlog': 15, 'yearend': 17, 'music': 32}, 'first3': ['tv_ch20_1.mp4', 'tv_yearend_15.mp4', 'tv_ch27_1.mp4']}"
+  },
+  {
+   "name": "EDIT_PUB OFF 손님 — 탭은 연말결산·음악방송·자컨 3개(팬콘 탭 숨김) · 라벨 개수 일치",
+   "ok": true,
+   "info": "['🎬 연말결산 (17)', '🎵 음악방송 (32)', '🎬 자컨 (15)']"
+  },
+  {
+   "name": "EDIT_PUB OFF 손님 — 자동 시계 목표와 내 채널 일치",
+   "ok": true,
+   "info": "{'idx': 60, 'clockIdx': 60, 'cur': 'tv_ch31_1.mp4'}"
+  },
+  {
+   "name": "EDIT_PUB OFF 손님 — 콘솔 0 · pageerror 0 · 4xx/5xx 0 · 설정 DB 쓰기 0",
+   "ok": true,
+   "info": "{'errs': [], 'cerrs': [], 'bad': [], 'cfgw': []}"
+  },
+  {
+   "name": "모바일 — 103편 동일 순서 · 탭 라벨 🎬 연말결산 (17) · 🎵 음악방송 (32) · 🎤 팬콘 (39) · 🎬 자컨 (15)",
+   "ok": true,
+   "info": "{'tabs': ['🎬 연말결산 (17)', '🎵 음악방송 (32)', '🎤 팬콘 (39)', '🎬 자컨 (15)']}"
+  },
+  {
+   "name": "모바일 — 콘솔 0 · pageerror 0 · 4xx/5xx 0 · 설정 DB 쓰기 0",
+   "ok": true,
+   "info": "{'errs': [], 'cerrs': [], 'bad': [], 'cfgw': []}"
+  },
+  {
+   "name": "페이지 A — 콘솔 오류 0 · pageerror 0 · 4xx/5xx 0 · 설정 DB 쓰기 0 (REST 전부 mock)",
+   "ok": true,
+   "info": "{'errs': [], 'cerrs': [], 'bad': [], 'cfgw': [], 'mockedTvSyncWrites': 10}"
+  },
+  {
+   "name": "자동 순환 중 DB 쓰기 0 — 첫 로딩~탭 확인까지 tv_sync 쓰기는 수동 클릭(3편)에서만 발생, 설정(config) 쓰기 0",
+   "ok": true,
+   "info": "{'tvSyncWrites(mocked)': 10}"
+  }
+ ]
+}
