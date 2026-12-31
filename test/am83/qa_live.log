@@ -1,0 +1,23 @@
+PASS 라이브 md5 일치: index.html | {'live': '72367958c457084cd26e50700d01c566', 'local': '72367958c457084cd26e50700d01c566'}
+PASS 라이브 md5 일치: main.js | {'live': 'add45e2f3a909de6902688b0be6cf534', 'local': 'add45e2f3a909de6902688b0be6cf534'}
+PASS 라이브 index.html → main.js?v=20261231am83 링크 + #ny-dusk 비표시 CSS | 
+PASS 라이브 main.js → world.js?v=20261231am83 · NY_FINALE_DUR 60 · ROUNDS 4 · 동물 [cat,dog,mouse,deer] · 글자 배열 · outdoorStageAllowedNow | 
+PASS 라이브 캐시버스터 체인: main.js?v=20261231am83 · world.js?v=20261231am83 로드 | ['v=20261231am83', 'v=20261231am83']
+PASS 라이브 L0 야외 기본(전광판 무음) → 콘서트(무대 LED) unmuted·재생 · 전광판 muted · audible=[stage] · winner=stage | {'concMuted': False, 'concPaused': False, 'concReady': 4, 'tvElMuted': True, 'audible': ['stage'], 'winner': 'stage', 'bothAny': False, 'topMode': 'tv'}
+PASS 라이브 L1 야외 + 전광판 ON(무대 ON 시도 포함) → 전광판만 unmuted · 무대 LED muted · 동시 unmuted 0 · winner=board | {'ok': True, 'audible': ['tv:47'], 'tvIdx': 47, 'tvAudibleEls': 1, 'concMuted': True, 'tvElMuted': False, 'winner': 'board'}
+PASS 라이브 L2 야외 전광판 ON → OFF 즉시 무대 LED 복원(unmuted·재생) · 전광판 muted · audible=[stage] | {'fast': (False, True), 'concMuted': False, 'concPaused': False, 'tvElMuted': True, 'tvMuted': True, 'audible': ['stage'], 'winner': 'stage'}
+PASS 라이브 L3 콘서트장 입장(전광판 OFF) → 무대 LED 만 unmuted · 전광판 muted · tvIdx/시각 독립 유지 | {'inHall': True, 'concMuted': False, 'tvElMuted': True, 'tvMuted': True, 'audible': ['stage'], 'winner': 'stage', 'topMode': 'stage'}
+PASS 라이브 L3b 콘서트장 퇴장(전광판 OFF 유지) → 야외 복귀: 무대 LED 만 unmuted · 전광판 muted | {'inHall': False, 'concMuted': False, 'tvElMuted': True, 'audible': ['stage'], 'winner': 'stage'}
+PASS 라이브 L4 콘서트장에서 상단 🔊 무대 소리 OFF → 퇴장 후에도 무대 muted 유지(concSoundByUser 의도 존중) | {'a': (True, True), 'b': {'concMuted': True, 'concSound': True, 'tvElMuted': True, 'audible': ['bgm']}}
+PASS 라이브 L4b 무대 소리 다시 ON → 야외 퇴장: 전광판 OFF 이므로 무대 LED 복원 | {'concSound': False, 'concMuted': False, 'tvElMuted': True, 'audible': ['stage']}
+PASS 라이브 L5 오두막 입장 → 전광판·무대 둘 다 muted / 퇴장(전광판 OFF) → 무대 LED 복원 · 전광판 muted | {'in': (True, True, True), 'out': {'inCabin': False, 'tvElMuted': True, 'concMuted': False, 'audible': ['stage']}}
+PASS 라이브 L6 전광판 ON 의도로 콘서트장 입장(무대만) → 퇴장 시 전광판만 복원(무대 muted) · tv.muted 의도 보존 | {'in': (False, True), 'out': {'tvElMuted': False, 'concMuted': True, 'tvMuted': False, 'audible': ['tv:47']}}
+PASS 라이브 L7 am81 연말결산 에딧만 보기 15편 목록 유지 | {'count': 15}
+PASS 라이브 N1 피날레 시작(관리자 테스트) → 60.0초 · 4라운드 · plan(bambiz 2 · haneum 2 · shapes 4 · volley 4 · animals cat,dog,mouse,deer) | {'finale': {'mode': 'test', 'dur': 60, 'rounds': 4, 'plan': {'rounds': 4, 'bambiz': 2, 'haneum': 2, 'shapes': 4, 'volley': 4, 'animals': ['cat', 'dog', 'mouse', 'deer']}}}
+PASS 라이브 N1b 스텝 타임라인: shapes/bambiz/volley/shapes/haneum/volley/... · 느낌표·쉼표 0건 · 동물 [cat,dog,mouse,deer] | {'tags': ['shapes', 'bambiz', 'volley', 'shapes', 'haneum', 'volley', 'shapes', 'bambiz', 'volley', 'shapes', 'haneum', 'volley']}
+PASS 라이브 N2 #ny-dusk: body.ny-dusk 켜짐 + computed display none · opacity 0 · 배경 없음 (피날레 중 화면 안 어두워짐) | {'body': True, 'display': 'none', 'opacity': '0', 'bg': 'none'}
+PASS 라이브 N3 실제 발사: BAMBIZ 2회 · HANEUM 2회 · 동물 cat/dog/mouse/deer 4라운드(0/15/30/45s) · 동시 생존 0 · 종료 후 정리 | {'texts': {'bambiz': 2, 'haneum': 2}, 'animals': {'cat': 0.05, 'dog': 15, 'mouse': 30, 'deer': 45.05}, 'same': 0}
+PASS 라이브 N4 60초 종료 후 피날레 정리(finale null · alive 0 · fwNy 0) | {'fin': None, 'alive': 0, 'fw': {'rockets': 0, 'shells': 0, 'sparks': 0}}
+PASS 라이브 콘솔/네트워크: pageerror 0 · console error 0 · 4xx/5xx 0 | {'errs': [], 'cerrs': [], 'bad': []}
+PASS 라이브 실 DB 저장 0 — 모든 /rest/v1 요청은 route mock (실제 쓰기 없음) | {'mocked_writes': 0}
+==== LIVE TOTAL PASS 22 / FAIL 0 ====
