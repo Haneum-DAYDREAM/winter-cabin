@@ -24052,9 +24052,15 @@ function tvYeForceSyncAdmin() {
   const idx = (tv.idx != null) ? tv.idx : (pos ? pos.idx : 0);
   const el = tvCurEl();
   const off = (el && tv.idx === idx && isFinite(el.currentTime) && el.currentTime > 0) ? Number(el.currentTime) : (pos ? pos.off : 0);
+  /* 지금 화면(idx · off)을 새로운 전역 기준 시각(startAt)으로 되돌려 — 받는 쪽 전역 시계도 같은 편·같은 초를 가리키게 맞춘다 */
+  const now0 = Date.now();
+  let pre = 0;
+  for (let i = 0; i < idx && i < TV_YE_LIST.length; i++) pre += Number(TV_YE_LIST[i].dur) || 0;
+  const startAt0 = Math.round(now0 - (pre + off) * 1000);
+  if (TV_YE.on) { TV_YE.startAt = startAt0; tv.startedAt = now0 - off * 1000; tvLatest = { idx, startedAt: tv.startedAt }; }
   broadcast('tv_ye_sync', {
-    on: TV_YE.on, idx, off: Math.round(off * 1000) / 1000, at: Date.now(),
-    yeLen: TV_YE_LIST.length, startAt: TV_YE.startAt || 0,
+    on: TV_YE.on, idx, off: Math.round(off * 1000) / 1000, at: now0,
+    yeLen: TV_YE_LIST.length, startAt: startAt0,
   }, { force: true });
   toast('🔄 전원 전광판 동기화 신호를 보냈어요 — 모두 같은 장면으로 맞춰요', 2600);
   return true;
@@ -24065,9 +24071,13 @@ function tvYeSyncApply(p) {
   const lenBad = p.yeLen != null && Number(p.yeLen) !== TV_YE_LIST.length;
   if (lenBad) toast('새 영상이 추가됐어요! 새로고침하면 모두 같은 화면으로 맞아요 🔄', 4500);
   if (!TV_PUBLIC) return false;
+  if (p.on && Number(p.startAt) > 0) {
+    /* am86 — 받은 기준 시각으로 전역 시계를 다시 앵커링해야 다음 틱(tvYeClockSync)이 같은 편을 계속 가리킨다 */
+    TV_YE.startAt = Number(p.startAt);
+  }
   if (p.on && !TV_YE.on) {
     TV_YE.on = true;
-    TV_YE.startAt = Number(p.startAt) || ((Number(p.at) || Date.now()) - (Number(p.off) || 0) * 1000);
+    if (!(Number(p.startAt) > 0)) TV_YE.startAt = ((Number(p.at) || Date.now()) - (Number(p.off) || 0) * 1000);
     tvResetPlaylistVideos();
     TV_CHANNELS.length = 0;
     TV_CHANNELS.push(...TV_YE_LIST);
