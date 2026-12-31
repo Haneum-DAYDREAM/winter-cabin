@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270101am87';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
+} from './world.js?v=20270101am88';   // am83 — 야외 전광판 OFF→콘서트(무대 LED) 소리 · 새해 불꽃 60초 4라운드(동물 고양이→강아지→쥐→사슴 · BAMBIZ↔HANEUM · 느낌표·쉼표 제거 · 덜 뭉치게) (world.js 내용 변경 없음 · 캐시버스터만)
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -1749,8 +1749,20 @@ const TV_YE_LIST = [
   { n: 18, cat: 'yearend', ye: true, title: '[연말결산] 승이 · 2026 연말결산', sub: 'X @1002millionstar · 연말결산 에딧 · 1:16',
     src: TV_MEDIA + 'tv_yearend_17.mp4', poster: 'edits/assets/posters/tv_yearend_17_poster.jpg', dur: TV_YE_DURS.y17 },
 ];
-/* am80 — 연말결산만 보기 상태 (cfg 'tv_yearend_2026' = 'on@<startAtMs>' / 'off' · 기본 OFF) */
-let TV_YE = { on: false, startAt: 0 };
+/* am80 — 연말결산만 보기 상태 (cfg 'tv_yearend_2026' = 'on@<startAtMs>' / 'off' · 기본 OFF)
+   am88 (2027-01-01) — local: 일반 전광판 목록의 '🎬 연말결산' 탭에서 직접 골라 재생 중(내 화면만) 표시.
+            TV_YE_AUTO_OFF_AT(2027-01-01 01:00 KST) 이후엔 01:00 이전에 켜 둔 전용 모드를 자동 해제한다. */
+let TV_YE = { on: false, startAt: 0, local: false };
+let tvExitLocalYe = false;      /* am88 — 로컬 연말결산 재생을 끄며 다른 탭으로 옮길 때 내부 _setTab 재호출 방지 */
+const TV_YE_AUTO_OFF_AT = Date.parse('2027-01-01T01:00:00+09:00');   // 2027-01-01 00:54 KST 윤승 님 "한시에 잔환해주라" — 02:00 → 01:00 로 앞당김
+/* cfg 의 연말결산 스위치를 지금 시각 기준으로 해석 — 01:00 KST 이후에는 01:00 이전에 켠 ON(on@startAt<01:00)을 OFF 로 본다.
+   01:00 이후 관리자가 새로 켠 ON(startAt ≥ 01:00)은 그대로 유지한다. */
+function tvYeCfgEffective(on, startAt, nowMs = Date.now()) {
+  if (!on) return { on: false, startAt: 0 };
+  const st = Number(startAt) || 0;
+  if (nowMs >= TV_YE_AUTO_OFF_AT && st < TV_YE_AUTO_OFF_AT) return { on: false, startAt: 0 };
+  return { on: true, startAt: st };
+}
 
 /* 전광판 카테고리 자동 분류: 음악방송(music) / 자컨 브이로그(vlog) / 팬콘(edit) / 연말결산(yearend) */
 function tvChannelCat(ch) {
@@ -7675,9 +7687,9 @@ function npcStartReact(kind) {
     /* 아직 서 있지 않으면(예약 뒤 상황이 바뀌었거나 앉기 등) 여기서라도 멈춰 세운다 */
     const sittingAct = npcB.phase === 'act' && npcB.act === 'sit';
     if (!sittingAct) npcStopForReact('wave', NPC_WAVE_ACT_DUR);
-    /* 2026-12-23 윤승 님 확정 — 한음이 인사 반응 말풍선 크리스마스·연말 7종 */
+    /* am88 (2027-01-01) 윤승 님 — 크리스마스·산타·캐롤 멘트 제거, 새해·겨울 인사 5종으로 정리 */
     const pool = (typeof BDAY !== 'undefined' && BDAY.applied)
-      ? ['메리크리스마스!!', '행복한 크리스마스 보내자요!!', '즐거운 연말 보내자', '연말에도 함께할수있어서 넘 좋다', '올해 같이 잘 마무리 하자아!', '캐롤 들으면서 연말 분위기 내보자~', '산타복장 귀엽다!']
+      ? ['새해 복 많이 받자요!!', '2027년도 함께해서 넘 좋다!', '올해도 같이 잘 달려 보자아!', '행복한 새해 보내자~', '오늘도 놀러 와 줘서 고마워!']
       : ((typeof WAVE_MSGS !== 'undefined' && WAVE_MSGS.length) ? WAVE_MSGS : ['안녕! 👋']);
     const wm = pool[npc.msgIdx.wave % pool.length];
     npc.msgIdx.wave += 1;
@@ -23994,11 +24006,12 @@ function tvBuildBasePlaylist() {
   TV_CHANNELS.push(...TV_BASE_LIST);
   if (IS_ADMIN || EDIT_PUB) TV_CHANNELS.push(...TV_EDIT_CHANNELS);
 }
-function tvApplyYearend(on, startAt) {
+function tvApplyYearend(on, startAt, opts = {}) {
   const want = !!on;
+  const wantLocal = want && !!opts.local;
   if (want === TV_YE.on) {
     /* am86 — 서버 cfg 로 내려온 startAt 이 로컬과 다르면 즉시 갱신하고 전원 시계 재동기화 */
-    if (want && Number(startAt) > 0 && Math.abs(Number(startAt) - (TV_YE.startAt || 0)) > 700) {
+    if (want && !wantLocal && !TV_YE.local && Number(startAt) > 0 && Math.abs(Number(startAt) - (TV_YE.startAt || 0)) > 700) {
       TV_YE.startAt = Number(startAt);
       try { tvYeClockSync(true); } catch (e) {}
       return true;
@@ -24006,6 +24019,7 @@ function tvApplyYearend(on, startAt) {
     return false;
   }
   TV_YE.on = want;
+  TV_YE.local = wantLocal;
   TV_YE.startAt = want ? (Number(startAt) || Date.now()) : 0;
   tvResetPlaylistVideos();
   TV_CHANNELS.length = 0;
@@ -24017,7 +24031,7 @@ function tvApplyYearend(on, startAt) {
     try { tvClockSync(false); } catch (e) {}
   }
   /* 채널 목록 창이 이미 만들어져 있으면 목록을 다시 그린다 */
-  if (tkListEl && tkListEl._setTab) {
+  if (!tvExitLocalYe && tkListEl && tkListEl._setTab) {
     const onBtn = document.querySelector('#tk-tabs .tk-tab.on');
     tkListEl._setTab(want ? 'yearend' : (onBtn && onBtn.dataset.tvTab ? onBtn.dataset.tvTab : 'music'));
   }
@@ -24025,6 +24039,30 @@ function tvApplyYearend(on, startAt) {
   try { paintAdmin(); } catch (e) {}
   return true;
 }
+/* am88 — 일반 전광판 목록의 '🎬 연말결산' 탭에서 한 편을 고르면: 내 화면만 연말결산 재생목록(오프닝+17편)으로
+   들어가 그 편 처음부터 전역 시계 순환으로 재생한다 (탭은 그대로 보여 다른 탭으로 언제든 빠져나올 수 있다). */
+function tvSelectYearendItem(i) {
+  const idx = Number(i);
+  if (!(Number.isInteger(idx) && idx >= 0 && idx < TV_YE_LIST.length)) return false;
+  if (TV_YE.on) { tvSelect(idx); return true; }        // 이미 연말결산 재생목록 — 기존 선택 흐름 그대로
+  let pre = 0;
+  for (let k = 0; k < idx; k++) pre += Number(TV_YE_LIST[k].dur) || 0;
+  const startAt = Math.round(Date.now() - pre * 1000);
+  tvApplyYearend(true, startAt, { local: true });
+  try { toast(`📺 CH ${tvPad(idx)} · ${TV_YE_LIST[idx].title} — 연말결산 함께 보는 중!`, 2200); } catch (e) {}
+  return true;
+}
+/* am88 — 01:00 KST 자동 복귀: 01:00 이전에 켜 둔 연말결산 전용 모드(startAt < 01:00)만 해제한다.
+   01:00 이후 관리자가 새로 켠 ON(startAt ≥ 01:00)·탭에서 직접 고른 로컬 재생(local)은 건드리지 않는다. */
+function tvYeAutoOffTick() {
+  if (!TV_YE.on || TV_YE.local) return false;
+  if (Date.now() < TV_YE_AUTO_OFF_AT) return false;
+  if (Number(TV_YE.startAt) >= TV_YE_AUTO_OFF_AT) return false;
+  tvApplyYearend(false, 0);
+  try { toast('📺 연말결산 상영회가 끝나 원래 전광판 채널 목록으로 돌아왔어요', 3000); } catch (e) {}
+  return true;
+}
+setInterval(() => { try { tvYeAutoOffTick(); } catch (e) {} }, 1000);
 function tvYeToggleAdmin() {
   if (!IS_ADMIN) return;
   adminBusy('ap-tvye-toggle', true);
@@ -24072,13 +24110,19 @@ function tvYeSyncApply(p) {
   if (lenBad) toast('새 영상이 추가됐어요! 새로고침하면 모두 같은 화면으로 맞아요 🔄', 4500);
   if (!TV_PUBLIC) return false;
   if (p.on && !TV_YE.on) {
+    /* am88 — 01:00 KST 이후엔 01:00 전에 보낸 연말결산 전역 동기화는 받지 않는다 (자동 복귀 규칙) */
+    if (Date.now() >= TV_YE_AUTO_OFF_AT && (Number(p.at) || 0) < TV_YE_AUTO_OFF_AT) return false;
     TV_YE.on = true;
+    TV_YE.local = Date.now() >= TV_YE_AUTO_OFF_AT;
     TV_YE.startAt = Number(p.startAt) || ((Number(p.at) || Date.now()) - (Number(p.off) || 0) * 1000);
     tvResetPlaylistVideos();
     TV_CHANNELS.length = 0;
     TV_CHANNELS.push(...TV_YE_LIST);
     try { if (tkListEl && tkListEl._setTab) tkListEl._setTab('yearend'); } catch (e) {}
     try { paintAdmin(); } catch (e) {}
+  } else if (p.on && TV_YE.local) {
+    TV_YE.local = false;      // 전역 동기화 수신 → 전역 전용 모드(탭 숨김)
+    try { if (tkListEl && tkListEl._setTab) tkListEl._setTab('yearend'); } catch (e) {}
   }
   if (!TV_YE.on) return false;
   if (songPreviewActive) return false;       // 미리듣기 중에는 영상 재생/시크를 건드리지 않는다
@@ -25481,10 +25525,13 @@ function tvPaintSheet() {
   if (!tkListEl) return;
   Array.from(tkListEl.querySelectorAll('[data-tv-i]')).forEach((row) => {
     const i = Number(row.dataset.tvI);
-    row.classList.toggle('on', i === tv.idx && !tv.paused);
-    row.classList.toggle('paused', i === tv.idx && !!tv.paused);
+    /* am88 — 연말결산 탭 줄(data-tv-ye)은 연말결산 재생목록일 때만, 일반 채널 줄은 일반 목록일 때만 현재 채널로 표시 */
+    const isYeRow = row.dataset.tvYe === '1';
+    const match = (!!TV_YE.on === isYeRow) && i === tv.idx;
+    row.classList.toggle('on', match && !tv.paused);
+    row.classList.toggle('paused', match && !!tv.paused);
     const badge = row.querySelector('.tk-play');
-    if (badge) badge.textContent = i === tv.idx ? (tv.paused ? '⏸' : '▶') : '›';
+    if (badge) badge.textContent = match ? (tv.paused ? '⏸' : '▶') : '›';
   });
 }
 
@@ -25896,18 +25943,23 @@ function buildTvSheet() {
     };
     const renderTkTabs = () => {
       if (!tkTabsEl) return;
-      /* am80 — 📺 연말결산 에딧만 보기 모드에서는 10편 전용 목록 하나 — 카테고리 탭 3개를 숨긴다 */
-      if (TV_YE.on) {
+      /* am80 — 📺 연말결산 전용 모드(전역)에서는 전용 목록 하나 — 카테고리 탭을 숨긴다.
+         am88 — 탭에서 직접 고른 로컬 연말결산 재생(TV_YE.local)은 탭을 그대로 보여 준다. */
+      if (TV_YE.on && !TV_YE.local) {
         tkTabsEl.querySelectorAll('[data-tv-tab]').forEach((btn) => { btn.hidden = true; btn.style.display = 'none'; btn.classList.remove('on'); btn.setAttribute('aria-selected', 'false'); btn.setAttribute('aria-hidden', 'true'); });
         tkTabsEl.classList.add('yearend');
         return;
       }
       tkTabsEl.classList.remove('yearend');
-      const musicCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'music').length;
-      const vlogCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'vlog').length;
-      const editCnt = TV_CHANNELS.filter((c) => tvChannelCat(c) === 'edit').length;
+      /* am88 — 탭 순서: 🎬 연말결산 → 🎵 음악방송 → 🎤 팬콘(허용 시) → 🎬 자컨 브이로그.
+         로컬 연말결산 재생 중에는 TV_CHANNELS 가 연말결산 목록이라 일반 탭 개수는 원래 목록(TV_BASE_LIST) 기준으로 센다. */
+      const baseChs = TV_YE.on ? TV_BASE_LIST : TV_CHANNELS;
+      const yeCnt = TV_YE_LIST.length;
+      const musicCnt = baseChs.filter((c) => tvChannelCat(c) === 'music').length;
+      const vlogCnt = baseChs.filter((c) => tvChannelCat(c) === 'vlog').length;
+      const editCnt = TV_YE.on ? TV_EDIT_CHANNELS.length : TV_CHANNELS.filter((c) => tvChannelCat(c) === 'edit').length;
       const showEdit = editTabAllowed() && editCnt > 0;
-      /* am20 — '🎤 팬콘' 탭이 숨겨지면 2번째 탭인 '🎵 음악방송'으로 안전 전환 */
+      /* am20 — '🎤 팬콘' 탭이 숨겨지면 '🎵 음악방송'으로 안전 전환 */
       if (tvTab === 'edit' && !showEdit) tvTab = 'music';
       tkTabsEl.querySelectorAll('[data-tv-tab]').forEach((btn) => {
         const key = btn.dataset.tvTab;
@@ -25923,7 +25975,8 @@ function buildTvSheet() {
         }
         btn.classList.toggle('on', active);
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
-        const label = key === 'music' ? `🎵 음악방송 <span class="tk-cnt">(${musicCnt})</span>`
+        const label = key === 'yearend' ? `🎬 연말결산 <span class="tk-cnt">(${yeCnt})</span>`
+          : key === 'music' ? `🎵 음악방송 <span class="tk-cnt">(${musicCnt})</span>`
           : key === 'edit' ? `🎤 팬콘 <span class="tk-cnt">(${editCnt})</span>`
           : `🎬 자컨 브이로그 <span class="tk-cnt">(${vlogCnt})</span>`;
         btn.innerHTML = label;
@@ -25931,10 +25984,13 @@ function buildTvSheet() {
     };
     const renderTkList = (keepScroll = false) => {
       tkListEl.innerHTML = '';
-      /* am80/am81 — 연말결산 에딧만 보기: 오프닝 1번 → 연말결산 에딧 14편 = 총 15편을 목록 순서 그대로 보여 준다 */
+      /* am80/am81 — 연말결산 재생목록: 오프닝 1번 → 연말결산 에딧 17편 = 총 18편을 목록 순서 그대로 보여 준다.
+         am88 — 일반 목록의 '🎬 연말결산' 탭도 같은 TV_YE_LIST 18편을 보여 준다(클릭 시 그 편부터 연말결산 재생). */
       const items = TV_YE.on
-        ? TV_CHANNELS.map((ch, i) => ({ ch, i }))
-        : TV_CHANNELS.map((ch, i) => ({ ch, i })).filter((x) => tvChannelCat(x.ch) === tvTab);
+        ? TV_CHANNELS.map((ch, i) => ({ ch, i, ye: true }))
+        : tvTab === 'yearend'
+          ? TV_YE_LIST.map((ch, i) => ({ ch, i, ye: true }))
+          : TV_CHANNELS.map((ch, i) => ({ ch, i })).filter((x) => tvChannelCat(x.ch) === tvTab);
       /* 🎵 음악방송 — 가장 최신에 올린 영상(newest:true)을 맨 위로. 지금은 Santa tell me (Cover)가 1번. */
       if (!TV_YE.on && tvTab === 'music') {
         const newest = items.filter((x) => x.ch.newest);
@@ -25960,11 +26016,12 @@ function buildTvSheet() {
         items.length = 0;
         for (const u of units.reverse()) items.push(...u);
       }
-      items.forEach(({ ch, i }) => {
+      items.forEach(({ ch, i, ye }) => {
         const row = document.createElement('button');
         row.type = 'button';
         row.className = 'tk-row';
         row.dataset.tvI = String(i);
+        if (ye) row.dataset.tvYe = '1';
         const num = document.createElement('span');
         num.className = 'tk-num';
         num.textContent = `CH ${tvPad(i)}`;
@@ -25994,9 +26051,16 @@ function buildTvSheet() {
     };
     tkListEl._syncBar = syncTkBar;
     tkListEl._setTab = (tab) => {
-      if (TV_YE.on) { tvTab = 'yearend'; renderTkTabs(); renderTkList(false); return; }
+      /* am88 — 연말결산 재생 중(전역 전용 모드 · 탭에서 고른 로컬 재생 모두) 시트를 열면 연말결산 탭이 활성 */
+      if (TV_YE.on && tab === 'yearend') { tvTab = 'yearend'; renderTkTabs(); renderTkList(false); return; }
+      if (TV_YE.on && !TV_YE.local) { tvTab = 'yearend'; renderTkTabs(); renderTkList(false); return; }
+      if (TV_YE.on && TV_YE.local && tab !== 'yearend') {
+        /* am88 — 로컬 연말결산 재생 중 다른 탭을 누르면 재생을 끝내고 원래 전체 목록으로 돌아간다 */
+        tvExitLocalYe = true;
+        try { tvApplyYearend(false, 0); } finally { tvExitLocalYe = false; }
+      }
       if (tab === 'edit' && !(editTabAllowed() && editCntNow() > 0)) tab = 'music';
-      tvTab = (tab === 'vlog' || tab === 'edit') ? tab : 'music';
+      tvTab = (tab === 'vlog' || tab === 'edit' || tab === 'yearend') ? tab : 'music';
       renderTkTabs();
       renderTkList(false);
     };
@@ -26011,6 +26075,8 @@ function buildTvSheet() {
       const row = e.target.closest('[data-tv-i]');
       if (!row) return;
       const i = Number(row.dataset.tvI);
+      /* am88 — 🎬 연말결산 탭 줄: 연말결산 재생목록에서 그 편을 재생 (일반 목록이면 그 편부터 연말결산 재생으로 전환) */
+      if (row.dataset.tvYe === '1') { tvSelectYearendItem(i); tvPaintSheet(); return; }
       if (Number.isInteger(i)) { tvSelect(i); tvPaintSheet(); }
     });
     renderTkTabs();
@@ -26031,7 +26097,8 @@ function openTvSheet(opts) {
   /* am20 — 시트를 열 때 기본 활성 탭은 🎤 팬콘(edit) 고정 (지금 재생 중인 채널 종류와 무관).
      edit 탭이 숨겨지는 상태(비공개 · 편수 0)면 _setTab 안에서 🎵 음악방송(music)으로 안전 전환된다. */
   if (tkListEl && tkListEl._setTab) {
-    tkListEl._setTab('edit');
+    /* am88 — 연말결산 재생 중(전역·로컬)에는 연말결산 탭이 활성인 채로 연다 */
+    tkListEl._setTab(TV_YE.on ? 'yearend' : 'edit');
   }
   tvSheetOpen = true;
   tkModalEl.style.display = 'flex';
@@ -38762,10 +38829,14 @@ async function cfgSync(initial) {
     }
     /* 🎬 에딧 채널 일반 공개 */
     if (!!c.editpub !== !!EDIT_PUB) { EDIT_PUB = !!c.editpub; changed = true; }
-    /* am80 — 📺 연말결산 에딧만 보기 (cfg 'tv_yearend_2026') — 손님 전원에게 반영 */
+    /* am80 — 📺 연말결산 에딧만 보기 (cfg 'tv_yearend_2026') — 손님 전원에게 반영
+       am88 — 01:00 KST 이후에는 01:00 이전에 켠 cfg ON(on@startAt<01:00)을 OFF 로 해석해 자동 복귀한다.
+              01:00 이후 탭에서 직접 고른 로컬 연말결산 재생(TV_YE.local)은 오래된 cfg 가 덮지 않는다. */
     const tyCfg = c.tvye || { on: false, startAt: 0 };
-    if (!!tyCfg.on !== TV_YE.on || (tyCfg.on && tyCfg.startAt && Math.abs((tyCfg.startAt || 0) - TV_YE.startAt) > 1500)) {
-      try { tvApplyYearend(tyCfg.on, tyCfg.startAt); changed = true; } catch (e) {}
+    const tyEff = tvYeCfgEffective(tyCfg.on, tyCfg.startAt);
+    const localYe = !!(TV_YE.on && TV_YE.local && !tyEff.on);
+    if (!localYe && (!!tyEff.on !== TV_YE.on || (tyEff.on && tyEff.startAt && Math.abs((tyEff.startAt || 0) - TV_YE.startAt) > 1500))) {
+      try { tvApplyYearend(tyEff.on, tyEff.startAt); changed = true; } catch (e) {}
     }
     if (changed || initial) refreshParty();
     else applyEditPublic();       // 보류해 둔 에딧 채널 tv_sync(pendingEditSync)가 있으면 이어서 처리
@@ -38788,6 +38859,8 @@ window.__party = {
   /* am80 — 📺 연말결산 에딧만 보기 · 🌍 전원 토글 검증용 */
   TV_YE, tvApplyYearend, tvYeToggleAdmin, tvYePosAt, nyGlobalApply, nyAdminGlobalCountdown, nyAdminGlobalText,
   tvYeForceSyncAdmin, tvYeSyncApply, tvYeClockSync, TV_YE_LIST,
+  /* am88 — 01:00 KST 자동 복귀 · 연말결산 탭 검증용 */
+  TV_YE_AUTO_OFF_AT, tvYeCfgEffective, tvYeAutoOffTick, tvSelectYearendItem,
   editPubOn: () => !!EDIT_PUB, autoAnonNow,
   editRestartAt: EDIT_RESTART_AT, editRestartDone: () => editRestartDone, pendingEditSync: () => pendingEditSync,
   concertTogglePlay, openConcertSheet, closeConcertSheet, cfgSync, togglePublic,
@@ -39145,8 +39218,11 @@ window.__WT = {
     yeOn: !!TV_YE.on, yeStartAt: TV_YE.startAt || 0,
     clockIdx: (() => { try { const c = clockLoopAt(TV_EDIT_CHANNELS); return c ? TV_BASE_COUNT + c.idx : -1; } catch (e) { return -1; } })() }),
   /* am80 — 📺 연말결산 에딧만 보기 상태 (로컬 QA 훅) */
-  tvYeState: () => ({ on: !!TV_YE.on, startAt: TV_YE.startAt, idx: tv.idx, booted: !!tvBooted, manual: !!tv.manual,
-    count: TV_CHANNELS.length, totalDur: +tvYeTotalDur().toFixed(2),
+  tvYeState: () => ({ on: !!TV_YE.on, local: !!TV_YE.local, autoOffAt: TV_YE_AUTO_OFF_AT, startAt: TV_YE.startAt, idx: tv.idx, booted: !!tvBooted, manual: !!tv.manual,
+    count: TV_CHANNELS.length, totalDur: +tvYeTotalDur().toFixed(2), channels: TV_CHANNELS.length, base: TV_BASE_COUNT,
+    tab: (() => { const b = document.querySelector('#tk-tabs .tk-tab.on'); return b ? b.dataset.tvTab : null; })(),
+    tabKeys: (() => { const t = document.getElementById('tk-tabs'); return t ? Array.from(t.querySelectorAll('[data-tv-tab]')).filter((b) => !b.hidden && b.style.display !== 'none').map((b) => b.dataset.tvTab) : []; })(),
+    tabLabels: (() => { const t = document.getElementById('tk-tabs'); return t ? Array.from(t.querySelectorAll('[data-tv-tab]')).filter((b) => !b.hidden && b.style.display !== 'none').map((b) => b.textContent.trim()) : []; })(),
     list: TV_CHANNELS.map((c, i) => ({ i, n: c.n, cat: tvChannelCat(c), title: c.title, sub: c.sub, src: String(c.src || '').split('/').pop(), poster: String(c.poster || ''), dur: c.dur || 0 })),
     pos: (() => { try { return tvYePosAt(Date.now()); } catch (e) { return null; } })(),
     tabHidden: (() => { const t = document.getElementById('tk-tabs'); if (!t) return null; return Array.from(t.querySelectorAll('[data-tv-tab]')).every((b) => b.hidden || b.style.display === 'none'); })(),
@@ -39158,6 +39234,8 @@ window.__WT = {
     elSrc: (() => { try { const el = tvCurEl(); return el ? String(el.currentSrc || el.src || '').split('/').pop() : null; } catch (e) { return null; } })(),
     elCount: (tv.els || []).filter(Boolean).length, sheetBuilt: !!tkRowsBuilt }),
   tvApplyYearend: (on, startAt) => tvApplyYearend(on, startAt), tvYePosAt: (now) => tvYePosAt(now == null ? Date.now() : now), tvYeToggleAdmin: () => tvYeToggleAdmin(),
+  tvYeAutoOffTick: () => tvYeAutoOffTick(), tvSelectYearendItem: (i) => tvSelectYearendItem(i),
+  tkSetTab: (tab) => { try { return tkListEl && tkListEl._setTab ? (tkListEl._setTab(tab), true) : false; } catch (e) { return false; } },
   windowPhotos: () => ({ cabin: world.cabinWindowPhotos || [], attic: (world.atticWindowPhotos ? world.atticWindowPhotos() : []), cabinScenes: world.cabinWindowScenes || [], cabinUniquePhotos: new Set(world.cabinWindowPhotos || []).size, atticUniquePhotos: new Set(world.atticWindowPhotos ? world.atticWindowPhotos() : []).size }),
   tvElState: () => { const el = (typeof tvCurEl === 'function') ? tvCurEl() : null; return el ? { muted: !!el.muted, paused: !!el.paused, volume: +Number(el.volume || 0).toFixed(2), t: +Number(el.currentTime || 0).toFixed(2), src: String(el.currentSrc || el.src || '').split('/').pop() } : null; },
   wasDuckHalf: () => window.__snowDuckHalfStats || null,
@@ -43180,7 +43258,7 @@ function hideSfInvite() {
   pendingInvite = null;
   if (sfInviteEl) sfInviteEl.classList.remove('on');
 }
-/* 🎁 장한음 NPC에게 선물 주기 모션 (2026-12-15 생일 → 2026-12-23 pm4 크리스마스 시즌에도 "메리 크리스마스 선물"로 복원)
+/* 🎁 장한음 NPC에게 선물 주기 모션 (2026-12-15 생일 → 2026-12-23 pm4 크리스마스 선물로 복원 → am88 새해 선물 멘트로 정리)
    · 넣어 두었던 생일 모드(BDAY.applied)가 12/22 이후 꺼져서 선물 주기가 통째로 사라졌다.
    · 이제 생일 모드가 꺼져 있어도 크리스마스 시즌(isChristmasDate — 12/23~12/31)에는 선물을 건낼 수 있다. */
 const BDAY_GIFTS = [];
@@ -43196,9 +43274,9 @@ const BDAY_GIFT_MSGS = [
   '너무너무 고마워 사랑해!!',
   '감기 조심해애 고마워',
 ];
-/* 2026-12-23 pm11 윤승 님 — 크리스마스 선물 답멘트 최종 6줄:
-   '너무 고마워어' / '헐 진짜 고마워!!' / '산타가 준 선물같아!' / '{name} 고마워어' /
-   '고마워어! {name} 메리크리스마스' / '{nameDo} 메리크리스마스'
+/* 2026-12-23 pm11 윤승 님 — 선물 답멘트 6줄 → am88 (2027-01-01) 크리스마스·산타 멘트 제거, 새해 인사로 교체:
+   '너무 고마워어' / '헐 진짜 고마워!!' / '새해 선물 같아서 넘 좋다!' / '{name} 고마워어' /
+   '고마워어! {name} 새해 복 많이 받아' / '{nameDo} 해피뉴이어!'
    · {name}   = 받침 있는 한글에만 '이' (먕→먕이 · 윤승→윤승이 / 승이·쩰리·로미는 그대로)
    · {nameDo} = 받침 있으면 '이도', 없으면 '도' (먕→먕이도 · 윤승→윤승이도 / 승이→승이도 · 쩰리→쩰리도) */
 function koreanHasBatchim(ch) {
@@ -43224,10 +43302,10 @@ function nameWithDo(nick) {
 const XMAS_GIFT_MSGS = [
   '너무 고마워어',
   '헐 진짜 고마워!!',
-  '산타가 준 선물같아!',
+  '새해 선물 같아서 넘 좋다!',
   '{name} 고마워어',
-  '고마워어! {name} 메리크리스마스',
-  '{nameDo} 메리크리스마스',
+  '고마워어! {name} 새해 복 많이 받아',
+  '{nameDo} 해피뉴이어!',
 ];
 function fillGiftTpl(tpl, nick) {
   return String(tpl || '').replace(/\{nameDo\}/g, nameWithDo(nick)).replace(/\{name\}/g, nameWithJosa(nick));
@@ -43310,22 +43388,23 @@ function launchBdayGift(fromPos, mine, byNick) {
   if (mine) {
     player.targetYaw = Math.atan2(npc.root.position.x - player.pos.x, npc.root.position.z - player.pos.z);
     if (typeof dance !== 'undefined') { dance.on = false; }
-    showBubble(deer.root, '메리 크리스마스 🎄', 2.2);
+    showBubble(deer.root, '새해 복 많이 받아! 🎁', 2.2);
     playBdayGiftSfx();
   }
 }
 
-/* 🎅 2026-12-24 am7 — 산타 한음이: 한음이를 누르면 이제 '산타 한음이가 나(유저)에게 선물을 건네는' 연출.
+/* 🎅 2026-12-24 am7 — 산타 한음이: 한음이를 누르면 이제 '한음이가 나(유저)에게 선물을 건네는' 연출.
    윤승 님 — "한음이 누르면 한음이가 선물주는걸로할까 산타로"
-   7줄 랜덤 말풍선(다정하고 귀여운 산타 한음이 톤) · 토스트 · 선물이 한음이 가슴에서 내 쪽으로 날아온다. */
+   7줄 랜덤 말풍선 · 토스트 · 선물이 한음이 가슴에서 내 쪽으로 날아온다.
+   am88 (2027-01-01) 윤승 님 — 크리스마스·산타 멘트 제거, 새해 인사로 교체. */
 const SANTA_GIFT_MSGS = [
-  '메리 크리스마스! 선물 받아~ 🎁',
+  '해피뉴이어! 선물 받아~ 🎁',
   '올해도 함께해 줘서 고마워어!',
-  '산타 한음이 왔어! 행복만 가득해 🎅',
-  '{name} 메리 크리스마스! 🎄',
-  '메리크리스마스!',
-  '행복한 연말보내자아',
-  '따뜻한 크리스마스 보내, {name}! ❤️',
+  '한음이가 새해 선물 가져왔어! 행복만 가득해 🎉',
+  '{name} 새해 복 많이 받아! 🎆',
+  '새해에도 우리 같이 놀자아!',
+  '행복한 새해 보내자아',
+  '따뜻한 새해 보내, {name}! ❤️',
 ];
 function santaGiftMsg(nick) {
   const tpl = SANTA_GIFT_MSGS[Math.floor(Math.random() * SANTA_GIFT_MSGS.length)] || SANTA_GIFT_MSGS[0];
@@ -43359,7 +43438,7 @@ function launchSantaGiftToPlayer() {
 /* 🎅 am19 — 다른 사람이 누른 산타 한음이 선물을 이 화면에도: 한음이 가슴 → 그 사람 캐릭터로 포물선 + 같은 말풍선 */
 function spawnSantaGiftForOther(p) {
   if (!npc.root || !p) return;
-  const msg = String(p.msg || '').slice(0, 64) || '메리 크리스마스! 🎁';
+  const msg = String(p.msg || '').slice(0, 64) || '새해 복 많이 받아! 🎁';
   const p0 = npc.root.position;
   const sx = p0.x, sy = p0.y + 1.55, sz = p0.z;
   const av = p.id ? others.get(p.id) : null;
@@ -43413,7 +43492,7 @@ function updateBdayGifts(dt) {
         const msg = g.msg || santaGiftMsg(toMe ? myNick : (g.by || '밤비즈'));
         try { showBubble(npc.root, msg, 3.6, NPC_BUBBLE_LIFT); } catch (e) {}
         if (toMe) {
-          try { toast('🎁 한음이가 크리스마스 선물을 건넸어요!', 2600); } catch (e) {}
+          try { toast('🎁 한음이가 새해 선물을 건넸어요!', 2600); } catch (e) {}
           try { spawnGoldFx(new THREE.Vector3(player.pos.x, player.pos.y + 1.0, player.pos.z), 16); } catch (e) {}
           try { playPickSfx(); } catch (e) {}
         } else {
@@ -43438,7 +43517,7 @@ function updateBdayGifts(dt) {
         const giftTpl = giftPool[Math.floor(Math.random() * giftPool.length)] || '너무 고마워어';
         const msg = fillGiftTpl(giftTpl, g.by || (g.mine ? myNick : '밤비즈'));
         showBubble(npc.root, msg, 3.4, NPC_BUBBLE_LIFT);
-        if (g.mine) toast('🎁 한음이에게 크리스마스 선물을 전했어요!', 2400);
+        if (g.mine) toast('🎁 한음이에게 새해 선물을 전했어요!', 2400);
       }
     }
   }
@@ -43451,7 +43530,7 @@ function giveBirthdayGiftToHaneum() {
   bdayGiftCd = now;
   const d = Math.hypot(player.pos.x - npc.root.position.x, player.pos.z - npc.root.position.z);
   if (d > 14) {
-    toast('🎅 산타 한음이 조금 더 가까이 와 볼까요?', 2200);
+    toast('🎁 한음이가 조금 더 가까이 와 볼까요?', 2200);
     return;
   }
   /* 🎅 am7 — 이제 한음이를 누르면 산타 한음이가 나에게 선물을 건넨다 (기존 '선물 주기' 뒤집기) */
