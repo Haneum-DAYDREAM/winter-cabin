@@ -1,0 +1,362 @@
+{
+ "mode": "local",
+ "pass": 71,
+ "total": 71,
+ "results": [
+  {
+   "name": "정적: index.html→main.js 캐시버스터 ?v=20270101am96",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "정적: main.js→world.js 캐시버스터 ?v=20270101am96",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "정적: am95 캐시버스터(am95) 잔존 없음",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "정적: 미니 필 10초 상수 BGM_PILL_SHOW_MS = 10000",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "정적: 필 타이머·복귀 변수(bgmPillRevealUntil · bgmPillKey · bgmPillWasAudible) · layoutBgmNowPill()",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "정적: CSS — 숨김 기본 opacity:0 · pointer-events:none · transition:opacity",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "정적: CSS — .hud .bgm-now-pill (pointer-events:none) · .vis (pointer-events:auto · opacity:.94) 우선",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "정적: CSS — 모바일 .row2 배치(translate(-50%,-50%)) · 힌트 기본 top ≤430",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "정적: 미니 필 탭 → onGramophoneTap(#bgm-sheet) 유지",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "유지(am94): REELS_BGM_TRACKS 19곡 모두 assets/bgm_album",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "유지(am94): VERTICAL_TV_PLAYLIST 16편 (01~16)",
+   "ok": true,
+   "info": "16"
+  },
+  {
+   "name": "유지(am94): 소원 비번 input type=password · SHA-256 pwHash",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "유지(am95): 복주머니 투명 히트박스(wishHitbox · colorWrite false · depthWrite false)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "유지(am95): 불꽃 완화 상수(0.108·0.152) 유지",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "시작1: 첫 재생 시작 → 미니 필 10초 타이머 시작(새 reveal)",
+   "ok": true,
+   "info": "{'trev': 1798813129377}"
+  },
+  {
+   "name": "시작1-b: reveal 은 실제 재생(음소거 아님·paused 아님) 중에 시작 · showMs=10000",
+   "ok": true,
+   "info": "{'bgm': {'paused': False, 'muted': False, 'src': 'bgm_album/03_shine.mp3'}, 'pill': {'hidden': False, 'vis': True, 'row2': False, 'opacity': 0, 'pe': 'auto', 'x': 575.3, 'y': 50, 'w': 129.4, 'h': 27, 'top': '', 'maxW': '', 'title': '장한음 - SHINE', 'ariaHidden': '', 'revealInMs': 9959, 'showMs': 10000, 'key': '16|http://127.0.0.1:8583/assets/bgm_album/03_shine.mp3', 'wasAudible': True}}"
+  },
+  {
+   "name": "시작1-c: 첫 표시 제목 = 현재 곡 제목",
+   "ok": true,
+   "info": "{'pillTitle': '장한음 - SHINE', 'bgmTitle': '장한음 - SHINE'}"
+  },
+  {
+   "name": "데스크톱: 필 탭 → 음악 선택(#bgm-sheet) 팝업 열림 유지",
+   "ok": true,
+   "info": "{'x': 640, 'y': 63.5, 'hit': True}"
+  },
+  {
+   "name": "데스크톱 t≈2s: 필 표시(.vis · hidden false · opacity≈.94 · pointer-events auto)",
+   "ok": true,
+   "info": "{'vis': True, 'hidden': False, 'opacity': 0.94, 'pe': 'auto', 'revealInMs': 8171}"
+  },
+  {
+   "name": "데스크톱 t≈2s: .topbar 바로 아래 중앙(top:100%+4px · row2 아님) · 겹침 0",
+   "ok": true,
+   "info": "{'pill': {'x': 539.7, 'y': 50, 'w': 200.5, 'h': 27, 'left': 539.7, 'top': 50, 'right': 740.3, 'bottom': 77}, 'topbar': {'x': 10, 'y': 10, 'w': 1260, 'h': 36, 'left': 10, 'top': 10, 'right': 1270, 'bottom': 46}, 'hits': []}"
+  },
+  {
+   "name": "데스크톱 t≈2s: 필 중심 elementFromPoint = 필(자식 포함) — 클릭 가능",
+   "ok": true,
+   "info": "bgm-now-title"
+  },
+  {
+   "name": "데스크톱 t≈10.15s: 10초 경과 → .vis 빠짐(페이드아웃 시작) · pointer-events none",
+   "ok": true,
+   "info": "{'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none', 'revealInMs': 0}"
+  },
+  {
+   "name": "데스크톱 t≈11.5s: 숨김 완료 — opacity 0 · pointer-events none · hidden true · aria-hidden",
+   "ok": true,
+   "info": "{'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none', 'ariaHidden': 'true'}"
+  },
+  {
+   "name": "데스크톱 t≈11.5s: 숨은 필은 탭을 가로채지 않음(elementFromPoint ≠ 필)",
+   "ok": true,
+   "info": "scene"
+  },
+  {
+   "name": "유지: 광장 BGM 기본 ON(재생·음소거 해제·bgm_album) · paused/muted",
+   "ok": true,
+   "info": "{'musicOn': True, 'paused': False, 'muted': False, 'src': 'bgm_album/16_after_the_dream.mp3', 'title': '장한음 - After the dream'}"
+  },
+  {
+   "name": "유지: 19곡 셔플 라디오 동기화(order n=19 unique=19 sameSet isShuffled)",
+   "ok": true,
+   "info": "{'n': 19, 'unique': 19, 'sameSet': True, 'isShuffled': True, 'total': 3414.87, 'seed': 2027010123}"
+  },
+  {
+   "name": "유지: 전광판 소리 OFF · 콘서트장 소리 OFF 기본",
+   "ok": true,
+   "info": "{'tvMuted': True, 'tvUserWantSound': False, 'concMuted': True, 'concSoundUserOn': False}"
+  },
+  {
+   "name": "유지: 세로 TV 16편(13~16 포함)",
+   "ok": true,
+   "info": "16"
+  },
+  {
+   "name": "유지: 소원 비번 입력칸 type=password",
+   "ok": true,
+   "info": "password"
+  },
+  {
+   "name": "전환1: 다음 곡 → 곡이 바뀌고 10초 타이머가 새로 시작",
+   "ok": true,
+   "info": "{'before': '장한음 - After the dream', 'after': '장한음 - CARTOON', 'pill': '장한음 - CARTOON', 'revealInMs': 9838}"
+  },
+  {
+   "name": "전환2: 새 곡 t≈2s 다시 표시(opacity≥.9 · pe auto)",
+   "ok": true,
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'revealInMs': 7987}"
+  },
+  {
+   "name": "전환3: 새 곡도 10초 뒤 숨김(opacity 0 · pe none · hidden)",
+   "ok": true,
+   "info": "{'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none'}"
+  },
+  {
+   "name": "콘솔/오류(데스크톱): pageerror 0 · console error 0 · 4xx/5xx 0",
+   "ok": true,
+   "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+  },
+  {
+   "name": "복귀0: 새 페이지 첫 재생 표시",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "복귀1: 전광판 소리 ON → 미니 필 즉시 숨김(기존 동일 · hidden true · vis false · pe none)",
+   "ok": true,
+   "info": "{'hidden': True, 'vis': False, 'pe': 'none', 'opacity': 0}"
+  },
+  {
+   "name": "복귀2: 전광판 소리 OFF → 광장 BGM 복귀하며 미니 필 다시 10초 표시",
+   "ok": true,
+   "info": "{'tvWant': False, 'bgm': {'paused': False, 'muted': False, 'title': '장한음 - After the dream'}, 'pill': {'vis': True, 'title': '장한음 - After the dream', 'revealInMs': 9994}}"
+  },
+  {
+   "name": "복귀3: 복귀 t≈2s 표시(opacity≥.9 · pe auto)",
+   "ok": true,
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'revealInMs': 7987}"
+  },
+  {
+   "name": "복귀4: 복귀 뒤에도 10초 만에 숨김(opacity 0 · pe none)",
+   "ok": true,
+   "info": "{'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none'}"
+  },
+  {
+   "name": "콘솔/오류(복귀 씬): pageerror 0 · console error 0 · 4xx/5xx 0",
+   "ok": true,
+   "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+  },
+  {
+   "name": "모바일 390×844 t≈2s: 필 표시(.vis · opacity≥.9 · pe auto) · 제목 = 현재 곡",
+   "ok": true,
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - After the dream', 'row2': True, 'top': '61.5px', 'maxW': '152px'}"
+  },
+  {
+   "name": "모바일 390×844 t≈2s: 겹침 0 (콘서트장 버튼 · 프로필/음소거 아이콘 · 상단 HUD · 안내문구)",
+   "ok": true,
+   "info": "{'pill': {'x': 119, 'y': 59.5, 'w': 152, 'h': 24, 'left': 119, 'top': 59.5, 'right': 271, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}, 'profile': {'x': 327, 'y': 10, 'w': 27, 'h': 27, 'left': 327, 'top': 10, 'right': 354, 'bottom': 37}, 'sound': {'x': 357, 'y': 10, 'w': 27, 'h': 27, 'left': 357, 'top': 10, 'right': 384, 'bottom': 37}, 'hits': []}"
+  },
+  {
+   "name": "모바일 390×844: 30/30 눈송이 배지 아래 · 가로 중앙 정렬(±1px) · 화면 안",
+   "ok": true,
+   "info": "{'pill': {'x': 119, 'y': 59.5, 'w': 152, 'h': 24, 'left': 119, 'top': 59.5, 'right': 271, 'bottom': 83.5}, 'snow': {'x': 179, 'y': 12.5, 'w': 48, 'h': 22, 'left': 179, 'top': 12.5, 'right': 227, 'bottom': 34.5}, 'cx': 195.0, 'mid': 195.0}"
+  },
+  {
+   "name": "모바일 390×844: 콘서트장 버튼과 같은 줄(2번째 줄) 중앙으로 올라감 — 이전 3번째 줄(topbar 아래) 아님",
+   "ok": true,
+   "info": "{'pillY': 59.5, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}, 'topbar': {'x': 6, 'y': 10, 'w': 378, 'h': 27, 'left': 6, 'top': 10, 'right': 384, 'bottom': 37}, 'row2': True}"
+  },
+  {
+   "name": "모바일 390×844: #hint 안내문구가 미니 필·콘서트장 버튼과 안 겹침",
+   "ok": true,
+   "info": "{'hint': {'x': 70.6, 'y': 90, 'w': 248.8, 'h': 30, 'left': 70.6, 'top': 90, 'right': 319.4, 'bottom': 120, 'op': '1'}, 'pill': {'x': 119, 'y': 59.5, 'w': 152, 'h': 24, 'left': 119, 'top': 59.5, 'right': 271, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}}"
+  },
+  {
+   "name": "모바일 390: 필 탭 → 음악 선택 팝업 열림 유지",
+   "ok": true,
+   "info": "{'x': 195, 'y': 71.5, 'hit': True}"
+  },
+  {
+   "name": "모바일 390 t≈11.5s: 숨김 완료(opacity 0 · pe none · hidden true)",
+   "ok": true,
+   "info": "{'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none'}"
+  },
+  {
+   "name": "콘솔/오류(모바일 390): pageerror 0 · console error 0 · 4xx/5xx 0",
+   "ok": true,
+   "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+  },
+  {
+   "name": "모바일 402×874 t≈2s: 필 표시(.vis · opacity≥.9 · pe auto) · 제목 = 현재 곡",
+   "ok": true,
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - After the dream', 'row2': True, 'top': '61.5px', 'maxW': '164px'}"
+  },
+  {
+   "name": "모바일 402×874 t≈2s: 겹침 0 (콘서트장 버튼 · 프로필/음소거 아이콘 · 상단 HUD · 안내문구)",
+   "ok": true,
+   "info": "{'pill': {'x': 119, 'y': 59.5, 'w': 164, 'h': 24, 'left': 119, 'top': 59.5, 'right': 283, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}, 'profile': {'x': 339, 'y': 10, 'w': 27, 'h': 27, 'left': 339, 'top': 10, 'right': 366, 'bottom': 37}, 'sound': {'x': 369, 'y': 10, 'w': 27, 'h': 27, 'left': 369, 'top': 10, 'right': 396, 'bottom': 37}, 'hits': []}"
+  },
+  {
+   "name": "모바일 402×874: 30/30 눈송이 배지 아래 · 가로 중앙 정렬(±1px) · 화면 안",
+   "ok": true,
+   "info": "{'pill': {'x': 119, 'y': 59.5, 'w': 164, 'h': 24, 'left': 119, 'top': 59.5, 'right': 283, 'bottom': 83.5}, 'snow': {'x': 191, 'y': 12.5, 'w': 48, 'h': 22, 'left': 191, 'top': 12.5, 'right': 239, 'bottom': 34.5}, 'cx': 201.0, 'mid': 201.0}"
+  },
+  {
+   "name": "모바일 402×874: 콘서트장 버튼과 같은 줄(2번째 줄) 중앙으로 올라감 — 이전 3번째 줄(topbar 아래) 아님",
+   "ok": true,
+   "info": "{'pillY': 59.5, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}, 'topbar': {'x': 6, 'y': 10, 'w': 390, 'h': 27, 'left': 6, 'top': 10, 'right': 396, 'bottom': 37}, 'row2': True}"
+  },
+  {
+   "name": "모바일 402×874: #hint 안내문구가 미니 필·콘서트장 버튼과 안 겹침",
+   "ok": true,
+   "info": "{'hint': {'x': 76.6, 'y': 90, 'w': 248.8, 'h': 30, 'left': 76.6, 'top': 90, 'right': 325.4, 'bottom': 120, 'op': '1'}, 'pill': {'x': 119, 'y': 59.5, 'w': 164, 'h': 24, 'left': 119, 'top': 59.5, 'right': 283, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}}"
+  },
+  {
+   "name": "모바일 402(줄바꿈 흉내) t≈2s: 윗줄에 👤·🔇 내려간 2줄 .topbar 에서도 2번째 줄 중앙 · 겹침 0",
+   "ok": true,
+   "info": "{'pill': {'x': 119, 'y': 59.5, 'w': 164, 'h': 24, 'left': 119, 'top': 59.5, 'right': 283, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}, 'profile': {'x': 339, 'y': 40, 'w': 27, 'h': 27, 'left': 339, 'top': 40, 'right': 366, 'bottom': 67}, 'sound': {'x': 369, 'y': 40, 'w': 27, 'h': 27, 'left': 369, 'top': 40, 'right': 396, 'bottom': 67}, 'hits': [], 'profileRow2': True}"
+  },
+  {
+   "name": "콘솔/오류(모바일 402): pageerror 0 · console error 0 · 4xx/5xx 0",
+   "ok": true,
+   "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+  },
+  {
+   "name": "모바일 430×932 t≈2s: 필 표시(.vis · opacity≥.9 · pe auto) · 제목 = 현재 곡",
+   "ok": true,
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - CARTOON', 'row2': True, 'top': '61.5px', 'maxW': '192px'}"
+  },
+  {
+   "name": "모바일 430×932 t≈2s: 겹침 0 (콘서트장 버튼 · 프로필/음소거 아이콘 · 상단 HUD · 안내문구)",
+   "ok": true,
+   "info": "{'pill': {'x': 149.3, 'y': 59.5, 'w': 131.5, 'h': 24, 'left': 149.3, 'top': 59.5, 'right': 280.7, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}, 'profile': {'x': 367, 'y': 10, 'w': 27, 'h': 27, 'left': 367, 'top': 10, 'right': 394, 'bottom': 37}, 'sound': {'x': 397, 'y': 10, 'w': 27, 'h': 27, 'left': 397, 'top': 10, 'right': 424, 'bottom': 37}, 'hits': []}"
+  },
+  {
+   "name": "모바일 430×932: 30/30 눈송이 배지 아래 · 가로 중앙 정렬(±1px) · 화면 안",
+   "ok": true,
+   "info": "{'pill': {'x': 149.3, 'y': 59.5, 'w': 131.5, 'h': 24, 'left': 149.3, 'top': 59.5, 'right': 280.7, 'bottom': 83.5}, 'snow': {'x': 219, 'y': 12.5, 'w': 48, 'h': 22, 'left': 219, 'top': 12.5, 'right': 267, 'bottom': 34.5}, 'cx': 215.1, 'mid': 215.0}"
+  },
+  {
+   "name": "모바일 430×932: 콘서트장 버튼과 같은 줄(2번째 줄) 중앙으로 올라감 — 이전 3번째 줄(topbar 아래) 아님",
+   "ok": true,
+   "info": "{'pillY': 59.5, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}, 'topbar': {'x': 6, 'y': 10, 'w': 418, 'h': 27, 'left': 6, 'top': 10, 'right': 424, 'bottom': 37}, 'row2': True}"
+  },
+  {
+   "name": "모바일 430×932: #hint 안내문구가 미니 필·콘서트장 버튼과 안 겹침",
+   "ok": true,
+   "info": "{'hint': {'x': 90.6, 'y': 90, 'w': 248.8, 'h': 30, 'left': 90.6, 'top': 90, 'right': 339.4, 'bottom': 120, 'op': '1'}, 'pill': {'x': 149.3, 'y': 59.5, 'w': 131.5, 'h': 24, 'left': 149.3, 'top': 59.5, 'right': 280.7, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}}"
+  },
+  {
+   "name": "콘솔/오류(모바일 430): pageerror 0 · console error 0 · 4xx/5xx 0",
+   "ok": true,
+   "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+  },
+  {
+   "name": "모바일 375×812 t≈2s: 필 표시(.vis · opacity≥.9 · pe auto) · 제목 = 현재 곡",
+   "ok": true,
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - CARTOON', 'row2': True, 'top': '61.5px', 'maxW': '137px'}"
+  },
+  {
+   "name": "모바일 375×812 t≈2s: 겹침 0 (콘서트장 버튼 · 프로필/음소거 아이콘 · 상단 HUD · 안내문구)",
+   "ok": true,
+   "info": "{'pill': {'x': 121.8, 'y': 59.5, 'w': 131.5, 'h': 24, 'left': 121.8, 'top': 59.5, 'right': 253.2, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}, 'profile': {'x': 312, 'y': 10, 'w': 27, 'h': 27, 'left': 312, 'top': 10, 'right': 339, 'bottom': 37}, 'sound': {'x': 342, 'y': 10, 'w': 27, 'h': 27, 'left': 342, 'top': 10, 'right': 369, 'bottom': 37}, 'hits': []}"
+  },
+  {
+   "name": "모바일 375×812: 30/30 눈송이 배지 아래 · 가로 중앙 정렬(±1px) · 화면 안",
+   "ok": true,
+   "info": "{'pill': {'x': 121.8, 'y': 59.5, 'w': 131.5, 'h': 24, 'left': 121.8, 'top': 59.5, 'right': 253.2, 'bottom': 83.5}, 'snow': {'x': 164, 'y': 12.5, 'w': 48, 'h': 22, 'left': 164, 'top': 12.5, 'right': 212, 'bottom': 34.5}, 'cx': 187.6, 'mid': 187.5}"
+  },
+  {
+   "name": "모바일 375×812: #hint 안내문구가 미니 필·콘서트장 버튼과 안 겹침",
+   "ok": true,
+   "info": "{'hint': {'x': 63.1, 'y': 90, 'w': 248.8, 'h': 30, 'left': 63.1, 'top': 90, 'right': 311.9, 'bottom': 120, 'op': '0.0190268'}, 'pill': {'x': 121.8, 'y': 59.5, 'w': 131.5, 'h': 24, 'left': 121.8, 'top': 59.5, 'right': 253.2, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}}"
+  },
+  {
+   "name": "콘솔/오류(모바일 375): pageerror 0 · console error 0 · 4xx/5xx 0",
+   "ok": true,
+   "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+  },
+  {
+   "name": "모바일 402×700 t≈2s: 필 표시(.vis · opacity≥.9 · pe auto) · 제목 = 현재 곡",
+   "ok": true,
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - CARTOON', 'row2': True, 'top': '52.5px', 'maxW': '188px'}"
+  },
+  {
+   "name": "모바일 402×700 t≈2s: 겹침 0 (콘서트장 버튼 · 프로필/음소거 아이콘 · 상단 HUD · 안내문구)",
+   "ok": true,
+   "info": "{'pill': {'x': 135.3, 'y': 47.5, 'w': 131.5, 'h': 24, 'left': 135.3, 'top': 47.5, 'right': 266.7, 'bottom': 71.5}, 'concert': {'x': 12, 'y': 44, 'w': 89, 'h': 31, 'left': 12, 'top': 44, 'right': 101, 'bottom': 75}, 'profile': {'x': 347, 'y': 7, 'w': 24, 'h': 24, 'left': 347, 'top': 7, 'right': 371, 'bottom': 31}, 'sound': {'x': 373, 'y': 7, 'w': 24, 'h': 24, 'left': 373, 'top': 7, 'right': 397, 'bottom': 31}, 'hits': []}"
+  },
+  {
+   "name": "모바일 402×700: 30/30 눈송이 배지 아래 · 가로 중앙 정렬(±1px) · 화면 안",
+   "ok": true,
+   "info": "{'pill': {'x': 135.3, 'y': 47.5, 'w': 131.5, 'h': 24, 'left': 135.3, 'top': 47.5, 'right': 266.7, 'bottom': 71.5}, 'snow': {'x': 215, 'y': 9.5, 'w': 45, 'h': 19, 'left': 215, 'top': 9.5, 'right': 260, 'bottom': 28.5}, 'cx': 201.1, 'mid': 201.0}"
+  },
+  {
+   "name": "모바일 402×700: #hint 안내문구가 미니 필·콘서트장 버튼과 안 겹침",
+   "ok": true,
+   "info": "{'hint': {'x': 110.4, 'y': 78, 'w': 205.2, 'h': 24, 'left': 110.4, 'top': 78, 'right': 315.6, 'bottom': 102, 'op': '1'}, 'pill': {'x': 135.3, 'y': 47.5, 'w': 131.5, 'h': 24, 'left': 135.3, 'top': 47.5, 'right': 266.7, 'bottom': 71.5}, 'concert': {'x': 12, 'y': 44, 'w': 89, 'h': 31, 'left': 12, 'top': 44, 'right': 101, 'bottom': 75}}"
+  },
+  {
+   "name": "콘솔/오류(모바일 402): pageerror 0 · console error 0 · 4xx/5xx 0",
+   "ok": true,
+   "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+  },
+  {
+   "name": "실 DB 쓰기 0건 — 모든 /rest/v1 쓰기는 mock 이 가로채 201 응답(실 supabase 도달 0 · 소원 ny_wish 쓰기 0)",
+   "ok": true,
+   "info": "{'posts': [('POST', 'stay_log'), ('DELETE', None), ('POST', 'stay_log'), ('POST', 'visit'), ('POST', 'stay_log'), ('POST', 'visit'), ('POST', 'stay_log'), ('POST', 'visit'), ('POST', 'stay_log'), ('POST', 'visit'), ('POST', 'stay_log'), ('POST', 'visit'), ('POST', 'stay_log'), ('POST', 'visit'), ('POST', 'stay_log'), ('POST', 'visit')], 'leaks': []}"
+  }
+ ]
+}

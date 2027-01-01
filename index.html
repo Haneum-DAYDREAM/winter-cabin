@@ -85,17 +85,25 @@
   .snowpill.full{ border-color:rgba(180,230,255,.75); box-shadow:0 0 0 1px rgba(180,230,255,.4), 0 6px 18px rgba(0,0,0,.3), 0 0 16px rgba(150,215,255,.45); }
   .snowpill.full b{ color:#e8f8ff; }
 
-  /* am94 — 🎵 지금 재생 중인 광장 BGM 미니 필 (상단 HUD 버튼과 겹치지 않게 .topbar 바로 아래 중앙에 절대배치) */
+  /* am94 — 🎵 지금 재생 중인 광장 BGM 미니 필 (상단 HUD 버튼과 겹치지 않게 .topbar 바로 아래 중앙에 절대배치)
+     am96 — 곡 시작·전환·라디오 복귀 때부터 10초만 보여 준다: 기본 opacity 0 · pointer-events none,
+            .vis 일 때만 보이고 누를 수 있으며, 시간이 지나면 opacity 페이드아웃(.55s)으로 숨는다.
+            모바일 ≤430px 에서는 JS(layoutBgmNowPill)가 .row2 로 2번째 줄(콘서트장 버튼과 같은 줄) 중앙에 올린다. */
   .bgm-now-pill{
     position:absolute; left:50%; top:calc(100% + 4px); transform:translateX(-50%);
     display:flex; align-items:center; gap:5px; max-width:min(64vw, 340px);
     padding:4px 11px 5px; border-radius:999px; border:1px solid rgba(255,214,150,.30);
     background:rgba(10,16,28,.55); color:#ffe9c2; font-family:inherit; font-size:11.5px; font-weight:700; letter-spacing:.01em;
-    white-space:nowrap; overflow:hidden; cursor:pointer; pointer-events:auto;
-    box-shadow:0 3px 10px rgba(0,0,0,.26); opacity:.94; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+    white-space:nowrap; overflow:hidden; cursor:pointer; pointer-events:none;
+    box-shadow:0 3px 10px rgba(0,0,0,.26); opacity:0; transition:opacity .55s ease; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
   }
+  /* .hud button{pointer-events:auto} 보다 우선하도록 .hud 를 붙여 특이도를 올린다 — 숨은 필은 탭을 가로채지 않는다 */
+  .hud .bgm-now-pill{ pointer-events:none; }
+  .hud .bgm-now-pill.vis{ pointer-events:auto; opacity:.94; }
   .bgm-now-pill[hidden]{ display:none; }
   .bgm-now-pill:active{ transform:translateX(-50%) scale(.97); }
+  .bgm-now-pill.row2{ transform:translate(-50%,-50%); }   /* am96 — top 은 JS 가 2번째 줄 중심에 맞춰 px 로 넣는다 */
+  .bgm-now-pill.row2:active{ transform:translate(-50%,-50%) scale(.97); }
   .bgm-now-pill .bp-note{ flex:0 0 auto; opacity:.9; font-size:11px; }
   .bgm-now-pill #bgm-now-title{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .bgm-now-pill.yield{ color:#cfdcf0; border-color:rgba(170,205,255,.26); }
@@ -138,6 +146,11 @@
     white-space:nowrap; opacity:0; transition:opacity .5s ease;
   }
   .hint.show{ opacity:1; }
+  /* am96 — 모바일에서는 미니 필이 2번째 줄로 올라가므로, 필이 숨은 뒤 안내 문구가 기본값으로 돌아가도
+     콘서트장 버튼·프로필/음소거 아이콘 줄과 겹치지 않게 그 아래에서 시작한다 (필이 보이는 동안은 JS 가 필 바로 아래로 맞춤) */
+  @media (max-width: 430px){
+    .hint{ top:calc(var(--safe-t) + 96px); }
+  }
 
 
   /* ---------------- 한 줄 채팅 입력 ---------------- */
@@ -2665,7 +2678,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20270101am95" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20270101am96" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;

@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270101am95';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
+} from './world.js?v=20270101am96';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -18994,6 +18994,23 @@ window.__wcBgm = {
     duration: audio && isFinite(audio.duration) ? +Number(audio.duration).toFixed(2) : null,
     error: audio && audio.error ? audio.error.code : null,
   }),
+  /* am96 검증용 — 미니 필 표시 타이머·배치 상태 */
+  pill: () => {
+    const el = document.getElementById('bgm-now-pill');
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    const ti = document.getElementById('bgm-now-title');
+    return {
+      hidden: el.hidden, vis: el.classList.contains('vis'), row2: el.classList.contains('row2'),
+      opacity: +Number(cs.opacity).toFixed(3), pe: cs.pointerEvents,
+      x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1),
+      top: el.style.top || '', maxW: el.style.maxWidth || '',
+      title: ti ? ti.textContent : null, ariaHidden: el.getAttribute('aria-hidden') || '',
+      revealInMs: Math.max(0, Math.round(bgmPillRevealUntil - Date.now())), showMs: BGM_PILL_SHOW_MS,
+      key: bgmPillKey, wasAudible: bgmPillWasAudible,
+    };
+  },
 };
 function updateBgmSheetUI() {
   const nowEl = document.getElementById('bgm-now');
@@ -19033,15 +19050,128 @@ function bgmNowAudible() {
   if (typeof AUDIO_GUARD !== 'undefined' && AUDIO_GUARD.ttKeep) return true;
   return true;
 }
+/* am96 (2027-01-01) 윤승 님 확정(IMG_7398): "그리고 음악돌아갈때 / 초반 10초만뜨게"
+   · 광장 BGM 이 처음 재생 시작 · 다음 곡으로 바뀜 · 전광판/콘서트 소리에서 라디오로 복귀 하면
+     #bgm-now-pill 을 10초만 보여 주고 opacity 페이드아웃(.55s)으로 숨긴다. 숨은 뒤 pointer-events:none.
+   · 양보(전광판·콘서트 소리)하거나 꺼지면 예전처럼 즉시 숨김(hidden).
+   · 모바일 ≤430px: .topbar 바로 아래가 아니라 2번째 줄(콘서트장 버튼 · 프로필/음소거 아이콘과 같은 줄) 중앙에 올린다.
+     기기·글꼴에 따라 .topbar 줄바꿈이 달라도(실기기 2줄 · 일부 브라우저 1줄) 겹침 0 이 되도록
+     실제 DOM 사각형을 재서 세로 중심·max-width 를 정한다. */
+const BGM_PILL_SHOW_MS = 10000;   // 곡 시작·전환·복귀 뒤 미니 필을 보여 주는 시간
+let bgmPillRevealUntil = 0;       // 이 시각까지 보이고 그 뒤 페이드아웃
+let bgmPillKey = '';              // 지금 보여 주고 있는 곡 키(bgmIdx|src)
+let bgmPillWasAudible = false;
+let bgmPillHideTimer = 0;
+function layoutBgmNowPill() {
+  const el = document.getElementById('bgm-now-pill');
+  if (!el) return null;
+  try {
+    const tb = el.parentElement;
+    const clear = () => { el.classList.remove('row2'); el.style.top = ''; el.style.maxWidth = ''; };
+    const narrow = (window.matchMedia && window.matchMedia('(max-width: 430px)').matches) || (window.innerWidth || 9999) <= 430;
+    if (!narrow || !tb) { clear(); return null; }
+    /* am96 — 바텀시트가 열린 동안 html.sheet-open 이 고정 버튼(콘서트장 등)을 잠시 숨기므로
+       그때는 재배치를 쉬고 지금 자리를 그대로 둔다 (닫으면 그대로 2번째 줄 유지) */
+    if (document.documentElement.classList.contains('sheet-open')) return null;
+    const tbr = tb.getBoundingClientRect();
+    const vw = window.innerWidth || document.documentElement.clientWidth;
+    if (tbr.width < 10 || !vw) { clear(); return null; }
+    const isVis = (e) => { const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden'; };
+    const rectOf = (e) => { const r = e.getBoundingClientRect(); return (r.width > 1 && r.height > 1) ? r : null; };
+    const cb = document.getElementById('concert-btn');
+    const cbr = (cb && isVis(cb)) ? rectOf(cb) : null;
+    const items = [...tb.querySelectorAll('button, a')]
+      .filter((e) => e.id !== 'bgm-now-pill').filter(isVis).map(rectOf).filter(Boolean);
+    /* 1) 세로 기준선: 콘서트장 버튼이 보이면 그 중심 — 없으면 .topbar 2번째 줄의 중심 */
+    let anchorTop = 0, anchorBot = 0, hasAnchor = false;
+    if (cbr) { anchorTop = cbr.top; anchorBot = cbr.bottom; hasAnchor = true; }
+    else if (items.length) {
+      const topMin = Math.min(...items.map((r) => r.top));
+      let row1Bot = 0;
+      items.forEach((r) => { if (r.top <= topMin + 2) row1Bot = Math.max(row1Bot, r.bottom); });
+      const row2 = items.filter((r) => r.top >= row1Bot + 1);
+      if (row2.length) { anchorTop = Math.min(...row2.map((r) => r.top)); anchorBot = Math.max(...row2.map((r) => r.bottom)); hasAnchor = true; }
+    }
+    const hp = el.offsetHeight || 24;
+    const vmid = vw / 2;
+    /* 어떤 세로 중심(cy)에 필을 놓았을 때 좌우 장애물(콘서트장 버튼·상단 아이콘)과 안 겹치는 최대 폭 */
+    const spanFor = (cy) => {
+      const bandTop = cy - hp / 2 - 3, bandBot = cy + hp / 2 + 3;
+      let leftB = 6, rightB = vw - 6;
+      const obs = cbr ? items.concat([cbr]) : items;
+      obs.forEach((r) => {
+        if (r.bottom <= bandTop || r.top >= bandBot) return;   // 세로로 안 겹치면 상관없음
+        const cx = (r.left + r.right) / 2;
+        if (cx < vmid) leftB = Math.max(leftB, r.right);
+        else rightB = Math.min(rightB, r.left);
+      });
+      return 2 * Math.min(vmid - leftB, rightB - vmid) - 12;    // 양쪽 6px 여유
+    };
+    if (hasAnchor) {
+      const cy = (anchorTop + anchorBot) / 2;
+      const avail = Math.floor(spanFor(cy));
+      if (avail >= 96) {
+        el.classList.add('row2');
+        el.style.top = (cy - tbr.top).toFixed(1) + 'px';
+        el.style.maxWidth = Math.min(340, avail) + 'px';
+        return { mode: 'row2', cy: +cy.toFixed(1), maxW: Math.min(340, avail) };
+      }
+    }
+    /* 2) 2번째 줄에 자리가 없으면(아주 좁은 화면) 예전처럼 .topbar 바로 아래 중앙 */
+    el.classList.remove('row2');
+    const belowTop = tbr.bottom + 4;
+    const availB = Math.floor(spanFor(belowTop + hp / 2));
+    el.style.top = (belowTop - tbr.top).toFixed(1) + 'px';
+    el.style.maxWidth = (availB >= 60 ? Math.min(340, availB) : 60) + 'px';
+    return { mode: 'below', cy: +(belowTop + hp / 2).toFixed(1), maxW: availB };
+  } catch (e) { return null; }
+}
 function bgmNowPillState() {
   const el = document.getElementById('bgm-now-pill');
   const ti = document.getElementById('bgm-now-title');
   const tr = BGM_TRACKS[bgmIdx] || BGM_TRACKS[0];
   const title = tr && tr.title ? String(tr.title) : '';
   const show = !!(state.started && !state.intro && title && bgmNowAudible());
+  const now = Date.now();
   if (el) {
-    if (el.hidden === show) el.hidden = !show;
-    el.classList.toggle('yield', !show);
+    if (!show) {
+      /* 전광판/콘서트장 소리에 양보하거나 꺼짐 → 예전처럼 즉시 숨김(페이드 없음) */
+      bgmPillWasAudible = false;
+      if (bgmPillHideTimer) { clearTimeout(bgmPillHideTimer); bgmPillHideTimer = 0; }
+      el.classList.remove('vis');
+      el.classList.remove('yield');
+      if (el.hidden !== true) el.hidden = true;
+    } else {
+      /* am96 — 처음 재생 시작 · 곡 전환 · 라디오 복귀 때마다 10초 타이머를 새로 시작한다 */
+      const key = bgmIdx + '|' + (audio && audio.src ? audio.src : '');
+      if (!bgmPillWasAudible || key !== bgmPillKey) {
+        bgmPillWasAudible = true;
+        bgmPillKey = key;
+        bgmPillRevealUntil = now + BGM_PILL_SHOW_MS;
+        if (bgmPillHideTimer) { clearTimeout(bgmPillHideTimer); bgmPillHideTimer = 0; }
+        el.classList.remove('yield');
+        el.removeAttribute('aria-hidden');
+        if (el.hidden) {
+          el.hidden = false;
+          el.classList.remove('vis');
+          void el.offsetWidth;            // opacity 0 → .94 페이드인 시작점
+        }
+        el.classList.add('vis');
+      }
+      if (now >= bgmPillRevealUntil) {
+        /* 10초가 지나면 opacity 페이드아웃(.55s) — .vis 를 빼는 순간 pointer-events:none 이 된다 */
+        if (el.classList.contains('vis')) {
+          el.classList.remove('vis');
+          el.setAttribute('aria-hidden', 'true');
+        }
+        if (!el.hidden && !bgmPillHideTimer) {
+          bgmPillHideTimer = setTimeout(() => {
+            bgmPillHideTimer = 0;
+            if (!el.classList.contains('vis')) el.hidden = true;
+          }, 700);
+        }
+      }
+    }
   }
   if (ti) {
     const yieldTitle = tvAudibleNow() ? '전광판 소리 재생 중' : (stageWantsAudio() ? '콘서트장 소리 재생 중' : '광장 BGM');
@@ -19052,6 +19182,8 @@ function bgmNowPillState() {
     const la = show ? ('지금 재생 중인 광장 BGM — ' + title + ' · 누르면 음악 선택') : '광장 BGM 대기 중';
     if (el.getAttribute('aria-label') !== la) el.setAttribute('aria-label', la);
   }
+  /* am96 — 모바일에서는 2번째 줄(콘서트장 버튼과 같은 줄) 중앙에 바짝 올린다 (겹침 0 이 되게 실측으로 max-width·top) */
+  try { layoutBgmNowPill(); } catch (e) {}
   /* am94 — 미니 필이 보일 때는 안내 문구(#hint)가 필과 겹치지 않게 그 아래로 내려 준다 */
   try {
     const hintEl = document.getElementById('hint');
