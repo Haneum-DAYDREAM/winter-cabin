@@ -18578,6 +18578,7 @@ function prioAudioOn() { return haneumSiActive || xmasHourActive; }
 let haneumSiFadeGuard = false;
 
 let pendingAutoMusic = false;
+let bgmPlayPendingUntil = 0;
 /* 🔊 am94 (2027-01-01) — 윤승 님 확정: "그리고 기본이 이제 광장브금이고 / 콘서트장이랑 전광판은 켤때만 소리나게"
    · 기본 = 광장 BGM ON(19곡) — 첫 입장·새로고침 뒤 첫 제스처에서 바로 재생
    · 광장 전광판 소리 = 기본 OFF(tv.muted=true) — 사용자가 전광판 소리 ON 버튼을 눌렀을 때만(tvSetSound(true)·전광판 터치)
@@ -18690,6 +18691,7 @@ function setMusic(on, isAuto = false) {
     } else if (!tvBgmPaused) {
       audio.muted = false;
     }
+    bgmPlayPendingUntil = Date.now() + 5000;
     audio.play().then(() => {
       pendingAutoMusic = false;
       musicOn = true;
@@ -18712,6 +18714,7 @@ function setMusic(on, isAuto = false) {
     });
   } else {
     pendingAutoMusic = false;
+    bgmPlayPendingUntil = 0;
     audio.pause();
     musicOn = false;
     world.setMusicPlaying(false);
@@ -24928,15 +24931,16 @@ function audioGuardWinner() {
     const r = world && world.roomTV;
     return (r && r.video && !r.muted) ? 'roomTV' : 'none';
   }
+  const bgmWanted = !!(audio && (musicOn || pendingAutoMusic || Date.now() < bgmPlayPendingUntil));
   if (CONC.inHall) {
     /* am94 — 콘서트장 안: 사용자가 직접 켠 무대 LED 소리가 있으면 'stage', 아니면 기본 광장 BGM */
     if (stageWantsAudio()) return 'stage';
-    if (musicOn && audio) return 'bgm';
+    if (bgmWanted) return 'bgm';
     return 'none';
   }
   /* am94 — 야외 광장: 사용자가 켠 광장 전광판 소리만 'board' (콘서트 소리는 야외에서 자동으로 켜지 않는다) */
   if (boardSoundChosenByUser() || tvAudibleNow()) return 'board';
-  if (musicOn && audio) return 'bgm';
+  if (bgmWanted) return 'bgm';
   return 'none';
 }
 /* 가드가 알고 있는 '정상 싱글톤' 미디어 요소들 — 여기 없는 요소가 소리를 내면 중복·유령으로 본다 */
@@ -25480,6 +25484,8 @@ function bgmDuckTick() {
         if (bgmMode === 'haneum' && radioSync) radioApply(false, false);
         if (audio.paused) {
           tvBgmResumeAt = Date.now();
+          bgmPlayPendingUntil = Date.now() + 5000;
+          try { if (!(audio.volume > 0.02)) audio.volume = 0.27; } catch (e) {}
           audio.play().catch(() => {});
         }
       }

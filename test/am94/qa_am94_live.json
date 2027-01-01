@@ -1,0 +1,67 @@
+[
+ {
+  "name": "라이브 md5 일치: index.html",
+  "ok": true,
+  "info": "local=68311df698 remote=68311df698"
+ },
+ {
+  "name": "라이브 md5 일치: main.js",
+  "ok": true,
+  "info": "local=557956553f remote=557956553f"
+ },
+ {
+  "name": "라이브 md5 일치: world.js",
+  "ok": true,
+  "info": "local=723e13c75b remote=723e13c75b"
+ },
+ {
+  "name": "라이브 HTTP 200: bgm_album 19곡",
+  "ok": true,
+  "info": "[]"
+ },
+ {
+  "name": "라이브 HTTP 200: tv_vertical_13~16 포스터 + 영상(winter-tv-media)",
+  "ok": true,
+  "info": "[]"
+ },
+ {
+  "name": "라이브1: 광장 BGM 19곡 재생 중(기본 ON)",
+  "ok": false,
+  "info": "장한음 - After the dream bgm_album/16_after_the_dream.mp3 ct=104.66"
+ },
+ {
+  "name": "라이브2: 19곡 셔플 라디오 동기화(라디오 total 3414.87)",
+  "ok": true,
+  "info": "{'n': 19, 'unique': 19, 'sameSet': True, 'isShuffled': True, 'total': 3414.87, 'seed': 2027010119}"
+ },
+ {
+  "name": "라이브3: 전광판·콘서트장 소리 기본 OFF · source bgm",
+  "ok": false,
+  "info": "{'tvMuted': True, 'concMuted': True, 'source': 'none'}"
+ },
+ {
+  "name": "라이브4: 미니 필 표시 · 현재 곡 제목 일치",
+  "ok": false,
+  "info": "{'hidden': True, 'title': '광장 BGM', 'x': 0, 'y': 0, 'w': 0, 'h': 0}"
+ },
+ {
+  "name": "라이브5: 실제 소리 요소 1개(겹침 0)",
+  "ok": true,
+  "info": "[]"
+ },
+ {
+  "name": "라이브6: 세로형 TV 목록 16편(13~16 포함)",
+  "ok": true,
+  "info": "{'idx': 15, 'title': '2026 무대 연말결산', 'sub': '261231 · @1002millionstar · 1:16', 'src': 'https://haneum-daydream.github.io/winter-tv-media/tv_vertical_16.mp4', 'poster': 'assets/tv_vertical_16_poster.jpg', 'dur': 75.56}"
+ },
+ {
+  "name": "라이브7: 소원 비번 입력칸(password·안내 문구) 존재",
+  "ok": true,
+  "info": "{'type': 'password', 'hint': '수정·삭제 시 사용 / 소원은 모두에게 공개돼요'}"
+ },
+ {
+  "name": "라이브8: pageerror 0 · console error 0 · 4xx/5xx 0",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+ }
+]

@@ -102,12 +102,12 @@
  {
   "name": "기본1: 광장 BGM 재생 중 (musicOn · !paused · !muted)",
   "ok": true,
-  "info": "장한음 - Daydream bgm_album/10_daydream.mp3 ct=66.51 musicOn=True paused=False muted=False"
+  "info": "장한음 - REWIND bgm_album/06_rewind.mp3 ct=110.86 musicOn=True paused=False muted=False"
  },
  {
   "name": "기본2: 19곡 목록 · 셔플 라디오 동기화 ON",
   "ok": true,
-  "info": "{'n': 19, 'unique': 19, 'sameSet': True, 'isShuffled': True, 'total': 3414.87, 'seed': 2027010118}"
+  "info": "{'n': 19, 'unique': 19, 'sameSet': True, 'isShuffled': True, 'total': 3414.87, 'seed': 2027010119}"
  },
  {
   "name": "기본3: 전광판 소리 OFF (tv.muted · tvAudibleNow false)",
@@ -122,12 +122,12 @@
  {
   "name": "기본5: 기본 source = bgm",
   "ok": true,
-  "info": "source=bgm winner=bgm audible=[]"
+  "info": "source=bgm winner=bgm audible=['bgm']"
  },
  {
   "name": "기본6: 실제 소리 요소 1개 이하",
   "ok": true,
-  "info": "[]"
+  "info": "['bgm']"
  },
  {
   "name": "기본7: totalSec = 19곡 ffprobe 합(3414.87)",
@@ -135,9 +135,14 @@
   "info": "3414.87"
  },
  {
+  "name": "기본8: BGM 볼륨 > 0.02 (하드 가드 오음소거 없음)",
+  "ok": true,
+  "info": "0.28"
+ },
+ {
   "name": "필1: 광장 BGM 재생 중 미니 필 표시 + 현재 곡 제목",
   "ok": true,
-  "info": "{'hidden': False, 'text': '♪장한음 - Daydream', 'title': '장한음 - Daydream', 'x': 561.625, 'y': 50, 'w': 156.75, 'h': 27, 'bgmTitle': '장한음 - Daydream'}"
+  "info": "{'hidden': False, 'text': '♪장한음 - REWIND', 'title': '장한음 - REWIND', 'x': 568.7421875, 'y': 50, 'w': 142.515625, 'h': 27, 'bgmTitle': '장한음 - REWIND'}"
  },
  {
   "name": "필2: 미니 필 클릭 → 음악 선택(#bgm-sheet) 팝업 열림",
@@ -152,7 +157,7 @@
  {
   "name": "겹침1: 데스크톱(1280×800) 미니 필 vs 상단 HUD 버튼 겹침 0",
   "ok": true,
-  "info": "pill={'x': 561.625, 'y': 50, 'w': 156.75, 'h': 27} hits=[] top=9"
+  "info": "pill={'x': 568.7421875, 'y': 50, 'w': 142.515625, 'h': 27} hits=[] top=9"
  },
  {
   "name": "전광판1: ON → tvUserWantSound true · 광장 BGM 양보(tvBgmPaused · paused) · 콘서트장 소리 OFF 유지",
@@ -177,17 +182,22 @@
  {
   "name": "전광판5: 복귀 후 미니 필 다시 표시",
   "ok": true,
-  "info": "{'hidden': False, 'title': '장한음 - Daydream'}"
+  "info": "{'hidden': False, 'title': '장한음 - REWIND'}"
+ },
+ {
+  "name": "전광판5-b: 복귀 후 BGM 볼륨 > 0.02",
+  "ok": true,
+  "info": "0.27"
  },
  {
   "name": "전광판6: 복귀 시 라디오 시각 동기화 — 곡·위치가 현재 라디오와 일치",
   "ok": true,
-  "info": "{'bgmIdx': 5, 'radioIdx': 5, 'ct': 83.36, 'radioOff': 83.42}"
+  "info": "{'bgmIdx': 9, 'radioIdx': 9, 'ct': 126.29, 'radioOff': 126.36}"
  },
  {
   "name": "콘서트1: 입장 기본 — 콘서트장 소리 OFF(무대 muted) · 광장 BGM 계속 재생",
   "ok": true,
-  "info": "{'inHall': True, 'concMuted': True, 'bgm': {'isTest': False, 'mode': 'haneum', 'idx': 5, 'musicOn': True, 'radioSync': True, 'title': '장한음 - Daydream', 'want': './assets/bgm_album/10_daydream.mp3', 'src': 'bgm_album/10_daydream.mp3', 'paused': False, 'muted': False, 'currentTime': 86.77, 'duration': 189.02, 'error': None}}"
+  "info": "{'inHall': True, 'concMuted': True, 'bgm': {'isTest': False, 'mode': 'haneum', 'idx': 9, 'musicOn': True, 'radioSync': True, 'title': '장한음 - REWIND', 'want': './assets/bgm_album/06_rewind.mp3', 'src': 'bgm_album/06_rewind.mp3', 'paused': False, 'muted': False, 'currentTime': 128.98, 'duration': 171.77, 'error': None}}"
  },
  {
   "name": "콘서트1-b: 콘서트장 안 topMode=stage · 기본 winner=bgm",
@@ -197,17 +207,22 @@
  {
   "name": "콘서트2: ON → 콘서트장 소리만(무대 unmuted · stageWantsAudio true) · 광장 BGM 양보",
   "ok": true,
-  "info": "{'concMuted': False, 'stageWantsAudio': True, 'bgm': {'isTest': False, 'mode': 'haneum', 'idx': 5, 'musicOn': True, 'radioSync': True, 'title': '장한음 - Daydream', 'want': './assets/bgm_album/10_daydream.mp3', 'src': 'bgm_album/10_daydream.mp3', 'paused': True, 'muted': True, 'currentTime': 88.96, 'duration': 189.02, 'error': None}}"
+  "info": "{'concMuted': False, 'stageWantsAudio': True, 'bgm': {'isTest': False, 'mode': 'haneum', 'idx': 9, 'musicOn': True, 'radioSync': True, 'title': '장한음 - REWIND', 'want': './assets/bgm_album/06_rewind.mp3', 'src': 'bgm_album/06_rewind.mp3', 'paused': True, 'muted': True, 'currentTime': 130.05, 'duration': 171.77, 'error': None}}"
  },
  {
   "name": "콘서트2-b: 겹침 없음(가드 winner=stage · audible ≤1)",
   "ok": true,
-  "info": "{'winner': 'stage', 'audible': ['stage'], 'kicks': 1, 'strayKicks': 0, 'checks': 114, 'lastWinner': 'stage', 'lastAt': 1798797476174, 'leftPage': False, 'mediaCount': 5}"
+  "info": "{'winner': 'stage', 'audible': ['stage'], 'kicks': 2, 'strayKicks': 0, 'checks': 119, 'lastWinner': 'stage', 'lastAt': 1798798127259, 'leftPage': False, 'mediaCount': 5}"
  },
  {
   "name": "콘서트3: OFF → 콘서트장 소리 muted · 광장 BGM 복귀(재생·음소거 해제·라디오 위치)",
   "ok": true,
-  "info": "{'concMuted': True, 'bgm': {'isTest': False, 'mode': 'haneum', 'idx': 5, 'musicOn': True, 'radioSync': True, 'title': '장한음 - Daydream', 'want': './assets/bgm_album/10_daydream.mp3', 'src': 'bgm_album/10_daydream.mp3', 'paused': False, 'muted': False, 'currentTime': 96.02, 'duration': 189.02, 'error': None}, 'radioIdx': 5, 'radioOff': 96.07, 'sameSong': True}"
+  "info": "{'concMuted': True, 'bgm': {'isTest': False, 'mode': 'haneum', 'idx': 9, 'musicOn': True, 'radioSync': True, 'title': '장한음 - REWIND', 'want': './assets/bgm_album/06_rewind.mp3', 'src': 'bgm_album/06_rewind.mp3', 'paused': False, 'muted': False, 'currentTime': 134.64, 'duration': 171.77, 'error': None}, 'radioIdx': 9, 'radioOff': 134.71, 'sameSong': True}"
+ },
+ {
+  "name": "콘서트3-b: 복귀 후 BGM 볼륨 > 0.02",
+  "ok": true,
+  "info": "0.28"
  },
  {
   "name": "콘서트4: 퇴장 후 야외 — 콘서트 소리 muted 유지 · 광장 BGM 재생",
@@ -217,22 +232,22 @@
  {
   "name": "동기화1: 같은 시각 두 기기 → 같은 곡·같은 위치",
   "ok": true,
-  "info": "{'idx': 5, 'off': 97.29, 'pos': 1078.37, 'title': '장한음 - Daydream', 'orderKey': '09_imagine.mp3,14_only_1.mp3,05_fire_flower.mp3,08_omnibus_live.mp3,16_after_the_dream.mp3,10_daydream.mp3,11_kingdom_come.mp3,17_midsummer_night.mp3,13_helas.mp3,06_rewind.mp3,03_shine.mp3,15_imperfect.mp3,18_is_it_love.mp3,04_lucky_boy.mp3,02_find_your_own_way.mp3,07_cartoon.mp3,01_moonrise.mp3,12_wanna.mp3,19_i_and_i.mp3'}"
+  "info": "{'idx': 9, 'off': 135.93, 'pos': 1701, 'title': '장한음 - REWIND', 'orderKey': '15_imperfect.mp3,07_cartoon.mp3,03_shine.mp3,10_daydream.mp3,14_only_1.mp3,01_moonrise.mp3,02_find_your_own_way.mp3,16_after_the_dream.mp3,09_imagine.mp3,06_rewind.mp3,12_wanna.mp3,04_lucky_boy.mp3,19_i_and_i.mp3,05_fire_flower.mp3,13_helas.mp3,18_is_it_love.mp3,08_omnibus_live.mp3,17_midsummer_night.mp3,11_kingdom_come.mp3'}"
  },
  {
   "name": "동기화2: 5초 뒤 시점 → 같은 순서·위치가 5초 진행",
   "ok": true,
-  "info": "{'a_pos': 1078.37, 'c_pos': 1083.37}"
+  "info": "{'a_pos': 1701, 'c_pos': 1706}"
  },
  {
   "name": "동기화3: 60초 뒤에도 같은 셔플 순서(orderKey 동일)",
   "ok": true,
-  "info": "{'d': 5, 'dOff': 157.29}"
+  "info": "{'d': 10, 'dOff': 24.16}"
  },
  {
   "name": "동기화4: 두 접속자(다른 컨텍스트)가 같은 고정 시각에 같은 곡·위치 계산",
   "ok": true,
-  "info": "{'p1': 14, 'p2': 14, 'off': 200.29}"
+  "info": "{'p1': 15, 'p2': 15, 'off': 86.83}"
  },
  {
   "name": "동기화4-b: 두 접속자 모두 기본 광장 BGM 재생 중",
@@ -262,12 +277,12 @@
  {
   "name": "겹침2: 모바일(390×844) 미니 필 vs 상단 HUD 버튼 겹침 0",
   "ok": true,
-  "info": "pill={'x': 127.703125, 'y': 41, 'w': 134.59375, 'h': 24} hits=[] top=[{'id': 'btn-tree-jump', 'x': 6, 'y': 10.5, 'w': 67.4375, 'h': 26}, {'id': 'iconbtn homebtn', 'x': 76.4375, 'y': 10, 'w': 27, 'h': 27}, {'id': 'online-pill', 'x': 130, 'y': 12.5, 'w': 46, 'h': 22}, {'id': 'snow-pill', 'x': 179, 'y': 12.5, 'w': 48, 'h': 22}, {'id': 'orn-pill', 'x': 230, 'y': 12.5, 'w': 34, 'h': 22}, {'id': 'btn-arena', 'x': 267, 'y': 10, 'w': 27, 'h': 27}, {'id': 'btn-photo', 'x': 297, 'y': 10, 'w': 27, 'h': 27}, {'id': 'btn-profile', 'x': 327, 'y': 10, 'w': 27, 'h': 27}, {'id': 'btn-sound', 'x': 357, 'y': 10, 'w': 27, 'h': 27}]"
+  "info": "pill={'x': 134.3671875, 'y': 41, 'w': 121.265625, 'h': 24} hits=[] top=[{'id': 'btn-tree-jump', 'x': 6, 'y': 10.5, 'w': 67.4375, 'h': 26}, {'id': 'iconbtn homebtn', 'x': 76.4375, 'y': 10, 'w': 27, 'h': 27}, {'id': 'online-pill', 'x': 130, 'y': 12.5, 'w': 46, 'h': 22}, {'id': 'snow-pill', 'x': 179, 'y': 12.5, 'w': 48, 'h': 22}, {'id': 'orn-pill', 'x': 230, 'y': 12.5, 'w': 34, 'h': 22}, {'id': 'btn-arena', 'x': 267, 'y': 10, 'w': 27, 'h': 27}, {'id': 'btn-photo', 'x': 297, 'y': 10, 'w': 27, 'h': 27}, {'id': 'btn-profile', 'x': 327, 'y': 10, 'w': 27, 'h': 27}, {'id': 'btn-sound', 'x': 357, 'y': 10, 'w': 27, 'h': 27}]"
  },
  {
   "name": "겹침2-b: 모바일 미니 필 표시 · 제목 ellipsis 처리",
   "ok": true,
-  "info": "{'hidden': False, 'text': '장한음 - Daydream', 'ov': False}"
+  "info": "{'hidden': False, 'text': '장한음 - WANNA', 'ov': False}"
  },
  {
   "name": "겹침2-c: 모바일에서도 미니 필 탭 → 음악 팝업 열림",

@@ -1,5 +1,90 @@
 [
  {
+  "name": "소원1: 비번 입력칸 type=password · 안내 문구",
+  "ok": true,
+  "info": "{'type': 'password', 'ph': '비밀번호를 걸면 어느 기기에서든 수정·삭제', 'hint': '수정·삭제 시 사용 / 소원은 모두에게 공개돼요'}"
+ },
+ {
+  "name": "소원2: 비번 2자(4자 미만) → 저장 차단(토스트 · ny_wish POST 0)",
+  "ok": true,
+  "info": "writes=0"
+ },
+ {
+  "name": "소원3: 비번 설정 소원 POST 1건 · species.pwHash 저장",
+  "ok": true,
+  "info": "{\"v\":1,\"text\":\"비번 건 새해 소원 하나\",\"color\":\"red\",\"pwHash\":\"sha256:ee1804c4b67206bb0e1f6d905e306568ef8f0367d24fd48c10f25414650fe1eb\"}"
+ },
+ {
+  "name": "소원4: 평문 비번 미저장 — POST 본문에 \"1234\" 없음 · pwHash 는 sha256:",
+  "ok": true,
+  "info": "{\"v\":1,\"text\":\"비번 건 새해 소원 하나\",\"color\":\"red\",\"pwHash\":\"sha256:ee1804c4b67206bb0e1f6d905e306568ef8f0367d24fd48c10f25414650fe1eb\"}"
+ },
+ {
+  "name": "소원5: 목록에 소원 그대로 공개 표시(모두에게 공개) · hasPw true · 비번 입력칸 비워짐",
+  "ok": true,
+  "info": "[{'id': 'nyw_mycsqean_lnp1', 'nick': '밤비즈QA', 'text': '비번 건 새해 소원 하나', 'color': 'red', 'likes': 0, 'liked': False, 'mine': True, 'local': False, 'pending': False, 'hasPw': True, 'pwHash': 'sha256:ee1804c4b67206bb0e1f6d905e306568ef8f0367d24fd48c10f25414650fe1eb'}]"
+ },
+ {
+  "name": "소원6: pwHash = SHA-256(\"nyw:<id>:1234\") 소금 해시 일치",
+  "ok": true,
+  "info": "{'id': 'nyw_mycsqean_lnp1', 'hash': 'sha256:ee1804c4b67206bb0'}"
+ },
+ {
+  "name": "소원7: 다른 기기 — 비번 걸린 소원에 ✏️ 수정 · 🗑 삭제 버튼 표시",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "소원7-b: 다른 기기 — 비번 없는 남의 소원엔 수정/삭제 버튼 없음",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "소원7-c: 비번 걸린 남의 소원(시드)에도 수정/삭제 버튼 있음",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "소원8: 삭제 클릭 → 비밀번호 확인 창 열림(2탭 즉시삭제 아님)",
+  "ok": true,
+  "info": "{'authOpen': True, 'mode': 'del'}"
+ },
+ {
+  "name": "소원9: 비번 불일치 → 차단(삭제 안 됨 · DELETE 0 · 오류 문구 표시)·lastAuthFail=1",
+  "ok": true,
+  "info": "{'err': '🔑 비밀번호가 맞지 않아요. 다시 확인해 주세요.', 'del': 10, 'fail': 1}"
+ },
+ {
+  "name": "소원10: 수정 클릭 → 비번 확인 창 · 불일치면 수정 진입 차단(editing \"\")",
+  "ok": true,
+  "info": "{'mode': 'edit', 'editing': '', 'fail': 2}"
+ },
+ {
+  "name": "소원11: 비번 일치 → 수정 화면(editing id · 배너 · 💾 수정 저장 · 기존 내용 채워짐)",
+  "ok": true,
+  "info": "{'editing': 'nyw_mycsqean_lnp1', 'label': '💾 수정 저장', 'text': '비번 건 새해 소원 하나'}"
+ },
+ {
+  "name": "소원12: 수정 저장 = 기존 행 DELETE + 같은 id 새 내용 INSERT · species.pwHash 유지",
+  "ok": true,
+  "info": "{'del': 1, 'ins': 2, 'row': '비번 건 새해 소원 수정됨'}"
+ },
+ {
+  "name": "소원12-b: 수정 저장 후 평문 비번 미포함 · 새 POST 에도 1234 없음",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "소원12-c: 수정 완료 후 editing 해제 · 탭 list · lastEditOk=1",
+  "ok": true,
+  "info": "{'editing': '', 'editOk': 1}"
+ },
+ {
+  "name": "소원13: 비번 일치 → 삭제 완료(다른 기기에서도) · 목록에서 사라짐 · lastDeleteOk=1",
+  "ok": true,
+  "info": "{'delOk': 1, 'deletes': ['stay_oa_wish_owner_1_mycsq4dg', 'stay_oa_wish_owner_1_mycsq4dg', 'stay_oa_wish_owner_1_mycsq4dg', 'stay_oa_wish_owner_1_mycsq4dg', 'stay_ob_wish_other_2_mycsr403', 'stay_ob_wish_other_2_mycsr403', 'stay_ob_wish_other_2_mycsr403', 'stay_oa_wish_owner_1_mycsq4dg', 'stay_ob_wish_other_2_mycsr403', 'stay_oa_wish_owner_1_mycsq4dg', 'stay_ob_wish_other_2_mycsr403', 'nyw_mycsqea"
+ },
+ {
   "name": "소원14: 관리자(?admin=1) — 비번 걸린 소원에도 삭제 버튼 표시",
   "ok": true,
   "info": ""

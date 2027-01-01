@@ -259,6 +259,8 @@ async def browser_qa():
         chk('기본5: 기본 source = bgm', a['source'] == 'bgm' and st['guard']['winner'] == 'bgm', f"source={a['source']} winner={st['guard']['winner']} audible={st['guard']['audible']}")
         chk('기본6: 실제 소리 요소 1개 이하', len(st['guard']['audible']) <= 1, st['guard']['audible'])
         chk('기본7: totalSec = 19곡 ffprobe 합(3414.87)', abs(st['radio']['totalSec'] - 3414.87) < 0.2, st['radio']['totalSec'])
+        vol0 = await pg.evaluate("() => window.__WT.audioDebug().musicVol")
+        chk('기본8: BGM 볼륨 > 0.02 (하드 가드 오음소거 없음)', vol0 > 0.02, vol0)
         # 2) 미니 필
         pill = await pg.evaluate("""() => { const el = document.getElementById('bgm-now-pill'); const r = el.getBoundingClientRect();
             return { hidden: el.hidden, text: el.textContent.replace(/\\s+/g,' ').trim(), title: document.getElementById('bgm-now-title').textContent,
@@ -302,6 +304,8 @@ async def browser_qa():
         chk('전광판3: OFF → 광장 BGM 복귀(재생·음소거 해제·tvBgmPaused false)', a2['tvUserWantSound'] is False and a2['tvBgmPaused'] is False and a2['bgm']['paused'] is False and a2['bgm']['muted'] is False, {'tvWant': a2['tvUserWantSound'], 'tvBgmPaused': a2['tvBgmPaused'], 'bgm': a2['bgm']})
         chk('전광판4: OFF 후에도 콘서트장 소리 자동 ON 없음(am83 규칙 제거)', a2['concSoundUserOn'] is False and a2['concMuted'] is True and a2['stageWantsAudio'] is False and a2['stageScreenSounding'] is False, {'concMuted': a2['concMuted'], 'stageWantsAudio': a2['stageWantsAudio']})
         chk('전광판5: 복귀 후 미니 필 다시 표시', b2['pill']['hidden'] is False and b2['pill']['title'] == b2['st']['title'], b2['pill'])
+        vol2 = await pg.evaluate("() => window.__WT.audioDebug().musicVol")
+        chk('전광판5-b: 복귀 후 BGM 볼륨 > 0.02', vol2 > 0.02, vol2)
         chk('전광판6: 복귀 시 라디오 시각 동기화 — 곡·위치가 현재 라디오와 일치', b2['st']['idx'] == b2['radio']['idx'] and abs((b2['st']['currentTime'] or 0) - b2['radio']['off']) < 15, {'bgmIdx': b2['st']['idx'], 'radioIdx': b2['radio']['idx'], 'ct': b2['st']['currentTime'], 'radioOff': b2['radio']['off']})
         # 5) 콘서트장: 입장 기본(콘서트 소리 OFF · 광장 BGM 계속) → ON → OFF
         await pg.evaluate("() => window.__party.enterConcertHall()")
@@ -323,6 +327,8 @@ async def browser_qa():
         same_song = st5['bgm']['idx'] == st5['radio']['idx'] and abs((st5['bgm']['currentTime'] or 0) - st5['radio']['off']) < 15
         next_song = (st5['bgm']['idx'] + 1) % 19 == st5['radio']['idx'] or (st5['bgm']['idx'] - 1) % 19 == st5['radio']['idx']
         chk('콘서트3: OFF → 콘서트장 소리 muted · 광장 BGM 복귀(재생·음소거 해제·라디오 위치)', a5['concSoundUserOn'] is False and a5['concMuted'] is True and a5['stageWantsAudio'] is False and a5['tvBgmPaused'] is False and st5['bgm']['paused'] is False and st5['bgm']['muted'] is False and (same_song or next_song), {'concMuted': a5['concMuted'], 'bgm': st5['bgm'], 'radioIdx': st5['radio']['idx'], 'radioOff': st5['radio']['off'], 'sameSong': same_song})
+        vol5 = await pg.evaluate("() => window.__WT.audioDebug().musicVol")
+        chk('콘서트3-b: 복귀 후 BGM 볼륨 > 0.02', vol5 > 0.02, vol5)
         await pg.evaluate("() => window.__party.leaveConcertHall()")
         await pg.wait_for_timeout(1200)
         a6 = await pg.evaluate("() => window.__WT.outdoorAudioState()")
