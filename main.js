@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270101am94';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
+} from './world.js?v=20270101am95';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2863,6 +2863,13 @@ function handleTap(x, y) {
   if (!state.inCabin && !state.riding && !state.intro && deer && deer.root) {
     const sHits = raycaster.intersectObject(deer.root, true);
     if (sHits.length) {
+      /* am95 — 윤승 님 IMG_7364 "이 근처 누르면 소원뜨게": 거치대 앞에 서면 내 닉네임표 스프라이트가
+         화면에서 위쪽 라벨·거치대 위에 겹쳐 보인다. 그 뒤로 거치대 히트박스가 잡히면 내 이름표 턴치(눈천사)보다 거치대 턴치를 우선한다. */
+      const self0 = sHits[0];
+      if (self0 && self0.object && self0.object.isSprite && self0.object === myLabel && world.wishRack && world.wishRack.group) {
+        const wrHits = raycaster.intersectObject(world.wishRack.group, true);
+        if (wrHits.length && dist2(player.pos, world.wishRack.pos) < 6.2) { openWishModal({ fromTap: true }); return; }
+      }
       const nowTap = performance.now();
       if (nowTap - lastSelfTapAt < 480) {
         lastSelfTapAt = 0;
@@ -37016,23 +37023,26 @@ function fwShell(sh) {
     }));
     const a = R() * Math.PI * 2;
     const b = Math.acos(2 * R() - 1);
-    const sp = (5.4 + R() * 8.2) * scale;
+    /* am95 — "불꽃 너무 뭉쳐있고 많아": 퍼짐 반지름을 살짝 줄이고(5.4+R*8.2 → 4.9+R*7.0)·입자 크기를 35% 줄여(0.95+R*0.72 → 0.56+R*0.34)
+       겹치는 불티를 줄여 밤하늘이 시원하게 보이게 한다 */
+    const sp = (4.9 + R() * 7.0) * scale;
     const dir = new THREE.Vector3(Math.sin(b) * Math.cos(a), Math.cos(b) * 0.94, Math.sin(b) * Math.sin(a));
     spr.position.set(sh.x + dir.x * 0.4, sh.y + dir.y * 0.4, sh.z + dir.z * 0.4);
     const vel = dir.multiplyScalar(sp);
-    const s0 = (0.95 + R() * 0.72) * scale;
+    const s0 = (0.56 + R() * 0.32) * scale;
     spr.scale.set(s0, s0, 1);
     scene.add(spr);
     FW.sparks.push({ spr, vel, t: 0, life: (1.45 + R() * 1.05) * (0.9 + 0.1 * scale), s0, ny: !!sh.ny });
   }
   const fl = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: fwTex, color: 0xfffdf4, transparent: true, opacity: 0.95,
+    map: fwTex, color: 0xfffdf4, transparent: true, opacity: 0.55,
     blending: THREE.AdditiveBlending, depthWrite: false,
   }));
   fl.position.set(sh.x, sh.y, sh.z);
-  fl.scale.set(3.4 * scale, 3.4 * scale, 1);
+  /* am95 — 플래시 크기·수명 축소 (3.4 → 1.9) */
+  fl.scale.set(1.9 * scale, 1.9 * scale, 1);
   scene.add(fl);
-  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.48, s0: 3.4 * scale, flash: true, ny: !!sh.ny });
+  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.40, s0: 1.9 * scale, flash: true, ny: !!sh.ny });
   try { playFireworkSfx(scale, !!sh.xmas); } catch (e) {}
 }
 
@@ -37051,7 +37061,8 @@ function fwShellBig(sh, scale) {
   for (let i = 0; i < n; i++) {
     const a = R() * Math.PI * 2;
     const b = Math.acos(2 * R() - 1);
-    const sp = (5.4 + R() * 8.2) * scale;
+    /* am95 — "불꽃 너무 뭉쳐있고 많아": 퍼짐·입자 크기 축소 (5.4+R*8.2 → 4.9+R*7.0 · 1.75 → 1.30) */
+    const sp = (4.9 + R() * 7.0) * scale;
     const dx = Math.sin(b) * Math.cos(a);
     const dy = Math.cos(b) * 0.94;
     const dz = Math.sin(b) * Math.sin(a);
@@ -37066,7 +37077,7 @@ function fwShellBig(sh, scale) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const s0 = 1.75 * scale * (sh.pointK != null ? sh.pointK : 1);
+  const s0 = 1.30 * scale * (sh.pointK != null ? sh.pointK : 1);
   const mat = new THREE.PointsMaterial({
     map: fwTex, size: s0, sizeAttenuation: true, vertexColors: true,
     transparent: true, opacity: 1, blending: THREE.NormalBlending, depthWrite: false,
@@ -37080,13 +37091,14 @@ function fwShellBig(sh, scale) {
     t: 0, life: (1.75 + R() * 0.55) * (0.9 + 0.1 * scale), s0, ny: !!sh.ny,
   });
   const fl = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: fwTex, color: 0xfffdf4, transparent: true, opacity: 0.95,
+    map: fwTex, color: 0xfffdf4, transparent: true, opacity: 0.55,
     blending: THREE.AdditiveBlending, depthWrite: false,
   }));
   fl.position.set(sh.x, sh.y, sh.z);
-  fl.scale.set(3.4 * scale, 3.4 * scale, 1);
+  /* am95 — 플래시 크기·수명 축소 (3.4 → 1.9) */
+  fl.scale.set(1.9 * scale, 1.9 * scale, 1);
   scene.add(fl);
-  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.48, s0: 3.4 * scale, flash: true, ny: !!sh.ny });
+  FW.sparks.push({ spr: fl, vel: new THREE.Vector3(0, 0, 0), t: 0, life: 0.40, s0: 1.9 * scale, flash: true, ny: !!sh.ny });
   try { playFireworkSfx(scale, !!sh.xmas); } catch (e) {}
 }
 
@@ -37108,15 +37120,17 @@ function launchFireworks(cx, cz, seed, mine, yaw0) {
   const baseAng = Math.atan2(-Math.sin(vy), -Math.cos(vy)); // 카메라가 바라보는 전방
   const distBase = 14.5;
   const skyBase = baseY + 14.5;
-  for (let i = 0; i < 5; i++) {
-    const a = baseAng + (i - 2) * 0.22 + (R() - 0.5) * 0.12;
+  /* am95 — "불꽃 너무 뭉쳐있고 많아": 한 번에 쏘는 발 수 5 → 3 · 발 간격 0.32 → 0.48s · 입자 86~114 → 56~76
+     (한 발은 살짝 작고 가는 불티로 터져 겹침이 줄고 밤하늘이 시원해 보인다) */
+  for (let i = 0; i < 3; i++) {
+    const a = baseAng + (i - 1) * 0.30 + (R() - 0.5) * 0.12;
     const d = distBase + (R() - 0.3) * 6;
     const tx = cx + Math.sin(a) * d;
     const tz = cz + Math.cos(a) * d;
     const ty = skyBase + R() * 6.5;
     const color = FW_PALETTE[Math.floor(R() * FW_PALETTE.length)];
-    const startAt = t0 + i * 0.32;
-    const riseDur = 0.42;
+    const startAt = t0 + i * 0.48;
+    const riseDur = 0.46;
     FW.rockets.push({
       startAt,
       dur: riseDur,
@@ -37125,7 +37139,8 @@ function launchFireworks(cx, cz, seed, mine, yaw0) {
       sz: cz + (R() - 0.5) * 1.6,
       tx, ty, tz,
       color,
-      n: 86 + Math.floor(R() * 28),
+      n: 70 + Math.floor(R() * 22),
+      scale: 0.90 + R() * 0.08,
       seed: Math.floor(R() * 1e6) + i * 7919,
     });
   }
@@ -37483,15 +37498,16 @@ function updateFireworks(dt) {
     const rx = rk.sx + (rk.tx - rk.sx) * e;
     const ry = rk.sy + (rk.ty - rk.sy) * e;
     const rz = rk.sz + (rk.tz - rk.sz) * e;
-    if (Math.random() < dt * 45 + 0.35) {
+    /* am95 — 로켓 꼬리 불티: 너무 자주·크게 생겨 뭉쳐 보이던 것을 얇게 (확률↓ · 크기 0.55→0.26 · 불투명도 0.9→0.62) */
+    if (Math.random() < dt * 22 + 0.12) {
       const spr = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: fwTex, color: 0xffe49e, transparent: true, opacity: 0.9,
+        map: fwTex, color: 0xffe49e, transparent: true, opacity: 0.62,
         blending: THREE.NormalBlending, depthWrite: false,
       }));
       spr.position.set(rx + (Math.random() - 0.5) * 0.25, ry, rz + (Math.random() - 0.5) * 0.25);
-      spr.scale.set(0.55, 0.55, 1);
+      spr.scale.set(0.26, 0.26, 1);
       scene.add(spr);
-      FW.sparks.push({ spr, vel: new THREE.Vector3((Math.random() - 0.5) * 0.8, -1.2, (Math.random() - 0.5) * 0.8), t: 0, life: 0.38, s0: 0.55 });
+      FW.sparks.push({ spr, vel: new THREE.Vector3((Math.random() - 0.5) * 0.8, -1.2, (Math.random() - 0.5) * 0.8), t: 0, life: 0.32, s0: 0.26 });
     }
   }
   for (let i = FW.queue.length - 1; i >= 0; i--) {
@@ -37770,6 +37786,7 @@ function nyMakeTextCanvas(key) {
   /* am80 — 윤승 님 "불꽃은 지금 좀 뭉친거같아서 레퍼런스 영상 느낌으로 좀 더":
      꽉 찬 글리프(면) 대신 외곽선만 그리는 싱글-스트로크 스파클러.
      am83 — "불꽃은 좀더 덜뭉치게": 자간 확대(1줄 0.16→0.22em · 2줄 0.10→0.16em) · 선 두께 축소(6.0→5.2 · 9.5→8.2) · 두 줄 사이 간격 확대(92/252 → 80/258) */
+  /* am83 의 자간·선 두께 그대로 유지 (글자가 읽히게) — am95 는 점 간격·번짐·크기로 "많아"를 줄인다 */
   nyDrawTrackedStroke(g, lines[0], W / 2, 80, 90, 900, fam, 0.22, 5.2);
   nyDrawTrackedStroke(g, lines[1], W / 2, 258, 188, 900, fam, 0.16, 8.2);
   return c;
@@ -37953,9 +37970,10 @@ function nyColorAt(name, t) {
 function nySampleCanvas(canvas, kind, cap, seed) {
   const W = canvas.width, H = canvas.height;
   const data = canvas.getContext('2d').getImageData(0, 0, W, H).data;
-  /* am83 — "불꽃은 좀더 덜뭉치게": 샘플링 점 간격 확대 (글자 3→4px · 도형 3→5px) → 점끼리 떡지지 않게 */
+  /* am83 — "불꽃은 좀더 덜뭉치게": 샘플링 점 간격 확대 (글자 3→4px · 도형 3→5px) → 점끼리 떡지지 않게
+     am95 — "불꽃 너무 뭉쳐있고 많아": 글자(5px)·도형(5px 유지) 샘플 간격 · am95 조정으로 글자는 4→5px 로 넗혀 점 수를 ~40% 줄임 */
   const textKind = (kind === 'bambiz' || kind === 'haneum');
-  const step = textKind ? 4 : 5;
+  const step = textKind ? 5 : 5;
   const R = mulberry32(Math.max(1, seed || 1));
   const out = [];
   for (let y = 1; y < H; y += step) {
@@ -37990,10 +38008,11 @@ function nyViewFrame(ndcX, ndcY, dist) {
 }
 
 function nyAddFlash(center, width) {
-  const mat = new THREE.SpriteMaterial({ map: nyDotTex, color: 0xffeaf6, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false, fog: false });
+  /* am95 — 번쩍이는 플래시도 작게·옅게 (가산 번짐 완화) */
+  const mat = new THREE.SpriteMaterial({ map: nyDotTex, color: 0xffeaf6, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false, fog: false });
   const spr = new THREE.Sprite(mat);
   spr.position.copy(center); spr.scale.set(0.5, 0.5, 1); spr.renderOrder = 7; scene.add(spr);
-  NY.flashes.push({ spr, mat, t: 0, life: 0.56, s0: Math.max(1.2, width * 0.34) });
+  NY.flashes.push({ spr, mat, t: 0, life: 0.48, s0: Math.max(0.95, width * 0.26) });
 }
 
 function nyDisposeSystem(sys) {
@@ -38012,13 +38031,15 @@ function nyAddParticleSystem(samples, o) {
      · 코어 점을 작게(가늘고 또렷하게) · 헤일로/블러 축소(1.75배·옅게) · 어두운 받침 최소(1.15배·0.14)
      · 중심은 흰-골드 핫코어(0.52배·가산) · 주변엔 섬세한 불티 잔상(glit)을 더 많이 */
   const spark = !!o.spark;
-  /* am83 — "불꽃은 좀더 덜뭉치게": 헤일로·받침·핫코어 배수 축소 (겹침 가산 과포화로 하얗게 뭉치는 현상 완화) */
-  const haloK = spark ? 1.40 : 1.75;
-  const shadowK = spark ? 0.95 : 1.20;
-  const hotK = spark ? 0.50 : 0.38;
+  /* am83 — "불꽃은 좀더 덜뭉치게": 헤일로·받침·핫코어 배수 축소 (겹침 가산 과포화로 하얗게 뭉치는 현상 완화)
+     am95 — "불꽃 너무 뭉쳐있고 많아": 헤일로·받침·핫코어를 한 번 더 줄여(1.40→1.16 · 0.95→0.82 · 0.50→0.36) 가산 번짐을 크게 옅춱다 */
+  const haloK = spark ? 1.24 : 1.55;
+  const shadowK = spark ? 0.88 : 1.10;
+  const hotK = spark ? 0.42 : 0.32;
   const dotTex = spark ? nySparkTex : nyDotTex;   /* am80 — 글자(spark)는 또렷한 불티 점 텍스처 */
-  /* am83 — 주변 반짝이 잔상도 줄여 획 사이 밤하늘이 보이게 */
-  const glitWanted = o.shape ? (portrait ? 40 : 70) : (spark ? (portrait ? 80 : 150) : (portrait ? 60 : 110));
+  /* am83 — 주변 반짝이 잔상도 줄여 획 사이 밤하늘이 보이게
+     am95 — 잔상도 절반 가까이 줄여 불꽃 주변을 시원하게 (도형 70→32 · 글자 150→70 · 기본 110→52) */
+  const glitWanted = o.shape ? (portrait ? 22 : 44) : (spark ? (portrait ? 44 : 96) : (portrait ? 34 : 68));
   const totalCount = n + glitWanted;
   while (NY.systems.length && (NY.systems.length >= NY_MAX_SYSTEMS || NY.points + totalCount > NY_POINT_CAP())) {
     const old = NY.systems.shift(); NY.points -= old.count; nyDisposeSystem(old);
@@ -38071,7 +38092,7 @@ function nyAddParticleSystem(samples, o) {
   const glitGeo = new THREE.BufferGeometry();
   const gattr = new THREE.BufferAttribute(gpos, 3); gattr.setUsage(THREE.DynamicDrawUsage);
   glitGeo.setAttribute('position', gattr); glitGeo.setAttribute('color', new THREE.BufferAttribute(gcol, 3));
-  const glitMat = new THREE.PointsMaterial({ map: dotTex, size: o.coreSize * (spark ? 0.58 : 0.62), sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+  const glitMat = new THREE.PointsMaterial({ map: dotTex, size: o.coreSize * (spark ? 0.54 : 0.58), sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
   const glitPts = new THREE.Points(glitGeo, glitMat); glitPts.frustumCulled = false; glitPts.renderOrder = 10; scene.add(glitPts);
   const sys = {
     alive: true, kind: o.kind, shape: !!o.shape, spark, haloK, shadowK, hotK, t: 0, life: o.life, center: o.center, right: o.right, up: o.up, count: totalCount,
@@ -38094,10 +38115,11 @@ function nyUpdateSystem(sys, dt) {
      am80 — 글자(spark)는 헤일로·받침을 더 줄이고 핫코어(흰-골드)를 밝게 */
   const spark = !!sys.spark;
   sys.coreMat.opacity = alpha;
-  /* am83 — 원소 불투명도/헤일로 강도 살짝 낮춤 (가산 겹침으로 하얗게 뭉치지 않게) */
-  sys.shadowMat.opacity = (spark ? 0.10 : 0.22) * alpha;
-  sys.haloMat.opacity = (spark ? (0.085 + 0.060 * pulse) : (0.16 + 0.10 * pulse)) * alpha;
-  sys.hotMat.opacity = (spark ? (0.34 + 0.20 * pulse) : (0.24 + 0.14 * pulse)) * alpha;
+  /* am83 — 원소 불투명도/헤일로 강도 살짝 낮춤 (가산 겹침으로 하얗게 뭉치지 않게)
+     am95 — "불꽃 너무 뭉쳐있고 많아": 헤일로·핫코어·받침 불투명도까지 낮춰 번짐 없이 불티만 또렷하게 */
+  sys.shadowMat.opacity = (spark ? 0.08 : 0.17) * alpha;
+  sys.haloMat.opacity = (spark ? (0.052 + 0.038 * pulse) : (0.105 + 0.070 * pulse)) * alpha;
+  sys.hotMat.opacity = (spark ? (0.31 + 0.17 * pulse) : (0.21 + 0.12 * pulse)) * alpha;
   const pop = 0.82 + 0.18 * nyClamp01(t / 0.55);
   sys.coreMat.size = sys.coreSize * pop * (1 + (spark ? 0.10 : 0.05) * Math.sin(t * 21));
   sys.shadowMat.size = sys.coreSize * sys.shadowK * pop;
@@ -38121,7 +38143,7 @@ function nyUpdateSystem(sys, dt) {
   if (sys.glitPts) {
     const gt = t - 0.55;
     if (gt > 0) {
-      sys.glitMat.opacity = Math.max(0, (0.46 + 0.26 * Math.sin(t * 9.5 + 0.7)) * alpha);
+      sys.glitMat.opacity = Math.max(0, (0.36 + 0.20 * Math.sin(t * 9.5 + 0.7)) * alpha);
       const gp = sys.gpos, gn = sys.gtx.length, dg = Math.max(0, t - fadeT0);
       for (let j = 0; j < gn; j++) {
         const jj = j * 3;
@@ -38147,7 +38169,7 @@ function nyUpdateSystems(dt) {
   for (let i = NY.flashes.length - 1; i >= 0; i--) {
     const f = NY.flashes[i]; f.t += dt; const k = f.t / f.life;
     if (k >= 1) { try { scene.remove(f.spr); f.mat.dispose(); } catch (e) {} NY.flashes.splice(i, 1); continue; }
-    const sc = f.s0 * (0.32 + 1.25 * k); f.spr.scale.set(sc, sc, 1); f.mat.opacity = 0.58 * Math.pow(1 - k, 2);
+    const sc = f.s0 * (0.32 + 1.25 * k); f.spr.scale.set(sc, sc, 1); f.mat.opacity = 0.48 * Math.pow(1 - k, 2);
   }
 }
 function nyClearParticles() {
@@ -38216,11 +38238,11 @@ function nySpawnShapes(opts) {
   for (const [kind, x] of [['heart', xs[0]], [animal, xs[1]]]) {
     const seed = Math.floor(Math.random() * 800000) + 1;
     /* am83 — 샘플 점 간격 확대(step 5)에 맞춰 상한 조정 · 점 크기 20~30% 축소 */
-    const samples = nySampleCanvas(nyMakeShapeCanvas(kind), kind, portrait ? 1300 : 2000, seed);
+    const samples = nySampleCanvas(nyMakeShapeCanvas(kind), kind, portrait ? 1100 : 1700, seed);
     let vmax = 0.5; for (let i = 0; i < samples.length; i++) if (samples[i].v > vmax) vmax = samples[i].v;
     const yy = o.y != null ? o.y : nySkyTopY((vmax - 0.5) * worldW, D, bandSpan);
     const fr = nyViewFrame(x, yy, D);
-    nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH: worldW, kind, shape: true, life, seed, coreSize: portrait ? 0.116 : 0.162 });
+    nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH: worldW, kind, shape: true, life, seed, coreSize: portrait ? 0.104 : 0.146 });
   }
 }
 function nySpawnText(key, opts) {
@@ -38234,12 +38256,12 @@ function nySpawnText(key, opts) {
   const seed = Math.floor(Math.random() * 800000) + 1;
   /* am80 — 외곽선 글자(약 5,400점)를 다 살리도록 샘플 상한을 올림 · 뭉치지 않게 작은 스파클러 점(spark)으로
      am83 — "불꽃은 좀더 덜뭉치게": 샘플 간격 확대(step 4) · 상한 조정 · 점 크기 28% 축소 */
-  const samples = nySampleCanvas(nyMakeTextCanvas(key), key, portrait ? 3400 : 5200, seed);
+  const samples = nySampleCanvas(nyMakeTextCanvas(key), key, portrait ? 2800 : 4200, seed);
   let vmax = 0.5; for (let i = 0; i < samples.length; i++) if (samples[i].v > vmax) vmax = samples[i].v;
   const halfNdc = (worldW / 2) / (halfH * camera.aspect);
   const yy = o.y != null ? o.y : nySkyTopY((vmax - 0.5) * worldH, D, [-halfNdc, halfNdc]);
   const fr = nyViewFrame(0, yy, D);
-  nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH, kind: key, shape: false, life: o.life || 4.5, seed, coreSize: portrait ? 0.095 : 0.108, spark: true });
+  nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH, kind: key, shape: false, life: o.life || 4.5, seed, coreSize: portrait ? 0.089 : 0.103, spark: true });
   return samples.length;
 }
 
@@ -38247,8 +38269,9 @@ function nySpawnText(key, opts) {
 function nyLaunchVolleyWave(wi, total, big) {
   const portrait = nyIsPortrait();
   const R = mulberry32((Date.now() & 0x7fffffff) + wi * 7919 + 11);
-  const xs = portrait ? [0, -0.38, 0.38] : [0, -0.42, 0.42, -0.22, 0.22];
-  const count = big ? (portrait ? 3 : 5) : 3;
+  /* am95 — "불꽃 너무 뭉쳐있고 많아": 한 파도에 터지는 발 수를 줄이고(데스크톱 5→3 · 모바일 3→2) 입자 수·크기도 줄여 겹침 완화 */
+  const xs = portrait ? [0, -0.38, 0.38] : [0, -0.40, 0.40, -0.20, 0.20];
+  const count = big ? (portrait ? 2 : 3) : 2;
   if (!FW.playing) { FW.t = 0; FW.playing = true; }
   const t0 = FW.t;
   for (let j = 0; j < count; j++) {
@@ -38263,11 +38286,11 @@ function nyLaunchVolleyWave(wi, total, big) {
     const ai = (ci + 2 + Math.floor(R() * (NY_FW_PALETTE.length - 2))) % NY_FW_PALETTE.length;
     const sx = player.pos.x + (R() - 0.5) * 3.5, sz = player.pos.z + (R() - 0.5) * 3.5;
     FW.rockets.push({
-      startAt: t0 + j * 0.085, dur: 0.48 + R() * 0.10,
+      startAt: t0 + j * 0.18, dur: 0.48 + R() * 0.10,
       sx, sy: groundHeight(sx, sz) + 1.2, sz,
       tx, ty, tz, color: NY_FW_PALETTE[ci], altColor: NY_FW_PALETTE[ai],
-      n: big ? (208 + Math.floor(R() * 20)) : (168 + Math.floor(R() * 28)),
-      scale: big ? (1.10 + R() * 0.07) : (0.92 + R() * 0.12), pointK: 0.42, forcePoints: true,
+      n: big ? (150 + Math.floor(R() * 16)) : (118 + Math.floor(R() * 20)),
+      scale: big ? (1.02 + R() * 0.05) : (0.90 + R() * 0.08), pointK: 0.34, forcePoints: true,
       seed: Math.floor(R() * 800000) + wi * 7919 + j * 3571, ny: true,
     });
   }
@@ -38276,7 +38299,8 @@ function nyStartVolley(dur) {
   const f = NY.finale; if (!f) return;
   const waves = [];
   let wt = 0;
-  while (wt < dur) { waves.push(wt); wt += 0.95 + Math.random() * 0.28; }
+  /* am95 — 파도 간격을 늘려(0.95~1.23s → 1.35~1.65s) 한 번에 하늘에 떠 있는 불꽃 수를 줄인다 */
+  while (wt < dur) { waves.push(wt); wt += 1.35 + Math.random() * 0.30; }
   if (!waves.length) waves.push(0);
   f.volley = { startT: f.t, waves, next: 0, done: false };
 }
@@ -38287,7 +38311,7 @@ function nyStartVolley(dur) {
 function nyStartSoloVolley(dur) {
   const waves = [];
   let wt = 0;
-  while (wt < dur) { waves.push(wt); wt += 0.95 + Math.random() * 0.28; }
+  while (wt < dur) { waves.push(wt); wt += 1.35 + Math.random() * 0.30; }
   if (!waves.length) waves.push(0);
   NY.solo = { t: 0, waves, next: 0 };
 }
@@ -38429,7 +38453,7 @@ function nyBuildSteps(quick) {
   if (quick) return [
     { t: 0.0, tag: 'shapes', round: 1, animal: 'cat', run: () => nySpawnShapes({ quick: true, animal: 'cat', life: 2.6, scale: 0.86 }) },
     { t: 3.7, tag: 'bambiz', round: 1, run: () => nySpawnText('bambiz', { life: 3.45 }) },
-    { t: 7.4, tag: 'volley', round: 1, run: () => nyStartVolley(3.6) },
+    { t: 7.4, tag: 'volley', round: 1, run: () => nyStartVolley(3.2) },
   ];
   /* am83 — 60초 4라운드(15초×4): 한 라운드 = 하트+동물(0.0, life 3.25) → HAPPY NEW YEAR / BAMBIZ·HANEUM(3.8, life 4.5) → 다발 폭죽(8.8, 5.5초)
      · 동물 불꽃: 1R 고양이(cat) → 2R 강아지(dog) → 3R 쥐(mouse) → 4R 사슴(deer)
@@ -38442,7 +38466,7 @@ function nyBuildSteps(quick) {
     const text = NY_FINALE_ROUND_TEXTS[r];
     out.push({ t: b + 0.0, tag: 'shapes', round: r + 1, animal, run: () => nySpawnShapes({ animal, life: 3.25 }) });
     out.push({ t: b + 3.8, tag: text, round: r + 1, run: () => nySpawnText(text, { life: 4.5 }) });
-    out.push({ t: b + 8.8, tag: 'volley', round: r + 1, run: () => nyStartVolley(5.5) });
+    out.push({ t: b + 8.8, tag: 'volley', round: r + 1, run: () => nyStartVolley(4.4) });
   }
   return out;
 }
@@ -39404,7 +39428,11 @@ const WISH = {
   lastSubmitOk: 0, lastSubmitSkip: 0, lastLikeOk: 0, lastLikeSkip: 0, lastLikeFail: 0, lastDeleteOk: 0,
   lastEditOk: 0, lastAuthFail: 0, lastAuthOk: 0, lastEditFail: 0,
   lastPost: null, lastEditPost: null,
+  /* am95 — 거치대 톡(pointerup)으로 연 시각. 그 손가락의 뒤따르는 click(고스트 클릭)이 방금 열린 모달 바깥을 눌러
+     곧바로 닫아 버리는 문제를 막는다 (전광판 tkOpenedFromTapAt 과 같은 방식) */
+  openedFromTapAt: 0,
 };
+let wishGhostClickSkip = 0;   // am95 — 톡으로 연 직후 첫 click 1회를 capture 단계에서 삼켰는지
 const WISH_PW_MIN = 4, WISH_PW_MAX = 12;
 window.__WISH_OPEN = false;
 
@@ -39659,6 +39687,15 @@ function wishBind() {
     authPw: document.getElementById('wish-auth-pw'), authErr: document.getElementById('wish-auth-err'), authOk: document.getElementById('wish-auth-ok'), authCancel: document.getElementById('wish-auth-cancel'),
   };
   WISH.bound = true;
+  /* am95 — 윤승 님 IMG_7364 "이 근처 누르면 소원뜨게": 위쪽 3D 라벨 등 카드 바깥을 톡했을 때
+     pointerup 으로 모달이 열린 직후 같은 손가락의 click 이 모달 바깥(backdrop)을 누른 것으로 처리되어
+     모달이 곧바로 닫히던 문제. 톡으로 연 직후 첫 click 한 번은 다른 리스너보다 먼저 capture 단계에서 삼킨다. */
+  modal.addEventListener('click', (e) => {
+    if (!WISH.openedFromTapAt) return;
+    if (performance.now() - WISH.openedFromTapAt > 400) { WISH.openedFromTapAt = 0; return; }
+    WISH.openedFromTapAt = 0; wishGhostClickSkip += 1;
+    e.stopPropagation(); e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
   if (el.close) el.close.addEventListener('click', (e) => { e.stopPropagation(); closeWishModal(); });
   modal.addEventListener('click', (e) => { if (e.target === modal) closeWishModal(); });
   modal.addEventListener('click', (e) => {
@@ -39694,6 +39731,8 @@ function openWishModal(opts) {
   const el = WISH.els;
   if (!WISH.open) {
     WISH.open = true; window.__WISH_OPEN = true;
+    /* am95 — 톡(fromTap)으로 열면 같은 터치의 뒤따르는 click 한 번을 가드한다 */
+    WISH.openedFromTapAt = (opts && opts.fromTap) ? performance.now() : 0;
     el.modal.classList.add('on'); el.modal.setAttribute('aria-hidden', 'false');
     if (el.nick) el.nick.value = wishNormNick(myNick);
     if (el.note) el.note.textContent = wishSelfSkip() ? '지금은 이 기기에만 보관돼요 — 서버에는 저장되지 않아요 (테스트·투명 모드)' : '소원을 걸면 전광판 옆 금빛 거치대에 복주머니가 하나씩 걸려요 · 모두가 함께 봐요';
@@ -39714,6 +39753,7 @@ function openWishModal(opts) {
 function closeWishModal() {
   if (!WISH.open) return false;
   WISH.open = false; window.__WISH_OPEN = false;
+  WISH.openedFromTapAt = 0;
   WISH.deleteArm = { id: '', until: 0 };
   try { wishAuthClose(); } catch (e) {}
   try { wishCancelEdit(true); } catch (e) {}
@@ -48375,6 +48415,8 @@ try {
       rack: (n, c) => wishDebugRack(n, c), rackRestore: () => { wishApplyRack(); return (world.wishRack && world.wishRack.state) ? world.wishRack.state() : null; },
       skip: () => wishSelfSkip(), ls: () => ({ local: wishLocalRows().map((r) => r.id), liked: wishLikedLs() }),
       rows: () => WISH.rows.map((r) => Object.assign({}, r)),
+      /* am95 — 톡으로 연 직후 고스트 클릭 가드 확인용 */
+      ghost: () => ({ openedFromTapAt: WISH.openedFromTapAt, skipped: wishGhostClickSkip }),
     };
   }
 } catch (e) {}

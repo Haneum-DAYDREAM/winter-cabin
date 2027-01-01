@@ -12651,6 +12651,20 @@ vec3 tvBlur( vec2 uv ) {
       }
     } catch (e) {}
 
+    /* ---- am95 — 윤승 님 IMG_7364 "이 근처 누르면 소원뜨게해줘 다음빌드에서":
+       거치대 전체(기둥·3단 봉·빈 공간·걸린 복주머니) + 위 3D 라벨 '🧧 새해 소원 빌기' + 오른쪽 '2027 새해 소원' 팻말 + 바로 앞 바닥까지
+       한 덩어리로 덮는 보이지 않는 넉넉한 투명 히트박스 (raycast 전용 · 화면에는 그리지 않음).
+       · 로컬 x: 왼쪽 초롱불(-1.72) 바깥 -2.30 ~ 팻말 오른끝(+2.04+0.5) 바깥 +2.72 (전광판 화면 오른끝 6.8 보다 0.85m 이상 떨어짐)
+       · y: 바닥 0 ~ 라벨 꼭대기(2.55+0.335) 위 3.22 · z: 뒤 -0.62 ~ 앞 +0.86 (깊이 1.48m) */
+    const WR_HIT = { x0: -2.30, x1: 2.72, y0: 0.0, y1: 3.22, z0: -0.62, z1: 0.86 };
+    const wrHitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
+    const wrHit = new THREE.Mesh(new THREE.BoxGeometry(WR_HIT.x1 - WR_HIT.x0, WR_HIT.y1 - WR_HIT.y0, WR_HIT.z1 - WR_HIT.z0), wrHitMat);
+    wrHit.name = 'wishHitbox';
+    wrHit.position.set((WR_HIT.x0 + WR_HIT.x1) / 2, (WR_HIT.y0 + WR_HIT.y1) / 2, (WR_HIT.z0 + WR_HIT.z1) / 2);
+    wrHit.renderOrder = -1;
+    wrHit.userData.wishHitbox = true;
+    wrGrp.add(wrHit);
+
     /* 월드 좌표 계산 도우미 (충돌·검증용) */
     const wrWorld = (lx, lz) => new THREE.Vector3(WR_X + lx * WR_CS + lz * WR_SN, WR_Y, WR_Z - lx * WR_SN + lz * WR_CS);
     const wrSignW = wrWorld(WR_SIGN_X, 0.08);
@@ -12665,6 +12679,8 @@ vec3 tvBlur( vec2 uv ) {
       slots: wrSlots.map((sl) => ({ x: +sl.x.toFixed(3), y: sl.y, row: sl.row, col: sl.col })),
       colors: ['red', 'gold', 'pink', 'lavender'],
       label: '🧧 새해 소원 빌기', signText: '2027 새해 소원',
+      hitbox: wrHit, hitboxLocal: { x0: WR_HIT.x0, x1: WR_HIT.x1, y0: WR_HIT.y0, y1: WR_HIT.y1, z0: WR_HIT.z0, z1: WR_HIT.z1 },
+      labelSprite: wlSp,
       plaquePos: new THREE.Vector3(wrSignW.x, WR_Y, wrSignW.z),
       lanternPos: new THREE.Vector3(wrLantW.x, WR_Y, wrLantW.z),
       _pouches: wrPouches, _glowMat: wrGlowMat, _lanternMat: mWrLantern, _count: 0,
@@ -12695,6 +12711,7 @@ vec3 tvBlur( vec2 uv ) {
           plaque: [+wrSignW.x.toFixed(2), +wrSignW.z.toFixed(2)], lantern: [+wrLantW.x.toFixed(2), +wrLantW.z.toFixed(2)],
           slotXs: wrSlots.map((sl) => +sl.x.toFixed(3)), slotYs: wrSlots.map((sl) => sl.y),
           rings: wrPouches.length,
+          hitbox: { local: { x0: WR_HIT.x0, x1: WR_HIT.x1, y0: WR_HIT.y0, y1: WR_HIT.y1, z0: WR_HIT.z0, z1: WR_HIT.z1 }, name: wrHit.name, inGroup: wrHit.parent === wrGrp, visible: wrHit.visible, opacity: wrHitMat.opacity, transparent: wrHitMat.transparent, depthWrite: wrHitMat.depthWrite }, 
         };
       },
     };
