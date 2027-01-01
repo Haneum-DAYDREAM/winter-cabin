@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270101am91';   // am91 — 🎹 2층 다락방 미니 작곡 코너(건반·통기타·악보 노트) · 🏢 ESN 화이트보드 '오늘의 사내 공지' KST 날짜 시드 매일 교체 · am83 오디오/불꽃 유지
+} from './world.js?v=20270101am92';   // am92 — ESN 화이트보드 공지 제거(이달의 목표 3줄 복원) · 태양이 기분 말풍선 제거+몸짓 다양화 · 피아노 건반만+소리 · 두더지 잡기 · am91 새해 반응 유지
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2111,7 +2111,7 @@ const ctxJjimSnack = $('ctx-jjim-snack'); // 🥚 am54 #1 — '맥반석 계란 
 /* 🕹️ am63 → am64 — 2층 다락방 직원 모니터 3대: 모니터별 오락실 미니게임(갤러그 · 팩맨 · 레트로 점프)
    🕹️ am66 — 1층 오두막 미니 오락기 3대도 같은 버튼을 쓴다 · arcadeCtxVenue 로 장소를 가른다 */
 const ctxArcadeGalaga = $('ctx-arcade-galaga');
-const ctxArcadePacman = $('ctx-arcade-pacman');
+const ctxArcadeMole = $('ctx-arcade-mole');
 const ctxArcadeJump = $('ctx-arcade-jump');
 let arcadeCtxVenue = 'attic';
 const ctxMusic = $('ctx-music');
@@ -8663,31 +8663,6 @@ const TAEYANG_HOME = { x: 3.6, z: 5.0 };   // 문으로 들어오면 바로 보�
 /* am38 — 쓰다듬기 말풍선 5종 (25% 확률로만 표시, 하트·꼬리 모션은 매번) */
 const TAEYANG_PET_LINES = ['킁킁, 좋은 냄새!', '보들보들… 졸려요', '반가워!', '사랑해', '보고 싶었어!'];
 const TAEYANG_PET_LINE_RATE = 0.375;   // am39 — 쓰다듬을 때 말풍선 1.5배 (25% → 37.5%) · 첫 쓰다듬기 '사랑해'는 별도 규칙
-/* 🐶 am91 — 태양이 오늘의 기분: KST 날짜 시드로 매일 바뀌는 귀여운 생각 말풍선(💭 …) 6종.
-   · 슬픔·외로움 표현 금지 (귀엽고 포근한 것만) */
-const TAEYANG_MOODS = [
-  { key: 'love', emoji: '💛', bubble: '💭 💛', line: '사랑해 💛' },
-  { key: 'sun', emoji: '☀️', bubble: '💭 ☀️', line: '햇살 쬐는 중 ☀️' },
-  { key: 'ball', emoji: '🎾', bubble: '💭 🎾', line: '공 놀이 대기 중 🎾' },
-  { key: 'snack', emoji: '🦴', bubble: '💭 🦴', line: '간식 기다리는 중 🦴' },
-  { key: 'sleepy', emoji: '💤', bubble: '💭 💤', line: '꿈나라 여행 중 💤' },
-  { key: 'pout', emoji: '😤', bubble: '💭 😤', line: '흥! 안아주면 풀려 😤' },
-];
-function taeyangMoodHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-function taeyangMoodIndexFor(dayKey) { return taeyangMoodHash('taeyang-mood:' + String(dayKey || '')) % TAEYANG_MOODS.length; }
-function taeyangMoodForDay(dayKey) {
-  const k = String(dayKey || kstTodayStr());
-  const i = taeyangMoodIndexFor(k);
-  return Object.assign({ dayKey: k, index: i }, TAEYANG_MOODS[i]);
-}
-function taeyangMoodToday() { return taeyangMoodForDay(kstTodayStr()); }
-function taeyangMoodApplyDay(dayKey) {
-  if (!taeyang.mood || !taeyang.mood.userData.moodDraw) return null;
-  const m = taeyangMoodForDay(dayKey || kstTodayStr());
-  taeyang.mood.userData.moodDraw(m);
-  taeyang.moodDayKey = m.dayKey;
-  return m;
-}
 /* 🐶 am36 — 나다(장한음) 최우선 팔로우: 닉네임에 '나다' 포함 또는 알려진 나다 owner_id */
 const TAEYANG_NADA_OWNERS = ['omxdllr45o5jc9aix', 'omy4eh2pkm624l5u2', 'omxfnla0gwn11pd23'];
 const TAEYANG_ZOOM_SPEED = 3.3;      // 우다다 뛰어다니기 속도(m/s)
@@ -8841,40 +8816,6 @@ function taeyangHeartTexture() {
 
 /* 이름표 — 🐶 am38: 검은 바탕·테두리 없는 미니멀 형식 그대로, 흰색 글씨(#ffffff) + 은은한 회색 아웃라인
    (다른 NPC/눈사람 이름표 타이틀과 통일된 톤 · 밝은 벽에서도 읽히게). 2층 다락방에서는 이름표를 숨긴다. */
-/* 🐶 am91 — 태양이 생각 말풍선(💭 ☀️ …) 스프라이트 */
-function taeyangMoodDrawCanvas(cv, mood) {
-  const W = cv.width, H = cv.height;
-  const g = cv.getContext('2d');
-  g.clearRect(0, 0, W, H);
-  const bx = 14, by = 8, bw = W - 28, bh = H - 46;
-  g.save();
-  g.shadowColor = 'rgba(8, 14, 28, 0.35)'; g.shadowBlur = 8; g.shadowOffsetY = 2;
-  g.fillStyle = 'rgba(255, 252, 244, 0.96)';
-  g.beginPath(); g.roundRect(bx, by, bw, bh, 36); g.fill();
-  g.restore();
-  g.strokeStyle = 'rgba(255, 205, 120, 0.95)'; g.lineWidth = 5;
-  g.beginPath(); g.roundRect(bx, by, bw, bh, 36); g.stroke();
-  g.fillStyle = 'rgba(255, 252, 244, 0.96)'; g.lineWidth = 4;
-  [[44, H - 30, 11], [26, H - 14, 7], [13, H - 3, 4.5]].forEach(([cx, cy, r]) => {
-    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); g.stroke();
-  });
-  g.fillStyle = '#3a2a1c';
-  g.font = '700 62px "Jua", "Apple SD Gothic Neo", "Segoe UI Emoji", system-ui, sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(mood.bubble, W / 2, by + bh / 2 + 4);
-}
-function makeTaeyangMoodSprite(mood) {
-  const W = 340, H = 148;
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  sp.renderOrder = 7;
-  sp.userData.moodCanvas = cv; sp.userData.moodTex = tex;
-  sp.userData.moodDraw = (m) => { taeyangMoodDrawCanvas(cv, m); tex.needsUpdate = true; };
-  sp.userData.moodDraw(mood);
-  sp.scale.set(0.78, 0.34, 1);
-  return sp;
-}
 function makeTaeyangLabel() {
   const font = '800 56px "Jua", "Apple SD Gothic Neo", "Segoe UI Emoji", system-ui, sans-serif';
   const c = document.createElement('canvas');
@@ -9124,11 +9065,6 @@ function buildTaeyang() {
   const label = makeTaeyangLabel();
   label.position.y = 1.24;
   root.add(label);
-  /* 🐶 am91 — 오늘의 기분 생각 말풍선 (이름표 위에 살랑살랑 둥둥) */
-  const mood = makeTaeyangMoodSprite(taeyangMoodToday());
-  mood.position.y = 1.74;
-  root.add(mood);
-
   root.position.set(TAEYANG_HOME.x, TAEYANG_FLOOR_Y, TAEYANG_HOME.z);
   root.rotation.y = taeyang.yaw;
   root.visible = false;
@@ -9140,9 +9076,6 @@ function buildTaeyang() {
   taeyang.tail = tail;
   taeyang.tongue = tongue;
   taeyang.label = label;
-  taeyang.mood = mood;
-  taeyang.moodDayKey = taeyangMoodToday().dayKey;
-  taeyang.moodPulse = 0;
   taeyang.shadow = shadow;
   try { taeyangBuildPawPool(room); } catch (e) {}
   try { room.add(taeyangBoneObject()); } catch (e) {}
@@ -9209,15 +9142,68 @@ function taeyangPathClear(ax, az, bx, bz) {
   }
   return true;
 }
-/* 아이돌 동작 + 진짜 강아지 행동 (am39: 발라당·옆눕기 모션 제거 — 갸우뚱·서기·앉기·꼬리 흔들기·두리번 + 우다다·똬리 낮잠만) */
+/* 아이돌 동작 + 진짜 강아지 행동 (am39: 발라당·옆눕기 모션 제거 — 갸우뚱·서기·앉기·꼬리 흔들기·두리번 + 우다다·똬리 낮잠만)
+   🐶 am92 — 기분 말풍선은 빼고, 대신 제자리 몸짓 7종을 더한다:
+   기지개(stretch) · 제자리 뱅글(spin) · 앉아 꼬리 흔들기(sitwag) · 엎드려 쉬기·숨쉬기(rest) · 깡충 뛰기(hop) · 고개 갸웃·귀 쫑긋(perk) · 킁킁 냄새 맡기(sniff) */
+const TAEYANG_IDLE_ACTS = ['stand', 'sit', 'look', 'tilt', 'wag', 'sitwag', 'perk', 'stretch', 'hop', 'spin', 'sniff', 'rest'];
+const TAEYANG_NEW_ACTS = ['sitwag', 'perk', 'stretch', 'hop', 'spin', 'sniff', 'rest'];
 function taeyangPickIdleAct() {
   const r = Math.random();
-  /* am42 — 자연스러운 리듬: 갸우뚱 · 서기 · 앉아 쉬기 · 꼬리 흔들기 · 두리번 (한 가지 동작만 반복하지 않게) */
-  if (r < 0.22) return 'tilt';
-  if (r < 0.40) return 'stand';
-  if (r < 0.62) return 'sit';
-  if (r < 0.76) return 'wag';
-  return 'look';
+  /* am92 — 기존 5종(갸우뚱·서기·앉기·꼬리 흔들기·두리번) 38% + 새 몸짓 7종 62% (한 가지 동작만 반복하지 않게 자연스럽게 섞는다) */
+  if (r < 0.09) return 'tilt';
+  if (r < 0.16) return 'stand';
+  if (r < 0.24) return 'sit';
+  if (r < 0.31) return 'wag';
+  if (r < 0.38) return 'look';
+  if (r < 0.46) return 'sitwag';
+  if (r < 0.55) return 'perk';
+  if (r < 0.65) return 'stretch';
+  if (r < 0.74) return 'hop';
+  if (r < 0.82) return 'spin';
+  if (r < 0.91) return 'sniff';
+  return 'rest';
+}
+/* am92 — 몸짓별 머무름 시간(초) */
+function taeyangIdleDur(act) {
+  switch (act) {
+    case 'sit': case 'sitwag': return 4.2 + Math.random() * 2.8;
+    case 'look': return 3.4 + Math.random() * 2.6;
+    case 'perk': return 2.6 + Math.random() * 1.2;
+    case 'stretch': return 3.4 + Math.random() * 1.2;
+    case 'hop': return 2.6 + Math.random() * 0.9;
+    case 'spin': return 2.8 + Math.random() * 0.8;
+    case 'sniff': return 4.0 + Math.random() * 2.4;
+    case 'rest': return 6.0 + Math.random() * 3.6;
+    default: return 2.8 + Math.random() * 2.6;
+  }
+}
+/* am92 — 검증/강제용: 태양이를 특정 몸짓으로 (opt.pause 로 머무름 시간 지정) */
+function taeyangForceAct(act, opt) {
+  const o = opt || {};
+  if (!taeyang.root) return null;
+  if (!TAEYANG_IDLE_ACTS.includes(act)) return null;
+  if (taeyang.sleeping || taeyang.idleAct === 'sleep') { taeyang.sleeping = false; taeyang.sleepT = 0; taeyang.sleepPinX = null; taeyang.sleepPinZ = null; try { taeyangClearZzz(); } catch (e) {} }
+  taeyang.mode = 'idle'; taeyang.idleAct = act; taeyang.idleT = 0;
+  taeyang.task = null; taeyang.petT = -1; taeyang.chatT = 0; taeyang.photoT = -1;
+  taeyang.speed = 0; taeyang.moving = false;
+  taeyang.barkT = -1; taeyang.barkAt = Date.now() + 3600 * 1000;   // 강제 몸짓 관찰 중엔 엉뚱한 '멍!' 말풍선이 끼지 않게
+  taeyang.pauseT = (o.pause != null) ? Math.max(0.2, Number(o.pause) || 0.2) : taeyangIdleDur(act);
+  return act;
+}
+/* am92 — 새 몸짓 검증 스냅숏 */
+function taeyangActSnapshot() {
+  const r = taeyang.rig, h = taeyang.head, L = taeyang.legs || {};
+  const n = (v) => (v == null ? null : +Number(v).toFixed(3));
+  return {
+    mode: taeyang.mode, idleAct: taeyang.idleAct, idleT: n(taeyang.idleT), pauseT: n(taeyang.pauseT), sleeping: !!taeyang.sleeping,
+    yaw: n(taeyang.yaw), rootRotY: taeyang.root ? n(taeyang.root.rotation.y) : null, rootY: taeyang.root ? n(taeyang.root.position.y) : null,
+    rigY: r ? n(r.position.y) : null, rigRX: r ? n(r.rotation.x) : null, rigRZ: r ? n(r.rotation.z) : null,
+    headX: h ? n(h.rotation.x) : null, headY: h ? n(h.rotation.y) : null, headZ: h ? n(h.rotation.z) : null, headY0: h ? n(h.position.y) : null,
+    earRx: taeyang.ears[0] ? n(taeyang.ears[0].rotation.x) : null, earRz: taeyang.ears[0] ? n(taeyang.ears[0].rotation.z) : null,
+    FLx: L.FL ? n(L.FL.rotation.x) : null, FRx: L.FR ? n(L.FR.rotation.x) : null, BLx: L.BL ? n(L.BL.rotation.x) : null, BRx: L.BR ? n(L.BR.rotation.x) : null,
+    tailY: taeyang.tail ? n(taeyang.tail.rotation.y) : null, tailX: taeyang.tail ? n(taeyang.tail.rotation.x) : null,
+    mood: ('mood' in taeyang), rootKids: taeyang.root ? taeyang.root.children.map((c) => c.type + ':' + (c.name || '') + ':' + Object.keys(c.userData || {}).join(',')) : [],
+  };
 }
 /* 🐶 am44 — 가끔 한음이 사진·영상(TV·액자) 앞으로 걸어가 멈춰 갸우뚱 바라보며 꼬리를 살랑 */
 function taeyangStartWatchWalk() {
@@ -9463,7 +9449,6 @@ function petTaeyang(silent = false) {
   }
   taeyang.petCd = TAEYANG_PET_CD;
   trackCabinClick('taeyang_pet');
-  taeyang.moodPulse = 0.9;   // am91 — 쓰다듬으면 오늘의 기분 생각 말풍선이 콩콩
   taeyang.petCount++;
   taeyang.lastPetAt = Date.now();
   const wasSleeping = !!(taeyang.sleeping || taeyang.idleAct === 'sleep' || taeyang.mode === 'sleep' || taeyang.mode === 'sleepwalk');
@@ -9480,11 +9465,8 @@ function petTaeyang(silent = false) {
     taeyang.lastLine = '사랑해';
     taeyangSay('사랑해', 2.4, -1.5);
   } else if (Math.random() < TAEYANG_PET_LINE_RATE) {
-    /* am91 — 기존 5종 유지 + 오늘의 기분 한마디(생각 말풍선과 같은 오늘의 기분)를 풀에 더한다 */
-    const mline = taeyangMoodToday().line;
-    const pline = TAEYANG_PET_LINES.includes(mline) ? TAEYANG_PET_LINES : TAEYANG_PET_LINES.concat([mline]);
-    let line = pline[Math.floor(Math.random() * pline.length)];
-    if (line === taeyang.lastLine) line = pline[(pline.indexOf(line) + 1) % pline.length];
+    let line = TAEYANG_PET_LINES[Math.floor(Math.random() * TAEYANG_PET_LINES.length)];
+    if (line === taeyang.lastLine) line = TAEYANG_PET_LINES[(TAEYANG_PET_LINES.indexOf(line) + 1) % TAEYANG_PET_LINES.length];
     taeyang.lastLine = line;
     taeyangSay(line, 2.2, -1.5);
   }
@@ -10735,18 +10717,6 @@ function updateTaeyang(dt, t) {
     const showLbl = inCab;
     if (taeyang.label.visible !== showLbl) taeyang.label.visible = showLbl;
   }
-  /* 🐶 am91 — 오늘의 기분 생각 말풍선: KST 날짜가 바뀌면 내용 교체 + 살랑살랑 둥둥 */
-  if (taeyang.mood) {
-    if (taeyang.mood.visible !== inCab) taeyang.mood.visible = inCab;
-    const mday = kstTodayStr();
-    if (taeyang.moodDayKey !== mday) { try { taeyangMoodApplyDay(mday); } catch (e) {} }
-    if (inCab) {
-      if (taeyang.moodPulse > 0) taeyang.moodPulse = Math.max(0, taeyang.moodPulse - dt);
-      const mp = taeyang.moodPulse > 0 ? Math.sin((1 - taeyang.moodPulse / 0.9) * Math.PI) : 0;
-      taeyang.mood.scale.set(0.78 * (1 + 0.20 * mp), 0.34 * (1 + 0.20 * mp), 1);
-      taeyang.mood.position.y = 1.74 + Math.sin(t * 1.7) * 0.025;
-    }
-  }
   if (!inCab) return;
   updatePetBalls(dt);
 
@@ -11126,8 +11096,8 @@ function updateTaeyang(dt, t) {
           taeyang.mode = 'idle';
           taeyang.idleT = 0;
           taeyang.idleAct = taeyangPickIdleAct();
-          /* am51 #3 — 자율행동 차분화: 도착 후 머무름 시간을 넉넉하게(예전 1.3~3.7초 → 2.8~6.0초) */
-          taeyang.pauseT = (taeyang.idleAct === 'sit' || taeyang.idleAct === 'look') ? (4.0 + Math.random() * 3.6) : (2.8 + Math.random() * 3.2);
+          /* am51 #3 — 자율행동 차분화 · am92 — 몸짓별 머무름 시간 */
+          taeyang.pauseT = taeyangIdleDur(taeyang.idleAct);
           taeyang.speed = 0;
           taeyang.moving = false;
         }
@@ -11216,7 +11186,12 @@ function updateTaeyang(dt, t) {
           const rr = Math.random();
           const _thWatch = 0.06 + (taeyang.floor === 'attic' ? 0.36 : 0.26);
           const _thSofa = _thWatch + 0.10, _thSleep = _thSofa + 0.07, _thZoom = _thSleep + 0.09;
-          if (!taeyang.task && rr < 0.06) { taeyang.idleAct = 'look'; taeyang.idleT = 0; taeyang.pauseT = 3.4 + Math.random() * 2.8; }
+          const rc = Math.random();
+          if (!taeyang.task && !taeyang.sleeping && rc < 0.24) {
+            /* am92 — 가끔 걷지 않고 제자리에서 다른 몸짓을 한 번 더 (기지개·뱅글·깡충·냄새 맡기·귀 쫑긋 등) */
+            taeyang.idleAct = taeyangPickIdleAct(); taeyang.idleT = 0; taeyang.pauseT = taeyangIdleDur(taeyang.idleAct);
+          }
+          else if (!taeyang.task && rr < 0.06) { taeyang.idleAct = 'look'; taeyang.idleT = 0; taeyang.pauseT = 3.4 + Math.random() * 2.8; }
           else if (!taeyang.task && rr < _thWatch && taeyangStartWatchWalk()) { /* toWatch */ }
           else if (!taeyang.task && taeyang.floor === 'cabin' && rr < _thSofa && taeyangStartSofaTask()) { /* toSofa */ }
           else if (!taeyang.task && rr < _thSleep && taeyangStartSleepWalk()) { /* toSleep */ }
@@ -11255,6 +11230,17 @@ function updateTaeyang(dt, t) {
   root.position.y = TAEYANG_FLOOR_Y + napLift * sleepK;                  // 네 발은 늘 바닥에 (낮잠은 방석 위에 밀착)
   if (taeyang.task && taeyang.task.kind === 'sofa' && taeyang.task.curY != null) root.position.y = taeyang.task.curY;
 
+  /* 🐶 am92 — 새 몸짓 자세 계수 (idle 전용 · 쓰다듬기/작업/수면 중엔 0) */
+  const idleFree = (taeyang.petT < 0 && !taeyang.task && taeyang.mode === 'idle' && !taeyang.sleeping) ? taeyang.idleAct : '';
+  const _env = (tt, inD, outD, total) => Math.max(0, Math.min(1, tt / inD, (total - tt) / outD));
+  const _it = taeyang.idleT;
+  const restK = idleFree === 'rest' ? Math.max(0, Math.min(1, _it / 0.5)) : 0;
+  const bowK = idleFree === 'stretch' ? _env(_it, 0.45, 0.55, 2.6) : 0;
+  const hopEnv = idleFree === 'hop' ? _env(_it, 0.18, 0.3, 2.1) : 0;
+  const spinEnv = idleFree === 'spin' ? _env(_it, 0.15, 0.25, 1.75) : 0;
+  const perkK = idleFree === 'perk' ? _env(_it, 0.18, 0.32, 2.2) : 0;
+  const sniffK = idleFree === 'sniff' ? _env(_it, 0.25, 0.4, 4.0) : 0;
+
   /* ---- 시선 ---- */
   taeyang.yaw += angDiff(taeyang.yaw, taeyang.targetYaw) * (1 - Math.exp(-7.5 * dt));
   root.rotation.y = taeyang.yaw;
@@ -11262,6 +11248,11 @@ function updateTaeyang(dt, t) {
   if (taeyang.chatT > 0 && taeyang.chatKind === 'spin') {
     const spk = Math.max(0, Math.min(1, (TAEYANG_CHAT_DUR.spin - taeyang.chatT) / 1.9));
     root.rotation.y = taeyang.yaw + spk * Math.PI * 4;
+  } else if (idleFree === 'spin') {
+    /* 🐶 am92 — 제자리 뱅글뱅글(신남): 1.6초 동안 360° 두 바퀴 → 끝나면 yaw 그대로 */
+    const spk = Math.max(0, Math.min(1, _it / 1.6));
+    const spe = spk * spk * (3 - 2 * spk);
+    root.rotation.y = taeyang.yaw + spe * Math.PI * 4;
   }
 
   /* ---- 걷기 · 표정 ---- */
@@ -11285,9 +11276,12 @@ function updateTaeyang(dt, t) {
   }
   const swing = Math.sin(ph) * 0.62 * walkK * (taeyang.mode === 'zoomies' ? 1.25 : 1);
   const swingOpp = Math.sin(ph + Math.PI) * 0.62 * walkK * (taeyang.mode === 'zoomies' ? 1.25 : 1);
+  /* 🐶 am92 — 깡충 뜀뛰기(제자리 3번 콩콩) · 뱅글뱅글할 때 살짝 통통 */
+  if (hopEnv > 0) hop += Math.abs(Math.sin(_it * Math.PI * 2 / 0.62)) * 0.135 * hopEnv;
+  if (spinEnv > 0) hop += Math.abs(Math.sin(_it * Math.PI * 2 / 0.42)) * 0.032 * spinEnv;
 
   /* 다리 — 대각선 교차로 쫄래쫄래 / 앉기 / 똬리 낮잠(앞발 위에 턱) */
-  const sitting = taeyang.petT < 0 && !taeyang.task && taeyang.mode === 'idle' && (taeyang.idleAct === 'sit' || taeyang.idleAct === 'photo' || taeyang.idleAct === 'watchFrame' || (taeyang.chatT > 0 && taeyang.chatKind === 'sit')) || !!(taeyang.task && taeyang.task.kind === 'sofa' && taeyang.task.phase === 'sit');
+  const sitting = taeyang.petT < 0 && !taeyang.task && taeyang.mode === 'idle' && (taeyang.idleAct === 'sit' || taeyang.idleAct === 'sitwag' || taeyang.idleAct === 'photo' || taeyang.idleAct === 'watchFrame' || (taeyang.chatT > 0 && taeyang.chatKind === 'sit')) || !!(taeyang.task && taeyang.task.kind === 'sofa' && taeyang.task.phase === 'sit');
   const LG = taeyang.legs;
   /* am39 — 똬리 틀고 자는 낮잠: sleepK (0→1) — 위에서 계산한 값을 그대로 쓴다 */
   if (sleepK > 0) {
@@ -11296,6 +11290,17 @@ function updateTaeyang(dt, t) {
     LG.BL.rotation.x = -1.34 * sleepK; LG.BR.rotation.x = -1.26 * sleepK;
     LG.FL.rotation.z = 0.16 * sleepK; LG.FR.rotation.z = -0.16 * sleepK;
     LG.BL.rotation.z = 0.10 * sleepK; LG.BR.rotation.z = -0.10 * sleepK;
+  } else if (restK > 0) {
+    /* 🐶 am92 — 엎드려 쉬기(스핑크스): 앞발은 앞으로 쭉 뻗고 뒷다리는 접어 배를 바닥에 */
+    LG.FL.rotation.x = -1.22 * restK; LG.FR.rotation.x = -1.16 * restK;
+    LG.BL.rotation.x = 1.18 * restK; LG.BR.rotation.x = 1.12 * restK;
+    LG.FL.rotation.z = 0.06 * restK; LG.FR.rotation.z = -0.06 * restK; LG.BL.rotation.z = 0.08 * restK; LG.BR.rotation.z = -0.08 * restK;
+  } else if (bowK > 0) {
+    /* 🐶 am92 — 기지개(플레이 바우): 앞발을 앞으로 쭉 뻗고 엉덩이를 치켜세운다 — 앞발이 살짝 파르르 */
+    const bw = Math.sin(_it * 9.5) * 0.05 * bowK;
+    LG.FL.rotation.x = -1.25 * bowK + bw; LG.FR.rotation.x = -1.18 * bowK - bw;
+    LG.BL.rotation.x = 0.22 * bowK; LG.BR.rotation.x = 0.18 * bowK;
+    LG.FL.rotation.z = 0.06 * bowK; LG.FR.rotation.z = -0.06 * bowK; LG.BL.rotation.z = 0; LG.BR.rotation.z = 0;
   } else if (sitting) {
     LG.FL.rotation.x = 0.12; LG.FR.rotation.x = 0.12;
     LG.BL.rotation.x = 1.02; LG.BR.rotation.x = 1.02;
@@ -11304,6 +11309,8 @@ function updateTaeyang(dt, t) {
     LG.FL.rotation.x = swing; LG.BR.rotation.x = swing;
     LG.FR.rotation.x = swingOpp; LG.BL.rotation.x = swingOpp;
     LG.FL.rotation.z = 0; LG.FR.rotation.z = 0; LG.BL.rotation.z = 0; LG.BR.rotation.z = 0;
+    /* 🐶 am92 — 깡충 뜰 때 앞발은 살짝 모으고 뒷발은 뒤로 차기 */
+    if (hopEnv > 0) { const hk = Math.abs(Math.sin(_it * Math.PI * 2 / 0.62)) * hopEnv; LG.FL.rotation.x -= 0.38 * hk; LG.FR.rotation.x -= 0.38 * hk; LG.BL.rotation.x += 0.30 * hk; LG.BR.rotation.x += 0.30 * hk; }
     /* 👋 am42 — 인사 답장: 앞발 살짝 들기 */
     if (greetEnv > 0) LG.FL.rotation.x -= 0.95 * greetEnv * (0.55 + 0.45 * Math.abs(Math.sin(taeyang.greetT * 10)));
   }
@@ -11313,6 +11320,19 @@ function updateTaeyang(dt, t) {
   let rigY = bob + hop + barkEnv * 0.045 + greetEnv * Math.abs(Math.sin(taeyang.greetT * Math.PI * 2.5)) * 0.065;
   let rigRX = 0, rigRZ = Math.sin(ph) * 0.03 * walkK;
   if (sitting) { rigY += 0.045; rigRX = -0.24; rigRZ = 0; }
+  if (restK > 0) {
+    /* 🐶 am92 — 엎드려 쉬기: 배를 바닥에 붙이고 잔잔히 숨 쉬며 살짝 들썩 */
+    const brR = 0.5 + 0.5 * Math.sin(t * 1.6);
+    rigY = -0.16 * restK + brR * 0.014 * restK;
+    rigRX = 0.03 * restK; rigRZ = 0;
+  }
+  if (bowK > 0) {
+    /* 🐶 am92 — 기지개: 앞가슴을 낮추고 엉덩이를 올린다 + 엉덩이 실룩 */
+    rigY += -0.07 * bowK;
+    rigRX = 0.33 * bowK;
+    rigRZ = Math.sin(_it * 2.4) * 0.05 * bowK;
+  }
+  if (perkK > 0) rigY += 0.012 * perkK;
   if (sleepK > 0) {
     const br = 0.5 + 0.5 * Math.sin(t * 1.9);                        // 잔잔한 숨쉬기
     rigY = -0.235 * sleepK + br * 0.012 * sleepK;
@@ -11341,6 +11361,7 @@ function updateTaeyang(dt, t) {
     if (taeyang.idleAct === 'tilt') headZ += Math.sin(taeyang.idleT * 2.1) * 0.30;
     else if (taeyang.idleAct === 'wag') headZ += Math.sin(taeyang.idleT * 5.5) * 0.12;
     else if (taeyang.idleAct === 'look') headY = Math.sin(taeyang.idleT * 1.7) * 0.35;
+    else if (taeyang.idleAct === 'sitwag') headZ += Math.sin(taeyang.idleT * 6.4) * 0.11;
   }
   /* 📸 am42 — 같이 찍기 포즈: 고개 갸우뚱(살랑살랑) */
   const photoPose = taeyang.idleAct === 'photo' && taeyang.petT < 0 && !taeyang.task;
@@ -11368,6 +11389,12 @@ function updateTaeyang(dt, t) {
   /* 🐶 am42 — 짖을 때 살짝 고개 들고 끄덕 / 인사 답장 고개 끄덕 */
   if (barkEnv > 0) { headX -= 0.15 * barkEnv; headZ += Math.sin(t * 24) * 0.12 * barkEnv; }
   if (greetEnv > 0) { headZ += Math.sin(taeyang.greetT * 14) * 0.16 * greetEnv; headX -= 0.05 * greetEnv; }
+  /* 🐶 am92 — 새 몸짓 머리: 귀 쫑긋+갸웃 / 킁킁 냄새 맡기 / 기지개 앞으로 / 엎드려 쉬기 / 깡충 */
+  if (perkK > 0) { headZ += Math.sin(_it * 3.1) * 0.30 * perkK; headX -= 0.06 * perkK; headY = Math.sin(_it * 1.7) * 0.10 * perkK; }
+  if (sniffK > 0) { headX += 0.42 * sniffK + Math.sin(_it * 10.5) * 0.035 * sniffK; headY = Math.sin(_it * 6.6) * 0.32 * sniffK; }
+  if (bowK > 0) { headX -= 0.34 * bowK; headZ += Math.sin(_it * 2.0) * 0.06 * bowK; }
+  if (restK > 0) { headX = 0.04 * restK + Math.sin(t * 1.6) * 0.02 * restK; headZ = Math.sin(t * 0.8) * 0.05 * restK; }
+  if (hopEnv > 0) { headX -= 0.06 * hopEnv; headZ += Math.sin(_it * 10.1) * 0.04 * hopEnv; }
   if (sleepK > 0) {
     /* 머리를 살짝 앞으로 내밀어 앞발 위에 얹고, 갸우뚱 살짝 */
     headX = 0.30 * sleepK + Math.sin(t * 1.9) * 0.025 * sleepK;
@@ -11380,17 +11407,20 @@ function updateTaeyang(dt, t) {
   taeyang.head.rotation.y = headY;
   /* 똬리 낮잠: 머리를 아래로 내려 앞발 위에 얹는다 (평소 위치: 0.77 / 0.345) */
   if (taeyang.head) {
-    taeyang.head.position.y = 0.77 - 0.20 * sleepK;
-    taeyang.head.position.z = 0.345 + 0.07 * sleepK;
+    taeyang.head.position.y = 0.77 - 0.20 * sleepK + 0.015 * restK;
+    taeyang.head.position.z = 0.345 + 0.07 * sleepK + 0.02 * restK;
   }
 
   /* 꼬리 — 평소 살랑 · 걸을 땐 신나게 · 우다다 더 신나게 · 쓰다듬으면 아주 빠르게 · 간식/포즈 · 똬리면 몸 옆으로 감고 살랑 */
   const snacking = !!(taeyang.task && taeyang.task.kind === 'snack' && taeyang.task.phase === 'eat');
-  const wagSpd = taeyang.petT >= 0 ? 24 : ((barkEnv > 0 || greetEnv > 0) ? 17 : (snacking ? 20 : (photoPose ? 9 : (taeyang.mode === 'zoomies' ? 16 : (taeyang.moving ? 11 : (taeyang.chatT > 0 ? 13 : 5.2))))));
-  const wagAmp = taeyang.petT >= 0 ? 0.95 : ((barkEnv > 0 || greetEnv > 0) ? 0.7 : (snacking ? 0.85 : (photoPose ? 0.45 : (taeyang.mode === 'zoomies' ? 0.6 : (taeyang.moving ? 0.5 : (taeyang.chatT > 0 ? 0.7 : (taeyang.mode === 'idle' && taeyang.idleAct === 'wag' ? 0.6 : 0.3)))))));
+  const _idleWag = (taeyang.mode === 'idle' && !taeyang.task && taeyang.petT < 0) ? taeyang.idleAct : '';
+  const _actSpd = _idleWag === 'sitwag' ? 13.5 : (_idleWag === 'sniff' ? 14 : (_idleWag === 'stretch' ? 9 : (_idleWag === 'perk' ? 9 : 5.2)));
+  const wagSpd = taeyang.petT >= 0 ? 24 : ((barkEnv > 0 || greetEnv > 0) ? 17 : (snacking ? 20 : (photoPose ? 9 : (taeyang.mode === 'zoomies' ? 16 : (taeyang.moving ? 11 : (taeyang.chatT > 0 ? 13 : _actSpd))))));
+  const _actAmp = _idleWag === 'sitwag' ? 0.85 : (_idleWag === 'sniff' ? 0.62 : (_idleWag === 'stretch' ? 0.5 : (_idleWag === 'perk' ? 0.5 : (_idleWag === 'wag' ? 0.6 : 0.3))));
+  const wagAmp = taeyang.petT >= 0 ? 0.95 : ((barkEnv > 0 || greetEnv > 0) ? 0.7 : (snacking ? 0.85 : (photoPose ? 0.45 : (taeyang.mode === 'zoomies' ? 0.6 : (taeyang.moving ? 0.5 : (taeyang.chatT > 0 ? 0.7 : _actAmp))))));
   const _watching = taeyang.mode === 'idle' && taeyang.idleAct === 'watchFrame' && !taeyang.task && taeyang.petT < 0;
   const _wagSpd = _watching ? 6.0 : wagSpd, _wagAmp = _watching ? 0.55 : wagAmp;
-  taeyang.tail.rotation.y = Math.sin(t * _wagSpd + ph * 0.5) * _wagAmp * (sleepK > 0 ? 0.45 : 1);
+  taeyang.tail.rotation.y = Math.sin(t * _wagSpd + ph * 0.5) * _wagAmp * (sleepK > 0 ? 0.45 : (restK > 0 ? 0.4 : 1));
   taeyang.tail.rotation.x = (sleepK > 0 ? -1.05 * sleepK : 0) + Math.sin(t * _wagSpd * 0.5) * 0.08 * (sleepK > 0 ? 0.3 : 1);
   taeyang.tail.rotation.z = 0.55 * sleepK;
 
@@ -11405,6 +11435,11 @@ function updateTaeyang(dt, t) {
     if (petEnv > 0) { rx += Math.sin(taeyang.petT * 20 + i) * 0.22 * petEnv; rz += sx * 0.14 * petEnv; }
     if (snacking) rx += Math.sin(t * 15 + i * 1.7) * 0.16;
     if (sleepK > 0) { rx += 0.12 * sleepK; rz += sx * 0.10 * sleepK; }
+    /* 🐶 am92 — 귀 쫑긋(쫑긋 세우고 파르르) · 기지개 귀 살짝 접힘 · 엎드려 쉬기 귀 내려앉음 · 깡충 귀 팔랑 */
+    if (perkK > 0) { rx -= 0.52 * perkK + Math.sin(t * 16 + i * 1.4) * 0.05 * perkK; rz *= (1 - 0.55 * perkK); }
+    if (bowK > 0) rx += 0.18 * bowK;
+    if (restK > 0) rx += 0.14 * restK;
+    if (hopEnv > 0) rx += Math.sin(_it * 10.1 + i) * 0.10 * hopEnv;
     ear.rotation.x = rx;
     ear.rotation.z = rz;
   }
@@ -11422,7 +11457,7 @@ function updateTaeyang(dt, t) {
   if (taeyang.blinkT <= 0) { taeyang.blink = 0.16; taeyang.blinkT = 2.2 + Math.random() * 3.4; }
   if (taeyang.blink > 0) taeyang.blink = Math.max(0, taeyang.blink - dt);
   const lidK = taeyang.blink > 0 ? Math.sin((taeyang.blink / 0.16) * Math.PI) : 0;
-  const restSquint = sitting ? 0.86 : 1.0;
+  const restSquint = sitting ? 0.86 : (restK > 0 ? 0.72 : 1.0);
   const eyeSY = (petEnv > 0 ? 0.55 : restSquint) * (1 - 0.88 * lidK) * (1 - 0.84 * sleepK);
   for (const e of taeyang.eyes) e.scale.y = 1.10 * eyeSY;
 
@@ -27399,15 +27434,17 @@ function handlePoseTap(e) {
       ctxKaraoke.classList.toggle('singing', kSing);
     }
   }
-  /* 🎹 am91 — 다락방 구석 미니 작곡 코너(건반·통기타·악보 노트) 근처: [🎹 피아노 치기] */
+  /* 🎹 am91 → am92 — 다락방 구석 미니 작곡 코너(건반·통기타·악보 노트) 근처: [🎹 피아노 치기]
+     ♨️ am92 — 편백 매트에 누워 있을 때(roomPose==='jjimmat')도 같은 버튼으로 피아노를 칠 수 있다 (누운 채 건반 연주 · 닫아도 자세 유지) */
   if (ctxPiano) {
     const mc = world.atticMusicCorner;
-    const nearP = !!(free && state.inCabin && state.inAttic && mc && Math.hypot(player.pos.x - mc.interact.x, player.pos.z - mc.interact.z) < 4.0);
+    const lyingJjim = !!(JJIM_ENABLED && state.inCabin && state.inAttic && state.roomPose === 'jjimmat');
+    const nearP = !!(free && state.inCabin && state.inAttic && mc && (lyingJjim || Math.hypot(player.pos.x - mc.interact.x, player.pos.z - mc.interact.z) < 4.0));
     if (ctxPiano._lastShow !== nearP) { ctxPiano._lastShow = nearP; if (nearP) ctxPiano.classList.add('show'); else hideContext(ctxPiano); }
   }
   /* 🕹️ am63 → am66 — 다락방 직원 모니터 / 1층 오두막 오락기: 가장 가까운 곳의 게임 버튼 1개만 보여 준다 */
-  if (ctxArcadeGalaga || ctxArcadePacman || ctxArcadeJump) {
-    const arcBtns = { galaga: ctxArcadeGalaga, pacman: ctxArcadePacman, jump: ctxArcadeJump };
+  if (ctxArcadeGalaga || ctxArcadeMole || ctxArcadeJump) {
+    const arcBtns = { galaga: ctxArcadeGalaga, mole: ctxArcadeMole, jump: ctxArcadeJump };
     let nearGame = null;
     let nearVenue = 'attic';
     if (state.inCabin && state.inAttic && !ARCADE.open && world.atticOfficeDecor && world.atticOfficeDecor.desks) {
@@ -27426,7 +27463,7 @@ function handlePoseTap(e) {
       }
     }
     arcadeCtxVenue = nearVenue;
-    for (const g of ['galaga', 'pacman', 'jump']) {
+    for (const g of ['galaga', 'mole', 'jump']) {
       const btn = arcBtns[g]; if (!btn) continue;
       const show = nearGame === g;
       if (btn._lastShow !== show) {
@@ -27502,7 +27539,7 @@ if (ctxKaraoke) ctxKaraoke.addEventListener('click', (e) => { e.stopPropagation(
 if (ctxPiano) ctxPiano.addEventListener('click', (e) => { e.stopPropagation(); try { openAtticPianoModal(); } catch (e2) {} });
 /* 🕹️ am63 → am66 — 모니터·오락기별 게임 버튼 → 팝업 오픈 (장소: 2층 다락방 / 1층 오두막) */
 if (ctxArcadeGalaga) ctxArcadeGalaga.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('galaga', { venue: arcadeCtxVenue }); });
-if (ctxArcadePacman) ctxArcadePacman.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('pacman', { venue: arcadeCtxVenue }); });
+if (ctxArcadeMole) ctxArcadeMole.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('mole', { venue: arcadeCtxVenue }); });
 if (ctxArcadeJump) ctxArcadeJump.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('jump', { venue: arcadeCtxVenue }); });
 if (ctxCd) ctxCd.addEventListener('click', (e) => { e.stopPropagation(); atticCdPauseToggle(); });
 if (ctxCdNext) ctxCdNext.addEventListener('click', (e) => { e.stopPropagation(); atticCarolNext(); });
@@ -39056,19 +39093,15 @@ function cfgStart() {
 }
 
 /* ============================================================================
-   🎹 am91 (2027-01-01) — 2층 다락방 미니 작곡 피아노 & 다락방 악보함
+   🎹 am92 (2027-01-01) — 2층 다락방 피아노 (건반만 · 단순화)
    · 다락방 구석 음악 코너(건반·통기타·악보 노트) 톡 또는 [🎹 피아노 치기] → #attic-piano-modal
-   · 탭 2개: 🎹 연주·녹음 / 📜 악보함(🔒 내 악보 · 📜 다락방 악보함)
-   · 저장 기본값 = 🔒 나만 듣기(localStorage 전용 · 서버 전송 0) · 사용자가 📜 공유를 고를 때만
-     Supabase winter_snow_creations(kind='attic_melody')에 저장
-   · 👻 투명인간 ON 또는 '테스트' 닉네임은 실 DB 공유 저장 생략(이 기기에만 저장 + 토스트 안내)
-   · 이용 로그는 stay_log clicks 의 'piano_open' 카운트만 — 어떤 키를 쳤는지/저장 여부는 절대 기록하지 않는다
+   · 모달 = 🎹 제목 + 닫기 + 건반(C4~E5 · 흰 10 + 검 7) + 한 줄 안내만. 녹음·악보함·저장·공유 없음
+   · 🔊 am92 — iOS Safari 에서도 누르는 즉시 소리:
+       pointerdown / touchstart 제스처 콜스택 안에서 ensureSfx() → resume() → 무음 1샘플 버퍼 언락.
+       컨텍스트가 아직 running 이 아니면 resume().then() 뒤 같은 컨텍스트에서 한 번 울린다.
+       sfxOut · sfxMasterNode 가 없거나 닫혔으면 ctx.destination 으로 안전 폴백.
+   · 이용 로그는 stay_log clicks 의 'piano_open' 카운트만 — 어떤 키를 쳤는지 절대 기록하지 않는다
    ============================================================================ */
-const PIANO_LS_LOCAL = 'wc_attic_piano_local_v1';
-const PIANO_KIND = 'attic_melody';
-const PIANO_MAX_NOTES = 120;
-const PIANO_MAX_MS = 30000;
-const PIANO_LIB_MAX = 50;
 const PIANO_NOTES = [
   ['C4', 261.63, 'w'], ['C#4', 277.18, 'b'], ['D4', 293.66, 'w'], ['D#4', 311.13, 'b'], ['E4', 329.63, 'w'],
   ['F4', 349.23, 'w'], ['F#4', 369.99, 'b'], ['G4', 392.0, 'w'], ['G#4', 415.3, 'b'], ['A4', 440.0, 'w'],
@@ -39077,160 +39110,112 @@ const PIANO_NOTES = [
 ];
 const PIANO_WHITE_IDX = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16];
 const PIANO_BLACK = [[1, 0], [3, 1], [6, 3], [8, 4], [10, 5], [13, 7], [15, 8]];   // [건반인덱스, 왼쪽 흰건반 번호]
+const PIANO_GAIN = 0.5;   // am92 — 건반 한 음 기본 음량 (예전 0.22 → 0.5 · 마스터 리미터 안에서 또렷하게)
 const PIANO = {
-  bound: false, open: false, tab: 'play', libTab: 'local',
-  recOn: false, recStart: 0, recNotes: [], recTimer: 0, recorded: null,
-  playing: null, pressed: {}, pointerKeys: {},
-  local: [], shared: [], sharedLoaded: false, sharedLoading: false, sharedError: '',
-  deleteArm: { id: '', until: 0 },
-  keyEls: [], openedAt: 0, saveCount: 0, shareAttempts: 0, shareSaved: 0, shareSkipped: 0,
+  bound: false, open: false, pressed: {}, pointerKeys: {}, keyEls: [], openedAt: 0,
+  lastOut: null, lastTone: null, unlockCount: 0, fallbackCount: 0, retriggerCount: 0,
 };
 window.__ATTIC_PIANO_OPEN = false;
 
-/* 따뜻한 피아노풍 신스 — 공용 sfx 버스(ensureSfx → sfxBusOf) 하나만 재사용 */
-function pianoTone(freq, opts) {
+/* 피아노 전용 출력 — 공용 sfx 버스가 살아 있으면 그 버스로, 아니면 ctx.destination 으로 안전 폴백 */
+function pianoBusOf(ctx) {
   try {
-    const ctx = ensureSfx(); if (!ctx) return false;
-    if (ctx.state !== 'running') { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
-    try { sfxIndoorDuck(520); } catch (e) {}
-    const now = ctx.currentTime + 0.004;
-    const dur = Math.max(0.35, Math.min(2.6, (opts && opts.dur) || 1.5));
-    const vol = (opts && opts.gain) || 0.22;
-    const out = ctx.createGain(); out.gain.value = vol;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(5200, 1700 + freq * 3.2); lp.Q.value = 0.5;
-    out.connect(lp); lp.connect(sfxBusOf(ctx));
-    const parts = [
-      { mul: 1, type: 'triangle', g: 0.58, det: 0 },
-      { mul: 1, type: 'sine', g: 0.24, det: -5 },
-      { mul: 2, type: 'sine', g: 0.20, det: 0 },
-      { mul: 3, type: 'sine', g: 0.06, det: 4 },
-    ];
-    for (const p of parts) {
-      const o = ctx.createOscillator(); const g = ctx.createGain();
-      o.type = p.type; o.frequency.setValueAtTime(freq * p.mul, now); o.detune.value = p.det;
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(p.g, now + 0.014);
-      g.gain.exponentialRampToValueAtTime(0.0006, now + dur);
-      o.connect(g); g.connect(out);
-      o.start(now); o.stop(now + dur + 0.06);
-    }
+    if (ctx && ctx === sfxCtx && ctx.state !== 'closed' && sfxOut && sfxLimiterNode && sfxMasterNode) return sfxOut;
+  } catch (e) {}
+  return ctx ? ctx.destination : null;
+}
+/* iOS Safari WebAudio 잠금 해제 — 제스처 콜스택 안에서만 호출 (무음 1샘플 버퍼 재생 + 오디오 세션 playback) */
+function pianoSilentUnlock(ctx) {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (!ctx) return false;
+  try {
+    const b = ctx.createBuffer(1, 1, 22050);
+    const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0);
+    PIANO.unlockCount++;
     return true;
   } catch (e) { return false; }
 }
-
-function pianoNormNotes(notes) {
-  return (Array.isArray(notes) ? notes : []).map((n) => {
-    if (!n) return null;
-    const k = (n.k != null ? n.k : n[0]) | 0;
-    if (k < 0 || k >= PIANO_NOTES.length) return null;
-    const t = Math.max(0, Math.min(PIANO_MAX_MS, Math.round(Number(n.t != null ? n.t : n[1]) || 0)));
-    return { k, t };
-  }).filter(Boolean).sort((a, b) => a.t - b.t).slice(0, PIANO_MAX_NOTES);
-}
-function pianoNormTitle(s) { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 20); return t || '무제 멜로디'; }
-function pianoDurOf(notes) {
-  const l = notes || [];
-  const last = l.length ? Number(l[l.length - 1].t) || 0 : 0;
-  return Math.max(300, Math.min(PIANO_MAX_MS, last + 260));
-}
-function pianoFmtDate(ts) {
+/* 건반 pointerdown · touchstart · 모달 열기 같은 실제 제스처 콜스택 안에서 호출 — 컨텍스트를 만들고 깨운다 */
+function pianoKickAudio() {
+  let ctx = null;
   try {
-    const d = new Date((Number(ts) || 0) + 9 * 3600 * 1000);
-    if (!isFinite(d.getTime()) || !ts) return '';
-    return d.getUTCFullYear() + '.' + String(d.getUTCMonth() + 1).padStart(2, '0') + '.' + String(d.getUTCDate()).padStart(2, '0');
-  } catch (e) { return ''; }
+    ctx = ensureSfx();
+    if (!ctx) return null;
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (ctx.state !== 'running') { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    pianoSilentUnlock(ctx);
+    try { if (sfxOut && !(Number(sfxOut.gain.value) > 0.05)) sfxOut.gain.value = sfxIndoorGainNow(); } catch (e) {}
+  } catch (e) {}
+  return ctx;
 }
-function pianoValidEntry(e) {
-  if (!e || typeof e !== 'object') return false;
-  return pianoNormNotes(e.notes).length > 0;
-}
-function pianoLoadLocal() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(PIANO_LS_LOCAL) || '[]');
-    PIANO.local = Array.isArray(raw) ? raw.filter(pianoValidEntry).map((e) => ({
-      id: String(e.id || ('loc_' + Math.random().toString(36).slice(2, 8))), title: pianoNormTitle(e.title), notes: pianoNormNotes(e.notes),
-      dur: Math.max(300, Math.min(PIANO_MAX_MS, Number(e.dur) || pianoDurOf(pianoNormNotes(e.notes)))), at: Number(e.at) || 0,
-      nick: String(e.nick || '나').slice(0, 12), owner_id: String(e.owner_id || ''),
-    })).slice(0, PIANO_LIB_MAX) : [];
-  } catch (e) { PIANO.local = []; }
-  return PIANO.local;
-}
-function pianoSaveLocal() {
-  try { localStorage.setItem(PIANO_LS_LOCAL, JSON.stringify(PIANO.local.slice(0, PIANO_LIB_MAX))); } catch (e) {}
-}
-
-function pianoClearPlayingKeys() {
-  for (const el of PIANO.keyEls) { if (el) el.classList.remove('playing'); }
-}
-function pianoStopPlayback() {
-  const p = PIANO.playing;
-  if (!p) { pianoClearPlayingKeys(); return false; }
-  for (const tm of (p.timers || [])) { try { clearTimeout(tm); } catch (e) {} }
-  PIANO.playing = null;
-  pianoClearPlayingKeys();
-  try { pianoRecUI(); } catch (e) {}
-  try { pianoLibPaint(); } catch (e) {}
-  return true;
-}
-function pianoPlayNotes(notes, opts) {
+/* 따뜻하고 또렷한 피아노풍 신스 — 공용 sfxCtx 하나만 재사용 (전용 AudioContext 를 새로 만들지 않는다) */
+function pianoTone(freq, opts) {
   const o = opts || {};
-  const list = pianoNormNotes(notes);
-  if (!list.length) return false;
-  pianoStopPlayback();
-  const id = o.id || ('rec:' + Date.now());
-  const timers = [];
-  const total = Math.max(list[list.length - 1].t + 360, 320);
-  for (const n of list) {
-    timers.push(setTimeout(() => {
-      if (!PIANO.playing || PIANO.playing.id !== id) return;
-      const note = PIANO_NOTES[n.k];
-      const el = PIANO.keyEls[n.k];
-      if (el) el.classList.add('playing');
-      pianoTone(note[1], { dur: 1.25, gain: o.gain || 0.2 });
-      timers.push(setTimeout(() => { if (el) el.classList.remove('playing'); }, 300));
-    }, n.t + 30));
-  }
-  timers.push(setTimeout(() => {
-    if (PIANO.playing && PIANO.playing.id === id) {
-      PIANO.playing = null; pianoClearPlayingKeys();
-      try { pianoRecUI(); } catch (e) {}
-      try { pianoLibPaint(); } catch (e) {}
-      if (o.onEnd) { try { o.onEnd(); } catch (e) {} }
+  try {
+    const ctx = ensureSfx(); if (!ctx) return false;
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (ctx.state !== 'running' && !o.retried) {
+      /* 아직 suspended / interrupted — 제스처 안이면 resume() 이 곧 풀린다. 깨어난 뒤 같은 컨텍스트에서 한 번 울린다 */
+      let done = false;
+      const kick = () => {
+        if (done) return; done = true;
+        try { if (ctx.state === 'running') { PIANO.retriggerCount++; pianoTone(freq, Object.assign({}, o, { retried: true })); } } catch (e) {}
+      };
+      try { const p = ctx.resume(); if (p && p.then) { p.then(kick, () => {}); } } catch (e) {}
+      try { setTimeout(kick, 160); } catch (e) {}
+      try { setTimeout(kick, 520); } catch (e) {}
+      return true;
     }
-  }, total + 80));
-  PIANO.playing = { id, timers, scope: o.scope || 'rec', startedAt: Date.now(), total };
-  try { pianoRecUI(); } catch (e) {}
-  try { pianoLibPaint(); } catch (e) {}
-  return true;
+    try { sfxIndoorDuck(520); } catch (e) {}
+    const now = ctx.currentTime + 0.003;
+    const dur = Math.max(0.35, Math.min(2.6, o.dur || 1.5));
+    const vol = Math.max(0.05, Math.min(1, o.gain || PIANO_GAIN));
+    const out = ctx.createGain(); out.gain.value = vol;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(6000, 1900 + freq * 3.4); lp.Q.value = 0.5;
+    const bus = pianoBusOf(ctx);
+    if (!bus) { try { out.disconnect(); } catch (e) {} return false; }
+    out.connect(lp); lp.connect(bus);
+    const parts = [
+      { mul: 1, type: 'triangle', g: 0.56, det: 0 },
+      { mul: 1, type: 'sine', g: 0.26, det: -5 },
+      { mul: 2, type: 'sine', g: 0.22, det: 0 },
+      { mul: 3, type: 'sine', g: 0.07, det: 4 },
+    ];
+    for (const p of parts) {
+      const oc = ctx.createOscillator(); const g = ctx.createGain();
+      oc.type = p.type; oc.frequency.setValueAtTime(freq * p.mul, now); oc.detune.value = p.det;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(p.g, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0006, now + dur);
+      oc.connect(g); g.connect(out);
+      oc.start(now); oc.stop(now + dur + 0.06);
+    }
+    PIANO.lastOut = out;
+    PIANO.lastTone = {
+      freq, gain: vol, dur, state: ctx.state, bus: (bus === ctx.destination ? 'destination' : 'sfx'),
+      retried: !!o.retried, at: Date.now(),
+    };
+    return true;
+  } catch (e) { return false; }
 }
 
 function pianoPress(k) {
   const note = PIANO_NOTES[k]; if (!note) return false;
   PIANO.pressed[k] = true;
   const el = PIANO.keyEls[k];
-  if (el) { el.classList.add('down'); el.classList.remove('playing'); }
-  pianoTone(note[1], { dur: 1.5, gain: 0.22 });
-  if (PIANO.recOn) {
-    const t = Math.max(0, Math.round(performance.now() - PIANO.recStart));
-    if (t <= PIANO_MAX_MS && PIANO.recNotes.length < PIANO_MAX_NOTES) {
-      PIANO.recNotes.push({ k, t });
-      pianoRecUI();
-      if (PIANO.recNotes.length >= PIANO_MAX_NOTES) {
-        try { toast('🎹 음표가 120개를 가득 채웠어요! 녹음을 멈췄어요', 2200); } catch (e) {}
-        pianoStopRec();
-      }
-    }
-  }
+  if (el) el.classList.add('down');
+  pianoTone(note[1], { dur: 1.5, gain: PIANO_GAIN });
   return true;
 }
 function pianoRelease(k) {
   PIANO.pressed[k] = false;
   const el = PIANO.keyEls[k];
-  if (el && !(PIANO.playing && el.classList.contains('playing'))) el.classList.remove('down');
+  if (el) el.classList.remove('down');
 }
 function pianoKeyPointerDown(ev, k, el) {
   try { if (ev && ev.preventDefault) ev.preventDefault(); } catch (e) {}
   try { if (ev && ev.stopPropagation) ev.stopPropagation(); } catch (e) {}
+  pianoKickAudio();   // 🔥 제스처 콜스택 안에서 즉시 — iOS WebAudio 잠금 해제 + 재개
   const pid = ev && ev.pointerId != null ? ev.pointerId : 0;
   const prev = PIANO.pointerKeys[pid];
   if (prev != null && prev !== k) pianoRelease(prev);
@@ -39248,263 +39233,12 @@ function pianoKeyPointerDown(ev, k, el) {
   return true;
 }
 
-function pianoStartRec() {
-  if (PIANO.recOn) return false;
-  pianoStopPlayback();
-  PIANO.recOn = true; PIANO.recStart = performance.now(); PIANO.recNotes = []; PIANO.recorded = null;
-  if (PIANO.recTimer) { try { clearInterval(PIANO.recTimer); } catch (e) {} }
-  PIANO.recTimer = setInterval(() => {
-    if (!PIANO.recOn) return;
-    const el = Math.round(performance.now() - PIANO.recStart);
-    if (el >= PIANO_MAX_MS) { try { toast('🎹 30초까지 녹음했어요! 자동으로 멈췄어요', 2200); } catch (e) {} pianoStopRec(); return; }
-    pianoRecUI();
-  }, 100);
-  pianoRecUI();
-  return true;
-}
-function pianoStopRec() {
-  if (!PIANO.recOn) return false;
-  PIANO.recOn = false;
-  if (PIANO.recTimer) { try { clearInterval(PIANO.recTimer); } catch (e) {} PIANO.recTimer = 0; }
-  const notes = pianoNormNotes((PIANO.recNotes || []).slice(0, PIANO_MAX_NOTES));
-  PIANO.recNotes = notes;
-  PIANO.recorded = notes.length ? { notes, dur: pianoDurOf(notes), at: Date.now() } : null;
-  pianoRecUI();
-  return true;
-}
-function pianoRecUI() {
-  if (!PIANO.bound) return;
-  const rec = PIANO.rec, pv = PIANO.preview, cl = PIANO.clear, st = PIANO.recstat;
-  if (rec) {
-    rec.textContent = PIANO.recOn ? '⏹ 정지' : '🔴 녹음';
-    rec.classList.toggle('on', PIANO.recOn);
-  }
-  const hasRec = !!(PIANO.recorded && PIANO.recorded.notes && PIANO.recorded.notes.length);
-  if (pv) {
-    pv.disabled = !hasRec;
-    pv.textContent = (PIANO.playing && PIANO.playing.scope === 'rec') ? '⏹ 정지' : '▶ 미리 듣기';
-  }
-  if (cl) cl.disabled = !hasRec && !PIANO.recOn;
-  if (st) {
-    st.classList.toggle('rec', PIANO.recOn);
-    if (PIANO.recOn) {
-      const el = Math.max(0, (performance.now() - PIANO.recStart) / 1000);
-      st.textContent = `● 녹음 중… ${el.toFixed(1)}초 · 음표 ${PIANO.recNotes.length}/${PIANO_MAX_NOTES}`;
-    } else if (hasRec) {
-      st.textContent = `🎵 녹음된 멜로디 — 음표 ${PIANO.recorded.notes.length}개 · ${(PIANO.recorded.dur / 1000).toFixed(1)}초`;
-    } else {
-      st.textContent = '🔴 녹음을 누르고 건반을 눌러 멜로디를 담아 보세요 (최대 30초 · 120음표)';
-    }
-  }
-}
-function pianoShareUI() {
-  const on = !!(PIANO.shareEl && PIANO.shareEl.checked);
-  if (PIANO.shareHintEl) {
-    PIANO.shareHintEl.textContent = on
-      ? '📜 다락방 악보함에 공유 — 다락방 악보함에 올라가 모두가 들을 수 있어요 (본인·관리자 삭제 가능)'
-      : '🔒 나만 듣기 — 이 기기에만 저장돼요 (다른 사람·운영자는 볼 수 없어요)';
-    PIANO.shareHintEl.classList.toggle('shared', on);
-  }
-}
-
-async function pianoSaveShared(title, notes, dur) {
-  PIANO.shareAttempts++;
-  const row = {
-    id: 'attic_melody_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
-    kind: PIANO_KIND, x: 0, z: 0, rot: 0,
-    scarf: Math.min(2147483647, notes.length),
-    nickname: String(myNick || '밤비즈').slice(0, 12),
-    species: JSON.stringify({ v: 1, title, dur, notes: notes.map((n) => [n.k, n.t]) }),
-    owner_id: myOwnerId,
-  };
-  try {
-    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, { method: 'POST', headers: { ...SB_HEADERS, Prefer: 'return=minimal' }, body: JSON.stringify(row), keepalive: true });
-    if (!res.ok) { try { toast('😢 악보함에 올리지 못했어요 (' + res.status + ')', 2200); } catch (e) {} return { ok: false, status: res.status }; }
-  } catch (e) { try { toast('😢 악보함에 올리지 못했어요 — 연결을 확인해 주세요', 2200); } catch (e2) {} return { ok: false, err: String(e) }; }
-  const rec = { id: row.id, title, nick: row.nickname, owner_id: myOwnerId, at: Date.now(), dur, notes, mine: true };
-  PIANO.shared = [rec, ...PIANO.shared.filter((r) => r.id !== rec.id)].slice(0, PIANO_LIB_MAX);
-  PIANO.sharedLoaded = true; PIANO.shareSaved++;
-  PIANO.libTab = 'shared';
-  pianoPaintTabs(); pianoLibPaint();
-  try { toast('📜 다락방 악보함에 올렸어요! 모두가 들을 수 있어요', 2400); } catch (e) {}
-  return { ok: true, shared: true, id: row.id };
-}
-async function pianoSave() {
-  const notes = pianoNormNotes(PIANO.recorded ? PIANO.recorded.notes : []);
-  if (!notes.length) { try { toast('🎹 녹음된 멜로디가 없어요! 먼저 🔴 녹음을 해 주세요', 2200); } catch (e) {} return { ok: false, reason: 'empty' }; }
-  const title = pianoNormTitle(PIANO.titleEl ? PIANO.titleEl.value : '');
-  const dur = pianoDurOf(notes);
-  const share = !!(PIANO.shareEl && PIANO.shareEl.checked);
-  const isTest = String(myNick || '').includes('테스트');
-  const skipShare = isStealthOn() || isTest;   // 👻 투명인간 · '테스트' 닉네임은 실 DB 공유 저장 생략
-  if (share && !skipShare) {
-    PIANO.saveCount++;
-    return pianoSaveShared(title, notes, dur);
-  }
-  const entry = {
-    id: 'loc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
-    title, notes, dur, at: Date.now(), nick: String(myNick || '밤비즈').slice(0, 12), owner_id: myOwnerId,
-  };
-  PIANO.local = [entry, ...PIANO.local.filter((e) => e && e.id !== entry.id)].slice(0, PIANO_LIB_MAX);
-  pianoSaveLocal();
-  PIANO.saveCount++;
-  PIANO.libTab = 'local';
-  pianoPaintTabs(); pianoLibPaint();
-  if (share && skipShare) {
-    PIANO.shareSkipped++;
-    try { toast('👻 지금은 악보함에 공유되지 않아요 — 이 기기에만 저장했어요', 2600); } catch (e) {}
-    return { ok: true, local: true, shared: false, skippedShare: true };
-  }
-  try { toast('🔒 이 기기에만 저장했어요!', 2000); } catch (e) {}
-  return { ok: true, local: true, shared: false };
-}
-
-async function pianoLoadShared(opts) {
-  if (PIANO.sharedLoading) return PIANO.shared;
-  PIANO.sharedLoading = true; PIANO.sharedError = '';
-  try { pianoLibPaint(); } catch (e) {}
-  try {
-    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.${PIANO_KIND}&select=id,nickname,species,owner_id,scarf,created_at&order=created_at.desc&limit=${PIANO_LIB_MAX}`, { headers: SB_HEADERS, cache: 'no-store' });
-    if (!res.ok) throw new Error('http_' + res.status);
-    const rows = await res.json();
-    const out = [];
-    for (const r of (Array.isArray(rows) ? rows : [])) {
-      if (!r || !r.id) continue;
-      let sp = null; try { sp = JSON.parse(r.species || 'null'); } catch (e) { sp = null; }
-      if (!sp || typeof sp !== 'object') continue;
-      const notes = pianoNormNotes(sp.notes);
-      if (!notes.length) continue;
-      out.push({
-        id: String(r.id), title: pianoNormTitle(sp.title), nick: String(r.nickname || '밤비즈').slice(0, 12),
-        owner_id: String(r.owner_id || ''), at: Date.parse(r.created_at || '') || 0,
-        dur: Math.max(300, Math.min(PIANO_MAX_MS, Number(sp.dur) || pianoDurOf(notes))), notes,
-        mine: String(r.owner_id || '') === String(myOwnerId),
-      });
-    }
-    PIANO.shared = out.slice(0, PIANO_LIB_MAX);
-    PIANO.sharedLoaded = true;
-  } catch (e) {
-    PIANO.sharedError = String((e && e.message) || e);
-  } finally {
-    PIANO.sharedLoading = false;
-    try { pianoLibPaint(); } catch (e) {}
-  }
-  return PIANO.shared;
-}
-
-async function pianoDeleteCommit(scope, id) {
-  if (scope === 'local') {
-    PIANO.local = PIANO.local.filter((e) => e && String(e.id) !== String(id));
-    pianoSaveLocal(); pianoLibPaint();
-    try { toast('🗑 내 악보에서 지웠어요', 1600); } catch (e) {}
-    return { ok: true };
-  }
-  const row = PIANO.shared.find((r) => String(r.id) === String(id));
-  if (!row) return { ok: false, reason: 'missing' };
-  if (!(row.mine || IS_ADMIN)) { try { toast('본인 또는 관리자만 지울 수 있어요', 1600); } catch (e) {} return { ok: false, reason: 'forbidden' }; }
-  try {
-    if (PIANO.playing && PIANO.playing.id === 'shared:' + String(id)) pianoStopPlayback();
-    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(String(id))}`, { method: 'DELETE', headers: SB_HEADERS });
-    if (!res.ok) { try { toast('😢 삭제하지 못했어요 (' + res.status + ')', 2000); } catch (e) {} return { ok: false, status: res.status }; }
-    PIANO.shared = PIANO.shared.filter((r) => String(r.id) !== String(id));
-    pianoLibPaint();
-    try { toast('🗑 다락방 악보함에서 지웠어요', 1600); } catch (e) {}
-    return { ok: true };
-  } catch (e) { try { toast('😢 삭제하지 못했어요 — 연결을 확인해 주세요', 2000); } catch (e2) {} return { ok: false, err: String(e) }; }
-}
-function pianoDeleteRequest(scope, id) {
-  const now = Date.now();
-  if (PIANO.deleteArm.id === String(id) && PIANO.deleteArm.until > now) {
-    PIANO.deleteArm = { id: '', until: 0 };
-    return pianoDeleteCommit(scope, id);
-  }
-  PIANO.deleteArm = { id: String(id), until: now + 3000 };
-  pianoLibPaint();
-  setTimeout(() => { if (PIANO.deleteArm.id === String(id) && PIANO.deleteArm.until <= Date.now()) { PIANO.deleteArm = { id: '', until: 0 }; try { pianoLibPaint(); } catch (e) {} } }, 3100);
-  return Promise.resolve({ ok: false, armed: true });
-}
-function pianoLibPlay(scope, id) {
-  const pid = scope + ':' + String(id);
-  if (PIANO.playing && PIANO.playing.id === pid) { pianoStopPlayback(); return false; }
-  const row = (scope === 'local' ? PIANO.local : PIANO.shared).find((r) => String(r.id) === String(id));
-  if (!row) return false;
-  return pianoPlayNotes(row.notes, { id: pid, scope });
-}
-
-function pianoPaintTabs() {
-  if (!PIANO.bound) return;
-  const tab = PIANO.tab === 'lib' ? 'lib' : 'play';
-  PIANO.modal.querySelectorAll('[data-ap-tab]').forEach((b) => {
-    const on = b.dataset.apTab === tab;
-    b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
-  });
-  const pp = document.getElementById('ap-pane-play'), pl = document.getElementById('ap-pane-lib');
-  if (pp) pp.hidden = tab !== 'play';
-  if (pl) pl.hidden = tab !== 'lib';
-}
-function pianoSetTab(tab) {
-  PIANO.tab = tab === 'lib' ? 'lib' : 'play';
-  pianoPaintTabs();
-  if (PIANO.tab === 'lib') {
-    pianoLibPaint();
-    if (PIANO.libTab === 'shared' && !PIANO.sharedLoaded && !PIANO.sharedLoading) pianoLoadShared();
-  }
-}
-function pianoSetLibTab(t) {
-  PIANO.libTab = t === 'shared' ? 'shared' : 'local';
-  PIANO.deleteArm = { id: '', until: 0 };
-  pianoLibPaint();
-  if (PIANO.libTab === 'shared' && !PIANO.sharedLoaded && !PIANO.sharedLoading) pianoLoadShared();
-}
-function pianoLibPaint() {
-  if (!PIANO.bound) return;
-  const lbLocal = document.getElementById('ap-lib-local'), lbShared = document.getElementById('ap-lib-shared'), list = document.getElementById('ap-liblist');
-  if (!list) return;
-  const nL = PIANO.local.length, nS = PIANO.shared.length;
-  if (lbLocal) { lbLocal.classList.toggle('on', PIANO.libTab === 'local'); const b = lbLocal.querySelector('b'); if (b) b.textContent = String(nL); }
-  if (lbShared) { lbShared.classList.toggle('on', PIANO.libTab === 'shared'); const b = lbShared.querySelector('b'); if (b) b.textContent = PIANO.sharedLoading ? '…' : String(nS); }
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const scope = PIANO.libTab;
-  if (scope === 'shared' && PIANO.sharedLoading && !nS) { list.innerHTML = '<div class="ap-empty">📜 다락방 악보함을 불러오는 중…</div>'; return; }
-  if (scope === 'shared' && PIANO.sharedError && !nS) { list.innerHTML = '<div class="ap-empty">⚠️ 악보함을 불러오지 못했어요<br>잠시 뒤 🔄 를 눌러 다시 시도해 주세요</div>'; return; }
-  const rows = scope === 'local' ? PIANO.local : PIANO.shared;
-  if (!rows.length) {
-    list.innerHTML = scope === 'local'
-      ? '<div class="ap-empty">🔒 아직 내 악보가 없어요<br>피아노를 녹음하고 💾 저장해 보세요<br><span style="color:#8f81a8">이 기기에만 저장되고 서버로는 전송되지 않아요</span></div>'
-      : '<div class="ap-empty">📜 아직 다락방 악보함에 올라온 멜로디가 없어요<br>저장할 때 📜 다락방 악보함에 공유를 선택하면 여기에 올라가요</div>';
-    return;
-  }
-  const html = rows.map((r) => {
-    const pid = scope + ':' + String(r.id);
-    const playing = !!(PIANO.playing && PIANO.playing.id === pid);
-    const canDel = scope === 'local' || r.mine || IS_ADMIN;
-    const armed = PIANO.deleteArm.id === String(r.id) && PIANO.deleteArm.until > Date.now();
-    const secs = (Math.max(300, Number(r.dur) || 0) / 1000).toFixed(1);
-    const meta = (scope === 'shared' ? (esc(r.nick) + ' · ') : '') + '음표 ' + r.notes.length + '개 · ' + secs + '초' + (r.at ? ' · ' + pianoFmtDate(r.at) : '');
-    return `<div class="ap-row${playing ? ' playing' : ''}" data-ap-row="${esc(r.id)}" data-ap-scope="${scope}">`
-      + `<div class="ap-info"><div class="ap-name">${scope === 'shared' ? '<span class="ap-badge">📜 공유</span>' : '<span class="ap-badge">🔒 내 악보</span>'}${esc(r.title)}</div><div class="ap-meta">${meta}</div></div>`
-      + `<div class="ap-acts"><button type="button" class="ap-play" data-ap-act="play" data-id="${esc(r.id)}" data-scope="${scope}">${playing ? '⏹ 정지' : '▶ 듣기'}</button>`
-      + (canDel ? `<button type="button" class="ap-del${armed ? ' arm' : ''}" data-ap-act="del" data-id="${esc(r.id)}" data-scope="${scope}">${armed ? '정말 삭제?' : '🗑 삭제'}</button>` : '')
-      + '</div></div>';
-  }).join('');
-  list.innerHTML = html;
-}
-
 function pianoBind() {
   if (PIANO.bound) return true;
   const modal = document.getElementById('attic-piano-modal');
   const keys = document.getElementById('ap-keys');
   if (!modal || !keys) return false;
   PIANO.modal = modal; PIANO.keysEl = keys;
-  PIANO.rec = document.getElementById('ap-rec');
-  PIANO.preview = document.getElementById('ap-preview');
-  PIANO.clear = document.getElementById('ap-clear');
-  PIANO.recstat = document.getElementById('ap-recstat');
-  PIANO.titleEl = document.getElementById('ap-title');
-  PIANO.saveEl = document.getElementById('ap-save');
-  PIANO.shareEl = document.getElementById('ap-share');
-  PIANO.shareHintEl = document.getElementById('ap-share-hint');
-  PIANO.listEl = document.getElementById('ap-liblist');
   PIANO.bound = true;
   /* 건반 17개 — 흰건반 10 (flex) + 검은건반 7 (절대배치) */
   keys.innerHTML = ''; PIANO.keyEls = [];
@@ -39513,6 +39247,7 @@ function pianoBind() {
     el.className = 'ap-wk'; el.dataset.k = String(ki); el.dataset.note = PIANO_NOTES[ki][0];
     el.textContent = PIANO_NOTES[ki][0];
     el.addEventListener('pointerdown', (ev) => pianoKeyPointerDown(ev, ki, el));
+    el.addEventListener('touchstart', () => { pianoKickAudio(); }, { passive: true });
     el.addEventListener('contextmenu', (ev) => ev.preventDefault());
     keys.appendChild(el); PIANO.keyEls[ki] = el;
   });
@@ -39521,45 +39256,13 @@ function pianoBind() {
     el.className = 'ap-bk'; el.dataset.k = String(ki); el.dataset.note = PIANO_NOTES[ki][0];
     el.style.left = (((wiLeft + 1) / PIANO_WHITE_IDX.length) * 100) + '%';
     el.addEventListener('pointerdown', (ev) => pianoKeyPointerDown(ev, ki, el));
+    el.addEventListener('touchstart', () => { pianoKickAudio(); }, { passive: true });
     el.addEventListener('contextmenu', (ev) => ev.preventDefault());
     keys.appendChild(el); PIANO.keyEls[ki] = el;
   });
   const close = document.getElementById('ap-close');
   if (close) close.addEventListener('click', (e) => { e.stopPropagation(); closeAtticPianoModal(); });
   modal.addEventListener('click', (e) => { if (e.target === modal) closeAtticPianoModal(); });
-  modal.querySelectorAll('[data-ap-tab]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); pianoSetTab(b.dataset.apTab); }));
-  const ll = document.getElementById('ap-lib-local'), ls = document.getElementById('ap-lib-shared');
-  if (ll) ll.addEventListener('click', (e) => { e.stopPropagation(); pianoSetLibTab('local'); });
-  if (ls) ls.addEventListener('click', (e) => { e.stopPropagation(); pianoSetLibTab('shared'); });
-  const rf = document.getElementById('ap-lib-refresh');
-  if (rf) rf.addEventListener('click', (e) => { e.stopPropagation(); pianoLoadShared({ force: true }); });
-  if (PIANO.rec) PIANO.rec.addEventListener('click', (e) => { e.stopPropagation(); if (PIANO.recOn) pianoStopRec(); else pianoStartRec(); });
-  if (PIANO.preview) PIANO.preview.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (PIANO.playing && PIANO.playing.scope === 'rec') { pianoStopPlayback(); return; }
-    if (!PIANO.recorded || !PIANO.recorded.notes.length) return;
-    pianoPlayNotes(PIANO.recorded.notes, { id: 'rec:preview', scope: 'rec' });
-  });
-  if (PIANO.clear) PIANO.clear.addEventListener('click', (e) => {
-    e.stopPropagation();
-    pianoStopPlayback();
-    if (PIANO.recOn) pianoStopRec();
-    PIANO.recNotes = []; PIANO.recorded = null; pianoRecUI();
-    try { toast('🔄 녹음을 지웠어요', 1400); } catch (e2) {}
-  });
-  if (PIANO.saveEl) PIANO.saveEl.addEventListener('click', (e) => { e.stopPropagation(); pianoSave(); });
-  if (PIANO.shareEl) PIANO.shareEl.addEventListener('change', () => { pianoShareUI(); });
-  if (PIANO.titleEl) PIANO.titleEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); pianoSave(); } else e.stopPropagation(); });
-  if (PIANO.listEl) PIANO.listEl.addEventListener('click', (e) => {
-    const b = e.target && e.target.closest ? e.target.closest('[data-ap-act]') : null;
-    if (!b) return;
-    e.stopPropagation();
-    const act = b.dataset.apAct, id = b.dataset.id, scope = b.dataset.scope;
-    if (act === 'play') pianoLibPlay(scope, id);
-    else if (act === 'del') pianoDeleteRequest(scope, id);
-  });
-  pianoShareUI();
-  pianoPaintTabs();
   return true;
 }
 
@@ -39569,13 +39272,10 @@ function openAtticPianoModal() {
   if (PIANO.open) return true;
   PIANO.open = true; PIANO.openedAt = Date.now();
   window.__ATTIC_PIANO_OPEN = true;
-  /* 이용 로그: stay_log.clicks 의 'piano_open' 카운트만 (어떤 키·저장 여부는 기록하지 않음) */
+  try { pianoKickAudio(); } catch (e) {}   // 여는 탭/클릭도 제스처 — 미리 오디오를 깨워 둔다
+  /* 이용 로그: stay_log.clicks 의 'piano_open' 카운트만 (어떤 키를 쳤는지 기록하지 않음) */
   try { trackCabinClick('piano_open'); } catch (e) {}
   PIANO.modal.classList.add('on'); PIANO.modal.setAttribute('aria-hidden', 'false');
-  pianoLoadLocal();
-  PIANO.tab = PIANO.tab || 'play';
-  pianoSetTab(PIANO.tab);
-  pianoRecUI(); pianoLibPaint();
   /* 피아노 소리에 집중하도록 2층 캐롤은 모달이 열려 있는 동안 잠시 멈춘다 (atticCarolWant) */
   try { pauseAtticCarol(); } catch (e) {}
   try { updateContextUI(); } catch (e) {}
@@ -39584,12 +39284,9 @@ function openAtticPianoModal() {
 function closeAtticPianoModal(silent) {
   if (!PIANO.open) return false;
   PIANO.open = false; window.__ATTIC_PIANO_OPEN = false;
-  try { if (PIANO.recOn) pianoStopRec(); } catch (e) {}
-  try { pianoStopPlayback(); } catch (e) {}
   for (const k in PIANO.pressed) { try { pianoRelease(Number(k)); } catch (e) {} }
   PIANO.pointerKeys = {};
   if (PIANO.modal) { PIANO.modal.classList.remove('on'); PIANO.modal.setAttribute('aria-hidden', 'true'); }
-  PIANO.deleteArm = { id: '', until: 0 };
   if (!silent) {
     try {
       CAROL_WD.lastTry = 0; CAROL_WD.fails = 0; atticCarolPlayPending = false;
@@ -39831,62 +39528,69 @@ window.__WT = {
   admSubmit: (pw) => submitAdminPassword(pw),
   atticBedTap: () => roomBedTap(),
   atticEnter: () => enterAttic(),
-  /* 🎹 am91 — 다락방 미니 작곡 피아노·악보함 · ESN 화이트보드 · 태양이 오늘의 기분 검증용 */
+  /* 🎹 am92 — 다락방 피아노(건반만) · 🔊 소리 검증용 */
   atticPiano: {
     open: () => openAtticPianoModal(), close: (silent) => closeAtticPianoModal(!!silent),
-    tab: (t) => { pianoSetTab(t); return PIANO.tab; }, libTab: (t) => { pianoSetLibTab(t); return PIANO.libTab; },
     press: (k) => pianoPress(k | 0), release: (k) => pianoRelease(k | 0),
-    startRec: () => pianoStartRec(), stopRec: () => pianoStopRec(),
-    preview: () => { if (!PIANO.recorded) return false; return pianoPlayNotes(PIANO.recorded.notes, { id: 'rec:preview', scope: 'rec' }); },
-    clear: () => { pianoStopPlayback(); if (PIANO.recOn) pianoStopRec(); PIANO.recNotes = []; PIANO.recorded = null; pianoRecUI(); return true; },
-    save: () => pianoSave(),
-    setTitle: (t) => { if (PIANO.titleEl) PIANO.titleEl.value = String(t == null ? '' : t).slice(0, 20); return PIANO.titleEl ? PIANO.titleEl.value : ''; },
-    setShare: (on) => { if (PIANO.shareEl) PIANO.shareEl.checked = !!on; pianoShareUI(); return !!(PIANO.shareEl && PIANO.shareEl.checked); },
-    loadShared: () => pianoLoadShared({ force: true }),
-    play: (scope, id) => pianoLibPlay(scope || 'local', id), del: (scope, id) => pianoDeleteRequest(scope || 'local', id),
-    stopPlayback: () => pianoStopPlayback(),
-    forceRecord: (notes) => { const ns = pianoNormNotes(notes); PIANO.recNotes = ns; PIANO.recorded = ns.length ? { notes: ns, dur: pianoDurOf(ns), at: Date.now() } : null; pianoRecUI(); return PIANO.recorded ? PIANO.recorded.notes.length : 0; },
+    kick: () => !!pianoKickAudio(),
     state: () => ({
-      open: PIANO.open, tab: PIANO.tab, libTab: PIANO.libTab,
+      open: PIANO.open,
       modalOn: !!(PIANO.modal && PIANO.modal.classList.contains('on')),
       keyCount: PIANO.keyEls.filter(Boolean).length,
       whiteCount: PIANO.keyEls.filter((el) => el && el.classList.contains('ap-wk')).length,
       blackCount: PIANO.keyEls.filter((el) => el && el.classList.contains('ap-bk')).length,
-      recOn: PIANO.recOn, recNotes: PIANO.recNotes.length,
-      recorded: PIANO.recorded ? { n: PIANO.recorded.notes.length, dur: PIANO.recorded.dur, notes: PIANO.recorded.notes.slice(0, 8) } : null,
-      playing: PIANO.playing ? { id: PIANO.playing.id, scope: PIANO.playing.scope, total: PIANO.playing.total } : null,
-      playingKeys: PIANO.keyEls.filter((el) => el && el.classList.contains('playing')).length,
       downKeys: PIANO.keyEls.filter((el) => el && el.classList.contains('down')).length,
-      share: !!(PIANO.shareEl && PIANO.shareEl.checked), shareHint: PIANO.shareHintEl ? PIANO.shareHintEl.textContent : '',
-      local: PIANO.local.map((r) => ({ id: r.id, title: r.title, n: r.notes.length, dur: r.dur, at: r.at, nick: r.nick })),
-      shared: PIANO.shared.map((r) => ({ id: r.id, title: r.title, n: r.notes.length, dur: r.dur, nick: r.nick, owner_id: r.owner_id, mine: !!r.mine })),
-      sharedLoaded: PIANO.sharedLoaded, sharedLoading: PIANO.sharedLoading, sharedError: PIANO.sharedError,
-      rows: Array.from(document.querySelectorAll('#ap-liblist .ap-row')).map((r) => ({ id: r.dataset.apRow, scope: r.dataset.apScope, title: (r.querySelector('.ap-name') || {}).textContent || '', meta: (r.querySelector('.ap-meta') || {}).textContent || '', play: (r.querySelector('.ap-play') || {}).textContent || '', del: r.querySelector('.ap-del') ? r.querySelector('.ap-del').textContent : null })),
-      deleteArm: PIANO.deleteArm.id || '', openedAt: PIANO.openedAt, saveCount: PIANO.saveCount,
-      shareAttempts: PIANO.shareAttempts, shareSaved: PIANO.shareSaved, shareSkipped: PIANO.shareSkipped,
-      lsKey: PIANO_LS_LOCAL, lsRaw: (() => { try { return localStorage.getItem(PIANO_LS_LOCAL) || ''; } catch (e) { return ''; } })(),
-      title: PIANO.titleEl ? PIANO.titleEl.value : '', titleMax: PIANO.titleEl ? PIANO.titleEl.maxLength : 0,
-      recLabel: PIANO.rec ? PIANO.rec.textContent : '', recstat: PIANO.recstat ? PIANO.recstat.textContent : '',
+      noteNames: PIANO.keyEls.filter(Boolean).map((el) => el.dataset.note),
+      openedAt: PIANO.openedAt,
+      ctx: sfxCtx ? { state: sfxCtx.state, rate: sfxCtx.sampleRate } : null,
+      bus: { out: !!sfxOut, limiter: !!sfxLimiterNode, master: !!sfxMasterNode, gain: sfxOut ? +Number(sfxOut.gain.value).toFixed(3) : null, masterGain: sfxMasterNode ? +Number(sfxMasterNode.gain.value).toFixed(3) : null },
+      lastTone: PIANO.lastTone ? Object.assign({}, PIANO.lastTone) : null,
+      counts: { unlock: PIANO.unlockCount, fallback: PIANO.fallbackCount, retrigger: PIANO.retriggerCount },
+      modalText: (PIANO.modal ? PIANO.modal.innerText : '').replace(/\s+/g, ' ').trim(),
+      buttons: Array.from(document.querySelectorAll('#attic-piano-modal button')).map((b) => (b.id || '') + ':' + (b.textContent || '').trim()),
+      hasLegacyUI: ['ap-rec', 'ap-preview', 'ap-clear', 'ap-title', 'ap-save', 'ap-share', 'ap-pane-lib', 'ap-liblist', 'ap-tabs', 'ap-recstat'].some((id) => !!document.getElementById(id)),
       rect: (() => { try { const k = PIANO.keysEl.getBoundingClientRect(); const m = PIANO.modal.querySelector('.ap-card').getBoundingClientRect(); return { keys: [+k.left.toFixed(1), +k.top.toFixed(1), +k.width.toFixed(1), +k.height.toFixed(1)], card: [+m.left.toFixed(1), +m.top.toFixed(1), +m.width.toFixed(1), +m.height.toFixed(1)], vw: window.innerWidth, vh: window.innerHeight, scrollW: PIANO.keysEl.scrollWidth, clientW: PIANO.keysEl.clientWidth }; } catch (e) { return null; } })(),
     }),
+    /* 🔊 실제 오디오 신호 검증 — 마지막 피아노 출력 노드(PIANO.lastOut)에 AnalyserNode 를 붙여 RMS·피크를 잰다 */
+    rms: async (ms) => {
+      const ctx = sfxCtx; const out = PIANO.lastOut;
+      if (!ctx || !out) return { ok: false, reason: 'no_ctx_or_tone' };
+      const an = ctx.createAnalyser(); an.fftSize = 2048;
+      let tapped = false;
+      try { out.connect(an); tapped = true; } catch (e) {}
+      const buf = new Float32Array(an.fftSize);
+      let peak = 0, sum = 0, n = 0, maxRms = 0;
+      const t0 = performance.now(); const dur = Math.max(80, Math.min(1500, ms || 300));
+      while (performance.now() - t0 < dur) {
+        an.getFloatTimeDomainData(buf);
+        let s = 0;
+        for (let i = 0; i < buf.length; i++) { const v = buf[i]; if (Math.abs(v) > peak) peak = Math.abs(v); s += v * v; }
+        const r = Math.sqrt(s / buf.length); sum += r; n++; if (r > maxRms) maxRms = r;
+        await new Promise((res) => setTimeout(res, 16));
+      }
+      try { if (tapped) out.disconnect(an); } catch (e) {}
+      return { ok: true, ctxState: ctx.state, tapped, peak: +peak.toFixed(4), maxRms: +maxRms.toFixed(4), avgRms: +(sum / Math.max(1, n)).toFixed(4), samples: n };
+    },
+    /* 버스가 끊긴 상황(sfxOut·master null)을 흉내 내 destination 폴백 확인 — 원래대로 되돌린다 */
+    breakBus: (on) => {
+      if (on) {
+        if (!PIANO._busSave) PIANO._busSave = { out: sfxOut, lim: sfxLimiterNode, master: sfxMasterNode };
+        sfxOut = null; sfxLimiterNode = null; sfxMasterNode = null;
+      } else if (PIANO._busSave) {
+        sfxOut = PIANO._busSave.out; sfxLimiterNode = PIANO._busSave.lim; sfxMasterNode = PIANO._busSave.master; PIANO._busSave = null;
+      }
+      return { out: !!sfxOut, limiter: !!sfxLimiterNode, master: !!sfxMasterNode };
+    },
+    busKind: () => ((sfxCtx && sfxOut && sfxLimiterNode && sfxMasterNode && pianoBusOf(sfxCtx) === sfxOut) ? 'sfx' : 'destination'),
   },
-  atticWhiteboardState: () => (world.atticWhiteboard ? Object.assign({ notices: world.atticWhiteboard.notices }, world.atticWhiteboard.current()) : null),
-  atticWhiteboardSetDay: (k) => (world.atticWhiteboard ? world.atticWhiteboard.setDay(k) : null),
-  atticWhiteboardNoticeFor: (k) => (world.atticWhiteboard ? world.atticWhiteboard.noticeFor(k) : null),
-  taeyangMoodState: () => {
-    const t = taeyangMoodToday();
-    const a = taeyangMoodForDay(taeyang.moodDayKey || t.dayKey);
-    return {
-      dayKey: t.dayKey, todayKey: t.key, todayBubble: t.bubble, todayLine: t.line,
-      appliedDayKey: taeyang.moodDayKey || '', index: a.index, key: a.key, emoji: a.emoji, bubble: a.bubble, line: a.line,
-      moods: TAEYANG_MOODS.map((x) => ({ key: x.key, bubble: x.bubble, line: x.line })),
-      sprite: !!taeyang.mood, visible: !!(taeyang.mood && taeyang.mood.visible),
-      scale: taeyang.mood ? [+taeyang.mood.scale.x.toFixed(3), +taeyang.mood.scale.y.toFixed(3)] : null,
-      spriteY: taeyang.mood ? +taeyang.mood.position.y.toFixed(3) : null, pulse: +(taeyang.moodPulse || 0).toFixed(2),
-    };
+  /* 🐶 am92 — 태양이 새 몸짓 검증용 */
+  taeyangAct: {
+    list: () => TAEYANG_NEW_ACTS.slice(),
+    allActs: () => TAEYANG_IDLE_ACTS.slice(),
+    pickN: (n) => { const c = {}; for (let i = 0; i < (n | 0); i++) { const a = taeyangPickIdleAct(); c[a] = (c[a] || 0) + 1; } return c; },
+    set: (act, opt) => taeyangForceAct(String(act || 'stand'), opt || {}),
+    state: () => taeyangActSnapshot(),
   },
-  taeyangMoodSetDay: (k) => taeyangMoodApplyDay(k),
-  taeyangMoodForDay: (k) => taeyangMoodForDay(k),
   /* 🏢 am91 — ESN 새해 반응 대사 풀 검증용 */
   ny27Lines: () => ({
     hongGreet: hong.HONG_GREET_LINES.slice(), yoonGreet: yoon.GREET_LINES.slice(),
@@ -46359,7 +46063,7 @@ function showGiftNotice() {
    ══════════════════════════════════════════════════════════════════════════════════════════ */
 const ARCADE_GAMES = {
   galaga: { id: 'galaga', tab: '🚀 갤러그', name: '갤러그', hint: '👆 좌우로 드래그해 이동 · 자동 발사', unit: 'WAVE' },
-  pacman: { id: 'pacman', tab: '🟡 팩맨', name: '팩맨', hint: '👆 스와이프·방향키로 이동 · 유령 피하기', unit: 'STAGE' },
+  mole: { id: 'mole', tab: '🐹 두더지', name: '두더지 잡기', hint: '👆 구멍을 톡톡! · 보통 +10 · ✨황금 +30 · 💣-10 피하기', unit: 'HITS' },
   jump: { id: 'jump', tab: '🦘 레트로 점프', name: '레트로 점프', hint: '👆 탭해 점프 · 2단 점프 · 별 +50', unit: 'SPEED' },
 };
 const ARCADE_W = 360, ARCADE_H = 480;
@@ -46428,11 +46132,11 @@ const ARCADE_SFX_SEQ = {
   wave: [[523, 523, 0.09, 'square', 0, 0.07], [659, 659, 0.09, 'square', 0.09, 0.07], [784, 784, 0.14, 'square', 0.18, 0.08]],
   gameover: [[392, 392, 0.13, 'square', 0, 0.08], [330, 330, 0.13, 'square', 0.14, 0.08], [262, 262, 0.26, 'square', 0.28, 0.08]],
   record: [[523, 523, 0.08, 'square', 0, 0.08], [659, 659, 0.08, 'square', 0.09, 0.08], [784, 784, 0.08, 'square', 0.18, 0.08], [1047, 1047, 0.2, 'square', 0.27, 0.09]],
-  /* am64 팩맨 — 쿠키 먹는 소리(번갈아 두 음) · 파워 펠렛 · 유령 포획 */
-  chompA: [[330, 250, 0.05, 'square', 0, 0.03]],
-  chompB: [[250, 330, 0.05, 'square', 0, 0.03]],
-  power: [[240, 660, 0.18, 'triangle', 0, 0.07]],
-  ghostEat: [[420, 1180, 0.16, 'square', 0, 0.08]],
+  /* 🐹 am92 두더지 잡기 — 뽕!(톡!) · 황금 두더지 · 콤보 · 폭탄 통! */
+  whack: [[520, 940, 0.075, 'triangle', 0, 0.075]],
+  gold: [[784, 1319, 0.13, 'triangle', 0, 0.085], [1047, 1568, 0.10, 'square', 0.07, 0.05]],
+  combo: [[660, 1320, 0.08, 'square', 0, 0.045]],
+  bonk: [[240, 70, 0.20, 'sawtooth', 0, 0.10]],
 };
 function arcadeSfx(kind) {
   try {
@@ -46460,8 +46164,9 @@ function arcadeSfx(kind) {
 
 /* ---------------- 🏆 최고점수 저장(localStorage) + Supabase 랭킹 ----------------
    🕹️ am66 — 장소(venue)별 완전 분리:
-     · 2층 다락방 오락실(attic) : 랭킹 키 galaga · pacman · jump (기존 키 그대로) · LS 'wc_arcade_best_v1'
-     · 1층 오두막 오락기(cabin) : 랭킹 키 cabin_galaga · cabin_pacman · cabin_jump · LS 'wc_cabin_arcade_best_v1'
+     · 2층 다락방 오락실(attic) : 랭킹 키 galaga · mole · jump (am92 — 팩맨 → 두더지) · LS 'wc_arcade_best_v1'
+     · 1층 오두막 오락기(cabin) : 랭킹 키 cabin_galaga · cabin_mole · cabin_jump · LS 'wc_cabin_arcade_best_v1'
+     (기존 pacman·cabin_pacman DB 기록은 지우지 않고 그대로 둔다)
      두 장소의 TOP 10 · 개인 최고점수는 서로 절대 섞이지 않는다. */
 function arcadeVenueOf(v) { return v === 'cabin' ? 'cabin' : 'attic'; }
 function arcadeVenueMeta(venue) { return ARCADE_VENUES[arcadeVenueOf(venue === undefined || venue === null ? ARCADE.venue : venue)]; }
@@ -46485,7 +46190,7 @@ function arcadeBuildRow(game, score, meta, venue) {
   const sc = Math.max(0, Math.floor(Number(score) || 0));
   const sp = { v: 1, venue: v, game: rk, score: sc };
   if (game === 'galaga') { sp.wave = Math.max(1, Math.floor(Number(m.wave) || 1)); sp.combo = Math.max(0, Math.floor(Number(m.combo) || 0)); }
-  else if (game === 'pacman') { sp.stage = Math.max(1, Math.floor(Number(m.stage) || 1)); sp.cookies = Math.max(0, Math.floor(Number(m.cookies) || 0)); sp.ghosts = Math.max(0, Math.floor(Number(m.ghosts) || 0)); }
+  else if (game === 'mole') { sp.hits = Math.max(0, Math.floor(Number(m.holes) || 0)); sp.combo = Math.max(0, Math.floor(Number(m.combo) || 0)); sp.golds = Math.max(0, Math.floor(Number(m.golds) || 0)); }
   else if (game === 'jump') { sp.stars = Math.max(0, Math.floor(Number(m.stars) || 0)); sp.meters = Math.max(0, Math.floor(Number(m.meters) || 0)); }
   return {
     id: 'arcade_' + rk + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
@@ -46588,7 +46293,7 @@ function arcadeRankMeta(sp) {
   if (!sp) return '';
   const g = String(sp.game || '').replace(/^cabin_/, '');
   if (g === 'galaga') return 'WAVE ' + (sp.wave || 1);
-  if (g === 'pacman') return 'STAGE ' + (sp.stage || 1) + ' · 쿠키 ' + (sp.cookies || 0) + '/유령 ' + (sp.ghosts || 0);
+  if (g === 'mole') return '잡은 두더지 ' + (sp.hits || 0) + (sp.combo ? ' · 최고 콤보 x' + sp.combo : '');
   if (g === 'jump') return '⭐ ' + (sp.stars || 0) + (sp.meters ? ' · ' + sp.meters + 'm' : '');
   return '';
 }
@@ -46952,529 +46657,222 @@ function arcadeGalagaDraw(st) {
   c.restore();
 }
 
-/* ══════════════════════════ 🟡 2) 팩맨 ══════════════════════════ */
-/* am64 — 윤승 님 "벽돌 깨기 말고 다른 더 레트로 게임 하고 싶어. 좀 다른 거." → 🟡 팩맨(미로 쿠키 먹고 유령 피하기).
-   · 21×23 미로(타일 16px = 336×368 · 캔버스 360×480 가운데) · 좌우 터널 워프 · 네 귀퉁이 파워 펠렛
-   · 일반 쿠키 +10 · 파워 펠렛 +50 → 6초 겁먹음(유령 파랑 · 끝나기 1.8초 전부터 깜빡) → 먹으면 +200/+400/+800/+1600 연속
-   · 쿠키를 다 먹으면 STAGE CLEAR(+300 × stage) → 다음 스테이지(속도 소폭↑) · 유령 4마리(빨강·분홍·하늘·주황 각자 다른 추적/배회) · 목숨 3
-   · 조작: PC 방향키/WASD(방향 예약 버퍼로 코너 꺾기 쫀득) · 모바일 스와이프(드래그 방향 전환) + 화면 하단 D-pad
-   · 효과음은 공용 sfxCtx(arcadeSfx → ensureSfx)만 재사용한다. */
-const PAC_COLS = 21, PAC_ROWS = 23, PAC_CS = 16;
-const PAC_OX = Math.floor((ARCADE_W - PAC_COLS * PAC_CS) / 2);   // 12
-const PAC_OY = Math.floor((ARCADE_H - PAC_ROWS * PAC_CS) / 2);   // 56
-const PAC_SPAWN = [10, 17];
-const PAC_DOOR = [10, 10];
-const PAC_HOUSE = [10, 11];
-const PAC_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-/* '#' 벽 · '-' 유령 집 문 · 'H' 유령 집 안 · '_' 빈 통로(터널) · '.' 쿠키 · 'o' 파워 펠렛 */
-const PAC_MAZE_SRC = [
-  '#####################',
-  '#o.......###.......o#',
-  '#.##.###.###.###.##.#',
-  '#.#...............#.#',
-  '#.#.###.#.#.#.###.#.#',
-  '#...#...#...#...#...#',
-  '###.#.#.#####.#.#.###',
-  '#...#.#.#####.#.#...#',
-  '#.#.#.#.#####.#.#.#.#',
-  '#.....#.......#.....#',
-  '#####.#.##-##.#.#####',
-  '____....#HHH#....____',
-  '#####.#.#####.#.#####',
-  '#...#...#...#...#...#',
-  '#.#.###.#.#.#.###.#.#',
-  '#...#...#...#...#...#',
-  '#.#.#...#.#.#...#.#.#',
-  '#...................#',
-  '#.###.#.#####.#.###.#',
-  '#...#...#...#...#...#',
-  '#.#.###.#.#.#.###.#.#',
-  '#o.................o#',
-  '#####################',
-];
-const PAC_GHOST_DEF = [
-  { name: 'blinky', col: '#ff4b4b', scatter: [19, 1], home: [10, 9],  start: 'normal', release: 0 },
-  { name: 'pinky',  col: '#ff9ee0', scatter: [1, 1],  home: [10, 11], start: 'house',  release: 1.2 },
-  { name: 'inky',   col: '#4fe3ff', scatter: [19, 21], home: [9, 11], start: 'house',  release: 3.0 },
-  { name: 'clyde',  col: '#ffb347', scatter: [1, 21],  home: [11, 11], start: 'house',  release: 4.8 },
-];
-let _pacLayerCv = null;
-
-function arcadePacCell(st, x, y) { return (st.grid && st.grid[y]) ? st.grid[y][x] : '#'; }
-function arcadePacWalkable(ch) { return ch === '.' || ch === 'o' || ch === '_'; }
-function arcadePacCanPacGo(st, x, y, dx, dy) {
-  const ny = y + dy; if (ny < 0 || ny >= PAC_ROWS) return false;
-  const nx = (x + dx + PAC_COLS) % PAC_COLS;
-  return arcadePacWalkable(arcadePacCell(st, nx, ny));
+/* ══════════════════════════ 🐹 2) 두더지 잡기 ══════════════════════════ */
+/* 🐹 am92 — 윤승 님 \"팩맨 자리 → 🐹 두더지 잡기 (톡톡 누르기만 해서 제일 쉬움)\":
+   · 3×3 구멍 9개 화면 · 구멍을 직접 톡톡(터치/클릭) · PC 는 숫자키 1~9, 방향키+스페이스/엔터도 된다
+   · 한 판 36초 · 쉬움(초반 천천히 → 후반 살짝 빨라짐)
+   · 보통 두더지 +10 · 황금 두더지 +30(반짝임) · 폭탄 -10(8초 뒤부터 살짝, 피하면 그만)
+   · 연속 콤보 보너스: 1.5초 안에 연달아 맞추면 콤보 +2점씩(최대 +10)
+   · 효과음은 공용 sfxCtx(arcadeSfx → ensureSfx)만 재사용 · 랭킹 키 mole(2층) / cabin_mole(1층) */
+const MOLE_DUR = 36;
+const MOLE_N = 9;
+function arcadeMoleCell(i) {
+  const cx = ARCADE_W * 0.5 + ((i % 3) - 1) * 104;
+  const cy = 262 + (Math.floor(i / 3) - 1) * 118;
+  return [cx, cy];
 }
-function arcadePacCanGhostGo(st, g, x, y, dx, dy) {
-  const ny = y + dy; if (ny < 0 || ny >= PAC_ROWS) return false;
-  const nx = (x + dx + PAC_COLS) % PAC_COLS;
-  const ch = arcadePacCell(st, nx, ny);
-  if (arcadePacWalkable(ch)) return true;
-  if (ch === '-' || ch === 'H') return g.mode === 'eaten';   // 유령은 문·집 안으로 되돌아갈 때만 통과
-  return false;
-}
-/* 타일 좌표(중심=정수) + 진행도 → 연속 미로 좌표(터널은 좌우로 이어 붙는다) */
-function arcadePacXY(a) {
-  const rx = a.tx + a.dir[0] * a.prog;
-  const x = ((rx % PAC_COLS) + PAC_COLS) % PAC_COLS;
-  const y = a.ty + a.dir[1] * a.prog;
-  return [x, y];
-}
-
-function arcadePacSfxChomp(st) {
-  st.chompFlip = (st.chompFlip + 1) % 2;
-  arcadeSfx(st.chompFlip ? 'chompA' : 'chompB');
-}
-
-function arcadePacBuildStage(st, stage) {
-  st.stage = stage;
-  st.grid = PAC_MAZE_SRC.map((row) => row.split(''));
-  let left = 0;
-  for (let y = 0; y < PAC_ROWS; y++) for (let x = 0; x < PAC_COLS; x++) { const ch = st.grid[y][x]; if (ch === '.' || ch === 'o') left++; }
-  st.pelletsLeft = left; st.pelletsTotal = left;
-  st.pacSpeed = Math.min(7.2, 5.4 + (stage - 1) * 0.35);
-  st.ghostSpeed = Math.min(6.2, 4.45 + (stage - 1) * 0.30);
-  st.frightSpeed = Math.min(4.2, 3.0 + (stage - 1) * 0.12);
-  st.eatenSpeed = 9.0;
-  st.phaseChase = 16; st.phaseScatter = 6; st.phaseT = 0; st.chase = true;
-  arcadePacBuildLayer(st);
-}
-
-/* 미로 벽·문은 스테이지가 바뀔 때 한 번만 오프스크린 레이어로 그려 둔다 (네온 블루 외곽선) */
-function arcadePacBuildLayer(st) {
-  if (!_pacLayerCv) { _pacLayerCv = document.createElement('canvas'); _pacLayerCv.width = ARCADE_W; _pacLayerCv.height = ARCADE_H; }
-  const c = _pacLayerCv.getContext('2d');
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.clearRect(0, 0, ARCADE_W, ARCADE_H);
-  c.fillStyle = '#040716'; c.fillRect(0, 0, ARCADE_W, ARCADE_H);
-  const g = c.createRadialGradient(ARCADE_W / 2, ARCADE_H / 2, 60, ARCADE_W / 2, ARCADE_H / 2, 330);
-  g.addColorStop(0, 'rgba(32,64,190,.20)'); g.addColorStop(1, 'rgba(2,4,14,0)');
-  c.fillStyle = g; c.fillRect(0, 0, ARCADE_W, ARCADE_H);
-  const inside = (x, y) => x >= 0 && y >= 0 && x < PAC_COLS && y < PAC_ROWS;
-  const isWall = (x, y) => inside(x, y) && PAC_MAZE_SRC[y][x] === '#';
-  c.fillStyle = '#0a1656';
-  for (let y = 0; y < PAC_ROWS; y++) for (let x = 0; x < PAC_COLS; x++) if (isWall(x, y)) c.fillRect(PAC_OX + x * PAC_CS, PAC_OY + y * PAC_CS, PAC_CS, PAC_CS);
-  c.save();
-  c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 2.4; c.strokeStyle = '#5b9bff'; c.shadowColor = '#2f6bff'; c.shadowBlur = 7;
-  c.beginPath();
-  for (let y = 0; y < PAC_ROWS; y++) for (let x = 0; x < PAC_COLS; x++) {
-    if (!isWall(x, y)) continue;
-    const px = PAC_OX + x * PAC_CS, py = PAC_OY + y * PAC_CS;
-    if (!isWall(x, y - 1)) { c.moveTo(px + 1, py + 1); c.lineTo(px + PAC_CS - 1, py + 1); }
-    if (!isWall(x, y + 1)) { c.moveTo(px + 1, py + PAC_CS - 1); c.lineTo(px + PAC_CS - 1, py + PAC_CS - 1); }
-    if (!isWall(x - 1, y)) { c.moveTo(px + 1, py + 1); c.lineTo(px + 1, py + PAC_CS - 1); }
-    if (!isWall(x + 1, y)) { c.moveTo(px + PAC_CS - 1, py + 1); c.lineTo(px + PAC_CS - 1, py + PAC_CS - 1); }
-  }
-  c.stroke();
-  c.restore();
-  const dx = PAC_OX + PAC_DOOR[0] * PAC_CS, dy = PAC_OY + PAC_DOOR[1] * PAC_CS;
-  c.save(); c.strokeStyle = '#ff8ad8'; c.shadowColor = '#ff4bb0'; c.shadowBlur = 8; c.lineWidth = 3;
-  c.beginPath(); c.moveTo(dx + 2, dy + PAC_CS / 2); c.lineTo(dx + PAC_CS - 2, dy + PAC_CS / 2); c.stroke(); c.restore();
-  st.layer = _pacLayerCv;
-}
-
-function arcadePacEatAt(st, x, y) {
-  if (y < 0 || y >= PAC_ROWS || x < 0 || x >= PAC_COLS) return;
-  const ch = st.grid[y][x];
-  if (ch === '.') {
-    st.grid[y][x] = '_'; st.pelletsLeft = Math.max(0, st.pelletsLeft - 1);
-    st.cookies += 1; arcadeAddScore(10); arcadePacSfxChomp(st);
-  } else if (ch === 'o') {
-    st.grid[y][x] = '_'; st.pelletsLeft = Math.max(0, st.pelletsLeft - 1);
-    st.cookies += 1; arcadeAddScore(50); arcadePacPowerUp(st);
-  }
-  if (st.pelletsLeft <= 0 && st.clearT <= 0 && st.deathT <= 0) {
-    st.clearT = 1.7; st.clearBonus = 300 * st.stage;
-    arcadeAddScore(st.clearBonus);
-    arcadeSfx('wave');
-  }
-}
-
-function arcadePacPowerUp(st) {
-  st.powerT = 6.0; st.eatCombo = 0;
-  arcadeSfx('power');
-  for (const g of st.ghosts) {
-    if (g.mode !== 'normal') continue;
-    g.mode = 'frightened';
-    if (g.dir[0] || g.dir[1]) {
-      const ox = g.tx, oy = g.ty; g.tx = g.nx; g.ty = g.ny; g.nx = ox; g.ny = oy;
-      g.dir = [-g.dir[0], -g.dir[1]]; g.prog = 1 - g.prog;
-    }
-  }
-  st.floaters.push({ x: st.pac.tx, y: st.pac.ty - 0.5, text: 'POWER!', t: 0.8, col: '#7be8ff' });
-}
-
-/* 방향 입력 — 예약(버퍼)해 두면 갈 수 있는 코너에서 즉시 꺾는다 */
-function arcadePacInput(dx, dy) {
-  if (!ARCADE.open || ARCADE.over || ARCADE.rankingOpen || ARCADE.game !== 'pacman') return false;
-  const st = ARCADE.state; if (!st || !st.pac) return false;
-  if (st.deathT > 0 || st.clearT > 0) return false;
-  st.desired = [dx, dy];
-  return true;
-}
-
-function arcadePacResetActors(st, opts) {
-  if (!st.pac) st.pac = {};
-  const p = st.pac;
-  p.tx = PAC_SPAWN[0]; p.ty = PAC_SPAWN[1]; p.nx = p.tx; p.ny = p.ty; p.prog = 0; p.dir = [0, 0]; p.face = [-1, 0];
-  st.desired = null;
-  st.powerT = 0; st.eatCombo = 0; st.phaseT = 0; st.chase = true; st.deathT = 0;
-  st.ghosts = PAC_GHOST_DEF.map((d, i) => {
-    const g = {
-      idx: i, name: d.name, col: d.col, scatter: d.scatter, home: d.home,
-      tx: d.home[0], ty: d.home[1], nx: d.home[0], ny: d.home[1], prog: 0,
-      dir: d.start === 'normal' ? [-1, 0] : [0, 0],
-      mode: d.start === 'normal' ? 'normal' : 'house',
-      releaseT: d.release, exitPath: [],
-    };
-    if (g.mode === 'normal') { g.nx = g.tx - 1; g.ny = g.ty; }
-    return g;
-  });
-  if (!opts || !opts.keepFx) { st.floaters.length = 0; st.parts.length = 0; }
-}
-
-function arcadePacInit() {
+function arcadeMoleInit() {
   const st = {
-    t: 0, stage: 1, lives: 3, cookies: 0, ghostsEaten: 0, eatCombo: 0, powerT: 0,
-    pacSpeed: 5.4, ghostSpeed: 4.45, frightSpeed: 3.0, eatenSpeed: 9.0, phaseChase: 16, phaseScatter: 6, phaseT: 0, chase: true,
-    pac: null, ghosts: [], grid: [], pelletsLeft: 0, pelletsTotal: 0, layer: null,
-    desired: null, startT: 1.1, clearT: 0, clearBonus: 0, deathT: 0, invuln: 0, bannerT: 0,
-    floaters: [], parts: [], chompFlip: 0,
+    t: 0, dur: MOLE_DUR, elapsed: 0, timeLeft: MOLE_DUR, holes: [], spawnT: 0.45,
+    combo: 0, comboT: 0, bestCombo: 0, hits: 0, golds: 0, bombsHit: 0, misses: 0,
+    floaters: [], parts: [], stars: arcadeStars(26, 60), shake: 0, startT: 0.9, sel: 4, over: false,
   };
-  arcadePacBuildStage(st, 1);
-  arcadePacResetActors(st, { keepFx: false });
+  for (let i = 0; i < MOLE_N; i++) st.holes.push({ i, state: 'idle', kind: '', t: 0, hold: 0, cd: 0 });
   return st;
 }
-
-function arcadePacStepPac(st, dt) {
-  const p = st.pac, des = st.desired;
-  if (p.dir[0] || p.dir[1]) {
-    if (des && des[0] === -p.dir[0] && des[1] === -p.dir[1] && p.prog > 0.0001) {   // 반대 방향 입력 → 즉시 되돌아섬
-      const ox = p.tx, oy = p.ty; p.tx = p.nx; p.ty = p.ny; p.nx = ox; p.ny = oy;
-      p.dir = [des[0], des[1]]; p.prog = 1 - p.prog;
-    }
-  }
-  if (!p.dir[0] && !p.dir[1]) {
-    if (des && arcadePacCanPacGo(st, p.tx, p.ty, des[0], des[1])) {
-      p.dir = [des[0], des[1]]; p.prog = 0;
-      p.nx = (p.tx + des[0] + PAC_COLS) % PAC_COLS; p.ny = p.ty + des[1];
-    } else { p.prog = 0; return; }
-  }
-  p.prog += st.pacSpeed * dt;
-  let guard = 0;
-  while (p.prog >= 1 && guard++ < 6) {
-    p.prog -= 1;
-    p.tx = p.nx; p.ty = p.ny;
-    arcadePacEatAt(st, p.tx, p.ty);
-    if (st.clearT > 0) { p.prog = 0; p.dir = [0, 0]; return; }
-    let nd = null;
-    if (des && arcadePacCanPacGo(st, p.tx, p.ty, des[0], des[1])) nd = des;
-    else if (arcadePacCanPacGo(st, p.tx, p.ty, p.dir[0], p.dir[1])) nd = p.dir;
-    if (nd) {
-      p.dir = [nd[0], nd[1]];
-      p.nx = (p.tx + nd[0] + PAC_COLS) % PAC_COLS; p.ny = p.ty + nd[1];
-    } else {
-      p.dir = [0, 0]; p.nx = p.tx; p.ny = p.ty; p.prog = 0; return;
-    }
-  }
-  if (p.prog >= 1) p.prog = 0.999;
-}
-
-function arcadePacGhostTarget(st, g) {
-  const p = st.pac;
-  if (!st.chase) return g.scatter;
-  if (g.name === 'blinky') return [p.tx, p.ty];                                  // 빨강: 팩맨을 곧장 추격
-  if (g.name === 'pinky') return [p.tx + p.dir[0] * 4, p.ty + p.dir[1] * 4];     // 분홍: 팩맨 앞 4칸으로 매복
-  if (g.name === 'inky') {                                                       // 하늘: 빨강 위치를 팩맨 기준으로 반전한 지점
-    const b = st.ghosts[0];
-    const ax = p.tx + p.dir[0] * 2, ay = p.ty + p.dir[1] * 2;
-    return [2 * ax - b.tx, 2 * ay - b.ty];
-  }
-  const d = Math.hypot(g.tx - p.tx, g.ty - p.ty);                                // 주황: 가까우면(8칸 이내) 겁이 나서 산개 구석으로
-  return d > 8 ? [p.tx, p.ty] : g.scatter;
-}
-
-function arcadePacGhostChooseDir(st, g) {
-  const rev = [-g.dir[0], -g.dir[1]];
-  const opts = [];
-  for (const d of PAC_DIRS) if (arcadePacCanGhostGo(st, g, g.tx, g.ty, d[0], d[1])) opts.push(d);
-  if (!opts.length) { g.dir = [0, 0]; g.nx = g.tx; g.ny = g.ty; return; }
-  const nonRev = opts.filter((d) => !(d[0] === rev[0] && d[1] === rev[1]));
-  const pool = nonRev.length ? nonRev : opts;
-  let pick;
-  if (g.mode === 'frightened') {
-    pick = pool[Math.floor(Math.random() * pool.length)];
-  } else {
-    const t = (g.mode === 'eaten') ? [PAC_HOUSE[0], PAC_HOUSE[1]] : arcadePacGhostTarget(st, g);
-    let bd = 1e9; pick = pool[0];
-    for (const d of pool) {
-      const nx = (g.tx + d[0] + PAC_COLS) % PAC_COLS, ny = g.ty + d[1];
-      let ddx = nx - t[0]; if (ddx > PAC_COLS / 2) ddx -= PAC_COLS; else if (ddx < -PAC_COLS / 2) ddx += PAC_COLS;
-      const dd = ddx * ddx + (ny - t[1]) * (ny - t[1]);
-      if (dd < bd) { bd = dd; pick = d; }
-    }
-  }
-  g.dir = [pick[0], pick[1]];
-  g.nx = (g.tx + pick[0] + PAC_COLS) % PAC_COLS; g.ny = g.ty + pick[1];
-}
-
-function arcadePacStepGhost(st, g, dt) {
-  if (g.mode === 'house') {                       // 집 안에서 대기 → 시간이 되면 문으로 나간다
-    g.releaseT -= dt;
-    if (g.releaseT <= 0) {
-      g.mode = 'leaving';
-      g.exitPath = [];
-      if (g.tx !== PAC_HOUSE[0] || g.ty !== PAC_HOUSE[1]) g.exitPath.push([PAC_HOUSE[0], PAC_HOUSE[1]]);
-      g.exitPath.push([PAC_DOOR[0], PAC_DOOR[1]], [PAC_DOOR[0], PAC_DOOR[1] - 1]);
-      const tgt = g.exitPath.shift();
-      g.dir = [Math.sign(tgt[0] - g.tx), Math.sign(tgt[1] - g.ty)];
-      g.nx = tgt[0]; g.ny = tgt[1]; g.prog = 0;
-    }
-    return;
-  }
-  const sp = g.mode === 'eaten' ? st.eatenSpeed : (g.mode === 'leaving' ? 3.6 : (g.mode === 'frightened' ? st.frightSpeed : st.ghostSpeed));
-  g.prog += sp * dt;
-  let guard = 0;
-  while (g.prog >= 1 && guard++ < 8) {
-    g.prog -= 1;
-    g.tx = g.nx; g.ty = g.ny;
-    if (g.mode === 'eaten' && g.tx === PAC_HOUSE[0] && g.ty === PAC_HOUSE[1]) {
-      g.mode = 'house'; g.releaseT = 1.1; g.dir = [0, 0]; g.prog = 0; g.nx = g.tx; g.ny = g.ty;
-      return;
-    }
-    if (g.mode === 'leaving') {
-      if (g.exitPath.length) {
-        const tgt = g.exitPath.shift();
-        g.dir = [Math.sign(tgt[0] - g.tx), Math.sign(tgt[1] - g.ty)];
-        g.nx = tgt[0]; g.ny = tgt[1];
-      } else {
-        g.mode = st.powerT > 0 ? 'frightened' : 'normal';
-        arcadePacGhostChooseDir(st, g);
-      }
-      continue;
-    }
-    arcadePacGhostChooseDir(st, g);
-  }
-  if (g.prog >= 1) g.prog = 0.999;
-}
-
-function arcadePacCollide(st) {
-  if (st.clearT > 0 || st.deathT > 0 || st.startT > 0) return;
-  const pp = arcadePacXY(st.pac);
-  for (const g of st.ghosts) {
-    if (g.mode === 'house' || g.mode === 'eaten') continue;
-    const gp = arcadePacXY(g);
-    let dx = pp[0] - gp[0]; if (dx > PAC_COLS / 2) dx -= PAC_COLS; else if (dx < -PAC_COLS / 2) dx += PAC_COLS;
-    const dy = pp[1] - gp[1];
-    if (dx * dx + dy * dy > 0.68 * 0.68) continue;
-    if (g.mode === 'frightened') {                // 겁먹은 유령 포획 — +200 / +400 / +800 / +1600
-      const pts = 200 * Math.pow(2, Math.min(3, st.eatCombo));
-      st.eatCombo = Math.min(4, st.eatCombo + 1);
-      arcadeAddScore(pts);
-      st.ghostsEaten += 1;
-      g.mode = 'eaten';
-      arcadeSfx('ghostEat');
-      st.floaters.push({ x: gp[0], y: gp[1] - 0.3, text: '+' + pts, t: 1.0, col: '#7be8ff' });
-      for (let i = 0; i < 8; i++) st.parts.push({ x: gp[0], y: gp[1], vx: arcadeRnd(-4, 4), vy: arcadeRnd(-4, 4), t: 0.4, max: 0.4, col: i % 2 ? '#7be8ff' : '#ffffff' });
-    } else if (st.invuln <= 0) {                  // 유령과 충돌 → 목숨 1 감소 + 잠깐 멈췄다 리셋
-      st.lives = Math.max(0, st.lives - 1);
-      st.deathT = 1.05;
-      arcadeSfx('lose');
-      return;
-    }
-  }
-}
-
-function arcadePacUpdate(st, dt) {
+function arcadeMoleUpdate(st, dt) {
+  if (ARCADE.over || st.over) return;
   st.t += dt;
-  for (let i = st.floaters.length - 1; i >= 0; i--) { const f = st.floaters[i]; f.y -= 0.9 * dt; f.t -= dt; if (f.t <= 0) st.floaters.splice(i, 1); }
-  for (let i = st.parts.length - 1; i >= 0; i--) { const p = st.parts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.t -= dt; if (p.t <= 0) st.parts.splice(i, 1); }
-  if (st.clearT > 0) {
-    st.clearT -= dt;
-    if (st.clearT <= 0) {                         // 스테이지 클리어 → 다음 스테이지(속도 소폭↑ · 목숨·누적 쿠키/유령 유지)
-      arcadePacBuildStage(st, st.stage + 1);
-      arcadePacResetActors(st, { keepFx: true });
-      st.startT = 1.0; st.bannerT = 1.2;
-    }
-    return;
+  st.shake = Math.max(0, st.shake - dt * 2);
+  if (st.startT > 0) { st.startT = Math.max(0, st.startT - dt); return; }
+  st.elapsed = Math.min(st.dur, st.elapsed + dt);
+  st.timeLeft = Math.max(0, st.dur - st.elapsed);
+  if (st.comboT > 0) { st.comboT -= dt; if (st.comboT <= 0) st.combo = 0; }
+  const prog = st.elapsed / st.dur;
+  for (const h of st.holes) {
+    if (h.cd > 0) h.cd = Math.max(0, h.cd - dt);
+    if (h.state === 'up') { h.t += dt; if (h.t >= h.hold) { h.state = 'down'; h.t = 0; h.cd = 0.22; } }
+    else if (h.state === 'hit') { h.t += dt; if (h.t > 0.24) { h.state = 'down'; h.t = 0; h.cd = 0.28; } }
+    else if (h.state === 'sunk') { h.t += dt; if (h.t > 0.24) { h.state = 'down'; h.t = 0; h.cd = 0.22; } }
+    else if (h.state === 'down') { h.t += dt; if (h.t >= 0.16) { h.state = 'idle'; h.t = 0; } }
   }
-  if (st.deathT > 0) {
-    st.deathT -= dt;
-    if (st.deathT <= 0) {
-      if (st.lives <= 0) { arcadeEndGame('lose'); return; }
-      arcadePacResetActors(st, {});
-      st.startT = 0.9; st.invuln = 1.6;
-    }
-    return;
-  }
-  if (st.startT > 0) { st.startT -= dt; if (st.startT <= 0) st.startT = 0; else return; }
-  if (st.bannerT > 0) st.bannerT = Math.max(0, st.bannerT - dt);
-  if (st.invuln > 0) st.invuln = Math.max(0, st.invuln - dt);
-  if (st.powerT > 0) {
-    st.powerT -= dt;
-    if (st.powerT <= 0) {
-      st.powerT = 0; st.eatCombo = 0;
-      for (const g of st.ghosts) if (g.mode === 'frightened') g.mode = 'normal';
+  st.spawnT -= dt;
+  if (st.spawnT <= 0) {
+    st.spawnT = 0.95 - 0.42 * prog + Math.random() * 0.16;   // 초반 ~1초에 하나 → 후반 ~0.6초에 하나
+    const free = st.holes.filter((h) => h.state === 'idle' && h.cd <= 0);
+    if (free.length) {
+      const h = free[Math.floor(Math.random() * free.length)];
+      const r = Math.random();
+      /* 폭탄은 8초 뒤부터 11% · 황금은 11% · 나머지 보통 */
+      h.kind = (st.elapsed > 8 && r < 0.11) ? 'bomb' : (r < 0.22 ? 'gold' : 'normal');
+      h.hold = (h.kind === 'gold' ? 0.80 : (h.kind === 'bomb' ? 0.86 : 0.98)) - 0.28 * prog + Math.random() * 0.08;
+      h.hold = Math.max(0.42, h.hold);
+      h.state = 'up'; h.t = 0;
     }
   }
-  st.phaseT += dt;
-  const pd = st.chase ? st.phaseChase : st.phaseScatter;
-  if (st.phaseT >= pd) {                          // 추격 ↔ 산개 전환 (전환 때 일반 유령은 방향을 튼다)
-    st.phaseT = 0; st.chase = !st.chase;
-    for (const g of st.ghosts) {
-      if (g.mode === 'normal' && (g.dir[0] || g.dir[1])) {
-        const ox = g.tx, oy = g.ty; g.tx = g.nx; g.ty = g.ny; g.nx = ox; g.ny = oy;
-        g.dir = [-g.dir[0], -g.dir[1]]; g.prog = 1 - g.prog;
-      }
-    }
-  }
-  arcadePacStepPac(st, dt);
-  for (const g of st.ghosts) arcadePacStepGhost(st, g, dt);
-  arcadePacCollide(st);
+  for (let i = st.parts.length - 1; i >= 0; i--) { const p = st.parts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.t -= dt; if (p.t <= 0) st.parts.splice(i, 1); }
+  for (let i = st.floaters.length - 1; i >= 0; i--) { const f = st.floaters[i]; f.y -= 40 * dt; f.t -= dt; if (f.t <= 0) st.floaters.splice(i, 1); }
+  for (const s of st.stars) s.b = 0.35 + 0.6 * Math.abs(Math.sin(st.t * 1.6 + s.ph));
+  if (st.elapsed >= st.dur) { st.over = true; arcadeEndGame('time'); }
 }
-
-function arcadePacGhostEyes(c, gx, gy, dir, white, pupil) {
-  const dx = dir[0] || 0, dy = dir[1] || 0;
-  c.fillStyle = white;
-  c.beginPath(); c.ellipse(gx - 2.6 + dx * 1.0, gy - 1.2 + dy * 1.0, 2.1, 2.6, 0, 0, Math.PI * 2); c.fill();
-  c.beginPath(); c.ellipse(gx + 2.6 + dx * 1.0, gy - 1.2 + dy * 1.0, 2.1, 2.6, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = pupil;
-  c.beginPath(); c.arc(gx - 2.6 + dx * 1.6, gy - 1.2 + dy * 1.5, 1.1, 0, Math.PI * 2); c.fill();
-  c.beginPath(); c.arc(gx + 2.6 + dx * 1.6, gy - 1.2 + dy * 1.5, 1.1, 0, Math.PI * 2); c.fill();
-}
-
-function arcadePacDrawGhost(c, st, g, px, py) {
-  const gp = arcadePacXY(g);
-  const gx = px(gp[0]);
-  let gy = py(gp[1]);
-  if (g.mode === 'house') gy += Math.sin(st.t * 6 + g.idx * 1.7) * 3;
-  const R = 6.6;
-  const drawAt = (gx2) => {
-    if (g.mode === 'eaten') { arcadePacGhostEyes(c, gx2, gy, g.dir, '#ffffff', '#3a6bff'); return; }
-    let body = g.col;
-    if (g.mode === 'frightened') {
-      const blink = st.powerT > 0 && st.powerT < 1.8 && (Math.floor(st.t * 10) % 2 === 0);
-      body = blink ? '#ffffff' : '#2a4bff';
-    }
-    c.fillStyle = body;
-    c.beginPath();
-    c.arc(gx2, gy - 1, R, Math.PI, 0);
-    c.lineTo(gx2 + R, gy + R - 1);
-    const wob = Math.floor(st.t * 8) % 2;
-    for (let i = 0; i < 4; i++) {
-      const w = (R * 2) / 4, bx = gx2 + R - i * w;
-      c.lineTo(bx - w / 2, gy + R - 3 - (i % 2 === wob ? 2 : 0));
-      c.lineTo(bx - w, gy + R - 1);
-    }
-    c.closePath(); c.fill();
-    if (g.mode === 'frightened') {
-      c.fillStyle = body === '#ffffff' ? '#ff4b6e' : '#ffffff';
-      c.fillRect(gx2 - 3.4, gy - 3, 2.2, 2.2); c.fillRect(gx2 + 1.2, gy - 3, 2.2, 2.2);
-      c.strokeStyle = body === '#ffffff' ? '#ff4b6e' : '#ffffff'; c.lineWidth = 1.2; c.beginPath();
-      c.moveTo(gx2 - 4, gy + 3.4); c.lineTo(gx2 - 2, gy + 1.8); c.lineTo(gx2, gy + 3.4); c.lineTo(gx2 + 2, gy + 1.8); c.lineTo(gx2 + 4, gy + 3.4);
-      c.stroke();
-    } else {
-      arcadePacGhostEyes(c, gx2, gy, g.dir, '#ffffff', '#1a2f9e');
-    }
-  };
-  drawAt(gx);
-  if (gp[0] < 1) drawAt(gx + PAC_COLS * PAC_CS); else if (gp[0] > PAC_COLS - 2) drawAt(gx - PAC_COLS * PAC_CS);
-}
-
-function arcadePacDraw(c, st) {
-  if (!c) return;
-  if (st.layer) c.drawImage(st.layer, 0, 0); else { c.fillStyle = '#040716'; c.fillRect(0, 0, ARCADE_W, ARCADE_H); }
-  const CS = PAC_CS, ox = PAC_OX, oy = PAC_OY;
-  const px = (tx) => ox + (tx + 0.5) * CS;
-  const py = (ty) => oy + (ty + 0.5) * CS;
-  /* 쿠키 · 파워 펠렛 */
-  for (let y = 0; y < PAC_ROWS; y++) {
-    const row = st.grid[y]; if (!row) continue;
-    for (let x = 0; x < PAC_COLS; x++) {
-      const ch = row[x];
-      if (ch === '.') { c.fillStyle = '#ffe9b0'; c.beginPath(); c.arc(px(x), py(y), 2.0, 0, Math.PI * 2); c.fill(); }
-      else if (ch === 'o') {
-        const r = 3.5 + 0.9 * Math.sin(st.t * 7 + x + y);
-        c.save(); c.shadowColor = '#ffb347'; c.shadowBlur = 9; c.fillStyle = '#ffd84a';
-        c.beginPath(); c.arc(px(x), py(y), r, 0, Math.PI * 2); c.fill(); c.restore();
-      }
-    }
+function arcadeMoleDrawMole(c, x, y, kind, hitK, t) {
+  const gold = kind === 'gold', bomb = kind === 'bomb';
+  const body = bomb ? '#3a404c' : (gold ? '#ffcf3e' : '#a9743f');
+  const bodyDk = bomb ? '#252a33' : (gold ? '#e0a41c' : '#7d5327');
+  const snout = bomb ? '#6a7280' : (gold ? '#fff0b0' : '#f2d3a4');
+  c.save(); c.translate(x, y);
+  if (hitK > 0) c.scale(1 + 0.25 * hitK, 1 - 0.35 * hitK);   // 맞으면 살짝 납작!
+  c.fillStyle = body; c.beginPath(); c.ellipse(0, 0, 29, 30, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = bodyDk; c.lineWidth = 2.5; c.stroke();
+  c.fillStyle = snout; c.beginPath(); c.ellipse(0, 4, 19, 14, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = body; c.beginPath(); c.arc(-23, -21, 8, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(23, -21, 8, 0, Math.PI * 2); c.fill();
+  c.fillStyle = snout; c.beginPath(); c.arc(-23, -21, 4, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(23, -21, 4, 0, Math.PI * 2); c.fill();
+  const blink = (Math.sin(t * 2.3 + x) > 0.97) ? 0.2 : 1;
+  c.fillStyle = bomb ? '#ff5a5a' : '#22160e';
+  c.beginPath(); c.ellipse(-10, -9, 4, 4.6 * blink, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.ellipse(10, -9, 4, 4.6 * blink, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#ffffff'; c.beginPath(); c.arc(-11, -11, 1.4, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(9, -11, 1.4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = bomb ? 'rgba(255,90,90,.35)' : 'rgba(255,140,160,.55)';
+  c.beginPath(); c.arc(-19, 2, 4.5, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(19, 2, 4.5, 0, Math.PI * 2); c.fill();
+  c.fillStyle = bomb ? '#1a1e26' : '#ff8fa3'; c.beginPath(); c.ellipse(0, 0, 5, 4, 0, 0, Math.PI * 2); c.fill();
+  if (!bomb) {
+    c.strokeStyle = '#5a3a22'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 6, 6, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+    c.fillStyle = '#ffffff'; c.fillRect(-3.5, 9, 3, 4); c.fillRect(0.5, 9, 3, 4);
+  } else {
+    c.strokeStyle = '#ff5a5a'; c.lineWidth = 2; c.beginPath(); c.moveTo(-6, 7); c.lineTo(6, 7); c.stroke();
+    c.strokeStyle = '#c9a26a'; c.lineWidth = 2; c.beginPath(); c.moveTo(2, -29); c.quadraticCurveTo(10, -38, 6, -44); c.stroke();
+    const fl = 0.6 + 0.4 * Math.sin(t * 22);
+    c.fillStyle = '#ffd23e'; c.globalAlpha = fl; c.beginPath(); c.arc(6, -46, 4.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ff7a3a'; c.beginPath(); c.arc(6, -46, 2.3, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
   }
-  /* 점수 플로터 · 파티클 */
-  c.textAlign = 'center'; c.font = '900 11px Galmuri11, monospace';
-  for (const f of st.floaters) { c.globalAlpha = Math.max(0, Math.min(1, f.t / 0.5)); c.fillStyle = f.col || '#7be8ff'; c.fillText(f.text, px(f.x), py(f.y)); }
+  if (gold) { c.strokeStyle = '#fff3b0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 26, -1.9, -0.6); c.stroke(); }
+  c.restore();
+}
+function arcadeMoleStar(c, x, y, r) {
+  c.save(); c.translate(x, y); c.beginPath();
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, rr = (i % 2 === 0) ? r : r * 0.42; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
+  c.closePath(); c.fillStyle = '#fff6b0'; c.fill(); c.restore();
+}
+function arcadeMoleDraw(c, st) {
+  c.save();
+  const shk = st.shake > 0 ? Math.sin(st.t * 70) * 3 * Math.min(1, st.shake * 4) : 0;
+  c.translate(shk, 0);
+  const g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, '#0e1b33'); g.addColorStop(1, '#1c3350');
+  c.fillStyle = g; c.fillRect(0, 0, ARCADE_W, ARCADE_H);
+  for (const s of st.stars) { c.globalAlpha = s.b; c.fillStyle = '#cfe6ff'; c.fillRect(s.x, 4 + (s.y % 50), 2, 2); }
   c.globalAlpha = 1;
-  for (const p of st.parts) { c.globalAlpha = Math.max(0, p.t / (p.max || 0.4)); c.fillStyle = p.col; c.fillRect(px(p.x) - 2, py(p.y) - 2, 4, 4); }
-  c.globalAlpha = 1;
-  /* 유령 4마리 */
-  for (const g of st.ghosts) arcadePacDrawGhost(c, st, g, px, py);
-  /* 팩맨 */
-  const p = st.pac, pp = arcadePacXY(p);
-  if (p.dir[0] || p.dir[1]) p.face = [p.dir[0], p.dir[1]];
-  const ang = Math.atan2(p.face[1] || 0, p.face[0] || -1);
-  const gx = px(pp[0]), gy = py(pp[1]);
-  const drawPacAt = (gx2) => {
-    if (st.deathT > 0) {
-      const k = 1 - st.deathT / 1.05;
-      const mouth = Math.min(Math.PI, 0.25 + k * Math.PI), r = 6.8 * (1 - k * 0.25);
-      c.fillStyle = '#ffe14d';
-      c.beginPath(); c.moveTo(gx2, gy); c.arc(gx2, gy, r, ang + mouth, ang + Math.PI * 2 - mouth); c.closePath(); c.fill();
-      return;
+  c.fillStyle = '#3f8a47'; c.beginPath(); c.roundRect(14, 56, ARCADE_W - 28, 404, 22); c.fill();
+  c.strokeStyle = '#7fd07a'; c.lineWidth = 3; c.beginPath(); c.roundRect(14, 56, ARCADE_W - 28, 404, 22); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,0.07)';
+  for (let i = 0; i < 16; i++) { const gx = 26 + ((i * 79) % 310), gy = 80 + ((i * 53) % 360); c.beginPath(); c.ellipse(gx, gy, 12, 5, 0, 0, Math.PI * 2); c.fill(); }
+  for (const h of st.holes) {
+    const [hx, hy] = arcadeMoleCell(h.i);
+    c.fillStyle = '#2a170d'; c.beginPath(); c.ellipse(hx, hy, 46, 18, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#a9743f'; c.lineWidth = 4; c.beginPath(); c.ellipse(hx, hy, 46, 18, 0, 0, Math.PI * 2); c.stroke();
+    let rise = 0;
+    if (h.state === 'up') { const riseIn = Math.min(1, h.t / 0.12); const outK = Math.max(0, Math.min(1, (h.hold - h.t) / 0.14)); rise = Math.min(riseIn, outK); }
+    else if (h.state === 'hit') rise = Math.max(0, 1 - h.t / 0.12);
+    if ((h.state === 'up' || h.state === 'hit') && rise > 0.01) {
+      c.save(); c.beginPath(); c.rect(hx - 60, hy - 100, 120, 104); c.clip();   // 구멍 위로만 보이게
+      arcadeMoleDrawMole(c, hx, hy + 16 - rise * 62, h.kind, h.state === 'hit' ? Math.min(1, h.t / 0.1) : 0, st.t);
+      c.restore();
     }
-    if (st.invuln > 0 && Math.floor(st.t * 12) % 2 === 0) return;   // 무적 깜빡임
-    const mouth = 0.18 + 0.42 * Math.abs(Math.sin(st.t * 12));
-    c.save(); c.shadowColor = '#ffb347'; c.shadowBlur = 6; c.fillStyle = '#ffe14d';
-    c.beginPath(); c.moveTo(gx2, gy); c.arc(gx2, gy, 6.6, ang + mouth, ang + Math.PI * 2 - mouth); c.closePath(); c.fill();
-    c.restore();
-  };
-  drawPacAt(gx);
-  if (pp[0] < 1) drawPacAt(gx + PAC_COLS * CS); else if (pp[0] > PAC_COLS - 2) drawPacAt(gx - PAC_COLS * CS);
-  /* 캔버스 위·아래 여백: STAGE · 남은 쿠키 · 남은 목숨(미니 팩맨) */
+    /* 구멍 앞턱 — 두더지 아래를 덮어 구멍에서 쏙 올라온 느낌 */
+    c.fillStyle = '#3a2415'; c.beginPath(); c.ellipse(hx, hy + 3, 45, 15, 0, 0, Math.PI); c.closePath(); c.fill();
+    c.strokeStyle = '#7a4e2a'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(hx, hy + 3, 45, 15, 0, 0.05, Math.PI - 0.05); c.stroke();
+    if (h.state === 'up' && h.kind === 'gold') {
+      const tw = 0.5 + 0.5 * Math.sin(st.t * 14); const sy = hy + 16 - 62;
+      c.globalAlpha = 0.5 + 0.5 * tw;
+      arcadeMoleStar(c, hx - 34, sy - 10, 4 + tw * 2); arcadeMoleStar(c, hx + 36, sy + 6, 3 + (1 - tw) * 2); arcadeMoleStar(c, hx + 8, sy - 44, 3);
+      c.globalAlpha = 1;
+    }
+    if (st.sel === h.i && st.elapsed > 0) {
+      c.strokeStyle = 'rgba(255,240,150,.85)'; c.lineWidth = 3; c.setLineDash([6, 5]);
+      c.beginPath(); c.ellipse(hx, hy, 50, 21, 0, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+    }
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.font = '900 10px Galmuri11, monospace'; c.textAlign = 'center'; c.fillText(String(h.i + 1), hx, hy + 36);
+  }
+  for (const p of st.parts) { c.globalAlpha = Math.max(0, p.t / p.max); c.fillStyle = p.col; c.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); }
+  c.globalAlpha = 1;
+  c.textAlign = 'center'; c.font = '900 15px Galmuri11, monospace';
+  for (const f of st.floaters) { c.globalAlpha = Math.max(0, Math.min(1, f.t / 0.8)); c.fillStyle = f.col; c.fillText(f.text, f.x, f.y); }
+  c.globalAlpha = 1;
+  const pr = Math.max(0, Math.min(1, st.timeLeft / st.dur));
+  c.fillStyle = 'rgba(5,10,20,.75)'; c.beginPath(); c.roundRect(24, 18, ARCADE_W - 48, 14, 7); c.fill();
+  c.fillStyle = pr > 0.3 ? '#ffd23e' : '#ff6b6b'; c.beginPath(); c.roundRect(26, 20, (ARCADE_W - 52) * pr, 10, 5); c.fill();
   c.textAlign = 'left'; c.font = '900 11px Galmuri11, monospace'; c.fillStyle = '#ffe08a';
-  c.fillText('STAGE ' + st.stage, ox, oy - 16);
-  c.textAlign = 'right'; c.fillStyle = '#9fc4ff';
-  c.fillText('쿠키 ' + st.pelletsLeft, ox + PAC_COLS * CS, oy - 16);
-  const ly = oy + PAC_ROWS * CS + 24;
-  c.fillStyle = '#ffe14d';
-  for (let i = 0; i < Math.max(0, st.lives | 0); i++) {
-    const lx = ox + 9 + i * 22;
-    c.beginPath(); c.moveTo(lx, ly); c.arc(lx, ly, 6.2, 0.5, Math.PI * 2 - 0.5); c.closePath(); c.fill();
+  c.fillText('⏱ ' + Math.ceil(st.timeLeft) + 's', 24, 48);
+  c.textAlign = 'right'; c.fillStyle = st.combo >= 2 ? '#ffd23e' : '#9fc4ff';
+  c.fillText('COMBO x' + Math.max(1, st.combo), ARCADE_W - 24, 48);
+  if (st.startT > 0) {
+    c.textAlign = 'center'; c.fillStyle = 'rgba(4,7,22,.80)'; c.fillRect(0, ARCADE_H / 2 - 44, ARCADE_W, 86);
+    c.font = '900 25px Galmuri11, monospace'; c.fillStyle = '#ffd23e'; c.fillText('READY!', ARCADE_W / 2, ARCADE_H / 2 - 4);
+    c.font = '900 11px Galmuri11, monospace'; c.fillStyle = '#bff4ff'; c.fillText('구멍을 톡톡! · 숫자키 1~9 · 방향키+스페이스', ARCADE_W / 2, ARCADE_H / 2 + 22);
+  } else if (st.elapsed < 0.6) {
+    c.textAlign = 'center'; c.font = '900 16px Galmuri11, monospace'; c.fillStyle = '#ffe08a'; c.globalAlpha = 1 - st.elapsed / 0.6; c.fillText('GO!', ARCADE_W / 2, ARCADE_H / 2 - 84); c.globalAlpha = 1;
   }
-  if (st.bannerT > 0 && st.clearT <= 0 && st.startT <= 0) {
-    c.textAlign = 'center'; c.font = '900 15px Galmuri11, monospace'; c.fillStyle = '#ffd23e';
-    c.fillText('STAGE ' + st.stage, ARCADE_W / 2, ARCADE_H - 20);
-  }
-  if (st.startT > 0 || st.clearT > 0) {
-    const txt = st.clearT > 0 ? 'STAGE CLEAR!' : 'READY!';
-    c.textAlign = 'center'; c.fillStyle = 'rgba(4,7,22,.80)'; c.fillRect(0, ARCADE_H / 2 - 42, ARCADE_W, 78);
-    c.font = '900 24px Galmuri11, monospace'; c.fillStyle = '#ffd23e'; c.fillText(txt, ARCADE_W / 2, ARCADE_H / 2);
-    c.font = '900 11px Galmuri11, monospace'; c.fillStyle = '#bff4ff';
-    if (st.clearT > 0) c.fillText('+' + st.clearBonus + ' 보너스 · STAGE ' + (st.stage + 1) + ' 준비!', ARCADE_W / 2, ARCADE_H / 2 + 24);
-    else if (st.invuln > 0) c.fillText('잠시 무적!', ARCADE_W / 2, ARCADE_H / 2 + 24);
-  }
+  c.restore();
 }
-
-/* 🧪 QA 훅 — 팩맨을 타일로 순간이동(도착 타일 쿠키는 먹은 것으로 처리) · 유령 위치/모드 주입 */
-function arcadePacWarp(x, y) {
-  if (ARCADE.game !== 'pacman' || !ARCADE.state || !ARCADE.state.pac) return null;
-  const st = ARCADE.state;
-  x = arcadeClamp(Math.floor(Number(x) || 0), 0, PAC_COLS - 1); y = arcadeClamp(Math.floor(Number(y) || 0), 0, PAC_ROWS - 1);
-  if (!arcadePacWalkable(arcadePacCell(st, x, y))) return null;
-  const p = st.pac;
-  p.tx = x; p.ty = y; p.nx = x; p.ny = y; p.prog = 0; p.dir = [0, 0];
-  st.desired = null;
-  arcadePacEatAt(st, x, y);
-  return [x, y];
+function arcadeMoleWhack(i) {
+  if (!ARCADE.open || ARCADE.over || ARCADE.rankingOpen || ARCADE.quitConfirm || ARCADE.game !== 'mole') return null;
+  const st = ARCADE.state; if (!st || !st.holes || st.startT > 0 || st.over) return null;
+  const h = st.holes[i | 0]; if (!h) return null;
+  const [x, y] = arcadeMoleCell(h.i);
+  if (h.state !== 'up') { st.misses++; return { i: h.i, hit: false, score: ARCADE.score }; }
+  if (h.kind === 'bomb') {
+    h.state = 'sunk'; h.t = 0;
+    st.combo = 0; st.comboT = 0; st.bombsHit++;
+    arcadeAddScore(-10); st.shake = 0.28;
+    st.floaters.push({ x, y: y - 24, text: '-10 💣', t: 0.85, col: '#ff8a8a' });
+    arcadeSfx('bonk');
+    for (let k = 0; k < 10; k++) st.parts.push({ x, y: y - 16, vx: arcadeRnd(-110, 110), vy: arcadeRnd(-170, -30), t: 0.4, max: 0.4, col: k % 2 ? '#ff8a5a' : '#ffd23e' });
+    return { i: h.i, hit: true, kind: 'bomb', pts: -10, score: ARCADE.score };
+  }
+  h.state = 'hit'; h.t = 0;
+  st.combo = st.comboT > 0 ? st.combo + 1 : 1;
+  st.comboT = 1.5;
+  st.bestCombo = Math.max(st.bestCombo, st.combo);
+  const base = h.kind === 'gold' ? 30 : 10;
+  const bonus = Math.min(10, (st.combo - 1) * 2);
+  const pts = base + bonus;
+  arcadeAddScore(pts);
+  if (h.kind === 'gold') st.golds++; else st.hits++;
+  st.floaters.push({ x, y: y - 24, text: '+' + pts + (st.combo >= 2 ? '  x' + st.combo : ''), t: 0.8, col: h.kind === 'gold' ? '#ffe066' : '#ffffff' });
+  arcadeSfx(h.kind === 'gold' ? 'gold' : 'whack');
+  if (st.combo >= 2) arcadeSfx('combo');
+  for (let k = 0; k < 8; k++) st.parts.push({ x, y: y - 14, vx: arcadeRnd(-90, 90), vy: arcadeRnd(-150, -30), t: 0.35, max: 0.35, col: h.kind === 'gold' ? '#ffe066' : '#ffd9a0' });
+  return { i: h.i, hit: true, kind: h.kind, pts, combo: st.combo, score: ARCADE.score };
 }
-function arcadePacGhostWarp(i, x, y, mode) {
-  const st = ARCADE.state; if (!st || !st.ghosts) return null;
-  const g = st.ghosts[i | 0]; if (!g) return null;
-  g.tx = arcadeClamp(Math.floor(Number(x) || 0), 0, PAC_COLS - 1); g.ty = arcadeClamp(Math.floor(Number(y) || 0), 0, PAC_ROWS - 1);
-  g.nx = g.tx; g.ny = g.ty; g.prog = 0; g.dir = [0, 0];
-  if (mode) g.mode = mode;
-  return [g.tx, g.ty, g.mode];
+function arcadeMoleTapAt(cx, cy) {
+  if (ARCADE.game !== 'mole' || !ARCADE.state || !ARCADE.state.holes) return null;
+  for (let i = 0; i < MOLE_N; i++) {
+    const [hx, hy] = arcadeMoleCell(i);
+    if (Math.abs(cx - hx) <= 52 && cy >= hy - 82 && cy <= hy + 28) { ARCADE.state.sel = i; return arcadeMoleWhack(i); }
+  }
+  return null;
+}
+function arcadeMoleMoveSel(dx, dy) {
+  const st = ARCADE.state; if (!st || ARCADE.game !== 'mole' || !st.holes) return -1;
+  const x = st.sel % 3, y = Math.floor(st.sel / 3);
+  st.sel = ((y + dy + 3) % 3) * 3 + ((x + dx + 3) % 3);
+  return st.sel;
+}
+/* 🧪 QA 훅 — 구멍에 두더지를 강제로 올리고 상태를 들여다본다 */
+function arcadeMoleForceUp(i, kind) {
+  const st = ARCADE.state; if (!st || ARCADE.game !== 'mole' || !st.holes) return null;
+  const h = st.holes[i | 0]; if (!h) return null;
+  h.kind = kind || 'normal'; h.state = 'up'; h.t = 0.06; h.hold = 5.0; h.cd = 0;
+  return { i: h.i, kind: h.kind };
+}
+function arcadeMoleSnapshot() {
+  const st = ARCADE.state || {};
+  if (!st.holes) return null;
+  return {
+    elapsed: +Number(st.elapsed || 0).toFixed(2), timeLeft: +Number(st.timeLeft || 0).toFixed(2), dur: st.dur || MOLE_DUR,
+    up: st.holes.filter((h) => h.state === 'up').map((h) => ({ i: h.i, kind: h.kind })),
+    hits: st.hits || 0, golds: st.golds || 0, bombsHit: st.bombsHit || 0, misses: st.misses || 0,
+    combo: st.combo || 0, comboT: +Number(st.comboT || 0).toFixed(2), bestCombo: st.bestCombo || 0, sel: st.sel,
+    startT: +Number(st.startT || 0).toFixed(2), over: !!st.over,
+  };
 }
 
 /* ══════════════════════════ 🦘 3) 레트로 점프 ══════════════════════════ */
@@ -47663,26 +47061,26 @@ function arcadeJumpDraw(st) {
 /* ---------------- 🎮 게임 상태 · 루프 · HUD ---------------- */
 function arcadeCreateState(game) {
   if (game === 'galaga') return arcadeGalagaInit();
-  if (game === 'pacman') return arcadePacInit();
+  if (game === 'mole') return arcadeMoleInit();
   return arcadeJumpInit();
 }
 function arcadeMeta(game) {
   const st = ARCADE.state || {};
   if (game === 'galaga') return { wave: st.wave || 1, combo: st.maxCombo || 0 };
-  if (game === 'pacman') return { stage: st.stage || 1, cookies: st.cookies || 0, ghosts: st.ghostsEaten || 0 };
+  if (game === 'mole') return { holes: st.hits || 0, combo: st.bestCombo || 0, golds: st.golds || 0 };
   return { stars: st.starsGot || 0, meters: Math.floor((st.dist || 0) / 20) };
 }
 function arcadeUpdate(dt) {
   const st = ARCADE.state; if (!st) return;
   if (ARCADE.game === 'galaga') arcadeGalagaUpdate(st, dt);
-  else if (ARCADE.game === 'pacman') arcadePacUpdate(st, dt);
+  else if (ARCADE.game === 'mole') arcadeMoleUpdate(st, dt);
   else arcadeJumpUpdate(st, dt);
 }
 function arcadeDraw() {
   const c = arcadeCtx; const st = ARCADE.state;
   if (!c || !st) return;
   if (ARCADE.game === 'galaga') arcadeGalagaDraw(st);
-  else if (ARCADE.game === 'pacman') arcadePacDraw(c, st);
+  else if (ARCADE.game === 'mole') arcadeMoleDraw(c, st);
   else arcadeJumpDraw(st);
 }
 function arcadePaintHud() {
@@ -47694,9 +47092,9 @@ function arcadePaintHud() {
   if (game === 'galaga') {
     if (li) li.textContent = '❤'.repeat(Math.max(0, st.lives | 0)) || '💔';
     if (lv) lv.textContent = 'WAVE ' + (st.wave || 1);
-  } else if (game === 'pacman') {
-    if (li) li.textContent = '❤'.repeat(Math.max(0, st.lives | 0)) || '💔';
-    if (lv) lv.textContent = 'STAGE ' + (st.stage || 1);
+  } else if (game === 'mole') {
+    if (li) li.textContent = '⏱ ' + Math.ceil(st.timeLeft != null ? st.timeLeft : 0) + 's';
+    if (lv) lv.textContent = 'COMBO x' + Math.max(1, st.combo || 1);
   } else {
     if (li) li.textContent = '⭐ ' + (st.starsGot || 0);
     const mul = 1 + Math.max(0, ((st.speed || 272) - 272) / 272);
@@ -47709,7 +47107,7 @@ function arcadeSetTab(game) {
     b.classList.toggle('on', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  const card = $('arcade-card'); if (card) card.classList.toggle('game-pacman', game === 'pacman');   // am64 — 팩맨일 때만 하단 D-pad 표시
+  const card = $('arcade-card'); if (card) card.classList.toggle('game-mole', game === 'mole');
   try { arcadePaintHeader(); } catch (e) {}   // 🕹️ am66 — "1층 오두막 오락기 · 팩맨" / "2층 다락방 오락실 · 팩맨"
 }
 function arcadePaintHint(game) { const h = $('arcade-hint'); if (h) h.textContent = ARCADE_GAMES[game].hint; }
@@ -47942,20 +47340,17 @@ if (arcadeCanvasEl) {
     try { arcadeCanvasEl.setPointerCapture(e.pointerId); } catch (e2) {}
     ARCADE.pointer.down = true; ARCADE.pointer.x = arcadeCanvasX(e);
     if (ARCADE.game === 'jump') arcadeJumpTap();
-    else if (ARCADE.game === 'pacman') ARCADE.swipe = { x: e.clientX, y: e.clientY };   // am64 — 스와이프 시작점
+    else if (ARCADE.game === 'mole') {
+      /* 🐹 am92 — 누른 자리(캔버스 좌표)의 구멍을 바로 톡톡 */
+      const r = arcadeCanvasEl.getBoundingClientRect();
+      const my = (e.clientY - r.top) * (ARCADE_H / Math.max(1, r.height));
+      arcadeMoleTapAt(ARCADE.pointer.x, my);
+    }
   }, { passive: false });
   arcadeCanvasEl.addEventListener('pointermove', (e) => {
     if (!ARCADE.open) return;
     if (ARCADE.pointer.down) {
       ARCADE.pointer.x = arcadeCanvasX(e);
-      if (ARCADE.game === 'pacman' && ARCADE.swipe) {   // 스와이프/드래그 방향 전환 — 14px 넘게 움직이면 그 방향으로 꺾고 기준점을 다시 잡는다
-        const dx = e.clientX - ARCADE.swipe.x, dy = e.clientY - ARCADE.swipe.y;
-        const ax = Math.abs(dx), ay = Math.abs(dy);
-        if (Math.max(ax, ay) >= 14) {
-          if (ax >= ay) arcadePacInput(dx > 0 ? 1 : -1, 0); else arcadePacInput(0, dy > 0 ? 1 : -1);
-          ARCADE.swipe = { x: e.clientX, y: e.clientY };
-        }
-      }
     }
     e.preventDefault(); e.stopPropagation();
   }, { passive: false });
@@ -47970,11 +47365,11 @@ window.addEventListener('keydown', (e) => {
   const k = String(e.key || '').toLowerCase();
   if (k === 'escape') return;   // 전역 핸들러가 __arcadeEscape 처리
   if (ARCADE.quitConfirm) { e.preventDefault(); return; }   // 🕹️ am67 — 종료 확인 팝업 중에는 게임 키 입력을 막는다
-  if (ARCADE.game === 'pacman') {   // am64 — 팩맨: 방향키/WASD 로 방향 예약(버퍼링)
-    const d = (k === 'arrowleft' || k === 'a') ? [-1, 0] : (k === 'arrowright' || k === 'd') ? [1, 0]
-      : (k === 'arrowup' || k === 'w') ? [0, -1] : (k === 'arrowdown' || k === 's') ? [0, 1] : null;
-    if (d) { e.preventDefault(); e.stopPropagation(); if (!ARCADE.over && !ARCADE.rankingOpen) arcadePacInput(d[0], d[1]); return; }
-    if (k === ' ' || k === 'spacebar' || k === 'j') { e.preventDefault(); e.stopPropagation(); return; }
+  if (ARCADE.game === 'mole') {   // 🐹 am92 — 두더지 잡기: 숫자키 1~9 바로 톡톡 · 방향키로 구멍 선택 + 스페이스/엔터로 톡톡
+    if (/^[1-9]$/.test(k)) { e.preventDefault(); e.stopPropagation(); if (!ARCADE.over && !ARCADE.rankingOpen) { ARCADE.state.sel = Number(k) - 1; arcadeMoleWhack(Number(k) - 1); } return; }
+    const d = k === 'arrowleft' ? [-1, 0] : k === 'arrowright' ? [1, 0] : k === 'arrowup' ? [0, -1] : k === 'arrowdown' ? [0, 1] : null;
+    if (d) { e.preventDefault(); e.stopPropagation(); if (!ARCADE.over && !ARCADE.rankingOpen) arcadeMoleMoveSel(d[0], d[1]); return; }
+    if (k === ' ' || k === 'spacebar' || k === 'enter' || k === 'j') { e.preventDefault(); e.stopPropagation(); if (!ARCADE.over && !ARCADE.rankingOpen) arcadeMoleWhack(ARCADE.state.sel); return; }
     return;
   }
   let used = false;
@@ -48034,20 +47429,13 @@ window.addEventListener('keyup', (e) => {
     e.stopPropagation();
     arcadeOpenRanking(ARCADE.rankingGame || ARCADE.game, { force: true, venue: ARCADE.rankingVenue || ARCADE.venue });
   });
-  /* am64 — 팩맨 화면 하단 D-pad (pointerdown 즉시 방향 예약 · 모바일 터치용) */
-  document.querySelectorAll('#arcade-dpad .dp').forEach((btn) => {
-    const dir = btn.dataset.dir;
-    const dd = dir === 'up' ? [0, -1] : dir === 'down' ? [0, 1] : dir === 'left' ? [-1, 0] : [1, 0];
-    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); arcadePacInput(dd[0], dd[1]); }, { passive: false });
-    btn.addEventListener('click', (e) => { e.stopPropagation(); });
-  });
 })();
 
 /* ══════════════════════════════════════════════════════════════════════════
    🕹️ am65 — 다락방 입장 안내 팝업 (윤승 님 "아그리고 다락방 입장시에 팝업
    직원 모니터에서 미니게임 3종을 즐겨보세요! 추가해줘")
    ─ 2층 다락방에 들어올 때(enterAttic) 화면 가운데로 안내 팝업을 띄운다.
-   ─ 문구: "직원 모니터에서 미니게임 3종을 즐겨보세요!" + 3종 이름(팩맨 · 레트로 점프 · 갤러그)
+   ─ 문구: "직원 모니터에서 미니게임 3종을 즐겨보세요!" + 3종 이름(두더지 · 레트로 점프 · 갤러그)
    ─ [확인] · ✕ · ESC · 배경 탭으로 닫으며, 한 세션에서 한 번 띄우면 다시 띄우지 않는다
      (am76 추가 요청 — 윤승 님 "미니게임안내는 한번만뜨게해줘 다랃방": 이제 브라우저/기기당 딱 1회,
       localStorage 'wc_attic_minigame_guide_v1' = '1'. 재입장·새로고침·다음 방문에도 다시 뜨지 않는다.)
@@ -48103,13 +47491,8 @@ function arcadeDebugLoseLife() {
   if (!ARCADE.open || ARCADE.over) return;
   const st = ARCADE.state; if (!st) return;
   if (ARCADE.game === 'galaga') { st.ship.invuln = 0; arcadeGalagaHitShip(st); }
-  else if (ARCADE.game === 'pacman') {
-    if (st.deathT > 0 || st.clearT > 0) { arcadePaintHud(); return; }
-    st.invuln = 0;
-    st.lives = Math.max(0, st.lives - 1);
-    st.deathT = st.lives <= 0 ? 0.05 : 1.05;   // 마지막 목숨이면 곧장 GAME OVER 로
-    arcadeSfx('lose');
-  } else arcadeEndGame('debug');
+  else if (ARCADE.game === 'mole') { arcadeEndGame('debug'); }
+  else arcadeEndGame('debug');
   arcadePaintHud();
 }
 function arcadeDebugState() {
@@ -48168,17 +47551,8 @@ function arcadeDebugState() {
     lastTapWhy: ARCADE.lastTapWhy || '', lastDown: ARCADE.lastDown || null,
     startT: st.startT != null ? +Number(st.startT).toFixed(3) : 0,
     clearT: st.clearT != null ? +Number(st.clearT).toFixed(3) : 0,
-    /* am64 — 팩맨 상태 */
-    pac: st.pac ? (() => { const pp = arcadePacXY(st.pac); return { tx: st.pac.tx, ty: st.pac.ty, x: +pp[0].toFixed(2), y: +pp[1].toFixed(2), dir: st.pac.dir.slice(), prog: +Number(st.pac.prog || 0).toFixed(3), desired: st.desired ? st.desired.slice() : null }; })() : null,
-    pelletsLeft: st.pelletsLeft != null ? st.pelletsLeft : null, pelletsTotal: st.pelletsTotal || null,
-    powerT: st.powerT != null ? +Number(st.powerT).toFixed(2) : 0,
-    frightened: st.ghosts ? st.ghosts.filter((g) => g.mode === 'frightened').length : null,
-    ghostModes: st.ghosts ? st.ghosts.map((g) => g.mode) : null,
-    ghostTiles: st.ghosts ? st.ghosts.map((g) => [g.tx, g.ty]) : null,
-    ghostsEaten: st.ghostsEaten || 0, cookies: st.cookies || 0, eatCombo: st.eatCombo || 0,
-    deathT: st.deathT != null ? +Number(st.deathT).toFixed(2) : 0, invuln: st.invuln != null ? +Number(st.invuln).toFixed(2) : 0,
-    chase: st.chase != null ? !!st.chase : null,
-    pacSpeed: st.pacSpeed ? +Number(st.pacSpeed).toFixed(2) : null, ghostSpeed: st.ghostSpeed ? +Number(st.ghostSpeed).toFixed(2) : null,
+    /* 🐹 am92 — 두더지 잡기 상태 */
+    mole: arcadeMoleSnapshot(),
   };
 }
 try {
@@ -48212,9 +47586,10 @@ try {
       venues: () => Object.keys(ARCADE_VENUES).map((k) => ({ id: k, label: ARCADE_VENUES[k].label, prefix: ARCADE_VENUES[k].prefix, ls: ARCADE_VENUES[k].ls })),
       meta: () => arcadeMeta(ARCADE.game),
       sfxLast: () => Object.assign({}, _ARCADE_SFX_LAST),
-      warp: (x, y) => arcadePacWarp(x, y),
-      ghostWarp: (i, x, y, mode) => arcadePacGhostWarp(i, x, y, mode),
-      pellets: () => { const st = ARCADE.state; if (!st || !st.grid) return []; const out = []; for (let y = 0; y < PAC_ROWS; y++) for (let x = 0; x < PAC_COLS; x++) { const ch = st.grid[y][x]; if (ch === '.' || ch === 'o') out.push([x, y, ch]); } return out; },
+      moleTap: (i) => arcadeMoleWhack(i),
+      moleForce: (i, kind) => arcadeMoleForceUp(i, kind),
+      moleSel: (dx, dy) => arcadeMoleMoveSel(dx, dy),
+      moleSnap: () => arcadeMoleSnapshot(),
       tick: (dt, n) => { if (!ARCADE.open || ARCADE.over || ARCADE.rankingOpen || ARCADE.quitConfirm) return 0; const d = Math.max(0.001, Math.min(0.05, Number(dt) || 0.02)); const k = Math.max(1, Math.min(600, Math.floor(Number(n) || 1))); for (let i = 0; i < k && !ARCADE.over; i++) { ARCADE.t += d; try { arcadeUpdate(d); } catch (e) {} } try { arcadeDraw(); arcadePaintHud(); } catch (e) {} return ARCADE.t; },
       pause: (v) => { ARCADE.paused = !!v; if (!ARCADE.paused) ARCADE.lastT = performance.now(); return ARCADE.paused; },
       canvas: () => arcadeCanvasEl ? (() => { const r = arcadeCanvasEl.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })() : null,

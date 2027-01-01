@@ -1,0 +1,372 @@
+[
+ {
+  "name": "static · 캐시버스터 v=20270101am92 (index.html→main.js · main.js→world.js, am91 버스터 잔재 없음)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "① static · ESN 화이트보드 — 원래 _wallTex(768, 488) + 이달의 목표 3줄(164/240/316) + 오늘도 화이팅~(444) · 공지 흔적 0",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "② static · 태양이 기분 말풍선(💭) 완전 제거 — TAEYANG_MOODS·taeyang.mood·moodPulse·makeTaeyangMoodSprite 없음",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "② static · 태양이 새 몸짓 7종 — sitwag·perk·stretch·hop·spin·sniff·rest + taeyangPickIdleAct 분배 + 자세/꼬리/귀/머리 코드",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "③ static · 피아노 모달 = 제목·닫기·건반(#ap-keys)·한 줄 안내만 (녹음·저장·공유·탭·악보함 UI 전부 없음)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "③ static · 피아노 JS — 녹음·악보함·저장·공유 코드(attic_melody·PIANO_LS_LOCAL·pianoSave·pianoLoadShared 등) 전부 제거 · piano_open 로그만 유지",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "③ static · 피아노 소리 — pianoKickAudio(제스처 안 ensureSfx+resume+무음 버퍼 언락) · pianoBusOf 폴백 · PIANO_GAIN 0.5 · resume().then 재울림",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "④ static · ARCADE_GAMES — pacman 제거 → mole(🐹 두더지) · 갤러그·레트로 점프 유지 · 탭 data-game=\"mole\"",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "④ static · 두더지 잡기 게임 — 3×3 9구멍 · 36초 · 보통 +10/황금 +30/폭탄 -10(8초 뒤) · 콤보 +2(최대 +10) · 숫자키 1~9/방향키+스페이스",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "④ static · 랭킹 — 2층 키 mole · 1층 키 cabin_mole (arcadeRankKey prefix) · 기존 pacman/cabin_pacman DB 기록 삭제 코드 없음",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "④ static · 3D 미리보기 — 1층 오두막 오락기 mole(두더지) · 2층 영업팀 모니터 mkMole(_mkStaffDesk … 'mole')",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "유지 · 홍동명·윤성모 새해 반응 · am90 전광판 103편(고정 시드 18567) · am83 새해 불꽃·오디오 규칙",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "desktop · 페이지 로드 (pageerror 0 · console error 0)",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': []}"
+ },
+ {
+  "name": "desktop · 2층 다락방 입장",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "① ESN · 화이트보드 캔버스(768×488) · world.atticWhiteboard 없음",
+  "ok": true,
+  "info": "{'found': True, 'w': 768, 'h': 488, 'hx': -2.2, 'hy': 5.5, 'hz': 19.92, 'notices': False, 'stateHook': 'undefined'}"
+ },
+ {
+  "name": "① ESN · 캔버스 — 이달의 목표(빨강 제목) + 3줄(남색) 그려짐 · 오늘도 화이팅~(회색) 유지",
+  "ok": true,
+  "info": "{'title': 4354, 'line1': 4408, 'line2': 5035, 'line3': 3543, 'cheer': 2007}"
+ },
+ {
+  "name": "① ESN · 공지 패널 흔적 0 (중단 y332~405 · 우하단 y330~470 빈 배경 · 패널색 #eef3f8 0픽셀)",
+  "ok": true,
+  "info": "{'midEmptyNonBg': 0, 'lowRightNonBg': 0, 'panelColor': 47}"
+ },
+ {
+  "name": "① ESN · 벽시계 초침 갱신 계속 동작(updateAtticClock)",
+  "ok": true,
+  "info": "{'c1': -3.0861, 'c2': -3.1289}"
+ },
+ {
+  "name": "① ESN · 화이트보드 스크린샷 저장 (am92_esn_whiteboard_restored.png)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "③ 피아노 · [피아노 치기] → 모달 열림 · 건반 17개(흰 10/검 7) · C4~E5 · 레거시 UI(녹음·저장·공유·탭·악보함) 전부 없음",
+  "ok": true,
+  "info": "{'open': True, 'keyCount': 17, 'whiteCount': 10, 'blackCount': 7, 'hasLegacyUI': False, 'buttons': ['ap-close:✕'], 'modalText': '🎹 다락방 피아노 ✕ C4 D4 E4 F4 G4 A4 B4 C5 D5 E5 건반을 눌러 연주해 보세요 · 소리가 안 나면 아이폰 무음 스위치를 확인해 주세요'}"
+ },
+ {
+  "name": "③ 피아노 · 데스크톱 건반이 카드 안에 깔끔히(가로 스크롤 없음 · 화면 밖 없음) · 건반 높이 200px 이상",
+  "ok": true,
+  "info": "{'keys': [286, 289.4, 708, 236], 'card': [260, 217.4, 760, 365.3], 'vw': 1280, 'vh': 800, 'scrollW': 708, 'clientW': 708}"
+ },
+ {
+  "name": "③ 🔊 건반 C4 실제 포인터 누름 → down 표시(1) → 떼면 0 · pianoTone 실행(C4 261.63Hz · gain 0.5 · sfx 버스 · running)",
+  "ok": true,
+  "info": "{'down': 1, 'up': 0, 'tone': {'freq': 261.63, 'gain': 0.5, 'dur': 1.5, 'state': 'running', 'bus': 'sfx', 'retried': False, 'at': 1798776289352}}"
+ },
+ {
+  "name": "③ 🔊 AnalyserNode 실측 — 소리 신호 RMS > 0.01 · 피크 > 0.02 (무음 아님)",
+  "ok": true,
+  "info": "{'ok': True, 'ctxState': 'running', 'tapped': True, 'peak': 0.2564, 'maxRms': 0.1364, 'avgRms': 0.0621, 'samples': 25}"
+ },
+ {
+  "name": "③ 🔊 iOS 제스처 언락 동작 — pianoKickAudio 무음 버퍼 언락 1회 이상 · ctx running",
+  "ok": true,
+  "info": "{'counts': {'unlock': 2, 'fallback': 0, 'retrigger': 0}, 'ctx': {'state': 'running', 'rate': 44100}}"
+ },
+ {
+  "name": "③ 🔊 ctx 를 suspend 시킨 뒤 건반을 눌러도 제스처 안에서 resume → 다시 소리 남 (suspended → running · RMS > 0.01)",
+  "ok": true,
+  "info": "{'before': {'r': True, 'state': 'suspended', 'tone': {'freq': 261.63, 'gain': 0.5, 'dur': 1.5, 'state': 'running', 'bus': 'sfx', 'retried': False, 'at': 1798776289352}}, 'after': {'state': 'running', 'rate': 44100}, 'rms2': {'ok': True, 'ctxState': 'running', 'tapped': True, 'peak': 0.0945, 'maxRms': 0.0479, 'avgRms': 0.0211, 'samples': 26}, 'counts': {'unlock': 3, 'fallback': 0, 'retrigger': 0}, 'tone': {'freq': 392, 'gain': 0.5, 'dur': 1.5, 'state': 'running', 'bus': 'sfx', 'retried': False, 'at': 1798776290274}}"
+ },
+ {
+  "name": "③ 🔊 sfx 버스가 없으면 pianoBusOf → ctx.destination 폴백 · ensureSfx 가 버스를 다시 살리면 sfx 버스로 정상 재생",
+  "ok": true,
+  "info": "{'before': 'sfx', 'broken': 'destination', 'healed': {'freq': 261.63, 'gain': 0.5, 'dur': 1.5, 'state': 'running', 'bus': 'sfx', 'retried': False, 'at': 1798776290973}, 'after': 'sfx', 'restored': {'out': True, 'limiter': True, 'master': True}}"
+ },
+ {
+  "name": "③ 피아노 · ESC 닫힘",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "♨️ 편백 매트 확인(기본 4 + 확장 2 = 6)",
+  "ok": true,
+  "info": "[{'x': -34.6, 'z': 7.15}, {'x': -34.6, 'z': 9.05}, {'x': -34.6, 'z': 10.95}, {'x': -34.6, 'z': 12.85}, {'x': -37.480000000000004, 'z': 7.65}, {'x': -39.519999999999996, 'z': 7.65}]"
+ },
+ {
+  "name": "♨️ 편백 매트 앞 — [편백 매트에 눕기] 버튼 노출",
+  "ok": true,
+  "info": "{'lbl': '편백 매트에 눕기'}"
+ },
+ {
+  "name": "♨️ 편백 매트에 누움 — roomPose === \"jjimmat\"",
+  "ok": true,
+  "info": "{'pose': 'jjimmat', 'idx': 0}"
+ },
+ {
+  "name": "♨️ 누운 상태 — [🎹 피아노 치기] 버튼이 화면에 표시(먼 거리여도) · [🧍 일어나기] 버튼도 유지",
+  "ok": true,
+  "info": "{'piano': True, 'stand': True}"
+ },
+ {
+  "name": "♨️ 누운 상태 — 표시된 상황 버튼들(일어나기·피아노 등)이 서로 겹치지 않고 화면 안에 정렬",
+  "ok": true,
+  "info": "{'ids': ['ctx-pose', 'ctx-piano', 'ctx-cabin', 'ctx-punch'], 'overlap': []}"
+ },
+ {
+  "name": "♨️ 누운 채 [🎹 피아노 치기] 클릭 → 피아노 모달 열림(건반 17개 · 레거시 UI 없음) · roomPose 그대로 jjimmat",
+  "ok": true,
+  "info": "{'open': True, 'keyCount': 17, 'hasLegacyUI': False}"
+ },
+ {
+  "name": "♨️ 누운 채 건반(E4) 연주 → 소리 출력(pianoTone 329.63Hz · RMS > 0.01) · 자세 유지",
+  "ok": true,
+  "info": "{'rms': {'ok': True, 'ctxState': 'running', 'tapped': True, 'peak': 0.2466, 'maxRms': 0.1254, 'avgRms': 0.0558, 'samples': 24}, 'tone': {'freq': 329.63, 'gain': 0.5, 'dur': 1.5, 'state': 'running', 'bus': 'sfx', 'retried': False, 'at': 1798776304020}}"
+ },
+ {
+  "name": "♨️ 피아노 모달 닫아도 편백 매트에 누운 자세(roomPose === \"jjimmat\") 그대로 · [피아노 치기] 버튼도 유지",
+  "ok": true,
+  "info": "{'pose': 'jjimmat', 'open': False}"
+ },
+ {
+  "name": "♨️ [일어나기] 누르면 자세 해제(roomPose null) · 먼 자리에서는 [피아노 치기] 버튼 숨김",
+  "ok": true,
+  "info": "{'pose': None, 'hidden': True}"
+ },
+ {
+  "name": "② 태양이 · 기분 말풍선 없음 — taeyang.mood 없음 · root 자식에 기분 말풍선(moodDraw) 스프라이트 없음",
+  "ok": true,
+  "info": "{'rootKids': ['Group::', 'Mesh::', 'Sprite::labelStyle'], 'mood': False}"
+ },
+ {
+  "name": "② 태양이 · 몸짓 분배(4000회) — 새 7종 모두 등장 · 기존 5종도 유지 · 쏠림 없음(최다 25% 미만)",
+  "ok": true,
+  "info": "{'sit': 343, 'spin': 304, 'perk': 368, 'sniff': 361, 'stretch': 427, 'wag': 277, 'rest': 330, 'sitwag': 351, 'look': 276, 'hop': 362, 'tilt': 337, 'stand': 264}"
+ },
+ {
+  "name": "② 태양이 · 새 몸짓 목록 7종",
+  "ok": true,
+  "info": "['sitwag', 'perk', 'stretch', 'hop', 'spin', 'sniff', 'rest']"
+ },
+ {
+  "name": "② stretch(기지개) — 앞발 쭉(-1.0 이하) · 앞가슴 낮춤(rigRX +0.2 이상) · 머리 들기 · 엉덩이 실룩(rigRZ 변화)",
+  "ok": true,
+  "info": "[{'FLx': -1.218, 'FRx': -1.212, 'rigRX': 0.33, 'headX': -0.34, 'rigRZ': 0.04}, {'FLx': -1.297, 'FRx': -1.133, 'rigRX': 0.33, 'headX': -0.34, 'rigRZ': 0.022}, {'FLx': -1.251, 'FRx': -1.179, 'rigRX': 0.33, 'headX': -0.34, 'rigRZ': -0.001}]"
+ },
+ {
+  "name": "② spin(제자리 뱅글뱅글) — 1.6초 안에 크게 회전(오프셋 1rad 이상 · 2바퀴) · 통통(rigY 변화) · 끝나면 제자리(오프셋 0)",
+  "ok": true,
+  "info": "{'maxOff': 12.57, 'first': ['idle', 'spin', 0.04, 0.007, 0.05], 'mid': ['idle', 'spin', 2.42, 0.014, 0.45], 'last': ['idle', 'spin', 12.57, 0.002, 1.7]}"
+ },
+ {
+  "name": "② sitwag(앉아서 꼬리 신나게) — 앉은 자세(rigRX -0.24 · 뒷다리 1.02) · 꼬리 크게 흔들기(진폭 0.45 이상)",
+  "ok": true,
+  "info": "{'rigRX': -0.24, 'BLx': 1.02, 'maxTail': 0.85, 'tailSeq': [0.418, -0.162, -0.665, -0.85, -0.628, -0.106]}"
+ },
+ {
+  "name": "② rest(엎드려 쉬기·숨쉬기) — 배를 바닥에(rigY -0.12 이하) · 앞발·뒷다리 접힘 · 잔잔한 숨쉬기(rigY 미세 변화) · 눈 살짝 감음",
+  "ok": true,
+  "info": "[{'rigY': -0.159, 'FLx': -1.22, 'BLx': 1.18, 'headY0': 0.785}, {'rigY': -0.16, 'FLx': -1.22, 'BLx': 1.18, 'headY0': 0.785}, {'rigY': -0.159, 'FLx': -1.22, 'BLx': 1.18, 'headY0': 0.785}, {'rigY': -0.157, 'FLx': -1.22, 'BLx': 1.18, 'headY0': 0.785}]"
+ },
+ {
+  "name": "② hop(깡충 뜀뛰기) — 제자리에서 콩콩(rigY 진폭 0.08 이상) · 앞발 모으기/뒷발 차기",
+  "ok": true,
+  "info": "{'rigYMin': 0, 'rigYMax': 0.135, 'FLx': [-0.38, -0.322, -0.184, -0.0, -0.184], 'FRx': [-0.38, -0.322, -0.184, -0.0, -0.184]}"
+ },
+ {
+  "name": "② perk(고개 갸웃·귀 쫑긋) — 귀 세움(earRx -0.35 이하 · earRz 작아짐) · 고개 갸우뚱(headZ 변화)",
+  "ok": true,
+  "info": "[{'earRx': -0.583, 'earRz': -0.072, 'headZ': 0.282}, {'earRx': -0.604, 'earRz': -0.072, 'headZ': 0.237}, {'earRx': -0.535, 'earRz': -0.072, 'headZ': 0.169}, {'earRx': -0.518, 'earRz': -0.072, 'headZ': 0.086}, {'earRx': -0.588, 'earRz': -0.072, 'headZ': -0.006}, {'earRx': -0.601, 'earRz': -0.072, 'headZ': -0.097}]"
+ },
+ {
+  "name": "② sniff(킁킁 냄새 맡기) — 고개 숙임(headX +0.3 이상) · 좌우로 킁킁(headY 변화) · 꼬리 신남",
+  "ok": true,
+  "info": "{'headX': 0.444, 'headXseq': [0.444, 0.453, 0.454, 0.445], 'headYseq': [-0.307, -0.32, -0.298, -0.245, -0.165], 'maxTail': 0.614}"
+ },
+ {
+  "name": "② 태양이 · 머리 위 깨끗한 스크린샷 저장 (am92_taeyang_clean.png)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "② 태양이 · 쓰다듬기 반응 유지 — 첫 쓰다듬기 \"사랑해\" · 모션 정상 · 기분 말풍선 없음",
+  "ok": true,
+  "info": "{'ok': True, 'b': ['사랑해'], 'act': 'stand'}"
+ },
+ {
+  "name": "② 태양이 · 자연 전환(60초 시뮬) — 걷기·낮잠·몸짓이 에러 없이 자연스럽게 이어짐 (상태 전환 4회 이상 · 4종 이상)",
+  "ok": true,
+  "info": "{'n': 11, 'seq': ['idle:stand', 'walk:stand', 'idle:rest', 'idle:perk', 'watch:perk', 'idle:watchFrame', 'walk:watchFrame', 'idle:stand', 'idle:spin', 'walk:spin', 'idle:sit']}"
+ },
+ {
+  "name": "② 태양이 · 관찰 중 오류 0",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': []}"
+ },
+ {
+  "name": "desktop · 콘솔(pageerror/console error) 0건 · 4xx/5xx 0건",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': [], 'gpuNoise': 0}"
+ },
+ {
+  "name": "desktop · 실 DB 쓰기 0건 (세션 하트비트 stay_log 제외 — 게임·피아노·태양이 쓰기 0)",
+  "ok": true,
+  "info": "{'writes': [], 'raw': 10}"
+ },
+ {
+  "name": "arcade · 페이지 로드(테스트 닉네임 — DB 저장 생략 규칙용) · 오류 0",
+  "ok": true,
+  "info": "{'e': [], 'c': []}"
+ },
+ {
+  "name": "④ 미리보기 · 1층 오두막 오락기 3대 = 두더지(cabin_mole) · 레트로 점프 · 갤러그 (pacman 없음)",
+  "ok": true,
+  "info": "[{'kind': 'mole', 'label': '두더지', 'key': 'cabin_mole', 'rankKey': 'cabin_mole', 'cv': [96, 120]}, {'kind': 'jump', 'label': '레트로 점프', 'key': 'cabin_jump', 'rankKey': 'cabin_jump', 'cv': [96, 120]}, {'kind': 'galaga', 'label': '갤러그', 'key': 'cabin_galaga', 'rankKey': 'cabin_galaga', 'cv': [96, 120]}]"
+ },
+ {
+  "name": "④ 미리보기 · 2층 영업팀 모니터 = mkMole(128×96) · 기획팀 jump · 개발팀 galaga · 두더지 미리보기 정상 동작",
+  "ok": true,
+  "info": "{'mons': [{'kind': 'mole', 'info': {'kind': 'mole', 'upIdx': -1, 'holesUp': [], 'golden': False}}, {'kind': 'jump', 'info': {'kind': 'jump', 'score': 0, 'obstacles': 0, 'stars': 0, 'critter': [22, 82], 'onGround': True}}, {'kind': 'galaga', 'info': {'kind': 'galaga', 'score': 0, 'hits': 0, 'wave': 1, 'alive': 24, 'clearT': 0, 'ship': [68, 84], 'beams': 1}}], 'cab': {'kind': 'mole', 'upIdx': 4, 'holesUp': [{'i': 4, 'kind': 'gold'}, {'i': 5, 'kind': 'normal'}], 'golden': True}}"
+ },
+ {
+  "name": "④ 오락실(2층) · openArcadeGame(\"mole\") — 제목 \"2층 다락방 오락실 · 두더지 잡기\" · 랭킹 키 mole · 탭 mole · LIVE HUD",
+  "ok": true,
+  "info": "{'title': '🕹️ 2층 다락방 오락실 · 두더지 잡기', 'rankKey': 'mole', 'tab': 'mole', 'hint': '👆 구멍을 톡톡! · 보통 +10 · ✨황금 +30 · 💣-10 피하기'}"
+ },
+ {
+  "name": "④ 오락실 · 탭 3종 = 갤러그 · 🐹 두더지 · 레오 점프 (팩맨 탭·D-pad 없음)",
+  "ok": true,
+  "info": "[['galaga', '🚀 갤러그'], ['mole', '🐹 두더지'], ['jump', '🦘 레트로 점프']]"
+ },
+ {
+  "name": "④ 두더지 · READY 배너 후 시작 (startT 0 · 36초 타이머)",
+  "ok": true,
+  "info": "{'elapsed': 0.78, 'timeLeft': 35.22, 'dur': 36, 'up': [{'i': 7, 'kind': 'gold'}], 'hits': 0, 'golds': 0, 'bombsHit': 0, 'misses': 0, 'combo': 0, 'comboT': 0, 'bestCombo': 0, 'sel': 4, 'startT': 0, 'over': False}"
+ },
+ {
+  "name": "④ 두더지 · 보통 두더지(4번 구멍) 톡 → +10점 · hits 1 · combo 1",
+  "ok": true,
+  "info": "{'i': 4, 'hit': True, 'kind': 'normal', 'pts': 10, 'combo': 1, 'score': 10}"
+ },
+ {
+  "name": "④ 두더지 · 황금 두더지(+30) + 연달아 콤보(+2) → +32 · 점수 42 · golds 1 · combo 2",
+  "ok": true,
+  "info": "{'i': 0, 'hit': True, 'kind': 'gold', 'pts': 32, 'combo': 2, 'score': 42}"
+ },
+ {
+  "name": "④ 두더지 · 폭탄 톡 → -10점 · 점수 32 · 콤보 초기화(0) · bombsHit 1",
+  "ok": true,
+  "info": "{'i': 8, 'hit': True, 'kind': 'bomb', 'pts': -10, 'score': 32}"
+ },
+ {
+  "name": "④ 두더지 · 실제 캔버스 마우스 클릭(2번 구멍) → +10 · 점수 42",
+  "ok": true,
+  "info": "{'score': 42, 's': {'elapsed': 0.93, 'timeLeft': 35.07, 'dur': 36, 'up': [{'i': 7, 'kind': 'gold'}], 'hits': 2, 'golds': 1, 'bombsHit': 1, 'misses': 0, 'combo': 1, 'comboT': 1.37, 'bestCombo': 2, 'sel': 2, 'startT': 0, 'over': False}}"
+ },
+ {
+  "name": "④ 두더지 · 숫자키 5 → 4번 구멍 두더지 톡(+10 · 콤보 +2) → 점수 54",
+  "ok": true,
+  "info": "{'score': 54, 's': {'elapsed': 1.03, 'timeLeft': 34.97, 'dur': 36, 'up': [{'i': 7, 'kind': 'gold'}], 'hits': 3, 'golds': 1, 'bombsHit': 1, 'misses': 0, 'combo': 2, 'comboT': 1.4, 'bestCombo': 2, 'sel': 4, 'startT': 0, 'over': False}}"
+ },
+ {
+  "name": "④ 두더지 · 방향키로 구멍 선택 이동 + 스페이스로 톡톡 → 점수 증가",
+  "ok": true,
+  "info": "{'selBefore': 4, 'after': {'score': 68, 's': {'elapsed': 1.15, 'timeLeft': 34.85, 'dur': 36, 'up': [{'i': 7, 'kind': 'gold'}], 'hits': 4, 'golds': 1, 'bombsHit': 1, 'misses': 0, 'combo': 3, 'comboT': 1.38, 'bestCombo': 3, 'sel': 5, 'startT': 0, 'over': False}}}"
+ },
+ {
+  "name": "④ 두더지 · 자연 스폰 — 구멍에서 두더지가 스스로 쏙쏙(보통 등장 확인) · 한 번에 여러 구멍 가능",
+  "ok": true,
+  "info": "{'kinds': {'gold': 11, 'normal': 201}, 'maxUp': 2, 's': {'elapsed': 5.55, 'timeLeft': 30.45, 'dur': 36, 'up': [{'i': 7, 'kind': 'gold'}, {'i': 8, 'kind': 'normal'}], 'hits': 4, 'golds': 1, 'bombsHit': 1, 'misses': 0, 'combo': 0, 'comboT': -0.02, 'bestCombo': 3, 'sel': 5, 'startT': 0, 'over': False}}"
+ },
+ {
+  "name": "④ 두더지 · 36초 지나면 TIME UP → 게임오버 화면 · 테스트 닉네임은 랭킹 DB 저장 생략(skipped)",
+  "ok": true,
+  "info": "{'over': True, 'overShown': True, 'score': 68, 'lastSubmit': {'skipped': True, 'reason': 'test_or_stealth'}, 'skipDb': True}"
+ },
+ {
+  "name": "④ 랭킹(2층) · 🏆 2층 다락방 오락실 · 두더지 잡기 TOP 10 — mole 기록 3건만(최고 두더지왕 420 · 잡은 두더지 12 · 최고 콤보 x4) · 옛 pacman 기록 안 섞임",
+  "ok": true,
+  "info": "{'title': '🏆 2층 다락방 오락실 · 두더지 잡기 TOP 10', 'rows': ['🥇두더지왕잡은 두더지 12 · 최고 콤보 x4420', '🥈밤비즈퀄잡은 두더지 12 · 최고 콤보 x4260', '🥉승이(테스트)잡은 두더지 12 · 최고 콤보 x490']}"
+ },
+ {
+  "name": "④ 오두막(1층) · openCabin(\"mole\") — 제목 \"1층 오두막 오락기 · 두더지 잡기\" · 랭킹 키 cabin_mole · venue cabin",
+  "ok": true,
+  "info": "{'title': '🕹️ 1층 오두막 오락기 · 두더지 잡기', 'rankKey': 'cabin_mole', 'venue': 'cabin', 'tab': 'mole'}"
+ },
+ {
+  "name": "④ 랭킹(1층) · 🏆 1층 오두막 오락기 · 두더지 잡기 TOP 10 — cabin_mole 기록 1건(오두막두더지 380)만 · 2층·pacman 기록 안 섞임",
+  "ok": true,
+  "info": "{'title': '🏆 1층 오두막 오락기 · 두더지 잡기 TOP 10', 'first': '🥇오두막두더지잡은 두더지 9 · 최고 콤보 x3380', 'rows': 1}"
+ },
+ {
+  "name": "④ 두더지 잡기 팝업 스크린샷 저장 (am92_arcade_mole_local.png)",
+  "ok": true,
+  "info": "{'size': 250686}"
+ },
+ {
+  "name": "arcade · 오류 0 · 4xx/5xx 0 · 실 DB 쓰기 0건 · DELETE 0건(기존 pacman·cabin_pacman 기록 그대로)",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': [], 'writes': [], 'deletes': []}"
+ },
+ {
+  "name": "mobile 390 · 피아노 모달 — 건반 17개 · 가로 스크롤 없음 · 화면 밖 잘림 없음",
+  "ok": true,
+  "info": "{'keys': [27.8, 329.3, 334.4, 186], 'card': [7.8, 260.3, 374.4, 323.5], 'vw': 390, 'vh': 844, 'scrollW': 334, 'clientW': 334}"
+ },
+ {
+  "name": "mobile 390 · 흰건반 10개 겹침 없이 나란히 · 터치 폭 28px 이상 · 높이 150px 이상",
+  "ok": true,
+  "info": "{'w': 31.4, 'h': 186}"
+ },
+ {
+  "name": "mobile 390 · 오류 0 · 4xx 0 · 쓰기 0",
+  "ok": true,
+  "info": "{'e': [], 'c': [], 'b': []}"
+ }
+]

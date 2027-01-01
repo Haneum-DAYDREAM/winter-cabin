@@ -3852,20 +3852,21 @@ function createSticker(data) {
     }
 
     /* ==========================================================================================
-       🕹️ am66 — 1층 오두막 미니 레트로 오락기 3대 (팩맨 · 레트로 점프 · 갤러그)
+       🕹️ am66 · am92 — 1층 오두막 미니 레트로 오락기 3대 (🐹 두더지 잡기 · 레트로 점프 · 갤러그)
        ─ 윤승 님 지시: 1층 오두막 안에 조그만 레트로 오락기 3대를 나란히 두고 기존 미니게임 3종을
-         연결하되 랭킹은 2층 다락방 오락실과 완전히 분리한다(랭킹 키 cabin_pacman / cabin_jump / cabin_galaga).
+         연결하되 랭킹은 2층 다락방 오락실과 완전히 분리한다(랭킹 키 cabin_mole / cabin_jump / cabin_galaga ·
+         am92 — 팩맨 → 두더지 잡기 · 기존 cabin_pacman DB 기록은 지우지 않는다).
        ─ 자리: 남쪽 벽(z=20)의 빈 벽면 — 남쪽 TV 소파(오른쪽 끝 x≈2.85)와 사진 액자 idx7(왼쪽 끝 x≈9.27)
          사이 x 4.17~8.03 · z 19.50(벽 앞 0.15m). 기존 해먹 4개 · 좌식 존 · 문 · 소파 · 액자 · 코너 트리와
          겹치지 않고, 방 경계(z≤18.0)보다 벽 쪽이라 출입·좌식·계단 동선을 막지 않는다.
-         방 안에서 남쪽 벽을 바라봤을 때(+x 가 왼쪽) 왼쪽부터 팩맨(x=7.50) · 레트로 점프(6.10) · 갤러그(4.70).
+         방 안에서 남쪽 벽을 바라봤을 때(+x 가 왼쪽) 왼쪽부터 두더지 잡기(x=7.50) · 레트로 점프(6.10) · 갤러그(4.70).
        ─ 화면: 96×120 픽셀 캔버스에 해당 게임 미니 데모가 5fps 로 실시간 재생(1층에 있을 때만 갱신)
-         · 상단 마퀴에 한글 네임플레이트(팩맨 / 레트로 점프 / 갤러그) · 네온 사이드 스트립 + 전구.
+         · 상단 마퀴에 한글 네임플레이트(두더지 / 레트로 점프 / 갤러그) · 네온 사이드 스트립 + 전구.
        ─ 톡(레이캐스트) → main.js 가 #arcade-modal 을 1층 오두막 오락기 모드로 연다.
        ========================================================================================== */
     {
       const _cabSpecs = [
-        { kind: 'pacman', label: '팩맨', x: 7.50, trim: 0xffd23e, neon: 0xffe066, neonCss: '#ffe066', borderCss: '#5b7cff' },
+        { kind: 'mole', label: '두더지', x: 7.50, trim: 0xd9a441, neon: 0x8dffb0, neonCss: '#8dffb0', borderCss: '#7a4e2a' },
         { kind: 'jump',   label: '레트로 점프', x: 6.10, trim: 0xff9c3f, neon: 0x8dffb0, neonCss: '#8dffb0', borderCss: '#2fae6a' },
         { kind: 'galaga', label: '갤러그', x: 4.70, trim: 0x5fe0ff, neon: 0x7be8ff, neonCss: '#7be8ff', borderCss: '#c44a7a' },
       ];
@@ -3881,114 +3882,62 @@ function createSticker(data) {
         return { cv, c, tex };
       };
       const _CAB_GAMES = {
-        /* ① 팩맨 — 8×10 미니 미로를 돌며 쿠키를 먹고 유령 3마리에게 쫓긴다 */
-        pacman() {
+        /* ① 🐹 am92 두더지 잡기 — 3×3 구멍에서 두더지가 쏙쏙 올라온다 (가끔 황금 두더지) */
+        mole() {
           const { cv, c, tex } = _cabGameTex();
-          const CS = 12, COLS = 8, ROWS = 10;
-          const map = ['########', '#......#', '#.##.#.#', '#.#..#.#', '#......#', '#.#.##.#', '#.#..#.#', '#.##.#.#', '#......#', '########'];
-          const open = (x, y) => (y >= 0 && y < ROWS && x >= 0 && x < COLS) && map[y][x] === '.';
-          const cells = [];
-          for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === '.') cells.push([x, y]);
-          const mkPellets = () => { const p = {}; for (const [x, y] of cells) p[x + ',' + y] = 1; return p; };
-          let pellets = mkPellets(), left = cells.length;
-          const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-          const mkA = (x, y, sp) => ({ x, y, px: x, py: y, nx: x, ny: y, t: 0, sp, dx: 0, dy: 0 });
-          const pac = mkA(1, 1, 4.4); pac.dx = 1; pac.nx = 2;
-          const ghosts = [
-            Object.assign(mkA(6, 8, 3.3), { col: '#ff4b4b', sx: 6, sy: 8 }),
-            Object.assign(mkA(4, 4, 3.0), { col: '#ff9ee0', sx: 4, sy: 4 }),
-            Object.assign(mkA(6, 1, 2.8), { col: '#4fe3ff', sx: 6, sy: 1 }),
-          ];
-          const resetG = () => { for (const g of ghosts) { g.x = g.sx; g.y = g.sy; g.px = g.sx; g.py = g.sy; g.nx = g.sx; g.ny = g.sy; g.t = 0; g.dx = 0; g.dy = 0; } };
-          let caught = 0, clearT = 0, tt = 0, safeT = 0;
-          const canGo = (a, dx, dy) => open(a.x + dx, a.y + dy);
-          const pickPac = (a) => {
-            const opts = dirs.filter(([dx, dy]) => canGo(a, dx, dy)); if (!opts.length) return null;
-            const fwd = opts.find(([dx, dy]) => dx === a.dx && dy === a.dy);
-            const nonRev = opts.filter(([dx, dy]) => !(dx === -a.dx && dy === -a.dy));
-            const pool = nonRev.length ? nonRev : opts;
-            if (fwd && Math.random() < 0.72) return fwd;
-            return pool[Math.floor(Math.random() * pool.length)];
-          };
-          const pickGhost = (g) => {
-            const opts = dirs.filter(([dx, dy]) => canGo(g, dx, dy)); if (!opts.length) return null;
-            const nonRev = opts.filter(([dx, dy]) => !(dx === -g.dx && dy === -g.dy));
-            const pool = nonRev.length ? nonRev : opts;
-            if (pool.length === 1) return pool[0];
-            if (Math.random() < 0.5) {
-              let best = pool[0], bd = 1e9;
-              for (const d of pool) { const dd = Math.abs(g.x + d[0] - pac.x) + Math.abs(g.y + d[1] - pac.y); if (dd < bd) { bd = dd; best = d; } }
-              return best;
-            }
-            return pool[Math.floor(Math.random() * pool.length)];
-          };
-          const resetAll = () => {
-            pellets = mkPellets(); left = cells.length; caught = 0; safeT = 0;
-            pac.x = 1; pac.y = 1; pac.px = 1; pac.py = 1; pac.nx = 2; pac.ny = 1; pac.t = 0; pac.dx = 1; pac.dy = 0;
-            resetG();
-          };
-          const respawn = () => {
-            pac.x = 1; pac.y = 1; pac.px = 1; pac.py = 1; pac.nx = 2; pac.ny = 1; pac.t = 0; pac.dx = 1; pac.dy = 0;
-            resetG(); safeT = 1.8;
-          };
-          const moveA = (a, dt, pick) => {
-            a.t += dt * a.sp; let guard = 0;
-            while (a.t >= 1 && guard++ < 4) {
-              a.t -= 1; a.x = a.nx; a.y = a.ny; a.px = a.x; a.py = a.y;
-              const d = pick(a); if (d) { a.dx = d[0]; a.dy = d[1]; } else { a.dx = 0; a.dy = 0; }
-              a.nx = a.x + a.dx; a.ny = a.y + a.dy;
-              if (a === pac) { const k = a.x + ',' + a.y; if (pellets[k]) { delete pellets[k]; left--; } }
-            }
-            if (a.t >= 1) a.t = 0.99;
-          };
+          const CX = [22, 48, 74], CY = [42, 68, 94];
+          const holes = Array.from({ length: 9 }, (_, i) => ({ i, state: 'idle', kind: 'normal', t: 0, hold: 0, cd: 0.2 + Math.random() * 0.5 }));
+          let tt = 0, spawnT = 0.35, upIdx = -1, ups = 0;
           const step = (dt) => {
-            tt += dt;
-            if (clearT > 0) { clearT -= dt; if (clearT <= 0) resetAll(); return; }
-            if (caught > 0) { caught -= dt; if (caught <= 0) respawn(); return; }
-            if (safeT > 0) safeT = Math.max(0, safeT - dt);
-            moveA(pac, dt, pickPac);
-            for (const g of ghosts) moveA(g, dt, pickGhost);
-            const pk = pac.x + ',' + pac.y; if (pellets[pk]) { delete pellets[pk]; left--; }
-            if (left <= 0) { clearT = 0.7; return; }
-            if (safeT <= 0) for (const g of ghosts) if (g.x === pac.x && g.y === pac.y) { caught = 0.8; break; }
-          };
-          const drawGhost = (gx, gy, col, dir) => {
-            c.fillStyle = col;
-            c.beginPath(); c.arc(gx, gy - 1.5, 4.4, Math.PI, 0);
-            c.lineTo(gx + 4.4, gy + 4);
-            for (let i = 0; i < 3; i++) { const bx = gx + 4.4 - (i + 0.5) * (8.8 / 3); c.lineTo(bx, gy + 2.4); c.lineTo(bx - 8.8 / 6, gy + 4); }
-            c.lineTo(gx - 4.4, gy - 1.5); c.closePath(); c.fill();
-            c.fillStyle = '#ffffff'; c.fillRect(gx - 3.2 + dir * 0.7, gy - 2.8, 2.6, 3.0); c.fillRect(gx + 0.6 + dir * 0.7, gy - 2.8, 2.6, 3.0);
-            c.fillStyle = '#1b2a6b'; c.fillRect(gx - 2.2 + dir * 1.1, gy - 2.0, 1.5, 1.8); c.fillRect(gx + 1.7 + dir * 1.1, gy - 2.0, 1.5, 1.8);
+            tt += dt; spawnT -= dt;
+            for (const h of holes) {
+              if (h.cd > 0) h.cd = Math.max(0, h.cd - dt);
+              if (h.state === 'up') { h.t += dt; if (h.t >= h.hold) { h.state = 'down'; h.t = 0; h.cd = 0.25; } }
+              else if (h.state === 'down') { h.t += dt; if (h.t >= 0.12) { h.state = 'idle'; h.t = 0; } }
+            }
+            if (spawnT <= 0) {
+              spawnT = 0.55 + Math.random() * 0.35;
+              const free = holes.filter((h) => h.state === 'idle' && h.cd <= 0);
+              if (free.length) {
+                const h = free[Math.floor(Math.random() * free.length)];
+                h.kind = Math.random() < 0.16 ? 'gold' : 'normal'; h.state = 'up'; h.t = 0; h.hold = 0.55 + Math.random() * 0.35; upIdx = h.i;
+              }
+            }
           };
           const draw = () => {
-            c.fillStyle = '#070b1c'; c.fillRect(0, 0, _CAB_W, _CAB_H);
-            c.fillStyle = '#9fd8ff'; c.textAlign = 'left'; c.font = '700 8px monospace'; c.fillText('1UP', 4, 9);
-            for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (map[y][x] === '#') {
-              c.fillStyle = '#2b53f0'; c.fillRect(x * CS + 1, y * CS + 1, CS - 2, CS - 2);
-              c.fillStyle = '#7c9cff'; c.fillRect(x * CS + 1, y * CS + 1, CS - 2, 1);
+            c.fillStyle = '#14213a'; c.fillRect(0, 0, 96, 120);
+            for (let i = 0; i < 10; i++) { c.globalAlpha = 0.4 + 0.5 * Math.abs(Math.sin(tt * 1.8 + i)); c.fillStyle = '#cfe6ff'; c.fillRect((i * 29 + 5) % 92, 2 + (i * 7) % 12, 1.5, 1.5); }
+            c.globalAlpha = 1;
+            c.fillStyle = '#3f8a47'; c.fillRect(3, 18, 90, 99);
+            c.strokeStyle = '#7fd07a'; c.lineWidth = 1.5; c.strokeRect(3, 18, 90, 99);
+            ups = 0;
+            for (const h of holes) {
+              const hx = CX[h.i % 3], hy = CY[Math.floor(h.i / 3)];
+              c.fillStyle = '#25140b'; c.beginPath(); c.ellipse(hx, hy, 11.5, 4.6, 0, 0, Math.PI * 2); c.fill();
+              c.strokeStyle = '#a9743f'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(hx, hy, 11.5, 4.6, 0, 0, Math.PI * 2); c.stroke();
+              let rise = 0;
+              if (h.state === 'up') { rise = Math.min(1, h.t / 0.1, (h.hold - h.t) / 0.1); ups++; }
+              else if (h.state === 'down') rise = Math.max(0, 1 - h.t / 0.12);
+              if (rise > 0.02) {
+                const col = h.kind === 'gold' ? '#ffcf3e' : '#a9743f', dk = h.kind === 'gold' ? '#e0a41c' : '#7d5327', sn = h.kind === 'gold' ? '#fff0b0' : '#f2d3a4';
+                const my = hy + 3 - rise * 14;
+                c.save(); c.beginPath(); c.rect(hx - 14, hy - 22, 28, 25); c.clip();
+                c.fillStyle = col; c.beginPath(); c.ellipse(hx, my, 6.6, 7, 0, 0, Math.PI * 2); c.fill();
+                c.strokeStyle = dk; c.lineWidth = 0.9; c.stroke();
+                c.fillStyle = sn; c.beginPath(); c.ellipse(hx, my + 1.4, 4.2, 3.2, 0, 0, Math.PI * 2); c.fill();
+                c.fillStyle = col; c.beginPath(); c.arc(hx - 5.2, my - 4.6, 1.9, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(hx + 5.2, my - 4.6, 1.9, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#22160e'; c.fillRect(hx - 3, my - 2.6, 1.6, 1.8); c.fillRect(hx + 1.4, my - 2.6, 1.6, 1.8);
+                c.fillStyle = '#ff8fa3'; c.fillRect(hx - 1, my - 0.4, 2, 1.4);
+                if (h.kind === 'gold') { c.fillStyle = '#fff6b0'; c.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(tt * 12)); c.fillRect(hx - 10, my - 8, 2, 2); c.fillRect(hx + 8, my - 5, 2, 2); c.fillRect(hx + 2, my - 12, 2, 2); c.globalAlpha = 1; }
+                c.restore();
+              }
+              c.fillStyle = '#3a2415'; c.beginPath(); c.ellipse(hx, hy + 1, 11.2, 3.9, 0, 0, Math.PI); c.closePath(); c.fill();
             }
-            c.fillStyle = '#ffe9a8';
-            for (const k in pellets) {
-              const p2 = k.split(','), x = +p2[0], y = +p2[1]; const big = (x === 1 || x === 6) && (y === 1 || y === 8);
-              c.beginPath(); c.arc(x * CS + CS / 2, y * CS + CS / 2, big ? 3.4 : 1.7, 0, Math.PI * 2); c.fill();
-            }
-            const kt = Math.max(0, Math.min(1, pac.t));
-            const ix = (pac.px + (pac.nx - pac.px) * kt) * CS + CS / 2;
-            const iy = (pac.py + (pac.ny - pac.py) * kt) * CS + CS / 2;
-            if (clearT <= 0) {
-              const ang = Math.atan2(pac.dy, pac.dx);
-              const mouth = caught > 0 ? 0.05 : (0.20 + 0.44 * Math.abs(Math.sin(tt * 11)));
-              c.fillStyle = (caught > 0 && Math.floor(tt * 10) % 2) ? '#8a7a30' : '#ffe14d';
-              c.beginPath(); c.moveTo(ix, iy); c.arc(ix, iy, 4.8, ang + mouth, ang + Math.PI * 2 - mouth); c.closePath(); c.fill();
-            }
-            if (caught <= 0) for (const g of ghosts) {
-              const kg = Math.max(0, Math.min(1, g.t));
-              drawGhost((g.px + (g.nx - g.px) * kg) * CS + CS / 2, (g.py + (g.ny - g.py) * kg) * CS + CS / 2, g.col, g.dx || 0);
-            }
+            c.fillStyle = '#ffe08a'; c.textAlign = 'left'; c.font = '700 8px monospace'; c.fillText('WHACK!', 4, 13);
+            c.textAlign = 'right'; c.fillStyle = '#bff4ff'; c.fillText('x' + ups, 92, 13);
           };
           draw();
-          return { kind: 'pacman', cv, c, tex, step, draw, info: () => ({ kind: 'pacman', pelletsLeft: left, caught: caught > 0, pac: [pac.x, pac.y], ghosts: ghosts.map((g) => [g.x, g.y]) }) };
+          return { kind: 'mole', cv, c, tex, step, draw, info: () => ({ kind: 'mole', upIdx, holesUp: holes.filter((h) => h.state === 'up').map((h) => ({ i: h.i, kind: h.kind })), golden: holes.some((h) => h.state === 'up' && h.kind === 'gold') }) };
         },
         /* ② 레트로 점프 — 작은 사슴이 장애물을 자동으로 뛰어넘으며 달린다 */
         jump() {
@@ -5964,6 +5913,62 @@ function createSticker(data) {
             tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
             return { cv, c, tex };
           };
+          /* ---------- ⓪ 🐹 am92 두더지 잡기 — 3×3 구멍에서 두더지가 쏙쏙! (황금 두더지 반짝임) ---------- */
+          const mkMole = () => {
+            const { cv, c, tex } = mkTex();
+            const CX = [28, 64, 100], CY = [30, 57, 84];
+            const holes = Array.from({ length: 9 }, (_, i) => ({ i, state: 'idle', kind: 'normal', t: 0, hold: 0, cd: 0.2 + Math.random() * 0.5 }));
+            let tt = 0, spawnT = 0.35, upIdx = -1;
+            const step = (dt) => {
+              tt += dt; spawnT -= dt;
+              for (const h of holes) {
+                if (h.cd > 0) h.cd = Math.max(0, h.cd - dt);
+                if (h.state === 'up') { h.t += dt; if (h.t >= h.hold) { h.state = 'down'; h.t = 0; h.cd = 0.25; } }
+                else if (h.state === 'down') { h.t += dt; if (h.t >= 0.12) { h.state = 'idle'; h.t = 0; } }
+              }
+              if (spawnT <= 0) {
+                spawnT = 0.55 + Math.random() * 0.35;
+                const free = holes.filter((h) => h.state === 'idle' && h.cd <= 0);
+                if (free.length) {
+                  const h = free[Math.floor(Math.random() * free.length)];
+                  h.kind = Math.random() < 0.16 ? 'gold' : 'normal'; h.state = 'up'; h.t = 0; h.hold = 0.55 + Math.random() * 0.35; upIdx = h.i;
+                }
+              }
+            };
+            const draw = () => {
+              c.fillStyle = '#14213a'; c.fillRect(0, 0, 128, 96);
+              for (let i = 0; i < 12; i++) { c.globalAlpha = 0.4 + 0.5 * Math.abs(Math.sin(tt * 1.8 + i)); c.fillStyle = '#cfe6ff'; c.fillRect((i * 37 + 5) % 124, 2 + (i * 7) % 14, 2, 2); }
+              c.globalAlpha = 1;
+              c.fillStyle = '#3f8a47'; c.fillRect(3, 16, 122, 77);
+              c.strokeStyle = '#7fd07a'; c.lineWidth = 2; c.strokeRect(3, 16, 122, 77);
+              for (const h of holes) {
+                const hx = CX[h.i % 3], hy = CY[Math.floor(h.i / 3)];
+                c.fillStyle = '#25140b'; c.beginPath(); c.ellipse(hx, hy, 15.5, 6, 0, 0, Math.PI * 2); c.fill();
+                c.strokeStyle = '#a9743f'; c.lineWidth = 1.8; c.beginPath(); c.ellipse(hx, hy, 15.5, 6, 0, 0, Math.PI * 2); c.stroke();
+                let rise = 0;
+                if (h.state === 'up') rise = Math.min(1, h.t / 0.1, (h.hold - h.t) / 0.1);
+                else if (h.state === 'down') rise = Math.max(0, 1 - h.t / 0.12);
+                if (rise > 0.02) {
+                  const col = h.kind === 'gold' ? '#ffcf3e' : '#a9743f', dk = h.kind === 'gold' ? '#e0a41c' : '#7d5327', sn = h.kind === 'gold' ? '#fff0b0' : '#f2d3a4';
+                  const my = hy + 3 - rise * 17;
+                  c.save(); c.beginPath(); c.rect(hx - 19, hy - 28, 38, 32); c.clip();
+                  c.fillStyle = col; c.beginPath(); c.ellipse(hx, my, 8.6, 9, 0, 0, Math.PI * 2); c.fill();
+                  c.strokeStyle = dk; c.lineWidth = 1.1; c.stroke();
+                  c.fillStyle = sn; c.beginPath(); c.ellipse(hx, my + 1.8, 5.4, 4, 0, 0, Math.PI * 2); c.fill();
+                  c.fillStyle = col; c.beginPath(); c.arc(hx - 6.8, my - 6, 2.4, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(hx + 6.8, my - 6, 2.4, 0, Math.PI * 2); c.fill();
+                  c.fillStyle = '#22160e'; c.fillRect(hx - 4, my - 3.4, 2.2, 2.4); c.fillRect(hx + 1.8, my - 3.4, 2.2, 2.4);
+                  c.fillStyle = '#ff8fa3'; c.fillRect(hx - 1.4, my - 0.4, 2.8, 1.8);
+                  if (h.kind === 'gold') { c.fillStyle = '#fff6b0'; c.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(tt * 12)); c.fillRect(hx - 13, my - 10, 3, 3); c.fillRect(hx + 10, my - 6, 3, 3); c.fillRect(hx + 3, my - 16, 3, 3); c.globalAlpha = 1; }
+                  c.restore();
+                }
+                c.fillStyle = '#3a2415'; c.beginPath(); c.ellipse(hx, hy + 1.5, 15, 5, 0, 0, Math.PI); c.closePath(); c.fill();
+              }
+              c.fillStyle = '#ffe08a'; c.textAlign = 'left'; c.font = '700 8px monospace'; c.fillText('WHACK!', 4, 11);
+              c.textAlign = 'right'; c.fillStyle = '#bff4ff'; c.fillText('MOLES', 124, 11);
+            };
+            draw();
+            return { kind: 'mole', cv, c, tex, step, draw, info: () => ({ kind: 'mole', upIdx, holesUp: holes.filter((h) => h.state === 'up').map((h) => ({ i: h.i, kind: h.kind })), golden: holes.some((h) => h.state === 'up' && h.kind === 'gold') }) };
+          };
           /* ---------- ① 팩맨풍 미로 추격 ---------- */
           const mkPacman = () => {
             const { cv, c, tex } = mkTex();
@@ -6363,7 +6368,7 @@ function createSticker(data) {
             draw();
             return { kind: 'jump', cv, c, tex, step, draw, info: () => ({ kind: 'jump', score: Math.floor(score), obstacles: obstacles.length, stars: stars.length, critter: [x, Math.round(y)], onGround: onG }) };
           };
-          return { pacman: mkPacman, tetris: mkTetris, galaga: mkGalaga, breakout: mkBreakout, jump: mkJump };
+          return { pacman: mkPacman, tetris: mkTetris, galaga: mkGalaga, breakout: mkBreakout, jump: mkJump, mole: mkMole };
         })();
         world.atticOfficeMonitors = [];
         /* 직원용 책상 세트 3개 (동쪽 통창 쪽 · am46 #2: 벽에서 살짝 띄워 20.7 → 19.1 — 의자·검열 동선이 자연스럽게)
@@ -6431,9 +6436,9 @@ function createSticker(data) {
            왼쪽 영업팀(pacman z=4.9)과 한 줄로 깔끔하게 정렬한다. (6.0 → 4.9 · 5.6 → 4.9 · 의자·모니터·충돌박스 자동 갱신)
            · 가벽(z=0, hd 0.3)과 책상 앞면(z=4.22) 사이 3.9m 통로 유지 · 책상끼리 x 간격 그대로 */
         /* 🕹️ am63 → am64 — 세 모니터 화면을 실제로 플레이하는 3종 오락실 게임과 일치시킨다(윤승 님 "이 모니터마다 게임이 좀 달랐으면 좋겠어"):
-           영업팀 = 🟡 팩맨(am64 — 윤승 님 "벽돌 깨기 말고 다른 더 레트로 게임 하고 싶어" → 벽돌깨기에서 팩맨으로 교체 · 보존된 팩맨 화면 생성기로 복귀) · 기획팀 = 🦘 레트로 점프 · 개발팀 = 🚀 갤러그(기존 화면 그대로).
+           영업팀 = 🐹 두더지 잡기(am92 — 팩맨 → 두더지 잡기 · 윤승 님 "팩맨 자리 → 두더지 잡기") · 기획팀 = 🦘 레트로 점프 · 개발팀 = 🚀 갤러그(기존 화면 그대로).
            (기존 팩맨·테트리스·벽돌깨기 화면 생성기는 _MON_GAMES 에 그대로 남겨 둔다) */
-        _mkStaffDesk(10.2, 4.9, '영업팀', 'pacman');
+        _mkStaffDesk(10.2, 4.9, '영업팀', 'mole');
         _mkStaffDesk(14.6, 4.9, '기획팀', 'jump', { rotY: 0 });
         _mkStaffDesk(18.8, 4.9, '개발팀', 'galaga', { rotY: 0 });
         /* ---- 💿 am51 #14 → am56 — DAYDREAM 앨범 성 "풀사이즈 2안" (트윈타워 아치 성 · downloads/album_castle_2_twintower.png)
@@ -6648,69 +6653,24 @@ function createSticker(data) {
           world.atticClock = { group: ck, hourHand, minHand, secHand, face, size: 2.36 };
           attic.add(ck);
         }
-        /* ② 미니 화이트보드 — 남쪽 벽 (안내판 오른쪽 · x=-2.0)
-           am91 (2027-01-01) — 이달의 목표 3줄은 그대로 두고, 하단에 '오늘의 사내 공지' 한 줄을
-           KST 날짜 시드로 매일 자동 교체해 그린다 (날짜가 바뀌면 world.updateAtticClock 이 다시 그린다). */
+        /* ② 미니 화이트보드 — 남쪽 벽 (안내판 오른쪽 · x=-2.0) */
         {
           /* am42 — 윤승 님 "이달의 목표 좀 더 키워주고": 화이트보드 확대(3.0×1.9 → 4.4×2.8) + 고해상도 텍스처 */
           const wb = new THREE.Group(); wb.position.set(-2.2, 5.5, AD / 2 - 0.08); wb.rotation.y = Math.PI;
           const board = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.8, 0.08), new THREE.MeshStandardMaterial({ color: 0xd9dde3, roughness: 0.5, metalness: 0.2 })); wb.add(board);
-          const WB_NOTICES = [
-            '보리차 1인 2컵 자율 배급 🍵',
-            '오늘은 정시 퇴근 권장일!',
-            '이사님 간식 서랍 잠금 해제',
-            '대표님 기분 좋음 (펀치 자제)',
-            '신년 럭키드로우: 전원 보리차',
-            '태양이 간식 예산 2배 증액 🦴',
-            '2027 화이팅! 건강이 최고',
-            '회의는 짧게, 웃음은 길게 😄',
-            '오늘의 커피는 눈치껏 1잔',
-            '새해 첫 칼퇴 도전자 모집',
-            '보리차 냉장고 문 꼭 닫기 🧊',
-            '점심 메뉴 고민은 3분까지만',
-          ];
-          const wbCv = document.createElement('canvas'); wbCv.width = 768; wbCv.height = 488;
-          const wbCtx = wbCv.getContext('2d');
-          const wbTex = new THREE.CanvasTexture(wbCv); wbTex.colorSpace = THREE.SRGBColorSpace; wbTex.anisotropy = 4;
-          const wbHash = (s) => { let h2 = 2166136261; for (let i2 = 0; i2 < s.length; i2++) { h2 ^= s.charCodeAt(i2); h2 = Math.imul(h2, 16777619); } return h2 >>> 0; };
-          const wbDayKeyOf = (d) => { try { return new Date((d ? d.getTime() : Date.now()) + 9 * 3600 * 1000).toISOString().slice(0, 10); } catch (e) { return '2027-01-01'; } };
-          const wbNoticeFor = (key) => WB_NOTICES[wbHash('esn-notice:' + String(key || '')) % WB_NOTICES.length];
-          const wbState = { dayKey: '', notice: '', redraws: 0 };
-          const wbDraw = (dayKey) => {
-            const key = dayKey || wbDayKeyOf();
-            const notice = wbNoticeFor(key);
-            const c = wbCtx, w = 768, h = 488;
-            c.clearRect(0, 0, w, h);
+          const wbTex = _wallTex(768, 488, (c, w, h) => {
             c.fillStyle = '#f7f9fb'; c.fillRect(0, 0, w, h);
             c.strokeStyle = '#9aa4b0'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10);
             c.fillStyle = '#c22f45'; c.font = '900 56px ' + KFONT; c.fillText('이달의 목표', 30, 76);
             /* am42 — 윤승 님 "칼퇴성공 없애고 · 장한음은 정년퇴직" → am43 — "이달의 목표 시정 예정 없애줘": 최종 3줄 */
-            c.fillStyle = '#1f3b6e'; c.font = '800 50px ' + KFONT; c.fillText('· 윤성모 이사 퇴사', 34, 150);
-            c.fillText('· 장한음 정년퇴직', 34, 216);
-            c.fillText('· 보리차 완판! 🍵', 34, 282);
-            /* am91 — 오늘의 사내 공지 (KST 날짜 시드 · 매일 자동 교체) */
-            c.fillStyle = '#eef3f8'; c.beginPath(); c.roundRect(20, 320, 728, 150, 18); c.fill();
-            c.strokeStyle = '#b7c3d0'; c.lineWidth = 4; c.beginPath(); c.roundRect(20, 320, 728, 150, 18); c.stroke();
-            c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-            c.fillStyle = '#c22f45'; c.font = '900 30px ' + KFONT; c.fillText('오늘의 사내 공지', 40, 364);
-            c.fillStyle = '#7b8794'; c.font = '700 26px ' + KFONT; c.textAlign = 'right'; c.fillText('오늘도 화이팅~', 730, 362); c.textAlign = 'left';
-            let nfs = 44; c.font = '800 ' + nfs + 'px ' + KFONT;
-            while (nfs > 26 && c.measureText(notice).width > 688) { nfs -= 2; c.font = '800 ' + nfs + 'px ' + KFONT; }
-            c.fillStyle = '#16325c'; c.fillText(notice, 40, 432);
-            wbTex.needsUpdate = true;
-            wbState.dayKey = key; wbState.notice = notice; wbState.redraws++;
-            return notice;
-          };
-          wbDraw();
+            c.fillStyle = '#1f3b6e'; c.font = '800 50px ' + KFONT; c.fillText('· 윤성모 이사 퇴사', 34, 164);
+            c.fillText('· 장한음 정년퇴직', 34, 240);
+            c.fillText('· 보리차 완판! 🍵', 34, 316);
+            c.fillStyle = '#7b8794'; c.font = '700 34px ' + KFONT; c.fillText('오늘도 화이팅~', 34, 444);
+          });
           const face = new THREE.Mesh(new THREE.PlaneGeometry(4.16, 2.6), new THREE.MeshBasicMaterial({ map: wbTex, toneMapped: false })); face.position.z = 0.045; wb.add(face);
           const tray = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 0.24), new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.7 })); tray.position.set(0, -1.47, 0.08); wb.add(tray);
           attic.add(wb);
-          world.atticWhiteboard = {
-            group: wb, face, tex: wbTex, canvas: wbCv, notices: WB_NOTICES.slice(), state: wbState,
-            noticeFor: wbNoticeFor, dayKeyOf: wbDayKeyOf, draw: wbDraw,
-            setDay: (k) => wbDraw(k),
-            current: () => ({ dayKey: wbState.dayKey, notice: wbState.notice, redraws: wbState.redraws }),
-          };
         }
         /* ③ 코르크 게시판(메모지 몇 장) — 남쪽 벽 (명패 왼쪽 · x=5.2) */
         {
@@ -8611,21 +8571,14 @@ function createSticker(data) {
       try { world.setAtticLights(); } catch (e) {}
       /* am42 — ESN 벽시계: 실제 현재 시각(로컬)으로 시·분·초침을 매 프레임 갱신 */
       world.updateAtticClock = () => {
-        const ck = world.atticClock;
+        const ck = world.atticClock; if (!ck) return;
         const d = new Date();
-        if (ck) {
-          const sec = d.getSeconds() + d.getMilliseconds() / 1000;
-          const min = d.getMinutes() + sec / 60;
-          const hr = (d.getHours() % 12) + min / 60;
-          ck.secHand.rotation.z = -sec * (Math.PI * 2 / 60);
-          ck.minHand.rotation.z = -min * (Math.PI * 2 / 60);
-          ck.hourHand.rotation.z = -hr * (Math.PI * 2 / 12);
-        }
-        /* 🏢 am91 — 화이트보드 '오늘의 사내 공지': KST 날짜가 바뀌면 자동으로 다시 그린다 */
-        try {
-          const wb = world.atticWhiteboard;
-          if (wb) { const dk = wb.dayKeyOf(d); if (wb.state.dayKey !== dk) wb.setDay(dk); }
-        } catch (e) {}
+        const sec = d.getSeconds() + d.getMilliseconds() / 1000;
+        const min = d.getMinutes() + sec / 60;
+        const hr = (d.getHours() % 12) + min / 60;
+        ck.secHand.rotation.z = -sec * (Math.PI * 2 / 60);
+        ck.minHand.rotation.z = -min * (Math.PI * 2 / 60);
+        ck.hourHand.rotation.z = -hr * (Math.PI * 2 / 12);
       };
       try { world.updateAtticClock(); } catch (e) {}
       world.atticEnterPos = { x: 0, z: 7.5 };
