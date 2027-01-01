@@ -981,7 +981,7 @@ html, body, #scene, canvas, button, a { touch-action: none !important; -webkit-t
    위 규칙의 button{ touch-action:none !important } 가 목록의 각 행(.vtv-row = <button>)에 걸려
    행 위에서 시작한 손가락 끌기가 브라우저 스크롤로 넘어가지 못했다(행 사이 틈에서만 스크롤됨).
    → #tk-list · #ctv-list 처럼 #vtv-list 와 그 안 버튼에도 pan-y 를 허용한다. */
-.list-body, .list-body *, .deco-scroll, .deco-scroll *, .sheet-scroll, .sheet-scroll *, .memo-card, .memo-card *, .memo-body, .who-card, .who-card *, #tk-list, #tk-list *, #ctv-list, #ctv-list *, #vtv-list, #vtv-list *, #vtv-list-wrap { touch-action: pan-y !important; -webkit-overflow-scrolling: touch; }
+.list-body, .list-body *, .deco-scroll, .deco-scroll *, .sheet-scroll, .sheet-scroll *, .memo-card, .memo-card *, .memo-body, .who-card, .who-card *, #tk-list, #tk-list *, #ctv-list, #ctv-list *, #vtv-list, #vtv-list *, #vtv-list-wrap, #wish-list, #wish-list *, #wish-form, #wish-form * { touch-action: pan-y !important; -webkit-overflow-scrolling: touch; }
 
 /* ---- 실내 할리갈리 ---- */
 #hg-room-modal { position:fixed; inset:0; z-index:84; display:none; align-items:center; justify-content:center; background:rgba(10,16,30,.72); backdrop-filter:blur(5px); padding:14px; }
@@ -1991,6 +1991,66 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
   #attic-piano-modal .ap-title { font-size:14.5px; }
   #attic-piano-modal .ap-hint { font-size:10.5px; }
 }
+/* ============================================================ 🧧 am93 — 2027 새해 소원 빌기 (광장 전광판 오른쪽 금빛 복주머니 거치대) ============================================================ */
+#wish-modal { position:fixed; inset:0; z-index:153; display:none; align-items:center; justify-content:center; padding:calc(var(--safe-t) + 10px) 10px calc(var(--safe-b) + 10px); background:rgba(10,6,14,.74); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); font-family:var(--ui); }
+#wish-modal.on { display:flex; }
+#wish-modal .wish-card { width:min(560px, 96vw); height:min(660px, 92dvh); max-height:92dvh; display:flex; flex-direction:column; overflow:hidden; background:linear-gradient(180deg,#2a1622 0%,#1c111c 100%); border:1.5px solid rgba(255,214,150,.6); border-radius:20px; box-shadow:0 20px 60px rgba(0,0,0,.66), 0 0 30px rgba(255,180,90,.12); padding:12px 12px 12px; pointer-events:auto; touch-action:manipulation; }
+#wish-modal * { -webkit-tap-highlight-color:transparent; }
+#wish-modal .wish-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px 4px 10px; flex:0 0 auto; }
+#wish-modal .wish-title { font-size:16.5px; font-weight:900; color:#ffe4a8; letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#wish-modal #wish-close { flex:0 0 auto; width:34px; height:34px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:#fff; font-size:14px; cursor:pointer; }
+#wish-modal .wish-tabs { display:flex; gap:6px; padding:0 2px 10px; flex:0 0 auto; }
+#wish-modal .wish-tab { flex:1 1 0; padding:9px 8px; border-radius:12px; border:1px solid rgba(255,214,150,.28); background:rgba(255,255,255,.05); color:#d9c9e8; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; }
+#wish-modal .wish-tab.on { background:linear-gradient(180deg,#ffd978,#f0a94a); color:#2a1706; border-color:#ffe9b0; box-shadow:0 4px 14px rgba(255,180,80,.24); }
+#wish-modal .wish-tab b { display:inline-block; min-width:18px; padding:0 5px; border-radius:999px; background:rgba(0,0,0,.18); font-size:11.5px; }
+#wish-modal .wish-pane { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+#wish-modal .wish-pane[hidden] { display:none; }
+#wish-modal .wish-form { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y !important; -webkit-overflow-scrolling:touch; padding:2px 2px 4px; }
+#wish-modal .wish-lbl { display:block; margin:0 2px 5px; font-size:12px; font-weight:800; color:#ffd9a0; }
+#wish-modal .wish-field { margin-bottom:11px; }
+#wish-modal .wish-input { width:100%; box-sizing:border-box; height:42px; padding:0 12px; border-radius:12px; border:1.5px solid rgba(255,214,150,.32); background:rgba(255,255,255,.07); color:#fff8ec; font-family:inherit; font-size:15px !important; outline:none; }
+#wish-modal .wish-input:focus { border-color:#ffd978; box-shadow:0 0 0 2px rgba(255,214,120,.18); }
+#wish-modal .wish-colors { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
+#wish-modal .wish-color { display:flex; flex-direction:column; align-items:center; gap:5px; padding:8px 2px 7px; border-radius:12px; border:1.5px solid rgba(255,255,255,.16); background:rgba(255,255,255,.05); color:#e8ddf5; font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer; }
+#wish-modal .wish-color .dot { position:relative; width:26px; height:26px; border-radius:50% 50% 46% 46%; background:var(--c); box-shadow:inset 0 -4px 6px rgba(0,0,0,.25), inset 0 3px 5px rgba(255,255,255,.35); }
+#wish-modal .wish-color .dot::before { content:''; position:absolute; left:50%; top:-4px; width:12px; height:6px; transform:translateX(-50%); border-radius:4px 4px 2px 2px; background:#f4c65a; }
+#wish-modal .wish-color.on { border-color:#ffe08a; background:rgba(255,214,120,.16); color:#fff3d6; box-shadow:0 0 0 2px rgba(255,214,120,.14); }
+#wish-modal .wish-ta { width:100%; box-sizing:border-box; min-height:92px; resize:none; padding:10px 12px; border-radius:12px; border:1.5px solid rgba(255,214,150,.32); background:rgba(255,255,255,.07); color:#fff8ec; font-family:inherit; font-size:15px !important; line-height:1.45; outline:none; }
+#wish-modal .wish-ta:focus { border-color:#ffd978; box-shadow:0 0 0 2px rgba(255,214,120,.18); }
+#wish-modal .wish-count { display:flex; justify-content:flex-end; margin:4px 3px 0; font-size:11px; color:#c4b3da; }
+#wish-modal .wish-submit { width:100%; height:46px; margin-top:8px; border-radius:13px; border:1px solid #ffe08a; background:linear-gradient(180deg,#ffe08a,#ffb347); color:#2a1a06; font-family:inherit; font-size:14.5px; font-weight:900; letter-spacing:.4px; cursor:pointer; box-shadow:0 0 16px rgba(255,190,80,.26); }
+#wish-modal .wish-submit:active { transform:scale(.98); }
+#wish-modal .wish-submit[disabled] { opacity:.55; }
+#wish-modal .wish-note { margin:9px 4px 2px; font-size:11px; line-height:1.5; color:#b7a6cf; text-align:center; }
+#wish-modal .wish-sort { display:flex; gap:6px; padding:0 2px 8px; flex:0 0 auto; }
+#wish-modal .wish-sort-btn { padding:6px 11px; border-radius:999px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); color:#d6c8e8; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+#wish-modal .wish-sort-btn.on { background:rgba(255,214,120,.22); border-color:#ffd782; color:#fff5d6; }
+#wish-modal #wish-refresh { margin-left:auto; }
+#wish-modal #wish-list { flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y !important; overscroll-behavior:contain; padding:0 2px 4px; display:flex; flex-direction:column; gap:8px; }
+#wish-modal .wish-empty { padding:26px 10px; text-align:center; font-size:12.5px; line-height:1.65; color:#c4b3da; }
+#wish-modal .wish-item { display:flex; gap:10px; align-items:flex-start; padding:10px 10px 9px; border-radius:14px; background:rgba(255,255,255,.055); border:1px solid rgba(255,214,150,.18); }
+#wish-modal .wish-item.pending { opacity:.65; }
+#wish-modal .wish-pouch { flex:0 0 auto; position:relative; width:34px; height:34px; margin-top:3px; border-radius:50% 50% 46% 46%; background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 45%), var(--c); box-shadow:inset 0 -5px 7px rgba(0,0,0,.28), 0 2px 5px rgba(0,0,0,.3); }
+#wish-modal .wish-pouch::before { content:''; position:absolute; left:50%; top:-4px; width:14px; height:6px; transform:translateX(-50%); border-radius:4px 4px 2px 2px; background:#f6c95e; }
+#wish-modal .wish-pouch::after { content:''; position:absolute; left:50%; bottom:-7px; width:5px; height:10px; transform:translateX(-50%); border-radius:0 0 4px 4px; background:linear-gradient(180deg,#f6c95e,#c88f2a); }
+#wish-modal .wish-main { flex:1 1 auto; min-width:0; }
+#wish-modal .wish-meta { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11.5px; color:#c9b8de; }
+#wish-modal .wish-nick { font-size:12.5px; font-weight:800; color:#ffe5b0; }
+#wish-modal .wish-badge { padding:1px 6px; border-radius:999px; background:rgba(255,214,120,.18); border:1px solid rgba(255,214,120,.45); color:#ffe6a8; font-size:10px; font-weight:800; }
+#wish-modal .wish-text { margin:3px 0 6px; font-size:14px; line-height:1.45; color:#fff6ea; word-break:break-word; overflow-wrap:anywhere; }
+#wish-modal .wish-actions { display:flex; align-items:center; gap:6px; }
+#wish-modal .wish-like { display:inline-flex; align-items:center; gap:4px; padding:5px 10px; border-radius:999px; border:1px solid rgba(255,158,201,.45); background:rgba(255,158,201,.10); color:#ffd0e4; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer; }
+#wish-modal .wish-like.on { background:rgba(255,110,150,.26); border-color:#ff9ec9; color:#fff0f6; }
+#wish-modal .wish-del { padding:5px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.05); color:#d6c8e8; font-family:inherit; font-size:11.5px; font-weight:700; cursor:pointer; }
+#wish-modal .wish-del.arm { border-color:#ff7a7a; background:rgba(255,90,90,.24); color:#ffe4e4; }
+@media (max-width: 430px){
+  #wish-modal { padding:calc(var(--safe-t) + 6px) 6px calc(var(--safe-b) + 6px); }
+  #wish-modal .wish-card { width:100%; height:min(660px, 94dvh); max-height:94dvh; padding:10px 9px 10px; border-radius:16px; }
+  #wish-modal .wish-title { font-size:15px; }
+  #wish-modal .wish-tab { font-size:12.5px; padding:8px 6px; }
+  #wish-modal .wish-text { font-size:13.5px; }
+  #wish-modal .wish-note { font-size:10.5px; }
+}
 </style>
 </head>
 <body>
@@ -2173,6 +2233,8 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <button class="ctx" id="ctx-karaoke"><span class="emo">🎤</span><span class="lbl">노래 부르기</span></button>
     <!-- 🎹 am91 — 다락방 구석 미니 작곡 코너(건반·통기타·악보 노트) 근처: 🎹 피아노 치기 -->
     <button class="ctx" id="ctx-piano"><span class="emo">🎹</span><span class="lbl">피아노 치기</span></button>
+    <!-- 🧧 am93 — 광장 전광판 오른쪽 금빛 복주머니 거치대 근처: 🧧 새해 소원 빌기 -->
+    <button class="ctx" id="ctx-wish"><span class="emo">🧧</span><span class="lbl">새해 소원 빌기</span></button>
     <!-- am54 #1 — ♨️ 편백 미니 찜질방 코너: 🐑 양머리 수건 쓰기/벗기 · 🥚 맥반석 계란/식혜 -->
     <button class="ctx" id="ctx-jjim-towel"><span class="emo">🐑</span><span class="lbl">양머리 수건</span></button>
     <button class="ctx" id="ctx-jjim-snack"><span class="emo">🥚</span><span class="lbl">맥반석 계란</span></button>
@@ -2566,7 +2628,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20270101am92" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20270101am93" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -2990,6 +3052,51 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <div class="gsc-btns">
       <button id="gsc-cancel" class="gsc-btn gsc-cancel" type="button">유지하기</button>
       <button id="gsc-ok" class="gsc-btn gsc-ok" type="button">없애기</button>
+    </div>
+  </div>
+</div>
+<!-- 🧧 am93 — 2027 새해 소원 빌기 (광장 전광판 오른쪽 금빛 복주머니 거치대) -->
+<div id="wish-modal" role="dialog" aria-modal="true" aria-label="2027 새해 소원" aria-hidden="true">
+  <div class="wish-card">
+    <div class="wish-head">
+      <div class="wish-title">🧧 2027 새해 소원</div>
+      <button type="button" id="wish-close" aria-label="새해 소원 닫기">✕</button>
+    </div>
+    <div class="wish-tabs" role="tablist" aria-label="새해 소원 메뉴">
+      <button type="button" class="wish-tab on" id="wish-tab-write" data-wish-tab="write" role="tab" aria-selected="true">✍️ 소원 빌기</button>
+      <button type="button" class="wish-tab" id="wish-tab-list" data-wish-tab="list" role="tab" aria-selected="false">🧧 걸린 소원 <b id="wish-count">0</b></button>
+    </div>
+    <div class="wish-pane" id="wish-pane-write">
+      <div class="wish-form" id="wish-form">
+        <div class="wish-field">
+          <label class="wish-lbl" for="wish-nick">닉네임</label>
+          <input class="wish-input" id="wish-nick" type="text" maxlength="12" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="밤비즈 닉네임">
+        </div>
+        <div class="wish-field">
+          <span class="wish-lbl">복주머니 색</span>
+          <div class="wish-colors" id="wish-colors" role="radiogroup" aria-label="복주머니 색상 선택">
+            <button type="button" class="wish-color on" data-wish-color="red" role="radio" aria-checked="true"><span class="dot" style="--c:#d8343c"></span>빨강</button>
+            <button type="button" class="wish-color" data-wish-color="gold" role="radio" aria-checked="false"><span class="dot" style="--c:#f0b93e"></span>금빛</button>
+            <button type="button" class="wish-color" data-wish-color="pink" role="radio" aria-checked="false"><span class="dot" style="--c:#f58fbb"></span>분홍</button>
+            <button type="button" class="wish-color" data-wish-color="lavender" role="radio" aria-checked="false"><span class="dot" style="--c:#b79cf0"></span>연보라</button>
+          </div>
+        </div>
+        <div class="wish-field" style="margin-bottom:0">
+          <label class="wish-lbl" for="wish-text">2027년 한 줄 소원</label>
+          <textarea class="wish-ta" id="wish-text" maxlength="70" rows="3" placeholder="2027년에 이루고 싶은 소원을 한 줄로 적어 주세요 (최대 70자)"></textarea>
+          <div class="wish-count"><span id="wish-len">0</span>/70</div>
+        </div>
+        <button type="button" class="wish-submit" id="wish-submit">🧧 복주머니에 소원 걸기</button>
+        <div class="wish-note" id="wish-note">소원을 걸면 전광판 옆 금빛 거치대에 복주머니가 하나씩 걸려요 · 모두가 함께 봐요</div>
+      </div>
+    </div>
+    <div class="wish-pane" id="wish-pane-list" hidden>
+      <div class="wish-sort">
+        <button type="button" class="wish-sort-btn on" id="wish-sort-new" data-wish-sort="new">🆕 최신순</button>
+        <button type="button" class="wish-sort-btn" id="wish-sort-like" data-wish-sort="like">❤️ 좋아요순</button>
+        <button type="button" class="wish-sort-btn" id="wish-refresh" aria-label="소원 목록 새로고침">🔄</button>
+      </div>
+      <div class="wish-list" id="wish-list" aria-live="polite"></div>
     </div>
   </div>
 </div>

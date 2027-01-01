@@ -1,0 +1,247 @@
+[
+ {
+  "name": "static · 캐시버스터 v=20270101am93 (index.html→main.js · main.js→world.js) · am92 버스터 잔재 0",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · world — 금빛 복주머니 거치대: 전광판 로컬 (9.95, 1.15) · 3단 12/10/8=30칸 · 4색(red/gold/pink/lavender) · 금빛 기둥·옷칠 받침 · 고리 30",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · world — 3D 라벨(🧧 새해 소원 빌기) · 팻말(2027 새해 소원) · 미니 초롱불 1개 · setWishes/state API · update 애니(살랑·팝·숨쉬기)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · main — 거치대 직접 톡(targets+isWishRack) · ctx-wish 6.2m · hideContexts · ESC(__WISH_OPEN) · ny_wish 실시간 재조회 · 시작 시 목록 GET",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · index #wish-modal — 탭 2(소원 빌기/걸린 소원) · 닉네임(12) · 색 4(빨강/금빛/분홍/연보라) · textarea(70)+카운터 · 등록 · 최신순/좋아요순/새로고침 · #wish-list",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · index — ctx-wish 버튼(🧧 새해 소원 빌기) · #wish-list/#wish-form pan-y 스크롤 예외 · wish CSS",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · main 저장소 — kind 'ny_wish_2027'/'ny_wish_like' · likeId 'nywl_<wish>_<owner>' · 좋아요 INSERT/DELETE 만(UPDATE/PATCH 없음) · '테스트'·투명 모드 skip · 2탭 삭제(3초) · 본인/IS_ADMIN 가드",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "static · 유지 — am92(ESN 화이트보드 복원 · 태양이 말풍선 제거+몸짓 7종 · 피아노 단순화+PIANO_GAIN 0.5 · 두더지 잡기 2층/1층 · 편백 매트 피아노) · am90 셔플(18567·103편) · am83 새해 불꽃/오디오 규칙",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "desktop · 페이지 로드 (pageerror 0 · console error 0 · 4xx/5xx 0)",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+ },
+ {
+  "name": "desktop · 시작 시 서버 소원 4개를 읽어 거치대에 복주머니 4개가 걸림 (색 순서 red·gold·pink·lavender)",
+  "ok": true,
+  "info": "{'rows': 4, 'rack': {'count': 4, 'visible': 4, 'colors': ['red', 'gold', 'pink', 'lavender']}}"
+ },
+ {
+  "name": "desktop · 거치대 배치 — 월드(-11.89, 0.067, 42.44) · 3단 12/10/8=30칸 · 가로 3.06m·높이 2.15m(전광판 9.6m 보다 훨씬 아담) · 라벨/팻말/초롱불 좌표",
+  "ok": true,
+  "info": "{'pos': [-11.89, 0.067, 42.44], 'rows': [12, 10, 8], 'max': 30, 'width': 3.06, 'height': 2.15, 'label': '🧧 새해 소원 빌기', 'signText': '2027 새해 소원', 'plaque': [-13.93, 42.27], 'lantern': [-10.17, 42.51]}"
+ },
+ {
+  "name": "desktop · 주변 미충돌 — 다른 충돌체와 겹침 0 · 전나무와 3.8m+ · 전광판 중심에서 10m(오른쪽 +x 9.9m) · 전광판보다 아담",
+  "ok": true,
+  "info": "{'mine': 2, 'hits': [], 'dTree': 4.9, 'dTv': 10.02, 'tvLocalX': 9.95, 'nOthers': 188}"
+ },
+ {
+  "name": "desktop · [🧧 새해 소원 빌기] 상황 버튼 — 광장 기본 위치에선 숨김 · 거치대 6.2m 이내에서 표시",
+  "ok": true,
+  "info": "{'far': False, 'near': True, 'lbl': '새해 소원 빌기'}"
+ },
+ {
+  "name": "desktop · 거치대 직접 톡(화면 투영 클릭: 2027 새해 소원 팻말) → #wish-modal 열림 · 소원 빌기 탭 · 닉네임 자동 입력(밤비즈퀄) · 목록 4개",
+  "ok": true,
+  "info": "{'proj': {'x': 848.3, 'y': 400.9, 'z': 1.0}, 'open': True, 'tab': 'write', 'nick': '밤비즈퀄', 'rows': 4}"
+ },
+ {
+  "name": "desktop · 모달 구성 — 탭 2(✍️ 소원 빌기 · 🧧 걸린 소원 4) · 색 4(빨강·금빛·분홍·연보라) · 소원 입력 maxlength 70 · 카드/등록 버튼 화면 안",
+  "ok": true,
+  "info": "{'tabs': ['✍️ 소원 빌기', '🧧 걸린 소원 4'], 'cols': ['red:빨강', 'gold:금빛', 'pink:분홍', 'lavender:연보라'], 'maxlen': '70', 'sub': [375, 493, 905, 539], 'card': [360, 70, 920, 730], 'vw': 1280, 'vh': 800, 'htmlLang': 'ko'}"
+ },
+ {
+  "name": "desktop · 소원 한 줄 — 90자 입력해도 70자로 잘림 · 카운터 70/70",
+  "ok": true,
+  "info": "{'v': 70, 'c': '70'}"
+ },
+ {
+  "name": "desktop · 빈 소원은 등록되지 않음 (안내 토스트 · 행 증가 0 · POST 0)",
+  "ok": true,
+  "info": "{'rows': 4, 'writes': 0, 'toast': '✍️ 한 줄 소원을 적어 주세요'}"
+ },
+ {
+  "name": "desktop · 소원 등록 — 연보라 선택 · POST kind=ny_wish_2027 · id nyw_… · scarf=3 · nickname=밤비즈퀄 · owner_id=내 기기 · species{v:1,text,color:lavender} · x/z/rot 0",
+  "ok": true,
+  "info": "{'id': 'nyw_mycilw82_aoix', 'kind': 'ny_wish_2027', 'x': 0, 'z': 0, 'rot': 0, 'scarf': 3, 'nickname': '밤비즈퀄', 'species': '{\"v\":1,\"text\":\"2027년엔 더 자주 웃기를!\",\"color\":\"lavender\"}', 'owner_id': 'omxqaam93owneraa'}"
+ },
+ {
+  "name": "desktop · 등록 직후 — 목록 탭으로 전환 · 맨 위 내 소원(내 소원 배지) · 개수 5 · 거치대 복주머니 5개",
+  "ok": true,
+  "info": "{'tab': 'list', 'rows': 5, 'count': '5', 'rack': 5, 'top': {'id': 'nyw_mycilw82_aoix', 'nick': '밤비즈퀄', 'text': '2027년엔 더 자주 웃기를!', 'color': 'lavender', 'likes': 0, 'liked': False, 'mine': True, 'local': False, 'pending': False}}"
+ },
+ {
+  "name": "desktop · 정렬 — ❤️ 좋아요순: nyw_s2(2) → nyw_s1(1) → 나머지 0 · 🆕 최신순: 방금 올린 내 소원이 맨 위",
+  "ok": true,
+  "info": "{'like': {'sort': 'like', 'ids': ['nyw_s2', 'nyw_s1', 'nyw_mycilw82_aoix', 'nyw_s4', 'nyw_s3'], 'likes': [2, 1, 0, 0, 0]}, 'new': ['nyw_mycilw82_aoix', 'nyw_s4', 'nyw_s3', 'nyw_s2', 'nyw_s1']}"
+ },
+ {
+  "name": "desktop · ❤️ 좋아요 — 낙관적 2→3 · POST kind=ny_wish_like · id nywl_nyw_s2_<owner> · nickname=nyw_s2 · owner_id=내 기기 · localStorage 기록",
+  "ok": true,
+  "info": "{'s2': {'id': 'nyw_s2', 'nick': '겨울사슴', 'text': '올해는 건강하고 행복하게!', 'color': 'gold', 'likes': 3, 'liked': True, 'mine': False, 'local': False, 'pending': False}, 'body': {'id': 'nywl_nyw_s2_omxqaam93owneraa', 'kind': 'ny_wish_like', 'x': 0, 'z': 0, 'rot': 0, 'scarf': 0, 'nickname': 'nyw_s2', 'species': '{\"v\":1,\"wish\":\"nyw_s2\"}', 'owner_id': 'omxqaam93owneraa'}, 'ls': ['nyw_s2']}"
+ },
+ {
+  "name": "desktop · ❤️ 좋아요 취소 — 3→2 · DELETE id=eq.nywl_nyw_s2_<owner> · localStorage에서 제거",
+  "ok": true,
+  "info": "{'s2': {'id': 'nyw_s2', 'nick': '겨울사슴', 'text': '올해는 건강하고 행복하게!', 'color': 'gold', 'likes': 2, 'liked': False, 'mine': False, 'local': False, 'pending': False}, 'del': [{'m': 'DELETE', 'u': 'https://poqisxptpkuurzfhsalm.supabase.co/rest/v1/winter_snow_creations?id=eq.nywl_nyw_s2_omxqaam93owneraa', 'kind': '', 'qs': {'id': ['eq.nywl_nyw_s2_omxqaam93owneraa']}}], 'ls': []}"
+ },
+ {
+  "name": "desktop · 좋아요 실패(500) → 낙관적 반영 롤백(0·🤍) · lastLikeFail 1 · localStorage에도 안 남음",
+  "ok": true,
+  "info": "{'r': {'ok': False, 'err': 'http_500'}, 's4': {'id': 'nyw_s4', 'nick': '눈사람', 'text': '2027도 같이 있어 줘!', 'color': 'lavender', 'likes': 0, 'liked': False, 'mine': False, 'local': False, 'pending': False}, 'fail': 1, 'ls': []}"
+ },
+ {
+  "name": "desktop · 남의 소원 — 🗑 삭제 버튼 없음 · del() 금지(forbidden) · DELETE 0",
+  "ok": true,
+  "info": "{'ok': False, 'reason': 'forbidden'}"
+ },
+ {
+  "name": "desktop · 내 소원 삭제 1탭 — 버튼이 \"정말 삭제?\"로 바뀜(3초 무장) · 아직 DELETE 0 · 행 유지",
+  "ok": true,
+  "info": "{'btn': '정말 삭제?', 'del': [], 'rows': 5}"
+ },
+ {
+  "name": "desktop · 내 소원 삭제 2탭 — DELETE id=eq.<wish> + 좋아요 정리(kind=ny_wish_like&nickname=eq.<id>) · 목록 4개 · 거치대 4개로 복귀",
+  "ok": true,
+  "info": "{'del': [{'m': 'DELETE', 'u': 'https://poqisxptpkuurzfhsalm.supabase.co/rest/v1/winter_snow_creations?id=eq.nyw_mycilw82_aoix', 'kind': '', 'qs': {'id': ['eq.nyw_mycilw82_aoix']}}, {'m': 'DELETE', 'u': 'https://poqisxptpkuurzfhsalm.supabase.co/rest/v1/winter_snow_creations?kind=eq.ny_wish_like&nickname=eq.nyw_mycilw82_aoix', 'kind': 'ny_wish_like', 'qs': {'kind': ['eq.ny_wish_like'], 'nickname': ['eq.nyw_mycilw82_aoix']}}], 'rows': 4, 'rack': 4}"
+ },
+ {
+  "name": "desktop · 삭제 무장 3초 만료 — \"정말 삭제?\" → \"🗑 삭제\" 복귀 · DELETE 0 · 행 유지",
+  "ok": true,
+  "info": "{'b1': '정말 삭제?', 'b2': '🗑 삭제'}"
+ },
+ {
+  "name": "desktop · 소원 등록 서버 실패(500) → 낙관적 행 롤백(목록 4 유지 · 거치대 4 유지) · lastSubmitOk 그대로",
+  "ok": true,
+  "info": "{'rows': 4, 'rack': 4, 'ok': 1}"
+ },
+ {
+  "name": "desktop · ESC 로 닫힘 · [🧧 새해 소원 빌기] 상황 버튼으로 다시 열림",
+  "ok": true,
+  "info": "{'afterEsc': False, 'reopen': True}"
+ },
+ {
+  "name": "desktop · 복주머니 0개/15개/30개 렌더 — 칸 수 0/15/30 · 화면 픽셀 변화량 0→15 < 0→30 · 15→30 추가 변화 > 0 (실제 3D 복주머니가 그려짐)",
+  "ok": true,
+  "info": "{'r': {0: {'visible': 0}, 15: {'visible': 15}, 30: {'visible': 30}}, 'd15': 13573, 'd30': 43827, 'd30_15': 33422}"
+ },
+ {
+  "name": "desktop · 15개 배치 — 위줄 12개 꽉 참 + 가운데줄 3개(가운데부터) · 4색 알록달록",
+  "ok": true,
+  "info": "{'visible': 15, 'colors': ['red', 'gold', 'pink', 'lavender', 'red', 'gold', 'pink', 'lavender', 'red', 'gold', 'pink', 'lavender', 'red', 'gold', 'pink']}"
+ },
+ {
+  "name": "desktop · 스크린샷 — 전광판 + 오른쪽 금빛 복주머니 거치대가 한 화면(와이드)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "desktop · 스크린샷 — 복주머니 15개가 알록달록 걸린 근접 뷰",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "desktop · 렌더 확인 뒤 거치대를 실제 목록 상태(4개)로 복원",
+  "ok": true,
+  "info": "4"
+ },
+ {
+  "name": "desktop · 오류 0 · 4xx/5xx 0 · ny_wish 외 쓰기 0 (테스트 로그 stay_log/visit 제외)",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': [], 'w': ['POST']}"
+ },
+ {
+  "name": "test · 승이(테스트) — 안내 문구 \"이 기기에만\" · 등록해도 서버 POST 0건 · localStorage에만 저장 · 거치대에는 걸림 · lastSubmitSkip 1",
+  "ok": true,
+  "info": "{'note': '지금은 이 기기에만 보관돼요 — 서버에는 저장되지 않아요 (테스트·투명 모드)', 'writes': [], 'rows': 5, 'loc': 1}"
+ },
+ {
+  "name": "test · ❤️ 좋아요 — 서버 POST 0건 · 이 기기에서만 2→3 반영(lastLikeSkip 1)",
+  "ok": true,
+  "info": "{'r': {'ok': True, 'local': True, 'liked': True}, 's2': {'id': 'nyw_s2', 'nick': '겨울사슴', 'text': '올해는 건강하고 행복하게!', 'color': 'gold', 'likes': 3, 'liked': True, 'mine': False, 'local': False, 'pending': False}, 'w': 0}"
+ },
+ {
+  "name": "test · 이 기기 소원 삭제(2탭) — 서버 DELETE 0건 · localStorage에서 제거 · 목록 4·거치대 4 복귀",
+  "ok": true,
+  "info": "{'rows': 4, 'loc': 0}"
+ },
+ {
+  "name": "test · 새로고침 후에도 이 기기 소원이 거치대에 유지 (localStorage → 시작 시 적용) · 목록 5개",
+  "ok": true,
+  "info": "{'rows': 5, 'rack': 5}"
+ },
+ {
+  "name": "test · 오류 0 · 4xx/5xx 0 · 서버 쓰기 0 (로그 제외)",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': [], 'w': []}"
+ },
+ {
+  "name": "admin · ?admin=1 — 남의 소원에도 🗑 삭제 버튼 · 2탭 삭제 → DELETE id=eq.nyw_s1 · 목록 3개로",
+  "ok": true,
+  "info": "{'has_del': True, 'del': 1, 'rows': 3}"
+ },
+ {
+  "name": "mobile 390 · 모달이 HUD 위에 뜸 — 상단 버튼(콘서트장·폭죽·새해 글자 불꽃 등)과 카드 겹침 0 · 탭/정렬/입력/등록/닫기 중심점이 모두 모달 요소",
+  "ok": true,
+  "info": "{'hits': [], 'pts': [{'sel': '.wish-tab', 'inside': True, 'top': 'wish-tab-write'}, {'sel': '#wish-sort-new', 'inside': True, 'top': 'wish-modal'}, {'sel': '#wish-sort-like', 'inside': True, 'top': 'wish-modal'}, {'sel': '#wish-submit', 'inside': True, 'top': 'wish-submit'}, {'sel': '#wish-text', 'inside': True, 'top': 'wish-text'}, {'sel': '#wish-close', 'inside': True, 'top': 'wish-close'}], 'z': '153', 'parent': 'BODY'}"
+ },
+ {
+  "name": "mobile 390 · 소원 빌기 탭 — 카드 화면 안 · 가로 넘침 0 · 탭 2·색 4 나란히(겹침 0) · 닉네임·입력·등록·닫기 모두 화면 안",
+  "ok": true,
+  "info": "{'vw': 390, 'vh': 844, 'card': [6, 92, 384, 752], 'cardScrollW': 376, 'cardClientW': 376, 'tabs': [[18, 149, 192, 184], [198, 149, 372, 184]], 'sub': [18, 511, 372, 557, 354, 46], 'close': [336, 105, 370, 139, 34, 34]}"
+ },
+ {
+  "name": "mobile 390 · 색(분홍) 탭 + 소원 입력 + 등록 탭 → POST(ny_wish_2027 · scarf=2 · pink) · 목록 탭 전환 · 17개",
+  "ok": true,
+  "info": "{'rows': 17, 'rack': 17, 'body': {'id': 'nyw_mycipcd0_8qi7', 'kind': 'ny_wish_2027', 'x': 0, 'z': 0, 'rot': 0, 'scarf': 2, 'nickname': '밤비즈퀄', 'species': '{\"v\":1,\"text\":\"모바일에서도 소원 빌기 성공!\",\"color\":\"pink\"}', 'owner_id': 'omxqaam93owneraa'}}"
+ },
+ {
+  "name": "mobile 390 · 소원 목록 — 카드 17개 화면 폭 안 · 좋아요/삭제 버튼 안쪽 · 목록 스크롤 가능(scrollHeight > clientHeight · pan-y)",
+  "ok": true,
+  "info": "{'n': 17, 'scrollH': 1742, 'clientH': 509, 'ta': 'pan-y', 'okitems': True, 'okbtns': True, 'vis': 6}"
+ },
+ {
+  "name": "mobile 390 · 소원 목록 스크롤 동작 (scrollTop 260)",
+  "ok": true,
+  "info": "260"
+ },
+ {
+  "name": "mobile 390 · ❤️ 좋아요 탭 → 2→3 · POST ny_wish_like",
+  "ok": true,
+  "info": "{'id': 'nyw_s2', 'nick': '겨울사슴', 'text': '올해는 건강하고 행복하게!', 'color': 'gold', 'likes': 3, 'liked': True, 'mine': False, 'local': False, 'pending': False}"
+ },
+ {
+  "name": "mobile 390 · 스크린샷 저장 (am93_local_wish_modal_mobile.png)",
+  "ok": true,
+  "info": "251063"
+ },
+ {
+  "name": "mobile 390 · 오류 0 · 4xx/5xx 0",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+ }
+]

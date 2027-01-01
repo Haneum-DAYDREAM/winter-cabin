@@ -12469,6 +12469,240 @@ vec3 tvBlur( vec2 uv ) {
     } catch (err) {}
   }
 
+  /* ============================================================ 🧧 am93 — 2027 새해 소원 빌기: 금빛 복주머니 거치대
+     윤승 님 (2027-01-01): "뭔가 새해 소원 비는 것도 광장이 있었으면 좋겠어. 뭔가 복주머니 같은 것도 있고.
+     제일 많이 보이는 전광판 쪽으로 해 놓을까? 썰, 전광판 오른쪽." · "나무가 너무 많나? 근데 참여하는 사람이
+     한 30명쯤 안 될 것 같아서, 너무 크진 않았으면 좋겠어."
+     · 자리: 광장 전광판(-2, 44)의 오른쪽(관람자 기준 = 판 로컬 +x) 빈 설원 — 오른쪽 기둥(-9.95, 43.9) 바로 오른쪽
+       살짝 앞. 전광판 로컬 (9.95, 1.15) → 월드 (-11.89, 42.44). 뒤쪽 전나무(-14.27, 46.72)와 4m 이상 떨어짐.
+     · 크기: 가로 3.06m · 높이 2.15m(전광판 9.6m 보다 훨씬 아담) · 금빛 기둥 2개 + 3단 가로 봉
+       (위 12 · 가운데 10 · 아래 8 = 최대 30개 복주머니). 복주머니는 main.js가 world.wishRack.setWishes([{id,color}])로 건다.
+     · 빈 자리엔 작은 금빛 고리만 — 0개일 때도 깔끔. 오른쪽 옆에 '2027 새해 소원' 팻말 · 왼쪽 기둥에 미니 초롱불 1개
+     · 위에 3D 라벨 '🧧 새해 소원 빌기' (스프라이트) */
+  {
+    const WR_LX = 9.95, WR_LZ = 1.15;                       // 전광판 로컬 좌표: +x = 관람자 오른쪽 · +z = 판 앞쪽
+    const WR_CS = Math.cos(TK_YAW), WR_SN = Math.sin(TK_YAW);
+    const WR_X = TKX + WR_LX * WR_CS + WR_LZ * WR_SN;
+    const WR_Z = TKZ - WR_LX * WR_SN + WR_LZ * WR_CS;
+    const WR_Y = groundHeight(WR_X, WR_Z);
+    const wrGrp = new THREE.Group();
+    wrGrp.position.set(WR_X, WR_Y, WR_Z);
+    wrGrp.rotation.y = TK_YAW;
+    wrGrp.name = 'wishRack';
+    scene.add(wrGrp);
+
+    const mWrGold = new THREE.MeshStandardMaterial({ color: 0xf2c45c, roughness: 0.32, metalness: 0.66, emissive: 0x3a2a07, emissiveIntensity: 0.34 });
+    const mWrGoldDeep = new THREE.MeshStandardMaterial({ color: 0xc8963a, roughness: 0.42, metalness: 0.6, emissive: 0x2a1c04, emissiveIntensity: 0.24 });
+    const mWrLacquer = new THREE.MeshStandardMaterial({ color: 0x641c26, roughness: 0.5, metalness: 0.15, emissive: 0x1c0508, emissiveIntensity: 0.3 });
+    const mWrLacquerDark = new THREE.MeshStandardMaterial({ color: 0x40131a, roughness: 0.62, metalness: 0.1 });
+
+    /* ---- 받침대(붉은 옻칠 + 금테 + 눈) ---- */
+    const wrBase = new THREE.Mesh(new THREE.BoxGeometry(3.06, 0.12, 0.52), mWrLacquer);
+    wrBase.position.set(0, 0.06, 0); wrBase.castShadow = true; wrBase.receiveShadow = true; wrGrp.add(wrBase);
+    const wrSnowBase = new THREE.Mesh(new THREE.BoxGeometry(3.14, 0.05, 0.60), matSnowFlat);
+    wrSnowBase.position.set(0, 0.145, 0); wrSnowBase.receiveShadow = true; wrGrp.add(wrSnowBase);
+    for (const zz of [-0.265, 0.265]) {
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(3.08, 0.032, 0.028), mWrGold);
+      trim.position.set(0, 0.124, zz); wrGrp.add(trim);
+    }
+    for (const sx of [-1.42, 1.42]) for (const sz of [-0.2, 0.2]) {
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), mWrGoldDeep);
+      foot.position.set(sx, 0.06, sz); wrGrp.add(foot);
+    }
+
+    /* ---- 양쪽 금빛 기둥 + 꼭지 ---- */
+    const WR_POST_X = 1.34, WR_POST_TOP = 1.94;
+    for (const sx of [-WR_POST_X, WR_POST_X]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.056, WR_POST_TOP - 0.12, 14), mWrGold);
+      post.position.set(sx, 0.12 + (WR_POST_TOP - 0.12) / 2, 0); post.castShadow = true; wrGrp.add(post);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.088, 0.07, 14), mWrGoldDeep);
+      collar.position.set(sx, 0.205, 0); wrGrp.add(collar);
+      const collar2 = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 14), mWrGoldDeep);
+      collar2.position.set(sx, WR_POST_TOP - 0.05, 0); wrGrp.add(collar2);
+      const fin = new THREE.Mesh(new THREE.SphereGeometry(0.086, 14, 10), mWrGold);
+      fin.position.set(sx, WR_POST_TOP + 0.065, 0); wrGrp.add(fin);
+      const fin2 = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.1, 10), mWrGoldDeep);
+      fin2.position.set(sx, WR_POST_TOP + 0.19, 0); wrGrp.add(fin2);
+    }
+
+    /* ---- 3단 가로 봉 (위 12 · 가운데 10 · 아래 8 = 30칸) ---- */
+    const WR_ROWS = [
+      { y: 1.80, n: 12, span: 2.56 },   // 위 — 12개가 서로 살짝 맞닿는 촘촘한 한 줄
+      { y: 1.31, n: 10, span: 2.40 },
+      { y: 0.82, n: 8, span: 2.24 },
+    ];
+    for (const row of WR_ROWS) {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 2.74, 12), mWrGold);
+      bar.rotation.z = Math.PI / 2; bar.position.set(0, row.y, 0); bar.castShadow = true; wrGrp.add(bar);
+      for (const sx of [-1.36, 1.36]) {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), mWrGoldDeep);
+        cap.position.set(sx, row.y, 0); wrGrp.add(cap);
+      }
+    }
+    /* 칸 순서 — 각 줄 가운데에서 바깥으로 채운다 (소원이 적어도 가운데가 풍성해 보이게) */
+    const wrSlots = [];
+    for (let ri = 0; ri < WR_ROWS.length; ri++) {
+      const row = WR_ROWS[ri], n = row.n, c = (n - 1) / 2;
+      const cols = [];
+      for (let k = 0; k < n; k++) cols.push(k);
+      cols.sort((a, b) => (Math.abs(a - c) - Math.abs(b - c)) || (a - b));
+      for (const col of cols) wrSlots.push({ x: (col - c) * (row.span / (n - 1)), y: row.y, row: ri, col });
+    }
+
+    /* ---- 복주머니 (칸마다 미리 만들어 두고 setWishes 가 켠다) ---- */
+    const wrColMats = {
+      red: new THREE.MeshStandardMaterial({ color: 0xd4343c, roughness: 0.48, metalness: 0.05, emissive: 0x3a0508, emissiveIntensity: 0.4 }),
+      gold: new THREE.MeshStandardMaterial({ color: 0xf0b23e, roughness: 0.4, metalness: 0.25, emissive: 0x4a2e04, emissiveIntensity: 0.42 }),
+      pink: new THREE.MeshStandardMaterial({ color: 0xf58fbb, roughness: 0.48, metalness: 0.05, emissive: 0x3c1226, emissiveIntensity: 0.36 }),
+      lavender: new THREE.MeshStandardMaterial({ color: 0xb59cf0, roughness: 0.48, metalness: 0.05, emissive: 0x241a40, emissiveIntensity: 0.36 }),
+    };
+    const wrRingGeo = new THREE.TorusGeometry(0.03, 0.007, 6, 12);
+    const wrStringGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.10, 6);
+    const wrBandGeo = new THREE.CylinderGeometry(0.038, 0.05, 0.05, 12);
+    const wrBodyGeo = new THREE.SphereGeometry(0.115, 14, 12); wrBodyGeo.scale(1, 1.05, 0.86);
+    const wrTasselGeo = new THREE.CylinderGeometry(0.012, 0.03, 0.11, 8);
+    const wrPouches = [];
+    for (let i = 0; i < wrSlots.length; i++) {
+      const sl = wrSlots[i];
+      const sg = new THREE.Group(); sg.position.set(sl.x, sl.y, 0); wrGrp.add(sg);
+      const ring = new THREE.Mesh(wrRingGeo, mWrGoldDeep); ring.position.y = -0.03; sg.add(ring);
+      const pg = new THREE.Group(); pg.position.y = -0.06; pg.visible = false; sg.add(pg);
+      const str = new THREE.Mesh(wrStringGeo, mWrGoldDeep); str.position.y = -0.05; pg.add(str);
+      const band = new THREE.Mesh(wrBandGeo, mWrGold); band.position.y = -0.125; pg.add(band);
+      const body = new THREE.Mesh(wrBodyGeo, wrColMats.red); body.position.y = -0.26; body.castShadow = true; pg.add(body);
+      const tassel = new THREE.Mesh(wrTasselGeo, mWrGold); tassel.position.y = -0.425; pg.add(tassel);
+      wrPouches.push({ sg, pg, body, ph: (i * 0.77) % 6.283, pop: 0, on: false, color: 'red', wishId: '' });
+    }
+
+    /* ---- 오른쪽 옆 '2027 새해 소원' 팻말 ---- */
+    function wrRR(c, x, y, w, h, r) {
+      c.beginPath(); c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+    const wsCv = makeCanvas(512, 240), wsCtx = wsCv.getContext('2d');
+    const wsTex = tex(wsCv);
+    function drawWishSign() {
+      const c = wsCtx, W = 512, H = 240;
+      c.clearRect(0, 0, W, H);
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#82202d'); g.addColorStop(1, '#5b141f');
+      wrRR(c, 6, 6, W - 12, H - 12, 30); c.fillStyle = g; c.fill();
+      c.lineWidth = 8; c.strokeStyle = '#f6c65c'; c.stroke();
+      wrRR(c, 22, 22, W - 44, H - 44, 18); c.lineWidth = 2; c.strokeStyle = 'rgba(255,228,166,.6)'; c.stroke();
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      const F = 'Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      c.font = '700 92px ' + F; c.fillStyle = '#ffd978';
+      c.fillText('2027', W / 2, 84);
+      c.font = '700 76px ' + F; c.fillStyle = '#fff3d6';
+      c.fillText('새해 소원', W / 2, 172);
+      wsTex.needsUpdate = true;
+    }
+    drawWishSign();
+    const WR_SIGN_X = 2.04;
+    const wspPost = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.62, 0.07), mWrLacquerDark);
+    wspPost.position.set(WR_SIGN_X, 0.46, 0.08); wspPost.castShadow = true; wrGrp.add(wspPost);
+    const wspBoard = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.48, 0.06), mWrLacquer);
+    wspBoard.position.set(WR_SIGN_X, 0.93, 0.08); wspBoard.castShadow = true; wrGrp.add(wspBoard);
+    const wspFace = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.45), new THREE.MeshBasicMaterial({ map: wsTex, transparent: true }));
+    wspFace.position.set(WR_SIGN_X, 0.93, 0.115); wrGrp.add(wspFace);
+    const wspSnow = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.05, 0.12), matSnowFlat);
+    wspSnow.position.set(WR_SIGN_X, 1.195, 0.08); wrGrp.add(wspSnow);
+
+    /* ---- 왼쪽 기둥에 매단 미니 초롱불 1개 ---- */
+    const wrArm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.40, 8), mWrGoldDeep);
+    wrArm.rotation.z = Math.PI / 2; wrArm.position.set(-1.54, 1.86, 0); wrGrp.add(wrArm);
+    const wrHook = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.10, 6), mWrGoldDeep);
+    wrHook.position.set(-1.72, 1.80, 0); wrGrp.add(wrHook);
+    const mWrLantern = new THREE.MeshStandardMaterial({ color: 0xe0412f, roughness: 0.45, emissive: 0xff5a2a, emissiveIntensity: 1.3 });
+    const wrLantTop = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.086, 0.04, 12), mWrGold);
+    wrLantTop.position.set(-1.72, 1.72, 0); wrGrp.add(wrLantTop);
+    const wrLantBody = new THREE.Mesh(new THREE.CylinderGeometry(0.094, 0.094, 0.19, 14), mWrLantern);
+    wrLantBody.position.set(-1.72, 1.605, 0); wrGrp.add(wrLantBody);
+    const wrLantBot = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.062, 0.035, 12), mWrGold);
+    wrLantBot.position.set(-1.72, 1.492, 0); wrGrp.add(wrLantBot);
+    const wrLantTassel = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.02, 0.09, 8), mWrGoldDeep);
+    wrLantTassel.position.set(-1.72, 1.43, 0); wrGrp.add(wrLantTassel);
+    const wrGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffa24a, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+    const wrLantGlow = new THREE.Sprite(wrGlowMat);
+    wrLantGlow.position.set(-1.72, 1.605, 0.02); wrLantGlow.scale.set(1.05, 1.05, 1); wrGrp.add(wrLantGlow);
+
+    /* ---- 위 3D 라벨 '🧧 새해 소원 빌기' ---- */
+    const wlCv = makeCanvas(768, 172), wlCtx = wlCv.getContext('2d');
+    const wlTex = tex(wlCv);
+    function drawWishLabel() {
+      const c = wlCtx, W = 768, H = 172;
+      c.clearRect(0, 0, W, H);
+      wrRR(c, 8, 10, W - 16, H - 20, 72); c.fillStyle = 'rgba(46,12,20,.84)'; c.fill();
+      c.lineWidth = 7; c.strokeStyle = 'rgba(255,214,120,.92)'; c.stroke();
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      const F = 'Jua, Gaegu, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      c.font = '700 64px ' + F;
+      c.fillStyle = '#ffeab4';
+      c.fillText('🧧 새해 소원 빌기', W / 2, H / 2 + 4);
+      wlTex.needsUpdate = true;
+    }
+    drawWishLabel();
+    const wlSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: wlTex, transparent: true, depthWrite: false, fog: false }));
+    wlSp.position.set(0, 2.55, 0); wlSp.scale.set(3.0, 0.67, 1); wrGrp.add(wlSp);
+    try {
+      if (document.fonts) {
+        document.fonts.load('700 92px Jua').then(() => { try { drawWishSign(); drawWishLabel(); } catch (e) {} }).catch(() => {});
+        document.fonts.ready.then(() => { try { drawWishSign(); drawWishLabel(); } catch (e) {} }).catch(() => {});
+      }
+    } catch (e) {}
+
+    /* 월드 좌표 계산 도우미 (충돌·검증용) */
+    const wrWorld = (lx, lz) => new THREE.Vector3(WR_X + lx * WR_CS + lz * WR_SN, WR_Y, WR_Z - lx * WR_SN + lz * WR_CS);
+    const wrSignW = wrWorld(WR_SIGN_X, 0.08);
+    const wrLantW = wrWorld(-1.72, 0);
+
+    const wrRef = {
+      group: wrGrp, name: 'wishRack',
+      pos: new THREE.Vector3(WR_X, WR_Y, WR_Z),
+      interact: new THREE.Vector3(WR_X, WR_Y + 1.35, WR_Z),
+      width: 3.06, height: 2.15, max: wrSlots.length,
+      rows: WR_ROWS.map((r) => r.n),
+      slots: wrSlots.map((sl) => ({ x: +sl.x.toFixed(3), y: sl.y, row: sl.row, col: sl.col })),
+      colors: ['red', 'gold', 'pink', 'lavender'],
+      label: '🧧 새해 소원 빌기', signText: '2027 새해 소원',
+      plaquePos: new THREE.Vector3(wrSignW.x, WR_Y, wrSignW.z),
+      lanternPos: new THREE.Vector3(wrLantW.x, WR_Y, wrLantW.z),
+      _pouches: wrPouches, _glowMat: wrGlowMat, _lanternMat: mWrLantern, _count: 0,
+      setWishes(list) {
+        const arr = Array.isArray(list) ? list.slice(0, wrSlots.length) : [];
+        wrRef._count = arr.length;
+        for (let i = 0; i < wrPouches.length; i++) {
+          const p = wrPouches[i], w = arr[i];
+          if (w) {
+            const col = wrColMats[w.color] ? w.color : 'red';
+            p.color = col; p.wishId = String(w.id == null ? '' : w.id);
+            if (p.body.material !== wrColMats[col]) p.body.material = wrColMats[col];
+            p.pg.visible = true;
+            if (!p.on) { p.on = true; p.pop = 1; }
+          } else {
+            p.on = false; p.pop = 0; p.pg.visible = false; p.wishId = ''; p.pg.scale.setScalar(1);
+          }
+        }
+        return wrRef._count;
+      },
+      state() {
+        const vis = wrPouches.filter((p) => p.pg.visible);
+        return {
+          count: wrRef._count, visible: vis.length, max: wrSlots.length,
+          rows: WR_ROWS.map((r) => r.n), colors: vis.map((p) => p.color), ids: vis.map((p) => p.wishId),
+          pos: [+WR_X.toFixed(2), +WR_Y.toFixed(3), +WR_Z.toFixed(2)], yaw: +TK_YAW.toFixed(4),
+          width: 3.06, height: 2.15, labelY: 2.55, label: '🧧 새해 소원 빌기', signText: '2027 새해 소원',
+          plaque: [+wrSignW.x.toFixed(2), +wrSignW.z.toFixed(2)], lantern: [+wrLantW.x.toFixed(2), +wrLantW.z.toFixed(2)],
+          slotXs: wrSlots.map((sl) => +sl.x.toFixed(3)), slotYs: wrSlots.map((sl) => sl.y),
+          rings: wrPouches.length,
+        };
+      },
+    };
+    world.wishRack = wrRef;
+    world.colliders.push({ type: 'box', x: WR_X, z: WR_Z, hw: 1.56, hd: 0.34, rot: TK_YAW });
+    world.colliders.push({ type: 'circle', x: wrSignW.x, z: wrSignW.z, r: 0.3 });
+  }
+
   /* ---------------------- 전광판 앞 관람용 긴 소파 3줄 · 35좌석
      (1열 2026-12-10 / 2열 2026-12-11 / 3열 2026-12-11 윤승 님 지시 "소파 뒤로 더 놓아줘"
       → 2026-12-11 "[#81288] 전광판 소파 길게 이어서 여러개로" — 줄마다 길게 이어진 소파 하나로
@@ -15243,6 +15477,24 @@ vec3 csBlur( vec2 uv ) {
           if (a.material) a.material.opacity = 0.82 + 0.18 * Math.sin(t * 2.4 + 0.6);
         }
       }
+    }
+    /* 🧧 am93 — 새해 소원 복주머니 거치대: 복주머니 살랑임 · 새로 걸린 복주머니 톡 튀어오름 · 미니 초롱불 숨쉬기 */
+    if (world.wishRack) {
+      const wr = world.wishRack;
+      const pcs = wr._pouches || [];
+      for (const p of pcs) {
+        if (!p.pg || !p.pg.visible) continue;
+        if (p.pop > 0) {
+          p.pop = Math.max(0, p.pop - dt * 2.0);
+          const e = 1 - p.pop;
+          const sc = 0.35 + 0.65 * (1 - Math.pow(1 - e, 3)) + Math.sin(e * Math.PI) * 0.12;
+          p.pg.scale.setScalar(sc);
+        } else if (p.pg.scale.x !== 1) p.pg.scale.setScalar(1);
+        p.sg.rotation.z = Math.sin(t * 1.5 + p.ph) * 0.055;
+        p.sg.rotation.x = Math.sin(t * 1.15 + p.ph * 1.7) * 0.03;
+      }
+      if (wr._glowMat) wr._glowMat.opacity = 0.46 + 0.16 * Math.sin(t * 2.0);
+      if (wr._lanternMat) wr._lanternMat.emissiveIntensity = 1.15 + 0.28 * Math.sin(t * 2.2 + 0.6);
     }
     if (world.arena && world.arena.bots) {
       for (const b of world.arena.bots) {

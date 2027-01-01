@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270101am92';   // am92 — ESN 화이트보드 공지 제거(이달의 목표 3줄 복원) · 태양이 기분 말풍선 제거+몸짓 다양화 · 피아노 건반만+소리 · 두더지 잡기 · am91 새해 반응 유지
+} from './world.js?v=20270101am93';   // am93 — 광장 전광판 오른쪽 '2027 새해 소원 빌기' 금빛 복주머니 거치대 · am92(ESN 화이트보드 복원·태양이 몸짓 12종·피아노 건반만+소리·두더지 잡기·편백 매트 피아노) 유지
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -2106,6 +2106,7 @@ const ctxIceCream = $('ctx-icecream');   // 🍦 am46 #8 — 아이스크림 통
 const ctxAlbum = $('ctx-album');         // 💳 am51 #14 — DAYDREAM 앨범 성 결제 체인
 const ctxKaraoke = $('ctx-karaoke');     // 🎤 am44 — 노래방 기계·전광판 근처 '노래 부르기'
 const ctxPiano = $('ctx-piano');         // 🎹 am91 — 2층 다락방 미니 작곡 코너(건반·통기타·악보 노트) 근처 '피아노 치기'
+const ctxWish = $('ctx-wish');           // 🧧 am93 — 광장 전광판 오른쪽 금빛 복주머니 거치대 근처 '새해 소원 빌기'
 const ctxJjimTowel = $('ctx-jjim-towel'); // 🐑 am54 #1 — 편백 미니 찜질방 '양머리 수건 쓰기/벗기'
 const ctxJjimSnack = $('ctx-jjim-snack'); // 🥚 am54 #1 — '맥반석 계란 까기 / 식혜 마시기'
 /* 🕹️ am63 → am64 — 2층 다락방 직원 모니터 3대: 모니터별 오락실 미니게임(갤러그 · 팩맨 · 레트로 점프)
@@ -2650,6 +2651,8 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   /* 🎹 am91 — 피아노 모달이 열려 있으면 이동·점프 키를 막는다 (ESC = 닫기) */
   if (window.__ATTIC_PIANO_OPEN) { if (k === 'escape') { try { closeAtticPianoModal(); } catch (e2) {} } return; }
+  /* 🧧 am93 — 새해 소원 모달(#wish-modal)이 열려 있으면 광장 이동·점프 키를 가로채지 않는다 (ESC = 닫기) */
+  if (window.__WISH_OPEN) { if (k === 'escape') { try { closeWishModal(); } catch (e2) {} } return; }
   /* 🕹️ am63 — 오락실 팝업(#arcade-modal)이 열려 있으면 광장 이동·점프 키를 가로채지 않는다.
      (게임 키 ←→/A·D/Space 는 팝업 전용 리스너가 처리 · ESC 는 팝업 닫기) */
   if (window.__ARCADE_OPEN) { if (k === 'escape') { try { window.__arcadeEscape(); } catch (e2) {} } return; }
@@ -3246,6 +3249,7 @@ function handleTap(x, y) {
   if (world.voteBoard && world.voteBoard.group && world.voteBoard.visible) targets.push(world.voteBoard.group);
   if (world.songVoteBoard && world.songVoteBoard.group && world.songVoteBoard.visible) targets.push(world.songVoteBoard.group);
   if (world.tiktokBoard && world.tiktokBoard.group) targets.push(world.tiktokBoard.group);
+  if (world.wishRack && world.wishRack.group) targets.push(world.wishRack.group);   // 🧧 am93 — 금빛 복주머니 거치대 직접 톡
   if (world.concertScreen && world.concertScreen.mesh && CONC.applied) targets.push(world.concertScreen.mesh);
   if (world.sofas) for (const sf of world.sofas) targets.push(sf.group);
   if (world.giantSnowman && world.giantSnowman.group) targets.push(world.giantSnowman.group);
@@ -3308,6 +3312,13 @@ function handleTap(x, y) {
   if (isSongVoteBoard) {
     if (dist2(player.pos, world.songVoteBoard.pos) < 10.5) openSongVoteSheet();
     else toast('최애곡 투표판 가까이 가서 하이라이트를 들어 보세요 🎵');
+    return;
+  }
+  /* 🧧 am93 — 금빛 복주머니 거치대를 직접 톡 — 가까이서 누르면 소원 모달이 열린다 */
+  const isWishRack = world.wishRack && world.wishRack.group && (() => { let p = hit; while (p) { if (p === world.wishRack.group) return true; p = p.parent; } return false; })();
+  if (isWishRack) {
+    if (dist2(player.pos, world.wishRack.pos) < 6.2) openWishModal({ fromTap: true });
+    else toast('금빛 복주머니 거치대 가까이 가서 소원을 빌어 보세요 🧧');
     return;
   }
   const isTiktok = world.tiktokBoard && world.tiktokBoard.group && (() => { let p = hit; while (p) { if (p === world.tiktokBoard.group) return true; p = p.parent; } return false; })();
@@ -21583,6 +21594,9 @@ function handleRt(msg) {
     } else if (ev === 'tv_ye_sync') {
       /* am86 — 🔄 전원 전광판 동기화 */
       try { tvYeSyncApply(p); } catch (e) {}
+    } else if (ev === 'ny_wish') {
+      /* 🧧 am93 — 누군가 새해 소원을 걸었다: 목록을 다시 읽어 새 복주머니를 거치대에 건다 (1.5초 스로틀) */
+      try { if (!window.__wishRtAt || Date.now() - window.__wishRtAt > 1500) { window.__wishRtAt = Date.now(); wishLoad(true); } } catch (e) {}
     } else if (ev === 'admin_toggle') {
       /* 관리자 패널의 실시간 토글 3종 (익명 가면무도회 · 전원 군무 · 에딧 채널 일반 공개) */
       handleAdminToggleBroadcast(p);
@@ -22919,7 +22933,8 @@ function hideContext(id) {
   if (id._lastShow !== undefined) id._lastShow = false;
 }
 function hideContexts() {
-  [ctxFire, ctxSled, ctxRudolph, ctxSign, ctxMusic, ctxTiktok, ctxGift].forEach((el) => el && el.classList.remove('show'));
+  [ctxFire, ctxSled, ctxRudolph, ctxSign, ctxMusic, ctxTiktok, ctxGift, ctxWish].forEach((el) => el && el.classList.remove('show'));
+  if (ctxWish) ctxWish._lastShow = false;
   if (ctxRudolph) ctxRudolph._lastShow = false;
   if (ctxGift) { ctxGift._shown = false; ctxGift._lastIdx = -1; }
   if (ctxTaeyang) { ctxTaeyang.classList.remove('show'); ctxTaeyang._lastShow = false; }
@@ -26847,6 +26862,14 @@ function updateContextUI() {
       } else hideContext(ctxSongVote);
     }
   }
+  /* 🧧 am93 — 광장 전광판 오른쪽 '금빛 복주머니 거치대' 근처: [🧧 새해 소원 빌기] */
+  if (ctxWish) {
+    const showWish = !!(free && !state.inCabin && world.wishRack && dist2(player.pos, world.wishRack.pos) < 6.2);
+    if (ctxWish._lastShow !== showWish) {
+      ctxWish._lastShow = showWish;
+      if (showWish) ctxWish.classList.add('show'); else hideContext(ctxWish);
+    }
+  }
   /* am39 — 2층 다락방에서는 트리 편지함 대신 펀치 날리기 버튼 */
   const showSign = !!(free && !(state.inCabin && state.inAttic));
   if (ctxSign._lastShow !== showSign) {
@@ -27537,6 +27560,7 @@ if (ctxJjimSnack) ctxJjimSnack.addEventListener('click', (e) => { e.stopPropagat
 if (ctxAlbum) ctxAlbum.addEventListener('click', (e) => { e.stopPropagation(); try { albumPayClick(); } catch (e2) {} });
 if (ctxKaraoke) ctxKaraoke.addEventListener('click', (e) => { e.stopPropagation(); try { karaokeSingToggle(); } catch (e2) {} });
 if (ctxPiano) ctxPiano.addEventListener('click', (e) => { e.stopPropagation(); try { openAtticPianoModal(); } catch (e2) {} });
+if (ctxWish) ctxWish.addEventListener('click', (e) => { e.stopPropagation(); try { openWishModal(); } catch (e2) {} });
 /* 🕹️ am63 → am66 — 모니터·오락기별 게임 버튼 → 팝업 오픈 (장소: 2층 다락방 / 1층 오두막) */
 if (ctxArcadeGalaga) ctxArcadeGalaga.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('galaga', { venue: arcadeCtxVenue }); });
 if (ctxArcadeMole) ctxArcadeMole.addEventListener('click', (e) => { e.stopPropagation(); openArcadeGame('mole', { venue: arcadeCtxVenue }); });
@@ -39297,6 +39321,475 @@ function closeAtticPianoModal(silent) {
   return true;
 }
 
+/* ============================================================================
+   🧧 am93 (2027-01-01) — 2027 새해 소원 빌기 · 금빛 복주머니 거치대 (광장 전광판 오른쪽)
+   윤승 님: "뭔가 새해 소원 비는 것도 광장이 있었으면 좋겠어. 뭔가 복주머니 같은 것도 있고.
+   제일 많이 보이는 전광판 쪽으로 해 놓을까? 썰, 전광판 오른쪽."
+   · 거치대 직접 톡 / [🧧 새해 소원 빌기] 상황 버튼 → #wish-modal (✍️ 소원 빌기 · 🧧 걸린 소원 2탭)
+   · 저장: Supabase winter_snow_creations 재사용 (새 테이블 없음)
+       - 소원  kind='ny_wish_2027' · id='nyw_…' · nickname=닉네임 · scarf=색 인덱스(0..3) · species=JSON{v:1,text,color}
+       - 좋아요 kind='ny_wish_like' · id='nywl_<wishId>_<ownerId>' · nickname=<wishId> · species=JSON{v:1,wish:<wishId>}
+         (anon 에는 UPDATE 권한이 없어 PATCH 불가 → 좋아요는 별도 행 INSERT/DELETE 로만. id 가 고정이라 같은 기기의
+          중복 좋아요는 PK 충돌(409)로 막히고, 해제는 그 행을 DELETE 한다)
+   · '테스트' 포함 닉네임 · 투명 모드에서는 서버에 쓰지 않고 이 기기(localStorage)에만 보관
+   · 삭제는 본인(owner_id) · 관리자(?admin=1)만, 기존 악보함과 같은 2탭 확인('정말 삭제?' 3초)
+   ============================================================================ */
+const WISH_KIND = 'ny_wish_2027';
+const WISH_LIKE_KIND = 'ny_wish_like';
+const WISH_TEXT_MAX = 70;
+const WISH_RACK_MAX = 30;
+const WISH_COLORS = [
+  { id: 'red', label: '빨강', hex: '#d8343c' },
+  { id: 'gold', label: '금빛', hex: '#f0b93e' },
+  { id: 'pink', label: '분홍', hex: '#f58fbb' },
+  { id: 'lavender', label: '연보라', hex: '#b79cf0' },
+];
+const WISH_COLOR_HEX = { red: '#d8343c', gold: '#f0b93e', pink: '#f58fbb', lavender: '#b79cf0' };
+const WISH_LS_LOCAL = 'wc_ny_wish_local_v1';      // 테스트·투명 모드에서 이 기기에만 남기는 소원
+const WISH_LS_LIKED = 'wc_ny_wish_liked_v1';      // 내가 ❤️ 누른 소원 id (중복 방지 · 낙관적 반영)
+const WISH = {
+  bound: false, open: false, tab: 'write', sort: 'new', color: 'red',
+  rows: [], loading: false, loadedAt: 0, loadError: '',
+  submitBusy: false, likeBusy: {},
+  deleteArm: { id: '', until: 0 },
+  lastSubmitOk: 0, lastSubmitSkip: 0, lastLikeOk: 0, lastLikeSkip: 0, lastLikeFail: 0, lastDeleteOk: 0,
+  lastPost: null,
+};
+window.__WISH_OPEN = false;
+
+function wishEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+function wishLsParse(key) {
+  try { const a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function wishColorId(v) { return WISH_COLOR_HEX[String(v || '')] ? String(v) : 'red'; }
+function wishColorIdx(c) { const i = WISH_COLORS.findIndex((x) => x.id === c); return i < 0 ? 0 : i; }
+function wishNormText(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, WISH_TEXT_MAX); }
+function wishNormNick(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 12); }
+/* 테스트 닉네임('테스트' 포함) · 투명 모드 · 승이(테스트) 기기 — 서버 쓰기 생략 */
+function wishSelfSkip(nick) {
+  const n = String(nick == null ? myNick : nick) || '';
+  return isStealthOn() || n.indexOf('테스트') >= 0 || String(myNick || '').indexOf('테스트') >= 0;
+}
+function wishLocalRows() {
+  return wishLsParse(WISH_LS_LOCAL).filter((r) => r && r.id && typeof r.text === 'string').map((r) => ({
+    id: String(r.id), nick: String(r.nick || '밤비즈').slice(0, 12), text: wishNormText(r.text),
+    color: wishColorId(r.color), owner_id: String(r.owner_id || myOwnerId), at: Number(r.at) || 0,
+    mine: true, likes: 0, liked: false, local: true, pending: false,
+  }));
+}
+function wishSaveLocalRows(rows) { try { localStorage.setItem(WISH_LS_LOCAL, JSON.stringify((rows || []).slice(0, 60))); } catch (e) {} }
+function wishLikedLs() { return wishLsParse(WISH_LS_LIKED).map(String); }
+function wishSaveLikedLs(arr) { try { localStorage.setItem(WISH_LS_LIKED, JSON.stringify(Array.from(new Set(arr)).slice(0, 500))); } catch (e) {} }
+function wishLikeIdFor(wishId) {
+  const own = String(myOwnerId || '').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 24);
+  return ('nywl_' + String(wishId) + '_' + own).slice(0, 120);
+}
+function wishFmtDate(ms) {
+  if (!ms) return '';
+  try {
+    const d = new Date(ms), p = (n) => String(n).padStart(2, '0');
+    return (d.getMonth() + 1) + '.' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  } catch (e) { return ''; }
+}
+
+/* 서버에서 읽은 소원·좋아요 행 + 이 기기 전용 소원을 합쳐 WISH.rows 로 */
+function wishRebuildRows(wishRows, likeRows) {
+  const lk = {}, mineLk = {};
+  for (const l of (Array.isArray(likeRows) ? likeRows : [])) {
+    if (!l) continue;
+    let wid = String(l.nickname || '');
+    if (!wid) { try { const sp = JSON.parse(l.species || 'null'); if (sp && sp.wish) wid = String(sp.wish); } catch (e) {} }
+    if (!wid) continue;
+    lk[wid] = (lk[wid] || 0) + 1;
+    if (String(l.owner_id || '') === String(myOwnerId)) mineLk[wid] = true;
+  }
+  const lsLiked = new Set(wishLikedLs());
+  const out = [], seen = new Set();
+  for (const r of (Array.isArray(wishRows) ? wishRows : [])) {
+    if (!r || !r.id) continue;
+    let sp = null; try { sp = JSON.parse(r.species || 'null'); } catch (e) { sp = null; }
+    const text = wishNormText(sp && sp.text != null ? sp.text : '');
+    if (!text) continue;
+    const color = wishColorId(sp && sp.color ? sp.color : (WISH_COLORS[Number(r.scarf) || 0] || {}).id);
+    const at = Date.parse(r.created_at || '') || 0;
+    const id = String(r.id);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      id, nick: String(r.nickname || '밤비즈').slice(0, 12), text, color,
+      owner_id: String(r.owner_id || ''), at, mine: String(r.owner_id || '') === String(myOwnerId),
+      likes: lk[id] || 0, liked: !!(mineLk[id] || lsLiked.has(id)), local: false, pending: false,
+    });
+  }
+  for (const lr of wishLocalRows()) {
+    if (seen.has(lr.id)) continue;
+    lr.liked = lsLiked.has(lr.id);
+    lr.likes = lr.liked ? 1 : 0;
+    out.push(lr); seen.add(lr.id);
+  }
+  /* 아직 서버 응답을 기다리는(낙관적 반영) 내 소원은 유지 */
+  for (const pr of (WISH.rows || [])) {
+    if (pr && pr.pending && !seen.has(pr.id)) { out.push(pr); seen.add(pr.id); }
+  }
+  out.sort((a, b) => (b.at - a.at));
+  WISH.rows = out;
+  return out;
+}
+
+async function wishLoad(force) {
+  if (WISH.loading) return WISH.rows;
+  const now = Date.now();
+  if (!force && WISH.loadedAt && now - WISH.loadedAt < 6000) { try { wishApplyRack(); wishPaintTabs(); wishPaintList(); } catch (e) {} return WISH.rows; }
+  WISH.loading = true; WISH.loadError = '';
+  try { wishPaintTabs(); wishPaintList(); } catch (e) {}
+  let tm = null;
+  try {
+    const ctl = new AbortController();
+    tm = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 9000);
+    const base = `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.`;
+    const rw = await fetch(`${base}${WISH_KIND}&select=id,nickname,species,owner_id,scarf,created_at&order=created_at.desc&limit=300`, { headers: SB_HEADERS, cache: 'no-store', signal: ctl.signal });
+    if (!rw.ok) throw new Error('http_' + rw.status);
+    const wishRows = await rw.json();
+    let likeRows = [];
+    try {
+      const rl = await fetch(`${base}${WISH_LIKE_KIND}&select=id,nickname,owner_id,species&limit=2000`, { headers: SB_HEADERS, cache: 'no-store', signal: ctl.signal });
+      if (rl.ok) likeRows = await rl.json();
+    } catch (e) {}
+    wishRebuildRows(wishRows, likeRows);
+    WISH.loadedAt = Date.now();
+  } catch (e) {
+    WISH.loadError = String((e && e.name === 'AbortError') ? 'timeout' : ((e && e.message) || e));
+    if (!WISH.rows.length) wishRebuildRows([], []);
+  } finally {
+    if (tm) clearTimeout(tm);
+    WISH.loading = false;
+    try { wishApplyRack(); wishPaintTabs(); wishPaintList(); } catch (e) {}
+  }
+  return WISH.rows;
+}
+
+/* 거치대에 복주머니 걸기 — 오래된 소원부터 칸(가운데→바깥, 위→아래)에 차례로, 최대 30개 */
+function wishApplyRack() {
+  const wr = world && world.wishRack;
+  if (!wr || !wr.setWishes) return;
+  const arr = WISH.rows.slice().sort((a, b) => a.at - b.at).slice(-WISH_RACK_MAX);
+  wr.setWishes(arr.map((r) => ({ id: r.id, color: r.color })));
+}
+
+function wishSorted() {
+  const arr = WISH.rows.slice();
+  if (WISH.sort === 'like') arr.sort((a, b) => (b.likes - a.likes) || (b.at - a.at));
+  else arr.sort((a, b) => (b.at - a.at));
+  return arr;
+}
+
+function wishPaintList() {
+  if (!WISH.bound || !WISH.els) return;
+  const el = WISH.els, list = el.list;
+  if (!list) return;
+  const cnt = WISH.rows.length;
+  if (el.count) el.count.textContent = String(cnt);
+  const keepScroll = list.scrollTop;
+  if (WISH.loading && !cnt) { list.innerHTML = '<div class="wish-empty">🧧 새해 소원을 불러오는 중…</div>'; return; }
+  if (WISH.loadError && !cnt) { list.innerHTML = '<div class="wish-empty">⚠️ 소원 목록을 불러오지 못했어요<br>잠시 뒤 🔄 를 눌러 다시 시도해 주세요</div>'; return; }
+  if (!cnt) { list.innerHTML = '<div class="wish-empty">🧧 아직 걸린 소원이 없어요<br>첫 번째 소원을 빌어 보세요!</div>'; return; }
+  const now = Date.now();
+  list.innerHTML = wishSorted().map((r) => {
+    const armed = WISH.deleteArm.id === r.id && WISH.deleteArm.until > now;
+    const canDel = r.mine || IS_ADMIN;
+    const col = WISH_COLOR_HEX[r.color] || WISH_COLOR_HEX.red;
+    return `<div class="wish-item${r.pending ? ' pending' : ''}" data-wish-row="${wishEsc(r.id)}">`
+      + `<div class="wish-pouch" style="--c:${col}"></div>`
+      + `<div class="wish-main">`
+      + `<div class="wish-meta"><span class="wish-nick">${wishEsc(r.nick)}</span><span>${wishEsc(wishFmtDate(r.at))}</span>`
+      + (r.local ? '<span class="wish-badge">이 기기</span>' : '') + (r.mine ? '<span class="wish-badge">내 소원</span>' : '')
+      + `</div>`
+      + `<div class="wish-text">${wishEsc(r.text)}</div>`
+      + `<div class="wish-actions">`
+      + `<button type="button" class="wish-like${r.liked ? ' on' : ''}" data-wish-like="${wishEsc(r.id)}" aria-pressed="${r.liked ? 'true' : 'false'}" aria-label="좋아요">${r.liked ? '❤️' : '🤍'} ${r.likes}</button>`
+      + (canDel ? `<button type="button" class="wish-del${armed ? ' arm' : ''}" data-wish-del="${wishEsc(r.id)}">${armed ? '정말 삭제?' : '🗑 삭제'}</button>` : '')
+      + `</div></div></div>`;
+  }).join('');
+  try { list.scrollTop = keepScroll; } catch (e) {}
+}
+
+function wishPaintTabs() {
+  if (!WISH.bound || !WISH.els) return;
+  const el = WISH.els;
+  el.modal.querySelectorAll('[data-wish-tab]').forEach((b) => {
+    const on = b.dataset.wishTab === WISH.tab;
+    b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  if (el.paneWrite) el.paneWrite.hidden = WISH.tab !== 'write';
+  if (el.paneList) el.paneList.hidden = WISH.tab !== 'list';
+  if (el.sortNew) el.sortNew.classList.toggle('on', WISH.sort !== 'like');
+  if (el.sortLike) el.sortLike.classList.toggle('on', WISH.sort === 'like');
+  if (el.count) el.count.textContent = String(WISH.rows.length);
+}
+
+function wishSetTab(t) {
+  WISH.tab = t === 'list' ? 'list' : 'write';
+  WISH.deleteArm = { id: '', until: 0 };
+  wishPaintTabs(); wishPaintList();
+  if (WISH.tab === 'list' && (!WISH.loadedAt || Date.now() - WISH.loadedAt > 6000)) { try { wishLoad(false); } catch (e) {} }
+  return WISH.tab;
+}
+function wishSetSort(s) {
+  WISH.sort = s === 'like' ? 'like' : 'new';
+  WISH.deleteArm = { id: '', until: 0 };
+  wishPaintTabs(); wishPaintList();
+  return WISH.sort;
+}
+function wishSetColor(c) {
+  WISH.color = wishColorId(c);
+  try {
+    WISH.els.modal.querySelectorAll('[data-wish-color]').forEach((b) => {
+      const on = b.dataset.wishColor === WISH.color;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  } catch (e) {}
+  return WISH.color;
+}
+function wishPaintLen() {
+  const el = WISH.els; if (!el) return;
+  if (el.len && el.text) el.len.textContent = String(el.text.value.length);
+}
+
+function wishBind() {
+  if (WISH.bound) return true;
+  const modal = document.getElementById('wish-modal');
+  if (!modal) return false;
+  const el = WISH.els = {
+    modal, list: document.getElementById('wish-list'), count: document.getElementById('wish-count'),
+    paneWrite: document.getElementById('wish-pane-write'), paneList: document.getElementById('wish-pane-list'),
+    nick: document.getElementById('wish-nick'), text: document.getElementById('wish-text'), len: document.getElementById('wish-len'),
+    submit: document.getElementById('wish-submit'), colors: document.getElementById('wish-colors'),
+    sortNew: document.getElementById('wish-sort-new'), sortLike: document.getElementById('wish-sort-like'),
+    refresh: document.getElementById('wish-refresh'), close: document.getElementById('wish-close'), note: document.getElementById('wish-note'),
+  };
+  WISH.bound = true;
+  if (el.close) el.close.addEventListener('click', (e) => { e.stopPropagation(); closeWishModal(); });
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeWishModal(); });
+  modal.addEventListener('click', (e) => {
+    const tgt = e.target;
+    const tb = tgt.closest('[data-wish-tab]'); if (tb) { e.stopPropagation(); wishSetTab(tb.dataset.wishTab); return; }
+    const cb = tgt.closest('[data-wish-color]'); if (cb) { e.stopPropagation(); wishSetColor(cb.dataset.wishColor); return; }
+    const sb = tgt.closest('[data-wish-sort]'); if (sb) { e.stopPropagation(); wishSetSort(sb.dataset.wishSort); return; }
+    const lb = tgt.closest('[data-wish-like]'); if (lb) { e.stopPropagation(); wishToggleLike(lb.dataset.wishLike); return; }
+    const db = tgt.closest('[data-wish-del]'); if (db) { e.stopPropagation(); wishDeleteRequest(db.dataset.wishDel); return; }
+  });
+  if (el.refresh) el.refresh.addEventListener('click', (e) => { e.stopPropagation(); WISH.loadedAt = 0; wishLoad(true); });
+  if (el.submit) el.submit.addEventListener('click', (e) => { e.stopPropagation(); wishSubmit(); });
+  if (el.text) {
+    el.text.addEventListener('input', () => {
+      try { el.text.value = el.text.value.replace(/[\r\n]+/g, ' ').slice(0, WISH_TEXT_MAX); } catch (e) {}
+      wishPaintLen();
+    });
+    el.text.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); try { wishSubmit(); } catch (e2) {} }
+    });
+  }
+  return true;
+}
+
+function openWishModal(opts) {
+  if (!wishBind()) return false;
+  const el = WISH.els;
+  if (!WISH.open) {
+    WISH.open = true; window.__WISH_OPEN = true;
+    el.modal.classList.add('on'); el.modal.setAttribute('aria-hidden', 'false');
+    if (el.nick) el.nick.value = wishNormNick(myNick);
+    if (el.note) el.note.textContent = wishSelfSkip() ? '지금은 이 기기에만 보관돼요 — 서버에는 저장되지 않아요 (테스트·투명 모드)' : '소원을 걸면 전광판 옆 금빛 거치대에 복주머니가 하나씩 걸려요 · 모두가 함께 봐요';
+    try { trackCabinClick('wish_open'); } catch (e) {}
+    WISH.deleteArm = { id: '', until: 0 };
+    WISH.tab = (opts && opts.tab === 'list') ? 'list' : 'write';
+    try { wishPaintLen(); } catch (e) {}
+    wishPaintTabs(); wishPaintList();
+    try { wishLoad(false); } catch (e) {}
+    try { updateContextUI(); } catch (e) {}
+  }
+  return true;
+}
+function closeWishModal() {
+  if (!WISH.open) return false;
+  WISH.open = false; window.__WISH_OPEN = false;
+  WISH.deleteArm = { id: '', until: 0 };
+  try { WISH.els.modal.classList.remove('on'); WISH.els.modal.setAttribute('aria-hidden', 'true'); } catch (e) {}
+  try { updateContextUI(); } catch (e) {}
+  return true;
+}
+
+async function wishSubmit() {
+  if (!wishBind()) return { ok: false, reason: 'unbound' };
+  if (WISH.submitBusy) return { ok: false, reason: 'busy' };
+  const el = WISH.els;
+  const nick = wishNormNick(el.nick ? el.nick.value : '') || wishNormNick(myNick) || '밤비즈';
+  const text = wishNormText(el.text ? el.text.value : '');
+  const color = wishColorId(WISH.color);
+  if (!text) { try { toast('✍️ 한 줄 소원을 적어 주세요', 1700); } catch (e) {} try { el.text && el.text.focus(); } catch (e) {} return { ok: false, reason: 'empty' }; }
+  const skip = wishSelfSkip(nick) || wishSelfSkip(myNick);
+  const id = 'nyw_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+  const row = { id, nick, text, color, owner_id: myOwnerId, at: Date.now(), mine: true, likes: 0, liked: false, local: skip, pending: true };
+  WISH.submitBusy = true;
+  WISH.rows = [row, ...WISH.rows.filter((r) => r.id !== id)];
+  wishApplyRack(); wishPaintTabs(); wishPaintList();
+  try {
+    if (skip) {
+      const rec = { id, nick, text, color, owner_id: myOwnerId, at: row.at };
+      const loc = wishLocalRows().map((r) => ({ id: r.id, nick: r.nick, text: r.text, color: r.color, owner_id: r.owner_id, at: r.at }));
+      wishSaveLocalRows([rec, ...loc.filter((r) => r.id !== id)]);
+      row.pending = false; row.local = true;
+      WISH.lastSubmitSkip++;
+      if (el.text) el.text.value = ''; wishPaintLen();
+      toast(isStealthOn() ? '👻 지금은 서버에 저장되지 않아요 — 이 기기에만 걸어 둘게요' : '🧪 테스트 닉네임이라 서버에는 저장하지 않았어요 — 이 기기에만 보여요', 2600);
+      wishApplyRack(); wishPaintTabs(); wishPaintList();
+      WISH.tab = 'list'; wishPaintTabs(); try { el.list.scrollTop = 0; } catch (e) {}
+      return { ok: true, local: true, shared: false, id };
+    }
+    WISH.lastPost = { id, kind: WISH_KIND, nick, color, text };
+    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+      method: 'POST', headers: Object.assign({}, SB_HEADERS, { Prefer: 'return=minimal' }),
+      body: JSON.stringify({ id, kind: WISH_KIND, x: 0, z: 0, rot: 0, scarf: wishColorIdx(color), nickname: nick, species: JSON.stringify({ v: 1, text, color }), owner_id: myOwnerId }),
+    });
+    if (!res.ok) throw new Error('http_' + res.status);
+    row.pending = false; row.local = false;
+    WISH.lastSubmitOk++;
+    if (el.text) el.text.value = ''; wishPaintLen();
+    toast('🧧 2027 새해 소원을 복주머니에 담았어요!', 2200);
+    try { broadcast('ny_wish', { id }); } catch (e) {}
+    WISH.tab = 'list'; wishApplyRack(); wishPaintTabs(); wishPaintList();
+    try { el.list.scrollTop = 0; } catch (e) {}
+    return { ok: true, id };
+  } catch (e) {
+    WISH.rows = WISH.rows.filter((r) => r.id !== id);
+    wishApplyRack(); wishPaintTabs(); wishPaintList();
+    try { toast('😢 소원을 걸지 못했어요 — 연결을 확인해 주세요', 2200); } catch (e2) {}
+    return { ok: false, err: String((e && e.message) || e) };
+  } finally { WISH.submitBusy = false; }
+}
+
+async function wishToggleLike(id) {
+  const wid = String(id);
+  const row = WISH.rows.find((r) => r.id === wid);
+  if (!row) return { ok: false, reason: 'missing' };
+  if (WISH.likeBusy[wid]) return { ok: false, reason: 'busy' };
+  WISH.likeBusy[wid] = true;
+  const wasLiked = !!row.liked;
+  row.liked = !wasLiked;
+  row.likes = Math.max(0, (Number(row.likes) || 0) + (row.liked ? 1 : -1));
+  {
+    const ls = new Set(wishLikedLs());
+    if (row.liked) ls.add(wid); else ls.delete(wid);
+    wishSaveLikedLs(Array.from(ls));
+  }
+  wishPaintList();
+  try {
+    if (row.local || wishSelfSkip()) {
+      /* 이 기기 전용 소원(테스트·투명) 또는 테스트 기기 — 서버에는 쓰지 않고 이 기기에만 반영 */
+      WISH.lastLikeSkip++;
+      return { ok: true, local: true, liked: row.liked };
+    }
+    const likeId = wishLikeIdFor(wid);
+    if (row.liked) {
+      const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
+        method: 'POST', headers: Object.assign({}, SB_HEADERS, { Prefer: 'return=minimal' }),
+        body: JSON.stringify({ id: likeId, kind: WISH_LIKE_KIND, x: 0, z: 0, rot: 0, scarf: 0, nickname: wid, species: JSON.stringify({ v: 1, wish: wid }), owner_id: myOwnerId }),
+      });
+      if (!res.ok && res.status !== 409) throw new Error('http_' + res.status);
+      WISH.lastLikeOk++;
+    } else {
+      const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(likeId)}`, { method: 'DELETE', headers: SB_HEADERS });
+      if (!res.ok) throw new Error('http_' + res.status);
+      WISH.lastLikeOk++;
+    }
+    return { ok: true, liked: row.liked };
+  } catch (e) {
+    row.liked = wasLiked;
+    row.likes = Math.max(0, (Number(row.likes) || 0) + (wasLiked ? 1 : -1));
+    const ls = new Set(wishLikedLs()); if (wasLiked) ls.add(wid); else ls.delete(wid); wishSaveLikedLs(Array.from(ls));
+    WISH.lastLikeFail++;
+    try { toast('😢 좋아요를 저장하지 못했어요 — 연결을 확인해 주세요', 2000); } catch (e2) {}
+    return { ok: false, err: String((e && e.message) || e) };
+  } finally {
+    WISH.likeBusy[wid] = false;
+    try { wishPaintList(); } catch (e) {}
+  }
+}
+
+function wishDeleteRequest(id) {
+  const wid = String(id);
+  const row = WISH.rows.find((r) => r.id === wid);
+  if (!row) return Promise.resolve({ ok: false, reason: 'missing' });
+  if (!(row.mine || IS_ADMIN)) { try { toast('본인 또는 관리자만 지울 수 있어요', 1600); } catch (e) {} return Promise.resolve({ ok: false, reason: 'forbidden' }); }
+  const now = Date.now();
+  if (WISH.deleteArm.id === wid && WISH.deleteArm.until > now) { WISH.deleteArm = { id: '', until: 0 }; return wishDeleteCommit(wid); }
+  WISH.deleteArm = { id: wid, until: now + 3000 };
+  wishPaintList();
+  setTimeout(() => { if (WISH.deleteArm.id === wid && WISH.deleteArm.until <= Date.now()) { WISH.deleteArm = { id: '', until: 0 }; try { wishPaintList(); } catch (e) {} } }, 3100);
+  return Promise.resolve({ ok: false, armed: true });
+}
+async function wishDeleteCommit(id) {
+  const wid = String(id);
+  const row = WISH.rows.find((r) => r.id === wid);
+  if (!row) return { ok: false, reason: 'missing' };
+  if (!(row.mine || IS_ADMIN)) { try { toast('본인 또는 관리자만 지울 수 있어요', 1600); } catch (e) {} return { ok: false, reason: 'forbidden' }; }
+  if (row.local) {
+    const loc = wishLocalRows().filter((r) => r.id !== wid).map((r) => ({ id: r.id, nick: r.nick, text: r.text, color: r.color, owner_id: r.owner_id, at: r.at }));
+    wishSaveLocalRows(loc);
+    WISH.rows = WISH.rows.filter((r) => r.id !== wid);
+    WISH.lastDeleteOk++;
+    wishApplyRack(); wishPaintTabs(); wishPaintList();
+    try { toast('🗑 내 기기에서 소원을 지웠어요', 1600); } catch (e) {}
+    return { ok: true, local: true };
+  }
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(wid)}`, { method: 'DELETE', headers: SB_HEADERS });
+    if (!res.ok) { try { toast('😢 삭제하지 못했어요 (' + res.status + ')', 2000); } catch (e) {} return { ok: false, status: res.status }; }
+    try { await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.${WISH_LIKE_KIND}&nickname=eq.${encodeURIComponent(wid)}`, { method: 'DELETE', headers: SB_HEADERS }); } catch (e) {}
+    WISH.rows = WISH.rows.filter((r) => r.id !== wid);
+    WISH.lastDeleteOk++;
+    wishApplyRack(); wishPaintTabs(); wishPaintList();
+    try { toast('🗑 소원을 지웠어요', 1600); } catch (e) {}
+    return { ok: true };
+  } catch (e) {
+    try { toast('😢 삭제하지 못했어요 — 연결을 확인해 주세요', 2000); } catch (e2) {}
+    return { ok: false, err: String((e && e.message) || e) };
+  }
+}
+
+/* QA·검증용 — 거치대에 n개 복주머니를 임시로 걸어 본다 (서버·저장소와 무관, 화면 렌더 확인용) */
+function wishDebugRack(n, colorList) {
+  const wr = world && world.wishRack; if (!wr) return null;
+  const cols = (Array.isArray(colorList) && colorList.length) ? colorList : ['red', 'gold', 'pink', 'lavender'];
+  const list = [];
+  const k = Math.max(0, Math.min(wr.max, n | 0));
+  for (let i = 0; i < k; i++) list.push({ id: 'qa_' + i, color: cols[i % cols.length] });
+  wr.setWishes(list);
+  return wr.state();
+}
+
+function wishState() {
+  const el = WISH.els || {};
+  return {
+    open: WISH.open, modalOn: !!(el.modal && el.modal.classList.contains('on')), tab: WISH.tab, sort: WISH.sort, color: WISH.color,
+    rows: WISH.rows.length, loading: WISH.loading, loadError: WISH.loadError, loadedAt: WISH.loadedAt, submitBusy: WISH.submitBusy,
+    count: el.count ? el.count.textContent : '', len: el.len ? el.len.textContent : '',
+    nick: el.nick ? el.nick.value : '', text: el.text ? el.text.value : '',
+    items: WISH.rows.map((r) => ({ id: r.id, nick: r.nick, text: r.text, color: r.color, likes: r.likes, liked: r.liked, mine: r.mine, local: !!r.local, pending: !!r.pending })),
+    deleteArm: WISH.deleteArm.id, listText: el.list ? String(el.list.textContent || '').slice(0, 2400) : '',
+    lastSubmitOk: WISH.lastSubmitOk, lastSubmitSkip: WISH.lastSubmitSkip, lastLikeOk: WISH.lastLikeOk, lastLikeSkip: WISH.lastLikeSkip, lastLikeFail: WISH.lastLikeFail,
+    lastDeleteOk: WISH.lastDeleteOk, lastPost: WISH.lastPost,
+    rack: (world && world.wishRack && world.wishRack.state) ? world.wishRack.state() : null,
+  };
+}
+
+/* 앱 시작 시: 이 기기에만 있는 소원을 먼저 거치대에 걸어 두고, 서버 목록도 조용히 한 번 읽는다 (읽기 전용 GET 2회) */
+try { wishRebuildRows([], []); wishApplyRack(); } catch (e) {}
+setTimeout(() => { try { wishLoad(false); } catch (e) {} }, 700);
+
+
 /* 검증용 훅 */
 window.__party = {
   BDAY, CONC, POP, refreshParty, enterConcertHall, leaveConcertHall, concertPlay,
@@ -47597,6 +48090,20 @@ try {
   }
 } catch (e) {}
 
+
+/* 🧧 am93 — 새해 소원 검증용 훅 */
+try {
+  if (window.__WT) {
+    window.__WT.wish = {
+      open: (o) => openWishModal(o), close: () => closeWishModal(), state: () => wishState(),
+      setTab: (t) => wishSetTab(t), setSort: (s) => wishSetSort(s), setColor: (c) => wishSetColor(c),
+      load: (f) => wishLoad(!!f), submit: () => wishSubmit(), like: (id) => wishToggleLike(id), del: (id) => wishDeleteRequest(id),
+      rack: (n, c) => wishDebugRack(n, c), rackRestore: () => { wishApplyRack(); return (world.wishRack && world.wishRack.state) ? world.wishRack.state() : null; },
+      skip: () => wishSelfSkip(), ls: () => ({ local: wishLocalRows().map((r) => r.id), liked: wishLikedLs() }),
+      rows: () => WISH.rows.map((r) => Object.assign({}, r)),
+    };
+  }
+} catch (e) {}
 
 /* ════════════════════════════════════════════════════════════════════════
    2026-12-23 pm6 — 자동 입장(재방문) 호출은 여기, 모듈 맨 끝에서!
