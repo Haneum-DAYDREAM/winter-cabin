@@ -1,0 +1,287 @@
+[
+ {
+  "name": "정적: index.html main.js 캐시버스터 ?v=20270101am94",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: main.js world.js import ?v=20270101am94",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: bgm 스위치 버튼 문구 \"장한음 19곡\"",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: bgm sheet 19곡 문구가 index.html 에 없음(한음이 노래 30곡 제거)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: REELS_BGM_TRACKS 19곡 모두 assets/bgm_album",
+  "ok": true,
+  "info": "n=19"
+ },
+ {
+  "name": "정적: REELS_BGM_TRACKS 에 bgm_sc 없음(기존 30곡 제외)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: bgm_sc 파일 30곡은 되돌리기용으로 그대로 보존",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: 19곡 ffprobe 실측 dur·mp3·44.1kHz·stereo 일치",
+  "ok": true,
+  "info": "19/19"
+ },
+ {
+  "name": "정적: 19곡 제목 모두 \"장한음 - \" 접두사",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: bgm_album 용량 60~75MB",
+  "ok": true,
+  "info": "68.3MB"
+ },
+ {
+  "name": "정적: VERTICAL_TV_PLAYLIST 16편 (01~16)",
+  "ok": true,
+  "info": "16편 ['13', '14', '15', '16']"
+ },
+ {
+  "name": "정적: tv_vertical_13_poster.jpg 존재",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: tv_vertical_14_poster.jpg 존재",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: tv_vertical_15_poster.jpg 존재",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: tv_vertical_16_poster.jpg 존재",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: 비번 평문 저장 없음 — species 에 pwHash 만",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: wish-pw input type=password · 안내 문구",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: crypto.subtle.digest SHA-256 사용",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "정적: 미니 필 요소·CSS 존재",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "로컬 HTTP 200: assets/bgm_album 19곡 (HEAD)",
+  "ok": true,
+  "info": "19/19"
+ },
+ {
+  "name": "기본1: 광장 BGM 재생 중 (musicOn · !paused · !muted)",
+  "ok": true,
+  "info": "장한음 - Daydream bgm_album/10_daydream.mp3 ct=66.51 musicOn=True paused=False muted=False"
+ },
+ {
+  "name": "기본2: 19곡 목록 · 셔플 라디오 동기화 ON",
+  "ok": true,
+  "info": "{'n': 19, 'unique': 19, 'sameSet': True, 'isShuffled': True, 'total': 3414.87, 'seed': 2027010118}"
+ },
+ {
+  "name": "기본3: 전광판 소리 OFF (tv.muted · tvAudibleNow false)",
+  "ok": true,
+  "info": "tvMuted=True elMuted=True"
+ },
+ {
+  "name": "기본4: 콘서트장 소리 OFF (concSoundUserOn false · stage muted)",
+  "ok": true,
+  "info": "concMuted=True"
+ },
+ {
+  "name": "기본5: 기본 source = bgm",
+  "ok": true,
+  "info": "source=bgm winner=bgm audible=[]"
+ },
+ {
+  "name": "기본6: 실제 소리 요소 1개 이하",
+  "ok": true,
+  "info": "[]"
+ },
+ {
+  "name": "기본7: totalSec = 19곡 ffprobe 합(3414.87)",
+  "ok": true,
+  "info": "3414.87"
+ },
+ {
+  "name": "필1: 광장 BGM 재생 중 미니 필 표시 + 현재 곡 제목",
+  "ok": true,
+  "info": "{'hidden': False, 'text': '♪장한음 - Daydream', 'title': '장한음 - Daydream', 'x': 561.625, 'y': 50, 'w': 156.75, 'h': 27, 'bgmTitle': '장한음 - Daydream'}"
+ },
+ {
+  "name": "필2: 미니 필 클릭 → 음악 선택(#bgm-sheet) 팝업 열림",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "필2-b: bgm sheet 광장 노래 끄기 버튼 라벨",
+  "ok": true,
+  "info": "🔇 광장 노래 끄기"
+ },
+ {
+  "name": "겹침1: 데스크톱(1280×800) 미니 필 vs 상단 HUD 버튼 겹침 0",
+  "ok": true,
+  "info": "pill={'x': 561.625, 'y': 50, 'w': 156.75, 'h': 27} hits=[] top=9"
+ },
+ {
+  "name": "전광판1: ON → tvUserWantSound true · 광장 BGM 양보(tvBgmPaused · paused) · 콘서트장 소리 OFF 유지",
+  "ok": true,
+  "info": "{'tvWant': True, 'tvBgmPaused': True, 'bgm': {'paused': True, 'muted': True}, 'concMuted': True, 'topMode': 'tv'}"
+ },
+ {
+  "name": "전광판2: 전광판 소리 ON 이면 미니 필 숨김",
+  "ok": true,
+  "info": "{'hidden': True}"
+ },
+ {
+  "name": "전광판3: OFF → 광장 BGM 복귀(재생·음소거 해제·tvBgmPaused false)",
+  "ok": true,
+  "info": "{'tvWant': False, 'tvBgmPaused': False, 'bgm': {'paused': False, 'muted': False}}"
+ },
+ {
+  "name": "전광판4: OFF 후에도 콘서트장 소리 자동 ON 없음(am83 규칙 제거)",
+  "ok": true,
+  "info": "{'concMuted': True, 'stageWantsAudio': False}"
+ },
+ {
+  "name": "전광판5: 복귀 후 미니 필 다시 표시",
+  "ok": true,
+  "info": "{'hidden': False, 'title': '장한음 - Daydream'}"
+ },
+ {
+  "name": "전광판6: 복귀 시 라디오 시각 동기화 — 곡·위치가 현재 라디오와 일치",
+  "ok": true,
+  "info": "{'bgmIdx': 5, 'radioIdx': 5, 'ct': 83.36, 'radioOff': 83.42}"
+ },
+ {
+  "name": "콘서트1: 입장 기본 — 콘서트장 소리 OFF(무대 muted) · 광장 BGM 계속 재생",
+  "ok": true,
+  "info": "{'inHall': True, 'concMuted': True, 'bgm': {'isTest': False, 'mode': 'haneum', 'idx': 5, 'musicOn': True, 'radioSync': True, 'title': '장한음 - Daydream', 'want': './assets/bgm_album/10_daydream.mp3', 'src': 'bgm_album/10_daydream.mp3', 'paused': False, 'muted': False, 'currentTime': 86.77, 'duration': 189.02, 'error': None}}"
+ },
+ {
+  "name": "콘서트1-b: 콘서트장 안 topMode=stage · 기본 winner=bgm",
+  "ok": true,
+  "info": "{'topMode': 'stage', 'winner': 'bgm'}"
+ },
+ {
+  "name": "콘서트2: ON → 콘서트장 소리만(무대 unmuted · stageWantsAudio true) · 광장 BGM 양보",
+  "ok": true,
+  "info": "{'concMuted': False, 'stageWantsAudio': True, 'bgm': {'isTest': False, 'mode': 'haneum', 'idx': 5, 'musicOn': True, 'radioSync': True, 'title': '장한음 - Daydream', 'want': './assets/bgm_album/10_daydream.mp3', 'src': 'bgm_album/10_daydream.mp3', 'paused': True, 'muted': True, 'currentTime': 88.96, 'duration': 189.02, 'error': None}}"
+ },
+ {
+  "name": "콘서트2-b: 겹침 없음(가드 winner=stage · audible ≤1)",
+  "ok": true,
+  "info": "{'winner': 'stage', 'audible': ['stage'], 'kicks': 1, 'strayKicks': 0, 'checks': 114, 'lastWinner': 'stage', 'lastAt': 1798797476174, 'leftPage': False, 'mediaCount': 5}"
+ },
+ {
+  "name": "콘서트3: OFF → 콘서트장 소리 muted · 광장 BGM 복귀(재생·음소거 해제·라디오 위치)",
+  "ok": true,
+  "info": "{'concMuted': True, 'bgm': {'isTest': False, 'mode': 'haneum', 'idx': 5, 'musicOn': True, 'radioSync': True, 'title': '장한음 - Daydream', 'want': './assets/bgm_album/10_daydream.mp3', 'src': 'bgm_album/10_daydream.mp3', 'paused': False, 'muted': False, 'currentTime': 96.02, 'duration': 189.02, 'error': None}, 'radioIdx': 5, 'radioOff': 96.07, 'sameSong': True}"
+ },
+ {
+  "name": "콘서트4: 퇴장 후 야외 — 콘서트 소리 muted 유지 · 광장 BGM 재생",
+  "ok": true,
+  "info": "{'inHall': False, 'concMuted': True, 'bgm': {'paused': False, 'muted': False}}"
+ },
+ {
+  "name": "동기화1: 같은 시각 두 기기 → 같은 곡·같은 위치",
+  "ok": true,
+  "info": "{'idx': 5, 'off': 97.29, 'pos': 1078.37, 'title': '장한음 - Daydream', 'orderKey': '09_imagine.mp3,14_only_1.mp3,05_fire_flower.mp3,08_omnibus_live.mp3,16_after_the_dream.mp3,10_daydream.mp3,11_kingdom_come.mp3,17_midsummer_night.mp3,13_helas.mp3,06_rewind.mp3,03_shine.mp3,15_imperfect.mp3,18_is_it_love.mp3,04_lucky_boy.mp3,02_find_your_own_way.mp3,07_cartoon.mp3,01_moonrise.mp3,12_wanna.mp3,19_i_and_i.mp3'}"
+ },
+ {
+  "name": "동기화2: 5초 뒤 시점 → 같은 순서·위치가 5초 진행",
+  "ok": true,
+  "info": "{'a_pos': 1078.37, 'c_pos': 1083.37}"
+ },
+ {
+  "name": "동기화3: 60초 뒤에도 같은 셔플 순서(orderKey 동일)",
+  "ok": true,
+  "info": "{'d': 5, 'dOff': 157.29}"
+ },
+ {
+  "name": "동기화4: 두 접속자(다른 컨텍스트)가 같은 고정 시각에 같은 곡·위치 계산",
+  "ok": true,
+  "info": "{'p1': 14, 'p2': 14, 'off': 200.29}"
+ },
+ {
+  "name": "동기화4-b: 두 접속자 모두 기본 광장 BGM 재생 중",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "세로TV1: 목록 16편 · 13~16 제목/포스터",
+  "ok": true,
+  "info": "[(12, 'MidsummerNight (플챗 라이브)'), (13, 'Omnibus (OCLOCK · 딩고뮤직)'), (14, 'Santa Tell Me (COVER · 릴스)'), (15, '2026 무대 연말결산')]"
+ },
+ {
+  "name": "세로TV2: 13~16 src 는 winter-tv-media · dur 양수",
+  "ok": true,
+  "info": "[99.75, 49.69, 120.25, 75.56]"
+ },
+ {
+  "name": "세로TV3: 새 포스터 4장 로컬 HTTP 200",
+  "ok": true,
+  "info": "4"
+ },
+ {
+  "name": "세로TV4: 원본 목록 제목 19개",
+  "ok": true,
+  "info": "19"
+ },
+ {
+  "name": "겹침2: 모바일(390×844) 미니 필 vs 상단 HUD 버튼 겹침 0",
+  "ok": true,
+  "info": "pill={'x': 127.703125, 'y': 41, 'w': 134.59375, 'h': 24} hits=[] top=[{'id': 'btn-tree-jump', 'x': 6, 'y': 10.5, 'w': 67.4375, 'h': 26}, {'id': 'iconbtn homebtn', 'x': 76.4375, 'y': 10, 'w': 27, 'h': 27}, {'id': 'online-pill', 'x': 130, 'y': 12.5, 'w': 46, 'h': 22}, {'id': 'snow-pill', 'x': 179, 'y': 12.5, 'w': 48, 'h': 22}, {'id': 'orn-pill', 'x': 230, 'y': 12.5, 'w': 34, 'h': 22}, {'id': 'btn-arena', 'x': 267, 'y': 10, 'w': 27, 'h': 27}, {'id': 'btn-photo', 'x': 297, 'y': 10, 'w': 27, 'h': 27}, {'id': 'btn-profile', 'x': 327, 'y': 10, 'w': 27, 'h': 27}, {'id': 'btn-sound', 'x': 357, 'y': 10, 'w': 27, 'h': 27}]"
+ },
+ {
+  "name": "겹침2-b: 모바일 미니 필 표시 · 제목 ellipsis 처리",
+  "ok": true,
+  "info": "{'hidden': False, 'text': '장한음 - Daydream', 'ov': False}"
+ },
+ {
+  "name": "겹침2-c: 모바일에서도 미니 필 탭 → 음악 팝업 열림",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "콘솔/오류: mobile 0",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+ },
+ {
+  "name": "콘솔/오류: pageerror 0 · console error 0 · 4xx/5xx 0 (desktop)",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+ }
+]

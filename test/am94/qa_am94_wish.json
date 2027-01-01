@@ -1,0 +1,77 @@
+[
+ {
+  "name": "소원14: 관리자(?admin=1) — 비번 걸린 소원에도 삭제 버튼 표시",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "소원15: 관리자 삭제 1탭 = \"정말 삭제?\" 확인 단계(비번 창 없음)",
+  "ok": true,
+  "info": "{'arm': 'nyw_seed_pw', 'auth': False}"
+ },
+ {
+  "name": "소원16: 관리자 2탭 → 비번 없이 삭제 완료",
+  "ok": true,
+  "info": "{'delOk': 1, 'arm': '', 'authOpen': False, 'items': ['nyw_seed_nopw'], 'deletes': ['nyw_seed_pw']}"
+ },
+ {
+  "name": "소원17: 본인 기기(owner 일치)여도 비번 있는 소원은 비번 확인 창(2탭 즉시삭제 아님)",
+  "ok": true,
+  "info": "{'authOpen': True, 'arm': ''}"
+ },
+ {
+  "name": "소원18: 본인 기기 비번 일치 → 삭제 완료",
+  "ok": true,
+  "info": "{'delOk': 1}"
+ },
+ {
+  "name": "소원19: 비번 비운 새 소원 → species 에 pwHash 없음 · hasPw false · 평문/해시 없음",
+  "ok": true,
+  "info": "{\"v\":1,\"text\":\"비번 없는 새 소원\",\"color\":\"red\"}"
+ },
+ {
+  "name": "소원19-b: 비번 없는 내 소원 삭제 1탭 = 2탭 확인(비번 창 없음)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "소원19-c: 2탭 → 삭제 완료",
+  "ok": true,
+  "info": "{'items': ['nyw_seed_nopw'], 'arm': ''}"
+ },
+ {
+  "name": "소원20: 수정 INSERT 실패 → 롤백(원래 내용 재저장) · 마지막 POST 가 원래 소원",
+  "ok": true,
+  "info": "{'fail': 1, 'serverSpecies': '{\"v\":1,\"text\":\"롤백 테스트 소원\",\"color\":\"red\",\"pwHash\":\"sha256:d6f69f630d77217a35b2035ce997b3af4'}"
+ },
+ {
+  "name": "소원20-b: 롤백 뒤에도 편집 상태 유지(editing id · 배너)",
+  "ok": true,
+  "info": "{'editing': 'nyw_myctbhp0_5yun'}"
+ },
+ {
+  "name": "소원20-c: 수정 취소 → editing 해제 · 버튼 라벨 원복",
+  "ok": true,
+  "info": "🧧 복주머니에 소원 걸기"
+ },
+ {
+  "name": "소원21: 테스트 닉네임 → 서버 POST 0 · 이 기기 저장 · 평문 비번 없음(pwHash 해시만)",
+  "ok": true,
+  "info": "{'writes': 0, 'lsHasPlain': False}"
+ },
+ {
+  "name": "소원21-c: 이 기기 보관 소원도 비번 확인 창 열림(불일치 차단)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "소원21-d: 비번 일치 → 이 기기 소원 삭제",
+  "ok": true,
+  "info": "{'delOk': 3}"
+ },
+ {
+  "name": "소원: 브라우저 오류 0 (pageerror 0 · console error 0 — swiftshader WebGL 셰이더 경고 제외)",
+  "ok": true,
+  "info": "{'errs': [[], [], []], 'glWarn': 28, 'expected500': 2, 'otherCerr': []}"
+ }
+]

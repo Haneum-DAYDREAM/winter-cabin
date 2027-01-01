@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270101am93';   // am93 — 광장 전광판 오른쪽 '2027 새해 소원 빌기' 금빛 복주머니 거치대 · am92(ESN 화이트보드 복원·태양이 몸짓 12종·피아노 건반만+소리·두더지 잡기·편백 매트 피아노) 유지
+} from './world.js?v=20270101am94';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -314,6 +314,15 @@ const VERTICAL_TV_PLAYLIST = [
   /* 2026-12-26 pm8 — 승이 @1002millionstar 인스타 릴스 DhaPhksPBDP · 261220 FIRE FLOWER 장한음 팬콘 (720×1280 · 170.71s)
         → tv_vertical_12.mp4 (720×1280 · 2:51 · 41.7MB · H.264 yuv420p 30fps · AAC-LC 44.1kHz · faststart) */
   { title: 'FIRE FLOWER', sub: '261220 팬콘 · @1002millionstar · 2:51', src: 'tv_vertical_12.mp4', poster: 'assets/tv_vertical_12_poster.jpg', dur: 170.71 },
+  /* 2027-01-01 am94 — 윤승 님이 보내 준 인스타 릴스 4편 추가 (12편 → 16편). 모두 720×1280 · H.264 yuv420p 30fps · AAC-LC 44.1kHz · faststart · winter-tv-media */
+  /* 13번 — @1002millionstar 릴스 DeRovTEpzj4 · MidsummerNight / 261006 플챗 라이브 (720×1280 · 99.75s · 15.4MB) */
+  { title: 'MidsummerNight (플챗 라이브)', sub: '261006 플챗 라이브 · @1002millionstar · 1:40', src: 'tv_vertical_13.mp4', poster: 'assets/tv_vertical_13_poster.jpg', dur: 99.75 },
+  /* 14번 — 딩고뮤직 dingo_music 릴스 Dfoyr2GBr3i · 오후 10시에 잘 어울리는 장한음 ‘Omnibus’ OCLOCK (720×1280 · 49.69s · 5.8MB) */
+  { title: 'Omnibus (OCLOCK · 딩고뮤직)', sub: '딩고뮤직 · dingo_music · 0:50', src: 'tv_vertical_14.mp4', poster: 'assets/tv_vertical_14_poster.jpg', dur: 49.69 },
+  /* 15번 — @1002millionstar 릴스 DhVuM8kvIxQ · [COVER] Santa tell me (Ariana Grande) - 장한음 (720×1280 · 120.25s · 12.8MB) */
+  { title: 'Santa Tell Me (COVER · 릴스)', sub: '261224 · @1002millionstar · 2:00', src: 'tv_vertical_15.mp4', poster: 'assets/tv_vertical_15_poster.jpg', dur: 120.25 },
+  /* 16번 — @1002millionstar 릴스 DhnbO_vPj_p · 2026 무대 연말결산 #장한음 (720×1280 · 75.56s · 17.2MB) */
+  { title: '2026 무대 연말결산', sub: '261231 · @1002millionstar · 1:16', src: 'tv_vertical_16.mp4', poster: 'assets/tv_vertical_16_poster.jpg', dur: 75.56 },
 ];
 /* 🕒 2026-12-23 윤승 님 — "그리고 전광판 영상들은 모두 동기화되기"
    UTC(Date.now()) 시계 기반 동기화: 각 영상 dur(초) 합 TOTAL 로 pos = (Date.now()/1000 % TOTAL) →
@@ -17587,36 +17596,28 @@ const IS_BGM_TEST = (() => {
 const CONSTELLATION_ONLY_UNTIL = 0;
 const CONSTELLATION_FULL_TRACK = { src: './assets/bgm_constellation_full.mp3', title: '장한음 - 별자리 (Full Ver.)', dur: 194.93, lockSrc: true };
 const REELS_BGM_TRACKS = [
-  { src: './assets/bgm_sc/01_sc_i_do.mp3', title: '장한음 - I DO (원곡: 비)', dur: 110.52, lockSrc: true },
-  { src: './assets/bgm_sc/02_sc_firefly.mp3', title: '장한음 - 반딧불 (원곡: 도영)', dur: 59.86, lockSrc: true },
-  { src: './assets/bgm_sc/03_sc_little_star.mp3', title: '장한음 - Little Star (스탠딩 에그)', dur: 208.05, lockSrc: true },
-  { src: './assets/bgm_sc/04_sc_gobaek.mp3', title: '장한음 - 고백 (박혜경 커버)', dur: 30.23, lockSrc: true },
-  { src: './assets/bgm_sc/05_sc_seishun_sick.mp3', title: '장한음 - 청춘병 (青春病) Seishun Sick', dur: 266.81, lockSrc: true },
-  { src: './assets/bgm_sc/06_sc_like_you.mp3', title: '장한음 - 좋아해..', dur: 40.84, lockSrc: true },
-  { src: './assets/bgm_sc/07_sc_moonlight.mp3', title: '장한음 - 달빛에 그려지는 녹음 ver.', dur: 49.11, lockSrc: true },
-  { src: './assets/bgm_sc/08_sc_day1.mp3', title: '장한음 - Day 1', dur: 67.01, lockSrc: true },
-  { src: './assets/bgm_sc/09_sc_oort_cloud.mp3', title: '장한음 - 오르트구름', dur: 67.98, lockSrc: true },
-  { src: './assets/bgm_sc/10_sc_fox_rain.mp3', title: '장한음 - 여우비', dur: 232.10, lockSrc: true },
-  { src: './assets/bgm_sc/11_sc_girl.mp3', title: '장한음 - 소녀', dur: 216.01, lockSrc: true },
-  { src: './assets/bgm_sc/12_sc_kirari.mp3', title: '장한음 - Kirari', dur: 67.52, lockSrc: true },
-  { src: './assets/bgm_sc/13_sc_four_seasons.mp3', title: '장한음 - 사계 (태연 커버)', dur: 102.03, lockSrc: true },
-  { src: './assets/bgm_sc/14_sc_is_it_love.mp3', title: '장한음 - 친구에게 떨릴 수는 없는 거잖아', dur: 103.07, lockSrc: true },
-  { src: './assets/bgm_sc/15_sc_muniverse_hello.mp3', title: '장한음 - 여보세요? EP.1-3 (Muniverse)', dur: 60.70, lockSrc: true },
-  { src: './assets/bgm_sc/16_sc_wanna.mp3', title: '장한음 - WANNA', dur: 30.23, startAt: 55.4, lockSrc: true },   /* am51 #13 — WANNA 는 하이라이트(55.4초~끝)만 */
-  { src: './assets/bgm_sc/17_sc_0plus0.mp3', title: '장한음 - 0+0 (한로로 커버)', dur: 63.18, lockSrc: true },
-  { src: './assets/bgm_sc/18_sc_ipchun.mp3', title: '장한음 - 입춘 (한로로 무반주 라이브)', dur: 110.57, lockSrc: true },
-  { src: './assets/bgm_sc/19_sc_florist.mp3', title: '장한음 - Florist', dur: 71.91, lockSrc: true },
-  { src: './assets/bgm_sc/20_sc_and_july.mp3', title: '장한음 - And July (헤이즈 커버)', dur: 37.52, lockSrc: true },
-  { src: './assets/bgm_sc/21_sc_girl_reel.mp3', title: '장한음 - 소녀 (릴스 커버)', dur: 62.88, lockSrc: true },
-  { src: './assets/bgm_sc/22_sc_oh_little_girl.mp3', title: '장한음 - Oh Little Girl (라방 라이브)', dur: 50.85, lockSrc: true },
-  { src: './assets/bgm_sc/23_sc_suneung.mp3', title: '장한음 - 2027 수능 응원 라이브', dur: 59.67, lockSrc: true },
-  { src: './assets/bgm_sc/24_sc_darling_new.mp3', title: '장한음 - Darling (도경수 커버)', dur: 49.74, lockSrc: true },
-  { src: './assets/bgm_sc/25_sc_killer_joy.mp3', title: '장한음 - Killer Joy (The Live Challenge)', dur: 38.36, lockSrc: true },
-  { src: './assets/bgm_sc/26_sc_cartoon_live.mp3', title: '장한음 - CARTOON (Live Clip)', dur: 225.77, lockSrc: true },
-  { src: './assets/bgm_sc/27_sc_lucky_boy.mp3', title: '장한음 - LUCKY BOY', dur: 51.66, lockSrc: true },
-  { src: './assets/bgm_sc/28_sc_shine_behind.mp3', title: '장한음 - SHINE MV 비하인드', dur: 14.33, lockSrc: true },
-  { src: './assets/bgm_sc/29_sc_shine.mp3', title: '장한음 - SHINE', dur: 29.30, lockSrc: true },
-  { src: './assets/bgm_sc/30_sc_shine_mv.mp3', title: '장한음 - SHINE Official MV', dur: 46.25, lockSrc: true },
+  /* 🎧 am94 (2027-01-01) — 윤승 님 확정: 기존 사운드클라우드 30곡을 빼고, 주신 공식 YouTube 앨범 플레이리스트 4개(19곡)로 교체.
+     기존 assets/bgm_sc/*.mp3 30곡 파일은 되돌리기용으로 그대로 두고 재생 목록에서만 뺐다.
+     MP3 = assets/bgm_album/*.mp3 (CBR 160k · 44.1kHz 스테레오 · -14 LUFS loudnorm · 총 66.8MB) / dur = ffprobe 실측(초) */
+  { src: './assets/bgm_album/01_moonrise.mp3', title: '장한음 - MOONRISE', dur: 46.43, lockSrc: true },
+  { src: './assets/bgm_album/02_find_your_own_way.mp3', title: '장한음 - FIND YOUR OWN WAY', dur: 246.47, lockSrc: true },
+  { src: './assets/bgm_album/03_shine.mp3', title: '장한음 - SHINE', dur: 176.08, lockSrc: true },
+  { src: './assets/bgm_album/04_lucky_boy.mp3', title: '장한음 - LUCKY BOY', dur: 175.99, lockSrc: true },
+  { src: './assets/bgm_album/05_fire_flower.mp3', title: '장한음 - FIRE FLOWER', dur: 247.26, lockSrc: true },
+  { src: './assets/bgm_album/06_rewind.mp3', title: '장한음 - REWIND', dur: 171.77, lockSrc: true },
+  { src: './assets/bgm_album/07_cartoon.mp3', title: '장한음 - CARTOON', dur: 222.02, lockSrc: true },
+  { src: './assets/bgm_album/08_omnibus_live.mp3', title: '장한음 - Omnibus (Live Clip)', dur: 225.79, lockSrc: true },
+  { src: './assets/bgm_album/09_imagine.mp3', title: '장한음 - Imagine', dur: 144.02, lockSrc: true },
+  { src: './assets/bgm_album/10_daydream.mp3', title: '장한음 - Daydream', dur: 189.02, lockSrc: true },
+  { src: './assets/bgm_album/11_kingdom_come.mp3', title: '장한음 - Kingdom come', dur: 205.02, lockSrc: true },
+  { src: './assets/bgm_album/12_wanna.mp3', title: '장한음 - WANNA', dur: 193.63, lockSrc: true },
+  { src: './assets/bgm_album/13_helas.mp3', title: '장한음 - Hélas (why do we live)', dur: 116.02, lockSrc: true },
+  { src: './assets/bgm_album/14_only_1.mp3', title: '장한음 - Only 1', dur: 210.01, lockSrc: true },
+  { src: './assets/bgm_album/15_imperfect.mp3', title: '장한음 - Imperfect', dur: 177.02, lockSrc: true },
+  { src: './assets/bgm_album/16_after_the_dream.mp3', title: '장한음 - After the dream', dur: 154.00, lockSrc: true },
+  { src: './assets/bgm_album/17_midsummer_night.mp3', title: '장한음 - MidsummerNight', dur: 122.01, lockSrc: true },
+  { src: './assets/bgm_album/18_is_it_love.mp3', title: '장한음 - 친구에게 떨릴 수는 없는 거잖아 (Is It Love?)', dur: 217.29, lockSrc: true },
+  { src: './assets/bgm_album/19_i_and_i.mp3', title: '장한음 - i&i', dur: 175.02, lockSrc: true },
 ];
 const MIX_TRACKS = [];
 if (CAROL_BGM_ENABLED) HANEUM_TRACKS.forEach((t, i) => {
@@ -18577,40 +18578,39 @@ function prioAudioOn() { return haneumSiActive || xmasHourActive; }
 let haneumSiFadeGuard = false;
 
 let pendingAutoMusic = false;
-let concSoundByUser = false;
-/* 🔊 am82 — 위치 기반 자동 오디오 전환 (윤승 님 선택 2번 · 야외 광장=광장 전광판만 · 콘서트장 안=무대 LED만 · 오두막=둘 다 무음)
-   · 사용자 의도는 위치 때문에 바꾸지 않는다 — 광장 전광판: tv.muted=false && !tv.soundByUser 면 '켜 둔 것', tv.soundByUser=true 면 '직접 끈 것'
-     무대 LED: concSoundByUser=false 면 '켜 둔 것', true 면 '직접 끈 것'
-   · 위치 때문에 임시로 눌린 음소거는 tvLocMuted / stageLocMuted 로 따로 표시해 사용자가 끈 것과 구분한다.
-     (위치가 풀리면 tv.muted · concSoundByUser 가 그대로라 원래 듣던 소리가 자동으로 돌아온다) */
+/* 🔊 am94 (2027-01-01) — 윤승 님 확정: "그리고 기본이 이제 광장브금이고 / 콘서트장이랑 전광판은 켤때만 소리나게"
+   · 기본 = 광장 BGM ON(19곡) — 첫 입장·새로고침 뒤 첫 제스처에서 바로 재생
+   · 광장 전광판 소리 = 기본 OFF(tv.muted=true) — 사용자가 전광판 소리 ON 버튼을 눌렀을 때만(tvSetSound(true)·전광판 터치)
+   · 콘서트장(무대 LED) 소리 = 기본 OFF — 아래 concSoundUserOn 은 사용자가 콘서트장 안에서 상단 🔊 로 직접 켰을 때만 true
+   · 켠 소리가 소리를 내는 동안 광장 BGM 은 양보(tvBgmPaused)하고, 그 소리를 끄면 기본 광장 BGM 으로 이어서 복귀한다.
+   (am82/am83 의 '위치 때문에 자동으로 켜기/끄기'·'야외에서 전광판을 끄면 콘서트 소리를 무조건 켠다' 규칙은 폐지 — 야외에서는 콘서트 소리를 켜지 않는다) */
+let concSoundUserOn = false;   // 콘서트장(무대 LED) 소리를 사용자가 직접 켰나 (기본 OFF)
 let tvLocMuted = false;     // 지금 위치(콘서트장 안·오두막) 때문에 광장 전광판이 임시로 음소거된 상태
 let stageLocMuted = false;  // 지금 위치(야외 광장·오두막) 때문에 무대 LED 가 임시로 음소거된 상태
 function tvUserWantSound() { return !!(typeof tv !== 'undefined' && tv && !tv.muted && !tv.soundByUser); }
-function stageUserWantSound() { return !concSoundByUser; }
-/* 🔊 am83 — 야외 광장에서 '콘서트(무대 LED)'가 허용 소스가 되는 조건 (윤승 님 "전광판소리꺼놓느면 머들렾" · "콘서트소리가 무조건나오게"):
-   · 야외(!inCabin && !inHall) 에서 광장 전광판 소리가 OFF(tvAllowed=false) → 무대 LED(콘서트) 소리가 무조건 나온다
-   · 광장 전광판 소리 ON(tvWant && cur) → 광장 전광판만 (무대 LED 는 음소거 유지 — 동시 재생·끊김 방지)
-   · 예외: 한음시·정각 / 미리듣기(blocked) · 사용자가 무대 소리를 직접 껐음(concSoundByUser) · 무대 영상 오류
-   · 콘서트장 안·오두막 안은 기존 규칙 그대로 (inHall → 무대 LED만 · inCabin → 둘 다 무음) */
-function outdoorStageAllowedNow() {
-  if (state.inCabin || CONC.inHall) return false;
-  if (prioAudioOn() || songPreviewActive) return false;
+function stageUserWantSound() { return concSoundUserOn; }
+/* 🔊 am94 — 콘서트장(무대 LED) 소리가 지금 들려야 하는 상태:
+   콘서트장 안(CONC.inHall)에서 사용자가 직접 켰고(concSoundUserOn) · 한음시/정각·미리듣기 아님 · 무대 영상 오류 아님 */
+function stageWantsAudio() {
   const scr = world && world.concertScreen;
-  if (!(CONC.applied && scr) || concSoundByUser) return false;
+  if (!CONC.inHall || state.inCabin) return false;
+  if (!(CONC.applied && scr) || !concSoundUserOn) return false;
+  if (prioAudioOn() || songPreviewActive) return false;
   if (scr.video && scr.video.error) return false;
-  const cur = (typeof tvCurEl === 'function') ? tvCurEl() : null;
-  const tvAllowed = !!(tvUserWantSound() && cur);
-  return !tvAllowed;
+  return true;
 }
+/* am94 — 야외 광장에서 콘서트(무대 LED) 소리를 자동으로 켜는 규칙(am83)은 폐지. 항상 false. */
+function outdoorStageAllowedNow() { return false; }
 function resumeAutoMusic() {
   /* 2026-12-24 pm19 — 한음시 1분은 별자리 BGM 이 최우선: 어떤 제스처에도 무대 LED/전광판 소리를 깨우지 않는다 */
   if (prioAudioOn()) { pendingAutoMusic = false; return; }
-  if (CONC.inHall) {
-    if (world.concertScreen && world.concertScreen.muted && !concSoundByUser && !state.inCabin) {
+  /* am94 — 콘서트장 안이라도 기본 소리는 광장 BGM. 사용자가 콘서트장 소리를 직접 켜 두었을 때만 그 소리를 깨운다 */
+  if (stageWantsAudio()) {
+    if (world.concertScreen && world.concertScreen.muted && !state.inCabin) {
       world.concertScreen.setMuted(false);
       paintConcertTvUI();
     }
-  } else if (!state.inCabin && pendingAutoMusic && !musicOn && !tvAudibleNow() && !stageScreenSounding() && !concertSilencedByUser()) {
+  } else if (!state.inCabin && pendingAutoMusic && !musicOn && !tvAudibleNow() && !stageScreenSounding()) {
     setMusic(true, true);
   }
   pendingAutoMusic = false;
@@ -18621,14 +18621,9 @@ function resumeAutoMusic() {
     if (songPreviewActive) return;                   // pm15 — 미리듣기 중에는 야외 소리를 깨우지 않는다
     /* 2026-12-24 pm19 — 한음시 1분 동안은 별자리 BGM 이 최우선 — 터치로 전광판/무대 LED 소리를 깨우지 않는다 */
     if (prioAudioOn()) return;
-    if (CONC.inHall && world.concertScreen && world.concertScreen.muted && !concSoundByUser) {
-      resumeAutoMusic();
-      return;
-    }
-    /* 2026-12-23 pm6 — 야외 단일 소스가 무대 LED(콘서트장)이면 첫 제스처에서 바로 깨운다
-       (iOS 자동재생 정책: 제스처 안에서 muted=false + play()). 깨우면 BGM 은 양보 상태 유지. */
+    /* am94 — 콘서트장 소리는 사용자가 직접 켰을 때만 깨운다 (stageWantsAudio). 기본은 광장 BGM */
+    if (stageWantsAudio()) { resumeAutoMusic(); return; }
     if (state.inCabin) return;                       // 오두막 안은 세로형 TV 만 — 여기서 깨우지 않는다
-    if (unlockStageAudioOnGesture()) return;
     if (pendingAutoMusic && !musicOn && !tvAudibleNow() && !stageScreenSounding()) {
       resumeAutoMusic();
     }
@@ -18654,11 +18649,13 @@ function setMusic(on, isAuto = false) {
     paintSound();
     return;
   }
-  if (on && CONC.inHall) {
+  /* am94 — 콘서트장 안이라도 기본은 광장 BGM. 사용자가 콘서트장 소리를 직접 켜 둔 경우에만 양보한다 */
+  if (on && stageWantsAudio()) {
     CONC.resumeBgm = true;
     audio.muted = true;
     try { audio.pause(); } catch (e) {}
     musicOn = true;
+    tvBgmPaused = true;
     paintSound();
     return;
   }
@@ -18666,7 +18663,7 @@ function setMusic(on, isAuto = false) {
      광장 BGM 은 켜지 않는다 (전광판이 조용해지면 bgmDuckTick 이 이어서 재생한다).
      2026-12-23 pm6 — 콘서트 모드(CONC.applied)에서는 야외 단일 소스가 무대 LED 로 정해져 있으므로
      첫 프레임이 오기 전에도 BGM 은 양보(대기)한다 — 콘서트장 오디오가 자리를 잡는다. */
-  if (on && (bgmMustYield() || stageIsDesignatedSource() || concertSilencedByUser())) {
+  if (on && (bgmMustYield() || stageWantsAudio() || stageIsDesignatedSource() || concertSilencedByUser())) {
     audio.muted = true;
     try { audio.pause(); } catch (e) {}
     musicOn = true;
@@ -18725,9 +18722,8 @@ function setMusic(on, isAuto = false) {
 /* 2026-12-24 am8 — 야외 기본 소리는 콘서트장(무대 LED) 소리.
    상단 스피커 버튼(#btn-sound)도 이 소리를 켜고 끈다 — 한음이 노래 30곡(광장 BGM)으로 넘기지 않는다. */
 function concertSilencedByUser() {
-  /* am82 — '사용자가 무대 LED 소리를 직접 꺼 둔 상태'는 콘서트장 안(무대 LED 가 위치상 허용되는 곳)에서만 의미가 있다.
-     야외 광장은 광장 전광판(tv.muted · tv.soundByUser)이 소리 주인이라 무대 끔 상태가 광장 BGM 을 막지 않는다. */
-  return !!(concSoundByUser && CONC.inHall && CONC.applied && world.concertScreen && !state.inCabin && !prioAudioOn() && !songPreviewActive);
+  /* am94 — 기본이 광장 BGM 이라 '콘서트장 소리를 꺼 둔 상태'가 광장 BGM 을 막지 않는다. 항상 false (되돌리기용 이름만 유지). */
+  return false;
 }
 function concertSoundTopMode() {
   /* am82 — 상단 스피커 버튼: 콘서트장 안에서는 '콘서트장(무대 LED) 소리' 토글, 야외 광장에서는 '전광판 소리' 토글(tvSoundTopMode) */
@@ -18748,27 +18744,29 @@ function concertSoundIsOn() {
   const scr = world.concertScreen;
   if (!(CONC.applied && scr)) return false;
   if (state.inCabin || prioAudioOn() || songPreviewActive) return false;
-  if (concSoundByUser) return false;
+  if (!concSoundUserOn) return false;
   return !scr.muted;
 }
 function toggleConcertSoundTop() {
   const scr = world.concertScreen;
   if (!scr) return;
   if (concertSoundIsOn()) {
-    /* 끄기 — 무대 LED 음소거. 광장 BGM(한음이 노래 30곡)은 절대 켜지 않는다 */
-    concSoundByUser = true;
+    /* 끄기(am94) — 무대 LED 음소거 후 기본 광장 BGM 으로 부드럽게 복귀 */
+    concSoundUserOn = false;
     try { scr.setMuted(true); } catch (e) {}
     try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
-    try { if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} } } catch (e) {}
-    if (musicOn) CONC.resumeBgm = true;
-    tvBgmPaused = true;
+    CONC.resumeBgm = false;
+    tvBgmPaused = false;
     try { paintConcertTvUI(); } catch (e) {}
+    /* 기본 광장 BGM 복귀 — 꺼 두었던 BGM 이면 켜고, 켜져 있었으면 멈춰 있던 자리에서 이어 재생 */
+    try { setMusic(true, true); } catch (e) {}
+    try { bgmDuckTick(); } catch (e) {}
     paintSound();
-    toast('🔇 콘서트장 소리를 껐어요', 2200);
+    toast('🔇 콘서트장 소리를 끄고 광장 BGM으로 돌아왔어요', 2200);
     return;
   }
   /* 켜기 — 콘서트장(무대 LED) 소리 ON (🕹️ am75 — 광장 전광판 소리 상태는 건드리지 않는다 · 독립) */
-  concSoundByUser = false;
+  concSoundUserOn = true;
   try { concAudioUnlock(); } catch (e) {}
   try { scr.setMuted(false); } catch (e) {}
   try { if (scr.video && scr.video.paused) scr.video.play().catch(() => {}); } catch (e) {}
@@ -18782,6 +18780,7 @@ function toggleConcertSoundTop() {
 }
 
 function paintSound() {
+  try { if (typeof updateBgmNowPill === 'function') updateBgmNowPill(); } catch (e) {}
   /* am48 P0 — 1층 오두막에서는 상단 버튼이 '세로형 TV 소리' 켜기/끄기 (오두막에서 실제로 들리는 소리) */
   if (state.inCabin && !state.inAttic) {
     const r = world && world.roomTV;
@@ -18932,7 +18931,7 @@ function toggleMusic() {
 /* 시트의 모드 버튼 문구를 실제 목록 길이로 (본섭·테스트 모두 12곡) */
 {
   const bh = document.getElementById('bgm-mode-haneum');
-  if (bh) bh.textContent = `🎤 한음이 노래 (${REELS_BGM_TRACKS.length}곡 무한 반복)`;
+  if (bh) bh.textContent = `🎤 장한음 ${REELS_BGM_TRACKS.length}곡 무한 반복`;
   /* pm15 — 캐롤 모드 버튼은 처음부터 숨긴다(CAROL_BGM_ENABLED 로 되돌리면 다시 보인다) */
   const bc = document.getElementById('bgm-mode-carol');
   if (bc) bc.style.display = CAROL_BGM_ENABLED ? '' : 'none';
@@ -18963,6 +18962,17 @@ window.__wcBgm = {
       order: r.order.map((t) => t.title), playingIdx: bgmIdx,
     };
   },
+  /* am94 — 셔플 라디오 동기화 검증용: 같은 시각에 접속한 두 기기(또는 두 시점)가 같은 곡·같은 위치로 계산되는지 */
+  radioAt: (ms) => {
+    const r = radioNow(Number(ms));
+    return { idx: r.idx, off: +r.off.toFixed(2), pos: +r.pos.toFixed(2), title: r.order[r.idx] ? r.order[r.idx].title : null,
+      orderKey: r.order.map((t) => String(t.src).split('/').pop()).join(',') };
+  },
+  orderCheck: () => {
+    const o = radioOrder(); const srcs = REELS_BGM_TRACKS.map((t) => t.src);
+    return { n: o.length, unique: new Set(o.map((t) => t.src)).size, sameSet: o.every((t) => srcs.includes(t.src)),
+      isShuffled: o.map((t) => t.src).join('|') !== srcs.join('|'), total: +RADIO_TOTAL_SEC.toFixed(2), seed: radioSeed() };
+  },
   state: () => ({
     isTest: IS_BGM_TEST, mode: bgmMode, idx: bgmIdx, musicOn, radioSync,
     title: (BGM_TRACKS[bgmIdx] || {}).title || null,
@@ -18992,7 +19002,63 @@ function updateBgmSheetUI() {
   /* pm15 — 캐롤 모드 버튼은 숨긴다(CAROL_BGM_ENABLED 로 되돌리면 다시 보인다) */
   const carolBtn = document.getElementById('bgm-mode-carol');
   if (carolBtn) carolBtn.style.display = CAROL_BGM_ENABLED ? '' : 'none';
+  /* am94 — 광장 노래 켜기/끄기 버튼 + 상단 미니 필 */
+  const pwr = document.getElementById('bgm-power-btn');
+  if (pwr) {
+    const on = !!(musicOn && !tvBgmPaused && audio && !audio.paused && !audio.muted);
+    pwr.textContent = on ? '🔇 광장 노래 끄기' : '🔊 광장 노래 켜기';
+    pwr.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  try { updateBgmNowPill(); } catch (e) {}
 }
+/* ---------------------------------------------------- 🎵 am94 — 지금 재생 중인 광장 BGM 미니 필
+   윤승 님: "그럼 재생중인 브금 제목 위에 작게뜨게할수잇나" → 상단 HUD(.topbar) 바로 아래 중앙에 작은 필로
+   '♪ 장한음 - MOONRISE' 를 띄운다. 광장 BGM 이 실제로 소리를 내고 있을 때만 표시하고, 전광판·콘서트장 소리에
+   양보했거나 꺼져 있으면 숨긴다. 누르면 음악 선택(#bgm-sheet) 팝업이 열린다. */
+function bgmNowAudible() {
+  if (!audio || !musicOn) return false;
+  if (prioAudioOn() || tvBgmPaused || state.inCabin) return false;
+  if (audio.paused || audio.ended || audio.muted) return false;
+  if (state._wannaAudio && !state._wannaAudio.paused && !state._wannaAudio.ended) return false;
+  if (typeof AUDIO_GUARD !== 'undefined' && AUDIO_GUARD.ttKeep) return true;
+  return true;
+}
+function bgmNowPillState() {
+  const el = document.getElementById('bgm-now-pill');
+  const ti = document.getElementById('bgm-now-title');
+  const tr = BGM_TRACKS[bgmIdx] || BGM_TRACKS[0];
+  const title = tr && tr.title ? String(tr.title) : '';
+  const show = !!(state.started && !state.intro && title && bgmNowAudible());
+  if (el) {
+    if (el.hidden === show) el.hidden = !show;
+    el.classList.toggle('yield', !show);
+  }
+  if (ti) {
+    const yieldTitle = tvAudibleNow() ? '전광판 소리 재생 중' : (stageWantsAudio() ? '콘서트장 소리 재생 중' : '광장 BGM');
+    const want = show ? title : yieldTitle;
+    if (ti.textContent !== want) ti.textContent = want;
+  }
+  if (el) {
+    const la = show ? ('지금 재생 중인 광장 BGM — ' + title + ' · 누르면 음악 선택') : '광장 BGM 대기 중';
+    if (el.getAttribute('aria-label') !== la) el.setAttribute('aria-label', la);
+  }
+  /* am94 — 미니 필이 보일 때는 안내 문구(#hint)가 필과 겹치지 않게 그 아래로 내려 준다 */
+  try {
+    const hintEl = document.getElementById('hint');
+    if (hintEl) {
+      const want = show ? (Math.round(el.getBoundingClientRect().bottom + 6) + 'px') : '';
+      if (hintEl.style.top !== want) hintEl.style.top = want;
+    }
+  } catch (e) {}
+  return { show, title };
+}
+function updateBgmNowPill() { try { return bgmNowPillState(); } catch (e) { return null; } }
+try {
+  const _bp = document.getElementById('bgm-now-pill');
+  if (_bp) _bp.addEventListener('click', (e) => { e.stopPropagation(); try { onGramophoneTap(); } catch (e2) {} });
+  setInterval(() => { try { updateBgmNowPill(); } catch (e) {} }, 400);
+} catch (e) {}
+
 function setBgmMode(mode, silent = false) {
   if (mode === 'carol' && !CAROL_BGM_ENABLED) {
     mode = 'haneum';
@@ -19025,6 +19091,14 @@ function onGramophoneTap() {
 document.getElementById('bgm-sheet')?.addEventListener('click', (e) => { if (e.target && e.target.id === 'bgm-sheet') e.currentTarget.classList.remove('open'); });
 document.getElementById('bgm-mode-haneum')?.addEventListener('click', () => setBgmMode('haneum'));
 document.getElementById('bgm-mode-carol')?.addEventListener('click', () => setBgmMode('carol'));
+document.getElementById('bgm-power-btn')?.addEventListener('click', () => {
+  /* am94 — 광장 노래 켜기/끄기 (기본 ON · 끄면 무음, 다시 켜면 라디오 위치로 이어서) */
+  const on = !!(musicOn && !tvBgmPaused && audio && !audio.paused && !audio.muted);
+  if (on) { setMusic(false); toast('🔇 광장 노래를 껐어요', 1600); }
+  else { musicFailed = false; setMusic(true); toast('🔊 광장 노래를 켰어요', 1600); }
+  try { bgmDuckTick(); } catch (e) {}
+  updateBgmSheetUI();
+});
 document.getElementById('bgm-next-btn')?.addEventListener('click', () => {
   if (!musicOn) setMusic(true);
   nextBgmTrack(true, true);       // 직접 누른 사람만 개인 모드로
@@ -23575,7 +23649,7 @@ function restoreAudioAfterSongPreview() {
   /* 1) 무대 LED — 원래 소리가 켜져 있었으면 그대로 되돌린다 (setMuted(false) 가 재생도 다시 건다)
      am82/am83 — 무대 LED 는 콘서트장 안에서만 허용: 야외에서 미리듣기가 끝나도 무대 LED 는 위치 규칙(enforceLocationAudio)이 정한다 */
   try {
-    if (scr && !d.concMuted && !concSoundByUser && !state.inCabin && (CONC.inHall || outdoorStageAllowedNow())) {
+    if (scr && !d.concMuted && stageWantsAudio()) {
       scr.setMuted(false);
       try { paintConcertTvUI(); } catch (_) {}
     }
@@ -24727,12 +24801,8 @@ function tvBoardSoundAutoRelease() {
   return true;
 }
 function audiblyPreferStage() {
-  /* 🔊 am83 — 무대 LED 소리가 우선인 곳: 콘서트장 안(CONC.inHall), 그리고 야외 광장에서 전광판 소리가 OFF 일 때 */
-  if (state.inCabin) return false;
-  if (!(CONC.inHall || outdoorStageAllowedNow())) return false;
-  if (!CONC.applied || !world.concertScreen) return false;
-  if (concSoundByUser) return false;
-  return true;
+  /* 🔊 am94 — 콘서트장(무대 LED) 소리는 콘서트장 안에서 사용자가 직접 켰을 때만 */
+  return stageWantsAudio();
 }
 /* 🔊 am82 → am83 — 위치 기반 자동 오디오 전환 (윤승 님 "콘서트소리가 무조건나오게")
    · 야외 광장(!CONC.inHall && !state.inCabin) + 전광판 소리 OFF → 콘서트(무대 LED) 소리 · 광장 전광판 음소거
@@ -24756,15 +24826,15 @@ function enforceLocationAudio() {
   const cur = (typeof tvCurEl === 'function') ? tvCurEl() : null;
   const tvWant = tvUserWantSound();
   const tvAllowed = !!(outdoor && tvWant && !blocked && cur);
-  /* 🔊 am83 — 무대 LED 허용: 콘서트장 안, 또는 야외 광장에서 전광판 소리가 OFF(tvAllowed=false) 일 때 */
-  const stageAllowed = !!((inHall || (outdoor && !tvAllowed)) && CONC.applied && scr && !concSoundByUser && !blocked && !(scr.video && scr.video.error));
+  /* 🔊 am94 — 무대 LED 는 콘서트장 안에서 사용자가 직접 켰을 때만(stageWantsAudio). 야외 자동 허용(am83) 폐지 */
+  const stageAllowed = !!(inHall && CONC.applied && scr && concSoundUserOn && !blocked && !(scr.video && scr.video.error));
 
   /* 1) 금지된 쪽 먼저 음소거 — 무대 LED */
   if (scr && !stageAllowed) {
     if (!scr.muted) { try { scr.setMuted(true); paintConcertTvUI(); changed = true; } catch (e) {} }
     try { if (CONC_AUDIO.gain && CONC_AUDIO.gain.gain.value !== 0) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
   }
-  stageLocMuted = !!(scr && CONC.applied && !concSoundByUser && !stageAllowed && !blocked);
+  stageLocMuted = !!(scr && CONC.applied && !concSoundUserOn && !stageAllowed && !blocked);
   /* 1-b) 금지된 쪽 먼저 음소거 — 광장 전광판 (콘서트장 안·오두막은 tvIsFar 로 음소거 · 야외에서 켜 둔 상태면 여기서 복원) */
   const wasTvMuted = cur ? !!cur.muted : null;
   try { tvApplyMute(); } catch (e) {}
@@ -24793,8 +24863,8 @@ function enforceSingleAudibleSource() {
   if (state.inCabin) return;
   if (songPreviewActive) return;           // pm15 — 미리듣기 중에는 야외 소리를 깨우지 않는다
   const scr = world.concertScreen;
-  /* 사용자가 무대 LED 소리를 직접 꺼 둔 상태(concSoundByUser)는 콘서트장에서도 음소거 유지 (위치 규칙과 별개로 의도 존중) */
-  if (concSoundByUser && CONC.applied && scr && !prioAudioOn()) {
+  /* am94 — 사용자가 콘서트장(무대 LED) 소리를 직접 켜지 않았으면(기본 OFF) 언제나 음소거 유지 */
+  if (!concSoundUserOn && CONC.applied && scr && !prioAudioOn()) {
     if (!scr.muted) { try { scr.setMuted(true); paintConcertTvUI(); changed = true; } catch (e) {} }
     try { if (CONC_AUDIO.gain && CONC_AUDIO.gain.gain.value !== 0) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
   }
@@ -24859,13 +24929,12 @@ function audioGuardWinner() {
     return (r && r.video && !r.muted) ? 'roomTV' : 'none';
   }
   if (CONC.inHall) {
-    const scr = world.concertScreen;
-    const v = scr && scr.video;
-    if (CONC.applied && scr && !concSoundByUser && !prioAudioOn() && !(v && v.error)) return 'stage';
+    /* am94 — 콘서트장 안: 사용자가 직접 켠 무대 LED 소리가 있으면 'stage', 아니면 기본 광장 BGM */
+    if (stageWantsAudio()) return 'stage';
+    if (musicOn && audio) return 'bgm';
     return 'none';
   }
-  /* 🔊 am83 — 야외 광장: 전광판 소리 OFF 면 콘서트(무대 LED), ON 이면 광장 전광판 (동시 허용 0) */
-  if (outdoorStageAllowedNow()) return 'stage';
+  /* am94 — 야외 광장: 사용자가 켠 광장 전광판 소리만 'board' (콘서트 소리는 야외에서 자동으로 켜지 않는다) */
   if (boardSoundChosenByUser() || tvAudibleNow()) return 'board';
   if (musicOn && audio) return 'bgm';
   return 'none';
@@ -25050,14 +25119,9 @@ function bgmMustYield() {
    iOS 자동재생 정책으로 play 가 막혀 소리가 나기 전이라도). 이때는 광장 BGM 이 끼어들지 않고,
    스스로 양보해 둔다. 무대 영상이 아예 오류가 났으면 BGM 이 대신 나도록 오류일 때만 빠진다. */
 function stageIsDesignatedSource() {
-  if (songPreviewActive) return false;                // pm15 — 미리듣기 중에는 깨우지 않는다
-  if (state.inCabin || prioAudioOn()) return false;
-  /* 🔊 am83 — 무대 LED 는 콘서트장 안, 그리고 야외 광장에서는 전광판 소리 OFF 일 때 기본 소스다 */
-  if (!(CONC.inHall || outdoorStageAllowedNow())) return false;
-  if (!(CONC.applied && world.concertScreen && !concSoundByUser)) return false;
-  const v = world.concertScreen.video;
-  if (v && v.error) return false;
-  return true;
+  /* am94 — '무대 LED 가 기본 소스'라는 규칙(am7/am83)은 폐지. 기본은 항상 광장 BGM 이고
+     콘서트장 소리는 사용자가 직접 켰을 때만(stageWantsAudio) 이다. 이 함수는 되돌리기용 이름만 남기고 항상 false. */
+  return false;
 }
 /* 첫 사용자 제스처(터치·클릭)에서 무대 LED 소리를 깨운다 — iOS 자동재생 정책은 제스처 안에서
    muted=false + play() 를 걸어야 소리가 난다. 깨웠으면 true. */
@@ -25126,16 +25190,8 @@ function resumeOutdoorAudioAfterCabin() {
     try { paintSound(); } catch (e) {}
     return;
   }
-  if (audiblyPreferStage() || (CONC.applied && scr && !concSoundByUser)) {
-    /* 🔊 am83 — 무대 LED 가 소리 주인인 곳: 콘서트장 안, 또는 야외 광장에서 전광판 소리가 OFF 일 때 → 무대 LED 를 켠다
-       (야외 + 전광판 ON 일 때만 무대 LED 를 음소거 유지) */
-    if ((CONC.inHall || outdoorStageAllowedNow()) && CONC.applied && scr) {
-      if (scr.muted && !concSoundByUser) { try { scr.setMuted(false); paintConcertTvUI(); } catch (e) {} }
-      try { if (scr.video && scr.video.paused) scr.video.play().catch(() => {}); } catch (e) {}
-      try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol || 0; } catch (e) {}
-      try { if (scr.video && !scr.muted) scr.video.volume = concertScreenTargetVol(); } catch (e) {}
-    } else if (scr && !scr.muted) { try { scr.setMuted(true); paintConcertTvUI(); } catch (e) {} }
-  }
+  /* am94 — 오두막을 나온 곳은 야외 광장: 콘서트(무대 LED) 소리는 켜지 않는다 (야외 자동 허용 am83 폐지). 무대 LED 는 음소거 유지 */
+  if (scr && !scr.muted) { try { scr.setMuted(true); paintConcertTvUI(); } catch (e) {} }
   /* 🔊 am82 — 광장 전광판 — 사용자가 켜 둔 상태(tv.muted=false · tv.soundByUser=false)면 바로 이어서 재생 (위치상 허용 소스) */
   try {
     const el = (typeof tvCurEl === 'function') ? tvCurEl() : null;
@@ -25355,20 +25411,15 @@ function bgmDuckTick() {
     }
     return;
   }
-  /* 2026-12-24 am7 — 야외 기본 소스가 '콘서트장(무대 LED)'로 정해져 있으면, 영상이 버퍼링·시크·일시정지·끊김으로
-     잠깐 소리를 못 내더라도 광장 BGM·메인 전광판 소리가 절대 끼어들지 않는다(단일 소스 고정). */
-  if (stageIsDesignatedSource()) {
-    /* 🕹️ am75 — 무대 LED 가 기본 소스여도 광장 전광판 소리(사용자가 직접 켠 것)는 그대로 둔다 (독립) */
+  /* am94 — 사용자가 직접 켠 콘서트장(무대 LED) 소리가 소리를 내야 하는 동안에는(첫 프레임·버퍼링 포함)
+     광장 BGM 이 양보한다. 기본(켜지 않은 상태)에는 이 블록을 지나쳐 아래에서 광장 BGM 이 재생된다. */
+  if (stageWantsAudio()) {
     if (audio && (!audio.paused || !audio.muted)) {
       audio.muted = true;
       try { audio.pause(); } catch (e) {}
     }
     if (musicOn && !tvBgmPaused) { tvBgmPaused = true; paintSound(); }
     if (musicOn) CONC.resumeBgm = true;
-    const scrD = world.concertScreen;
-    if (scrD && scrD.muted && !concSoundByUser && state.started && !state.intro && !prioAudioOn()) {
-      try { scrD.setMuted(false); paintConcertTvUI(); } catch (e) {}
-    }
     return;
   }
   if (tvAudibleNow()) {
@@ -25391,10 +25442,6 @@ function bgmDuckTick() {
     if (audio && (!audio.paused || !audio.muted)) { audio.muted = true; try { audio.pause(); } catch (e) {} }
     if (musicOn && !tvBgmPaused) { tvBgmPaused = true; paintSound(); }
     return;
-  }
-  if (CONC.applied && world.concertScreen && world.concertScreen.muted && !concSoundByUser && !prioAudioOn() && !state.inCabin && (CONC.inHall || outdoorStageAllowedNow()) && state.started && !state.intro) {
-    world.concertScreen.setMuted(false);
-    paintConcertTvUI();
   }
   if (CONC.applied && world.concertScreen && world.concertScreen.video && !world.concertScreen.muted) {
     const targetVol = concertScreenTargetVol();
@@ -25425,7 +25472,7 @@ function bgmDuckTick() {
   if (tvBgmPaused) {
     /* 2026-12-23 pm6 — 야외 단일 소스가 무대 LED 로 정해져 있는 동안에는 BGM 을 되살리지 않는다
        (영상이 버퍼링/첫 재생 대기 중에 BGM 이 끼어드는 것 방지). 무대 LED 가 실제로 안 나면 아래에서 마저 끈다. */
-    if (stageIsDesignatedSource() && !stageScreenSounding()) return;
+    if (stageWantsAudio()) return;
     tvBgmPaused = false;
     if (!state.inCabin) {
       if (audio) audio.muted = false;
@@ -25446,7 +25493,7 @@ function bgmDuckTick() {
      않는다는 뜻 그대로 이 자리에서 같은 식으로 계산한다. */
   const nearConcNow = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
   const concertAudioPlaying = !!((CONC.inHall || nearConcNow) && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
-  if (musicOn && !prioAudioOn() && state.started && !document.hidden && !state.inCabin && audio && audio.paused && !audio.ended && !concertAudioPlaying && !stageIsDesignatedSource() && !concertSilencedByUser() && !(state._wannaAudio && !state._wannaAudio.paused && !state._wannaAudio.ended)) {
+  if (musicOn && !prioAudioOn() && state.started && !document.hidden && !state.inCabin && audio && audio.paused && !audio.ended && !concertAudioPlaying && !stageWantsAudio() && !tvAudibleNow() && !(state._wannaAudio && !state._wannaAudio.paused && !state._wannaAudio.ended)) {
     const now = Date.now();
     if (now - tvBgmResumeAt > 1500) {
       tvBgmResumeAt = now;
@@ -25470,17 +25517,16 @@ function plazaMusicTakesOverTv() {
     toast('🔇 전광판 소리를 끄고 광장 노래를 켰어요', 2400);
     return true;
   }
-  /* 2026-12-24 am8 — 야외 기본 소리는 콘서트장(무대 LED) 소리 고정.
-     무대 LED 가 살아 있으면 광장 노래로 넘기지 않는다(상단 🔊 버튼도 콘서트장 소리 토글).
-     무대 영상이 v.error 로 완전히 고장 난 경우에만 안전 폴백으로 무대 LED 를 끄고 광장 노래를 허용한다. */
+  /* am94 — 사용자가 콘서트장 소리를 직접 켜 둔 상태에서 광장 노래를 켜면 그 소리를 끄고 광장 BGM 으로 넘어간다 */
   const scr = world.concertScreen;
   const cv = scr && scr.video;
   if (CONC.applied && scr) {
-    if (cv && cv.error) {
-      concSoundByUser = true;
+    if (concSoundUserOn || (cv && cv.error)) {
+      concSoundUserOn = false;
       try { scr.setMuted(true); } catch (e) {}
+      try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
       try { paintConcertTvUI(); } catch (e) {}
-      toast('🔇 무대 전광판 소리를 끄고 광장 노래를 켰어요', 2400);
+      toast('🔇 콘서트장 소리를 끄고 광장 노래를 켰어요', 2400);
     }
     return true;
   }
@@ -25533,17 +25579,8 @@ function tvSelect(idx) {
      2026-12-23 pm11 — 그 영상이 끝날 때까지(tv.manualUntil) 다른 화면들도 이 채널을 같이 본다 */
   tv.manual = true;
   tv.manualUntil = Date.now() + Math.max(20000, tvDurMsOf(idx) || 120000);
-  /* 내가 직접 누른 것 = 사용자 제스처 — 전광판 근처에서 직접 골랐을 때만 소리를 켜고 무대 전광판 소리는 끈다.
-     (am7 — 멀리서 채널만 바꾼 경우엔 콘서트장 기본 소리를 건드리지 않는다) */
-  const nearBoardSel = tvBoardNearNow();
-  if (nearBoardSel) {
-    tv.muted = false;
-    tv.soundByUser = false;
-    tv.autoplayBlocked = false;
-    /* 🕹️ am75 — 전광판 채널을 고를 때 콘서트장(무대 LED) 소리는 건드리지 않는다 (독립) */
-  } else {
-    tv.muted = true;
-  }
+  /* am94 — 채널을 골라도 전광판 소리는 켜지지 않는다 (기본 OFF). 화면만 바뀌고 소리는 사용자가
+     전광판 소리 ON 버튼(tk-sound · 전광판 터치 · 상단 🔊)을 눌렀을 때만 켜진다. */
   const same = tv.idx === idx && !tv.paused && tv.startedAt && (Date.now() - tv.startedAt) < TV_SYNC_FRESH_MS;
   const startedAt = same ? tv.startedAt : Date.now();
   tvJoin(idx, startedAt);
@@ -25709,7 +25746,7 @@ function tvSetSound(on) {
 function stageSoundTakeover() {
   /* pm19 — 한음시 동안에는 별자리 BGM 이 최우선이라 무대 LED 소리를 켜지 않는다 */
   if (prioAudioOn()) { try { paintConcertTvUI(); } catch (e) {} return; }
-  concSoundByUser = false;          // am8 — 무대 LED 를 직접 눌러 소리를 켜면 '사용자가 꺼 둔 상태'도 풀린다
+  concSoundUserOn = true;           // am94 — 무대 LED 소리를 사용자가 직접 켰다
   try { if (world.concertScreen && world.concertScreen.muted) world.concertScreen.setMuted(false); } catch (e) {}
   try { paintConcertTvUI(); } catch (e) {}
   try { enforceLocationAudio(); } catch (e) {}   // am82 — 콘서트장 밖에서의 시도는 위치 규칙이 즉시 무대 LED 를 다시 음소거한다 (겹침 0프레임)
@@ -30628,13 +30665,13 @@ function ttSfxAllowed() {
 function ttKeepBgmOn() {
   if (state.inCabin) return;
   try {
-    /* 🔊 am83 — 무대 LED BGM 유지 경로: 콘서트장 안, 그리고 야외 광장에서 전광판 소리 OFF 일 때. 그 밖의 야외(전광판 ON)는 광장 BGM(audio) 경로로 떨어져 광장 소리를 유지한다 */
-    if (typeof CONC !== 'undefined' && CONC.applied && (CONC.inHall || outdoorStageAllowedNow()) && world.concertScreen) {
+    /* am94 — 꼬리잡기 중에도 기본은 광장 BGM(audio). 사용자가 콘서트장 소리를 직접 켜 둔 경우에만 무대 LED 소리를 유지한다 */
+    if (typeof CONC !== 'undefined' && CONC.applied && stageWantsAudio() && world.concertScreen) {
       if (prioAudioOn() || concertSilencedByUser()) return;
       AUDIO_GUARD.ttKeep = false;                               // 광장 BGM(audio) 으로 바꿔 타지 않는다
       const scr = world.concertScreen;
       concAudioUnlock();
-      if (!concSoundByUser && !songPreviewActive) {
+      if (concSoundUserOn && !songPreviewActive) {
         if (scr.muted) { try { scr.setMuted(false); paintConcertTvUI(); } catch (e) {} }
         try { if (scr.video && scr.video.paused && !scr.video.ended) { const pr = scr.video.play(); if (pr && pr.catch) pr.catch(() => {}); } } catch (e) {}
         try { if (CONC_AUDIO.gain && CONC_AUDIO.ctx && CONC_AUDIO.ctx.state === 'running' && Number(CONC_AUDIO.gain.gain.value) < 0.01) CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol || 0.32; } catch (e) {}
@@ -33601,12 +33638,13 @@ function resumeAllAudioAfterReturnCore() {
   }
   /* 2026-12-23 pm6 — 이 함수는 포인터·터치·키 이벤트(사용자 제스처)에서도 불린다.
      야외 단일 소스가 무대 LED 로 정해져 있는데 아직 소리가 안 나고 있으면 이 제스처에서 깨운다. */
-  if (stageIsDesignatedSource() && !stageScreenSounding()) {
-    try { unlockStageAudioOnGesture(); } catch (e) {}
+  /* am94 — 기본은 광장 BGM 이라 콘서트장 안/근처라는 이유만으로 BGM 을 멈추지 않는다.
+     실제로 콘서트장 소리(사용자가 직접 켬)나 전광판 소리가 나고 있을 때만 BGM 을 비켜 둔다. */
+  if (stageWantsAudio() && !stageScreenSounding()) {
+    try { if (world.concertScreen && world.concertScreen.muted) { world.concertScreen.setMuted(false); paintConcertTvUI(); } } catch (e) {}
   }
-  const nearConcert = !!(CONC.applied && world.concertHallPos && dist2(player.pos, world.concertHallPos) < 28);
-  const concertAudioPlaying = !!((CONC.inHall || nearConcert) && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
-  if (CONC.inHall || nearConcert || concertAudioPlaying || tvAudibleNow() || stageScreenSounding() || stageIsDesignatedSource()) {
+  const concertAudioPlaying = !!(CONC.inHall && world.concertScreen && !world.concertScreen.muted && world.concertScreen.video && !world.concertScreen.video.paused);
+  if (stageWantsAudio() || concertAudioPlaying || tvAudibleNow() || stageScreenSounding()) {
     if (audio && !audio.paused) {
       try { audio.pause(); } catch (e) {}
     }
@@ -33991,8 +34029,8 @@ function audioUnlockPulse(force) {
     if (!state.inCabin && typeof CONC !== 'undefined' && CONC.applied && world.concertScreen) {
       concAudioUnlock();
       const scr = world.concertScreen, v = scr.video;
-      if (!concSoundByUser && !prioAudioOn() && !songPreviewActive) {
-        if (scr.muted && stageIsDesignatedSource()) { try { scr.setMuted(false); paintConcertTvUI(); SFX_UNLOCK.concAgain++; } catch (e) {} }
+      if (concSoundUserOn && !prioAudioOn() && !songPreviewActive) {
+        if (scr.muted && stageWantsAudio()) { try { scr.setMuted(false); paintConcertTvUI(); SFX_UNLOCK.concAgain++; } catch (e) {} }
         if (v && v.paused && !v.ended) { try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
         if (CONC_AUDIO.gain && CONC_AUDIO.ctx && CONC_AUDIO.ctx.state === 'running' && Number(CONC_AUDIO.gain.gain.value) < 0.01) {
           try { CONC_AUDIO.gain.gain.value = CONC_AUDIO.vol || 0.32; } catch (e) {}
@@ -36073,24 +36111,25 @@ function enterConcertHall() {
   refreshAllSitLabels();
   applyPopcorn(POP.applied);
   paintConcertBtn();
-  /* 2026-12-14 윤승 님: "전광판 소리 들리게" — 콘서트장 입장 시 무대 전광판 소리를 켜고 떼창/라디오 BGM과 겹치지 않게 비켜 준다 */
-  if (musicOn && audio) {
+  /* am94 — 콘서트장 소리는 기본 OFF. 사용자가 직접 켜 둔 상태(concSoundUserOn)일 때만 무대 LED 소리를 켜고 광장 BGM 이 비켜 준다.
+     기본(꺼 둔 상태)이면 콘서트장 안에서도 광장 BGM 이 그대로 이어진다. */
+  if (concSoundUserOn && musicOn && audio) {
     CONC.resumeBgm = true;
     audio.muted = true;
     if (!audio.paused) { try { audio.pause(); } catch (e) {} }
   }
   try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
-  if (musicOn && audio) { CONC.resumeBgm = true; audio.muted = true; try { audio.pause(); } catch (e) {} }
   if (prioAudioOn()) {
     /* pm19 — 한음시 1분 동안은 별자리 BGM 최우선: 입장해도 무대 LED 소리는 무음 유지(화면은 그대로) */
     if (world.concertScreen) world.concertScreen.setMuted(true);
     try { if (typeof tvApplyMute === 'function') tvApplyMute(); } catch (e) {}
   } else {
-    if (world.concertScreen) world.concertScreen.setMuted(!!concSoundByUser);   // am8 — 사용자가 끈 콘서트장 소리는 입장해도 유지
+    if (world.concertScreen) world.concertScreen.setMuted(!concSoundUserOn);   // am94 — 직접 켜지 않았으면 무음(기본 OFF)
   }
-  try { enforceLocationAudio(); } catch (e) {}   // am82 — 콘서트장 안: 무대 LED 만 허용 · 광장 전광판 강제 음소거
+  try { enforceLocationAudio(); } catch (e) {}   // am94 — 콘서트장 안: 무대 LED 는 사용자가 직접 켰을 때만 · 광장 전광판 강제 음소거
+  try { bgmDuckTick(); } catch (e) {}
   paintConcertTvUI();
-  toast(concSoundByUser ? '🎤 콘서트장 입장! (무대 전광판 소리는 꺼 둔 상태예요 — 상단 🔊 로 켤 수 있어요)' : '🎤 콘서트장 입장! 📺 무대 전광판 소리가 켜졌어요', 2800);
+  toast(concSoundUserOn ? '🎤 콘서트장 입장! 🔊 콘서트장 소리가 켜져 있어요' : '🎤 콘서트장 입장! (콘서트장 소리는 꺼져 있어요 — 상단 🔊 로 켤 수 있어요)', 2800);
 }
 
 function leaveConcertHall() {
@@ -36222,7 +36261,7 @@ function concertTick(dt, t) {
       if (tv && tv.video && !tv.video.paused) { try { tv.video.pause(); } catch (e) {} }
       if (musicOn && audio && (!audio.paused || !audio.muted)) { CONC.resumeBgm = true; audio.muted = true; try { audio.pause(); } catch (e) {} }
       try { if (CONC.audio) CONC.audio.pause(); } catch (e) {}
-      if (world.concertScreen) world.concertScreen.setMuted(!!prioAudioOn() || !!concSoundByUser);   // pm19/pm20 — 한음시·정각엔 무음 유지 · am8 — 사용자가 끈 콘서트장 소리도 유지
+      if (world.concertScreen) world.concertScreen.setMuted(!!prioAudioOn() || !concSoundUserOn);   // pm19/pm20 — 한음시·정각엔 무음 유지 · am94 — 기본 OFF(직접 켰을 때만)
       refreshAllSitLabels();
       applyPopcorn(POP.applied);
       paintConcertBtn();
@@ -36666,7 +36705,7 @@ function refreshParty() {
     if (wantConst !== CONC._constOnly) {
       CONC._constOnly = wantConst;
       try {
-        world.setConcertScreenPlaylist(concertScreenListNow(), { loop: wantConst, muted: !(CONC.inHall || outdoorStageAllowedNow()) });
+        world.setConcertScreenPlaylist(concertScreenListNow(), { loop: wantConst, muted: !stageWantsAudio() });   // am94 — 직접 켰을 때만 소리
         paintConcertTvUI();
       } catch (e) {}
     }
@@ -39063,11 +39102,13 @@ setInterval(() => { try { refreshParty(); } catch (e) {} }, 15000);
       /* pm19 — 한음시·정각 1분 동안에는 최우선 BGM 이라 무대 소리를 켜지 않는다 */
       if (prioAudioOn()) { paintConcertTvUI(); return; }
       /* pm17 — 무대 소리를 켜는 순간 메인 전광판 소리도 함께 비켜 준다 (한 프레임 겹침 방지) */
-      concSoundByUser = false;
+      concSoundUserOn = true;
       stageSoundTakeover();
     } else {
-      concSoundByUser = true;
+      concSoundUserOn = false;
       world.concertScreen.setMuted(true);
+      try { if (CONC_AUDIO.gain) CONC_AUDIO.gain.gain.value = 0; } catch (e) {}
+      try { bgmDuckTick(); } catch (e) {}   // am94 — 끄면 기본 광장 BGM 으로 복귀
     }
     try { enforceLocationAudio(); } catch (e) {}   // am82 — 무대 소리 토글도 위치 규칙 안에서만
     paintConcertTvUI();
@@ -39352,9 +39393,13 @@ const WISH = {
   rows: [], loading: false, loadedAt: 0, loadError: '',
   submitBusy: false, likeBusy: {},
   deleteArm: { id: '', until: 0 },
+  /* am94 — 🗝️ 수정·삭제용 비밀번호: editing = 수정 중인 소원 id / auth = 비밀번호 확인 창 상태 */
+  editing: '', editRow: null, auth: { open: false, mode: '', id: '', busy: false },
   lastSubmitOk: 0, lastSubmitSkip: 0, lastLikeOk: 0, lastLikeSkip: 0, lastLikeFail: 0, lastDeleteOk: 0,
-  lastPost: null,
+  lastEditOk: 0, lastAuthFail: 0, lastAuthOk: 0, lastEditFail: 0,
+  lastPost: null, lastEditPost: null,
 };
+const WISH_PW_MIN = 4, WISH_PW_MAX = 12;
 window.__WISH_OPEN = false;
 
 function wishEsc(s) {
@@ -39367,6 +39412,33 @@ function wishColorId(v) { return WISH_COLOR_HEX[String(v || '')] ? String(v) : '
 function wishColorIdx(c) { const i = WISH_COLORS.findIndex((x) => x.id === c); return i < 0 ? 0 : i; }
 function wishNormText(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, WISH_TEXT_MAX); }
 function wishNormNick(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 12); }
+/* 🗝️ am94 — 수정·삭제용 비밀번호: 평문은 절대 저장하지 않는다. 소금 'nyw:<id>' + 비번을 SHA-256 해시로만 보관(species.pwHash) */
+function wishPwNorm(s) { return String(s == null ? '' : s).replace(/\s+/g, ''); }
+function wishPwValid(pw) { const n = wishPwNorm(pw); return n.length >= WISH_PW_MIN && n.length <= WISH_PW_MAX; }
+function _wishHex(buf) { return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join(''); }
+async function wishPwHash(id, pw) {
+  const msg = 'nyw:' + String(id) + ':' + wishPwNorm(pw);
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle && crypto.subtle.digest) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(msg));
+      return 'sha256:' + _wishHex(buf);
+    }
+  } catch (e) {}
+  /* crypto.subtle 이 없는 환경(http 등) 폴백 — 평문 저장 금지, 두 개의 32비트 해시 혼합 */
+  let h1 = 0x811c9dc5, h2 = 0xc2b2ae35;
+  for (let i = 0; i < msg.length; i++) { const c = msg.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 ^ c, 2246822519) >>> 0; }
+  return 'fnv:' + ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
+}
+async function wishPwMatches(row, pw) {
+  if (!row || !row.pwHash) return false;
+  const h = await wishPwHash(row.id, pw);
+  return h === row.pwHash;
+}
+function wishLocalRec(r) {
+  const rec = { id: r.id, nick: r.nick, text: r.text, color: r.color, owner_id: r.owner_id, at: r.at };
+  if (r.pwHash) rec.pwHash = r.pwHash;
+  return rec;
+}
 /* 테스트 닉네임('테스트' 포함) · 투명 모드 · 승이(테스트) 기기 — 서버 쓰기 생략 */
 function wishSelfSkip(nick) {
   const n = String(nick == null ? myNick : nick) || '';
@@ -39376,6 +39448,7 @@ function wishLocalRows() {
   return wishLsParse(WISH_LS_LOCAL).filter((r) => r && r.id && typeof r.text === 'string').map((r) => ({
     id: String(r.id), nick: String(r.nick || '밤비즈').slice(0, 12), text: wishNormText(r.text),
     color: wishColorId(r.color), owner_id: String(r.owner_id || myOwnerId), at: Number(r.at) || 0,
+    pwHash: String(r.pwHash || ''), hasPw: !!r.pwHash,
     mine: true, likes: 0, liked: false, local: true, pending: false,
   }));
 }
@@ -39417,9 +39490,11 @@ function wishRebuildRows(wishRows, likeRows) {
     const id = String(r.id);
     if (seen.has(id)) continue;
     seen.add(id);
+    const pwHash = String((sp && sp.pwHash) || '');
     out.push({
       id, nick: String(r.nickname || '밤비즈').slice(0, 12), text, color,
       owner_id: String(r.owner_id || ''), at, mine: String(r.owner_id || '') === String(myOwnerId),
+      pwHash, hasPw: !!pwHash, createdAt: String(r.created_at || ''),
       likes: lk[id] || 0, liked: !!(mineLk[id] || lsLiked.has(id)), local: false, pending: false,
     });
   }
@@ -39498,18 +39573,22 @@ function wishPaintList() {
   const now = Date.now();
   list.innerHTML = wishSorted().map((r) => {
     const armed = WISH.deleteArm.id === r.id && WISH.deleteArm.until > now;
-    const canDel = r.mine || IS_ADMIN;
+    /* am94 — 🗝️ 비밀번호가 설정된 소원은 어느 기기에서든 비번만 맞으면 수정·삭제할 수 있다.
+       비번 없는 기존 소원은 기존 규칙(본인 기기 owner_id / 관리자) 그대로. */
+    const canAct = !!(r.mine || IS_ADMIN || r.hasPw);
     const col = WISH_COLOR_HEX[r.color] || WISH_COLOR_HEX.red;
     return `<div class="wish-item${r.pending ? ' pending' : ''}" data-wish-row="${wishEsc(r.id)}">`
       + `<div class="wish-pouch" style="--c:${col}"></div>`
       + `<div class="wish-main">`
       + `<div class="wish-meta"><span class="wish-nick">${wishEsc(r.nick)}</span><span>${wishEsc(wishFmtDate(r.at))}</span>`
       + (r.local ? '<span class="wish-badge">이 기기</span>' : '') + (r.mine ? '<span class="wish-badge">내 소원</span>' : '')
+      + (r.hasPw ? '<span class="wish-badge wish-lock" title="수정·삭제용 비밀번호가 걸린 소원">🗝️ 비번</span>' : '')
       + `</div>`
       + `<div class="wish-text">${wishEsc(r.text)}</div>`
       + `<div class="wish-actions">`
       + `<button type="button" class="wish-like${r.liked ? ' on' : ''}" data-wish-like="${wishEsc(r.id)}" aria-pressed="${r.liked ? 'true' : 'false'}" aria-label="좋아요">${r.liked ? '❤️' : '🤍'} ${r.likes}</button>`
-      + (canDel ? `<button type="button" class="wish-del${armed ? ' arm' : ''}" data-wish-del="${wishEsc(r.id)}">${armed ? '정말 삭제?' : '🗑 삭제'}</button>` : '')
+      + (canAct ? `<button type="button" class="wish-edit" data-wish-edit="${wishEsc(r.id)}" aria-label="소원 수정">✏️ 수정</button>` : '')
+      + (canAct ? `<button type="button" class="wish-del${armed ? ' arm' : ''}" data-wish-del="${wishEsc(r.id)}">${armed ? '정말 삭제?' : '🗑 삭제'}</button>` : '')
       + `</div></div></div>`;
   }).join('');
   try { list.scrollTop = keepScroll; } catch (e) {}
@@ -39568,6 +39647,10 @@ function wishBind() {
     submit: document.getElementById('wish-submit'), colors: document.getElementById('wish-colors'),
     sortNew: document.getElementById('wish-sort-new'), sortLike: document.getElementById('wish-sort-like'),
     refresh: document.getElementById('wish-refresh'), close: document.getElementById('wish-close'), note: document.getElementById('wish-note'),
+    pw: document.getElementById('wish-pw'),
+    editBanner: document.getElementById('wish-edit-banner'), editWhat: document.getElementById('wish-edit-what'), editCancel: document.getElementById('wish-edit-cancel'),
+    auth: document.getElementById('wish-auth'), authTitle: document.getElementById('wish-auth-title'), authSub: document.getElementById('wish-auth-sub'),
+    authPw: document.getElementById('wish-auth-pw'), authErr: document.getElementById('wish-auth-err'), authOk: document.getElementById('wish-auth-ok'), authCancel: document.getElementById('wish-auth-cancel'),
   };
   WISH.bound = true;
   if (el.close) el.close.addEventListener('click', (e) => { e.stopPropagation(); closeWishModal(); });
@@ -39578,8 +39661,14 @@ function wishBind() {
     const cb = tgt.closest('[data-wish-color]'); if (cb) { e.stopPropagation(); wishSetColor(cb.dataset.wishColor); return; }
     const sb = tgt.closest('[data-wish-sort]'); if (sb) { e.stopPropagation(); wishSetSort(sb.dataset.wishSort); return; }
     const lb = tgt.closest('[data-wish-like]'); if (lb) { e.stopPropagation(); wishToggleLike(lb.dataset.wishLike); return; }
+    const eb = tgt.closest('[data-wish-edit]'); if (eb) { e.stopPropagation(); wishStartEdit(eb.dataset.wishEdit); return; }
     const db = tgt.closest('[data-wish-del]'); if (db) { e.stopPropagation(); wishDeleteRequest(db.dataset.wishDel); return; }
   });
+  /* am94 — 🗝️ 비밀번호 확인 창 · 수정 취소 */
+  if (el.authOk) el.authOk.addEventListener('click', (e) => { e.stopPropagation(); try { wishAuthSubmit(); } catch (e2) {} });
+  if (el.authCancel) el.authCancel.addEventListener('click', (e) => { e.stopPropagation(); wishAuthClose(); });
+  if (el.authPw) el.authPw.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); try { wishAuthSubmit(); } catch (e2) {} } });
+  if (el.editCancel) el.editCancel.addEventListener('click', (e) => { e.stopPropagation(); wishCancelEdit(); });
   if (el.refresh) el.refresh.addEventListener('click', (e) => { e.stopPropagation(); WISH.loadedAt = 0; wishLoad(true); });
   if (el.submit) el.submit.addEventListener('click', (e) => { e.stopPropagation(); wishSubmit(); });
   if (el.text) {
@@ -39604,6 +39693,10 @@ function openWishModal(opts) {
     if (el.note) el.note.textContent = wishSelfSkip() ? '지금은 이 기기에만 보관돼요 — 서버에는 저장되지 않아요 (테스트·투명 모드)' : '소원을 걸면 전광판 옆 금빛 거치대에 복주머니가 하나씩 걸려요 · 모두가 함께 봐요';
     try { trackCabinClick('wish_open'); } catch (e) {}
     WISH.deleteArm = { id: '', until: 0 };
+    try { wishCancelEdit(true); } catch (e) {}
+    try { wishAuthClose(); } catch (e) {}
+    if (el.pw) { el.pw.value = ''; el.pw.placeholder = '비밀번호를 걸면 어느 기기에서든 수정·삭제'; }
+    if (el.authErr) el.authErr.textContent = '';
     WISH.tab = (opts && opts.tab === 'list') ? 'list' : 'write';
     try { wishPaintLen(); } catch (e) {}
     wishPaintTabs(); wishPaintList();
@@ -39616,6 +39709,8 @@ function closeWishModal() {
   if (!WISH.open) return false;
   WISH.open = false; window.__WISH_OPEN = false;
   WISH.deleteArm = { id: '', until: 0 };
+  try { wishAuthClose(); } catch (e) {}
+  try { wishCancelEdit(true); } catch (e) {}
   try { WISH.els.modal.classList.remove('on'); WISH.els.modal.setAttribute('aria-hidden', 'true'); } catch (e) {}
   try { updateContextUI(); } catch (e) {}
   return true;
@@ -39624,25 +39719,30 @@ function closeWishModal() {
 async function wishSubmit() {
   if (!wishBind()) return { ok: false, reason: 'unbound' };
   if (WISH.submitBusy) return { ok: false, reason: 'busy' };
+  if (WISH.editing) return wishSubmitEdit();
   const el = WISH.els;
   const nick = wishNormNick(el.nick ? el.nick.value : '') || wishNormNick(myNick) || '밤비즈';
   const text = wishNormText(el.text ? el.text.value : '');
   const color = wishColorId(WISH.color);
   if (!text) { try { toast('✍️ 한 줄 소원을 적어 주세요', 1700); } catch (e) {} try { el.text && el.text.focus(); } catch (e) {} return { ok: false, reason: 'empty' }; }
+  /* am94 — 🗝️ 비밀번호(선택): 비우면 기존처럼 본인 기기/관리자만 수정·삭제, 입력하면 해시만 저장해 어느 기기에서든 비번으로 수정·삭제 */
+  const pw = wishPwNorm(el.pw ? el.pw.value : '');
+  if (pw && !wishPwValid(pw)) { try { toast('🗝️ 비밀번호는 4~12자로 해주세요 (비우면 설정하지 않아요)', 2000); } catch (e) {} try { el.pw && el.pw.focus(); } catch (e) {} return { ok: false, reason: 'bad_pw_len' }; }
   const skip = wishSelfSkip(nick) || wishSelfSkip(myNick);
   const id = 'nyw_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
-  const row = { id, nick, text, color, owner_id: myOwnerId, at: Date.now(), mine: true, likes: 0, liked: false, local: skip, pending: true };
+  const pwHash = pw ? await wishPwHash(id, pw) : '';
+  const row = { id, nick, text, color, owner_id: myOwnerId, at: Date.now(), mine: true, likes: 0, liked: false, local: skip, pending: true, pwHash, hasPw: !!pwHash };
   WISH.submitBusy = true;
   WISH.rows = [row, ...WISH.rows.filter((r) => r.id !== id)];
   wishApplyRack(); wishPaintTabs(); wishPaintList();
   try {
     if (skip) {
-      const rec = { id, nick, text, color, owner_id: myOwnerId, at: row.at };
-      const loc = wishLocalRows().map((r) => ({ id: r.id, nick: r.nick, text: r.text, color: r.color, owner_id: r.owner_id, at: r.at }));
+      const rec = wishLocalRec(row);
+      const loc = wishLocalRows().map(wishLocalRec);
       wishSaveLocalRows([rec, ...loc.filter((r) => r.id !== id)]);
       row.pending = false; row.local = true;
       WISH.lastSubmitSkip++;
-      if (el.text) el.text.value = ''; wishPaintLen();
+      if (el.text) el.text.value = ''; if (el.pw) el.pw.value = ''; wishPaintLen();
       toast(isStealthOn() ? '👻 지금은 서버에 저장되지 않아요 — 이 기기에만 걸어 둘게요' : '🧪 테스트 닉네임이라 서버에는 저장하지 않았어요 — 이 기기에만 보여요', 2600);
       wishApplyRack(); wishPaintTabs(); wishPaintList();
       WISH.tab = 'list'; wishPaintTabs(); try { el.list.scrollTop = 0; } catch (e) {}
@@ -39651,12 +39751,13 @@ async function wishSubmit() {
     WISH.lastPost = { id, kind: WISH_KIND, nick, color, text };
     const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, {
       method: 'POST', headers: Object.assign({}, SB_HEADERS, { Prefer: 'return=minimal' }),
-      body: JSON.stringify({ id, kind: WISH_KIND, x: 0, z: 0, rot: 0, scarf: wishColorIdx(color), nickname: nick, species: JSON.stringify({ v: 1, text, color }), owner_id: myOwnerId }),
+      body: JSON.stringify({ id, kind: WISH_KIND, x: 0, z: 0, rot: 0, scarf: wishColorIdx(color), nickname: nick, species: JSON.stringify(pwHash ? { v: 1, text, color, pwHash } : { v: 1, text, color }), owner_id: myOwnerId }),
     });
     if (!res.ok) throw new Error('http_' + res.status);
     row.pending = false; row.local = false;
     WISH.lastSubmitOk++;
-    if (el.text) el.text.value = ''; wishPaintLen();
+    if (el.text) el.text.value = ''; if (el.pw) el.pw.value = ''; wishPaintLen();
+    try { if (el.pw) el.pw.placeholder = '비밀번호를 걸면 어느 기기에서든 수정·삭제'; } catch (e) {}
     toast('🧧 2027 새해 소원을 복주머니에 담았어요!', 2200);
     try { broadcast('ny_wish', { id }); } catch (e) {}
     WISH.tab = 'list'; wishApplyRack(); wishPaintTabs(); wishPaintList();
@@ -39718,11 +39819,166 @@ async function wishToggleLike(id) {
   }
 }
 
+/* ============================== am94 — 🗝️ 수정·삭제용 비밀번호 (SHA-256 해시만 저장 · 소원 내용은 모두 공개 그대로) ============================== */
+function wishAuthOpen(mode, id) {
+  const el = WISH.els || {};
+  if (!el.auth) return false;
+  WISH.auth = { open: true, mode: mode === 'edit' ? 'edit' : 'del', id: String(id), busy: false };
+  try { el.auth.hidden = false; } catch (e) {}
+  if (el.authTitle) el.authTitle.textContent = mode === 'edit' ? '🗝️ 수정용 비밀번호 확인' : '🗝️ 삭제용 비밀번호 확인';
+  if (el.authSub) el.authSub.textContent = mode === 'edit'
+    ? '비밀번호를 설정한 소원이에요 — 비밀번호를 맞히면 어느 기기에서든 수정할 수 있어요.'
+    : '비밀번호를 설정한 소원이에요 — 비밀번호를 맞히면 어느 기기에서든 삭제할 수 있어요.';
+  if (el.authErr) el.authErr.textContent = '';
+  if (el.authPw) { try { el.authPw.value = ''; setTimeout(() => { try { el.authPw.focus(); } catch (e) {} }, 30); } catch (e) {} }
+  try { wishPaintList(); } catch (e) {}
+  return true;
+}
+function wishAuthClose() {
+  const el = WISH.els || {};
+  WISH.auth.open = false; WISH.auth.mode = ''; WISH.auth.id = ''; WISH.auth.busy = false;
+  if (el.auth) el.auth.hidden = true;
+  if (el.authPw) { try { el.authPw.value = ''; } catch (e) {} }
+  if (el.authErr) el.authErr.textContent = '';
+}
+async function wishAuthSubmit(pwArg) {
+  const el = WISH.els || {};
+  if (!WISH.auth.open || WISH.auth.busy) return { ok: false, reason: 'closed' };
+  const row = WISH.rows.find((r) => r.id === WISH.auth.id);
+  if (!row) { wishAuthClose(); return { ok: false, reason: 'missing' }; }
+  const pw = wishPwNorm(pwArg != null ? pwArg : (el.authPw ? el.authPw.value : ''));
+  WISH.auth.busy = true;
+  let ok = false;
+  try { ok = await wishPwMatches(row, pw); } catch (e) { ok = false; }
+  WISH.auth.busy = false;
+  if (!ok) {
+    WISH.lastAuthFail++;
+    if (el.authErr) el.authErr.textContent = pw ? '🔑 비밀번호가 맞지 않아요. 다시 확인해 주세요.' : '🗝️ 비밀번호를 입력해 주세요.';
+    try { toast('🔑 비밀번호가 맞지 않아요', 1800); } catch (e) {}
+    try { if (el.authPw) { el.authPw.focus(); if (el.authPw.select) el.authPw.select(); } } catch (e) {}
+    return { ok: false, reason: 'bad_pw' };
+  }
+  WISH.lastAuthOk++;
+  const mode = WISH.auth.mode, id = WISH.auth.id;
+  wishAuthClose();
+  if (mode === 'edit') { wishBeginEdit(id); return { ok: true, mode: 'edit', id }; }
+  return await wishDeleteCommit(id);   // 비밀번호 일치 → 삭제 진행
+}
+function wishStartEdit(id) {
+  const wid = String(id);
+  const row = WISH.rows.find((r) => r.id === wid);
+  if (!row) return { ok: false, reason: 'missing' };
+  if (!(row.mine || IS_ADMIN || row.hasPw)) { try { toast('본인·관리자 또는 비밀번호가 있는 소원만 수정할 수 있어요', 1800); } catch (e) {} return { ok: false, reason: 'forbidden' }; }
+  /* 비밀번호가 걸린 소원은 본인 기기여도 비번을 확인한다 (관리자는 예외 없이 통과) */
+  if (row.hasPw && !IS_ADMIN) { wishAuthOpen('edit', wid); return { ok: true, auth: true, id: wid }; }
+  return wishBeginEdit(wid);
+}
+function wishBeginEdit(id) {
+  const el = WISH.els || {};
+  const row = WISH.rows.find((r) => r.id === String(id));
+  if (!row || !el.modal) return { ok: false, reason: 'missing' };
+  WISH.editing = row.id; WISH.editRow = row;
+  WISH.deleteArm = { id: '', until: 0 };
+  WISH.tab = 'write';
+  if (el.nick) el.nick.value = row.nick;
+  if (el.text) el.text.value = row.text;
+  try { wishSetColor(row.color); } catch (e) {}
+  if (el.pw) { el.pw.value = ''; el.pw.placeholder = row.hasPw ? '바꿀 비밀번호만 입력 (비우면 그대로)' : '비밀번호를 걸면 어느 기기에서든 수정·삭제'; }
+  if (el.editBanner) el.editBanner.hidden = false;
+  if (el.editWhat) el.editWhat.textContent = row.text.slice(0, 30) + (row.text.length > 30 ? '…' : '');
+  if (el.submit) el.submit.textContent = '💾 수정 저장';
+  try { wishPaintLen(); wishPaintTabs(); wishPaintList(); } catch (e) {}
+  return { ok: true, editing: row.id };
+}
+function wishCancelEdit(silent) {
+  const el = WISH.els || {};
+  const was = !!(WISH.editing || WISH.editRow);
+  WISH.editing = ''; WISH.editRow = null;
+  if (el.editBanner) el.editBanner.hidden = true;
+  if (el.submit) el.submit.textContent = '🧧 복주머니에 소원 걸기';
+  if (el.text) el.text.value = '';
+  if (el.pw) { el.pw.value = ''; el.pw.placeholder = '비밀번호를 걸면 어느 기기에서든 수정·삭제'; }
+  try { wishPaintLen(); } catch (e) {}
+  if (was && !silent) { try { toast('✏️ 수정을 취소했어요', 1400); } catch (e) {} }
+  return was;
+}
+function wishFinishEdit(row, opts) {
+  const el = WISH.els || {};
+  WISH.editing = ''; WISH.editRow = null;
+  if (el.editBanner) el.editBanner.hidden = true;
+  if (el.submit) el.submit.textContent = '🧧 복주머니에 소원 걸기';
+  if (el.text) el.text.value = '';
+  if (el.pw) { el.pw.value = ''; el.pw.placeholder = '비밀번호를 걸면 어느 기기에서든 수정·삭제'; }
+  try { wishPaintLen(); } catch (e) {}
+  try { toast(opts && opts.local ? '✏️ 이 기기에서 소원을 수정했어요' : '✏️ 소원을 수정했어요', 1800); } catch (e) {}
+  WISH.tab = 'list'; try { wishApplyRack(); wishPaintTabs(); wishPaintList(); } catch (e) {}
+  try { if (el.list) el.list.scrollTop = 0; } catch (e) {}
+}
+async function wishSubmitEdit() {
+  const el = WISH.els || {};
+  if (WISH.submitBusy) return { ok: false, reason: 'busy' };
+  const orig = WISH.editRow || WISH.rows.find((r) => r.id === WISH.editing);
+  if (!orig) { wishCancelEdit(true); return { ok: false, reason: 'missing' }; }
+  const nick = wishNormNick(el.nick ? el.nick.value : '') || orig.nick || '밤비즈';
+  const text = wishNormText(el.text ? el.text.value : '');
+  const color = wishColorId(WISH.color);
+  if (!text) { try { toast('✍️ 한 줄 소원을 적어 주세요', 1700); } catch (e) {} try { el.text && el.text.focus(); } catch (e) {} return { ok: false, reason: 'empty' }; }
+  const pwRaw = wishPwNorm(el.pw ? el.pw.value : '');
+  if (pwRaw && !wishPwValid(pwRaw)) { try { toast('🗝️ 비밀번호는 4~12자로 해주세요', 2000); } catch (e) {} return { ok: false, reason: 'bad_pw_len' }; }
+  const wid = orig.id;
+  let pwHash = orig.pwHash || '';
+  if (pwRaw) pwHash = await wishPwHash(wid, pwRaw);
+  const newRow = Object.assign({}, orig, { nick, text, color, pwHash, hasPw: !!pwHash });
+  const skip = orig.local || wishSelfSkip(nick) || wishSelfSkip(myNick);
+  WISH.submitBusy = true;
+  try {
+    if (skip) {
+      /* 이 기기 전용(테스트·투명 모드 포함) — 서버에는 쓰지 않고 이 기기에만 반영 */
+      const loc = wishLocalRows().filter((r) => r.id !== wid).map(wishLocalRec);
+      wishSaveLocalRows([wishLocalRec(newRow), ...loc]);
+      WISH.rows = [newRow, ...WISH.rows.filter((r) => r.id !== wid)];
+      WISH.lastEditOk++;
+      wishFinishEdit(newRow, { local: true });
+      return { ok: true, local: true, id: wid };
+    }
+    /* 서버: 기존 행 DELETE → 새 내용 INSERT (같은 id → ❤️ 좋아요가 그대로 붙어 있다) */
+    const base = { id: wid, kind: WISH_KIND, x: 0, z: 0, rot: 0, owner_id: orig.owner_id || myOwnerId };
+    const bodyOf = (rr) => Object.assign({}, base, { scarf: wishColorIdx(rr.color), nickname: rr.nick, species: JSON.stringify(Object.assign({ v: 1, text: rr.text, color: rr.color }, rr.pwHash ? { pwHash: rr.pwHash } : {})) }, orig.createdAt ? { created_at: orig.createdAt } : {});
+    const del = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?id=eq.${encodeURIComponent(wid)}`, { method: 'DELETE', headers: SB_HEADERS });
+    if (!del.ok) { WISH.lastEditFail++; try { toast('😢 수정하지 못했어요 (' + del.status + ')', 2000); } catch (e) {} return { ok: false, status: del.status }; }
+    WISH.lastEditPost = { id: wid, nick, color, text, pwSet: !!pwHash };
+    const ins = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, { method: 'POST', headers: Object.assign({}, SB_HEADERS, { Prefer: 'return=minimal' }), body: JSON.stringify(bodyOf(newRow)) });
+    if (!ins.ok) {
+      /* 롤백 — 지운 행을 원래 내용으로 되돌려 놓는다 */
+      WISH.lastEditFail++;
+      let rbOk = false;
+      try {
+        const rb = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}`, { method: 'POST', headers: Object.assign({}, SB_HEADERS, { Prefer: 'return=minimal' }), body: JSON.stringify(bodyOf(orig)) });
+        rbOk = rb.ok;
+      } catch (e) {}
+      WISH.loadedAt = 0;
+      try { toast(rbOk ? '😢 수정 저장에 실패해 원래 소원으로 되돌렸어요' : '😢 수정 저장에 실패했어요 — 잠시 뒤 새로고침해 주세요', 2400); } catch (e) {}
+      return { ok: false, status: ins.status, rolledBack: rbOk };
+    }
+    WISH.lastEditOk++;
+    WISH.rows = WISH.rows.map((r) => (r.id === wid ? newRow : r));
+    wishFinishEdit(newRow, {});
+    try { broadcast('ny_wish', { id: wid, edit: true }); } catch (e) {}
+    return { ok: true, id: wid };
+  } catch (e) {
+    WISH.lastEditFail++;
+    try { toast('😢 수정하지 못했어요 — 연결을 확인해 주세요', 2200); } catch (e2) {}
+    return { ok: false, err: String((e && e.message) || e) };
+  } finally { WISH.submitBusy = false; }
+}
+
 function wishDeleteRequest(id) {
   const wid = String(id);
   const row = WISH.rows.find((r) => r.id === wid);
   if (!row) return Promise.resolve({ ok: false, reason: 'missing' });
-  if (!(row.mine || IS_ADMIN)) { try { toast('본인 또는 관리자만 지울 수 있어요', 1600); } catch (e) {} return Promise.resolve({ ok: false, reason: 'forbidden' }); }
+  /* am94 — 비밀번호가 걸린 소원은 어느 기기에서든 비번만 맞으면 삭제 가능(본인 기기여도 비번 확인 · 관리자는 예외) */
+  if (!(row.mine || IS_ADMIN || row.hasPw)) { try { toast('본인 또는 관리자만 지울 수 있어요', 1600); } catch (e) {} return Promise.resolve({ ok: false, reason: 'forbidden' }); }
+  if (row.hasPw && !IS_ADMIN) { wishAuthOpen('del', wid); return Promise.resolve({ ok: false, auth: true, armed: true }); }
   const now = Date.now();
   if (WISH.deleteArm.id === wid && WISH.deleteArm.until > now) { WISH.deleteArm = { id: '', until: 0 }; return wishDeleteCommit(wid); }
   WISH.deleteArm = { id: wid, until: now + 3000 };
@@ -39734,9 +39990,9 @@ async function wishDeleteCommit(id) {
   const wid = String(id);
   const row = WISH.rows.find((r) => r.id === wid);
   if (!row) return { ok: false, reason: 'missing' };
-  if (!(row.mine || IS_ADMIN)) { try { toast('본인 또는 관리자만 지울 수 있어요', 1600); } catch (e) {} return { ok: false, reason: 'forbidden' }; }
+  if (!(row.mine || IS_ADMIN || row.hasPw)) { try { toast('본인 또는 관리자만 지울 수 있어요', 1600); } catch (e) {} return { ok: false, reason: 'forbidden' }; }
   if (row.local) {
-    const loc = wishLocalRows().filter((r) => r.id !== wid).map((r) => ({ id: r.id, nick: r.nick, text: r.text, color: r.color, owner_id: r.owner_id, at: r.at }));
+    const loc = wishLocalRows().filter((r) => r.id !== wid).map(wishLocalRec);
     wishSaveLocalRows(loc);
     WISH.rows = WISH.rows.filter((r) => r.id !== wid);
     WISH.lastDeleteOk++;
@@ -39777,8 +40033,14 @@ function wishState() {
     rows: WISH.rows.length, loading: WISH.loading, loadError: WISH.loadError, loadedAt: WISH.loadedAt, submitBusy: WISH.submitBusy,
     count: el.count ? el.count.textContent : '', len: el.len ? el.len.textContent : '',
     nick: el.nick ? el.nick.value : '', text: el.text ? el.text.value : '',
-    items: WISH.rows.map((r) => ({ id: r.id, nick: r.nick, text: r.text, color: r.color, likes: r.likes, liked: r.liked, mine: r.mine, local: !!r.local, pending: !!r.pending })),
+    items: WISH.rows.map((r) => ({ id: r.id, nick: r.nick, text: r.text, color: r.color, likes: r.likes, liked: r.liked, mine: r.mine, local: !!r.local, pending: !!r.pending, hasPw: !!r.hasPw, pwHash: r.pwHash || '' })),
     deleteArm: WISH.deleteArm.id, listText: el.list ? String(el.list.textContent || '').slice(0, 2400) : '',
+    editing: WISH.editing, editBanner: !!(el.editBanner && !el.editBanner.hidden), submitLabel: el.submit ? String(el.submit.textContent || '') : '',
+    authOpen: !!WISH.auth.open, authMode: WISH.auth.mode, authId: WISH.auth.id,
+    authErr: el.authErr ? String(el.authErr.textContent || '') : '', authHidden: el.auth ? !!el.auth.hidden : null,
+    pwInput: el.pw ? String(el.pw.value || '') : null, pwType: el.pw ? el.pw.type : null,
+    lastEditOk: WISH.lastEditOk, lastEditFail: WISH.lastEditFail, lastAuthOk: WISH.lastAuthOk, lastAuthFail: WISH.lastAuthFail,
+    lastEditPost: WISH.lastEditPost,
     lastSubmitOk: WISH.lastSubmitOk, lastSubmitSkip: WISH.lastSubmitSkip, lastLikeOk: WISH.lastLikeOk, lastLikeSkip: WISH.lastLikeSkip, lastLikeFail: WISH.lastLikeFail,
     lastDeleteOk: WISH.lastDeleteOk, lastPost: WISH.lastPost,
     rack: (world && world.wishRack && world.wishRack.state) ? world.wishRack.state() : null,
@@ -40403,7 +40665,7 @@ window.__WT = {
   restoreAudioAfterDisco: () => restoreAudioAfterDisco(),
   ttKeepState: () => ({ ttKeep: !!AUDIO_GUARD.ttKeep, ttBgmVol: AUDIO_GUARD.ttBgmVol, ttSfxAllowed: ttSfxAllowed(), bgmKeep: !!TAIL_TAG.bgmKeep,
     stealSfx: TAIL_TAG.stealSfx ? { ...TAIL_TAG.stealSfx } : null,
-    bgm: { musicOn, audioPlaying: !!(audio && !audio.paused), audioMuted: audio ? !!audio.muted : null, audioSrc: audio ? String(audio.src || '').split('/').pop() : null, tvBgmPaused, concertApplied: !!(typeof CONC !== 'undefined' && CONC.applied), stageMuted: world.concertScreen ? !!world.concertScreen.muted : null, stagePaused: world.concertScreen && world.concertScreen.video ? !!world.concertScreen.video.paused : null, concSoundByUser } }),
+    bgm: { musicOn, audioPlaying: !!(audio && !audio.paused), audioMuted: audio ? !!audio.muted : null, audioSrc: audio ? String(audio.src || '').split('/').pop() : null, tvBgmPaused, concertApplied: !!(typeof CONC !== 'undefined' && CONC.applied), stageMuted: world.concertScreen ? !!world.concertScreen.muted : null, stagePaused: world.concertScreen && world.concertScreen.video ? !!world.concertScreen.video.paused : null, concSoundUserOn, concSoundByUser: !concSoundUserOn } }),
   othersAttic: () => { const o = {}; others.forEach((a, k) => { o[k] = { nick: a.nick, inAttic: !!a.inAttic, visible: !!(a.root && a.root.visible) }; }); return o; },
   otherVisibleForMe, otherAvatarVisibleForMe, isSeungUser, seungOwnerId: SEUNG_OWNER_ID,
   adminPasswordHint: () => ADMIN_PASSWORD.length,
@@ -40854,6 +41116,7 @@ window.__WT = {
   stageSoundTakeover, toggleConcertSoundTop, concertSoundTopMode, tvSoundTopMode, concertSoundIsOn, tvUserWantSound, stageUserWantSound,
   /* 2026-12-23 pm4 — 오두막 세로형 TV 채널 시트 검증용 */
   verticalTvNow, verticalTvSelect, verticalTvReturnAuto, openVerticalTvSheet, closeVerticalTvSheet, updateVtvScrollHint,
+  verticalTvList: () => VERTICAL_TV_PLAYLIST.map((it, i) => ({ idx: i, title: it.title, sub: it.sub, src: verticalTvListNow()[i], poster: it.poster, dur: it.dur })),
   /* am20 — 세로형 TV 프리워밍 · 전광판 비율 피팅 검증용 */
   prewarmVerticalTv, cancelVerticalTvPrewarm,
   tvBoardFit: () => (world.tiktokBoard && world.tiktokBoard.videoFit ? world.tiktokBoard.videoFit() : null),
@@ -40998,7 +41261,7 @@ window.__WT = {
       inCabin: !!state.inCabin, inHall: !!CONC.inHall, applied: !!CONC.applied,
       audiblyPreferStage: audiblyPreferStage(), boardChosenByUser: boardSoundChosenByUser(),
       tvAudibleNow: tvAudibleNow(), stageScreenSounding: stageScreenSounding(), stageIsDesignatedSource: stageIsDesignatedSource(),
-      bgmMustYield: bgmMustYield(), tvBgmPaused, musicOn, pendingAutoMusic, concSoundByUser, tvMuted: tv.muted, tvSoundByUser: tv.soundByUser,
+      bgmMustYield: bgmMustYield(), tvBgmPaused, musicOn, pendingAutoMusic, concSoundUserOn, concSoundByUser: !concSoundUserOn, stageWantsAudio: stageWantsAudio(), tvMuted: tv.muted, tvSoundByUser: tv.soundByUser,
       concMuted: scr ? !!scr.muted : null, concVideoMuted: v ? !!v.muted : null, concVideoPaused: v ? !!v.paused : null,
       concVol: v ? +(Number(v.volume) || 0).toFixed(2) : null, targetVol: +concertScreenTargetVol().toFixed(2),
       bgm: audio ? { paused: audio.paused, muted: audio.muted } : null,
@@ -41008,7 +41271,7 @@ window.__WT = {
       tvUserWantSound: tvUserWantSound(), stageUserWantSound: stageUserWantSound(), tvLocMuted, stageLocMuted,
       tvElMuted: cur ? !!cur.muted : null, tvElPaused: cur ? !!cur.paused : null, tvElVol: cur ? +(Number(cur.volume) || 0).toFixed(2) : null,
       topMode: concertSoundTopMode() ? 'stage' : (tvSoundTopMode() ? 'tv' : 'bgm'),
-      source: stageIsDesignatedSource() ? 'stage' : (boardSoundChosenByUser() ? 'board' : (audio && !audio.paused && !audio.muted ? 'bgm' : (tvAudibleNow() ? 'board' : 'none'))),
+      source: stageWantsAudio() ? 'stage' : (boardSoundChosenByUser() ? 'board' : (audio && !audio.paused && !audio.muted ? 'bgm' : (tvAudibleNow() ? 'board' : 'none'))),
     };
   },
   /* 🔊 am82 — 위치 기반 자동 전환 검증용 */
@@ -41020,10 +41283,10 @@ window.__WT = {
       inCabin, inHall: !!CONC.inHall, outdoor, prio: prioAudioOn(), preview: !!songPreviewActive,
       tvUserWantSound: tvUserWantSound(), stageUserWantSound: stageUserWantSound(), tvLocMuted, stageLocMuted,
       tvMuted: tv.muted, tvSoundByUser: tv.soundByUser, tvElMuted: cur ? !!cur.muted : null, tvElPaused: cur ? !!cur.paused : null,
-      concMuted: scr ? !!scr.muted : null, concVideoMuted: v ? !!v.muted : null, concSoundByUser,
+      concMuted: scr ? !!scr.muted : null, concVideoMuted: v ? !!v.muted : null, concSoundUserOn, concSoundByUser: !concSoundUserOn,
       tvAllowed: !!(outdoor && tvUserWantSound() && !prioAudioOn() && !songPreviewActive && cur),
       outdoorStageOk: outdoorStageAllowedNow(),
-      stageAllowed: !!(((inHall || (outdoor && !(outdoor && tvUserWantSound() && !prioAudioOn() && !songPreviewActive && cur))) && CONC.applied && scr && !concSoundByUser && !prioAudioOn() && !songPreviewActive && !(v && v.error))),
+      stageAllowed: !!(inHall && CONC.applied && scr && concSoundUserOn && !prioAudioOn() && !songPreviewActive && !(v && v.error)),
       bothUnmuted: !!((cur && !cur.muted && !cur.paused && Number(cur.volume) > 0.01) && (scr && !scr.muted && v && !v.paused && !v.muted)),
       bothUnmutedAny: !!((cur && !cur.muted) && (scr && !scr.muted)),
       winner: audioGuardWinner(), audible: audioGuardAudibleTags(),
@@ -42415,8 +42678,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
         bgmMode = (ctx.prevMode === 'carol' && CAROL_BGM_ENABLED) ? 'carol' : 'haneum';
         if (bgmMode === 'haneum' && radioSync) { BGM_TRACKS = radioOrder(); radioApply(false, false); }
       } catch (e) {}
-      const backStageOk = !!(CONC.applied && world.concertScreen && !concSoundByUser && !state.inCabin && (CONC.inHall || outdoorStageAllowedNow()));   // am83 — 무대 LED는 콘서트장 안 또는 야외+전광판 OFF
-      if (ctx.prevConcUnmuted && CONC.inHall && world.concertScreen && !concSoundByUser) {
+      const backStageOk = !!(CONC.applied && world.concertScreen && concSoundUserOn && !state.inCabin && CONC.inHall);   // am94 — 사용자가 직접 켠 콘서트장 소리만
+      if (ctx.prevConcUnmuted && CONC.inHall && world.concertScreen && concSoundUserOn) {
         /* 콘서트장 안에서 무대 LED 소리를 듣고 있었다 */
         world.concertScreen.setMuted(false);
         paintConcertTvUI();
@@ -42811,8 +43074,8 @@ const sfInvOk = document.getElementById('sf-inv-ok');
         bgmMode = (ctx.prevMode === 'carol' && CAROL_BGM_ENABLED) ? 'carol' : 'haneum';
         if (bgmMode === 'haneum' && radioSync) { BGM_TRACKS = radioOrder(); radioApply(false, false); }
       } catch (e) {}
-      const backStageOk = !!(CONC.applied && world.concertScreen && !concSoundByUser && !state.inCabin && (CONC.inHall || outdoorStageAllowedNow()));   // am83 — 무대 LED는 콘서트장 안 또는 야외+전광판 OFF
-      if (ctx.prevConcUnmuted && CONC.inHall && world.concertScreen && !concSoundByUser) {
+      const backStageOk = !!(CONC.applied && world.concertScreen && concSoundUserOn && !state.inCabin && CONC.inHall);   // am94 — 사용자가 직접 켠 콘서트장 소리만
+      if (ctx.prevConcUnmuted && CONC.inHall && world.concertScreen && concSoundUserOn) {
         world.concertScreen.setMuted(false);
         paintConcertTvUI();
         siSetVolume(back);
@@ -48098,6 +48361,11 @@ try {
       open: (o) => openWishModal(o), close: () => closeWishModal(), state: () => wishState(),
       setTab: (t) => wishSetTab(t), setSort: (s) => wishSetSort(s), setColor: (c) => wishSetColor(c),
       load: (f) => wishLoad(!!f), submit: () => wishSubmit(), like: (id) => wishToggleLike(id), del: (id) => wishDeleteRequest(id),
+      /* am94 — 🗝️ 수정·삭제용 비밀번호 검증용 */
+      edit: (id) => wishStartEdit(id), authSubmit: (pw) => wishAuthSubmit(pw), authClose: () => wishAuthClose(),
+      cancelEdit: () => wishCancelEdit(true), hash: (id, pw) => wishPwHash(id, pw), pwValid: (pw) => wishPwValid(pw),
+      editCommit: (id) => wishDeleteCommit(id),
+      authState: () => ({ open: WISH.auth.open, mode: WISH.auth.mode, id: WISH.auth.id }),
       rack: (n, c) => wishDebugRack(n, c), rackRestore: () => { wishApplyRack(); return (world.wishRack && world.wishRack.state) ? world.wishRack.state() : null; },
       skip: () => wishSelfSkip(), ls: () => ({ local: wishLocalRows().map((r) => r.id), liked: wishLikedLs() }),
       rows: () => WISH.rows.map((r) => Object.assign({}, r)),

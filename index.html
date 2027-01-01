@@ -85,6 +85,25 @@
   .snowpill.full{ border-color:rgba(180,230,255,.75); box-shadow:0 0 0 1px rgba(180,230,255,.4), 0 6px 18px rgba(0,0,0,.3), 0 0 16px rgba(150,215,255,.45); }
   .snowpill.full b{ color:#e8f8ff; }
 
+  /* am94 — 🎵 지금 재생 중인 광장 BGM 미니 필 (상단 HUD 버튼과 겹치지 않게 .topbar 바로 아래 중앙에 절대배치) */
+  .bgm-now-pill{
+    position:absolute; left:50%; top:calc(100% + 4px); transform:translateX(-50%);
+    display:flex; align-items:center; gap:5px; max-width:min(64vw, 340px);
+    padding:4px 11px 5px; border-radius:999px; border:1px solid rgba(255,214,150,.30);
+    background:rgba(10,16,28,.55); color:#ffe9c2; font-family:inherit; font-size:11.5px; font-weight:700; letter-spacing:.01em;
+    white-space:nowrap; overflow:hidden; cursor:pointer; pointer-events:auto;
+    box-shadow:0 3px 10px rgba(0,0,0,.26); opacity:.94; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+  }
+  .bgm-now-pill[hidden]{ display:none; }
+  .bgm-now-pill:active{ transform:translateX(-50%) scale(.97); }
+  .bgm-now-pill .bp-note{ flex:0 0 auto; opacity:.9; font-size:11px; }
+  .bgm-now-pill #bgm-now-title{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bgm-now-pill.yield{ color:#cfdcf0; border-color:rgba(170,205,255,.26); }
+  @media (max-width: 430px){
+    .bgm-now-pill{ font-size:10.5px; padding:3px 9px 4px; max-width:72vw; gap:3px; }
+    .bgm-now-pill .bp-note{ font-size:10px; }
+  }
+
   /* 좁은 화면 — 상단 버튼이 오른쪽으로 넘치지 않게 */
   @media (max-width: 430px){
     .topbar{ left:6px; right:6px; gap:3px; flex-wrap:wrap; }
@@ -2043,6 +2062,20 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 #wish-modal .wish-like.on { background:rgba(255,110,150,.26); border-color:#ff9ec9; color:#fff0f6; }
 #wish-modal .wish-del { padding:5px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.05); color:#d6c8e8; font-family:inherit; font-size:11.5px; font-weight:700; cursor:pointer; }
 #wish-modal .wish-del.arm { border-color:#ff7a7a; background:rgba(255,90,90,.24); color:#ffe4e4; }
+/* am94 — 🗝️ 수정·삭제용 비밀번호 (평문 저장 금지 · SHA-256 해시만 species.pwHash) */
+#wish-modal .wish-edit { padding:5px 10px; border-radius:999px; border:1px solid rgba(255,214,120,.45); background:rgba(255,214,120,.12); color:#ffe9b8; font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer; }
+#wish-modal .wish-lock { font-size:10px; opacity:.85; }
+#wish-modal .wish-pwhint { margin:5px 3px 0; font-size:10.5px; line-height:1.4; color:#b7a6cf; }
+#wish-modal .wish-edit-banner { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; padding:7px 10px; border-radius:12px; border:1px solid rgba(255,214,120,.5); background:rgba(255,214,120,.14); color:#fff0cf; font-size:12px; font-weight:700; }
+#wish-modal .wish-edit-banner[hidden] { display:none; }
+#wish-modal .wish-auth { position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(8,4,12,.72); border-radius:20px; }
+#wish-modal .wish-auth[hidden] { display:none; }
+#wish-modal .wish-card { position:relative; }
+#wish-modal .wish-auth-card { width:min(340px, 90%); padding:14px 14px 12px; border-radius:16px; border:1.5px solid rgba(255,214,150,.6); background:linear-gradient(180deg,#2d1a26,#1d121d); box-shadow:0 14px 40px rgba(0,0,0,.6); }
+#wish-modal .wish-auth-title { font-size:14px; font-weight:900; color:#ffe4a8; }
+#wish-modal .wish-auth-sub { margin:4px 0 9px; font-size:11.5px; color:#c9b8de; line-height:1.45; }
+#wish-modal .wish-auth-err { min-height:16px; margin-top:5px; font-size:11.5px; font-weight:700; color:#ff9a9a; }
+#wish-modal .wish-auth-btns { display:flex; gap:8px; margin-top:8px; }
 @media (max-width: 430px){
   #wish-modal { padding:calc(var(--safe-t) + 6px) 6px calc(var(--safe-b) + 6px); }
   #wish-modal .wish-card { width:100%; height:min(660px, 94dvh); max-height:94dvh; padding:10px 9px 10px; border-radius:16px; }
@@ -2072,6 +2105,10 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
       <button id="btn-profile" class="iconbtn" style="display:none" aria-label="내 프로필"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" style="display:block"><circle cx="12" cy="8.2" r="3.9" fill="currentColor"/><path d="M4.6 20.4c0-4 3.3-6.8 7.4-6.8s7.4 2.8 7.4 6.8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></button>
       <button id="btn-sound" class="iconbtn" aria-label="소리 켜기/끄기">🔊</button>
     </div>
+    <!-- am94 — 🎵 지금 재생 중인 광장 BGM 미니 필 (누르면 음악 선택 팝업) -->
+    <button type="button" id="bgm-now-pill" class="bgm-now-pill" hidden aria-label="지금 재생 중인 광장 BGM — 음악 선택 열기" title="지금 재생 중인 광장 BGM — 누르면 음악 선택이 열려요">
+      <span class="bp-note" aria-hidden="true">♪</span><span id="bgm-now-title">—</span>
+    </button>
   </div>
 
   <div id="hint" class="hint">드래그로 둘러보기 · 조이스틱으로 걷기</div>
@@ -2628,7 +2665,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20270101am93" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20270101am94" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -2658,8 +2695,11 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
       <button class="xbtn" id="bgm-close-x" type="button" aria-label="닫기">✕</button>
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
-      <button class="btn pri" id="bgm-mode-haneum" type="button" style="width:100%;text-align:left;padding:12px 14px;">🎤 한음이 노래 (30곡 무한 반복)</button>
+      <button class="btn pri" id="bgm-mode-haneum" type="button" style="width:100%;text-align:left;padding:12px 14px;">🎤 장한음 19곡 무한 반복</button>
       <button class="btn sec" id="bgm-mode-carol" type="button" style="width:100%;text-align:left;padding:12px 14px;">🎄 겨울 캐롤 · 피아노 (3곡 무한 반복)</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:8px;">
+      <button class="btn sec" id="bgm-power-btn" type="button" style="flex:1;">🔇 광장 노래 끄기</button>
     </div>
     <div style="display:flex;gap:8px;">
       <button class="btn sec" id="bgm-next-btn" type="button" style="flex:1;">⏭️ 다음 곡</button>
@@ -3086,6 +3126,15 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
           <textarea class="wish-ta" id="wish-text" maxlength="70" rows="3" placeholder="2027년에 이루고 싶은 소원을 한 줄로 적어 주세요 (최대 70자)"></textarea>
           <div class="wish-count"><span id="wish-len">0</span>/70</div>
         </div>
+        <div class="wish-field" style="margin:11px 0 0">
+          <label class="wish-lbl" for="wish-pw">🗝️ 수정·삭제용 비밀번호 <span style="font-weight:600;color:#b7a6cf">(선택 · 4~12자)</span></label>
+          <input class="wish-input" id="wish-pw" type="password" maxlength="12" minlength="4" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="비밀번호를 걸면 어느 기기에서든 수정·삭제">
+          <div class="wish-pwhint">수정·삭제 시 사용 / 소원은 모두에게 공개돼요</div>
+        </div>
+        <div class="wish-edit-banner" id="wish-edit-banner" hidden>
+          <span>✏️ 수정 중 — <b id="wish-edit-what">내 소원</b></span>
+          <button type="button" class="wish-sort-btn" id="wish-edit-cancel">수정 취소</button>
+        </div>
         <button type="button" class="wish-submit" id="wish-submit">🧧 복주머니에 소원 걸기</button>
         <div class="wish-note" id="wish-note">소원을 걸면 전광판 옆 금빛 거치대에 복주머니가 하나씩 걸려요 · 모두가 함께 봐요</div>
       </div>
@@ -3097,6 +3146,19 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
         <button type="button" class="wish-sort-btn" id="wish-refresh" aria-label="소원 목록 새로고침">🔄</button>
       </div>
       <div class="wish-list" id="wish-list" aria-live="polite"></div>
+    </div>
+    <!-- am94 — 🗝️ 비밀번호 확인 창 (수정·삭제) -->
+    <div class="wish-auth" id="wish-auth" hidden>
+      <div class="wish-auth-card" role="dialog" aria-modal="true" aria-label="소원 비밀번호 확인">
+        <div class="wish-auth-title" id="wish-auth-title">🗝️ 비밀번호 확인</div>
+        <div class="wish-auth-sub" id="wish-auth-sub">비밀번호를 설정한 소원은 어느 기기에서든 비밀번호로 수정·삭제할 수 있어요.</div>
+        <input class="wish-input" id="wish-auth-pw" type="password" maxlength="12" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="수정·삭제용 비밀번호">
+        <div class="wish-auth-err" id="wish-auth-err"></div>
+        <div class="wish-auth-btns">
+          <button type="button" class="wish-sort-btn" id="wish-auth-cancel">취소</button>
+          <button type="button" class="wish-submit" id="wish-auth-ok" style="height:40px;margin-top:0;flex:1;">확인</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
