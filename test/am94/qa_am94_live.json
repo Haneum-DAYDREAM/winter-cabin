@@ -7,7 +7,7 @@
  {
   "name": "라이브 md5 일치: main.js",
   "ok": true,
-  "info": "local=557956553f remote=557956553f"
+  "info": "local=b3d56823db remote=b3d56823db"
  },
  {
   "name": "라이브 md5 일치: world.js",
@@ -26,8 +26,8 @@
  },
  {
   "name": "라이브1: 광장 BGM 19곡 재생 중(기본 ON)",
-  "ok": false,
-  "info": "장한음 - After the dream bgm_album/16_after_the_dream.mp3 ct=104.66"
+  "ok": true,
+  "info": "장한음 - LUCKY BOY bgm_album/04_lucky_boy.mp3 ct=38.04"
  },
  {
   "name": "라이브2: 19곡 셔플 라디오 동기화(라디오 total 3414.87)",
@@ -36,18 +36,18 @@
  },
  {
   "name": "라이브3: 전광판·콘서트장 소리 기본 OFF · source bgm",
-  "ok": false,
-  "info": "{'tvMuted': True, 'concMuted': True, 'source': 'none'}"
+  "ok": true,
+  "info": "{'tvMuted': True, 'concMuted': True, 'source': 'bgm'}"
  },
  {
   "name": "라이브4: 미니 필 표시 · 현재 곡 제목 일치",
-  "ok": false,
-  "info": "{'hidden': True, 'title': '광장 BGM', 'x': 0, 'y': 0, 'w': 0, 'h': 0}"
+  "ok": true,
+  "info": "{'hidden': False, 'title': '장한음 - LUCKY BOY', 'x': 557.5703125, 'y': 50, 'w': 164.859375, 'h': 27}"
  },
  {
   "name": "라이브5: 실제 소리 요소 1개(겹침 0)",
   "ok": true,
-  "info": "[]"
+  "info": "['bgm']"
  },
  {
   "name": "라이브6: 세로형 TV 목록 16편(13~16 포함)",
