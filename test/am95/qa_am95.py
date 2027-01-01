@@ -42,8 +42,8 @@ def static_checks():
     chk('정적 · 불꽃 완화 상수 (헤일로 1.24/1.55 · 받침 0.88/1.10 · 핫코어 0.42/0.32 · 글자 샘플 5px)',
         'const haloK = spark ? 1.24 : 1.55;' in js and 'const shadowK = spark ? 0.88 : 1.10;' in js and 'const hotK = spark ? 0.42 : 0.32;' in js
         and 'const step = textKind ? 5 : 5;' in js)
-    chk('정적 · 불꽃 점 크기·잔상 축소 (글자 0.103 · 도형 0.146 · 모바일 0.089/0.104 · 잔상 44/96/68)',
-        'coreSize: portrait ? 0.089 : 0.103, spark: true' in js and 'coreSize: portrait ? 0.104 : 0.146' in js
+    chk('정적 · 불꽃 점 크기·잔상 축소 (글자 0.108(원복 유지) · 도형 0.152 · 모바일 0.093/0.107 · 잔상 44/96/68 · 번짐/헤일로 절반)',
+        'coreSize: portrait ? 0.093 : 0.108, spark: true' in js and 'coreSize: portrait ? 0.107 : 0.152' in js
         and 'const glitWanted = o.shape ? (portrait ? 22 : 44) : (spark ? (portrait ? 44 : 96) : (portrait ? 34 : 68));' in js)
     chk('정적 · 다발 폭죽 완화 (발 수 big 3/2 · 일반 2 · 입자 150/118 · pointK 0.34 · 파도 1.35~1.65s · volley 4.4s)',
         'const count = big ? (portrait ? 2 : 3) : 2;' in js and 'n: big ? (150 + Math.floor(R() * 16)) : (118 + Math.floor(R() * 20)),' in js

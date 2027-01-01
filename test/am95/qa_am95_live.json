@@ -1,0 +1,47 @@
+[
+ {
+  "name": "라이브 md5 일치: index.html",
+  "ok": true,
+  "info": "local=bc8d8715af remote=bc8d8715af"
+ },
+ {
+  "name": "라이브 md5 일치: main.js",
+  "ok": true,
+  "info": "local=7471dc99d1 remote=7471dc99d1"
+ },
+ {
+  "name": "라이브 md5 일치: world.js",
+  "ok": true,
+  "info": "local=a7fec5c89f remote=a7fec5c89f"
+ },
+ {
+  "name": "라이브 정적: index.html 이 main.js?v=20270101am95 로드 · world.js 에 wishHitbox 히트박스 포함",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "라이브 거치대: 투명 히트박스 활성 (inGroup · visible · opacity 0 · transparent · depthWrite false)",
+  "ok": true,
+  "info": "{'local': {'x0': -2.3, 'x1': 2.72, 'y0': 0, 'y1': 3.22, 'z0': -0.62, 'z1': 0.86}, 'name': 'wishHitbox', 'inGroup': True, 'visible': True, 'opacity': 0, 'transparent': True, 'depthWrite': False}"
+ },
+ {
+  "name": "라이브 거치대: 중심 빈 공간 · 라벨 · 팻말 옆 · 초롱불 · 앞 바닥 5곳 클릭 → 모두 #wish-modal 열림",
+  "ok": true,
+  "info": "[('중심 빈 공간', True, 717, 392), ('위쪽 3D 라벨', True, 716, 281), ('팻말 옆', True, 904, 440), ('왼쪽 초롱불', True, 586, 353), ('앞 바닥', True, 715, 476)]"
+ },
+ {
+  "name": "라이브 불꽃: 도형(heart/cat n 1016/1071 · 잔상 44) · 글자(BAMBIZ n 1844 · 잔상 96) — am83 대비 축소 반영",
+  "ok": true,
+  "info": "{'shape': [['heart', 1016, 44], ['cat', 1071, 44]], 'text': [['bambiz', 1844, 96]]}"
+ },
+ {
+  "name": "라이브 불꽃: 10.2초 volley 프레임 저장 (am95_live_firework_after.png) · 동시 생존 shells ≤ 8",
+  "ok": true,
+  "info": "{'rockets': 0, 'shells': 2, 'sparks': 0}"
+ },
+ {
+  "name": "라이브: pageerror 0 · console error 0 · 4xx 0",
+  "ok": true,
+  "info": "{'errs': [], 'cerrs': [], 'bad': []}"
+ }
+]

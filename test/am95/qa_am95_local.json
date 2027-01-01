@@ -20,7 +20,7 @@
   "info": ""
  },
  {
-  "name": "정적 · 불꽃 점 크기·잔상 축소 (글자 0.103 · 도형 0.146 · 모바일 0.089/0.104 · 잔상 44/96/68)",
+  "name": "정적 · 불꽃 점 크기·잔상 축소 (글자 0.108(원복 유지) · 도형 0.152 · 모바일 0.093/0.107 · 잔상 44/96/68 · 번짐/헤일로 절반)",
   "ok": true,
   "info": ""
  },
@@ -52,12 +52,12 @@
  {
   "name": "거치대 턴치 8곳(중심 빈 공간 · 라벨 · 팻말 옆 · 초롱불 · 앞 바닥 · 좌우/위 여유) 실제 마우스 클릭 → 모두 #wish-modal 열림 유지(고스트 클릭으로 바로 닫히지 않음)",
   "ok": true,
-  "info": "[('중심 빈 공간(기둥 사이 · 봉 사이)', True, 718, 392, 0), ('위쪽 3D 라벨 🧧 새해 소원 빌기', True, 716, 279, 0), ('오른쪽 2027 새해 소원 팻말 옆', True, 904, 440, 0), ('왼쪽 미니 초롱불 근처', True, 586, 354, 0), ('바로 앞 바닥 쪽', True, 715, 476, 0), ('왼쪽 바깥 여유(-2.15)', True, 555, 383, 0), ('오른쪽 바깥 여유(+2.62)', True, 912, 370, 0), ('라벨 위 여유(3.05)', True, 715, 244, 0)]"
+  "info": "[('중심 빈 공간(기둥 사이 · 봉 사이)', True, 716, 393, 0), ('위쪽 3D 라벨 🧧 새해 소원 빌기', True, 715, 281, 0), ('오른쪽 2027 새해 소원 팻말 옆', True, 903, 440, 0), ('왼쪽 미니 초롱불 근처', True, 586, 354, 0), ('바로 앞 바닥 쪽', True, 715, 476, 0), ('왼쪽 바깥 여유(-2.15)', True, 555, 383, 0), ('오른쪽 바깥 여유(+2.62)', True, 911, 370, 0), ('라벨 위 여유(3.05)', True, 715, 244, 0)]"
  },
  {
   "name": "거치대 · 턴치로 연 직후 고스트 클릭 가드 상태 (fromTap 기록 유지 · Chromium 은 click 이 modal 에 닿지 않아 skipped 0 일 수 있음)",
   "ok": true,
-  "info": "{'openedFromTapAt': 35446.800000000745, 'skipped': 0}"
+  "info": "{'openedFromTapAt': 34118.5, 'skipped': 0}"
  },
  {
   "name": "거치대 · 모달 탭 전환 정상 (걸린 소원 탭 클릭 → tab=list)",
@@ -87,7 +87,7 @@
  {
   "name": "스모크 · am94 광장 BGM 기본 ON 유지 (musicOn · muted false · bgm_album)",
   "ok": true,
-  "info": "{'musicOn': True, 'muted': False, 'src': 'bgm_album/11_kingdom_come.mp3'}"
+  "info": "{'musicOn': True, 'muted': False, 'src': 'bgm_album/17_midsummer_night.mp3'}"
  },
  {
   "name": "불꽃 · 글자 불꽃 파티클 축소 (BAMBIZ n≈1844·잔상 96) · 도형(heart/cat) n≈1016/1071·잔상 44 — am83(2956·150 / 1016·70) 대비 감소",
@@ -97,12 +97,12 @@
  {
   "name": "불꽃 · 60초 4라운드 유지 (BAMBIZ·HANEUM·동물 4종 모두 등장) · 포인트 캡 준수 · 종료 후 정리(finale null · alive 0 · fwNy 0)",
   "ok": true,
-  "info": "{'tEnd': 60, 'capViol': 0, 'maxPts': 2271, 'maxSys': 2, 'end': {'finale': None, 'alive': 0, 'fwNy': {'rockets': 0, 'shells': 0, 'sparks': 0}}, 'volleyWaves': 10, 'kinds': ['heart', 'cat', 'bambiz', 'dog', 'haneum', 'mouse', 'deer']}"
+  "info": "{'tEnd': 60, 'capViol': 0, 'maxPts': 2271, 'maxSys': 2, 'end': {'finale': None, 'alive': 0, 'fwNy': {'rockets': 0, 'shells': 0, 'sparks': 0}}, 'volleyWaves': 11, 'kinds': ['heart', 'cat', 'bambiz', 'dog', 'haneum', 'mouse', 'deer']}"
  },
  {
   "name": "불꽃 · 다발 폭죽 완화 — 라운드당 파도 ≤ 4 (am83 5~6) · 동시 생존 shells 최대 ≤ 8 (am83 최대 6~8+) · 총 포인트 최대 3천 이하",
   "ok": true,
-  "info": "{'waves/4rounds': 10, 'maxShellsAlive': 5, 'maxPts': 2271}"
+  "info": "{'waves/4rounds': 11, 'maxShellsAlive': 5, 'maxPts': 2271}"
  },
  {
   "name": "불꽃 · 로컬 after 프레임 3장 저장 (am95_firework_after_shape/text/volley.png)",
@@ -112,7 +112,7 @@
  {
   "name": "불꽃 · 🎆 폭죽 버튼 → 로켓 3발(am94 5발) · 발사 후 1.2초 스파크 스프라이트 200개 이하(am94 400+대)",
   "ok": true,
-  "info": "{'rockets': 3, 'fw0': {'rockets': 3, 'shells': 0, 'sparks': 0}, 'fw2': {'rockets': 0, 'shells': 0, 'sparks': 227}}"
+  "info": "{'rockets': 3, 'fw0': {'rockets': 3, 'shells': 0, 'sparks': 0}, 'fw2': {'rockets': 0, 'shells': 0, 'sparks': 236}}"
  },
  {
   "name": "불꽃 · 콘솔/네트워크 정상 (pageerror 0 · console error 0 · 4xx 0) · 실 DB 쓰기 0 (모든 /rest/v1 쓰기는 mock 이 가로챔 · 소원 POST 0)",

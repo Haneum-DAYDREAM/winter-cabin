@@ -38242,7 +38242,7 @@ function nySpawnShapes(opts) {
     let vmax = 0.5; for (let i = 0; i < samples.length; i++) if (samples[i].v > vmax) vmax = samples[i].v;
     const yy = o.y != null ? o.y : nySkyTopY((vmax - 0.5) * worldW, D, bandSpan);
     const fr = nyViewFrame(x, yy, D);
-    nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH: worldW, kind, shape: true, life, seed, coreSize: portrait ? 0.104 : 0.146 });
+    nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH: worldW, kind, shape: true, life, seed, coreSize: portrait ? 0.107 : 0.152 });
   }
 }
 function nySpawnText(key, opts) {
@@ -38261,7 +38261,7 @@ function nySpawnText(key, opts) {
   const halfNdc = (worldW / 2) / (halfH * camera.aspect);
   const yy = o.y != null ? o.y : nySkyTopY((vmax - 0.5) * worldH, D, [-halfNdc, halfNdc]);
   const fr = nyViewFrame(0, yy, D);
-  nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH, kind: key, shape: false, life: o.life || 4.5, seed, coreSize: portrait ? 0.089 : 0.103, spark: true });
+  nyAddParticleSystem(samples, { center: fr.center, right: fr.right, up: fr.up, worldW, worldH, kind: key, shape: false, life: o.life || 4.5, seed, coreSize: portrait ? 0.093 : 0.108, spark: true });
   return samples.length;
 }
 
