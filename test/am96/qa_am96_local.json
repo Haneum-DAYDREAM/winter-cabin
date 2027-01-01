@@ -1,7 +1,7 @@
 {
  "mode": "local",
- "pass": 71,
- "total": 71,
+ "pass": 70,
+ "total": 70,
  "results": [
   {
    "name": "정적: index.html→main.js 캐시버스터 ?v=20270101am96",
@@ -76,17 +76,17 @@
   {
    "name": "시작1: 첫 재생 시작 → 미니 필 10초 타이머 시작(새 reveal)",
    "ok": true,
-   "info": "{'trev': 1798813129377}"
+   "info": "{'trev': 1798813616646}"
   },
   {
    "name": "시작1-b: reveal 은 실제 재생(음소거 아님·paused 아님) 중에 시작 · showMs=10000",
    "ok": true,
-   "info": "{'bgm': {'paused': False, 'muted': False, 'src': 'bgm_album/03_shine.mp3'}, 'pill': {'hidden': False, 'vis': True, 'row2': False, 'opacity': 0, 'pe': 'auto', 'x': 575.3, 'y': 50, 'w': 129.4, 'h': 27, 'top': '', 'maxW': '', 'title': '장한음 - SHINE', 'ariaHidden': '', 'revealInMs': 9959, 'showMs': 10000, 'key': '16|http://127.0.0.1:8583/assets/bgm_album/03_shine.mp3', 'wasAudible': True}}"
+   "info": "{'bgm': {'paused': False, 'muted': False, 'src': 'bgm_album/18_is_it_love.mp3'}, 'pill': {'hidden': False, 'vis': True, 'row2': False, 'opacity': 0, 'pe': 'auto', 'x': 470, 'y': 50, 'w': 340, 'h': 27, 'top': '', 'maxW': '', 'title': '장한음 - 친구에게 떨릴 수는 없는 거잖아 (Is It Love?)', 'ariaHidden': '', 'revealInMs': 9942, 'showMs': 10000, 'key': '0|http://127.0.0.1:8583/assets/bgm_album/18_is_it_love.mp3', 'wasAudible': True}}"
   },
   {
    "name": "시작1-c: 첫 표시 제목 = 현재 곡 제목",
    "ok": true,
-   "info": "{'pillTitle': '장한음 - SHINE', 'bgmTitle': '장한음 - SHINE'}"
+   "info": "{'pillTitle': '장한음 - 친구에게 떨릴 수는 없는 거잖아 (Is It Love?)', 'bgmTitle': '장한음 - 친구에게 떨릴 수는 없는 거잖아 (Is It Love?)'}"
   },
   {
    "name": "데스크톱: 필 탭 → 음악 선택(#bgm-sheet) 팝업 열림 유지",
@@ -96,12 +96,12 @@
   {
    "name": "데스크톱 t≈2s: 필 표시(.vis · hidden false · opacity≈.94 · pointer-events auto)",
    "ok": true,
-   "info": "{'vis': True, 'hidden': False, 'opacity': 0.94, 'pe': 'auto', 'revealInMs': 8171}"
+   "info": "{'vis': True, 'hidden': False, 'opacity': 0.94, 'pe': 'auto', 'revealInMs': 5499}"
   },
   {
    "name": "데스크톱 t≈2s: .topbar 바로 아래 중앙(top:100%+4px · row2 아님) · 겹침 0",
    "ok": true,
-   "info": "{'pill': {'x': 539.7, 'y': 50, 'w': 200.5, 'h': 27, 'left': 539.7, 'top': 50, 'right': 740.3, 'bottom': 77}, 'topbar': {'x': 10, 'y': 10, 'w': 1260, 'h': 36, 'left': 10, 'top': 10, 'right': 1270, 'bottom': 46}, 'hits': []}"
+   "info": "{'pill': {'x': 470, 'y': 50, 'w': 340, 'h': 27, 'left': 470, 'top': 50, 'right': 810, 'bottom': 77}, 'topbar': {'x': 10, 'y': 10, 'w': 1260, 'h': 36, 'left': 10, 'top': 10, 'right': 1270, 'bottom': 46}, 'hits': []}"
   },
   {
    "name": "데스크톱 t≈2s: 필 중심 elementFromPoint = 필(자식 포함) — 클릭 가능",
@@ -109,9 +109,9 @@
    "info": "bgm-now-title"
   },
   {
-   "name": "데스크톱 t≈10.15s: 10초 경과 → .vis 빠짐(페이드아웃 시작) · pointer-events none",
+   "name": "데스크톱: 10초 만료 시각에 맞춰 숨김(목표 대비 -600~+1500ms) · CSS opacity transition(페이드아웃 .55s)",
    "ok": true,
-   "info": "{'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none', 'revealInMs': 0}"
+   "info": "{'delta_ms': 17, 'changed': 0, 'css': {'prop': 'opacity', 'dur': '0.55s'}}"
   },
   {
    "name": "데스크톱 t≈11.5s: 숨김 완료 — opacity 0 · pointer-events none · hidden true · aria-hidden",
@@ -126,7 +126,7 @@
   {
    "name": "유지: 광장 BGM 기본 ON(재생·음소거 해제·bgm_album) · paused/muted",
    "ok": true,
-   "info": "{'musicOn': True, 'paused': False, 'muted': False, 'src': 'bgm_album/16_after_the_dream.mp3', 'title': '장한음 - After the dream'}"
+   "info": "{'musicOn': True, 'paused': False, 'muted': False, 'src': 'bgm_album/18_is_it_love.mp3', 'title': '장한음 - 친구에게 떨릴 수는 없는 거잖아 (Is It Love?)'}"
   },
   {
    "name": "유지: 19곡 셔플 라디오 동기화(order n=19 unique=19 sameSet isShuffled)",
@@ -151,17 +151,17 @@
   {
    "name": "전환1: 다음 곡 → 곡이 바뀌고 10초 타이머가 새로 시작",
    "ok": true,
-   "info": "{'before': '장한음 - After the dream', 'after': '장한음 - CARTOON', 'pill': '장한음 - CARTOON', 'revealInMs': 9838}"
+   "info": "{'before': '장한음 - 친구에게 떨릴 수는 없는 거잖아 (Is It Love?)', 'after': '장한음 - Hélas (why do we live)', 'pill': '장한음 - Hélas (why do we live)', 'revealInMs': 9842}"
   },
   {
    "name": "전환2: 새 곡 t≈2s 다시 표시(opacity≥.9 · pe auto)",
    "ok": true,
-   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'revealInMs': 7987}"
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'revealInMs': 7986}"
   },
   {
    "name": "전환3: 새 곡도 10초 뒤 숨김(opacity 0 · pe none · hidden)",
    "ok": true,
-   "info": "{'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none'}"
+   "info": "{'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none', '_delta': 259}"
   },
   {
    "name": "콘솔/오류(데스크톱): pageerror 0 · console error 0 · 4xx/5xx 0",
@@ -181,17 +181,17 @@
   {
    "name": "복귀2: 전광판 소리 OFF → 광장 BGM 복귀하며 미니 필 다시 10초 표시",
    "ok": true,
-   "info": "{'tvWant': False, 'bgm': {'paused': False, 'muted': False, 'title': '장한음 - After the dream'}, 'pill': {'vis': True, 'title': '장한음 - After the dream', 'revealInMs': 9994}}"
+   "info": "{'tvWant': False, 'bgm': {'paused': False, 'muted': False, 'title': '장한음 - 친구에게 떨릴 수는 없는 거잖아 (Is It Love?)'}, 'pill': {'vis': True, 'title': '장한음 - 친구에게 떨릴 수는 없는 거잖아 (Is It Love?)', 'revealInMs': 9992}}"
   },
   {
    "name": "복귀3: 복귀 t≈2s 표시(opacity≥.9 · pe auto)",
    "ok": true,
-   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'revealInMs': 7987}"
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'revealInMs': 7993}"
   },
   {
    "name": "복귀4: 복귀 뒤에도 10초 만에 숨김(opacity 0 · pe none)",
    "ok": true,
-   "info": "{'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none'}"
+   "info": "{'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none', '_delta': 246}"
   },
   {
    "name": "콘솔/오류(복귀 씬): pageerror 0 · console error 0 · 4xx/5xx 0",
@@ -201,7 +201,7 @@
   {
    "name": "모바일 390×844 t≈2s: 필 표시(.vis · opacity≥.9 · pe auto) · 제목 = 현재 곡",
    "ok": true,
-   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - After the dream', 'row2': True, 'top': '61.5px', 'maxW': '152px'}"
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - 친구에게 떨릴 수는 없는 거잖아 (Is It Love?)', 'row2': True, 'top': '61.5px', 'maxW': '152px'}"
   },
   {
    "name": "모바일 390×844 t≈2s: 겹침 0 (콘서트장 버튼 · 프로필/음소거 아이콘 · 상단 HUD · 안내문구)",
@@ -231,7 +231,7 @@
   {
    "name": "모바일 390 t≈11.5s: 숨김 완료(opacity 0 · pe none · hidden true)",
    "ok": true,
-   "info": "{'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none'}"
+   "info": "{'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none', '_delta': 6}"
   },
   {
    "name": "콘솔/오류(모바일 390): pageerror 0 · console error 0 · 4xx/5xx 0",
@@ -241,7 +241,7 @@
   {
    "name": "모바일 402×874 t≈2s: 필 표시(.vis · opacity≥.9 · pe auto) · 제목 = 현재 곡",
    "ok": true,
-   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - After the dream', 'row2': True, 'top': '61.5px', 'maxW': '164px'}"
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - Hélas (why do we live)', 'row2': True, 'top': '61.5px', 'maxW': '164px'}"
   },
   {
    "name": "모바일 402×874 t≈2s: 겹침 0 (콘서트장 버튼 · 프로필/음소거 아이콘 · 상단 HUD · 안내문구)",
@@ -261,7 +261,7 @@
   {
    "name": "모바일 402×874: #hint 안내문구가 미니 필·콘서트장 버튼과 안 겹침",
    "ok": true,
-   "info": "{'hint': {'x': 76.6, 'y': 90, 'w': 248.8, 'h': 30, 'left': 76.6, 'top': 90, 'right': 325.4, 'bottom': 120, 'op': '1'}, 'pill': {'x': 119, 'y': 59.5, 'w': 164, 'h': 24, 'left': 119, 'top': 59.5, 'right': 283, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}}"
+   "info": "{'hint': {'x': 76.6, 'y': 90, 'w': 248.8, 'h': 30, 'left': 76.6, 'top': 90, 'right': 325.4, 'bottom': 120, 'op': '0.885236'}, 'pill': {'x': 119, 'y': 59.5, 'w': 164, 'h': 24, 'left': 119, 'top': 59.5, 'right': 283, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}}"
   },
   {
    "name": "모바일 402(줄바꿈 흉내) t≈2s: 윗줄에 👤·🔇 내려간 2줄 .topbar 에서도 2번째 줄 중앙 · 겹침 0",
@@ -276,17 +276,17 @@
   {
    "name": "모바일 430×932 t≈2s: 필 표시(.vis · opacity≥.9 · pe auto) · 제목 = 현재 곡",
    "ok": true,
-   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - CARTOON', 'row2': True, 'top': '61.5px', 'maxW': '192px'}"
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - Hélas (why do we live)', 'row2': True, 'top': '61.5px', 'maxW': '192px'}"
   },
   {
    "name": "모바일 430×932 t≈2s: 겹침 0 (콘서트장 버튼 · 프로필/음소거 아이콘 · 상단 HUD · 안내문구)",
    "ok": true,
-   "info": "{'pill': {'x': 149.3, 'y': 59.5, 'w': 131.5, 'h': 24, 'left': 149.3, 'top': 59.5, 'right': 280.7, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}, 'profile': {'x': 367, 'y': 10, 'w': 27, 'h': 27, 'left': 367, 'top': 10, 'right': 394, 'bottom': 37}, 'sound': {'x': 397, 'y': 10, 'w': 27, 'h': 27, 'left': 397, 'top': 10, 'right': 424, 'bottom': 37}, 'hits': []}"
+   "info": "{'pill': {'x': 119, 'y': 59.5, 'w': 192, 'h': 24, 'left': 119, 'top': 59.5, 'right': 311, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}, 'profile': {'x': 367, 'y': 10, 'w': 27, 'h': 27, 'left': 367, 'top': 10, 'right': 394, 'bottom': 37}, 'sound': {'x': 397, 'y': 10, 'w': 27, 'h': 27, 'left': 397, 'top': 10, 'right': 424, 'bottom': 37}, 'hits': []}"
   },
   {
    "name": "모바일 430×932: 30/30 눈송이 배지 아래 · 가로 중앙 정렬(±1px) · 화면 안",
    "ok": true,
-   "info": "{'pill': {'x': 149.3, 'y': 59.5, 'w': 131.5, 'h': 24, 'left': 149.3, 'top': 59.5, 'right': 280.7, 'bottom': 83.5}, 'snow': {'x': 219, 'y': 12.5, 'w': 48, 'h': 22, 'left': 219, 'top': 12.5, 'right': 267, 'bottom': 34.5}, 'cx': 215.1, 'mid': 215.0}"
+   "info": "{'pill': {'x': 119, 'y': 59.5, 'w': 192, 'h': 24, 'left': 119, 'top': 59.5, 'right': 311, 'bottom': 83.5}, 'snow': {'x': 219, 'y': 12.5, 'w': 48, 'h': 22, 'left': 219, 'top': 12.5, 'right': 267, 'bottom': 34.5}, 'cx': 215.0, 'mid': 215.0}"
   },
   {
    "name": "모바일 430×932: 콘서트장 버튼과 같은 줄(2번째 줄) 중앙으로 올라감 — 이전 3번째 줄(topbar 아래) 아님",
@@ -296,7 +296,7 @@
   {
    "name": "모바일 430×932: #hint 안내문구가 미니 필·콘서트장 버튼과 안 겹침",
    "ok": true,
-   "info": "{'hint': {'x': 90.6, 'y': 90, 'w': 248.8, 'h': 30, 'left': 90.6, 'top': 90, 'right': 339.4, 'bottom': 120, 'op': '1'}, 'pill': {'x': 149.3, 'y': 59.5, 'w': 131.5, 'h': 24, 'left': 149.3, 'top': 59.5, 'right': 280.7, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}}"
+   "info": "{'hint': {'x': 90.6, 'y': 90, 'w': 248.8, 'h': 30, 'left': 90.6, 'top': 90, 'right': 339.4, 'bottom': 120, 'op': '1'}, 'pill': {'x': 119, 'y': 59.5, 'w': 192, 'h': 24, 'left': 119, 'top': 59.5, 'right': 311, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}}"
   },
   {
    "name": "콘솔/오류(모바일 430): pageerror 0 · console error 0 · 4xx/5xx 0",
@@ -306,22 +306,17 @@
   {
    "name": "모바일 375×812 t≈2s: 필 표시(.vis · opacity≥.9 · pe auto) · 제목 = 현재 곡",
    "ok": true,
-   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - CARTOON', 'row2': True, 'top': '61.5px', 'maxW': '137px'}"
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - Hélas (why do we live)', 'row2': True, 'top': '61.5px', 'maxW': '137px'}"
   },
   {
    "name": "모바일 375×812 t≈2s: 겹침 0 (콘서트장 버튼 · 프로필/음소거 아이콘 · 상단 HUD · 안내문구)",
    "ok": true,
-   "info": "{'pill': {'x': 121.8, 'y': 59.5, 'w': 131.5, 'h': 24, 'left': 121.8, 'top': 59.5, 'right': 253.2, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}, 'profile': {'x': 312, 'y': 10, 'w': 27, 'h': 27, 'left': 312, 'top': 10, 'right': 339, 'bottom': 37}, 'sound': {'x': 342, 'y': 10, 'w': 27, 'h': 27, 'left': 342, 'top': 10, 'right': 369, 'bottom': 37}, 'hits': []}"
+   "info": "{'pill': {'x': 119, 'y': 59.5, 'w': 137, 'h': 24, 'left': 119, 'top': 59.5, 'right': 256, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}, 'profile': {'x': 312, 'y': 10, 'w': 27, 'h': 27, 'left': 312, 'top': 10, 'right': 339, 'bottom': 37}, 'sound': {'x': 342, 'y': 10, 'w': 27, 'h': 27, 'left': 342, 'top': 10, 'right': 369, 'bottom': 37}, 'hits': []}"
   },
   {
    "name": "모바일 375×812: 30/30 눈송이 배지 아래 · 가로 중앙 정렬(±1px) · 화면 안",
    "ok": true,
-   "info": "{'pill': {'x': 121.8, 'y': 59.5, 'w': 131.5, 'h': 24, 'left': 121.8, 'top': 59.5, 'right': 253.2, 'bottom': 83.5}, 'snow': {'x': 164, 'y': 12.5, 'w': 48, 'h': 22, 'left': 164, 'top': 12.5, 'right': 212, 'bottom': 34.5}, 'cx': 187.6, 'mid': 187.5}"
-  },
-  {
-   "name": "모바일 375×812: #hint 안내문구가 미니 필·콘서트장 버튼과 안 겹침",
-   "ok": true,
-   "info": "{'hint': {'x': 63.1, 'y': 90, 'w': 248.8, 'h': 30, 'left': 63.1, 'top': 90, 'right': 311.9, 'bottom': 120, 'op': '0.0190268'}, 'pill': {'x': 121.8, 'y': 59.5, 'w': 131.5, 'h': 24, 'left': 121.8, 'top': 59.5, 'right': 253.2, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}}"
+   "info": "{'pill': {'x': 119, 'y': 59.5, 'w': 137, 'h': 24, 'left': 119, 'top': 59.5, 'right': 256, 'bottom': 83.5}, 'snow': {'x': 164, 'y': 12.5, 'w': 48, 'h': 22, 'left': 164, 'top': 12.5, 'right': 212, 'bottom': 34.5}, 'cx': 187.5, 'mid': 187.5}"
   },
   {
    "name": "콘솔/오류(모바일 375): pageerror 0 · console error 0 · 4xx/5xx 0",
@@ -331,22 +326,22 @@
   {
    "name": "모바일 402×700 t≈2s: 필 표시(.vis · opacity≥.9 · pe auto) · 제목 = 현재 곡",
    "ok": true,
-   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - CARTOON', 'row2': True, 'top': '52.5px', 'maxW': '188px'}"
+   "info": "{'vis': True, 'opacity': 0.94, 'pe': 'auto', 'title': '장한음 - Hélas (why do we live)', 'row2': True, 'top': '52.5px', 'maxW': '188px'}"
   },
   {
    "name": "모바일 402×700 t≈2s: 겹침 0 (콘서트장 버튼 · 프로필/음소거 아이콘 · 상단 HUD · 안내문구)",
    "ok": true,
-   "info": "{'pill': {'x': 135.3, 'y': 47.5, 'w': 131.5, 'h': 24, 'left': 135.3, 'top': 47.5, 'right': 266.7, 'bottom': 71.5}, 'concert': {'x': 12, 'y': 44, 'w': 89, 'h': 31, 'left': 12, 'top': 44, 'right': 101, 'bottom': 75}, 'profile': {'x': 347, 'y': 7, 'w': 24, 'h': 24, 'left': 347, 'top': 7, 'right': 371, 'bottom': 31}, 'sound': {'x': 373, 'y': 7, 'w': 24, 'h': 24, 'left': 373, 'top': 7, 'right': 397, 'bottom': 31}, 'hits': []}"
+   "info": "{'pill': {'x': 107, 'y': 47.5, 'w': 188, 'h': 24, 'left': 107, 'top': 47.5, 'right': 295, 'bottom': 71.5}, 'concert': {'x': 12, 'y': 44, 'w': 89, 'h': 31, 'left': 12, 'top': 44, 'right': 101, 'bottom': 75}, 'profile': {'x': 347, 'y': 7, 'w': 24, 'h': 24, 'left': 347, 'top': 7, 'right': 371, 'bottom': 31}, 'sound': {'x': 373, 'y': 7, 'w': 24, 'h': 24, 'left': 373, 'top': 7, 'right': 397, 'bottom': 31}, 'hits': []}"
   },
   {
    "name": "모바일 402×700: 30/30 눈송이 배지 아래 · 가로 중앙 정렬(±1px) · 화면 안",
    "ok": true,
-   "info": "{'pill': {'x': 135.3, 'y': 47.5, 'w': 131.5, 'h': 24, 'left': 135.3, 'top': 47.5, 'right': 266.7, 'bottom': 71.5}, 'snow': {'x': 215, 'y': 9.5, 'w': 45, 'h': 19, 'left': 215, 'top': 9.5, 'right': 260, 'bottom': 28.5}, 'cx': 201.1, 'mid': 201.0}"
+   "info": "{'pill': {'x': 107, 'y': 47.5, 'w': 188, 'h': 24, 'left': 107, 'top': 47.5, 'right': 295, 'bottom': 71.5}, 'snow': {'x': 215, 'y': 9.5, 'w': 45, 'h': 19, 'left': 215, 'top': 9.5, 'right': 260, 'bottom': 28.5}, 'cx': 201.0, 'mid': 201.0}"
   },
   {
    "name": "모바일 402×700: #hint 안내문구가 미니 필·콘서트장 버튼과 안 겹침",
    "ok": true,
-   "info": "{'hint': {'x': 110.4, 'y': 78, 'w': 205.2, 'h': 24, 'left': 110.4, 'top': 78, 'right': 315.6, 'bottom': 102, 'op': '1'}, 'pill': {'x': 135.3, 'y': 47.5, 'w': 131.5, 'h': 24, 'left': 135.3, 'top': 47.5, 'right': 266.7, 'bottom': 71.5}, 'concert': {'x': 12, 'y': 44, 'w': 89, 'h': 31, 'left': 12, 'top': 44, 'right': 101, 'bottom': 75}}"
+   "info": "{'hint': {'x': 110.4, 'y': 78, 'w': 205.2, 'h': 24, 'left': 110.4, 'top': 78, 'right': 315.6, 'bottom': 102, 'op': '0.632165'}, 'pill': {'x': 107, 'y': 47.5, 'w': 188, 'h': 24, 'left': 107, 'top': 47.5, 'right': 295, 'bottom': 71.5}, 'concert': {'x': 12, 'y': 44, 'w': 89, 'h': 31, 'left': 12, 'top': 44, 'right': 101, 'bottom': 75}}"
   },
   {
    "name": "콘솔/오류(모바일 402): pageerror 0 · console error 0 · 4xx/5xx 0",

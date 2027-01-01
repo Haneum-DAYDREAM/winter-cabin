@@ -209,6 +209,30 @@ async def shot(pg, path):
             await pg.wait_for_timeout(400)
     return False
 
+async def wait_pill_hidden(pg, max_s=45):
+    """표시 중인 미니 필이 10초 타이머 만료로 숨을 때까지 기다린다(vis false → 페이드·정리 뒤 최종 상태).
+       기다리는 사이 곡이 바뀌면(라디오 곡 경계) 새 타이머가 시작된 것이므로 새 기준으로 다시 잰다.
+       덧붙이는 값: _delta = 목표 숨김 시각 대비 실제 ms · _changed = 기다리는 동안 곡이 바뀐 횟수"""
+    f = await pg.evaluate("() => ({ now: Date.now(), p: window.__wcBgm ? window.__wcBgm.pill() : null })")
+    key = f['p']['key']; deadline = f['now'] + f['p']['revealInMs']; changed = 0
+    t0 = time.time()
+    while time.time() - t0 < max_s:
+        p = await pg.evaluate(PILL)
+        if p['key'] != key:
+            key = p['key']; changed += 1
+            n2 = await pg.evaluate("() => ({ now: Date.now(), p: window.__wcBgm.pill() })")
+            deadline = n2['now'] + n2['p']['revealInMs']
+        if not p['vis']:
+            break
+        await pg.wait_for_timeout(150)
+    t_hide = await page_now(pg)
+    for _ in range(30):
+        await pg.wait_for_timeout(120)
+        p = await pg.evaluate(PILL)
+        if p['hidden'] is True: break
+    p['_delta'] = int(t_hide - deadline); p['_changed'] = changed
+    return p
+
 async def page_now(pg):
     return await pg.evaluate("() => Date.now()")
 
@@ -319,14 +343,12 @@ async def browser_local():
         chk('데스크톱 t≈2s: .topbar 바로 아래 중앙(top:100%+4px · row2 아님) · 겹침 0', (not p2['row2']) and abs(rc['pill']['y'] - (rc['topbar']['bottom'] + 4)) <= 1.2 and abs((rc['pill']['x'] + rc['pill']['w'] / 2) - rc['vw'] / 2) <= 0.8 and len(hits) == 0, {'pill': rc['pill'], 'topbar': rc['topbar'], 'hits': hits})
         chk('데스크톱 t≈2s: 필 중심 elementFromPoint = 필(자식 포함) — 클릭 가능', el_at in ('bgm-now-pill', 'bgm-now-title', 'bp-note', 'SPAN'), el_at)
         await shot(pg, SHOT + 'desktop_1280_t2.png')
-        # 10초 경과 전후
-        await sleep_until(pg, trev + 10150)
-        pmid = await pg.evaluate(PILL)
-        await sleep_until(pg, trev + 11500)
-        p11 = await pg.evaluate(PILL)
+        # 10초 타이머 만료 → 페이드아웃(.55s) → 숨김 (t≈11.5s)
+        css_tr = await pg.evaluate("() => { const cs = getComputedStyle(document.getElementById('bgm-now-pill')); return { prop: cs.transitionProperty, dur: cs.transitionDuration }; }")
+        p11 = await wait_pill_hidden(pg)
         pcx = rc['pill']['x'] + rc['pill']['w'] / 2; pcy = rc['pill']['y'] + rc['pill']['h'] / 2
         el_at11 = await pg.evaluate("([x, y]) => { const t = document.elementFromPoint(x, y); return t ? (t.id || t.className || t.tagName) : null; }", [pcx, pcy])
-        chk('데스크톱 t≈10.15s: 10초 경과 → .vis 빠짐(페이드아웃 시작) · pointer-events none', (not pmid['vis']) and pmid['pe'] == 'none', {k: pmid[k] for k in ('vis', 'hidden', 'opacity', 'pe', 'revealInMs')})
+        chk('데스크톱: 10초 만료 시각에 맞춰 숨김(목표 대비 -600~+1500ms) · CSS opacity transition(페이드아웃 .55s)', -600 <= p11['_delta'] <= 1500 and 'opacity' in css_tr['prop'] and css_tr['dur'] == '0.55s', {'delta_ms': p11['_delta'], 'changed': p11['_changed'], 'css': css_tr})
         chk('데스크톱 t≈11.5s: 숨김 완료 — opacity 0 · pointer-events none · hidden true · aria-hidden', p11['opacity'] <= 0.01 and p11['pe'] == 'none' and p11['hidden'] is True and p11['ariaHidden'] == 'true', {k: p11[k] for k in ('vis', 'hidden', 'opacity', 'pe', 'ariaHidden')})
         chk('데스크톱 t≈11.5s: 숨은 필은 탭을 가로채지 않음(elementFromPoint ≠ 필)', el_at11 != 'bgm-now-pill' and el_at11 not in ('bgm-now-title', 'bp-note'), el_at11)
         base = await pg.evaluate("() => ({ st: window.__wcBgm.state(), radio: window.__wcBgm.radio(), order: window.__wcBgm.orderCheck(), a: window.__WT.outdoorAudioState(), tv: window.__WT.verticalTvList(), pw: document.getElementById('wish-pw') ? document.getElementById('wish-pw').type : null })")
@@ -347,9 +369,8 @@ async def browser_local():
         await sleep_until(pg, t1 + 2000)
         pn2 = await wait_opaque(pg)
         chk('전환2: 새 곡 t≈2s 다시 표시(opacity≥.9 · pe auto)', pn2['vis'] and pn2['opacity'] >= 0.9 and pn2['pe'] == 'auto', {k: pn2[k] for k in ('vis', 'opacity', 'pe', 'revealInMs')})
-        await sleep_until(pg, t1 + 11500)
-        pn3 = await pg.evaluate(PILL)
-        chk('전환3: 새 곡도 10초 뒤 숨김(opacity 0 · pe none · hidden)', pn3['opacity'] <= 0.01 and pn3['pe'] == 'none' and pn3['hidden'] is True, {k: pn3[k] for k in ('vis', 'hidden', 'opacity', 'pe')})
+        pn3 = await wait_pill_hidden(pg)
+        chk('전환3: 새 곡도 10초 뒤 숨김(opacity 0 · pe none · hidden)', pn3['opacity'] <= 0.01 and pn3['pe'] == 'none' and pn3['hidden'] is True and -600 <= pn3['_delta'] <= 1500, {k: pn3[k] for k in ('vis', 'hidden', 'opacity', 'pe', '_delta')})
         chk('콘솔/오류(데스크톱): pageerror 0 · console error 0 · 4xx/5xx 0', len(errs) == 0 and len(cerrs) == 0 and len(bad) == 0, {'errs': errs[:2], 'cerrs': cerrs[:2], 'bad': bad[:2]})
         await ctx.close()
 
@@ -370,9 +391,8 @@ async def browser_local():
         await sleep_until(pg2, tr3 + 2000)
         y3 = await wait_opaque(pg2)
         chk('복귀3: 복귀 t≈2s 표시(opacity≥.9 · pe auto)', y3['vis'] and y3['opacity'] >= 0.9 and y3['pe'] == 'auto', {k: y3[k] for k in ('vis', 'opacity', 'pe', 'revealInMs')})
-        await sleep_until(pg2, tr3 + 11500)
-        y4 = await pg2.evaluate(PILL)
-        chk('복귀4: 복귀 뒤에도 10초 만에 숨김(opacity 0 · pe none)', y4['opacity'] <= 0.01 and y4['pe'] == 'none' and y4['vis'] is False, {k: y4[k] for k in ('vis', 'hidden', 'opacity', 'pe')})
+        y4 = await wait_pill_hidden(pg2)
+        chk('복귀4: 복귀 뒤에도 10초 만에 숨김(opacity 0 · pe none)', y4['opacity'] <= 0.01 and y4['pe'] == 'none' and y4['vis'] is False and -600 <= y4['_delta'] <= 1500, {k: y4[k] for k in ('vis', 'hidden', 'opacity', 'pe', '_delta')})
         chk('콘솔/오류(복귀 씬): pageerror 0 · console error 0 · 4xx/5xx 0', len(errs2) == 0 and len(cerrs2) == 0 and len(bad2) == 0, {'errs': errs2[:2], 'cerrs': cerrs2[:2], 'bad': bad2[:2]})
         await ctx2.close()
 
@@ -423,9 +443,8 @@ async def browser_local():
             await shot(pgm, SHOT + f'mobile_{tag}_t2.png')
             if tag == '390':
                 chk('모바일 390: 필 탭 → 음악 선택 팝업 열림 유지', bool(opened_m) and tcm['hit'], tcm)
-                await sleep_until(pgm, trm + 11500)
-                pm11 = await pgm.evaluate(PILL)
-                chk('모바일 390 t≈11.5s: 숨김 완료(opacity 0 · pe none · hidden true)', pm11['opacity'] <= 0.01 and pm11['pe'] == 'none' and pm11['hidden'] is True, {k: pm11[k] for k in ('vis', 'hidden', 'opacity', 'pe')})
+                pm11 = await wait_pill_hidden(pgm)
+                chk('모바일 390 t≈11.5s: 숨김 완료(opacity 0 · pe none · hidden true)', pm11['opacity'] <= 0.01 and pm11['pe'] == 'none' and pm11['hidden'] is True and -600 <= pm11['_delta'] <= 1500, {k: pm11[k] for k in ('vis', 'hidden', 'opacity', 'pe', '_delta')})
                 await shot(pgm, SHOT + 'mobile_390_t115.png')
             chk(f'콘솔/오류(모바일 {w}): pageerror 0 · console error 0 · 4xx/5xx 0', len(errsm) == 0 and len(cerrsm) == 0 and len(badm) == 0, {'errs': errsm[:2], 'cerrs': cerrsm[:2], 'bad': badm[:2]})
             await ctxm.close()
@@ -456,10 +475,9 @@ async def browser_live():
         hits = hits_of(rc)
         chk('라이브 모바일 402 t≈2s: 표시(.vis · opacity≥.9 · pe auto) · 겹침 0 · 2번째 줄 중앙', p2['vis'] and p2['opacity'] >= 0.9 and p2['pe'] == 'auto' and len(hits) == 0 and p2['row2'] is True and abs((rc['pill']['x'] + rc['pill']['w'] / 2) - rc['vw'] / 2) <= 1.0, {'pill': rc['pill'], 'concert': rc['concert'], 'profile': rc['profile'], 'sound': rc['sound'], 'hits': hits, 'state': {k: p2[k] for k in ('vis', 'opacity', 'pe', 'row2', 'top', 'maxW', 'title')}})
         await shot(pg, DL + 'am96_live_mobile_pill.png')
-        await sleep_until(pg, tr + 11500)
-        p11 = await pg.evaluate(PILL)
+        p11 = await wait_pill_hidden(pg)
         rcl = await pg.evaluate(RECTS)
-        chk('라이브 모바일 402 t≈11.5s: 숨김(opacity 0 · pe none · hidden) · 그 뒤 겹침 없음', p11['opacity'] <= 0.01 and p11['pe'] == 'none' and p11['hidden'] is True, {k: p11[k] for k in ('vis', 'hidden', 'opacity', 'pe')})
+        chk('라이브 모바일 402: 10초 만료 뒤 숨김(opacity 0 · pe none · hidden · 그 뒤 겹침 없음)', p11['opacity'] <= 0.01 and p11['pe'] == 'none' and p11['hidden'] is True and len(hits_of(rcl)) == 0, {k: p11[k] for k in ('vis', 'hidden', 'opacity', 'pe', '_delta', '_changed')})
         chk('라이브 모바일: 콘솔/오류 0 · 4xx/5xx 0', len(errs) == 0 and len(cerrs) == 0 and len(bad) == 0, {'errs': errs[:2], 'cerrs': cerrs[:2], 'bad': bad[:2]})
         await ctx.close()
 
@@ -485,9 +503,8 @@ async def browser_live():
         pn = await wait_opaque(pgd, 8000)
         await pgd.evaluate("() => document.getElementById('bgm-close-x').click()")
         chk('라이브: 다음 곡 전환 → 다시 표시(10초 새 타이머 · 제목 바뀜)', t1 is not None and pn['vis'] and pn['title'] != tb and pn['revealInMs'] > 6000, {'before': tb, 'after': pn['title'], 'revealInMs': pn['revealInMs']})
-        await sleep_until(pgd, t1 + 11500)
-        pn3 = await pgd.evaluate(PILL)
-        chk('라이브: 전환된 곡도 10초 뒤 숨김(opacity 0 · pe none)', pn3['opacity'] <= 0.01 and pn3['pe'] == 'none', {k: pn3[k] for k in ('vis', 'hidden', 'opacity', 'pe')})
+        pn3 = await wait_pill_hidden(pgd)
+        chk('라이브: 전환된 곡도 10초 뒤 숨김(opacity 0 · pe none)', pn3['opacity'] <= 0.01 and pn3['pe'] == 'none' and -600 <= pn3['_delta'] <= 1500, {k: pn3[k] for k in ('vis', 'hidden', 'opacity', 'pe', '_delta')})
         chk('라이브 데스크톱: 콘솔/오류 0 · 4xx/5xx 0', len(errsd) == 0 and len(cerrsd) == 0 and len(badd) == 0, {'errs': errsd[:2], 'cerrs': cerrsd[:2], 'bad': badd[:2]})
         await ctxd.close()
         await br.close()

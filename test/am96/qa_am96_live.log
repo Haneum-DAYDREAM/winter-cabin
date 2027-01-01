@@ -1,0 +1,21 @@
+PASS 라이브 md5 일치: index.html | local=f6e17bd8f98e0adc8f8c679f3b3cc071 remote=f6e17bd8f98e0adc8f8c679f3b3cc071
+PASS 라이브 md5 일치: main.js | local=7571e4fe64a6835f069cb0f676ce87a3 remote=7571e4fe64a6835f069cb0f676ce87a3
+PASS 라이브 md5 일치: world.js | local=a7fec5c89f55e15894a26f9bf4a5272f remote=a7fec5c89f55e15894a26f9bf4a5272f
+PASS 라이브 HTML 에 ?v=20270101am96 포함
+  [page ready 12.4s]
+  [first reveal at 12.5s]
+PASS 라이브 모바일 402: 첫 재생 → 미니 필 10초 타이머 시작
+PASS 라이브 모바일 402 t≈2s: 표시(.vis · opacity≥.9 · pe auto) · 겹침 0 · 2번째 줄 중앙 | {'pill': {'x': 133.7, 'y': 59.5, 'w': 134.6, 'h': 24, 'left': 133.7, 'top': 59.5, 'right': 268.3, 'bottom': 83.5}, 'concert': {'x': 12, 'y': 54, 'w': 101, 'h': 35, 'left': 12, 'top': 54, 'right': 113, 'bottom': 89}, 'profile': {'x': 339, 'y': 10, 'w': 27, 'h': 27, 'left': 339, 'top': 10, 'right': 366, 'bottom': 37}, 'sound': {'x': 369, 'y': 10, 'w': 27, 'h': 27, 'left': 369, 'top': 10, 'right': 396, 'bottom': 37}, 'hits': [], 'state': {'vis': True, 'opacity': 0.94, 'pe': 'auto', 'row2': True, 't
+PASS 라이브 모바일 402: 10초 만료 뒤 숨김(opacity 0 · pe none · hidden · 그 뒤 겹침 없음) | {'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none', '_delta': 40, '_changed': 0}
+PASS 라이브 모바일: 콘솔/오류 0 · 4xx/5xx 0 | {'errs': [], 'cerrs': [], 'bad': []}
+  [page ready 10.5s]
+  [first reveal at 10.6s]
+PASS 라이브 데스크톱: 첫 재생 → 미니 필 10초 타이머 시작
+PASS 라이브 데스크톱: 필 탭 → #bgm-sheet 열림 | {'x': 640, 'y': 63.5, 'hit': True}
+PASS 라이브 데스크톱 1280 t≈2s: 표시 · .topbar 바로 아래 중앙 · 겹침 0 | {'pill': {'x': 561.6, 'y': 50, 'w': 156.8, 'h': 27, 'left': 561.6, 'top': 50, 'right': 718.4, 'bottom': 77}, 'topbar': {'x': 10, 'y': 10, 'w': 1260, 'h': 36, 'left': 10, 'top': 10, 'right': 1270, 'bottom': 46}, 'hits': []}
+PASS 라이브: 다음 곡 전환 → 다시 표시(10초 새 타이머 · 제목 바뀜) | {'before': '장한음 - Daydream', 'after': '장한음 - Kingdom come', 'revealInMs': 7984}
+PASS 라이브: 전환된 곡도 10초 뒤 숨김(opacity 0 · pe none) | {'vis': False, 'hidden': True, 'opacity': 0, 'pe': 'none', '_delta': 432}
+PASS 라이브 데스크톱: 콘솔/오류 0 · 4xx/5xx 0 | {'errs': [], 'cerrs': [], 'bad': []}
+PASS 실 DB 쓰기 0건 — 모든 /rest/v1 쓰기는 mock 이 가로채 201 응답(실 supabase 도달 0) | {'posts': [('POST', 'stay_log'), ('POST', 'visit'), ('POST', 'stay_log'), ('POST', 'visit')], 'leaks': []}
+
+==== am96 live QA: 15/15 PASS ====
