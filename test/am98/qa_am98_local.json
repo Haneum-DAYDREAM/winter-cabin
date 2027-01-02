@@ -1,0 +1,327 @@
+[
+ {
+  "name": "S1 버전 버스터 am98 (index→main · main→world · am97 잔재 없음)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S2 ① 투명모드 안내 문구 삭제 · wishSelfSkip() 분기 유지(동작 그대로)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S2b 일반 안내 문구는 유지",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S3 ② 비밀번호 placeholder 문구·wish-pwhint 완전 제거 (index·main)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S3b 라벨 🗝️ 수정·삭제용 비밀번호 (선택 · 4~12자) 유지 · index #wish-pw placeholder=\"\" ",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S4 ④ 탭 순서 = 걸린 소원(list) → 소원 빌기(write) · 기본 활성 list",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S4b 초기 패널 상태 = write hidden · list 표시",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S4c openWishModal 기본 탭 = list (tab:'write' 명시 때만 write)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S5 ⑤ 좋아요 UI·정렬·핸들러 삭제 (wish-like · wishToggleLike · sort-like · 좋아요순 · WISH_LIKE_KIND 없음)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S5b 좋아요 제거 후 최신순 정렬 유지 · row 에 likes/liked 없음",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S6 ③ 안아주기 상수 — 확률 0.27(25~30%) · 길이 1.85s(1.6~2.0) · 대사 2종",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S6b 첫 쓰다듬기 사랑해 규칙 유지 + 2번째부터 랜덤(잠자는 중·앉음 제외)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S6c 기존 🐾 쓰다듬기 버튼·petTaeyang 흐름 유지 · 버튼 추가 없음(ctx-taeyang 그대로 1개)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S6d 안아주기 포즈 가드·복원 — updateTaeyang hug 타이머/포즈 · updatePlayer 이동/포즈 · 끝나면 hugTEnd→복원",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S6e 안아주기 중 기존 AI 정지(petT·chatT·photoT·hugT 가드) · 원격동기(petT) 그대로",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S6f 응원봉 버튼 표시 = (콘서트장 || 전광판 구역) && !inCabin · 구역 이탈 시 안전 정리",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S6g 기존 콘서트장/오두막 정리 로직 유지 (concertLightstickFollowsHall · syncCabinLightstick)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "W0 부팅 오류 0 · 4xx 0",
+  "ok": true,
+  "info": "([], [], [])"
+ },
+ {
+  "name": "W1 투명 ON + 테스트 닉네임 → wishSelfSkip() true (문구 숨김 대상)",
+  "ok": true,
+  "info": "(True, True)"
+ },
+ {
+  "name": "W2 복주머니 모달 열림 · 첫 화면 기본 탭 = 걸린 소원(list)",
+  "ok": true,
+  "info": "('list', ['list', 'write'])"
+ },
+ {
+  "name": "W2b 탭 순서 = 걸린 소원(왼쪽)·소원 빌기(오른쪽) · 활성/aria-selected·패널 hidden 일치",
+  "ok": true,
+  "info": "[{'id': 'wish-tab-list', 'tab': 'list', 'on': True, 'sel': 'true', 'text': '🧧 걸린 소원 2'}, {'id': 'wish-tab-write', 'tab': 'write', 'on': False, 'sel': 'false', 'text': '✍️ 소원 빌기'}]"
+ },
+ {
+  "name": "W3 ⑤ 목록에 좋아요(하트) 버튼·좋아요 수·좋아요순 정렬 없음 · 최신순만",
+  "ok": true,
+  "info": "(0, [['wish-sort-new', 'wish-refresh']], False)"
+ },
+ {
+  "name": "W3b 좋아요 데이터 GET 0건 · ny_wish_like 요청 없음",
+  "ok": true,
+  "info": "0"
+ },
+ {
+  "name": "W3c 목록에 mock 소원 2건 표시 · 내 소원만 수정/삭제 버튼(1개씩) · 항목에 좋아요 숫자 없음",
+  "ok": true,
+  "info": "(2, 1, 1)"
+ },
+ {
+  "name": "W3d wishState items 에 likes/liked 없음 · lastLike* 없음",
+  "ok": true,
+  "info": "['id', 'nick', 'text', 'color', 'mine', 'local', 'pending', 'hasPw', 'pwHash']"
+ },
+ {
+  "name": "W4 ① 투명모드 쓰기 탭: #wish-note 비어 있고 hidden(display none·높이 0)",
+  "ok": true,
+  "info": "{'tabs': [{'tab': 'list', 'on': False, 'sel': 'false'}, {'tab': 'write', 'on': True, 'sel': 'true'}], 'paneListHidden': True, 'paneWriteHidden': False, 'noteHidden': True, 'noteText': '', 'noteDisplay': 'none', 'noteBox': 0, 'pwPlaceholder': '', 'pwHint': False, 'pwHintText': False, 'modalText': '🧧 2027 새해 소원 ✕ 🧧 걸린 소원 2 ✍️ 소원 빌기 닉네임 복주머니 색 빨강 금빛 분홍 연보라 2027년 한 줄 소원 0 /70 🗝️ 수정·삭제용 비밀번호 (선택 · 4~12자) 🧧 복주머니에 소원 걸기'}"
+ },
+ {
+  "name": "W5 ② 비밀번호 입력칸 placeholder \"\" · wish-pwhint 삭제 · \"비밀번호를 걸면\" 문구 없음",
+  "ok": true,
+  "info": "('', False)"
+ },
+ {
+  "name": "W5b 탭 전환 수동 동작 — 활성 클래스·aria-selected·패널 hidden 일치",
+  "ok": true,
+  "info": "[{'tab': 'list', 'on': False, 'sel': 'false'}, {'tab': 'write', 'on': True, 'sel': 'true'}]"
+ },
+ {
+  "name": "W6 테스트모드 제출 → 로컬 저장(local:true) · POST 0 · 목록 탭 자동 복귀 · note hidden 유지",
+  "ok": true,
+  "info": "({'ok': True, 'local': True, 'shared': False, 'id': 'nyw_mye7hc8t_bprc'}, 0)"
+ },
+ {
+  "name": "W7 수정 버튼 → 수정 모드(쓰기 탭 이동 · 배너 · 저장 라벨) 기존대로 동작 · pw placeholder \"\" 유지",
+  "ok": true,
+  "info": "{'r': {'ok': True, 'editing': 'nyw_mye7hc8t_bprc'}, 'tab': 'write', 'editing': 'nyw_mye7hc8t_bprc', 'editBanner': True, 'submitLabel': '💾 수정 저장', 'pwPlaceholder': '', 'paneWriteHidden': False, 'tabs': ['list:false', 'write:true']}"
+ },
+ {
+  "name": "W7b 수정 취소 → 취소 후 수동 탭 전환 정상(list)",
+  "ok": true,
+  "info": "('list', False)"
+ },
+ {
+  "name": "W8 페이지 오류 0 (투명모드 페이지)",
+  "ok": true,
+  "info": "([], [])"
+ },
+ {
+  "name": "H0 오두막 입장 · 태양이 표시",
+  "ok": true,
+  "info": "{'inCabin': True, 'taeyang': True}"
+ },
+ {
+  "name": "H1 안아주기 확률 ≈ 27% (25~30% · 4000회 roll)",
+  "ok": true,
+  "info": "{'n': 1049, 'N': 4000, 'rate': 0.26225}"
+ },
+ {
+  "name": "H2 첫 쓰다듬기 = \"사랑해\" 고정 · 강제확률 1이어도 안아주기 미발동(첫 쓰다듬기 규칙 유지)",
+  "ok": true,
+  "info": "({'petCount': 1, 'hugActive': False, 'hugT': -1, 'hugCount': 0}, ['사랑해'])"
+ },
+ {
+  "name": "H3 2번째 쓰다듬기(확률 1) → 안아주기 발동 · hugCount 1 · 말풍선 \"따뜻해♡\"/\"포근해!\" 중 하나",
+  "ok": true,
+  "info": "({'petCount': 2, 'hugActive': True, 'hugT': 0, 'hugCount': 1, 'hugLine': '포근해!'}, ['포근해!'])"
+ },
+ {
+  "name": "H4 안아주기 중반(≈0.9s): 플레이어가 태양이 앞으로 바짝 다가옴(0.68m · 태양이 정면 응시 · 시작 자리→안는 자리) · 입력 정지",
+  "ok": true,
+  "info": "(0.68, 0.0004073464102067881, {'hugT': 0, 'px': 2.4, 'pz': 10, 'sx': 2.4, 'sz': 9.28, 'syaw': 3.141592653589793, 'yaw': 3.141592653589793, 'tyaw': -0.0, 'dist': 0.68}, [2.4, 8.6])"
+ },
+ {
+  "name": "H5 태양이 포즈: 뒷발로 살짝 서서 기대기(rigRX≈-0.30) · 앞발 들기(FL≈-1.1) · 기뻐 눈웃음/꼬리/하트",
+  "ok": true,
+  "info": "(-0.3, -1.18, -0.98, 0.2, 0.61, 25)"
+ },
+ {
+  "name": "H6 플레이어 포즈: 살짝 숙여(rigX≈0.10) 양팔 앞으로 끌어안기(armX≈-1.4) · 고개 갸웃(headY/Z) · 헤드 위치 오프셋",
+  "ok": true,
+  "info": "{'hugT': 0.935, 'env': 1, 'rigRX': -0.3, 'rigY': 0.133, 'legFL': -1.18, 'legFR': -0.98, 'legBL': 0.2, 'headRX': -0.18, 'headRZ': -0.108, 'tailY': 0.37, 'eyeSY': 0.61, 'hearts': 25, 'player': [2.4, 9.28], 'pyaw': 3.142, 'tx': 2.4, 'tz': 8.6, 'dist': 0.68, 'deerRigX': 0.1, 'deerRigY': -0.106, 'armLx': -1.396, 'armRx': -1.396, 'armLy': 0.42, 'armRy': -0.42, 'legL': -0.64, 'headPos': [0.26, 1.38, 0.05], 'headY': 0.3, 'headZ': 0.199, 'hugOn': True, 'bubbles': ['포근해!'], 'hugLine': '포근해!'}"
+ },
+ {
+  "name": "H7 안아주기 말풍선 \"따뜻해♡\"/\"포근해!\" 표시 · 핑크 하트 파티클 다수",
+  "ok": true,
+  "info": "(['포근해!'], 25)"
+ },
+ {
+  "name": "H7b 안아주기 스크린샷 2종(측면·정면 대각) 저장",
+  "ok": true,
+  "info": "[('side', 0.98), ('frontq', 1.14)]"
+ },
+ {
+  "name": "H5b 안아주기 동안 꼬리 신나게 흔들림(|tailY| 최대 > 0.35)",
+  "ok": true,
+  "info": "-0.94"
+ },
+ {
+  "name": "H8 끝난 뒤 100% 복원: hugActive false · 플레이어 시작 자리·방향 복귀 · 사슴 팔/머리/몸·태양이 다리/몸/머리 모두 원래값",
+  "ok": true,
+  "info": "{'maxTail': -0.94, 'hugActive': False, 'hugT': -1, 'hugCount': 1, 'rigRX': 0, 'rigY': 0, 'legFL': 0, 'legFR': 0, 'legBL': 0, 'headRX': 0, 'player': [2.4, 10], 'pyaw': 3.142, 'tyaw': 3.142, 'deerRigX': 0, 'armLx': 0, 'armRx': 0, 'armLy': 0, 'armRy': 0, 'headPos': [0, 1.34, 0.02], 'headY': 0, 'hugOn': False, 'petCd': None}"
+ },
+ {
+  "name": "H9 3번째 쓰다듬기(확률 0) → 기존 쓰다듬기만(안아주기 없음 · 카운터/말풍선 정상)",
+  "ok": true,
+  "info": "{'ok': True, 'petCount': 3, 'hugActive': False, 'hugCount': 1, 'bubbles': []}"
+ },
+ {
+  "name": "H10 안아주기 동안·후 페이지 오류 0",
+  "ok": true,
+  "info": "([], [])"
+ },
+ {
+  "name": "N1 일반 모드(투명 OFF) → wishSelfSkip() false · 첫 탭은 여전히 걸린 소원(list)",
+  "ok": true,
+  "info": "{'skip': False, 'stealth': False}"
+ },
+ {
+  "name": "N2 일반 모드 목록: 좋아요 0 · 수정/삭제 버튼 = 내 소원 + 비번 걸린 소원(2건) · 일반 안내 문구 유지",
+  "ok": true,
+  "info": "('소원을 걸면 전광판 옆 금빛 거치대에 복주머니가 하나씩', 2, 2)"
+ },
+ {
+  "name": "N3 쓰기 탭: 일반 안내 문구 보임(hidden false) · 비밀번호 placeholder \"\"",
+  "ok": true,
+  "info": "{'tab': 'write', 'noteHidden': False, 'noteText': '소원을 걸면 전광판 옆 금빛 거치대에 복주머니가 하나씩 걸려요 · 모두가 함께 봐요', 'noteDisplay': 'block', 'pw': ''}"
+ },
+ {
+  "name": "N4 수정 흐름: 내 소원(비번 없음) → 바로 수정 모드 · placeholder \"\" / 비번 걸린 소원 → 비밀번호 확인 창",
+  "ok": true,
+  "info": "{'mine': {'tab': 'write', 'editing': 'nyw_qa_mine_1', 'banner': True, 'pw': ''}, 'other': {'ret': {'ok': True, 'auth': True, 'id': 'nyw_qa_other_2'}, 'auth': {'open': True, 'mode': 'edit', 'id': 'nyw_qa_other_2'}}}"
+ },
+ {
+  "name": "N5 페이지 오류 0 (일반 모드)",
+  "ok": true,
+  "info": "([], [])"
+ },
+ {
+  "name": "Z1 일반 페이지 총 오류 0 · 실 DB 쓰기 0(하트비트 stay_log/visit 제외)",
+  "ok": true,
+  "info": "([], [], 0, 2)"
+ },
+ {
+  "name": "Z1b 일반 페이지 실 DB 쓰기 0(하트비트 제외)",
+  "ok": true,
+  "info": "[]"
+ },
+ {
+  "name": "L1 ① 광장(기본·구역 밖) → 응원봉 버튼 숨김 · 응원봉 없음 · zone \"\"",
+  "ok": true,
+  "info": "{'ls': {'on': False, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': False, 'inCab': False, 'inAttic': False, 'inHall': False, 'btnShow': False, 'posSent': 2, 'posForce': 1, 'zone': '', 'zoneNow': '', 'boardDist': 57.69}, 'zone': {'ok': False, 'where': ''}, 'hidden': True}"
+ },
+ {
+  "name": "L1b 숨김 상태에서 버튼 클릭 → 흔들기/켜짐 없음 (가드)",
+  "ok": true,
+  "info": "{'on': False, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': False, 'inCab': False, 'inAttic': False, 'inHall': False, 'btnShow': False, 'posSent': 4, 'posForce': 1, 'zone': '', 'zoneNow': '', 'boardDist': 57.69}"
+ },
+ {
+  "name": "L2 ② 전광판 구역 진입(전광판 10m) → 버튼 표시 · 응원봉 ON · zone \"board\"",
+  "ok": true,
+  "info": "{'ls': {'on': True, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': True, 'inCab': False, 'inAttic': False, 'inHall': False, 'btnShow': True, 'posSent': 6, 'posForce': 1, 'zone': 'board', 'zoneNow': 'board', 'boardDist': 10}, 'zone': {'ok': True, 'where': 'board'}}"
+ },
+ {
+  "name": "L2b 전광판 구역에서 흔들기 버튼 클릭 → shakeT > 0",
+  "ok": true,
+  "info": "{'on': True, 'shakeT': 30, 'hiddenInCabin': False, 'deerVis': True, 'inCab': False, 'inAttic': False, 'inHall': False, 'btnShow': True, 'posSent': 7, 'posForce': 1, 'zone': 'board', 'zoneNow': 'board', 'boardDist': 10}"
+ },
+ {
+  "name": "L3 ③ 전광판 구역 이탈 → 버튼 숨김 · 응원봉 내려놓음(on false·shakeT 0·deerVis false)·zone \"\"",
+  "ok": true,
+  "info": "{'ls': {'on': False, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': False, 'inCab': False, 'inAttic': False, 'inHall': False, 'btnShow': False, 'posSent': 9, 'posForce': 2, 'zone': '', 'zoneNow': '', 'boardDist': 57.69}, 'zone': {'ok': False, 'where': ''}}"
+ },
+ {
+  "name": "L4 ④ 콘서트장 진입 → zone \"hall\" · 버튼 표시 · 응원봉 ON",
+  "ok": true,
+  "info": "{'ls': {'on': True, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': True, 'inCab': False, 'inAttic': False, 'inHall': True, 'btnShow': True, 'posSent': 10, 'posForce': 2, 'zone': 'hall', 'zoneNow': 'hall', 'boardDist': 53.38}, 'zone': {'ok': True, 'where': 'hall'}, 'inHall': True}"
+ },
+ {
+  "name": "L4b 콘서트장에서 흔들기 버튼 클릭 → shakeT > 0",
+  "ok": true,
+  "info": "{'on': True, 'shakeT': 30, 'hiddenInCabin': False, 'deerVis': True, 'inCab': False, 'inAttic': False, 'inHall': True, 'btnShow': True, 'posSent': 11, 'posForce': 2, 'zone': 'hall', 'zoneNow': 'hall', 'boardDist': 53.38}"
+ },
+ {
+  "name": "L5 ⑤ 콘서트장 이탈 → inHall false · zone \"\" · 버튼 숨김 · 응원봉 내려놓음",
+  "ok": true,
+  "info": "{'ls': {'on': False, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': False, 'inCab': False, 'inAttic': False, 'inHall': False, 'btnShow': False, 'posSent': 12, 'posForce': 3, 'zone': '', 'zoneNow': '', 'boardDist': 34.04}, 'zone': {'ok': False, 'where': ''}, 'inHall': False, 'pos': [2, 10.2]}"
+ },
+ {
+  "name": "L6 ⑥ 오두막 내부 → inCab true · zone \"\" · 버튼 숨김 · 응원봉 없음",
+  "ok": true,
+  "info": "{'ls': {'on': False, 'shakeT': 0, 'hiddenInCabin': True, 'deerVis': False, 'inCab': True, 'inAttic': False, 'inHall': False, 'btnShow': False, 'posSent': 13, 'posForce': 3, 'zone': '', 'zoneNow': '', 'boardDist': 36.55}, 'zone': {'ok': False, 'where': ''}, 'inCab': True}"
+ },
+ {
+  "name": "L7 ⑦ 오두막에서 나온 뒤(광장) → 여전히 숨김",
+  "ok": true,
+  "info": "{'ls': {'on': False, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': False, 'inCab': False, 'inAttic': False, 'inHall': False, 'btnShow': False, 'posSent': 15, 'posForce': 3, 'zone': '', 'zoneNow': '', 'boardDist': 54.03}, 'zone': {'ok': False, 'where': ''}, 'inCab': False, 'pos': [-11, -9.3]}"
+ },
+ {
+  "name": "L8 ⑧ 광장 전광판 소파 관람 구역 → zone \"board\" · 버튼 표시",
+  "ok": true,
+  "info": "{'ls': {'on': True, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': True, 'inCab': False, 'inAttic': False, 'inHall': False, 'btnShow': True, 'posSent': 17, 'posForce': 3, 'zone': 'board', 'zoneNow': 'board', 'boardDist': 7.16}, 'zone': {'ok': True, 'where': 'board'}}"
+ },
+ {
+  "name": "L8b 소파 구역 이탈 → 다시 숨김",
+  "ok": true,
+  "info": "{'ls': {'on': False, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': False, 'inCab': False, 'inAttic': False, 'inHall': False, 'btnShow': False, 'posSent': 19, 'posForce': 4, 'zone': '', 'zoneNow': '', 'boardDist': 57.69}, 'zone': {'ok': False, 'where': ''}}"
+ },
+ {
+  "name": "L9 응원봉 구역 테스트 오류 0 · 4xx 0 · 실 DB 쓰기 0(하트비트 제외)",
+  "ok": true,
+  "info": "([], [], [], [])"
+ }
+]

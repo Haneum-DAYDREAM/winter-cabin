@@ -2071,14 +2071,11 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 #wish-modal .wish-badge { padding:1px 6px; border-radius:999px; background:rgba(255,214,120,.18); border:1px solid rgba(255,214,120,.45); color:#ffe6a8; font-size:10px; font-weight:800; }
 #wish-modal .wish-text { margin:3px 0 6px; font-size:14px; line-height:1.45; color:#fff6ea; word-break:break-word; overflow-wrap:anywhere; }
 #wish-modal .wish-actions { display:flex; align-items:center; gap:6px; }
-#wish-modal .wish-like { display:inline-flex; align-items:center; gap:4px; padding:5px 10px; border-radius:999px; border:1px solid rgba(255,158,201,.45); background:rgba(255,158,201,.10); color:#ffd0e4; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer; }
-#wish-modal .wish-like.on { background:rgba(255,110,150,.26); border-color:#ff9ec9; color:#fff0f6; }
 #wish-modal .wish-del { padding:5px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.05); color:#d6c8e8; font-family:inherit; font-size:11.5px; font-weight:700; cursor:pointer; }
 #wish-modal .wish-del.arm { border-color:#ff7a7a; background:rgba(255,90,90,.24); color:#ffe4e4; }
 /* am94 — 🗝️ 수정·삭제용 비밀번호 (평문 저장 금지 · SHA-256 해시만 species.pwHash) */
 #wish-modal .wish-edit { padding:5px 10px; border-radius:999px; border:1px solid rgba(255,214,120,.45); background:rgba(255,214,120,.12); color:#ffe9b8; font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer; }
 #wish-modal .wish-lock { font-size:10px; opacity:.85; }
-#wish-modal .wish-pwhint { margin:5px 3px 0; font-size:10.5px; line-height:1.4; color:#b7a6cf; }
 #wish-modal .wish-edit-banner { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; padding:7px 10px; border-radius:12px; border:1px solid rgba(255,214,120,.5); background:rgba(255,214,120,.14); color:#fff0cf; font-size:12px; font-weight:700; }
 #wish-modal .wish-edit-banner[hidden] { display:none; }
 #wish-modal .wish-auth { position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(8,4,12,.72); border-radius:20px; }
@@ -2678,7 +2675,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20270102am97" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20270102am98" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -3116,10 +3113,10 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
       <button type="button" id="wish-close" aria-label="새해 소원 닫기">✕</button>
     </div>
     <div class="wish-tabs" role="tablist" aria-label="새해 소원 메뉴">
-      <button type="button" class="wish-tab on" id="wish-tab-write" data-wish-tab="write" role="tab" aria-selected="true">✍️ 소원 빌기</button>
-      <button type="button" class="wish-tab" id="wish-tab-list" data-wish-tab="list" role="tab" aria-selected="false">🧧 걸린 소원 <b id="wish-count">0</b></button>
+      <button type="button" class="wish-tab on" id="wish-tab-list" data-wish-tab="list" role="tab" aria-selected="true">🧧 걸린 소원 <b id="wish-count">0</b></button>
+      <button type="button" class="wish-tab" id="wish-tab-write" data-wish-tab="write" role="tab" aria-selected="false">✍️ 소원 빌기</button>
     </div>
-    <div class="wish-pane" id="wish-pane-write">
+    <div class="wish-pane" id="wish-pane-write" hidden>
       <div class="wish-form" id="wish-form">
         <div class="wish-field">
           <label class="wish-lbl" for="wish-nick">닉네임</label>
@@ -3141,8 +3138,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
         </div>
         <div class="wish-field" style="margin:11px 0 0">
           <label class="wish-lbl" for="wish-pw">🗝️ 수정·삭제용 비밀번호 <span style="font-weight:600;color:#b7a6cf">(선택 · 4~12자)</span></label>
-          <input class="wish-input" id="wish-pw" type="password" maxlength="12" minlength="4" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="비밀번호를 걸면 어느 기기에서든 수정·삭제">
-          <div class="wish-pwhint">수정·삭제 시 사용 / 소원은 모두에게 공개돼요</div>
+          <input class="wish-input" id="wish-pw" type="password" maxlength="12" minlength="4" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="">
         </div>
         <div class="wish-edit-banner" id="wish-edit-banner" hidden>
           <span>✏️ 수정 중 — <b id="wish-edit-what">내 소원</b></span>
@@ -3152,10 +3148,9 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
         <div class="wish-note" id="wish-note">소원을 걸면 전광판 옆 금빛 거치대에 복주머니가 하나씩 걸려요 · 모두가 함께 봐요</div>
       </div>
     </div>
-    <div class="wish-pane" id="wish-pane-list" hidden>
+    <div class="wish-pane" id="wish-pane-list">
       <div class="wish-sort">
         <button type="button" class="wish-sort-btn on" id="wish-sort-new" data-wish-sort="new">🆕 최신순</button>
-        <button type="button" class="wish-sort-btn" id="wish-sort-like" data-wish-sort="like">❤️ 좋아요순</button>
         <button type="button" class="wish-sort-btn" id="wish-refresh" aria-label="소원 목록 새로고침">🔄</button>
       </div>
       <div class="wish-list" id="wish-list" aria-live="polite"></div>
