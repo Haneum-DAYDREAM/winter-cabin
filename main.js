@@ -96,7 +96,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270101am96';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
+} from './world.js?v=20270102am97';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
@@ -8688,7 +8688,7 @@ const TAEYANG_FLOOR_Y = 0.018;      // 오두막 바닥(러그 위)에 네 발�
 const TAEYANG_HOME = { x: 3.6, z: 5.0 };   // 문으로 들어오면 바로 보이는 자리 (플레이어 입장 지점 0,7.5 앞)
 /* 2026-12-27 03:25~03:26 윤승 님 — "킁킁 보들보들.. 만" → "멍 말고도 반가워, 이런 것도 좋다" → 딱 3개 */
 /* am38 — 쓰다듬기 말풍선 5종 (25% 확률로만 표시, 하트·꼬리 모션은 매번) */
-const TAEYANG_PET_LINES = ['킁킁, 좋은 냄새!', '보들보들… 졸려요', '반가워!', '사랑해', '보고 싶었어!'];
+const TAEYANG_PET_LINES = ['킁킁, 좋은 냄새!', '보들보들… 졸려요', '반가워!', '사랑해', '보고 싶었어!', '행복해!'];
 const TAEYANG_PET_LINE_RATE = 0.375;   // am39 — 쓰다듬을 때 말풍선 1.5배 (25% → 37.5%) · 첫 쓰다듬기 '사랑해'는 별도 규칙
 /* 🐶 am36 — 나다(장한음) 최우선 팔로우: 닉네임에 '나다' 포함 또는 알려진 나다 owner_id */
 const TAEYANG_NADA_OWNERS = ['omxdllr45o5jc9aix', 'omy4eh2pkm624l5u2', 'omxfnla0gwn11pd23'];
@@ -11633,8 +11633,8 @@ const hong = {
   greetCount: 0, saidLine2: false, bubbleAt: 0,
   /* am38 — 입장 웰컴 드링크 연출(냉장고 → 문 열기 → 보리차 꺼내기 → 건네기) · 인사 대사 2종 */
   mode: '', greetLine: '', welcomeStep: 0, walkSpeed: 2.5,
-  /* am39 — 인사 버튼 대사: 다른 부가 대사 없이 딱 2종만 — am91: 기존 2종 유지 + 2027 새해 덕담·보리차 드립 4종 추가 */
-  HONG_GREET_LINES: ['{n} 님, 오셨습니까!', '{n} 님, 안녕하십니까!', '{n} 님, 새해 복 많이 받으십시오! 🎆', '{n} 님, 2027년에도 승승장구하시길!', '새해 첫 인사 — 올 한 해도 보리차와 함께 갑시다, {n} 님! 🍵', '새해 첫 출근길에 세뱃돈 봉투 받으실 각, {n} 님! 🧧'],
+  /* am39 — 인사 버튼 대사: 기본 2종 + 2027 새해 인사 1종 (am97 — 새해 드립 3종 정리) */
+  HONG_GREET_LINES: ['{n} 님, 오셨습니까!', '{n} 님, 안녕하십니까!', '{n} 님, 새해 복 많이 받으십시오! 🎆'],
   say: null, sayId: 0, _remoteNet: null, _seenSayId: 0, bowT: 0,
   /* am45 #5 — ESN 사무실 자율 생활: 가끔 대표님 의자에 앉아 쉬기 */
   sitAt: 0, sitUntil: 0, sitK: 0, _legs: [], _shoes: [],
@@ -11646,8 +11646,8 @@ const yoon = {
   home: { x: -13.4, z: 4.2 }, target: { x: -13.4, z: 4.2 },
   greetCount: 0, greetLine: '', mode: '',
   name: '윤성모 이사',
-  /* am91 — 기존 2종 유지 + 2027 새해 덕담 4종 추가 */
-  GREET_LINES: ['{n} 님, 오셨습니까!', '{n} 님, 안녕하십니까!', '{n} 님, 새해 복 많이 받으세요! 🎉', '{n} 님, 2027년에도 성실히 시정하겠습니다!', '새해 덕담 한마디 — 올해는 야근이 적기를 빕니다, {n} 님!', '새해부터 의욕 충만입니다, {n} 님!'],
+  /* am97 — 기존 2종 + 2027 새해 인사 3종 (야근 덕담 1종 정리) */
+  GREET_LINES: ['{n} 님, 오셨습니까!', '{n} 님, 안녕하십니까!', '{n} 님, 새해 복 많이 받으세요! 🎉', '{n} 님, 2027년에도 성실히 시정하겠습니다!', '새해부터 의욕 충만입니다, {n} 님!'],
   say: null, sayId: 0, _remoteNet: null, _seenSayId: 0,
   /* am45 #5 — ESN 사무실 안에서 가끔 돌아다니며 두리번거리기 · #4 냉장고 10초 가드 · #18 RPS 연출 */
   wanderAt: 0, wanderSpot: null, wanderLookT: 0, _steer: {}, iceCone: null, _legs: [], _shoes: [],
@@ -11961,12 +11961,12 @@ function officeNpcFaceTarget(npc) {
 /* 🧑‍💼 am44 — 윤성모 이사·홍동명 대표 공통 피격 멘트 풀 (펀치·눈덩이·콕)
    주력: 아야!/악!/때리지 마세요!/신고할게요! · 가볍게 섞어: 미.. 미안합니다!/죄송합니다! (인사 버튼은 순수 인사만) */
 const OFFICE_HIT_LINES = ['아야!', '아야!', '악!', '때리지 마세요!', '신고할게요!', '어이쿠!', '아이쿠!', '미.. 미안합니다!', '죄송합니다!',
-  /* am91 — 2027 새해 반응 추가 (새해 첫 복·세뱃돈 봉투 장난·연초 보리차 드립) */
-  '어라, 세뱃돈 봉투 떨어뜨렸나?', '새해 첫 복을 이렇게 받는 건가요!', '허허, 새해 복은 마음으로 받으시게!', '새해부터 펀치라니, 복 맞으러 온 보람이 있네요!'];
+  /* am97 — 2027 새해 반응은 1종만 유지 */
+  '새해부터 펀치라니, 복 맞으러 온 보람이 있네요!'];
 function officeNpcHitLine(npc) {
   if (npc === yoon && Math.random() < 0.06) return '죄송합니다, 시정하겠습니다!';
-  /* am91 — 윤성모 이사 전용 새해 피격 반응 4종 (홍동명 대표는 공통 풀만) */
-  if (npc === yoon && Math.random() < 0.22) return ['새해부터 펀치라니, 세뱃돈은 못 받겠네요!', '이사님 간식 서랍은 열지 마세요!', '고소 공포증(고소할 공포)이 옵니다!', '연초부터 시정 신청 들어갑니다!'][Math.floor(Math.random() * 4)];
+  /* am97 — 윤성모 이사 전용 새해 피격 반응 1종 (홍동명 대표는 공통 풀만) */
+  if (npc === yoon && Math.random() < 0.22) return '이사님 간식 서랍은 열지 마세요!';
   return OFFICE_HIT_LINES[Math.floor(Math.random() * OFFICE_HIT_LINES.length)];
 }
 /* am44 — 윤성모 이사 대답 풀: '죄송합니다, 시정하겠습니다!' 는 가끔 1번, 새 대답이 주로 골고루 */
@@ -12135,10 +12135,10 @@ const RPS_SENT = { s: '✌️ 가위!', r: '✊ 바위!', p: '✋ 보!' };
 function rpsBeats(a, b) { return (a === 's' && b === 'p') || (a === 'r' && b === 's') || (a === 'p' && b === 'r'); }
 function rpsResultOf(pickKey, ypick) { return pickKey === ypick ? 'draw' : (rpsBeats(pickKey, ypick) ? 'win' : 'lose'); }
 function rpsPickLine(result) {
-  /* am91 — 기존 대사 유지 + 2027 새해 반응 (승리·무승부·패배마다 풀에서 랜덤) */
+  /* am91 — 기존 대사 유지 + 2027 새해 반응 (승리·무승부·패배마다 풀에서 랜덤) · am97 — 승리·무승부 각 2종으로 정리 */
   const pool = ({
-    win: ['이기셨네요! 여기 있습니다! 🍦', '새해 첫 승리네요! 세뱃돈 대신 아이스크림! 🍦', '이기셨네요! 올 한 해 운수 대통이시겠어요! 🍦'],
-    draw: ['오, 비겼네요! 한 판 더?', '비겼네요! 새해 첫 운세는 반반? 한 판 더!', '무승부네요! 연초부터 팽팽하시네요!'],
+    win: ['이기셨네요! 여기 있습니다! 🍦', '새해 첫 승리네요! 세뱃돈 대신 아이스크림! 🍦'],
+    draw: ['오, 비겼네요! 한 판 더?', '비겼네요! 새해 첫 운세는 반반? 한 판 더!'],
     lose: ['제가 이겼습니다! 아쉽네요~', '새해 첫 승리는 제가 가져갑니다! 아쉽네요~', '제가 이겼습니다! 올 한 해는 제가 골라 드리죠~'],
   }[result] || null);
   if (pool) return pool[Math.floor(Math.random() * pool.length)];
@@ -12328,8 +12328,8 @@ const ICE_STEAL_REACT = ['어! 거기 제 건데!', '아이고, 들켰네요!'];
 /* 🍦 am50 #10 — 윤승 님 "아이스크림 훔쳐먹으면 윤성모가 근처로 오고 / 하겐다즈 등 멘트":
    훔쳐먹으면 윤성모 이사가 직접 플레이어 근처로 빠르게 다가와서 랜덤 팬서비스 멘트를 띄운다 (같은 층 동기화). */
 const ICE_HAGEN_LINES = ['하겐다즈 드신 건 아니죠?', '어! 거기 제 건데!', '그거 비싼 건데요?!', '대표님께 말씀드릴 겁니다!',
-  /* am91 — 2027 새해 반응 추가 */
-  '새해 첫 아이스크림이었는데!', '세뱃돈 대신 아이스크림이었나요?', '연초부터 당 비할 일이네요!', '새해 복은 나눠 드시죠!'];
+  /* am91 — 2027 새해 반응 추가 · am97 — 새해 반응 2종만 유지(연초부터 당 비할 일 · 새해 복은 나눠 드시죠 삭제) */
+  '새해 첫 아이스크림이었는데!', '세뱃돈 대신 아이스크림이었나요?'];
 function yoonStartHagenChase() {
   if (!(state.inCabin && state.inAttic) || !(world.atticRoom && world.atticRoom.visible)) return false;
   if (typeof STEALTH !== 'undefined' && STEALTH.on) return false;
@@ -12803,8 +12803,8 @@ function yoonStartAlbumScold(byId) {
   try { removeBubblesOf(yoon.root); } catch (e) {}
   return true;
 }
-/* am91 — 2027 새해 결제 드립: 기존 대사 유지 + 연초 한도 초과/세뱃돈 드립 */
-const ALBUM_DECLINE_LINES = ['삐빅- 한도 초과입니다.', '삐빅- 한도 초과입니다.', '삐빅- 새해 첫 결제인데 한도 초과입니다.', '삐빅- 세뱃돈은 한도 초과입니다.'];
+/* am91 — 2027 새해 결제 드립 · am97 — 3종으로 정리(새해부터 한도 초과) */
+const ALBUM_DECLINE_LINES = ['삐빅- 한도 초과입니다.', '삐빅- 한도 초과입니다.', '삐빅- 새해부터 한도 초과입니다.'];
 function albumDeclineLine() { return ALBUM_DECLINE_LINES[Math.floor(Math.random() * ALBUM_DECLINE_LINES.length)]; }
 const ALBUM_SCOLD_LINES = ['무슨 짓입니까!', '무슨 짓입니까!', '새해 첫날부터 무슨 짓입니까!', '세뱃돈 봉투도 아닌데 무슨 짓입니까!'];
 function yoonAlbumScoldLine() { return ALBUM_SCOLD_LINES[Math.floor(Math.random() * ALBUM_SCOLD_LINES.length)]; }
@@ -14035,8 +14035,8 @@ function _tgApplyFrame(gi, playVideo = false) {
   const wv = fg.userData.wideVideoBoost;
   if (wv) {
     const wideVideo = !!(item.t === 'v' && item.w && item.h && item.w > item.h);
-    if (wideVideo) { bs *= (wv.k || 1.5); fg.position.x = wv.x; fg.position.y = wv.y; }
-    else if (fg.userData.basePos) { fg.position.x = fg.userData.basePos.x; fg.position.y = fg.userData.basePos.y; }
+    if (wideVideo) { bs *= (wv.k || 1.5); fg.position.x = wv.x; fg.position.y = wv.y; if (wv.z != null) fg.position.z = wv.z; }   // am97 — 서쪽 벽 액자는 벽을 따라 z 도 이동
+    else if (fg.userData.basePos) { fg.position.x = fg.userData.basePos.x; fg.position.y = fg.userData.basePos.y; if (fg.userData.basePos.z != null) fg.position.z = fg.userData.basePos.z; }
   }
   fg.scale.set(sx * bs, sy * bs, 1);
   /* am41 — 윤승 님 "움직이는 액자 렉이 좀 걸린다": 기본은 깨끗한 정지 포스터, 탭한 1개만 재생.
@@ -14199,8 +14199,9 @@ function taeyangGalleryAudioTick(dt) {
   GALLERY_AUDIO.dist = d;
   if (d <= GALLERY_AUDIO.near) {
     /* 🎚️ am46 #10 — 윤승 님 "액자 밑에서는 조금 자연스럽게 절반 정도로": 최대 0.9 → 0.45
-       🎚️ am51 #9 — 윤승 님 "액자 앞에서 BGM 반으로 줄어드는 거… 좀 더 낮춰줘": 영상 액자 근접 최대음도 0.45 → 0.32 로 낮춤 */
-    const GALLERY_NEAR_MAX = 0.32;
+       🎚️ am51 #9 — 윤승 님 "액자 앞에서 BGM 반으로 줄어드는 거… 좀 더 낮춰줘": 영상 액자 근접 최대음도 0.45 → 0.32 로 낮춤
+       🎚️ am97 — 윤승 님 "영상 액자 소리 조금 더 줄이기": 0.32 → 0.22 (약 30% 하향 · am53 #3 아이폰 WebAudio 가드 그대로) */
+    const GALLERY_NEAR_MAX = 0.22;
     const target = Math.max(0, Math.min(1, (GALLERY_AUDIO.near - d) / (GALLERY_AUDIO.near - 1.2))) * GALLERY_NEAR_MAX;
     const gvG = galleryVideoGainEnsure(v);
     if (GALLERY_AUDIO.gestureAt > 0) {
@@ -15045,8 +15046,8 @@ const JJIM_EGG_TOTAL = JJIM_EGG_T.dash + JJIM_EGG_T.crack + JJIM_EGG_T.react + J
 const _eggP0 = { x: 0, z: 0 }, _eggP1 = { x: 0, z: 0 };
 const JJIM_EGG_RECOIL = 0.7;
 const JJIM_EGG_LINES = {
-  ceo: ['아! 내 머리!', '이거 업무상 상해 아닌가요...', '껍질은 치워 주고 가세요!'],
-  director: ['무슨 짓입니까!!', '계란이 단단하네요...', '사유서 쓰고 오세요!'],
+  ceo: ['아! 내 머리!', '이거 업무상 상해 아닌가요...', '껍질은 치워 주고 가세요!', '사내 규칙 6번 위반입니다!'],
+  director: ['무슨 짓입니까!!', '계란이 단단하네요...', '사유서 쓰고 오세요!', "경위서에 '맥반석'이라고 적겠습니다.", '적어도 소금은 치고 드세요!', '제 머리, 계란 전용 도구가 아닙니다.'],
 };
 const JJIM_EGG_NAME = { ceo: '홍동명 대표', director: '윤성모 이사' };
 const JJIM_EGG_FX = [];
@@ -22421,7 +22422,9 @@ try {
            (게임 기록·방문·그림 등은 그대로 차단 — 고스트모드 취지 유지. config 는 개인 기록이 아니라 광장 전체 스위치값) */
         const _bd = String((opts && opts.body) || '');
         const _isCfgWrite = _bd.indexOf('"kind":"config"') >= 0 || (m === 'DELETE' && /[?&]kind=eq\.config(&|$)/.test(u));
-        if (STEALTH.on && !_isCfgWrite && m !== 'GET' && m !== 'HEAD' && u.indexOf(SB_URL + '/rest/v1/') === 0) {
+        /* 🕹️ am97 — 오락실 랭킹 점수(kind=arcade_score) INSERT 는 유령(투명) 모드에서도 허용: 윤승 님 "유령 모드 점수 등록 허용" */
+        const _isArcadeScoreWrite = m === 'POST' && u.indexOf(SB_URL + '/rest/v1/' + SNOW_TABLE) === 0 && _bd.indexOf('"kind":"arcade_score"') >= 0;
+        if (STEALTH.on && !_isCfgWrite && !_isArcadeScoreWrite && m !== 'GET' && m !== 'HEAD' && u.indexOf(SB_URL + '/rest/v1/') === 0) {
           _stealthBlockedDb += 1;
           try { if (window.__WT) window.__WT._stealthBlockedDb = _stealthBlockedDb; } catch (e) {}
           return Promise.resolve(new Response(null, { status: 204, statusText: 'No Content' }));
@@ -46988,7 +46991,7 @@ function showGiftNotice() {
    🕹️ am63 → am64 — 2층 다락방 직원 모니터 오락실: 갤러그 · 팩맨 · 레트로 점프 + 최고점수 랭킹
    ─ 팝업(#arcade-modal) 안에서 3종 미니게임을 플레이하고, 게임 오버 때 최고점수를
      Supabase winter_snow_creations(kind='arcade_score')에 저장 + 게임별 TOP 10 랭킹을 보여 준다.
-   ─ 테스트 닉네임('테스트' 포함)과 투명인간(isStealthOn)은 랭킹 DB 저장을 생략한다.
+   ─ 테스트 닉네임('테스트' 포함)만 랭킹 DB 저장을 생략한다. (🕹️ am97 — 유령(투명인간) 모드도 랭킹 등록 허용)
    ─ 사운드는 공용 sfxCtx(ensureSfx)만 재사용 — 별도 AudioContext 를 만들지 않는다(am61 호환).
    ─ 모니터별 직결: 영업팀 모니터 = 🟡 팩맨(am64 — 벽돌깨기→팩맨 교체) · 기획팀 모니터 = 🦘 레트로 점프 · 개발팀 모니터 = 🚀 갤러그
      (팝업 상단 탭으로 어느 모니터에서든 3종 모두 플레이 가능 · window.openArcadeGame(id) 훅 제공)
@@ -47115,7 +47118,8 @@ function arcadeSetBest(game, score, venue) {
   try { localStorage.setItem(arcadeVenueMeta(venue).ls, JSON.stringify(b)); } catch (e) {}
 }
 function arcadeSkipDb() {
-  try { return isStealthOn() || String(myNick || '').includes('테스트'); } catch (e) { return true; }
+  /* 🕹️ am97 — 유령(투명인간) 모드도 랭킹 점수 등록 허용: 테스트 닉네임만 제외 */
+  try { return String(myNick || '').includes('테스트'); } catch (e) { return true; }
 }
 function arcadeBuildRow(game, score, meta, venue) {
   const v = arcadeVenueOf(venue === undefined || venue === null ? ARCADE.venue : venue);
@@ -47137,7 +47141,7 @@ function arcadeBuildRow(game, score, meta, venue) {
   };
 }
 async function arcadeSubmitScore(game, score, meta, venue) {
-  if (arcadeSkipDb()) return { skipped: true, reason: 'test_or_stealth' };
+  if (arcadeSkipDb()) return { skipped: true, reason: 'test_nick' };
   const sc = Math.floor(Number(score) || 0);
   if (sc <= 0) return { skipped: true, reason: 'zero' };
   const row = arcadeBuildRow(game, sc, meta, venue);
@@ -47216,12 +47220,55 @@ async function arcadeFetchRanking(game, opts) {
       });
     }
   }
+  /* 🕹️ am97 — 서버 랭킹에 저장된 내(owner_id === myOwnerId) 최고점수 — TOP 10 밖이어도 전체 응답에서 계산 */
+  let myServerBest = 0;
+  for (const ent of byKey.values()) {
+    if (ent.owner_id && ent.owner_id === myOwnerId && ent.score > myServerBest) myServerBest = ent.score;
+  }
   const list = Array.from(byKey.values()).sort((a, b) => b.score - a.score || (a.created_at < b.created_at ? -1 : 1)).slice(0, ARCADE_RANK_MAX);
   ARCADE.rankingCache[rk] = list;
   ARCADE.rankingAt = now;
   ARCADE.lastRank = { rk, ok: true, reason: '', at: Date.now(), n: list.length };
   arcadeRankSnapSet(rk, list);
+  /* 🕹️ am97 — 로컬 최고점수 > 서버 랭킹 내 최고점수면 자동 보정 업로드(세션 1회) */
+  try { arcadeSyncLocalBest(game, venue, rk, myServerBest); } catch (e) {}
   return list;
+}
+/* 🕹️ am97 — 로컬 최고점수 ↔ 서버 랭킹 자동 보정:
+   유령 모드 시절 등으로 이 기기에만 남은 최고점수가 서버 랭킹의 내 최고점수보다 높으면
+   arcadeSubmitScore(game, localBest, meta, venue) 를 딱 한 번 보내 서버 기록을 맞춘다.
+   · 테스트 닉네임(arcadeSkipDb)이면 안 함 · 장소 분리(1층 cabin_* ↔ 2층 attic 키) 그대로 유지
+   · 같은 (랭킹 키, 로컬 최고점수) 조합은 세션당 1회만 (ARCADE._syncedBest) · 실패(네트워크)는 다음 조회 때 재시도 */
+function arcadeSyncLocalBest(game, venue, rk, serverBest) {
+  try {
+    if (arcadeSkipDb()) return false;
+    const v = arcadeVenueOf(venue);
+    const key = rk || arcadeRankKey(game, v);
+    const localBest = arcadeBestOf(game, v);
+    if (!(localBest > 0)) return false;
+    if (!(localBest > Math.max(0, Math.floor(Number(serverBest) || 0)))) return false;
+    ARCADE._syncedBest = ARCADE._syncedBest || {};
+    const sk = key + ':' + localBest;
+    if (ARCADE._syncedBest[sk]) return false;
+    ARCADE._syncedBest[sk] = Date.now();
+    /* 알 수 있는 메타(지금 그 게임을 플레이 중이면 실제 상태값, 아니면 빈 값 → arcadeBuildRow 기본값) */
+    const meta = (ARCADE.state && ARCADE.game === game && ARCADE.venue === v) ? arcadeMeta(game) : {};
+    arcadeSubmitScore(game, localBest, meta, v).then((r) => {
+      if (r && r.ok) {
+        if (ARCADE.rankingCache) delete ARCADE.rankingCache[key];
+        ARCADE.rankingAt = 0;
+        /* 랭킹 화면이 열려 있으면 갱신된 TOP 10 을 바로 다시 불러온다 */
+        if (ARCADE.rankingOpen && ARCADE.rankingGame === game && ARCADE.rankingVenue === v) {
+          setTimeout(() => {
+            try { if (ARCADE.rankingOpen && ARCADE.rankingGame === game && ARCADE.rankingVenue === v) arcadeOpenRanking(game, { force: true, venue: v }); } catch (e) {}
+          }, 0);
+        }
+      } else if (!r || r.err || r.skipped) {
+        delete ARCADE._syncedBest[sk];   // 미전송·네트워크 오류는 다음 랭킹 조회 때 다시 시도
+      }
+    }).catch(() => { delete ARCADE._syncedBest[sk]; });
+    return true;
+  } catch (e) { return false; }
 }
 function arcadeRankMeta(sp) {
   if (!sp) return '';
@@ -48060,9 +48107,9 @@ function arcadeIsPlaying() {
 }
 function arcadeQuitConfirmOpen() { return !!ARCADE.quitConfirm; }
 function arcadeQuitSubText() {
-  /* skipDb(테스트 닉네임·투명 모드)면 저장되지 않는다고 안내 — 기존 랭킹 안내와 같은 규칙 */
+  /* skipDb(테스트 닉네임)면 저장되지 않는다고 안내 — 기존 랭킹 안내와 같은 규칙 (am97 — 유령 모드는 등록 허용) */
   return arcadeSkipDb()
-    ? '중단하면 현재 점수로 게임오버 처리돼요. 테스트·투명 모드는 랭킹에 저장되지 않아요.'
+    ? '중단하면 현재 점수로 게임오버 처리돼요. 테스트 닉네임은 랭킹에 저장되지 않아요.'
     : '중단하면 현재 점수로 게임오버 처리되고 랭킹에 기록돼요.';
 }
 function arcadeHideQuitConfirmEl() {
@@ -48506,6 +48553,7 @@ try {
       rankSnap: (rk) => { const s = arcadeRankSnapGet(rk || arcadeRankKey(ARCADE.game || 'galaga', ARCADE.venue)); return s ? { at: s.at, n: s.rows.length, rows: s.rows.map((r) => r.nickname + ':' + r.score) } : null; },
       clearRankSnap: () => { try { localStorage.removeItem(ARCADE_RANK_LS); } catch (e) {} return true; },
       clearRankCache: () => { ARCADE.rankingCache = {}; ARCADE.rankingAt = 0; return true; },
+      syncedBest: () => Object.assign({}, ARCADE._syncedBest || {}),   // 🕹️ am97 — 자동 보정 1회 가드 확인용
       closeRank: () => arcadeCloseRanking(),
       state: () => arcadeDebugState(),
       gameOver: () => { if (ARCADE.open && !ARCADE.over) arcadeEndGame('debug'); return ARCADE.over; },

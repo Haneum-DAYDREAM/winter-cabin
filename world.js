@@ -5551,6 +5551,7 @@ function createSticker(data) {
           { t: '3. 노래방 기기', d: '근무 중 열창 금지.' },
           { t: '4. 아이스크림 통', d: '윤 이사님께 가위바위보로 이겨야 합법입니다. 몰래 드시지 마십시오.' },
           { t: '5. 호칭 주의', d: '채팅창에서 대표와 이사의 이름을 함부로 부르지 마십시오.' },
+          { t: '6. 맥반석 계란', d: '대표와 이사의 머리로 깨지 마십시오.' },   /* am97 */
         ];
         const PADX = 44, MAXW = 768 - PADX * 2, TOP = 112, BOT = 532;
         const titleFont = (fs) => '800 ' + fs + 'px ' + KFONT;
@@ -7275,22 +7276,25 @@ function createSticker(data) {
              기본 크기·위치는 am45 그대로(bs 0.87 · x -16.2, y 5.30).
              이 액자(0번)에 '가로형 영상'(width > height 비디오)이 표시될 때만 _tgApplyFrame 이 1.5배(0.87→1.305)로
              키우고 창문(-19.1)·오른쪽 액자(-11.44) 사이 중앙(x=-15.25, y=5.50)으로 살짝 옮겨 겹침을 피한다. */
+          /* 🖼️ am97 — 윤승 님 "가로형 영상 확대 전체 적용": 11개 액자 모두 가로형 영상(width > height)일 때만 wideVideoBoost 로 확대.
+             k=1.5(폭 4.46×0.87×1.5=5.82m) · 겹침이 생기는 자리만 k 1.35~1.4 또는 x 를 조금 옮겨 옆 액자·창문·벽난로 굴뚝·'태양이 집' 팻말과 안 겹치게 했다
+             (0번·9번은 기존 am47·am57 값 그대로 · 사진/세로형 영상이면 _tgApplyFrame 이 basePos·baseScale 로 되돌린다) */
           { x: -16.2, y: 5.30, z: SNZf, ry: 0, bs: 0.87, wideVideoBoost: { x: -15.25, y: 5.50, k: 1.5 } },
-          { x: -9.5, y: 5.30, z: SNZf, ry: 0, bs: 0.87 },
-          { x: -2.8, y: 5.30, z: SNZf, ry: 0, bs: 0.87 },
-          { x: 2.9, y: 5.30, z: SNZf, ry: 0, bs: 0.87 },      // am44 — 벽난로(8.4) 왼쪽 넓은 빈 벽으로 이동 + 주변 액자 라인 높이에 맞춤
-          { x: 14.8, y: 5.45, z: SNZf, ry: 0, bs: 0.87 },
-          /* 오른쪽(동쪽) 벽 3개 — am47: 해먹 3개와 1:1 수직 정렬 (6.6m 균등 간격 · z -4.6 · -11.2 · -17.8) */
-          { x: EWF, y: 5.95, z: -4.6, ry: -Math.PI / 2, bs: 0.87 },
-          { x: EWF, y: 5.95, z: -11.2, ry: -Math.PI / 2, bs: 0.87 },
-          { x: EWF, y: 5.95, z: -17.8, ry: -Math.PI / 2, bs: 0.87 },
+          { x: -9.5, y: 5.30, z: SNZf, ry: 0, bs: 0.87, wideVideoBoost: { x: -9.25, y: 5.30, k: 1.5 } },   // am97 — 0번 확대 시 왼쪽 가장자리와 겹치지 않게 x -9.5 → -9.25
+          { x: -2.8, y: 5.30, z: SNZf, ry: 0, bs: 0.87, wideVideoBoost: { x: -3.0, y: 5.30, k: 1.5 } },    // am97 — 3번과 겹침 방지(x -2.8 → -3.0)
+          { x: 2.9, y: 5.30, z: SNZf, ry: 0, bs: 0.87, wideVideoBoost: { x: 3.1, y: 5.30, k: 1.5 } },      // am44 — 벽난로(8.4) 왼쪽 넓은 빈 벽으로 이동 + 주변 액자 라인 높이에 맞춤 · am97 — 확대 시 2번·굴뚝과 겹침 방지(x 2.9 → 3.1)
+          { x: 14.8, y: 5.45, z: SNZf, ry: 0, bs: 0.87, wideVideoBoost: { x: 14.8, y: 5.45, k: 1.5 } },    // am97 — 굴뚝(10.45)·동쪽 창(19.3) 사이 여유
+          /* 오른쪽(동쪽) 벽 3개 — am47: 해먹 3개와 1:1 수직 정렬 (6.6m 균등 간격 · z -4.6 · -11.2 · -17.8) · am97 — 3개 모두 wideVideoBoost k 1.5 */
+          { x: EWF, y: 5.95, z: -4.6, ry: -Math.PI / 2, bs: 0.87, wideVideoBoost: { x: EWF, y: 5.95, k: 1.5 } },
+          { x: EWF, y: 5.95, z: -11.2, ry: -Math.PI / 2, bs: 0.87, wideVideoBoost: { x: EWF, y: 5.95, k: 1.5 } },
+          { x: EWF, y: 5.95, z: -17.8, ry: -Math.PI / 2, bs: 0.87, wideVideoBoost: { x: EWF, y: 5.95, k: 1.5 } },
           /* 왼쪽(서쪽) 벽 3개 — am47: 해먹 2개(z -5.4 · -10.6) 바로 위에 1:1 수직 가운데 정렬로 맞춤(앞의 두 액자 z -5.4 · -10.6).
              세 번째는 해먹이 없는 '태양이 집' 옆 빈 벽(z -21.4) 그대로 */
-          { x: WWF, y: 5.80, z: -5.4, ry: Math.PI / 2, bs: 0.87 },
+          { x: WWF, y: 5.80, z: -5.4, ry: Math.PI / 2, bs: 0.87, wideVideoBoost: { x: WWF, y: 5.80, z: -4.55, k: 1.5 } },   // am97 — 바로 옆 9번(확대 시 z -13.51~-7.69)과 겹치지 않게 벽을 따라 z -5.4 → -4.55 (해먹 위 자리에서 살짝 +z 쪽)
           /* am57 #7 — 윤승 님 "이영상나올땐 액자 1.5배키워달라구"(IMG_7115): '태양이 집' 간판 바로 왼쪽(서쪽 벽 z=-10.6) 액자는
              가로형 영상(v08 · 720×406)이 나올 때만 1.5배 확대 + 조금 위로(y 5.95). 사진·세로형 슬롯이면 원래 크기·자리로 복귀. */
           { x: WWF, y: 5.95, z: -10.6, ry: Math.PI / 2, bs: 0.87, wideVideoBoost: { x: WWF, y: 5.95, k: 1.5 } },
-          { x: WWF, y: 5.95, z: -21.4, ry: Math.PI / 2, bs: 0.87 },
+          { x: WWF, y: 5.95, z: -21.4, ry: Math.PI / 2, bs: 0.87, wideVideoBoost: { x: WWF, y: 5.95, k: 1.4 } },   // am97 — '태양이 집' 팻말(z -18.45)과 겹치지 않게 k 1.4
         ];
         for (let gi = 0; gi < tgSpecs.length; gi++) {
           const sp = tgSpecs[gi];
@@ -7305,7 +7309,7 @@ function createSticker(data) {
           fg.userData.isTaeyangFrame = true; fg.userData.taeyangFrameIdx = gi; fg.userData.pic = pic;
           fg.userData.basePic = { w: 3.3, h: 4.1 };
           fg.userData.baseScale = sp.bs;
-          fg.userData.basePos = { x: sp.x, y: sp.y };     // am47 — 가로형 영상일 때만 확대·이동 후 원래 자리로 돌아오기 위해
+          fg.userData.basePos = { x: sp.x, y: sp.y, z: sp.z };     // am47 — 가로형 영상일 때만 확대·이동 후 원래 자리로 돌아오기 위해 · am97 z 포함(서쪽 벽 확대 이동)
           fg.userData.wideVideoBoost = sp.wideVideoBoost || null;
           attic.add(fg);
           world.atticGalleryFrames.push(fg);
