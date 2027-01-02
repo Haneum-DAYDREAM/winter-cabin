@@ -1907,6 +1907,9 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 .arc-tabs { display:flex; gap:5px; }
 .arc-tab { flex:1; padding:7px 2px; border-radius:10px; border:1px solid rgba(120,190,255,.28); background:rgba(255,255,255,.05);
   color:#b9c9ea; font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
+/* 🦌 am103 #17 — '🦌 사슴 잡기' 전체 표시명 통일: 모바일 폭에서도 잘리지 않게 패딩·글자 크기 미세 조정 */
+.arc-tab { padding:7px 1px; letter-spacing:-0.2px; }
+@media (max-width: 420px) { .arc-tab { font-size:10.8px; letter-spacing:-0.35px; } }
 .arc-tab.on { background:linear-gradient(180deg,#ffe08a,#ffb347); color:#2a1a06; border-color:#ffe08a; box-shadow:0 0 12px rgba(255,190,80,.35); }
 .arc-hud { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:4px 8px; border-radius:9px;
   background:rgba(0,0,0,.35); border:1px solid rgba(120,190,255,.16); font-size:10.5px; font-weight:800; letter-spacing:.3px; color:#9fc4ff; font-variant-numeric:tabular-nums; }
@@ -2352,6 +2355,9 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <button class="ctx" id="ctx-cabin"><span class="emo">🚪</span><span class="lbl">들어가기</span></button>
     <!-- 🎣 am101 #2 — 스케이트장 한구석 얼음 낚시터 근처: 🎣 얼음 낚시 -->
     <button class="ctx" id="ctx-icefish"><span class="emo">🎣</span><span class="lbl">얼음 낚시</span></button>
+    <button class="ctx" id="ctx-icefry"><span class="emo">🍤</span><span class="lbl">빙어·송어 튀김 먹기</span></button>
+    <button class="ctx" id="ctx-icebungeo"><span class="emo">🐟</span><span class="lbl">붕어빵 굽기</span></button>
+    <button class="ctx" id="ctx-icedisplay"><span class="emo">⛄</span><span class="lbl">전시대 감상</span></button>
     <button class="ctx" id="ctx-vote"><span class="emo">🐾</span><span class="lbl">동물 투표</span></button>
     <button class="ctx" id="ctx-songvote"><span class="emo">🎵</span><span class="lbl">최애곡 투표</span></button>
     <button class="ctx" id="ctx-tiktok"><span class="emo">📺</span><span class="lbl">전광판 보기</span></button>
@@ -2741,7 +2747,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20270102am102" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20270102am103" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -3090,7 +3096,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     </div>
     <div class="arc-tabs" id="arcade-tabs" role="tablist" aria-label="게임 선택">
       <button type="button" class="arc-tab" data-game="galaga" role="tab" aria-selected="false">🚀 갤러그</button>
-      <button type="button" class="arc-tab" data-game="mole" role="tab" aria-selected="false">🦌 사슴</button>
+      <button type="button" class="arc-tab" data-game="mole" role="tab" aria-selected="false">🦌 사슴 잡기</button>
       <button type="button" class="arc-tab" data-game="jump" role="tab" aria-selected="false">🦘 레트로 점프</button>
     </div>
     <div class="arc-hud" aria-live="off">
