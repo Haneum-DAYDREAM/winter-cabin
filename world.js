@@ -14073,7 +14073,7 @@ vec3 tvBlur( vec2 uv ) {
         /* 2026-12-17 경량화 — 촛불이 꺼져 있으면 광원 목록에서 빠지게 visible 도 같이 끈다 */
         candleLight.visible = cnt > 0;
       };
-      world.setCakeCandles(0);
+      world.setCakeCandles(flames.length);   /* 🔥 am102 #24 — 케이크 촛불 72개 전부 항상 ON */
     }
 
     /* 🎁 pm20 — 명패 텍스처를 원래(생일)·크리스마스 두 벌로 바꿔 끼우기 위한 자리 */

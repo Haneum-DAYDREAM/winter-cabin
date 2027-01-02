@@ -2203,6 +2203,8 @@ const ctxArcadeJump = $('ctx-arcade-jump');
 let arcadeCtxVenue = 'attic';
 const ctxMusic = $('ctx-music');
 const ctxCake = $('ctx-cake');          // 🕯️ 촛불 꽂기 (2026-12-14 · am16 끄기 제거)
+/* 🔥 am102 #24 — 윤승 님 "촛불꽂기는 이제 ㄴㄴ" → "촛불 그냥 다 켜지게": 촛불 꽂기 버튼은 숨김(케이크 촛불 72개는 항상 ON) */
+try { if (ctxCake) ctxCake.style.display = 'none'; } catch (e) {}
 /* 2026-12-24 am6 — 윤승 님 "생일포토존 찍기도 없어도 될 듯": #ctx-cake-photo(📸 생일 포토존 찍기) 버튼 제거.
    일반 사진 찍기(#btn-photo → openPhoto)와 Happy New Year 2027 폴라로이드 프레임은 그대로다. */
 /* 2026-12-18 윤승 님 — "생일케이크 후 불기더없애줘": #ctx-cake-blow (후— 촛불 불기) 버튼·기능 제거 */
@@ -28074,7 +28076,7 @@ function updateContextUI() {
   }
   {
     /* 🕯️ 케이크 촛불 & 🍰 케이크 먹기 — 케이크(파티 모드)가 켜져 있고 가까이 갔을 때만 */
-    const nextCake = !!(free && nearBirthdayCake());
+    const nextCake = false;   /* 🔥 am102 #24 — 촛불 꽂기 버튼 제거 (촛불 72개 항상 ON) */
     if (ctxCake && ctxCake._lastShow !== nextCake) {
       ctxCake._lastShow = nextCake;
       if (nextCake) { ctxCake.classList.add('show'); paintCakeBtn(); } else hideContext(ctxCake);
@@ -34158,7 +34160,7 @@ function sdPointerDown(e) {
       sdPlayCrunch(0.7);
       SD.dirty = true; SD.dirtyAt = Date.now();
     } else {
-      const rpx = SD.tool === 'finger' ? 13.5 : 5.6;
+      const rpx = (SD.kind === 'snow_canvas_3' ? 0.5 : 1) * (SD.tool === 'finger' ? 13.5 : 5.6);   /* am102 #25 — 3호 브러시 두께 50% */
       const dep = SD.tool === 'finger' ? 0.88 : 0.76;
       sdStampDisc(hit.px, hit.py, rpx, dep);
       SD.strokeCount += 1;
@@ -34192,11 +34194,13 @@ function sdPointerMove(e) {
   const last = C.lastPt;
   if (!last) { C.lastPt = hit; return; }
   const erasing = SD.tool === 'eraser';
-  const rpx = erasing ? SD_ERASER_RPX : (SD.tool === 'finger' ? 13.5 : 5.6);
+  /* am102 #25 — 윤승 님 "글씨도 너무 두꺼워": 3호(70m)는 획 두께를 1·2호의 약 50% 로 얇게 */
+  const _bs = SD.kind === 'snow_canvas_3' ? 0.5 : 1;
+  const rpx = _bs * (erasing ? SD_ERASER_RPX : (SD.tool === 'finger' ? 13.5 : 5.6));
   const dep = SD.tool === 'finger' ? 0.88 : 0.76;
   const dist = Math.hypot(hit.px - last.px, hit.py - last.py);
   if (dist < 0.9) return;
-  const step = Math.max(1.1, rpx * 0.4);
+  const step = Math.max(0.9, rpx * 0.4);
   const n = Math.max(1, Math.min(80, Math.ceil(dist / step)));
   for (let i = 1; i <= n; i++) {
     const t = i / n;
@@ -34453,7 +34457,9 @@ function snowDrawEnter(slotIdx) {
   /* 카메라 — 눈밭을 내려다보는 비스듬한 탑뷰 (세로 화면은 패치가 화면에 다 들어오게 더 멀리) */
   const sdPortrait = (window.innerWidth / Math.max(1, window.innerHeight)) < 0.72;
   view.yaw = 0; view.pitch = 1.17;
-  view.dist = clamp(Math.max((sdPortrait ? 2.25 : 1.46) * SD.w, (sdPortrait ? 2.8 : 1.8) * SD.d), SD_ZOOM_MIN, SD_ZOOM_MAX);
+  /* am102 #25 — 3호는 너무 멀리 줌아웃 → 25~40% 가깝게 (모바일 390×844 실측 반영) */
+  const _sdK = SD.kind === 'snow_canvas_3' ? 0.64 : 1;
+  view.dist = clamp(_sdK * Math.max((sdPortrait ? 2.25 : 1.46) * SD.w, (sdPortrait ? 2.8 : 1.8) * SD.d), SD_ZOOM_MIN, SD_ZOOM_MAX);
   view.target.set(SD.cx, sdGroundY() + 0.15, SD.cz);
   snapCamera();
   document.body.classList.add('sd-on');
@@ -34538,7 +34544,7 @@ function sdMakePhotoDataUrl() {
       const sdPortrait = (window.innerWidth / Math.max(1, window.innerHeight)) < 0.72;
       C.panX = 0; C.panZ = 0;
       view.yaw = 0; view.pitch = 1.17;
-      view.dist = clamp(Math.max((sdPortrait ? 2.25 : 1.46) * SD.w, (sdPortrait ? 2.8 : 1.8) * SD.d), SD_ZOOM_MIN, SD_ZOOM_MAX);
+      view.dist = clamp((SD.kind === 'snow_canvas_3' ? 0.64 : 1) * Math.max((sdPortrait ? 2.25 : 1.46) * SD.w, (sdPortrait ? 2.8 : 1.8) * SD.d), SD_ZOOM_MIN, SD_ZOOM_MAX);   /* am102 #25 */
       view.target.set(SD.cx, sdGroundY() + 0.15, SD.cz);
       snapCamera();
     }
@@ -38248,10 +38254,9 @@ function paintCakeBtn() {
 }
 function setCakeCandles(val, opts) {
   const o = opts || {};
-  let nextCnt = 0;
-  if (typeof val === 'number') nextCnt = Math.max(0, Math.min(CAKE_FX.max, val));
-  else if (typeof val === 'boolean') nextCnt = val ? CAKE_FX.max : 0;
-  else nextCnt = Math.min(CAKE_FX.max, (CAKE_FX.count || 0) + 1);   // am16 — 끄기 토글 제거(켜기만)
+  /* 🔥 am102 #24 — 윤승 님 "촛불 그냥 다 켜지게": 어떤 입력이 와도 케이크 촛불 72개 전부 항상 ON */
+  void val; void o;
+  const nextCnt = CAKE_FX.max;
 
   CAKE_FX.count = nextCnt;
   CAKE_FX.lit = nextCnt > 0;
@@ -38272,6 +38277,8 @@ function setCakeCandles(val, opts) {
     if (c) spawnGoldFx(new THREE.Vector3(c.x, c.y + (world.cakeScale || 2.5) * 4.2, c.z), 8);
   }
 }
+/* 🔥 am102 #24 — 로드 직후 촛불 72개 전부 켜 둔다 */
+try { CAKE_FX.count = CAKE_FX.max; CAKE_FX.lit = true; if (world.setCakeCandles) world.setCakeCandles(CAKE_FX.max); } catch (e) {}
 
 /* ---------- 🕯️ 케이크 촛불 서버 저장·불러오기 (2026-12-20) ---------- */
 function myCandlesLoad() {
