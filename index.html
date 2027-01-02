@@ -2116,6 +2116,10 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
   border:1.6px solid rgba(150,220,255,.62); box-shadow:0 16px 40px rgba(0,0,0,.55),0 0 24px rgba(110,200,255,.25);
   color:#eaf8ff; font-family:Jua,"Apple SD Gothic Neo",system-ui,sans-serif; opacity:0; transition:opacity .2s, transform .2s; pointer-events:none; }
 #icefish-hud.on { display:flex; opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+/* 🎣 am103 #28 — 윤승 님 "이거없애고 자동으로 바만 나오게": 큰 하단 패널 제거(투명) · 입질 순간 슬림 타이밍 바(#icefish-bar)만 자동 표시 */
+#icefish-hud.on { background:none; border:none; box-shadow:none; padding:0; width:auto; max-width:94vw; pointer-events:none; }
+#icefish-hud .ifh-title, #icefish-hud .ifh-msg, #icefish-hud .ifh-row { display:none !important; }
+#icefish-hud #icefish-bar { pointer-events:auto; cursor:pointer; touch-action:manipulation; }
 #icefish-hud .ifh-title { font-size:14px; font-weight:800; color:#cdeeff; letter-spacing:.2px; }
 #icefish-hud .ifh-msg { font-size:13px; font-weight:700; color:#ffe8b0; min-height:18px; text-align:center; line-height:1.35; }
 #icefish-hud .ifh-row { display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; }
@@ -2355,9 +2359,12 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <button class="ctx" id="ctx-cabin"><span class="emo">🚪</span><span class="lbl">들어가기</span></button>
     <!-- 🎣 am101 #2 — 스케이트장 한구석 얼음 낚시터 근처: 🎣 얼음 낚시 -->
     <button class="ctx" id="ctx-icefish"><span class="emo">🎣</span><span class="lbl">얼음 낚시</span></button>
-    <button class="ctx" id="ctx-icefry"><span class="emo">🍤</span><span class="lbl">빙어·송어 튀김 먹기</span></button>
+    <button class="ctx" id="ctx-icefry"><span class="emo">🍤</span><span class="lbl">빙어·송어 튀기기</span></button>
     <button class="ctx" id="ctx-icebungeo"><span class="emo">🐟</span><span class="lbl">붕어빵 굽기</span></button>
-    <button class="ctx" id="ctx-icedisplay"><span class="emo">⛄</span><span class="lbl">전시대 감상</span></button>
+    <button class="ctx" id="ctx-icepicnic"><span class="emo">🧺</span><span class="lbl">포장마차 자리 앉기</span></button>
+    <button class="ctx" id="ctx-icechest"><span class="emo">🪣</span><span class="lbl">낚시통</span></button>
+    <button class="ctx" id="ctx-jjimfish"><span class="emo">🎣</span><span class="lbl">낚시터로 가기</span></button>
+    <button class="ctx" id="ctx-fishjjim"><span class="emo">♨</span><span class="lbl">찜질방으로</span></button>
     <button class="ctx" id="ctx-vote"><span class="emo">🐾</span><span class="lbl">동물 투표</span></button>
     <button class="ctx" id="ctx-songvote"><span class="emo">🎵</span><span class="lbl">최애곡 투표</span></button>
     <button class="ctx" id="ctx-tiktok"><span class="emo">📺</span><span class="lbl">전광판 보기</span></button>
@@ -3270,6 +3277,32 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <button type="button" class="ifb-close" id="icefish-book-close">닫기</button>
   </div>
 </div>
+<!-- 🪣 am103 #29 — 낚시통: 마인크래프트 스타일 인벤토리 그리드 (내가 낚은 아이템 모음) -->
+<div id="fishinv" aria-hidden="true">
+  <div class="fiv-card" role="dialog" aria-modal="true" aria-label="낚시통">
+    <div class="fiv-head"><span class="fiv-title">🪣 낚시통</span><button type="button" id="fishinv-close" aria-label="닫기">✕</button></div>
+    <div class="fiv-rod" id="fishinv-rod"></div>
+    <div class="fiv-grid" id="fishinv-grid"></div>
+    <div class="fiv-detail" id="fishinv-detail">슬롯을 톡 눌러 보면 자세한 설명이 나와요</div>
+  </div>
+</div>
+<style>
+#fishinv { position:fixed; inset:0; z-index:125; display:none; align-items:center; justify-content:center; background:rgba(4,10,20,.55); }
+#fishinv.on { display:flex; }
+.fiv-card { width:min(92vw,392px); max-height:84vh; overflow:auto; background:#c6c6c6; border:4px solid #2f2f2f; border-radius:4px; padding:10px 10px 12px; box-shadow:0 20px 50px rgba(0,0,0,.6); font-family:"Galmuri11",Jua,"Apple SD Gothic Neo",system-ui,sans-serif; }
+.fiv-head { display:flex; align-items:center; justify-content:space-between; }
+.fiv-title { font-size:15px; font-weight:900; color:#2a2a2a; letter-spacing:.4px; }
+#fishinv-close { width:28px; height:28px; border:2px solid #444; background:#8b8b8b; color:#fff; font-weight:900; border-radius:3px; cursor:pointer; }
+.fiv-rod { font-size:11px; font-weight:800; color:#333; margin:5px 0 7px; }
+.fiv-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:4px; }
+.fiv-slot { position:relative; aspect-ratio:1/1; background:#8b8b8b; border-top:3px solid #373737; border-left:3px solid #373737; border-right:3px solid #f4f4f4; border-bottom:3px solid #f4f4f4; display:flex; align-items:center; justify-content:center; font-size:22px; cursor:pointer; user-select:none; line-height:1; }
+.fiv-slot.empty { cursor:default; }
+.fiv-slot.sel { outline:3px solid #fff25a; outline-offset:-3px; }
+.fiv-cnt { position:absolute; right:3px; bottom:1px; font-size:10px; font-weight:900; color:#fff; text-shadow:1px 1px 0 #3a3a3a; }
+.fiv-cm { position:absolute; left:2px; top:1px; font-size:8px; font-weight:800; color:#ffe680; text-shadow:1px 1px 0 #333; }
+.fiv-detail { margin-top:8px; padding:7px 8px; background:#2d2d2d; border-radius:3px; color:#ececec; font-size:11.5px; line-height:1.5; min-height:46px; white-space:pre-line; }
+.fiv-detail b { color:#ffe680; }
+</style>
 <!-- 🎣 am102 #11 — 얼음 낚시 타이밍 바 · 도감 탭 · 희귀도 배지 · 낚싯대 게이지 -->
 <style>
 #icefish-bar { display:none; position:relative; width:min(78vw,300px); height:18px; margin:2px auto 2px; border-radius:999px; background:linear-gradient(90deg,#132a40,#1b3c5a,#132a40); border:1.5px solid rgba(160,225,255,.65); overflow:hidden; }

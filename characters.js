@@ -252,12 +252,7 @@ function faceTexture(species, furIdx) {
     g.beginPath();
     g.arc(cx + 9, noseY + 26, 9, 0.05 * Math.PI, 0.95 * Math.PI);
     g.stroke();
-    g.fillStyle = 'rgba(255,252,246,0.9)';
-    for (const [dx, dy, r] of [[-64, -70, 12], [64, -70, 12], [-40, -98, 10], [40, -98, 10], [0, -108, 11]]) {
-      g.beginPath();
-      g.arc(cx + dx, eyeY + dy, r, 0, Math.PI * 2);
-      g.fill();
-    }
+    /* 🐑 am103 #15 — 얼굴에 있던 흰색 점 5개 제거 (윤승 님) */
   } else {
     g.strokeStyle = '#4a362a';
     g.lineWidth = 3.4;
@@ -1228,12 +1223,13 @@ function buildTraditionHat(kind) {
     add(G.sphereLo, M.furWhite, 0.065, 0.065, 0.06, 0, 0.97, 0.02);
     add(G.torus, M.cream, 0.42, 0.42, 0.32, 0, 0.55, -0.02, Math.PI / 2, 0, 0);
   } else if (kind === 'gat') {
-    /* ③ 작은 갓 — 귀를 가리지 않는 아담한 챙 + 얇은 끈 */
-    add(G.cyl, M.black, 0.74, 0.03, 0.74, 0, 0.60, -0.02);
-    add(G.torus, M.blackSoft, 0.72, 0.72, 0.42, 0, 0.605, -0.02, Math.PI / 2, 0, 0);
-    add(G.cylTaper, M.black, 0.27, 0.34, 0.27, 0, 0.76, -0.02);
-    add(G.torus, M.goldSoft, 0.255, 0.255, 0.26, 0, 0.615, -0.02, Math.PI / 2, 0, 0);
-    add(G.sphereLo, M.goldSoft, 0.04, 0.04, 0.04, 0.2, 0.90, -0.02);
+    /* ③ 작은 갓 — 귀를 가리지 않는 아담한 챙 + 얇은 끈
+       🎩 am103 #14 — 윤승 님 "갓이 머리 위에 둥둥 떠 보입니다": y 를 0.12 내려 머리에 자연스럽게 얹히게 (귀 안 뚫음 유지) */
+    add(G.cyl, M.black, 0.74, 0.03, 0.74, 0, 0.48, -0.02);
+    add(G.torus, M.blackSoft, 0.72, 0.72, 0.42, 0, 0.485, -0.02, Math.PI / 2, 0, 0);
+    add(G.cylTaper, M.black, 0.27, 0.34, 0.27, 0, 0.64, -0.02);
+    add(G.torus, M.goldSoft, 0.255, 0.255, 0.26, 0, 0.495, -0.02, Math.PI / 2, 0, 0);
+    add(G.sphereLo, M.goldSoft, 0.04, 0.04, 0.04, 0.2, 0.78, -0.02);
     /* 얇은 턱끈 — 귀 안쪽을 따라 내려오는 가는 끈 */
     add(G.cyl, M.blackSoft, 0.014, 0.62, 0.014, -0.40, 0.22, 0.10, 0, 0, -0.22);
     add(G.cyl, M.blackSoft, 0.014, 0.62, 0.014, 0.40, 0.22, 0.10, 0, 0, 0.22);
@@ -1563,18 +1559,24 @@ export function buildPet(style) {
       inner.scale.set(0.54, 1.12, 0.28);
       ears.push(ear);
     }
-    /* 돌돌 말린 양뿔 (갈색 곡선) */
+    /* 🐑 am103 #15 — 돌돌 말린 양뿔을 더 크고 또렷하게 (윤승 님 "뿔이 더 잘 보이게": 크기↑·바깥쪽↑·진한 대비) */
+    const hornMat = new THREE.MeshStandardMaterial({ color: 0x7a4a22, roughness: 0.62, emissive: 0x2a1608, emissiveIntensity: 0.35 });
+    hornMat.userData.shared = true;
     for (const sx of [-1, 1]) {
       const hornCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(sx * 0.30, 0.46, -0.02),
-        new THREE.Vector3(sx * 0.46, 0.52, -0.10),
-        new THREE.Vector3(sx * 0.56, 0.36, -0.16),
-        new THREE.Vector3(sx * 0.50, 0.22, -0.10),
-        new THREE.Vector3(sx * 0.38, 0.26, -0.06),
+        new THREE.Vector3(sx * 0.30, 0.50, 0.02),
+        new THREE.Vector3(sx * 0.52, 0.60, -0.06),
+        new THREE.Vector3(sx * 0.68, 0.42, -0.14),
+        new THREE.Vector3(sx * 0.62, 0.20, -0.10),
+        new THREE.Vector3(sx * 0.44, 0.20, -0.04),
+        new THREE.Vector3(sx * 0.36, 0.34, -0.02),
       ]);
-      const horn = new THREE.Mesh(new THREE.TubeGeometry(hornCurve, 14, 0.062, 8, false), matAntler);
+      const horn = new THREE.Mesh(new THREE.TubeGeometry(hornCurve, 18, 0.095, 10, false), hornMat);
       horn.castShadow = false; horn.receiveShadow = false;
       head.add(horn);
+      /* 뿔 끝 동그란 마감 (말린 뿔 끝이 뭉툭하게 보이게) */
+      const tip = ball(0.10, hornMat, sx * 0.36, 0.34, -0.02, head, 12);
+      tip.castShadow = false;
     }
     /* 구름 솜털 — 머리 꼭대기·옆을 몽글몽글하게 덮는 흰 털 뭉치 (공용 구형 1개 재사용) */
     const woolGeo = new THREE.SphereGeometry(1, 12, 9);
