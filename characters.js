@@ -33,11 +33,13 @@ export const HAT_NAMES = { none: '민머리', santa: '산타모자', beanie: '�
 export const HAT_NAMES_DEER = { none: '아기뿔', santa: '산타모자', beanie: '방울모자', earmuff: '귀마개', ribbon: '리본', rudolph: '루돌프 코' };
 
 export function randomStyle(species) {
+  /* am99 — 설날 한복 시즌: 무작위 모자에 산타모자(index 1)는 뽑지 않는다(직접 고르는 칩은 유지) */
+  const hats = HAT_TYPES.map((_, i) => i).filter((i) => i !== 1);
   return {
     species: species || SPECIES[Math.floor(Math.random() * SPECIES.length)],
     fur: Math.floor(Math.random() * FUR_TONES.length),
     scarf: Math.floor(Math.random() * SCARF_COLORS.length),
-    hat: Math.floor(Math.random() * HAT_TYPES.length),
+    hat: hats[Math.floor(Math.random() * hats.length)],
   };
 }
 export function normalizeStyle(s) {
@@ -810,6 +812,153 @@ export function applyAllWhite(pet, on = true) {
   }
 }
 
+/* ============================================================ 🧧 am99 (#11) — 새해 한복 (산타복·산타모자 대체)
+   윤승 님 — "산타복·산타모자 전부 빼고 한복으로 갈아입히자" · "은은한 연보라·연핑크·연하늘 톤으로" · "같은 색 말고 다양하게"
+   · 저고리(윗옷) + 치마 + 흰 동정(깃) + 옷고름 + 노리개 — 저폴리 겹쳐 입기(스웨터·슬리브 위에 덮는다)
+   · 팔레트 8종 — 메인: 연보라·연핑크·연하늘 / 보조: 옥색·크림·연살구·연노랑·백색회청 (진한 색·쨍한 원색 금지)
+   · 배정: owner_id/닉네임 해시(hanbokIndexOf)로 결정론적 — 같은 사람은 같은 색 유지
+   · NPC 한음(회색털)은 연하늘(index 2) 고정으로 청초하게 */
+export const HANBOK_PALETTES = [
+  { name: '연보라',   top: 0xDAC6F5, skirt: 0xBC9EE8, ribbon: 0x8D66CF, collar: 0xFFFDF8, band: 0xEEE0FF },
+  { name: '연핑크',   top: 0xF7C2D9, skirt: 0xEEA2C1, ribbon: 0xD8669C, collar: 0xFFFDF8, band: 0xFCE0EC },
+  { name: '연하늘',   top: 0xC6E1F7, skirt: 0xA2C9EC, ribbon: 0x5D95CA, collar: 0xFFFFFF, band: 0xE2F1FD },
+  { name: '옥색',     top: 0xC9EADC, skirt: 0xA6D7C0, ribbon: 0x51987B, collar: 0xFFFDF8, band: 0xE6F6EE },
+  { name: '크림',     top: 0xF8ECC9, skirt: 0xE5D0A5, ribbon: 0xB98E4F, collar: 0xFFFFFF, band: 0xFCF5E2 },
+  { name: '연살구',   top: 0xF8D8C1, skirt: 0xEFBD9C, ribbon: 0xDA8658, collar: 0xFFFDF8, band: 0xFCEDE1 },
+  { name: '연노랑',   top: 0xF8ECAE, skirt: 0xD6E199, ribbon: 0x81954A, collar: 0xFFFFFF, band: 0xFCF7CE },
+  { name: '백색회청', top: 0xE9EFFA, skirt: 0xBAC9E7, ribbon: 0x6683C0, collar: 0xFFFFFF, band: 0xEDF2FC },
+];
+export function hanbokIndexOf(seed) {
+  const s = String(seed == null ? '' : seed);
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % HANBOK_PALETTES.length);
+}
+let _hanbokGeos = null;
+function hanbokGeos() {
+  if (_hanbokGeos) return _hanbokGeos;
+  const lathe = (pts, seg = 26) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+  /* 저고리 — 스웨터 위를 3~4cm 여유로 덮는 짧은 윗옷 (밑단 살짝 퍼짐) */
+  const jeogori = lathe([[0.512, 0.45], [0.527, 0.50], [0.531, 0.575], [0.517, 0.665], [0.482, 0.755], [0.421, 0.84], [0.341, 0.92], [0.272, 0.98], [0.20, 1.01]]);
+  /* 치마 — 허리에서 밑단으로 살랑 퍼지는 짧은 한복 치마 (밑단 물결 — 피겨 스커트와 같은 방식) */
+  const skirt = lathe([[0.635, 0.175], [0.615, 0.235], [0.575, 0.31], [0.535, 0.39], [0.50, 0.46], [0.485, 0.505]], 40);
+  {
+    const p = skirt.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const r = Math.hypot(x, z);
+      if (r < 1e-4) continue;
+      const th = Math.atan2(z, x);
+      const hem = Math.max(0, Math.min(1, (0.505 - y) / 0.33));
+      const wave = Math.sin(th * 9 + 0.4) * hem * hem;
+      const k = 1 + wave * 0.05;
+      p.setX(i, x * k); p.setZ(i, z * k); p.setY(i, y - wave * 0.02);
+    }
+    skirt.computeVertexNormals();
+  }
+  _hanbokGeos = {
+    jeogori, skirt,
+    waist: new THREE.TorusGeometry(0.497, 0.033, 8, 30),
+    collar: new THREE.CapsuleGeometry(0.032, 0.25, 6, 10),
+    ribbon: new THREE.CapsuleGeometry(0.024, 0.14, 6, 8),
+    loop: new THREE.TorusGeometry(0.05, 0.016, 8, 14),
+    bowknot: new THREE.SphereGeometry(0.04, 12, 10),
+    norigaeKnot: new THREE.SphereGeometry(0.03, 12, 10),
+    norigaeTail: new THREE.CapsuleGeometry(0.016, 0.075, 5, 8),
+    norigaeTassel: new THREE.CapsuleGeometry(0.028, 0.065, 6, 8),
+    sleeve: new THREE.CapsuleGeometry(0.127, 0.17, 6, 14),
+    cuff: new THREE.TorusGeometry(0.104, 0.026, 8, 16),
+  };
+  for (const g of Object.values(_hanbokGeos)) g.userData.shared = true;   // 모든 아바타가 나눠 쓴다 → 아바타 자원 반납 때 보호
+  return _hanbokGeos;
+}
+function buildHanbokFor(pet, pi) {
+  const G = hanbokGeos();
+  const pal = HANBOK_PALETTES[((pi % HANBOK_PALETTES.length) + HANBOK_PALETTES.length) % HANBOK_PALETTES.length];
+  /* 재질은 캐릭터마다 따로 — 투명(유령) 모드가 내 아바타 재질만 바꿔도 다른 캐릭터에 번지지 않는다 */
+  const mk = (hex, side) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.9, metalness: 0, side: side || THREE.FrontSide });
+  const M = { top: mk(pal.top), skirt: mk(pal.skirt, THREE.DoubleSide), ribbon: mk(pal.ribbon), collar: mk(pal.collar), band: mk(pal.band) };
+  const g = new THREE.Group();
+  g.name = 'hanbok';
+  /* ① 저고리 + ② 치마 + 허리 밴드 */
+  g.add(new THREE.Mesh(G.jeogori, M.top));
+  g.add(new THREE.Mesh(G.skirt, M.skirt));
+  const band = new THREE.Mesh(G.waist, M.collar); band.position.y = 0.497; band.rotation.x = Math.PI / 2; g.add(band);
+  /* ③ 깃(동정) — 흰 V자 두 줄 */
+  const UP = new THREE.Vector3(0, 1, 0);
+  for (const sx of [-1, 1]) {
+    const c = new THREE.Mesh(G.collar, M.collar);
+    const A = new THREE.Vector3(sx * 0.175, 0.905, 0.335), B = new THREE.Vector3(sx * 0.015, 0.70, 0.512);
+    c.position.copy(A).add(B).multiplyScalar(0.5);
+    c.quaternion.setFromUnitVectors(UP, B.clone().sub(A).normalize());
+    g.add(c);
+  }
+  /* ④ 옷고름 — 가슴 위 매듭 + 아래로 늘어지는 리본 두 줄 */
+  const bow = new THREE.Group(); bow.position.set(0.035, 0.713, 0.515);
+  for (const sx of [-1, 1]) {
+    const lp = new THREE.Mesh(G.loop, M.ribbon);
+    lp.position.set(sx * 0.05, 0, 0); lp.rotation.z = sx * 0.45; lp.scale.set(1, 0.8, 0.55);
+    bow.add(lp);
+  }
+  bow.add(new THREE.Mesh(G.bowknot, M.ribbon));
+  g.add(bow);
+  const rib = new THREE.Mesh(G.ribbon, M.ribbon); rib.position.set(0.02, 0.632, 0.518); rib.rotation.x = -0.10; g.add(rib);
+  const rib2 = new THREE.Mesh(G.ribbon, M.ribbon); rib2.position.set(-0.04, 0.645, 0.514); rib2.rotation.set(-0.10, 0, 0.16); rib2.scale.set(0.65, 0.7, 0.65); g.add(rib2);
+  /* ⑤ 노리개 — 치마 허리 왼쪽 앞 장식(작은 매듭 + 술) */
+  const nk = new THREE.Group(); nk.position.set(-0.13, 0.445, 0.505); nk.rotation.x = -0.32;
+  nk.add(new THREE.Mesh(G.norigaeKnot, M.ribbon));
+  const tail = new THREE.Mesh(G.norigaeTail, M.ribbon); tail.position.y = -0.070; nk.add(tail);
+  const tassel = new THREE.Mesh(G.norigaeTassel, M.band); tassel.position.y = -0.145; tassel.scale.set(0.9, 1, 0.9); nk.add(tassel);
+  g.add(nk);
+  g.traverse((o) => { o.frustumCulled = false; });
+  pet.rig.add(g);
+  /* ⑥ 소매 — 스웨터 슬리브 위에 덧씌우는 저고리 소매(팔을 따라간다) + 고름색 커프 */
+  const sleeves = [];
+  if (pet.arms) {
+    for (const k of ['L', 'R']) {
+      const arm = pet.arms[k]; if (!arm) continue;
+      const sg = new THREE.Group(); sg.name = 'hanbokSleeve';
+      const cover = new THREE.Mesh(G.sleeve, M.top); cover.position.set(0, -0.12, 0); sg.add(cover);
+      const cuff = new THREE.Mesh(G.cuff, M.ribbon); cuff.position.set(0, -0.243, 0.012); cuff.rotation.x = Math.PI / 2; sg.add(cuff);
+      sg.traverse((o) => { o.frustumCulled = false; });
+      arm.add(sg); sleeves.push(sg);
+    }
+  }
+  return { group: g, sleeves, mats: M, pi };
+}
+/* 한복 입히기/벗기기 — pet._hanbok 에 기억한다. on=false 면 원래 목도리·모자 상태로 되돌린다 */
+export function applyHanbok(pet, on = true, paletteIdx) {
+  if (!pet || !pet.rig) return -1;
+  const N = HANBOK_PALETTES.length;
+  const pi = (paletteIdx == null) ? (pet._hanbokPi == null ? 0 : pet._hanbokPi) : (((Math.round(paletteIdx) % N) + N) % N);
+  pet._hanbokPi = pi;
+  if (!on) {
+    if (pet._hanbok) { pet._hanbok.group.visible = false; for (const s of pet._hanbok.sleeves) s.visible = false; }
+    if (pet._hanbokHid) {
+      if (pet.scarf && pet._hanbokHid.scarf != null) pet.scarf.visible = pet._hanbokHid.scarf;
+      if (pet.scarfKnot && pet._hanbokHid.knot != null) pet.scarfKnot.visible = pet._hanbokHid.knot;
+      if (pet.hatGroup && pet._hanbokHid.hat != null) pet.hatGroup.visible = pet._hanbokHid.hat;
+      pet._hanbokHid = null;
+    }
+    return pi;
+  }
+  if (!pet._hanbok || pet._hanbok.group.parent !== pet.rig || pet._hanbok.pi !== pi) {
+    if (pet._hanbok) {
+      if (pet._hanbok.group.parent) pet._hanbok.group.parent.remove(pet._hanbok.group);
+      for (const s of pet._hanbok.sleeves) if (s.parent) s.parent.remove(s);
+    }
+    pet._hanbok = buildHanbokFor(pet, pi);
+  }
+  pet._hanbok.group.visible = true;
+  for (const s of pet._hanbok.sleeves) s.visible = true;
+  /* 한복을 입으면 knit 목도리·산타모자는 잠시 숨긴다 (벗으면 원래대로) */
+  if (!pet._hanbokHid) pet._hanbokHid = { scarf: null, knot: null, hat: null };
+  if (pet.scarf) { if (pet._hanbokHid.scarf == null) pet._hanbokHid.scarf = pet.scarf.visible; pet.scarf.visible = false; }
+  if (pet.scarfKnot) { if (pet._hanbokHid.knot == null) pet._hanbokHid.knot = pet.scarfKnot.visible; pet.scarfKnot.visible = false; }
+  if (pet.hatGroup && pet.style && HAT_TYPES[pet.style.hat] === 'santa') { if (pet._hanbokHid.hat == null) pet._hanbokHid.hat = pet.hatGroup.visible; pet.hatGroup.visible = false; }
+  return pi;
+}
+
 export function buildPet(style) {
   const st = normalizeStyle(style);
   const species = st.species;
@@ -1308,7 +1457,7 @@ export function buildPet(style) {
   root.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   const pet = {
     root, rig, body, head, ears, legs, arms, tail, tailKind, spots,
-    antlers: antlerGroup, hatGroup, scarf, snowInHand, skewer, marsh, hand, handL,
+    antlers: antlerGroup, hatGroup, scarf, scarfKnot: knot, snowInHand, skewer, marsh, hand, handL,
     marshMat, seam, marshGlow, steam, steamSprites, eatMarsh, skewDir,
     style: st, species,
   };

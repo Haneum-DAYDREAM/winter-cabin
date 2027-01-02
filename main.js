@@ -96,14 +96,15 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270102am98';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
+} from './world.js?v=20270102am99';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle,
   styleKey, buildPet, animateDeer,
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat, buildSnowmanSantaHat,
-} from './characters.js?v=20261223pm10';
+  HANBOK_PALETTES, hanbokIndexOf, applyHanbok,
+} from './characters.js?v=20270102am99';
 
 /* ============================================================ 🎚️ am61 — iOS Safari 오디오 피치(음정·배속) 가드
    윤승 님 "아 가끔 사파리 오디오 피치 나가는거 ㅠㅠ 그것도 고쳐주고"
@@ -4566,7 +4567,7 @@ function updateDance(dt) {
 }
 
 /* ------------------------------------------------------------------ 🦌 장한음 NPC (마을 호스트)
-   · 외형: 갈색 사슴(밤비) 몸에 밤비보다 살짝 큰 키 · 산타 차림(빨간 니트 + 흰 털 트리밍 · 흰 털 목도리 · 산타모자 · 반짝이는 루돌프 코)
+   · 외형: 회색털 사슴(밤비) 몸에 밤비보다 살짝 큰 키 · 새해 한복(am99 #10·#11 — 회색털 + 연하늘 한복, 산타복·산타모자·루돌프코·솜수염 제거)
    · 머리 위: 다른 밤비와 같은 둥근 틀에 금빛 테두리 + 파란 [NPC] 배지 + '장한음' (말풍선 대사는 관리자 모드에서만)
    · 마을을 순찰하고(걷기·잠깐 구경·충돌 회피), 사람이 적으면 곁에서 따라다니며
      곁에서 하는 행동(마시멜로 굽기·눈사람 만들기·춤)을 흉내 낸다.
@@ -4574,7 +4575,7 @@ function updateDance(dt) {
    · 혼자일 때 할리갈리 테이블에 1:1 상대로 앉는다. 대사는 전부 다정한 반말. */
 const NPC_ID = 'npc-haneum';
 const NPC_NAME = '장한음';
-const NPC_STYLE = { species: 'deer', fur: 0, scarf: 0, hat: 1 };    // 갈색 사슴(밤비) 몸 + 빨간 목도리 + 산타모자
+const NPC_STYLE = { species: 'deer', fur: 3, scarf: 0, hat: 0 };    // am99 #10 — 회색털(fur 3 '회색') · 산타모자(hat 1) 제거 → 민머리 · 한복은 applyAllHanbok 이 입힌다
 const NPC_SCALE = 0.96;              // 밤비 0.82·쥐양이 0.72 보다 살짝 큰 정도 (2026-12-12 윤승 님 지시)
 const NPC_HOME_X = -3.1;             // 처음 서 있는 자리 — 광장 입구 안쪽 왼편
 const NPC_HOME_Z = 5.3;
@@ -7609,71 +7610,9 @@ function buildNpc() {
   root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   const homeYaw = Math.atan2(0 - NPC_HOME_X, 9.5 - NPC_HOME_Z);   // 광장으로 들어오는 밤비 쪽을 바라본다
   root.rotation.y = homeYaw;
-  /* ---- 장한음만의 산타 차림 (이 캐릭터의 재질만 바꾼다 — 다른 밤비는 그대로) ---- */
-  if (d.body && d.body.material) {
-    d.body.material.map = santaKnitTex;
-    d.body.material.color.set(0xffffff);
-    d.body.material.roughness = 0.95;
-    d.body.material.needsUpdate = true;
-  }
-  if (d.scarf && d.scarf.material) d.scarf.material.color.set(0xfdf6ec);   // 흰 털 목도리
-  /* 루돌프 빨간 코 — 원래 작은 코 앞을 덮도록 조금 크게 */
-  const noseMat = new THREE.MeshStandardMaterial({
-    color: 0xe6202a, emissive: 0xd91824, emissiveIntensity: 0.85, roughness: 0.22, metalness: 0.05,
-  });
-  const redNose = new THREE.Mesh(new THREE.SphereGeometry(0.082, 18, 14), noseMat);
-  redNose.position.set(0, -0.108, 0.652);
-  redNose.scale.set(1.04, 0.96, 0.9);
-  d.head.add(redNose);
-  const noseGlint = new THREE.Mesh(new THREE.SphereGeometry(0.019, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd9d4 }));
-  noseGlint.position.set(-0.026, -0.068, 0.722);
-  d.head.add(noseGlint);
-  const noseGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: npcGlowTex, color: 0xff5a4a, transparent: true, opacity: 0.5,
-    blending: THREE.AdditiveBlending, depthWrite: false,
-  }));
-  noseGlow.position.set(0, -0.055, 0.70);
-  noseGlow.scale.set(0.52, 0.52, 1);
-  d.head.add(noseGlow);
-  /* 🎅 2026-12-24 am7 — 산타 한음이 미니 솜수염: 눈·빨간 코·볼·표정을 절대 가리지 않게
-     턱 밑에만 앙증맞고 동글동글하게 붙는 흰 솜뭉치(작은 구 조합 · 1그룹).
-     🎅 2026-12-24 am8 — "수염은 입 가리게 좀더위로": 솜뭉치 전체를 얼굴 쪽으로 올려 입만 가리게.
-     🎅 2026-12-24 am9 — 윤승 님 "수염 한 덩어리가 더 귀여울들": 솜뭉치 8개 → 폭신한 흰 수염 "한 덩어리".
-     얼굴 곡면을 따라 휘어 붙는 둥근 물방울형 단일 메쉬 1개(윗면은 넓고 둥글게, 아래로 부드럽게 좁아지는 둥근 끝).
-     입(입꼬리·입선)만 가리고 빨간 코·눈은 그대로 보이게 — 뒤쪽·위 끝은 얼굴 안에 살짝 파묻혀 밀착한다. */
-  {
-    const beardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, emissive: 0x2b2b2b, emissiveIntensity: 0.16 });
-    const beard = new THREE.Group();
-    beard.name = 'npcMiniBeard';
-    /* 머리 구(반지름 0.6 · y 0.93배 · x 1.04배) 위의 좌표로 직접 감는다 — 이음매는 뒤(z<0)로 돌려 얼굴 안에 숨긴다 */
-    const HR = 0.6, HRY = HR * 0.93, HRX = HR * 1.04;
-    const beardGeo = new THREE.SphereGeometry(1, 48, 32, -Math.PI / 2, Math.PI * 2);
-    const bp = beardGeo.attributes.position;
-    for (let i = 0; i < bp.count; i++) {
-      const ux = bp.getX(i), uy = bp.getY(i), uz = bp.getZ(i);
-      /* 물방울 실루엣: 윗면은 넓고 둥글게, 아래로 갈수록 부드럽게 좁아진다 */
-      const low = Math.max(0, -uy);
-      const w = 1 - 0.50 * low * low - 0.06 * low * low * low;
-      const X = ux * w * 0.30;
-      /* 윗면 정면(코 바로 아래)은 살짝 꼭지처럼 내려가고 양옆이 동글동글 올라온 둥근 하트 아랫입술 꼴 */
-      const az = Math.atan2(ux, uz);
-      const dip = uy > 0 ? 0.030 * uy * uy * Math.exp(-(az * az) / 0.2) : 0;
-      const Y = -0.292 + uy * (uy >= 0 ? 0.170 : 0.185) - dip;
-      /* 얼굴 구 곡면 높이 + 앞으로 불룩한 두께(가운데가 제일 도톰) — 옆으로 갈수록 얼굴에 붙고,
-         턱 아래로는 목도리 앞으로 살짝 불룩 내려와 둥근 끝이 목도리 위에 얹힌다 */
-      const fy = Y / HRY, fx = X / HRX;
-      const faceZ = HR * Math.sqrt(Math.max(0.04, 1 - fy * fy - fx * fx));
-      const ht = Math.min(1, Math.max(0, (-0.28 - Y) / 0.13));
-      const hang = 0.19 * ht * ht * (3 - 2 * ht);
-      bp.setXYZ(i, X, Y, faceZ - 0.035 + hang + uz * w * 0.135);
-    }
-    beardGeo.computeVertexNormals();
-    const beardMesh = new THREE.Mesh(beardGeo, beardMat);
-    beardMesh.castShadow = false;
-    beard.add(beardMesh);
-    d.head.add(beard);
-    npc.beard = beard;
-  }
+  /* 🧧 am99 (#10·#11) — 산타 한음 분장 제거: 빨간 산타 니트·흰 목도리·루돌프 빨간 코·솜수염을 모두 뺐다.
+     회색털 + 새해 한복(연하늘)은 NPC_STYLE(fur 3·hat 0)과 syncPartyLooks → applyAllHanbok 이 입힌다. */
+  d.body && d.body.material && (d.body.material.needsUpdate = true);
   /* 머리 위 라벨 — 커진 몸집(1.45배)에 맞춰 높이를 올리고 크기는 그대로 보이게 */
   const label = makeNpcLabel(NPC_NAME);
   label.position.y = 3.05;
@@ -7693,8 +7632,9 @@ function buildNpc() {
   npc.deer = d;
   npc.label = label;
   npc.halo = halo;
-  npc.noseMat = noseMat;
-  npc.noseGlow = noseGlow;
+  npc.noseMat = null;   // am99 — 루돌프 빨간 코 제거
+  npc.noseGlow = null;
+  npc.beard = null;     // am99 — 산타 솜수염 제거
   npc.homeYaw = homeYaw;
   npc.yaw = homeYaw;
   npc.targetYaw = homeYaw;
@@ -16309,8 +16249,8 @@ function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
   /* ⛄ 2026-12-19 윤승 님 "눈사람에도 고깔모자씌우ㅜ줘" — 생일 모드면 새로 만든 눈사람에도 고깔모자 */
   try {
     const hat = snowmanPartyHatOf(g);
-    if (hat) hat.visible = !!(BDAY && BDAY.applied && !ALL_SANTA_DEFAULT);
-    /* 2026-12-23 pm6 — 산타모자(ALL_SANTA_DEFAULT)는 새로 만드는 눈사람에도 바로 */
+    if (hat) hat.visible = !!(BDAY && BDAY.applied && SHOW_PARTY_CONE);
+    /* 🧧 am99 — 산타모자(ALL_SANTA_DEFAULT=false) OFF → 새로 만드는 눈사람에도 산타모자 없음 */
     const sh = snowmanSantaHatOf(g);
     if (sh) sh.visible = !!ALL_SANTA_DEFAULT;
   } catch (e) {}
@@ -22928,9 +22868,9 @@ function ensureAvatar(id, nick, style) {
         const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
         const conc = !!(CONC.on || (IS_ADMIN && CONC.preview));
         const pop = !!(POP.on || popcornAutoOn() || (IS_ADMIN && POP.preview));   // am78 — 23:00~02:00 자동 ON 포함
-        applyPartyLook(a.deer, { mask: anonLocked || pop, cone: bday && !ALL_SANTA_DEFAULT });
+        applyPartyLook(a.deer, { mask: anonLocked || pop, cone: bday && SHOW_PARTY_CONE });
         applyAllWhite(a.deer, conc);
-        applyAllSanta(a.deer);
+        applyAllHanbok(a.deer);
       } catch (e) {}
       a.label = makeLabel(a.gold ? `👑 ${a.nick}` : a.nick, { maxLen: 18, gold: !!a.gold, plain: isSit });
       a.label.position.y = 2.85;
@@ -22963,8 +22903,8 @@ function ensureAvatar(id, nick, style) {
   if (LIGHT.on) { try { setPetLightstick(d, true); lightstickSetIdx(d, LIGHT.idx); } catch (e) {} }
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
   const pop = !!(POP.on || popcornAutoOn() || (IS_ADMIN && POP.preview));   // am78 — 23:00~02:00 자동 ON 포함
-  try { applyPartyLook(d, { mask: anonLocked || pop, cone: bday && !ALL_SANTA_DEFAULT }); } catch (e) {}
-  try { applyAllSanta(d); } catch (e) {}
+  try { applyPartyLook(d, { mask: anonLocked || pop, cone: bday && SHOW_PARTY_CONE }); } catch (e) {}
+  try { applyAllHanbok(d); } catch (e) {}
   paintOnline();
   return a;
 }
@@ -23124,7 +23064,7 @@ function handlePos(p) {
     if (a.deer && a.deer.lightstick && a.deer.lightstick.visible && !(nextCabin || nextAttic || a.root.position.y > 50)) placeLightstick(a.deer, a.pop ? 'L' : 'R');
   } catch (e) {}
   const bday = !!(BDAY.on || (IS_ADMIN && BDAY.preview));
-  try { if (a.deer) applyPartyLook(a.deer, { mask: anonLocked || a.pop, cone: bday && !ALL_SANTA_DEFAULT }); } catch (e) {}
+  try { if (a.deer) applyPartyLook(a.deer, { mask: anonLocked || a.pop, cone: bday && SHOW_PARTY_CONE }); } catch (e) {}
 }
 
 /* 🎅 산타 한음 모자 (12/24~25 크리스마스 모드) */
@@ -23162,13 +23102,14 @@ function setSantaHat(pet, on) {
   }
 }
 
-/* 🎅 2026-12-23 윤승 님 — "산타모자랑 산타망토로 바꿔주라 입장인원 다"
-   입장하는 모든 밤비 캐릭터(본인 deer · 다른 방문자 others · 새로 들어오는 방문자 · 콘서트장 밤비즈)에게
-   산타모자(기존 setSantaHat 재사용) + 빨간 산타망토를 기본으로 입힌다.
-   ALL_SANTA_DEFAULT = false 로 바꾸면 원래 모자·복장으로 돌아간다.
-   · 2026-12-23 윤승 님 — "망또는 360도 다 덮어줘": 망토 각도 292° → 360° 완전 닫힌 풀 케이프(판초).
-   · 2026-12-23 윤승 님 — "스케이트모드에서는 망또안보이게": 스케이트 중에는 망토만 숨기고 모자는 유지. */
-const ALL_SANTA_DEFAULT = true;
+/* 🧧 am99 (#11) — 산타복·산타모자 전면 제거 → 새해 한복 기본 착용
+   · 2026-12-23 "산타모자랑 산타망토로 바꿔주라 입장인원 다" 로 켰던 산타 기본 분장을 끈다 (함수·자산은 남겨 두고 스위치만 OFF)
+   · 새해 시즌 의상 = 한복(HANBOK_PALETTES · characters.js applyHanbok): 플레이어·NPC 한음·다른 방문자·콘서트 객석/동물관객 전부
+   · 배정 = owner_id/닉네임 해시(결정론) · NPC 한음(회색털)은 연하늘(NPC_HANBOK_IDX=2) 고정 */
+const ALL_SANTA_DEFAULT = false;   // 🧧 am99 #11 — 산타모자·산타망토 자동 착용 OFF
+const ALL_HANBOK_DEFAULT = true;   // 🧧 am99 #11 — 모든 캐릭터 새해 한복 자동 착용
+const SHOW_PARTY_CONE = !ALL_SANTA_DEFAULT && !ALL_HANBOK_DEFAULT;   // 생일 고깔모자 — 한복 시즌에는 숨김
+const NPC_HANBOK_IDX = 2;          // 연하늘 — 회색털 NPC 한음에게 청초하게 어울리는 톤
 /* 이 캐릭터가 지금 스케이트 모드인지 (본인 SKATE · NPC npcSkate · 다른 방문자 a.skate.on) */
 function petIsSkating(pet) {
   if (!pet) return false;
@@ -23237,10 +23178,38 @@ function applyAllSanta(pet) {
   /* 2026-12-23 윤승 님 — "스케이트모드에서는 망또안보이게": 스케이트 중에는 산타망토만 숨김(모자 유지) */
   try { setSantaCape(pet, !petIsSkating(pet)); } catch (e) {}
 }
-/* 지금 상태에 맞게 산타망토 보임/숨김만 다시 맞춘다 — 스케이트를 켜고 끌 때 */
+/* 지금 상태에 맞게 산타망토·한복 보임/숨김만 다시 맞춘다 — 스케이트를 켜고 끌 때 */
 function syncSantaCapeFor(pet) {
   if (!pet) return;
   if (pet._santaCape) pet._santaCape.visible = ALL_SANTA_DEFAULT && !petIsSkating(pet);
+  /* 🧧 am99 — 한복은 스케이트(피겨복) 중에는 잠시 숨긴다 (산타망토와 같은 규칙) */
+  if (pet._hanbok) {
+    const hv = ALL_HANBOK_DEFAULT && !petIsSkating(pet);
+    if (pet._hanbok.group.visible !== hv) pet._hanbok.group.visible = hv;
+    for (const s of pet._hanbok.sleeves) if (s.visible !== hv) s.visible = hv;
+  }
+}
+/* 🧧 am99 (#11) — 캐릭터별 한복 팔레트(결정론): NPC 한음=연하늘 고정 · 나=owner_id · 다른 방문자=owner_id/닉 · 콘서트 캐릭터=고정 */
+function hanbokIdxForPet(pet) {
+  try {
+    if (!pet) return 0;
+    if (pet === npc.deer || pet === npc) return NPC_HANBOK_IDX;
+    if (pet === deer) return hanbokIndexOf(String(myOwnerId || myNick || 'me'));
+    for (const a of others.values()) if (a && a.deer === pet) return hanbokIndexOf(String(a.ownerId || a.nick || a.id || ''));
+    if (CONC.perf && pet === CONC.perf) return NPC_HANBOK_IDX;
+    for (let i = 0; i < CONC.aud.length; i++) if (CONC.aud[i].pet === pet) return hanbokIndexOf('aud' + i);
+    for (let i = 0; i < (CONC.fans || []).length; i++) if (CONC.fans[i].pet === pet) return [0, 1, 2][i % 3];
+  } catch (e) {}
+  return 0;
+}
+function applyAllHanbok(pet) {
+  if (!ALL_HANBOK_DEFAULT || !pet) return;
+  try { applyHanbok(pet, true, hanbokIdxForPet(pet)); } catch (e) {}
+}
+/* 한복 입은 뒤 스케이트 등으로 보임/숨김만 다시 맞출 때 */
+function syncHanbokFor(pet) {
+  if (!pet || !ALL_HANBOK_DEFAULT) return;
+  try { if (!pet._hanbok || pet._hanbok.pi !== hanbokIdxForPet(pet)) applyHanbok(pet, true, hanbokIdxForPet(pet)); } catch (e) {}
 }
 
 /* 다른 밤비의 👑 표식 — 황금 버프가 켜지거나 꺼질 때 이름표 + 3D 생일 왕관을 맞춘다 */
@@ -36139,7 +36108,8 @@ function buildConcertPerformers() {
     pet.root.scale.setScalar(pet.root.userData.baseScale || 0.82);   // 2026-12-23 pm10 — 일반 캐릭터와 같은 종별 크기(고양이 0.78·강아지 0.86·쥐양이 0.72)
     pet.root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
     pet.root.visible = false;
-    try { setSantaHat(pet, true); setSantaCape(pet, true); } catch (e) {}
+    try { setSantaHat(pet, false); } catch (e) {}   // 🧧 am99 #11 — 산타모자·산타망토 OFF · 한복은 아래에서
+    try { applyHanbok(pet, true, [0, 1, 2][k % 3]); } catch (e) {}
     try { setPetLightstick(pet, true); lightstickSetIdx(pet, f.color); } catch (e) {}
     scene.add(pet.root);
     fans.push({ pet, ph: f.ph, a: f.a, r: f.r, species: f.species, stickSide: 'R', colorIdx: f.color });
@@ -36977,7 +36947,7 @@ function syncPartyLooks() {
 
   const mask = anonLocked || pop;
   /* 2026-12-23 윤승 님 — "산타 모자는 꼴깔 대신에 쓰는 거야. 그래서 꼴깔은 없애 줘." → 산타모자 전원 착용(ALL_SANTA_DEFAULT) 중에는 생일 고깔모자(cone)를 끈다 */
-  const cone = bday && !ALL_SANTA_DEFAULT;
+  const cone = bday && SHOW_PARTY_CONE;   // 🧧 am99 — 한복 시즌에는 고깔모자도 숨김(SHOW_PARTY_CONE=false)
 
   setPartyMode({ mask, cone });
   try { applySnowmanPartyHats(cone); } catch (e) {}
@@ -36991,12 +36961,12 @@ function syncPartyLooks() {
   for (const p of pets) {
     try { applyPartyLook(p, { mask, cone }); } catch (e) {}
     try { applyAllWhite(p, conc); } catch (e) {}
-    try { applyAllSanta(p); } catch (e) {}
+    try { applyAllHanbok(p); } catch (e) {}
   }
   /* 🐾 동물 관객 3명 — 가면/고깔과 산타모자·망토는 맞춰 주되, 올화이트는 입히지 않는다(컬러 니트 유지) */
   for (const f of (CONC.fans || [])) {
     try { applyPartyLook(f.pet, { mask, cone }); } catch (e) {}
-    try { applyAllSanta(f.pet); } catch (e) {}
+    try { applyAllHanbok(f.pet); } catch (e) {}
   }
   try { setPetBirthdayCrown(deer, !!(bday && isGoldBuff())); } catch (e) {}
   others.forEach((a) => {
@@ -37084,8 +37054,8 @@ function refreshParty() {
   if (xmas !== XMAS.applied) {
     XMAS.applied = xmas;
     if (world.setChristmasMode) world.setChristmasMode(xmas);
-    try { setSantaHat(npc && npc.deer, xmas); } catch (e) {}
-    if (xmas) toast('🎅🦌 크리스마스 산타 한음 & 루돌프가 광장에 찾아왔어요!', 3000);
+    /* 🧧 am99 #11 — 크리스마스 미리보기에서도 NPC 한음 산타모자는 입히지 않는다 (회색털 + 한복 유지) */
+    if (xmas) toast('🦌 루돌프 썰매와 크리스마스 장식이 켜졌어요!', 3000);
   }
   /* 🎂 am47 — 새해(Happy New Year 2027) 케이크: 크리스마스 모드가 끝나는 1월에도 케이크 외형은 새해 케이크를 유지
      (setChristmasMode(true/false) 가 케이크 모드도 함께 바꾸므로, 원하는 상태와 다를 때만 한 번 더 맞춰 준다) */
@@ -41838,6 +41808,42 @@ window.__WT = {
     paintGiftHud();
     paintGoldSnowBtn();
     return gift.goldUntil;
+  },
+  /* 🧧 am99 (#10·#11) 검증용 — NPC 회색털·한복 팔레트 배정·착용 상태 */
+  hanbok: {
+    palettes: HANBOK_PALETTES,
+    indexOf: (seed) => hanbokIndexOf(seed),
+    apply: (pet, on, idx) => applyHanbok(pet, on, idx),
+    idxFor: (pet) => hanbokIdxForPet(pet),
+    state: () => {
+      const one = (name, pet, extra) => {
+        if (!pet) return { name, missing: true };
+        const h = pet._hanbok;
+        const mats = h && h.mats ? h.mats : null;
+        return Object.assign({
+          name, fur: pet.style ? pet.style.fur : null, hat: pet.style ? pet.style.hat : null,
+          hatType: pet.style ? HAT_TYPES[pet.style.hat] : null,
+          hasHanbok: !!h, visible: !!(h && h.group && h.group.visible), pi: h ? h.pi : null,
+          palette: h ? HANBOK_PALETTES[h.pi].name : null,
+          topColor: mats ? '#' + mats.top.color.getHexString() : null,
+          skirtColor: mats ? '#' + mats.skirt.color.getHexString() : null,
+          sleeves: h ? h.sleeves.length : 0, sleevesVisible: h ? h.sleeves.filter((s) => s.visible).length : 0,
+          scarfVisible: !!(pet.scarf && pet.scarf.visible),
+          hatGroupVisible: !!(pet.hatGroup && pet.hatGroup.visible),
+          santaHat: !!(pet._santaHat && pet._santaHat.visible),
+          santaCape: !!(pet._santaCape && pet._santaCape.visible),
+          beard: !!(pet.beard && pet.beard.visible),
+          bodyMapIsSanta: !!(pet.body && pet.body.material && pet.body.material.map === santaKnitTex),
+          hanbokParts: h && h.group ? h.group.children.length : 0,
+        }, extra || {});
+      };
+      const list = [one('me', deer), one('npc', npc.deer)];
+      others.forEach((a, id) => list.push(one('other:' + (a.nick || id), a.deer, { id, nick: a.nick, ownerId: a.ownerId || '' })));
+      if (CONC.perf) list.push(one('perf', CONC.perf));
+      (CONC.aud || []).forEach((a, i) => list.push(one('aud' + i, a.pet)));
+      (CONC.fans || []).forEach((f, i) => list.push(one('fan' + i, f.pet)));
+      return list;
+    },
   },
 };
 

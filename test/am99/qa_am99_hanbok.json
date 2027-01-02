@@ -1,0 +1,102 @@
+[
+ {
+  "name": "S1 버전 버스터 am99 (index→main · main→world · am98 잔재 없음)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S2 #10 NPC 한음 회색털(3) · 산타모자 제거(hat 0)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S2b NPC 산타 분장(빨간코·솜수염·산타니트) 미착용 · npc.beard/noseMat null",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S3 #11 산타 기본 착용 OFF · 한복 기본 ON",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S3b applyAllSanta 호출 0 (정의 제외) · applyAllHanbok 호출 5곳 이상",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S4 한복 팔레트 8종 · 연보라/연핑크/연하늘 메인",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S5 결정론 배정 hanbokIndexOf(FNV-1a) · randomStyle 산타모자 제외",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "S6 buildPet 호출지 applyAllHanbok 로 교체 · syncSantaCapeFor 한복 가시성 동기",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "H0 부팅 오류 0 · 4xx 0",
+  "ok": true,
+  "info": "([], [], [])"
+ },
+ {
+  "name": "H1 #10 NPC 한음 fur=3(회색) · hat=0(none) · hairstyle 산타모자 없음",
+  "ok": true,
+  "info": "{'name': 'npc', 'fur': 3, 'hat': 0, 'hatType': 'none', 'hasHanbok': True, 'visible': True, 'pi': 2, 'palette': '연하늘', 'topColor': '#c6e1f7', 'skirtColor': '#a2c9ec', 'sleeves': 2, 'sleevesVisible': 2, 'scarfVisible': False, 'hatGroupVisible': True, 'santaHat': False, 'santaCape': False, 'beard': False, 'bodyMapIsSanta': False, 'hanbokParts': 9}"
+ },
+ {
+  "name": "H2 #11 NPC 산타 분장 흔적 0 — 산타 니트·망토·솜수염 없음",
+  "ok": true,
+  "info": "{'name': 'npc', 'fur': 3, 'hat': 0, 'hatType': 'none', 'hasHanbok': True, 'visible': True, 'pi': 2, 'palette': '연하늘', 'topColor': '#c6e1f7', 'skirtColor': '#a2c9ec', 'sleeves': 2, 'sleevesVisible': 2, 'scarfVisible': False, 'hatGroupVisible': True, 'santaHat': False, 'santaCape': False, 'beard': False, 'bodyMapIsSanta': False, 'hanbokParts': 9}"
+ },
+ {
+  "name": "H3 #11 NPC 한음 한복 = 연하늘 고정(pi 2) · 저고리·치마·소매 2개 착용",
+  "ok": true,
+  "info": "{'name': 'npc', 'fur': 3, 'hat': 0, 'hatType': 'none', 'hasHanbok': True, 'visible': True, 'pi': 2, 'palette': '연하늘', 'topColor': '#c6e1f7', 'skirtColor': '#a2c9ec', 'sleeves': 2, 'sleevesVisible': 2, 'scarfVisible': False, 'hatGroupVisible': True, 'santaHat': False, 'santaCape': False, 'beard': False, 'bodyMapIsSanta': False, 'hanbokParts': 9}"
+ },
+ {
+  "name": "H4 내 캐릭터 한복 자동 착용 · owner_id 해시 = 팔레트 결정론",
+  "ok": true,
+  "info": "{'name': 'me', 'fur': 0, 'hat': 0, 'hatType': 'none', 'hasHanbok': True, 'visible': True, 'pi': 5, 'palette': '연살구', 'topColor': '#f8d8c1', 'skirtColor': '#efbd9c', 'sleeves': 2, 'sleevesVisible': 2, 'scarfVisible': False, 'hatGroupVisible': True, 'santaHat': False, 'santaCape': False, 'beard': False, 'bodyMapIsSanta': False, 'hanbokParts': 9}"
+ },
+ {
+  "name": "H5 owner_id 해시 배정 — 결정론(두 번 동일) · 여러 팔레트로 고루 분산",
+  "ok": true,
+  "info": "{'idx': [5, 4, 7, 6, 1, 0, 3, 2, 5, 4, 7, 6], 'same': True, 'names': ['연살구', '크림', '백색회청', '연노랑', '연핑크', '연보라', '옥색', '연하늘', '연살구', '크림', '백색회청', '연노랑'], 'uniq': 8}"
+ },
+ {
+  "name": "P1 스크린샷 — NPC 한음(회색털 + 연하늘 한복) 클로즈업",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "P2 스크린샷 — 내 캐릭터 한복 클로즈업",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "P3 스크린샷 — 은은한 파스텔 한복 8벌 + 회색털 NPC 한음 라인업",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "P4 스크린샷 — 한복 라인업 가까이",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "H6 라인업 후에도 오류 0",
+  "ok": true,
+  "info": "([], [])"
+ },
+ {
+  "name": "H7 실 DB 쓰기 0 (하트비트 제외)",
+  "ok": true,
+  "info": "[]"
+ }
+]
