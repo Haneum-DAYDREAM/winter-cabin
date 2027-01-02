@@ -1,0 +1,42 @@
+[
+ {
+  "name": "#2 낚시 시작 → 기다리기(wait)",
+  "ok": false,
+  "detail": "cast"
+ },
+ {
+  "name": "#2 ! 입질 표시(bite · bang · tap)",
+  "ok": false,
+  "detail": "{\"p\": \"wait\", \"bang\": false, \"tap\": false}"
+ },
+ {
+  "name": "#2 타이밍 놓치면 다시 wait (misses +1)",
+  "ok": false,
+  "detail": "{\"p\": \"wait\", \"misses\": 0}"
+ },
+ {
+  "name": "#2 ! 버튼 터치 → 랜덤 획득(result) + 결과 패널 + 머리 위 말풍선",
+  "ok": true,
+  "detail": "{\"res\": {\"id\": \"boot\", \"name\": \"낡은 장화\", \"emo\": \"🥾\"}, \"bub\": [\"🥾 낡은 장화!\"]}"
+ },
+ {
+  "name": "#29 해먹이 액자 바로 밑(벽 쪽 x ±24.35 · 액자 z 와 1:1 정렬)",
+  "ok": true,
+  "detail": "{\"hammocks\": [{\"idx\": 0, \"side\": \"west\", \"x\": -24.35, \"z\": -5.4, \"lie\": [-24.35, -5.4]}, {\"idx\": 1, \"side\": \"west\", \"x\": -24.35, \"z\": -10.6, \"lie\": [-24.35, -10.6]}, {\"idx\": 2, \"side\": \"east\", \"x\": 24.35, \"z\": -4.6, \"lie\": [24.35, -4.6]}, {\"idx\": 3, \"side\": \"east\", \"x\": 24.35, \"z\": -11.2, \"lie\": [24.35, -11.2]}, {\"idx\": 4, \"side\": \"east\", \"x\": 24.35, \"z\": -17.8, \"lie\": [24.35, -17.8]}], \"eastFrame"
+ },
+ {
+  "name": "#29 해먹 눕기 정상(좌표·충돌 없음)",
+  "ok": false,
+  "detail": "{\"pose\": null, \"px\": 22.75, \"pz\": -4.6, \"blocked\": true, \"hy\": 0.03}"
+ },
+ {
+  "name": "#29/#27 해먹 눕고 액자 보면서도 개인기 동작",
+  "ok": false,
+  "detail": "{\"r\": false, \"pose\": null}"
+ },
+ {
+  "name": "#load pageerror 0 (f)",
+  "ok": true,
+  "detail": "[]"
+ }
+]

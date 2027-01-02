@@ -1,0 +1,72 @@
+[
+ {
+  "name": "#1 다음 곡 순환(9곡 · 아늑한 3곡 뒤 캐롤로 이어짐)",
+  "ok": true,
+  "detail": "{\"n1\": 1, \"idx2\": 3, \"cur2\": \"포근한 겨울 오르골\"}"
+ },
+ {
+  "name": "#1 음악 버튼 OFF → 다락방 음악 정지 · 광장 BGM 복귀",
+  "ok": true,
+  "detail": "{\"want\": false, \"playing\": false, \"bgmPaused\": false}"
+ },
+ {
+  "name": "#20 피아노 건반 → 실시간 브로드캐스트(attic_piano)",
+  "ok": true,
+  "detail": "{\"net\": {\"lastSendAt\": 1798891813095, \"sendWinStart\": 1798891813095, \"sendWinCount\": 2, \"sent\": 2, \"dropped\": 0, \"recv\": 0, \"lastRecvK\": -1, \"toastAt\": 0, \"toastNick\": \"\", \"toastCount\": 0, \"lastAt\": 0}, \"log\": [{\"id\": \"w"
+ },
+ {
+  "name": "#20 같은 다락방 다른 사람 건반 → 소리·음표·토스트",
+  "ok": true,
+  "detail": "{\"net\": {\"lastSendAt\": 1798891813095, \"sendWinStart\": 1798891813095, \"sendWinCount\": 2, \"sent\": 2, \"dropped\": 0, \"recv\": 1, \"lastRecvK\": 7, \"toastAt\": 1798891813101, \"toastNick\": \"다른밤비\", \"toastCount\": 1, \"lastAt\": 1798891813101}, \"toast\": \"다른밤비님이 피아노"
+ },
+ {
+  "name": "#20 토스트 도배 방지 스로틀(같은 사람 5초 1회)",
+  "ok": true,
+  "detail": "{\"recv\": 3, \"toastCount\": 1}"
+ },
+ {
+  "name": "#20 연타 스로틀(0.5초 창 9음 상한 · 초과분 버림)",
+  "ok": true,
+  "detail": "{\"sent\": 9, \"dropped\": 11}"
+ },
+ {
+  "name": "#18 준비: 홍동명 대표 콩트 재생 중",
+  "ok": true,
+  "detail": "{\"force\": {\"active\": true, \"line\": \"윤 이사, 아이스크림 사오세요.\"}, \"state\": {\"active\": true, \"nextAt\": 1798891794813.352, \"lastEnd\": null, \"hong\": \"\", \"yoon\": \"\", \"hongState\": \"greetTalk\", \"yoonState\": \"wander\"}}"
+ },
+ {
+  "name": "#18 콩트 재생 중 가위바위보 즉시 시작(1~2프레임 내 · 밀림 없음)",
+  "ok": true,
+  "detail": "{\"op\": true, \"armed\": true, \"r\": true, \"frames\": 1, \"seqFound\": true, \"busy\": true, \"banter\": false}"
+ },
+ {
+  "name": "#18 콩트 즉시 중단되고 RPS 시작",
+  "ok": true,
+  "detail": "{\"banter\": false, \"yoonState\": \"rpsToIce\"}"
+ },
+ {
+  "name": "#18 중복 클릭 방지 가드 유지(진행 중 재입력 무시)",
+  "ok": true,
+  "detail": "False"
+ },
+ {
+  "name": "#18 RPS 진행 중에는 콩트가 끼어들지 않음",
+  "ok": false,
+  "detail": "{\"active\": true, \"nextAt\": 1, \"lastEnd\": null, \"hong\": \"\", \"yoon\": \"\", \"hongState\": \"greetTalk\", \"yoonState\": \"rpsToIce\"}"
+ },
+ {
+  "name": "#1 다락방 내려오면 다락방 음악 정지 · 광장 BGM 복귀",
+  "ok": true,
+  "detail": "{\"playing\": false, \"bgmPaused\": false}"
+ },
+ {
+  "name": "#load pageerror 0 (3/3)",
+  "ok": true,
+  "detail": "[]"
+ },
+ {
+  "name": "#load 4xx 0 (3/3)",
+  "ok": true,
+  "detail": "[]"
+ }
+]

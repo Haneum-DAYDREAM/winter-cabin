@@ -1,0 +1,82 @@
+[
+ {
+  "name": "#21 A 광장 기본: BGM 1개만",
+  "ok": true,
+  "detail": "{\"label\": \"A plaza default\", \"max\": 1, \"final_winner\": \"bgm\", \"final_audible\": [\"bgm\"], \"sample_seen\": [[\"bgm\"]], \"kicks\": 0}"
+ },
+ {
+  "name": "#21 B 전광판 근처(소리 ON): 전광판만 · BGM 정지",
+  "ok": true,
+  "detail": "{\"label\": \"B board near\", \"max\": 1, \"final_winner\": \"board\", \"final_audible\": [\"tv:55\"], \"sample_seen\": [[\"tv:55\"]], \"kicks\": 1}"
+ },
+ {
+  "name": "#21 C 전광판 멀리(페이드 0): BGM 1개만 · 전광판 무음",
+  "ok": true,
+  "detail": "{\"label\": \"C board far\", \"max\": 1, \"final_winner\": \"bgm\", \"final_audible\": [\"bgm\"], \"sample_seen\": [[\"bgm\"]], \"kicks\": 1}"
+ },
+ {
+  "name": "#21 C2 다시 가까이: 전광판만",
+  "ok": true,
+  "detail": "{\"label\": \"C2 board near again\", \"max\": 1, \"final_winner\": \"board\", \"final_audible\": [\"tv:55\"], \"sample_seen\": [[\"tv:55\"]], \"kicks\": 2}"
+ },
+ {
+  "name": "#21 D 오두막 1층: BGM 1개만",
+  "ok": true,
+  "detail": "{\"label\": \"D cabin 1F\", \"max\": 1, \"final_winner\": \"bgm\", \"final_audible\": [\"bgm\"], \"sample_seen\": [[\"bgm\"]], \"kicks\": 2}"
+ },
+ {
+  "name": "#21 E 1층 세로형 TV 소리 ON: TV만 · BGM 정지",
+  "ok": true,
+  "detail": "{\"a\": {\"label\": \"E cabin1F roomTV sound ON\", \"max\": 1, \"final_winner\": \"roomTV\", \"final_audible\": [\"roomTV\"], \"sample_seen\": [[\"roomTV\"]], \"kicks\": 3}, \"tv\": {\"muted\": false, \"paused\": false, \"tap\": \"on\"}}"
+ },
+ {
+  "name": "#25 세로형 TV 시트 닫아도 소리 유지(roomTV 만 · BGM 정지)",
+  "ok": true,
+  "detail": "{\"label\": \"E1b sheet closed, TV sound kept\", \"max\": 1, \"final_winner\": \"roomTV\", \"final_audible\": [\"roomTV\"], \"sample_seen\": [[\"roomTV\"]], \"kicks\": 3}"
+ },
+ {
+  "name": "#21/#25 세로형 TV 소리 OFF 버튼: BGM 1개만 복귀",
+  "ok": true,
+  "detail": "{\"label\": \"E2 roomTV sound OFF\", \"max\": 1, \"final_winner\": \"bgm\", \"final_audible\": [\"bgm\"], \"sample_seen\": [[], [\"bgm\"]], \"kicks\": 3}"
+ },
+ {
+  "name": "#21 F 다락방: 다락방 연주곡만 · BGM 정지",
+  "ok": true,
+  "detail": "{\"label\": \"F attic\", \"max\": 1, \"final_winner\": \"atticCarol\", \"final_audible\": [\"atticCarol\"], \"sample_seen\": [[\"atticCarol\"]], \"kicks\": 4}"
+ },
+ {
+  "name": "#21 G 다락방 음악 OFF: BGM 1개만",
+  "ok": true,
+  "detail": "{\"label\": \"G attic sound OFF\", \"max\": 1, \"final_winner\": \"bgm\", \"final_audible\": [\"bgm\"], \"sample_seen\": [[\"bgm\"]], \"kicks\": 4}"
+ },
+ {
+  "name": "#21 G2 다락방 음악 ON: 연주곡만",
+  "ok": true,
+  "detail": "{\"label\": \"G2 attic sound ON\", \"max\": 1, \"final_winner\": \"atticCarol\", \"final_audible\": [\"atticCarol\"], \"sample_seen\": [[\"atticCarol\"]], \"kicks\": 5}"
+ },
+ {
+  "name": "#21 H 다락방 다음 곡 전환 중: 1개",
+  "ok": true,
+  "detail": "{\"label\": \"H attic next track\", \"max\": 1, \"final_winner\": \"atticCarol\", \"final_audible\": [\"atticCarol\"], \"sample_seen\": [[\"atticCarol\"]], \"kicks\": 5}"
+ },
+ {
+  "name": "#21 I 다락방 피아노 치는 중: 배경음 1개",
+  "ok": false,
+  "detail": "{\"label\": \"I attic piano\", \"max\": 1, \"final_winner\": \"bgm\", \"final_audible\": [\"bgm\"], \"sample_seen\": [[], [\"bgm\"]], \"kicks\": 5}"
+ },
+ {
+  "name": "#21 J 다락방 내려와 1층: BGM 1개만",
+  "ok": true,
+  "detail": "{\"label\": \"J back to 1F\", \"max\": 1, \"final_winner\": \"bgm\", \"final_audible\": [\"bgm\"], \"sample_seen\": [[\"bgm\"]], \"kicks\": 6}"
+ },
+ {
+  "name": "#21 K 광장 복귀: 소리 최대 1개",
+  "ok": true,
+  "detail": "{\"label\": \"K back to plaza\", \"max\": 1, \"final_winner\": \"bgm\", \"final_audible\": [\"bgm\"], \"sample_seen\": [[], [\"bgm\"]], \"kicks\": 6}"
+ },
+ {
+  "name": "#21 pageerror 0",
+  "ok": true,
+  "detail": "[]"
+ }
+]

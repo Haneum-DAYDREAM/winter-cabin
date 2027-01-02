@@ -1,0 +1,37 @@
+[
+ {
+  "name": "live: 오두막 6회 왕복 누수 없음(회차별 안정)",
+  "ok": false,
+  "detail": "[{\"g\": 1046, \"t\": 44}, {\"g\": 1047, \"t\": 45}, {\"g\": 1047, \"t\": 45}, {\"g\": 1047, \"t\": 45}, {\"g\": 1047, \"t\": 48}, {\"g\": 1047, \"t\": 49}]"
+ },
+ {
+  "name": "live: 위시나무 4곳 존재",
+  "ok": true,
+  "detail": "[27.462975277997373, 48.825793488577744]"
+ },
+ {
+  "name": "live: 태양이 한복 착용",
+  "ok": true,
+  "detail": "{\"hanbok\": true, \"n\": 6}"
+ },
+ {
+  "name": "live: 다락방 전용 연주곡 자동 재생",
+  "ok": true,
+  "detail": "{\"playing\": true, \"cozy\": true, \"title\": \"따뜻한 어쿠스틱 기타 & 피아노\"}"
+ },
+ {
+  "name": "live: 다락방 해먹 눕기(액자 밑)",
+  "ok": true,
+  "detail": "hammock"
+ },
+ {
+  "name": "live: 다락방 소리 1개만(연주곡)",
+  "ok": true,
+  "detail": "{\"w\": \"atticCarol\", \"a\": [\"atticCarol\"]}"
+ },
+ {
+  "name": "live: pageerror 0",
+  "ok": true,
+  "detail": "[]"
+ }
+]
