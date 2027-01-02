@@ -146,7 +146,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270102am103';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
+} from './world.js?v=20270103am104';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_HIDDEN, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle, autoHatStyle, autoHatIdxFor, AUTO_HATS,
@@ -154,7 +154,7 @@ import {
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat, buildSnowmanSantaHat, buildSnowmanFlowerJokduri, buildSnowmanTraditionHat,
   HANBOK_PALETTES, hanbokIndexOf, applyHanbok, hanbokShimmer, hanbokStats,
-} from './characters.js?v=20270102am103';
+} from './characters.js?v=20270103am104';
 
 /* ============================================================ 🎚️ am61 — iOS Safari 오디오 피치(음정·배속) 가드
    윤승 님 "아 가끔 사파리 오디오 피치 나가는거 ㅠㅠ 그것도 고쳐주고"
@@ -16152,8 +16152,11 @@ function cabinJjimMatToggle(idx, forceIdx) {
   deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
   state.roomPose = 'jjimmat'; state._jjimCabin = true; state._jjimMatIdx = i;
   trackCabinClick('jjim_mat');
-  view.yaw = 0.46; view.pitch = 0.30; view.dist = portrait ? 8.4 : 6.8;
-  view.target.set(m.x, OY + 0.95, m.z);
+  /* ♨ am103 #31 — "편백매트 누울때 너무 위로 올라가" · "시야도 편백에 가림":
+     카메라를 매트 북쪽(별관 안쪽)에서 남쪽 매트를 내려다보게 두고(pitch ↑·dist ↓·target 낮춤),
+     남쪽 벽·벤치·평상이 시야를 가리지 않게 한다 */
+  view.yaw = Math.PI * 0.94; view.pitch = 0.42; view.dist = portrait ? 7.6 : 6.0;
+  view.target.set(m.x, OY + 0.86, m.z);
   try { snapCamera(); } catch (e) {}
   try { toast('♨️ 편백 매트에 누웠어요 — 파릇한 편백 향이 솔솔~', 2200); } catch (e) {}
   try { playSitSfx(true); } catch (e) {}

@@ -39,7 +39,7 @@ async def main():
         pg.on('console', lambda m: errs.append('CONSOLE ' + m.text[:200]) if m.type == 'error' else None)
         await pg.route('**/rest/v1/**', route); await pg.add_init_script(WS_BLOCK)
         await pg.add_init_script("localStorage.setItem('wc_owner_id_v1','omxqaam103qa1');")
-        await pg.goto(f'http://127.0.0.1:{PORT}/index.html?v=20270102am103', wait_until='load', timeout=180000)
+        await pg.goto(f'http://127.0.0.1:{PORT}/index.html?v=20270103am104', wait_until='load', timeout=180000)
         await pg.wait_for_timeout(2600)
         if await pg.is_visible('#gift-notice.on'): await pg.evaluate("() => document.getElementById('gift-notice-x').click()")
         if await pg.is_visible('#intro-nick'):
