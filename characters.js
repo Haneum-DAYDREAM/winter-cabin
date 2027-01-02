@@ -30,14 +30,30 @@ export const SCARF_COLORS = [0xc84a3e, 0x3d7c60, 0x40699e, 0xd98bb0, 0x8b6bb1, 0
 export const SCARF_NAMES = ['빨강', '초록', '파랑', '핑크', '보라', '노랑', '트리옷'];
 export const HAT_TYPES = ['none', 'santa', 'beanie', 'earmuff', 'ribbon', 'rudolph', 'bokgeon', 'jobawi', 'gat', 'jokduri'];
 /* am101 #4 — 전통 모자 4종 추가: 복건(검정 비단+금박) · 조바위(파스텔 겨울 모자) · 작은 갓(얇은 끈) · 꽃 족두리(파스텔 구슬·꽃) */
-/* 🎀 am101 #24 — 윤승 님 "산타모자랑 방울모자 탭 없애줘": 프로필 꾸미기 선택지에서 제외 (예전 저장값은 none 으로 안전 폴백) */
-export const HAT_HIDDEN = ['santa', 'beanie'];
+/* 🎀 am101 #24 — 산타모자·방울모자 탭 없앰 / 🎀 am102 #15 — 윤승 님 "조바위는 제외해줘": 프로필 꾸미기 선택지에서도 제외 */
+export const HAT_HIDDEN = ['santa', 'beanie', 'jobawi'];
 export const HAT_NAMES = { none: '민머리', santa: '산타모자', beanie: '방울모자', earmuff: '귀마개', ribbon: '리본', rudolph: '루돌프 코', bokgeon: '복건', jobawi: '조바위', gat: '작은 갓', jokduri: '꽃 족두리' };
 export const HAT_NAMES_DEER = { none: '아기뿔', santa: '산타모자', beanie: '방울모자', earmuff: '귀마개', ribbon: '리본', rudolph: '루돌프 코', bokgeon: '복건', jobawi: '조바위', gat: '작은 갓', jokduri: '꽃 족두리' };
+/* 🎀 am102 #13 — 윤승 님 "자동으로 족두리랑 갓 랜덤으로 씌워지게해줘 캐릭터들":
+   별도 모자를 고르지 않은 캐릭터(hat 0 · hatPicked 없음)에게 꽃 족두리 / 작은 갓 중 하나를
+   owner_id 기반 결정론적으로 자동 착용시킨다(같은 사람은 언제나 같은 모자). */
+export const AUTO_HATS = ['gat', 'jokduri'];
+export function autoHatIdxFor(key) {
+  const s = String(key == null ? '' : key);
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+  return HAT_TYPES.indexOf(AUTO_HATS[h % AUTO_HATS.length]);
+}
+export function autoHatStyle(st, key) {
+  if (!st) return st;
+  if (st.hat === 0 && !st.hatPicked) st.hat = autoHatIdxFor(key);
+  return st;
+}
 
 export function randomStyle(species) {
-  /* am99 — 설날 한복 시즌: 무작위 모자에 산타모자(index 1)는 뽑지 않는다(직접 고르는 칩은 유지) */
-  const hats = HAT_TYPES.map((_, i) => i).filter((i) => i !== 1);
+  /* am99 — 설날 한복 시즌: 무작위 모자에 산타모자(index 1)는 뽑지 않는다(직접 고르는 칩은 유지)
+     am102 #15 — 숨김 모자(산타·방울·조바위)는 랜덤에서도 제외 */
+  const hats = HAT_TYPES.map((h, i) => i).filter((i) => !HAT_HIDDEN.includes(HAT_TYPES[i]));
   return {
     species: species || SPECIES[Math.floor(Math.random() * SPECIES.length)],
     fur: Math.floor(Math.random() * FUR_TONES.length),
@@ -45,15 +61,24 @@ export function randomStyle(species) {
     hat: hats[Math.floor(Math.random() * hats.length)],
   };
 }
-export function normalizeStyle(s) {
+export function normalizeStyle(s, keyHint) {
   s = s || {};
   const mod = (v, n, d) => (Number.isFinite(v) ? ((Math.round(v) % n) + n) % n : d);
-  return {
+  let hat = mod(s.hat, HAT_TYPES.length, 0);
+  if (HAT_HIDDEN.includes(HAT_TYPES[hat])) {
+    /* 🎀 am102 #15 — 조바위 제거: 기존 저장값은 꽃 족두리 또는 작은 갓으로 폴백 (산타·방울은 기존대로 민머리) */
+    if (HAT_TYPES[hat] === 'jobawi') hat = HAT_TYPES.indexOf(((mod(s.fur, 9, 0) + mod(s.scarf, 9, 0)) % 2) ? 'gat' : 'jokduri');
+    else hat = 0;
+  }
+  const out = {
     species: SPECIES.includes(s.species) ? s.species : 'deer',
     fur: mod(s.fur, furTones(s.species).length, 0),
     scarf: mod(s.scarf, SCARF_COLORS.length, 0),
-    hat: (() => { const h = mod(s.hat, HAT_TYPES.length, 0); return HAT_HIDDEN.includes(HAT_TYPES[h]) ? 0 : h; })(),   // am101 #24 — 제거된 모자(산타·방울)는 기본으로 폴백
+    hat,
   };
+  if (s.hatPicked) out.hatPicked = true;                     // am102 #13 — 프로필에서 직접 고른 모자 (자동 착용 제외)
+  if (keyHint != null) autoHatStyle(out, keyHint);            // am102 #13 — 안 고른 캐릭터에 꽃 족두리 / 작은 갓 자동
+  return out;
 }
 export const styleKey = (s) => `${s.species}-${s.fur}-${s.scarf}-${s.hat}`;
 
@@ -61,7 +86,7 @@ export const PRESETS = [
   { species: 'deer', fur: 0, scarf: 0, hat: 0, label: '밤비' },
   { species: 'cat', fur: 2, scarf: 3, hat: 4, label: '고양이' },
   { species: 'dog', fur: 1, scarf: 2, hat: 3, label: '강아지' },   /* am101 #24 — 산타모자 제거 → 귀마개 */
-  { species: 'mouse', fur: 3, scarf: 4, hat: 7, label: '쥐양이' },  /* am101 #24 — 방울모자 제거 → 조바위 */
+  { species: 'mouse', fur: 3, scarf: 4, hat: 8, label: '쥐양이' },  /* am101 #24 — 방울모자 제거 → 조바위 · am102 #15 — 조바위 제외 → 작은 갓 */
   { species: 'pig', fur: 0, scarf: 3, hat: 0, label: '아기돼지' },
   { species: 'sheep', fur: 2, scarf: 4, hat: 9, label: '양' },
 ];
@@ -693,15 +718,22 @@ export function buildSnowmanSantaHat() {
    윤승 님 — “광장 눈사람 5개는 전부 꽃 족두리로만 통일(기존 산타모자 없이 5개 모두 꽃 족두리!)”.
    캐릭터용 꽃 족두리(buildTraditionHat)를 그대로 나눠 쓰고, 눈사람 머리(반지름 0.58)에 맞춰 살짝 줄여 얹는다.
    · Geometry/Material 은 _hanbokPropRes 공용 캐시 그대로 (눈사람 수만큼 새 Geometry 0개) */
-export function buildSnowmanFlowerJokduri() {
+export function buildSnowmanTraditionHat(kind) {
   const g = new THREE.Group();
-  const hat = buildTraditionHat('jokduri');
+  const k2 = (kind === 'bokgeon' || kind === 'jobawi' || kind === 'gat') ? kind : 'jokduri';
+  const hat = buildTraditionHat(k2);
   const k = 0.58 / 0.60;
   hat.scale.setScalar(k);
   hat.rotation.set(-0.06, 0, 0.04);
   g.add(hat);
   g.visible = false;
+  g.userData.snowHatKind = k2;
   return g;
+}
+/* ⛄ am102 #9 — 윤승 님 "눈사람모자 바꾸고싶어 여러개로" → "골고루 ㄱㄱ": 복건 · 조바위 · 작은 갓 · 꽃 족두리 4종을 골고루
+   (같은 공용 geo/mat · 호출부 main.js 가 눈사람마다 종류를 지정한다. 기존 이름은 호환용으로 남겨 둔다) */
+export function buildSnowmanFlowerJokduri() {
+  return buildSnowmanTraditionHat('jokduri');
 }
 
 /* --- 가면 (2안 블러시 핑크 리본 · 3안 아이스 블루 크리스탈 랜덤 배정) --- */
@@ -1613,6 +1645,8 @@ export function buildPet(style) {
     } else if (hatType === 'bokgeon' || hatType === 'jobawi' || hatType === 'gat' || hatType === 'jokduri') {
       /* am101 #4 — 전통 모자 4종 (공용 geo/mat) */
       hat.add(buildTraditionHat(hatType));
+      /* 🎀 am102 #14 — 윤승 님 "귀가 갓 뚫고나오지 않게": 작은 갓을 쓰면 갓 챙 밖으로 귀가 튀어나오지 않게 귀를 살짝 접어 숨긴다 */
+      if (hatType === 'gat') { for (const e of ears) e.visible = false; }
     }
   }
 
@@ -2068,6 +2102,7 @@ export function animateDeer(deer, dt, t, opts) {
   /* 2026-12-19 — 응원봉 반대편(왼손)에 케이크 조각을 든 경우엔 왼팔로 먹는 모션 (eatKind 'popcorn') */
   const eatSide = opts.eatSide === 'L' ? 'L' : 'R';
   const waving = opts.waving || 0;          // 0~1 (👋 인사 — 0이면 평소)
+  const bowing = opts.bowing || 0;          // 🙇 am102 #16 — 세배 모션 0~1 (넙죽 엎드려 절)
   const dancing = opts.dancing || 0;        // 0~1 (💃 춤 진행도)
   /* 0~1 — 진행도 대신 쓸 명시적 세기. 계속 이어 추는 춤(장한음 NPC)이 진행도 1 에서 세기가 0 으로
      떨어지지 않게, 세기는 이 값으로 따로 넘겨준다 (없으면 예전처럼 진행도로 오르내린다) */
@@ -2264,6 +2299,17 @@ export function animateDeer(deer, dt, t, opts) {
     deer.rig.rotation.z = Math.sin(t * 6.6) * 0.04 * up;
     deer.head.rotation.z = Math.sin(t * 6.6 + 0.5) * 0.09 * up;
     deer.head.rotation.x = -0.05 * up;
+  }
+
+  /* ---- 🙇 am102 #16 — 세배: 넙죽 엎드려 절 (bowing 0~1) · 추가 메시 없이 기존 본/팔/머리 회전만 사용 ---- */
+  if (bowing > 0.002) {
+    const p = Math.max(0, Math.min(1, bowing));
+    const k = Math.sin(p * Math.PI);                 // 0 → 1 → 0 (절 올렸다 내렸다)
+    deer.rig.rotation.x = (deer.rig.rotation.x || 0) + 0.92 * k;
+    deer.rig.position.y = bob - 0.08 * k;
+    deer.arms.R.rotation.x = -1.25 * k; deer.arms.R.rotation.z = 0.30 + 0.18 * k;
+    deer.arms.L.rotation.x = -1.25 * k; deer.arms.L.rotation.z = -0.30 - 0.18 * k;
+    deer.head.rotation.x = (deer.head.rotation.x || 0) + 0.30 * k;
   }
 
   /* ---- 💃 춤 — 콩콩 리듬 타며 좌우로 흔들고 양팔 번갈아, 한 바퀴 빙그르르 ---- */

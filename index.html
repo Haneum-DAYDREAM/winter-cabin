@@ -2380,7 +2380,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
       <div class="act-col">
         <button id="btn-jump" class="wavebtn jumpbtn" aria-label="점프"><span class="emo">⬆️</span>점프</button>
         <button id="btn-dance" class="wavebtn dancebtn" aria-label="춤추기"><span class="emo">💃</span>춤</button>
-        <button id="btn-wave" class="wavebtn" aria-label="인사하기"><span class="emo">👋</span>인사</button>
+        <button id="btn-wave" class="wavebtn bowbtn" aria-label="세배하기"><span class="emo">🙇</span>세배</button>
       </div>
       <div class="act-main">
         <button id="btn-snow" class="snowbtn" aria-label="눈덩이 던지기">❄️<b id="snow-badge" class="badge">5</b></button>
@@ -2741,7 +2741,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20270102am101" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20270102am102" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -2964,7 +2964,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
   <div class="ap-note" id="ap-note">관리자 링크(?admin=1)에서만 보이는 패널이에요. <b>미리보기</b>는 내 화면에만, <b>전체 공개</b>는 오픈 링크의 모든 밤비즈에게 적용됩니다.</div>
 </div>
 
-<button type="button" id="concert-btn">🎤 콘서트장</button>
+<button type="button" id="concert-btn" aria-label="얼음 낚시터로 이동">🎣 낚시터</button>
 <button type="button" id="concert-song-btn">🎵 떼창 곡 고르기</button>
 <button type="button" id="concert-tv-btn">📺 무대 전광판 채널</button>
 <button type="button" id="popcorn-btn">🍿 팝콘 먹기</button>
@@ -3241,8 +3241,10 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 <div id="icefish-hud" aria-hidden="true">
   <div class="ifh-title">🎣 얼음 낚시</div>
   <div class="ifh-msg" id="icefish-msg">찌를 지켜보세요…</div>
+  <!-- 🎣 am102 #11 — 가운데 선(성공 존)에 마커를 맞추는 타이밍 바 (DOM/CSS · 드로우콜 0) -->
+  <div id="icefish-bar" aria-hidden="true"><div id="icefish-zone"></div><div id="icefish-mark"></div></div>
   <div class="ifh-row">
-    <button type="button" id="icefish-tap">! 잡기!</button>
+    <button type="button" id="icefish-tap">지금 당겨!</button>
   </div>
   <div class="ifh-row">
     <button type="button" id="icefish-book-btn">📖 내 낚시 도감</button>
@@ -3252,12 +3254,35 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 <div id="icefish-bang" aria-hidden="true">!</div>
 <div id="icefish-res" aria-hidden="true"><div class="ifr-emo" id="icefish-res-emo"></div><div class="ifr-name" id="icefish-res-name"></div><div class="ifr-sub" id="icefish-res-sub"></div></div>
 <div id="icefish-book" aria-hidden="true">
-  <div class="ifb-card" role="dialog" aria-modal="true" aria-label="내 낚시 도감">
-    <h3>📖 내 낚시 도감</h3>
-    <div class="ifb-sub" id="icefish-book-sub">스케이트장 얼음 낚시터에서 잡은 것들 · 이 기기에 저장돼요</div>
+  <div class="ifb-card" role="dialog" aria-modal="true" aria-label="얼음 낚시 도감">
+    <h3>🎣 얼음 낚시</h3>
+    <div class="ifb-tabs"><button type="button" id="icefish-tab-book" class="on">📖 내 도감</button><button type="button" id="icefish-tab-board">&#127942; 최근 조과</button></div>
+    <div class="ifb-sub" id="icefish-book-sub">스케이트장 뒤 얼음 낚시터에서 잡은 것들 · 이 기기에 저장돼요</div>
+    <div id="icefish-break-row"></div>
     <div id="icefish-book-list"></div>
+    <div id="icefish-board-list" style="display:none"></div>
     <button type="button" class="ifb-close" id="icefish-book-close">닫기</button>
   </div>
 </div>
+<!-- 🎣 am102 #11 — 얼음 낚시 타이밍 바 · 도감 탭 · 희귀도 배지 · 낚싯대 게이지 -->
+<style>
+#icefish-bar { display:none; position:relative; width:min(78vw,300px); height:18px; margin:2px auto 2px; border-radius:999px; background:linear-gradient(90deg,#132a40,#1b3c5a,#132a40); border:1.5px solid rgba(160,225,255,.65); overflow:hidden; }
+#icefish-bar.on { display:block; }
+#icefish-zone { position:absolute; left:50%; top:0; bottom:0; transform:translateX(-50%); width:36%; background:linear-gradient(90deg,rgba(255,226,120,.25),rgba(255,240,170,.85),rgba(255,226,120,.25)); border-left:2px solid #fff2b0; border-right:2px solid #fff2b0; box-sizing:border-box; }
+#icefish-mark { position:absolute; top:-2px; bottom:-2px; width:6px; margin-left:-3px; border-radius:3px; background:#ff5d6c; box-shadow:0 0 8px rgba(255,120,140,.9); }
+#icefish-bang.gold { color:#ffe066; text-shadow:0 0 18px rgba(255,200,60,.95),0 2px 0 #7a4a00; letter-spacing:1px; }
+.ifb-tabs { display:flex; gap:6px; margin:6px 0 8px; }
+.ifb-tabs button { flex:1; height:36px; border-radius:12px; border:1px solid rgba(170,220,255,.4); background:rgba(255,255,255,.06); color:#cfe8ff; font-size:12.5px; font-weight:800; }
+.ifb-tabs button.on { background:linear-gradient(160deg,#2c6ea8,#173e63); color:#fff; border-color:#9fdcff; }
+.ifb-rod { font-size:12.5px; color:#ffe8b0; font-weight:800; margin:2px 0 4px; }
+.ifb-rod-next { font-size:11px; color:#9dc2df; font-weight:600; margin-left:4px; }
+.ifb-gauge { height:8px; border-radius:999px; background:rgba(255,255,255,.1); overflow:hidden; margin-bottom:8px; }
+.ifb-gauge i { display:block; height:100%; background:linear-gradient(90deg,#ffd264,#ff9c3f); border-radius:999px; }
+.rar { font-size:10px; font-weight:800; padding:1px 6px; border-radius:999px; margin-left:4px; vertical-align:middle; }
+.rar.r0 { background:rgba(160,200,230,.2); color:#bfe0f5; }
+.rar.r1 { background:rgba(120,200,255,.25); color:#8fd6ff; }
+.rar.r2, .rar.r3 { background:rgba(255,210,80,.28); color:#ffe066; }
+#icefish-book .ifb-row.top { border:1px solid rgba(255,226,120,.7); background:rgba(255,210,80,.1); }
+</style>
 </body>
 </html>
