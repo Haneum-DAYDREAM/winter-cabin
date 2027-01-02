@@ -26084,8 +26084,8 @@ function agForcePause(el) {
 function audioGuardWinner() {
   if (songPreviewActive) return 'preview';
   if (prioAudioOn()) return 'bgm';
-  /* 🎤 am42 — 2층 미니 노래방 모달이 열려 있으면 그 영상이 최우선 */
-  if (typeof KARAOKE !== 'undefined' && KARAOKE.open) return 'karaoke';
+  /* 🎤 am42 → am103 #34 — 노래방(모달 열림 · 노래 부르는 중)이 최우선: 오두막·광장 BGM·세로 TV 소리 전부 OFF (1층 찜질방·2층 다락방 공통) */
+  if (typeof KARAOKE !== 'undefined' && (KARAOKE.open || KARAOKE.sing)) return 'karaoke';
   /* 🔈 am43 — 2층 동영상 액자 근접 소리(정상 단일 소스)는 하드 가드가 음소거하지 않도록 예외 */
   if (typeof GALLERY_AUDIO !== 'undefined' && GALLERY_AUDIO.on) return 'gallery';
   if (state._discoAudio && !state._discoAudio.paused) return 'disco';
@@ -28543,6 +28543,7 @@ function handlePoseTap(e) {
     let nextCab;
     if (!state.inCabin) nextCab = (free && (nearDoor || nearCabinBody)) ? 'enter' : 'none';
     else if (state.inAttic) nextCab = 'atticDown';   // am39 — 2층에서는 어디서나 오른쪽 아래 '🪜 1층으로(내려가기)' 상시 표시
+    else if (world.cabinJjim && player.pos.z >= world.cabinJjim.zone.z0 - 0.3) nextCab = 'none';   // ♨ am103 #37 — 찜질방 별관 안에서는 '나가기' 버튼 숨김(본홀로 돌아오면 다시 표시)
     else nextCab = 'exit';
     if (ctxCabin._lastMode !== nextCab || (nextCab !== 'none' && !ctxCabin.classList.contains('show'))) {
       ctxCabin._lastMode = nextCab;
@@ -28824,11 +28825,11 @@ function handlePoseTap(e) {
   }
   /* 🍤🐟⛄ am103 #8 — 겨울 먹거리·전시 존 상황 버튼 (포차 · 포장마차 · 전시대) */
   if (ctxIceFry) {
-    const near = !!(free && !state.inCabin && world.iceFryStall && Math.hypot(player.pos.x - world.iceFryStall.x, player.pos.z - world.iceFryStall.z) < 5.6);
+    const near = !!(free && !state.inCabin && world.iceFryStall && Math.hypot(player.pos.x - world.iceFryStall.x, player.pos.z - world.iceFryStall.z) < 2.9);   // 🎣 am103 #51 — 각 가게 바로 앞에서만
     if (ctxIceFry._lastShow !== near) { ctxIceFry._lastShow = near; if (near) ctxIceFry.classList.add('show'); else hideContext(ctxIceFry); }
   }
   if (ctxIceBungeo) {
-    const near = !!(free && !state.inCabin && world.iceBungeoStall && Math.hypot(player.pos.x - world.iceBungeoStall.x, player.pos.z - world.iceBungeoStall.z) < 5.6);
+    const near = !!(free && !state.inCabin && world.iceBungeoStall && Math.hypot(player.pos.x - world.iceBungeoStall.x, player.pos.z - world.iceBungeoStall.z) < 2.9);   // 🎣 am103 #51
     if (ctxIceBungeo._lastShow !== near) { ctxIceBungeo._lastShow = near; if (near) ctxIceBungeo.classList.add('show'); else hideContext(ctxIceBungeo); }
   }
   if (ctxIceDisplay) {
@@ -31792,23 +31793,31 @@ function updateCamera(dt) {
 
 /* ♨️ am103 #22 — 1층 확장 찜질방 별관 카메라 클램프: 시선(target→desired)을 유지한 채
    별관 벽(x0~x1 · z0~z1 · 천장 아래) 안으로 카메라를 당긴다(별관에 있을 때만). */
+const annexCamSm = new THREE.Vector3(); let annexCamInit = false; const _annexCamTmp = new THREE.Vector3();
 function clampCabinAnnexCam(desired) {
   if (!(state.inCabin && !state.inAttic)) return desired;
   const z = world.cabinJjim && world.cabinJjim.zone; if (!z) return desired;
   const OY = world.roomOriginY || 120;
-  if (player.pos.z < z.z0 - 0.9) return desired;                       // 본홀에 있을 땐 기존 자유 카메라 그대로
-  const inDoor = player.pos.z < z.z0 + 0.35;                            // 개구부(아치) 통과 중
-  const b = inDoor
-    ? { x0: z.openX0 + 0.35, x1: z.openX1 - 0.35, z0: z.z0 - 0.5, z1: z.z1 - 0.6, y0: OY + 0.8, y1: OY + z.ceilY - 0.5 }
-    : { x0: z.x0 + 0.55, x1: z.x1 - 0.55, z0: z.z0 + 0.35, z1: z.z1 - 0.55, y0: OY + 0.8, y1: OY + z.ceilY - 0.5 };
-  if (desired.x >= b.x0 && desired.x <= b.x1 && desired.z >= b.z0 && desired.z <= b.z1 && desired.y >= b.y0 && desired.y <= b.y1) return desired;
-  const tx = view.target.x, ty = view.target.y, tz = view.target.z;
-  const dx = desired.x - tx, dy = desired.y - ty, dz = desired.z - tz;
-  let t = 1;
-  const hit = (d, a, lo, hi) => { if (d > 1e-6) t = Math.min(t, (hi - a) / d); else if (d < -1e-6) t = Math.min(t, (lo - a) / d); };
-  hit(dx, tx, b.x0, b.x1); hit(dy, ty, b.y0, b.y1); hit(dz, tz, b.z0, b.z1);
-  t = Math.max(0.1, Math.min(1, t));
-  desired.set(tx + dx * t, ty + dy * t, tz + dz * t);
+  if (player.pos.z < z.z0 - 0.9) { annexCamInit = false; return desired; }   // 본홀에 있을 땐 기존 자유 카메라 그대로
+  /* ♨ am103 #40 — 경계 분기(inDoor) 제거: 북쪽은 본홀 쪽까지 연속으로 열어 두어(z0-8) 문 근처에서 시선을 돌려도 갑자기 당겨지지 않는다 */
+  const b = { x0: z.x0 + 0.55, x1: z.x1 - 0.55, z0: z.z0 - 8.0, z1: z.z1 - 0.55, y0: OY + 0.8, y1: OY + z.ceilY - 0.5 };
+  let px = desired.x, py = desired.y, pz = desired.z;
+  if (!(px >= b.x0 && px <= b.x1 && pz >= b.z0 && pz <= b.z1 && py >= b.y0 && py <= b.y1)) {
+    const tx = view.target.x, ty = view.target.y, tz = view.target.z;
+    const dx = desired.x - tx, dy = desired.y - ty, dz = desired.z - tz;
+    let t = 1;
+    const hit = (d, a, lo, hi) => { if (d > 1e-6) t = Math.min(t, (hi - a) / d); else if (d < -1e-6) t = Math.min(t, (lo - a) / d); };
+    hit(dx, tx, b.x0, b.x1); hit(dy, ty, b.y0, b.y1); hit(dz, tz, b.z0, b.z1);
+    t = Math.max(0.05, Math.min(1, t));
+    px = tx + dx * t; py = ty + dy * t; pz = tz + dz * t;
+    /* 최소 거리 3.8m 보장: 벽에 막혀 너무 가까워지면 카메라를 위로 올려 완만한 탑뷰로 */
+    const hd2 = (px - tx) * (px - tx) + (pz - tz) * (pz - tz);
+    if (hd2 < 3.8 * 3.8) py = Math.min(b.y1, ty + Math.sqrt(Math.max(0, 3.8 * 3.8 - hd2)));
+  }
+  /* 결과가 바뀔 때 끊어 뛰지 않게 lerp(0.14) 스무딩 */
+  if (!annexCamInit || annexCamSm.distanceToSquared(_annexCamTmp.set(px, py, pz)) > 36) { annexCamSm.set(px, py, pz); annexCamInit = true; }
+  else annexCamSm.lerp(_annexCamTmp.set(px, py, pz), 0.14);
+  desired.copy(annexCamSm);
   return desired;
 }
 function clampCabinCamera(v) {
@@ -38206,7 +38215,22 @@ function applySnowmanJokduriHats(on) {
   };
   (world.snowmen || []).forEach((rec) => { if (rec && rec.group) hide(rec.group); });
   const gs = world.giantSnowman;
-  if (gs && gs.group) hide(gs.group);
+  if (gs && gs.group) {
+    /* 🎩 am103 #21 — 윤승 님 최종 확정 "갓이 좋고 귀는 안튀어나오게": 왕눈사람(색동 목도리)에는 작은 갓(gat)을 실제 적용
+       · 갓 챙 위로 하트 귀가 튀어나오지 않게 귀(snowEar) 숨김 */
+    try {
+      const inner = (gs.group.children && gs.group.children[0] && gs.group.children[0].isGroup) ? gs.group.children[0] : gs.group;
+      let hat = inner.userData.snowJokduri;
+      if (!hat || !hat.userData || hat.userData.snowHatKind !== 'gat') {
+        if (hat) { try { inner.remove(hat); } catch (e) {} }
+        hat = buildSnowmanTraditionHat('gat');
+        hat.position.set(0, SNOWMAN_HEAD_Y, 0);
+        inner.add(hat); inner.userData.snowJokduri = hat;
+      }
+      hat.visible = true;
+      inner.traverse((o) => { if (o && o.name === 'snowEar') o.visible = false; });
+    } catch (e) {}
+  }
 }
 
 /* 2026-12-14 윤승 님:
@@ -41715,7 +41739,7 @@ function handleIcePicnicEvent(p) {
 const ICE_FISH_ITEMS = [
   { id: 'smelt',  emo: '🐟', name: '빙어',              w: 34, rare: 0, cm: [8, 19],   desc: '바삭 튀겨 먹으면 최고' },
   { id: 'trout',  emo: '🐠', name: '작은 송어',          w: 13, rare: 1, cm: [22, 42],  desc: '물살을 가르는 은빛 송어' },
-  { id: 'bungeo', emo: '🍥', name: '붕어빵',            w: 14, rare: 0, cm: [7, 12],   desc: '얼음낚시엔 붕어빵도 빠질 수 없죠' },
+  { id: 'bungeo', emo: '🐟', name: '붕어',              w: 14, rare: 0, cm: [7, 12],   desc: '얼음 아래 붕어 — 붕어빵 포장마차에서 굽고 튀겨 먹어요' },
   { id: 'boot',   emo: '🥾', name: '낡은 장화',          w: 10, rare: 0, cm: [24, 30],  desc: '누군가 버린 장화…' },
   { id: 'snowf',  emo: '⛄', name: '미니 눈사람 피규어',  w: 10, rare: 1, cm: [9, 15],   desc: '아담한 눈사람 인형' },
   { id: 'gsmelt', emo: '✨🐟', name: '황금 빙어',        w: 6,  rare: 2, cm: [26, 48],  desc: '반짝반짝! 오늘의 행운' },
@@ -42338,7 +42362,7 @@ function iceCookShow(on) {
 function iceCookStart(kind) {
   if (ICE_COOK.active) return false;
   const st = kind === 'fry' ? world.iceFryStall : world.iceBungeoStall; if (!st) return false;
-  if (state.inCabin || Math.hypot(player.pos.x - st.x, player.pos.z - st.z) > 6.8) return false;
+  if (state.inCabin || Math.hypot(player.pos.x - st.x, player.pos.z - st.z) > 4.2) return false;
   if (typeof isSittingOutside === 'function' && isSittingOutside()) { try { standUpOutside(); } catch (e) {} }
   if (ICE_FISH.phase !== 'idle') { try { iceFishStop(); } catch (e) {} }
   ICE_COOK.active = true; ICE_COOK.kind = kind; ICE_COOK.t = 0; ICE_COOK.dur = kind === 'fry' ? 2.8 : 2.4;
@@ -42470,7 +42494,7 @@ function iceFishRodAnim() {
 }
 function iceFryEat() {
   const st = world.iceFryStall; if (!st) return false;
-  if (state.inCabin || Math.hypot(player.pos.x - st.x, player.pos.z - st.z) > 6.8) return false;
+  if (state.inCabin || Math.hypot(player.pos.x - st.x, player.pos.z - st.z) > 4.2) return false;
   if (ICE_COOK.active) return false;
   /* 🍤 am103 #25 — 버튼을 누르면 실제로 지글지글 튀기는 모션(2.8초) → 완료 말풍선 · 다른 화면에도 동기화 */
   if (!iceCookStart('fry')) return false;
@@ -42480,7 +42504,7 @@ function iceFryEat() {
 }
 function iceBungeoBake() {
   const st = world.iceBungeoStall; if (!st) return false;
-  if (state.inCabin || Math.hypot(player.pos.x - st.x, player.pos.z - st.z) > 6.8) return false;
+  if (state.inCabin || Math.hypot(player.pos.x - st.x, player.pos.z - st.z) > 4.2) return false;
   if (ICE_COOK.active) return false;
   if (!iceCookStart('bungeo')) return false;
   const nb = ICE_FISH.book.counts.bungeo || 0;

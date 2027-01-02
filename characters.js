@@ -1546,43 +1546,31 @@ export function buildPet(style) {
     }
     tailKind = 'dog';
   } else if (species === 'sheep') {
-    /* 🐑 am101 #10 — 양: 구름 솜털(머리 꼭대기·옆) + 양쪽으로 축 처진 귀 + 돌돌 말린 뿔 */
+    /* 🐑 am101 #10 → am103 #39 — 윤승 님: "뿔 빼고 귀를 넣을까 양귀" · "너무 쥐 같은디":
+       뿔 완전 제거 · 옆/아래로 살포시 처진 도톰한 양 귀 2개 + 정수리·머리 옆 복슬복슬 양털 구름 뭉치 */
     for (const sx of [-1, 1]) {
       const ear = new THREE.Group();
-      ear.position.set(sx * 0.45, 0.24, 0.02);
-      ear.rotation.z = sx * 1.05;
-      ear.rotation.x = -0.1;
+      ear.position.set(sx * 0.50, 0.20, 0.02);
+      ear.rotation.z = sx * 1.18;     // 옆·아래로 살짝 축 처진 양 귀
+      ear.rotation.x = -0.10;
       head.add(ear);
-      const outer = ball(0.2, matBody, 0, 0.1, 0, ear, 16);
-      outer.scale.set(0.62, 1.25, 0.42);
-      const inner = ball(0.13, matPink, 0, 0.1, 0.05, ear, 14);
-      inner.scale.set(0.54, 1.12, 0.28);
+      const outer = ball(0.18, matBody, 0, 0.12, 0, ear, 16);
+      outer.scale.set(0.74, 1.08, 0.46);
+      const inner = ball(0.12, matPink, 0, 0.13, 0.055, ear, 14);
+      inner.scale.set(0.66, 0.98, 0.30);
       ears.push(ear);
     }
-    /* 🐑 am103 #15 — 돌돌 말린 양뿔을 더 크고 또렷하게 (윤승 님 "뿔이 더 잘 보이게": 크기↑·바깥쪽↑·진한 대비) */
-    const hornMat = new THREE.MeshStandardMaterial({ color: 0x7a4a22, roughness: 0.62, emissive: 0x2a1608, emissiveIntensity: 0.35 });
-    hornMat.userData.shared = true;
-    for (const sx of [-1, 1]) {
-      const hornCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(sx * 0.30, 0.50, 0.02),
-        new THREE.Vector3(sx * 0.52, 0.60, -0.06),
-        new THREE.Vector3(sx * 0.68, 0.42, -0.14),
-        new THREE.Vector3(sx * 0.62, 0.20, -0.10),
-        new THREE.Vector3(sx * 0.44, 0.20, -0.04),
-        new THREE.Vector3(sx * 0.36, 0.34, -0.02),
-      ]);
-      const horn = new THREE.Mesh(new THREE.TubeGeometry(hornCurve, 18, 0.095, 10, false), hornMat);
-      horn.castShadow = false; horn.receiveShadow = false;
-      head.add(horn);
-      /* 뿔 끝 동그란 마감 (말린 뿔 끝이 뭉툭하게 보이게) */
-      const tip = ball(0.10, hornMat, sx * 0.36, 0.34, -0.02, head, 12);
-      tip.castShadow = false;
-    }
-    /* 구름 솜털 — 머리 꼭대기·옆을 몽글몽글하게 덮는 흰 털 뭉치 (공용 구형 1개 재사용) */
+    /* 복슬복슬 양털 구름 뭉치 — 정수리·머리 옆을 몽글몽글하게 덮는다 (공용 구형 1개 재사용) */
     const woolGeo = new THREE.SphereGeometry(1, 12, 9);
     woolGeo.userData.shared = true;
-    const woolMat = soft(0xfff8ec, 0.98);
-    for (const [wx, wy, wz, wr] of [[0, 0.46, -0.06, 0.30], [-0.26, 0.40, -0.08, 0.22], [0.26, 0.40, -0.08, 0.22], [-0.14, 0.52, 0.10, 0.20], [0.14, 0.52, 0.10, 0.20], [0, 0.36, 0.22, 0.20], [0, 0.50, -0.30, 0.22]]) {
+    const woolMat = soft(0xfffaf0, 0.97);
+    const WOOL = [
+      [0, 0.47, -0.05, 0.32], [-0.27, 0.41, -0.07, 0.24], [0.27, 0.41, -0.07, 0.24],
+      [-0.15, 0.53, 0.10, 0.22], [0.15, 0.53, 0.10, 0.22], [0, 0.37, 0.23, 0.21],
+      [0, 0.50, -0.30, 0.24], [-0.34, 0.28, 0.06, 0.19], [0.34, 0.28, 0.06, 0.19],
+      [-0.10, 0.60, -0.16, 0.17], [0.12, 0.60, -0.14, 0.16], [0, 0.56, 0.20, 0.15],
+    ];
+    for (const [wx, wy, wz, wr] of WOOL) {
       const w = new THREE.Mesh(woolGeo, woolMat);
       w.position.set(wx, wy, wz); w.scale.setScalar(wr); w.castShadow = false; w.receiveShadow = false;
       head.add(w);
