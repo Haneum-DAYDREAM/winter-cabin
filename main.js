@@ -156,7 +156,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270103am106';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
+} from './world.js?v=20270103am107';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_HIDDEN, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle, autoHatStyle, autoHatIdxFor, AUTO_HATS,
@@ -164,7 +164,7 @@ import {
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat, buildSnowmanSantaHat, buildSnowmanFlowerJokduri, buildSnowmanTraditionHat,
   HANBOK_PALETTES, hanbokIndexOf, applyHanbok, hanbokShimmer, hanbokStats,
-} from './characters.js?v=20270103am106';
+} from './characters.js?v=20270103am107';
 
 /* ============================================================ 🎚️ am61 — iOS Safari 오디오 피치(음정·배속) 가드
    윤승 님 "아 가끔 사파리 오디오 피치 나가는거 ㅠㅠ 그것도 고쳐주고"
@@ -4262,7 +4262,7 @@ function waveAmountOf(t) {
   return Math.min(1, p / 0.16, (1 - p) / 0.24);
 }
 /* 🙇 am103 #16 — 세배 모션 세기: 절하고 올라오는 템포를 천천히·차분하게 (3.2초 · 내려가 머물렀다 올라온다) */
-const BOW_DUR = 3.2;
+const BOW_DUR = 2.7;   // 🎣 am106 #24 — 윤승 님 "세배 살짝만 빠르게": 3.2 → 2.7 (-16%)
 const BOW_MSGS = ['새해 복 많이 받아!'];
 function bowAmountOf(t) {
   if (t == null || t < 0 || t >= BOW_DUR) return 0;
@@ -41986,6 +41986,18 @@ const ICE_FISH_ITEMS = [
   { id: 'neungeum', emo: '🧸', name: '금발 늠름이',      w: 3,  rare: 2, cm: [14, 22],  desc: '금발 앞머리·별 눈이 반짝이는 말랑 인형' },   // am104 #79 정정 — 희소성 유지(가중치 원래 3으로 복귀)
   { id: 'neungmalang', emo: '🦌', name: '늠늠이 말랑이', w: 6,  rare: 1, cm: [9, 14],   desc: '갈색 뿔이 귀여운 동그란 말랑이' },   // am104 #55 — 입 제거 · #79 확률 상향
 ];
+/* 🧸 am106 #7 — 3D 아이콘: 금발 늠름이 · 늠늠이 말랑이는 이모지 대신 실제 3D 모델 썸네일(160×160 PNG) */
+const ICE_3D_ICON = { neungeum: './assets/icon_neungeum_3d.png', neungmalang: './assets/icon_neungmalang_3d.png' };
+function iceEmoHTML(it, cls) {
+  if (!it) return '';
+  const src = ICE_3D_ICON[it.id];
+  if (src) return `<img class="fish3d${cls ? ' ' + cls : ''}" src="${src}" alt="${it.name}" draggable="false">`;
+  return it.emo || '';
+}
+function iceEmoByRow(r) {
+  const it = ICE_FISH_ITEMS.find((x) => x.name === (r && r.name));
+  return (it && ICE_3D_ICON[it.id]) ? iceEmoHTML(it) : ((r && r.emo) || '🐟');
+}
 const ICE_FISH_RARITY = ['일반', '희귀', '전설', '전설'];
 const ICE_FISH_FORTUNES = [
   '새해에는 작은 행운이 자주 찾아와요. 그냥 지나치지 마세요!',
@@ -42098,8 +42110,12 @@ async function iceBookRestoreFromServer(force) {
       if (cm > (best[sp.id] || 0)) best[sp.id] = Math.round(cm * 10) / 10;
     }
     let changed = false;
+    /* 🎣 am106 #34 — 서버 총합에서 '내가 전시 중인 수량'을 빼고 비교(중복 복구 방지) */
+    const mineDisp = {};
+    try { for (const q of (ICE_DISPLAY.slots || [])) { if (q && q.id && iceDisplaySlotMine(q)) mineDisp[q.id] = (mineDisp[q.id] || 0) + 1; } } catch (e) {}
     for (const id in cnt) {
-      if (cnt[id] > (ICE_FISH.book.counts[id] || 0)) { ICE_FISH.book.counts[id] = cnt[id]; changed = true; }
+      const avail = Math.max(0, cnt[id] - (mineDisp[id] || 0));
+      if (avail > (ICE_FISH.book.counts[id] || 0)) { ICE_FISH.book.counts[id] = avail; changed = true; }
       if ((best[id] || 0) > (ICE_FISH.book.best[id] || 0)) { ICE_FISH.book.best[id] = best[id]; changed = true; }
     }
     if (changed) {
@@ -42271,7 +42287,7 @@ function iceFishPaint() {
   if (showRes) {
     const r = ICE_FISH.lastResult;
     const rar = ICE_FISH_RARITY[r.rare] || '일반';
-    if (IF_ELS.resEmo && IF_ELS.resEmo.textContent !== r.emo) IF_ELS.resEmo.textContent = r.emo;
+    if (IF_ELS.resEmo) { const _re = ICE_3D_ICON[r.id] ? `<img class="fish3d res3d" src="${ICE_3D_ICON[r.id]}" alt="${r.name}" draggable="false">` : ''; if (IF_ELS.resEmo.dataset.k !== (r.id || r.emo)) { IF_ELS.resEmo.dataset.k = (r.id || r.emo); IF_ELS.resEmo.innerHTML = _re || r.emo; } }   // 🧸 am106 #7 — 3D 아이콘
     const nm = `${r.name} · ${rar} · ${Number(r.cm || 0).toFixed(1)}cm${r.newRecord ? ' 🏅신기록!' : ''}`;
     if (IF_ELS.resName && IF_ELS.resName.textContent !== nm) IF_ELS.resName.textContent = nm;
     const sub = r.id === 'bok' && ICE_FISH.fortune ? '🧧 ' + ICE_FISH.fortune : (r.desc || '');
@@ -42635,7 +42651,7 @@ function iceFishPaintBook() {
     if (IF_ELS.bookList) IF_ELS.bookList.innerHTML = '';
     if (IF_ELS.boardList) {
       const list = isHall ? (ICE_FISH.board || []).slice().sort(iceHallCmp).slice(0, 12) : (ICE_FISH.board || []);
-      IF_ELS.boardList.innerHTML = list.length ? list.map((r, i) => `<div class="ifb-row${i === 0 ? ' top' : ''}"><span class="em">${r.emo || '🐟'}</span><div><div class="nm">${String(r.nick || '밤비즈')} · ${String(r.name || '')} <span class="rar r${r.rare || 0}">${ICE_FISH_RARITY[r.rare || 0]}</span></div><div class="dc">${Number(r.cm || 0).toFixed(1)}cm${i === 0 ? (isHall ? ' · 👑 명예의 전당 1위' : ' · 🏆 오늘의 월척') : ''}</div></div><span class="ct">${i + 1}위</span></div>`).join('') : '<div class="ifb-row zero"><span class="em">🎣</span><div><div class="nm">아직 조과가 없어요</div><div class="dc">첫 낚시의 주인공이 되어 보세요!</div></div></div>';
+      IF_ELS.boardList.innerHTML = list.length ? list.map((r, i) => `<div class="ifb-row${i === 0 ? ' top' : ''}"><span class="em">${iceEmoByRow(r)}</span><div><div class="nm">${String(r.nick || '밤비즈')} · ${String(r.name || '')} <span class="rar r${r.rare || 0}">${ICE_FISH_RARITY[r.rare || 0]}</span></div><div class="dc">${Number(r.cm || 0).toFixed(1)}cm${i === 0 ? (isHall ? ' · 👑 명예의 전당 1위' : ' · 🏆 오늘의 월척') : ''}</div></div><span class="ct">${i + 1}위</span></div>`).join('') : '<div class="ifb-row zero"><span class="em">🎣</span><div><div class="nm">아직 조과가 없어요</div><div class="dc">첫 낚시의 주인공이 되어 보세요!</div></div></div>';
     }
     if (isHall) { try { iceFishBoardFetch(false); } catch (e) {} }
     return;
@@ -42879,14 +42895,23 @@ function iceBungeoBake() {
   return true;
 }
 /* ⛄ am104 #45·#73 — 피규어 전시대: 톡 누르면 마크식 진열장 모달 (위 8칸 / 아래 내 낚시통 아이템 / [전시하기]·[전시 빼기]) · 3D 실시간 반영 + 닉네임 라벨 */
+/* 🎣 am106 #32 — 윤승 님 "전시는 생선말고 늠름이 늠늠이만 가능 복주머니랑 눈사람": 전시 허용 5종 */
+const ICE_DISPLAY_OK = ['neungeum', 'neungmalang', 'bok', 'snowf', 'snowf_gold'];
 function iceDisplayCanShow(id) {
+  if (ICE_DISPLAY_OK.indexOf(id) < 0) return false;
   const c = ICE_FISH.book.counts || {};
-  return (c[id] || 0) > 0;   // 🎣 am106 #4 — 낡은 장화(boot)도 3D 모델이 있으므로 전시 가능 (counts 에 있는 모든 아이템 표시)
+  return (c[id] || 0) > 0;
+}
+/* 🎣 am106 #31 — 내가 전시한 칸인지 (oid 우선 · 옛 데이터는 닉네임으로 폴백) */
+function iceDisplaySlotMine(q) {
+  if (!q) return false;
+  if (q.oid && myOwnerId) return q.oid === myOwnerId;
+  return !!q.nick && q.nick === myNick;
 }
 function iceDisplaySaveLocal() { try { localStorage.setItem(ICE_DISPLAY_LS, JSON.stringify({ slots: ICE_DISPLAY.slots })); } catch (e) {} }
 function iceDisplayApply(slots, save) {
   const arr = new Array(8).fill(null);
-  if (Array.isArray(slots)) for (let i = 0; i < 8; i++) { const q = slots[i]; if (q && q.id) arr[i] = { id: String(q.id).slice(0, 24), nick: String(q.nick || '밤비즈').slice(0, 12) }; }
+  if (Array.isArray(slots)) for (let i = 0; i < 8; i++) { const q = slots[i]; if (q && q.id) arr[i] = { id: String(q.id).slice(0, 24), nick: String(q.nick || '밤비즈').slice(0, 12), oid: q.oid ? String(q.oid).slice(0, 32) : '' }; }
   ICE_DISPLAY.slots = arr;
   try { if (world.iceDisplayStand && world.iceDisplayStand.applySlots) world.iceDisplayStand.applySlots(arr); } catch (e) {}
   if (save) iceDisplaySaveLocal();
@@ -42932,17 +42957,18 @@ function iceDisplayPaint() {
   for (let i = 0; i < 8; i++) {
     const q = ICE_DISPLAY.slots[i];
     const it = q ? iceFishItem(q.id) : null;
-    sh += `<div class="fiv-slot dsp-slot${ICE_DISPLAY.selSlot === i ? ' sel' : ''}${q ? '' : ' empty'}" data-slot="${i}" title="${q ? (it ? it.name : q.id) : '빈 칸'}">${it ? it.emo : ''}${q ? `<span class="dsp-nick">${String(q.nick || '').replace(/[<>&]/g, '')}</span>` : ''}</div>`;
+    sh += `<div class="fiv-slot dsp-slot${ICE_DISPLAY.selSlot === i ? ' sel' : ''}${q ? '' : ' empty'}" data-slot="${i}" title="${q ? (it ? it.name : q.id) : '빈 칸'}">${it ? iceEmoHTML(it) : ''}${q ? `<span class="dsp-nick">${String(q.nick || '').replace(/[<>&]/g, '')}</span>` : ''}</div>`;
   }
   slotsEl.innerHTML = sh;
-  slotsEl.querySelectorAll('.dsp-slot[data-slot]').forEach((el2) => el2.addEventListener('click', (e) => { e.stopPropagation(); const i = Number(el2.dataset.slot); ICE_DISPLAY.selSlot = i; if (ICE_DISPLAY.slots[i]) { ICE_DISPLAY.selItem = null; } iceDisplayPaint(); }));
+  slotsEl.querySelectorAll('.dsp-slot[data-slot]').forEach((el2) => el2.addEventListener('click', (e) => { e.stopPropagation(); const i = Number(el2.dataset.slot); ICE_DISPLAY.selSlot = i; if (ICE_DISPLAY.slots[i]) { ICE_DISPLAY.selItem = null; const q2 = ICE_DISPLAY.slots[i]; if (!iceDisplaySlotMine(q2)) { try { toast(`${q2.nick || '다른 밤비'}님이 전시한 아이템이에요 — 내 것만 회수할 수 있어요`, 1900); } catch (e2) {} } } iceDisplayPaint(); }));
   const rows = ICE_FISH_ITEMS.filter((it) => iceDisplayCanShow(it.id)).sort((a2, b2) => ((b2.rare || 0) - (a2.rare || 0)) || ((ICE_FISH.book.counts[b2.id] || 0) - (ICE_FISH.book.counts[a2.id] || 0)));
-  itemsEl.innerHTML = rows.length ? rows.map((it) => `<div class="fiv-slot${ICE_DISPLAY.selItem === it.id ? ' sel' : ''}" data-item="${it.id}" title="${it.name}">${it.emo}<span class="fiv-cnt">×${ICE_FISH.book.counts[it.id] || 0}</span></div>`).join('') : '<div class="fiv-detail" style="grid-column:1/-1">아직 낚시통에 진열할 아이템이 없어요 — 얼음낚시로 피규어·물고기를 낚아 보세요!</div>';
-  itemsEl.querySelectorAll('.fiv-slot[data-item]').forEach((el2) => el2.addEventListener('click', (e) => { e.stopPropagation(); ICE_DISPLAY.selItem = el2.dataset.item; if (ICE_DISPLAY.selSlot < 0) { const i0 = ICE_DISPLAY.slots.findIndex((x) => !x); ICE_DISPLAY.selSlot = i0 >= 0 ? i0 : 0; } iceDisplayPaint(); }));
+  itemsEl.innerHTML = rows.length ? rows.map((it) => `<div class="fiv-slot${ICE_DISPLAY.selItem === it.id ? ' sel' : ''}" data-item="${it.id}" title="${it.name}">${iceEmoHTML(it)}<span class="fiv-cnt">×${ICE_FISH.book.counts[it.id] || 0}</span></div>`).join('') : '<div class="fiv-detail" style="grid-column:1/-1">얼음낚시로 늠름이·늠늠이·눈사람·복주머니를 낚아 진열해 보세요!</div>';
+  itemsEl.querySelectorAll('.fiv-slot[data-item]').forEach((el2) => el2.addEventListener('click', (e) => { e.stopPropagation(); ICE_DISPLAY.selItem = el2.dataset.item; if (ICE_DISPLAY.selSlot < 0) { const i0 = ICE_DISPLAY.slots.findIndex((x) => !x); ICE_DISPLAY.selSlot = i0 >= 0 ? i0 : 0; } else if (ICE_DISPLAY.slots[ICE_DISPLAY.selSlot]) { const i1 = ICE_DISPLAY.slots.findIndex((x) => !x); if (i1 >= 0) ICE_DISPLAY.selSlot = i1; } iceDisplayPaint(); }));
   const q = ICE_DISPLAY.selSlot >= 0 ? ICE_DISPLAY.slots[ICE_DISPLAY.selSlot] : null;
   const it = q ? iceFishItem(q.id) : null;
+  const mine = q ? iceDisplaySlotMine(q) : false;
   let mode = '';
-  if (q) mode = 'remove'; else if (ICE_DISPLAY.selItem) mode = 'place';
+  if (q) mode = mine ? 'remove' : ''; else if (ICE_DISPLAY.selItem) mode = 'place';
   if (act) {
     act.disabled = !mode;
     act.textContent = mode === 'remove' ? '전시 빼기' : (mode === 'place' ? '전시하기' : '전시하기');
@@ -42950,7 +42976,8 @@ function iceDisplayPaint() {
   }
   if (info) info.textContent = '위 칸(8칸)을 고르고 아래 내 아이템을 선택해 [전시하기] · 전시된 칸은 [전시 빼기]로 회수';
   if (det) {
-    if (mode === 'remove') det.innerHTML = `<b>${it ? it.emo + ' ' + it.name : ''}</b> — ${q.nick || '밤비즈'} 님이 진열한 칸이에요.\n[전시 빼기]로 회수하면 3D 전시대에서 사라져요.`;
+    if (q && !mine) det.innerHTML = `<b>${it ? it.emo + ' ' + it.name : ''}</b> — ${q.nick || '밤비즈'}님이 전시한 아이템이에요.\n내가 전시한 칸만 [전시 빼기]로 회수할 수 있어요.`;
+    else if (mode === 'remove') det.innerHTML = `<b>${it ? it.emo + ' ' + it.name : ''}</b> — 내가 진열한 칸이에요.\n[전시 빼기]로 회수하면 3D 전시대에서 사라져요.`;
     else if (ICE_DISPLAY.selItem) { const si = iceFishItem(ICE_DISPLAY.selItem); det.innerHTML = si ? `<b>${si.emo} ${si.name}</b> ×${ICE_FISH.book.counts[si.id] || 0}\n${si.desc || ''}` : ''; }
     else det.textContent = '칸 또는 아이템을 톡 눌러 선택해요';
   }
@@ -42960,11 +42987,18 @@ function iceDisplayAct() {
   const q = ICE_DISPLAY.slots[ICE_DISPLAY.selSlot];
   const arr = ICE_DISPLAY.slots.slice();
   if (q) {
+    if (!iceDisplaySlotMine(q)) { try { toast(`${q.nick || '다른 밤비'}님이 전시한 아이템이에요 — 내 것만 회수할 수 있어요`, 1900); } catch (e) {} return false; }
     arr[ICE_DISPLAY.selSlot] = null;                      // 전시 빼기(회수)
+    /* 🎣 am106 #34 — 내 아이템 회수 → 낚시통 수량 +1 복구 */
+    if (q.id && iceFishItem(q.id)) { ICE_FISH.book.counts[q.id] = (ICE_FISH.book.counts[q.id] || 0) + 1; ICE_FISH.book.total = Object.values(ICE_FISH.book.counts).reduce((s2, v) => s2 + (v || 0), 0); iceFishSaveBook(); }
     try { toast(`⛄ ${iceFishItem(q.id) ? iceFishItem(q.id).name : '아이템'} 회수!`, 1600); } catch (e) {}
   } else if (ICE_DISPLAY.selItem) {
     if (!iceDisplayCanShow(ICE_DISPLAY.selItem)) return false;
-    arr[ICE_DISPLAY.selSlot] = { id: ICE_DISPLAY.selItem, nick: String(myNick || '밤비즈').slice(0, 12) };
+    arr[ICE_DISPLAY.selSlot] = { id: ICE_DISPLAY.selItem, nick: String(myNick || '밤비즈').slice(0, 12), oid: String(myOwnerId || '') };   // 🎣 am106 #31 — 내 것 표시
+    /* 🎣 am106 #34 — 전시하면 내 낚시통 수량 -1 차감 */
+    ICE_FISH.book.counts[ICE_DISPLAY.selItem] = Math.max(0, (ICE_FISH.book.counts[ICE_DISPLAY.selItem] || 0) - 1);
+    ICE_FISH.book.total = Object.values(ICE_FISH.book.counts).reduce((s2, v) => s2 + (v || 0), 0);
+    iceFishSaveBook();
     try { toast(`⛄ ${iceFishItem(ICE_DISPLAY.selItem) ? iceFishItem(ICE_DISPLAY.selItem).name : '아이템'} 전시 완료!`, 1600); } catch (e) {}
     const hp = player.pos.clone(); hp.y += 1.8; try { spawnGoldFx(hp, 5); } catch (e) {}
   } else return false;
@@ -43038,7 +43072,7 @@ function fishInvPaint() {
   let html = '';
   rows.forEach((it) => {
     const n = c[it.id] || 0, cm = b[it.id] || 0;
-    html += `<div class="fiv-slot${FISHINV.sel === it.id ? ' sel' : ''}" data-id="${it.id}" title="${it.name}">${it.emo}<span class="fiv-cm">${cm ? cm.toFixed(1) : ''}</span><span class="fiv-cnt">×${n}</span></div>`;
+    html += `<div class="fiv-slot${FISHINV.sel === it.id ? ' sel' : ''}" data-id="${it.id}" title="${it.name}">${iceEmoHTML(it)}<span class="fiv-cm">${cm ? cm.toFixed(1) : ''}</span><span class="fiv-cnt">×${n}</span></div>`;
   });
   const SLOTS = 18;
   for (let i = rows.length; i < SLOTS - 1; i++) html += '<div class="fiv-slot empty"></div>';

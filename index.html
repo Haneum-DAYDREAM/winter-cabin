@@ -2752,7 +2752,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20270103am106" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20270103am107" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -3333,6 +3333,11 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 .fiv-cm { position:absolute; left:2px; top:1px; font-size:8px; font-weight:800; color:#ffe680; text-shadow:1px 1px 0 #333; }
 .fiv-detail { margin-top:8px; padding:7px 8px; background:#2d2d2d; border-radius:3px; color:#ececec; font-size:11.5px; line-height:1.5; min-height:46px; white-space:pre-line; }
 .fiv-detail b { color:#ffe680; }
+/* 🧸 am106 #7 — 3D 아이콘(늠름이·늠늠이) 이모지 대신 이미지 */
+.fish3d { width:74%; height:74%; object-fit:contain; display:block; pointer-events:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.fish3d.res3d { width:84px; height:84px; margin:0 auto; }
+.ifb-row .em .fish3d { width:24px; height:24px; display:inline-block; vertical-align:middle; }
+#ctx-icedisplay { display:none !important; }
 </style>
 <!-- 🎣 am102 #11 — 얼음 낚시 타이밍 바 · 도감 탭 · 희귀도 배지 · 낚싯대 게이지 -->
 <style>

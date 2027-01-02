@@ -23,8 +23,12 @@ export const PIG_TONES = [
   { body: 0xe8d8ee, light: 0xf8eefc, spot: 0xfdf8ff, dark: 0xd6bfe0, name: '라벤더' },
 ];
 /* 종마다 털색 팔레트가 다르다 — fur 인덱스는 어느 종에서든 0~3 그대로 쓴다 */
+/* 🐑 am106 #26 — 양(sheep) 털은 크림·회색 2가지만 (FUR_TONES[2]=크림 · [3]=회색) */
+export const SHEEP_TONES = [FUR_TONES[2], FUR_TONES[3]];
 export function furTones(species) {
-  return species === 'pig' ? PIG_TONES : FUR_TONES;
+  if (species === 'pig') return PIG_TONES;
+  if (species === 'sheep') return SHEEP_TONES;
+  return FUR_TONES;
 }
 export const SCARF_COLORS = [0xc84a3e, 0x3d7c60, 0x40699e, 0xd98bb0, 0x8b6bb1, 0xd9a13f, 0x1f6b3d];
 export const SCARF_NAMES = ['빨강', '초록', '파랑', '핑크', '보라', '노랑', '트리옷'];
@@ -56,7 +60,7 @@ export function randomStyle(species) {
   const hats = HAT_TYPES.map((h, i) => i).filter((i) => !HAT_HIDDEN.includes(HAT_TYPES[i]));
   return {
     species: species || SPECIES[Math.floor(Math.random() * SPECIES.length)],
-    fur: Math.floor(Math.random() * FUR_TONES.length),
+    fur: (species === 'sheep') ? Math.floor(Math.random() * 2) : Math.floor(Math.random() * FUR_TONES.length),
     scarf: Math.floor(Math.random() * SCARF_COLORS.length),
     hat: hats[Math.floor(Math.random() * hats.length)],
   };
@@ -72,7 +76,7 @@ export function normalizeStyle(s, keyHint) {
   }
   const out = {
     species: SPECIES.includes(s.species) ? s.species : 'deer',
-    fur: mod(s.fur, furTones(s.species).length, 0),
+    fur: (s.species === 'sheep') ? (s.fur === 3 ? 1 : 0) : mod(s.fur, furTones(s.species).length, 0),   // 🐑 am106 #26 — 양은 크림(0)·회색(1)만, 다른 색은 크림으로 폴백
     scarf: mod(s.scarf, SCARF_COLORS.length, 0),
     hat,
   };
@@ -1768,16 +1772,8 @@ export function buildPet(style) {
   const handL = new THREE.Group();
   handL.position.set(0, -0.23, 0.03);
   arms.L.add(handL);
-  /* am101 #5 — 한복을 입은 캐릭터가 왼손에 아담한 복주머니를 들고 다닌다 (공용 geo/mat · 한복 벗으면 숨김) */
+  /* 🗑 am106 #25 — 윤승 님 "한복 손소품 복주머니 그냥 제거": 한복 손 복주머니를 만들지 않는다 (기존 코드는 남겨 두되 미사용) */
   let bokjumeoni = null;
-  try {
-    bokjumeoni = buildBokjumeoniHand();
-    /* 🧧 am104 #72 — 한복 치마 안쪽에 파묻히지 않게 손/팔 바깥쪽(x·z 외곽)으로 살짝 더 빼서 또렷하게 */
-    bokjumeoni.position.set(0.27, 0.05, 0.13);
-    bokjumeoni.rotation.z = 1.05;          // 왼팔(숙인 자세)에서도 주머니가 월드 아래로 자연스럽게 드리워지게
-    handL.add(bokjumeoni);
-    bokjumeoni.visible = false;
-  } catch (e) { bokjumeoni = null; }
   const snowInHand = ball(0.085, soft(0xfbfeff, 0.6), 0, -0.02, 0.06, hand, 10);
   snowInHand.visible = false;
 
