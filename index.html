@@ -257,6 +257,16 @@
     font-weight:700;
   }
   .ctx.ctx-pet .emo{ font-size:18px; }
+  /* 🎪 am100 #2 — [🐾 쓰다듬기] 옆 작은 동그란 개인기 버튼 (글씨 없이 이모지 하나) */
+  .ctx-trick-row{ display:none; align-items:center; gap:8px; }
+  .ctx-trick-row.show{ display:flex; }
+  .ctx.ctx-trick{
+    width:38px; height:38px; padding:0; justify-content:center; gap:0; border-radius:50%;
+    background:linear-gradient(180deg,#8a63d8,#5f3fae 70%,#40287c);
+    border-color:#e6d8ff; color:#fff;
+    box-shadow:0 8px 20px rgba(0,0,0,.42), 0 0 0 3px rgba(196,170,255,.18), inset 0 1px 0 rgba(240,232,255,.5), inset 0 -2px 4px rgba(0,0,0,.3);
+  }
+  .ctx.ctx-trick .emo{ font-size:19px; line-height:1; }
   /* 📸 am42 — 태양이 '같이 찍기' 포즈 버튼 (포근한 라벤더) */
   .ctx.ctx-photo{
     background:linear-gradient(180deg,#6d7fd8,#4c5cb3 70%,#34418a);
@@ -2103,7 +2113,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 <div id="hud" class="hud">
   <div class="topbar">
     <div class="topleft">
-      <button type="button" class="brand" id="btn-tree-jump" aria-label="트리 앞으로 이동" title="트리 앞으로 이동"><span class="tree">🎄</span> <span class="btxt">트리로</span></button>
+      <button type="button" class="brand" id="btn-tree-jump" aria-label="오두막으로 이동" title="오두막으로 이동"><span class="tree">🏠</span> <span class="btxt">오두막으로</span></button>
       <a class="iconbtn homebtn" href="https://haneum-daydream.github.io/" title="한음이의 마이룸" aria-label="한음이의 마이룸">🏠</a>
     </div>
     <div class="topright">
@@ -2262,7 +2272,11 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <!-- am41 — 해먹에 누운 상태에서 [일어나기] 바로 위에 [흔들기] -->
     <button class="ctx" id="ctx-hammock-swing"><span class="emo">🌀</span><span class="lbl">흔들기</span></button>
     <button class="ctx" id="ctx-pose"><span class="emo">🛏️</span><span class="lbl">눕기</span></button>
-    <button class="ctx ctx-pet" id="ctx-taeyang"><span class="emo">🐾</span><span class="lbl">쓰다듬기</span></button>
+    <!-- 🎪 am100 #2 — [🐾 쓰다듬기] 바로 옆에 글씨 없는 작은 동그란 🎪 개인기 버튼 1개 (쓰다듬기 버튼이 뜰 때 함께) -->
+    <div class="ctx-trick-row" id="ctx-taeyang-row">
+      <button class="ctx ctx-pet" id="ctx-taeyang"><span class="emo">🐾</span><span class="lbl">쓰다듬기</span></button>
+      <button class="ctx ctx-trick" id="ctx-taeyang-trick" aria-label="태양이 개인기" title="태양이 개인기"><span class="emo">🎪</span></button>
+    </div>
     <button class="ctx ctx-bowl" id="ctx-bowl"><span class="emo">🍚</span><span class="lbl">밥 주기</span></button>
     <button class="ctx ctx-ball" id="ctx-ball"><span class="emo">🎾</span><span class="lbl">공 던지기</span></button>
     <!-- am42 — 🐶 태양이 근처: 📸 같이 찍기(옆에 나란히 앉아 고개 갸우뚱 포즈) · 🦴 간식 주기(뼈다귀 '냠냠!') -->
@@ -2675,7 +2689,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20270102am99" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20270102am100" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -2904,7 +2918,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 <button type="button" id="popcorn-btn">🍿 팝콘 먹기</button>
 <button type="button" id="cake-eat-btn">🍰 케이크 먹기</button>
 <button type="button" id="firework-btn" title="누르면 하늘에 불꽃놀이가 펑펑!">🎆 폭죽 (10)</button>
-<button type="button" id="ny-btn" title="2027 새해 글자 불꽃을 다시 펼쳐요! (18초 쿨다운)">🎊 새해 글자 불꽃</button>
+<!-- am100 #4 — 🎊 새해 글자 불꽃 수동 재발사 버튼 제거 (HUD 깔끔하게 · JS 는 nyBtn 가드로 무해) -->
 
 <div id="ny-overlay" aria-live="polite" aria-hidden="true">
   <div id="ny-count">

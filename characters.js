@@ -834,14 +834,29 @@ export function hanbokIndexOf(seed) {
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   return ((h >>> 0) % HANBOK_PALETTES.length);
 }
-let _hanbokGeos = null;
-function hanbokGeos() {
-  if (_hanbokGeos) return _hanbokGeos;
-  const lathe = (pts, seg = 26) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
-  /* 저고리 — 스웨터 위를 3~4cm 여유로 덮는 짧은 윗옷 (밑단 살짝 퍼짐) */
-  const jeogori = lathe([[0.512, 0.45], [0.527, 0.50], [0.531, 0.575], [0.517, 0.665], [0.482, 0.755], [0.421, 0.84], [0.341, 0.92], [0.272, 0.98], [0.20, 1.01]]);
-  /* 치마 — 허리에서 밑단으로 살랑 퍼지는 짧은 한복 치마 (밑단 물결 — 피겨 스커트와 같은 방식) */
-  const skirt = lathe([[0.635, 0.175], [0.615, 0.235], [0.575, 0.31], [0.535, 0.39], [0.50, 0.46], [0.485, 0.505]], 40);
+/* ---------------------------------------------------------------- 🧵 am100 성능 최적화
+   한복 메시가 캐릭터당 17개(재질 5개 새로 생성)라 다인원·콘서트에서 드로우콜이 크게 늘던 문제(2027-01-02 실기기 렉 제보):
+   · 한복 몸통 전체(저고리·치마·허리띠·깃·고름·노리개·금박 장식)를 팔레트별 '병합 지오메트리 1개'로 캐시 → 모든 캐릭터가 공유
+   · 소매(소매+커프+금박선)도 팔레트별 병합 지오메트리 1개 공유 (좌우 같은 메시)
+   · 재질은 팔레트별 1개(vertexColors)만 전역 캐시 → 캐릭터당 새 재질 0개
+   · frustumCulled 기본(true)으로 화면 밖이면 컷 · 그림자(castShadow/receiveShadow) 없음 유지
+   · 콘서트 군중(관객·팬·공연자)은 소매 생략(simple) → 몸통 1메시
+   → 캐릭터당 한복 드로우콜 17 → 3(일반) / 1(simple) */
+const HB_GOLD = 0xF1D9A4;        // 샴페인 골드 (쨍한 노랑 금지 · 은은한 금박)
+const HB_GOLD_DEEP = 0xD8B675;
+let _hanbokGeoCache = {};
+let _hanbokMatCache = {};
+function _hbLathe(pts, seg) {
+  return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+}
+/* 팔레트 1개의 한복 몸통(정적 파트) — 한 번 만들어 모든 아바타가 나눠 쓴다 */
+function _hbBuildParts(pi, emblem) {
+  const pal = HANBOK_PALETTES[((pi % HANBOK_PALETTES.length) + HANBOK_PALETTES.length) % HANBOK_PALETTES.length];
+  const parts = [];
+  /* ① 저고리 + ② 치마(밑단 물결) */
+  const jeogori = _hbLathe([[0.512, 0.45], [0.527, 0.50], [0.531, 0.575], [0.517, 0.665], [0.482, 0.755], [0.421, 0.84], [0.341, 0.92], [0.272, 0.98], [0.20, 1.01]], 26);
+  jeogori.userData._tmp = true; parts.push({ geo: jeogori, color: pal.top });
+  const skirt = _hbLathe([[0.635, 0.175], [0.615, 0.235], [0.575, 0.31], [0.535, 0.39], [0.50, 0.46], [0.485, 0.505]], 40);
   {
     const p = skirt.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -856,81 +871,175 @@ function hanbokGeos() {
     }
     skirt.computeVertexNormals();
   }
-  _hanbokGeos = {
-    jeogori, skirt,
-    waist: new THREE.TorusGeometry(0.497, 0.033, 8, 30),
-    collar: new THREE.CapsuleGeometry(0.032, 0.25, 6, 10),
-    ribbon: new THREE.CapsuleGeometry(0.024, 0.14, 6, 8),
-    loop: new THREE.TorusGeometry(0.05, 0.016, 8, 14),
-    bowknot: new THREE.SphereGeometry(0.04, 12, 10),
-    norigaeKnot: new THREE.SphereGeometry(0.03, 12, 10),
-    norigaeTail: new THREE.CapsuleGeometry(0.016, 0.075, 5, 8),
-    norigaeTassel: new THREE.CapsuleGeometry(0.028, 0.065, 6, 8),
-    sleeve: new THREE.CapsuleGeometry(0.127, 0.17, 6, 14),
-    cuff: new THREE.TorusGeometry(0.104, 0.026, 8, 16),
-  };
-  for (const g of Object.values(_hanbokGeos)) g.userData.shared = true;   // 모든 아바타가 나눠 쓴다 → 아바타 자원 반납 때 보호
-  return _hanbokGeos;
-}
-function buildHanbokFor(pet, pi) {
-  const G = hanbokGeos();
-  const pal = HANBOK_PALETTES[((pi % HANBOK_PALETTES.length) + HANBOK_PALETTES.length) % HANBOK_PALETTES.length];
-  /* 재질은 캐릭터마다 따로 — 투명(유령) 모드가 내 아바타 재질만 바꿔도 다른 캐릭터에 번지지 않는다 */
-  const mk = (hex, side) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.9, metalness: 0, side: side || THREE.FrontSide });
-  const M = { top: mk(pal.top), skirt: mk(pal.skirt, THREE.DoubleSide), ribbon: mk(pal.ribbon), collar: mk(pal.collar), band: mk(pal.band) };
-  const g = new THREE.Group();
-  g.name = 'hanbok';
-  /* ① 저고리 + ② 치마 + 허리 밴드 */
-  g.add(new THREE.Mesh(G.jeogori, M.top));
-  g.add(new THREE.Mesh(G.skirt, M.skirt));
-  const band = new THREE.Mesh(G.waist, M.collar); band.position.y = 0.497; band.rotation.x = Math.PI / 2; g.add(band);
+  skirt.userData._tmp = true; parts.push({ geo: skirt, color: pal.skirt });
+  /* 허리 밴드 + 금박 얇은 선 */
+  parts.push({ geo: new THREE.TorusGeometry(0.497, 0.033, 8, 30), pos: [0, 0.497, 0], rot: [Math.PI / 2, 0, 0], color: pal.collar, tmp: true });
+  parts.push({ geo: new THREE.TorusGeometry(0.534, 0.0075, 6, 28), pos: [0, 0.497, 0], rot: [Math.PI / 2, 0, 0], color: HB_GOLD, tmp: true });
   /* ③ 깃(동정) — 흰 V자 두 줄 */
   const UP = new THREE.Vector3(0, 1, 0);
+  const collarGeo = new THREE.CapsuleGeometry(0.032, 0.25, 6, 10); collarGeo.userData._tmp = true;
   for (const sx of [-1, 1]) {
-    const c = new THREE.Mesh(G.collar, M.collar);
     const A = new THREE.Vector3(sx * 0.175, 0.905, 0.335), B = new THREE.Vector3(sx * 0.015, 0.70, 0.512);
-    c.position.copy(A).add(B).multiplyScalar(0.5);
-    c.quaternion.setFromUnitVectors(UP, B.clone().sub(A).normalize());
-    g.add(c);
+    const mid = A.clone().add(B).multiplyScalar(0.5);
+    const q = new THREE.Quaternion().setFromUnitVectors(UP, B.clone().sub(A).normalize());
+    parts.push({ geo: collarGeo, pos: [mid.x, mid.y, mid.z], quat: q, color: pal.collar });
   }
-  /* ④ 옷고름 — 가슴 위 매듭 + 아래로 늘어지는 리본 두 줄 */
-  const bow = new THREE.Group(); bow.position.set(0.035, 0.713, 0.515);
-  for (const sx of [-1, 1]) {
-    const lp = new THREE.Mesh(G.loop, M.ribbon);
-    lp.position.set(sx * 0.05, 0, 0); lp.rotation.z = sx * 0.45; lp.scale.set(1, 0.8, 0.55);
-    bow.add(lp);
+  /* ④ 옷고름 — 매듭 + 리본 두 줄 */
+  const loopGeo = new THREE.TorusGeometry(0.05, 0.016, 8, 14); loopGeo.userData._tmp = true;
+  for (const sx of [-1, 1]) parts.push({ geo: loopGeo, pos: [0.035 + sx * 0.05, 0.713, 0.515], rot: [0, 0, sx * 0.45], scl: [1, 0.8, 0.55], color: pal.ribbon });
+  const knotGeo = new THREE.SphereGeometry(0.04, 12, 10); knotGeo.userData._tmp = true;
+  parts.push({ geo: knotGeo, pos: [0.035, 0.713, 0.515], color: pal.ribbon });
+  const ribGeo = new THREE.CapsuleGeometry(0.024, 0.14, 6, 8); ribGeo.userData._tmp = true;
+  parts.push({ geo: ribGeo, pos: [0.02, 0.632, 0.518], rot: [-0.10, 0, 0], color: pal.ribbon });
+  parts.push({ geo: ribGeo, pos: [-0.04, 0.645, 0.514], rot: [-0.10, 0, 0.16], scl: [0.65, 0.7, 0.65], color: pal.ribbon });
+  /* ⑤ 노리개 — 매듭 + 술 (nk 그룹 rot.x -0.32 기준으로 미리 월드화) */
+  const nq = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.32, 0, 0));
+  const nkGeo = new THREE.SphereGeometry(0.03, 12, 10); nkGeo.userData._tmp = true;
+  const ntailGeo = new THREE.CapsuleGeometry(0.016, 0.075, 5, 8); ntailGeo.userData._tmp = true;
+  const nTasGeo = new THREE.CapsuleGeometry(0.028, 0.065, 6, 8); nTasGeo.userData._tmp = true;
+  parts.push({ geo: nkGeo, pos: [-0.13, 0.445, 0.505], quat: nq, color: pal.ribbon });
+  parts.push({ geo: ntailGeo, pos: [-0.13, 0.3786, 0.5270], quat: nq, color: pal.ribbon });
+  parts.push({ geo: nTasGeo, pos: [-0.13, 0.3074, 0.5506], quat: nq, scl: [0.9, 1, 0.9], color: pal.band });
+  /* ⑥ 금박 디테일 (#18 — 은은한 샴페인 골드): 치마 밑단 물결을 따라가는 작은 별 18개 · 고름 매듭 구슬 2개 · 노리개 구슬 */
+  const starGeo = new THREE.OctahedronGeometry(0.018, 0); starGeo.userData._tmp = true;
+  for (let k = 0; k < 18; k++) {
+    const th = (k / 18) * Math.PI * 2, w = Math.sin(th * 9 + 0.4);
+    const r = 0.640 * (1 + 0.05 * w), y = 0.181 - 0.02 * w;
+    parts.push({ geo: starGeo, pos: [Math.cos(th) * r, y, Math.sin(th) * r], color: (k % 3 === 0) ? HB_GOLD_DEEP : HB_GOLD });
   }
-  bow.add(new THREE.Mesh(G.bowknot, M.ribbon));
-  g.add(bow);
-  const rib = new THREE.Mesh(G.ribbon, M.ribbon); rib.position.set(0.02, 0.632, 0.518); rib.rotation.x = -0.10; g.add(rib);
-  const rib2 = new THREE.Mesh(G.ribbon, M.ribbon); rib2.position.set(-0.04, 0.645, 0.514); rib2.rotation.set(-0.10, 0, 0.16); rib2.scale.set(0.65, 0.7, 0.65); g.add(rib2);
-  /* ⑤ 노리개 — 치마 허리 왼쪽 앞 장식(작은 매듭 + 술) */
-  const nk = new THREE.Group(); nk.position.set(-0.13, 0.445, 0.505); nk.rotation.x = -0.32;
-  nk.add(new THREE.Mesh(G.norigaeKnot, M.ribbon));
-  const tail = new THREE.Mesh(G.norigaeTail, M.ribbon); tail.position.y = -0.070; nk.add(tail);
-  const tassel = new THREE.Mesh(G.norigaeTassel, M.band); tassel.position.y = -0.145; tassel.scale.set(0.9, 1, 0.9); nk.add(tassel);
-  g.add(nk);
-  g.traverse((o) => { o.frustumCulled = false; });
+  const beadGeo = new THREE.SphereGeometry(0.013, 8, 6); beadGeo.userData._tmp = true;
+  parts.push({ geo: beadGeo, pos: [-0.015, 0.749, 0.522], color: HB_GOLD });
+  parts.push({ geo: beadGeo, pos: [0.085, 0.749, 0.522], color: HB_GOLD });
+  parts.push({ geo: new THREE.OctahedronGeometry(0.021, 0), pos: [-0.13, 0.474, 0.513], color: HB_GOLD_DEEP, tmp: true });
+  /* ⑦ NPC 한음 가슴 중앙의 작고 귀여운 금박 원형 보 (#18 ③) */
+  if (emblem) {
+    const dome = new THREE.SphereGeometry(0.085, 16, 12); dome.userData._tmp = true;
+    parts.push({ geo: dome, pos: [0, 0.79, 0.438], scl: [1, 1, 0.22], color: HB_GOLD });
+    const ring = new THREE.TorusGeometry(0.056, 0.008, 6, 20); ring.userData._tmp = true;
+    parts.push({ geo: ring, pos: [0, 0.79, 0.462], color: HB_GOLD_DEEP });
+    const dot = new THREE.SphereGeometry(0.017, 8, 6); dot.userData._tmp = true;
+    parts.push({ geo: dot, pos: [0, 0.79, 0.468], color: HB_GOLD_DEEP });
+  }
+  return parts;
+}
+function _hbBuildSleeveParts(pi) {
+  const pal = HANBOK_PALETTES[((pi % HANBOK_PALETTES.length) + HANBOK_PALETTES.length) % HANBOK_PALETTES.length];
+  return [
+    { geo: new THREE.CapsuleGeometry(0.127, 0.17, 6, 14), pos: [0, -0.12, 0], color: pal.top, tmp: true },
+    { geo: new THREE.TorusGeometry(0.104, 0.026, 8, 16), pos: [0, -0.243, 0.012], rot: [Math.PI / 2, 0, 0], color: pal.ribbon, tmp: true },
+    { geo: new THREE.TorusGeometry(0.108, 0.008, 6, 16), pos: [0, -0.222, 0.012], rot: [Math.PI / 2, 0, 0], color: HB_GOLD, tmp: true },
+  ];
+}
+/* 여러 파트 지오메트리를 하나로 병합(정점 색 포함). 파트 지오메트리는 임시라 병합 후 dispose */
+function _hbMerge(parts) {
+  const prepared = [];
+  let vCount = 0;
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Euler(), C = new THREE.Color();
+  for (const pt of parts) {
+    let g = pt.geo.index ? pt.geo.toNonIndexed() : pt.geo.clone();
+    Q.identity(); if (pt.quat) Q.copy(pt.quat); else if (pt.rot) Q.setFromEuler(E.set(pt.rot[0] || 0, pt.rot[1] || 0, pt.rot[2] || 0));
+    M.compose(V.set(pt.pos ? pt.pos[0] : 0, pt.pos ? pt.pos[1] : 0, pt.pos ? pt.pos[2] : 0), Q, new THREE.Vector3(pt.scl ? pt.scl[0] : 1, pt.scl ? pt.scl[1] : 1, pt.scl ? pt.scl[2] : 1));
+    g.applyMatrix4(M);
+    const n = g.attributes.position.count;
+    const col = new Float32Array(n * 3);
+    C.set(pt.color); try { if (C.convertSRGBToLinear) C.convertSRGBToLinear(); } catch (e) {}
+    for (let i = 0; i < n; i++) { col[i * 3] = C.r; col[i * 3 + 1] = C.g; col[i * 3 + 2] = C.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    prepared.push(g); vCount += n;
+  }
+  const pos = new Float32Array(vCount * 3), nor = new Float32Array(vCount * 3), col = new Float32Array(vCount * 3);
+  let o = 0;
+  for (const g of prepared) {
+    const n = g.attributes.position.count;
+    pos.set(g.attributes.position.array, o * 3);
+    nor.set(g.attributes.normal.array, o * 3);
+    col.set(g.attributes.color.array, o * 3);
+    o += n;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  out.computeBoundingSphere(); out.computeBoundingBox();
+  out.userData.shared = true;
+  return out;
+}
+function _hbDisposeTmp(parts) {
+  for (const pt of parts) { if (pt.tmp && pt.geo && pt.geo.dispose) pt.geo.dispose(); }
+}
+function hanbokGeoFor(pi, emblem) {
+  const key = pi + (emblem ? 'e' : '');
+  if (_hanbokGeoCache[key]) return _hanbokGeoCache[key];
+  const parts = _hbBuildParts(pi, emblem);
+  const body = _hbMerge(parts);
+  _hbDisposeTmp(parts);
+  _hanbokGeoCache[key] = body;
+  return body;
+}
+function hanbokSleeveGeoFor(pi) {
+  const key = 's' + pi;
+  if (_hanbokGeoCache[key]) return _hanbokGeoCache[key];
+  const parts = _hbBuildSleeveParts(pi);
+  const sleeve = _hbMerge(parts);
+  _hbDisposeTmp(parts);
+  _hanbokGeoCache[key] = sleeve;
+  return sleeve;
+}
+/* 팔레트별 공유 재질 1개 (vertexColors) — 비단 광택: 약한 metalness·낮춘 roughness + 미세 emissive 쉬머 */
+function hanbokMatFor(pi) {
+  if (_hanbokMatCache[pi]) return _hanbokMatCache[pi];
+  const pal = HANBOK_PALETTES[((pi % HANBOK_PALETTES.length) + HANBOK_PALETTES.length) % HANBOK_PALETTES.length];
+  const m = new THREE.MeshStandardMaterial({
+    color: 0xffffff, vertexColors: true, roughness: 0.60, metalness: 0.16, side: THREE.DoubleSide,
+    emissive: pal.top, emissiveIntensity: 0.055,
+  });
+  m.userData.sharedMat = true;      // 투명인간(stealth)처럼 내 아바타 재질만 바꿔야 할 때는 복제해서 쓴다
+  m.name = 'hanbokSilk_' + pal.name;
+  _hanbokMatCache[pi] = m;
+  return m;
+}
+export function hanbokShimmer(t) {
+  /* 미세 실크 쉬머 — 팔레트 8개 공유 재질의 emissiveIntensity 만 천천히 숨쉬게 (프레임 비용 미미) */
+  for (const k in _hanbokMatCache) {
+    const m = _hanbokMatCache[k];
+    const pi = Number(k.charAt(0)) || 0;
+    m.emissiveIntensity = 0.05 + 0.018 * Math.sin((t || 0) * 1.7 + pi * 0.8);
+  }
+}
+function buildHanbokFor(pet, pi, opts) {
+  const emblem = !!(opts && opts.emblem);
+  const simple = !!(opts && opts.simple);
+  const pal = HANBOK_PALETTES[((pi % HANBOK_PALETTES.length) + HANBOK_PALETTES.length) % HANBOK_PALETTES.length];
+  const mat = hanbokMatFor(pi);
+  const g = new THREE.Group();
+  g.name = 'hanbok';
+  const bodyMesh = new THREE.Mesh(hanbokGeoFor(pi, emblem), mat);
+  bodyMesh.castShadow = false; bodyMesh.receiveShadow = false;
+  g.add(bodyMesh);
+  g.traverse((o) => { if (o.isMesh && o.frustumCulled === false) o.frustumCulled = true; });
   pet.rig.add(g);
-  /* ⑥ 소매 — 스웨터 슬리브 위에 덧씌우는 저고리 소매(팔을 따라간다) + 고름색 커프 */
   const sleeves = [];
-  if (pet.arms) {
+  if (pet.arms && !simple) {
+    const sgeo = hanbokSleeveGeoFor(pi);
     for (const k of ['L', 'R']) {
       const arm = pet.arms[k]; if (!arm) continue;
       const sg = new THREE.Group(); sg.name = 'hanbokSleeve';
-      const cover = new THREE.Mesh(G.sleeve, M.top); cover.position.set(0, -0.12, 0); sg.add(cover);
-      const cuff = new THREE.Mesh(G.cuff, M.ribbon); cuff.position.set(0, -0.243, 0.012); cuff.rotation.x = Math.PI / 2; sg.add(cuff);
-      sg.traverse((o) => { o.frustumCulled = false; });
+      const sm = new THREE.Mesh(sgeo, mat);
+      sm.castShadow = false; sm.receiveShadow = false;
+      sg.add(sm);
       arm.add(sg); sleeves.push(sg);
     }
   }
-  return { group: g, sleeves, mats: M, pi };
+  return { group: g, sleeves, mats: null, pal, mat, pi, emblem, simple };
 }
 /* 한복 입히기/벗기기 — pet._hanbok 에 기억한다. on=false 면 원래 목도리·모자 상태로 되돌린다 */
-export function applyHanbok(pet, on = true, paletteIdx) {
+export function applyHanbok(pet, on = true, paletteIdx, opts) {
   if (!pet || !pet.rig) return -1;
   const N = HANBOK_PALETTES.length;
   const pi = (paletteIdx == null) ? (pet._hanbokPi == null ? 0 : pet._hanbokPi) : (((Math.round(paletteIdx) % N) + N) % N);
+  const emblem = !!(opts && opts.emblem);
+  const simple = !!(opts && opts.simple);
   pet._hanbokPi = pi;
   if (!on) {
     if (pet._hanbok) { pet._hanbok.group.visible = false; for (const s of pet._hanbok.sleeves) s.visible = false; }
@@ -942,12 +1051,13 @@ export function applyHanbok(pet, on = true, paletteIdx) {
     }
     return pi;
   }
-  if (!pet._hanbok || pet._hanbok.group.parent !== pet.rig || pet._hanbok.pi !== pi) {
-    if (pet._hanbok) {
-      if (pet._hanbok.group.parent) pet._hanbok.group.parent.remove(pet._hanbok.group);
-      for (const s of pet._hanbok.sleeves) if (s.parent) s.parent.remove(s);
+  const h = pet._hanbok;
+  if (!h || h.group.parent !== pet.rig || h.pi !== pi || h.emblem !== emblem || h.simple !== simple) {
+    if (h) {
+      if (h.group.parent) h.group.parent.remove(h.group);
+      for (const s of h.sleeves) if (s.parent) s.parent.remove(s);
     }
-    pet._hanbok = buildHanbokFor(pet, pi);
+    pet._hanbok = buildHanbokFor(pet, pi, { emblem, simple });
   }
   pet._hanbok.group.visible = true;
   for (const s of pet._hanbok.sleeves) s.visible = true;
@@ -957,6 +1067,12 @@ export function applyHanbok(pet, on = true, paletteIdx) {
   if (pet.scarfKnot) { if (pet._hanbokHid.knot == null) pet._hanbokHid.knot = pet.scarfKnot.visible; pet.scarfKnot.visible = false; }
   if (pet.hatGroup && pet.style && HAT_TYPES[pet.style.hat] === 'santa') { if (pet._hanbokHid.hat == null) pet._hanbokHid.hat = pet.hatGroup.visible; pet.hatGroup.visible = false; }
   return pi;
+}
+export function hanbokStats() {
+  let geos = 0, mats = 0;
+  for (const k in _hanbokGeoCache) geos++;
+  for (const k in _hanbokMatCache) mats++;
+  return { geos, mats };
 }
 
 export function buildPet(style) {
