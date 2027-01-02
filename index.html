@@ -2116,10 +2116,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
   border:1.6px solid rgba(150,220,255,.62); box-shadow:0 16px 40px rgba(0,0,0,.55),0 0 24px rgba(110,200,255,.25);
   color:#eaf8ff; font-family:Jua,"Apple SD Gothic Neo",system-ui,sans-serif; opacity:0; transition:opacity .2s, transform .2s; pointer-events:none; }
 #icefish-hud.on { display:flex; opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
-/* 🎣 am103 #28 — 윤승 님 "이거없애고 자동으로 바만 나오게": 큰 하단 패널 제거(투명) · 입질 순간 슬림 타이밍 바(#icefish-bar)만 자동 표시 */
-#icefish-hud.on { background:none; border:none; box-shadow:none; padding:0; width:auto; max-width:94vw; pointer-events:none; }
-#icefish-hud .ifh-title, #icefish-hud .ifh-msg, #icefish-hud .ifh-row { display:none !important; }
-#icefish-hud #icefish-bar { pointer-events:auto; cursor:pointer; touch-action:manipulation; }
+/* 🎣 am103 #38 — 원래 하단 창·원래 위치 원복 (#28 숨김 해제) */
 #icefish-hud .ifh-title { font-size:14px; font-weight:800; color:#cdeeff; letter-spacing:.2px; }
 #icefish-hud .ifh-msg { font-size:13px; font-weight:700; color:#ffe8b0; min-height:18px; text-align:center; line-height:1.35; }
 #icefish-hud .ifh-row { display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; }
