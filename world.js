@@ -5067,12 +5067,12 @@ function createSticker(data) {
       const c3 = new THREE.Mesh(S.gC3, S.mLeaf); c3.position.y = 2.56; grp.add(c3);
       const star = new THREE.Mesh(S.gStar, S.mStar); star.position.y = 3.02; grp.add(star);
       /* 🔧 am101 성능 — 전구 8개·고리 30개는 InstancedMesh 1개씩으로 (나무 1그루당 draw call 2개로 묶음) */
-      const _im4 = new THREE.Matrix4(), _iq = new THREE.Quaternion(), _ie = new THREE.Euler(), _ip = new THREE.Vector3(), _is = new THREE.Vector3();
+      const _m4 = new THREE.Matrix4(), _iq = new THREE.Quaternion(), _ie = new THREE.Euler(), _ip = new THREE.Vector3(), _is = new THREE.Vector3();
       const bulbIM = new THREE.InstancedMesh(S.gBulb, S.mLamp, 8);
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2 + 0.3, yy = 1.34 + (i % 3) * 0.42;
         const rr = (yy < 1.6 ? 0.74 : yy < 2.1 ? 0.56 : 0.38);
-        _ip.set(Math.cos(a) * rr, yy, Math.sin(a) * rr); _is.set(1, 1, 1); _m4.compose(_ip, _iq.identity(), _is); bulbIM.setMatrixAt(i, _m4);
+        _ip.set(Math.cos(a) * rr, yy, Math.sin(a) * rr); _is.set(1, 1, 1); _iq.set(0, 0, 0, 1); _m4.compose(_ip, _iq, _is); bulbIM.setMatrixAt(i, _m4);
       }
       bulbIM.instanceMatrix.needsUpdate = true; bulbIM.frustumCulled = false; grp.add(bulbIM);
       const slots = _wishTreeSlotsOf();

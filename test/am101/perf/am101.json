@@ -2,83 +2,83 @@
  "label": "am101",
  "ver": "20270102am101",
  "outdoor": {
-  "calls": 1319,
-  "tris": 459676,
-  "geo": 1093,
-  "tex": 60,
-  "programs": 54,
-  "meshes": 6857,
-  "instances": 5093
+  "calls": 1205,
+  "tris": 415470,
+  "geo": 999,
+  "tex": 52,
+  "programs": 55,
+  "meshes": 6584,
+  "instances": 5207
  },
- "outdoor_fps": 1.7,
+ "outdoor_fps": 2.6,
  "cabin1f": {
-  "calls": 1289,
-  "tris": 407789,
-  "geo": 1628,
-  "tex": 69,
-  "programs": 80,
-  "meshes": 6857,
-  "instances": 5093
+  "calls": 1185,
+  "tris": 389219,
+  "geo": 1535,
+  "tex": 61,
+  "programs": 81,
+  "meshes": 6584,
+  "instances": 5207
  },
- "cabin1f_fps": 1,
+ "cabin1f_fps": 1.7,
  "attic": {
-  "calls": 1350,
-  "tris": 400522,
-  "geo": 2247,
-  "tex": 120,
-  "programs": 105,
-  "meshes": 6908,
-  "instances": 5093
+  "calls": 1314,
+  "tris": 403942,
+  "geo": 2144,
+  "tex": 108,
+  "programs": 104,
+  "meshes": 6584,
+  "instances": 5207
  },
- "attic_fps": 7.5,
+ "attic_fps": 1.1,
  "after_rounds_outdoor": {
-  "calls": 954,
-  "tris": 418250,
-  "geo": 2249,
-  "tex": 125,
+  "calls": 849,
+  "tris": 394108,
+  "geo": 2144,
+  "tex": 116,
   "programs": 105,
-  "meshes": 6859,
-  "instances": 5093
+  "meshes": 6584,
+  "instances": 5207
  },
  "rounds_outdoor": [
   {
-   "calls": 954,
-   "tris": 418250,
-   "geo": 2249,
-   "tex": 124,
+   "calls": 849,
+   "tris": 394108,
+   "geo": 2144,
+   "tex": 109,
    "programs": 105,
-   "meshes": 6859,
-   "instances": 5093
+   "meshes": 6584,
+   "instances": 5207
   },
   {
-   "calls": 954,
-   "tris": 418250,
-   "geo": 2249,
-   "tex": 124,
+   "calls": 1316,
+   "tris": 403946,
+   "geo": 2144,
+   "tex": 116,
    "programs": 105,
-   "meshes": 6859,
-   "instances": 5093
+   "meshes": 6584,
+   "instances": 5207
   },
   {
-   "calls": 954,
-   "tris": 418250,
-   "geo": 2249,
-   "tex": 125,
+   "calls": 849,
+   "tris": 394108,
+   "geo": 2144,
+   "tex": 116,
    "programs": 105,
-   "meshes": 6859,
-   "instances": 5093
+   "meshes": 6584,
+   "instances": 5207
   }
  ],
  "leak": {
   "geo": 0,
-  "tex": 1,
+  "tex": 7,
   "round_deltas_geo": [
    0,
    0
   ],
   "round_deltas_tex": [
-   0,
-   1
+   7,
+   0
   ]
  },
  "errors": []
