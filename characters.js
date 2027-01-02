@@ -1378,10 +1378,18 @@ export function buildPet(style) {
   const head = new THREE.Group();
   head.position.set(0, 1.34, 0.02);
   rig.add(head);
-  const headMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.6, 32, 24),
-    new THREE.MeshStandardMaterial({ map: faceTexture(species, st.fur), roughness: 0.95, metalness: 0 })
-  );
+  /* 🐑 am104 #54 — 얼굴 텍스처/머티리얼 안전 생성: 텍스처 생성이 실패해도(모바일 캔버스 한계 등) 검은 얼굴이 되지 않게
+     밝은 털색(color: fur.light)으로 폴백하고, 양은 자체 발광(emissiveMap)을 살짝 더해 밤·그늘에서도 뽀얀 얼굴을 유지한다 */
+  let _faceTex = null;
+  try { _faceTex = faceTexture(species, st.fur); } catch (e) { _faceTex = null; }
+  const _faceMat = new THREE.MeshStandardMaterial(_faceTex
+    ? { map: _faceTex, roughness: 0.95, metalness: 0 }
+    : { color: fur.light, roughness: 0.95, metalness: 0 });
+  if (species === 'sheep') {
+    if (_faceTex) { _faceMat.emissive = new THREE.Color(0xffffff); _faceMat.emissiveMap = _faceTex; _faceMat.emissiveIntensity = 0.26; }
+    else { _faceMat.color = new THREE.Color(0xfdf6e8); _faceMat.emissive = new THREE.Color(0xfdf6e8); _faceMat.emissiveIntensity = 0.35; }
+  }
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.6, 32, 24), _faceMat);
   headMesh.scale.set(1.04, 0.93, 1.0);
   headMesh.rotation.y = -Math.PI / 2;   // 텍스처 가운데(u=0.5)가 정면(+z)을 보게
   head.add(headMesh);
@@ -1546,8 +1554,9 @@ export function buildPet(style) {
     }
     tailKind = 'dog';
   } else if (species === 'sheep') {
-    /* 🐑 am101 #10 → am103 #39 — 윤승 님: "뿔 빼고 귀를 넣을까 양귀" · "너무 쥐 같은디":
-       뿔 완전 제거 · 옆/아래로 살포시 처진 도톰한 양 귀 2개 + 정수리·머리 옆 복슬복슬 양털 구름 뭉치 */
+    /* 🐑 am101 #10 → am103 #39 → am104 #54·#59 — 윤승 님: "뿔 빼고 귀를 넣을까 양귀" · "너무 쥐 같은디" → "양 뿔 연한 회색으로 추가해줘":
+       처진 도톰한 양 귀 2개 + 정수리·머리 옆 복슬복슬 양털 구름 뭉치(얼굴을 가리지 않게 앞쪽은 낮게)
+       + 은은하고 귀여운 연한 회색 작은 뿔 2개 (0xd4d6dc) */
     for (const sx of [-1, 1]) {
       const ear = new THREE.Group();
       ear.position.set(sx * 0.50, 0.20, 0.02);
@@ -1560,15 +1569,44 @@ export function buildPet(style) {
       inner.scale.set(0.66, 0.98, 0.30);
       ears.push(ear);
     }
-    /* 복슬복슬 양털 구름 뭉치 — 정수리·머리 옆을 몽글몽글하게 덮는다 (공용 구형 1개 재사용) */
+    /* 🐑 am104 #59 — 연한 회색 작은 뿔 2개 (정수리 양옆에서 동글게 살짝 말린 모양 · 공용 재질 1개) */
+    try {
+      const hornMat = new THREE.MeshStandardMaterial({ color: 0xd4d6dc, roughness: 0.55, metalness: 0.08, emissive: 0x3a3d45, emissiveIntensity: 0.30 });
+      hornMat.userData.shared = true;
+      const makeHorn = (sx) => {
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.00, 0.00, 0.00),
+          new THREE.Vector3(sx * 0.075, 0.075, -0.015),
+          new THREE.Vector3(sx * 0.145, 0.115, -0.035),
+          new THREE.Vector3(sx * 0.175, 0.055, -0.04),
+        ]);
+        const g = new THREE.TubeGeometry(curve, 10, 0.045, 8, false);
+        g.userData.shared = true;
+        return g;
+      };
+      for (const sx of [-1, 1]) {
+        const hg = new THREE.Group();
+        hg.position.set(sx * 0.50, 0.31, -0.05);   // 족두리 챙 밖 옆으로 살짝 보이게
+        const horn = new THREE.Mesh(makeHorn(sx), hornMat);
+        horn.castShadow = false; horn.receiveShadow = false;
+        hg.add(horn);
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.050, 10, 8), hornMat);
+        tip.position.set(sx * 0.175, 0.055, -0.04); tip.castShadow = false; tip.receiveShadow = false;
+        hg.add(tip);
+        head.add(hg);
+      }
+    } catch (e) {}
+    /* 복슬복슬 양털 구름 뭉치 — 정수리·머리 옆을 몽글몽글하게 덮는다 (공용 구형 1개 재사용)
+       am104 #54 — 눈·얼굴 앞을 가리지 않게 앞쪽 뭉치는 살짝 뒤로·위로 올려 얼굴 전체가 보이게 하고,
+       양털 재질에 은은한 자체 발광을 더해 밤·그늘에서도 까맣게 죽지 않게 한다 */
     const woolGeo = new THREE.SphereGeometry(1, 12, 9);
     woolGeo.userData.shared = true;
-    const woolMat = soft(0xfffaf0, 0.97);
+    const woolMat = new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.97, metalness: 0, emissive: 0x4a4438, emissiveIntensity: 0.30 });
     const WOOL = [
       [0, 0.47, -0.05, 0.32], [-0.27, 0.41, -0.07, 0.24], [0.27, 0.41, -0.07, 0.24],
-      [-0.15, 0.53, 0.10, 0.22], [0.15, 0.53, 0.10, 0.22], [0, 0.37, 0.23, 0.21],
-      [0, 0.50, -0.30, 0.24], [-0.34, 0.28, 0.06, 0.19], [0.34, 0.28, 0.06, 0.19],
-      [-0.10, 0.60, -0.16, 0.17], [0.12, 0.60, -0.14, 0.16], [0, 0.56, 0.20, 0.15],
+      [-0.15, 0.53, 0.07, 0.22], [0.15, 0.53, 0.07, 0.22], [0, 0.43, 0.13, 0.19],
+      [0, 0.50, -0.30, 0.24], [-0.34, 0.28, 0.04, 0.19], [0.34, 0.28, 0.04, 0.19],
+      [-0.10, 0.60, -0.16, 0.17], [0.12, 0.60, -0.14, 0.16], [0, 0.58, 0.12, 0.15],
     ];
     for (const [wx, wy, wz, wr] of WOOL) {
       const w = new THREE.Mesh(woolGeo, woolMat);

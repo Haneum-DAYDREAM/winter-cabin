@@ -146,7 +146,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270103am104';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
+} from './world.js?v=20270103am105';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_HIDDEN, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle, autoHatStyle, autoHatIdxFor, AUTO_HATS,
@@ -154,7 +154,7 @@ import {
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat, buildSnowmanSantaHat, buildSnowmanFlowerJokduri, buildSnowmanTraditionHat,
   HANBOK_PALETTES, hanbokIndexOf, applyHanbok, hanbokShimmer, hanbokStats,
-} from './characters.js?v=20270103am104';
+} from './characters.js?v=20270103am105';
 
 /* ============================================================ 🎚️ am61 — iOS Safari 오디오 피치(음정·배속) 가드
    윤승 님 "아 가끔 사파리 오디오 피치 나가는거 ㅠㅠ 그것도 고쳐주고"
@@ -4246,7 +4246,7 @@ function waveAmountOf(t) {
 }
 /* 🙇 am103 #16 — 세배 모션 세기: 절하고 올라오는 템포를 천천히·차분하게 (3.2초 · 내려가 머물렀다 올라온다) */
 const BOW_DUR = 3.2;
-const BOW_MSGS = ['새해 복 많이 받으세요!', '새해 복 많이 받아!', '올해도 건강하세요!'];
+const BOW_MSGS = ['새해 복 많이 받아!'];
 function bowAmountOf(t) {
   if (t == null || t < 0 || t >= BOW_DUR) return 0;
   const p = t / BOW_DUR;
@@ -4255,12 +4255,13 @@ function bowAmountOf(t) {
   if (p < 0.62) return 1;
   return 1 - sm(0.62, 1, p);
 }
-const BOW_MSG = '새해 복 많이 받으세요! 🙇';
+const BOW_MSG = '새해 복 많이 받아! 🙇';
 /* 🙇 am102 #16 — 윤승 님 "새배하기도 만들고싶다" → "인사하기 대신에 새배하기로":
    기존 👋 인사 버튼 자리를 🙇 세배 버튼으로 교체 — 절 모션(~2초) + 말풍선 + 반짝/복주머니 파티클 + 실시간 동기화 */
 function doBow(silent = false) {
   if (state.intro || !state.started) return false;
   if (GD.on) { if (!silent) toast('💃 지금은 전원 군무 타임!', 1800); return false; }
+  if (wave.t >= 0) return false;   // 🎀 am104 #53 — 세배 모션 재생 중에는 다시 시작하지 않는다 (두 번 연속 방지)
   if (wave.cd > 0) return false;
   if (roast.active || eat.active) {
     if (!silent) toast('지금은 두 손이 바빠요! 잠시 뒤에 세배해요 🙇', 1800);
@@ -4269,7 +4270,7 @@ function doBow(silent = false) {
   if (state.roomPose) { try { if (typeof standFromPose === 'function') standFromPose(); } catch (e) {} }
   /* 🙇 am103 #16 — 세배 말풍선: 매번 랜덤 3종 (다른 사람 화면에도 같은 문구로) */
   const bmsg = BOW_MSGS[Math.floor(Math.random() * BOW_MSGS.length)];
-  wave.cd = BOW_DUR * 0.75; wave.bow = true; wave.msg = bmsg; wave.t = 0;
+  wave.cd = BOW_DUR + 0.4; wave.bow = true; wave.msg = bmsg; wave.t = 0;   // 🎀 am104 #53 — 모션(3.2s)이 끝난 뒤에 다시 누를 수 있게 쿨다운 3.6s
   try { stopDance(); } catch (e) {}
   try { showBubble(deer.root, bmsg); } catch (e) {}
   if (!silent) {
@@ -4296,6 +4297,7 @@ function updateWave(dt) {
 function doWave(silent = false) {
   if (state.intro || !state.started) return false;
   if (GD.on) { if (!silent) toast('💃 지금은 전원 군무 타임!', 1800); return false; }
+  if (wave.t >= 0 && !wave.bow) return false;
   if (wave.cd > 0) return false;
   if (roast.active || eat.active) {
     if (!silent) toast('지금은 두 손이 바빠요! 잠시 뒤에 인사해요 🍡', 1800);
@@ -19301,10 +19303,15 @@ function closeKaraokeModal(silent) {
 }
 function karaokeWatchdog() {
   /* 1층·광장으로 이동하면 즉시 영상 pause() + 모달 닫힘 (iframe 비우기 포함) */
-  if (KARAOKE.open && !karaokeSiteOk(8)) closeKaraokeModal(true);
+  if (KARAOKE.open && (!karaokeSiteOk(8) || !KARAOKE.modal || !KARAOKE.modal.classList.contains('on'))) closeKaraokeModal(true);
   if (KARAOKE.video && !KARAOKE.video.paused && !KARAOKE.open) { try { KARAOKE.video.pause(); } catch (e) {} }
   /* 🎤 am46 — 노래 부르기(마이크 들고 춤추기): 2층을 벗어나면 자동 종료 */
   if (KARAOKE.sing && !karaokeSiteOk(8)) { try { karaokeSingStop(true); } catch (e) {} }
+  /* 🔊 am104 #70 — 상태 플래그 자가 치유: KARAOKE_SING.on 과 KARAOKE.sing 이 어긋나면 실제 상태(노래 중)에 맞춘다 (BGM 영구 음소거 방지) */
+  if (typeof KARAOKE_SING !== 'undefined' && KARAOKE.sing !== KARAOKE_SING.on) {
+    KARAOKE.sing = KARAOKE_SING.on;
+    if (!KARAOKE_SING.on) { try { if (KARAOKE.mic) KARAOKE.mic.visible = false; } catch (e) {} }
+  }
   try { karaokeTvTick(); } catch (e) {}
 }
 /* ================= am46 — 🎤 노래 부르기: 모달 대신 마이크 들고 춤추기 =================
@@ -19361,7 +19368,7 @@ function karaokeSingStart() {
   return true;
 }
 function karaokeSingStop(silent) {
-  if (!KARAOKE_SING.on) return false;
+  if (!KARAOKE_SING.on && !KARAOKE.sing) return false;
   KARAOKE_SING.on = false; KARAOKE.sing = false; KARAOKE_SING.t = 0;
   try { if (KARAOKE.mic) KARAOKE.mic.visible = false; } catch (e) {}
   /* am48 — 윤승 님 "노래방전광판은 아까처럼 쭉 틀어지게": 마이크 내려놓기는 마이크·말풍선·음표·노래 소리·캐롤 덕킹만
@@ -22919,8 +22926,8 @@ function handleRt(msg) {
       const a = ensureAvatar(p.id, p.nick || (roster.get(p.id) || {}).nick || '밤비즈', st);
       if (a) {
         a.last = performance.now();
-        /* 🙇 am102 #16 — p.bow 면 다른 사람 화면에서도 세배 모션 */
-        if (p.bow) { a.bowT = 0; a.waveT = null; } else { a.waveT = 0; a.bowT = null; }
+        /* 🙇 am102 #16 — p.bow 면 다른 사람 화면에서도 세배 모션 (am104 #53: 원격도 세배 길이 3.2초 전체 재생) */
+        if (p.bow) { a.bowT = 0; a.bowDur = BOW_DUR; a.waveT = null; } else { a.waveT = 0; a.bowT = null; a.bowDur = WAVE_DUR; }
         showBubble(a.root, p.msg || WAVE_MSGS[0]);
         npcReact('wave', a.root.position);   // 근처 밤비의 인사면 장한음 NPC도 같이
       }
@@ -26084,8 +26091,11 @@ function agForcePause(el) {
 function audioGuardWinner() {
   if (songPreviewActive) return 'preview';
   if (prioAudioOn()) return 'bgm';
-  /* 🎤 am42 → am103 #34 — 노래방(모달 열림 · 노래 부르는 중)이 최우선: 오두막·광장 BGM·세로 TV 소리 전부 OFF (1층 찜질방·2층 다락방 공통) */
-  if (typeof KARAOKE !== 'undefined' && (KARAOKE.open || KARAOKE.sing)) return 'karaoke';
+  /* 🎤 am42 → am103 #34 → am104 #70 — 노래방(모달 열림 · 노래 부르는 중)이 최우선.
+     단, 실제로 노래방 공간(다락방/1층 별관)에 있을 때만 — 상태가 굳어 광장/오두막 BGM 이 영구히 막히지 않게 */
+  try {
+    if (typeof KARAOKE !== 'undefined' && karaokeSiteOk(8) && (KARAOKE.open || (typeof KARAOKE_SING !== 'undefined' && KARAOKE_SING.on))) return 'karaoke';
+  } catch (e) {}
   /* 🔈 am43 — 2층 동영상 액자 근접 소리(정상 단일 소스)는 하드 가드가 음소거하지 않도록 예외 */
   if (typeof GALLERY_AUDIO !== 'undefined' && GALLERY_AUDIO.on) return 'gallery';
   if (state._discoAudio && !state._discoAudio.paused) return 'disco';
@@ -31237,7 +31247,7 @@ function updateOthers(dt, t) {
     }
     if (a.bowT != null) {
       a.bowT += dt;
-      if (a.bowT >= WAVE_DUR) a.bowT = null;
+      if (a.bowT >= (a.bowDur || BOW_DUR)) a.bowT = null;
     }
     if (a.danceT != null || isDisco) {
       a.last = now;
@@ -31791,32 +31801,41 @@ function updateCamera(dt) {
   updateVoteBoardCover(dt);
 }
 
-/* ♨️ am103 #22 — 1층 확장 찜질방 별관 카메라 클램프: 시선(target→desired)을 유지한 채
-   별관 벽(x0~x1 · z0~z1 · 천장 아래) 안으로 카메라를 당긴다(별관에 있을 때만). */
+/* ♨️ am103 #22 → am104 #57 — 1층 확장 찜질방 별관 카메라 클램프:
+   · 시선(target→desired)을 유지한 채 별관 벽 안으로 부드럽게 당기고(스무딩 lerp → 0.09)
+   · 스무딩 '후에' 반드시 별관 실제 벽 안쪽으로 하드 클램프 → 어떤 각도로 돌려도 벽 밖으로 나가지 않는다
+   · am103 #40 의 hd2<3.8 탑뷰 급상향(py) 보정은 울컥거림의 원인이라 완전 제거
+   · 아치 문 개구부 정면(플레이어가 문 통로 부근)일 때만 본홀 방향(z0-4.5)을 열어 자연스럽게 드나든다 */
 const annexCamSm = new THREE.Vector3(); let annexCamInit = false; const _annexCamTmp = new THREE.Vector3();
 function clampCabinAnnexCam(desired) {
   if (!(state.inCabin && !state.inAttic)) return desired;
   const z = world.cabinJjim && world.cabinJjim.zone; if (!z) return desired;
   const OY = world.roomOriginY || 120;
   if (player.pos.z < z.z0 - 0.9) { annexCamInit = false; return desired; }   // 본홀에 있을 땐 기존 자유 카메라 그대로
-  /* ♨ am103 #40 — 경계 분기(inDoor) 제거: 북쪽은 본홀 쪽까지 연속으로 열어 두어(z0-8) 문 근처에서 시선을 돌려도 갑자기 당겨지지 않는다 */
-  const b = { x0: z.x0 + 0.55, x1: z.x1 - 0.55, z0: z.z0 - 8.0, z1: z.z1 - 0.55, y0: OY + 0.8, y1: OY + z.ceilY - 0.5 };
+  const inDoorZone = player.pos.z < z.z0 + 0.9 && player.pos.x > z.openX0 + 0.25 && player.pos.x < z.openX1 - 0.25;
+  const b = {
+    x0: z.x0 + 0.45, x1: z.x1 - 0.45,
+    z0: inDoorZone ? z.z0 - 4.5 : z.z0 + 0.35, z1: z.z1 - 0.45,
+    y0: OY + 0.85, y1: OY + z.ceilY - 0.55,
+  };
+  const tx = view.target.x, ty = view.target.y, tz = view.target.z;
   let px = desired.x, py = desired.y, pz = desired.z;
   if (!(px >= b.x0 && px <= b.x1 && pz >= b.z0 && pz <= b.z1 && py >= b.y0 && py <= b.y1)) {
-    const tx = view.target.x, ty = view.target.y, tz = view.target.z;
     const dx = desired.x - tx, dy = desired.y - ty, dz = desired.z - tz;
+    const dist0 = Math.hypot(dx, dz) || 1;
     let t = 1;
     const hit = (d, a, lo, hi) => { if (d > 1e-6) t = Math.min(t, (hi - a) / d); else if (d < -1e-6) t = Math.min(t, (lo - a) / d); };
     hit(dx, tx, b.x0, b.x1); hit(dy, ty, b.y0, b.y1); hit(dz, tz, b.z0, b.z1);
-    t = Math.max(0.05, Math.min(1, t));
+    t = Math.max(Math.min(0.7 / dist0, 1), Math.min(1, t));   // 캐릭터 머리 안으로 들어가지 않을 만큼만 최소 거리 유지
     px = tx + dx * t; py = ty + dy * t; pz = tz + dz * t;
-    /* 최소 거리 3.8m 보장: 벽에 막혀 너무 가까워지면 카메라를 위로 올려 완만한 탑뷰로 */
-    const hd2 = (px - tx) * (px - tx) + (pz - tz) * (pz - tz);
-    if (hd2 < 3.8 * 3.8) py = Math.min(b.y1, ty + Math.sqrt(Math.max(0, 3.8 * 3.8 - hd2)));
   }
-  /* 결과가 바뀔 때 끊어 뛰지 않게 lerp(0.14) 스무딩 */
-  if (!annexCamInit || annexCamSm.distanceToSquared(_annexCamTmp.set(px, py, pz)) > 36) { annexCamSm.set(px, py, pz); annexCamInit = true; }
-  else annexCamSm.lerp(_annexCamTmp.set(px, py, pz), 0.14);
+  /* ① 스무딩 먼저 — 벽에 닿아도 확 당기지 않고 완만하게 (0.09) */
+  if (!annexCamInit || annexCamSm.distanceToSquared(_annexCamTmp.set(px, py, pz)) > 25) { annexCamSm.set(px, py, pz); annexCamInit = true; }
+  else annexCamSm.lerp(_annexCamTmp.set(px, py, pz), 0.09);
+  /* ② 스무딩 뒤 마지막에 별관 벽 안쪽으로 하드 클램프 — 보간 중간 좌표가 벽 밖을 뚫지 않게 */
+  annexCamSm.x = clamp(annexCamSm.x, b.x0, b.x1);
+  annexCamSm.z = clamp(annexCamSm.z, b.z0, b.z1);
+  annexCamSm.y = clamp(annexCamSm.y, b.y0, b.y1);
   desired.copy(annexCamSm);
   return desired;
 }

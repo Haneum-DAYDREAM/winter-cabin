@@ -4455,9 +4455,10 @@ function createSticker(data) {
         cj.backSign = bs;
       }
 
-      /* ---- 맥반석 계란 · 식혜 트레이 (남서쪽 모서리 · x 3.4 · z 35.4) ---- */
+      /* ---- 맥반석 계란 · 식혜 트레이 (am104 #57 — 남서쪽 벽 모서리에 딱 붙게 · 문 앞 공간 넓게 · 정면은 방 안(북쪽)을 바라보게 π 회전) ---- */
       {
-        const tr = new THREE.Group(); tr.name = 'cabinJjimTray'; tr.position.set(3.4, 0, 35.4); cjG.add(tr);
+        const TRX = 0.55, TRZ = 40.28;
+        const tr = new THREE.Group(); tr.name = 'cabinJjimTray'; tr.position.set(TRX, 0, TRZ); tr.rotation.y = Math.PI; cjG.add(tr);
         tr.userData.jjimTray = true;
         const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.jjimTray = true; m.castShadow = false; tr.add(m); return m; };
         add(new THREE.BoxGeometry(2.6, 0.12, 1.05), cjWood, 0, 0.52, 0);
@@ -4472,7 +4473,7 @@ function createSticker(data) {
         const t = cjTextTex(448, 148, (c) => { c.fillStyle = '#fff3d8'; c.fillRect(0, 0, 448, 148); c.strokeStyle = '#8a5a36'; c.lineWidth = 11; c.strokeRect(6, 6, 436, 136); c.fillStyle = '#5a3418'; c.font = '700 42px ' + CJFONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('맥반석 계란 · 식혜', 224, 78); });
         const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.383), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); sg.name = 'cabinJjimTraySign'; sg.position.set(0, 1.30, 0.48); sg.userData.jjimTray = true; tr.add(sg);
         add(new THREE.CylinderGeometry(0.025, 0.025, 0.62, 6), cjDark, 0, 0.98, 0.49);
-        cj.tray = { group: tr, pos: new THREE.Vector3(3.4, ROOM_Y, 35.4) };
+        cj.tray = { group: tr, pos: new THREE.Vector3(TRX, ROOM_Y, TRZ) };
       }
 
       /* ---- 양머리 수건 바구니 (남동쪽 모서리 · x 20.8 · z 34.6) ---- */
@@ -4556,11 +4557,11 @@ function createSticker(data) {
           { x: (PLAT_A.x0 + PLAT_A.x1) / 2, z: (PLAT_A.z0 + PLAT_A.z1) / 2, hw: (PLAT_A.x1 - PLAT_A.x0) / 2 + 0.05, hd: (PLAT_A.z1 - PLAT_A.z0) / 2 + 0.05 },
           { x: (PLAT_B.x0 + PLAT_B.x1) / 2, z: (PLAT_B.z0 + PLAT_B.z1) / 2, hw: (PLAT_B.x1 - PLAT_B.x0) / 2 + 0.05, hd: (PLAT_B.z1 - PLAT_B.z0) / 2 + 0.05 },
           { x: 10.0, z: 40.4, hw: 2.65, hd: 0.48 },                                  // 남쪽 벤치
+          { x: 0.55, z: 40.28, hw: 1.38, hd: 0.60 },                                 // ♨ am104 #57 — 계란·식혜 트레이 (남서쪽 모서리)
         ],
         circles: [
           { x: CJ.openX0 - 0.21, z: CJ.z0 - 0.16, r: 0.36 }, { x: CJ.openX1 + 0.21, z: CJ.z0 - 0.16, r: 0.36 },   // 문틀 기둥
           { x: -0.54, z: 31.0, r: 0.85 },    // 노래방 기기
-          { x: 3.4, z: 35.4, r: 1.55 },      // 계란·식혜 트레이
           { x: 21.0, z: 21.3, r: 0.72 },     // 수건 바구니 (♨ am103 #32 — 문 앞쪽)
           { x: -0.54, z: 22.6, r: 0.95 }, { x: -0.54, z: 23.9, r: 0.95 }, { x: -0.54, z: 25.2, r: 0.95 },   // 오락기 3대
         ],
@@ -12139,7 +12140,7 @@ function createSticker(data) {
           g.add(mesh(S, M.deerEar(), 0.15, 0.10, 0.05, 0.31, 0.36, 0.0, 0, 0, -0.3));
           g.add(mesh(S, M.pink(), 0.09, 0.055, 0.03, -0.31, 0.36, 0.035, 0, 0, 0.3));
           g.add(mesh(S, M.pink(), 0.09, 0.055, 0.03, 0.31, 0.36, 0.035, 0, 0, -0.3));
-          /* 눈 (반달눈 + 별 반짝) · 눈썹 · 뾰족 입 + 분홍 혀 */
+          /* 눈 (반달눈 + 별 반짝) · 눈썹 — 🐻 am104 #55: 코 아래 '빨간 X' 입·혀 3조각 제거 (윤승 님 IMG_7462) */
           g.add(mesh(S, M.eye(), 0.085, 0.075, 0.04, -0.115, 0.30, 0.245));
           g.add(mesh(S, M.eye(), 0.085, 0.075, 0.04, 0.115, 0.30, 0.245));
           g.add(mesh(S, M.white(), 0.03, 0.03, 0.02, -0.14, 0.32, 0.275));
@@ -12148,9 +12149,6 @@ function createSticker(data) {
           g.add(mesh(S, M.skin(), 0.07, 0.03, 0.03, 0.115, 0.255, 0.27, 0, 0, 0));
           g.add(mesh(S, M.deerEar(), 0.075, 0.016, 0.02, -0.115, 0.40, 0.25, 0, 0, 0.06));
           g.add(mesh(S, M.deerEar(), 0.075, 0.016, 0.02, 0.115, 0.40, 0.25, 0, 0, -0.06));
-          g.add(mesh(S, M.pink(), 0.06, 0.035, 0.025, -0.035, 0.175, 0.25));
-          g.add(mesh(S, M.pink(), 0.06, 0.035, 0.025, 0.035, 0.175, 0.25));
-          g.add(mesh(S, M.pink(), 0.04, 0.04, 0.02, 0, 0.195, 0.255));
           return g;
         };
         return {
