@@ -156,7 +156,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270103am107';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
+} from './world.js?v=20270103am108';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_HIDDEN, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle, autoHatStyle, autoHatIdxFor, AUTO_HATS,
@@ -164,7 +164,7 @@ import {
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat, buildSnowmanSantaHat, buildSnowmanFlowerJokduri, buildSnowmanTraditionHat,
   HANBOK_PALETTES, hanbokIndexOf, applyHanbok, hanbokShimmer, hanbokStats,
-} from './characters.js?v=20270103am107';
+} from './characters.js?v=20270103am108';
 
 /* ============================================================ 🎚️ am61 — iOS Safari 오디오 피치(음정·배속) 가드
    윤승 님 "아 가끔 사파리 오디오 피치 나가는거 ㅠㅠ 그것도 고쳐주고"
@@ -2972,12 +2972,17 @@ function handleTap(x, y) {
     }
   }
 
-  /* 🎣 am102 #11 — 얼음 낚시터의 🏆 조과 보드 톡 → '최근 조과' 탭으로 열기 (울타리 뒤 낚시터 안) */
+  /* 🎣 am102 #11 → am108 #40·#41 — 얼음 낚시터 보드 톡: 🏆 오늘의 기록 보드 -> '오늘의 기록' 탭 · 👑 명예의 전당 보드 -> '명예의 전당' 탭 */
   if (!state.inCabin && !state.intro && world.iceFishing && world.iceFishing.group) {
     let _ifb = raycaster.intersectObject(world.iceFishing.group, true);
     try { if (world.iceFishing.boardGroup) _ifb = _ifb.concat(raycaster.intersectObject(world.iceFishing.boardGroup, true)); } catch (e) {}
+    try { if (world.iceFishing.hallGroup) _ifb = _ifb.concat(raycaster.intersectObject(world.iceFishing.hallGroup, true)); } catch (e) {}
     _ifb.sort((a, b) => a.distance - b.distance);
-    if (_ifb.length && _ifb[0].distance < 70 && _ifb[0].object && _ifb[0].object.name === 'iceFishBoardPlane' && dist2(player.pos, world.iceFishing.board) < 12.5) { try { iceFishOpenBook('board'); } catch (e) {} return; }
+    if (_ifb.length && _ifb[0].distance < 70 && _ifb[0].object) {
+      const _bn = _ifb[0].object.name;
+      if (_bn === 'iceFishBoardPlane' && dist2(player.pos, world.iceFishing.board) < 30) { try { iceFishOpenBook('board'); } catch (e) {} return; }
+      if (_bn === 'iceHallBoardPlane' && world.iceFishing.hall && dist2(player.pos, world.iceFishing.hall) < 30) { try { iceFishOpenBook('hall'); } catch (e) {} return; }
+    }
   }
   /* 🍤🐟⛄ am103 #8 — 얼음 낚시터 옆 겨울 먹거리·전시 존: 포차·포장마차·전시대를 직접 톡 */
   if (!state.inCabin && !state.intro) {
@@ -4262,7 +4267,7 @@ function waveAmountOf(t) {
   return Math.min(1, p / 0.16, (1 - p) / 0.24);
 }
 /* 🙇 am103 #16 — 세배 모션 세기: 절하고 올라오는 템포를 천천히·차분하게 (3.2초 · 내려가 머물렀다 올라온다) */
-const BOW_DUR = 2.7;   // 🎣 am106 #24 — 윤승 님 "세배 살짝만 빠르게": 3.2 → 2.7 (-16%)
+const BOW_DUR = 2.05;   // 🎣 am106 #24 (3.2→2.7) → am108 #24 — 윤승 님 "인사좀더 빠르게": 2.7 → 2.05 (-24%) 쿨도 BOW_DUR+0.4 로 자동 동기화
 const BOW_MSGS = ['새해 복 많이 받아!'];
 function bowAmountOf(t) {
   if (t == null || t < 0 || t >= BOW_DUR) return 0;
@@ -9179,11 +9184,16 @@ function buildTaeyang() {
     const matGoreum = new THREE.MeshStandardMaterial({ color: 0xefc15a, roughness: 0.32, metalness: 0.65, emissive: 0x4a3208, emissiveIntensity: 0.32 });
     const matBand = new THREE.MeshStandardMaterial({ color: 0xf7c9d9, roughness: 0.8, emissive: 0x4a2233, emissiveIntensity: 0.16, side: THREE.DoubleSide });   // 연분홍 허리끈
     /* 저고리·배자 — 몸통 가운데를 감싸는 둥근 띠 (몸통보다 살짝 크게) */
-    const jeogori = new THREE.Mesh(new THREE.SphereGeometry(0.222, 18, 10, 0, Math.PI * 2, Math.PI * 0.40, Math.PI * 0.44), matVest);
+    /* am108 #25 — 위쪽 극(0~0.40π)이 뚫려 등 윗부분이 잘리던 저고리 → 꼭대기(0.06π)까지 덮는 풀 돔형(0.06π~0.80π)으로 */
+    const jeogori = new THREE.Mesh(new THREE.SphereGeometry(0.222, 20, 12, 0, Math.PI * 2, Math.PI * 0.06, Math.PI * 0.76), matVest);
     jeogori.scale.set(1.02, 0.96, 1.56); jeogori.position.set(0, 0.478, -0.02); hb.add(jeogori);
     /* 흰 동정 칼라 (목둘레) */
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.150, 0.032, 8, 20), matTrim);
-    collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.60, 0.03); hb.add(collar);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.150, 0.034, 8, 20), matTrim);
+    collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.615, 0.03); hb.add(collar);
+    /* am108 #25 — 등·어깨 윗선을 감싸는 연보라 깃(작은 반달) — 목과 저고리를 자연스럽게 연결 */
+    const napeMat = matVest;
+    const nape = new THREE.Mesh(new THREE.SphereGeometry(0.185, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), napeMat);
+    nape.scale.set(1.0, 0.5, 1.35); nape.position.set(0, 0.575, -0.06); hb.add(nape);
     /* 연분홍 허리띠 */
     const bandM = new THREE.Mesh(new THREE.TorusGeometry(0.213, 0.034, 8, 22), matBand);
     bandM.rotation.x = Math.PI / 2; bandM.position.set(0, 0.375, 0.01); bandM.scale.set(1, 1, 1.42); hb.add(bandM);
@@ -12671,14 +12681,25 @@ function hongPickGreetLine() {
   return String(tpl).replace('{n}', myNick || '밤비');
 }
 function hongClearBubble() { try { removeBubblesOf(hong.root); } catch (e) {} }
+/* am108 #20 — 인사·상호작용 목표점 안전 탐색: 플레이어 앞 1.7m(최소 1.25m 간격 유지)이 벽·가구에 막히면 주변 각도/거리로 돌아서 찾는다.
+   못 찾으면 제자리(현재 위치)를 목표로 삼아 가구·벽을 뚫고 들어가지 않는다 */
+function officeNpcSafeTarget(root, gap) {
+  const base = Math.atan2(root.position.x - player.pos.x, root.position.z - player.pos.z);
+  const gaps = [gap || 1.7, 1.55, 1.42, 1.85];
+  const offs = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4];
+  for (const g of gaps) for (const o of offs) {
+    const a = base + o; const tx = player.pos.x + Math.sin(a) * g, tz = player.pos.z + Math.cos(a) * g;
+    if (Math.hypot(tx - player.pos.x, tz - player.pos.z) < 1.25) continue;
+    if (Math.abs(tx) > 23.0 || Math.abs(tz) > 17.0) continue;
+    if (!officePointBlocked(tx, tz, 0.42)) return { x: tx, z: tz };
+  }
+  return null;
+}
 function hongFaceTargetOnPlayer() {
   const root = hong.root;
-  const dx = root.position.x - player.pos.x, dz = root.position.z - player.pos.z;
-  const d = Math.hypot(dx, dz) || 1;
-  let tx = player.pos.x + (dx / d) * 1.7, tz = player.pos.z + (dz / d) * 1.7;
-  tx = clamp(tx, -23.0, 23.0); tz = clamp(tz, -17.0, 17.0);
-  if (Math.hypot(tx - root.position.x, tz - root.position.z) < 0.7) { tx = root.position.x; tz = root.position.z; }
-  hong.target.x = tx; hong.target.z = tz;
+  const t = officeNpcSafeTarget(root, 1.7);
+  if (!t) { hong.target.x = root.position.x; hong.target.z = root.position.z; return; }
+  hong.target.x = t.x; hong.target.z = t.z;
 }
 /* 🧑‍💼 am39 — 사람형 NPC 공용 도우미 (홍동명 대표님 · 윤성모 이사) */
 function officeNpcPickLine(npc) {
@@ -12694,12 +12715,21 @@ function officeNpcSay(npc, text, dur, lift) {
 }
 function officeNpcFaceTarget(npc) {
   const root = npc.root;
-  const dx = root.position.x - player.pos.x, dz = root.position.z - player.pos.z;
-  const d = Math.hypot(dx, dz) || 1;
-  let tx = player.pos.x + (dx / d) * 1.7, tz = player.pos.z + (dz / d) * 1.7;
-  tx = clamp(tx, -23.0, 23.0); tz = clamp(tz, -16.4, 17.0);
-  if (Math.hypot(tx - root.position.x, tz - root.position.z) < 0.7) { tx = root.position.x; tz = root.position.z; }
-  npc.target.x = tx; npc.target.z = tz;
+  const t = officeNpcSafeTarget(root, 1.7);
+  if (!t) { npc.target.x = root.position.x; npc.target.z = root.position.z; return; }
+  npc.target.x = t.x; npc.target.z = t.z;
+}
+/* am108 #20 — 인사 걸음 공용 가드: 다음 발이 플레이어와 1.22m 보다 가깝거나 가구·벽에 막히면 더 다가가지 않고 그 자리에서 인사 */
+function officeNpcGreetStep(npc, dt, spd) {
+  const root = npc.root;
+  const dx = npc.target.x - root.position.x, dz = npc.target.z - root.position.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 0.28) return 'arrive';
+  const step = Math.min(d, spd * dt);
+  const nx = root.position.x + (dx / d) * step, nz = root.position.z + (dz / d) * step;
+  if (Math.hypot(nx - player.pos.x, nz - player.pos.z) < 1.22 || officePointBlocked(nx, nz, 0.34)) return 'stop';
+  root.position.x = nx; root.position.z = nz;
+  return 'move';
 }
 /* 🧑‍💼 am44 — 윤성모 이사·홍동명 대표 공통 피격 멘트 풀 (펀치·눈덩이·콕)
    주력: 아야!/악!/때리지 마세요!/신고할게요! · 가볍게 섞어: 미.. 미안합니다!/죄송합니다! (인사 버튼은 순수 인사만) */
@@ -13850,30 +13880,24 @@ function updateAttic(dt, t) {
       const dx = hong.target.x - root.position.x, dz = hong.target.z - root.position.z;
       const d = Math.hypot(dx, dz);
       hong.targetYaw = Math.atan2(dx, dz);
-      if (d < 0.62 || hong.t > 14) {
+      const _gTp = (d < 0.62 || hong.t > 14) ? 'arrive' : officeNpcGreetStep(hong, dt, 11.0);   // am108 #20 — 1.22m·가구 가드
+      if (_gTp !== 'move') {
         hong.state = 'greetTalk'; hong.t = 0; hong.saidLine2 = false; hong.bowT = 0.0001;
         try { officeNpcSay(hong, `${myNick} 님 안녕하십니까.`, 2.5, 0.35); } catch (e) {}
         hong.bubbleAt = 0;
-      } else {
-        const step = Math.min(d, 11.0 * dt);      // am43 — 웰컴 보리차는 빠른 걸음으로 바로 건네러 온다
-        root.position.x += (dx / d) * step; root.position.z += (dz / d) * step;
-        moving = true;
-      }
+      } else moving = true;
     } else if (hong.state === 'greetWalk') {
       /* '대표님 인사' 버튼 — 플레이어에게 걸어와 한 줄 인사 */
       hong.t += dt;
       const dx = hong.target.x - root.position.x, dz = hong.target.z - root.position.z;
       const d = Math.hypot(dx, dz);
       hong.targetYaw = Math.atan2(dx, dz);
-      if (d < 0.28 || hong.t > 6) {
+      const _gGw = (d < 0.28 || hong.t > 6) ? 'arrive' : officeNpcGreetStep(hong, dt, 2.5);   // am108 #20 — 인사 걸음 충돌 가드
+      if (_gGw !== 'move') {
         hong.state = 'greetTalk'; hong.t = 0; hong.bowT = 0.0001;
         try { officeNpcSay(hong, hong.greetLine || hongPickGreetLine(), 2.5, 0.35); } catch (e) {}
         hong.bubbleAt = 0;
-      } else {
-        const step = Math.min(d, 2.5 * dt);
-        root.position.x += (dx / d) * step; root.position.z += (dz / d) * step;
-        moving = true;
-      }
+      } else moving = true;
     } else if (hong.state === 'greetTalk') {
       hong.t += dt;
       hong.targetYaw = Math.atan2(dxp, dzp);
@@ -14166,14 +14190,11 @@ function updateAttic(dt, t) {
         const dx = yoon.target.x - yroot.position.x, dz = yoon.target.z - yroot.position.z;
         const d = Math.hypot(dx, dz);
         yoon.targetYaw = Math.atan2(dx, dz);
-        if (d < 0.28 || yoon.t > 6) {
+        const _gYw = (d < 0.28 || yoon.t > 6) ? 'arrive' : officeNpcGreetStep(yoon, dt, 2.5);   // am108 #20 — 인사 걸음 충돌 가드
+        if (_gYw !== 'move') {
           yoon.state = 'greetTalk'; yoon.t = 0;
           try { officeNpcSay(yoon, yoon.greetLine || officeNpcPickLine(yoon), 2.5, 0.35); } catch (e) {}
-        } else {
-          const step = Math.min(d, 2.5 * dt);
-          yroot.position.x += (dx / d) * step; yroot.position.z += (dz / d) * step;
-          moving = true;
-        }
+        } else moving = true;
       } else if (yoon.state === 'greetTalk') {
         yoon.t += dt;
         yoon.targetYaw = Math.atan2(dxp, dzp);
@@ -14243,7 +14264,7 @@ function updateAttic(dt, t) {
    · NPC 몸 반지름 0.62 + 플레이어 0.42 = 최소 중심거리 1.04m — 기존 상호작용(인사 4.0 · 펀치 4.2 · 가위바위보 5.2 · 보리차 4.2 · 아이스크림 3.4 · 하겐다즈 3.0)는 그대로 닿는다.
    · 먼저 플레이어를 NPC 바깥으로 밀고, 벽/가구에 막히면 NPC를 반대쪽으로 살짝 물러나게 한다.
    · 서 있는 플레이어에게 NPC가 걸어와 겹치는 경우도 매 프레임 분리한다. */
-const OFFICE_NPC_COLLIDE = { hong: 0.62, yoon: 0.62, playerR: 0.42 };
+const OFFICE_NPC_COLLIDE = { hong: 0.78, yoon: 0.72, playerR: 0.42 };   // am108 #20 — 최소 간격 1.20m / 1.14m (인사·상호작용 중 겹침 방지)
 function atticPlayerSpotBlocked(x, z, r) {
   const AS = world.atticSize || { w: 52, d: 46 };
   const rr = (r == null) ? 0.42 : r;
@@ -16160,7 +16181,7 @@ function jjimEggTap(forceTarget) {
         try { state.throwT = 0.3; player.vy = 3.6; player.jumpY = Math.max(player.jumpY || 0, 0.001); } catch (e) {}
         try { showBubble(deer.root, '🥚 톡— 내 머리로 콕!', 2.4, 0.1); } catch (e) {}
         try { jjimEggShellBurst(new THREE.Vector3(player.pos.x, jjimEggOY() + 2.1, player.pos.z)); } catch (e) {}
-        try { toast('🥚 톡— 맥반석 계란을 내 머리로 콕! (다른 사람이 있으면 그 머리로 깨요)', 2000); } catch (e) {}
+        try { toast('🥚 톡— 맥반석 계란을 내 머리로 콕!', 2000); } catch (e) {}   // am108 #7 — 괄호 문구 삭제
         return true;
       }
     }
@@ -16241,9 +16262,11 @@ function cabinJjimMatToggle(idx, forceIdx) {
   const m = i >= 0 ? list[i] : null; if (!m) return false;
   if (cabinJjimMatTakenBy(i)) { try { toast('이미 누가 쉬고 있어요!', 1900); } catch (e) {} return false; }
   state._prePosePos = { x: player.pos.x, z: player.pos.z };
-  player.pos.set(m.x, OY + m.lie.y, m.z); player.baseY = OY + m.lie.y;
-  player.yaw = 0; player.targetYaw = 0;
-  deer.root.rotation.order = 'XYZ'; deer.root.position.copy(player.pos); deer.root.rotation.set(0, 0, 0);
+  player.pos.set(m.x + (m.lie.xOff || 0), OY + m.lie.y, m.z + (m.lie.zOff || 0)); player.baseY = OY + m.lie.y;
+  /* am108 #17 — 매트가 rot -π/2(동쪽 벽 매트 2장)면 머리가 흰 베개 쪽(+x)으로 가게 눕기 방향(yaw)을 매트 각도에 맞춘다 */
+  const _myaw = (m.lie && m.lie.yaw != null) ? m.lie.yaw : 0;
+  player.yaw = _myaw; player.targetYaw = _myaw;
+  deer.root.rotation.order = (Math.abs(_myaw) > 0.01) ? 'YXZ' : 'XYZ'; deer.root.position.copy(player.pos); deer.root.rotation.set(0, _myaw, 0);
   deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
   state.roomPose = 'jjimmat'; state._jjimCabin = true; state._jjimMatIdx = i;
   trackCabinClick('jjim_mat');
@@ -31989,52 +32012,38 @@ function updateCamera(dt) {
   updateVoteBoardCover(dt);
 }
 
-/* ♨️ am103 #22 → am104 #57 — 1층 확장 찜질방 별관 카메라 클램프:
-   · 시선(target→desired)을 유지한 채 별관 벽 안으로 부드럽게 당기고(스무딩 lerp → 0.09)
-   · 스무딩 '후에' 반드시 별관 실제 벽 안쪽으로 하드 클램프 → 어떤 각도로 돌려도 벽 밖으로 나가지 않는다
-   · am103 #40 의 hd2<3.8 탑뷰 급상향(py) 보정은 울컥거림의 원인이라 완전 제거
-   · 아치 문 개구부 정면(플레이어가 문 통로 부근)일 때만 본홀 방향(z0-4.5)을 열어 자연스럽게 드나든다 */
-const annexCamSm = new THREE.Vector3(); let annexCamInit = false; const _annexCamTmp = new THREE.Vector3();
+/* ♨ am108 #29 — 1층 확장 찜질방 별관 카메라: '거리(dist)는 절대 줄이지 않고, 벽에 닿으면 각도만 위로' (줌인/줌아웃 급변 근본 제거)
+   · 예전: 카메라 위치를 벽 안으로 하드 클램프 → 가로 거리가 줄어 확 줌인 / 문턱에서 경계가 4.85m 점프해 울컥
+   · 지금: 원하는 카메라 위치가 별관 밖이면 '가로 성분만' 벽 안에 맞게 줄이고(s), 같은 거리를 유지하도록 높이(y)를 올린다 → 거리 불변
+   · 문 통로(아치 앞 z0-1.3 ~ z0+1.2)에서는 북쪽(z0-4.5)을 연속적으로 열어(lerp) 문턱 점프 0 · 천장(y1) 안으로만 제한 */
+const annexCamState = { s: 1 };
 function clampCabinAnnexCam(desired) {
   if (!(state.inCabin && !state.inAttic)) return desired;
   const z = world.cabinJjim && world.cabinJjim.zone; if (!z) return desired;
   const OY = world.roomOriginY || 120;
-  if (player.pos.z < z.z0 - 0.9) { annexCamInit = false; return desired; }   // 본홀에 있을 땐 기존 자유 카메라 그대로
-  const inDoorZone = player.pos.z < z.z0 + 0.9 && player.pos.x > z.openX0 + 0.25 && player.pos.x < z.openX1 - 0.25;
-  const b = {
-    x0: z.x0 + 0.45, x1: z.x1 - 0.45,
-    z0: inDoorZone ? z.z0 - 4.5 : z.z0 + 0.35, z1: z.z1 - 0.45,
-    y0: OY + 0.85, y1: OY + z.ceilY - 0.55,
-  };
+  const pz = player.pos.z, px = player.pos.x;
+  if (pz < z.z0 - 2.2) { annexCamState.s = 1; return desired; }          // 본홀 깊은 곳은 기존 자유 카메라 그대로
   const tx = view.target.x, ty = view.target.y, tz = view.target.z;
-  let px = desired.x, py = desired.y, pz = desired.z;
-  /* ♨ am104 #57 보완 — 벽에 막혀도 카메라 거리가 확 줄지 않게: 벽 안쪽으로 클램프(슬라이드)하며
-     부족한 수평 거리는 벽을 따라 옆으로 미끄러져 원래 거리를 유지한다 (줌인/줌아웃 울컥임 제거) */
-  px = clamp(px, b.x0, b.x1); pz = clamp(pz, b.z0, b.z1); py = clamp(py, b.y0, b.y1);
-  const wantHD = Math.min(Math.hypot(desired.x - tx, desired.z - tz), 9.5);
-  if (wantHD > 0.3) {
-    let hd = Math.hypot(px - tx, pz - tz);
-    if (hd < wantHD - 0.05) {
-      const ndz = Math.sqrt(Math.max(0, wantHD * wantHD - (px - tx) * (px - tx)));
-      const sgz = Math.sign(pz - tz) || (Math.sign(desired.z - tz) || 1);
-      const zc = clamp(tz + sgz * ndz, b.z0, b.z1);
-      if (Math.abs(zc - pz) > 0.03) pz = zc;
-      hd = Math.hypot(px - tx, pz - tz);
-      if (hd < wantHD - 0.05) {
-        const ndx = Math.sqrt(Math.max(0, wantHD * wantHD - (pz - tz) * (pz - tz)));
-        const sgx = Math.sign(px - tx) || (Math.sign(desired.x - tx) || 1);
-        px = clamp(tx + sgx * ndx, b.x0, b.x1);
-      }
-    }
-  }
-  /* ① 스무딩 먼저 (0.12) */
-  if (!annexCamInit || annexCamSm.distanceToSquared(_annexCamTmp.set(px, py, pz)) > 25) { annexCamSm.set(px, py, pz); annexCamInit = true; }
-  else annexCamSm.lerp(_annexCamTmp.set(px, py, pz), 0.12);
-  /* ② 마지막에 반드시 별관 벽 안쪽으로 하드 클램프 — 보간 중간 좌표도 벽 밖을 절대 뚫지 않는다 */
-  annexCamSm.x = clamp(annexCamSm.x, b.x0, b.x1);
-  annexCamSm.z = clamp(annexCamSm.z, b.z0, b.z1);
-  annexCamSm.y = clamp(annexCamSm.y, b.y0, b.y1);
-  desired.copy(annexCamSm);
+  const m = 0.45;
+  const bx0 = z.x0 + m, bx1 = z.x1 - m, bz1 = z.z1 - m;
+  /* 아치 통로 쪽이면 북쪽 여유를 연속적으로 열어 준다 (z0+1.2 에서 닫히기 시작 → z0-0.1 에서 완전히 열림) */
+  const openK = clamp((z.z0 + 1.2 - pz) / 1.3, 0, 1);
+  const bz0 = (z.z0 + m) * (1 - openK) + (z.z0 - 4.5) * openK;
+  const dx = desired.x - tx, dz = desired.z - tz;
+  let s = 1;
+  if (dx > 1e-3) s = Math.min(s, (bx1 - tx) / dx); else if (dx < -1e-3) s = Math.min(s, (bx0 - tx) / dx);
+  if (dz > 1e-3) s = Math.min(s, (bz1 - tz) / dz); else if (dz < -1e-3) s = Math.min(s, (bz0 - tz) / dz);
+  if (!isFinite(s)) s = 1;
+  s = Math.max(0.12, Math.min(1, s));
+  const hdWanted = Math.hypot(dx, dz);
+  const dist = Math.hypot(hdWanted, desired.y - ty);
+  const hd = hdWanted * s;
+  const vv = Math.sqrt(Math.max(0.01, dist * dist - hd * hd));
+  const maxY = OY + z.ceilY - 0.55;
+  const ny = Math.min(maxY, ty + vv);
+  const nh = hdWanted || 1;
+  desired.set(tx + (dx / nh) * hd, ny, tz + (dz / nh) * hd);
+  void px;
   return desired;
 }
 function clampCabinCamera(v) {
@@ -41958,7 +41967,7 @@ function handleIcePicnicEvent(p) {
   if (!p || String(p.by) === String(myId) && p.kind !== 'sit') return;
   const av = p.by ? others.get(String(p.by)) : null;
   if (!av || !av.root) return;
-  if (p.kind === 'sit') { try { showBubble(av.root, p.line || '따끈따끈 맛있다!', 2.6, 0); } catch (e) {} }
+  if (p.kind === 'sit') { if (p.line) { try { showBubble(av.root, p.line, 2.6, 0); } catch (e) {} } }   // am108 #10 — 앉기만 한 다른 밤비의 말풍선은 띄우지 않음
   else if (p.kind === 'eat') {
     try { showBubble(av.root, p.line || '냠냠~ 맛있다!', 2.6, 0); } catch (e) {}
     try { const hp = av.root.position.clone(); hp.y += 1.6; spawnTaeyangHearts(hp, 3, 0.3); } catch (e) {}
@@ -41985,9 +41994,10 @@ const ICE_FISH_ITEMS = [
   /* 🧸 am103 #9 — 3D 화풍 얼음낚시 신규 아이템: 금발 늠름이(전설) · 늠늠이 말랑이(희귀) */
   { id: 'neungeum', emo: '🧸', name: '금발 늠름이',      w: 3,  rare: 2, cm: [14, 22],  desc: '금발 앞머리·별 눈이 반짝이는 말랑 인형' },   // am104 #79 정정 — 희소성 유지(가중치 원래 3으로 복귀)
   { id: 'neungmalang', emo: '🦌', name: '늠늠이 말랑이', w: 6,  rare: 1, cm: [9, 14],   desc: '갈색 뿔이 귀여운 동그란 말랑이' },   // am104 #55 — 입 제거 · #79 확률 상향
+  { id: 'neungeum_b', emo: '🖤', name: '흑발 늠름이',    w: 3,  rare: 2, cm: [14, 22],  desc: '숯검정 앞머리·별 눈이 반짝이는 말랑 인형 — 금발 늠름이의 짝꿍' },   // am108 #30
 ];
 /* 🧸 am106 #7 — 3D 아이콘: 금발 늠름이 · 늠늠이 말랑이는 이모지 대신 실제 3D 모델 썸네일(160×160 PNG) */
-const ICE_3D_ICON = { neungeum: './assets/icon_neungeum_3d.png', neungmalang: './assets/icon_neungmalang_3d.png' };
+const ICE_3D_ICON = { neungeum: './assets/icon_neungeum_3d.png', neungeum_b: './assets/icon_neungeum_black_3d.png', neungmalang: './assets/icon_neungmalang_3d.png' };   // am108 #30 흑발 늠름이 추가
 function iceEmoHTML(it, cls) {
   if (!it) return '';
   const src = ICE_3D_ICON[it.id];
@@ -42040,7 +42050,7 @@ const ICE_FISH = (() => {
     }
   } catch (e) {}
   let board = [];
-  try { const rb = JSON.parse(localStorage.getItem(ICE_BOARD_LS) || '[]'); if (Array.isArray(rb)) board = rb.slice(0, 12).sort((a, b) => String((b && b.at) || '').localeCompare(String((a && a.at) || '')) || ((Number(b && b.rare) || 0) - (Number(a && a.rare) || 0)) || ((Number(b && b.cm) || 0) - (Number(a && a.cm) || 0))); } catch (e) {}
+  try { const rb = JSON.parse(localStorage.getItem(ICE_BOARD_LS) || '[]'); if (Array.isArray(rb)) board = rb.slice(0, 60).sort((a, b) => String((b && b.at) || '').localeCompare(String((a && a.at) || '')) || ((Number(b && b.rare) || 0) - (Number(a && a.rare) || 0)) || ((Number(b && b.cm) || 0) - (Number(a && a.cm) || 0))); } catch (e) {}
   return {
     phase: 'idle', t: 0, waitDur: 0, biteDur: 0.55, twitchT: 0, twitch: 0,
     lastResult: null, book, bookOpen: false, bookTab: 'book', catches: 0, misses: 0, starts: 0, seat: -1,
@@ -42053,8 +42063,22 @@ const ICE_FISH = (() => {
 })();
 /* ⛄ am104 #45·#73 — 피규어 전시대 진열장 상태 (8칸 · 누구꺼인지 닉네임 · localStorage + 브로드캐스트/Supabase 공유) */
 const ICE_DISPLAY_LS = 'wc_ice_display_v1';
-const ICE_DISPLAY = { slots: new Array(8).fill(null), selSlot: -1, selItem: null, open: false, at: 0, posting: 0 };
-try { const r = JSON.parse(localStorage.getItem(ICE_DISPLAY_LS) || 'null'); if (r && Array.isArray(r.slots)) for (let i = 0; i < 8; i++) { const q = r.slots[i]; if (q && q.id) ICE_DISPLAY.slots[i] = { id: String(q.id).slice(0, 24), nick: String(q.nick || '밤비즈').slice(0, 12) }; } } catch (e) {}
+const ICE_DISPLAY_N = 16;   // am108 #35 — 2단 16칸(아랫줄 0~7 + 윗줄 8~15)
+const ICE_DISPLAY = { slots: new Array(ICE_DISPLAY_N).fill(null), selSlot: -1, selItem: null, open: false, at: 0, posting: 0 };
+/* am108 #35 — 옛 8칸 데이터(0~5 앞줄 · 6~7 높은 뒤줄)를 16칸으로 자동 마이그레이션 (oid 도 보존) */
+function iceDisplayNormSlots(src) {
+  const arr = new Array(ICE_DISPLAY_N).fill(null);
+  if (!Array.isArray(src)) return arr;
+  const cp = (q) => (q && q.id) ? { id: String(q.id).slice(0, 24), nick: String(q.nick || '밤비즈').slice(0, 12), oid: q.oid ? String(q.oid).slice(0, 32) : '' } : null;
+  if (src.length <= 8) {                    // 옛 8칸 저장 -> 앞줄 6칸은 아랫줄 0~5 · 높은 뒤 2칸은 윗줄 8~9
+    for (let i = 0; i < 6 && i < src.length; i++) arr[i] = cp(src[i]);
+    for (let i = 6; i < 8 && i < src.length; i++) arr[8 + (i - 6)] = cp(src[i]);
+  } else {
+    for (let i = 0; i < ICE_DISPLAY_N && i < src.length; i++) arr[i] = cp(src[i]);
+  }
+  return arr;
+}
+try { const r = JSON.parse(localStorage.getItem(ICE_DISPLAY_LS) || 'null'); if (r && Array.isArray(r.slots)) { ICE_DISPLAY.slots = iceDisplayNormSlots(r.slots); if (r.slots.length <= 8) { try { localStorage.setItem(ICE_DISPLAY_LS, JSON.stringify({ slots: ICE_DISPLAY.slots, v: 2 })); } catch (e2) {} } } } catch (e) {}
 /* 🍤 am104 #52 — 포차 조리 음식 인벤토리 (localStorage) */
 const ICE_FOOD_LS = 'wc_ice_food_v1';
 const ICE_FOOD_ITEMS = [
@@ -42264,6 +42288,7 @@ function iceFishPaint() {
   const ph = ICE_FISH.phase;
   const on = ph !== 'idle';
   if (IF_ELS.hud) { IF_ELS.hud.classList.toggle('on', on); IF_ELS.hud.setAttribute('aria-hidden', on ? 'false' : 'true'); }
+  try { document.body.classList.toggle('icefish-on', on); } catch (e) {}   // am108 #9 — 낚시 HUD 가 떠 있는 동안 오른쪽 아래 버튼은 잠시 숨김
   const cue = ph === 'bite';
   if (IF_ELS.bang) {
     const gi = cue && ICE_FISH.biteItem && ICE_FISH.biteItem.rare >= 1;
@@ -42304,9 +42329,11 @@ function iceFishSetPhase(p) { ICE_FISH.phase = p; ICE_FISH.t = 0; ICE_FISH.event
 function iceFishSeatSit(idx) {
   const wf = world.iceFishing; const st = wf && wf.seats && wf.seats[idx]; if (!st) return false;
   state.fishSeat = idx;
-  /* am104 #61 — 엉덩이·다리가 의자에 파묻혀 의자를 가리지 않게 좌판(0.46) 위로 살짝 올리고 뒤로 0.04 */
-  const sy = groundHeight(st.x, st.z) + 0.63;
-  player.pos.set(st.x + Math.sin(st.yaw) * 0.14, sy, st.z + Math.cos(st.yaw) * 0.14);   // 🎣 am106 #6 — 몸을 연못 쪽으로 살짝 당겨 등받이가 등 뒤에 또렷이
+  /* am104 #61 → am108 #9 — 좌판(윗면 0.46) 위로 조금 더 올려 치마가 파묻히지 않게 · 몸은 연못 쪽으로 살짝 */
+  const sy = groundHeight(st.x, st.z) + 0.68;
+  player.pos.set(st.x + Math.sin(st.yaw) * 0.10, sy, st.z + Math.cos(st.yaw) * 0.10);   // 🎣 am106 #6 — 몸을 연못 쪽으로 살짝 당겨 등받이가 등 뒤에 또렷이
+  /* am108 #9 — 앉은 자리의 장식용 기본 낚싯대는 잠시 숨긴다 (손에 든 낚싯대와 겹쳐 2개로 보이지 않게) */
+  try { if (world.iceFishing && world.iceFishing.setSeatRodHidden) world.iceFishing.setSeatRodHidden(idx, true); state._hiddenRodSeat = idx; } catch (e) {}
   player.baseY = sy; player.jumpY = 0; player.vy = 0;
   player.yaw = st.yaw; player.targetYaw = st.yaw;
   player.moving = false; player.speed = 0;
@@ -42407,6 +42434,8 @@ function iceFishStop(silent) {
   ICE_FISH.ctxHideUntil = Date.now() + 1400;      // 자리를 벗어나면 상황 버튼·안내창·게이지·낚싯대를 잠시(즉시) 숨긴다
   fishRodShow(false);
   try { if (deer.rig) deer.rig.rotation.x = 0; state._rodLean = false; } catch (e) {}
+  /* am108 #9 — 숨겼던 장식 낚싯대 복구 */
+  try { if (world.iceFishing && world.iceFishing.setSeatRodHidden) { if (state._hiddenRodSeat != null) world.iceFishing.setSeatRodHidden(state._hiddenRodSeat, false); if (wasSeat >= 0) world.iceFishing.setSeatRodHidden(wasSeat, false); state._hiddenRodSeat = null; } } catch (e) {}
   if (seated) {
     /* 의자에서 일어나 한 걸음 뒤(구멍 반대쪽)로 */
     const st = world.iceFishing && world.iceFishing.seats && world.iceFishing.seats[state.fishSeat];
@@ -42480,32 +42509,59 @@ function iceFishBoardPush(row) {
     const list = ICE_FISH.board;
     list.unshift(row);
     list.sort(iceBoardCmp);
-    if (list.length > 12) list.length = 12;
+    if (list.length > 60) list.length = 60;   // am108 #12 — 명예의 전당이 더 넓게 고를 수 있게 60줄까지 보관(화면에는 12줄)
     localStorage.setItem(ICE_BOARD_LS, JSON.stringify(list));
   } catch (e) {}
   try { if (world.iceFishing && world.iceFishing.drawBoard) world.iceFishing.drawBoard(ICE_FISH.board); } catch (e) {}
+  try { if (world.iceFishing && world.iceFishing.drawHall) world.iceFishing.drawHall(ICE_FISH.board); } catch (e) {}
 }
-function iceFishBoardRemote(row) {   /* Supabase winter_snow_creations (kind='ice_board') 한 줄 → 보드 항목 */
+function iceFishBoardRemote(row) {   /* Supabase winter_snow_creations (kind='ice_board') 한 줄 -> 보드 항목 */
   try {
     if (!row || !row.id) return null;
-    const sp = JSON.parse(row.species || '{}');
+    const sp = typeof row.species === 'string' ? JSON.parse(row.species || '{}') : (row.species || {});
     return { id: String(row.id), nick: String(row.nickname || '밤비즈').slice(0, 12), emo: sp.emoji || '🐟', name: sp.name || '물고기', cm: Number(sp.cm) || 0, rare: Number(sp.rare) || 0, at: row.created_at || '' };
+  } catch (e) { return null; }
+}
+/* am108 #12 — Supabase (kind='ice_catch') 한 줄 -> 보드 항목 (am104부터 모든 낚시가 ice_catch 로 저장된다) */
+function iceFishCatchBoardRemote(row) {
+  try {
+    if (!row || !row.id) return null;
+    const sp = typeof row.species === 'string' ? JSON.parse(row.species || '{}') : (row.species || {});
+    const it = sp.id ? iceFishItem(sp.id) : null;
+    const rare = (sp.rarity != null) ? Number(sp.rarity) : (it ? it.rare : (Number(sp.rare) || 0));
+    return { id: 'c_' + String(row.id), nick: String(row.nickname || '밤비즈').slice(0, 12), emo: sp.emoji || (it ? it.emo : '🐟'), name: sp.name || (it ? it.name : '물고기'), cm: Number(sp.cm) || 0, rare: isFinite(rare) ? rare : 0, at: row.created_at || sp.at || '' };
   } catch (e) { return null; }
 }
 function iceFishBoardMerge(rows) {
   const seen = new Set(ICE_FISH.board.map((r) => r.id).filter(Boolean));
+  const seenK = new Set(ICE_FISH.board.map((r) => [r.nick, r.name, Number(r.cm || 0).toFixed(1), r.at].join('|')));
   let ch = false;
-  for (const r of rows) { if (!r || seen.has(r.id)) continue; seen.add(r.id); ICE_FISH.board.push(r); ch = true; }
-  if (ch) { ICE_FISH.board.sort((a, b) => String((b && b.at) || '').localeCompare(String((a && a.at) || ''))); ICE_FISH.board = ICE_FISH.board.slice(0, 12); try { localStorage.setItem(ICE_BOARD_LS, JSON.stringify(ICE_FISH.board)); } catch (e) {} }
+  for (const r of rows) {
+    if (!r || seen.has(r.id)) continue;
+    const k = [r.nick, r.name, Number(r.cm || 0).toFixed(1), r.at].join('|');
+    if (seenK.has(k)) continue;                        // 같은 조과가 ice_board · ice_catch 로 두 번 저장된 옛 행 중복 방지
+    seen.add(r.id); seenK.add(k); ICE_FISH.board.push(r); ch = true;
+  }
+  if (ch) { ICE_FISH.board.sort((a, b) => String((b && b.at) || '').localeCompare(String((a && a.at) || ''))); ICE_FISH.board = ICE_FISH.board.slice(0, 60); try { localStorage.setItem(ICE_BOARD_LS, JSON.stringify(ICE_FISH.board)); } catch (e) {} }
   try { if (world.iceFishing && world.iceFishing.drawBoard) world.iceFishing.drawBoard(ICE_FISH.board); } catch (e) {}
-  try { if (ICE_FISH.bookOpen && ICE_FISH.bookTab === 'board') iceFishPaintBook(); } catch (e) {}
+  try { if (world.iceFishing && world.iceFishing.drawHall) world.iceFishing.drawHall(ICE_FISH.board); } catch (e) {}
+  try { if (ICE_FISH.bookOpen && (ICE_FISH.bookTab === 'board' || ICE_FISH.bookTab === 'hall')) iceFishPaintBook(); } catch (e) {}
 }
 async function iceFishBoardFetch(force) {
   if (!force && Date.now() - (ICE_FISH.boardAt || 0) < 30000) return;
   ICE_FISH.boardAt = Date.now();
   try {
-    const res = await fetch(`${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.ice_board&select=id,nickname,species,created_at&order=created_at.desc&limit=12`, { headers: SB_HEADERS, cache: 'no-store' });
-    if (res.ok) { const rows = await res.json(); if (Array.isArray(rows)) iceFishBoardMerge(rows.map(iceFishBoardRemote).filter(Boolean)); }
+    /* am108 #12 — kind=eq.ice_catch(모든 조과 · 영구) 중심 + 옛 kind=eq.ice_board 도 함께 읽어 병합 */
+    const urlC = `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.ice_catch&select=id,nickname,species,created_at&order=created_at.desc&limit=500`;
+    const urlB = `${SB_URL}/rest/v1/${SNOW_TABLE}?kind=eq.ice_board&select=id,nickname,species,created_at&order=created_at.desc&limit=100`;
+    const [rc, rb] = await Promise.all([
+      fetch(urlC, { headers: SB_HEADERS, cache: 'no-store' }).catch(() => null),
+      fetch(urlB, { headers: SB_HEADERS, cache: 'no-store' }).catch(() => null),
+    ]);
+    const out = [];
+    if (rb && rb.ok) { const rows = await rb.json().catch(() => null); if (Array.isArray(rows)) out.push(...rows.map(iceFishBoardRemote).filter(Boolean)); }
+    if (rc && rc.ok) { const rows = await rc.json().catch(() => null); if (Array.isArray(rows)) out.push(...rows.map(iceFishCatchBoardRemote).filter(Boolean)); }
+    if (out.length) iceFishBoardMerge(out);
   } catch (e) {}
 }
 let _iceBoardPostAt = 0;
@@ -42546,7 +42602,7 @@ function iceFishCatch(forceId) {
   const at = new Date().toISOString();
   const row = { id: 'ice_b_' + Date.now() + '_' + Math.floor(Math.random() * 900), nick: String(myNick || '밤비즈').slice(0, 12), emo: it.emo, name: it.name, cm, rare: it.rare, at };
   iceFishBoardPush(row);
-  if (it.rare >= 1 || newRecord) iceFishBoardPost(row);
+  /* am108 #12 — ice_board 이중 저장 제거: 아래 iceCatchPost(kind='ice_catch') 하나로 일원화 (모든 조과가 서버에 영구 저장·보드 동기화) */
   try { iceCatchPost({ id: it.id, name: it.name, rare: it.rare, cm, at, nick: row.nick }); } catch (e) {}   // am104 #83 — 낚시 성공 기록 저장
   try { broadcast('ice_fish', { kind: 'catch', by: myId, nick: myNick, emo: it.emo, name: it.name, cm, rare: it.rare, rec: newRecord, at, id: it.id }); } catch (e) {}
   if (it.rare >= 1) {
@@ -42646,12 +42702,12 @@ function iceFishPaintBook() {
   const tierIdx = iceFishRodTier(), tier = ICE_ROD_TIERS[tierIdx], nx = iceFishRodNext();
   if (tab === 'board' || tab === 'hall') {
     const isHall = tab === 'hall';
-    if (IF_ELS.bookSub) IF_ELS.bookSub.textContent = isHall ? '👑 명예의 전당 — 희귀도 · 크기 순 TOP 12' : '🏆 최근 조과 — 모두가 함께 보는 오늘의 낚시 기록';
+    if (IF_ELS.bookSub) IF_ELS.bookSub.textContent = isHall ? '👑 명예의 전당 — 희귀도 · 크기 순 TOP 12' : '🏆 오늘의 기록 — 모두가 함께 보는 오늘의 낚시 기록';
     if (ICE_FISH.breakRow) ICE_FISH.breakRow.style.display = 'none';
     if (IF_ELS.bookList) IF_ELS.bookList.innerHTML = '';
     if (IF_ELS.boardList) {
-      const list = isHall ? (ICE_FISH.board || []).slice().sort(iceHallCmp).slice(0, 12) : (ICE_FISH.board || []);
-      IF_ELS.boardList.innerHTML = list.length ? list.map((r, i) => `<div class="ifb-row${i === 0 ? ' top' : ''}"><span class="em">${iceEmoByRow(r)}</span><div><div class="nm">${String(r.nick || '밤비즈')} · ${String(r.name || '')} <span class="rar r${r.rare || 0}">${ICE_FISH_RARITY[r.rare || 0]}</span></div><div class="dc">${Number(r.cm || 0).toFixed(1)}cm${i === 0 ? (isHall ? ' · 👑 명예의 전당 1위' : ' · 🏆 오늘의 월척') : ''}</div></div><span class="ct">${i + 1}위</span></div>`).join('') : '<div class="ifb-row zero"><span class="em">🎣</span><div><div class="nm">아직 조과가 없어요</div><div class="dc">첫 낚시의 주인공이 되어 보세요!</div></div></div>';
+      const list = isHall ? (ICE_FISH.board || []).slice().sort(iceHallCmp).slice(0, 12) : (ICE_FISH.board || []).slice(0, 12);   // am108 #12 — 화면엔 최신 12줄 · 명예의 전당은 60줄에서 골라 TOP 12
+      IF_ELS.boardList.innerHTML = list.length ? list.map((r, i) => `<div class="ifb-row${i === 0 ? ' top' : ''}"><span class="em">${iceEmoByRow(r)}</span><div><div class="nm">${String(r.nick || '밤비즈')} · ${String(r.name || '')} <span class="rar r${r.rare || 0}">${ICE_FISH_RARITY[r.rare || 0]}</span></div><div class="dc">${Number(r.cm || 0).toFixed(1)}cm${i === 0 ? (isHall ? ' · 👑 명예의 전당 1위' : ' · 🏆 오늘의 월척') : ''}</div></div><span class="ct">${i + 1}위</span></div>`).join('') : (isHall ? '<div class="ifb-row zero"><span class="em">👑</span><div><div class="nm">아직 명예의 전당이 비어 있어요</div><div class="dc">희귀한 물고기를 낚아 이름을 올려 보세요 👑</div></div></div>' : '<div class="ifb-row zero"><span class="em">🎣</span><div><div class="nm">아직 기록이 없어요</div><div class="dc">첫 낚시의 주인공이 되어 보세요!</div></div></div>');
     }
     if (isHall) { try { iceFishBoardFetch(false); } catch (e) {} }
     return;
@@ -42775,12 +42831,8 @@ function iceCookTick(dt) {
     const pc = world.icePicnic; const st = pc && pc.seats[state.picnicSeat];
     if (!st || Math.hypot(player.pos.x - st.x, player.pos.z - st.z) > 1.25) { icePicnicStand(); }
     else {
-      ICE_PICNIC.nextSay -= dt;
-      if (ICE_PICNIC.nextSay <= 0) {
-        ICE_PICNIC.nextSay = 3.6 + Math.random() * 1.6;
-        const line = ICE_PICNIC_LINES[(ICE_PICNIC.sayIdx++) % ICE_PICNIC_LINES.length];
-        try { showBubble(deer.root, line, 2.4, 0); } catch (e) {}
-      }
+      /* am108 #10 — 앉아 있는 동안 자동으로 뜨던 '맛있다' 말풍선 제거 (음식 [먹기] 때만 말풍선) */
+      ICE_PICNIC.nextSay = Math.max(ICE_PICNIC.nextSay - dt, 0);
     }
   }
 }
@@ -42798,8 +42850,8 @@ function icePicnicSit(idx) {
   if (ICE_FISH.phase !== 'idle') { try { iceFishStop(); } catch (e) {} }
   state.picnicSeat = use.idx;
   const gy = (use.gy != null) ? use.gy : groundHeight(use.x, use.z);
-  const sy = gy + 0.56;
-  player.pos.set(use.x + Math.sin(use.yaw) * 0.14, sy, use.z + Math.cos(use.yaw) * 0.14); player.baseY = sy; player.jumpY = 0; player.vy = 0;   // 🎣 am106 #6 — 몸을 테이블 쪽으로 살짝 당겨 등받이가 보이게
+  const sy = gy + 0.62;   // am108 #9 — 좌판(윗면 0.55) 위로 살짝 올려 치마가 파묻히지 않게
+  player.pos.set(use.x + Math.sin(use.yaw) * 0.11, sy, use.z + Math.cos(use.yaw) * 0.11); player.baseY = sy; player.jumpY = 0; player.vy = 0;   // 🎣 am106 #6 — 몸을 테이블 쪽으로 살짝 당겨 등받이가 보이게
   player.yaw = use.yaw; player.targetYaw = use.yaw; player.moving = false; player.speed = 0;
   try { deer.root.position.copy(player.pos); deer.root.rotation.y = player.yaw; } catch (e) {}
   view.yaw = use.yaw + Math.PI; view.pitch = 0.26;
@@ -42807,9 +42859,9 @@ function icePicnicSit(idx) {
   if (view.dist > (isMob ? 13.5 : 10.5)) view.dist = isMob ? 13.5 : 10.5;
   try { snapCamera(); } catch (e) {}
   ICE_PICNIC.nextSay = 1.4;
-  try { showBubble(deer.root, '따끈따끈 맛있다!', 2.8, 0.05); } catch (e) {}
+  /* am108 #10 — 앉기만 했을 때는 말풍선을 띄우지 않는다 (요리해서 [먹기] 할 때만 맛있는 말풍선) */
   try { toast('🧺 포장마차 자리에 앉았어요 — 조이스틱을 밀면 일어나요', 1800); } catch (e) {}
-  try { broadcast('ice_picnic', { kind: 'sit', by: myId, nick: myNick, seat: use.idx, line: '따끈따끈 맛있다!' }); } catch (e) {}
+  try { broadcast('ice_picnic', { kind: 'sit', by: myId, nick: myNick, seat: use.idx, line: '' }); } catch (e) {}
   try { toast('🍽 테이블을 톡 누르면 먹을 거 고르기 창이 열려요', 1900); } catch (e) {}   // 🍽 am106 #10 — 앉자마자 자동으로 열지 않고 테이블 톡으로
   return true;
 }
@@ -42896,7 +42948,7 @@ function iceBungeoBake() {
 }
 /* ⛄ am104 #45·#73 — 피규어 전시대: 톡 누르면 마크식 진열장 모달 (위 8칸 / 아래 내 낚시통 아이템 / [전시하기]·[전시 빼기]) · 3D 실시간 반영 + 닉네임 라벨 */
 /* 🎣 am106 #32 — 윤승 님 "전시는 생선말고 늠름이 늠늠이만 가능 복주머니랑 눈사람": 전시 허용 5종 */
-const ICE_DISPLAY_OK = ['neungeum', 'neungmalang', 'bok', 'snowf', 'snowf_gold'];
+const ICE_DISPLAY_OK = ['neungeum', 'neungeum_b', 'neungmalang', 'bok', 'snowf', 'snowf_gold'];   // am108 #30 — 흑발 늠름이 (6종)
 function iceDisplayCanShow(id) {
   if (ICE_DISPLAY_OK.indexOf(id) < 0) return false;
   const c = ICE_FISH.book.counts || {};
@@ -42910,8 +42962,7 @@ function iceDisplaySlotMine(q) {
 }
 function iceDisplaySaveLocal() { try { localStorage.setItem(ICE_DISPLAY_LS, JSON.stringify({ slots: ICE_DISPLAY.slots })); } catch (e) {} }
 function iceDisplayApply(slots, save) {
-  const arr = new Array(8).fill(null);
-  if (Array.isArray(slots)) for (let i = 0; i < 8; i++) { const q = slots[i]; if (q && q.id) arr[i] = { id: String(q.id).slice(0, 24), nick: String(q.nick || '밤비즈').slice(0, 12), oid: q.oid ? String(q.oid).slice(0, 32) : '' }; }
+  const arr = iceDisplayNormSlots(slots);   // am108 #35 — 16칸 · 옛 8칸(DB 포함) 자동 변환
   ICE_DISPLAY.slots = arr;
   try { if (world.iceDisplayStand && world.iceDisplayStand.applySlots) world.iceDisplayStand.applySlots(arr); } catch (e) {}
   if (save) iceDisplaySaveLocal();
@@ -42954,7 +43005,8 @@ function iceDisplayPaint() {
   const slotsEl = $('icedisplay-slots'), itemsEl = $('icedisplay-items'), det = $('icedisplay-detail'), act = $('icedisplay-act'), info = $('icedisplay-info');
   if (!slotsEl || !itemsEl) return;
   let sh = '';
-  for (let i = 0; i < 8; i++) {
+  /* am108 #35 — 2단 표시: 첫 줄 = 윗선반(8~15) · 둘째 줄 = 아랫선반(0~7) (3D 진열장과 같은 배치) */
+  for (const i of [8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7]) {
     const q = ICE_DISPLAY.slots[i];
     const it = q ? iceFishItem(q.id) : null;
     sh += `<div class="fiv-slot dsp-slot${ICE_DISPLAY.selSlot === i ? ' sel' : ''}${q ? '' : ' empty'}" data-slot="${i}" title="${q ? (it ? it.name : q.id) : '빈 칸'}">${it ? iceEmoHTML(it) : ''}${q ? `<span class="dsp-nick">${String(q.nick || '').replace(/[<>&]/g, '')}</span>` : ''}</div>`;
@@ -42974,7 +43026,7 @@ function iceDisplayPaint() {
     act.textContent = mode === 'remove' ? '전시 빼기' : (mode === 'place' ? '전시하기' : '전시하기');
     act.classList.toggle('rm', mode === 'remove');
   }
-  if (info) info.textContent = '위 칸(8칸)을 고르고 아래 내 아이템을 선택해 [전시하기] · 전시된 칸은 [전시 빼기]로 회수';
+  if (info) info.textContent = '2단 16칸(윗줄 8 · 아랫줄 8) — 칸을 고르고 아래 내 아이템을 선택해 [전시하기] · 전시된 내 칸은 [전시 빼기]로 회수';
   if (det) {
     if (q && !mine) det.innerHTML = `<b>${it ? it.emo + ' ' + it.name : ''}</b> — ${q.nick || '밤비즈'}님이 전시한 아이템이에요.\n내가 전시한 칸만 [전시 빼기]로 회수할 수 있어요.`;
     else if (mode === 'remove') det.innerHTML = `<b>${it ? it.emo + ' ' + it.name : ''}</b> — 내가 진열한 칸이에요.\n[전시 빼기]로 회수하면 3D 전시대에서 사라져요.`;
@@ -42983,7 +43035,7 @@ function iceDisplayPaint() {
   }
 }
 function iceDisplayAct() {
-  if (ICE_DISPLAY.selSlot < 0 || ICE_DISPLAY.selSlot >= 8) return false;
+  if (ICE_DISPLAY.selSlot < 0 || ICE_DISPLAY.selSlot >= ICE_DISPLAY_N) return false;
   const q = ICE_DISPLAY.slots[ICE_DISPLAY.selSlot];
   const arr = ICE_DISPLAY.slots.slice();
   if (q) {
@@ -42994,6 +43046,9 @@ function iceDisplayAct() {
     try { toast(`⛄ ${iceFishItem(q.id) ? iceFishItem(q.id).name : '아이템'} 회수!`, 1600); } catch (e) {}
   } else if (ICE_DISPLAY.selItem) {
     if (!iceDisplayCanShow(ICE_DISPLAY.selItem)) return false;
+    /* am108 #14 — 피규어 전시는 인당 최대 3개 (내 oid·기존 닉 슬롯 기준으로 센다) */
+    let _mineCnt = 0; for (const q2 of ICE_DISPLAY.slots) if (q2 && q2.id && iceDisplaySlotMine(q2)) _mineCnt++;
+    if (_mineCnt >= 3) { try { toast('⛄ 피규어 전시는 인당 최대 3개까지 가능해요!', 1900); } catch (e) {} return false; }
     arr[ICE_DISPLAY.selSlot] = { id: ICE_DISPLAY.selItem, nick: String(myNick || '밤비즈').slice(0, 12), oid: String(myOwnerId || '') };   // 🎣 am106 #31 — 내 것 표시
     /* 🎣 am106 #34 — 전시하면 내 낚시통 수량 -1 차감 */
     ICE_FISH.book.counts[ICE_DISPLAY.selItem] = Math.max(0, (ICE_FISH.book.counts[ICE_DISPLAY.selItem] || 0) - 1);
@@ -43056,6 +43111,7 @@ function iceEatAct() {
   try { iceFishSfx('bite'); } catch (e) {}
   try { broadcast('ice_picnic', { kind: 'eat', by: myId, nick: myNick, seat: state.picnicSeat, food: it.id, line }); } catch (e) {}
   iceEatPaint();
+  try { iceEatClose(); } catch (e) {}   // am108 #32 — [먹기] 를 누르면 창이 자동으로 닫힌다
   return true;
 }
 /* 🪣 am103 #29 — 낚시통: 마인크래프트 스타일 인벤토리 그리드 (내가 낚은 아이템 · 수량 · 최고 기록 · 낚싯대 등급) */
@@ -43149,6 +43205,9 @@ function fishInvClose() {
   try { document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (ICE_FISH.bookOpen) iceFishCloseBook(); if (ICE_DISPLAY.open) iceDisplayClose(); if (ICE_FOOD.open) iceEatClose(); }); } catch (e) {}
   try { iceDisplayApply(ICE_DISPLAY.slots, false); } catch (e) {}
   try { setTimeout(() => { iceDisplayFetch(); }, 1500); } catch (e) {}
+  /* am108 #41 — 첫 화면부터 3D 오늘의 기록 · 명예의 전당 보드에 저장된 조과를 바로 그린다 (+ 서버 조과 한 번 받아오기) */
+  try { if (world.iceFishing && world.iceFishing.drawBoard) world.iceFishing.drawBoard(ICE_FISH.board); if (world.iceFishing && world.iceFishing.drawHall) world.iceFishing.drawHall(ICE_FISH.board); } catch (e) {}
+  try { setTimeout(() => { iceFishBoardFetch(false); }, 2600); } catch (e) {}
 })();
 
 

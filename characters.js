@@ -898,14 +898,15 @@ export function applyAllWhite(pet, on = true) {
    · 배정: owner_id/닉네임 해시(hanbokIndexOf)로 결정론적 — 같은 사람은 같은 색 유지
    · NPC 한음(회색털)은 연하늘(index 2) 고정으로 청초하게 */
 export const HANBOK_PALETTES = [
-  { name: '연보라',   top: 0xDAC6F5, skirt: 0xBC9EE8, ribbon: 0x8D66CF, collar: 0xFFFDF8, band: 0xEEE0FF },
-  { name: '연핑크',   top: 0xF7C2D9, skirt: 0xEEA2C1, ribbon: 0xD8669C, collar: 0xFFFDF8, band: 0xFCE0EC },
-  { name: '연하늘',   top: 0xC6E1F7, skirt: 0xA2C9EC, ribbon: 0x5D95CA, collar: 0xFFFFFF, band: 0xE2F1FD },
-  { name: '옥색',     top: 0xC9EADC, skirt: 0xA6D7C0, ribbon: 0x51987B, collar: 0xFFFDF8, band: 0xE6F6EE },
-  { name: '크림',     top: 0xF8ECC9, skirt: 0xE5D0A5, ribbon: 0xB98E4F, collar: 0xFFFFFF, band: 0xFCF5E2 },
-  { name: '연살구',   top: 0xF8D8C1, skirt: 0xEFBD9C, ribbon: 0xDA8658, collar: 0xFFFDF8, band: 0xFCEDE1 },
-  { name: '연노랑',   top: 0xF8ECAE, skirt: 0xD6E199, ribbon: 0x81954A, collar: 0xFFFFFF, band: 0xFCF7CE },
-  { name: '백색회청', top: 0xE9EFFA, skirt: 0xBAC9E7, ribbon: 0x6683C0, collar: 0xFFFFFF, band: 0xEDF2FC },
+  /* am108 #34 — 윤승 님 "한복 너무 원색이야" → 우유 한 방울 탄 뽀얀 파스텔 팔레트로 전면 교체 (리본·치마도 더스티 톤) */
+  { name: '밀크라벤더', top: 0xEAE0F6, skirt: 0xD6C8EE, ribbon: 0xB4A2D8, collar: 0xFFFDF8, band: 0xF3EDFB },
+  { name: '베이비핑크', top: 0xFCE4EE, skirt: 0xF5CCDC, ribbon: 0xE3AAC2, collar: 0xFFFDF8, band: 0xFDF2F7 },
+  { name: '밀키스카이', top: 0xDDEBF9, skirt: 0xC6DDF2, ribbon: 0xA5C2E3, collar: 0xFFFFFF, band: 0xEEF6FD },
+  { name: '세이지크림', top: 0xE0F1E8, skirt: 0xC9E3D5, ribbon: 0xA4C9B5, collar: 0xFFFDF8, band: 0xF0F8F3 },
+  { name: '소프트아이보리', top: 0xFCF4E0, skirt: 0xEFE4C8, ribbon: 0xD5C096, collar: 0xFFFFFF, band: 0xFDF9EE },
+  { name: '살구크림',   top: 0xFCE9DB, skirt: 0xF6D6C2, ribbon: 0xE6B99E, collar: 0xFFFDF8, band: 0xFDF2EA },
+  { name: '버터크림',   top: 0xFBF5D8, skirt: 0xEDE5BE, ribbon: 0xCEBF8F, collar: 0xFFFFFF, band: 0xFCF9E8 },
+  { name: '포그블루',   top: 0xF0F3FB, skirt: 0xD8E0F1, ribbon: 0xB2C1E0, collar: 0xFFFFFF, band: 0xF5F7FC },
 ];
 export function hanbokIndexOf(seed) {
   const s = String(seed == null ? '' : seed);
@@ -921,8 +922,8 @@ export function hanbokIndexOf(seed) {
    · frustumCulled 기본(true)으로 화면 밖이면 컷 · 그림자(castShadow/receiveShadow) 없음 유지
    · 콘서트 군중(관객·팬·공연자)은 소매 생략(simple) → 몸통 1메시
    → 캐릭터당 한복 드로우콜 17 → 3(일반) / 1(simple) */
-const HB_GOLD = 0xF1D9A4;        // 샴페인 골드 (쨍한 노랑 금지 · 은은한 금박)
-const HB_GOLD_DEEP = 0xD8B675;
+const HB_GOLD = 0xF3E2BE;        // am108 #34 — 더 은은한 샴페인 골드
+const HB_GOLD_DEEP = 0xE2C798;
 let _hanbokGeoCache = {};
 let _hanbokMatCache = {};
 function _hbLathe(pts, seg) {
@@ -1071,7 +1072,7 @@ function hanbokMatFor(pi) {
   const pal = HANBOK_PALETTES[((pi % HANBOK_PALETTES.length) + HANBOK_PALETTES.length) % HANBOK_PALETTES.length];
   const m = new THREE.MeshStandardMaterial({
     color: 0xffffff, vertexColors: true, roughness: 0.60, metalness: 0.16, side: THREE.DoubleSide,
-    emissive: pal.top, emissiveIntensity: 0.055,
+    emissive: pal.top, emissiveIntensity: 0.035,   // am108 #34 — 은은하게 낮춤
   });
   m.userData.sharedMat = true;      // 투명인간(stealth)처럼 내 아바타 재질만 바꿔야 할 때는 복제해서 쓴다
   m.name = 'hanbokSilk_' + pal.name;
@@ -1083,7 +1084,7 @@ export function hanbokShimmer(t) {
   for (const k in _hanbokMatCache) {
     const m = _hanbokMatCache[k];
     const pi = Number(k.charAt(0)) || 0;
-    m.emissiveIntensity = 0.05 + 0.018 * Math.sin((t || 0) * 1.7 + pi * 0.8);
+    m.emissiveIntensity = 0.032 + 0.010 * Math.sin((t || 0) * 1.7 + pi * 0.8);
   }
 }
 function buildHanbokFor(pet, pi, opts) {
@@ -1608,7 +1609,9 @@ export function buildPet(style) {
        양털 재질에 은은한 자체 발광을 더해 밤·그늘에서도 까맣게 죽지 않게 한다 */
     const woolGeo = new THREE.SphereGeometry(1, 12, 9);
     woolGeo.userData.shared = true;
-    const woolMat = new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.97, metalness: 0, emissive: 0x4a4438, emissiveIntensity: 0.30 });
+    /* am108 #26 — 뽀글털도 양 털색(크림/회색)에 맞춰 조화롭게 (크림=따뜻한 크림, 회색=회색 톤) */
+    const woolCol = new THREE.Color(fur.light).lerp(new THREE.Color(fur.body), 0.34);
+    const woolMat = new THREE.MeshStandardMaterial({ color: woolCol, roughness: 0.97, metalness: 0, emissive: woolCol.clone().multiplyScalar(0.3), emissiveIntensity: 0.30 });
     const WOOL = [
       [0, 0.47, -0.05, 0.32], [-0.27, 0.41, -0.07, 0.24], [0.27, 0.41, -0.07, 0.24],
       [-0.15, 0.53, 0.07, 0.22], [0.15, 0.53, 0.07, 0.22], [0, 0.43, 0.13, 0.19],

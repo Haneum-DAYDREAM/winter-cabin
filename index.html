@@ -2752,7 +2752,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20270103am107" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20270103am108" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -3267,7 +3267,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 <div id="icefish-book" aria-hidden="true">
   <div class="ifb-card" role="dialog" aria-modal="true" aria-label="얼음 낚시 도감">
     <h3>🎣 얼음 낚시</h3>
-    <div class="ifb-tabs"><button type="button" id="icefish-tab-book" class="on">📖 내 도감</button><button type="button" id="icefish-tab-board">&#127942; 최근 조과</button><button type="button" id="icefish-tab-hall">👑 명예의 전당</button></div>
+    <div class="ifb-tabs"><button type="button" id="icefish-tab-book" class="on">📖 내 도감</button><button type="button" id="icefish-tab-board">🏆 오늘의 기록</button><button type="button" id="icefish-tab-hall">👑 명예의 전당</button></div>
     <div class="ifb-sub" id="icefish-book-sub">스케이트장 뒤 얼음 낚시터에서 잡은 것들 · 이 기기에 저장돼요</div>
     <div id="icefish-break-row"></div>
     <div id="icefish-book-list"></div>
@@ -3309,6 +3309,9 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 </div>
 <style>
 #icedisplay, #iceeat { position:fixed; inset:0; z-index:125; display:none; align-items:center; justify-content:center; background:rgba(4,10,20,.55); }
+/* ⛄ am108 #35 — 전시대 2단 16칸: 마크식 진열장 그리드 8열 × 2줄 */
+#icedisplay-slots { grid-template-columns:repeat(8,1fr); gap:3px; }
+@media (max-width: 430px){ #icedisplay-slots { gap:2px; } #icedisplay-slots .dsp-nick { font-size:7px; } #icedisplay-slots .fiv-slot { font-size:17px; } }
 #icedisplay.on, #iceeat.on { display:flex; }
 .dsp-label { font-size:11px; font-weight:900; color:#2f2f2f; margin:8px 0 4px; }
 .dsp-slot .dsp-nick { position:absolute; left:2px; right:2px; bottom:1px; font-size:8px; font-weight:800; color:#eaf6ff; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:rgba(20,30,50,.72); border-radius:3px; line-height:1.25; }
@@ -3347,7 +3350,14 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 #icefish-mark { position:absolute; top:-2px; bottom:-2px; width:6px; margin-left:-3px; border-radius:3px; background:#ff5d6c; box-shadow:0 0 8px rgba(255,120,140,.9); }
 #icefish-bang.gold { color:#ffe066; text-shadow:0 0 18px rgba(255,200,60,.95),0 2px 0 #7a4a00; letter-spacing:1px; }
 .ifb-tabs { display:flex; gap:6px; margin:6px 0 8px; }
-.ifb-tabs button { flex:1; height:36px; border-radius:12px; border:1px solid rgba(170,220,255,.4); background:rgba(255,255,255,.06); color:#cfe8ff; font-size:12.5px; font-weight:800; }
+.ifb-tabs button { flex:1 1 0; min-width:0; height:36px; padding:0 4px; border-radius:12px; border:1px solid rgba(170,220,255,.4); background:rgba(255,255,255,.06); color:#cfe8ff; font-size:12.5px; font-weight:800; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:3px; overflow:hidden; }
+/* 🎣 am108 #39 — 좁은 아이폰(393px)에서도 3개 탭(📖 내 도감 · 🏆 오늘의 기록 · 👑 명예의 전당)이 잘리거나 줄바꿈 없이 또렷하게 */
+@media (max-width: 430px){
+  .ifb-tabs { gap:4px; }
+  .ifb-tabs button { font-size:11px; padding:0 2px; letter-spacing:-0.2px; }
+}
+/* 🎣 am108 #9 — 얼음 낚시 HUD 가 떠 있는 동안에는 오른쪽 아래 버튼(#actions)이 가리지 않게 잠시 숨김 */
+body.icefish-on #actions { display:none !important; }
 .ifb-tabs button.on { background:linear-gradient(160deg,#2c6ea8,#173e63); color:#fff; border-color:#9fdcff; }
 .ifb-rod { font-size:12.5px; color:#ffe8b0; font-weight:800; margin:2px 0 4px; }
 .ifb-rod-next { font-size:11px; color:#9dc2df; font-weight:600; margin-left:4px; }
