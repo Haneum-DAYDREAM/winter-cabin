@@ -2358,6 +2358,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <button class="ctx" id="ctx-icefish"><span class="emo">🎣</span><span class="lbl">얼음 낚시</span></button>
     <button class="ctx" id="ctx-icefry"><span class="emo">🍤</span><span class="lbl">빙어·송어 튀기기</span></button>
     <button class="ctx" id="ctx-icebungeo"><span class="emo">🐟</span><span class="lbl">붕어빵 굽기</span></button>
+    <button class="ctx" id="ctx-icedisplay"><span class="emo">⛄</span><span class="lbl">피규어 전시대</span></button>
     <button class="ctx" id="ctx-icepicnic"><span class="emo">🧺</span><span class="lbl">포장마차 자리 앉기</span></button>
     <button class="ctx" id="ctx-icechest"><span class="emo">🪣</span><span class="lbl">낚시통</span></button>
     <button class="ctx" id="ctx-jjimfish"><span class="emo">🎣</span><span class="lbl">낚시터로 가기</span></button>
@@ -3266,7 +3267,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 <div id="icefish-book" aria-hidden="true">
   <div class="ifb-card" role="dialog" aria-modal="true" aria-label="얼음 낚시 도감">
     <h3>🎣 얼음 낚시</h3>
-    <div class="ifb-tabs"><button type="button" id="icefish-tab-book" class="on">📖 내 도감</button><button type="button" id="icefish-tab-board">&#127942; 최근 조과</button></div>
+    <div class="ifb-tabs"><button type="button" id="icefish-tab-book" class="on">📖 내 도감</button><button type="button" id="icefish-tab-board">&#127942; 최근 조과</button><button type="button" id="icefish-tab-hall">👑 명예의 전당</button></div>
     <div class="ifb-sub" id="icefish-book-sub">스케이트장 뒤 얼음 낚시터에서 잡은 것들 · 이 기기에 저장돼요</div>
     <div id="icefish-break-row"></div>
     <div id="icefish-book-list"></div>
@@ -3283,6 +3284,39 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <div class="fiv-detail" id="fishinv-detail">슬롯을 톡 눌러 보면 자세한 설명이 나와요</div>
   </div>
 </div>
+<!-- ⛄ am104 #45·#73 — 피규어 전시대 진열장 (마크식 8칸) -->
+<div id="icedisplay" aria-hidden="true">
+  <div class="fiv-card" role="dialog" aria-modal="true" aria-label="피규어 전시대">
+    <div class="fiv-head"><span class="fiv-title">⛄ 피규어 전시대</span><button type="button" id="icedisplay-close" aria-label="닫기">✕</button></div>
+    <div class="fiv-rod" id="icedisplay-info"></div>
+    <div class="dsp-label">전시대 (8칸)</div>
+    <div class="fiv-grid" id="icedisplay-slots"></div>
+    <div class="dsp-label">내 낚시통 아이템</div>
+    <div class="fiv-grid" id="icedisplay-items"></div>
+    <div class="fiv-detail" id="icedisplay-detail">칸 또는 아이템을 톡 눌러 선택해요</div>
+    <div class="dsp-actions"><button type="button" id="icedisplay-act" class="dsp-btn" disabled>전시하기</button></div>
+  </div>
+</div>
+<!-- 🍤 am104 #52 — 원형 테이블에서 먹을 거 고르기 / [먹기] -->
+<div id="iceeat" aria-hidden="true">
+  <div class="fiv-card" role="dialog" aria-modal="true" aria-label="먹거리">
+    <div class="fiv-head"><span class="fiv-title">🍽 포장마차 간식</span><button type="button" id="iceeat-close" aria-label="닫기">✕</button></div>
+    <div class="fiv-rod" id="iceeat-info">포차에서 요리한 간식이 쌓여 있어요 · 골라서 [먹기]</div>
+    <div class="fiv-grid" id="iceeat-grid"></div>
+    <div class="fiv-detail" id="iceeat-detail">먹을 음식을 톡 눌러 고르세요</div>
+    <div class="dsp-actions"><button type="button" id="iceeat-act" class="dsp-btn" disabled>먹기</button></div>
+  </div>
+</div>
+<style>
+#icedisplay, #iceeat { position:fixed; inset:0; z-index:125; display:none; align-items:center; justify-content:center; background:rgba(4,10,20,.55); }
+#icedisplay.on, #iceeat.on { display:flex; }
+.dsp-label { font-size:11px; font-weight:900; color:#2f2f2f; margin:8px 0 4px; }
+.dsp-slot .dsp-nick { position:absolute; left:2px; right:2px; bottom:1px; font-size:8px; font-weight:800; color:#eaf6ff; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:rgba(20,30,50,.72); border-radius:3px; line-height:1.25; }
+.dsp-actions { margin-top:8px; display:flex; justify-content:flex-end; }
+.dsp-btn { min-width:112px; padding:8px 14px; font-family:inherit; font-size:13px; font-weight:900; color:#fff; background:#3f8f3f; border:3px solid #1f4f1f; border-radius:4px; cursor:pointer; }
+.dsp-btn.rm { background:#b2453c; border-color:#5a1f1a; }
+.dsp-btn:disabled { background:#8b8b8b; border-color:#555; cursor:default; opacity:.75; }
+</style>
 <style>
 #fishinv { position:fixed; inset:0; z-index:125; display:none; align-items:center; justify-content:center; background:rgba(4,10,20,.55); }
 #fishinv.on { display:flex; }

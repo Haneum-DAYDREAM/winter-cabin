@@ -1573,25 +1573,28 @@ export function buildPet(style) {
     try {
       const hornMat = new THREE.MeshStandardMaterial({ color: 0xd4d6dc, roughness: 0.55, metalness: 0.08, emissive: 0x3a3d45, emissiveIntensity: 0.30 });
       hornMat.userData.shared = true;
+      /* am104 #59 보완 — "뿔 ㄱ왜케작아 처음 뿔정도도 괜찮아": am101 시절의 돌돌 말린 뿔 곡선을 연한 회색으로 넉넉하게 */
       const makeHorn = (sx) => {
         const curve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(0.00, 0.00, 0.00),
-          new THREE.Vector3(sx * 0.075, 0.075, -0.015),
-          new THREE.Vector3(sx * 0.145, 0.115, -0.035),
-          new THREE.Vector3(sx * 0.175, 0.055, -0.04),
+          new THREE.Vector3(sx * 0.28, 0.44, 0.00),
+          new THREE.Vector3(sx * 0.47, 0.54, -0.08),
+          new THREE.Vector3(sx * 0.62, 0.42, -0.14),
+          new THREE.Vector3(sx * 0.58, 0.24, -0.10),
+          new THREE.Vector3(sx * 0.42, 0.24, -0.05),
+          new THREE.Vector3(sx * 0.34, 0.34, -0.02),
         ]);
-        const g = new THREE.TubeGeometry(curve, 10, 0.045, 8, false);
+        const g = new THREE.TubeGeometry(curve, 16, 0.072, 9, false);
         g.userData.shared = true;
         return g;
       };
       for (const sx of [-1, 1]) {
         const hg = new THREE.Group();
-        hg.position.set(sx * 0.50, 0.31, -0.05);   // 족두리 챙 밖 옆으로 살짝 보이게
+        hg.position.set(0, 0, 0);
         const horn = new THREE.Mesh(makeHorn(sx), hornMat);
         horn.castShadow = false; horn.receiveShadow = false;
         hg.add(horn);
-        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.050, 10, 8), hornMat);
-        tip.position.set(sx * 0.175, 0.055, -0.04); tip.castShadow = false; tip.receiveShadow = false;
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.078, 10, 8), hornMat);
+        tip.position.set(sx * 0.34, 0.34, -0.02); tip.castShadow = false; tip.receiveShadow = false;
         hg.add(tip);
         head.add(hg);
       }
@@ -1769,8 +1772,9 @@ export function buildPet(style) {
   let bokjumeoni = null;
   try {
     bokjumeoni = buildBokjumeoniHand();
-    bokjumeoni.position.set(0.12, -0.02, 0.04);
-    bokjumeoni.rotation.z = 1.32;          // 왼팔(숙인 자세)에서도 주머니가 월드 아래로 자연스럽게 드리워지게
+    /* 🧧 am104 #72 — 한복 치마 안쪽에 파묻히지 않게 손/팔 바깥쪽(x·z 외곽)으로 살짝 더 빼서 또렷하게 */
+    bokjumeoni.position.set(0.27, 0.05, 0.13);
+    bokjumeoni.rotation.z = 1.05;          // 왼팔(숙인 자세)에서도 주머니가 월드 아래로 자연스럽게 드리워지게
     handL.add(bokjumeoni);
     bokjumeoni.visible = false;
   } catch (e) { bokjumeoni = null; }
@@ -2332,7 +2336,7 @@ export function animateDeer(deer, dt, t, opts) {
   /* ---- 🙇 am102 #16 — 세배: 넙죽 엎드려 절 (bowing 0~1) · 추가 메시 없이 기존 본/팔/머리 회전만 사용 ---- */
   if (bowing > 0.002) {
     const p = Math.max(0, Math.min(1, bowing));
-    const k = Math.sin(p * Math.PI);                 // 0 → 1 → 0 (절 올렸다 내렸다)
+    const k = p;                                     // 🎀 am104 #53 — bowing(bowAmountOf)이 이미 0→1→0 곡선이라 그대로 쓴다 (sin 중복 적용 시 두 번 연속 절하던 버그 수정)
     deer.rig.rotation.x = (deer.rig.rotation.x || 0) + 0.92 * k;
     deer.rig.position.y = bob - 0.08 * k;
     deer.arms.R.rotation.x = -1.25 * k; deer.arms.R.rotation.z = 0.30 + 0.18 * k;
