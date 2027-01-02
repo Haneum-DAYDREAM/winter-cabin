@@ -16930,9 +16930,9 @@ function makePlayerSnowman(x, z, rot, scarf, nick, mine, species, opt = {}) {
     /* 🧧 am99 — 산타모자(ALL_SANTA_DEFAULT=false) OFF → 새로 만드는 눈사람에도 산타모자 없음 */
     const sh = snowmanSantaHatOf(g);
     if (sh) sh.visible = !!ALL_SANTA_DEFAULT;
-    /* ⛄ am101 #4 → am102 #9 — 새로 만드는 눈사람에도 전통 모자 4종 중 하나를 골고루 */
-    const jh = snowmanJokduriOf(g, (rec && rec.snowId) ? snowmanHatKindByKey(rec.snowId) : SNOWMAN_HAT_KINDS[(world.snowmen.length - 1 + 4) % SNOWMAN_HAT_KINDS.length]);
-    if (jh) jh.visible = true;
+    /* ⛄ am101 #4 → am102 #23 — 새로 만드는 눈사람도 모자 없음(민머리 · 색동 저고리는 characters.js 가 몸통에 붙임) */
+    const inner0 = (g.children && g.children[0] && g.children[0].isGroup) ? g.children[0] : g;
+    if (inner0.userData && inner0.userData.snowJokduri) inner0.userData.snowJokduri.visible = false;
   } catch (e) {}
   /* 눈사람 이름표는 사람 이름표와 달리 주변 네모 틀을 두지 않는다(2026-12-11)
      — 눈사람이 많을 때 사람 이름표와 헷갈리지 않게, 이모지를 붙인 글씨만 외곽선 위에 띄운다. */
@@ -38013,7 +38013,7 @@ function applySnowmanSantaHats(on) {
    (characters.js buildSnowmanTraditionHat — 캐릭터용 전통 모자와 같은 공용 Geometry/Material)
    · 광장의 모든 눈사람(방문자가 만든 눈사람 + 왕눈사람) · 새로 만드는 눈사람에도 바로 붙인다.
    · 순서대로 4종을 돌려 씌우고, 새 눈사람은 그 순번(또는 snowId 해시)으로 결정 → 한쪽에 몰리지 않게 골고루 */
-const SNOWMAN_HAT_KINDS = ['bokgeon', 'jobawi', 'gat', 'jokduri'];
+const SNOWMAN_HAT_KINDS = ['bokgeon', 'gat', 'jokduri'];   // ⛄ am102 #23 — 모자 씌우기 취소(민머리) · 상수만 유지
 const SNOWMAN_HAT_LABEL = { bokgeon: '복건', jobawi: '조바위', gat: '작은 갓', jokduri: '꽃 족두리' };
 function snowmanHatKindByKey(key) {
   let h = 2166136261;
@@ -38041,19 +38041,20 @@ function snowmanHatKindOfGroup(grp) {
   } catch (e) { return null; }
 }
 function applySnowmanJokduriHats(on) {
-  const v = !!on;
-  (world.snowmen || []).forEach((rec, i) => {
-    if (!rec || !rec.group || rec.melting != null) return;
-    const kind = SNOWMAN_HAT_KINDS[i % SNOWMAN_HAT_KINDS.length];
-    const hat = snowmanJokduriOf(rec.group, kind);
-    if (hat) hat.visible = v;
-  });
+  /* ⛄ am102 #23 — 윤승 님 "눈사람 모자 이상하다 그냥 다 빼주ㅜ" → "색동저고리같은거로 ㄱㄱ":
+     전통 모자 골고루 씌우기 취소 — 광장 눈사람 5 + 왕눈사람 + 새로 만드는 눈사람 모두 민머리(모자 없음).
+     (이미 붙어 있던 모자도 숨긴다 · 몸통 색동 저고리는 characters.js buildSnowman 이 만든다) */
+  void on;
+  const hide = (grp) => {
+    try {
+      const inner = (grp && grp.children && grp.children[0] && grp.children[0].isGroup) ? grp.children[0] : grp;
+      const hat = inner && inner.userData ? inner.userData.snowJokduri : null;
+      if (hat) hat.visible = false;
+    } catch (e) {}
+  };
+  (world.snowmen || []).forEach((rec) => { if (rec && rec.group) hide(rec.group); });
   const gs = world.giantSnowman;
-  if (gs && gs.group) {
-    const hat = snowmanJokduriOf(gs.group, snowmanHatKindByKey('giant-snowman-haneum'));
-    if (hat) hat.visible = v;
-    if (v && gs.label) gs.label.position.y = gs.pos.y + 10.9;
-  }
+  if (gs && gs.group) hide(gs.group);
 }
 
 /* 2026-12-14 윤승 님:

@@ -860,6 +860,29 @@ const C_GEO = {
   capsule: (r, l, cs = 4, rs = 8) => memoGeo('p|' + r + '|' + l + '|' + cs + '|' + rs, () => new THREE.CapsuleGeometry(r, l, cs, rs)),
 };
 
+/* ⛄ am102 #23 — 색동 저고리 (윤승 님 "눈사람 모자 이상하다 그냥 다 빼주ㅜ" → "색동저고리같은거로 ㄱㄱ")
+   · 몸통을 두르는 알록달록 색동 띠 1장(캔버스 텍스처) — 공유 Geometry·Material, 눈사람당 드로우콜 +1 */
+let _saekJacketMat = null, _saekJacketGeo = null;
+function _saekJacketMaterial() {
+  if (_saekJacketMat) return _saekJacketMat;
+  try {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+    const c = cv.getContext('2d');
+    const cols = ['#e5484d', '#ffd24a', '#3f8cff', '#3fbf7f', '#ff8ec2', '#ffa94d', '#8e6bff', '#fff3d6'];
+    const w = 32;
+    for (let i = 0; i < 8; i++) { c.fillStyle = cols[i % cols.length]; c.fillRect(i * w, 0, w, 64); }
+    c.fillStyle = '#fdfdfd'; c.fillRect(0, 0, 256, 8); c.fillRect(0, 56, 256, 8);
+    c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0, 8, 256, 3); c.fillRect(0, 53, 256, 3);
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    _saekJacketMat = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.84, metalness: 0 });
+  } catch (e) { _saekJacketMat = new THREE.MeshStandardMaterial({ color: 0xe5484d, roughness: 0.85 }); }
+  return _saekJacketMat;
+}
+function _saekJacketGeometry() {
+  if (_saekJacketGeo) return _saekJacketGeo;
+  _saekJacketGeo = new THREE.SphereGeometry(0.465, 26, 5, 0, Math.PI * 2, Math.PI * 0.36, Math.PI * 0.24);
+  return _saekJacketGeo;
+}
 export function buildSnowman(opt = {}) {
   const sp = ['deer', 'cat', 'dog', 'mouse', 'pig'].includes(opt.species) ? opt.species : 'deer';
   const s = opt.scale || 1;
@@ -901,6 +924,12 @@ export function buildSnowman(opt = {}) {
   const body = ball(BODY_R, M.snow, 0, BODY_Y, 0, 1.02, 0.99, 0.96, 26);
   const head = ball(HEAD_R, M.snow, 0, HEAD_Y, 0, 1.02, 0.98, 1.0, 30);
   body.name = 'snowBody';
+  /* ⛄ am102 #23 — 색동 저고리 띠 (몸통 둘레) — 모자 대신 귀여운 색동 띠 하나 */
+  try {
+    const jk = put(_saekJacketGeometry(), _saekJacketMaterial(), 0, BODY_Y, 0);
+    jk.scale.set(1.028, 0.997, 0.972);
+    jk.name = 'snowJacket';
+  } catch (e) {}
   head.name = 'snowHead';
 
   // ---- 얼굴: 초롱초롱한 조약돌 눈 + 흰 빛 반사 ----
