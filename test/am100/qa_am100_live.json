@@ -1,0 +1,57 @@
+[
+ {
+  "name": "live md5 index.html",
+  "ok": true,
+  "detail": "local=03e9200ed6 live=03e9200ed6"
+ },
+ {
+  "name": "live md5 main.js",
+  "ok": true,
+  "detail": "local=3d3c58cb54 live=3d3c58cb54"
+ },
+ {
+  "name": "live md5 world.js",
+  "ok": true,
+  "detail": "local=3d64af8918 live=3d64af8918"
+ },
+ {
+  "name": "live md5 characters.js",
+  "ok": true,
+  "detail": "local=136bcfc235 live=136bcfc235"
+ },
+ {
+  "name": "live index.html ?v=20270102am100",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "live: am100 스크립트 로드",
+  "ok": true,
+  "detail": "neum-daydream.github.io/winter-cabin/main.js?v=20270102am100"
+ },
+ {
+  "name": "live: 3호 눈밭 슬롯 3",
+  "ok": true,
+  "detail": "3"
+ },
+ {
+  "name": "live: 소원나무·성 palace3·조명 54",
+  "ok": true,
+  "detail": "{\"tree\": true, \"castle\": \"palace3\", \"amb\": 54}"
+ },
+ {
+  "name": "live: 새해 버튼 제거 · 오두막으로 라벨",
+  "ok": true,
+  "detail": "{\"nyBtn\": false, \"jump\": \"\\ud83c\\udfe0 \\uc624\\ub450\\ub9c9\\uc73c\\ub85c\"}"
+ },
+ {
+  "name": "live: 오두막 5회 왕복 메모리 누수 없음",
+  "ok": false,
+  "detail": "{\"before\": {\"g\": 714, \"t\": 34}, \"after\": {\"g\": 1008, \"t\": 46}}"
+ },
+ {
+  "name": "live: pageerror 0",
+  "ok": true,
+  "detail": "[]"
+ }
+]
