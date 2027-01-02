@@ -1,0 +1,85 @@
+{
+ "label": "am100",
+ "ver": "20270102am100",
+ "outdoor": {
+  "calls": 1058,
+  "tris": 394296,
+  "geo": 979,
+  "tex": 54,
+  "programs": 53,
+  "meshes": 6203,
+  "instances": 4603
+ },
+ "outdoor_fps": 0.9,
+ "cabin1f": {
+  "calls": 1059,
+  "tris": 357885,
+  "geo": 1508,
+  "tex": 61,
+  "programs": 80,
+  "meshes": 6203,
+  "instances": 4603
+ },
+ "cabin1f_fps": 0.6,
+ "attic": {
+  "calls": 1184,
+  "tris": 371294,
+  "geo": 2126,
+  "tex": 100,
+  "programs": 104,
+  "meshes": 6203,
+  "instances": 4603
+ },
+ "attic_fps": 4.3,
+ "after_rounds_outdoor": {
+  "calls": 701,
+  "tris": 366874,
+  "geo": 2166,
+  "tex": 102,
+  "programs": 106,
+  "meshes": 6203,
+  "instances": 4603
+ },
+ "rounds_outdoor": [
+  {
+   "calls": 701,
+   "tris": 366874,
+   "geo": 2166,
+   "tex": 101,
+   "programs": 106,
+   "meshes": 6203,
+   "instances": 4603
+  },
+  {
+   "calls": 701,
+   "tris": 366874,
+   "geo": 2166,
+   "tex": 102,
+   "programs": 106,
+   "meshes": 6203,
+   "instances": 4603
+  },
+  {
+   "calls": 701,
+   "tris": 366874,
+   "geo": 2166,
+   "tex": 102,
+   "programs": 106,
+   "meshes": 6203,
+   "instances": 4603
+  }
+ ],
+ "leak": {
+  "geo": 0,
+  "tex": 1,
+  "round_deltas_geo": [
+   0,
+   0
+  ],
+  "round_deltas_tex": [
+   1,
+   0
+  ]
+ },
+ "errors": []
+}

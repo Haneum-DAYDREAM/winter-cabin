@@ -4,10 +4,10 @@
 import * as THREE from './three.module.min.js';
 
 /* ------------------------------------------------------------------ 캐릭터(밤비·고양이·강아지·쥐양이·아기돼지) */
-export const SPECIES = ['deer', 'cat', 'dog', 'mouse', 'pig'];
-export const SPECIES_LABEL = { deer: '밤비', cat: '고양이', dog: '강아지', mouse: '쥐양이', pig: '아기돼지' };
-export const SPECIES_EMOJI = { deer: '🦌', cat: '🐱', dog: '🐶', mouse: '🐭', pig: '🐷' };
-export const SPECIES_SCALE = { deer: 0.82, cat: 0.78, dog: 0.86, mouse: 0.72, pig: 0.78 };
+export const SPECIES = ['deer', 'cat', 'dog', 'mouse', 'pig', 'sheep'];   // am101 #10 — 🐑 양 추가
+export const SPECIES_LABEL = { deer: '밤비', cat: '고양이', dog: '강아지', mouse: '쥐양이', pig: '아기돼지', sheep: '양' };
+export const SPECIES_EMOJI = { deer: '🦌', cat: '🐱', dog: '🐶', mouse: '🐭', pig: '🐷', sheep: '🐑' };
+export const SPECIES_SCALE = { deer: 0.82, cat: 0.78, dog: 0.86, mouse: 0.72, pig: 0.78, sheep: 0.80 };
 
 export const FUR_TONES = [
   { body: 0xbf8853, light: 0xf7e5cb, spot: 0xfff6e6, dark: 0xa06f41, name: '연갈색' },
@@ -28,9 +28,12 @@ export function furTones(species) {
 }
 export const SCARF_COLORS = [0xc84a3e, 0x3d7c60, 0x40699e, 0xd98bb0, 0x8b6bb1, 0xd9a13f, 0x1f6b3d];
 export const SCARF_NAMES = ['빨강', '초록', '파랑', '핑크', '보라', '노랑', '트리옷'];
-export const HAT_TYPES = ['none', 'santa', 'beanie', 'earmuff', 'ribbon', 'rudolph'];
-export const HAT_NAMES = { none: '민머리', santa: '산타모자', beanie: '방울모자', earmuff: '귀마개', ribbon: '리본', rudolph: '루돌프 코' };
-export const HAT_NAMES_DEER = { none: '아기뿔', santa: '산타모자', beanie: '방울모자', earmuff: '귀마개', ribbon: '리본', rudolph: '루돌프 코' };
+export const HAT_TYPES = ['none', 'santa', 'beanie', 'earmuff', 'ribbon', 'rudolph', 'bokgeon', 'jobawi', 'gat', 'jokduri'];
+/* am101 #4 — 전통 모자 4종 추가: 복건(검정 비단+금박) · 조바위(파스텔 겨울 모자) · 작은 갓(얇은 끈) · 꽃 족두리(파스텔 구슬·꽃) */
+/* 🎀 am101 #24 — 윤승 님 "산타모자랑 방울모자 탭 없애줘": 프로필 꾸미기 선택지에서 제외 (예전 저장값은 none 으로 안전 폴백) */
+export const HAT_HIDDEN = ['santa', 'beanie'];
+export const HAT_NAMES = { none: '민머리', santa: '산타모자', beanie: '방울모자', earmuff: '귀마개', ribbon: '리본', rudolph: '루돌프 코', bokgeon: '복건', jobawi: '조바위', gat: '작은 갓', jokduri: '꽃 족두리' };
+export const HAT_NAMES_DEER = { none: '아기뿔', santa: '산타모자', beanie: '방울모자', earmuff: '귀마개', ribbon: '리본', rudolph: '루돌프 코', bokgeon: '복건', jobawi: '조바위', gat: '작은 갓', jokduri: '꽃 족두리' };
 
 export function randomStyle(species) {
   /* am99 — 설날 한복 시즌: 무작위 모자에 산타모자(index 1)는 뽑지 않는다(직접 고르는 칩은 유지) */
@@ -49,7 +52,7 @@ export function normalizeStyle(s) {
     species: SPECIES.includes(s.species) ? s.species : 'deer',
     fur: mod(s.fur, furTones(s.species).length, 0),
     scarf: mod(s.scarf, SCARF_COLORS.length, 0),
-    hat: mod(s.hat, HAT_TYPES.length, 0),
+    hat: (() => { const h = mod(s.hat, HAT_TYPES.length, 0); return HAT_HIDDEN.includes(HAT_TYPES[h]) ? 0 : h; })(),   // am101 #24 — 제거된 모자(산타·방울)는 기본으로 폴백
   };
 }
 export const styleKey = (s) => `${s.species}-${s.fur}-${s.scarf}-${s.hat}`;
@@ -57,9 +60,10 @@ export const styleKey = (s) => `${s.species}-${s.fur}-${s.scarf}-${s.hat}`;
 export const PRESETS = [
   { species: 'deer', fur: 0, scarf: 0, hat: 0, label: '밤비' },
   { species: 'cat', fur: 2, scarf: 3, hat: 4, label: '고양이' },
-  { species: 'dog', fur: 1, scarf: 2, hat: 1, label: '강아지' },
-  { species: 'mouse', fur: 3, scarf: 4, hat: 2, label: '쥐양이' },
+  { species: 'dog', fur: 1, scarf: 2, hat: 3, label: '강아지' },   /* am101 #24 — 산타모자 제거 → 귀마개 */
+  { species: 'mouse', fur: 3, scarf: 4, hat: 7, label: '쥐양이' },  /* am101 #24 — 방울모자 제거 → 조바위 */
   { species: 'pig', fur: 0, scarf: 3, hat: 0, label: '아기돼지' },
+  { species: 'sheep', fur: 2, scarf: 4, hat: 9, label: '양' },
 ];
 
 /* 마시멜로 김이·노릇 빛용 부드러운 원형 텍스처 */
@@ -213,6 +217,22 @@ function faceTexture(species, furIdx) {
       g.ellipse(cx + s2 * (gap + 2), eyeY - 36, 4.5, 6.5, 0, 0, Math.PI * 2);
       g.fill();
     }
+  } else if (species === 'sheep') {
+    /* 🐑 am101 #10 — 양: 수염·점박이 없이 몽글몽글한 볼과 작은 미소 */
+    g.strokeStyle = '#6a5548';
+    g.lineWidth = 3.8;
+    g.beginPath();
+    g.arc(cx - 9, noseY + 26, 9, 0.05 * Math.PI, 0.95 * Math.PI);
+    g.stroke();
+    g.beginPath();
+    g.arc(cx + 9, noseY + 26, 9, 0.05 * Math.PI, 0.95 * Math.PI);
+    g.stroke();
+    g.fillStyle = 'rgba(255,252,246,0.9)';
+    for (const [dx, dy, r] of [[-64, -70, 12], [64, -70, 12], [-40, -98, 10], [40, -98, 10], [0, -108, 11]]) {
+      g.beginPath();
+      g.arc(cx + dx, eyeY + dy, r, 0, Math.PI * 2);
+      g.fill();
+    }
   } else {
     g.strokeStyle = '#4a362a';
     g.lineWidth = 3.4;
@@ -272,6 +292,19 @@ function sweaterTexture(species, scarfIdx) {
     g.fillRect(0, H - 18, W, 6);
     g.fillStyle = 'rgba(255,255,255,0.12)';
     for (let y = 30; y < H; y += 30) g.fillRect(0, y, W, 8);
+  } else if (species === 'sheep') {
+    /* 🐑 am101 #10 — 양: 몽글 크림 니트 */
+    g.fillStyle = '#fbf6ec';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(236,222,200,0.85)';
+    for (let y = 20; y < H; y += 46) {
+      for (let x = (Math.round(y / 46) % 2) * 26; x < W; x += 52) {
+        g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.fillStyle = 'rgba(214,180,150,0.7)';
+    g.fillRect(0, 0, W, 14);
+    g.fillRect(0, H - 14, W, 14);
   } else if (species === 'pig') {
     // 아기돼지: 딸기우유 니트 — 크림 바탕에 연분홍 줄무니와 콩콩 점
     g.fillStyle = '#fdf1f4';
@@ -652,6 +685,21 @@ export function buildSnowmanSantaHat() {
   pom.position.set(0.16 * k, 0.95 * k, -0.05 * k);
   g.add(pom);
   g.rotation.set(-0.06, 0, 0.04);       // 뒤로 살짝 젖히고 한쪽으로 기울여 자연스럽게
+  g.visible = false;
+  return g;
+}
+
+/* ============================================================ am101 #4 — 광장 눈사람 전원 '꽃 족두리' 통일
+   윤승 님 — “광장 눈사람 5개는 전부 꽃 족두리로만 통일(기존 산타모자 없이 5개 모두 꽃 족두리!)”.
+   캐릭터용 꽃 족두리(buildTraditionHat)를 그대로 나눠 쓰고, 눈사람 머리(반지름 0.58)에 맞춰 살짝 줄여 얹는다.
+   · Geometry/Material 은 _hanbokPropRes 공용 캐시 그대로 (눈사람 수만큼 새 Geometry 0개) */
+export function buildSnowmanFlowerJokduri() {
+  const g = new THREE.Group();
+  const hat = buildTraditionHat('jokduri');
+  const k = 0.58 / 0.60;
+  hat.scale.setScalar(k);
+  hat.rotation.set(-0.06, 0, 0.04);
+  g.add(hat);
   g.visible = false;
   return g;
 }
@@ -1043,6 +1091,7 @@ export function applyHanbok(pet, on = true, paletteIdx, opts) {
   pet._hanbokPi = pi;
   if (!on) {
     if (pet._hanbok) { pet._hanbok.group.visible = false; for (const s of pet._hanbok.sleeves) s.visible = false; }
+    if (pet.bokjumeoni) pet.bokjumeoni.visible = false;   // am101 #5 — 한복 벗으면 손 복주머니도 숨김
     if (pet._hanbokHid) {
       if (pet.scarf && pet._hanbokHid.scarf != null) pet.scarf.visible = pet._hanbokHid.scarf;
       if (pet.scarfKnot && pet._hanbokHid.knot != null) pet.scarfKnot.visible = pet._hanbokHid.knot;
@@ -1061,6 +1110,7 @@ export function applyHanbok(pet, on = true, paletteIdx, opts) {
   }
   pet._hanbok.group.visible = true;
   for (const s of pet._hanbok.sleeves) s.visible = true;
+  if (pet.bokjumeoni) pet.bokjumeoni.visible = true;   // am101 #5 — 한복 착용 중 손 복주머니
   /* 한복을 입으면 knit 목도리·산타모자는 잠시 숨긴다 (벗으면 원래대로) */
   if (!pet._hanbokHid) pet._hanbokHid = { scarf: null, knot: null, hat: null };
   if (pet.scarf) { if (pet._hanbokHid.scarf == null) pet._hanbokHid.scarf = pet.scarf.visible; pet.scarf.visible = false; }
@@ -1073,6 +1123,131 @@ export function hanbokStats() {
   for (const k in _hanbokGeoCache) geos++;
   for (const k in _hanbokMatCache) mats++;
   return { geos, mats };
+}
+
+/* ============================================================ am101 #4·#5 — 전통 모자 4종 · 복주머니 손소품 공용 자원
+   윤승 님 — “복건(검정 비단+금박) · 조바위(파스텔 겨울 모자) · 작은 갓(얇은 끈) · 꽃 족두리(파스텔 구슬·꽃)”,
+   한복 캐릭터 손에 아담한 복주머니.
+   모든 캐릭터가 같은 Geometry/Material 을 나눠 쓴다 (새 Geometry 0개 · 메모리 최소). */
+const _hanbokPropRes = (() => {
+  let c = null;
+  return () => {
+    if (c) return c;
+    const G = {
+      sphere: new THREE.SphereGeometry(1, 14, 10),
+      sphereLo: new THREE.SphereGeometry(1, 10, 8),
+      cone: new THREE.ConeGeometry(1, 1, 14),
+      cyl: new THREE.CylinderGeometry(1, 1, 1, 14),
+      cylTaper: new THREE.CylinderGeometry(1, 0.82, 1, 14),
+      torus: new THREE.TorusGeometry(1, 0.085, 8, 22),
+      box: new THREE.BoxGeometry(1, 1, 1),
+      octa: new THREE.OctahedronGeometry(1, 0),
+    };
+    const mat = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.86, metalness: 0 }, o || {}));
+    const M = {
+      black: mat(0x1c1f2b, { roughness: 0.58, metalness: 0.1 }),
+      blackSoft: mat(0x272b3a, { roughness: 0.72 }),
+      gold: mat(0xe8bb4c, { roughness: 0.34, metalness: 0.72, emissive: 0x3a2a07, emissiveIntensity: 0.3 }),
+      goldSoft: mat(0xf3d27a, { roughness: 0.5, metalness: 0.42 }),
+      cream: mat(0xfff3e2, { roughness: 0.92 }),
+      furWhite: mat(0xfffaf2, { roughness: 0.97 }),
+      pink: mat(0xf6b3c6, { roughness: 0.84 }),
+      pinkDeep: mat(0xec8fa9, { roughness: 0.8 }),
+      mint: mat(0xb9e6d3, { roughness: 0.84 }),
+      lavender: mat(0xcbb8f2, { roughness: 0.84 }),
+      red: mat(0xd6353e, { roughness: 0.5, emissive: 0x3a0508, emissiveIntensity: 0.36 }),
+      sky: mat(0xa9d8f5, { roughness: 0.84 }),
+    };
+    for (const g of Object.values(G)) g.userData.shared = true;
+    for (const m of Object.values(M)) m.userData.shared = true;
+    c = { G, M };
+    return c;
+  };
+})();
+
+/* am101 #4 — 전통 모자 4종을 head 로컬 좌표계에 만든다 (공용 geo/mat) */
+function buildTraditionHat(kind) {
+  const { G, M } = _hanbokPropRes();
+  const g = new THREE.Group();
+  const add = (geo, m, sx, sy, sz, x, y, z, rx = 0, ry = 0, rz = 0) => {
+    const me = new THREE.Mesh(geo, m);
+    me.scale.set(sx, sy, sz); me.position.set(x, y, z); me.rotation.set(rx, ry, rz);
+    me.castShadow = false; me.receiveShadow = false; g.add(me);
+    return me;
+  };
+  if (kind === 'bokgeon') {
+    /* ① 복건 — 검정 비단 두건 + 금박 테두리·금박 무늬 (도령님) */
+    add(G.sphere, M.black, 0.60, 0.46, 0.59, 0, 0.44, -0.02);
+    add(G.torus, M.gold, 0.565, 0.565, 0.50, 0, 0.37, 0.02, Math.PI / 2, 0, 0);
+    add(G.box, M.blackSoft, 0.52, 0.42, 0.07, 0, 0.22, -0.50, 0.16, 0, 0);   // 뒤로 떨어지는 두건 자락
+    add(G.box, M.blackSoft, 0.055, 0.10, 0.62, 0, 0.88, -0.02);               // 꼭대기 능선
+    add(G.octa, M.gold, 0.085, 0.085, 0.03, 0, 0.55, 0.535);                   // 이마 위 금박 문양
+    add(G.octa, M.gold, 0.05, 0.05, 0.02, -0.3, 0.5, 0.45, 0, 0.5, 0);
+    add(G.octa, M.gold, 0.05, 0.05, 0.02, 0.3, 0.5, 0.45, 0, -0.5, 0);
+    add(G.sphereLo, M.gold, 0.055, 0.055, 0.05, 0, 0.95, -0.02);
+  } else if (kind === 'jobawi') {
+    /* ② 조바위 — 따뜻한 파스텔(분홍) 털 테두리 겨울 모자 + 앞 장식 */
+    add(G.sphere, M.pink, 0.62, 0.50, 0.62, 0, 0.42, -0.02);
+    add(G.torus, M.furWhite, 0.60, 0.60, 0.62, 0, 0.39, -0.02, Math.PI / 2, 0, 0);
+    add(G.sphere, M.cream, 0.17, 0.24, 0.13, -0.52, 0.14, 0.02);
+    add(G.sphere, M.cream, 0.17, 0.24, 0.13, 0.52, 0.14, 0.02);
+    add(G.sphereLo, M.pinkDeep, 0.09, 0.09, 0.07, 0, 0.78, 0.16);
+    add(G.sphereLo, M.goldSoft, 0.045, 0.045, 0.04, 0, 0.78, 0.235);
+    add(G.sphereLo, M.furWhite, 0.065, 0.065, 0.06, 0, 0.97, 0.02);
+    add(G.torus, M.cream, 0.42, 0.42, 0.32, 0, 0.55, -0.02, Math.PI / 2, 0, 0);
+  } else if (kind === 'gat') {
+    /* ③ 작은 갓 — 귀를 가리지 않는 아담한 챙 + 얇은 끈 */
+    add(G.cyl, M.black, 0.74, 0.03, 0.74, 0, 0.60, -0.02);
+    add(G.torus, M.blackSoft, 0.72, 0.72, 0.42, 0, 0.605, -0.02, Math.PI / 2, 0, 0);
+    add(G.cylTaper, M.black, 0.27, 0.34, 0.27, 0, 0.76, -0.02);
+    add(G.torus, M.goldSoft, 0.255, 0.255, 0.26, 0, 0.615, -0.02, Math.PI / 2, 0, 0);
+    add(G.sphereLo, M.goldSoft, 0.04, 0.04, 0.04, 0.2, 0.90, -0.02);
+    /* 얇은 턱끈 — 귀 안쪽을 따라 내려오는 가는 끈 */
+    add(G.cyl, M.blackSoft, 0.014, 0.62, 0.014, -0.40, 0.22, 0.10, 0, 0, -0.22);
+    add(G.cyl, M.blackSoft, 0.014, 0.62, 0.014, 0.40, 0.22, 0.10, 0, 0, 0.22);
+    add(G.sphereLo, M.goldSoft, 0.035, 0.05, 0.03, 0, -0.10, 0.50);
+  } else if (kind === 'jokduri') {
+    /* ④ 꽃 족두리 — 파스텔 꽃 장식 · 구슬 · 금테의 작은 족두리 */
+    add(G.cylTaper, M.pink, 0.34, 0.24, 0.32, 0, 0.64, -0.02);
+    add(G.torus, M.gold, 0.33, 0.33, 0.30, 0, 0.77, -0.02, Math.PI / 2, 0, 0);
+    add(G.torus, M.goldSoft, 0.345, 0.345, 0.30, 0, 0.535, -0.02, Math.PI / 2, 0, 0);
+    /* 꽃잎 5장 + 꽃심 */
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      add(G.sphereLo, i % 2 ? M.cream : M.pinkDeep, 0.085, 0.085, 0.055, Math.cos(a) * 0.16, 0.90, 0.03 + Math.sin(a) * 0.10);
+    }
+    add(G.sphereLo, M.goldSoft, 0.065, 0.065, 0.06, 0, 0.90, 0.06);
+    for (const [bx, by, bz, m] of [[-0.30, 0.84, 0.08, M.mint], [0.30, 0.84, 0.08, M.lavender], [-0.22, 0.80, -0.28, M.sky], [0.22, 0.80, -0.28, M.mint], [0, 0.96, -0.24, M.lavender]]) {
+      add(G.sphereLo, m, 0.055, 0.055, 0.055, bx, by, bz);
+    }
+    add(G.sphereLo, M.cream, 0.04, 0.04, 0.04, -0.12, 0.95, 0.16);
+    add(G.sphereLo, M.cream, 0.04, 0.04, 0.04, 0.12, 0.95, 0.16);
+    /* 옆으로 늘어뜨린 파스텔 구슬 끈 */
+    add(G.cyl, M.goldSoft, 0.012, 0.16, 0.012, -0.36, 0.52, 0.04, 0, 0, -0.25);
+    add(G.cyl, M.goldSoft, 0.012, 0.16, 0.012, 0.36, 0.52, 0.04, 0, 0, 0.25);
+    add(G.sphereLo, M.pinkDeep, 0.04, 0.04, 0.04, -0.40, 0.44, 0.04);
+    add(G.sphereLo, M.mint, 0.04, 0.04, 0.04, 0.40, 0.44, 0.04);
+  }
+  return g;
+}
+
+/* am101 #5 — 한복 캐릭터 손에 들고 다니는 아담한 복주머니 (공용 geo/mat) */
+function buildBokjumeoniHand() {
+  const { G, M } = _hanbokPropRes();
+  const g = new THREE.Group();
+  g.name = 'bokjumeoniHand';
+  const add = (geo, m, sx, sy, sz, x, y, z) => {
+    const me = new THREE.Mesh(geo, m);
+    me.scale.set(sx, sy, sz); me.position.set(x, y, z);
+    me.castShadow = false; me.receiveShadow = false; g.add(me); return me;
+  };
+  add(G.cyl, M.gold, 0.014, 0.07, 0.014, 0, -0.02, 0);          // 고리 끈
+  add(G.cylTaper, M.gold, 0.055, 0.055, 0.05, 0, -0.08, 0);      // 금빛 주둥이
+  add(G.sphere, M.red, 0.115, 0.125, 0.10, 0, -0.20, 0);        // 복주머니 몸통
+  add(G.sphereLo, M.goldSoft, 0.038, 0.038, 0.03, 0, -0.185, 0.088);   // 금박 무늬
+  add(G.cyl, M.gold, 0.022, 0.08, 0.022, 0, -0.345, 0);        // 금빛 술
+  g.scale.setScalar(0.88);
+  return g;
 }
 
 export function buildPet(style) {
@@ -1342,6 +1517,43 @@ export function buildPet(style) {
       ears.push(ear);
     }
     tailKind = 'dog';
+  } else if (species === 'sheep') {
+    /* 🐑 am101 #10 — 양: 구름 솜털(머리 꼭대기·옆) + 양쪽으로 축 처진 귀 + 돌돌 말린 뿔 */
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Group();
+      ear.position.set(sx * 0.45, 0.24, 0.02);
+      ear.rotation.z = sx * 1.05;
+      ear.rotation.x = -0.1;
+      head.add(ear);
+      const outer = ball(0.2, matBody, 0, 0.1, 0, ear, 16);
+      outer.scale.set(0.62, 1.25, 0.42);
+      const inner = ball(0.13, matPink, 0, 0.1, 0.05, ear, 14);
+      inner.scale.set(0.54, 1.12, 0.28);
+      ears.push(ear);
+    }
+    /* 돌돌 말린 양뿔 (갈색 곡선) */
+    for (const sx of [-1, 1]) {
+      const hornCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(sx * 0.30, 0.46, -0.02),
+        new THREE.Vector3(sx * 0.46, 0.52, -0.10),
+        new THREE.Vector3(sx * 0.56, 0.36, -0.16),
+        new THREE.Vector3(sx * 0.50, 0.22, -0.10),
+        new THREE.Vector3(sx * 0.38, 0.26, -0.06),
+      ]);
+      const horn = new THREE.Mesh(new THREE.TubeGeometry(hornCurve, 14, 0.062, 8, false), matAntler);
+      horn.castShadow = false; horn.receiveShadow = false;
+      head.add(horn);
+    }
+    /* 구름 솜털 — 머리 꼭대기·옆을 몽글몽글하게 덮는 흰 털 뭉치 (공용 구형 1개 재사용) */
+    const woolGeo = new THREE.SphereGeometry(1, 12, 9);
+    woolGeo.userData.shared = true;
+    const woolMat = soft(0xfff8ec, 0.98);
+    for (const [wx, wy, wz, wr] of [[0, 0.46, -0.06, 0.30], [-0.26, 0.40, -0.08, 0.22], [0.26, 0.40, -0.08, 0.22], [-0.14, 0.52, 0.10, 0.20], [0.14, 0.52, 0.10, 0.20], [0, 0.36, 0.22, 0.20], [0, 0.50, -0.30, 0.22]]) {
+      const w = new THREE.Mesh(woolGeo, woolMat);
+      w.position.set(wx, wy, wz); w.scale.setScalar(wr); w.castShadow = false; w.receiveShadow = false;
+      head.add(w);
+    }
+    tailKind = 'sheep';
   } else {
     for (const sx of [-1, 1]) {
       const ear = new THREE.Group();
@@ -1398,6 +1610,9 @@ export function buildPet(style) {
         petal.rotation.z = sx * 0.45;
       }
       ball(0.055, bowMat, 0, 0.54, 0.15, hat, 10);
+    } else if (hatType === 'bokgeon' || hatType === 'jobawi' || hatType === 'gat' || hatType === 'jokduri') {
+      /* am101 #4 — 전통 모자 4종 (공용 geo/mat) */
+      hat.add(buildTraditionHat(hatType));
     }
   }
 
@@ -1468,6 +1683,12 @@ export function buildPet(style) {
     curl.position.set(0, 0.06, -0.205);
     curl.rotation.set(0.12, 0.38, -0.18);
     tail.add(curl);
+  } else if (tailKind === 'sheep') {
+    /* 🐑 am101 #10 — 양: 동글동글 몽글 솜털 꼬리 */
+    const t1 = ball(0.14, matLight, 0, 0.05, -0.04, tail, 12);
+    t1.scale.set(1.0, 1.0, 0.86);
+    ball(0.085, matLight, 0.05, 0.16, -0.09, tail, 10);
+    ball(0.075, matLight, -0.06, 0.10, -0.10, tail, 10);
   } else {
     const b = ball(0.115, matLight, 0, 0.02, -0.02, tail, 12);
     b.scale.set(1, 1, 0.78);
@@ -1482,6 +1703,15 @@ export function buildPet(style) {
   const handL = new THREE.Group();
   handL.position.set(0, -0.23, 0.03);
   arms.L.add(handL);
+  /* am101 #5 — 한복을 입은 캐릭터가 왼손에 아담한 복주머니를 들고 다닌다 (공용 geo/mat · 한복 벗으면 숨김) */
+  let bokjumeoni = null;
+  try {
+    bokjumeoni = buildBokjumeoniHand();
+    bokjumeoni.position.set(0.12, -0.02, 0.04);
+    bokjumeoni.rotation.z = 1.32;          // 왼팔(숙인 자세)에서도 주머니가 월드 아래로 자연스럽게 드리워지게
+    handL.add(bokjumeoni);
+    bokjumeoni.visible = false;
+  } catch (e) { bokjumeoni = null; }
   const snowInHand = ball(0.085, soft(0xfbfeff, 0.6), 0, -0.02, 0.06, hand, 10);
   snowInHand.visible = false;
 
@@ -1573,7 +1803,7 @@ export function buildPet(style) {
   root.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   const pet = {
     root, rig, body, head, ears, legs, arms, tail, tailKind, spots,
-    antlers: antlerGroup, hatGroup, scarf, scarfKnot: knot, snowInHand, skewer, marsh, hand, handL,
+    antlers: antlerGroup, hatGroup, scarf, scarfKnot: knot, snowInHand, skewer, marsh, hand, handL, bokjumeoni,
     marshMat, seam, marshGlow, steam, steamSprites, eatMarsh, skewDir,
     style: st, species,
   };
@@ -2226,8 +2456,8 @@ export function animateDeer(deer, dt, t, opts) {
   if (deer._earT < 0.25) twitch = Math.sin((0.25 - deer._earT) * 30) * 0.1;
   if (deer._earT < 0) deer._earT = 2.4 + Math.random() * 3.5;
   if (deer.ears && deer.ears.length === 2) {
-    const base = deer.species === 'deer' ? 0.62 : deer.species === 'cat' ? 0.28 : deer.species === 'dog' ? 0.52 : deer.species === 'pig' ? 0.46 : 0.2;
-    const sgn = deer.species === 'dog' ? -1 : 1;
+    const base = deer.species === 'deer' ? 0.62 : deer.species === 'cat' ? 0.28 : deer.species === 'dog' ? 0.52 : deer.species === 'pig' ? 0.46 : deer.species === 'sheep' ? 1.05 : 0.2;
+    const sgn = (deer.species === 'dog' || deer.species === 'sheep') ? -1 : 1;
     if (deer.species === 'pig') {
       /* 아기돼지 — 확정 시안의 좌우 대칭 접힌 귀(±0.46)를 그대로 두고 잔떨림만 */
       deer.ears[0].rotation.z = -base - twitch;

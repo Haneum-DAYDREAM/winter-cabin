@@ -2104,6 +2104,56 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
   #wish-modal .wish-text { font-size:13.5px; }
   #wish-modal .wish-note { font-size:10.5px; }
 }
+
+/* ===== 🎣 am101 #2 — 스케이트장 얼음 낚시 (HUD · 입질 버튼 · 결과 · 내 낚시 도감) ===== */
+#ctx-icefish .emo { filter: drop-shadow(0 0 6px rgba(140,220,255,.7)); }
+#icefish-hud { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 86px); transform:translateX(-50%) translateY(14px);
+  z-index:96; width:min(92vw,360px); display:none; flex-direction:column; gap:7px; align-items:center;
+  padding:12px 14px 12px; border-radius:20px; background:linear-gradient(165deg,rgba(16,44,70,.95),rgba(9,24,44,.96));
+  border:1.6px solid rgba(150,220,255,.62); box-shadow:0 16px 40px rgba(0,0,0,.55),0 0 24px rgba(110,200,255,.25);
+  color:#eaf8ff; font-family:Jua,"Apple SD Gothic Neo",system-ui,sans-serif; opacity:0; transition:opacity .2s, transform .2s; pointer-events:none; }
+#icefish-hud.on { display:flex; opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+#icefish-hud .ifh-title { font-size:14px; font-weight:800; color:#cdeeff; letter-spacing:.2px; }
+#icefish-hud .ifh-msg { font-size:13px; font-weight:700; color:#ffe8b0; min-height:18px; text-align:center; line-height:1.35; }
+#icefish-hud .ifh-row { display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; }
+#icefish-bang { position:fixed; left:50%; top:38%; transform:translate(-50%,-50%) scale(.5); z-index:98; display:none;
+  font-family:Jua,"Apple SD Gothic Neo",system-ui,sans-serif; font-size:64px; font-weight:900; color:#fff25a;
+  text-shadow:0 0 18px rgba(255,220,80,.95),0 4px 0 #b06a00,0 6px 14px rgba(0,0,0,.6); pointer-events:none; }
+#icefish-bang.on { display:block; animation:ifBang .42s cubic-bezier(.2,1.7,.4,1) infinite alternate; }
+@keyframes ifBang { from { transform:translate(-50%,-50%) scale(.86) rotate(-6deg); } to { transform:translate(-50%,-58%) scale(1.16) rotate(6deg); } }
+#icefish-tap { display:none; min-width:148px; height:52px; padding:0 18px; border-radius:999px; border:2px solid #fff6c2;
+  background:linear-gradient(160deg,#ffd84e,#ff9d3a); color:#3a2200; font-family:inherit; font-size:18px; font-weight:900;
+  box-shadow:0 8px 22px rgba(255,170,40,.55); cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+#icefish-tap.on { display:inline-flex; align-items:center; justify-content:center; animation:ifTap .5s ease-in-out infinite alternate; }
+@keyframes ifTap { from { transform:scale(1); } to { transform:scale(1.07); } }
+#icefish-book-btn, #icefish-stop { height:38px; padding:0 14px; border-radius:999px; border:1px solid rgba(170,220,255,.5);
+  background:rgba(255,255,255,.10); color:#eaf8ff; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; }
+#icefish-res { position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.9); z-index:97; display:none;
+  flex-direction:column; align-items:center; gap:4px; padding:14px 22px; border-radius:22px; text-align:center;
+  background:linear-gradient(165deg,rgba(30,52,86,.96),rgba(12,24,44,.96)); border:2px solid rgba(255,224,130,.85);
+  box-shadow:0 18px 44px rgba(0,0,0,.6); color:#fff8e6; font-family:Jua,"Apple SD Gothic Neo",system-ui,sans-serif; pointer-events:none; }
+#icefish-res.on { display:flex; animation:ifRes .3s cubic-bezier(.2,1.5,.4,1); }
+@keyframes ifRes { from { transform:translate(-50%,-50%) scale(.7); opacity:0; } to { transform:translate(-50%,-50%) scale(1); opacity:1; } }
+#icefish-res .ifr-emo { font-size:44px; line-height:1; }
+#icefish-res .ifr-name { font-size:18px; font-weight:900; color:#ffe6a1; }
+#icefish-res .ifr-sub { font-size:12.5px; color:#cfe8ff; max-width:280px; line-height:1.4; }
+#icefish-book { position:fixed; inset:0; z-index:120; display:none; align-items:center; justify-content:center; padding:16px;
+  background:rgba(4,10,20,.72); backdrop-filter:blur(6px); }
+#icefish-book.on { display:flex; }
+#icefish-book .ifb-card { width:min(92vw,380px); max-height:82svh; overflow:auto; border-radius:22px; padding:16px;
+  background:linear-gradient(170deg,#18304a,#0d1b2c); border:1.6px solid rgba(160,220,255,.5); color:#eaf6ff;
+  font-family:Jua,"Apple SD Gothic Neo",system-ui,sans-serif; box-shadow:0 24px 56px rgba(0,0,0,.6); }
+#icefish-book h3 { margin:0 0 4px; font-size:17px; font-weight:900; color:#dff3ff; }
+#icefish-book .ifb-sub { font-size:11.5px; color:#9dc2df; margin-bottom:10px; }
+#icefish-book .ifb-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:13px; margin-bottom:6px;
+  background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); }
+#icefish-book .ifb-row .em { font-size:22px; width:28px; text-align:center; }
+#icefish-book .ifb-row .nm { font-size:13.5px; font-weight:800; }
+#icefish-book .ifb-row .dc { font-size:10.5px; color:#9dc2df; margin-top:1px; }
+#icefish-book .ifb-row .ct { margin-left:auto; font-size:15px; font-weight:900; color:#ffd782; }
+#icefish-book .ifb-row.zero { opacity:.45; }
+#icefish-book .ifb-close { width:100%; height:42px; margin-top:8px; border-radius:14px; border:1px solid rgba(170,220,255,.5);
+  background:rgba(255,255,255,.10); color:#eaf6ff; font-family:inherit; font-size:14px; font-weight:800; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -2114,7 +2164,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
   <div class="topbar">
     <div class="topleft">
       <button type="button" class="brand" id="btn-tree-jump" aria-label="오두막으로 이동" title="오두막으로 이동"><span class="tree">🏠</span> <span class="btxt">오두막으로</span></button>
-      <a class="iconbtn homebtn" href="https://haneum-daydream.github.io/" title="한음이의 마이룸" aria-label="한음이의 마이룸">🏠</a>
+      <!-- 🏠 am101 #23 — 윤승 님 "한음 미니홈피로 연결되는 집모양 버튼은 없애도 될듯": 상단 바 마이룸(🏠) 링크 버튼 삭제 -->
     </div>
     <div class="topright">
       <button id="online-pill" class="pill" aria-label="함께 꾸미는 밤비즈"><span>🦌</span><b id="online-count">1</b><span class="p-label">명</span></button>
@@ -2300,6 +2350,8 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <button class="ctx" id="ctx-jjim-towel"><span class="emo">🐑</span><span class="lbl">양머리 수건</span></button>
     <button class="ctx" id="ctx-jjim-snack"><span class="emo">🥚</span><span class="lbl">맥반석 계란</span></button>
     <button class="ctx" id="ctx-cabin"><span class="emo">🚪</span><span class="lbl">들어가기</span></button>
+    <!-- 🎣 am101 #2 — 스케이트장 한구석 얼음 낚시터 근처: 🎣 얼음 낚시 -->
+    <button class="ctx" id="ctx-icefish"><span class="emo">🎣</span><span class="lbl">얼음 낚시</span></button>
     <button class="ctx" id="ctx-vote"><span class="emo">🐾</span><span class="lbl">동물 투표</span></button>
     <button class="ctx" id="ctx-songvote"><span class="emo">🎵</span><span class="lbl">최애곡 투표</span></button>
     <button class="ctx" id="ctx-tiktok"><span class="emo">📺</span><span class="lbl">전광판 보기</span></button>
@@ -2314,7 +2366,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <button class="ctx" id="ctx-cocoa"><span class="emo">☕</span><span class="lbl">코코아 마시기</span></button>
     <!-- 🕹️ am63 → am64 · am92 — 2층 다락방 직원 모니터 3대 / 1층 오두막 오락기 3대: 오락실 미니게임 (갤러그 · 🐹 두더지 잡기 · 레트로 점프) -->
     <button class="ctx" id="ctx-arcade-galaga"><span class="emo">🚀</span><span class="lbl">갤러그 하기</span></button>
-    <button class="ctx" id="ctx-arcade-mole"><span class="emo">🐹</span><span class="lbl">두더지 잡기</span></button>
+    <button class="ctx" id="ctx-arcade-mole"><span class="emo">🦌</span><span class="lbl">사슴 잡기</span></button>
     <button class="ctx" id="ctx-arcade-jump"><span class="emo">🦘</span><span class="lbl">점프 게임 하기</span></button>
     <!-- am41 — 2층 쉼터: 침대 스탠드 무드등 개별 ON/OFF -->
     <button class="ctx" id="ctx-bedlamp"><span class="emo">💡</span><span class="lbl">스탠드 끄기</span></button>
@@ -2689,7 +2741,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20270102am100" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20270102am101" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -3038,7 +3090,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     </div>
     <div class="arc-tabs" id="arcade-tabs" role="tablist" aria-label="게임 선택">
       <button type="button" class="arc-tab" data-game="galaga" role="tab" aria-selected="false">🚀 갤러그</button>
-      <button type="button" class="arc-tab" data-game="mole" role="tab" aria-selected="false">🐹 두더지</button>
+      <button type="button" class="arc-tab" data-game="mole" role="tab" aria-selected="false">🦌 사슴</button>
       <button type="button" class="arc-tab" data-game="jump" role="tab" aria-selected="false">🦘 레트로 점프</button>
     </div>
     <div class="arc-hud" aria-live="off">
@@ -3099,7 +3151,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <div class="aan-badge">2층 다락방 오락실</div>
     <div class="aan-msg" id="attic-arcade-msg">직원 모니터에서 미니게임 3종을 즐겨보세요!</div>
     <div class="aan-games" aria-label="미니게임 3종">
-      <span class="aan-chip"><i aria-hidden="true">🐹</i> 두더지 잡기</span>
+      <span class="aan-chip"><i aria-hidden="true">🦌</i> 사슴 잡기</span>
       <span class="aan-chip"><i aria-hidden="true">🦘</i> 레트로 점프</span>
       <span class="aan-chip"><i aria-hidden="true">🚀</i> 갤러그</span>
     </div>
@@ -3182,6 +3234,29 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
         </div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- ===== 🎣 am101 #2 — 스케이트장 얼음 낚시 HUD · 입질 버튼 · 결과 · 내 낚시 도감 ===== -->
+<div id="icefish-hud" aria-hidden="true">
+  <div class="ifh-title">🎣 얼음 낚시</div>
+  <div class="ifh-msg" id="icefish-msg">찌를 지켜보세요…</div>
+  <div class="ifh-row">
+    <button type="button" id="icefish-tap">! 잡기!</button>
+  </div>
+  <div class="ifh-row">
+    <button type="button" id="icefish-book-btn">📖 내 낚시 도감</button>
+    <button type="button" id="icefish-stop">그만두기</button>
+  </div>
+</div>
+<div id="icefish-bang" aria-hidden="true">!</div>
+<div id="icefish-res" aria-hidden="true"><div class="ifr-emo" id="icefish-res-emo"></div><div class="ifr-name" id="icefish-res-name"></div><div class="ifr-sub" id="icefish-res-sub"></div></div>
+<div id="icefish-book" aria-hidden="true">
+  <div class="ifb-card" role="dialog" aria-modal="true" aria-label="내 낚시 도감">
+    <h3>📖 내 낚시 도감</h3>
+    <div class="ifb-sub" id="icefish-book-sub">스케이트장 얼음 낚시터에서 잡은 것들 · 이 기기에 저장돼요</div>
+    <div id="icefish-book-list"></div>
+    <button type="button" class="ifb-close" id="icefish-book-close">닫기</button>
   </div>
 </div>
 </body>
