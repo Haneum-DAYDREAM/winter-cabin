@@ -156,7 +156,7 @@ import {
   ORNAMENT_SHAPES, ORNAMENT_SHAPE_LABEL, ORNAMENT_COLORS, ORNAMENT_COLOR_LABEL,
   ORNAMENT_PATTERNS, ORNAMENT_PATTERN_LABEL,
   JJIM_ENABLED,
-} from './world.js?v=20270103am108';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
+} from './world.js?v=20270103am109';   // am94 — 광장 BGM 19곡 교체·기본 오디오 규칙(광장 BGM 기본 ON/전광판·콘서트장 기본 OFF)·BGM 미니 필·세로 TV 13~16·소원 비번 · am93(복주머니 거치대·새해 소원) 유지
 import {
   SPECIES, SPECIES_LABEL, SPECIES_EMOJI, FUR_TONES, furTones, SCARF_COLORS, SCARF_NAMES,
   HAT_TYPES, HAT_HIDDEN, HAT_NAMES, HAT_NAMES_DEER, PRESETS, randomStyle, normalizeStyle, autoHatStyle, autoHatIdxFor, AUTO_HATS,
@@ -164,7 +164,7 @@ import {
   setPartyMode, applyParty, attachParty, detachParty, applyPartyLook,
   buildLightstick, applyAllWhite, buildSnowmanPartyHat, buildSnowmanSantaHat, buildSnowmanFlowerJokduri, buildSnowmanTraditionHat,
   HANBOK_PALETTES, hanbokIndexOf, applyHanbok, hanbokShimmer, hanbokStats,
-} from './characters.js?v=20270103am108';
+} from './characters.js?v=20270103am109';
 
 /* ============================================================ 🎚️ am61 — iOS Safari 오디오 피치(음정·배속) 가드
    윤승 님 "아 가끔 사파리 오디오 피치 나가는거 ㅠㅠ 그것도 고쳐주고"
@@ -2551,6 +2551,10 @@ let dragLast = { x: 0, y: 0 };
 let pinchStart = 0;
 let pinchDist = 0;
 let tapStart = 0;
+/* 📱 am109 #6 — 두 손가락 핀치 줌 중·종료 직후(쿨다운)에는 한 손가락 드래그로 카메라가 빙글빙글 돌지 않게 잠근다 */
+let pinchHold = false;
+let pinchCoolUntil = 0;
+function pinchRotLocked() { return pinchHold || performance.now() < pinchCoolUntil; }
 
 canvas.addEventListener('pointerdown', (e) => {
   if (SNOW_DRAW.active) { try { sdPointerDown(e); } catch (err) {} return; }
@@ -2560,7 +2564,7 @@ canvas.addEventListener('pointerdown', (e) => {
         → 캔버스가 그 포인터를 잡아 둔다(setPointerCapture).
      ② 새 터치 시퀀스의 첫 손가락(isPrimary)이 닿았다면 이전 터치는 이미 끝난 것 — 남은 유령 포인터를 비운다. */
   if (e.pointerType !== 'mouse' && e.isPrimary && (pointers.size || pinchStart)) {
-    pointers.clear(); pinchStart = 0; pinchDist = 0;
+    pointers.clear(); pinchStart = 0; pinchDist = 0; pinchHold = false;
   }
   pointers.delete(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -2570,6 +2574,7 @@ canvas.addEventListener('pointerdown', (e) => {
     dragLast = { x: e.clientX, y: e.clientY };
     tapStart = performance.now();
   } else if (pointers.size === 2) {
+    pinchHold = true;   // am109 #6 — 두 손가락이 닿는 순간부터 1손가락 회전 잠금
     /* 왼손이 조이스틱을 잡고 있으면 두 손가락은 '시선 회전'일 뿐 — 줌으로 보지 않는다.
        (엄지로 걷다가 손가락이 하나 더 닿아 화면이 멋대로 줌되던 문제, 2026-12-10)
        단 앉아 있을 때는 조이스틱을 밀어도 걷지 않고 일어서기만 하므로 엄지가 조이스틱에
@@ -2597,11 +2602,12 @@ canvas.addEventListener('pointermove', (e) => {
     /* 🥚 am58 #7 — 계란 깨기 시퀀스 동안은 시야 고정 (드래그로 카메라가 돌지 않는다) · 드래그 거리 누적은 유지해 탭 으로 오인되지 않게 */
     dragMoved += Math.abs(dx) + Math.abs(dy);
     if (typeof JJIM_EGG !== 'undefined' && JJIM_EGG.active) return;
+    if (pinchRotLocked()) return;   // am109 #6 — 핀치 줌 중·직후 1손가락 회전 차단
     /* 2026-12-14 윤승 님 — "위로 시점올렸을때 바딕 비중을 줄이고 하늘이잘보이게" →
        이어 "하늘이 과하게 꺾이지 않고 트리·케이크·폭죽이 한 화면에 예쁘게 담기는 정도까지만"(IMG_5286) —
        위로 올려다보는 pitch 하한을 -0.30 으로 줄인다. 아래로 내려다보는 상한은 1.25 그대로. */
     view.yaw -= dx * 0.0062;
-    view.pitch = clamp(view.pitch + dy * 0.0042, -0.24, 1.2);
+    view.pitch = clamp(view.pitch + dy * 0.0042, pitchMinNow(), 1.2);
     if (dragMoved > 8) manualCamT = 1.4;
   } else if (pointers.size === 2 && pinchStart > 0 && !stickBlocksPinch() && !(typeof JJIM_EGG !== 'undefined' && JJIM_EGG.active)) {
     const [a, b] = [...pointers.values()];
@@ -2627,6 +2633,7 @@ function endPointer(e) {
     if (wasSingle && !state.intro && dragMoved < 9 && performance.now() - tapStart < 420 && e.type !== 'pointercancel' && e.type !== 'lostpointercapture') {
       handleTap(e.clientX, e.clientY);
     }
+    if (pinchHold) { pinchCoolUntil = performance.now() + 650; pinchHold = false; }   // am109 #6 — 핀치 직후 0.65초 회전 잠금
     pinchStart = 0;
   } else {
     pinchStart = 0;
@@ -2666,6 +2673,7 @@ function hudDragMove(e) {
   hudDrag.x = e.clientX; hudDrag.y = e.clientY;
   hudDrag.moved += Math.abs(dx) + Math.abs(dy);
   if (typeof JJIM_EGG !== 'undefined' && JJIM_EGG.active) return;   // 🥚 am58 #7 — 계란 시퀀스 동안 시야 고정
+  if (pinchRotLocked()) return;   // am109 #6 — 핀치 줌 중·직후 HUD 드래그 회전도 차단
   if (!hudDrag.active) {
     if (hudDrag.moved < 9) return;
     hudDrag.active = true; hudDrag.suppressClick = true;
@@ -2673,7 +2681,7 @@ function hudDragMove(e) {
     if (typeof chatInput !== 'undefined' && chatInput && document.activeElement === chatInput) { try { chatInput.blur(); } catch (err) {} }
   }
   view.yaw -= dx * 0.0062;
-  view.pitch = clamp(view.pitch + dy * 0.0042, -0.24, 1.2);
+  view.pitch = clamp(view.pitch + dy * 0.0042, pitchMinNow(), 1.2);
   manualCamT = 1.4;
 }
 function hudDragUp(e) {
@@ -2996,7 +3004,19 @@ function handleTap(x, y) {
     }
     if (world.iceDisplayStand && world.iceDisplayStand.group && Math.hypot(player.pos.x - world.iceDisplayStand.x, player.pos.z - world.iceDisplayStand.z) < 11.0) {
       const _dh = raycaster.intersectObject(world.iceDisplayStand.group, true);
-      if (_dh.length && _dh[0].distance < 70) { try { iceDisplayOpen(); } catch (e) {} return; }
+      if (_dh.length && _dh[0].distance < 70) {
+        /* 🧧 am109 #4 — 전시된 행운의 복주머니를 직접 톡 → 덕담 팝업 */
+        let _po = _dh[0].object, _pSlot = -1;
+        while (_po && _po !== world.iceDisplayStand.group) {
+          if (_po.name && String(_po.name).indexOf('displaySlot') === 0) { _pSlot = parseInt(String(_po.name).slice(11), 10); break; }
+          _po = _po.parent;
+        }
+        if (_pSlot >= 0) {
+          const _sl = (ICE_DISPLAY.slots || [])[_pSlot];
+          if (_sl && _sl.id === 'bok') { try { openPouchPopup(_pSlot); } catch (e) {} return; }
+        }
+        try { iceDisplayOpen(); } catch (e) {} return;
+      }
     }
     /* 🍽 am106 #10 — 야시장 원형 테이블 톡: 앉아 있으면 먹을 거 고르기 창 */
     if (state.picnicSeat != null && world.icePicnic && world.icePicnic.group) {
@@ -3064,6 +3084,16 @@ function handleTap(x, y) {
     /* ♨️ am102 #1·#5 — 1층 찜질방: 편백 매트(InstancedMesh) 톡 → 눕기 · 양머리 수건 · 계란/식혜 · 노래방 기기 톡 → 노래방 모달 */
     if (!state.inAttic && JJIM_ENABLED && world.cabinJjim) {
       const cjz = world.cabinJjim;
+      /* 📺 am109 #1·#22 — 별관 벽걸이 TV 톡: 꺼져 있으면 재생 시작 / 켜져 있으면 채널 목록(TV 시트) */
+      if (world.cabinJjimTv && world.cabinJjimTv.group) {
+        const cjTvH = raycaster.intersectObject(world.cabinJjimTv.group, true);
+        if (cjTvH.length && cjTvH[0].distance < 46) {
+          try { trackCabinClick('cabin_jjim_tv'); } catch (e) {}
+          if (!ANNEX_TV.on) { if (annexTvStart(tv.idx != null ? tv.idx : 0)) { try { toast('📺 찜질방 TV를 켰어요 — 한 번 더 톡 하면 채널 목록', 1800); } catch (e) {} } }
+          else { openTvSheet({ fromTap: true }); }
+          return;
+        }
+      }
       if (cjz.matsInst) {
         const cjH = raycaster.intersectObject(cjz.matsInst, true);
         if (cjH.length && cjH[0].distance < 48 && cjH[0].instanceId != null) { cabinJjimMatToggle(cjH[0].instanceId); return; }
@@ -3782,6 +3812,10 @@ function spawnSnowDuck(x, z, rot, mine = true, remember = true, shared = false, 
 /* 짧은 탭이 빈 눈밭에 닿으면 그 자리에 눈오리 */
 function isInConcertNoSnowZone(x, z) {
   return Math.hypot(x - 61, z - 27) < 28;
+}
+/* 🧧 am109 #15 — 전시대·최근 기록·명예의 전당 보드 주변에는 눈사람을 만들 수 없다 */
+function isInDisplayNoSnowZone(x, z) {
+  return (x > -25.8 && x < -0.8 && z > -100.6 && z < -90.6);
 }
 function isInTvNoSnowZone(x, z) {
   const zc = world.tvNoSnowZone;
@@ -8878,6 +8912,8 @@ const TAEYANG_CIRCLES = [
 ];
 const TAEYANG_ELLIPSE = { cx: 0, cz: 0.2, rx: 6.2, rz: 4.45 };       // 가운데 타원 테이블 + 18개 의자 링
 /* 순찰 지점 — 모두 위 충돌체 밖의 안전한 자리 (오두막 전체를 골고루 돌아다닌다) */
+/* ♨ am109 #5 — 별관(z 20~52)에도 가끔 들어가 쉬는 길잡이 좌표 (아치 문은 아래 taeyangAnnexOk 로 통과) */
+const TAEYANG_ANNEX_WP = [[12.0, 24.0], [22.0, 26.0], [5.0, 30.0], [24.0, 36.0], [13.5, 41.0], [22.5, 42.5]];
 const TAEYANG_WAYPOINTS = [
   [3.6, 5.0], [0.0, 8.5], [-4.5, 8.0], [-8.0, 12.0], [-11.5, 14.5],
   [9.0, 12.0], [14.0, 14.5], [8.5, 3.0], [7.5, -5.5], [0.0, -9.0],
@@ -8927,7 +8963,14 @@ const TAEYANG_FLOORS = {
     ],
   },
 };
-TAEYANG_FLOORS.cabin = { bound: TAEYANG_BOUND, circles: TAEYANG_CIRCLES, ellipse: TAEYANG_ELLIPSE, boxes: [], waypoints: TAEYANG_WAYPOINTS };
+TAEYANG_FLOORS.cabin = { bound: TAEYANG_BOUND, circles: TAEYANG_CIRCLES, ellipse: TAEYANG_ELLIPSE, boxes: [], waypoints: TAEYANG_WAYPOINTS.concat(TAEYANG_ANNEX_WP) };
+/* ♨ am109 #5 — 태양이 1층 별관 진입 허용: 아치 문 통로(x 16.35~20.25 · z 17~20)와 별관 내부(장애물: 벤치·안마의자) */
+function taeyangAnnexOk(x, z, pad = 0) {
+  const cj = world.cabinJjim && world.cabinJjim.zone; if (!cj) return false;
+  if (z >= cj.z0) return (x > cj.x0 + 0.9 + pad && x < cj.x1 - 0.9 - pad && z < cj.z1 - 0.9 - pad);
+  if (z > 16.5) return (x > cj.openX0 + 0.45 + pad && x < cj.openX1 - 0.45 - pad);
+  return false;
+}
 
 /* 🐶 am44 — 태양이 한음이 사진·영상(TV·액자) 바라보기 스팟 (1층 TV·액자 / 2층 다락방 액자) — lx,lz 는 바라볼 화면 */
 const TAEYANG_WATCH_SPOTS = {
@@ -9185,8 +9228,18 @@ function buildTaeyang() {
     const matBand = new THREE.MeshStandardMaterial({ color: 0xf7c9d9, roughness: 0.8, emissive: 0x4a2233, emissiveIntensity: 0.16, side: THREE.DoubleSide });   // 연분홍 허리끈
     /* 저고리·배자 — 몸통 가운데를 감싸는 둥근 띠 (몸통보다 살짝 크게) */
     /* am108 #25 — 위쪽 극(0~0.40π)이 뚫려 등 윗부분이 잘리던 저고리 → 꼭대기(0.06π)까지 덮는 풀 돔형(0.06π~0.80π)으로 */
-    const jeogori = new THREE.Mesh(new THREE.SphereGeometry(0.222, 20, 12, 0, Math.PI * 2, Math.PI * 0.06, Math.PI * 0.76), matVest);
-    jeogori.scale.set(1.02, 0.96, 1.56); jeogori.position.set(0, 0.478, -0.02); hb.add(jeogori);
+    /* am109 #34·#35 — 등 엉덩이(뒤 z −0.455)까지 덮도록 반지름 +0.014 · 깊이(z) 1.56 → 1.86 */
+    const jeogori = new THREE.Mesh(new THREE.SphereGeometry(0.236, 22, 14, 0, Math.PI * 2, Math.PI * 0.05, Math.PI * 0.80), matVest);
+    jeogori.scale.set(1.04, 0.98, 1.86); jeogori.position.set(0, 0.478, -0.02); hb.add(jeogori);
+    /* am109 #25 — 앞가슴·앞발 윗부분(어깨~윗다리)을 저고리 컬러로 이어 감싼다 (목걸이 방울·고름과 겹치지 않게) */
+    const chestPad = new THREE.Mesh(new THREE.SphereGeometry(0.160, 16, 10), matVest);
+    chestPad.scale.set(1.06, 0.86, 0.74); chestPad.position.set(0, 0.468, 0.248); hb.add(chestPad);
+    for (const sx of [-1, 1]) {
+      const sleeve = new THREE.Mesh(new THREE.SphereGeometry(0.064, 12, 8), matVest);
+      sleeve.scale.set(1.04, 1.22, 1.04); sleeve.position.set(sx * 0.112, 0.352, 0.206); hb.add(sleeve);
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.014, 6, 12), matTrim);
+      cuff.rotation.x = Math.PI / 2; cuff.position.set(sx * 0.112, 0.292, 0.206); hb.add(cuff);
+    }
     /* 흰 동정 칼라 (목둘레) */
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.150, 0.034, 8, 20), matTrim);
     collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.615, 0.03); hb.add(collar);
@@ -9319,7 +9372,17 @@ function taeyangFloorCfg() { return TAEYANG_FLOORS[taeyang.floor] || TAEYANG_FLO
 function taeyangPointBlocked(x, z, pad = 0) {
   const cfg = taeyangFloorCfg();
   const b = cfg.bound;
-  if (x < b.x0 + pad || x > b.x1 - pad || z < b.z0 + pad || z > b.z1 - pad) return true;
+  if (x < b.x0 + pad || x > b.x1 - pad || z < b.z0 + pad || z > b.z1 - pad) {
+    if (!(taeyang.floor === 'cabin' && z > b.z1 - 1.0 && taeyangAnnexOk(x, z, pad))) return true;
+    /* 별관 안 장애물: 남쪽 벤치 · 안마의자 2대 */
+    const cj = world.cabinJjim && world.cabinJjim.zone;
+    if (cj && z >= cj.z0) {
+      if (x > 10.6 - pad && x < 16.4 + pad && z > 50.1 - pad && z < 51.6 + pad) return true;
+      if (Math.hypot(x - 10.2, z - 45.4) < 0.95 + pad) return true;
+      if (Math.hypot(x - 16.8, z - 45.4) < 0.95 + pad) return true;
+    }
+    return false;
+  }
   for (const [ox, oz, r] of cfg.circles) {
     const rr = r + pad;
     const dx = x - ox, dz = z - oz;
@@ -9338,8 +9401,15 @@ function taeyangPointBlocked(x, z, pad = 0) {
 function taeyangPushOut(p) {
   const cfg = taeyangFloorCfg();
   const b = cfg.bound;
-  p.x = clamp(p.x, b.x0, b.x1);
-  p.z = clamp(p.z, b.z0, b.z1);
+  /* ♨ am109 #5 — 별관 안/문 통로면 별관 경계로 클램프, 아니면 기존 본홀 경계 */
+  if (taeyang.floor === 'cabin' && p.z > b.z1 - 0.02 && world.cabinJjim && world.cabinJjim.zone && taeyangAnnexOk(p.x, p.z, 0)) {
+    const cj = world.cabinJjim.zone;
+    if (p.z >= cj.z0) { p.x = clamp(p.x, cj.x0 + 1.0, cj.x1 - 1.0); p.z = Math.min(p.z, cj.z1 - 1.0); }
+    else { p.x = clamp(p.x, cj.openX0 + 0.45, cj.openX1 - 0.45); p.z = Math.min(p.z, cj.z1 - 1.0); }
+  } else {
+    p.x = clamp(p.x, b.x0, b.x1);
+    p.z = clamp(p.z, b.z0, b.z1);
+  }
   for (const [ox, oz, r] of cfg.circles) {
     const dx = p.x - ox, dz = p.z - oz;
     const d = Math.hypot(dx, dz);
@@ -9525,6 +9595,11 @@ function taeyangPickWaypoint() {
     } else {
       const wp = cfg.waypoints[Math.floor(Math.random() * cfg.waypoints.length)];
       tx = wp[0]; tz = wp[1];
+      /* ♨ am109 #5 — 별관 목적지면 아치 문 앞을 경유해 들어간다 */
+      if (taeyang.floor === 'cabin' && tz > 20.5) {
+        if (root.position.z < 15.4) { tx = 18.3; tz = 16.4; }
+        else if (root.position.z < 20.5) { tx = 18.3; tz = 21.6; }
+      }
     }
     if (Math.hypot(tx - root.position.x, tz - root.position.z) < (follows ? 1.3 : 2.4)) continue;
     /* am51 #3 — 직전 목적지 근처를 바로 다시 고르지 않는다 (같은 자리 왔다갔다 방지) */
@@ -9550,7 +9625,12 @@ function taeyangStartZoomies() {
   const cfg = taeyangFloorCfg();
   for (let i = 0; i < 10; i++) {
     const wp = cfg.waypoints[Math.floor(Math.random() * cfg.waypoints.length)];
-    const tx = wp[0] + (Math.random() - 0.5) * 1.2, tz = wp[1] + (Math.random() - 0.5) * 1.2;
+    let tx = wp[0] + (Math.random() - 0.5) * 1.2, tz = wp[1] + (Math.random() - 0.5) * 1.2;
+    if (taeyang.floor === 'cabin' && tz > 20.5) {
+      if (root.position.z < 15.4) { tx = 18.3; tz = 16.4; }
+      else if (root.position.z < 20.5) { tx = 18.3; tz = 21.6; }
+      else { tx = clamp(tx, 4.5, 25.5); }
+    }
     if (Math.hypot(tx - root.position.x, tz - root.position.z) < 3.0) continue;
     if (taeyangPointBlocked(tx, tz, 0.35)) continue;
     if (!taeyangPathClear(root.position.x, root.position.z, tx, tz)) continue;
@@ -13013,8 +13093,8 @@ function yoonRpsThrowNow(ypick, byId) {
   try {
     const c = (typeof rpsChallengerPos === 'function') ? rpsChallengerPos(byId || myId) : null;
     if (c) yoon.targetYaw = Math.atan2(c.x - yoon.root.position.x, c.z - yoon.root.position.z);
-    if (!(yoon.say && yoon.say.text === line && Date.now() - (yoon._sayAt || 0) < 500)) officeNpcSay(yoon, line, 1.6, 0.35);
-    yoon.reactT = Math.max(yoon.reactT || 0, 0.4);
+    if (!(yoon.say && yoon.say.text === line && Date.now() - (yoon._sayAt || 0) < 500)) officeNpcSay(yoon, line, 1.6, 0.02);   // am109 #29 — 반응 즉시
+    yoon.reactT = Math.max(yoon.reactT || 0, 0.10);
     if (yoon.state === 'wander' || yoon.state === 'wanderLook' || yoon.state === 'monitorWalk' || yoon.state === 'monitorLook') { yoon.state = 'idle'; yoon.t = 0; yoon.mode = ''; yoon._steer = {}; }
     if (OFFICE_BANTER.active) OFFICE_BANTER.active = null;
     if (yoon.mode !== 'rps') { yoon.mode = 'rps'; yoon.t = 0; }
@@ -13027,6 +13107,8 @@ function rpsPlay(pickKey) {
   if (pickKey !== 's' && pickKey !== 'r' && pickKey !== 'p') return false;
   if (!(state.inCabin && state.inAttic) || !yoon.root || !yoon.root.visible) return false;
   if (RPS.busy) return false;
+  if (RPS.coolUntil && Date.now() < RPS.coolUntil) return false;   // am109 #29 — 한 번 누름에 한 번만 반응 (이중 트리거 방지)
+  RPS.coolUntil = Date.now() + 1200;
   const keys = ['s', 'r', 'p'];
   const ypick = keys[Math.floor(Math.random() * 3)];
   const result = rpsResultOf(pickKey, ypick);
@@ -13375,12 +13457,12 @@ function rpsBeginSeq(q) {
   const pz2 = c ? c.z : (q.z != null ? q.z : yoon.root.position.z);
   RPS.seq = { q, saidResult: false, gave: false, px: px2, pz: pz2, startedAt: Date.now() };
   RPS.busy = true;
-  yoon.mode = 'rps'; yoon.t = 0; yoon._steer = {}; yoon.reactT = Math.max(yoon.reactT || 0, 0.45);
+  yoon.mode = 'rps'; yoon.t = 0; yoon._steer = {}; yoon.reactT = Math.max(yoon.reactT || 0, 0.10);
   yoon._rpsWinSaid = false;
   yoon.targetYaw = Math.atan2(px2 - yoon.root.position.x, pz2 - yoon.root.position.z);
   try {
     const line = RPS_SENT[q.ypick] || RPS_SENT.r;
-    if (!(yoon.say && yoon.say.text === line && Date.now() - (yoon._sayAt || 0) < 900)) officeNpcSay(yoon, line, 1.7, 0.35);
+    if (!(yoon.say && yoon.say.text === line && Date.now() - (yoon._sayAt || 0) < 900)) officeNpcSay(yoon, line, 1.7, 0.02);   // am109 #29 — 즉시
   } catch (e) {}
   if (q.result === 'win') { yoon.state = 'rpsToIce'; yoon.t = 0; }
   else { yoon.state = 'rpsResult'; yoon.t = 0; }
@@ -16262,7 +16344,11 @@ function cabinJjimMatToggle(idx, forceIdx) {
   const m = i >= 0 ? list[i] : null; if (!m) return false;
   if (cabinJjimMatTakenBy(i)) { try { toast('이미 누가 쉬고 있어요!', 1900); } catch (e) {} return false; }
   state._prePosePos = { x: player.pos.x, z: player.pos.z };
-  player.pos.set(m.x + (m.lie.xOff || 0), OY + m.lie.y, m.z + (m.lie.zOff || 0)); player.baseY = OY + m.lie.y;
+  /* am104/am109 — lie.xOff/zOff 는 매트 로컬 좌표(매트 yaw 로 회전해서 적용) */
+  {
+    const _lx = m.lie.xOff || 0, _lz = m.lie.zOff || 0, _lyw = (m.lie.yaw != null ? m.lie.yaw : 0);
+    player.pos.set(m.x + _lx * Math.cos(_lyw) + _lz * Math.sin(_lyw), OY + m.lie.y, m.z - _lx * Math.sin(_lyw) + _lz * Math.cos(_lyw)); player.baseY = OY + m.lie.y;
+  }
   /* am108 #17 — 매트가 rot -π/2(동쪽 벽 매트 2장)면 머리가 흰 베개 쪽(+x)으로 가게 눕기 방향(yaw)을 매트 각도에 맞춘다 */
   const _myaw = (m.lie && m.lie.yaw != null) ? m.lie.yaw : 0;
   player.yaw = _myaw; player.targetYaw = _myaw;
@@ -16273,8 +16359,9 @@ function cabinJjimMatToggle(idx, forceIdx) {
   /* ♨ am103 #31 — "편백매트 누울때 너무 위로 올라가" · "시야도 편백에 가림":
      카메라를 매트 북쪽(별관 안쪽)에서 남쪽 매트를 내려다보게 두고(pitch ↑·dist ↓·target 낮춤),
      남쪽 벽·벤치·평상이 시야를 가리지 않게 한다 */
-  view.yaw = Math.PI * 0.94; view.pitch = 0.42; view.dist = portrait ? 7.6 : 6.0;
-  view.target.set(m.x, OY + 0.86, m.z);
+  /* am109 #24 — 편백 매트에 누우면 남쪽 벽걸이 TV(13.5, 4.8, 51.9)를 편하게 바라보는 시선 */
+  view.yaw = Math.atan2(m.x - 13.5, m.z - 51.9); view.pitch = 0.06; view.dist = portrait ? 8.6 : 6.8;
+  view.target.set(m.x, OY + 1.45, m.z);
   try { snapCamera(); } catch (e) {}
   try { toast('♨️ 편백 매트에 누웠어요 — 파릇한 편백 향이 솔솔~', 2200); } catch (e) {}
   try { playSitSfx(true); } catch (e) {}
@@ -16383,6 +16470,18 @@ function cabinHammockTap(idx) {
 }
 /* ☁️ am62 — 1층 좌식 존 쿠션 4·빈백 2 앉기 (1인 전용 · 같은 1층 동기화 key 'cseat:idx') */
 function _cabinCozySeats() { return (world.cabinCozy && world.cabinCozy.seats) ? world.cabinCozy.seats : []; }
+/* 💆 am109 #3 — 1층 별관 안마의자(2대) 좌석 인덱스 찾기 + 근접 */
+function _cabinJjimMassageSeats() { return _cabinCozySeats().filter((s2) => s2 && s2.kind === 'massage'); }
+function cabinJjimMassageNearIdx(limit) {
+  if (!state.inCabin || state.inAttic) return -1;
+  const list = _cabinCozySeats(); let best = -1, bd = limit || 2.1;
+  for (let i = 0; i < list.length; i++) {
+    const s2 = list[i]; if (!s2 || s2.kind !== 'massage') continue;
+    const d = dist2(player.pos, s2.pos);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
 function cabinSeatKey(idx) { return 'cseat:' + (idx | 0); }
 function cabinSeatTakenBy(idx) {
   const key = cabinSeatKey(idx);
@@ -16417,7 +16516,7 @@ function cabinSeatSit(idx) {
   const sy = world.roomOriginY + (s.seatY != null ? s.seatY : 0.34);
   state.roomPose = 'cseat';
   state._cabinSeatIdx = idx | 0;
-  trackCabinClick(s.kind === 'beanbag' ? 'cabin_beanbag' : 'cabin_cushion');
+  trackCabinClick(s.kind === 'beanbag' ? 'cabin_beanbag' : (s.kind === 'massage' ? 'cabin_massage' : 'cabin_cushion'));
   player.pos.set(s.x, sy, s.z);
   player.baseY = sy;
   player.yaw = s.yaw; player.targetYaw = s.yaw;
@@ -16430,7 +16529,8 @@ function cabinSeatSit(idx) {
   view.dist = (s.camDist != null) ? s.camDist : (portrait ? 11.5 : 9.0);   // am100 #7 — 쿠션별 카메라 거리(벽·코너 트리 밖으로 나가지 않게)
   view.target.set(s.x, sy + 0.72, s.z);
   try { snapCamera(); } catch (e) {}
-  try { toast(s.kind === 'beanbag' ? '🫧 빈백에 폭신하게 앉았어요' : '☁️ 폭신한 쿠션에 앉았어요', 1900); } catch (e) {}
+  /* ⚠ am109 #3 — 윤승 님 "안마의자멘트는 빼주고": 안마의자 착석 시에는 말풍선·토스트 멘트 없이 진동 모션만 */
+  if (s.kind !== 'massage') { try { toast(s.kind === 'beanbag' ? '🫧 빈백에 폭신하게 앉았어요' : '☁️ 폭신한 쿠션에 앉았어요', 1900); } catch (e) {} }
   try { playSitSfx(true); } catch (e) {}
   try { broadcastPos(true); } catch (e) {}
   try { updateContextUI(); } catch (e) {}
@@ -17319,6 +17419,10 @@ function buildMySnowman() {
   }
   if (isInTvNoSnowZone(x, z) || isInTvNoSnowZone(player.pos.x, player.pos.z)) {
     toast('📺 전광판 관람석 구역에는 눈사람을 만들 수 없어요! 차단봉 밖에서 만들어 주세요 ⛄', 3000);
+    return;
+  }
+  if (isInDisplayNoSnowZone(x, z) || isInDisplayNoSnowZone(player.pos.x, player.pos.z)) {
+    toast('🧧 전시장 근처에는 눈사람을 만들 수 없어요! 조금 떨어진 곳에서 만들어 주세요 ⛄', 2800);
     return;
   }
   const rot = player.yaw;
@@ -22827,8 +22931,11 @@ function handleRt(msg) {
       /* 🧺 am103 #26 — 포장마차 테이블 착석 말풍선 동기화 */
       try { handleIcePicnicEvent(p); } catch (e) {}
     } else if (ev === 'ice_display') {
-      /* ⛄ am104 #45 — 피규어 전시대 8칸 진열 상태 + 닉네임 라벨 실시간 공유 */
+      /* ⛄ am104 #45 — 피규어 전시대 16칸 진열 상태 + 닉네임 라벨 실시간 공유 */
       try { handleIceDisplayEvent(p); } catch (e) {}
+    } else if (ev === 'food_gift') {
+      /* 🎁 am109 #11 — 붕어빵·튀김 선물 → 즉시 냠냠 */
+      try { handleFoodGiftEvent(p); } catch (e) {}
     } else if (ev === 'karaoke_tv_sync') {
       /* 🎤 am104 #69 — 노래방 곡·재생/일시정지·타임코드 실시간 동기화 */
       try { handleKaraokeTvSync(p); } catch (e) {}
@@ -23255,6 +23362,35 @@ function rtTrackPresence() {
   });
 }
 
+/* ♻️ am109 #10 — 존 전환·재입장·탭 복귀 시 presence/hello/위치를 다시 보내 다른 접속자 가시성을 재동기화 */
+let _rtPresWatchKey = '';
+let _rtPresResyncAt = 0;
+function rtResyncPresence() {
+  try {
+    _rtPresResyncAt = Date.now();
+    if (!rtJoined || (typeof STEALTH !== 'undefined' && STEALTH.on)) return;
+    rtTrackPresence(); rtHello();
+    try { broadcastPos(true); } catch (e) {}
+    try { for (const a of others.values()) { if (a && a.root) a.root.visible = otherAvatarVisibleForMe(a); } } catch (e) {}
+    try { paintWhoList(); } catch (e) {}
+    try { paintOnline(); } catch (e) {}
+  } catch (e) {}
+}
+function rtPresenceWatchTick() {
+  try {
+    const k = (state.inCabin ? 1 : 0) + ':' + (state.inAttic ? 1 : 0) + ':' + (document.visibilityState || '') + ':' + (state.started ? 1 : 0);
+    if (k !== _rtPresWatchKey) {
+      const was = _rtPresWatchKey; _rtPresWatchKey = k;
+      if (was && state.started) { setTimeout(() => { try { rtResyncPresence(); } catch (e) {} }, 300); setTimeout(() => { try { rtResyncPresence(); } catch (e) {} }, 1400); }
+    }
+    if (state.started && document.visibilityState === 'visible' && Date.now() - _rtPresResyncAt > 25000) rtResyncPresence();
+  } catch (e) {}
+}
+try {
+  window.addEventListener('focus', () => { if (state.started) setTimeout(() => { try { rtResyncPresence(); } catch (e) {} }, 200); });
+  window.addEventListener('pageshow', () => { if (state.started) setTimeout(() => { try { rtResyncPresence(); } catch (e) {} }, 300); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.started) setTimeout(() => { try { rtResyncPresence(); } catch (e) {} }, 300); });
+} catch (e) {}
 function rtHello() {
   if (!rtJoined || (typeof STEALTH !== 'undefined' && STEALTH.on)) return;
   rtSend({
@@ -26281,6 +26417,53 @@ function agForcePause(el) {
   return false;
 }
 /* 지금 소리를 내야 하는 단 하나의 소스 */
+/* 📷 am109 #24 — 1층 찜질방 편백 매트에 누웠을 때는 위(천장·벽걸이 TV)를 볼 수 있게 pitch 하한을 크게 연다 */
+function pitchMinNow() {
+  try { if (state.inCabin && !state.inAttic && state.roomPose === 'jjimmat' && state._jjimCabin) return -1.15; } catch (e) {}
+  return -0.24;
+}
+/* 📺 am109 #1·#22·#23 — 1층 찜질방 별관 벽걸이 TV: 광장 전광판과 '선택된 채널'만 연동, 재생은 이 TV 따로 */
+const ANNEX_TV = { on: false, idx: -1, video: null, tex: null };
+function annexTvAudible() { const a = ANNEX_TV; return !!(a.on && a.video && !a.video.paused && !a.video.muted); }
+function annexTvStop() {
+  const a = ANNEX_TV; a.on = false;
+  if (a.video) { try { a.video.pause(); } catch (e) {} try { a.video.removeAttribute('src'); a.video.load(); } catch (e) {} if (a.video.parentNode) a.video.parentNode.removeChild(a.video); }
+  a.video = null; a.idx = -1;
+  try { if (a.tex) { a.tex.dispose(); a.tex = null; } } catch (e) {}
+  const wt = world.cabinJjimTv; if (wt) { try { wt.mat.map = wt.tex; wt.mat.needsUpdate = true; } catch (e) {} }
+  try { audioExclusiveHardGuard(); } catch (e) {}
+}
+function annexTvStart(idx) {
+  const wt = world.cabinJjimTv; const ch = (typeof TV_CHANNELS !== 'undefined') ? TV_CHANNELS[idx] : null;
+  if (!wt || !ch || !ch.src) return false;
+  if (ANNEX_TV.video) { try { ANNEX_TV.video.pause(); } catch (e) {} if (ANNEX_TV.video.parentNode) ANNEX_TV.video.parentNode.removeChild(ANNEX_TV.video); ANNEX_TV.video = null; }
+  if (ANNEX_TV.tex) { try { ANNEX_TV.tex.dispose(); } catch (e) {} ANNEX_TV.tex = null; }
+  const v = document.createElement('video');
+  v.src = ch.src; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+  v.muted = false; v.defaultMuted = false; v.volume = 0.6; v.preload = 'auto'; v.crossOrigin = 'anonymous';
+  v.setAttribute('aria-hidden', 'true'); v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
+  document.body.appendChild(v);
+  ANNEX_TV.video = v; ANNEX_TV.idx = idx; ANNEX_TV.on = true;
+  const attach = () => {
+    if (ANNEX_TV.video !== v || v.readyState < 2) return;
+    if (ANNEX_TV.tex) { const old = ANNEX_TV.tex; ANNEX_TV.tex = null; try { old.dispose(); } catch (e) {} }
+    try {
+      const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.SRGBColorSpace; vt.minFilter = THREE.LinearFilter; vt.magFilter = THREE.LinearFilter; vt.generateMipmaps = false;
+      ANNEX_TV.tex = vt; wt.mat.map = vt; wt.mat.needsUpdate = true;
+    } catch (e) {}
+  };
+  v.addEventListener('loadeddata', attach); v.addEventListener('canplay', attach); v.addEventListener('playing', attach);
+  try { v.play().catch(() => {}); } catch (e) {}
+  try { audioExclusiveHardGuard(); } catch (e) {}
+  return true;
+}
+function annexTvSync() {
+  const wt = world.cabinJjimTv; if (!wt) return;
+  const idx = (typeof tv !== 'undefined' && tv.idx != null) ? tv.idx : 0;
+  if (wt.idx !== idx) { try { wt.setChannel(idx, (typeof TV_CHANNELS !== 'undefined') ? TV_CHANNELS[idx] : null); } catch (e) {} }
+  if (ANNEX_TV.on && ANNEX_TV.idx !== idx) { annexTvStart(idx); }   // 채널이 바뀌면 이 TV 도 새 채널을 자기 재생 위치(처음)부터
+  if (ANNEX_TV.on && !(state.inCabin && !state.inAttic)) annexTvStop();   // 별관을 벗어나면 끈다
+}
 function audioGuardWinner() {
   if (songPreviewActive) return 'preview';
   if (prioAudioOn()) return 'bgm';
@@ -26309,6 +26492,7 @@ function audioGuardWinner() {
     }
     const r = world && world.roomTV;
     if (r && r.video && !r.muted) return 'roomTV';
+    if (annexTvAudible()) return 'annexTv';   // am109 #23 — 별관 TV 소리 (노래방이 있으면 위의 'karaoke' 가 이기고, 둘 다 들리게 그대로 둔다)
     return bgmWanted ? 'bgm' : 'none';
   }
   if (CONC.inHall) {
@@ -26340,6 +26524,7 @@ function audioGuardKnownSet() {
     if (scr) { if (scr.video) s.add(scr.video); if (scr._pre && scr._pre.v) s.add(scr._pre.v); }
   } catch (e) {}
   try { (tv.els || []).forEach((e) => { if (e) s.add(e); }); } catch (e) {}
+  try { if (ANNEX_TV.video) s.add(ANNEX_TV.video); } catch (e) {}   // am109 #23 — 별관 TV 는 정상 소스 (stray 아님)
   try { if (typeof atticCarolAudio !== 'undefined' && atticCarolAudio) s.add(atticCarolAudio); } catch (e) {}   // am101 #21 — 다락방 전용 연주곡(정상 소스)
   return s;
 }
@@ -26354,6 +26539,7 @@ function audioGuardAudibleTags() {
   try { const r = world && world.roomTV; if (r && agElAudible(r.video)) out.push('roomTV'); } catch (e) {}
   try { const scr = world && world.concertScreen; if (scr && agElAudible(scr.video)) out.push('stage'); } catch (e) {}
   try { (tv.els || []).forEach((e, i) => { if (agElAudible(e)) out.push('tv:' + i); }); } catch (e) {}
+  try { if (annexTvAudible()) out.push('annexTV'); } catch (e) {}
   try { if (typeof atticCarolAudio !== 'undefined' && agElAudible(atticCarolAudio)) out.push('atticCarol'); } catch (e) {}
   try { if (typeof tgState !== 'undefined' && tgState.active && tgState.videos && tgState.videos[tgState.active.src] && agElAudible(tgState.videos[tgState.active.src])) out.push('gallery'); } catch (e) {}
   try {
@@ -28612,7 +28798,8 @@ function handlePoseTap(e) {
       }
       state._prePosePos = { x: player.pos.x, z: player.pos.z };
       const _chIdx = cabinHammockNearIdx(3.6);
-      const _csIdx = cabinSeatNearIdx(1.8);
+      const _csmIdx = cabinJjimMassageNearIdx(2.1);
+      const _csIdx = (_csmIdx >= 0) ? _csmIdx : cabinSeatNearIdx(1.8);
       const _cjmIdx = (JJIM_ENABLED && world.cabinJjim) ? cabinJjimMatNearIdx(3.4) : -1;
       if (_cjmIdx >= 0) {
           cabinJjimMatToggle(_cjmIdx); return;
@@ -28782,6 +28969,8 @@ function handlePoseTap(e) {
       nextMode = (state.roomPose === 'sofa' || state.roomPose === 'tvsofa' || state.roomPose === 'nsofa' || state.roomPose === 'chair') ? 'none' : 'stand';
     }
     else if (state.inCabin && JJIM_ENABLED && world.cabinJjim && cabinJjimMatNearIdx(3.4) >= 0) { nextMode = 'jjimmat'; nextIdx = cabinJjimMatNearIdx(3.4); }
+    /* 💆 am109 #3 — 1층 별관 안마의자 2대: 가까이 가면 [💆 안마의자에 앉기] */
+    else if (state.inCabin && !state.inAttic && cabinJjimMassageNearIdx(2.1) >= 0) { nextMode = 'mseat'; nextIdx = cabinJjimMassageNearIdx(2.1); }
     /* 🛋️ am104 #76 — 1층 별관 찜질방(z >= zone.z0-0.3) 안에서는 본홀 소파/의자/침대 버튼이 거리만 보고 뜨지 않게 숨긴다 */
     else if (state.inCabin && !state.inAttic && world.cabinJjim && player.pos.z >= world.cabinJjim.zone.z0 - 0.3) { nextMode = 'none'; }
     else if (state.inCabin && (world.cabinHammocks && world.cabinHammocks.length ? cabinHammockNearIdx(3.5) >= 0 : (world.cabinHammock && cabinHammockNear()))) { nextMode = 'chammock'; nextIdx = cabinHammockNearIdx(3.5) >= 0 ? cabinHammockNearIdx(3.5) : 0; }
@@ -28810,6 +28999,7 @@ function handlePoseTap(e) {
           lblEl.textContent = (_cs && _cs.kind === 'beanbag') ? '빈백에 앉기' : '쿠션에 앉기';
         }
         else if (nextMode === 'jjimmat') { emoEl.textContent = '♨️'; lblEl.textContent = '편백 매트에 눕기'; }
+        else if (nextMode === 'mseat') { emoEl.textContent = '💆'; lblEl.textContent = '안마의자에 앉기'; }
         else if (nextMode === 'sofa') { emoEl.textContent = '🛋️'; lblEl.textContent = '앉기'; }
         else if (nextMode === 'piano') { emoEl.textContent = '🎹'; lblEl.textContent = '피아노 치기'; }
         else if (nextMode === 'outsofa') { emoEl.textContent = '🛋️'; lblEl.textContent = '소파에 앉기'; }
@@ -30904,6 +31094,11 @@ function updatePlayer(dt, t) {
   } else if (state.inCabin && state.roomPose === 'bed') {
     player.baseY = world.roomOriginY + BED_LIE.y;
     deer.root.rotation.x = -Math.PI / 2 + BED_LIE.tilt;
+  } else if (state.fishSeat != null && world.iceFishing && world.iceFishing.seats && world.iceFishing.seats[state.fishSeat]) {
+    /* 🎣 am109 #12 — 얼음 낚시 의자: 좌판 위(0.46)에 몸이 딱 앉게 (예전엔 지면 높이로 떨어져 시트를 관통) */
+    player.baseY = groundHeight(player.pos.x, player.pos.z) + 0.40;
+    deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
+    deer.root.rotation.x = 0;
   } else if (state.outSeat != null && world.campStools && world.campStools[state.outSeat]) {
     player.baseY = world.campStools[state.outSeat].pos.y + 0.5;
     deer.root.scale.setScalar(deer.root.userData.baseScale || 0.82);
@@ -31104,6 +31299,18 @@ function updatePlayer(dt, t) {
   });
   /* 🐶 am98 — 안아주기 포즈(양팔로 끌어안기) — animateDeer 뒤에 덮어쓴다 */
   try { taeyangHugPoseDeer(t); } catch (e) {}
+  /* 💆 am109 #3 — 안마의자 진동: 착석 중이면 몸을 잘게 떤다 (⚠ 말풍선 멘트 없음 — 윤승 님 "안마의자멘트는 빼주고") */
+  try {
+    if (state.inCabin && !state.inAttic && state.roomPose === 'cseat') {
+      const _mSeat = _cabinCozySeats()[state._cabinSeatIdx || 0];
+      if (_mSeat && _mSeat.kind === 'massage' && deer.rig) {
+        const _vk = Math.sin(t * 46), _vk2 = Math.sin(t * 39 + 1.1);
+        deer.rig.position.x = (deer.rig.position.x || 0) + _vk * 0.012;
+        deer.rig.rotation.z = (deer.rig.rotation.z || 0) + _vk2 * 0.014;
+        if (deer.head) deer.head.rotation.z = (deer.head.rotation.z || 0) + _vk * 0.022;
+      }
+    }
+  } catch (e) {}
   if (state.fireworkT > 0) state.fireworkT = Math.max(0, state.fireworkT - dt);
   if (POP.nibbleT > 0) POP.nibbleT = Math.max(0, POP.nibbleT - dt);
   if (LIGHT.shakeT > 0) LIGHT.shakeT = Math.max(0, LIGHT.shakeT - dt);
@@ -31998,8 +32205,17 @@ function updateCamera(dt) {
   /* 판 뒤로 넘어가 가리는 위치라면 판 앞까지 당긴다 */
   clampCameraOffVoteBoard(desired, dt);
 
+  /* am109 #27 — 오두막(1층 본홀·별관·2층 다락방)에서 카메라가 바닥 아래로 절대 내려가지 않게 최종 위치에 하한 가드 */
+  if (state.inCabin) {
+    const _fmin = (state.inAttic ? (world.atticOriginY || 220) : (world.roomOriginY || 120)) + 0.55;
+    if (desired.y < _fmin) desired.y = _fmin;
+  }
   const k = state.started ? 1 - Math.exp(-6.5 * dt) : 1 - Math.exp(-2.4 * dt);
   camera.position.lerp(desired, k);
+  if (state.inCabin) {
+    const _fmin2 = (state.inAttic ? (world.atticOriginY || 220) : (world.roomOriginY || 120)) + 0.55;
+    if (camera.position.y < _fmin2) camera.position.y = _fmin2;
+  }
   camera.lookAt(view.target);
 
   // 오너먼트 스포트라이트 — 이번 프레임에만 카메라를 겹쳐 비춘다
@@ -32023,27 +32239,10 @@ function clampCabinAnnexCam(desired) {
   const OY = world.roomOriginY || 120;
   const pz = player.pos.z, px = player.pos.x;
   if (pz < z.z0 - 2.2) { annexCamState.s = 1; return desired; }          // 본홀 깊은 곳은 기존 자유 카메라 그대로
-  const tx = view.target.x, ty = view.target.y, tz = view.target.z;
-  const m = 0.45;
-  const bx0 = z.x0 + m, bx1 = z.x1 - m, bz1 = z.z1 - m;
-  /* 아치 통로 쪽이면 북쪽 여유를 연속적으로 열어 준다 (z0+1.2 에서 닫히기 시작 → z0-0.1 에서 완전히 열림) */
-  const openK = clamp((z.z0 + 1.2 - pz) / 1.3, 0, 1);
-  const bz0 = (z.z0 + m) * (1 - openK) + (z.z0 - 4.5) * openK;
-  const dx = desired.x - tx, dz = desired.z - tz;
-  let s = 1;
-  if (dx > 1e-3) s = Math.min(s, (bx1 - tx) / dx); else if (dx < -1e-3) s = Math.min(s, (bx0 - tx) / dx);
-  if (dz > 1e-3) s = Math.min(s, (bz1 - tz) / dz); else if (dz < -1e-3) s = Math.min(s, (bz0 - tz) / dz);
-  if (!isFinite(s)) s = 1;
-  s = Math.max(0.12, Math.min(1, s));
-  const hdWanted = Math.hypot(dx, dz);
-  const dist = Math.hypot(hdWanted, desired.y - ty);
-  const hd = hdWanted * s;
-  const vv = Math.sqrt(Math.max(0.01, dist * dist - hd * hd));
-  const maxY = OY + z.ceilY - 0.55;
-  const ny = Math.min(maxY, ty + vv);
-  const nh = hdWanted || 1;
-  desired.set(tx + (dx / nh) * hd, ny, tz + (dz / nh) * hd);
-  void px;
+  /* ♨ am109 #20·#37 — 별관 전용 x/z/천장 가둠 해제(본홀·다락방처럼 자유 카메라 · 외벽은 BackSide 로 바깥에서 투명).
+     바닥 아래 관통만 막는다(최소 높이 OY+0.55). 예전 am108 #29 의 '높이를 올려 탑뷰' 로직은 완전히 제거. */
+  desired.y = Math.max(desired.y, OY + 0.55);
+  void px; void pz; void z;
   return desired;
 }
 function clampCabinCamera(v) {
@@ -32121,7 +32320,16 @@ function snapCamera() {
   );
   /* am39 — 실내 카메라 벽 클램프 제거 (롤백). am56 — 코타츠 착석 포즈만 실내 클램프 */
   if (kotatsuSeatActive()) clampAtticKotatsuCam(camera.position);
+  /* am109 #27 — 오두막(1·2층) 카메라 바닥 하한 가드 */
+  if (state.inCabin) {
+    const _sfmin = (state.inAttic ? (world.atticOriginY || 220) : (world.roomOriginY || 120)) + 0.55;
+    if (camera.position.y < _sfmin) camera.position.y = _sfmin;
+  }
   clampCameraOffVoteBoard(camera.position, 1);
+  if (state.inCabin) {
+    const _sfmin2 = (state.inAttic ? (world.atticOriginY || 220) : (world.roomOriginY || 120)) + 0.55;
+    if (camera.position.y < _sfmin2) camera.position.y = _sfmin2;
+  }
   camera.lookAt(view.target);
 }
 
@@ -35113,6 +35321,24 @@ if (dk.active) {
   try { if (state.inAttic && world.updateAtticClock) world.updateAtticClock(); } catch (e) {}   // 🕒 am42 — ESN 벽시계 실제 시각
   try { if (state.inAttic && world.atticOfficeMonitorTick) world.atticOfficeMonitorTick(dt); } catch (e) {}   // 🖥️ am46 #1 — 직원 책상 모니터 픽셀 게임(2층에서만 5fps)
   try { if (state.inCabin && !state.inAttic && world.cabinArcadeTick) world.cabinArcadeTick(dt); } catch (e) {}   // 🕹️ am66 — 1층 오두막 미니 오락기 화면(1층에서만 5fps)
+  /* 📺 am109 #22 — 별관 TV 대기 카드가 광장 전광판의 '선택된 채널'을 따라간다 · 재생은 별도 */
+  try { annexTvSync(); } catch (e) {}
+  try { rtPresenceWatchTick(); } catch (e) {}
+  /* 💆 am109 #3 — 안마의자 점유(나 + 다른 밤비 cseat) → 진동 모션 on/off */
+  try {
+    if (world.cabinJjim && world.cabinJjim.massage && world.cabinJjim.massage.length) {
+      const ms = world.cabinJjim.massage, seatsAll = _cabinCozySeats();
+      for (const mm of ms) {
+        let occ = false;
+        for (let si = 0; si < seatsAll.length; si++) {
+          const ss = seatsAll[si]; if (!ss || ss.kind !== 'massage' || ss.x !== mm.x || ss.z !== mm.z) continue;
+          if (state.inCabin && !state.inAttic && state.roomPose === 'cseat' && (state._cabinSeatIdx | 0) === si) occ = true;
+          for (const av of others.values()) { if (av && av.seat === ('cseat:' + si)) occ = true; }
+        }
+        mm.on = occ;
+      }
+    }
+  } catch (e) {}
   try { if (state.inCabin && !state.inAttic && world.cabinJjimWallTick) world.cabinJjimWallTick(dt); } catch (e) {}   // 🕰️ am104 #78 — 벽시계 KST·선풍기 날개
   try { if (world.iceFishing && world.iceFishing.tick) world.iceFishing.tick(dt, (typeof ICE_FISH !== 'undefined' ? ((ICE_FISH.phase === 'bite' || ICE_FISH.phase === 'timing' || ICE_FISH.phase === 'cast') ? 1 : (ICE_FISH.phase === 'wait' ? 0.35 : 0)) : 0)); } catch (e) {}   // 🌊 am106 #8 — 연못 물 찰랑임 링
   try { taeyangGalleryAudioTick(dt); } catch (e) {}   // 🔈 am42 — 2층 동영상 액자 근접 소리(4.5m) + 캐롤 덕킹
@@ -40770,7 +40996,7 @@ setInterval(() => {
     if (bday21GetSaved(key) == null) bday21SaveRestore(key, bday21PreCount);
     setCakeCandles(CAKE_FX.max, { toast: false });
     paintCakeBtn();
-    toast(`🕯️ ${String(hh).padStart(2, '0')}:21! 케이크 촛불 ${CAKE_FX.max}개가 한꺼번에 켜졌어요! 다 같이 후— 불어 볼까요? 🎂`, 4000);
+    /* am109 #28 — 윤승 님 "이제 21분마다 촛불토스트 없어도됨": :21 촛불 자동점등은 조용히 (토스트 없음) */
   } else if (mm === 21) {
     /* :21 이벤트 중 — 임시로 채운 72개를 '사람들이 켠 촛불 수'로 덮어쓰지 않는다 */
   } else if (lastBday21Key && lastBday21OffKey !== lastBday21Key) {
@@ -42069,7 +42295,7 @@ const ICE_DISPLAY = { slots: new Array(ICE_DISPLAY_N).fill(null), selSlot: -1, s
 function iceDisplayNormSlots(src) {
   const arr = new Array(ICE_DISPLAY_N).fill(null);
   if (!Array.isArray(src)) return arr;
-  const cp = (q) => (q && q.id) ? { id: String(q.id).slice(0, 24), nick: String(q.nick || '밤비즈').slice(0, 12), oid: q.oid ? String(q.oid).slice(0, 32) : '' } : null;
+  const cp = (q) => (q && q.id) ? { id: String(q.id).slice(0, 24), nick: String(q.nick || '밤비즈').slice(0, 12), oid: q.oid ? String(q.oid).slice(0, 32) : '', fortune: q.fortune ? String(q.fortune).slice(0, 80) : '' } : null;
   if (src.length <= 8) {                    // 옛 8칸 저장 -> 앞줄 6칸은 아랫줄 0~5 · 높은 뒤 2칸은 윗줄 8~9
     for (let i = 0; i < 6 && i < src.length; i++) arr[i] = cp(src[i]);
     for (let i = 6; i < 8 && i < src.length; i++) arr[8 + (i - 6)] = cp(src[i]);
@@ -42240,7 +42466,7 @@ function fishRodShow(on, tier) {
     const g = FISH_ROD.local;
     if (g.parent !== deer.hand) deer.hand.add(g);
     fishRodTierPaint(g, tier == null ? iceFishRodTier() : tier);
-    g.position.set(0.05, -0.12, 0.17); g.rotation.set(-1.02, 0.0, -0.26); g.visible = true;
+    g.position.set(0.05, -0.12, 0.17); g.rotation.set(1.02, 0.0, -0.26); g.visible = true;   // am109 #2 — 낚싯대가 연못(앞쪽)을 향하도록 부호 반전
   } else if (FISH_ROD.local) FISH_ROD.local.visible = false;
 }
 function attachAvatarRod(av, on, tier) {
@@ -42250,7 +42476,7 @@ function attachAvatarRod(av, on, tier) {
       if (!av._iceRod) { av._iceRod = fishRodBuild(tier == null ? 0 : tier); av._iceRod.name = 'iceFishRodRemote'; }
       if (av._iceRod.parent !== av.deer.hand) av.deer.hand.add(av._iceRod);
       fishRodTierPaint(av._iceRod, tier == null ? 0 : tier);
-      av._iceRod.position.set(0.05, -0.12, 0.17); av._iceRod.rotation.set(-1.02, 0.0, -0.26); av._iceRod.visible = true;
+      av._iceRod.position.set(0.05, -0.12, 0.17); av._iceRod.rotation.set(1.02, 0.0, -0.26); av._iceRod.visible = true;
     } else if (av._iceRod) av._iceRod.visible = false;
   } catch (e) {}
 }
@@ -42330,7 +42556,7 @@ function iceFishSeatSit(idx) {
   const wf = world.iceFishing; const st = wf && wf.seats && wf.seats[idx]; if (!st) return false;
   state.fishSeat = idx;
   /* am104 #61 → am108 #9 — 좌판(윗면 0.46) 위로 조금 더 올려 치마가 파묻히지 않게 · 몸은 연못 쪽으로 살짝 */
-  const sy = groundHeight(st.x, st.z) + 0.68;
+  const sy = groundHeight(st.x, st.z) + 0.40;   // am109 #12 — 좌판 윗면(0.46)에 몸이 딱 앉게 (기존 0.68 은 공중부양)
   player.pos.set(st.x + Math.sin(st.yaw) * 0.10, sy, st.z + Math.cos(st.yaw) * 0.10);   // 🎣 am106 #6 — 몸을 연못 쪽으로 살짝 당겨 등받이가 등 뒤에 또렷이
   /* am108 #9 — 앉은 자리의 장식용 기본 낚싯대는 잠시 숨긴다 (손에 든 낚싯대와 겹쳐 2개로 보이지 않게) */
   try { if (world.iceFishing && world.iceFishing.setSeatRodHidden) world.iceFishing.setSeatRodHidden(idx, true); state._hiddenRodSeat = idx; } catch (e) {}
@@ -42702,7 +42928,7 @@ function iceFishPaintBook() {
   const tierIdx = iceFishRodTier(), tier = ICE_ROD_TIERS[tierIdx], nx = iceFishRodNext();
   if (tab === 'board' || tab === 'hall') {
     const isHall = tab === 'hall';
-    if (IF_ELS.bookSub) IF_ELS.bookSub.textContent = isHall ? '👑 명예의 전당 — 희귀도 · 크기 순 TOP 12' : '🏆 오늘의 기록 — 모두가 함께 보는 오늘의 낚시 기록';
+    if (IF_ELS.bookSub) IF_ELS.bookSub.textContent = isHall ? '👑 명예의 전당 — 희귀도 · 크기 순 TOP 12' : '🏆 최근 기록 — 모두가 함께 보는 최근 낚시 기록';
     if (ICE_FISH.breakRow) ICE_FISH.breakRow.style.display = 'none';
     if (IF_ELS.bookList) IF_ELS.bookList.innerHTML = '';
     if (IF_ELS.boardList) {
@@ -42886,20 +43112,21 @@ function iceFishRodAnim() {
   const rig = deer && deer.rig ? deer.rig : null;
   if (!g || !g.visible) { if (rig && state._rodLean) { try { rig.rotation.x = 0; } catch (e) {} state._rodLean = false; } return; }
   const ph = ICE_FISH.phase, t = ICE_FISH.t || 0;
-  let rx = -1.02, rz = -0.26, py = -0.12, lean = 0;
+  /* am109 #2 — 부호 반전: 휴식 +1.02(캐릭터 앞 연못 쪽) · 던지기 ① 뒤로 젖힘(-1.0) ② 앞으로 휘두름(+1.7) ③ 수면(+1.02) · 챔질 +1.85 */
+  let rx = 1.02, rz = -0.26, py = -0.12, lean = 0;
   if (ph === 'cast') {
     const k = Math.min(1, t / 0.9);
-    if (k < 0.30) { const a = k / 0.30; rx = -1.02 + a * 2.02; rz = -0.26 + a * 0.16; lean = -0.05 * a; }                                        // ① 뒤로 크게 젖힘 (+1.0)
-    else if (k < 0.62) { const a = (k - 0.30) / 0.32; rx = 1.0 - a * 2.7; rz = -0.10 - a * 0.36; py = -0.12 + Math.sin(a * Math.PI) * 0.10; lean = -0.05 + a * 0.22; }   // ② 앞으로 시원하게 휘두름 (-1.7)
-    else { const b = Math.min(1, (k - 0.62) / 0.38); rx = -1.7 + b * 0.68; rz = -0.46 + b * 0.20; lean = 0.17 * (1 - b); }                       // ③ 찌가 퐁당인 뒤 수면 쪽으로
+    if (k < 0.30) { const a = k / 0.30; rx = 1.02 - a * 2.02; rz = -0.26 + a * 0.16; lean = -0.05 * a; }
+    else if (k < 0.62) { const a = (k - 0.30) / 0.32; rx = -1.0 + a * 2.7; rz = -0.10 - a * 0.36; py = -0.12 + Math.sin(a * Math.PI) * 0.10; lean = -0.05 + a * 0.22; }
+    else { const b = Math.min(1, (k - 0.62) / 0.38); rx = 1.7 - b * 0.68; rz = -0.46 + b * 0.20; lean = 0.17 * (1 - b); }
   } else if (ph === 'wait') {
-    rx = -0.98 + Math.sin(t * 1.9) * 0.16; rz = -0.26 + Math.sin(t * 1.2 + 0.6) * 0.05; py = -0.12 + Math.sin(t * 1.9) * 0.02;   // ② 뚜렷하게 까딱까딱 ±0.16
+    rx = 0.98 - Math.sin(t * 1.9) * 0.16; rz = -0.26 + Math.sin(t * 1.2 + 0.6) * 0.05; py = -0.12 + Math.sin(t * 1.9) * 0.02;
   } else if (ph === 'bite' || ph === 'timing') {
-    rx = -0.94 + Math.sin(t * 38) * 0.14; rz = -0.26 + Math.sin(t * 46) * 0.06;   // ③ ±0.14 빠른 떨림
+    rx = 0.94 - Math.sin(t * 38) * 0.14; rz = -0.26 + Math.sin(t * 46) * 0.06;
   } else if (ph === 'result') {
     const k = Math.min(1, t / 0.3);
     const lift = 1 - Math.pow(1 - k, 3);
-    rx = -1.02 - lift * 0.83; rz = -0.26 - lift * 0.26; py = -0.12 + lift * 0.09; lean = -0.10 * lift;   // ④ 뒤로 -1.85 확 젖힘
+    rx = 1.02 + lift * 0.83; rz = -0.26 - lift * 0.26; py = -0.12 + lift * 0.09; lean = -0.10 * lift;
   }
   g.rotation.x = rx; g.rotation.z = rz; g.position.y = py;
   if (rig) { try { rig.rotation.x = lean; state._rodLean = true; } catch (e) {} }
@@ -42910,18 +43137,18 @@ function iceFishRemoteRods(dt) {
     for (const av of others.values()) {
       if (!av || !av._iceRod || !av._iceRod.visible) continue;
       av._iceT = (av._iceT || 0) + dt;
-      let rx = -1.02, rz = -0.26, py = -0.12;
+      let rx = 1.02, rz = -0.26, py = -0.12;
       if (av._iceCatchT != null) {
         av._iceCatchT += dt; const k = Math.min(1, av._iceCatchT / 0.3); const lift = 1 - Math.pow(1 - k, 3);
-        rx = -1.02 - lift * 0.83; rz = -0.26 - lift * 0.26; py = -0.12 + lift * 0.09;
+        rx = 1.02 + lift * 0.83; rz = -0.26 - lift * 0.26; py = -0.12 + lift * 0.09;
         if (av._iceCatchT > 1.7) av._iceCatchT = null;
       } else if (av._iceT < 0.9) {
         const k = av._iceT / 0.9;
-        if (k < 0.30) { const a = k / 0.30; rx = -1.02 + a * 2.02; rz = -0.26 + a * 0.16; }
-        else if (k < 0.62) { const a = (k - 0.30) / 0.32; rx = 1.0 - a * 2.7; rz = -0.10 - a * 0.36; py = -0.12 + Math.sin(a * Math.PI) * 0.10; }
-        else { const b = (k - 0.62) / 0.38; rx = -1.7 + b * 0.68; rz = -0.46 + b * 0.20; }
+        if (k < 0.30) { const a = k / 0.30; rx = 1.02 - a * 2.02; rz = -0.26 + a * 0.16; }
+        else if (k < 0.62) { const a = (k - 0.30) / 0.32; rx = -1.0 + a * 2.7; rz = -0.10 - a * 0.36; py = -0.12 + Math.sin(a * Math.PI) * 0.10; }
+        else { const b = (k - 0.62) / 0.38; rx = 1.7 - b * 0.68; rz = -0.46 + b * 0.20; }
       } else {
-        const t = av._iceT - 0.9; rx = -0.98 + Math.sin(t * 1.9) * 0.16; rz = -0.26 + Math.sin(t * 1.2 + 0.6) * 0.05; py = -0.12 + Math.sin(t * 1.9) * 0.02;
+        const t = av._iceT - 0.9; rx = 0.98 - Math.sin(t * 1.9) * 0.16; rz = -0.26 + Math.sin(t * 1.2 + 0.6) * 0.05; py = -0.12 + Math.sin(t * 1.9) * 0.02;
       }
       av._iceRod.rotation.x = rx; av._iceRod.rotation.z = rz; av._iceRod.position.y = py;
     }
@@ -43050,6 +43277,8 @@ function iceDisplayAct() {
     let _mineCnt = 0; for (const q2 of ICE_DISPLAY.slots) if (q2 && q2.id && iceDisplaySlotMine(q2)) _mineCnt++;
     if (_mineCnt >= 3) { try { toast('⛄ 피규어 전시는 인당 최대 3개까지 가능해요!', 1900); } catch (e) {} return false; }
     arr[ICE_DISPLAY.selSlot] = { id: ICE_DISPLAY.selItem, nick: String(myNick || '밤비즈').slice(0, 12), oid: String(myOwnerId || '') };   // 🎣 am106 #31 — 내 것 표시
+    /* 🧧 am109 #4 — 행운의 복주머니는 덕담(fortune)을 함께 저장해 클릭 팝업에서 보여 준다 */
+    if (ICE_DISPLAY.selItem === 'bok') arr[ICE_DISPLAY.selSlot].fortune = (ICE_FISH.fortune && String(ICE_FISH.fortune).slice(0, 60)) || ICE_FISH_FORTUNES[Math.floor(Math.random() * ICE_FISH_FORTUNES.length)];
     /* 🎣 am106 #34 — 전시하면 내 낚시통 수량 -1 차감 */
     ICE_FISH.book.counts[ICE_DISPLAY.selItem] = Math.max(0, (ICE_FISH.book.counts[ICE_DISPLAY.selItem] || 0) - 1);
     ICE_FISH.book.total = Object.values(ICE_FISH.book.counts).reduce((s2, v) => s2 + (v || 0), 0);
@@ -43074,6 +43303,30 @@ function handleIceDisplayEvent(p) {
   if (!p || !Array.isArray(p.slots)) return;
   iceDisplayApply(p.slots, true);
 }
+/* 🧧 am109 #4 — 전시된 복주머니 클릭: 주인 닉네임 + 덕담 팝업 */
+function openPouchPopup(slotIdx) {
+  const q = (ICE_DISPLAY.slots || [])[slotIdx]; if (!q) return false;
+  const pop = document.getElementById('pouch-pop'); if (!pop) return false;
+  const nick = String(q.nick || '밤비즈');
+  const fortune = String(q.fortune || '').trim() || ICE_FISH_FORTUNES[(Number(slotIdx) || 0) % ICE_FISH_FORTUNES.length];
+  const nEl = document.getElementById('pouch-pop-nick'), fEl = document.getElementById('pouch-pop-fortune');
+  if (nEl) nEl.textContent = nick + '님의 행운의 복주머니';
+  if (fEl) fEl.textContent = fortune;
+  pop.classList.add('on'); pop.setAttribute('aria-hidden', 'false');
+  try { trackCabinClick('pouch_pop'); } catch (e) {}
+  return true;
+}
+function closePouchPopup() {
+  const pop = document.getElementById('pouch-pop'); if (!pop) return false;
+  pop.classList.remove('on'); pop.setAttribute('aria-hidden', 'true'); return true;
+}
+try {
+  const pop = document.getElementById('pouch-pop');
+  if (pop) {
+    pop.addEventListener('click', (e) => { if (e.target === pop) closePouchPopup(); });
+    const xb = document.getElementById('pouch-pop-x'); if (xb) xb.addEventListener('click', (e) => { e.stopPropagation(); closePouchPopup(); });
+  }
+} catch (e) {}
 /* 🍤 am104 #52 — 원형 포장마차 테이블에서 마크식 음식 선택/[먹기] 창 */
 function iceEatOpen() {
   if (state.inCabin) return false;
@@ -48080,6 +48333,48 @@ if (sfInvOk) sfInvOk.addEventListener('click', () => { const fn = pendingInvite 
 if (sfInvMid) sfInvMid.addEventListener('click', () => { const fn = pendingInvite && pendingInvite.onMid; hideSfInvite(); if (fn) fn(); });
 if (sfInvNo) sfInvNo.addEventListener('click', () => { const fn = pendingInvite && pendingInvite.onNo; hideSfInvite(); if (fn) fn(); });
 
+/* 🎁 am109 #11 — 옆친구 대결 신청 창에 [붕어빵/튀김 선물하기] 버튼: 받은 친구는 바로 냠냠 */
+function sfInviteGiftRow(oid, onick) {
+  if (!sfInviteEl) return;
+  let row = document.getElementById('sf-inv-gifts');
+  if (!row) { row = document.createElement('div'); row.id = 'sf-inv-gifts'; row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px;'; sfInviteEl.appendChild(row); }
+  const items = ICE_FOOD_ITEMS.filter((it) => iceFoodGet(it.id) > 0);
+  if (!items.length || oid === NPC_ID) { row.innerHTML = ''; return; }
+  row.innerHTML = items.map((it) => `<button type="button" data-gift="${it.id}" style="padding:6px 10px;border-radius:12px;border:1px solid rgba(255,220,150,.6);background:rgba(255,240,210,.16);color:#ffe9b8;font-weight:700;font-size:13px;">🎁 ${it.emo} ${it.name} 선물 (${iceFoodGet(it.id)})</button>`).join('');
+  row.querySelectorAll('button[data-gift]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); try { iceFoodGiftSend(oid, onick, b.dataset.gift); } catch (er) {} }));
+}
+function iceFoodGiftSend(oid, onick, id) {
+  const it = ICE_FOOD_ITEMS.find((x) => x.id === id); if (!it || iceFoodGet(id) <= 0) return false;
+  iceFoodAdd(id, -1);
+  try { hideSfInvite(); } catch (e) {}
+  try { broadcast('food_gift', { by: myId, toId: oid, fromNick: myNick, food: id, name: it.name, kind: 'send' }); } catch (e) {}
+  try { showBubble(deer.root, `🎁 ${onick}님께 ${it.name}!`, 2.0, 0); } catch (e) {}
+  try { toast(`🎁 ${onick} 님께 ${it.name} 선물 완료!`, 2200); } catch (e) {}
+  try { spawnGoldFx(player.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 3); } catch (e) {}
+  return true;
+}
+function handleFoodGiftEvent(p) {
+  if (!p) return;
+  const it = ICE_FOOD_ITEMS.find((x) => x.id === p.food) || { emo: '🎁', name: p.name || '간식' };
+  const fromNick = String(p.fromNick || '밤비').slice(0, 12);
+  if (p.kind === 'ate') {
+    /* 상대가 잘 먹었어요 → 내 화면의 상대 아바타 위에 하트 */
+    if (String(p.toId) === String(myId)) {
+      const av = others.get(String(p.by || ''));
+      if (av && av.root) { try { showBubble(av.root, '냠냠! 🐟', 1.8, 0); } catch (e) {} try { const hp = av.root.position.clone(); hp.y += 1.5; spawnTaeyangHearts(hp, 3, 0.3); } catch (e) {} }
+    }
+    return;
+  }
+  if (String(p.toId) === String(myId)) {
+    /* 내가 선물 받았어요 → 바로 냠냠 (말풍선 + 하트 + 토스트 + 소리) */
+    try { showBubble(deer.root, `냠냠! ${it.name} 고마워요, ${fromNick}님!`, 2.6, 0); } catch (e) {}
+    try { const hp = player.pos.clone(); hp.y += 1.3; spawnTaeyangHearts(hp, 5, 0.3); } catch (e) {}
+    try { spawnGoldFx(player.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 4); } catch (e) {}
+    try { toast(`🎁 ${fromNick}님이 ${it.name}을(를) 선물했어요! 냠냠 🐟`, 2600); } catch (e) {}
+    try { playEatSfx(); } catch (e) {}
+    try { broadcast('food_gift', { by: myId, toId: p.by, fromNick: myNick, food: p.food, name: it.name, kind: 'ate' }); } catch (e) {}
+  }
+}
 function askChallengePlayer(oid, onick) {
   if (sf.active || dk.active) { toast('지금은 대결 중이에요! 잠시 뒤 다시 걸어 주세요 ❄️', 1800); return; }
   /* 장한음 NPC — 생일 모드·크리스마스 시즌에는 대결 대신 선물 주기 모션! */
@@ -48102,6 +48397,7 @@ function askChallengePlayer(oid, onick) {
       toast(`🐥 ${onick} 님에게 눈오리 대결 신청을 보냈어요!`, 2200);
     }
   );
+  try { sfInviteGiftRow(oid, onick); } catch (e) {}   // 🎁 am109 #11 — 선물하기 버튼 줄
 }
 
 /* ✌️ 장한음 3판 가위바위보 포토카드 게임 (2026-12-14 윤승 님) */
@@ -51893,7 +52189,7 @@ try {
     ctxZone: () => ({ fry: !!(ctxIceFry && ctxIceFry.classList.contains('show')), bungeo: !!(ctxIceBungeo && ctxIceBungeo.classList.contains('show')), display: !!(ctxIceDisplay && ctxIceDisplay.classList.contains('show')) }),
     worldState: () => (world.iceFishing && world.iceFishing.state) ? world.iceFishing.state() : null,
     /* 🎣 am106 QA 훅 */
-    displayOpen: () => iceDisplayOpen(), displayClose: () => iceDisplayClose(), displayAct: () => iceDisplayAct(),
+    displayOpen: () => iceDisplayOpen(), displayClose: () => iceDisplayClose(), displayAct: () => iceDisplayAct(), pouchPop: (i) => openPouchPopup(i), pouchClose: () => closePouchPopup(), announceTv: (on) => (on ? annexTvStart(tv.idx != null ? tv.idx : 0) : (annexTvStop(), false)),
     displayState: () => ({ open: !!ICE_DISPLAY.open, slots: ICE_DISPLAY.slots.map((q) => (q ? q.id : null)), selSlot: ICE_DISPLAY.selSlot, selItem: ICE_DISPLAY.selItem,
       items: (() => { const el = document.getElementById('icedisplay-items'); return el ? Array.from(el.querySelectorAll('[data-item]')).map((x) => x.dataset.item) : []; })(),
       act: (() => { const b = document.getElementById('icedisplay-act'); return b ? { text: b.textContent, disabled: !!b.disabled } : null; })(),

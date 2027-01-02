@@ -477,6 +477,18 @@
     white-space:pre-line;
   }
   .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  /* am109 #14 — 토스트는 항상 맨 앞 레이어 (전시대·음식 모달 등 z-index 125 위) */
+  .toast{ z-index:1600; }
+  /* am109 #4 — 전시된 행운의 복주머니 덕담 팝업 */
+  #pouch-pop{ position:fixed; inset:0; z-index:1500; display:none; align-items:center; justify-content:center; background:rgba(20,6,10,.5); }
+  #pouch-pop.on{ display:flex; }
+  #pouch-pop .pp-card{ position:relative; width:min(86vw,340px); padding:24px 22px 22px; border-radius:22px; text-align:center; color:#fff5e6; background:radial-gradient(120% 120% at 50% 0%, #c6283e 0%, #8f1528 55%, #5c0c1a 100%); border:2px solid #f2c14e; box-shadow:0 18px 44px rgba(0,0,0,.55), inset 0 0 0 4px rgba(255,220,140,.16); }
+  #pouch-pop .pp-icon{ font-size:40px; line-height:1; margin-bottom:6px; }
+  #pouch-pop .pp-nick{ font-size:15px; font-weight:800; color:#ffe08a; margin-bottom:10px; }
+  #pouch-pop .pp-fortune{ font-size:17px; line-height:1.55; font-weight:700; padding:12px 10px; border-radius:14px; background:rgba(255,240,210,.12); border:1px solid rgba(255,220,150,.35); white-space:pre-line; }
+  #pouch-pop .pp-sub{ margin-top:12px; font-size:11px; letter-spacing:.08em; color:rgba(255,235,200,.7); }
+  #pouch-pop .pp-x{ position:absolute; top:8px; right:12px; background:none; border:none; color:#ffe9b8; font-size:18px; cursor:pointer; }
+  #pouch-pop .pp-tap{ margin-top:10px; font-size:11px; color:rgba(255,235,200,.55); }
 
   .floaters{ position:absolute; inset:0; overflow:hidden; }
   .floater{
@@ -2408,6 +2420,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     <div class="stage" id="roast-stage">지글지글…</div>
   </div>
 
+  <div id="pouch-pop" aria-hidden="true"><div class="pp-card"><button type="button" id="pouch-pop-x" class="pp-x" aria-label="닫기">✕</button><div class="pp-icon">🧧</div><div class="pp-nick" id="pouch-pop-nick"></div><div class="pp-fortune" id="pouch-pop-fortune"></div><div class="pp-sub">행운의 복주머니 · 새해 덕담</div><div class="pp-tap">바깥을 누르면 닫혀요</div></div></div>
   <div id="toast" class="toast"></div>
   <div id="floaters" class="floaters"></div>
 </div>
@@ -2752,7 +2765,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
     btn.addEventListener('touchend', tryEnter, { passive: false });
   })();
 </script>
-<script type="module" src="./main.js?v=20270103am108" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
+<script type="module" src="./main.js?v=20270103am109" onerror="window.__wcShowFail('main.js를 불러오지 못했습니다.')"></script>
 <script>
 (function(){
   var lastEnd = 0;
@@ -3267,7 +3280,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 <div id="icefish-book" aria-hidden="true">
   <div class="ifb-card" role="dialog" aria-modal="true" aria-label="얼음 낚시 도감">
     <h3>🎣 얼음 낚시</h3>
-    <div class="ifb-tabs"><button type="button" id="icefish-tab-book" class="on">📖 내 도감</button><button type="button" id="icefish-tab-board">🏆 오늘의 기록</button><button type="button" id="icefish-tab-hall">👑 명예의 전당</button></div>
+    <div class="ifb-tabs"><button type="button" id="icefish-tab-book" class="on">📖 내 도감</button><button type="button" id="icefish-tab-board">🏆 최근 기록</button><button type="button" id="icefish-tab-hall">👑 명예의 전당</button></div>
     <div class="ifb-sub" id="icefish-book-sub">스케이트장 뒤 얼음 낚시터에서 잡은 것들 · 이 기기에 저장돼요</div>
     <div id="icefish-break-row"></div>
     <div id="icefish-book-list"></div>
@@ -3289,7 +3302,7 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
   <div class="fiv-card" role="dialog" aria-modal="true" aria-label="피규어 전시대">
     <div class="fiv-head"><span class="fiv-title">⛄ 피규어 전시대</span><button type="button" id="icedisplay-close" aria-label="닫기">✕</button></div>
     <div class="fiv-rod" id="icedisplay-info"></div>
-    <div class="dsp-label">전시대 (8칸)</div>
+    <div class="dsp-label">전시대 (16칸)</div>
     <div class="fiv-grid" id="icedisplay-slots"></div>
     <div class="dsp-label">내 낚시통 아이템</div>
     <div class="fiv-grid" id="icedisplay-items"></div>
@@ -3351,7 +3364,8 @@ html.inapp-short .sheet .who-card { max-height:min(90dvh, calc(var(--vvh, 100dvh
 #icefish-bang.gold { color:#ffe066; text-shadow:0 0 18px rgba(255,200,60,.95),0 2px 0 #7a4a00; letter-spacing:1px; }
 .ifb-tabs { display:flex; gap:6px; margin:6px 0 8px; }
 .ifb-tabs button { flex:1 1 0; min-width:0; height:36px; padding:0 4px; border-radius:12px; border:1px solid rgba(170,220,255,.4); background:rgba(255,255,255,.06); color:#cfe8ff; font-size:12.5px; font-weight:800; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:3px; overflow:hidden; }
-/* 🎣 am108 #39 — 좁은 아이폰(393px)에서도 3개 탭(📖 내 도감 · 🏆 오늘의 기록 · 👑 명예의 전당)이 잘리거나 줄바꿈 없이 또렷하게 */
+/* 🎣 am108 #39 — 좁은 아이폰(393px)에서도 3개 탭(📖 내 도감 · 🏆 최근 기록 · 👑 명예의 전당)이 잘리거나 줄바꿈 없이 또렷하게 */
+  #sf-inv-gifts button{ cursor:pointer; }
 @media (max-width: 430px){
   .ifb-tabs { gap:4px; }
   .ifb-tabs button { font-size:11px; padding:0 2px; letter-spacing:-0.2px; }

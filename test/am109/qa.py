@@ -1,0 +1,71 @@
+# -*- coding: utf-8 -*-
+import os, sys, json, asyncio
+sys.path.insert(0, '/workspace/work/haneum-winter-cabin-git/test/am109')
+from smoke import *
+
+async def main():
+    Srv(PORT)
+    async with async_playwright() as p:
+        br = await launch(p)
+        ctx = await br.new_context(viewport={'width': 1280, 'height': 800}, timezone_id='Asia/Seoul')
+        pg = await ctx.new_page()
+        ready, errs = await boot(pg, PORT, VER)
+        print('ready', ready, 'errs', errs[:5], flush=True)
+        async def view(px, pz, yaw, pitch, dist, OY=None):
+            await pg.evaluate("""([px,pz,yaw,pitch,dist,OY]) => { const W=window.__WT; const y = (OY==null)?0.18:(OY+0.04); W.player.pos.set(px, y, pz); W.player.baseY=y; try{W.deer.root.position.copy(W.player.pos);}catch(e){}
+              W.state.started=true; W.state.intro=false; W.qaSetView(yaw, pitch, dist); }""", [px, pz, yaw, pitch, dist, OY])
+            await pg.wait_for_timeout(900)
+        # 1-2 염소 별관 TV + 안마의자
+        await pg.evaluate("() => { try{ window.__enterCabinForGame(); }catch(e){} }")
+        await pg.wait_for_timeout(1200)
+        OY = await pg.evaluate("() => window.__WT.world.roomOriginY || 120")
+        await view(13.5, 30.0, 3.141592653589793, 0.10, 12.0, OY)
+        await pg.screenshot(path=f'{OUT}/01_annex_tv_chairs.png')
+        await view(13.5, 40.0, 3.141592653589793, 0.16, 8.5, OY)
+        await pg.screenshot(path=f'{OUT}/02_annex_massage_chairs.png')
+        print('tv card', await pg.evaluate("() => ({ has: !!document.querySelector('#cabinJjimTv'), zone: window.__WT.world.cabinJjim.zone })"), flush=True)
+        # 3 전시대 (16칸) 모달 + 복주머니 팝업 + 3D
+        await pg.evaluate("() => { const W=window.__WT; try{ window.__exitCabinForGame&&window.__exitCabinForGame(); }catch(e){} }")
+        await pg.wait_for_timeout(400)
+        await pg.evaluate("() => { const W=window.__WT; W.state.inCabin=false; W.state.inAttic=false; W.player.pos.set(-13, 0.18, -90); W.player.baseY=0.18; try{W.deer.root.position.copy(W.player.pos);}catch(e){}; }")
+        await pg.wait_for_timeout(500)
+        r = await pg.evaluate("() => window.__WT.iceFish.displayOpen()")
+        await pg.wait_for_timeout(700)
+        await pg.screenshot(path=f'{OUT}/03_display_modal.png')
+        print('display label', await pg.evaluate("() => document.querySelector('#icedisplay .dsp-label') ? document.querySelector('#icedisplay .dsp-label').textContent : ''"), 'open', r, flush=True)
+        await pg.evaluate("() => document.getElementById('icedisplay-close').click()")
+        await view(-13, -90.5, 3.141592653589793, 0.10, 8)
+        await pg.screenshot(path=f'{OUT}/04_display_stand.png')
+        # 복주머니 1개 전시(강제) 후 팝업
+        pop = await pg.evaluate("""() => { const F=window.__WT.iceFish; const sl=window.__WT.world.iceDisplayStand; return { slots: F.displayState().slots }; }""")
+        print('slots', str(pop)[:200], flush=True)
+        await pg.evaluate("""() => { const F=window.__WT.iceFish; return F.pouchPop ? F.pouchPop(0) : false; }""")
+        await pg.wait_for_timeout(400)
+        await pg.screenshot(path=f'{OUT}/05_pouch_popup.png')
+        await pg.evaluate("() => { try{ window.__WT.iceFish.pouchClose(); }catch(e){} }")
+        # 4 2층 돔 간판
+        await pg.evaluate("() => { const W=window.__WT; const w=W.world; if (w.atticRoom) { w.atticRoom.visible = true; W.state.inAttic = true; W.state.inCabin = true; } const AY = w.atticOriginY || 220; W.player.pos.set(-47.2, AY+0.04, 12.4); W.player.baseY = AY+0.04; try{W.deer.root.position.copy(W.player.pos);}catch(e){}; }")
+        await pg.wait_for_timeout(600)
+        await pg.evaluate("() => { const W=window.__WT; W.qaSetView(0.5, 0.12, 9); }")
+        await pg.wait_for_timeout(900)
+        await pg.screenshot(path=f'{OUT}/06_attic_domes_signs.png')
+        await pg.evaluate("() => { const W=window.__WT; const AY = W.world.atticOriginY || 220; W.player.pos.set(-43.0, AY+0.04, 15.5); W.player.baseY = AY+0.04; try{W.deer.root.position.copy(W.player.pos);}catch(e){}; W.qaSetView(3.141592653589793/2, 0.10, 9); }")
+        await pg.wait_for_timeout(900)
+        await pg.screenshot(path=f'{OUT}/07_attic_jjim_view.png')
+        # 5 낚싯대 옆모습
+        await pg.evaluate("() => { const W=window.__WT; W.state.inCabin=false; W.state.inAttic=false; W.state.roomPose=null; const st=W.world.iceFishing.seats[5]; W.player.pos.set(st.x, W.world.iceFishing.pos.y+0.4, st.z); W.player.baseY=W.player.pos.y; }")
+        await pg.wait_for_timeout(600)
+        await pg.evaluate("() => window.__WT.iceFish.start()")
+        await pg.wait_for_timeout(250)
+        await pg.screenshot(path=f'{OUT}/08_rod_cast.png'); print('pose cast', await pg.evaluate("() => window.__WT.iceFish.rodPose()"), await pg.evaluate("() => window.__WT.iceFish.state().phase"), flush=True)
+        await pg.wait_for_timeout(1800)
+        await pg.screenshot(path=f'{OUT}/09_rod_wait.png'); print('pose wait', await pg.evaluate("() => window.__WT.iceFish.rodPose()"), await pg.evaluate("() => window.__WT.iceFish.state().phase"), flush=True)
+        await pg.evaluate("() => window.__WT.iceFish.timingNow()")
+        await pg.wait_for_timeout(150)
+        await pg.screenshot(path=f'{OUT}/10_rod_bite.png'); print('pose bite', await pg.evaluate("() => window.__WT.iceFish.rodPose()"), await pg.evaluate("() => window.__WT.iceFish.state().phase"), flush=True)
+        await pg.evaluate("() => window.__WT.iceFish.catchNow('')")
+        await pg.wait_for_timeout(250)
+        await pg.screenshot(path=f'{OUT}/11_rod_result.png'); print('pose result', await pg.evaluate("() => window.__WT.iceFish.rodPose()"), await pg.evaluate("() => window.__WT.iceFish.state().phase"), flush=True)
+        print('errs2', errs[:8], flush=True)
+        await br.close()
+asyncio.run(main())
