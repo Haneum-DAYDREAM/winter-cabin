@@ -1,0 +1,87 @@
+[
+ {
+  "name": "L0 라이브 md5 == 로컬 (index.html · main.js · world.js)",
+  "ok": true,
+  "info": "{'idx': ('fd9b650f6bc52935eadfd2262a32f8ab', 'fd9b650f6bc52935eadfd2262a32f8ab'), 'main': ('8ae5df01210679e64db88e221058f49b', '8ae5df01210679e64db88e221058f49b'), 'world': ('2c9f1e035485b9d5438dcf5b683eced9', '2c9f1e035485b9d5438dcf5b683eced9')}"
+ },
+ {
+  "name": "L0b 라이브 index.html 이 am98 버스터를 참조",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "L1 라이브 부팅 오류 0 · 4xx 0 · am98 모듈 로드",
+  "ok": true,
+  "info": "([], [], [], ['main.js?v=20270102am98', 'world.js?v=20270102am98'])"
+ },
+ {
+  "name": "L2 복주머니 첫 탭 = 걸린 소원(list) · 순서 [list, write] · 활성 일치 · 좋아요/좋아요순 없음",
+  "ok": true,
+  "info": "{'tab': 'list', 'tabs': [{'tab': 'list', 'on': True, 'sel': 'true'}, {'tab': 'write', 'on': False, 'sel': 'false'}], 'listHidden': False, 'writeHidden': True, 'noteHidden': False, 'noteText': '소원을 걸면 전광판 옆 금빛 거치대에 복주머니가 하나씩 걸려요 · 모두가 함께 봐요', 'pw': '', 'pwhint': False, 'likes': 0, 'sorts': ['wish-sort-new', 'wish-refresh'], 'items': 2}"
+ },
+ {
+  "name": "L3 쓰기 탭: 일반 안내 문구 그대로 · placeholder \"\" · wish-pwhint·옛 문구 없음",
+  "ok": true,
+  "info": "{'tab': 'write', 'noteHidden': False, 'noteText': '소원을 걸면 전광판 옆 금빛 거치대에 복주머니가 하나씩 걸려요 · 모두가 함께 봐요', 'pw': '', 'pwhint': False, 'hasOldHint': False}"
+ },
+ {
+  "name": "L3b ny_wish_like 요청 0",
+  "ok": true,
+  "info": "0"
+ },
+ {
+  "name": "L4 첫 쓰다듬기 \"사랑해\"(안아주기 없음) → 2번째 강제확률 1 에서 안아주기 발동",
+  "ok": true,
+  "info": "{'ok1': True, 'ok2': True, 's1': {'petCount': 1, 'hugActive': False, 'hugCount': 0}, 'b1': ['사랑해'], 's2': {'petCount': 2, 'hugActive': True, 'hugCount': 1, 'hugLine': '포근해!'}, 'b2': ['포근해!'], 'dbg': {'hugT': 0, 'px': 2.4, 'pz': 10, 'sx': 2.4, 'sz': 9.28, 'syaw': 3.141592653589793, 'yaw': 3.141592653589793, 'tyaw': -0.0, 'dist': 0.68}}"
+ },
+ {
+  "name": "L5 라이브 안아주기 중반: 0.68m 밀착 · 사슴 숙이며 양팔 끌어안기 · 태양이 뒷발 서서 앞발 들기 · 하트·말풍선",
+  "ok": true,
+  "info": "{'hugT': 0.95, 'env': 1, 'rigRX': -0.3, 'legFL': -1.157, 'legFR': -1.003, 'tailY': 0.9, 'eyeSY': 0.61, 'hearts': 24, 'player': [2.4, 9.28], 'pyaw': 3.142, 'dist': 0.68, 'deerRigX': 0.1, 'armLx': -1.418, 'armRx': -1.418, 'armLy': 0.42, 'headPos': [0.26, 1.38], 'bubbles': ['포근해!']}"
+ },
+ {
+  "name": "L5b 라이브 안아주기 스크린샷 저장",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "L6 라이브 안아주기 종료 후 100% 복원(자리·방향·팔·머리·다리)",
+  "ok": true,
+  "info": "{'hugActive': False, 'rigRX': 0, 'legFL': 0, 'player': [2.4, 10], 'pyaw': 3.142, 'deerRigX': 0, 'armLy': 0, 'armRy': 0, 'headPos': [0, 1.34, 0.02], 'hugOn': False}"
+ },
+ {
+  "name": "L7 라이브 ① 광장(구역 밖) → 응원봉 버튼 숨김",
+  "ok": true,
+  "info": "{'ls': {'on': False, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': False, 'inCab': False, 'inAttic': False, 'inHall': False, 'btnShow': False, 'posSent': 10, 'posForce': 1, 'zone': '', 'zoneNow': '', 'boardDist': 57.69}, 'zone': {'ok': False, 'where': ''}}"
+ },
+ {
+  "name": "L8 라이브 ② 전광판 구역 → 버튼 표시 · 응원봉 ON",
+  "ok": true,
+  "info": "{'ls': {'on': True, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': True, 'inCab': False, 'inAttic': False, 'inHall': False, 'btnShow': True, 'posSent': 12, 'posForce': 1, 'zone': 'board', 'zoneNow': 'board', 'boardDist': 10}, 'zone': {'ok': True, 'where': 'board'}}"
+ },
+ {
+  "name": "L9 라이브 ③ 전광판 구역 이탈 → 다시 숨김",
+  "ok": true,
+  "info": "{'ls': {'on': False, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': False, 'inCab': False, 'inAttic': False, 'inHall': False, 'btnShow': False, 'posSent': 15, 'posForce': 2, 'zone': '', 'zoneNow': '', 'boardDist': 57.69}, 'zone': {'ok': False, 'where': ''}}"
+ },
+ {
+  "name": "L10 라이브 ④ 콘서트장 → 버튼 표시 · 응원봉 ON",
+  "ok": true,
+  "info": "{'ls': {'on': True, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': True, 'inCab': False, 'inAttic': False, 'inHall': True, 'btnShow': True, 'posSent': 16, 'posForce': 2, 'zone': '', 'zoneNow': 'hall', 'boardDist': 53.38}, 'zone': {'ok': True, 'where': 'hall'}}"
+ },
+ {
+  "name": "L11 라이브 ⑤ 콘서트장 이탈 → 다시 숨김",
+  "ok": true,
+  "info": "{'ls': {'on': False, 'shakeT': 0, 'hiddenInCabin': False, 'deerVis': False, 'inCab': False, 'inAttic': False, 'inHall': False, 'btnShow': False, 'posSent': 17, 'posForce': 3, 'zone': '', 'zoneNow': '', 'boardDist': 34.04}, 'zone': {'ok': False, 'where': ''}, 'inHall': False}"
+ },
+ {
+  "name": "L12 라이브 ⑥ 오두막 내부 → 숨김",
+  "ok": true,
+  "info": "{'ls': {'on': False, 'shakeT': 0, 'hiddenInCabin': True, 'deerVis': False, 'inCab': True, 'inAttic': False, 'inHall': False, 'btnShow': False, 'posSent': 18, 'posForce': 3, 'zone': '', 'zoneNow': '', 'boardDist': 36.55}, 'zone': {'ok': False, 'where': ''}, 'inCab': True}"
+ },
+ {
+  "name": "L13 라이브 오류 0 · 실 DB 쓰기 0(하트비트 제외)",
+  "ok": true,
+  "info": "([], [], [], [])"
+ }
+]
